@@ -546,9 +546,9 @@ describe("RelayControlServer", () => {
     await delay(5);
     client.send(frame.subarray(1, 4));
     await delay(5);
-    client.send(frame.subarray(4, frame.length - 1));
+    client.send(frame.subarray(4, -1));
     await delay(5);
-    client.send(frame.subarray(frame.length - 1));
+    client.send(frame.subarray(-1));
 
     expect(await decision(client)).toEqual({ type: 2, id: 9n, verdict: 1, reason: "allowed" });
   });

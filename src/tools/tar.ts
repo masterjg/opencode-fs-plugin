@@ -302,7 +302,7 @@ function safeMember(name: string, strip: number): string | undefined {
   /* v8 ignore next */
   if (name.includes("\0") || path.isAbsolute(name)) throw new FsError(`Blocked archive path: ${name}`, "archive");
   const parts = name.split("/").filter((part) => part.length > 0);
-  if (parts.some((part) => part === "..")) throw new FsError(`Blocked archive path: ${name}`, "archive");
+  if (parts.includes("..")) throw new FsError(`Blocked archive path: ${name}`, "archive");
   const stripped = parts.slice(strip);
   return stripped.length === 0 ? undefined : stripped.join(path.sep);
 }

@@ -80,6 +80,6 @@ async function resolve(
 function splitLines(text: string): string[] {
   const rows = text.split("\n");
   /* v8 ignore next */
-  if (rows[rows.length - 1] === "") rows.pop();
+  if (rows.at(-1) === "") rows.pop();
   return rows;
 }

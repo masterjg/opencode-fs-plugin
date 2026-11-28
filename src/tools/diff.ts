@@ -84,8 +84,8 @@ export const diffTool: ToolSpec<Input> = {
       newText = newText.toLowerCase();
     }
     if (input.ignoreWhitespace === true) {
-      oldText = oldText.replace(/\s+/g, "");
-      newText = newText.replace(/\s+/g, "");
+      oldText = oldText.replaceAll(/\s+/g, "");
+      newText = newText.replaceAll(/\s+/g, "");
     }
     if (oldText === newText) return textResult("", { differences: false }, 0);
     const patch = createTwoFilesPatch(input.left, input.right, oldText, newText, "", "", {

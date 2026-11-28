@@ -310,7 +310,7 @@ function safeName(name: string): string | undefined {
   if (name.includes("\0") || path.isAbsolute(name)) throw new FsError(`Blocked archive path: ${name}`, "archive");
   const parts = name.split("/").filter((part) => part.length > 0);
   /* v8 ignore next */
-  if (parts.some((part) => part === "..")) throw new FsError(`Blocked archive path: ${name}`, "archive");
+  if (parts.includes("..")) throw new FsError(`Blocked archive path: ${name}`, "archive");
   /* v8 ignore next */
   return parts.length === 0 ? undefined : parts.join(path.sep);
 }

@@ -281,8 +281,8 @@ describe("follow-up hardening", () => {
   it("retries partial writes and rejects zero progress", async () => {
     const target = Buffer.alloc(6);
     const partial = {
-      async write(data: Buffer, offset: number, length: number, position?: number) {
-        const start = position ?? 0;
+      async write(data: Buffer, offset: number, length: number, position: number = 0) {
+        const start = position;
         const bytesWritten = Math.min(2, length);
         data.copy(target, start, offset, offset + bytesWritten);
         return { bytesWritten, buffer: data };
@@ -1440,7 +1440,7 @@ describe("archive decoder hardening", () => {
     const unpadded = newcEntry("file", Buffer.from("abc"));
     await fs.writeFile(
       path.join(root, "unpadded.cpio"),
-      unpadded.subarray(0, unpadded.length - 1),
+      unpadded.subarray(0, -1),
     );
     const missingPad = await runGated(cpioTool, { mode: "list", archive: "unpadded.cpio" }, sb);
     expect(missingPad.error).toMatchObject({ code: "archive" });
@@ -1623,7 +1623,7 @@ async function tarModeArchive(modes: number[]): Promise<Buffer> {
     header.write("0000000\0", 116, "ascii");
     header.write("00000000001\0", 124, "ascii");
     header.write("00000000000\0", 136, "ascii");
-    header.write("        ", 148, "ascii");
+    header.write(' '.repeat(8), 148, "ascii");
     header.write("0", 156, "ascii");
     header.write("ustar\0", 257, "ascii");
     header.write("00", 263, "ascii");

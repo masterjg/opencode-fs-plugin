@@ -88,7 +88,7 @@ export function parseSize(value: string): number {
 export function splitLines(input: string): string[] {
   if (input.length === 0) return [];
   const lines = input.split("\n");
-  if (lines[lines.length - 1] === "") lines.pop();
+  if (lines.at(-1) === "") lines.pop();
   return lines;
 }
 

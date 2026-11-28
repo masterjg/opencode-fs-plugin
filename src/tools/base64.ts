@@ -52,8 +52,8 @@ export const base64Tool: ToolSpec<Input> = {
     }
 
     const cleaned = input.ignoreGarbage === true
-      ? data.toString("latin1").replace(/[^A-Za-z0-9+/=]/g, "")
-      : data.toString("latin1").replace(/\s+/g, "");
+      ? data.toString("latin1").replaceAll(/[^A-Za-z0-9+/=]/g, "")
+      : data.toString("latin1").replaceAll(/\s+/g, "");
     if (cleaned.length % 4 === 1 || !/^[A-Za-z0-9+/]*={0,2}$/.test(cleaned)) {
       throw new FsError("Invalid base64 input.", "invalid");
     }

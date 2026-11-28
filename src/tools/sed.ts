@@ -124,7 +124,7 @@ export function parseSubstitution(script: string, extended: boolean): Substituti
 }
 
 function toJsReplacement(value: string): string {
-  return value.replaceAll("&", "$&").replace(/\\(\d)/g, "$$$1");
+  return value.replaceAll("&", "$&").replaceAll(/\\(\d)/g, "$$$1");
 }
 
 function transform(text: string, substitutions: Substitution[], quiet: boolean): string {

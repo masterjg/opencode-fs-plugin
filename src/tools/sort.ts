@@ -193,10 +193,10 @@ function normalizeText(value: string, input: Input, spec?: KeySpec): string {
   let text = value;
   if (spec?.modifiers.has("i") === true || input.ignoreNonPrinting === true) {
     // eslint-disable-next-line no-control-regex -- `sort -i` removes non-printing bytes by definition
-    text = text.replace(/[\x00-\x08\x0b-\x1f\x7f]/g, "");
+    text = text.replaceAll(/[\x00-\x08\x0b-\x1f\x7f]/g, "");
   }
   if (spec?.modifiers.has("d") === true || input.dictionary === true) {
-    text = text.replace(/[^A-Za-z0-9\s]/g, "");
+    text = text.replaceAll(/[^A-Za-z0-9\s]/g, "");
   }
   if (spec?.modifiers.has("f") === true || input.ignoreCase === true) {
     text = text.toLowerCase();

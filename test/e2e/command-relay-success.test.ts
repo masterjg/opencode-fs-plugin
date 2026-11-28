@@ -50,7 +50,7 @@ vi.mock("procage", async () => {
       state.spawnEnv = options.env;
       const socketPath = state.options?.relay_control_socket;
       const runId = BigInt(state.options?.relay_run_id as string);
-      if (typeof socketPath !== "string") throw new Error("relay control socket missing");
+      if (typeof socketPath !== "string") throw new TypeError("relay control socket missing");
       const socket = net.createConnection(socketPath);
       await once(socket, "connect");
       const frames: Buffer[] = [];

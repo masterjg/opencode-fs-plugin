@@ -46,7 +46,7 @@ export const trTool: ToolSpec<Input> = {
     for await (const line of lines(inputStream(targets.map((target) => target.full), io.stdin))) {
       let text = "";
       let previous = "";
-      for (const char of Array.from(line.text)) {
+      for (const char of [...line.text]) {
         if (input.delete === true) {
           if (source.includes(char)) continue;
           text += char;

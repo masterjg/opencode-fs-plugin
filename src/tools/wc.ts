@@ -82,8 +82,8 @@ function count(data: Buffer): Counts {
   const lines = text.length === 0 ? 0 : text.split("\n").length - (text.endsWith("\n") ? 1 : 0);
   /* v8 ignore next */
   const words = text.trim().length === 0 ? 0 : text.trim().split(/\s+/).length;
-  const maxLine = text.split("\n").reduce((max, line) => Math.max(max, Array.from(line).length), 0);
-  return { lines, words, bytes: data.length, chars: Array.from(text).length, maxLine };
+  const maxLine = text.split("\n").reduce((max, line) => Math.max(max, [...line].length), 0);
+  return { lines, words, bytes: data.length, chars: [...text].length, maxLine };
 }
 
 function format(counts: Counts, name: string, input: Input, defaults: boolean): string {

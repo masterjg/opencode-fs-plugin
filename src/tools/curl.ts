@@ -458,6 +458,7 @@ async function* bodyChunks(
   mapError: (error: unknown) => FsError,
 ): AsyncGenerator<Buffer> {
   if (response.body === null) return;
+  // eslint-disable-next-line n/no-unsupported-features/node-builtins -- stable since Node 22.17, inside our >=22.22.2 floor
   const stream = Readable.fromWeb(response.body as never);
   try {
     for await (const chunk of stream) {

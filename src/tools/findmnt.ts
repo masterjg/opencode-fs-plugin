@@ -63,7 +63,7 @@ export function parseMount(line: string): Mount {
   const fields = line.split(" ");
   const separator = fields.indexOf("-");
   const decode = (value: string): string =>
-    value.replace(/\\([0-7]{3})/g, (_match, octal: string) =>
+    value.replaceAll(/\\([0-7]{3})/g, (_match, octal: string) =>
       String.fromCharCode(Number.parseInt(octal, 8)));
   return {
     target: decode(fields[4] as string),

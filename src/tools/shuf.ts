@@ -38,7 +38,7 @@ export const shufTool: ToolSpec<Input> = {
     const delimiter = input.zeroTerminated === true ? "\0" : "\n";
     const rows = data.toString("utf8").split(delimiter);
     /* v8 ignore next */
-    if (rows[rows.length - 1] === "") rows.pop();
+    if (rows.at(-1) === "") rows.pop();
     for (let index = rows.length - 1; index > 0; index--) {
       const swap = crypto.randomInt(index + 1);
       [rows[index], rows[swap]] = [rows[swap] as string, rows[index] as string];

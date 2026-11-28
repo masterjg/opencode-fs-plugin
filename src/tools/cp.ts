@@ -57,7 +57,7 @@ export const cpTool: ToolSpec<Input> = {
   async run(ctx, input) {
     const archive = input.archive === true;
     const recursive = archive || input.recursive === true;
-    const dereference = archive ? false : input.dereference !== false;
+    const dereference = !archive && input.dereference !== false;
     const preserve = archive || input.preserve === true;
 
     const requestedSources = sourcesFrom(input);

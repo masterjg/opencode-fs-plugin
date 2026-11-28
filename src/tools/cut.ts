@@ -59,7 +59,7 @@ export const cutTool: ToolSpec<Input> = {
         const selected = select(fields, ranges, input.complement === true);
         output.push(selected.join(input.outputDelimiter ?? delimiter));
       } else {
-        const units = mode === "chars" ? Array.from(line.text) : [...Buffer.from(line.text, "utf8")].map((byte) => String.fromCharCode(byte));
+        const units = mode === "chars" ? [...line.text] : [...Buffer.from(line.text, "utf8")].map((byte) => String.fromCharCode(byte));
         output.push(select(units, ranges, input.complement === true).join(""));
       }
     }

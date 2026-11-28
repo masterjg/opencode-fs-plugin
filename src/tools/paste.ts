@@ -69,7 +69,7 @@ export const pasteTool: ToolSpec<Input> = {
 function splitLines(data: Buffer): string[] {
   const rows = data.toString("utf8").split("\n");
   /* v8 ignore next */
-  if (rows[rows.length - 1] === "") rows.pop();
+  if (rows.at(-1) === "") rows.pop();
   return rows;
 }
 

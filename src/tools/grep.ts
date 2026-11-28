@@ -173,7 +173,7 @@ function search(
   }
   const rows = data.toString("utf8").split("\n");
   /* v8 ignore next */
-  if (rows[rows.length - 1] === "") rows.pop();
+  if (rows.at(-1) === "") rows.pop();
   const maxCount = input.maxCount ?? input.limit;
   const before = input.before ?? input.context ?? 0;
   const after = input.after ?? input.context ?? 0;
