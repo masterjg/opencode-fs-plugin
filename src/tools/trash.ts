@@ -51,7 +51,7 @@ export const trashTool: ToolSpec<Input> = {
     }
 
     const trashed: string[] = [];
-    for (const requested of (((input.paths as unknown as Iterable<string>) as unknown as Iterable<string>) as unknown as Iterable<string>)) {
+    for (const requested of input.paths) {
       const target: ResolvedTarget = await ctx.sandbox.resolveExisting(requested);
       ctx.sandbox.assertSafeToDelete(target.full);
       await ctx.permission.assert([{ target, boundary: target.full }]);

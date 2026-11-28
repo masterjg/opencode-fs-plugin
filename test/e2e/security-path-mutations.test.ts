@@ -30,11 +30,21 @@ vi.mock("node:fs/promises", async (importOriginal: <T = unknown>() => Promise<T>
   return {
     ...actual,
     chown: async (...args: Parameters<typeof actual.chown>) : Promise<void> => {
-      chownState.calls.push({ op: "chown", path: String(args[0]), uid: Number(args[1]), gid: Number(args[2]) });
+      chownState.calls.push({
+        op: "chown",
+        path: String(args[0]),
+        uid: Number(args[1]),
+        gid: Number(args[2]),
+      });
       return actual.chown(...args);
     },
     lchown: async (...args: Parameters<typeof actual.lchown>) : Promise<void> => {
-      chownState.calls.push({ op: "lchown", path: String(args[0]), uid: Number(args[1]), gid: Number(args[2]) });
+      chownState.calls.push({
+        op: "lchown",
+        path: String(args[0]),
+        uid: Number(args[1]),
+        gid: Number(args[2]),
+      });
       return actual.lchown(...args);
     },
   };
@@ -52,7 +62,7 @@ const roots: string[] = [];
 
 afterEach(async () : Promise<void> => {
   chownState.calls.length = 0;
-  for (const root of (((roots.splice(0) as unknown as Iterable<string>) as unknown as Iterable<string>) as unknown as Iterable<string>)) await fs.rm(root, { recursive: true, force: true });
+  for (const root of (roots.splice(0) as unknown as Iterable<string>)) await fs.rm(root, { recursive: true, force: true });
 });
 
 interface GatedRun {
@@ -79,7 +89,12 @@ async function runGated<I>(
   };
   const gateFor: (action: string) => PermissionGate = (action: string): PermissionGate =>
     new PermissionGate(
-      { sessionID: "ses_test", agent: "worker", messageID: "msg_test", id: "call_test" },
+      {
+        sessionID: "ses_test",
+        agent: "worker",
+        messageID: "msg_test",
+        id: "call_test",
+      },
       action,
       (full: string) : string => sandbox.resource(full),
       assertPermission,
@@ -129,7 +144,13 @@ async function setup(): Promise<{ root: string; outside: string; external: strin
   const tree: string = path.join(outside, "tree");
   await fs.mkdir(path.join(tree, "sub"), { recursive: true });
   await fs.writeFile(path.join(tree, "sub/file"), "x");
-  return { root, outside, external, tree, sb: await Sandbox.create(root) };
+  return {
+    root,
+    outside,
+    external,
+    tree,
+    sb: await Sandbox.create(root),
+  };
 }
 
 describe("sandbox root resolution", () : void => {
@@ -199,7 +220,11 @@ describe("final symlink mutation gating", () : void => {
 
     const run: GatedRun = await runGated(
                                   chmodTool,
-                                  { paths: ["tree"], mode: "700", recursive: true },
+                                  {
+                                    paths: ["tree"],
+                                    mode: "700",
+                                    recursive: true,
+                                  },
                                   sb,
                                 );
     expect(run.error).toBeUndefined();
@@ -211,7 +236,12 @@ describe("final symlink mutation gating", () : void => {
     await fs.unlink(path.join(tree, "external-link"));
     const noFollow: GatedRun = await runGated(
       chmodTool,
-      { paths: ["tree"], mode: "755", recursive: true, noDereference: true },
+      {
+        paths: ["tree"],
+        mode: "755",
+        recursive: true,
+        noDereference: true,
+      },
       sb,
     );
     expect(noFollow.error).toBeUndefined();
@@ -274,7 +304,12 @@ describe("final symlink mutation gating", () : void => {
     expect(allowed.result?.metadata).toMatchObject({ changed: 1 });
     expect(resourceList(allowed, "fs_chown")).toContain(external);
     expect(chownCallsSince(allowedMark)).toEqual([
-      { op: "chown", path: external, uid, gid: before.gid },
+      {
+        op: "chown",
+        path: external,
+        uid,
+        gid: before.gid,
+      },
     ]);
     expect((await fs.lstat(external)).uid).toBe(uid);
   });
@@ -290,7 +325,11 @@ describe("final symlink mutation gating", () : void => {
     const deniedMark: number = chownMark();
     const denied: GatedRun = await runGated(
                                      chownTool,
-                                     { paths: ["alias"], uid, recursive: true },
+                                     {
+                                       paths: ["alias"],
+                                       uid,
+                                       recursive: true,
+                                     },
                                      sb,
                                      denyExternal,
                                    );
@@ -306,7 +345,11 @@ describe("final symlink mutation gating", () : void => {
     const allowedMark: number = chownMark();
     const allowed: GatedRun = await runGated(
                                       chownTool,
-                                      { paths: ["alias"], uid, recursive: true },
+                                      {
+                                        paths: ["alias"],
+                                        uid,
+                                        recursive: true,
+                                      },
                                       sb,
                                     );
     expect(allowed.error).toBeUndefined();
@@ -318,7 +361,7 @@ describe("final symlink mutation gating", () : void => {
                                path.join(tree, "sub/file"),
                              ]),
     );
-    for (const resource of (((resources as unknown as Iterable<string>) as unknown as Iterable<string>) as unknown as Iterable<string>)) expect(resource.startsWith("/")).toBe(true);
+    for (const resource of resources) expect(resource.startsWith("/")).toBe(true);
     const allowedCalls: ChownCall[] = chownCallsSince(allowedMark);
     expect(allowedCalls.every((call: ChownCall) : boolean => call.op === "chown")).toBe(true);
     expect(allowedCalls.map((call: ChownCall) : string => call.path).sort()).toEqual(
@@ -342,7 +385,11 @@ describe("final symlink mutation gating", () : void => {
     const followMark: number = chownMark();
     const run: GatedRun = await runGated(
                                   chownTool,
-                                  { paths: ["tree"], uid, recursive: true },
+                                  {
+                                    paths: ["tree"],
+                                    uid,
+                                    recursive: true,
+                                  },
                                   sb,
                                 );
     expect(run.error).toBeUndefined();
@@ -355,7 +402,12 @@ describe("final symlink mutation gating", () : void => {
     const noFollowMark: number = chownMark();
     const noFollow: GatedRun = await runGated(
       chownTool,
-      { paths: ["tree"], uid, recursive: true, noDereference: true },
+      {
+        paths: ["tree"],
+        uid,
+        recursive: true,
+        noDereference: true,
+      },
       sb,
     );
     expect(noFollow.error).toBeUndefined();
@@ -577,7 +629,11 @@ describe("final symlink mutation gating", () : void => {
 
     const chmodDenied: GatedRun = await runGated(
       chmodTool,
-      { paths: ["aliasdir/target.txt"], mode: "600", noDereference: true },
+      {
+        paths: ["aliasdir/target.txt"],
+        mode: "600",
+        noDereference: true,
+      },
       sb,
       denyExternal,
     );
@@ -586,7 +642,11 @@ describe("final symlink mutation gating", () : void => {
 
     const chmodAllowed: GatedRun = await runGated(
       chmodTool,
-      { paths: ["aliasdir/target.txt"], mode: "600", noDereference: true },
+      {
+        paths: ["aliasdir/target.txt"],
+        mode: "600",
+        noDereference: true,
+      },
       sb,
     );
     expect(chmodAllowed.error).toBeUndefined();
@@ -596,7 +656,11 @@ describe("final symlink mutation gating", () : void => {
     const chownDeniedMark: number = chownMark();
     const chownDenied: GatedRun = await runGated(
       chownTool,
-      { paths: ["aliasdir/target.txt"], uid, noDereference: true },
+      {
+        paths: ["aliasdir/target.txt"],
+        uid,
+        noDereference: true,
+      },
       sb,
       denyExternal,
     );
@@ -608,13 +672,22 @@ describe("final symlink mutation gating", () : void => {
     const chownAllowedMark: number = chownMark();
     const chownAllowed: GatedRun = await runGated(
       chownTool,
-      { paths: ["aliasdir/target.txt"], uid, noDereference: true },
+      {
+        paths: ["aliasdir/target.txt"],
+        uid,
+        noDereference: true,
+      },
       sb,
     );
     expect(chownAllowed.error).toBeUndefined();
     expect(resourceList(chownAllowed, "fs_chown")).toContain(external);
     expect(chownCallsSince(chownAllowedMark)).toEqual([
-      { op: "lchown", path: external, uid, gid: before.gid },
+      {
+        op: "lchown",
+        path: external,
+        uid,
+        gid: before.gid,
+      },
     ]);
 
     const link: string = path.join(outside, "link");
@@ -623,7 +696,11 @@ describe("final symlink mutation gating", () : void => {
     const linkChownDeniedMark: number = chownMark();
     const linkChownDenied: GatedRun = await runGated(
       chownTool,
-      { paths: ["aliasdir/link"], uid, noDereference: true },
+      {
+        paths: ["aliasdir/link"],
+        uid,
+        noDereference: true,
+      },
       sb,
       denyExternal,
     );
@@ -636,13 +713,22 @@ describe("final symlink mutation gating", () : void => {
     const linkChownAllowedMark: number = chownMark();
     const linkChownAllowed: GatedRun = await runGated(
       chownTool,
-      { paths: ["aliasdir/link"], uid, noDereference: true },
+      {
+        paths: ["aliasdir/link"],
+        uid,
+        noDereference: true,
+      },
       sb,
     );
     expect(linkChownAllowed.error).toBeUndefined();
     expect(resourceList(linkChownAllowed, "fs_chown")).toContain(link);
     expect(chownCallsSince(linkChownAllowedMark)).toEqual([
-      { op: "lchown", path: link, uid, gid: linkBefore.gid },
+      {
+        op: "lchown",
+        path: link,
+        uid,
+        gid: linkBefore.gid,
+      },
     ]);
     expect((await fs.lstat(link)).isSymbolicLink()).toBe(true);
     expect((await fs.lstat(external)).uid).toBe(before.uid);
@@ -650,7 +736,11 @@ describe("final symlink mutation gating", () : void => {
     const targetMode: number = (await fs.stat(external)).mode & 0o777;
     const linkChmod: GatedRun = await runGated(
       chmodTool,
-      { paths: ["aliasdir/link"], mode: "640", noDereference: true },
+      {
+        paths: ["aliasdir/link"],
+        mode: "640",
+        noDereference: true,
+      },
       sb,
     );
     expect(linkChmod.error).toMatchObject({ code: "unsupported" });
@@ -677,7 +767,11 @@ describe("final symlink mutation gating", () : void => {
     const truncateBefore: Stats = await fs.lstat(external);
     const truncateDenied: GatedRun = await runGated(
       truncateTool,
-      { paths: ["aliasdir/target.txt"], size: "0", noDereference: true },
+      {
+        paths: ["aliasdir/target.txt"],
+        size: "0",
+        noDereference: true,
+      },
       sb,
       denyExternal,
     );

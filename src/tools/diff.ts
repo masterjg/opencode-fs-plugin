@@ -189,7 +189,7 @@ async function diffDirs(
 
   const output: string[] = [];
   let index: number = 0;
-  for (const item of (((items as unknown as Iterable<DiffItem>) as unknown as Iterable<DiffItem>) as unknown as Iterable<DiffItem>)) {
+  for (const item of items) {
     if (item.kind === "text") {
       output.push(item.text);
       continue;
@@ -208,15 +208,15 @@ async function planDir(
   signal: AbortSignal,
 ): Promise<void> {
   const names: Set<string> = new Set<string>();
-  for (const dir of ((([left, right] as unknown as Iterable<string>) as unknown as Iterable<string>) as unknown as Iterable<string>)) {
+  for (const dir of ([left, right] as unknown as Iterable<string>)) {
     throwIfAborted(signal);
-    for (const name of (((await fs.readdir(dir) as unknown as Iterable<string>) as unknown as Iterable<string>) as unknown as Iterable<string>)) {
+    for (const name of (await fs.readdir(dir) as unknown as Iterable<string>)) {
       throwIfAborted(signal);
       if (input.exclude?.some((pattern: string) : boolean => name.includes(pattern.replaceAll("*", ""))) === true) continue;
       names.add(name);
     }
   }
-  for (const name of ((([...names].sort() as unknown as Iterable<string>) as unknown as Iterable<string>) as unknown as Iterable<string>)) {
+  for (const name of ([...names].sort() as unknown as Iterable<string>)) {
     throwIfAborted(signal);
     const leftPath: string = path.join(left, name);
     const rightPath: string = path.join(right, name);
@@ -242,7 +242,11 @@ async function planDir(
       /* v8 ignore next */
       items.push({ kind: "text", text: `File ${leftPath} is a directory while file ${rightPath} is not\n` });
     } else {
-      items.push({ kind: "file", left: leftPath, right: rightPath });
+      items.push({
+        kind: "file",
+        left: leftPath,
+        right: rightPath,
+      });
     }
   }
 }

@@ -24,7 +24,7 @@ import { makeRoot, pathExists, runSpec } from "../helpers.js";
 const roots: string[] = [];
 
 afterEach(async () : Promise<void> => {
-  for (const root of (((roots.splice(0) as unknown as Iterable<string>) as unknown as Iterable<string>) as unknown as Iterable<string>)) await fs.rm(root, { recursive: true, force: true });
+  for (const root of (roots.splice(0) as unknown as Iterable<string>)) await fs.rm(root, { recursive: true, force: true });
 });
 
 async function setup(): Promise<{ root: string; sb: Sandbox }> {
@@ -217,7 +217,11 @@ describe("source aliases", () : void => {
     const { root, sb }: { root: string; sb: Sandbox; } = await setup();
     await runSpec(
             lnTool,
-            { source: "a.txt", destination: "link", symbolic: true },
+            {
+              source: "a.txt",
+              destination: "link",
+              symbolic: true,
+            },
             sb,
           );
     expect(await fs.readlink(path.join(root, "link"))).toBe("a.txt");
@@ -259,7 +263,11 @@ describe("grep limit alias", () : void => {
     const { sb }: { root: string; sb: Sandbox; } = await setup();
     const result: RunSpecResult<{ fixed?: boolean; recursive?: boolean; paths?: string[]; path?: string; count?: boolean; ignoreCase?: boolean; exclude?: string[]; context?: number; include?: string[]; invert?: boolean; lineNumbers?: boolean; withFilename?: boolean; noFilename?: boolean; filesWithMatches?: boolean; filesWithoutMatch?: boolean; onlyMatching?: boolean; word?: boolean; line?: boolean; extended?: boolean; before?: number; after?: number; maxCount?: number; limit?: number; noMessages?: boolean; pattern: string; }> = await runSpec(
                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               grepTool,
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              { pattern: ".+", path: "g.txt", limit: 1 },
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              {
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                pattern: ".+",
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                path: "g.txt",
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                limit: 1,
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              },
                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               sb,
                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             );
     expect(result.result.stdout.toString().trim()).toBe("one");
@@ -269,7 +277,12 @@ describe("grep limit alias", () : void => {
     const { sb }: { root: string; sb: Sandbox; } = await setup();
     const result: RunSpecResult<{ fixed?: boolean; recursive?: boolean; paths?: string[]; path?: string; count?: boolean; ignoreCase?: boolean; exclude?: string[]; context?: number; include?: string[]; invert?: boolean; lineNumbers?: boolean; withFilename?: boolean; noFilename?: boolean; filesWithMatches?: boolean; filesWithoutMatch?: boolean; onlyMatching?: boolean; word?: boolean; line?: boolean; extended?: boolean; before?: number; after?: number; maxCount?: number; limit?: number; noMessages?: boolean; pattern: string; }> = await runSpec(
       grepTool,
-      { pattern: ".+", path: "g.txt", limit: 1, filesWithMatches: true },
+      {
+        pattern: ".+",
+        path: "g.txt",
+        limit: 1,
+        filesWithMatches: true,
+      },
       sb,
     );
     expect(result.result.stdout.toString()).toContain("g.txt");

@@ -43,14 +43,14 @@ export const teeTool: ToolSpec<Input> = {
       : await collect(io.stdin as AsyncIterable<Buffer>);
 
     const targets: Array<{ requested: string; target: ResolvedTarget }> = [];
-    for (const requested of (((paths as unknown as Iterable<string>) as unknown as Iterable<string>) as unknown as Iterable<string>)) {
+    for (const requested of paths) {
       const target: ResolvedTarget = await resolveOutputTarget(ctx.sandbox, requested);
       targets.push({ requested, target });
     }
     await ctx.permission.assert(
       targets.map(({ target }: { requested: string; target: ResolvedTarget; }) : { target: ResolvedTarget; boundary: string; } => ({ target, boundary: outputBoundary(target.full) })),
     );
-    for (const target of (((targets as unknown as Iterable<{ requested: string; target: ResolvedTarget; }>) as unknown as Iterable<{ requested: string; target: ResolvedTarget; }>) as unknown as Iterable<{ requested: string; target: ResolvedTarget; }>)) {
+    for (const target of targets) {
       await writeOutput(
               target.target.full,
               data,
@@ -59,6 +59,10 @@ export const teeTool: ToolSpec<Input> = {
               ctx.signal,
             );
     }
-    return { stdout: data, exitCode: 0, metadata: { files: paths, append: input.append === true } };
+    return {
+      stdout: data,
+      exitCode: 0,
+      metadata: { files: paths, append: input.append === true },
+    };
   },
 };

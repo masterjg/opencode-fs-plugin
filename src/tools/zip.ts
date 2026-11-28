@@ -38,7 +38,11 @@ const ZipSchema: TObject<{ archive: TString; paths: TOptional<TArray<TString>>; 
   {
     archive: Type.String({ minLength: 1, description: "ZIP archive to create." }),
     paths: Type.Optional(Type.Array(Type.String({ minLength: 1 }), { minItems: 1 })),
-    level: Type.Optional(Type.Integer({ minimum: 0, maximum: 9, description: "Compression level." })),
+    level: Type.Optional(Type.Integer({
+      minimum: 0,
+      maximum: 9,
+      description: "Compression level.",
+    })),
     input: Type.Optional(Type.String({ description: "Text data to archive when paths are omitted." })),
     member: Type.Optional(Type.String({ description: "Archive member name for stream input." })),
   },
@@ -106,12 +110,16 @@ export const zipTool: ToolSpec<ZipInput> = {
     }
 
     const members: Array<{ name: string; full: string; stats: Awaited<ReturnType<typeof fs.lstat>> }> = [];
-    for (const requested of (((requestedPaths as unknown as Iterable<string>) as unknown as Iterable<string>) as unknown as Iterable<string>)) {
+    for (const requested of requestedPaths) {
       throwIfAborted(ctx.signal);
       const target: ResolvedTarget = await ctx.sandbox.resolveExisting(requested, { allowRoot: true });
       const stats: Stats | BigIntStats = await ctx.sandbox.lstat(target.full, requested);
       const base: string = path.basename(path.resolve(requested));
-      members.push({ name: base, full: target.full, stats });
+      members.push({
+        name: base,
+        full: target.full,
+        stats,
+      });
       if (stats.isDirectory()) {
         await collectMembers(
                 target.full,
@@ -134,7 +142,7 @@ export const zipTool: ToolSpec<ZipInput> = {
     await ctx.permission.assert([...entries, { target: archive, boundary: outputBoundary(archive.full) }]);
 
     const writer: ZipWriter = new ZipWriter();
-    for (const member of (((members as unknown as Iterable<{ name: string; full: string; stats: Awaited<ReturnType<typeof fs.lstat>>; }>) as unknown as Iterable<{ name: string; full: string; stats: Awaited<ReturnType<typeof fs.lstat>>; }>) as unknown as Iterable<{ name: string; full: string; stats: Awaited<ReturnType<typeof fs.lstat>>; }>)) {
+    for (const member of members) {
       throwIfAborted(ctx.signal);
       const name: string = member.name.split(path.sep).join("/");
       if (member.stats.isDirectory()) {
@@ -199,7 +207,7 @@ export const unzipTool: ToolSpec<UnzipInput> = {
       : await resolveOutputTarget(ctx.sandbox, input.directory);
     const root: string = rootTarget.full;
     if (input.mode === "list") {
-      for (const entry of (((zip.entries as unknown as Iterable<yauzl.Entry>) as unknown as Iterable<yauzl.Entry>) as unknown as Iterable<yauzl.Entry>)) {
+      for (const entry of zip.entries) {
         throwIfAborted(ctx.signal);
         names.push(entry.fileName);
       }
@@ -214,7 +222,7 @@ export const unzipTool: ToolSpec<UnzipInput> = {
       mode: number;
     }> = [];
     const plannedPaths: Set<string> = new Set<string>();
-    for (const entry of (((zip.entries as unknown as Iterable<yauzl.Entry>) as unknown as Iterable<yauzl.Entry>) as unknown as Iterable<yauzl.Entry>)) {
+    for (const entry of zip.entries) {
       throwIfAborted(ctx.signal);
       const name: string | undefined = safeName(entry.fileName);
       /* v8 ignore next */
@@ -247,7 +255,14 @@ export const unzipTool: ToolSpec<UnzipInput> = {
         assertSafeLinkTarget(linkname);
       }
       plannedPaths.add(target.full);
-      planned.push({ entry, name, kind, target, linkname, mode });
+      planned.push({
+        entry,
+        name,
+        kind,
+        target,
+        linkname,
+        mode,
+      });
     }
     throwIfAborted(ctx.signal);
     assertArchiveSymlinkPlan(planned);
@@ -257,7 +272,7 @@ export const unzipTool: ToolSpec<UnzipInput> = {
             { target: rootTarget, boundary: root },
           );
     await fs.mkdir(root, { recursive: true });
-    for (const item of (((planned as unknown as Iterable<{ entry: yauzl.Entry; name: string; kind: "file" | "directory" | "symlink"; target: Awaited<ReturnType<typeof resolveArchiveTarget>>; linkname: string | undefined; mode: number; }>) as unknown as Iterable<{ entry: yauzl.Entry; name: string; kind: "file" | "directory" | "symlink"; target: Awaited<ReturnType<typeof resolveArchiveTarget>>; linkname: string | undefined; mode: number; }>) as unknown as Iterable<{ entry: yauzl.Entry; name: string; kind: "file" | "directory" | "symlink"; target: Awaited<ReturnType<typeof resolveArchiveTarget>>; linkname: string | undefined; mode: number; }>)) {
+    for (const item of planned) {
       throwIfAborted(ctx.signal);
       if (item.kind === "directory") {
         await fs.mkdir(item.target.full, { recursive: true });
@@ -280,7 +295,7 @@ export const unzipTool: ToolSpec<UnzipInput> = {
       names.push(item.name);
     }
     const directories: { entry: yauzl.Entry; name: string; kind: "file" | "directory" | "symlink"; target: Awaited<ReturnType<typeof resolveArchiveTarget>>; linkname: string | undefined; mode: number; }[] = finalDirectoryPlans(planned);
-    for (const item of (((directories as unknown as Iterable<{ entry: yauzl.Entry; name: string; kind: "file" | "directory" | "symlink"; target: Awaited<ReturnType<typeof resolveArchiveTarget>>; linkname: string | undefined; mode: number; }>) as unknown as Iterable<{ entry: yauzl.Entry; name: string; kind: "file" | "directory" | "symlink"; target: Awaited<ReturnType<typeof resolveArchiveTarget>>; linkname: string | undefined; mode: number; }>) as unknown as Iterable<{ entry: yauzl.Entry; name: string; kind: "file" | "directory" | "symlink"; target: Awaited<ReturnType<typeof resolveArchiveTarget>>; linkname: string | undefined; mode: number; }>)) {
+    for (const item of directories) {
       throwIfAborted(ctx.signal);
       await chmodDirectoryNoFollow(item.target.full, safeDirectoryMode(item.mode));
     }
@@ -303,9 +318,13 @@ async function collectMembers(
     concurrency,
     signal,
   });
-  for (const entry of (((walked as unknown as Iterable<WalkEntry>) as unknown as Iterable<WalkEntry>) as unknown as Iterable<WalkEntry>)) {
+  for (const entry of walked) {
     const relative: string = path.relative(full, entry.path).split(path.sep).join("/");
-    members.push({ name: `${name}/${relative}`, full: entry.path, stats: entry.stats });
+    members.push({
+      name: `${name}/${relative}`,
+      full: entry.path,
+      stats: entry.stats,
+    });
   }
 }
 

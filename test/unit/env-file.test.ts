@@ -21,7 +21,7 @@ import {
 const roots: string[] = [];
 
 afterEach(async () : Promise<void> => {
-  for (const root of (((roots.splice(0) as unknown as Iterable<string>) as unknown as Iterable<string>) as unknown as Iterable<string>)) await fs.rm(root, { recursive: true, force: true });
+  for (const root of (roots.splice(0) as unknown as Iterable<string>)) await fs.rm(root, { recursive: true, force: true });
 });
 
 async function makeDir(): Promise<string> {
@@ -147,13 +147,13 @@ describe("env file parser", () : void => {
   });
 
   it("rejects invalid names without echoing the line", () : void => {
-    for (const line of ((([
+    for (const line of ([
                             "=x",
                             "1BAD=x",
                             "BAD-NAME=x",
                             "A.B=x",
                             "BAD NAME=x",
-                          ] as unknown as Iterable<string>) as unknown as Iterable<string>) as unknown as Iterable<string>)) {
+                          ] as unknown as Iterable<string>)) {
       const message: string = messageOf(() : Record<string, string> => parseEnvFile(line, "test.env"));
       expect(message).toMatch(/line 1: invalid environment variable name\./);
       expect(message).not.toContain("BAD");

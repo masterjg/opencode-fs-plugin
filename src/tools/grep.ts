@@ -76,7 +76,7 @@ import type { ResolvedTarget } from "../core/sandbox.js";
      const paths: string[] = pathsFrom(input) ?? [];
      const targets: Target[] = [];
      if (paths.length > 0) {
-       for (const requested of (((paths as unknown as Iterable<string>) as unknown as Iterable<string>) as unknown as Iterable<string>)) {
+       for (const requested of paths) {
          let target: ResolvedTarget;
          try {
            target = await ctx.sandbox.resolveFollow(requested);
@@ -95,12 +95,12 @@ import type { ResolvedTarget } from "../core/sandbox.js";
            if (input.recursive !== true) {
              throw new FsError(`"${requested}" is a directory; recursive is required.`, "not-file");
            }
-           for (const entry of (((await walkAll(target.full, {
+           for (const entry of (await walkAll(target.full, {
              recursive: true,
              includeHidden: true,
              signal: ctx.signal,
              concurrency: ctx.concurrency,
-           }) as unknown as Iterable<WalkEntry>) as unknown as Iterable<WalkEntry>) as unknown as Iterable<WalkEntry>)) {
+           }) as unknown as Iterable<WalkEntry>)) {
              /* v8 ignore next */
              if (!entry.stats.isFile()) continue;
              const resource: string = entry.path;
@@ -159,7 +159,7 @@ import type { ResolvedTarget } from "../core/sandbox.js";
          },
          ctx.signal,
        );
-       for (const result of (((results as unknown as Iterable<{ lines: string[]; matched: boolean; } | undefined>) as unknown as Iterable<{ lines: string[]; matched: boolean; } | undefined>) as unknown as Iterable<{ lines: string[]; matched: boolean; } | undefined>)) {
+       for (const result of results) {
          /* v8 ignore next */
          if (result === undefined) continue;
          output.push(...result.lines);
@@ -230,7 +230,7 @@ import type { ResolvedTarget } from "../core/sandbox.js";
      }
      if (input.onlyMatching === true) {
        regex.lastIndex = 0;
-       for (const match of (((row.matchAll(regex) as unknown as Iterable<RegExpExecArray>) as unknown as Iterable<RegExpExecArray>) as unknown as Iterable<RegExpExecArray>)) {
+       for (const match of (row.matchAll(regex) as unknown as Iterable<RegExpExecArray>)) {
          /* v8 ignore next */
          lines.push(`${showName ? `${name}:` : ""}${input.lineNumbers === true ? `${index + 1}:` : ""}${match[0]}`);
        }

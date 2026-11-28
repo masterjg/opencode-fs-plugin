@@ -43,9 +43,13 @@ export const wcTool: ToolSpec<Input> = {
   async run(ctx: RunContext, input: { paths?: string[]; lines?: boolean; bytes?: boolean; words?: boolean; chars?: boolean; maxLineLength?: boolean; }, io: IO) : Promise<ToolResult> {
     const paths: string[] = input.paths ?? [];
     const targets: Array<{ requested: string; full: string; target: ResolvedTarget }> = [];
-    for (const requested of (((paths as unknown as Iterable<string>) as unknown as Iterable<string>) as unknown as Iterable<string>)) {
+    for (const requested of paths) {
       const target: ResolvedTarget = await ctx.sandbox.resolveFollow(requested);
-      targets.push({ requested, full: target.full, target });
+      targets.push({
+        requested,
+        full: target.full,
+        target,
+      });
     }
     if (targets.length > 0) {
       await ctx.permission.assert(targets.map(({ target }: { requested: string; full: string; target: ResolvedTarget; }) : { target: ResolvedTarget; boundary: string; } => ({ target, boundary: target.full })));
@@ -55,7 +59,7 @@ export const wcTool: ToolSpec<Input> = {
     if (targets.length === 0) {
       results.push({ name: "", counts: count(await collect(await inputStream([], io.stdin))) });
     } else {
-      for (const target of (((targets as unknown as Iterable<{ requested: string; full: string; target: ResolvedTarget; }>) as unknown as Iterable<{ requested: string; full: string; target: ResolvedTarget; }>) as unknown as Iterable<{ requested: string; full: string; target: ResolvedTarget; }>)) {
+      for (const target of targets) {
         results.push({ name: target.requested, counts: count(await collect(readFiles([target.full]))) });
       }
     }
@@ -68,7 +72,13 @@ export const wcTool: ToolSpec<Input> = {
         chars: sum.chars + result.counts.chars,
         maxLine: Math.max(sum.maxLine, result.counts.maxLine),
       }),
-      { lines: 0, words: 0, bytes: 0, chars: 0, maxLine: 0 },
+      {
+        lines: 0,
+        words: 0,
+        bytes: 0,
+        chars: 0,
+        maxLine: 0,
+      },
     );
     if (results.length > 1) results.push({ name: "total", counts: total });
 
@@ -91,7 +101,13 @@ function count(data: Buffer): Counts {
   /* v8 ignore next */
   const words: number = text.trim().length === 0 ? 0 : text.trim().split(/\s+/).length;
   const maxLine: number = text.split("\n").reduce((max: number, line: string) : number => Math.max(max, [...line].length), 0);
-  return { lines, words, bytes: data.length, chars: [...text].length, maxLine };
+  return {
+    lines,
+    words,
+    bytes: data.length,
+    chars: [...text].length,
+    maxLine,
+  };
 }
 
 function format(counts: Counts, name: string, input: Input, defaults: boolean): string {

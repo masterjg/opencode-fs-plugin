@@ -95,7 +95,11 @@ describe("relay protocol", () : void => {
   });
 
   it("decodes HELLO and encodes HELLO_ACK", () : void => {
-    expect(decodeHello(helloPayload(9n, 123))).toEqual({ version: 1, runId: 9n, pid: 123 });
+    expect(decodeHello(helloPayload(9n, 123))).toEqual({
+      version: 1,
+      runId: 9n,
+      pid: 123,
+    });
     const ack: { type: number; version: number; protocol: number; maxInflight: number; runId: bigint; } = parseHelloAck(encodeHelloAck(9n, 8));
     expect(ack).toEqual({
       type: RELAY_HELLO_ACK,
@@ -123,25 +127,55 @@ describe("relay protocol", () : void => {
   });
 
   it("round-trips DECIDE_REQ", () : void => {
-    const request: { id: bigint; resource: string; port: number; proto: 1; } = { id: 0xffff_ffff_ffff_ffffn, resource: "example.com", port: 443, proto: 1 as const };
+    const request: { id: bigint; resource: string; port: number; proto: 1; } = {
+      id: 0xffff_ffff_ffff_ffffn,
+      resource: "example.com",
+      port: 443,
+      proto: 1 as const,
+    };
     const frame: Buffer<ArrayBufferLike> = encodeDecisionRequest(request);
     const payload: Buffer<ArrayBufferLike> = frame.subarray(4);
     expect(payload.readUInt8(0)).toBe(RELAY_DECIDE_REQUEST);
     expect(decodeDecisionRequest(payload)).toEqual(request);
 
-    const udp: RelayDecisionRequest = decodeDecisionRequest(encodeDecisionRequest({ id: 1n, resource: "::1", port: 53, proto: 2 }).subarray(4));
-    expect(udp).toEqual({ id: 1n, resource: "::1", port: 53, proto: 2 });
+    const udp: RelayDecisionRequest = decodeDecisionRequest(encodeDecisionRequest({
+      id: 1n,
+      resource: "::1",
+      port: 53,
+      proto: 2,
+    }).subarray(4));
+    expect(udp).toEqual({
+      id: 1n,
+      resource: "::1",
+      port: 53,
+      proto: 2,
+    });
     expect(() : Buffer<ArrayBufferLike> =>
-      encodeDecisionRequest({ id: 1n, resource: "", port: 443, proto: 1 }),
+      encodeDecisionRequest({
+        id: 1n,
+        resource: "",
+        port: 443,
+        proto: 1,
+      }),
     ).toThrow(RelayProtocolError);
     expect(() : Buffer<ArrayBufferLike> =>
-      encodeDecisionRequest({ id: 1n, resource: "a".repeat(RELAY_MAX_RESOURCE + 1), port: 443, proto: 1 }),
+      encodeDecisionRequest({
+        id: 1n,
+        resource: "a".repeat(RELAY_MAX_RESOURCE + 1),
+        port: 443,
+        proto: 1,
+      }),
     ).toThrow(RelayProtocolError);
   });
 
   it("accepts a resource at the relay's bound and rejects one past it", () : void => {
     const longest: string = "a".repeat(RELAY_MAX_RESOURCE);
-    const frame: Buffer<ArrayBufferLike> = encodeDecisionRequest({ id: 1n, resource: longest, port: 443, proto: 1 }).subarray(4);
+    const frame: Buffer<ArrayBufferLike> = encodeDecisionRequest({
+      id: 1n,
+      resource: longest,
+      port: 443,
+      proto: 1,
+    }).subarray(4);
     expect(decodeDecisionRequest(frame).resource).toBe(longest);
 
     const oversized: Buffer<ArrayBuffer> = Buffer.from(frame);
@@ -154,7 +188,12 @@ describe("relay protocol", () : void => {
   });
 
   it("rejects malformed DECIDE_REQ payloads", () : void => {
-    const valid: Buffer<ArrayBufferLike> = encodeDecisionRequest({ id: 5n, resource: "example.com", port: 443, proto: 1 }).subarray(4);
+    const valid: Buffer<ArrayBufferLike> = encodeDecisionRequest({
+      id: 5n,
+      resource: "example.com",
+      port: 443,
+      proto: 1,
+    }).subarray(4);
 
     expect(() : RelayDecisionRequest => decodeDecisionRequest(Buffer.alloc(0))).toThrow(RelayProtocolError);
     expect(() : RelayDecisionRequest => decodeDecisionRequest(Buffer.from([2, 0]))).toThrow(RelayProtocolError);
@@ -170,7 +209,12 @@ describe("relay protocol", () : void => {
     empty.writeUInt8(RELAY_DECIDE_REQUEST, 0);
     expect(() : RelayDecisionRequest => decodeDecisionRequest(empty)).toThrow(RelayProtocolError);
 
-    const forbidden: Buffer<ArrayBufferLike> = encodeDecisionRequest({ id: 1n, resource: "bad host", port: 443, proto: 1 }).subarray(4);
+    const forbidden: Buffer<ArrayBufferLike> = encodeDecisionRequest({
+      id: 1n,
+      resource: "bad host",
+      port: 443,
+      proto: 1,
+    }).subarray(4);
     expect(() : RelayDecisionRequest => decodeDecisionRequest(forbidden)).toThrow(RelayProtocolError);
 
     const invalidUtf8: Buffer<ArrayBuffer> = Buffer.alloc(15);
@@ -181,28 +225,54 @@ describe("relay protocol", () : void => {
     invalidUtf8.writeUInt8(1, 14);
     expect(() : RelayDecisionRequest => decodeDecisionRequest(invalidUtf8)).toThrow(RelayProtocolError);
 
-    const zeroPort: Buffer<ArrayBufferLike> = encodeDecisionRequest({ id: 1n, resource: "a", port: 1, proto: 1 }).subarray(4);
+    const zeroPort: Buffer<ArrayBufferLike> = encodeDecisionRequest({
+      id: 1n,
+      resource: "a",
+      port: 1,
+      proto: 1,
+    }).subarray(4);
     zeroPort.writeUInt16BE(0, 12);
     expect(() : RelayDecisionRequest => decodeDecisionRequest(zeroPort)).toThrow(RelayProtocolError);
 
-    const badProto: Buffer<ArrayBufferLike> = encodeDecisionRequest({ id: 1n, resource: "a", port: 1, proto: 1 }).subarray(4);
+    const badProto: Buffer<ArrayBufferLike> = encodeDecisionRequest({
+      id: 1n,
+      resource: "a",
+      port: 1,
+      proto: 1,
+    }).subarray(4);
     badProto.writeUInt8(3, 14);
     expect(() : RelayDecisionRequest => decodeDecisionRequest(badProto)).toThrow(RelayProtocolError);
   });
 
   it("encodes DECIDE_RESP and truncates long reasons on character boundaries", () : void => {
-    expect(parseDecision(encodeDecisionResponse({ id: 3n, verdict: 1, reason: "allowed" }))).toEqual({
+    expect(parseDecision(encodeDecisionResponse({
+      id: 3n,
+      verdict: 1,
+      reason: "allowed",
+    }))).toEqual({
       type: 2,
       id: 3n,
       verdict: 1,
       reason: "allowed",
     });
-    expect(parseDecision(encodeDecisionResponse({ id: 4n, verdict: 0, reason: "" })).reason).toBe("");
+    expect(parseDecision(encodeDecisionResponse({
+      id: 4n,
+      verdict: 0,
+      reason: "",
+    })).reason).toBe("");
 
-    const ascii: { type: number; id: bigint; verdict: number; reason: string; } = parseDecision(encodeDecisionResponse({ id: 5n, verdict: 0, reason: "x".repeat(4096) }));
+    const ascii: { type: number; id: bigint; verdict: number; reason: string; } = parseDecision(encodeDecisionResponse({
+      id: 5n,
+      verdict: 0,
+      reason: "x".repeat(4096),
+    }));
     expect(ascii.reason).toHaveLength(512);
 
-    const euro: { type: number; id: bigint; verdict: number; reason: string; } = parseDecision(encodeDecisionResponse({ id: 6n, verdict: 0, reason: "€".repeat(1024) }));
+    const euro: { type: number; id: bigint; verdict: number; reason: string; } = parseDecision(encodeDecisionResponse({
+      id: 6n,
+      verdict: 0,
+      reason: "€".repeat(1024),
+    }));
     expect(Buffer.byteLength(euro.reason, "utf8")).toBeLessThanOrEqual(512);
     expect(euro.reason).toBe("€".repeat(170));
   });

@@ -14,7 +14,7 @@ import { makeRoot, runSpec } from "../helpers.js";
 const roots: string[] = [];
 
 afterEach(async () : Promise<void> => {
-  for (const root of (((roots.splice(0) as unknown as Iterable<string>) as unknown as Iterable<string>) as unknown as Iterable<string>)) await fs.rm(root, { recursive: true, force: true });
+  for (const root of (roots.splice(0) as unknown as Iterable<string>)) await fs.rm(root, { recursive: true, force: true });
 });
 
 async function setup(): Promise<{ root: string; sb: Sandbox; }> {
@@ -120,7 +120,11 @@ describe("new pipe stages", () : void => {
             {
       stages: [
         { tool: "cat", args: { paths: ["log"] } },
-        { tool: "cpio", args: { mode: "create", archive: "stream.cpio", member: "log" } },
+        { tool: "cpio", args: {
+          mode: "create",
+          archive: "stream.cpio",
+          member: "log",
+        } },
       ],
     },
             sb,

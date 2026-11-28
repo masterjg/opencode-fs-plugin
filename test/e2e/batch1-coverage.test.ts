@@ -30,7 +30,7 @@ import { makeRoot, runSpec } from "../helpers.js";
 const roots: string[] = [];
 
 afterEach(async () : Promise<void> => {
-  for (const root of (((roots.splice(0) as unknown as Iterable<string>) as unknown as Iterable<string>) as unknown as Iterable<string>)) await fs.rm(root, { recursive: true, force: true });
+  for (const root of (roots.splice(0) as unknown as Iterable<string>)) await fs.rm(root, { recursive: true, force: true });
 });
 
 async function setup(): Promise<{ root: string; sb: Sandbox; }> {
@@ -133,7 +133,11 @@ describe("option and error branches", () : void => {
     const { root, sb }: { root: string; sb: Sandbox; } = await setup();
     const utcDate: RunSpecResult<{ value?: string; utc?: boolean; format?: "date" | "iso" | "unix" | "rfc"; }> = await runSpec(
                                                                                                                          dateTool,
-                                                                                                                         { value: "@0", utc: true, format: "date" },
+                                                                                                                         {
+                                                                                                                           value: "@0",
+                                                                                                                           utc: true,
+                                                                                                                           format: "date",
+                                                                                                                         },
                                                                                                                          sb,
                                                                                                                        );
     expect(utcDate.result.stdout.toString()).toContain("1970");
@@ -153,7 +157,11 @@ describe("option and error branches", () : void => {
     await fs.writeFile(path.join(root, "file"), "x");
     const rec: RunSpecResult<{ recursive?: boolean; noDereference?: boolean; user?: string; uid?: number; group?: string; gid?: number; paths: string[]; }> = await runSpec(
                                                                                                                                                                       chownTool,
-                                                                                                                                                                      { paths: ["file"], uid: process.getuid?.() ?? 0, recursive: true },
+                                                                                                                                                                      {
+                                                                                                                                                                        paths: ["file"],
+                                                                                                                                                                        uid: process.getuid?.() ?? 0,
+                                                                                                                                                                        recursive: true,
+                                                                                                                                                                      },
                                                                                                                                                                       sb,
                                                                                                                                                                     );
     expect(rec.result.metadata.changed).toBe(1);
@@ -191,13 +199,22 @@ describe("option and error branches", () : void => {
 
     const seek: RunSpecResult<{ input?: string; output?: string; blockSize?: number; count?: number; skip?: number; seek?: number; status?: boolean; }> = await runSpec(
                                                                                                                                                                   ddTool,
-                                                                                                                                                                  { input: "data", blockSize: 2, seek: 1, count: 1 },
+                                                                                                                                                                  {
+                                                                                                                                                                    input: "data",
+                                                                                                                                                                    blockSize: 2,
+                                                                                                                                                                    seek: 1,
+                                                                                                                                                                    count: 1,
+                                                                                                                                                                  },
                                                                                                                                                                   sb,
                                                                                                                                                                 );
     expect(seek.result.stdout.subarray(0, 2)).toEqual(Buffer.alloc(2));
     const beyond: RunSpecResult<{ input?: string; output?: string; blockSize?: number; count?: number; skip?: number; seek?: number; status?: boolean; }> = await runSpec(
                                                                                                                                                                     ddTool,
-                                                                                                                                                                    { input: "data", blockSize: 4, skip: 10 },
+                                                                                                                                                                    {
+                                                                                                                                                                      input: "data",
+                                                                                                                                                                      blockSize: 4,
+                                                                                                                                                                      skip: 10,
+                                                                                                                                                                    },
                                                                                                                                                                     sb,
                                                                                                                                                                   );
     expect(beyond.result.metadata.bytes).toBe(0);
@@ -219,12 +236,22 @@ describe("option and error branches", () : void => {
     expect(synced.result.metadata.synced).toBe(1);
     await runSpec(
             cpioTool,
-            { mode: "create", archive: "a.cpio", input: "x", member: "m" },
+            {
+              mode: "create",
+              archive: "a.cpio",
+              input: "x",
+              member: "m",
+            },
             sb,
           );
     const verbose: RunSpecResult<{ directory?: string; paths?: string[]; members?: string[]; verbose?: boolean; input?: string; member?: string; mode: "list" | "create" | "extract"; archive: string; }> = await runSpec(
                                                                                                                                                                                                                     cpioTool,
-                                                                                                                                                                                                                    { mode: "extract", archive: "a.cpio", directory: "out", verbose: true },
+                                                                                                                                                                                                                    {
+                                                                                                                                                                                                                      mode: "extract",
+                                                                                                                                                                                                                      archive: "a.cpio",
+                                                                                                                                                                                                                      directory: "out",
+                                                                                                                                                                                                                      verbose: true,
+                                                                                                                                                                                                                    },
                                                                                                                                                                                                                     sb,
                                                                                                                                                                                                                   );
     expect(verbose.result.stdout.toString()).toBe("m\n");

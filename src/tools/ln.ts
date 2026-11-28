@@ -53,7 +53,7 @@ export const lnTool: ToolSpec<Input> = {
     }
 
     const created: string[] = [];
-    for (const requested of (((sourcePaths as unknown as Iterable<string>) as unknown as Iterable<string>) as unknown as Iterable<string>)) {
+    for (const requested of sourcePaths) {
       const link: string = destIsDirectory || sourcePaths.length > 1
         ? path.join(destTarget.full, path.basename(path.resolve(requested)))
         : destTarget.full;

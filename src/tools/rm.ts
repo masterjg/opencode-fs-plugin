@@ -42,7 +42,7 @@ import type { ResolvedTarget } from "../core/sandbox.js";
      const removed: string[] = [];
      const warnings: string[] = [];
 
-     for (const requested of (((input.paths as unknown as Iterable<string>) as unknown as Iterable<string>) as unknown as Iterable<string>)) {
+     for (const requested of input.paths) {
        let target: ResolvedTarget;
        try {
          target = await ctx.sandbox.resolveExisting(requested);
@@ -57,7 +57,11 @@ import type { ResolvedTarget } from "../core/sandbox.js";
        const stats: Stats | BigIntStats = await ctx.sandbox.lstat(target.full, requested);
        const boundary: string = stats.isDirectory() && !stats.isSymbolicLink() ? target.full : ctx.sandbox.boundaryFor(target.full, "file");
        await ctx.permission.assert([
-         { target, boundary, resource: ctx.sandbox.resource(target.full) },
+         {
+           target,
+           boundary,
+           resource: ctx.sandbox.resource(target.full),
+         },
        ]);
 
        try {

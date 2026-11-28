@@ -76,5 +76,9 @@ export function textResult(
   metadata: Record<string, unknown> = {},
   exitCode: 0 | 1 | 2 = 0,
 ): ToolResult {
-  return { stdout: Buffer.from(text, "utf8"), exitCode, metadata };
+  return {
+    stdout: Buffer.from(text, "utf8"),
+    exitCode,
+    metadata,
+  };
 }

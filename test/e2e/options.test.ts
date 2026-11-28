@@ -41,7 +41,7 @@ const roots: string[] = [];
 const originalDataHome: string | undefined = process.env.XDG_DATA_HOME;
 
 afterEach(async () : Promise<void> => {
-  for (const root of (((roots.splice(0) as unknown as Iterable<string>) as unknown as Iterable<string>) as unknown as Iterable<string>)) await fs.rm(root, { recursive: true, force: true });
+  for (const root of (roots.splice(0) as unknown as Iterable<string>)) await fs.rm(root, { recursive: true, force: true });
   if (originalDataHome === undefined) delete process.env.XDG_DATA_HOME;
   else process.env.XDG_DATA_HOME = originalDataHome;
 });
@@ -81,7 +81,11 @@ describe("text option coverage", () : void => {
     await fs.writeFile(path.join(root, "a"), "1\n2\n3\n");
     const headQuiet: RunSpecResult<{ paths?: string[]; verbose?: boolean; bytes?: number; skip?: number; lines?: number; quiet?: boolean; }> = await runSpec(
                                                                                                                                                        headTool,
-                                                                                                                                                       { paths: ["a", "a"], lines: 1, quiet: true },
+                                                                                                                                                       {
+                                                                                                                                                         paths: ["a", "a"],
+                                                                                                                                                         lines: 1,
+                                                                                                                                                         quiet: true,
+                                                                                                                                                       },
                                                                                                                                                        sb,
                                                                                                                                                      );
     expect(headQuiet.result.stdout.toString()).not.toContain("==>");
@@ -101,13 +105,21 @@ describe("text option coverage", () : void => {
     expect(headLines.result.stdout.toString()).toBe("a\n");
     const headSkip: RunSpecResult<{ paths?: string[]; verbose?: boolean; bytes?: number; skip?: number; lines?: number; quiet?: boolean; }> = await runSpec(
                                                                                                                                                       headTool,
-                                                                                                                                                      { paths: ["a"], skip: 1, lines: 2 },
+                                                                                                                                                      {
+                                                                                                                                                        paths: ["a"],
+                                                                                                                                                        skip: 1,
+                                                                                                                                                        lines: 2,
+                                                                                                                                                      },
                                                                                                                                                       sb,
                                                                                                                                                     );
     expect(headSkip.result.stdout.toString()).toBe("2\n3\n");
     const headSkipPast: RunSpecResult<{ paths?: string[]; verbose?: boolean; bytes?: number; skip?: number; lines?: number; quiet?: boolean; }> = await runSpec(
                                                                                                                                                           headTool,
-                                                                                                                                                          { paths: ["a"], skip: 10, lines: 2 },
+                                                                                                                                                          {
+                                                                                                                                                            paths: ["a"],
+                                                                                                                                                            skip: 10,
+                                                                                                                                                            lines: 2,
+                                                                                                                                                          },
                                                                                                                                                           sb,
                                                                                                                                                         );
     expect(headSkipPast.result.stdout.toString()).toBe("");
@@ -127,17 +139,29 @@ describe("text option coverage", () : void => {
     expect(headSkipNoNewline.result.stdout.toString()).toBe("b");
     await expect(runSpec(
                    headTool,
-                   { paths: ["a"], skip: 1, bytes: 1 },
+                   {
+                     paths: ["a"],
+                     skip: 1,
+                     bytes: 1,
+                   },
                    sb),
                  ).rejects.toMatchObject({ code: "invalid" });
     await expect(runSpec(
                    headTool,
-                   { paths: ["a"], lines: 1, bytes: 1 },
+                   {
+                     paths: ["a"],
+                     lines: 1,
+                     bytes: 1,
+                   },
                    sb),
                  ).rejects.toMatchObject({ code: "invalid" });
     const tailQuiet: RunSpecResult<{ timeoutMs?: number; paths?: string[]; verbose?: boolean; maxBytes?: number; follow?: boolean; bytes?: number; lines?: number; quiet?: boolean; fromStart?: boolean; intervalMs?: number; }> = await runSpec(
                                                                                                                                                                                                                                            tailTool,
-                                                                                                                                                                                                                                           { paths: ["a", "a"], lines: 1, quiet: true },
+                                                                                                                                                                                                                                           {
+                                                                                                                                                                                                                                             paths: ["a", "a"],
+                                                                                                                                                                                                                                             lines: 1,
+                                                                                                                                                                                                                                             quiet: true,
+                                                                                                                                                                                                                                           },
                                                                                                                                                                                                                                            sb,
                                                                                                                                                                                                                                          );
     expect(tailQuiet.result.stdout.toString()).not.toContain("==>");
@@ -150,7 +174,11 @@ describe("text option coverage", () : void => {
     expect(tailStdin.result.stdout.toString()).toBe("ef");
     await expect(runSpec(
                    tailTool,
-                   { paths: ["a"], lines: 1, bytes: 1 },
+                   {
+                     paths: ["a"],
+                     lines: 1,
+                     bytes: 1,
+                   },
                    sb),
                  ).rejects.toMatchObject({ code: "invalid" });
   });
@@ -160,7 +188,14 @@ describe("text option coverage", () : void => {
     await fs.writeFile(path.join(root, "a"), "one two\nthree\n");
     const result: RunSpecResult<{ paths?: string[]; bytes?: boolean; chars?: boolean; lines?: boolean; words?: boolean; maxLineLength?: boolean; }> = await runSpec(
                                                                                                                                                               wcTool,
-                                                                                                                                                              { paths: ["a"], lines: true, words: true, bytes: true, chars: true, maxLineLength: true },
+                                                                                                                                                              {
+                                                                                                                                                                paths: ["a"],
+                                                                                                                                                                lines: true,
+                                                                                                                                                                words: true,
+                                                                                                                                                                bytes: true,
+                                                                                                                                                                chars: true,
+                                                                                                                                                                maxLineLength: true,
+                                                                                                                                                              },
                                                                                                                                                               sb,
                                                                                                                                                             );
     expect(result.result.stdout.toString()).toContain("a");
@@ -191,7 +226,11 @@ describe("text option coverage", () : void => {
     expect(await fs.readFile(path.join(root, "a"), "utf8")).toBe("stdin");
     await runSpec(
             teeTool,
-            { paths: ["a"], append: true, content: "!" },
+            {
+              paths: ["a"],
+              append: true,
+              content: "!",
+            },
             sb,
           );
     expect(await fs.readFile(path.join(root, "a"), "utf8")).toBe("stdin!");
@@ -263,7 +302,11 @@ describe("text option coverage", () : void => {
     const { sb }: { root: string; sb: Sandbox; } = await setup();
     const output: RunSpecResult<{ paths?: string[]; outputDelimiter?: string; fields?: string; characters?: string; bytes?: string; delimiter?: string; complement?: boolean; onlyDelimited?: boolean; }> = await runSpec(
                                                                                                                                                                                                                     cutTool,
-                                                                                                                                                                                                                    { fields: "1,2", delimiter: ":", outputDelimiter: "-" },
+                                                                                                                                                                                                                    {
+                                                                                                                                                                                                                      fields: "1,2",
+                                                                                                                                                                                                                      delimiter: ":",
+                                                                                                                                                                                                                      outputDelimiter: "-",
+                                                                                                                                                                                                                    },
                                                                                                                                                                                                                     sb,
                                                                                                                                                                                                                     {
       stdin: bufferStream("a:b:c\n"),
@@ -381,13 +424,21 @@ describe("text option coverage", () : void => {
     expect(insensitive.result.stdout.toString()).toBe("xx\n");
     await expect(runSpec(
                    sedTool,
-                   { script: "s/a/b/", paths: ["missing"], inPlace: true },
+                   {
+                     script: "s/a/b/",
+                     paths: ["missing"],
+                     inPlace: true,
+                   },
                    sb),
                  ).rejects.toBeTruthy();
     await fs.writeFile(path.join(root, "a"), "a\n");
     await runSpec(
             sedTool,
-            { script: "s/a/b/", paths: ["a"], inPlace: true },
+            {
+              script: "s/a/b/",
+              paths: ["a"],
+              inPlace: true,
+            },
             sb,
           );
     expect(await fs.readFile(path.join(root, "a"), "utf8")).toBe("b\n");
@@ -408,26 +459,45 @@ describe("text option coverage", () : void => {
     await fs.writeFile(path.join(root, "dir/context.txt"), "one\nhit\nthree\n");
     const included: RunSpecResult<{ fixed?: boolean; recursive?: boolean; paths?: string[]; path?: string; count?: boolean; ignoreCase?: boolean; exclude?: string[]; context?: number; include?: string[]; invert?: boolean; lineNumbers?: boolean; withFilename?: boolean; noFilename?: boolean; filesWithMatches?: boolean; filesWithoutMatch?: boolean; onlyMatching?: boolean; word?: boolean; line?: boolean; extended?: boolean; before?: number; after?: number; maxCount?: number; limit?: number; noMessages?: boolean; pattern: string; }> = await runSpec(
                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 grepTool,
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                { pattern: "hit", paths: ["dir"], recursive: true, include: ["*.txt"] },
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                {
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  pattern: "hit",
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  paths: ["dir"],
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  recursive: true,
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  include: ["*.txt"],
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                },
                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 sb,
                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               );
     expect(included.result.stdout.toString()).toContain("a.txt");
     expect(included.result.stdout.toString()).not.toContain("b.log");
     const skippedFile: RunSpecResult<{ fixed?: boolean; recursive?: boolean; paths?: string[]; path?: string; count?: boolean; ignoreCase?: boolean; exclude?: string[]; context?: number; include?: string[]; invert?: boolean; lineNumbers?: boolean; withFilename?: boolean; noFilename?: boolean; filesWithMatches?: boolean; filesWithoutMatch?: boolean; onlyMatching?: boolean; word?: boolean; line?: boolean; extended?: boolean; before?: number; after?: number; maxCount?: number; limit?: number; noMessages?: boolean; pattern: string; }> = await runSpec(
                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    grepTool,
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   { pattern: "hit", paths: ["dir/b.log"], include: ["*.txt"] },
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   {
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     pattern: "hit",
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     paths: ["dir/b.log"],
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     include: ["*.txt"],
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   },
                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    sb,
                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  );
     expect(skippedFile.result.stdout.toString()).toBe("");
     const excluded: RunSpecResult<{ fixed?: boolean; recursive?: boolean; paths?: string[]; path?: string; count?: boolean; ignoreCase?: boolean; exclude?: string[]; context?: number; include?: string[]; invert?: boolean; lineNumbers?: boolean; withFilename?: boolean; noFilename?: boolean; filesWithMatches?: boolean; filesWithoutMatch?: boolean; onlyMatching?: boolean; word?: boolean; line?: boolean; extended?: boolean; before?: number; after?: number; maxCount?: number; limit?: number; noMessages?: boolean; pattern: string; }> = await runSpec(
                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 grepTool,
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                { pattern: "hit", paths: ["dir"], recursive: true, exclude: ["*.log"] },
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                {
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  pattern: "hit",
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  paths: ["dir"],
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  recursive: true,
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  exclude: ["*.log"],
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                },
                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 sb,
                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               );
     expect(excluded.result.stdout.toString()).not.toContain("b.log");
     const limited: RunSpecResult<{ fixed?: boolean; recursive?: boolean; paths?: string[]; path?: string; count?: boolean; ignoreCase?: boolean; exclude?: string[]; context?: number; include?: string[]; invert?: boolean; lineNumbers?: boolean; withFilename?: boolean; noFilename?: boolean; filesWithMatches?: boolean; filesWithoutMatch?: boolean; onlyMatching?: boolean; word?: boolean; line?: boolean; extended?: boolean; before?: number; after?: number; maxCount?: number; limit?: number; noMessages?: boolean; pattern: string; }> = await runSpec(
                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                grepTool,
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               { pattern: "hit", paths: ["dir/a.txt"], maxCount: 1, count: true },
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               {
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 pattern: "hit",
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 paths: ["dir/a.txt"],
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 maxCount: 1,
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 count: true,
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               },
                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                sb,
                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              );
     expect(limited.result.stdout.toString()).toContain("1");
@@ -439,13 +509,22 @@ describe("text option coverage", () : void => {
     expect(binary.result.stdout.toString()).toContain("Binary file");
     const before: RunSpecResult<{ fixed?: boolean; recursive?: boolean; paths?: string[]; path?: string; count?: boolean; ignoreCase?: boolean; exclude?: string[]; context?: number; include?: string[]; invert?: boolean; lineNumbers?: boolean; withFilename?: boolean; noFilename?: boolean; filesWithMatches?: boolean; filesWithoutMatch?: boolean; onlyMatching?: boolean; word?: boolean; line?: boolean; extended?: boolean; before?: number; after?: number; maxCount?: number; limit?: number; noMessages?: boolean; pattern: string; }> = await runSpec(
                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               grepTool,
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              { pattern: "hit", paths: ["dir/context.txt"], before: 1, lineNumbers: true },
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              {
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                pattern: "hit",
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                paths: ["dir/context.txt"],
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                before: 1,
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                lineNumbers: true,
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              },
                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               sb,
                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             );
     expect(before.result.stdout.toString()).toContain("-");
     const after: RunSpecResult<{ fixed?: boolean; recursive?: boolean; paths?: string[]; path?: string; count?: boolean; ignoreCase?: boolean; exclude?: string[]; context?: number; include?: string[]; invert?: boolean; lineNumbers?: boolean; withFilename?: boolean; noFilename?: boolean; filesWithMatches?: boolean; filesWithoutMatch?: boolean; onlyMatching?: boolean; word?: boolean; line?: boolean; extended?: boolean; before?: number; after?: number; maxCount?: number; limit?: number; noMessages?: boolean; pattern: string; }> = await runSpec(
                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              grepTool,
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             { pattern: "hit", paths: ["dir/context.txt"], after: 1 },
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             {
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               pattern: "hit",
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               paths: ["dir/context.txt"],
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               after: 1,
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             },
                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              sb,
                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            );
     expect(after.result.stdout.toString()).toContain("three");
@@ -458,7 +537,11 @@ describe("text option coverage", () : void => {
     });
     await expect(runSpec(
                    grepTool,
-                   { pattern: "hit", paths: ["missing"], noMessages: true },
+                   {
+                     pattern: "hit",
+                     paths: ["missing"],
+                     noMessages: true,
+                   },
                    sb),
                  ).resolves.toBeTruthy();
   });
@@ -480,7 +563,12 @@ describe("text option coverage", () : void => {
     await fs.writeFile(path.join(root, "out"), "old");
     await runSpec(
       pipeTool,
-      { input: "new", stages: [{ tool: "cat" }], output: "out", append: true },
+      {
+        input: "new",
+        stages: [{ tool: "cat" }],
+        output: "out",
+        append: true,
+      },
       sb,
     );
     expect(await fs.readFile(path.join(root, "out"), "utf8")).toBe("oldnew");
@@ -494,7 +582,11 @@ describe("filesystem option coverage", () : void => {
     await fs.writeFile(path.join(root, "b"), "b");
     const copied: RunSpecResult<{ recursive?: boolean; archive?: boolean; verbose?: boolean; sources?: string[]; source?: string; force?: boolean; noClobber?: boolean; update?: boolean; preserve?: boolean; dereference?: boolean; destination: string; }> = await runSpec(
                                                                                                                                                                                                                                                                        cpTool,
-                                                                                                                                                                                                                                                                       { sources: ["a"], destination: "c", verbose: true },
+                                                                                                                                                                                                                                                                       {
+                                                                                                                                                                                                                                                                         sources: ["a"],
+                                                                                                                                                                                                                                                                         destination: "c",
+                                                                                                                                                                                                                                                                         verbose: true,
+                                                                                                                                                                                                                                                                       },
                                                                                                                                                                                                                                                                        sb,
                                                                                                                                                                                                                                                                      );
     expect(copied.result.stdout.toString()).toContain("->");
@@ -514,7 +606,11 @@ describe("filesystem option coverage", () : void => {
     });
     const moved: RunSpecResult<{ verbose?: boolean; sources?: string[]; source?: string; force?: boolean; noClobber?: boolean; update?: boolean; destination: string; }> = await runSpec(
                                                                                                                                                                                    mvTool,
-                                                                                                                                                                                   { sources: ["a"], destination: "d", verbose: true },
+                                                                                                                                                                                   {
+                                                                                                                                                                                     sources: ["a"],
+                                                                                                                                                                                     destination: "d",
+                                                                                                                                                                                     verbose: true,
+                                                                                                                                                                                   },
                                                                                                                                                                                    sb,
                                                                                                                                                                                  );
     expect(moved.result.stdout.toString()).toContain("->");
@@ -522,7 +618,11 @@ describe("filesystem option coverage", () : void => {
     await fs.writeFile(path.join(root, "f"), "f");
     await runSpec(
             mvTool,
-            { sources: ["e"], destination: "f", noClobber: true },
+            {
+              sources: ["e"],
+              destination: "f",
+              noClobber: true,
+            },
             sb,
           );
     expect(await pathExists(path.join(root, "e"))).toBe(true);
@@ -541,7 +641,11 @@ describe("filesystem option coverage", () : void => {
           );
     await runSpec(
             mvTool,
-            { sources: ["d"], destination: "new", update: true },
+            {
+              sources: ["d"],
+              destination: "new",
+              update: true,
+            },
             sb,
           );
     expect(await pathExists(path.join(root, "d"))).toBe(true);
@@ -638,7 +742,11 @@ describe("filesystem option coverage", () : void => {
           );
     await runSpec(
             touchTool,
-            { paths: ["a"], reference: "a", accessOnly: true },
+            {
+              paths: ["a"],
+              reference: "a",
+              accessOnly: true,
+            },
             sb,
           );
     await runSpec(
@@ -658,7 +766,11 @@ describe("filesystem option coverage", () : void => {
           );
     await runSpec(
             truncateTool,
-            { paths: ["a"], size: "1", noDereference: true },
+            {
+              paths: ["a"],
+              size: "1",
+              noDereference: true,
+            },
             sb,
           );
     await fs.writeFile(path.join(root, "ref"), "123");
@@ -669,7 +781,11 @@ describe("filesystem option coverage", () : void => {
           );
     await runSpec(
             truncateTool,
-            { paths: ["missing"], size: "1", noCreate: true },
+            {
+              paths: ["missing"],
+              size: "1",
+              noCreate: true,
+            },
             sb,
           );
     await runSpec(
@@ -686,7 +802,11 @@ describe("filesystem option coverage", () : void => {
     await fs.mkdir(path.join(root, "dest"));
     await runSpec(
             lnTool,
-            { sources: ["a", "b"], destination: "dest", symbolic: true },
+            {
+              sources: ["a", "b"],
+              destination: "dest",
+              symbolic: true,
+            },
             sb,
           );
     expect(await pathExists(path.join(root, "dest/a"))).toBe(true);
@@ -699,45 +819,79 @@ describe("filesystem option coverage", () : void => {
     });
     await runSpec(
             lnTool,
-            { sources: ["a"], destination: "hard", noDereference: true },
+            {
+              sources: ["a"],
+              destination: "hard",
+              noDereference: true,
+            },
             sb,
           );
     await runSpec(
             lnTool,
-            { sources: ["a"], destination: "hard", force: true, noDereference: true },
+            {
+              sources: ["a"],
+              destination: "hard",
+              force: true,
+              noDereference: true,
+            },
             sb,
           );
     await runSpec(
             lnTool,
-            { sources: ["a"], destination: "rel", symbolic: true, relative: true },
+            {
+              sources: ["a"],
+              destination: "rel",
+              symbolic: true,
+              relative: true,
+            },
             sb,
           );
     await expect(runSpec(
                    chmodTool,
-                   { paths: ["a"], mode: "600", noDereference: true },
+                   {
+                     paths: ["a"],
+                     mode: "600",
+                     noDereference: true,
+                   },
                    sb),
                  ).resolves.toBeTruthy();
     await fs.symlink("a", path.join(root, "link"));
     await expect(runSpec(
                    chmodTool,
-                   { paths: ["link"], mode: "600", noDereference: true },
+                   {
+                     paths: ["link"],
+                     mode: "600",
+                     noDereference: true,
+                   },
                    sb),
                  ).rejects.toMatchObject({
       code: "unsupported",
     });
     await runSpec(
             chmodTool,
-            { paths: ["a"], mode: "600", silent: true },
+            {
+              paths: ["a"],
+              mode: "600",
+              silent: true,
+            },
             sb,
           );
     await runSpec(
             chmodTool,
-            { paths: ["a"], mode: "600", changes: true },
+            {
+              paths: ["a"],
+              mode: "600",
+              changes: true,
+            },
             sb,
           );
     await runSpec(
             chmodTool,
-            { paths: ["a"], mode: "600", recursive: true },
+            {
+              paths: ["a"],
+              mode: "600",
+              recursive: true,
+            },
             sb,
           );
   });
@@ -754,7 +908,11 @@ describe("filesystem option coverage", () : void => {
     expect(hashes.result.stdout.toString().split("\n").filter(Boolean)).toHaveLength(2);
     const fileDu: RunSpecResult<{ paths?: string[]; follow?: boolean; human?: boolean; all?: boolean; summarize?: boolean; total?: boolean; maxDepth?: number; oneFileSystem?: boolean; }> = await runSpec(
                                                                                                                                                                                                      duTool,
-                                                                                                                                                                                                     { paths: ["a"], human: true, total: true },
+                                                                                                                                                                                                     {
+                                                                                                                                                                                                       paths: ["a"],
+                                                                                                                                                                                                       human: true,
+                                                                                                                                                                                                       total: true,
+                                                                                                                                                                                                     },
                                                                                                                                                                                                      sb,
                                                                                                                                                                                                    );
     expect(fileDu.result.stdout.toString()).toContain("a");
@@ -762,7 +920,12 @@ describe("filesystem option coverage", () : void => {
     await fs.writeFile(path.join(root, "dir/a"), "a");
     const all: RunSpecResult<{ paths?: string[]; follow?: boolean; human?: boolean; all?: boolean; summarize?: boolean; total?: boolean; maxDepth?: number; oneFileSystem?: boolean; }> = await runSpec(
                                                                                                                                                                                                   duTool,
-                                                                                                                                                                                                  { paths: ["dir"], all: true, maxDepth: 1, follow: true },
+                                                                                                                                                                                                  {
+                                                                                                                                                                                                    paths: ["dir"],
+                                                                                                                                                                                                    all: true,
+                                                                                                                                                                                                    maxDepth: 1,
+                                                                                                                                                                                                    follow: true,
+                                                                                                                                                                                                  },
                                                                                                                                                                                                   sb,
                                                                                                                                                                                                 );
     expect(all.result.stdout.toString()).toContain("dir");
@@ -813,7 +976,11 @@ describe("filesystem option coverage", () : void => {
     expect(hidden.result.stdout.toString()).toContain(".hidden");
     const depth: RunSpecResult<{ recursive?: boolean; sort?: boolean; paths?: string[]; path?: string; user?: string; uid?: number; group?: string; gid?: number; follow?: boolean; maxDepth?: number; name?: string; iname?: string; pathPattern?: string; lname?: string; ilname?: string; regex?: string; iregex?: string; type?: "f" | "d" | "l" | "p" | "s"; size?: string; mtime?: string; mmin?: string; minDepth?: number; empty?: boolean; perm?: string; links?: string; inum?: number; samefile?: string; fstype?: string; newer?: string; newerXY?: string; printf?: string; print0?: boolean; action?: "print" | "delete" | "trash"; }> = await runSpec(
                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                findTool,
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               { paths: ["dir"], minDepth: 2, maxDepth: 2 },
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               {
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 paths: ["dir"],
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 minDepth: 2,
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 maxDepth: 2,
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               },
                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                sb,
                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              );
     expect(depth.result.stdout.toString()).toContain("deep");
@@ -928,7 +1095,11 @@ describe("filesystem option coverage", () : void => {
     expect(uniq.result.stdout.toString()).toBe("b\na\nb\n");
     const tr: RunSpecResult<{ paths?: string[]; complement?: boolean; delete?: boolean; set2?: string; squeeze?: boolean; set1: string; }> = await runSpec(
                                                                                                                                                      trTool,
-                                                                                                                                                     { paths: ["text"], set1: "a", set2: "x" },
+                                                                                                                                                     {
+                                                                                                                                                       paths: ["text"],
+                                                                                                                                                       set1: "a",
+                                                                                                                                                       set2: "x",
+                                                                                                                                                     },
                                                                                                                                                      sb,
                                                                                                                                                    );
     expect(tr.result.stdout.toString()).toContain("x");
@@ -974,7 +1145,11 @@ describe("filesystem option coverage", () : void => {
     await fs.writeFile(path.join(root, "a2"), "a");
     const tail: RunSpecResult<{ timeoutMs?: number; paths?: string[]; verbose?: boolean; maxBytes?: number; follow?: boolean; bytes?: number; lines?: number; quiet?: boolean; fromStart?: boolean; intervalMs?: number; }> = await runSpec(
                                                                                                                                                                                                                                       tailTool,
-                                                                                                                                                                                                                                      { paths: ["a", "a2"], lines: 1, verbose: true },
+                                                                                                                                                                                                                                      {
+                                                                                                                                                                                                                                        paths: ["a", "a2"],
+                                                                                                                                                                                                                                        lines: 1,
+                                                                                                                                                                                                                                        verbose: true,
+                                                                                                                                                                                                                                      },
                                                                                                                                                                                                                                       sb,
                                                                                                                                                                                                                                     );
     expect(tail.result.stdout.toString()).toContain("==>");
@@ -1021,12 +1196,20 @@ describe("filesystem option coverage", () : void => {
     await fs.mkdir(path.join(root, "archive"));
     await runSpec(
             tarTool,
-            { mode: "create", archive: "archive.tar", paths: ["archive"] },
+            {
+              mode: "create",
+              archive: "archive.tar",
+              paths: ["archive"],
+            },
             sb,
           );
     await runSpec(
             tarTool,
-            { mode: "extract", archive: "archive.tar", directory: "newdir" },
+            {
+              mode: "extract",
+              archive: "archive.tar",
+              directory: "newdir",
+            },
             sb,
           );
     expect(await pathExists(path.join(root, "newdir/archive"))).toBe(true);
@@ -1075,13 +1258,21 @@ describe("filesystem option coverage", () : void => {
 
     const temp: RunSpecResult<{ directory?: boolean; suffix?: string; template?: string; tmpdir?: string; }> = await runSpec(
                                                                                                                        mktempTool,
-                                                                                                                       { tmpdir: root, template: "x.XXX", suffix: ".suf" },
+                                                                                                                       {
+                                                                                                                         tmpdir: root,
+                                                                                                                         template: "x.XXX",
+                                                                                                                         suffix: ".suf",
+                                                                                                                       },
                                                                                                                        sb,
                                                                                                                      );
     expect(temp.result.stdout.toString()).toContain(".suf");
     const dir: RunSpecResult<{ directory?: boolean; suffix?: string; template?: string; tmpdir?: string; }> = await runSpec(
                                                                                                                       mktempTool,
-                                                                                                                      { tmpdir: root, template: "d.XXX", directory: true },
+                                                                                                                      {
+                                                                                                                        tmpdir: root,
+                                                                                                                        template: "d.XXX",
+                                                                                                                        directory: true,
+                                                                                                                      },
                                                                                                                       sb,
                                                                                                                     );
     expect(await pathExists(dir.result.stdout.toString().trim())).toBe(true);

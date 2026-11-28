@@ -32,9 +32,14 @@ export const syncTool: ToolSpec<Input> = {
   mutates: true,
   async run(ctx: RunContext, input: { paths?: string[]; }) : Promise<ToolResult> {
     const targets: Array<{ requested: string; full: string; target: ResolvedTarget }> = [];
-    for (const requested of (((input.paths ?? ["."] as unknown as Iterable<string>) as unknown as Iterable<string>) as unknown as Iterable<string>)) {
+    const requestedPaths: string[] = input.paths ?? ["."];
+    for (const requested of requestedPaths) {
       const target: ResolvedTarget = await ctx.sandbox.resolveExisting(requested, { allowRoot: true });
-      targets.push({ requested, full: target.full, target });
+      targets.push({
+        requested,
+        full: target.full,
+        target,
+      });
     }
     await ctx.permission.assert(targets.map(({ target }: { requested: string; full: string; target: ResolvedTarget; }) : { target: ResolvedTarget; boundary: string; } => ({ target, boundary: target.full })));
     await mapLimit(

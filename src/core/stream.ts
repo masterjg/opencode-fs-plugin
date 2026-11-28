@@ -15,7 +15,7 @@ import { FsError, fromErrno } from "./errors.js";
  * @returns {AsyncGenerator<Buffer>}
  */
 export async function* readFiles(paths: readonly string[]): AsyncGenerator<Buffer> {
-  for (const file of (((paths as unknown as Iterable<string>) as unknown as Iterable<string>) as unknown as Iterable<string>)) {
+  for (const file of paths) {
     const stream: ReadStream = createReadStream(file);
     try {
       for await (const chunk of stream) yield chunk as Buffer;
@@ -58,7 +58,7 @@ export async function collect(
 ): Promise<Buffer> {
   const chunks: Buffer[] = [];
   let total: number = 0;
-  for await (const chunk of (((stream as unknown as AsyncIterable<Buffer<ArrayBufferLike>>) as unknown as AsyncIterable<Buffer<ArrayBufferLike>>) as unknown as AsyncIterable<Buffer<ArrayBufferLike>>)) {
+  for await (const chunk of stream) {
     if (total + chunk.length > limit) {
       chunks.push(chunk.subarray(0, Math.max(0, limit - total)));
       break;
@@ -79,7 +79,7 @@ export async function* lines(
   stream: AsyncIterable<Buffer>,
 ): AsyncGenerator<{ text: string; newline: boolean }> {
   let buffer: string = "";
-  for await (const chunk of (((stream as unknown as AsyncIterable<Buffer<ArrayBufferLike>>) as unknown as AsyncIterable<Buffer<ArrayBufferLike>>) as unknown as AsyncIterable<Buffer<ArrayBufferLike>>)) {
+  for await (const chunk of stream) {
     buffer += chunk.toString("utf8");
     for (;;) {
       const index: number = buffer.indexOf("\n");
@@ -106,7 +106,7 @@ export async function writeAll(path: string, data: AsyncIterable<Buffer> | Buffe
     if (Buffer.isBuffer(data)) {
       await handle.write(data);
     } else {
-      for await (const chunk of (((data as unknown as AsyncIterable<Buffer<ArrayBufferLike>>) as unknown as AsyncIterable<Buffer<ArrayBufferLike>>) as unknown as AsyncIterable<Buffer<ArrayBufferLike>>)) await handle.write(chunk);
+      for await (const chunk of data) await handle.write(chunk);
     }
   } catch (error: unknown) {
     throw fromErrno(error);

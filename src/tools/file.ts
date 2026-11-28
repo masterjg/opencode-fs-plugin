@@ -36,9 +36,13 @@ export const fileTool: ToolSpec<Input> = {
   mutates: false,
   async run(ctx: RunContext, input: { mime?: boolean; paths: string[]; }) : Promise<ToolResult> {
     const targets: Array<{ requested: string; full: string; target: ResolvedTarget }> = [];
-    for (const requested of (((input.paths as unknown as Iterable<string>) as unknown as Iterable<string>) as unknown as Iterable<string>)) {
+    for (const requested of input.paths) {
       const target: ResolvedTarget = await ctx.sandbox.resolveFollow(requested);
-      targets.push({ requested, full: target.full, target });
+      targets.push({
+        requested,
+        full: target.full,
+        target,
+      });
     }
     await ctx.permission.assert(targets.map(({ target }: { requested: string; full: string; target: ResolvedTarget; }) : { target: ResolvedTarget; boundary: string; } => ({ target, boundary: target.full })));
 

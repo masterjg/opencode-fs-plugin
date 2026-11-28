@@ -47,12 +47,12 @@ const managers: JobManager[] = [];
 const cleanups: Array<() => void> = [];
 
 afterEach(async () : Promise<void> => {
-  for (const cleanup of (((cleanups.splice(0) as unknown as Iterable<() => void>) as unknown as Iterable<() => void>) as unknown as Iterable<() => void>)) cleanup();
-  for (const manager of (((managers.splice(0) as unknown as Iterable<JobManager>) as unknown as Iterable<JobManager>) as unknown as Iterable<JobManager>)) manager.dispose();
-  for (const server of (((servers.splice(0) as unknown as Iterable<Server<typeof IncomingMessage, typeof ServerResponse>>) as unknown as Iterable<Server<typeof IncomingMessage, typeof ServerResponse>>) as unknown as Iterable<Server<typeof IncomingMessage, typeof ServerResponse>>)) {
+  for (const cleanup of (cleanups.splice(0) as unknown as Iterable<() => void>)) cleanup();
+  for (const manager of (managers.splice(0) as unknown as Iterable<JobManager>)) manager.dispose();
+  for (const server of (servers.splice(0) as unknown as Iterable<Server<typeof IncomingMessage, typeof ServerResponse>>)) {
     await new Promise<void>((resolve: (value: void | PromiseLike<void>) => void) : Server<typeof IncomingMessage, typeof ServerResponse> => server.close(() : void => resolve()));
   }
-  for (const root of (((roots.splice(0) as unknown as Iterable<string>) as unknown as Iterable<string>) as unknown as Iterable<string>)) await fs.rm(root, { recursive: true, force: true });
+  for (const root of (roots.splice(0) as unknown as Iterable<string>)) await fs.rm(root, { recursive: true, force: true });
 });
 
 async function setup(): Promise<{ root: string; sb: Sandbox }> {
@@ -130,7 +130,12 @@ describe("command cwd symlink boundary", () : void => {
           );
     const marker: string = path.join(realOutside, "spawned.txt");
     const requests: PermissionAssertInput[] = [];
-    const context: { sessionID: string; agent: string; messageID: string; id: string; } = { sessionID: "ses_test", agent: "worker", messageID: "msg_test", id: "call_test" };
+    const context: { sessionID: string; agent: string; messageID: string; id: string; } = {
+      sessionID: "ses_test",
+      agent: "worker",
+      messageID: "msg_test",
+      id: "call_test",
+    };
     const assert: (request: PermissionAssertInput) => Promise<void> = async (request: PermissionAssertInput): Promise<void> => {
       requests.push(request);
       if (request.action === "external_directory") throw new Error("external denied by test");
@@ -355,7 +360,11 @@ describe("curl redirect security", () : void => {
     await expect(
       runSpec(
         curlTool,
-        { url: `${source.url}/start`, method: "POST", body: "payload" },
+        {
+          url: `${source.url}/start`,
+          method: "POST",
+          body: "payload",
+        },
         sb,
       ),
     ).rejects.toMatchObject({ code: "unsupported" });
@@ -383,7 +392,11 @@ describe("curl redirect security", () : void => {
 
     const result: RunSpecResult<{ timeoutMs?: number; method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE" | "HEAD"; headers?: { [x: string]: string; }; body?: string; json?: unknown; output?: string; checksum?: string; maxBytes?: number; failOnError?: boolean; followRedirects?: boolean; maxRedirects?: number; url: string; }> = await runSpec(
       curlTool,
-      { url: `${source.url}/start`, method: "POST", body: "payload" },
+      {
+        url: `${source.url}/start`,
+        method: "POST",
+        body: "payload",
+      },
       sb,
     );
     expect(result.result.stdout.toString()).toBe("ok");
@@ -441,7 +454,11 @@ describe("curl redirect security", () : void => {
 
     const result: RunSpecResult<{ timeoutMs?: number; method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE" | "HEAD"; headers?: { [x: string]: string; }; body?: string; json?: unknown; output?: string; checksum?: string; maxBytes?: number; failOnError?: boolean; followRedirects?: boolean; maxRedirects?: number; url: string; }> = await runSpec(
       curlTool,
-      { url: `${fixture.url}/start`, method: "POST", body: "payload" },
+      {
+        url: `${fixture.url}/start`,
+        method: "POST",
+        body: "payload",
+      },
       sb,
     );
     expect(result.result.stdout.toString()).toBe("ok");
@@ -465,7 +482,11 @@ describe("curl redirect security", () : void => {
     await expect(
       runSpec(
         curlTool,
-        { url: `${source.url}/start`, method: "POST", body: "payload" },
+        {
+          url: `${source.url}/start`,
+          method: "POST",
+          body: "payload",
+        },
         sb,
       ),
     ).rejects.toMatchObject({ code: "unsupported" });
@@ -630,7 +651,12 @@ describe("curl permission propagation", () : void => {
 
 describe("relay resource validation", () : void => {
   const decoded: (resource: string) => string = (resource: string): string => {
-    const frame: Buffer<ArrayBufferLike> = encodeDecisionRequest({ id: 1n, resource, port: 443, proto: 1 });
+    const frame: Buffer<ArrayBufferLike> = encodeDecisionRequest({
+      id: 1n,
+      resource,
+      port: 443,
+      proto: 1,
+    });
     return decodeDecisionRequest(frame.subarray(4)).resource;
   };
 
@@ -655,7 +681,7 @@ describe("relay resource validation", () : void => {
       "EXAMPLE.COM",
       "a".repeat(255),
     ];
-    for (const resource of (((accepted as unknown as Iterable<string>) as unknown as Iterable<string>) as unknown as Iterable<string>)) expect(decoded(resource)).toBe(resource);
+    for (const resource of accepted) expect(decoded(resource)).toBe(resource);
   });
 
   it("rejects glob and malformed resource syntax", () : void => {
@@ -694,13 +720,13 @@ describe("relay resource validation", () : void => {
       "a@b",
       "a#b",
     ];
-    for (const resource of (((rejected as unknown as Iterable<string>) as unknown as Iterable<string>) as unknown as Iterable<string>)) {
+    for (const resource of rejected) {
       expect(() : string => decoded(resource)).toThrow(RelayProtocolError);
     }
   });
 
   it("closes the control link without asking for a wildcard grant", async () : Promise<void> => {
-    for (const resource of (((["*", "*.example.com"] as unknown as Iterable<string>) as unknown as Iterable<string>) as unknown as Iterable<string>)) {
+    for (const resource of (["*", "*.example.com"] as unknown as Iterable<string>)) {
       const baseDir: string = await makeRoot("fs-relay-glob-");
       roots.push(baseDir);
       const seen: string[] = [];
@@ -723,7 +749,12 @@ describe("relay resource validation", () : void => {
         hello.writeUInt32BE(4242, 10);
         socket.write(encodeFrame(hello));
         await new Promise<void>((resolve: (value: void | PromiseLike<void>) => void) : net.Socket => socket.once("data", () : void => resolve()));
-        socket.write(encodeDecisionRequest({ id: 1n, resource, port: 443, proto: 1 }));
+        socket.write(encodeDecisionRequest({
+          id: 1n,
+          resource,
+          port: 443,
+          proto: 1,
+        }));
         await Promise.race([
           once(socket, "close"),
           new Promise<never>((_resolve: (value: PromiseLike<never>) => void, reject: (reason?: unknown) => void) : void => {
@@ -745,7 +776,11 @@ describe("job retention cap", () : void => {
     dir: string,
     extra: { limit?: number; retainedLimit?: number; maxResultBytes?: number } = {},
   ): JobManager => {
-    const manager: JobManager = new JobManager({ dir, ttlMs: 60_000, ...extra });
+    const manager: JobManager = new JobManager({
+      dir,
+      ttlMs: 60_000,
+      ...extra,
+    });
     managers.push(manager);
     return manager;
   };
@@ -767,7 +802,7 @@ describe("job retention cap", () : void => {
     expect(manager.list()).toHaveLength(3);
     expect(() : JobStatus => manager.status(first)).toThrow(/job not found/);
     expect(await pathExists(path.join(dir, `${first}.json`))).toBe(false);
-    for (const id of (((ids.slice(1) as unknown as Iterable<string>) as unknown as Iterable<string>) as unknown as Iterable<string>)) {
+    for (const id of (ids.slice(1) as unknown as Iterable<string>)) {
       expect(await pathExists(path.join(dir, `${id}.json`))).toBe(true);
     }
     expect(manager.status(ids[3] as string).state).toBe("completed");
@@ -842,15 +877,15 @@ describe("job retention cap", () : void => {
       (result: PromiseSettledResult<JobStatus>): result is PromiseRejectedResult => result.status === "rejected",
     );
     expect(fulfilled.length).toBeGreaterThanOrEqual(4);
-    for (const result of (((rejected as unknown as Iterable<PromiseRejectedResult>) as unknown as Iterable<PromiseRejectedResult>) as unknown as Iterable<PromiseRejectedResult>)) expect(result.reason).toMatchObject({ code: "busy" });
+    for (const result of rejected) expect(result.reason).toMatchObject({ code: "busy" });
     expect(maxRetained).toBeLessThanOrEqual(4);
     expect(maxRunning).toBeLessThanOrEqual(4);
     expect(manager.list().length).toBeLessThanOrEqual(4);
-    for (const id of (((pre as unknown as Iterable<string>) as unknown as Iterable<string>) as unknown as Iterable<string>)) expect(() : JobStatus => manager.status(id)).toThrow(/job not found/);
+    for (const id of pre) expect(() : JobStatus => manager.status(id)).toThrow(/job not found/);
     // Let every retained job write its final status before afterEach removes the
     // directory; otherwise an in-flight write can recreate a file mid-rm. Use
     // the current list because an earlier job may already be evicted.
-    for (const row of (((manager.list().filter((job: JobStatus) : boolean => job.state === "running") as unknown as Iterable<JobStatus>) as unknown as Iterable<JobStatus>) as unknown as Iterable<JobStatus>)) {
+    for (const row of (manager.list().filter((job: JobStatus) : boolean => job.state === "running") as unknown as Iterable<JobStatus>)) {
       await manager.wait(row.id, 1000);
     }
   });
@@ -877,10 +912,10 @@ describe("job retention cap", () : void => {
 
     expect(fulfilled).toHaveLength(2);
     expect(manager.list()).toHaveLength(2);
-    for (const result of (((rejected as unknown as Iterable<PromiseRejectedResult>) as unknown as Iterable<PromiseRejectedResult>) as unknown as Iterable<PromiseRejectedResult>)) expect(result.reason).toMatchObject({ code: "busy" });
+    for (const result of rejected) expect(result.reason).toMatchObject({ code: "busy" });
 
-    for (const release of (((releases as unknown as Iterable<(value: RenderedResult) => void>) as unknown as Iterable<(value: RenderedResult) => void>) as unknown as Iterable<(value: RenderedResult) => void>)) release(ok);
-    for (const result of (((fulfilled as unknown as Iterable<PromiseFulfilledResult<JobStatus>>) as unknown as Iterable<PromiseFulfilledResult<JobStatus>>) as unknown as Iterable<PromiseFulfilledResult<JobStatus>>)) await manager.wait(result.value.id, 1000);
+    for (const release of releases) release(ok);
+    for (const result of fulfilled) await manager.wait(result.value.id, 1000);
   });
 });
 
@@ -908,13 +943,21 @@ describe("job ownership", () : void => {
     const b: { sessionID: string; agent: string; messageID: string; id: string; signal: AbortSignal; } = session("ses_b");
 
     const started: { content: string; } = (await mkdir.execute(
-      { path: "owned", verbose: true, background: true },
+      {
+        path: "owned",
+        verbose: true,
+        background: true,
+      },
       a,
     )) as { content: string };
     const payload: { jobId: string; } = JSON.parse(started.content) as { jobId: string };
 
     const aWait: { content: string; metadata: Record<string, unknown>; } = (await job.execute(
-      { id: payload.jobId, wait: true, timeoutMs: 1000 },
+      {
+        id: payload.jobId,
+        wait: true,
+        timeoutMs: 1000,
+      },
       a,
     )) as { content: string; metadata: Record<string, unknown> };
     expect(aWait.content).toContain("Directory created");
@@ -937,7 +980,11 @@ describe("job ownership", () : void => {
     };
     expect(bCancel.content).toMatch(/^ERROR: job not found/);
 
-    const bWait: { content: string; } = (await job.execute({ id: payload.jobId, wait: true, timeoutMs: 100 }, b)) as {
+    const bWait: { content: string; } = (await job.execute({
+      id: payload.jobId,
+      wait: true,
+      timeoutMs: 100,
+    }, b)) as {
       content: string;
     };
     expect(bWait.content).toMatch(/^ERROR: job not found/);
@@ -961,7 +1008,7 @@ describe("job ownership", () : void => {
 
   it("rejects empty or missing session ids without creating a shared job", async () : Promise<void> => {
     const { mkdir, job }: { mkdir: ReturnType<typeof makePluginHarness>["editor"]["tools"][number]; job: ReturnType<typeof makePluginHarness>["editor"]["tools"][number]; } = await loadJobPlugin();
-    for (const sessionID of (((["", undefined] as unknown as Iterable<string | undefined>) as unknown as Iterable<string | undefined>) as unknown as Iterable<string | undefined>)) {
+    for (const sessionID of (["", undefined] as unknown as Iterable<string | undefined>)) {
       const context: { sessionID: string; agent: string; messageID: string; id: string; signal: AbortSignal; } = {
         ...makeToolContext(),
         sessionID: sessionID as unknown as string,
@@ -1122,7 +1169,11 @@ describe("job status privacy", () : void => {
   it("bounds one rendered result and records truncation metadata", async () : Promise<void> => {
     const dir: string = await makeRoot("fs-jobs-cap-");
     roots.push(dir);
-    const manager: JobManager = new JobManager({ dir, ttlMs: 60_000, maxResultBytes: 64 });
+    const manager: JobManager = new JobManager({
+      dir,
+      ttlMs: 60_000,
+      maxResultBytes: 64,
+    });
     managers.push(manager);
 
     const ascii: JobStatus = await manager.start("cat", async () : Promise<{ content: string; metadata: { ok: boolean; }; }> => ({
@@ -1149,12 +1200,20 @@ describe("job status privacy", () : void => {
     const binaryWait: JobWait = await manager.wait(binary.id, 1000);
     expect(binaryWait.result).toMatchObject({
       content: "",
-      metadata: { encoding: "base64", truncated: true, originalBytes: 200 },
+      metadata: {
+        encoding: "base64",
+        truncated: true,
+        originalBytes: 200,
+      },
     });
 
     const tinyDir: string = await makeRoot("fs-jobs-cap-tiny-");
     roots.push(tinyDir);
-    const tiny: JobManager = new JobManager({ dir: tinyDir, ttlMs: 60_000, maxResultBytes: 12 });
+    const tiny: JobManager = new JobManager({
+      dir: tinyDir,
+      ttlMs: 60_000,
+      maxResultBytes: 12,
+    });
     managers.push(tiny);
     const tinyJob: JobStatus = await tiny.start("cat", async () : Promise<{ content: string; metadata: Record<string, never>; }> => ({
       content: "x".repeat(20),

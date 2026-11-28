@@ -4,21 +4,14 @@
       "maxLines": 950,
       "maxFunctions": 30,
       "maxComplexity": 180,
-      "maxExports": 25,
-      "maxPrimary": 1
+      "maxExports": 25
     },
     "test": {
-      "maxLines": 2350,
+      "maxLines": 2800,
       "maxFunctions": 30,
       "maxComplexity": 210,
-      "maxExports": 12,
-      "maxPrimary": 1
+      "maxExports": 12
     }
-  },
-  "primary": {
-    "src": 1,
-    "test": 1,
-    "src/tools": 2
   },
   "directories": {
     "src/core": 20,

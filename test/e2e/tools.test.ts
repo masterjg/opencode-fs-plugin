@@ -16,7 +16,7 @@ import { makeRoot, pathExists, runSpec } from "../helpers.js";
 const roots: string[] = [];
 
 afterEach(async () : Promise<void> => {
-  for (const root of (((roots.splice(0) as unknown as Iterable<string>) as unknown as Iterable<string>) as unknown as Iterable<string>)) await fs.rm(root, { recursive: true, force: true });
+  for (const root of (roots.splice(0) as unknown as Iterable<string>)) await fs.rm(root, { recursive: true, force: true });
 });
 
 async function setup(): Promise<{ root: string; sb: Sandbox }> {
@@ -50,7 +50,12 @@ describe("mkdir", () : void => {
     const { root, sb }: { root: string; sb: Sandbox; } = await setup();
     const result: RunSpecResult<{ mode?: string; paths?: string[]; path?: string; verbose?: boolean; parents?: boolean; }> = await runSpec(
       mkdirTool,
-      { path: "a/b", parents: true, mode: "700", verbose: true },
+      {
+        path: "a/b",
+        parents: true,
+        mode: "700",
+        verbose: true,
+      },
       sb,
     );
     expect(result.result.stdout.toString()).toContain("Directory created");
@@ -252,7 +257,11 @@ describe("rm", () : void => {
     const { sb }: { root: string; sb: Sandbox; } = await setup();
     await expect(runSpec(
                    rmTool,
-                   { paths: ["."], recursive: true, force: true },
+                   {
+                     paths: ["."],
+                     recursive: true,
+                     force: true,
+                   },
                    sb),
                  ).rejects.toMatchObject({
       code: "outside",

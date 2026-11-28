@@ -51,7 +51,7 @@ export const chownTool: ToolSpec<Input> = {
     }
 
     const targets: Array<{ requested: string; target: ResolvedTarget }> = [];
-    for (const requested of (((input.paths as unknown as Iterable<string>) as unknown as Iterable<string>) as unknown as Iterable<string>)) {
+    for (const requested of input.paths) {
       const target: ResolvedTarget = input.noDereference === true
         ? await ctx.sandbox.resolveForCreate(requested)
         : await ctx.sandbox.resolveFollow(requested);
@@ -59,16 +59,21 @@ export const chownTool: ToolSpec<Input> = {
       targets.push({ requested, target });
     }
     const entries: Array<{ full: string; requested: string; outside: boolean; directory: boolean }> = [];
-    for (const { requested, target } of (((targets as unknown as Iterable<{ requested: string; target: ResolvedTarget; }>) as unknown as Iterable<{ requested: string; target: ResolvedTarget; }>) as unknown as Iterable<{ requested: string; target: ResolvedTarget; }>)) {
+    for (const { requested, target } of targets) {
       const stats: Stats | BigIntStats = await ctx.sandbox.lstat(target.full, requested);
-      entries.push({ full: target.full, requested, outside: target.outside, directory: stats.isDirectory() });
+      entries.push({
+        full: target.full,
+        requested,
+        outside: target.outside,
+        directory: stats.isDirectory(),
+      });
       if (input.recursive === true && stats.isDirectory()) {
-        for (const entry of (((await walkAll(target.full, {
+        for (const entry of (await walkAll(target.full, {
           recursive: true,
           includeHidden: true,
           concurrency: ctx.concurrency,
           signal: ctx.signal,
-        }) as unknown as Iterable<WalkEntry>) as unknown as Iterable<WalkEntry>) as unknown as Iterable<WalkEntry>)) {
+        }) as unknown as Iterable<WalkEntry>)) {
           // Traversal symlinks are skipped: their targets were never resolved or gated.
           if (input.noDereference !== true && entry.stats.isSymbolicLink()) continue;
           entries.push({
@@ -81,7 +86,12 @@ export const chownTool: ToolSpec<Input> = {
       }
     }
     await ctx.permission.assert(entries.map((entry: { full: string; requested: string; outside: boolean; directory: boolean; }) : { target: { full: string; outside: boolean; requested: string; realAncestor: string; }; boundary: string; } => ({
-      target: { full: entry.full, outside: entry.outside, requested: entry.requested, realAncestor: entry.full },
+      target: {
+        full: entry.full,
+        outside: entry.outside,
+        requested: entry.requested,
+        realAncestor: entry.full,
+      },
       boundary: ctx.sandbox.boundaryFor(entry.full, entry.directory ? "directory" : "file"),
     })));
 
@@ -110,6 +120,10 @@ export const chownTool: ToolSpec<Input> = {
     },
             ctx.signal,
           );
-    return textResult("", { changed: entries.length, uid: uid ?? null, gid: gid ?? null });
+    return textResult("", {
+      changed: entries.length,
+      uid: uid ?? null,
+      gid: gid ?? null,
+    });
   },
 };

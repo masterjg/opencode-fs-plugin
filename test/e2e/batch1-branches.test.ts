@@ -30,14 +30,14 @@ const roots: string[] = [];
 const children: ChildProcess[] = [];
 
 afterEach(async () : Promise<void> => {
-  for (const child of (((children.splice(0) as unknown as Iterable<ChildProcess>) as unknown as Iterable<ChildProcess>) as unknown as Iterable<ChildProcess>)) {
+  for (const child of (children.splice(0) as unknown as Iterable<ChildProcess>)) {
     if (child.exitCode === null && child.signalCode === null) child.kill("SIGKILL");
     await new Promise<void>((resolve: (value: void | PromiseLike<void>) => void) : void => {
       if (child.exitCode !== null || child.signalCode !== null) resolve();
       else child.once("exit", () : void => resolve());
     });
   }
-  for (const root of (((roots.splice(0) as unknown as Iterable<string>) as unknown as Iterable<string>) as unknown as Iterable<string>)) await fs.rm(root, { recursive: true, force: true });
+  for (const root of (roots.splice(0) as unknown as Iterable<string>)) await fs.rm(root, { recursive: true, force: true });
 });
 
 async function setup(): Promise<{ root: string; sb: Sandbox; }> {
@@ -153,20 +153,32 @@ describe("empty and error paths", () : void => {
     await fs.writeFile(path.join(root, "empty"), "");
     const byteEmpty: RunSpecResult<{ numeric?: boolean; input?: string; bytes?: number; lines?: number; prefix?: string; suffixLength?: number; additionalSuffix?: string; }> = await runSpec(
                                                                                                                                                                                         splitTool,
-                                                                                                                                                                                        { input: "empty", prefix: "b", bytes: 4 },
+                                                                                                                                                                                        {
+                                                                                                                                                                                          input: "empty",
+                                                                                                                                                                                          prefix: "b",
+                                                                                                                                                                                          bytes: 4,
+                                                                                                                                                                                        },
                                                                                                                                                                                         sb,
                                                                                                                                                                                       );
     expect(byteEmpty.result.metadata.chunks).toBe(1);
     const lineEmpty: RunSpecResult<{ numeric?: boolean; input?: string; bytes?: number; lines?: number; prefix?: string; suffixLength?: number; additionalSuffix?: string; }> = await runSpec(
                                                                                                                                                                                         splitTool,
-                                                                                                                                                                                        { input: "empty", prefix: "l", lines: 2 },
+                                                                                                                                                                                        {
+                                                                                                                                                                                          input: "empty",
+                                                                                                                                                                                          prefix: "l",
+                                                                                                                                                                                          lines: 2,
+                                                                                                                                                                                        },
                                                                                                                                                                                         sb,
                                                                                                                                                                                       );
     expect(lineEmpty.result.metadata.chunks).toBe(1);
     await fs.writeFile(path.join(root, "noeol"), "a\nb");
     const noeol: RunSpecResult<{ numeric?: boolean; input?: string; bytes?: number; lines?: number; prefix?: string; suffixLength?: number; additionalSuffix?: string; }> = await runSpec(
                                                                                                                                                                                     splitTool,
-                                                                                                                                                                                    { input: "noeol", prefix: "n", lines: 1 },
+                                                                                                                                                                                    {
+                                                                                                                                                                                      input: "noeol",
+                                                                                                                                                                                      prefix: "n",
+                                                                                                                                                                                      lines: 1,
+                                                                                                                                                                                    },
                                                                                                                                                                                     sb,
                                                                                                                                                                                   );
     expect(noeol.result.metadata.chunks).toBe(2);
@@ -177,13 +189,22 @@ describe("empty and error paths", () : void => {
     await fs.writeFile(path.join(root, "data"), "0123456789");
     const limited: RunSpecResult<{ input?: string; output?: string; blockSize?: number; count?: number; skip?: number; seek?: number; status?: boolean; }> = await runSpec(
                                                                                                                                                                      ddTool,
-                                                                                                                                                                     { input: "data", blockSize: 2, count: 1 },
+                                                                                                                                                                     {
+                                                                                                                                                                       input: "data",
+                                                                                                                                                                       blockSize: 2,
+                                                                                                                                                                       count: 1,
+                                                                                                                                                                     },
                                                                                                                                                                      sb,
                                                                                                                                                                    );
     expect(limited.result.metadata.bytes).toBe(2);
     const emptyOutput: RunSpecResult<{ input?: string; output?: string; blockSize?: number; count?: number; skip?: number; seek?: number; status?: boolean; }> = await runSpec(
                                                                                                                                                                          ddTool,
-                                                                                                                                                                         { input: "data", output: "empty-out", blockSize: 4, skip: 5 },
+                                                                                                                                                                         {
+                                                                                                                                                                           input: "data",
+                                                                                                                                                                           output: "empty-out",
+                                                                                                                                                                           blockSize: 4,
+                                                                                                                                                                           skip: 5,
+                                                                                                                                                                         },
                                                                                                                                                                          sb,
                                                                                                                                                                        );
     expect(emptyOutput.result.metadata.bytes).toBe(0);
@@ -241,14 +262,23 @@ describe("process branch coverage", () : void => {
     const second: ChildProcess = sleeper();
     const newest: RunSpecResult<{ user?: string; delimiter?: string; count?: boolean; ignoreCase?: boolean; full?: boolean; newest?: boolean; oldest?: boolean; pattern: string; }> = await runSpec(
                                                                                                                                                                                               pgrepTool,
-                                                                                                                                                                                              { pattern: "sleep 60", full: true, newest: true },
+                                                                                                                                                                                              {
+                                                                                                                                                                                                pattern: "sleep 60",
+                                                                                                                                                                                                full: true,
+                                                                                                                                                                                                newest: true,
+                                                                                                                                                                                              },
                                                                                                                                                                                               sb,
                                                                                                                                                                                             );
     expect(newest.result.metadata.matched).toBe(1);
     expect([first.pid, second.pid]).toContain(Number(newest.result.stdout.toString().trim()));
     const oldest: RunSpecResult<{ user?: string; delimiter?: string; count?: boolean; ignoreCase?: boolean; full?: boolean; newest?: boolean; oldest?: boolean; pattern: string; }> = await runSpec(
                                                                                                                                                                                               pgrepTool,
-                                                                                                                                                                                              { pattern: "SLEEP 60", full: true, ignoreCase: true, oldest: true },
+                                                                                                                                                                                              {
+                                                                                                                                                                                                pattern: "SLEEP 60",
+                                                                                                                                                                                                full: true,
+                                                                                                                                                                                                ignoreCase: true,
+                                                                                                                                                                                                oldest: true,
+                                                                                                                                                                                              },
                                                                                                                                                                                               sb,
                                                                                                                                                                                             );
     expect(oldest.result.metadata.matched).toBe(1);
@@ -291,7 +321,12 @@ describe("archive decoder branches", () : void => {
       Buffer.from(arHeader(
                     "b.txt",
                     0,
-                    { mtime: "", uid: "", gid: "", mode: "" },
+                    {
+                      mtime: "",
+                      uid: "",
+                      gid: "",
+                      mode: "",
+                    },
                   ), "ascii"),
     ]);
     await fs.writeFile(path.join(root, "blank.a"), archive);
@@ -347,13 +382,21 @@ describe("archive decoder branches", () : void => {
     await fs.writeFile(path.join(root, "evil.cpio"), Buffer.concat([cpioEntry("../evil"), trailer]));
     await expect(runSpec(
                    cpioTool,
-                   { mode: "extract", archive: "evil.cpio", directory: "out" },
+                   {
+                     mode: "extract",
+                     archive: "evil.cpio",
+                     directory: "out",
+                   },
                    sb),
                  ).rejects.toMatchObject({ code: "archive" });
 
     await runSpec(
             cpioTool,
-            { mode: "create", archive: "stdin.cpio", input: "x" },
+            {
+              mode: "create",
+              archive: "stdin.cpio",
+              input: "x",
+            },
             sb,
           );
     const stdinList: RunSpecResult<{ directory?: string; paths?: string[]; members?: string[]; verbose?: boolean; input?: string; member?: string; mode: "list" | "create" | "extract"; archive: string; }> = await runSpec(
@@ -366,7 +409,11 @@ describe("archive decoder branches", () : void => {
     await fs.writeFile(path.join(root, "file"), "x");
     await runSpec(
             cpioTool,
-            { mode: "create", archive: "plain.cpio", paths: ["file"] },
+            {
+              mode: "create",
+              archive: "plain.cpio",
+              paths: ["file"],
+            },
             sb,
           );
     const list: RunSpecResult<{ directory?: string; paths?: string[]; members?: string[]; verbose?: boolean; input?: string; member?: string; mode: "list" | "create" | "extract"; archive: string; }> = await runSpec(

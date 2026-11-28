@@ -26,14 +26,18 @@ import { bufferStream, makeRoot, pathExists, runSpec } from "../helpers.js";
 const roots: string[] = [];
 
 afterEach(async () : Promise<void> => {
-  for (const root of (((roots.splice(0) as unknown as Iterable<string>) as unknown as Iterable<string>) as unknown as Iterable<string>)) await fs.rm(root, { recursive: true, force: true });
+  for (const root of (roots.splice(0) as unknown as Iterable<string>)) await fs.rm(root, { recursive: true, force: true });
 });
 
 async function setup(): Promise<{ root: string; sb: Sandbox; outside: string }> {
   const root: string = await makeRoot();
   const outside: string = await makeRoot("fs-plugin-outside-");
   roots.push(root, outside);
-  return { root, sb: await Sandbox.create(root), outside };
+  return {
+    root,
+    sb: await Sandbox.create(root),
+    outside,
+  };
 }
 
 describe("cp and mv", () : void => {
@@ -43,7 +47,11 @@ describe("cp and mv", () : void => {
     await fs.chmod(path.join(root, "a.txt"), 0o640);
     await runSpec(
             cpTool,
-            { sources: ["a.txt"], destination: "b.txt", preserve: true },
+            {
+              sources: ["a.txt"],
+              destination: "b.txt",
+              preserve: true,
+            },
             sb,
           );
     expect(await fs.readFile(path.join(root, "b.txt"), "utf8")).toBe("alpha");
@@ -53,7 +61,11 @@ describe("cp and mv", () : void => {
     await fs.writeFile(path.join(root, "dir/sub/file"), "x");
     await runSpec(
             cpTool,
-            { sources: ["dir"], destination: "copy", recursive: true },
+            {
+              sources: ["dir"],
+              destination: "copy",
+              recursive: true,
+            },
             sb,
           );
     expect(await fs.readFile(path.join(root, "copy/sub/file"), "utf8")).toBe("x");
@@ -86,7 +98,11 @@ describe("cp and mv", () : void => {
     await expect(
       runSpec(
         cpTool,
-        { sources: ["dir"], destination: "dir/inner", recursive: true },
+        {
+          sources: ["dir"],
+          destination: "dir/inner",
+          recursive: true,
+        },
         sb,
       ),
     ).rejects.toMatchObject({ code: "invalid" });
@@ -98,14 +114,22 @@ describe("cp and mv", () : void => {
     await fs.writeFile(path.join(root, "b"), "old");
     await runSpec(
             cpTool,
-            { sources: ["a"], destination: "b", noClobber: true },
+            {
+              sources: ["a"],
+              destination: "b",
+              noClobber: true,
+            },
             sb,
           );
     expect(await fs.readFile(path.join(root, "b"), "utf8")).toBe("old");
     await fs.symlink(outside, path.join(root, "link"));
     await runSpec(
             cpTool,
-            { sources: ["link"], destination: "link-copy", archive: true },
+            {
+              sources: ["link"],
+              destination: "link-copy",
+              archive: true,
+            },
             sb,
           );
     expect((await fs.lstat(path.join(root, "link-copy"))).isSymbolicLink()).toBe(true);
@@ -169,7 +193,12 @@ describe("ls and stat", () : void => {
 
     const all: RunSpecResult<{ recursive?: boolean; reverse?: boolean; long?: boolean; directory?: boolean; paths?: string[]; path?: string; human?: boolean; all?: boolean; size?: boolean; almostAll?: boolean; inode?: boolean; classify?: boolean; numericIds?: boolean; noGroup?: boolean; noOwner?: boolean; slash?: boolean; quote?: boolean; versionSort?: boolean; extensionSort?: boolean; fullTime?: boolean; timeStyle?: "iso" | "full-iso" | "long-iso" | "locale"; hide?: string[]; ignore?: string[]; groupDirectoriesFirst?: boolean; sortBy?: "name" | "size" | "time" | "none"; onePerLine?: boolean; }> = await runSpec(
                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      lsTool,
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     { all: true, long: true, human: true, classify: true },
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     {
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       all: true,
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       long: true,
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       human: true,
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       classify: true,
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     },
                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      sb,
                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    );
     expect(all.result.stdout.toString()).toContain(".hidden");
@@ -190,13 +219,22 @@ describe("ls and stat", () : void => {
     await fs.writeFile(path.join(root, "small"), "x");
     const bySize: RunSpecResult<{ recursive?: boolean; reverse?: boolean; long?: boolean; directory?: boolean; paths?: string[]; path?: string; human?: boolean; all?: boolean; size?: boolean; almostAll?: boolean; inode?: boolean; classify?: boolean; numericIds?: boolean; noGroup?: boolean; noOwner?: boolean; slash?: boolean; quote?: boolean; versionSort?: boolean; extensionSort?: boolean; fullTime?: boolean; timeStyle?: "iso" | "full-iso" | "long-iso" | "locale"; hide?: string[]; ignore?: string[]; groupDirectoriesFirst?: boolean; sortBy?: "name" | "size" | "time" | "none"; onePerLine?: boolean; }> = await runSpec(
                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         lsTool,
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        { sortBy: "size", reverse: true, inode: true, onePerLine: true },
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        {
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          sortBy: "size",
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          reverse: true,
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          inode: true,
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          onePerLine: true,
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        },
                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         sb,
                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       );
     expect(bySize.result.stdout.toString().split("\n")[0]).toContain("big");
     const directory: RunSpecResult<{ recursive?: boolean; reverse?: boolean; long?: boolean; directory?: boolean; paths?: string[]; path?: string; human?: boolean; all?: boolean; size?: boolean; almostAll?: boolean; inode?: boolean; classify?: boolean; numericIds?: boolean; noGroup?: boolean; noOwner?: boolean; slash?: boolean; quote?: boolean; versionSort?: boolean; extensionSort?: boolean; fullTime?: boolean; timeStyle?: "iso" | "full-iso" | "long-iso" | "locale"; hide?: string[]; ignore?: string[]; groupDirectoriesFirst?: boolean; sortBy?: "name" | "size" | "time" | "none"; onePerLine?: boolean; }> = await runSpec(
                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            lsTool,
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           { paths: ["."], directory: true, long: true },
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           {
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             paths: ["."],
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             directory: true,
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             long: true,
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           },
                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            sb,
                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          );
     expect(directory.result.stdout.toString()).toContain(".");
@@ -252,7 +290,11 @@ describe("touch and truncate", () : void => {
           );
     await runSpec(
             touchTool,
-            { paths: ["new"], modifyOnly: true, reference: "new" },
+            {
+              paths: ["new"],
+              modifyOnly: true,
+              reference: "new",
+            },
             sb,
           );
     await runSpec(
@@ -312,7 +354,11 @@ describe("touch and truncate", () : void => {
     expect((await fs.stat(path.join(root, "a"))).size).toBe(10);
     await runSpec(
             truncateTool,
-            { paths: ["missing"], noCreate: true, size: "1" },
+            {
+              paths: ["missing"],
+              noCreate: true,
+              size: "1",
+            },
             sb,
           );
     expect(await pathExists(path.join(root, "missing"))).toBe(false);
@@ -338,7 +384,11 @@ describe("links and chmod", () : void => {
     await fs.writeFile(path.join(root, "target"), "x");
     await runSpec(
             lnTool,
-            { sources: ["target"], destination: "sym", symbolic: true },
+            {
+              sources: ["target"],
+              destination: "sym",
+              symbolic: true,
+            },
             sb,
           );
     expect((await fs.lstat(path.join(root, "sym"))).isSymbolicLink()).toBe(true);
@@ -373,7 +423,11 @@ describe("links and chmod", () : void => {
     ).rejects.toMatchObject({ code: "io" });
     const existing: RunSpecResult<{ mode?: "canonical" | "raw" | "existing" | "missing"; noNewline?: boolean; paths: string[]; }> = await runSpec(
                                                                                                                                             readlinkTool,
-                                                                                                                                            { paths: ["sym"], mode: "existing", noNewline: true },
+                                                                                                                                            {
+                                                                                                                                              paths: ["sym"],
+                                                                                                                                              mode: "existing",
+                                                                                                                                              noNewline: true,
+                                                                                                                                            },
                                                                                                                                             sb,
                                                                                                                                           );
     expect(existing.result.stdout.toString()).toBe(path.join(root, "target"));
@@ -391,13 +445,23 @@ describe("links and chmod", () : void => {
     expect((await fs.lstat(path.join(root, "hard"))).ino).toBe((await fs.lstat(path.join(root, "target"))).ino);
     await runSpec(
             lnTool,
-            { sources: ["target"], destination: "rel", symbolic: true, relative: true },
+            {
+              sources: ["target"],
+              destination: "rel",
+              symbolic: true,
+              relative: true,
+            },
             sb,
           );
     expect((await fs.readlink(path.join(root, "rel")))).toBe("target");
     await runSpec(
             lnTool,
-            { sources: ["target"], destination: "rel", symbolic: true, force: true },
+            {
+              sources: ["target"],
+              destination: "rel",
+              symbolic: true,
+              force: true,
+            },
             sb,
           );
     await expect(runSpec(
@@ -414,13 +478,22 @@ describe("links and chmod", () : void => {
     await fs.writeFile(path.join(root, "dir/b"), "x");
     await runSpec(
             chmodTool,
-            { paths: ["a"], mode: "600", changes: true },
+            {
+              paths: ["a"],
+              mode: "600",
+              changes: true,
+            },
             sb,
           );
     expect((await fs.stat(path.join(root, "a"))).mode & 0o777).toBe(0o600);
     await runSpec(
             chmodTool,
-            { paths: ["dir"], mode: "u=rwx,go=rx", recursive: true, verbose: true },
+            {
+              paths: ["dir"],
+              mode: "u=rwx,go=rx",
+              recursive: true,
+              verbose: true,
+            },
             sb,
           );
     expect((await fs.stat(path.join(root, "dir/b"))).mode & 0o777).toBe(0o755);
@@ -455,7 +528,11 @@ describe("hash, du, df and find", () : void => {
     expect(single.result.stdout.toString()).toMatch(/^2cf24dba/);
     const tagged: RunSpecResult<{ paths?: string[]; path?: string; algorithm?: "md5" | "sha1" | "sha256" | "sha512"; files?: string[]; tag?: boolean; }> = await runSpec(
                                                                                                                                                                    hashTool,
-                                                                                                                                                                   { files: ["a"], algorithm: "md5", tag: true },
+                                                                                                                                                                   {
+                                                                                                                                                                     files: ["a"],
+                                                                                                                                                                     algorithm: "md5",
+                                                                                                                                                                     tag: true,
+                                                                                                                                                                   },
                                                                                                                                                                    sb,
                                                                                                                                                                  );
     expect(tagged.result.stdout.toString()).toContain("MD5 (a) =");
@@ -480,13 +557,21 @@ describe("hash, du, df and find", () : void => {
     await fs.writeFile(path.join(root, "dir/b"), "12345");
     const summary: RunSpecResult<{ paths?: string[]; follow?: boolean; human?: boolean; all?: boolean; summarize?: boolean; total?: boolean; maxDepth?: number; oneFileSystem?: boolean; }> = await runSpec(
                                                                                                                                                                                                       duTool,
-                                                                                                                                                                                                      { paths: ["dir"], summarize: true, human: true },
+                                                                                                                                                                                                      {
+                                                                                                                                                                                                        paths: ["dir"],
+                                                                                                                                                                                                        summarize: true,
+                                                                                                                                                                                                        human: true,
+                                                                                                                                                                                                      },
                                                                                                                                                                                                       sb,
                                                                                                                                                                                                     );
     expect(summary.result.stdout.toString()).toContain("dir");
     const all: RunSpecResult<{ paths?: string[]; follow?: boolean; human?: boolean; all?: boolean; summarize?: boolean; total?: boolean; maxDepth?: number; oneFileSystem?: boolean; }> = await runSpec(
                                                                                                                                                                                                   duTool,
-                                                                                                                                                                                                  { paths: ["dir"], all: true, total: true },
+                                                                                                                                                                                                  {
+                                                                                                                                                                                                    paths: ["dir"],
+                                                                                                                                                                                                    all: true,
+                                                                                                                                                                                                    total: true,
+                                                                                                                                                                                                  },
                                                                                                                                                                                                   sb,
                                                                                                                                                                                                 );
     expect(all.result.stdout.toString()).toContain("total");
@@ -525,7 +610,11 @@ describe("hash, du, df and find", () : void => {
 
     const human: RunSpecResult<{ paths?: string[]; follow?: boolean; human?: boolean; all?: boolean; summarize?: boolean; total?: boolean; maxDepth?: number; oneFileSystem?: boolean; }> = await runSpec(
                                                                                                                                                                                                     duTool,
-                                                                                                                                                                                                    { paths: ["dir"], summarize: true, human: true },
+                                                                                                                                                                                                    {
+                                                                                                                                                                                                      paths: ["dir"],
+                                                                                                                                                                                                      summarize: true,
+                                                                                                                                                                                                      human: true,
+                                                                                                                                                                                                    },
                                                                                                                                                                                                     sb,
                                                                                                                                                                                                   );
     expect(human.result.stdout.toString()).toBe(`${humanSize(allocated)}\tdir\n`);
@@ -586,7 +675,11 @@ describe("hash, du, df and find", () : void => {
     expect(byNewer.result.stdout.toString()).toContain("b.log");
     const print0: RunSpecResult<{ recursive?: boolean; sort?: boolean; paths?: string[]; path?: string; user?: string; uid?: number; group?: string; gid?: number; follow?: boolean; maxDepth?: number; name?: string; iname?: string; pathPattern?: string; lname?: string; ilname?: string; regex?: string; iregex?: string; type?: "f" | "d" | "l" | "p" | "s"; size?: string; mtime?: string; mmin?: string; minDepth?: number; empty?: boolean; perm?: string; links?: string; inum?: number; samefile?: string; fstype?: string; newer?: string; newerXY?: string; printf?: string; print0?: boolean; action?: "print" | "delete" | "trash"; }> = await runSpec(
                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 findTool,
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                { paths: ["dir"], name: "*.txt", print0: true },
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                {
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  paths: ["dir"],
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  name: "*.txt",
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  print0: true,
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                },
                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 sb,
                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               );
     expect(print0.result.stdout.toString()).toContain("\0");

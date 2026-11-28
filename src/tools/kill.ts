@@ -43,7 +43,7 @@ export const killTool: ToolSpec<Input> = {
     const name: string = input.signal ?? "TERM";
     const signal: NodeJS.Signals = SIGNALS[name] as NodeJS.Signals;
     const signalled: number[] = [];
-    for (const pid of (((input.pids as unknown as Iterable<number>) as unknown as Iterable<number>) as unknown as Iterable<number>)) {
+    for (const pid of input.pids) {
       if (input.dryRun === true) {
         signalled.push(pid);
         continue;
@@ -57,7 +57,11 @@ export const killTool: ToolSpec<Input> = {
     }
     return textResult(
       input.dryRun === true ? signalled.map((pid: number) : string => `would signal ${pid} (${name})`).join("\n") + "\n" : "",
-      { signalled, signal: name, dryRun: input.dryRun === true },
+      {
+        signalled,
+        signal: name,
+        dryRun: input.dryRun === true,
+      },
     );
   },
 };

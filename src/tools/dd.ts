@@ -22,7 +22,11 @@ const Schema: TObject<{ input: TOptional<TString>; output: TOptional<TString>; b
   {
     input: Type.Optional(Type.String({ description: "Input file. Omit to read stdin (`if=`)." })),
     output: Type.Optional(Type.String({ description: "Output file. Omit to write stdout (`of=`)." })),
-    blockSize: Type.Optional(Type.Integer({ minimum: 1, maximum: 16_777_216, description: "Block size in bytes (`bs=`). Default: 512." })),
+    blockSize: Type.Optional(Type.Integer({
+      minimum: 1,
+      maximum: 16_777_216,
+      description: "Block size in bytes (`bs=`). Default: 512.",
+    })),
     count: Type.Optional(Type.Integer({ minimum: 1, description: "Copy at most this many blocks (`count=`)." })),
     skip: Type.Optional(Type.Integer({ minimum: 0, description: "Skip this many input blocks (`skip=`)." })),
     seek: Type.Optional(Type.Integer({ minimum: 0, description: "Seek this many output blocks (`seek=`)." })),
@@ -63,7 +67,7 @@ export const ddTool: ToolSpec<Input> = {
     const chunks: Buffer[] = [];
     let skipped: number = 0;
     let copied: number = 0;
-    for await (const chunk of (((source as unknown as AsyncIterable<Buffer<ArrayBufferLike>>) as unknown as AsyncIterable<Buffer<ArrayBufferLike>>) as unknown as AsyncIterable<Buffer<ArrayBufferLike>>)) {
+    for await (const chunk of source) {
       throwIfAborted(ctx.signal);
       let data: Buffer<ArrayBufferLike> = chunk;
       if (skipped < skipBytes) {
@@ -102,13 +106,21 @@ export const ddTool: ToolSpec<Input> = {
     if (input.status === true) {
       return textResult(
         `${records}+0 records in\n${records}+0 records out\n${copied} bytes copied\n`,
-        { bytes: copied, records, blockSize: block },
+        {
+          bytes: copied,
+          records,
+          blockSize: block,
+        },
       );
     }
     return {
       stdout: outputPath === undefined ? Buffer.concat(chunks) : Buffer.alloc(0),
       exitCode: 0,
-      metadata: { bytes: copied, records, blockSize: block },
+      metadata: {
+        bytes: copied,
+        records,
+        blockSize: block,
+      },
     };
   },
 };

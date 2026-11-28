@@ -32,15 +32,19 @@ export const mountpointTool: ToolSpec<Input> = {
   mutates: false,
   async run(ctx: RunContext, input: { quiet?: boolean; paths: string[]; }) : Promise<ToolResult> {
     const targets: Array<{ requested: string; full: string; target: ResolvedTarget }> = [];
-    for (const requested of (((input.paths as unknown as Iterable<string>) as unknown as Iterable<string>) as unknown as Iterable<string>)) {
+    for (const requested of input.paths) {
       const target: ResolvedTarget = await ctx.sandbox.resolveExisting(requested, { allowRoot: true });
-      targets.push({ requested, full: target.full, target });
+      targets.push({
+        requested,
+        full: target.full,
+        target,
+      });
     }
     await ctx.permission.assert(targets.map(({ target }: { requested: string; full: string; target: ResolvedTarget; }) : { target: ResolvedTarget; boundary: string; } => ({ target, boundary: target.full })));
 
     const lines: string[] = [];
     let allMounted: boolean = true;
-    for (const { requested, full } of (((targets as unknown as Iterable<{ requested: string; full: string; target: ResolvedTarget; }>) as unknown as Iterable<{ requested: string; full: string; target: ResolvedTarget; }>) as unknown as Iterable<{ requested: string; full: string; target: ResolvedTarget; }>)) {
+    for (const { requested, full } of targets) {
       const mounted: boolean = await isMountPoint(full);
       allMounted &&= mounted;
       if (input.quiet !== true) lines.push(`${requested} is ${mounted ? "a" : "not a"} mountpoint`);

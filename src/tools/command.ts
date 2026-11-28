@@ -30,7 +30,24 @@ import type { IO, ToolResult } from "../core/types.js";
  * `process.env` variable is, but the preset's allowlist still applies, and a
  * proxy variable may itself carry proxy credentials.
  */
-export const EXEC_PROXY_ENV: readonly ["HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY", "NO_PROXY", "http_proxy", "https_proxy", "all_proxy", "no_proxy", "npm_config_proxy", "npm_config_https_proxy", "npm_config_http_proxy", "npm_config_noproxy", "NPM_CONFIG_PROXY", "NPM_CONFIG_HTTPS_PROXY", "NPM_CONFIG_HTTP_PROXY", "NPM_CONFIG_NOPROXY"] = [
+export const EXEC_PROXY_ENV: readonly [
+  "HTTP_PROXY",
+  "HTTPS_PROXY",
+  "ALL_PROXY",
+  "NO_PROXY",
+  "http_proxy",
+  "https_proxy",
+  "all_proxy",
+  "no_proxy",
+  "npm_config_proxy",
+  "npm_config_https_proxy",
+  "npm_config_http_proxy",
+  "npm_config_noproxy",
+  "NPM_CONFIG_PROXY",
+  "NPM_CONFIG_HTTPS_PROXY",
+  "NPM_CONFIG_HTTP_PROXY",
+  "NPM_CONFIG_NOPROXY",
+] = [
   "HTTP_PROXY",
   "HTTPS_PROXY",
   "ALL_PROXY",
@@ -169,7 +186,7 @@ export async function resolveCommandPaths(
   );
 
   const resolved: Set<string> = new Set<string>();
-  for (const result of (((results as unknown as Iterable<CommandPathResult>) as unknown as Iterable<CommandPathResult>) as unknown as Iterable<CommandPathResult>)) {
+  for (const result of results) {
     if (!result.ok) throw result.error;
     resolved.add(result.real);
   }
@@ -211,7 +228,7 @@ export function resolveCommandEnvFiles(raw: unknown, projectRoot: string): EnvFi
   }
   const seen: Set<string> = new Set<string>();
   const files: EnvFileSource[] = [];
-  for (const [index, entry] of (((raw.entries() as unknown as Iterable<[number, unknown]>) as unknown as Iterable<[number, unknown]>) as unknown as Iterable<[number, unknown]>)) {
+  for (const [index, entry] of (raw.entries() as unknown as Iterable<[number, unknown]>)) {
     if (typeof entry !== "string" || entry.length === 0) {
       throw new FsError("commandEnvFiles entries must be non-empty strings.", "invalid");
     }
@@ -233,7 +250,11 @@ const Schema: TObject<{ command: TString; args: TOptional<TArray<TString>>; cwd:
     cwd: Type.Optional(Type.String({ minLength: 1, description: "Working directory inside the project. Default: project root." })),
     stdin: Type.Optional(Type.String({ description: "Text for stdin when the tool is not used in a pipe." })),
     timeoutMs: Type.Optional(
-      Type.Integer({ minimum: 100, maximum: 600_000, description: "Timeout in milliseconds. Default: 120000." }),
+      Type.Integer({
+        minimum: 100,
+        maximum: 600_000,
+        description: "Timeout in milliseconds. Default: 120000.",
+      }),
     ),
     envVars: Type.Optional(
       // The key pattern admits every string and values stay opaque, so TypeBox
@@ -411,7 +432,7 @@ export const commandTool: ToolSpec<Input> = {
         const deniedPaths: string[] = discoverExternalPaths(ctx, attempt.outcome)
           .filter((candidate: string) : boolean => !approved.some((entry: { full: string; }) : boolean => entry.full === candidate));
         let added: boolean = false;
-        for (const candidate of (((deniedPaths as unknown as Iterable<string>) as unknown as Iterable<string>) as unknown as Iterable<string>)) {
+        for (const candidate of deniedPaths) {
           const target: ResolvedTarget | undefined = await existingBoundary(ctx, candidate);
           if (target === undefined) continue;
           /* v8 ignore next */
@@ -548,7 +569,11 @@ async function runAttempt(
       return { outcome: await runCaged(ctx, { ...base, relay: { runId, socketPath } }), mode: "relay" };
     } catch (error: unknown) {
       if (!(error instanceof RelayUnsupportedError)) throw error;
-      return { outcome: await runCaged(ctx, base), mode: "disabled", reason: error.message };
+      return {
+        outcome: await runCaged(ctx, base),
+        mode: "disabled",
+        reason: error.message,
+      };
     }
   } finally {
     await control.close();
@@ -620,7 +645,7 @@ async function runCaged(ctx: RunContext, input: CagedInput): Promise<ExecOutcome
     "write",
     input.cwd,
   );
-  for (const allowed of (((input.allowed as unknown as Iterable<{ full: string; }>) as unknown as Iterable<{ full: string; }>) as unknown as Iterable<{ full: string; }>)) addRule(
+  for (const allowed of input.allowed) addRule(
                                                                                                                                                                              doc,
                                                                                                                                                                              "write",
                                                                                                                                                                              allowed.full,
@@ -669,7 +694,7 @@ async function runCaged(ctx: RunContext, input: CagedInput): Promise<ExecOutcome
   // cached DNS name, is authorized through fs_command_network; the target URL
   // behind the proxy is never treated as approved.
   const envEntries: Array<[string, string]> = [["TMPDIR", input.tempDir]];
-  for (const name of (((EXEC_PROXY_ENV as unknown as Iterable<"HTTP_PROXY" | "HTTPS_PROXY" | "ALL_PROXY" | "NO_PROXY" | "http_proxy" | "https_proxy" | "all_proxy" | "no_proxy" | "npm_config_proxy" | "npm_config_https_proxy" | "npm_config_http_proxy" | "npm_config_noproxy" | "NPM_CONFIG_PROXY" | "NPM_CONFIG_HTTPS_PROXY" | "NPM_CONFIG_HTTP_PROXY" | "NPM_CONFIG_NOPROXY">) as unknown as Iterable<"HTTP_PROXY" | "HTTPS_PROXY" | "ALL_PROXY" | "NO_PROXY" | "http_proxy" | "https_proxy" | "all_proxy" | "no_proxy" | "npm_config_proxy" | "npm_config_https_proxy" | "npm_config_http_proxy" | "npm_config_noproxy" | "NPM_CONFIG_PROXY" | "NPM_CONFIG_HTTPS_PROXY" | "NPM_CONFIG_HTTP_PROXY" | "NPM_CONFIG_NOPROXY">) as unknown as Iterable<"HTTP_PROXY" | "HTTPS_PROXY" | "ALL_PROXY" | "NO_PROXY" | "http_proxy" | "https_proxy" | "all_proxy" | "no_proxy" | "npm_config_proxy" | "npm_config_https_proxy" | "npm_config_http_proxy" | "npm_config_noproxy" | "NPM_CONFIG_PROXY" | "NPM_CONFIG_HTTPS_PROXY" | "NPM_CONFIG_HTTP_PROXY" | "NPM_CONFIG_NOPROXY">)) {
+  for (const name of EXEC_PROXY_ENV) {
     const value: string | undefined = process.env[name];
     if (value !== undefined) envEntries.push([name, value]);
   }
@@ -683,11 +708,11 @@ async function runCaged(ctx: RunContext, input: CagedInput): Promise<ExecOutcome
         .join(path.delimiter),
     ]);
   }
-  for (const [name, value] of (((Object.entries({
+  for (const [name, value] of (Object.entries({
     ...ctx.commandEnvVars,
     ...input.fileEnvVars,
     ...input.envVars,
-  }) as unknown as Iterable<[string, string]>) as unknown as Iterable<[string, string]>) as unknown as Iterable<[string, string]>)) {
+  }) as unknown as Iterable<[string, string]>)) {
     envEntries.push([name, value]);
   }
   const env: Record<string, string> = Object.fromEntries(envEntries);
@@ -801,7 +826,7 @@ function addRule(doc: PolicyDocument, access: string, target: string): void {
  * @returns {void}
  */
 export function addCommandRoots(doc: PolicyDocument, roots: readonly string[]): void {
-  for (const root of (((roots as unknown as Iterable<string>) as unknown as Iterable<string>) as unknown as Iterable<string>)) {
+  for (const root of roots) {
     addRule(
       doc,
       "read",
@@ -850,7 +875,7 @@ export function isSandboxBlocked(outcome: ExecOutcome): boolean {
  */
 export function discoverExternalPaths(ctx: RunContext, outcome: ExecOutcome): string[] {
   const found: Set<string> = new Set<string>();
-  for (const violation of (((outcome.violations as unknown as Iterable<Procage.Violation>) as unknown as Iterable<Procage.Violation>) as unknown as Iterable<Procage.Violation>)) {
+  for (const violation of outcome.violations) {
     // Only a structured write denial may become a write grant. Seatbelt names
     // that family `file-write-*`; a read, exec, network, or unknown operation
     // must never widen the boundary, even when its target is an absolute path.
@@ -884,7 +909,7 @@ export async function resolveExecutable(
     ...commandPaths,
     ...(process.env.PATH ?? "").split(path.delimiter).filter(Boolean),
   ];
-  for (const directory of (((directories as unknown as Iterable<string>) as unknown as Iterable<string>) as unknown as Iterable<string>)) {
+  for (const directory of directories) {
     const candidate: string = path.join(directory, command);
     try {
       await fs.access(candidate, fsConstants.X_OK);

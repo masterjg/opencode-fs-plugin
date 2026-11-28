@@ -15,7 +15,12 @@ import { textResult, type ToolSpec } from "../core/types.js";
 import type { IO, RunContext, ToolResult } from "../core/types.js";
 import type { ResolvedTarget } from "../core/sandbox.js";
 
-const Schema: TObject<{ files: TOptional<TArray<TString>>; paths: TOptional<TArray<TString>>; path: TOptional<TString>; algorithm: TOptional<TUnion<[TLiteral<"md5">, TLiteral<"sha1">, TLiteral<"sha256">, TLiteral<"sha512">]>>; tag: TOptional<TBoolean>; }> = Type.Object(
+const Schema: TObject<{ files: TOptional<TArray<TString>>; paths: TOptional<TArray<TString>>; path: TOptional<TString>; algorithm: TOptional<TUnion<[
+  TLiteral<"md5">,
+  TLiteral<"sha1">,
+  TLiteral<"sha256">,
+  TLiteral<"sha512">,
+]>>; tag: TOptional<TBoolean>; }> = Type.Object(
   {
     files: Type.Optional(Type.Array(Type.String({ minLength: 1 }), { description: "Files to hash. Omit to hash stdin." })),
     paths: Type.Optional(Type.Array(Type.String({ minLength: 1 }), { description: "Alias for `files`." })),
@@ -56,7 +61,7 @@ export const hashTool: ToolSpec<Input> = {
     }
 
     const targets: Array<{ requested: string; target: ResolvedTarget }> = [];
-    for (const requested of (((files as unknown as Iterable<string>) as unknown as Iterable<string>) as unknown as Iterable<string>)) {
+    for (const requested of files) {
       const target: ResolvedTarget = await ctx.sandbox.resolveFollow(requested);
       targets.push({ requested, target });
     }
@@ -90,6 +95,6 @@ async function hashFile(algorithm: string, file: string): Promise<string> {
 
 async function hashStream(algorithm: string, stream: AsyncIterable<Buffer>): Promise<string> {
   const hash: Hash = createHash(algorithm);
-  for await (const chunk of (((stream as unknown as AsyncIterable<Buffer<ArrayBufferLike>>) as unknown as AsyncIterable<Buffer<ArrayBufferLike>>) as unknown as AsyncIterable<Buffer<ArrayBufferLike>>)) hash.update(chunk);
+  for await (const chunk of stream) hash.update(chunk);
   return hash.digest("hex");
 }

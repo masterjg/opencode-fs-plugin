@@ -270,7 +270,12 @@ export function decodeDecisionRequest(payload: Buffer): RelayDecisionRequest {
     throw new RelayProtocolError(`unsupported DECIDE_REQ protocol: ${proto}`);
   }
 
-  return { id, resource, port, proto };
+  return {
+    id,
+    resource,
+    port,
+    proto,
+  };
 }
 
 /**

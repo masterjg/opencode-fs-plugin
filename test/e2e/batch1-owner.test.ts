@@ -15,7 +15,7 @@ import { makeRoot, runSpec } from "../helpers.js";
 const roots: string[] = [];
 
 afterEach(async () : Promise<void> => {
-  for (const root of (((roots.splice(0) as unknown as Iterable<string>) as unknown as Iterable<string>) as unknown as Iterable<string>)) await fs.rm(root, { recursive: true, force: true });
+  for (const root of (roots.splice(0) as unknown as Iterable<string>)) await fs.rm(root, { recursive: true, force: true });
 });
 
 async function setup(): Promise<{ root: string; sb: Sandbox; }> {
@@ -35,7 +35,12 @@ describe("chown", () : void => {
     await fs.writeFile(path.join(root, "dir/sub/b"), "b");
     const result: RunSpecResult<{ recursive?: boolean; noDereference?: boolean; user?: string; uid?: number; group?: string; gid?: number; paths: string[]; }> = await runSpec(
                                                                                                                                                                          chownTool,
-                                                                                                                                                                         { paths: ["dir"], uid, gid, recursive: true },
+                                                                                                                                                                         {
+                                                                                                                                                                           paths: ["dir"],
+                                                                                                                                                                           uid,
+                                                                                                                                                                           gid,
+                                                                                                                                                                           recursive: true,
+                                                                                                                                                                         },
                                                                                                                                                                          sb,
                                                                                                                                                                        );
     expect(result.result.metadata.changed).toBeGreaterThanOrEqual(4);
@@ -56,7 +61,11 @@ describe("chown", () : void => {
     expect(userOnly.result.metadata).toMatchObject({ uid, gid: null });
     const groupOnly: RunSpecResult<{ recursive?: boolean; noDereference?: boolean; user?: string; uid?: number; group?: string; gid?: number; paths: string[]; }> = await runSpec(
                                                                                                                                                                             chownTool,
-                                                                                                                                                                            { paths: ["link"], group: String(gid), noDereference: true },
+                                                                                                                                                                            {
+                                                                                                                                                                              paths: ["link"],
+                                                                                                                                                                              group: String(gid),
+                                                                                                                                                                              noDereference: true,
+                                                                                                                                                                            },
                                                                                                                                                                             sb,
                                                                                                                                                                           );
     expect(groupOnly.result.metadata.changed).toBe(1);
@@ -68,12 +77,20 @@ describe("chown", () : void => {
                  ).rejects.toMatchObject({ code: "invalid" });
     await expect(runSpec(
                    chownTool,
-                   { paths: ["file"], user: "x", uid: 1 },
+                   {
+                     paths: ["file"],
+                     user: "x",
+                     uid: 1,
+                   },
                    sb),
                  ).rejects.toMatchObject({ code: "invalid" });
     await expect(runSpec(
                    chownTool,
-                   { paths: ["file"], group: "x", gid: 1 },
+                   {
+                     paths: ["file"],
+                     group: "x",
+                     gid: 1,
+                   },
                    sb),
                  ).rejects.toMatchObject({ code: "invalid" });
   });
@@ -96,7 +113,12 @@ describe("sync and dd", () : void => {
     await fs.writeFile(path.join(root, "in"), "0123456789");
     const copied: RunSpecResult<{ input?: string; output?: string; blockSize?: number; count?: number; skip?: number; seek?: number; status?: boolean; }> = await runSpec(
                                                                                                                                                                     ddTool,
-                                                                                                                                                                    { input: "in", output: "out", blockSize: 4, count: 2 },
+                                                                                                                                                                    {
+                                                                                                                                                                      input: "in",
+                                                                                                                                                                      output: "out",
+                                                                                                                                                                      blockSize: 4,
+                                                                                                                                                                      count: 2,
+                                                                                                                                                                    },
                                                                                                                                                                     sb,
                                                                                                                                                                   );
     expect(copied.result.metadata).toMatchObject({ bytes: 8, records: 2 });
@@ -104,21 +126,38 @@ describe("sync and dd", () : void => {
 
     await runSpec(
             ddTool,
-            { input: "in", output: "skip", blockSize: 4, skip: 1, count: 1 },
+            {
+              input: "in",
+              output: "skip",
+              blockSize: 4,
+              skip: 1,
+              count: 1,
+            },
             sb,
           );
     expect(await fs.readFile(path.join(root, "skip"), "utf8")).toBe("4567");
 
     await runSpec(
             ddTool,
-            { input: "in", output: "seek", blockSize: 2, count: 1, seek: 1 },
+            {
+              input: "in",
+              output: "seek",
+              blockSize: 2,
+              count: 1,
+              seek: 1,
+            },
             sb,
           );
     expect((await fs.readFile(path.join(root, "seek"))).subarray(0, 2)).toEqual(Buffer.alloc(2));
 
     const status: RunSpecResult<{ input?: string; output?: string; blockSize?: number; count?: number; skip?: number; seek?: number; status?: boolean; }> = await runSpec(
                                                                                                                                                                     ddTool,
-                                                                                                                                                                    { input: "in", blockSize: 4, count: 1, status: true },
+                                                                                                                                                                    {
+                                                                                                                                                                      input: "in",
+                                                                                                                                                                      blockSize: 4,
+                                                                                                                                                                      count: 1,
+                                                                                                                                                                      status: true,
+                                                                                                                                                                    },
                                                                                                                                                                     sb,
                                                                                                                                                                   );
     expect(status.result.stdout.toString()).toContain("bytes copied");

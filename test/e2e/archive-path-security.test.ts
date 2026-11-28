@@ -40,7 +40,7 @@ import { makeRoot, pathExists } from "../helpers.js";
 const roots: string[] = [];
 
 afterEach(async () : Promise<void> => {
-  for (const root of (((roots.splice(0) as unknown as Iterable<string>) as unknown as Iterable<string>) as unknown as Iterable<string>)) await fs.rm(root, { recursive: true, force: true });
+  for (const root of (roots.splice(0) as unknown as Iterable<string>)) await fs.rm(root, { recursive: true, force: true });
 });
 
 interface GatedRun {
@@ -68,7 +68,12 @@ async function runGated<I>(
   };
   const gateFor: (action: string) => PermissionGate = (action: string): PermissionGate =>
     new PermissionGate(
-      { sessionID: "ses_test", agent: "worker", messageID: "msg_test", id: "call_test" },
+      {
+        sessionID: "ses_test",
+        agent: "worker",
+        messageID: "msg_test",
+        id: "call_test",
+      },
       action,
       (full: string) : string => sandbox.resource(full),
       assertPermission,
@@ -112,7 +117,12 @@ async function setup(): Promise<{ root: string; outside: string; outsideFile: st
   roots.push(root, outside);
   const outsideFile: string = path.join(outside, "target.txt");
   await fs.writeFile(outsideFile, "outside-original");
-  return { root, outside, outsideFile, sb: await Sandbox.create(root) };
+  return {
+    root,
+    outside,
+    outsideFile,
+    sb: await Sandbox.create(root),
+  };
 }
 
 describe("final symlink output writes", () : void => {
@@ -147,19 +157,33 @@ describe("final symlink output writes", () : void => {
       label: "tar",
       spec: tarTool,
       prepare: async (_root: string, _outsideFile: string) : Promise<Record<string, never>> => ({}),
-      input: { mode: "create", archive: "archive-link", input: "x", member: "member" },
+      input: {
+        mode: "create",
+        archive: "archive-link",
+        input: "x",
+        member: "member",
+      },
     },
     {
       label: "zip",
       spec: zipTool,
       prepare: async (_root: string, _outsideFile: string) : Promise<Record<string, never>> => ({}),
-      input: { archive: "archive-link", input: "x", member: "member" },
+      input: {
+        archive: "archive-link",
+        input: "x",
+        member: "member",
+      },
     },
     {
       label: "cpio",
       spec: cpioTool,
       prepare: async (_root: string, _outsideFile: string) : Promise<Record<string, never>> => ({}),
-      input: { mode: "create", archive: "archive-link", input: "x", member: "member" },
+      input: {
+        mode: "create",
+        archive: "archive-link",
+        input: "x",
+        member: "member",
+      },
     },
     {
       label: "ar",
@@ -167,11 +191,15 @@ describe("final symlink output writes", () : void => {
       prepare: async (root: string, _outsideFile: string) : Promise<void> => {
         await fs.writeFile(path.join(root, "member.txt"), "x");
       },
-      input: { mode: "create", archive: "archive-link", paths: ["member.txt"] },
+      input: {
+        mode: "create",
+        archive: "archive-link",
+        paths: ["member.txt"],
+      },
     },
   ];
 
-  for (const testCase of (((archiveCases as unknown as Iterable<{ label: string; spec: ToolSpec<{ directory?: string; paths?: string[]; verbose?: boolean; input?: string; member?: string; exclude?: string[]; gzip?: boolean; stripComponents?: number; mode: "list" | "create" | "extract"; archive: string; }>; prepare: (_root: string, _outsideFile: string) => Promise<Record<string, never>>; input: { mode: string; archive: string; input: string; member: string; paths?: never; }; } | { label: string; spec: ToolSpec<{ paths?: string[]; input?: string; member?: string; level?: number; archive: string; }>; prepare: (_root: string, _outsideFile: string) => Promise<Record<string, never>>; input: { archive: string; input: string; member: string; mode?: never; paths?: never; }; } | { label: string; spec: ToolSpec<{ directory?: string; paths?: string[]; members?: string[]; verbose?: boolean; input?: string; member?: string; mode: "list" | "create" | "extract"; archive: string; }>; prepare: (_root: string, _outsideFile: string) => Promise<Record<string, never>>; input: { mode: string; archive: string; input: string; member: string; paths?: never; }; } | { label: string; spec: ToolSpec<{ directory?: string; paths?: string[]; members?: string[]; mode: "list" | "create" | "extract"; archive: string; }>; prepare: (root: string, _outsideFile: string) => Promise<void>; input: { mode: string; archive: string; paths: string[]; input?: never; member?: never; }; }>) as unknown as Iterable<{ label: string; spec: ToolSpec<{ directory?: string; paths?: string[]; verbose?: boolean; input?: string; member?: string; exclude?: string[]; gzip?: boolean; stripComponents?: number; mode: "list" | "create" | "extract"; archive: string; }>; prepare: (_root: string, _outsideFile: string) => Promise<Record<string, never>>; input: { mode: string; archive: string; input: string; member: string; paths?: never; }; } | { label: string; spec: ToolSpec<{ paths?: string[]; input?: string; member?: string; level?: number; archive: string; }>; prepare: (_root: string, _outsideFile: string) => Promise<Record<string, never>>; input: { archive: string; input: string; member: string; mode?: never; paths?: never; }; } | { label: string; spec: ToolSpec<{ directory?: string; paths?: string[]; members?: string[]; verbose?: boolean; input?: string; member?: string; mode: "list" | "create" | "extract"; archive: string; }>; prepare: (_root: string, _outsideFile: string) => Promise<Record<string, never>>; input: { mode: string; archive: string; input: string; member: string; paths?: never; }; } | { label: string; spec: ToolSpec<{ directory?: string; paths?: string[]; members?: string[]; mode: "list" | "create" | "extract"; archive: string; }>; prepare: (root: string, _outsideFile: string) => Promise<void>; input: { mode: string; archive: string; paths: string[]; input?: never; member?: never; }; }>) as unknown as Iterable<{ label: string; spec: ToolSpec<{ directory?: string; paths?: string[]; verbose?: boolean; input?: string; member?: string; exclude?: string[]; gzip?: boolean; stripComponents?: number; mode: "list" | "create" | "extract"; archive: string; }>; prepare: (_root: string, _outsideFile: string) => Promise<Record<string, never>>; input: { mode: string; archive: string; input: string; member: string; paths?: never; }; } | { label: string; spec: ToolSpec<{ paths?: string[]; input?: string; member?: string; level?: number; archive: string; }>; prepare: (_root: string, _outsideFile: string) => Promise<Record<string, never>>; input: { archive: string; input: string; member: string; mode?: never; paths?: never; }; } | { label: string; spec: ToolSpec<{ directory?: string; paths?: string[]; members?: string[]; verbose?: boolean; input?: string; member?: string; mode: "list" | "create" | "extract"; archive: string; }>; prepare: (_root: string, _outsideFile: string) => Promise<Record<string, never>>; input: { mode: string; archive: string; input: string; member: string; paths?: never; }; } | { label: string; spec: ToolSpec<{ directory?: string; paths?: string[]; members?: string[]; mode: "list" | "create" | "extract"; archive: string; }>; prepare: (root: string, _outsideFile: string) => Promise<void>; input: { mode: string; archive: string; paths: string[]; input?: never; member?: never; }; }>)) {
+  for (const testCase of archiveCases) {
     it(`gates ${testCase.label} create through an external archive symlink`, async () : Promise<void> => {
       const { root, outside, outsideFile, sb }: { root: string; outside: string; outsideFile: string; sb: Sandbox; } = await setup();
       await testCase.prepare(root, outsideFile);
@@ -226,7 +254,11 @@ describe("final symlink output writes", () : void => {
 
     const splitDenied: GatedRun = await runGated(
                                           splitTool,
-                                          { input: "data", prefix: "x", bytes: 10 },
+                                          {
+                                            input: "data",
+                                            prefix: "x",
+                                            bytes: 10,
+                                          },
                                           sb,
                                           denyExternal,
                                         );
@@ -247,7 +279,11 @@ describe("final symlink output writes", () : void => {
 
     const pipeDenied: GatedRun = await runGated(
       pipeTool,
-      { stages: [{ tool: "rev" }], input: "hello\n", output: "pipe-out" },
+      {
+        stages: [{ tool: "rev" }],
+        input: "hello\n",
+        output: "pipe-out",
+      },
       sb,
       denyExternal,
     );
@@ -262,7 +298,12 @@ describe("final symlink output writes", () : void => {
 
     const allowed: GatedRun = await runGated(
       pipeTool,
-      { stages: [{ tool: "rev" }], input: "b\n", output: "out.txt", append: true },
+      {
+        stages: [{ tool: "rev" }],
+        input: "b\n",
+        output: "out.txt",
+        append: true,
+      },
       sb,
     );
     expect(allowed.error).toBeUndefined();
@@ -297,7 +338,12 @@ describe("follow-up hardening", () : void => {
     const { root, outside, outsideFile, sb }: { root: string; outside: string; outsideFile: string; sb: Sandbox; } = await setup();
     const run: GatedRun = await runGated(
       cpioTool,
-      { mode: "create", archive: "source.cpio", paths: [outsideFile], directory: outside },
+      {
+        mode: "create",
+        archive: "source.cpio",
+        paths: [outsideFile],
+        directory: outside,
+      },
       sb,
       denyExternal,
     );
@@ -312,7 +358,11 @@ describe("follow-up hardening", () : void => {
     await fs.writeFile(path.join(root, "member.a"), arArchive("file", Buffer.from("x")));
     const ar: GatedRun = await runGated(
       arTool,
-      { mode: "extract", archive: "member.a", directory: "archive-out" },
+      {
+        mode: "extract",
+        archive: "member.a",
+        directory: "archive-out",
+      },
       sb,
     );
     expect(ar.error).toMatchObject({ code: "not-file" });
@@ -389,7 +439,11 @@ describe("follow-up hardening", () : void => {
     await fs.writeFile(path.join(root, "input"), "x");
     const archiveRun: GatedRun = await runGated(
       cpioTool,
-      { mode: "create", archive: "aborted.cpio", paths: ["input"] },
+      {
+        mode: "create",
+        archive: "aborted.cpio",
+        paths: ["input"],
+      },
       sb,
       undefined,
       { signal: controller.signal },
@@ -407,7 +461,12 @@ describe("follow-up hardening", () : void => {
 
     const withDirectory: GatedRun = await runGated(
       tarTool,
-      { mode: "create", archive: "base.tar", directory: "base", paths: ["dir/sub"] },
+      {
+        mode: "create",
+        archive: "base.tar",
+        directory: "base",
+        paths: ["dir/sub"],
+      },
       sb,
     );
     expect(withDirectory.error).toBeUndefined();
@@ -420,7 +479,11 @@ describe("follow-up hardening", () : void => {
 
     const nested: GatedRun = await runGated(
       tarTool,
-      { mode: "create", archive: "nested.tar", paths: ["dir/sub"] },
+      {
+        mode: "create",
+        archive: "nested.tar",
+        paths: ["dir/sub"],
+      },
       sb,
     );
     expect(nested.error).toBeUndefined();
@@ -469,7 +532,11 @@ describe("follow-up hardening", () : void => {
 
     const extracted: GatedRun = await runGated(
       tarTool,
-      { mode: "extract", archive: "base.tar", directory: "out" },
+      {
+        mode: "extract",
+        archive: "base.tar",
+        directory: "out",
+      },
       sb,
     );
     expect(extracted.error).toBeUndefined();
@@ -484,7 +551,12 @@ describe("follow-up hardening", () : void => {
 
     const relativeEscape: GatedRun = await runGated(
       tarTool,
-      { mode: "create", archive: "escape.tar", directory: "base", paths: ["../outside/file"] },
+      {
+        mode: "create",
+        archive: "escape.tar",
+        directory: "base",
+        paths: ["../outside/file"],
+      },
       sb,
     );
     expect(relativeEscape.error).toBeUndefined();
@@ -497,7 +569,11 @@ describe("follow-up hardening", () : void => {
 
     const external: GatedRun = await runGated(
       tarTool,
-      { mode: "create", archive: "external.tar", paths: [outsideFile] },
+      {
+        mode: "create",
+        archive: "external.tar",
+        paths: [outsideFile],
+      },
       sb,
     );
     expect(external.error).toBeUndefined();
@@ -510,7 +586,12 @@ describe("follow-up hardening", () : void => {
 
     const self: GatedRun = await runGated(
       tarTool,
-      { mode: "create", archive: "self.tar", directory: ".", paths: [root] },
+      {
+        mode: "create",
+        archive: "self.tar",
+        directory: ".",
+        paths: [root],
+      },
       sb,
     );
     expect(self.error).toBeUndefined();
@@ -533,7 +614,12 @@ describe("follow-up hardening", () : void => {
 
     const created: GatedRun = await runGated(
       tarTool,
-      { mode: "create", archive: "tree.tar", paths: ["dir"], exclude: ["skip"] },
+      {
+        mode: "create",
+        archive: "tree.tar",
+        paths: ["dir"],
+        exclude: ["skip"],
+      },
       sb,
     );
     expect(created.error).toBeUndefined();
@@ -567,7 +653,11 @@ describe("follow-up hardening", () : void => {
 
     const run: GatedRun = await runGated(
       cpioTool,
-      { mode: "extract", archive: "dir.cpio", directory: "out" },
+      {
+        mode: "extract",
+        archive: "dir.cpio",
+        directory: "out",
+      },
       sb,
     );
     expect(run.error).toMatchObject({ code: "archive" });
@@ -578,13 +668,26 @@ describe("follow-up hardening", () : void => {
 });
 
 describe("final review hardening", () : void => {
-  const preflightCases: readonly [{ readonly label: "tar"; readonly createSpec: ToolSpec<{ directory?: string; paths?: string[]; verbose?: boolean; input?: string; member?: string; exclude?: string[]; gzip?: boolean; stripComponents?: number; mode: "list" | "create" | "extract"; archive: string; }>; readonly create: { readonly mode: "create"; readonly archive: "two.tar"; readonly paths: readonly ["a", "b"]; }; readonly extractSpec: ToolSpec<{ directory?: string; paths?: string[]; verbose?: boolean; input?: string; member?: string; exclude?: string[]; gzip?: boolean; stripComponents?: number; mode: "list" | "create" | "extract"; archive: string; }>; readonly extract: { readonly mode: "extract"; readonly archive: "two.tar"; readonly directory: "out"; }; readonly action: "fs_tar"; }, { readonly label: "zip"; readonly createSpec: ToolSpec<{ paths?: string[]; input?: string; member?: string; level?: number; archive: string; }>; readonly create: { readonly archive: "two.zip"; readonly paths: readonly ["a", "b"]; }; readonly extractSpec: ToolSpec<{ directory?: string; mode?: "list" | "extract"; overwrite?: boolean; noOverwrite?: boolean; archive: string; }>; readonly extract: { readonly archive: "two.zip"; readonly directory: "out"; }; readonly action: "fs_unzip"; }, { readonly label: "cpio"; readonly createSpec: ToolSpec<{ directory?: string; paths?: string[]; members?: string[]; verbose?: boolean; input?: string; member?: string; mode: "list" | "create" | "extract"; archive: string; }>; readonly create: { readonly mode: "create"; readonly archive: "two.cpio"; readonly paths: readonly ["a", "b"]; }; readonly extractSpec: ToolSpec<{ directory?: string; paths?: string[]; members?: string[]; verbose?: boolean; input?: string; member?: string; mode: "list" | "create" | "extract"; archive: string; }>; readonly extract: { readonly mode: "extract"; readonly archive: "two.cpio"; readonly directory: "out"; }; readonly action: "fs_cpio"; }, { readonly label: "ar"; readonly createSpec: ToolSpec<{ directory?: string; paths?: string[]; members?: string[]; mode: "list" | "create" | "extract"; archive: string; }>; readonly create: { readonly mode: "create"; readonly archive: "two.a"; readonly paths: readonly ["a", "b"]; }; readonly extractSpec: ToolSpec<{ directory?: string; paths?: string[]; members?: string[]; mode: "list" | "create" | "extract"; archive: string; }>; readonly extract: { readonly mode: "extract"; readonly archive: "two.a"; readonly directory: "out"; }; readonly action: "fs_ar"; }] = [
+  const preflightCases: readonly [
+    { readonly label: "tar"; readonly createSpec: ToolSpec<{ directory?: string; paths?: string[]; verbose?: boolean; input?: string; member?: string; exclude?: string[]; gzip?: boolean; stripComponents?: number; mode: "list" | "create" | "extract"; archive: string; }>; readonly create: { readonly mode: "create"; readonly archive: "two.tar"; readonly paths: readonly ["a", "b"]; }; readonly extractSpec: ToolSpec<{ directory?: string; paths?: string[]; verbose?: boolean; input?: string; member?: string; exclude?: string[]; gzip?: boolean; stripComponents?: number; mode: "list" | "create" | "extract"; archive: string; }>; readonly extract: { readonly mode: "extract"; readonly archive: "two.tar"; readonly directory: "out"; }; readonly action: "fs_tar"; },
+    { readonly label: "zip"; readonly createSpec: ToolSpec<{ paths?: string[]; input?: string; member?: string; level?: number; archive: string; }>; readonly create: { readonly archive: "two.zip"; readonly paths: readonly ["a", "b"]; }; readonly extractSpec: ToolSpec<{ directory?: string; mode?: "list" | "extract"; overwrite?: boolean; noOverwrite?: boolean; archive: string; }>; readonly extract: { readonly archive: "two.zip"; readonly directory: "out"; }; readonly action: "fs_unzip"; },
+    { readonly label: "cpio"; readonly createSpec: ToolSpec<{ directory?: string; paths?: string[]; members?: string[]; verbose?: boolean; input?: string; member?: string; mode: "list" | "create" | "extract"; archive: string; }>; readonly create: { readonly mode: "create"; readonly archive: "two.cpio"; readonly paths: readonly ["a", "b"]; }; readonly extractSpec: ToolSpec<{ directory?: string; paths?: string[]; members?: string[]; verbose?: boolean; input?: string; member?: string; mode: "list" | "create" | "extract"; archive: string; }>; readonly extract: { readonly mode: "extract"; readonly archive: "two.cpio"; readonly directory: "out"; }; readonly action: "fs_cpio"; },
+    { readonly label: "ar"; readonly createSpec: ToolSpec<{ directory?: string; paths?: string[]; members?: string[]; mode: "list" | "create" | "extract"; archive: string; }>; readonly create: { readonly mode: "create"; readonly archive: "two.a"; readonly paths: readonly ["a", "b"]; }; readonly extractSpec: ToolSpec<{ directory?: string; paths?: string[]; members?: string[]; mode: "list" | "create" | "extract"; archive: string; }>; readonly extract: { readonly mode: "extract"; readonly archive: "two.a"; readonly directory: "out"; }; readonly action: "fs_ar"; },
+  ] = [
     {
       label: "tar",
       createSpec: tarTool,
-      create: { mode: "create", archive: "two.tar", paths: ["a", "b"] },
+      create: {
+        mode: "create",
+        archive: "two.tar",
+        paths: ["a", "b"],
+      },
       extractSpec: tarTool,
-      extract: { mode: "extract", archive: "two.tar", directory: "out" },
+      extract: {
+        mode: "extract",
+        archive: "two.tar",
+        directory: "out",
+      },
       action: "fs_tar",
     },
     {
@@ -598,22 +701,38 @@ describe("final review hardening", () : void => {
     {
       label: "cpio",
       createSpec: cpioTool,
-      create: { mode: "create", archive: "two.cpio", paths: ["a", "b"] },
+      create: {
+        mode: "create",
+        archive: "two.cpio",
+        paths: ["a", "b"],
+      },
       extractSpec: cpioTool,
-      extract: { mode: "extract", archive: "two.cpio", directory: "out" },
+      extract: {
+        mode: "extract",
+        archive: "two.cpio",
+        directory: "out",
+      },
       action: "fs_cpio",
     },
     {
       label: "ar",
       createSpec: arTool,
-      create: { mode: "create", archive: "two.a", paths: ["a", "b"] },
+      create: {
+        mode: "create",
+        archive: "two.a",
+        paths: ["a", "b"],
+      },
       extractSpec: arTool,
-      extract: { mode: "extract", archive: "two.a", directory: "out" },
+      extract: {
+        mode: "extract",
+        archive: "two.a",
+        directory: "out",
+      },
       action: "fs_ar",
     },
   ] as const;
 
-  for (const testCase of (((preflightCases as unknown as Iterable<{ readonly label: "tar"; readonly createSpec: ToolSpec<{ directory?: string; paths?: string[]; verbose?: boolean; input?: string; member?: string; exclude?: string[]; gzip?: boolean; stripComponents?: number; mode: "list" | "create" | "extract"; archive: string; }>; readonly create: { readonly mode: "create"; readonly archive: "two.tar"; readonly paths: readonly ["a", "b"]; }; readonly extractSpec: ToolSpec<{ directory?: string; paths?: string[]; verbose?: boolean; input?: string; member?: string; exclude?: string[]; gzip?: boolean; stripComponents?: number; mode: "list" | "create" | "extract"; archive: string; }>; readonly extract: { readonly mode: "extract"; readonly archive: "two.tar"; readonly directory: "out"; }; readonly action: "fs_tar"; } | { readonly label: "zip"; readonly createSpec: ToolSpec<{ paths?: string[]; input?: string; member?: string; level?: number; archive: string; }>; readonly create: { readonly archive: "two.zip"; readonly paths: readonly ["a", "b"]; }; readonly extractSpec: ToolSpec<{ directory?: string; mode?: "list" | "extract"; overwrite?: boolean; noOverwrite?: boolean; archive: string; }>; readonly extract: { readonly archive: "two.zip"; readonly directory: "out"; }; readonly action: "fs_unzip"; } | { readonly label: "cpio"; readonly createSpec: ToolSpec<{ directory?: string; paths?: string[]; members?: string[]; verbose?: boolean; input?: string; member?: string; mode: "list" | "create" | "extract"; archive: string; }>; readonly create: { readonly mode: "create"; readonly archive: "two.cpio"; readonly paths: readonly ["a", "b"]; }; readonly extractSpec: ToolSpec<{ directory?: string; paths?: string[]; members?: string[]; verbose?: boolean; input?: string; member?: string; mode: "list" | "create" | "extract"; archive: string; }>; readonly extract: { readonly mode: "extract"; readonly archive: "two.cpio"; readonly directory: "out"; }; readonly action: "fs_cpio"; } | { readonly label: "ar"; readonly createSpec: ToolSpec<{ directory?: string; paths?: string[]; members?: string[]; mode: "list" | "create" | "extract"; archive: string; }>; readonly create: { readonly mode: "create"; readonly archive: "two.a"; readonly paths: readonly ["a", "b"]; }; readonly extractSpec: ToolSpec<{ directory?: string; paths?: string[]; members?: string[]; mode: "list" | "create" | "extract"; archive: string; }>; readonly extract: { readonly mode: "extract"; readonly archive: "two.a"; readonly directory: "out"; }; readonly action: "fs_ar"; }>) as unknown as Iterable<{ readonly label: "tar"; readonly createSpec: ToolSpec<{ directory?: string; paths?: string[]; verbose?: boolean; input?: string; member?: string; exclude?: string[]; gzip?: boolean; stripComponents?: number; mode: "list" | "create" | "extract"; archive: string; }>; readonly create: { readonly mode: "create"; readonly archive: "two.tar"; readonly paths: readonly ["a", "b"]; }; readonly extractSpec: ToolSpec<{ directory?: string; paths?: string[]; verbose?: boolean; input?: string; member?: string; exclude?: string[]; gzip?: boolean; stripComponents?: number; mode: "list" | "create" | "extract"; archive: string; }>; readonly extract: { readonly mode: "extract"; readonly archive: "two.tar"; readonly directory: "out"; }; readonly action: "fs_tar"; } | { readonly label: "zip"; readonly createSpec: ToolSpec<{ paths?: string[]; input?: string; member?: string; level?: number; archive: string; }>; readonly create: { readonly archive: "two.zip"; readonly paths: readonly ["a", "b"]; }; readonly extractSpec: ToolSpec<{ directory?: string; mode?: "list" | "extract"; overwrite?: boolean; noOverwrite?: boolean; archive: string; }>; readonly extract: { readonly archive: "two.zip"; readonly directory: "out"; }; readonly action: "fs_unzip"; } | { readonly label: "cpio"; readonly createSpec: ToolSpec<{ directory?: string; paths?: string[]; members?: string[]; verbose?: boolean; input?: string; member?: string; mode: "list" | "create" | "extract"; archive: string; }>; readonly create: { readonly mode: "create"; readonly archive: "two.cpio"; readonly paths: readonly ["a", "b"]; }; readonly extractSpec: ToolSpec<{ directory?: string; paths?: string[]; members?: string[]; verbose?: boolean; input?: string; member?: string; mode: "list" | "create" | "extract"; archive: string; }>; readonly extract: { readonly mode: "extract"; readonly archive: "two.cpio"; readonly directory: "out"; }; readonly action: "fs_cpio"; } | { readonly label: "ar"; readonly createSpec: ToolSpec<{ directory?: string; paths?: string[]; members?: string[]; mode: "list" | "create" | "extract"; archive: string; }>; readonly create: { readonly mode: "create"; readonly archive: "two.a"; readonly paths: readonly ["a", "b"]; }; readonly extractSpec: ToolSpec<{ directory?: string; paths?: string[]; members?: string[]; mode: "list" | "create" | "extract"; archive: string; }>; readonly extract: { readonly mode: "extract"; readonly archive: "two.a"; readonly directory: "out"; }; readonly action: "fs_ar"; }>) as unknown as Iterable<{ readonly label: "tar"; readonly createSpec: ToolSpec<{ directory?: string; paths?: string[]; verbose?: boolean; input?: string; member?: string; exclude?: string[]; gzip?: boolean; stripComponents?: number; mode: "list" | "create" | "extract"; archive: string; }>; readonly create: { readonly mode: "create"; readonly archive: "two.tar"; readonly paths: readonly ["a", "b"]; }; readonly extractSpec: ToolSpec<{ directory?: string; paths?: string[]; verbose?: boolean; input?: string; member?: string; exclude?: string[]; gzip?: boolean; stripComponents?: number; mode: "list" | "create" | "extract"; archive: string; }>; readonly extract: { readonly mode: "extract"; readonly archive: "two.tar"; readonly directory: "out"; }; readonly action: "fs_tar"; } | { readonly label: "zip"; readonly createSpec: ToolSpec<{ paths?: string[]; input?: string; member?: string; level?: number; archive: string; }>; readonly create: { readonly archive: "two.zip"; readonly paths: readonly ["a", "b"]; }; readonly extractSpec: ToolSpec<{ directory?: string; mode?: "list" | "extract"; overwrite?: boolean; noOverwrite?: boolean; archive: string; }>; readonly extract: { readonly archive: "two.zip"; readonly directory: "out"; }; readonly action: "fs_unzip"; } | { readonly label: "cpio"; readonly createSpec: ToolSpec<{ directory?: string; paths?: string[]; members?: string[]; verbose?: boolean; input?: string; member?: string; mode: "list" | "create" | "extract"; archive: string; }>; readonly create: { readonly mode: "create"; readonly archive: "two.cpio"; readonly paths: readonly ["a", "b"]; }; readonly extractSpec: ToolSpec<{ directory?: string; paths?: string[]; members?: string[]; verbose?: boolean; input?: string; member?: string; mode: "list" | "create" | "extract"; archive: string; }>; readonly extract: { readonly mode: "extract"; readonly archive: "two.cpio"; readonly directory: "out"; }; readonly action: "fs_cpio"; } | { readonly label: "ar"; readonly createSpec: ToolSpec<{ directory?: string; paths?: string[]; members?: string[]; mode: "list" | "create" | "extract"; archive: string; }>; readonly create: { readonly mode: "create"; readonly archive: "two.a"; readonly paths: readonly ["a", "b"]; }; readonly extractSpec: ToolSpec<{ directory?: string; paths?: string[]; members?: string[]; mode: "list" | "create" | "extract"; archive: string; }>; readonly extract: { readonly mode: "extract"; readonly archive: "two.a"; readonly directory: "out"; }; readonly action: "fs_ar"; }>)) {
+  for (const testCase of preflightCases) {
     it(`plans every ${testCase.label} extraction target before writing`, async () : Promise<void> => {
       const { root, sb }: { root: string; outside: string; outsideFile: string; sb: Sandbox; } = await setup();
       await fs.writeFile(path.join(root, "a"), "a");
@@ -641,22 +760,40 @@ describe("final review hardening", () : void => {
     });
   }
 
-  const finalFileLinkCases: readonly [{ readonly label: "tar"; readonly archive: "file.tar"; readonly member: "file"; readonly createSpec: ToolSpec<{ directory?: string; paths?: string[]; verbose?: boolean; input?: string; member?: string; exclude?: string[]; gzip?: boolean; stripComponents?: number; mode: "list" | "create" | "extract"; archive: string; }>; readonly create: { readonly mode: "create"; readonly archive: "file.tar"; readonly input: "x"; readonly member: "file"; }; readonly extractSpec: ToolSpec<{ directory?: string; paths?: string[]; verbose?: boolean; input?: string; member?: string; exclude?: string[]; gzip?: boolean; stripComponents?: number; mode: "list" | "create" | "extract"; archive: string; }>; readonly extract: { readonly mode: "extract"; readonly archive: "file.tar"; readonly directory: "out"; }; }, { readonly label: "zip"; readonly archive: "file.zip"; readonly member: "file"; readonly createSpec: ToolSpec<{ paths?: string[]; input?: string; member?: string; level?: number; archive: string; }>; readonly create: { readonly archive: "file.zip"; readonly input: "x"; readonly member: "file"; }; readonly extractSpec: ToolSpec<{ directory?: string; mode?: "list" | "extract"; overwrite?: boolean; noOverwrite?: boolean; archive: string; }>; readonly extract: { readonly archive: "file.zip"; readonly directory: "out"; }; }, { readonly label: "cpio"; readonly archive: "file.cpio"; readonly member: "file"; readonly createSpec: ToolSpec<{ directory?: string; paths?: string[]; members?: string[]; verbose?: boolean; input?: string; member?: string; mode: "list" | "create" | "extract"; archive: string; }>; readonly create: { readonly mode: "create"; readonly archive: "file.cpio"; readonly input: "x"; readonly member: "file"; }; readonly extractSpec: ToolSpec<{ directory?: string; paths?: string[]; members?: string[]; verbose?: boolean; input?: string; member?: string; mode: "list" | "create" | "extract"; archive: string; }>; readonly extract: { readonly mode: "extract"; readonly archive: "file.cpio"; readonly directory: "out"; }; }, { readonly label: "ar"; readonly archive: "file.a"; readonly member: "source"; readonly createSpec: ToolSpec<{ directory?: string; paths?: string[]; members?: string[]; mode: "list" | "create" | "extract"; archive: string; }>; readonly create: { readonly mode: "create"; readonly archive: "file.a"; readonly paths: readonly ["source"]; }; readonly extractSpec: ToolSpec<{ directory?: string; paths?: string[]; members?: string[]; mode: "list" | "create" | "extract"; archive: string; }>; readonly extract: { readonly mode: "extract"; readonly archive: "file.a"; readonly directory: "out"; }; }] = [
+  const finalFileLinkCases: readonly [
+    { readonly label: "tar"; readonly archive: "file.tar"; readonly member: "file"; readonly createSpec: ToolSpec<{ directory?: string; paths?: string[]; verbose?: boolean; input?: string; member?: string; exclude?: string[]; gzip?: boolean; stripComponents?: number; mode: "list" | "create" | "extract"; archive: string; }>; readonly create: { readonly mode: "create"; readonly archive: "file.tar"; readonly input: "x"; readonly member: "file"; }; readonly extractSpec: ToolSpec<{ directory?: string; paths?: string[]; verbose?: boolean; input?: string; member?: string; exclude?: string[]; gzip?: boolean; stripComponents?: number; mode: "list" | "create" | "extract"; archive: string; }>; readonly extract: { readonly mode: "extract"; readonly archive: "file.tar"; readonly directory: "out"; }; },
+    { readonly label: "zip"; readonly archive: "file.zip"; readonly member: "file"; readonly createSpec: ToolSpec<{ paths?: string[]; input?: string; member?: string; level?: number; archive: string; }>; readonly create: { readonly archive: "file.zip"; readonly input: "x"; readonly member: "file"; }; readonly extractSpec: ToolSpec<{ directory?: string; mode?: "list" | "extract"; overwrite?: boolean; noOverwrite?: boolean; archive: string; }>; readonly extract: { readonly archive: "file.zip"; readonly directory: "out"; }; },
+    { readonly label: "cpio"; readonly archive: "file.cpio"; readonly member: "file"; readonly createSpec: ToolSpec<{ directory?: string; paths?: string[]; members?: string[]; verbose?: boolean; input?: string; member?: string; mode: "list" | "create" | "extract"; archive: string; }>; readonly create: { readonly mode: "create"; readonly archive: "file.cpio"; readonly input: "x"; readonly member: "file"; }; readonly extractSpec: ToolSpec<{ directory?: string; paths?: string[]; members?: string[]; verbose?: boolean; input?: string; member?: string; mode: "list" | "create" | "extract"; archive: string; }>; readonly extract: { readonly mode: "extract"; readonly archive: "file.cpio"; readonly directory: "out"; }; },
+    { readonly label: "ar"; readonly archive: "file.a"; readonly member: "source"; readonly createSpec: ToolSpec<{ directory?: string; paths?: string[]; members?: string[]; mode: "list" | "create" | "extract"; archive: string; }>; readonly create: { readonly mode: "create"; readonly archive: "file.a"; readonly paths: readonly ["source"]; }; readonly extractSpec: ToolSpec<{ directory?: string; paths?: string[]; members?: string[]; mode: "list" | "create" | "extract"; archive: string; }>; readonly extract: { readonly mode: "extract"; readonly archive: "file.a"; readonly directory: "out"; }; },
+  ] = [
     {
       label: "tar",
       archive: "file.tar",
       member: "file",
       createSpec: tarTool,
-      create: { mode: "create", archive: "file.tar", input: "x", member: "file" },
+      create: {
+        mode: "create",
+        archive: "file.tar",
+        input: "x",
+        member: "file",
+      },
       extractSpec: tarTool,
-      extract: { mode: "extract", archive: "file.tar", directory: "out" },
+      extract: {
+        mode: "extract",
+        archive: "file.tar",
+        directory: "out",
+      },
     },
     {
       label: "zip",
       archive: "file.zip",
       member: "file",
       createSpec: zipTool,
-      create: { archive: "file.zip", input: "x", member: "file" },
+      create: {
+        archive: "file.zip",
+        input: "x",
+        member: "file",
+      },
       extractSpec: unzipTool,
       extract: { archive: "file.zip", directory: "out" },
     },
@@ -665,22 +802,39 @@ describe("final review hardening", () : void => {
       archive: "file.cpio",
       member: "file",
       createSpec: cpioTool,
-      create: { mode: "create", archive: "file.cpio", input: "x", member: "file" },
+      create: {
+        mode: "create",
+        archive: "file.cpio",
+        input: "x",
+        member: "file",
+      },
       extractSpec: cpioTool,
-      extract: { mode: "extract", archive: "file.cpio", directory: "out" },
+      extract: {
+        mode: "extract",
+        archive: "file.cpio",
+        directory: "out",
+      },
     },
     {
       label: "ar",
       archive: "file.a",
       member: "source",
       createSpec: arTool,
-      create: { mode: "create", archive: "file.a", paths: ["source"] },
+      create: {
+        mode: "create",
+        archive: "file.a",
+        paths: ["source"],
+      },
       extractSpec: arTool,
-      extract: { mode: "extract", archive: "file.a", directory: "out" },
+      extract: {
+        mode: "extract",
+        archive: "file.a",
+        directory: "out",
+      },
     },
   ] as const;
 
-  for (const testCase of (((finalFileLinkCases as unknown as Iterable<{ readonly label: "tar"; readonly archive: "file.tar"; readonly member: "file"; readonly createSpec: ToolSpec<{ directory?: string; paths?: string[]; verbose?: boolean; input?: string; member?: string; exclude?: string[]; gzip?: boolean; stripComponents?: number; mode: "list" | "create" | "extract"; archive: string; }>; readonly create: { readonly mode: "create"; readonly archive: "file.tar"; readonly input: "x"; readonly member: "file"; }; readonly extractSpec: ToolSpec<{ directory?: string; paths?: string[]; verbose?: boolean; input?: string; member?: string; exclude?: string[]; gzip?: boolean; stripComponents?: number; mode: "list" | "create" | "extract"; archive: string; }>; readonly extract: { readonly mode: "extract"; readonly archive: "file.tar"; readonly directory: "out"; }; } | { readonly label: "zip"; readonly archive: "file.zip"; readonly member: "file"; readonly createSpec: ToolSpec<{ paths?: string[]; input?: string; member?: string; level?: number; archive: string; }>; readonly create: { readonly archive: "file.zip"; readonly input: "x"; readonly member: "file"; }; readonly extractSpec: ToolSpec<{ directory?: string; mode?: "list" | "extract"; overwrite?: boolean; noOverwrite?: boolean; archive: string; }>; readonly extract: { readonly archive: "file.zip"; readonly directory: "out"; }; } | { readonly label: "cpio"; readonly archive: "file.cpio"; readonly member: "file"; readonly createSpec: ToolSpec<{ directory?: string; paths?: string[]; members?: string[]; verbose?: boolean; input?: string; member?: string; mode: "list" | "create" | "extract"; archive: string; }>; readonly create: { readonly mode: "create"; readonly archive: "file.cpio"; readonly input: "x"; readonly member: "file"; }; readonly extractSpec: ToolSpec<{ directory?: string; paths?: string[]; members?: string[]; verbose?: boolean; input?: string; member?: string; mode: "list" | "create" | "extract"; archive: string; }>; readonly extract: { readonly mode: "extract"; readonly archive: "file.cpio"; readonly directory: "out"; }; } | { readonly label: "ar"; readonly archive: "file.a"; readonly member: "source"; readonly createSpec: ToolSpec<{ directory?: string; paths?: string[]; members?: string[]; mode: "list" | "create" | "extract"; archive: string; }>; readonly create: { readonly mode: "create"; readonly archive: "file.a"; readonly paths: readonly ["source"]; }; readonly extractSpec: ToolSpec<{ directory?: string; paths?: string[]; members?: string[]; mode: "list" | "create" | "extract"; archive: string; }>; readonly extract: { readonly mode: "extract"; readonly archive: "file.a"; readonly directory: "out"; }; }>) as unknown as Iterable<{ readonly label: "tar"; readonly archive: "file.tar"; readonly member: "file"; readonly createSpec: ToolSpec<{ directory?: string; paths?: string[]; verbose?: boolean; input?: string; member?: string; exclude?: string[]; gzip?: boolean; stripComponents?: number; mode: "list" | "create" | "extract"; archive: string; }>; readonly create: { readonly mode: "create"; readonly archive: "file.tar"; readonly input: "x"; readonly member: "file"; }; readonly extractSpec: ToolSpec<{ directory?: string; paths?: string[]; verbose?: boolean; input?: string; member?: string; exclude?: string[]; gzip?: boolean; stripComponents?: number; mode: "list" | "create" | "extract"; archive: string; }>; readonly extract: { readonly mode: "extract"; readonly archive: "file.tar"; readonly directory: "out"; }; } | { readonly label: "zip"; readonly archive: "file.zip"; readonly member: "file"; readonly createSpec: ToolSpec<{ paths?: string[]; input?: string; member?: string; level?: number; archive: string; }>; readonly create: { readonly archive: "file.zip"; readonly input: "x"; readonly member: "file"; }; readonly extractSpec: ToolSpec<{ directory?: string; mode?: "list" | "extract"; overwrite?: boolean; noOverwrite?: boolean; archive: string; }>; readonly extract: { readonly archive: "file.zip"; readonly directory: "out"; }; } | { readonly label: "cpio"; readonly archive: "file.cpio"; readonly member: "file"; readonly createSpec: ToolSpec<{ directory?: string; paths?: string[]; members?: string[]; verbose?: boolean; input?: string; member?: string; mode: "list" | "create" | "extract"; archive: string; }>; readonly create: { readonly mode: "create"; readonly archive: "file.cpio"; readonly input: "x"; readonly member: "file"; }; readonly extractSpec: ToolSpec<{ directory?: string; paths?: string[]; members?: string[]; verbose?: boolean; input?: string; member?: string; mode: "list" | "create" | "extract"; archive: string; }>; readonly extract: { readonly mode: "extract"; readonly archive: "file.cpio"; readonly directory: "out"; }; } | { readonly label: "ar"; readonly archive: "file.a"; readonly member: "source"; readonly createSpec: ToolSpec<{ directory?: string; paths?: string[]; members?: string[]; mode: "list" | "create" | "extract"; archive: string; }>; readonly create: { readonly mode: "create"; readonly archive: "file.a"; readonly paths: readonly ["source"]; }; readonly extractSpec: ToolSpec<{ directory?: string; paths?: string[]; members?: string[]; mode: "list" | "create" | "extract"; archive: string; }>; readonly extract: { readonly mode: "extract"; readonly archive: "file.a"; readonly directory: "out"; }; }>) as unknown as Iterable<{ readonly label: "tar"; readonly archive: "file.tar"; readonly member: "file"; readonly createSpec: ToolSpec<{ directory?: string; paths?: string[]; verbose?: boolean; input?: string; member?: string; exclude?: string[]; gzip?: boolean; stripComponents?: number; mode: "list" | "create" | "extract"; archive: string; }>; readonly create: { readonly mode: "create"; readonly archive: "file.tar"; readonly input: "x"; readonly member: "file"; }; readonly extractSpec: ToolSpec<{ directory?: string; paths?: string[]; verbose?: boolean; input?: string; member?: string; exclude?: string[]; gzip?: boolean; stripComponents?: number; mode: "list" | "create" | "extract"; archive: string; }>; readonly extract: { readonly mode: "extract"; readonly archive: "file.tar"; readonly directory: "out"; }; } | { readonly label: "zip"; readonly archive: "file.zip"; readonly member: "file"; readonly createSpec: ToolSpec<{ paths?: string[]; input?: string; member?: string; level?: number; archive: string; }>; readonly create: { readonly archive: "file.zip"; readonly input: "x"; readonly member: "file"; }; readonly extractSpec: ToolSpec<{ directory?: string; mode?: "list" | "extract"; overwrite?: boolean; noOverwrite?: boolean; archive: string; }>; readonly extract: { readonly archive: "file.zip"; readonly directory: "out"; }; } | { readonly label: "cpio"; readonly archive: "file.cpio"; readonly member: "file"; readonly createSpec: ToolSpec<{ directory?: string; paths?: string[]; members?: string[]; verbose?: boolean; input?: string; member?: string; mode: "list" | "create" | "extract"; archive: string; }>; readonly create: { readonly mode: "create"; readonly archive: "file.cpio"; readonly input: "x"; readonly member: "file"; }; readonly extractSpec: ToolSpec<{ directory?: string; paths?: string[]; members?: string[]; verbose?: boolean; input?: string; member?: string; mode: "list" | "create" | "extract"; archive: string; }>; readonly extract: { readonly mode: "extract"; readonly archive: "file.cpio"; readonly directory: "out"; }; } | { readonly label: "ar"; readonly archive: "file.a"; readonly member: "source"; readonly createSpec: ToolSpec<{ directory?: string; paths?: string[]; members?: string[]; mode: "list" | "create" | "extract"; archive: string; }>; readonly create: { readonly mode: "create"; readonly archive: "file.a"; readonly paths: readonly ["source"]; }; readonly extractSpec: ToolSpec<{ directory?: string; paths?: string[]; members?: string[]; mode: "list" | "create" | "extract"; archive: string; }>; readonly extract: { readonly mode: "extract"; readonly archive: "file.a"; readonly directory: "out"; }; }>)) {
+  for (const testCase of finalFileLinkCases) {
     it(`refuses a ${testCase.label} file destination final symlink`, async () : Promise<void> => {
       const { root, outside, outsideFile, sb }: { root: string; outside: string; outsideFile: string; sb: Sandbox; } = await setup();
       if (testCase.label === "ar") await fs.writeFile(path.join(root, "source"), "x");
@@ -714,13 +868,25 @@ describe("final review hardening", () : void => {
     });
   }
 
-  const finalDirectoryLinkCases: readonly [{ readonly label: "tar"; readonly createSpec: ToolSpec<{ directory?: string; paths?: string[]; verbose?: boolean; input?: string; member?: string; exclude?: string[]; gzip?: boolean; stripComponents?: number; mode: "list" | "create" | "extract"; archive: string; }>; readonly create: { readonly mode: "create"; readonly archive: "dir.tar"; readonly paths: readonly ["dir"]; }; readonly extractSpec: ToolSpec<{ directory?: string; paths?: string[]; verbose?: boolean; input?: string; member?: string; exclude?: string[]; gzip?: boolean; stripComponents?: number; mode: "list" | "create" | "extract"; archive: string; }>; readonly extract: { readonly mode: "extract"; readonly archive: "dir.tar"; readonly directory: "out"; }; }, { readonly label: "zip"; readonly createSpec: ToolSpec<{ paths?: string[]; input?: string; member?: string; level?: number; archive: string; }>; readonly create: { readonly archive: "dir.zip"; readonly paths: readonly ["dir"]; }; readonly extractSpec: ToolSpec<{ directory?: string; mode?: "list" | "extract"; overwrite?: boolean; noOverwrite?: boolean; archive: string; }>; readonly extract: { readonly archive: "dir.zip"; readonly directory: "out"; }; }, { readonly label: "cpio"; readonly createSpec: ToolSpec<{ directory?: string; paths?: string[]; members?: string[]; verbose?: boolean; input?: string; member?: string; mode: "list" | "create" | "extract"; archive: string; }>; readonly create: { readonly mode: "create"; readonly archive: "dir.cpio"; readonly paths: readonly ["dir"]; }; readonly extractSpec: ToolSpec<{ directory?: string; paths?: string[]; members?: string[]; verbose?: boolean; input?: string; member?: string; mode: "list" | "create" | "extract"; archive: string; }>; readonly extract: { readonly mode: "extract"; readonly archive: "dir.cpio"; readonly directory: "out"; }; }] = [
+  const finalDirectoryLinkCases: readonly [
+    { readonly label: "tar"; readonly createSpec: ToolSpec<{ directory?: string; paths?: string[]; verbose?: boolean; input?: string; member?: string; exclude?: string[]; gzip?: boolean; stripComponents?: number; mode: "list" | "create" | "extract"; archive: string; }>; readonly create: { readonly mode: "create"; readonly archive: "dir.tar"; readonly paths: readonly ["dir"]; }; readonly extractSpec: ToolSpec<{ directory?: string; paths?: string[]; verbose?: boolean; input?: string; member?: string; exclude?: string[]; gzip?: boolean; stripComponents?: number; mode: "list" | "create" | "extract"; archive: string; }>; readonly extract: { readonly mode: "extract"; readonly archive: "dir.tar"; readonly directory: "out"; }; },
+    { readonly label: "zip"; readonly createSpec: ToolSpec<{ paths?: string[]; input?: string; member?: string; level?: number; archive: string; }>; readonly create: { readonly archive: "dir.zip"; readonly paths: readonly ["dir"]; }; readonly extractSpec: ToolSpec<{ directory?: string; mode?: "list" | "extract"; overwrite?: boolean; noOverwrite?: boolean; archive: string; }>; readonly extract: { readonly archive: "dir.zip"; readonly directory: "out"; }; },
+    { readonly label: "cpio"; readonly createSpec: ToolSpec<{ directory?: string; paths?: string[]; members?: string[]; verbose?: boolean; input?: string; member?: string; mode: "list" | "create" | "extract"; archive: string; }>; readonly create: { readonly mode: "create"; readonly archive: "dir.cpio"; readonly paths: readonly ["dir"]; }; readonly extractSpec: ToolSpec<{ directory?: string; paths?: string[]; members?: string[]; verbose?: boolean; input?: string; member?: string; mode: "list" | "create" | "extract"; archive: string; }>; readonly extract: { readonly mode: "extract"; readonly archive: "dir.cpio"; readonly directory: "out"; }; },
+  ] = [
     {
       label: "tar",
       createSpec: tarTool,
-      create: { mode: "create", archive: "dir.tar", paths: ["dir"] },
+      create: {
+        mode: "create",
+        archive: "dir.tar",
+        paths: ["dir"],
+      },
       extractSpec: tarTool,
-      extract: { mode: "extract", archive: "dir.tar", directory: "out" },
+      extract: {
+        mode: "extract",
+        archive: "dir.tar",
+        directory: "out",
+      },
     },
     {
       label: "zip",
@@ -732,13 +898,21 @@ describe("final review hardening", () : void => {
     {
       label: "cpio",
       createSpec: cpioTool,
-      create: { mode: "create", archive: "dir.cpio", paths: ["dir"] },
+      create: {
+        mode: "create",
+        archive: "dir.cpio",
+        paths: ["dir"],
+      },
       extractSpec: cpioTool,
-      extract: { mode: "extract", archive: "dir.cpio", directory: "out" },
+      extract: {
+        mode: "extract",
+        archive: "dir.cpio",
+        directory: "out",
+      },
     },
   ] as const;
 
-  for (const testCase of (((finalDirectoryLinkCases as unknown as Iterable<{ readonly label: "tar"; readonly createSpec: ToolSpec<{ directory?: string; paths?: string[]; verbose?: boolean; input?: string; member?: string; exclude?: string[]; gzip?: boolean; stripComponents?: number; mode: "list" | "create" | "extract"; archive: string; }>; readonly create: { readonly mode: "create"; readonly archive: "dir.tar"; readonly paths: readonly ["dir"]; }; readonly extractSpec: ToolSpec<{ directory?: string; paths?: string[]; verbose?: boolean; input?: string; member?: string; exclude?: string[]; gzip?: boolean; stripComponents?: number; mode: "list" | "create" | "extract"; archive: string; }>; readonly extract: { readonly mode: "extract"; readonly archive: "dir.tar"; readonly directory: "out"; }; } | { readonly label: "zip"; readonly createSpec: ToolSpec<{ paths?: string[]; input?: string; member?: string; level?: number; archive: string; }>; readonly create: { readonly archive: "dir.zip"; readonly paths: readonly ["dir"]; }; readonly extractSpec: ToolSpec<{ directory?: string; mode?: "list" | "extract"; overwrite?: boolean; noOverwrite?: boolean; archive: string; }>; readonly extract: { readonly archive: "dir.zip"; readonly directory: "out"; }; } | { readonly label: "cpio"; readonly createSpec: ToolSpec<{ directory?: string; paths?: string[]; members?: string[]; verbose?: boolean; input?: string; member?: string; mode: "list" | "create" | "extract"; archive: string; }>; readonly create: { readonly mode: "create"; readonly archive: "dir.cpio"; readonly paths: readonly ["dir"]; }; readonly extractSpec: ToolSpec<{ directory?: string; paths?: string[]; members?: string[]; verbose?: boolean; input?: string; member?: string; mode: "list" | "create" | "extract"; archive: string; }>; readonly extract: { readonly mode: "extract"; readonly archive: "dir.cpio"; readonly directory: "out"; }; }>) as unknown as Iterable<{ readonly label: "tar"; readonly createSpec: ToolSpec<{ directory?: string; paths?: string[]; verbose?: boolean; input?: string; member?: string; exclude?: string[]; gzip?: boolean; stripComponents?: number; mode: "list" | "create" | "extract"; archive: string; }>; readonly create: { readonly mode: "create"; readonly archive: "dir.tar"; readonly paths: readonly ["dir"]; }; readonly extractSpec: ToolSpec<{ directory?: string; paths?: string[]; verbose?: boolean; input?: string; member?: string; exclude?: string[]; gzip?: boolean; stripComponents?: number; mode: "list" | "create" | "extract"; archive: string; }>; readonly extract: { readonly mode: "extract"; readonly archive: "dir.tar"; readonly directory: "out"; }; } | { readonly label: "zip"; readonly createSpec: ToolSpec<{ paths?: string[]; input?: string; member?: string; level?: number; archive: string; }>; readonly create: { readonly archive: "dir.zip"; readonly paths: readonly ["dir"]; }; readonly extractSpec: ToolSpec<{ directory?: string; mode?: "list" | "extract"; overwrite?: boolean; noOverwrite?: boolean; archive: string; }>; readonly extract: { readonly archive: "dir.zip"; readonly directory: "out"; }; } | { readonly label: "cpio"; readonly createSpec: ToolSpec<{ directory?: string; paths?: string[]; members?: string[]; verbose?: boolean; input?: string; member?: string; mode: "list" | "create" | "extract"; archive: string; }>; readonly create: { readonly mode: "create"; readonly archive: "dir.cpio"; readonly paths: readonly ["dir"]; }; readonly extractSpec: ToolSpec<{ directory?: string; paths?: string[]; members?: string[]; verbose?: boolean; input?: string; member?: string; mode: "list" | "create" | "extract"; archive: string; }>; readonly extract: { readonly mode: "extract"; readonly archive: "dir.cpio"; readonly directory: "out"; }; }>) as unknown as Iterable<{ readonly label: "tar"; readonly createSpec: ToolSpec<{ directory?: string; paths?: string[]; verbose?: boolean; input?: string; member?: string; exclude?: string[]; gzip?: boolean; stripComponents?: number; mode: "list" | "create" | "extract"; archive: string; }>; readonly create: { readonly mode: "create"; readonly archive: "dir.tar"; readonly paths: readonly ["dir"]; }; readonly extractSpec: ToolSpec<{ directory?: string; paths?: string[]; verbose?: boolean; input?: string; member?: string; exclude?: string[]; gzip?: boolean; stripComponents?: number; mode: "list" | "create" | "extract"; archive: string; }>; readonly extract: { readonly mode: "extract"; readonly archive: "dir.tar"; readonly directory: "out"; }; } | { readonly label: "zip"; readonly createSpec: ToolSpec<{ paths?: string[]; input?: string; member?: string; level?: number; archive: string; }>; readonly create: { readonly archive: "dir.zip"; readonly paths: readonly ["dir"]; }; readonly extractSpec: ToolSpec<{ directory?: string; mode?: "list" | "extract"; overwrite?: boolean; noOverwrite?: boolean; archive: string; }>; readonly extract: { readonly archive: "dir.zip"; readonly directory: "out"; }; } | { readonly label: "cpio"; readonly createSpec: ToolSpec<{ directory?: string; paths?: string[]; members?: string[]; verbose?: boolean; input?: string; member?: string; mode: "list" | "create" | "extract"; archive: string; }>; readonly create: { readonly mode: "create"; readonly archive: "dir.cpio"; readonly paths: readonly ["dir"]; }; readonly extractSpec: ToolSpec<{ directory?: string; paths?: string[]; members?: string[]; verbose?: boolean; input?: string; member?: string; mode: "list" | "create" | "extract"; archive: string; }>; readonly extract: { readonly mode: "extract"; readonly archive: "dir.cpio"; readonly directory: "out"; }; }>)) {
+  for (const testCase of finalDirectoryLinkCases) {
     it(`refuses a ${testCase.label} directory destination final symlink`, async () : Promise<void> => {
       const { root, outside, sb }: { root: string; outside: string; outsideFile: string; sb: Sandbox; } = await setup();
       await fs.mkdir(path.join(root, "dir"));
@@ -781,7 +955,11 @@ describe("final review hardening", () : void => {
 
     const run: GatedRun = await runGated(
       cpioTool,
-      { mode: "extract", archive: "symlink.cpio", directory: "out" },
+      {
+        mode: "extract",
+        archive: "symlink.cpio",
+        directory: "out",
+      },
       sb,
     );
     expect(run.error).toMatchObject({ code: "archive" });
@@ -796,7 +974,11 @@ describe("final review hardening", () : void => {
 
     const created: GatedRun = await runGated(
       cpioTool,
-      { mode: "create", archive: "nested.cpio", paths: ["dir/sub"] },
+      {
+        mode: "create",
+        archive: "nested.cpio",
+        paths: ["dir/sub"],
+      },
       sb,
     );
     expect(created.error).toBeUndefined();
@@ -808,7 +990,11 @@ describe("final review hardening", () : void => {
     expect(list.result?.stdout.toString()).toBe("dir/sub\ndir/sub/file\n");
     const extracted: GatedRun = await runGated(
       cpioTool,
-      { mode: "extract", archive: "nested.cpio", directory: "out" },
+      {
+        mode: "extract",
+        archive: "nested.cpio",
+        directory: "out",
+      },
       sb,
     );
     expect(extracted.error).toBeUndefined();
@@ -816,7 +1002,11 @@ describe("final review hardening", () : void => {
 
     const external: GatedRun = await runGated(
       cpioTool,
-      { mode: "create", archive: "external.cpio", paths: [outsideFile] },
+      {
+        mode: "create",
+        archive: "external.cpio",
+        paths: [outsideFile],
+      },
       sb,
     );
     expect(external.error).toBeUndefined();
@@ -828,7 +1018,11 @@ describe("final review hardening", () : void => {
     expect(externalList.result?.stdout.toString()).toBe("target.txt\n");
     const externalExtract: GatedRun = await runGated(
       cpioTool,
-      { mode: "extract", archive: "external.cpio", directory: "external-out" },
+      {
+        mode: "extract",
+        archive: "external.cpio",
+        directory: "external-out",
+      },
       sb,
     );
     expect(externalExtract.error).toBeUndefined();
@@ -837,7 +1031,11 @@ describe("final review hardening", () : void => {
     const unsafeRelative: string = path.relative(root, outsideFile);
     const unsafe: GatedRun = await runGated(
       cpioTool,
-      { mode: "create", archive: "unsafe.cpio", paths: [unsafeRelative] },
+      {
+        mode: "create",
+        archive: "unsafe.cpio",
+        paths: [unsafeRelative],
+      },
       sb,
     );
     expect(unsafe.error).toBeUndefined();
@@ -852,23 +1050,36 @@ describe("final review hardening", () : void => {
   it("validates cpio hex field boundaries", () : void => {
     expect(hexField(0)).toBe("00000000");
     expect(hexField(0xffffffff)).toBe("ffffffff");
-    for (const value of ((([
+    for (const value of ([
                              -1,
                              1.5,
                              Number.NaN,
                              0x100000000,
-                           ] as unknown as Iterable<number>) as unknown as Iterable<number>) as unknown as Iterable<number>)) {
+                           ] as unknown as Iterable<number>)) {
       expect(() : string => hexField(value)).toThrowError(/out of range/);
     }
   });
 
-  const modeCases: readonly [{ readonly label: "tar"; readonly createSpec: ToolSpec<{ directory?: string; paths?: string[]; verbose?: boolean; input?: string; member?: string; exclude?: string[]; gzip?: boolean; stripComponents?: number; mode: "list" | "create" | "extract"; archive: string; }>; readonly create: { readonly mode: "create"; readonly archive: "mode.tar"; readonly paths: readonly ["setuid"]; }; readonly extractSpec: ToolSpec<{ directory?: string; paths?: string[]; verbose?: boolean; input?: string; member?: string; exclude?: string[]; gzip?: boolean; stripComponents?: number; mode: "list" | "create" | "extract"; archive: string; }>; readonly extract: { readonly mode: "extract"; readonly archive: "mode.tar"; readonly directory: "out"; }; }, { readonly label: "zip"; readonly createSpec: ToolSpec<{ paths?: string[]; input?: string; member?: string; level?: number; archive: string; }>; readonly create: { readonly archive: "mode.zip"; readonly paths: readonly ["setuid"]; }; readonly extractSpec: ToolSpec<{ directory?: string; mode?: "list" | "extract"; overwrite?: boolean; noOverwrite?: boolean; archive: string; }>; readonly extract: { readonly archive: "mode.zip"; readonly directory: "out"; }; }, { readonly label: "cpio"; readonly createSpec: ToolSpec<{ directory?: string; paths?: string[]; members?: string[]; verbose?: boolean; input?: string; member?: string; mode: "list" | "create" | "extract"; archive: string; }>; readonly create: { readonly mode: "create"; readonly archive: "mode.cpio"; readonly paths: readonly ["setuid"]; }; readonly extractSpec: ToolSpec<{ directory?: string; paths?: string[]; members?: string[]; verbose?: boolean; input?: string; member?: string; mode: "list" | "create" | "extract"; archive: string; }>; readonly extract: { readonly mode: "extract"; readonly archive: "mode.cpio"; readonly directory: "out"; }; }, { readonly label: "ar"; readonly createSpec: ToolSpec<{ directory?: string; paths?: string[]; members?: string[]; mode: "list" | "create" | "extract"; archive: string; }>; readonly create: { readonly mode: "create"; readonly archive: "mode.a"; readonly paths: readonly ["setuid"]; }; readonly extractSpec: ToolSpec<{ directory?: string; paths?: string[]; members?: string[]; mode: "list" | "create" | "extract"; archive: string; }>; readonly extract: { readonly mode: "extract"; readonly archive: "mode.a"; readonly directory: "out"; }; }] = [
+  const modeCases: readonly [
+    { readonly label: "tar"; readonly createSpec: ToolSpec<{ directory?: string; paths?: string[]; verbose?: boolean; input?: string; member?: string; exclude?: string[]; gzip?: boolean; stripComponents?: number; mode: "list" | "create" | "extract"; archive: string; }>; readonly create: { readonly mode: "create"; readonly archive: "mode.tar"; readonly paths: readonly ["setuid"]; }; readonly extractSpec: ToolSpec<{ directory?: string; paths?: string[]; verbose?: boolean; input?: string; member?: string; exclude?: string[]; gzip?: boolean; stripComponents?: number; mode: "list" | "create" | "extract"; archive: string; }>; readonly extract: { readonly mode: "extract"; readonly archive: "mode.tar"; readonly directory: "out"; }; },
+    { readonly label: "zip"; readonly createSpec: ToolSpec<{ paths?: string[]; input?: string; member?: string; level?: number; archive: string; }>; readonly create: { readonly archive: "mode.zip"; readonly paths: readonly ["setuid"]; }; readonly extractSpec: ToolSpec<{ directory?: string; mode?: "list" | "extract"; overwrite?: boolean; noOverwrite?: boolean; archive: string; }>; readonly extract: { readonly archive: "mode.zip"; readonly directory: "out"; }; },
+    { readonly label: "cpio"; readonly createSpec: ToolSpec<{ directory?: string; paths?: string[]; members?: string[]; verbose?: boolean; input?: string; member?: string; mode: "list" | "create" | "extract"; archive: string; }>; readonly create: { readonly mode: "create"; readonly archive: "mode.cpio"; readonly paths: readonly ["setuid"]; }; readonly extractSpec: ToolSpec<{ directory?: string; paths?: string[]; members?: string[]; verbose?: boolean; input?: string; member?: string; mode: "list" | "create" | "extract"; archive: string; }>; readonly extract: { readonly mode: "extract"; readonly archive: "mode.cpio"; readonly directory: "out"; }; },
+    { readonly label: "ar"; readonly createSpec: ToolSpec<{ directory?: string; paths?: string[]; members?: string[]; mode: "list" | "create" | "extract"; archive: string; }>; readonly create: { readonly mode: "create"; readonly archive: "mode.a"; readonly paths: readonly ["setuid"]; }; readonly extractSpec: ToolSpec<{ directory?: string; paths?: string[]; members?: string[]; mode: "list" | "create" | "extract"; archive: string; }>; readonly extract: { readonly mode: "extract"; readonly archive: "mode.a"; readonly directory: "out"; }; },
+  ] = [
     {
       label: "tar",
       createSpec: tarTool,
-      create: { mode: "create", archive: "mode.tar", paths: ["setuid"] },
+      create: {
+        mode: "create",
+        archive: "mode.tar",
+        paths: ["setuid"],
+      },
       extractSpec: tarTool,
-      extract: { mode: "extract", archive: "mode.tar", directory: "out" },
+      extract: {
+        mode: "extract",
+        archive: "mode.tar",
+        directory: "out",
+      },
     },
     {
       label: "zip",
@@ -880,20 +1091,36 @@ describe("final review hardening", () : void => {
     {
       label: "cpio",
       createSpec: cpioTool,
-      create: { mode: "create", archive: "mode.cpio", paths: ["setuid"] },
+      create: {
+        mode: "create",
+        archive: "mode.cpio",
+        paths: ["setuid"],
+      },
       extractSpec: cpioTool,
-      extract: { mode: "extract", archive: "mode.cpio", directory: "out" },
+      extract: {
+        mode: "extract",
+        archive: "mode.cpio",
+        directory: "out",
+      },
     },
     {
       label: "ar",
       createSpec: arTool,
-      create: { mode: "create", archive: "mode.a", paths: ["setuid"] },
+      create: {
+        mode: "create",
+        archive: "mode.a",
+        paths: ["setuid"],
+      },
       extractSpec: arTool,
-      extract: { mode: "extract", archive: "mode.a", directory: "out" },
+      extract: {
+        mode: "extract",
+        archive: "mode.a",
+        directory: "out",
+      },
     },
   ] as const;
 
-  for (const testCase of (((modeCases as unknown as Iterable<{ readonly label: "tar"; readonly createSpec: ToolSpec<{ directory?: string; paths?: string[]; verbose?: boolean; input?: string; member?: string; exclude?: string[]; gzip?: boolean; stripComponents?: number; mode: "list" | "create" | "extract"; archive: string; }>; readonly create: { readonly mode: "create"; readonly archive: "mode.tar"; readonly paths: readonly ["setuid"]; }; readonly extractSpec: ToolSpec<{ directory?: string; paths?: string[]; verbose?: boolean; input?: string; member?: string; exclude?: string[]; gzip?: boolean; stripComponents?: number; mode: "list" | "create" | "extract"; archive: string; }>; readonly extract: { readonly mode: "extract"; readonly archive: "mode.tar"; readonly directory: "out"; }; } | { readonly label: "zip"; readonly createSpec: ToolSpec<{ paths?: string[]; input?: string; member?: string; level?: number; archive: string; }>; readonly create: { readonly archive: "mode.zip"; readonly paths: readonly ["setuid"]; }; readonly extractSpec: ToolSpec<{ directory?: string; mode?: "list" | "extract"; overwrite?: boolean; noOverwrite?: boolean; archive: string; }>; readonly extract: { readonly archive: "mode.zip"; readonly directory: "out"; }; } | { readonly label: "cpio"; readonly createSpec: ToolSpec<{ directory?: string; paths?: string[]; members?: string[]; verbose?: boolean; input?: string; member?: string; mode: "list" | "create" | "extract"; archive: string; }>; readonly create: { readonly mode: "create"; readonly archive: "mode.cpio"; readonly paths: readonly ["setuid"]; }; readonly extractSpec: ToolSpec<{ directory?: string; paths?: string[]; members?: string[]; verbose?: boolean; input?: string; member?: string; mode: "list" | "create" | "extract"; archive: string; }>; readonly extract: { readonly mode: "extract"; readonly archive: "mode.cpio"; readonly directory: "out"; }; } | { readonly label: "ar"; readonly createSpec: ToolSpec<{ directory?: string; paths?: string[]; members?: string[]; mode: "list" | "create" | "extract"; archive: string; }>; readonly create: { readonly mode: "create"; readonly archive: "mode.a"; readonly paths: readonly ["setuid"]; }; readonly extractSpec: ToolSpec<{ directory?: string; paths?: string[]; members?: string[]; mode: "list" | "create" | "extract"; archive: string; }>; readonly extract: { readonly mode: "extract"; readonly archive: "mode.a"; readonly directory: "out"; }; }>) as unknown as Iterable<{ readonly label: "tar"; readonly createSpec: ToolSpec<{ directory?: string; paths?: string[]; verbose?: boolean; input?: string; member?: string; exclude?: string[]; gzip?: boolean; stripComponents?: number; mode: "list" | "create" | "extract"; archive: string; }>; readonly create: { readonly mode: "create"; readonly archive: "mode.tar"; readonly paths: readonly ["setuid"]; }; readonly extractSpec: ToolSpec<{ directory?: string; paths?: string[]; verbose?: boolean; input?: string; member?: string; exclude?: string[]; gzip?: boolean; stripComponents?: number; mode: "list" | "create" | "extract"; archive: string; }>; readonly extract: { readonly mode: "extract"; readonly archive: "mode.tar"; readonly directory: "out"; }; } | { readonly label: "zip"; readonly createSpec: ToolSpec<{ paths?: string[]; input?: string; member?: string; level?: number; archive: string; }>; readonly create: { readonly archive: "mode.zip"; readonly paths: readonly ["setuid"]; }; readonly extractSpec: ToolSpec<{ directory?: string; mode?: "list" | "extract"; overwrite?: boolean; noOverwrite?: boolean; archive: string; }>; readonly extract: { readonly archive: "mode.zip"; readonly directory: "out"; }; } | { readonly label: "cpio"; readonly createSpec: ToolSpec<{ directory?: string; paths?: string[]; members?: string[]; verbose?: boolean; input?: string; member?: string; mode: "list" | "create" | "extract"; archive: string; }>; readonly create: { readonly mode: "create"; readonly archive: "mode.cpio"; readonly paths: readonly ["setuid"]; }; readonly extractSpec: ToolSpec<{ directory?: string; paths?: string[]; members?: string[]; verbose?: boolean; input?: string; member?: string; mode: "list" | "create" | "extract"; archive: string; }>; readonly extract: { readonly mode: "extract"; readonly archive: "mode.cpio"; readonly directory: "out"; }; } | { readonly label: "ar"; readonly createSpec: ToolSpec<{ directory?: string; paths?: string[]; members?: string[]; mode: "list" | "create" | "extract"; archive: string; }>; readonly create: { readonly mode: "create"; readonly archive: "mode.a"; readonly paths: readonly ["setuid"]; }; readonly extractSpec: ToolSpec<{ directory?: string; paths?: string[]; members?: string[]; mode: "list" | "create" | "extract"; archive: string; }>; readonly extract: { readonly mode: "extract"; readonly archive: "mode.a"; readonly directory: "out"; }; }>) as unknown as Iterable<{ readonly label: "tar"; readonly createSpec: ToolSpec<{ directory?: string; paths?: string[]; verbose?: boolean; input?: string; member?: string; exclude?: string[]; gzip?: boolean; stripComponents?: number; mode: "list" | "create" | "extract"; archive: string; }>; readonly create: { readonly mode: "create"; readonly archive: "mode.tar"; readonly paths: readonly ["setuid"]; }; readonly extractSpec: ToolSpec<{ directory?: string; paths?: string[]; verbose?: boolean; input?: string; member?: string; exclude?: string[]; gzip?: boolean; stripComponents?: number; mode: "list" | "create" | "extract"; archive: string; }>; readonly extract: { readonly mode: "extract"; readonly archive: "mode.tar"; readonly directory: "out"; }; } | { readonly label: "zip"; readonly createSpec: ToolSpec<{ paths?: string[]; input?: string; member?: string; level?: number; archive: string; }>; readonly create: { readonly archive: "mode.zip"; readonly paths: readonly ["setuid"]; }; readonly extractSpec: ToolSpec<{ directory?: string; mode?: "list" | "extract"; overwrite?: boolean; noOverwrite?: boolean; archive: string; }>; readonly extract: { readonly archive: "mode.zip"; readonly directory: "out"; }; } | { readonly label: "cpio"; readonly createSpec: ToolSpec<{ directory?: string; paths?: string[]; members?: string[]; verbose?: boolean; input?: string; member?: string; mode: "list" | "create" | "extract"; archive: string; }>; readonly create: { readonly mode: "create"; readonly archive: "mode.cpio"; readonly paths: readonly ["setuid"]; }; readonly extractSpec: ToolSpec<{ directory?: string; paths?: string[]; members?: string[]; verbose?: boolean; input?: string; member?: string; mode: "list" | "create" | "extract"; archive: string; }>; readonly extract: { readonly mode: "extract"; readonly archive: "mode.cpio"; readonly directory: "out"; }; } | { readonly label: "ar"; readonly createSpec: ToolSpec<{ directory?: string; paths?: string[]; members?: string[]; mode: "list" | "create" | "extract"; archive: string; }>; readonly create: { readonly mode: "create"; readonly archive: "mode.a"; readonly paths: readonly ["setuid"]; }; readonly extractSpec: ToolSpec<{ directory?: string; paths?: string[]; members?: string[]; mode: "list" | "create" | "extract"; archive: string; }>; readonly extract: { readonly mode: "extract"; readonly archive: "mode.a"; readonly directory: "out"; }; }>)) {
+  for (const testCase of modeCases) {
     it(`strips setuid/setgid on ${testCase.label} extraction`, async () : Promise<void> => {
       const { root, sb }: { root: string; outside: string; outsideFile: string; sb: Sandbox; } = await setup();
       const source: string = path.join(root, "setuid");
@@ -925,7 +1152,11 @@ describe("final review hardening", () : void => {
     await fs.writeFile(path.join(root, "b"), "b");
     await runGated(
             tarTool,
-            { mode: "create", archive: "list.tar", paths: ["a", "b"] },
+            {
+              mode: "create",
+              archive: "list.tar",
+              paths: ["a", "b"],
+            },
             sb,
           );
     await runGated(
@@ -975,7 +1206,11 @@ describe("final review hardening", () : void => {
     await fs.writeFile(path.join(root, "right/f"), "x");
     const diff: GatedRun = await runGated(
       diffTool,
-      { left: "left", right: "right", recursive: true },
+      {
+        left: "left",
+        right: "right",
+        recursive: true,
+      },
       sb,
       undefined,
       { signal: preAborted.signal },
@@ -984,7 +1219,11 @@ describe("final review hardening", () : void => {
 
     const pipe: GatedRun = await runGated(
       pipeTool,
-      { stages: [{ tool: "rev" }], input: "x\n", output: "pipe-out" },
+      {
+        stages: [{ tool: "rev" }],
+        input: "x\n",
+        output: "pipe-out",
+      },
       sb,
       undefined,
       { signal: preAborted.signal },
@@ -1003,7 +1242,11 @@ describe("final review hardening", () : void => {
     try {
       const run: GatedRun = await runGated(
         pipeTool,
-        { stages: [{ tool: "tee", args: { content: "x" } }], input: "y\n", output: "empty-out" },
+        {
+          stages: [{ tool: "tee", args: { content: "x" } }],
+          input: "y\n",
+          output: "empty-out",
+        },
         sb,
       );
       expect(run.error).toBeUndefined();
@@ -1016,13 +1259,21 @@ describe("final review hardening", () : void => {
 });
 
 describe("final semantic hardening", () : void => {
-  const symlinkChildCases: readonly [{ readonly label: "tar"; readonly archive: "symlink.tar"; readonly write: (root: string) => Promise<void>; readonly extractSpec: ToolSpec<{ directory?: string; paths?: string[]; verbose?: boolean; input?: string; member?: string; exclude?: string[]; gzip?: boolean; stripComponents?: number; mode: "list" | "create" | "extract"; archive: string; }>; readonly extract: { readonly mode: "extract"; readonly archive: "symlink.tar"; readonly directory: "out"; }; }, { readonly label: "zip"; readonly archive: "symlink.zip"; readonly write: (root: string) => Promise<void>; readonly extractSpec: ToolSpec<{ directory?: string; mode?: "list" | "extract"; overwrite?: boolean; noOverwrite?: boolean; archive: string; }>; readonly extract: { readonly archive: "symlink.zip"; readonly directory: "out"; }; }, { readonly label: "cpio"; readonly archive: "symlink.cpio"; readonly write: (root: string) => Promise<void>; readonly extractSpec: ToolSpec<{ directory?: string; paths?: string[]; members?: string[]; verbose?: boolean; input?: string; member?: string; mode: "list" | "create" | "extract"; archive: string; }>; readonly extract: { readonly mode: "extract"; readonly archive: "symlink.cpio"; readonly directory: "out"; }; }] = [
+  const symlinkChildCases: readonly [
+    { readonly label: "tar"; readonly archive: "symlink.tar"; readonly write: (root: string) => Promise<void>; readonly extractSpec: ToolSpec<{ directory?: string; paths?: string[]; verbose?: boolean; input?: string; member?: string; exclude?: string[]; gzip?: boolean; stripComponents?: number; mode: "list" | "create" | "extract"; archive: string; }>; readonly extract: { readonly mode: "extract"; readonly archive: "symlink.tar"; readonly directory: "out"; }; },
+    { readonly label: "zip"; readonly archive: "symlink.zip"; readonly write: (root: string) => Promise<void>; readonly extractSpec: ToolSpec<{ directory?: string; mode?: "list" | "extract"; overwrite?: boolean; noOverwrite?: boolean; archive: string; }>; readonly extract: { readonly archive: "symlink.zip"; readonly directory: "out"; }; },
+    { readonly label: "cpio"; readonly archive: "symlink.cpio"; readonly write: (root: string) => Promise<void>; readonly extractSpec: ToolSpec<{ directory?: string; paths?: string[]; members?: string[]; verbose?: boolean; input?: string; member?: string; mode: "list" | "create" | "extract"; archive: string; }>; readonly extract: { readonly mode: "extract"; readonly archive: "symlink.cpio"; readonly directory: "out"; }; },
+  ] = [
     {
       label: "tar",
       archive: "symlink.tar",
       write: async (root: string) : Promise<void> => fs.writeFile(path.join(root, "symlink.tar"), await tarSymlinkChildArchive("")),
       extractSpec: tarTool,
-      extract: { mode: "extract", archive: "symlink.tar", directory: "out" },
+      extract: {
+        mode: "extract",
+        archive: "symlink.tar",
+        directory: "out",
+      },
     },
     {
       label: "zip",
@@ -1036,11 +1287,15 @@ describe("final semantic hardening", () : void => {
       archive: "symlink.cpio",
       write: async (root: string) : Promise<void> => fs.writeFile(path.join(root, "symlink.cpio"), cpioSymlinkChildArchive("")),
       extractSpec: cpioTool,
-      extract: { mode: "extract", archive: "symlink.cpio", directory: "out" },
+      extract: {
+        mode: "extract",
+        archive: "symlink.cpio",
+        directory: "out",
+      },
     },
   ] as const;
 
-  for (const testCase of (((symlinkChildCases as unknown as Iterable<{ readonly label: "tar"; readonly archive: "symlink.tar"; readonly write: (root: string) => Promise<void>; readonly extractSpec: ToolSpec<{ directory?: string; paths?: string[]; verbose?: boolean; input?: string; member?: string; exclude?: string[]; gzip?: boolean; stripComponents?: number; mode: "list" | "create" | "extract"; archive: string; }>; readonly extract: { readonly mode: "extract"; readonly archive: "symlink.tar"; readonly directory: "out"; }; } | { readonly label: "zip"; readonly archive: "symlink.zip"; readonly write: (root: string) => Promise<void>; readonly extractSpec: ToolSpec<{ directory?: string; mode?: "list" | "extract"; overwrite?: boolean; noOverwrite?: boolean; archive: string; }>; readonly extract: { readonly archive: "symlink.zip"; readonly directory: "out"; }; } | { readonly label: "cpio"; readonly archive: "symlink.cpio"; readonly write: (root: string) => Promise<void>; readonly extractSpec: ToolSpec<{ directory?: string; paths?: string[]; members?: string[]; verbose?: boolean; input?: string; member?: string; mode: "list" | "create" | "extract"; archive: string; }>; readonly extract: { readonly mode: "extract"; readonly archive: "symlink.cpio"; readonly directory: "out"; }; }>) as unknown as Iterable<{ readonly label: "tar"; readonly archive: "symlink.tar"; readonly write: (root: string) => Promise<void>; readonly extractSpec: ToolSpec<{ directory?: string; paths?: string[]; verbose?: boolean; input?: string; member?: string; exclude?: string[]; gzip?: boolean; stripComponents?: number; mode: "list" | "create" | "extract"; archive: string; }>; readonly extract: { readonly mode: "extract"; readonly archive: "symlink.tar"; readonly directory: "out"; }; } | { readonly label: "zip"; readonly archive: "symlink.zip"; readonly write: (root: string) => Promise<void>; readonly extractSpec: ToolSpec<{ directory?: string; mode?: "list" | "extract"; overwrite?: boolean; noOverwrite?: boolean; archive: string; }>; readonly extract: { readonly archive: "symlink.zip"; readonly directory: "out"; }; } | { readonly label: "cpio"; readonly archive: "symlink.cpio"; readonly write: (root: string) => Promise<void>; readonly extractSpec: ToolSpec<{ directory?: string; paths?: string[]; members?: string[]; verbose?: boolean; input?: string; member?: string; mode: "list" | "create" | "extract"; archive: string; }>; readonly extract: { readonly mode: "extract"; readonly archive: "symlink.cpio"; readonly directory: "out"; }; }>) as unknown as Iterable<{ readonly label: "tar"; readonly archive: "symlink.tar"; readonly write: (root: string) => Promise<void>; readonly extractSpec: ToolSpec<{ directory?: string; paths?: string[]; verbose?: boolean; input?: string; member?: string; exclude?: string[]; gzip?: boolean; stripComponents?: number; mode: "list" | "create" | "extract"; archive: string; }>; readonly extract: { readonly mode: "extract"; readonly archive: "symlink.tar"; readonly directory: "out"; }; } | { readonly label: "zip"; readonly archive: "symlink.zip"; readonly write: (root: string) => Promise<void>; readonly extractSpec: ToolSpec<{ directory?: string; mode?: "list" | "extract"; overwrite?: boolean; noOverwrite?: boolean; archive: string; }>; readonly extract: { readonly archive: "symlink.zip"; readonly directory: "out"; }; } | { readonly label: "cpio"; readonly archive: "symlink.cpio"; readonly write: (root: string) => Promise<void>; readonly extractSpec: ToolSpec<{ directory?: string; paths?: string[]; members?: string[]; verbose?: boolean; input?: string; member?: string; mode: "list" | "create" | "extract"; archive: string; }>; readonly extract: { readonly mode: "extract"; readonly archive: "symlink.cpio"; readonly directory: "out"; }; }>)) {
+  for (const testCase of symlinkChildCases) {
     it(`rejects ${testCase.label} members beneath an archive-created symlink`, async () : Promise<void> => {
       const { root, outside, sb }: { root: string; outside: string; outsideFile: string; sb: Sandbox; } = await setup();
       await testCase.write(root);
@@ -1075,7 +1330,12 @@ describe("final semantic hardening", () : void => {
 
     const run: GatedRun = await runGated(
       tarTool,
-      { mode: "extract", archive: "strip.tar", directory: "out", stripComponents: 1 },
+      {
+        mode: "extract",
+        archive: "strip.tar",
+        directory: "out",
+        stripComponents: 1,
+      },
       sb,
     );
     expect(run.error).toMatchObject({ code: "archive" });
@@ -1112,7 +1372,11 @@ describe("final semantic hardening", () : void => {
 
     const canonical: GatedRun = await runGated(
       cpioTool,
-      { mode: "extract", archive: "canonical.cpio", directory: "out" },
+      {
+        mode: "extract",
+        archive: "canonical.cpio",
+        directory: "out",
+      },
       sb,
     );
     expect(canonical.error).toMatchObject({ code: "archive" });
@@ -1120,7 +1384,11 @@ describe("final semantic hardening", () : void => {
 
     const duplicate: GatedRun = await runGated(
       cpioTool,
-      { mode: "extract", archive: "duplicate.cpio", directory: "out" },
+      {
+        mode: "extract",
+        archive: "duplicate.cpio",
+        directory: "out",
+      },
       sb,
     );
     expect(duplicate.error).toMatchObject({ code: "archive" });
@@ -1147,13 +1415,25 @@ describe("final semantic hardening", () : void => {
     }
   });
 
-  const directoryModeCases: readonly [{ readonly label: "tar"; readonly createSpec: ToolSpec<{ directory?: string; paths?: string[]; verbose?: boolean; input?: string; member?: string; exclude?: string[]; gzip?: boolean; stripComponents?: number; mode: "list" | "create" | "extract"; archive: string; }>; readonly create: { readonly mode: "create"; readonly archive: "modes.tar"; readonly paths: readonly ["src"]; }; readonly extractSpec: ToolSpec<{ directory?: string; paths?: string[]; verbose?: boolean; input?: string; member?: string; exclude?: string[]; gzip?: boolean; stripComponents?: number; mode: "list" | "create" | "extract"; archive: string; }>; readonly extract: { readonly mode: "extract"; readonly archive: "modes.tar"; readonly directory: "out"; }; }, { readonly label: "zip"; readonly createSpec: ToolSpec<{ paths?: string[]; input?: string; member?: string; level?: number; archive: string; }>; readonly create: { readonly archive: "modes.zip"; readonly paths: readonly ["src"]; }; readonly extractSpec: ToolSpec<{ directory?: string; mode?: "list" | "extract"; overwrite?: boolean; noOverwrite?: boolean; archive: string; }>; readonly extract: { readonly archive: "modes.zip"; readonly directory: "out"; }; }, { readonly label: "cpio"; readonly createSpec: ToolSpec<{ directory?: string; paths?: string[]; members?: string[]; verbose?: boolean; input?: string; member?: string; mode: "list" | "create" | "extract"; archive: string; }>; readonly create: { readonly mode: "create"; readonly archive: "modes.cpio"; readonly paths: readonly ["src"]; }; readonly extractSpec: ToolSpec<{ directory?: string; paths?: string[]; members?: string[]; verbose?: boolean; input?: string; member?: string; mode: "list" | "create" | "extract"; archive: string; }>; readonly extract: { readonly mode: "extract"; readonly archive: "modes.cpio"; readonly directory: "out"; }; }] = [
+  const directoryModeCases: readonly [
+    { readonly label: "tar"; readonly createSpec: ToolSpec<{ directory?: string; paths?: string[]; verbose?: boolean; input?: string; member?: string; exclude?: string[]; gzip?: boolean; stripComponents?: number; mode: "list" | "create" | "extract"; archive: string; }>; readonly create: { readonly mode: "create"; readonly archive: "modes.tar"; readonly paths: readonly ["src"]; }; readonly extractSpec: ToolSpec<{ directory?: string; paths?: string[]; verbose?: boolean; input?: string; member?: string; exclude?: string[]; gzip?: boolean; stripComponents?: number; mode: "list" | "create" | "extract"; archive: string; }>; readonly extract: { readonly mode: "extract"; readonly archive: "modes.tar"; readonly directory: "out"; }; },
+    { readonly label: "zip"; readonly createSpec: ToolSpec<{ paths?: string[]; input?: string; member?: string; level?: number; archive: string; }>; readonly create: { readonly archive: "modes.zip"; readonly paths: readonly ["src"]; }; readonly extractSpec: ToolSpec<{ directory?: string; mode?: "list" | "extract"; overwrite?: boolean; noOverwrite?: boolean; archive: string; }>; readonly extract: { readonly archive: "modes.zip"; readonly directory: "out"; }; },
+    { readonly label: "cpio"; readonly createSpec: ToolSpec<{ directory?: string; paths?: string[]; members?: string[]; verbose?: boolean; input?: string; member?: string; mode: "list" | "create" | "extract"; archive: string; }>; readonly create: { readonly mode: "create"; readonly archive: "modes.cpio"; readonly paths: readonly ["src"]; }; readonly extractSpec: ToolSpec<{ directory?: string; paths?: string[]; members?: string[]; verbose?: boolean; input?: string; member?: string; mode: "list" | "create" | "extract"; archive: string; }>; readonly extract: { readonly mode: "extract"; readonly archive: "modes.cpio"; readonly directory: "out"; }; },
+  ] = [
     {
       label: "tar",
       createSpec: tarTool,
-      create: { mode: "create", archive: "modes.tar", paths: ["src"] },
+      create: {
+        mode: "create",
+        archive: "modes.tar",
+        paths: ["src"],
+      },
       extractSpec: tarTool,
-      extract: { mode: "extract", archive: "modes.tar", directory: "out" },
+      extract: {
+        mode: "extract",
+        archive: "modes.tar",
+        directory: "out",
+      },
     },
     {
       label: "zip",
@@ -1165,13 +1445,21 @@ describe("final semantic hardening", () : void => {
     {
       label: "cpio",
       createSpec: cpioTool,
-      create: { mode: "create", archive: "modes.cpio", paths: ["src"] },
+      create: {
+        mode: "create",
+        archive: "modes.cpio",
+        paths: ["src"],
+      },
       extractSpec: cpioTool,
-      extract: { mode: "extract", archive: "modes.cpio", directory: "out" },
+      extract: {
+        mode: "extract",
+        archive: "modes.cpio",
+        directory: "out",
+      },
     },
   ] as const;
 
-  for (const testCase of (((directoryModeCases as unknown as Iterable<{ readonly label: "tar"; readonly createSpec: ToolSpec<{ directory?: string; paths?: string[]; verbose?: boolean; input?: string; member?: string; exclude?: string[]; gzip?: boolean; stripComponents?: number; mode: "list" | "create" | "extract"; archive: string; }>; readonly create: { readonly mode: "create"; readonly archive: "modes.tar"; readonly paths: readonly ["src"]; }; readonly extractSpec: ToolSpec<{ directory?: string; paths?: string[]; verbose?: boolean; input?: string; member?: string; exclude?: string[]; gzip?: boolean; stripComponents?: number; mode: "list" | "create" | "extract"; archive: string; }>; readonly extract: { readonly mode: "extract"; readonly archive: "modes.tar"; readonly directory: "out"; }; } | { readonly label: "zip"; readonly createSpec: ToolSpec<{ paths?: string[]; input?: string; member?: string; level?: number; archive: string; }>; readonly create: { readonly archive: "modes.zip"; readonly paths: readonly ["src"]; }; readonly extractSpec: ToolSpec<{ directory?: string; mode?: "list" | "extract"; overwrite?: boolean; noOverwrite?: boolean; archive: string; }>; readonly extract: { readonly archive: "modes.zip"; readonly directory: "out"; }; } | { readonly label: "cpio"; readonly createSpec: ToolSpec<{ directory?: string; paths?: string[]; members?: string[]; verbose?: boolean; input?: string; member?: string; mode: "list" | "create" | "extract"; archive: string; }>; readonly create: { readonly mode: "create"; readonly archive: "modes.cpio"; readonly paths: readonly ["src"]; }; readonly extractSpec: ToolSpec<{ directory?: string; paths?: string[]; members?: string[]; verbose?: boolean; input?: string; member?: string; mode: "list" | "create" | "extract"; archive: string; }>; readonly extract: { readonly mode: "extract"; readonly archive: "modes.cpio"; readonly directory: "out"; }; }>) as unknown as Iterable<{ readonly label: "tar"; readonly createSpec: ToolSpec<{ directory?: string; paths?: string[]; verbose?: boolean; input?: string; member?: string; exclude?: string[]; gzip?: boolean; stripComponents?: number; mode: "list" | "create" | "extract"; archive: string; }>; readonly create: { readonly mode: "create"; readonly archive: "modes.tar"; readonly paths: readonly ["src"]; }; readonly extractSpec: ToolSpec<{ directory?: string; paths?: string[]; verbose?: boolean; input?: string; member?: string; exclude?: string[]; gzip?: boolean; stripComponents?: number; mode: "list" | "create" | "extract"; archive: string; }>; readonly extract: { readonly mode: "extract"; readonly archive: "modes.tar"; readonly directory: "out"; }; } | { readonly label: "zip"; readonly createSpec: ToolSpec<{ paths?: string[]; input?: string; member?: string; level?: number; archive: string; }>; readonly create: { readonly archive: "modes.zip"; readonly paths: readonly ["src"]; }; readonly extractSpec: ToolSpec<{ directory?: string; mode?: "list" | "extract"; overwrite?: boolean; noOverwrite?: boolean; archive: string; }>; readonly extract: { readonly archive: "modes.zip"; readonly directory: "out"; }; } | { readonly label: "cpio"; readonly createSpec: ToolSpec<{ directory?: string; paths?: string[]; members?: string[]; verbose?: boolean; input?: string; member?: string; mode: "list" | "create" | "extract"; archive: string; }>; readonly create: { readonly mode: "create"; readonly archive: "modes.cpio"; readonly paths: readonly ["src"]; }; readonly extractSpec: ToolSpec<{ directory?: string; paths?: string[]; members?: string[]; verbose?: boolean; input?: string; member?: string; mode: "list" | "create" | "extract"; archive: string; }>; readonly extract: { readonly mode: "extract"; readonly archive: "modes.cpio"; readonly directory: "out"; }; }>) as unknown as Iterable<{ readonly label: "tar"; readonly createSpec: ToolSpec<{ directory?: string; paths?: string[]; verbose?: boolean; input?: string; member?: string; exclude?: string[]; gzip?: boolean; stripComponents?: number; mode: "list" | "create" | "extract"; archive: string; }>; readonly create: { readonly mode: "create"; readonly archive: "modes.tar"; readonly paths: readonly ["src"]; }; readonly extractSpec: ToolSpec<{ directory?: string; paths?: string[]; verbose?: boolean; input?: string; member?: string; exclude?: string[]; gzip?: boolean; stripComponents?: number; mode: "list" | "create" | "extract"; archive: string; }>; readonly extract: { readonly mode: "extract"; readonly archive: "modes.tar"; readonly directory: "out"; }; } | { readonly label: "zip"; readonly createSpec: ToolSpec<{ paths?: string[]; input?: string; member?: string; level?: number; archive: string; }>; readonly create: { readonly archive: "modes.zip"; readonly paths: readonly ["src"]; }; readonly extractSpec: ToolSpec<{ directory?: string; mode?: "list" | "extract"; overwrite?: boolean; noOverwrite?: boolean; archive: string; }>; readonly extract: { readonly archive: "modes.zip"; readonly directory: "out"; }; } | { readonly label: "cpio"; readonly createSpec: ToolSpec<{ directory?: string; paths?: string[]; members?: string[]; verbose?: boolean; input?: string; member?: string; mode: "list" | "create" | "extract"; archive: string; }>; readonly create: { readonly mode: "create"; readonly archive: "modes.cpio"; readonly paths: readonly ["src"]; }; readonly extractSpec: ToolSpec<{ directory?: string; paths?: string[]; members?: string[]; verbose?: boolean; input?: string; member?: string; mode: "list" | "create" | "extract"; archive: string; }>; readonly extract: { readonly mode: "extract"; readonly archive: "modes.cpio"; readonly directory: "out"; }; }>)) {
+  for (const testCase of directoryModeCases) {
     it(`applies private and sticky directory modes on ${testCase.label} extraction`, async () : Promise<void> => {
       const previous: number = process.umask(0o022);
       try {
@@ -1224,7 +1512,11 @@ describe("final semantic hardening", () : void => {
       ]));
       const run: GatedRun = await runGated(
         cpioTool,
-        { mode: "extract", archive: "duplicate-dir.cpio", directory: "out" },
+        {
+          mode: "extract",
+          archive: "duplicate-dir.cpio",
+          directory: "out",
+        },
         sb,
       );
       expect(run.error).toBeUndefined();
@@ -1245,7 +1537,11 @@ describe("final semantic hardening", () : void => {
       ]));
       const alias: GatedRun = await runGated(
         cpioTool,
-        { mode: "extract", archive: "alias-dir.cpio", directory: "alias-out" },
+        {
+          mode: "extract",
+          archive: "alias-dir.cpio",
+          directory: "alias-out",
+        },
         sb,
       );
       expect(alias.error).toBeUndefined();
@@ -1271,7 +1567,11 @@ describe("final semantic hardening", () : void => {
       await fs.chmod(path.join(root, "out/d"), 0o311);
       const run: GatedRun = await runGated(
         cpioTool,
-        { mode: "extract", archive: "unreadable.cpio", directory: "out" },
+        {
+          mode: "extract",
+          archive: "unreadable.cpio",
+          directory: "out",
+        },
         sb,
       );
       expect(run.error).toBeUndefined();
@@ -1327,7 +1627,11 @@ describe("final semantic hardening", () : void => {
       ]));
       const cpio: GatedRun = await runGated(
         cpioTool,
-        { mode: "extract", archive: "umask.cpio", directory: "cpio-out" },
+        {
+          mode: "extract",
+          archive: "umask.cpio",
+          directory: "cpio-out",
+        },
         sb,
       );
       expect(cpio.error).toBeUndefined();
@@ -1342,7 +1646,11 @@ describe("final semantic hardening", () : void => {
                                                                             ]));
       const tarRun: GatedRun = await runGated(
         tarTool,
-        { mode: "extract", archive: "umask.tar", directory: "tar-out" },
+        {
+          mode: "extract",
+          archive: "umask.tar",
+          directory: "tar-out",
+        },
         sb,
       );
       expect(tarRun.error).toBeUndefined();
@@ -1362,7 +1670,11 @@ describe("final semantic hardening", () : void => {
       await fs.chmod(path.join(root, "file"), 0o666);
       await runGated(
               tarTool,
-              { mode: "create", archive: "handle.tar", paths: ["file"] },
+              {
+                mode: "create",
+                archive: "handle.tar",
+                paths: ["file"],
+              },
               sb,
             );
       await fs.mkdir(path.join(root, "out"));
@@ -1370,7 +1682,11 @@ describe("final semantic hardening", () : void => {
       await fs.chmod(path.join(root, "out/file"), 0o600);
       const tarRun: GatedRun = await runGated(
         tarTool,
-        { mode: "extract", archive: "handle.tar", directory: "out" },
+        {
+          mode: "extract",
+          archive: "handle.tar",
+          directory: "out",
+        },
         sb,
       );
       expect(tarRun.error).toBeUndefined();
@@ -1388,7 +1704,11 @@ describe("final semantic hardening", () : void => {
       await fs.chmod(path.join(root, "out/zfile"), 0o600);
       const zipRun: GatedRun = await runGated(
         unzipTool,
-        { archive: "handle.zip", directory: "out", overwrite: true },
+        {
+          archive: "handle.zip",
+          directory: "out",
+          overwrite: true,
+        },
         sb,
       );
       expect(zipRun.error).toBeUndefined();
@@ -1411,7 +1731,11 @@ describe("final semantic hardening", () : void => {
     await fs.writeFile(path.join(root, "duplicate.zip"), await zipDuplicateArchive());
     const run: GatedRun = await runGated(
                                   unzipTool,
-                                  { archive: "duplicate.zip", directory: "out", noOverwrite: true },
+                                  {
+                                    archive: "duplicate.zip",
+                                    directory: "out",
+                                    noOverwrite: true,
+                                  },
                                   sb,
                                 );
     expect(run.error).toBeUndefined();
@@ -1425,7 +1749,12 @@ describe("archive read permission", () : void => {
     const { root, outside, sb }: { root: string; outside: string; outsideFile: string; sb: Sandbox; } = await setup();
     await runGated(
             tarTool,
-            { mode: "create", archive: "real.tar", input: "x", member: "file" },
+            {
+              mode: "create",
+              archive: "real.tar",
+              input: "x",
+              member: "file",
+            },
             sb,
           );
     const outsideArchive: string = path.join(outside, "real.tar");
@@ -1443,7 +1772,11 @@ describe("archive read permission", () : void => {
 
     const extract: GatedRun = await runGated(
       tarTool,
-      { mode: "extract", archive: "archive.tar", directory: "out" },
+      {
+        mode: "extract",
+        archive: "archive.tar",
+        directory: "out",
+      },
       sb,
       denyExternal,
     );
@@ -1456,7 +1789,11 @@ describe("archive read permission", () : void => {
     const { root, outside, sb }: { root: string; outside: string; outsideFile: string; sb: Sandbox; } = await setup();
     await runGated(
             zipTool,
-            { archive: "real.zip", input: "x", member: "file" },
+            {
+              archive: "real.zip",
+              input: "x",
+              member: "file",
+            },
             sb,
           );
     const outsideArchive: string = path.join(outside, "real.zip");
@@ -1475,31 +1812,57 @@ describe("archive read permission", () : void => {
 });
 
 describe("archive extraction escapes", () : void => {
-  const extractionCases: readonly [{ readonly label: "tar"; readonly create: { readonly mode: "create"; readonly archive: "case.tar"; readonly input: "x"; readonly member: "dir/file"; }; readonly extract: { readonly mode: "extract"; readonly archive: "case.tar"; readonly directory: "out"; }; readonly createSpec: ToolSpec<{ directory?: string; paths?: string[]; verbose?: boolean; input?: string; member?: string; exclude?: string[]; gzip?: boolean; stripComponents?: number; mode: "list" | "create" | "extract"; archive: string; }>; readonly extractSpec: ToolSpec<{ directory?: string; paths?: string[]; verbose?: boolean; input?: string; member?: string; exclude?: string[]; gzip?: boolean; stripComponents?: number; mode: "list" | "create" | "extract"; archive: string; }>; }, { readonly label: "zip"; readonly create: { readonly archive: "case.zip"; readonly input: "x"; readonly member: "dir/file"; }; readonly extract: { readonly archive: "case.zip"; readonly directory: "out"; }; readonly createSpec: ToolSpec<{ paths?: string[]; input?: string; member?: string; level?: number; archive: string; }>; readonly extractSpec: ToolSpec<{ directory?: string; mode?: "list" | "extract"; overwrite?: boolean; noOverwrite?: boolean; archive: string; }>; }, { readonly label: "cpio"; readonly create: { readonly mode: "create"; readonly archive: "case.cpio"; readonly input: "x"; readonly member: "dir/file"; }; readonly extract: { readonly mode: "extract"; readonly archive: "case.cpio"; readonly directory: "out"; }; readonly createSpec: ToolSpec<{ directory?: string; paths?: string[]; members?: string[]; verbose?: boolean; input?: string; member?: string; mode: "list" | "create" | "extract"; archive: string; }>; readonly extractSpec: ToolSpec<{ directory?: string; paths?: string[]; members?: string[]; verbose?: boolean; input?: string; member?: string; mode: "list" | "create" | "extract"; archive: string; }>; }] = [
+  const extractionCases: readonly [
+    { readonly label: "tar"; readonly create: { readonly mode: "create"; readonly archive: "case.tar"; readonly input: "x"; readonly member: "dir/file"; }; readonly extract: { readonly mode: "extract"; readonly archive: "case.tar"; readonly directory: "out"; }; readonly createSpec: ToolSpec<{ directory?: string; paths?: string[]; verbose?: boolean; input?: string; member?: string; exclude?: string[]; gzip?: boolean; stripComponents?: number; mode: "list" | "create" | "extract"; archive: string; }>; readonly extractSpec: ToolSpec<{ directory?: string; paths?: string[]; verbose?: boolean; input?: string; member?: string; exclude?: string[]; gzip?: boolean; stripComponents?: number; mode: "list" | "create" | "extract"; archive: string; }>; },
+    { readonly label: "zip"; readonly create: { readonly archive: "case.zip"; readonly input: "x"; readonly member: "dir/file"; }; readonly extract: { readonly archive: "case.zip"; readonly directory: "out"; }; readonly createSpec: ToolSpec<{ paths?: string[]; input?: string; member?: string; level?: number; archive: string; }>; readonly extractSpec: ToolSpec<{ directory?: string; mode?: "list" | "extract"; overwrite?: boolean; noOverwrite?: boolean; archive: string; }>; },
+    { readonly label: "cpio"; readonly create: { readonly mode: "create"; readonly archive: "case.cpio"; readonly input: "x"; readonly member: "dir/file"; }; readonly extract: { readonly mode: "extract"; readonly archive: "case.cpio"; readonly directory: "out"; }; readonly createSpec: ToolSpec<{ directory?: string; paths?: string[]; members?: string[]; verbose?: boolean; input?: string; member?: string; mode: "list" | "create" | "extract"; archive: string; }>; readonly extractSpec: ToolSpec<{ directory?: string; paths?: string[]; members?: string[]; verbose?: boolean; input?: string; member?: string; mode: "list" | "create" | "extract"; archive: string; }>; },
+  ] = [
     {
       label: "tar",
-      create: { mode: "create", archive: "case.tar", input: "x", member: "dir/file" },
-      extract: { mode: "extract", archive: "case.tar", directory: "out" },
+      create: {
+        mode: "create",
+        archive: "case.tar",
+        input: "x",
+        member: "dir/file",
+      },
+      extract: {
+        mode: "extract",
+        archive: "case.tar",
+        directory: "out",
+      },
       createSpec: tarTool,
       extractSpec: tarTool,
     },
     {
       label: "zip",
-      create: { archive: "case.zip", input: "x", member: "dir/file" },
+      create: {
+        archive: "case.zip",
+        input: "x",
+        member: "dir/file",
+      },
       extract: { archive: "case.zip", directory: "out" },
       createSpec: zipTool,
       extractSpec: unzipTool,
     },
     {
       label: "cpio",
-      create: { mode: "create", archive: "case.cpio", input: "x", member: "dir/file" },
-      extract: { mode: "extract", archive: "case.cpio", directory: "out" },
+      create: {
+        mode: "create",
+        archive: "case.cpio",
+        input: "x",
+        member: "dir/file",
+      },
+      extract: {
+        mode: "extract",
+        archive: "case.cpio",
+        directory: "out",
+      },
       createSpec: cpioTool,
       extractSpec: cpioTool,
     },
   ] as const;
 
-  for (const testCase of (((extractionCases as unknown as Iterable<{ readonly label: "tar"; readonly create: { readonly mode: "create"; readonly archive: "case.tar"; readonly input: "x"; readonly member: "dir/file"; }; readonly extract: { readonly mode: "extract"; readonly archive: "case.tar"; readonly directory: "out"; }; readonly createSpec: ToolSpec<{ directory?: string; paths?: string[]; verbose?: boolean; input?: string; member?: string; exclude?: string[]; gzip?: boolean; stripComponents?: number; mode: "list" | "create" | "extract"; archive: string; }>; readonly extractSpec: ToolSpec<{ directory?: string; paths?: string[]; verbose?: boolean; input?: string; member?: string; exclude?: string[]; gzip?: boolean; stripComponents?: number; mode: "list" | "create" | "extract"; archive: string; }>; } | { readonly label: "zip"; readonly create: { readonly archive: "case.zip"; readonly input: "x"; readonly member: "dir/file"; }; readonly extract: { readonly archive: "case.zip"; readonly directory: "out"; }; readonly createSpec: ToolSpec<{ paths?: string[]; input?: string; member?: string; level?: number; archive: string; }>; readonly extractSpec: ToolSpec<{ directory?: string; mode?: "list" | "extract"; overwrite?: boolean; noOverwrite?: boolean; archive: string; }>; } | { readonly label: "cpio"; readonly create: { readonly mode: "create"; readonly archive: "case.cpio"; readonly input: "x"; readonly member: "dir/file"; }; readonly extract: { readonly mode: "extract"; readonly archive: "case.cpio"; readonly directory: "out"; }; readonly createSpec: ToolSpec<{ directory?: string; paths?: string[]; members?: string[]; verbose?: boolean; input?: string; member?: string; mode: "list" | "create" | "extract"; archive: string; }>; readonly extractSpec: ToolSpec<{ directory?: string; paths?: string[]; members?: string[]; verbose?: boolean; input?: string; member?: string; mode: "list" | "create" | "extract"; archive: string; }>; }>) as unknown as Iterable<{ readonly label: "tar"; readonly create: { readonly mode: "create"; readonly archive: "case.tar"; readonly input: "x"; readonly member: "dir/file"; }; readonly extract: { readonly mode: "extract"; readonly archive: "case.tar"; readonly directory: "out"; }; readonly createSpec: ToolSpec<{ directory?: string; paths?: string[]; verbose?: boolean; input?: string; member?: string; exclude?: string[]; gzip?: boolean; stripComponents?: number; mode: "list" | "create" | "extract"; archive: string; }>; readonly extractSpec: ToolSpec<{ directory?: string; paths?: string[]; verbose?: boolean; input?: string; member?: string; exclude?: string[]; gzip?: boolean; stripComponents?: number; mode: "list" | "create" | "extract"; archive: string; }>; } | { readonly label: "zip"; readonly create: { readonly archive: "case.zip"; readonly input: "x"; readonly member: "dir/file"; }; readonly extract: { readonly archive: "case.zip"; readonly directory: "out"; }; readonly createSpec: ToolSpec<{ paths?: string[]; input?: string; member?: string; level?: number; archive: string; }>; readonly extractSpec: ToolSpec<{ directory?: string; mode?: "list" | "extract"; overwrite?: boolean; noOverwrite?: boolean; archive: string; }>; } | { readonly label: "cpio"; readonly create: { readonly mode: "create"; readonly archive: "case.cpio"; readonly input: "x"; readonly member: "dir/file"; }; readonly extract: { readonly mode: "extract"; readonly archive: "case.cpio"; readonly directory: "out"; }; readonly createSpec: ToolSpec<{ directory?: string; paths?: string[]; members?: string[]; verbose?: boolean; input?: string; member?: string; mode: "list" | "create" | "extract"; archive: string; }>; readonly extractSpec: ToolSpec<{ directory?: string; paths?: string[]; members?: string[]; verbose?: boolean; input?: string; member?: string; mode: "list" | "create" | "extract"; archive: string; }>; }>) as unknown as Iterable<{ readonly label: "tar"; readonly create: { readonly mode: "create"; readonly archive: "case.tar"; readonly input: "x"; readonly member: "dir/file"; }; readonly extract: { readonly mode: "extract"; readonly archive: "case.tar"; readonly directory: "out"; }; readonly createSpec: ToolSpec<{ directory?: string; paths?: string[]; verbose?: boolean; input?: string; member?: string; exclude?: string[]; gzip?: boolean; stripComponents?: number; mode: "list" | "create" | "extract"; archive: string; }>; readonly extractSpec: ToolSpec<{ directory?: string; paths?: string[]; verbose?: boolean; input?: string; member?: string; exclude?: string[]; gzip?: boolean; stripComponents?: number; mode: "list" | "create" | "extract"; archive: string; }>; } | { readonly label: "zip"; readonly create: { readonly archive: "case.zip"; readonly input: "x"; readonly member: "dir/file"; }; readonly extract: { readonly archive: "case.zip"; readonly directory: "out"; }; readonly createSpec: ToolSpec<{ paths?: string[]; input?: string; member?: string; level?: number; archive: string; }>; readonly extractSpec: ToolSpec<{ directory?: string; mode?: "list" | "extract"; overwrite?: boolean; noOverwrite?: boolean; archive: string; }>; } | { readonly label: "cpio"; readonly create: { readonly mode: "create"; readonly archive: "case.cpio"; readonly input: "x"; readonly member: "dir/file"; }; readonly extract: { readonly mode: "extract"; readonly archive: "case.cpio"; readonly directory: "out"; }; readonly createSpec: ToolSpec<{ directory?: string; paths?: string[]; members?: string[]; verbose?: boolean; input?: string; member?: string; mode: "list" | "create" | "extract"; archive: string; }>; readonly extractSpec: ToolSpec<{ directory?: string; paths?: string[]; members?: string[]; verbose?: boolean; input?: string; member?: string; mode: "list" | "create" | "extract"; archive: string; }>; }>)) {
+  for (const testCase of extractionCases) {
     it(`gates a ${testCase.label} extraction root symlink and a child symlink escape`, async () : Promise<void> => {
       const { root, outside, sb }: { root: string; outside: string; outsideFile: string; sb: Sandbox; } = await setup();
       await runGated(
@@ -1541,7 +1904,12 @@ describe("archive extraction escapes", () : void => {
     const { root, sb }: { root: string; outside: string; outsideFile: string; sb: Sandbox; } = await setup();
     await runGated(
             cpioTool,
-            { mode: "create", archive: "inside.cpio", input: "x", member: "dir/file" },
+            {
+              mode: "create",
+              archive: "inside.cpio",
+              input: "x",
+              member: "dir/file",
+            },
             sb,
           );
     await fs.mkdir(path.join(root, "inside-target"));
@@ -1554,7 +1922,11 @@ describe("archive extraction escapes", () : void => {
 
     const run: GatedRun = await runGated(
       cpioTool,
-      { mode: "extract", archive: "inside.cpio", directory: "out" },
+      {
+        mode: "extract",
+        archive: "inside.cpio",
+        directory: "out",
+      },
       sb,
     );
     expect(run.error).toMatchObject({ code: "archive" });
@@ -1572,7 +1944,11 @@ describe("archive extraction escapes", () : void => {
           );
     const rootLink: GatedRun = await runGated(
                                        arTool,
-                                       { mode: "extract", archive: "case.a", directory: "out" },
+                                       {
+                                         mode: "extract",
+                                         archive: "case.a",
+                                         directory: "out",
+                                       },
                                        sb,
                                        denyExternal,
                                      );
@@ -1588,7 +1964,11 @@ describe("archive extraction escapes", () : void => {
           );
     const childLink: GatedRun = await runGated(
                                         arTool,
-                                        { mode: "extract", archive: "case.a", directory: "out" },
+                                        {
+                                          mode: "extract",
+                                          archive: "case.a",
+                                          directory: "out",
+                                        },
                                         sb,
                                         denyExternal,
                                       );
@@ -1630,7 +2010,11 @@ describe("archive extraction escapes", () : void => {
 
     const empty: GatedRun = await runGated(
       cpioTool,
-      { mode: "extract", archive: "empty-link.cpio", directory: "out" },
+      {
+        mode: "extract",
+        archive: "empty-link.cpio",
+        directory: "out",
+      },
       sb,
     );
     expect(empty.error).toMatchObject({ code: "archive" });
@@ -1638,7 +2022,11 @@ describe("archive extraction escapes", () : void => {
 
     const absolute: GatedRun = await runGated(
       cpioTool,
-      { mode: "extract", archive: "absolute.cpio", directory: "out" },
+      {
+        mode: "extract",
+        archive: "absolute.cpio",
+        directory: "out",
+      },
       sb,
     );
     expect(absolute.error).toMatchObject({ code: "archive" });
@@ -1646,7 +2034,11 @@ describe("archive extraction escapes", () : void => {
 
     const traverse: GatedRun = await runGated(
       cpioTool,
-      { mode: "extract", archive: "traverse.cpio", directory: "out" },
+      {
+        mode: "extract",
+        archive: "traverse.cpio",
+        directory: "out",
+      },
       sb,
     );
     expect(traverse.error).toMatchObject({ code: "archive" });
@@ -1718,7 +2110,11 @@ describe("symlink read permission", () : void => {
     await fs.writeFile(path.join(root, "right/secret"), "different\n");
     const recursive: GatedRun = await runGated(
       diffTool,
-      { left: "left", right: "right", recursive: true },
+      {
+        left: "left",
+        right: "right",
+        recursive: true,
+      },
       sb,
       denyExternal,
     );
@@ -1732,7 +2128,11 @@ describe("symlink read permission", () : void => {
     await fs.writeFile(path.join(root, "right/secret"), "same\n");
     const allowed: GatedRun = await runGated(
       diffTool,
-      { left: "left", right: "right", recursive: true },
+      {
+        left: "left",
+        right: "right",
+        recursive: true,
+      },
       sb,
     );
     expect(allowed.error).toBeUndefined();
@@ -1796,7 +2196,11 @@ describe("archive decoder hardening", () : void => {
     expect(list.result?.stdout.toString()).toBe("hello.txt\n");
     const extracted: GatedRun = await runGated(
       cpioTool,
-      { mode: "extract", archive: "gnu.cpio", directory: "out" },
+      {
+        mode: "extract",
+        archive: "gnu.cpio",
+        directory: "out",
+      },
       sb,
     );
     expect(extracted.error).toBeUndefined();
@@ -1816,7 +2220,11 @@ describe("archive decoder hardening", () : void => {
                                      );
     expect(rejected.error).toMatchObject({ code: "archive" });
 
-    const patches: Array<[string, number, string]> = [
+    const patches: Array<[
+      string,
+      number,
+      string,
+    ]> = [
       [
         "bad-mode.cpio",
         14,
@@ -1838,7 +2246,7 @@ describe("archive decoder hardening", () : void => {
         "00000000",
       ],
     ];
-    for (const [name, offset, value] of (((patches as unknown as Iterable<[string, number, string]>) as unknown as Iterable<[string, number, string]>) as unknown as Iterable<[string, number, string]>)) {
+    for (const [name, offset, value] of patches) {
       const copy: Buffer<ArrayBuffer> = Buffer.from(GNU_HEX_CPIO);
       copy.write(
         value,
@@ -1918,7 +2326,11 @@ describe("archive decoder hardening", () : void => {
     expect(list.result?.stdout.toString()).toBe("legacy.txt\n");
     const extracted: GatedRun = await runGated(
       cpioTool,
-      { mode: "extract", archive: "legacy.cpio", directory: "out" },
+      {
+        mode: "extract",
+        archive: "legacy.cpio",
+        directory: "out",
+      },
       sb,
     );
     expect(extracted.error).toBeUndefined();
@@ -1950,7 +2362,11 @@ describe("archive decoder hardening", () : void => {
 
     const run: GatedRun = await runGated(
       cpioTool,
-      { mode: "extract", archive: "dir.cpio", directory: "out" },
+      {
+        mode: "extract",
+        archive: "dir.cpio",
+        directory: "out",
+      },
       sb,
     );
     expect(run.error).toMatchObject({ code: "exists" });
@@ -1968,7 +2384,11 @@ describe("archive decoder hardening", () : void => {
 
     const created: GatedRun = await runGated(
       cpioTool,
-      { mode: "create", archive: "big.cpio", paths: ["big"] },
+      {
+        mode: "create",
+        archive: "big.cpio",
+        paths: ["big"],
+      },
       sb,
     );
     expect(created.error).toBeUndefined();
@@ -1977,7 +2397,11 @@ describe("archive decoder hardening", () : void => {
 
     const extracted: GatedRun = await runGated(
       cpioTool,
-      { mode: "extract", archive: "big.cpio", directory: "out" },
+      {
+        mode: "extract",
+        archive: "big.cpio",
+        directory: "out",
+      },
       sb,
     );
     expect(extracted.error).toBeUndefined();
@@ -1997,7 +2421,12 @@ describe("archive decoder hardening", () : void => {
 
     const overflow: GatedRun = await runGated(
       splitTool,
-      { input: "data", prefix: "s", bytes: 1, suffixLength: 2 },
+      {
+        input: "data",
+        prefix: "s",
+        bytes: 1,
+        suffixLength: 2,
+      },
       sb,
     );
     expect(overflow.error).toMatchObject({ code: "invalid" });
@@ -2006,7 +2435,13 @@ describe("archive decoder hardening", () : void => {
     await fs.writeFile(path.join(root, "small"), "x".repeat(11));
     const numericOverflow: GatedRun = await runGated(
       splitTool,
-      { input: "small", prefix: "n", bytes: 1, suffixLength: 1, numeric: true },
+      {
+        input: "small",
+        prefix: "n",
+        bytes: 1,
+        suffixLength: 1,
+        numeric: true,
+      },
       sb,
     );
     expect(numericOverflow.error).toMatchObject({ code: "invalid" });
@@ -2014,7 +2449,13 @@ describe("archive decoder hardening", () : void => {
 
     const numeric: GatedRun = await runGated(
       splitTool,
-      { input: "small", prefix: "m", bytes: 2, suffixLength: 1, numeric: true },
+      {
+        input: "small",
+        prefix: "m",
+        bytes: 2,
+        suffixLength: 1,
+        numeric: true,
+      },
       sb,
     );
     expect(numeric.error).toBeUndefined();
@@ -2047,9 +2488,19 @@ const LEGACY_EMPTY_CPIO: Buffer<ArrayBuffer> = Buffer.from(
 async function tarSymlinkChildArchive(prefix: string): Promise<Buffer> {
   const base: string = prefix === "" ? "" : `${prefix}/`;
   const pack: tar.Pack = tar.pack();
-  pack.entry({ name: `${base}link`, type: "symlink", linkname: "sub", mode: 0o120777 });
+  pack.entry({
+    name: `${base}link`,
+    type: "symlink",
+    linkname: "sub",
+    mode: 0o120777,
+  });
   pack.entry(
-    { name: `${base}link/file`, type: "file", mode: 0o100644, size: 5 },
+    {
+      name: `${base}link/file`,
+      type: "file",
+      mode: 0o100644,
+      size: 5,
+    },
     Buffer.from("pwned"),
   );
   pack.finalize();
@@ -2088,7 +2539,7 @@ function cpioSymlinkChildArchive(prefix: string): Buffer {
 
 async function tarModeArchive(modes: number[]): Promise<Buffer> {
   const chunks: Buffer[] = [];
-  for (const [index, mode] of (((modes.entries() as unknown as Iterable<[number, number]>) as unknown as Iterable<[number, number]>) as unknown as Iterable<[number, number]>)) {
+  for (const [index, mode] of (modes.entries() as unknown as Iterable<[number, number]>)) {
     const header: Buffer<ArrayBuffer> = Buffer.alloc(512, 0);
     header.write(
       `file${index}`,
@@ -2141,7 +2592,7 @@ async function tarModeArchive(modes: number[]): Promise<Buffer> {
       "ascii",
     );
     let sum: number = 0;
-    for (const byte of (((header as unknown as Iterable<number>) as unknown as Iterable<number>) as unknown as Iterable<number>)) sum += byte;
+    for (const byte of header) sum += byte;
     header.write(
       `${sum.toString(8).padStart(6, "0")}\0 `,
       148,

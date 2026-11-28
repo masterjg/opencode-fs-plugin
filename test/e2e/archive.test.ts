@@ -19,7 +19,7 @@ const roots: string[] = [];
 const originalDataHome: string | undefined = process.env.XDG_DATA_HOME;
 
 afterEach(async () : Promise<void> => {
-  for (const root of (((roots.splice(0) as unknown as Iterable<string>) as unknown as Iterable<string>) as unknown as Iterable<string>)) await fs.rm(root, { recursive: true, force: true });
+  for (const root of (roots.splice(0) as unknown as Iterable<string>)) await fs.rm(root, { recursive: true, force: true });
   if (originalDataHome === undefined) delete process.env.XDG_DATA_HOME;
   else process.env.XDG_DATA_HOME = originalDataHome;
 });
@@ -95,7 +95,11 @@ describe("gzip and gunzip", () : void => {
                  ).rejects.toMatchObject({ code: "exists" });
     await runSpec(
             gzipTool,
-            { paths: ["a"], force: true, stdout: true },
+            {
+              paths: ["a"],
+              force: true,
+              stdout: true,
+            },
             sb,
           );
     await expect(runSpec(
@@ -114,7 +118,11 @@ describe("tar", () : void => {
     await fs.writeFile(path.join(root, "dir/sub/b"), "b");
     await runSpec(
             tarTool,
-            { mode: "create", archive: "a.tar", paths: ["dir"] },
+            {
+              mode: "create",
+              archive: "a.tar",
+              paths: ["dir"],
+            },
             sb,
           );
     const list: RunSpecResult<{ directory?: string; paths?: string[]; verbose?: boolean; input?: string; member?: string; exclude?: string[]; gzip?: boolean; stripComponents?: number; mode: "list" | "create" | "extract"; archive: string; }> = await runSpec(
@@ -126,7 +134,11 @@ describe("tar", () : void => {
     await fs.mkdir(path.join(root, "out"));
     await runSpec(
             tarTool,
-            { mode: "extract", archive: "a.tar", directory: "out" },
+            {
+              mode: "extract",
+              archive: "a.tar",
+              directory: "out",
+            },
             sb,
           );
     expect(await fs.readFile(path.join(root, "out/dir/sub/b"), "utf8")).toBe("b");
@@ -137,7 +149,12 @@ describe("tar", () : void => {
     await fs.writeFile(path.join(root, "a"), "a");
     await runSpec(
             tarTool,
-            { mode: "create", archive: "a.tgz", paths: ["a"], gzip: true },
+            {
+              mode: "create",
+              archive: "a.tgz",
+              paths: ["a"],
+              gzip: true,
+            },
             sb,
           );
     const list: RunSpecResult<{ directory?: string; paths?: string[]; verbose?: boolean; input?: string; member?: string; exclude?: string[]; gzip?: boolean; stripComponents?: number; mode: "list" | "create" | "extract"; archive: string; }> = await runSpec(
@@ -149,7 +166,11 @@ describe("tar", () : void => {
     await fs.mkdir(path.join(root, "out"));
     await runSpec(
             tarTool,
-            { mode: "extract", archive: "a.tgz", directory: "out" },
+            {
+              mode: "extract",
+              archive: "a.tgz",
+              directory: "out",
+            },
             sb,
           );
     expect(await fs.readFile(path.join(root, "out/a"), "utf8")).toBe("a");
@@ -208,13 +229,21 @@ describe("zip and unzip", () : void => {
     });
     await runSpec(
             unzipTool,
-            { archive: "a.zip", directory: "out", overwrite: true },
+            {
+              archive: "a.zip",
+              directory: "out",
+              overwrite: true,
+            },
             sb,
           );
     expect(await fs.readFile(path.join(root, "out/a"), "utf8")).toBe("a");
     await runSpec(
             unzipTool,
-            { archive: "a.zip", directory: "out", noOverwrite: true },
+            {
+              archive: "a.zip",
+              directory: "out",
+              noOverwrite: true,
+            },
             sb,
           );
   });
@@ -235,7 +264,11 @@ describe("diff", () : void => {
     expect(diff.result.stdout.toString()).toContain("+two");
     const brief: RunSpecResult<{ recursive?: boolean; unified?: number; brief?: boolean; ignoreWhitespace?: boolean; ignoreCase?: boolean; exclude?: string[]; left: string; right: string; }> = await runSpec(
                                                                                                                                                                                                          diffTool,
-                                                                                                                                                                                                         { left: "a", right: "b", brief: true },
+                                                                                                                                                                                                         {
+                                                                                                                                                                                                           left: "a",
+                                                                                                                                                                                                           right: "b",
+                                                                                                                                                                                                           brief: true,
+                                                                                                                                                                                                         },
                                                                                                                                                                                                          sb,
                                                                                                                                                                                                        );
     expect(brief.result.stdout.toString()).toContain("differ");
@@ -253,13 +286,21 @@ describe("diff", () : void => {
     await fs.writeFile(path.join(root, "right/same"), "same\n");
     const dirs: RunSpecResult<{ recursive?: boolean; unified?: number; brief?: boolean; ignoreWhitespace?: boolean; ignoreCase?: boolean; exclude?: string[]; left: string; right: string; }> = await runSpec(
                                                                                                                                                                                                         diffTool,
-                                                                                                                                                                                                        { left: "left", right: "right", recursive: true },
+                                                                                                                                                                                                        {
+                                                                                                                                                                                                          left: "left",
+                                                                                                                                                                                                          right: "right",
+                                                                                                                                                                                                          recursive: true,
+                                                                                                                                                                                                        },
                                                                                                                                                                                                         sb,
                                                                                                                                                                                                       );
     expect(dirs.result.stdout.toString()).toContain("Only in");
     await expect(runSpec(
                    diffTool,
-                   { left: "left", right: "a", recursive: true },
+                   {
+                     left: "left",
+                     right: "a",
+                     recursive: true,
+                   },
                    sb),
                  ).resolves.toBeTruthy();
   });
@@ -277,7 +318,12 @@ describe("mktemp and trash", () : void => {
     expect(await pathExists(filePath)).toBe(true);
     const dir: RunSpecResult<{ directory?: boolean; suffix?: string; template?: string; tmpdir?: string; }> = await runSpec(
                                                                                                                       mktempTool,
-                                                                                                                      { tmpdir: root, template: "d.XXX", directory: true, suffix: ".suf" },
+                                                                                                                      {
+                                                                                                                        tmpdir: root,
+                                                                                                                        template: "d.XXX",
+                                                                                                                        directory: true,
+                                                                                                                        suffix: ".suf",
+                                                                                                                      },
                                                                                                                       sb,
                                                                                                                     );
     const dirPath: string = dir.result.stdout.toString().trim();

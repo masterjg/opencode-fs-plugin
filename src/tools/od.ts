@@ -16,7 +16,11 @@ const Schema: TObject<{ paths: TOptional<TArray<TString>>; offset: TOptional<TIn
     offset: Type.Optional(Type.Integer({ minimum: 0, description: "Start byte offset. Default: 0." })),
     length: Type.Optional(Type.Integer({ minimum: 1, description: "Maximum bytes to dump." })),
     width: Type.Optional(
-      Type.Integer({ minimum: 1, maximum: 64, description: "Bytes per line. Default: 16." }),
+      Type.Integer({
+        minimum: 1,
+        maximum: 64,
+        description: "Bytes per line. Default: 16.",
+      }),
     ),
   },
   { additionalProperties: false },
@@ -33,9 +37,14 @@ export const odTool: ToolSpec<Input> = {
   mutates: false,
   async run(ctx: RunContext, input: { length?: number; paths?: string[]; width?: number; offset?: number; }, io: IO) : Promise<ToolResult> {
     const targets: Array<{ requested: string; full: string; target: ResolvedTarget }> = [];
-    for (const requested of (((input.paths ?? [] as unknown as Iterable<string>) as unknown as Iterable<string>) as unknown as Iterable<string>)) {
+    const requestedPaths: string[] = input.paths ?? [];
+    for (const requested of requestedPaths) {
       const target: ResolvedTarget = await ctx.sandbox.resolveFollow(requested);
-      targets.push({ requested, full: target.full, target });
+      targets.push({
+        requested,
+        full: target.full,
+        target,
+      });
     }
     if (targets.length > 0) {
       await ctx.permission.assert(targets.map(({ target }: { requested: string; full: string; target: ResolvedTarget; }) : { target: ResolvedTarget; boundary: string; } => ({ target, boundary: target.full })));

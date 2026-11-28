@@ -48,7 +48,11 @@ vi.mock("procage", async () : Promise<{ Policy: typeof Policy; Cage: typeof Cage
 
   class Policy {
     static preset(): { toJSON: () => { fs: never[]; net: string; ipc: { unix_sockets: never[]; }; }; } {
-      return { toJSON: () : { fs: never[]; net: string; ipc: { unix_sockets: never[]; }; } => ({ fs: [], net: "none", ipc: { unix_sockets: [] } }) };
+      return { toJSON: () : { fs: never[]; net: string; ipc: { unix_sockets: never[]; }; } => ({
+        fs: [],
+        net: "none",
+        ipc: { unix_sockets: [] },
+      }) };
     }
 
     static fromJSON(doc: { net?: unknown; ipc?: { unix_sockets?: unknown[] } }): Record<string, never> {
@@ -90,7 +94,11 @@ vi.mock("procage", async () : Promise<{ Policy: typeof Policy; Cage: typeof Cage
     }
   }
 
-  return { Policy, Cage, CapabilityGapError };
+  return {
+    Policy,
+    Cage,
+    CapabilityGapError,
+  };
 });
 
 const roots: string[] = [];
@@ -104,7 +112,7 @@ beforeEach(() : void => {
 });
 
 afterEach(async () : Promise<void> => {
-  for (const root of (((roots.splice(0) as unknown as Iterable<string>) as unknown as Iterable<string>) as unknown as Iterable<string>)) await fs.rm(root, { recursive: true, force: true });
+  for (const root of (roots.splice(0) as unknown as Iterable<string>)) await fs.rm(root, { recursive: true, force: true });
 });
 
 describe("command relay fallback", () : void => {
@@ -120,7 +128,12 @@ describe("command relay fallback", () : void => {
     );
     const body: Record<string, unknown> = JSON.parse(result.result.stdout.toString()) as Record<string, unknown>;
 
-    expect(body).toMatchObject({ stdout: "fallback", exitCode: 0, networkMode: "disabled", network: false });
+    expect(body).toMatchObject({
+      stdout: "fallback",
+      exitCode: 0,
+      networkMode: "disabled",
+      network: false,
+    });
     expect(body.networkReason).toMatch(/net-relay/);
 
     expect(state.calls).toHaveLength(2);
@@ -138,7 +151,7 @@ describe("command relay fallback", () : void => {
     // replaced by procage, and the fallback keeps Network::None. Neither
     // grants resolver sockets or a macOS resolver exception.
     expect(state.docs).toHaveLength(2);
-    for (const doc of (((state.docs as unknown as Iterable<{ net?: unknown; ipc?: { unix_sockets?: unknown[]; }; }>) as unknown as Iterable<{ net?: unknown; ipc?: { unix_sockets?: unknown[]; }; }>) as unknown as Iterable<{ net?: unknown; ipc?: { unix_sockets?: unknown[]; }; }>)) {
+    for (const doc of state.docs) {
       expect(doc.net).toBe("none");
       expect(doc.ipc?.unix_sockets).toEqual([]);
     }

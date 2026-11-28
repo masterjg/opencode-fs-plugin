@@ -16,7 +16,14 @@ import type { RunContext, ToolResult } from "../core/types.js";
 import type { ResolvedTarget } from "../core/sandbox.js";
 import type { PermissionGate } from "../core/permissions.js";
 
-const METHODS: readonly ["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD"] = [
+const METHODS: readonly [
+  "GET",
+  "POST",
+  "PUT",
+  "PATCH",
+  "DELETE",
+  "HEAD",
+] = [
                                                                               "GET",
                                                                               "POST",
                                                                               "PUT",
@@ -57,7 +64,11 @@ const Schema: TObject<{ url: TString; method: TOptional<TUnion<TLiteral<"GET" | 
       Type.Integer({ minimum: 1, description: "Maximum response body bytes. Default: unlimited." }),
     ),
     timeoutMs: Type.Optional(
-      Type.Integer({ minimum: 100, maximum: 600_000, description: "Total request timeout. Default: 30000." }),
+      Type.Integer({
+        minimum: 100,
+        maximum: 600_000,
+        description: "Total request timeout. Default: 30000.",
+      }),
     ),
     failOnError: Type.Optional(
       Type.Boolean({ description: "Treat HTTP 4xx/5xx as an error. Default: true." }),
@@ -66,7 +77,11 @@ const Schema: TObject<{ url: TString; method: TOptional<TUnion<TLiteral<"GET" | 
       Type.Boolean({ description: "Follow 3xx redirects. Default: true." }),
     ),
     maxRedirects: Type.Optional(
-      Type.Integer({ minimum: 0, maximum: 20, description: "Maximum redirects. Default: 10." }),
+      Type.Integer({
+        minimum: 0,
+        maximum: 20,
+        description: "Maximum redirects. Default: 10.",
+      }),
     ),
   },
   { additionalProperties: false },
@@ -406,7 +421,7 @@ async function collectBody(
   const chunks: Buffer[] = [];
   let total: number = 0;
   const hashers: { update: (chunk: Buffer) => void; digests: () => { sha256: string; checksum: string | undefined; }; } = makeHashers(checksum);
-  for await (const chunk of (((bodyChunks(response, mapError) as unknown as AsyncIterable<Buffer<ArrayBufferLike>>) as unknown as AsyncIterable<Buffer<ArrayBufferLike>>) as unknown as AsyncIterable<Buffer<ArrayBufferLike>>)) {
+  for await (const chunk of (bodyChunks(response, mapError) as unknown as AsyncIterable<Buffer<ArrayBufferLike>>)) {
     total += chunk.length;
     if (maxBytes !== undefined && total > maxBytes) {
       throw new FsError(`Response exceeded maxBytes (${maxBytes}).`, "invalid");
@@ -434,7 +449,7 @@ async function download(
   const hashers: { update: (chunk: Buffer) => void; digests: () => { sha256: string; checksum: string | undefined; }; } = makeHashers(checksum);
   try {
     handle = await fs.open(temp, "wx");
-    for await (const chunk of (((bodyChunks(response, mapError) as unknown as AsyncIterable<Buffer<ArrayBufferLike>>) as unknown as AsyncIterable<Buffer<ArrayBufferLike>>) as unknown as AsyncIterable<Buffer<ArrayBufferLike>>)) {
+    for await (const chunk of (bodyChunks(response, mapError) as unknown as AsyncIterable<Buffer<ArrayBufferLike>>)) {
       bytes += chunk.length;
       if (maxBytes !== undefined && bytes > maxBytes) {
         throw new FsError(`Response exceeded maxBytes (${maxBytes}).`, "invalid");
@@ -446,7 +461,11 @@ async function download(
     handle = undefined;
     const digests: { sha256: string; checksum: string | undefined; } = hashers.digests();
     await fs.rename(temp, full);
-    return { body: Buffer.alloc(0), bytes, ...digests };
+    return {
+      body: Buffer.alloc(0),
+      bytes,
+      ...digests,
+    };
   } catch (error: unknown) {
     /* v8 ignore next -- cleanup failures must not mask the original error */
     await handle?.close().catch(() : undefined => undefined);
@@ -541,7 +560,7 @@ async function readSnippet(
 ): Promise<string> {
   const chunks: Buffer[] = [];
   let total: number = 0;
-  for await (const chunk of (((bodyChunks(response, mapError) as unknown as AsyncIterable<Buffer<ArrayBufferLike>>) as unknown as AsyncIterable<Buffer<ArrayBufferLike>>) as unknown as AsyncIterable<Buffer<ArrayBufferLike>>)) {
+  for await (const chunk of (bodyChunks(response, mapError) as unknown as AsyncIterable<Buffer<ArrayBufferLike>>)) {
     chunks.push(chunk);
     total += chunk.length;
     if (total >= limit) break;

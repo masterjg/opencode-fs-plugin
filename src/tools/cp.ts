@@ -67,7 +67,7 @@ export const cpTool: ToolSpec<Input> = {
     const requestedSources: string[] = sourcesFrom(input);
     if (requestedSources.length === 0) throw new FsError("cp needs sources: [...]", "invalid");
     const sources: Source[] = [];
-    for (const requested of (((requestedSources as unknown as Iterable<string>) as unknown as Iterable<string>) as unknown as Iterable<string>)) {
+    for (const requested of requestedSources) {
       const target: ResolvedTarget = dereference
         ? await ctx.sandbox.resolveFollow(requested)
         : await ctx.sandbox.resolveExisting(requested);
@@ -133,7 +133,7 @@ export const cpTool: ToolSpec<Input> = {
       ctx.signal,
     );
 
-    for (const job of (((jobs as unknown as Iterable<{ source: Source; destination: ResolvedTarget; }>) as unknown as Iterable<{ source: Source; destination: ResolvedTarget; }>) as unknown as Iterable<{ source: Source; destination: ResolvedTarget; }>)) {
+    for (const job of jobs) {
       if (job.source.full === job.destination.full) {
         throw new FsError(`"${job.source.requested}" and destination are the same file.`, "invalid");
       }
@@ -168,7 +168,7 @@ export const cpTool: ToolSpec<Input> = {
     }
 
     const entries: Array<{ target: ResolvedTarget; boundary: string }> = [];
-    for (const source of (((sources as unknown as Iterable<Source>) as unknown as Iterable<Source>) as unknown as Iterable<Source>)) {
+    for (const source of sources) {
       const target: ResolvedTarget = dereference
         ? await ctx.sandbox.resolveFollow(source.requested)
         : await ctx.sandbox.resolveExisting(source.requested);
@@ -177,7 +177,7 @@ export const cpTool: ToolSpec<Input> = {
         boundary: source.isDirectory ? target.full : path.dirname(target.full),
       });
     }
-    for (const job of (((jobs as unknown as Iterable<{ source: Source; destination: ResolvedTarget; }>) as unknown as Iterable<{ source: Source; destination: ResolvedTarget; }>) as unknown as Iterable<{ source: Source; destination: ResolvedTarget; }>)) {
+    for (const job of jobs) {
       entries.push({ target: job.destination, boundary: path.dirname(job.destination.full) });
     }
     await ctx.permission.assert(entries);
@@ -207,6 +207,10 @@ export const cpTool: ToolSpec<Input> = {
     const output: string = input.verbose === true
       ? jobs.map((job: { source: Source; destination: ResolvedTarget; }) : string => `'${job.source.requested}' -> '${job.destination.full}'`).join("\n")
       : "";
-    return textResult(output, { copied: total, jobs: jobs.length, force: input.force === true });
+    return textResult(output, {
+      copied: total,
+      jobs: jobs.length,
+      force: input.force === true,
+    });
   },
 };

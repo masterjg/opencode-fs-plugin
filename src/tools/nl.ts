@@ -15,7 +15,11 @@ const Schema: TObject<{ paths: TOptional<TArray<TString>>; all: TOptional<TBoole
     paths: Type.Optional(Type.Array(Type.String({ minLength: 1 }), { description: "Files to read. Omit to read stdin." })),
     all: Type.Optional(Type.Boolean({ description: "Number blank lines too (`-ba`)." })),
     start: Type.Optional(Type.Integer({ minimum: 1, description: "First line number (`-v`). Default: 1." })),
-    width: Type.Optional(Type.Integer({ minimum: 1, maximum: 20, description: "Number width (`-w`). Default: 6." })),
+    width: Type.Optional(Type.Integer({
+      minimum: 1,
+      maximum: 20,
+      description: "Number width (`-w`). Default: 6.",
+    })),
     separator: Type.Optional(Type.String({ description: "Number separator (`-s`). Default: tab." })),
   },
   { additionalProperties: false },
@@ -31,9 +35,14 @@ export const nlTool: ToolSpec<Input> = {
   mutates: false,
   async run(ctx: RunContext, input: { paths?: string[]; all?: boolean; width?: number; start?: number; separator?: string; }, io: IO) : Promise<ToolResult> {
     const targets: Array<{ requested: string; full: string; target: ResolvedTarget }> = [];
-    for (const requested of (((input.paths ?? [] as unknown as Iterable<string>) as unknown as Iterable<string>) as unknown as Iterable<string>)) {
+    const requestedPaths: string[] = input.paths ?? [];
+    for (const requested of requestedPaths) {
       const target: ResolvedTarget = await ctx.sandbox.resolveFollow(requested);
-      targets.push({ requested, full: target.full, target });
+      targets.push({
+        requested,
+        full: target.full,
+        target,
+      });
     }
     if (targets.length > 0) {
       await ctx.permission.assert(targets.map(({ target }: { requested: string; full: string; target: ResolvedTarget; }) : { target: ResolvedTarget; boundary: string; } => ({ target, boundary: target.full })));
@@ -43,7 +52,7 @@ export const nlTool: ToolSpec<Input> = {
     const separator: string = input.separator ?? "\t";
     let number: number = (input.start ?? 1) - 1;
     const output: string[] = [];
-    for await (const line of (((lines({ async *[Symbol.asyncIterator]() : AsyncGenerator<Buffer<ArrayBufferLike>, void, unknown> { yield data; } }) as unknown as AsyncIterable<{ text: string; newline: boolean; }>) as unknown as AsyncIterable<{ text: string; newline: boolean; }>) as unknown as AsyncIterable<{ text: string; newline: boolean; }>)) {
+    for await (const line of (lines({ async *[Symbol.asyncIterator]() : AsyncGenerator<Buffer<ArrayBufferLike>, void, unknown> { yield data; } }) as unknown as AsyncIterable<{ text: string; newline: boolean; }>)) {
       const numbered: boolean = input.all === true || line.text.length > 0;
       if (numbered) number++;
       const prefix: string = numbered ? `${String(number).padStart(width)}${separator}` : " ".repeat(width + separator.length);

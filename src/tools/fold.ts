@@ -14,7 +14,11 @@ const Schema: TObject<{ paths: TOptional<TArray<TString>>; width: TOptional<TInt
   {
     paths: Type.Optional(Type.Array(Type.String({ minLength: 1 }), { description: "Files to wrap. Omit to read stdin." })),
     width: Type.Optional(
-      Type.Integer({ minimum: 1, maximum: 10_000, description: "Maximum line width. Default: 80 (`-w`)." }),
+      Type.Integer({
+        minimum: 1,
+        maximum: 10_000,
+        description: "Maximum line width. Default: 80 (`-w`).",
+      }),
     ),
     spaces: Type.Optional(Type.Boolean({ description: "Break at spaces when possible (`-s`)." })),
   },
@@ -31,9 +35,14 @@ export const foldTool: ToolSpec<Input> = {
   mutates: false,
   async run(ctx: RunContext, input: { paths?: string[]; width?: number; spaces?: boolean; }, io: IO) : Promise<ToolResult> {
     const targets: Array<{ requested: string; full: string; target: ResolvedTarget }> = [];
-    for (const requested of (((input.paths ?? [] as unknown as Iterable<string>) as unknown as Iterable<string>) as unknown as Iterable<string>)) {
+    const requestedPaths: string[] = input.paths ?? [];
+    for (const requested of requestedPaths) {
       const target: ResolvedTarget = await ctx.sandbox.resolveFollow(requested);
-      targets.push({ requested, full: target.full, target });
+      targets.push({
+        requested,
+        full: target.full,
+        target,
+      });
     }
     if (targets.length > 0) {
       await ctx.permission.assert(targets.map(({ target }: { requested: string; full: string; target: ResolvedTarget; }) : { target: ResolvedTarget; boundary: string; } => ({ target, boundary: target.full })));
@@ -41,12 +50,12 @@ export const foldTool: ToolSpec<Input> = {
     const data: Buffer<ArrayBufferLike> = await collect(inputStream(targets.map((target: { requested: string; full: string; target: ResolvedTarget; }) : string => target.full), io.stdin));
     const width: number = input.width ?? 80;
     const output: string[] = [];
-    for await (const line of (((lines({ async *[Symbol.asyncIterator]() : AsyncGenerator<Buffer<ArrayBufferLike>, void, unknown> { yield data; } }) as unknown as AsyncIterable<{ text: string; newline: boolean; }>) as unknown as AsyncIterable<{ text: string; newline: boolean; }>) as unknown as AsyncIterable<{ text: string; newline: boolean; }>)) {
-      for (const chunk of (((wrap(
+    for await (const line of (lines({ async *[Symbol.asyncIterator]() : AsyncGenerator<Buffer<ArrayBufferLike>, void, unknown> { yield data; } }) as unknown as AsyncIterable<{ text: string; newline: boolean; }>)) {
+      for (const chunk of (wrap(
                                line.text,
                                width,
                                input.spaces === true,
-                             ) as unknown as Iterable<string>) as unknown as Iterable<string>) as unknown as Iterable<string>)) output.push(`${chunk}\n`);
+                             ) as unknown as Iterable<string>)) output.push(`${chunk}\n`);
     }
     return textResult(output.join(""), { lines: output.length });
   },

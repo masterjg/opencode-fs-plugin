@@ -20,8 +20,8 @@ const roots: string[] = [];
 const cleanups: Array<() => void> = [];
 
 afterEach(async () : Promise<void> => {
-  for (const cleanup of (((cleanups.splice(0) as unknown as Iterable<() => void>) as unknown as Iterable<() => void>) as unknown as Iterable<() => void>)) cleanup();
-  for (const root of (((roots.splice(0) as unknown as Iterable<string>) as unknown as Iterable<string>) as unknown as Iterable<string>)) await fs.rm(root, { recursive: true, force: true });
+  for (const cleanup of (cleanups.splice(0) as unknown as Iterable<() => void>)) cleanup();
+  for (const root of (roots.splice(0) as unknown as Iterable<string>)) await fs.rm(root, { recursive: true, force: true });
 });
 
 async function load(): Promise<{ root: string } & ReturnType<typeof makePluginHarness>> {
@@ -50,7 +50,7 @@ async function start(editor: FakeEditor, name: string, input: Record<string, unk
 describe("background fs jobs", () : void => {
   it("exposes background on every tool and registers fs.job", async () : Promise<void> => {
     const { editor }: { root: string; } & { context: FakePluginContext; editor: FakeEditor; permissionRequests: PermissionAssertInput[]; } = await load();
-    for (const item of (((editor.tools.filter((entry: { name: string; description: string; input: TSchema; options?: { namespace?: string; permission?: string; }; execute: (input: unknown, context: FakeToolContext) => Promise<unknown>; }) : boolean => entry.name !== "job") as unknown as Iterable<{ name: string; description: string; input: TSchema; options?: { namespace?: string; permission?: string; }; execute: (input: unknown, context: FakeToolContext) => Promise<unknown>; }>) as unknown as Iterable<{ name: string; description: string; input: TSchema; options?: { namespace?: string; permission?: string; }; execute: (input: unknown, context: FakeToolContext) => Promise<unknown>; }>) as unknown as Iterable<{ name: string; description: string; input: TSchema; options?: { namespace?: string; permission?: string; }; execute: (input: unknown, context: FakeToolContext) => Promise<unknown>; }>)) {
+    for (const item of (editor.tools.filter((entry: { name: string; description: string; input: TSchema; options?: { namespace?: string; permission?: string; }; execute: (input: unknown, context: FakeToolContext) => Promise<unknown>; }) : boolean => entry.name !== "job") as unknown as Iterable<{ name: string; description: string; input: TSchema; options?: { namespace?: string; permission?: string; }; execute: (input: unknown, context: FakeToolContext) => Promise<unknown>; }>)) {
       expect(item.input.properties.background).toBeDefined();
     }
     expect(tool(editor, "job").options).toMatchObject({ namespace: "fs", permission: "fs_job" });
@@ -64,7 +64,11 @@ describe("background fs jobs", () : void => {
                                                                                                                                                 { path: "background", verbose: true },
                                                                                                                                               );
     expect(payload).toMatchObject({ tool: "mkdir", state: "running" });
-    expect(result.metadata).toMatchObject({ ok: true, background: true, jobId: payload.jobId });
+    expect(result.metadata).toMatchObject({
+      ok: true,
+      background: true,
+      jobId: payload.jobId,
+    });
     expect(await pathExists(payload.statusPath)).toBe(true);
 
     const job: { name: string; description: string; input: TSchema; options?: { namespace?: string; permission?: string; }; execute: (input: unknown, context: FakeToolContext) => Promise<unknown>; } = tool(editor, "job");
@@ -118,7 +122,11 @@ describe("background fs jobs", () : void => {
     const job: { name: string; description: string; input: TSchema; options?: { namespace?: string; permission?: string; }; execute: (input: unknown, context: FakeToolContext) => Promise<unknown>; } = tool(editor, "job");
 
     const timedOut: { state: string; timedOut: boolean } = JSON.parse(
-      ((await job.execute({ id: payload.jobId, wait: true, timeoutMs: 1 }, makeToolContext())) as {
+      ((await job.execute({
+        id: payload.jobId,
+        wait: true,
+        timeoutMs: 1,
+      }, makeToolContext())) as {
         content: string;
       }).content,
     );
@@ -138,7 +146,11 @@ describe("background fs jobs", () : void => {
 
     release();
     const waited: { content: string; metadata: Record<string, unknown>; } = (await job.execute(
-      { id: payload.jobId, wait: true, timeoutMs: 1000 },
+      {
+        id: payload.jobId,
+        wait: true,
+        timeoutMs: 1000,
+      },
       makeToolContext(),
     )) as { content: string; metadata: Record<string, unknown> };
     expect(waited.metadata).toMatchObject({ ok: false, state: "cancelled" });
@@ -153,7 +165,11 @@ describe("background fs jobs", () : void => {
                                                                                                                                       );
     const job: { name: string; description: string; input: TSchema; options?: { namespace?: string; permission?: string; }; execute: (input: unknown, context: FakeToolContext) => Promise<unknown>; } = tool(editor, "job");
     const waited: { content: string; metadata: Record<string, unknown>; } = (await job.execute(
-      { id: payload.jobId, wait: true, timeoutMs: 1000 },
+      {
+        id: payload.jobId,
+        wait: true,
+        timeoutMs: 1000,
+      },
       makeToolContext(),
     )) as { content: string; metadata: Record<string, unknown> };
     const status: { state: string } = JSON.parse(waited.content);
@@ -179,10 +195,14 @@ describe("background fs jobs", () : void => {
       {},
       { id: "job_missing" },
       { list: true, id: "job_x" },
-      { id: "job_x", wait: true, cancel: true },
+      {
+        id: "job_x",
+        wait: true,
+        cancel: true,
+      },
       { id: "job_x", timeoutMs: 0 },
     ];
-    for (const input of (((cases as unknown as Iterable<{ id?: never; list?: never; wait?: never; cancel?: never; timeoutMs?: never; } | { id: string; list?: never; wait?: never; cancel?: never; timeoutMs?: never; } | { list: boolean; id: string; wait?: never; cancel?: never; timeoutMs?: never; } | { id: string; wait: boolean; cancel: boolean; list?: never; timeoutMs?: never; } | { id: string; timeoutMs: number; list?: never; wait?: never; cancel?: never; }>) as unknown as Iterable<{ id?: never; list?: never; wait?: never; cancel?: never; timeoutMs?: never; } | { id: string; list?: never; wait?: never; cancel?: never; timeoutMs?: never; } | { list: boolean; id: string; wait?: never; cancel?: never; timeoutMs?: never; } | { id: string; wait: boolean; cancel: boolean; list?: never; timeoutMs?: never; } | { id: string; timeoutMs: number; list?: never; wait?: never; cancel?: never; }>) as unknown as Iterable<{ id?: never; list?: never; wait?: never; cancel?: never; timeoutMs?: never; } | { id: string; list?: never; wait?: never; cancel?: never; timeoutMs?: never; } | { list: boolean; id: string; wait?: never; cancel?: never; timeoutMs?: never; } | { id: string; wait: boolean; cancel: boolean; list?: never; timeoutMs?: never; } | { id: string; timeoutMs: number; list?: never; wait?: never; cancel?: never; }>)) {
+    for (const input of cases) {
       const result: { content: string; metadata: Record<string, unknown>; } = (await job.execute(input, makeToolContext())) as {
         content: string;
         metadata: Record<string, unknown>;

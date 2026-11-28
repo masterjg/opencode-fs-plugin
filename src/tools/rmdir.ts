@@ -44,11 +44,15 @@ export const rmdirTool: ToolSpec<Input> = {
     const removed: string[] = [];
     const warnings: string[] = [];
 
-    for (const requested of (((input.paths as unknown as Iterable<string>) as unknown as Iterable<string>) as unknown as Iterable<string>)) {
+    for (const requested of input.paths) {
       const target: ResolvedTarget = await ctx.sandbox.resolveExisting(requested);
       ctx.sandbox.assertSafeToDelete(target.full);
       await ctx.permission.assert([
-        { target, boundary: target.full, resource: ctx.sandbox.resource(target.full) },
+        {
+          target,
+          boundary: target.full,
+          resource: ctx.sandbox.resource(target.full),
+        },
       ]);
 
       const stats: Stats | BigIntStats = await ctx.sandbox.lstat(target.full, requested);
@@ -102,7 +106,11 @@ async function removeParents(
   while (ctx.sandbox.isWithin(current) && current !== ctx.sandbox.root) {
     const target: ResolvedTarget = await ctx.sandbox.resolveExisting(current);
     await ctx.permission.assert([
-      { target, boundary: target.full, resource: ctx.sandbox.resource(target.full) },
+      {
+        target,
+        boundary: target.full,
+        resource: ctx.sandbox.resource(target.full),
+      },
     ]);
     try {
       await fs.rmdir(current);

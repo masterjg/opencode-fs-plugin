@@ -12,7 +12,12 @@ import { textResult, type ToolSpec } from "../core/types.js";
 import type { RunContext, ToolResult } from "../core/types.js";
 import type { ResolvedTarget } from "../core/sandbox.js";
 
-const Schema: TObject<{ paths: TArray<TString>; mode: TOptional<TUnion<[TLiteral<"raw">, TLiteral<"canonical">, TLiteral<"existing">, TLiteral<"missing">]>>; noNewline: TOptional<TBoolean>; }> = Type.Object(
+const Schema: TObject<{ paths: TArray<TString>; mode: TOptional<TUnion<[
+  TLiteral<"raw">,
+  TLiteral<"canonical">,
+  TLiteral<"existing">,
+  TLiteral<"missing">,
+]>>; noNewline: TOptional<TBoolean>; }> = Type.Object(
   {
     paths: Type.Array(Type.String({ minLength: 1 }), { minItems: 1 }),
     mode: Type.Optional(
@@ -44,7 +49,7 @@ export const readlinkTool: ToolSpec<Input> = {
   async run(ctx: RunContext, input: { mode?: "raw" | "canonical" | "existing" | "missing"; noNewline?: boolean; paths: string[]; }) : Promise<ToolResult> {
     const mode: "canonical" | "raw" | "existing" | "missing" = input.mode ?? "raw";
     const results: string[] = [];
-    for (const requested of (((input.paths as unknown as Iterable<string>) as unknown as Iterable<string>) as unknown as Iterable<string>)) {
+    for (const requested of input.paths) {
       const target: ResolvedTarget = mode === "missing"
         ? await ctx.sandbox.resolveForCreate(requested)
         : await ctx.sandbox.resolveExisting(requested, { allowRoot: true });

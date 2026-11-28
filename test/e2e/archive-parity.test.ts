@@ -15,7 +15,7 @@ import { makeRoot, runSpec } from "../helpers.js";
 const roots: string[] = [];
 
 afterEach(async () : Promise<void> => {
-  for (const root of (((roots.splice(0) as unknown as Iterable<string>) as unknown as Iterable<string>) as unknown as Iterable<string>)) await fs.rm(root, { recursive: true, force: true });
+  for (const root of (roots.splice(0) as unknown as Iterable<string>)) await fs.rm(root, { recursive: true, force: true });
 });
 
 async function setup(): Promise<{ root: string; sb: Sandbox; }> {
@@ -30,7 +30,12 @@ describe("archive stream input", () : void => {
     const { sb }: { root: string; sb: Sandbox; } = await setup();
     await runSpec(
       tarTool,
-      { mode: "create", archive: "stream.tar", input: "hello", member: "hello.txt" },
+      {
+        mode: "create",
+        archive: "stream.tar",
+        input: "hello",
+        member: "hello.txt",
+      },
       sb,
     );
     const tarList: RunSpecResult<{ directory?: string; paths?: string[]; verbose?: boolean; input?: string; member?: string; exclude?: string[]; gzip?: boolean; stripComponents?: number; mode: "list" | "create" | "extract"; archive: string; }> = await runSpec(
@@ -42,7 +47,11 @@ describe("archive stream input", () : void => {
 
     await runSpec(
       zipTool,
-      { archive: "stream.zip", input: "hello", member: "hello.txt" },
+      {
+        archive: "stream.zip",
+        input: "hello",
+        member: "hello.txt",
+      },
       sb,
     );
     const zipList: RunSpecResult<{ directory?: string; mode?: "list" | "extract"; overwrite?: boolean; noOverwrite?: boolean; archive: string; }> = await runSpec(
@@ -69,21 +78,35 @@ describe("archive stream input", () : void => {
     await expect(
       runSpec(
         tarTool,
-        { mode: "create", archive: "bad.tar", input: "x", member: "" },
+        {
+          mode: "create",
+          archive: "bad.tar",
+          input: "x",
+          member: "",
+        },
         sb,
       ),
     ).rejects.toMatchObject({ code: "invalid" });
     await expect(
       runSpec(
         zipTool,
-        { archive: "bad.zip", input: "x", member: "" },
+        {
+          archive: "bad.zip",
+          input: "x",
+          member: "",
+        },
         sb,
       ),
     ).rejects.toMatchObject({ code: "invalid" });
 
     const defaultName: RunSpecResult<{ directory?: string; paths?: string[]; verbose?: boolean; input?: string; member?: string; exclude?: string[]; gzip?: boolean; stripComponents?: number; mode: "list" | "create" | "extract"; archive: string; }> = await runSpec(
       tarTool,
-      { mode: "create", archive: "default.tgz", input: "x", verbose: true },
+      {
+        mode: "create",
+        archive: "default.tgz",
+        input: "x",
+        verbose: true,
+      },
       sb,
     );
     expect(defaultName.result.stdout.toString()).toContain("stdin");
@@ -102,7 +125,11 @@ describe("archive stream input", () : void => {
       {
         stages: [
           { tool: "cat", args: { paths: ["data.txt"] } },
-          { tool: "tar", args: { mode: "create", archive: "pipe.tar", member: "data.txt" } },
+          { tool: "tar", args: {
+            mode: "create",
+            archive: "pipe.tar",
+            member: "data.txt",
+          } },
         ],
       },
       sb,

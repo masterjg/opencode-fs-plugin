@@ -22,10 +22,18 @@ const Schema: TObject<{ paths: TOptional<TArray<TString>>; lines: TOptional<TInt
     verbose: Type.Optional(Type.Boolean({ description: "Always print file headers (`-v`)." })),
     follow: Type.Optional(Type.Boolean({ description: "Follow appended data for a bounded interval (`-f`)." })),
     timeoutMs: Type.Optional(
-      Type.Integer({ minimum: 100, maximum: 600_000, description: "Follow duration. Default: 10000." }),
+      Type.Integer({
+        minimum: 100,
+        maximum: 600_000,
+        description: "Follow duration. Default: 10000.",
+      }),
     ),
     intervalMs: Type.Optional(
-      Type.Integer({ minimum: 50, maximum: 10_000, description: "Follow poll interval. Default: 250." }),
+      Type.Integer({
+        minimum: 50,
+        maximum: 10_000,
+        description: "Follow poll interval. Default: 250.",
+      }),
     ),
     maxBytes: Type.Optional(
       Type.Integer({ minimum: 1, description: "Maximum appended bytes to return. Default: 1048576." }),
@@ -51,14 +59,18 @@ export const tailTool: ToolSpec<Input> = {
     const count: number = input.bytes ?? input.lines ?? 10;
     const paths: string[] = input.paths ?? [];
     const targets: Array<{ requested: string; full: string; target: ResolvedTarget }> = [];
-    for (const requested of (((paths as unknown as Iterable<string>) as unknown as Iterable<string>) as unknown as Iterable<string>)) {
+    for (const requested of paths) {
       const target: ResolvedTarget = await ctx.sandbox.resolveFollow(requested).catch(async (error: unknown) : Promise<ResolvedTarget> => {
         if (input.follow === true && error instanceof FsError && error.code === "not-found") {
           return ctx.sandbox.resolveForCreate(requested);
         }
         throw error;
       });
-      targets.push({ requested, full: target.full, target });
+      targets.push({
+        requested,
+        full: target.full,
+        target,
+      });
     }
     if (targets.length > 0) {
       await ctx.permission.assert(targets.map(({ target }: { requested: string; full: string; target: ResolvedTarget; }) : { target: ResolvedTarget; boundary: string; } => ({ target, boundary: target.full })));
@@ -88,7 +100,7 @@ export const tailTool: ToolSpec<Input> = {
                     input),
                   );
     } else {
-      for (const target of (((targets as unknown as Iterable<{ requested: string; full: string; target: ResolvedTarget; }>) as unknown as Iterable<{ requested: string; full: string; target: ResolvedTarget; }>) as unknown as Iterable<{ requested: string; full: string; target: ResolvedTarget; }>)) {
+      for (const target of targets) {
         if (input.quiet !== true && (targets.length > 1 || input.verbose === true)) {
           output.push(Buffer.from(`==> ${target.requested} <==\n`));
         }

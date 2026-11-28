@@ -46,7 +46,11 @@ export async function listProcesses(concurrency: number, signal?: AbortSignal): 
  */
 export async function readProcess(pid: number): Promise<ProcessInfo | undefined> {
   const base: string = `/proc/${pid}`;
-  const [statText, cmdline, stats]: [string | undefined, NonSharedBuffer | undefined, Stats | undefined] = await Promise.all([
+  const [statText, cmdline, stats]: [
+    string | undefined,
+    NonSharedBuffer | undefined,
+    Stats | undefined,
+  ] = await Promise.all([
     fs.readFile(`${base}/stat`, "utf8").catch(() : undefined => undefined),
     fs.readFile(`${base}/cmdline`).catch(() : undefined => undefined),
     fs.stat(base).catch(() : undefined => undefined),

@@ -16,14 +16,14 @@ const roots: string[] = [];
 const children: ChildProcess[] = [];
 
 afterEach(async () : Promise<void> => {
-  for (const child of (((children.splice(0) as unknown as Iterable<ChildProcess>) as unknown as Iterable<ChildProcess>) as unknown as Iterable<ChildProcess>)) {
+  for (const child of (children.splice(0) as unknown as Iterable<ChildProcess>)) {
     if (child.exitCode === null && child.signalCode === null) child.kill("SIGKILL");
     await new Promise<void>((resolve: (value: void | PromiseLike<void>) => void) : void => {
       if (child.exitCode !== null || child.signalCode !== null) resolve();
       else child.once("exit", () : void => resolve());
     });
   }
-  for (const root of (((roots.splice(0) as unknown as Iterable<string>) as unknown as Iterable<string>) as unknown as Iterable<string>)) await fs.rm(root, { recursive: true, force: true });
+  for (const root of (roots.splice(0) as unknown as Iterable<string>)) await fs.rm(root, { recursive: true, force: true });
 });
 
 async function setup(): Promise<{ root: string; sb: Sandbox; }> {
@@ -68,25 +68,41 @@ describe("ps", () : void => {
     const uid: string = String(process.getuid?.() ?? 0);
     const byUser: RunSpecResult<{ user?: string; command?: string; format?: "json" | "table"; noHeader?: boolean; limit?: number; pids?: number[]; sortBy?: "start" | "pid" | "rss"; }> = await runSpec(
                                                                                                                                                                                                   psTool,
-                                                                                                                                                                                                  { user: uid, limit: 1, noHeader: true },
+                                                                                                                                                                                                  {
+                                                                                                                                                                                                    user: uid,
+                                                                                                                                                                                                    limit: 1,
+                                                                                                                                                                                                    noHeader: true,
+                                                                                                                                                                                                  },
                                                                                                                                                                                                   sb,
                                                                                                                                                                                                 );
     expect(byUser.result.metadata.processes).toBe(1);
     const byCommand: RunSpecResult<{ user?: string; command?: string; format?: "json" | "table"; noHeader?: boolean; limit?: number; pids?: number[]; sortBy?: "start" | "pid" | "rss"; }> = await runSpec(
                                                                                                                                                                                                      psTool,
-                                                                                                                                                                                                     { command: "node", pids: [process.pid], noHeader: true },
+                                                                                                                                                                                                     {
+                                                                                                                                                                                                       command: "node",
+                                                                                                                                                                                                       pids: [process.pid],
+                                                                                                                                                                                                       noHeader: true,
+                                                                                                                                                                                                     },
                                                                                                                                                                                                      sb,
                                                                                                                                                                                                    );
     expect(byCommand.result.metadata.processes).toBe(1);
     const byRss: RunSpecResult<{ user?: string; command?: string; format?: "json" | "table"; noHeader?: boolean; limit?: number; pids?: number[]; sortBy?: "start" | "pid" | "rss"; }> = await runSpec(
                                                                                                                                                                                                  psTool,
-                                                                                                                                                                                                 { pids: [process.pid], sortBy: "rss", noHeader: true },
+                                                                                                                                                                                                 {
+                                                                                                                                                                                                   pids: [process.pid],
+                                                                                                                                                                                                   sortBy: "rss",
+                                                                                                                                                                                                   noHeader: true,
+                                                                                                                                                                                                 },
                                                                                                                                                                                                  sb,
                                                                                                                                                                                                );
     expect(byRss.result.stdout.toString()).toContain(String(process.pid));
     const byStart: RunSpecResult<{ user?: string; command?: string; format?: "json" | "table"; noHeader?: boolean; limit?: number; pids?: number[]; sortBy?: "start" | "pid" | "rss"; }> = await runSpec(
                                                                                                                                                                                                    psTool,
-                                                                                                                                                                                                   { pids: [process.pid], sortBy: "start", noHeader: true },
+                                                                                                                                                                                                   {
+                                                                                                                                                                                                     pids: [process.pid],
+                                                                                                                                                                                                     sortBy: "start",
+                                                                                                                                                                                                     noHeader: true,
+                                                                                                                                                                                                   },
                                                                                                                                                                                                    sb,
                                                                                                                                                                                                  );
     expect(byStart.result.stdout.toString()).toContain(String(process.pid));
@@ -110,31 +126,51 @@ describe("pgrep and kill", () : void => {
     expect(found.result.stdout.toString().split("\n").filter(Boolean).map(Number)).toContain(child.pid);
     const count: RunSpecResult<{ user?: string; delimiter?: string; count?: boolean; ignoreCase?: boolean; full?: boolean; newest?: boolean; oldest?: boolean; pattern: string; }> = await runSpec(
                                                                                                                                                                                              pgrepTool,
-                                                                                                                                                                                             { pattern: "sleep 60", full: true, count: true },
+                                                                                                                                                                                             {
+                                                                                                                                                                                               pattern: "sleep 60",
+                                                                                                                                                                                               full: true,
+                                                                                                                                                                                               count: true,
+                                                                                                                                                                                             },
                                                                                                                                                                                              sb,
                                                                                                                                                                                            );
     expect(Number(count.result.stdout.toString().trim())).toBeGreaterThanOrEqual(1);
     const newest: RunSpecResult<{ user?: string; delimiter?: string; count?: boolean; ignoreCase?: boolean; full?: boolean; newest?: boolean; oldest?: boolean; pattern: string; }> = await runSpec(
                                                                                                                                                                                               pgrepTool,
-                                                                                                                                                                                              { pattern: "sleep 60", full: true, newest: true },
+                                                                                                                                                                                              {
+                                                                                                                                                                                                pattern: "sleep 60",
+                                                                                                                                                                                                full: true,
+                                                                                                                                                                                                newest: true,
+                                                                                                                                                                                              },
                                                                                                                                                                                               sb,
                                                                                                                                                                                             );
     expect(newest.result.metadata.matched).toBe(1);
     const oldest: RunSpecResult<{ user?: string; delimiter?: string; count?: boolean; ignoreCase?: boolean; full?: boolean; newest?: boolean; oldest?: boolean; pattern: string; }> = await runSpec(
                                                                                                                                                                                               pgrepTool,
-                                                                                                                                                                                              { pattern: "sleep 60", full: true, oldest: true },
+                                                                                                                                                                                              {
+                                                                                                                                                                                                pattern: "sleep 60",
+                                                                                                                                                                                                full: true,
+                                                                                                                                                                                                oldest: true,
+                                                                                                                                                                                              },
                                                                                                                                                                                               sb,
                                                                                                                                                                                             );
     expect(oldest.result.metadata.matched).toBe(1);
     const delimiter: RunSpecResult<{ user?: string; delimiter?: string; count?: boolean; ignoreCase?: boolean; full?: boolean; newest?: boolean; oldest?: boolean; pattern: string; }> = await runSpec(
                                                                                                                                                                                                  pgrepTool,
-                                                                                                                                                                                                 { pattern: "sleep", full: true, delimiter: " " },
+                                                                                                                                                                                                 {
+                                                                                                                                                                                                   pattern: "sleep",
+                                                                                                                                                                                                   full: true,
+                                                                                                                                                                                                   delimiter: " ",
+                                                                                                                                                                                                 },
                                                                                                                                                                                                  sb,
                                                                                                                                                                                                );
     expect(delimiter.result.stdout.toString()).toContain(" ");
     const user: RunSpecResult<{ user?: string; delimiter?: string; count?: boolean; ignoreCase?: boolean; full?: boolean; newest?: boolean; oldest?: boolean; pattern: string; }> = await runSpec(
                                                                                                                                                                                             pgrepTool,
-                                                                                                                                                                                            { pattern: "sleep 60", full: true, user: String(process.getuid?.() ?? 0) },
+                                                                                                                                                                                            {
+                                                                                                                                                                                              pattern: "sleep 60",
+                                                                                                                                                                                              full: true,
+                                                                                                                                                                                              user: String(process.getuid?.() ?? 0),
+                                                                                                                                                                                            },
                                                                                                                                                                                             sb,
                                                                                                                                                                                           );
     expect(user.result.metadata.matched).toBeGreaterThanOrEqual(1);
@@ -151,7 +187,11 @@ describe("pgrep and kill", () : void => {
                  ).rejects.toMatchObject({ code: "invalid" });
     await expect(runSpec(
                    pgrepTool,
-                   { pattern: "x", newest: true, oldest: true },
+                   {
+                     pattern: "x",
+                     newest: true,
+                     oldest: true,
+                   },
                    sb),
                  ).rejects.toMatchObject({ code: "invalid" });
   });

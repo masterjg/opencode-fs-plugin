@@ -23,7 +23,11 @@ const Schema: TObject<{ input: TOptional<TString>; prefix: TOptional<TString>; l
     prefix: Type.Optional(Type.String({ description: "Output name prefix. Default: x." })),
     lines: Type.Optional(Type.Integer({ minimum: 1, description: "Lines per chunk (`-l`)." })),
     bytes: Type.Optional(Type.Integer({ minimum: 1, description: "Bytes per chunk (`-b`)." })),
-    suffixLength: Type.Optional(Type.Integer({ minimum: 1, maximum: 16, description: "Suffix length (`-a`). Default: 2." })),
+    suffixLength: Type.Optional(Type.Integer({
+      minimum: 1,
+      maximum: 16,
+      description: "Suffix length (`-a`). Default: 2.",
+    })),
     numeric: Type.Optional(Type.Boolean({ description: "Numeric suffixes (`-d`)." })),
     additionalSuffix: Type.Optional(Type.String({ description: "Extra suffix appended to every name (`--additional-suffix`)." })),
   },
@@ -71,7 +75,7 @@ export const splitTool: ToolSpec<Input> = {
                                                                                                                   input.numeric === true,
                                                                                                                 )}${additional}`);
     const targets: ResolvedTarget[] = [];
-    for (const name of (((names as unknown as Iterable<string>) as unknown as Iterable<string>) as unknown as Iterable<string>)) {
+    for (const name of names) {
       targets.push(await resolveOutputTarget(ctx.sandbox, name));
     }
     await ctx.permission.assert(
@@ -104,7 +108,7 @@ function byteChunks(data: Buffer, size: number): Buffer[] {
 async function lineChunks(data: Buffer, size: number): Promise<Buffer[]> {
   const chunks: string[] = [];
   let current: string[] = [];
-  for await (const line of (((lines({ async *[Symbol.asyncIterator]() : AsyncGenerator<Buffer<ArrayBufferLike>, void, unknown> { yield data; } }) as unknown as AsyncIterable<{ text: string; newline: boolean; }>) as unknown as AsyncIterable<{ text: string; newline: boolean; }>) as unknown as AsyncIterable<{ text: string; newline: boolean; }>)) {
+  for await (const line of (lines({ async *[Symbol.asyncIterator]() : AsyncGenerator<Buffer<ArrayBufferLike>, void, unknown> { yield data; } }) as unknown as AsyncIterable<{ text: string; newline: boolean; }>)) {
     current.push(line.text + (line.newline ? "\n" : ""));
     if (current.length === size) {
       chunks.push(current.join(""));

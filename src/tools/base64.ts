@@ -16,7 +16,11 @@ const Schema: TObject<{ paths: TOptional<TArray<TString>>; decode: TOptional<TBo
     paths: Type.Optional(Type.Array(Type.String({ minLength: 1 }), { description: "Files to read. Omit to read stdin." })),
     decode: Type.Optional(Type.Boolean({ description: "Decode base64 instead of encoding (`-d`)." })),
     wrap: Type.Optional(
-      Type.Integer({ minimum: 0, maximum: 4096, description: "Encoded line width; 0 disables wrapping. Default: 76." }),
+      Type.Integer({
+        minimum: 0,
+        maximum: 4096,
+        description: "Encoded line width; 0 disables wrapping. Default: 76.",
+      }),
     ),
     ignoreGarbage: Type.Optional(Type.Boolean({ description: "Drop non-base64 characters while decoding (`-i`)." })),
   },
@@ -34,9 +38,14 @@ export const base64Tool: ToolSpec<Input> = {
   mutates: false,
   async run(ctx: RunContext, input: { paths?: string[]; decode?: boolean; wrap?: number; ignoreGarbage?: boolean; }, io: IO): Promise<ToolResult> {
     const targets: Array<{ requested: string; full: string; target: ResolvedTarget }> = [];
-    for (const requested of (((input.paths ?? [] as unknown as Iterable<string>) as unknown as Iterable<string>) as unknown as Iterable<string>)) {
+    const requestedPaths: string[] = input.paths ?? [];
+    for (const requested of requestedPaths) {
       const target: ResolvedTarget = await ctx.sandbox.resolveFollow(requested);
-      targets.push({ requested, full: target.full, target });
+      targets.push({
+        requested,
+        full: target.full,
+        target,
+      });
     }
     if (targets.length > 0) {
       await ctx.permission.assert(targets.map(({ target }: { requested: string; full: string; target: ResolvedTarget; }) : { target: ResolvedTarget; boundary: string; } => ({ target, boundary: target.full })));
@@ -61,6 +70,10 @@ export const base64Tool: ToolSpec<Input> = {
       throw new FsError("Invalid base64 input.", "invalid");
     }
     const decoded: Buffer<ArrayBuffer> = Buffer.from(cleaned, "base64");
-    return { stdout: decoded, exitCode: 0, metadata: { encoded: false, bytes: decoded.length } };
+    return {
+      stdout: decoded,
+      exitCode: 0,
+      metadata: { encoded: false, bytes: decoded.length },
+    };
   },
 };

@@ -15,7 +15,11 @@ const Schema: TObject<{ paths: TOptional<TArray<TString>>; minLength: TOptional<
   {
     paths: Type.Optional(Type.Array(Type.String({ minLength: 1 }), { description: "Files to scan. Omit to read stdin." })),
     minLength: Type.Optional(
-      Type.Integer({ minimum: 1, maximum: 255, description: "Minimum printable run length. Default: 4." }),
+      Type.Integer({
+        minimum: 1,
+        maximum: 255,
+        description: "Minimum printable run length. Default: 4.",
+      }),
     ),
   },
   { additionalProperties: false },
@@ -32,9 +36,14 @@ export const stringsTool: ToolSpec<Input> = {
   mutates: false,
   async run(ctx: RunContext, input: { minLength?: number; paths?: string[]; }, io: IO) : Promise<ToolResult> {
     const targets: Array<{ requested: string; full: string; target: ResolvedTarget }> = [];
-    for (const requested of (((input.paths ?? [] as unknown as Iterable<string>) as unknown as Iterable<string>) as unknown as Iterable<string>)) {
+    const requestedPaths: string[] = input.paths ?? [];
+    for (const requested of requestedPaths) {
       const target: ResolvedTarget = await ctx.sandbox.resolveFollow(requested);
-      targets.push({ requested, full: target.full, target });
+      targets.push({
+        requested,
+        full: target.full,
+        target,
+      });
     }
     if (targets.length > 0) {
       await ctx.permission.assert(targets.map(({ target }: { requested: string; full: string; target: ResolvedTarget; }) : { target: ResolvedTarget; boundary: string; } => ({ target, boundary: target.full })));

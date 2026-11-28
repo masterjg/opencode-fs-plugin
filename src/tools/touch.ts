@@ -39,7 +39,7 @@ export const touchTool: ToolSpec<Input> = {
   async run(ctx: RunContext, input: { reference?: string; noDereference?: boolean; date?: string; accessOnly?: boolean; modifyOnly?: boolean; noCreate?: boolean; timestamp?: string; paths: string[]; }) : Promise<ToolResult> {
     const base: { atime: Date; mtime: Date; } = await resolveTimes(ctx, input);
     const changed: string[] = [];
-    for (const requested of (((input.paths as unknown as Iterable<string>) as unknown as Iterable<string>) as unknown as Iterable<string>)) {
+    for (const requested of input.paths) {
       const target: ResolvedTarget = input.noDereference === true
         ? await ctx.sandbox.resolveForCreate(requested)
         : await ctx.sandbox.resolveForWrite(requested);

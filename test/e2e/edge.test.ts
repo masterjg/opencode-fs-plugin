@@ -32,7 +32,7 @@ const roots: string[] = [];
 const originalDataHome: string | undefined = process.env.XDG_DATA_HOME;
 
 afterEach(async () : Promise<void> => {
-  for (const root of (((roots.splice(0) as unknown as Iterable<string>) as unknown as Iterable<string>) as unknown as Iterable<string>)) await fs.rm(root, { recursive: true, force: true });
+  for (const root of (roots.splice(0) as unknown as Iterable<string>)) await fs.rm(root, { recursive: true, force: true });
   if (originalDataHome === undefined) delete process.env.XDG_DATA_HOME;
   else process.env.XDG_DATA_HOME = originalDataHome;
 });
@@ -54,7 +54,11 @@ describe("diff edge cases", () : void => {
     await fs.writeFile(path.join(root, "right/sub/mixed"), "not a dir");
     const recursive: RunSpecResult<{ recursive?: boolean; unified?: number; brief?: boolean; ignoreWhitespace?: boolean; ignoreCase?: boolean; exclude?: string[]; left: string; right: string; }> = await runSpec(
                                                                                                                                                                                                              diffTool,
-                                                                                                                                                                                                             { left: "left", right: "right", recursive: true },
+                                                                                                                                                                                                             {
+                                                                                                                                                                                                               left: "left",
+                                                                                                                                                                                                               right: "right",
+                                                                                                                                                                                                               recursive: true,
+                                                                                                                                                                                                             },
                                                                                                                                                                                                              sb,
                                                                                                                                                                                                            );
     expect(recursive.result.stdout.toString()).toContain("left/sub/a");
@@ -66,7 +70,11 @@ describe("diff edge cases", () : void => {
                  ).resolves.toBeTruthy();
     const ignored: RunSpecResult<{ recursive?: boolean; unified?: number; brief?: boolean; ignoreWhitespace?: boolean; ignoreCase?: boolean; exclude?: string[]; left: string; right: string; }> = await runSpec(
       diffTool,
-      { left: "left/sub/a", right: "right/sub/a", ignoreWhitespace: true },
+      {
+        left: "left/sub/a",
+        right: "right/sub/a",
+        ignoreWhitespace: true,
+      },
       sb,
     );
     expect(ignored.result.exitCode).toBe(1);
@@ -74,7 +82,11 @@ describe("diff edge cases", () : void => {
     await fs.writeFile(path.join(root, "case2"), "abc");
     const folded: RunSpecResult<{ recursive?: boolean; unified?: number; brief?: boolean; ignoreWhitespace?: boolean; ignoreCase?: boolean; exclude?: string[]; left: string; right: string; }> = await runSpec(
                                                                                                                                                                                                           diffTool,
-                                                                                                                                                                                                          { left: "case1", right: "case2", ignoreCase: true },
+                                                                                                                                                                                                          {
+                                                                                                                                                                                                            left: "case1",
+                                                                                                                                                                                                            right: "case2",
+                                                                                                                                                                                                            ignoreCase: true,
+                                                                                                                                                                                                          },
                                                                                                                                                                                                           sb,
                                                                                                                                                                                                         );
     expect(folded.result.exitCode).toBe(0);
@@ -89,7 +101,11 @@ describe("diff edge cases", () : void => {
     await fs.writeFile(path.join(root, "single"), "x");
     const mixed: RunSpecResult<{ recursive?: boolean; unified?: number; brief?: boolean; ignoreWhitespace?: boolean; ignoreCase?: boolean; exclude?: string[]; left: string; right: string; }> = await runSpec(
                                                                                                                                                                                                          diffTool,
-                                                                                                                                                                                                         { left: "left", right: "single", recursive: true },
+                                                                                                                                                                                                         {
+                                                                                                                                                                                                           left: "left",
+                                                                                                                                                                                                           right: "single",
+                                                                                                                                                                                                           recursive: true,
+                                                                                                                                                                                                         },
                                                                                                                                                                                                          sb,
                                                                                                                                                                                                        );
     expect(mixed.result.stdout.toString()).toContain("directory");
@@ -103,7 +119,12 @@ describe("diff edge cases", () : void => {
     await fs.writeFile(path.join(root, "b/skip.log"), "b");
     const result: RunSpecResult<{ recursive?: boolean; unified?: number; brief?: boolean; ignoreWhitespace?: boolean; ignoreCase?: boolean; exclude?: string[]; left: string; right: string; }> = await runSpec(
                                                                                                                                                                                                           diffTool,
-                                                                                                                                                                                                          { left: "a", right: "b", recursive: true, exclude: ["*.log"] },
+                                                                                                                                                                                                          {
+                                                                                                                                                                                                            left: "a",
+                                                                                                                                                                                                            right: "b",
+                                                                                                                                                                                                            recursive: true,
+                                                                                                                                                                                                            exclude: ["*.log"],
+                                                                                                                                                                                                          },
                                                                                                                                                                                                           sb,
                                                                                                                                                                                                         );
     expect(result.result.stdout.toString()).toBe("");
@@ -154,7 +175,13 @@ describe("archive edge cases", () : void => {
     await fs.symlink("sub/a", path.join(root, "dir/link"));
     const created: RunSpecResult<{ directory?: string; paths?: string[]; verbose?: boolean; input?: string; member?: string; exclude?: string[]; gzip?: boolean; stripComponents?: number; mode: "list" | "create" | "extract"; archive: string; }> = await runSpec(
       tarTool,
-      { mode: "create", archive: "a.tar", paths: ["dir"], exclude: ["*.log"], verbose: true },
+      {
+        mode: "create",
+        archive: "a.tar",
+        paths: ["dir"],
+        exclude: ["*.log"],
+        verbose: true,
+      },
       sb,
     );
     expect(created.result.stdout.toString()).toContain("dir/sub/a");
@@ -167,7 +194,12 @@ describe("archive edge cases", () : void => {
     await fs.mkdir(path.join(root, "out"));
     await runSpec(
       tarTool,
-      { mode: "extract", archive: "a.tar", directory: "out", stripComponents: 1 },
+      {
+        mode: "extract",
+        archive: "a.tar",
+        directory: "out",
+        stripComponents: 1,
+      },
       sb,
     );
     expect(await pathExists(path.join(root, "out/sub/a"))).toBe(true);
@@ -180,7 +212,7 @@ describe("archive edge cases", () : void => {
     pack.entry({ name: "../evil" }, "x");
     pack.finalize();
     const chunks: Buffer[] = [];
-    for await (const chunk of (((pack as AsyncIterable<Buffer> as unknown as AsyncIterable<Buffer<ArrayBufferLike>>) as unknown as AsyncIterable<Buffer<ArrayBufferLike>>) as unknown as AsyncIterable<Buffer<ArrayBufferLike>>)) chunks.push(chunk);
+    for await (const chunk of pack) chunks.push(chunk);
     await fs.writeFile(path.join(root, "evil.tar"), Buffer.concat(chunks));
     await expect(runSpec(
                    tarTool,
@@ -191,10 +223,14 @@ describe("archive edge cases", () : void => {
     });
 
     const linkPack: tar.Pack = tar.pack();
-    linkPack.entry({ name: "link", type: "symlink", linkname: "/etc/passwd" });
+    linkPack.entry({
+      name: "link",
+      type: "symlink",
+      linkname: "/etc/passwd",
+    });
     linkPack.finalize();
     const linkChunks: Buffer[] = [];
-    for await (const chunk of (((linkPack as AsyncIterable<Buffer> as unknown as AsyncIterable<Buffer<ArrayBufferLike>>) as unknown as AsyncIterable<Buffer<ArrayBufferLike>>) as unknown as AsyncIterable<Buffer<ArrayBufferLike>>)) linkChunks.push(chunk);
+    for await (const chunk of linkPack) linkChunks.push(chunk);
     await fs.writeFile(path.join(root, "link.tar"), Buffer.concat(linkChunks));
     await expect(runSpec(
                    tarTool,
@@ -322,12 +358,20 @@ describe("misc edge cases", () : void => {
     });
     await runSpec(
             gzipTool,
-            { paths: ["a"], stdout: true, force: true },
+            {
+              paths: ["a"],
+              stdout: true,
+              force: true,
+            },
             sb,
           );
     const du: RunSpecResult<{ paths?: string[]; follow?: boolean; human?: boolean; all?: boolean; summarize?: boolean; total?: boolean; maxDepth?: number; oneFileSystem?: boolean; }> = await runSpec(
                                                                                                                                                                                                  duTool,
-                                                                                                                                                                                                 { paths: ["a"], total: true, all: true },
+                                                                                                                                                                                                 {
+                                                                                                                                                                                                   paths: ["a"],
+                                                                                                                                                                                                   total: true,
+                                                                                                                                                                                                   all: true,
+                                                                                                                                                                                                 },
                                                                                                                                                                                                  sb,
                                                                                                                                                                                                );
     expect(du.result.stdout.toString()).toContain("total");

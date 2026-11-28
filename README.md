@@ -888,7 +888,8 @@ Run `npm ci` once, then use the `code:*` gates:
 | `code:types` | `tsc --noEmit` |
 | `code:upgrade` | Non-mutating check for source that still has a pending modernization fix |
 
-`code:all` runs the checks in order; `code:coverage` is the single test run.
+`code:all` runs the checks in order; `code:test` runs the suite without
+coverage, and `code:coverage` is the authoritative instrumented run.
 `npm run coverage` enforces 100% statements, branches, functions and lines.
 A small number of OS-error branches are marked with `/* v8 ignore next */` when
 they cannot be produced deterministically; all tool logic and normal error

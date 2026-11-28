@@ -103,7 +103,7 @@ export class JobManager {
 
   /**
    *
-   * @param {JobManagerOptions} options
+   * @param {JobManagerOptions} [options]
    */
   constructor(options: JobManagerOptions = {}) {
     this.dir = options.dir ?? path.join(
@@ -123,7 +123,7 @@ export class JobManager {
    *
    * @param {string} tool
    * @param {(signal: AbortSignal) => Promise<RenderedResult>} run
-   * @param {string} owner
+   * @param {string} [owner]
    * @returns {Promise<JobStatus>}
    */
   async start(
@@ -147,7 +147,7 @@ export class JobManager {
   /**
    *
    * @param {string} id
-   * @param {string} owner
+   * @param {string} [owner]
    * @returns {JobStatus}
    */
   status(id: string, owner: string = LOCAL_OWNER): JobStatus {
@@ -156,7 +156,7 @@ export class JobManager {
 
   /**
    *
-   * @param {string} owner
+   * @param {string} [owner]
    * @returns {JobStatus[]}
    */
   list(owner: string = LOCAL_OWNER): JobStatus[] {
@@ -170,7 +170,7 @@ export class JobManager {
    *
    * @param {string} id
    * @param {number} timeoutMs
-   * @param {string} owner
+   * @param {string} [owner]
    * @returns {Promise<JobWait>}
    */
   async wait(id: string, timeoutMs: number, owner: string = LOCAL_OWNER): Promise<JobWait> {
@@ -179,7 +179,11 @@ export class JobManager {
       // State flips before the final status write in `execute`; await the
       // completion promise so a caller never observes a stale "running" file.
       await job.done;
-      return { status: snapshot(job), timedOut: false, ...(job.result ? { result: job.result } : {}) };
+      return {
+        status: snapshot(job),
+        timedOut: false,
+        ...(job.result ? { result: job.result } : {}),
+      };
     }
     await new Promise<void>((resolve: (value: void | PromiseLike<void>) => void) : void => {
       const timer: NodeJS.Timeout = setTimeout(resolve, timeoutMs);
@@ -198,7 +202,7 @@ export class JobManager {
   /**
    *
    * @param {string} id
-   * @param {string} owner
+   * @param {string} [owner]
    * @returns {JobStatus}
    */
   cancel(id: string, owner: string = LOCAL_OWNER): JobStatus {
@@ -211,7 +215,7 @@ export class JobManager {
    *
    */
   dispose(): void {
-    for (const job of (((this.jobs.values() as unknown as Iterable<JobRecord>) as unknown as Iterable<JobRecord>) as unknown as Iterable<JobRecord>)) {
+    for (const job of (this.jobs.values() as unknown as Iterable<JobRecord>)) {
       clearTimeout(job.timer);
       if (job.state === "running") job.controller.abort();
     }
@@ -304,7 +308,7 @@ export class JobManager {
    */
   private oldestFinished(): JobRecord | undefined {
     let oldest: JobRecord | undefined;
-    for (const job of (((this.jobs.values() as unknown as Iterable<JobRecord>) as unknown as Iterable<JobRecord>) as unknown as Iterable<JobRecord>)) {
+    for (const job of (this.jobs.values() as unknown as Iterable<JobRecord>)) {
       if (job.state === "running") continue;
       if (oldest === undefined || (job.finishedAt as number) < (oldest.finishedAt as number)) {
         oldest = job;
@@ -418,7 +422,7 @@ export class JobManager {
 
     let current: string = root;
     let missing: boolean = false;
-    for (const part of (((path.relative(root, absolute).split(path.sep) as unknown as Iterable<string>) as unknown as Iterable<string>) as unknown as Iterable<string>)) {
+    for (const part of (path.relative(root, absolute).split(path.sep) as unknown as Iterable<string>)) {
       current = path.join(current, part);
       if (missing) continue;
       let stats: Awaited<ReturnType<typeof fs.lstat>>;
@@ -450,7 +454,11 @@ export class JobManager {
   private boundResult(result: RenderedResult): RenderedResult {
     const bytes: number = Buffer.byteLength(result.content, "utf8");
     if (bytes <= this.maxResultBytes) return result;
-    const metadata: { truncated: boolean; originalBytes: number; } = { ...result.metadata, truncated: true, originalBytes: bytes };
+    const metadata: { truncated: boolean; originalBytes: number; } = {
+      ...result.metadata,
+      truncated: true,
+      originalBytes: bytes,
+    };
     if (result.metadata.encoding === "base64") {
       return { content: "", metadata };
     }
@@ -461,7 +469,7 @@ export class JobManager {
   /**
    *
    * @param {string} id
-   * @param {string} owner
+   * @param {string} [owner]
    * @returns {JobRecord}
    */
   private require(id: string, owner: string = LOCAL_OWNER): JobRecord {
@@ -481,7 +489,7 @@ export class JobManager {
    */
   private runningCount(): number {
     let count: number = 0;
-    for (const job of (((this.jobs.values() as unknown as Iterable<JobRecord>) as unknown as Iterable<JobRecord>) as unknown as Iterable<JobRecord>)) if (job.state === "running") count++;
+    for (const job of (this.jobs.values() as unknown as Iterable<JobRecord>)) if (job.state === "running") count++;
     return count;
   }
 }

@@ -50,10 +50,14 @@ export const mkdirTool: ToolSpec<Input> = {
                                                                             );
     const summaries: string[] = [];
     let createdAny: boolean = false;
-    for (const requested of (((directories as unknown as Iterable<string>) as unknown as Iterable<string>) as unknown as Iterable<string>)) {
+    for (const requested of directories) {
       const target: ResolvedTarget = await ctx.sandbox.resolveForCreate(requested);
       await ctx.permission.assert([
-        { target, boundary: target.full, resource: ctx.sandbox.resource(target.full) },
+        {
+          target,
+          boundary: target.full,
+          resource: ctx.sandbox.resource(target.full),
+        },
       ]);
 
       let exists: boolean = false;

@@ -248,7 +248,7 @@ function parseLine(label: string, line: number, text: string): [string, string] 
  */
 export function parseEnvFile(text: string, label: string): Record<string, string> {
   const entries: Map<string, string> = new Map<string, string>();
-  for (const [index, raw] of (((text.split("\n").entries() as unknown as Iterable<[number, string]>) as unknown as Iterable<[number, string]>) as unknown as Iterable<[number, string]>)) {
+  for (const [index, raw] of (text.split("\n").entries() as unknown as Iterable<[number, string]>)) {
     const line: string = raw.endsWith("\r") ? raw.slice(0, -1) : raw;
     const parsed: [string, string] | undefined = parseLine(
                                                    label,
@@ -373,9 +373,9 @@ export async function loadEnvFiles(
   );
 
   const merged: Map<string, string> = new Map<string, string>();
-  for (const result of (((results as unknown as Iterable<EnvFileResult>) as unknown as Iterable<EnvFileResult>) as unknown as Iterable<EnvFileResult>)) {
+  for (const result of results) {
     if (!result.ok) throw result.error;
-    for (const [name, value] of (((Object.entries(result.entries) as unknown as Iterable<[string, string]>) as unknown as Iterable<[string, string]>) as unknown as Iterable<[string, string]>)) merged.set(name, value);
+    for (const [name, value] of (Object.entries(result.entries) as unknown as Iterable<[string, string]>)) merged.set(name, value);
   }
   return Object.fromEntries(merged);
 }

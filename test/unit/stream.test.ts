@@ -20,7 +20,7 @@ import { bufferStream, makeRoot } from "../helpers.js";
 const roots: string[] = [];
 
 afterEach(async () : Promise<void> => {
-  for (const root of (((roots.splice(0) as unknown as Iterable<string>) as unknown as Iterable<string>) as unknown as Iterable<string>)) await fs.rm(root, { recursive: true, force: true });
+  for (const root of (roots.splice(0) as unknown as Iterable<string>)) await fs.rm(root, { recursive: true, force: true });
 });
 
 describe("stream helpers", () : void => {
@@ -48,7 +48,7 @@ describe("stream helpers", () : void => {
 
   it("splits lines and preserves missing trailing newlines", async () : Promise<void> => {
     const output: Array<{ text: string; newline: boolean }> = [];
-    for await (const line of (((lines(bufferStream("a\nb")) as unknown as AsyncIterable<{ text: string; newline: boolean; }>) as unknown as AsyncIterable<{ text: string; newline: boolean; }>) as unknown as AsyncIterable<{ text: string; newline: boolean; }>)) output.push(line);
+    for await (const line of (lines(bufferStream("a\nb")) as unknown as AsyncIterable<{ text: string; newline: boolean; }>)) output.push(line);
     expect(output).toEqual([
       { text: "a", newline: true },
       { text: "b", newline: false },

@@ -66,7 +66,11 @@ async function* walkAt(
       const full: string = path.join(current, dirent.name);
       try {
         const stats: Stats = options.followSymlinks ? await fs.stat(full) : await fs.lstat(full);
-        return { path: full, name: dirent.name, stats };
+        return {
+          path: full,
+          name: dirent.name,
+          stats,
+        };
       } catch (error: unknown) {
         /* v8 ignore next 3 */
         if (isMissing(error)) return undefined;
@@ -77,7 +81,7 @@ async function* walkAt(
     options.signal,
   );
 
-  for (const entry of (((resolved as unknown as Iterable<WalkEntry | undefined>) as unknown as Iterable<WalkEntry | undefined>) as unknown as Iterable<WalkEntry | undefined>)) {
+  for (const entry of resolved) {
     /* v8 ignore next */
     if (entry === undefined) continue;
     yield entry;
@@ -133,7 +137,11 @@ async function walkDir(
       const full: string = path.join(current, dirent.name);
       try {
         const stats: Stats = await gate(() : Promise<Stats> => (options.followSymlinks ? fs.stat(full) : fs.lstat(full)));
-        return { path: full, name: dirent.name, stats };
+        return {
+          path: full,
+          name: dirent.name,
+          stats,
+        };
       } catch (error: unknown) {
         /* v8 ignore next 3 */
         if (isMissing(error)) return undefined;
@@ -412,7 +420,7 @@ async function loadIds(file: string): Promise<IdTable | undefined> {
     return undefined;
   }
   const table: IdTable = { byId: new Map(), byName: new Map() };
-  for (const line of (((text.split("\n") as unknown as Iterable<string>) as unknown as Iterable<string>) as unknown as Iterable<string>)) {
+  for (const line of (text.split("\n") as unknown as Iterable<string>)) {
     const fields: string[] = line.split(":");
     if (fields.length >= 3) {
       const id: number = Number(fields[2]);

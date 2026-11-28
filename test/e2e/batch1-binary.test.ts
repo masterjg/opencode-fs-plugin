@@ -16,7 +16,7 @@ import { makeRoot, runSpec } from "../helpers.js";
 const roots: string[] = [];
 
 afterEach(async () : Promise<void> => {
-  for (const root of (((roots.splice(0) as unknown as Iterable<string>) as unknown as Iterable<string>) as unknown as Iterable<string>)) await fs.rm(root, { recursive: true, force: true });
+  for (const root of (roots.splice(0) as unknown as Iterable<string>)) await fs.rm(root, { recursive: true, force: true });
 });
 
 async function setup(): Promise<{ root: string; sb: Sandbox; }> {
@@ -193,7 +193,11 @@ describe("od and strings", () : void => {
     expect(text).toContain("00000004: 6f0a");
     const sliced: RunSpecResult<{ length?: number; paths?: string[]; width?: number; offset?: number; }> = await runSpec(
                                                                                                                    odTool,
-                                                                                                                   { paths: ["data"], offset: 1, length: 2 },
+                                                                                                                   {
+                                                                                                                     paths: ["data"],
+                                                                                                                     offset: 1,
+                                                                                                                     length: 2,
+                                                                                                                   },
                                                                                                                    sb,
                                                                                                                  );
     expect(sliced.result.stdout.toString()).toContain("656c");

@@ -32,7 +32,11 @@ import type { IO, RunContext, ToolResult } from "../core/types.js";
 import type { ResolvedTarget } from "../core/sandbox.js";
 import type { WalkEntry } from "../core/fsutil.js";
 
-const Schema: TObject<{ mode: TUnion<[TLiteral<"create">, TLiteral<"list">, TLiteral<"extract">]>; archive: TString; paths: TOptional<TArray<TString>>; directory: TOptional<TString>; members: TOptional<TArray<TString>>; input: TOptional<TString>; member: TOptional<TString>; verbose: TOptional<TBoolean>; }> = Type.Object(
+const Schema: TObject<{ mode: TUnion<[
+  TLiteral<"create">,
+  TLiteral<"list">,
+  TLiteral<"extract">,
+]>; archive: TString; paths: TOptional<TArray<TString>>; directory: TOptional<TString>; members: TOptional<TArray<TString>>; input: TOptional<TString>; member: TOptional<TString>; verbose: TOptional<TBoolean>; }> = Type.Object(
   {
     mode: Type.Union([
                        Type.Literal("create"),
@@ -133,7 +137,12 @@ export const cpioTool: ToolSpec<Input> = {
         path.join(root.full, name),
         kind,
       );
-      return { entry, name, kind, target };
+      return {
+        entry,
+        name,
+        kind,
+        target,
+      };
     },
                                                                                                                             ctx.signal,
                                                                                                                           );
@@ -144,7 +153,7 @@ export const cpioTool: ToolSpec<Input> = {
             plan,
             { target: root, boundary: root.full },
           );
-    for (const { entry, kind, target } of (((plan as unknown as Iterable<{ entry: Entry; name: string; kind: "file" | "directory" | "symlink"; target: ResolvedTarget; }>) as unknown as Iterable<{ entry: Entry; name: string; kind: "file" | "directory" | "symlink"; target: ResolvedTarget; }>) as unknown as Iterable<{ entry: Entry; name: string; kind: "file" | "directory" | "symlink"; target: ResolvedTarget; }>)) {
+    for (const { entry, kind, target } of plan) {
       throwIfAborted(ctx.signal);
       if (kind === "directory") {
         try {
@@ -179,7 +188,7 @@ export const cpioTool: ToolSpec<Input> = {
       }
     }
     const directories: { entry: Entry; name: string; kind: "file" | "directory" | "symlink"; target: ResolvedTarget; }[] = finalDirectoryPlans(plan);
-    for (const item of (((directories as unknown as Iterable<{ entry: Entry; name: string; kind: "file" | "directory" | "symlink"; target: ResolvedTarget; }>) as unknown as Iterable<{ entry: Entry; name: string; kind: "file" | "directory" | "symlink"; target: ResolvedTarget; }>) as unknown as Iterable<{ entry: Entry; name: string; kind: "file" | "directory" | "symlink"; target: ResolvedTarget; }>)) {
+    for (const item of directories) {
       throwIfAborted(ctx.signal);
       await chmodDirectoryNoFollow(
         item.target.full,
@@ -205,14 +214,21 @@ async function collectEntries(
       ? Buffer.from(input.input as string, "utf8")
       : await collect(io.stdin);
     const name: string = safeName(input.member ?? "stdin");
-    return [{ name, mode: 0o100644, uid: 0, gid: 0, mtime: now(), data }];
+    return [{
+      name,
+      mode: 0o100644,
+      uid: 0,
+      gid: 0,
+      mtime: now(),
+      data,
+    }];
   }
 
   const base: string = input.directory === undefined
     ? ctx.sandbox.root
     : (await ctx.sandbox.resolveExisting(input.directory, { allowRoot: true })).full;
   const entries: Entry[] = [];
-  for (const requested of (((input.paths as unknown as Iterable<string>) as unknown as Iterable<string>) as unknown as Iterable<string>)) {
+  for (const requested of input.paths) {
     throwIfAborted(ctx.signal);
     const target: ResolvedTarget = await ctx.sandbox.resolveExisting(requested, { allowRoot: true });
     const stats: Stats | BigIntStats = await ctx.sandbox.lstat(target.full, requested);
@@ -232,12 +248,12 @@ async function collectEntries(
                          stats),
                        );
     if (stats.isDirectory()) {
-      for (const child of (((await walkAll(target.full, {
+      for (const child of (await walkAll(target.full, {
         recursive: true,
         includeHidden: true,
         concurrency: ctx.concurrency,
         signal: ctx.signal,
-      }) as unknown as Iterable<WalkEntry>) as unknown as Iterable<WalkEntry>) as unknown as Iterable<WalkEntry>)) {
+      }) as unknown as Iterable<WalkEntry>)) {
         throwIfAborted(ctx.signal);
         const childName: string = path.join(name, path.relative(target.full, child.path));
         entries.push(await entryFor(
@@ -274,7 +290,7 @@ async function entryFor(
 function encode(entries: readonly Entry[]): Buffer {
   const chunks: Buffer[] = [];
   let inode: number = 1;
-  for (const entry of (((entries as unknown as Iterable<Entry>) as unknown as Iterable<Entry>) as unknown as Iterable<Entry>)) {
+  for (const entry of entries) {
     const name: Buffer<ArrayBuffer> = Buffer.from(`${entry.name}\0`, "utf8");
     const header: string = [
       "070701",
@@ -384,7 +400,14 @@ function decodeWithPadding(data: Buffer, legacyNamePadding: boolean): Entry[] {
     if ((mode & 0o170000) === 0) throw new FsError("Invalid cpio mode field.", "archive");
     const next: number = dataStart + size + dataPadding;
     if (next > data.length || next <= offset) throw new FsError("Truncated cpio member.", "archive");
-    entries.push({ name, mode, uid, gid, mtime, data: data.subarray(dataStart, dataStart + size) });
+    entries.push({
+      name,
+      mode,
+      uid,
+      gid,
+      mtime,
+      data: data.subarray(dataStart, dataStart + size),
+    });
     offset = next;
   }
 }

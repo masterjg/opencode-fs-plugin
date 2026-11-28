@@ -47,7 +47,7 @@ export const duTool: ToolSpec<Input> = {
     const paths: string[] = input.paths ?? ["."];
     const rows: Row[] = [];
     let grand: number = 0;
-    for (const requested of (((paths as unknown as Iterable<string>) as unknown as Iterable<string>) as unknown as Iterable<string>)) {
+    for (const requested of paths) {
       const target: ResolvedTarget = await ctx.sandbox.resolveExisting(requested, { allowRoot: true });
       await ctx.permission.assert([{ target, boundary: target.full }]);
       const rootStats: Stats | BigIntStats = input.follow === true
@@ -61,14 +61,14 @@ export const duTool: ToolSpec<Input> = {
         local.push({ path: requested, bytes: total });
       }
       if (rootStats.isDirectory()) {
-        for (const entry of (((await walkAll(target.full, {
+        for (const entry of (await walkAll(target.full, {
           recursive: true,
           followSymlinks: input.follow === true,
           ...(input.maxDepth === undefined ? {} : { maxDepth: input.maxDepth }),
           includeHidden: true,
           signal: ctx.signal,
           concurrency: ctx.concurrency,
-        }) as unknown as Iterable<WalkEntry>) as unknown as Iterable<WalkEntry>) as unknown as Iterable<WalkEntry>)) {
+        }) as unknown as Iterable<WalkEntry>)) {
           /* v8 ignore next */
           if (input.oneFileSystem === true && num(entry.stats.dev) !== rootDev) continue;
           const bytes: number = usage(entry.stats, seen);

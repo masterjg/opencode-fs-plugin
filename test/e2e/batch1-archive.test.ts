@@ -14,7 +14,7 @@ import { makeRoot, runSpec } from "../helpers.js";
 const roots: string[] = [];
 
 afterEach(async () : Promise<void> => {
-  for (const root of (((roots.splice(0) as unknown as Iterable<string>) as unknown as Iterable<string>) as unknown as Iterable<string>)) await fs.rm(root, { recursive: true, force: true });
+  for (const root of (roots.splice(0) as unknown as Iterable<string>)) await fs.rm(root, { recursive: true, force: true });
 });
 
 async function setup(): Promise<{ root: string; sb: Sandbox; }> {
@@ -53,7 +53,11 @@ describe("cpio", () : void => {
 
     const extracted: RunSpecResult<{ directory?: string; paths?: string[]; members?: string[]; verbose?: boolean; input?: string; member?: string; mode: "list" | "create" | "extract"; archive: string; }> = await runSpec(
                                                                                                                                                                                                                       cpioTool,
-                                                                                                                                                                                                                      { mode: "extract", archive: "tree.cpio", directory: "out" },
+                                                                                                                                                                                                                      {
+                                                                                                                                                                                                                        mode: "extract",
+                                                                                                                                                                                                                        archive: "tree.cpio",
+                                                                                                                                                                                                                        directory: "out",
+                                                                                                                                                                                                                      },
                                                                                                                                                                                                                       sb,
                                                                                                                                                                                                                     );
     expect(extracted.result.metadata.extracted).toBeGreaterThan(0);
@@ -62,7 +66,11 @@ describe("cpio", () : void => {
 
     const filtered: RunSpecResult<{ directory?: string; paths?: string[]; members?: string[]; verbose?: boolean; input?: string; member?: string; mode: "list" | "create" | "extract"; archive: string; }> = await runSpec(
                                                                                                                                                                                                                      cpioTool,
-                                                                                                                                                                                                                     { mode: "list", archive: "tree.cpio", members: ["tree/a"] },
+                                                                                                                                                                                                                     {
+                                                                                                                                                                                                                       mode: "list",
+                                                                                                                                                                                                                       archive: "tree.cpio",
+                                                                                                                                                                                                                       members: ["tree/a"],
+                                                                                                                                                                                                                     },
                                                                                                                                                                                                                      sb,
                                                                                                                                                                                                                    );
     expect(filtered.result.stdout.toString()).toBe("tree/a\n");
@@ -96,7 +104,12 @@ describe("cpio", () : void => {
                  ).rejects.toMatchObject({ code: "invalid" });
     await expect(runSpec(
                    cpioTool,
-                   { mode: "create", archive: "bad.cpio", input: "x", member: "../evil" },
+                   {
+                     mode: "create",
+                     archive: "bad.cpio",
+                     input: "x",
+                     member: "../evil",
+                   },
                    sb),
                  ).rejects.toMatchObject({ code: "archive" });
   });
@@ -109,7 +122,11 @@ describe("ar", () : void => {
     await fs.writeFile(path.join(root, "b.txt"), "beta\n");
     await runSpec(
             arTool,
-            { mode: "create", archive: "lib.a", paths: ["a.txt", "b.txt"] },
+            {
+              mode: "create",
+              archive: "lib.a",
+              paths: ["a.txt", "b.txt"],
+            },
             sb,
           );
     const list: RunSpecResult<{ directory?: string; paths?: string[]; members?: string[]; mode: "list" | "create" | "extract"; archive: string; }> = await runSpec(
@@ -120,20 +137,33 @@ describe("ar", () : void => {
     expect(list.result.stdout.toString()).toBe("a.txt\nb.txt\n");
     const extracted: RunSpecResult<{ directory?: string; paths?: string[]; members?: string[]; mode: "list" | "create" | "extract"; archive: string; }> = await runSpec(
                                                                                                                                                                   arTool,
-                                                                                                                                                                  { mode: "extract", archive: "lib.a", directory: "out" },
+                                                                                                                                                                  {
+                                                                                                                                                                    mode: "extract",
+                                                                                                                                                                    archive: "lib.a",
+                                                                                                                                                                    directory: "out",
+                                                                                                                                                                  },
                                                                                                                                                                   sb,
                                                                                                                                                                 );
     expect(extracted.result.metadata.extracted).toBe(2);
     expect(await fs.readFile(path.join(root, "out/a.txt"), "utf8")).toBe("alpha\n");
     const filtered: RunSpecResult<{ directory?: string; paths?: string[]; members?: string[]; mode: "list" | "create" | "extract"; archive: string; }> = await runSpec(
                                                                                                                                                                  arTool,
-                                                                                                                                                                 { mode: "list", archive: "lib.a", members: ["b.txt"] },
+                                                                                                                                                                 {
+                                                                                                                                                                   mode: "list",
+                                                                                                                                                                   archive: "lib.a",
+                                                                                                                                                                   members: ["b.txt"],
+                                                                                                                                                                 },
                                                                                                                                                                  sb,
                                                                                                                                                                );
     expect(filtered.result.stdout.toString()).toBe("b.txt\n");
     const filteredExtract: RunSpecResult<{ directory?: string; paths?: string[]; members?: string[]; mode: "list" | "create" | "extract"; archive: string; }> = await runSpec(
                                                                                                                                                                         arTool,
-                                                                                                                                                                        { mode: "extract", archive: "lib.a", directory: "one", members: ["a.txt"] },
+                                                                                                                                                                        {
+                                                                                                                                                                          mode: "extract",
+                                                                                                                                                                          archive: "lib.a",
+                                                                                                                                                                          directory: "one",
+                                                                                                                                                                          members: ["a.txt"],
+                                                                                                                                                                        },
                                                                                                                                                                         sb,
                                                                                                                                                                       );
     expect(filteredExtract.result.metadata.extracted).toBe(1);
@@ -154,7 +184,11 @@ describe("ar", () : void => {
     await fs.mkdir(path.join(root, "dir"));
     await expect(runSpec(
                    arTool,
-                   { mode: "create", archive: "bad.a", paths: ["dir"] },
+                   {
+                     mode: "create",
+                     archive: "bad.a",
+                     paths: ["dir"],
+                   },
                    sb),
                  ).rejects.toMatchObject({ code: "not-file" });
     await expect(runSpec(

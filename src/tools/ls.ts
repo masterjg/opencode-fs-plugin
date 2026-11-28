@@ -18,7 +18,17 @@ import { textResult, type ToolSpec } from "../core/types.js";
 import type { RunContext, ToolResult } from "../core/types.js";
 import type { ResolvedTarget } from "../core/sandbox.js";
 
-const Schema: TObject<{ paths: TOptional<TArray<TString>>; path: TOptional<TString>; all: TOptional<TBoolean>; almostAll: TOptional<TBoolean>; long: TOptional<TBoolean>; human: TOptional<TBoolean>; recursive: TOptional<TBoolean>; directory: TOptional<TBoolean>; inode: TOptional<TBoolean>; classify: TOptional<TBoolean>; size: TOptional<TBoolean>; numericIds: TOptional<TBoolean>; noGroup: TOptional<TBoolean>; noOwner: TOptional<TBoolean>; slash: TOptional<TBoolean>; quote: TOptional<TBoolean>; versionSort: TOptional<TBoolean>; extensionSort: TOptional<TBoolean>; fullTime: TOptional<TBoolean>; timeStyle: TOptional<TUnion<[TLiteral<"full-iso">, TLiteral<"long-iso">, TLiteral<"iso">, TLiteral<"locale">]>>; hide: TOptional<TArray<TString>>; ignore: TOptional<TArray<TString>>; groupDirectoriesFirst: TOptional<TBoolean>; sortBy: TOptional<TUnion<[TLiteral<"name">, TLiteral<"size">, TLiteral<"time">, TLiteral<"none">]>>; reverse: TOptional<TBoolean>; onePerLine: TOptional<TBoolean>; }> = Type.Object(
+const Schema: TObject<{ paths: TOptional<TArray<TString>>; path: TOptional<TString>; all: TOptional<TBoolean>; almostAll: TOptional<TBoolean>; long: TOptional<TBoolean>; human: TOptional<TBoolean>; recursive: TOptional<TBoolean>; directory: TOptional<TBoolean>; inode: TOptional<TBoolean>; classify: TOptional<TBoolean>; size: TOptional<TBoolean>; numericIds: TOptional<TBoolean>; noGroup: TOptional<TBoolean>; noOwner: TOptional<TBoolean>; slash: TOptional<TBoolean>; quote: TOptional<TBoolean>; versionSort: TOptional<TBoolean>; extensionSort: TOptional<TBoolean>; fullTime: TOptional<TBoolean>; timeStyle: TOptional<TUnion<[
+  TLiteral<"full-iso">,
+  TLiteral<"long-iso">,
+  TLiteral<"iso">,
+  TLiteral<"locale">,
+]>>; hide: TOptional<TArray<TString>>; ignore: TOptional<TArray<TString>>; groupDirectoriesFirst: TOptional<TBoolean>; sortBy: TOptional<TUnion<[
+  TLiteral<"name">,
+  TLiteral<"size">,
+  TLiteral<"time">,
+  TLiteral<"none">,
+]>>; reverse: TOptional<TBoolean>; onePerLine: TOptional<TBoolean>; }> = Type.Object(
   {
     paths: Type.Optional(Type.Array(Type.String({ minLength: 1 }), { description: "Paths to list. Default: ['.']." })),
     path: Type.Optional(Type.String({ minLength: 1, description: "Alias for a single element of `paths`." })),
@@ -90,7 +100,7 @@ export const lsTool: ToolSpec<Input> = {
   async run(ctx: RunContext, input: { recursive?: boolean; reverse?: boolean; directory?: boolean; paths?: string[]; path?: string; human?: boolean; all?: boolean; size?: boolean; almostAll?: boolean; long?: boolean; inode?: boolean; classify?: boolean; numericIds?: boolean; noGroup?: boolean; noOwner?: boolean; slash?: boolean; quote?: boolean; versionSort?: boolean; extensionSort?: boolean; fullTime?: boolean; timeStyle?: "iso" | "full-iso" | "long-iso" | "locale"; hide?: string[]; ignore?: string[]; groupDirectoriesFirst?: boolean; sortBy?: "name" | "size" | "time" | "none"; onePerLine?: boolean; }) : Promise<ToolResult> {
     const paths: string[] = pathsFrom(input) ?? ["."];
     const blocks: string[] = [];
-    for (const requested of (((paths as unknown as Iterable<string>) as unknown as Iterable<string>) as unknown as Iterable<string>)) {
+    for (const requested of paths) {
       const target: ResolvedTarget = await ctx.sandbox.resolveExisting(requested, { allowRoot: true });
       await ctx.permission.assert([{ target, boundary: target.full }]);
       const stats: Stats | BigIntStats = await ctx.sandbox.lstat(target.full, requested);
@@ -135,7 +145,7 @@ async function collect(
                            ctx.concurrency)
                          ));
     if (recursive) {
-      for (const entry of (((entries as unknown as Iterable<Entry>) as unknown as Iterable<Entry>) as unknown as Iterable<Entry>)) {
+      for (const entry of entries) {
         if (entry.name === "." || entry.name === ".." || !entry.stats.isDirectory()) continue;
         lines.push("");
         /* v8 ignore next */
@@ -156,7 +166,12 @@ async function collect(
   /* v8 ignore next */
   const link: string | undefined = stats.isSymbolicLink() ? await fs.readlink(full).catch(() : undefined => undefined) : undefined;
   /* v8 ignore next */
-  lines.push(await formatEntry({ name: requested, full, stats, ...(link === undefined ? {} : { link }) }, input));
+  lines.push(await formatEntry({
+    name: requested,
+    full,
+    stats,
+    ...(link === undefined ? {} : { link }),
+  }, input));
   return lines;
 }
 
@@ -180,7 +195,7 @@ async function readEntries(full: string, input: Input): Promise<Entry[]> {
     hidden?.some((match: picomatch.Matcher) : boolean => match(name)) !== true &&
     ignored?.some((match: picomatch.Matcher) : boolean => match(name)) !== true);
   const entries: Entry[] = [];
-  for (const name of (((names as unknown as Iterable<string>) as unknown as Iterable<string>) as unknown as Iterable<string>)) {
+  for (const name of names) {
     const target: string = path.join(full, name);
     let stats: Awaited<ReturnType<typeof fs.lstat>>;
     try {
@@ -191,7 +206,12 @@ async function readEntries(full: string, input: Input): Promise<Entry[]> {
     }
     /* v8 ignore next */
     const link: string | undefined = stats.isSymbolicLink() ? await fs.readlink(target).catch(() : undefined => undefined) : undefined;
-    entries.push({ name, full: target, stats, ...(link === undefined ? {} : { link }) });
+    entries.push({
+      name,
+      full: target,
+      stats,
+      ...(link === undefined ? {} : { link }),
+    });
   }
   return sortEntries(entries, input);
 }

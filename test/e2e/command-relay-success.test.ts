@@ -32,7 +32,11 @@ vi.mock("procage", async () : Promise<{ Policy: typeof Policy; Cage: typeof Cage
 
   class Policy {
     static preset(): { toJSON: () => { fs: never[]; net: string; ipc: { unix_sockets: never[]; }; }; } {
-      return { toJSON: () : { fs: never[]; net: string; ipc: { unix_sockets: never[]; }; } => ({ fs: [], net: "none", ipc: { unix_sockets: [] } }) };
+      return { toJSON: () : { fs: never[]; net: string; ipc: { unix_sockets: never[]; }; } => ({
+        fs: [],
+        net: "none",
+        ipc: { unix_sockets: [] },
+      }) };
     }
 
     static fromJSON(doc: unknown): Record<string, never> {
@@ -82,7 +86,12 @@ vi.mock("procage", async () : Promise<{ Policy: typeof Policy; Cage: typeof Cage
       socket.write(encodeFrame(hello));
       await next();
 
-      socket.write(encodeDecisionRequest({ id: 1n, resource: "registry.npmjs.org", port: 443, proto: 1 }));
+      socket.write(encodeDecisionRequest({
+        id: 1n,
+        resource: "registry.npmjs.org",
+        port: 443,
+        proto: 1,
+      }));
       const response: Buffer<ArrayBufferLike> = await next();
       const reasonLength: number = response.readUInt16BE(10);
       state.decision = {
@@ -90,7 +99,12 @@ vi.mock("procage", async () : Promise<{ Policy: typeof Policy; Cage: typeof Cage
         reason: response.subarray(12, 12 + reasonLength).toString("utf8"),
       };
       // A second flow for the same resource must not duplicate the grant.
-      socket.write(encodeDecisionRequest({ id: 2n, resource: "registry.npmjs.org", port: 443, proto: 1 }));
+      socket.write(encodeDecisionRequest({
+        id: 2n,
+        resource: "registry.npmjs.org",
+        port: 443,
+        proto: 1,
+      }));
       const repeated: Buffer<ArrayBufferLike> = await next();
       const repeatedReason: number = repeated.readUInt16BE(10);
       state.repeatDecision = {
@@ -116,7 +130,11 @@ vi.mock("procage", async () : Promise<{ Policy: typeof Policy; Cage: typeof Cage
     }
   }
 
-  return { Policy, Cage, CapabilityGapError };
+  return {
+    Policy,
+    Cage,
+    CapabilityGapError,
+  };
 });
 
 const roots: string[] = [];
@@ -131,7 +149,7 @@ beforeEach(() : void => {
 });
 
 afterEach(async () : Promise<void> => {
-  for (const root of (((roots.splice(0) as unknown as Iterable<string>) as unknown as Iterable<string>) as unknown as Iterable<string>)) await fs.rm(root, { recursive: true, force: true });
+  for (const root of (roots.splice(0) as unknown as Iterable<string>)) await fs.rm(root, { recursive: true, force: true });
 });
 
 async function run(
@@ -145,7 +163,11 @@ async function run(
     commandTool,
     { command: "node", args: ["-e", "process.stdout.write('unused')"] },
     sb,
-    { allowCommands: ["node"], denyNetwork, denyLegacyNetwork },
+    {
+      allowCommands: ["node"],
+      denyNetwork,
+      denyLegacyNetwork,
+    },
   );
   return { result, body: JSON.parse(result.result.stdout.toString()) as Record<string, unknown> };
 }
@@ -199,7 +221,7 @@ describe("command relay success", () : void => {
       expect(state.spawnEnv).not.toHaveProperty("HOME");
       expect(state.spawnEnv).not.toHaveProperty("PATH");
     } finally {
-      for (const [name, value] of (((Object.entries(original) as unknown as Iterable<[string, string | undefined]>) as unknown as Iterable<[string, string | undefined]>) as unknown as Iterable<[string, string | undefined]>)) {
+      for (const [name, value] of (Object.entries(original) as unknown as Iterable<[string, string | undefined]>)) {
         if (value === undefined) delete process.env[name];
         else process.env[name] = value;
       }
@@ -280,7 +302,11 @@ describe("command relay success", () : void => {
   it("denies the flow when fs_command_network rejects the resource", async () : Promise<void> => {
     const { result, body }: { result: Awaited<ReturnType<typeof runSpec>>; body: Record<string, unknown>; } = await run(true);
     expect(state.decision).toEqual({ verdict: 0, reason: "permission denied by test" });
-    expect(body).toMatchObject({ stdout: "denied", exitCode: 1, networkHosts: [] });
+    expect(body).toMatchObject({
+      stdout: "denied",
+      exitCode: 1,
+      networkHosts: [],
+    });
     expect(
       result.requests.some(
         (request: PermissionAssertInput) : boolean =>

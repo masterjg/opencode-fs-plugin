@@ -6,7 +6,7 @@
 import { describe, expect, it } from "vitest";
 import ts from "typescript";
 // eslint-disable-next-line n/no-missing-import -- the checker is an ESM script without declarations
-import { analyzeSource, validateConfig } from "../../scripts/check-standards.mjs";
+import { analyzeSource, collectAnnotationProblems, validateConfig } from "../../scripts/check-standards.mjs";
 // eslint-disable-next-line n/no-missing-import -- the checker is an ESM script without declarations
 import { checkJSDocSource } from "../../scripts/check-jsdoc-types.mjs";
 
@@ -15,12 +15,10 @@ interface Budget {
   maxFunctions: number;
   maxComplexity: number;
   maxExports: number;
-  maxPrimary: number;
 }
 
 interface Config {
   budgets: { src: Budget; test: Budget };
-  primary: { src: number; test: number; "src/tools": number };
   directories: {
     "src/core": number;
     "src/tools": number;
@@ -35,6 +33,7 @@ interface Analysis {
     file: string;
     lines: number;
     functions: number;
+    namedFunctions: number;
     complexity: number;
     exports: number;
     primary: number;
@@ -44,14 +43,30 @@ interface Analysis {
 
 const config: Config = {
   budgets: {
-    src: { maxLines: 900, maxFunctions: 400, maxComplexity: 260, maxExports: 25, maxPrimary: 1 },
-    test: { maxLines: 1800, maxFunctions: 500, maxComplexity: 260, maxExports: 12, maxPrimary: 1 },
+    src: {
+      maxLines: 950,
+      maxFunctions: 30,
+      maxComplexity: 180,
+      maxExports: 25,
+    },
+    test: {
+      maxLines: 2800,
+      maxFunctions: 30,
+      maxComplexity: 210,
+      maxExports: 12,
+    },
   },
-  primary: { src: 1, test: 1, "src/tools": 2 },
-  directories: { "src/core": 20, "src/tools": 65, "test/e2e": 40, "test/unit": 20, test: 10 },
+  directories: {
+    "src/core": 20,
+    "src/tools": 65,
+    "test/e2e": 40,
+    "test/unit": 20,
+    test: 10,
+  },
 };
 
 const analyze: (sourceFile: ts.SourceFile, relative: string, settings: Config) => Analysis = analyzeSource;
+const annotations: (file: string, text: string) => string[] = collectAnnotationProblems;
 const validate: (raw: unknown) => Config = validateConfig;
 const checkJSDoc: (sourceFile: ts.SourceFile) => string[] = checkJSDocSource;
 
@@ -88,7 +103,31 @@ describe("standards checker", () : void => {
       config,
     );
     expect(result.metrics.functions).toBe(2);
+    expect(result.metrics.namedFunctions).toBe(2);
     expect(result.metrics.complexity).toBe(2);
+  });
+
+  it("requires exactly one designated primary", () : void => {
+    const missing: Analysis = analyze(
+      parse("export function a(): void {} export function b(): void {}"),
+      "src/fixture.ts",
+      config,
+    );
+    expect(missing.problems).toContain("src/fixture.ts: missing primary export");
+    const arrow: Analysis = analyze(
+      parse("/** @primary */ export const a = (): void => {};"),
+      "src/fixture.ts",
+      config,
+    );
+    expect(arrow.problems.some((problem: string) : boolean => problem.includes("primary"))).toBe(false);
+    expect(arrow.metrics.primary).toBe(1);
+    const paired: Analysis = analyze(
+      parse("export const a: ToolSpec<Input> = x; export const b: ToolSpec<Input> = y;"),
+      "src/tools/gzip.ts",
+      config,
+    );
+    expect(paired.problems.some((problem: string) : boolean => problem.includes("primary"))).toBe(false);
+    expect(paired.metrics.primary).toBe(2);
   });
 
   it("flags extra primary declarations and nested function declarations", () : void => {
@@ -108,10 +147,90 @@ describe("standards checker", () : void => {
     expect(result.problems.some((problem: string) : boolean => problem.includes("nested function declaration"))).toBe(true);
   });
 
+  it("flags unannotated arrow, function and as-const bindings", () : void => {
+    const problems: string[] = annotations(
+      "src/fixture.ts",
+      `
+        const arrow = (x: number): number => x;
+        const expression = function (x: number): number { return x; };
+        const literal = "x" as const;
+        const ok: number = 1;
+      `,
+    );
+    expect(problems.some((problem: string) : boolean => problem.includes("binding arrow"))).toBe(true);
+    expect(problems.some((problem: string) : boolean => problem.includes("binding expression"))).toBe(true);
+    expect(problems.some((problem: string) : boolean => problem.includes("binding literal"))).toBe(true);
+    expect(problems.some((problem: string) : boolean => problem.includes("binding ok"))).toBe(false);
+  });
+
+  it("requires a typed identifier or Iterable assertion for loop sources", () : void => {
+    const problems: string[] = annotations(
+      "src/fixture.ts",
+      `
+        const array: string[] = [];
+        const loose: unknown = [];
+        for (const value of array) void value;
+        for (const value of (loose as unknown as Iterable<string>)) void value;
+        for (const value of (array as string[])) void value;
+      `,
+    );
+    expect(problems.filter((problem: string) : boolean => problem.includes("loop source"))).toHaveLength(1);
+  });
+
+  it("flags more than two in-line arguments, arrays, objects and tuples", () : void => {
+    const result: Analysis = analyze(
+      parse(`
+        const value: number = f(1, 2, 3);
+        const items: number[] = [1, 2, 3];
+        const object: { a: number; b: number; c: number } = { a: 1, b: 2, c: 3 };
+        type Tuple = [string, string, string];
+      `),
+      "src/fixture.ts",
+      config,
+    );
+    expect(result.problems.filter((problem: string) : boolean => problem.includes("one per line"))).toHaveLength(4);
+  });
+
+  it("accepts one-per-line arguments and collection items", () : void => {
+    const result: Analysis = analyze(
+      parse(`
+        const value: number = f(
+          1,
+          2,
+          3,
+        );
+        const items: number[] = [
+          1,
+          2,
+          3,
+        ];
+        const object: { a: number; b: number; c: number } = {
+          a: 1,
+          b: 2,
+          c: 3,
+        };
+        type Tuple = [
+          string,
+          string,
+          string,
+        ];
+      `),
+      "src/fixture.ts",
+      config,
+    );
+    expect(result.problems.some((problem: string) : boolean => problem.includes("one per line"))).toBe(false);
+  });
+
   it("rejects malformed budgets", () : void => {
     expect(() : void => validate({})).toThrow("budgets is required");
     expect(() : void =>
-      validate({ budgets: { src: {}, test: config.budgets.test }, primary: {}, directories: {} }),
+      validate({
+        budgets: {
+          src: {},
+          test: config.budgets.test,
+        },
+        directories: {},
+      }),
     ).toThrow("budgets.src.maxLines must be a positive integer");
   });
 
@@ -128,7 +247,7 @@ describe("standards checker", () : void => {
        * @param {...string} values
        * @returns {string}
        */
-      function second(count: number | undefined, ...values: string[]): string {
+      function second(count?: number, ...values: string[]): string {
         return String(count) + values.join("");
       }
     `);
@@ -138,28 +257,43 @@ describe("standards checker", () : void => {
     expect(problems.some((problem: string) : boolean => problem.includes("second"))).toBe(false);
   });
 
-  it("flags more than two in-line arguments or collection items", () : void => {
-    const result: Analysis = analyze(
-      parse("const value: number = f(1, 2, 3); const items: number[] = [1, 2, 3];"),
-      "src/fixture.ts",
-      config,
-    );
-    expect(result.problems.filter((problem: string) : boolean => problem.includes("one per line"))).toHaveLength(2);
-  });
-
-  it("rejects missing tags and destructured type mismatches", () : void => {
+  it("rejects missing tags, optional/rest notation and destructured mismatches", () : void => {
     const source: ts.SourceFile = parse(`
       /** @returns {void} */
       function missing(value: string): void {}
 
+      /** @param {string} value @returns {void} */
+      function optional(value?: string): void {}
+
+      /** @param {string} values @returns {void} */
+      function rest(...values: string[]): void {}
+
+      /** @param {number} name @returns {void} */
+      function destructured({ name }: { name: number }): void {}
+
+      /** @param {string} name @returns {void} */
+      function wrong({ name }: { name: number }): void {}
+
+      /** @param {number} options.name @returns {void} */
+      function nested(options: { name: number }): void {}
+
       /**
-       * @param {string} options.name
+       * @param {string} [profile.name]
        * @returns {void}
        */
-      function nested({ name }: { name: number }): void {}
+      function optionalNested(profile: { name?: string }): void {}
+
+      /** @param {string} value */
+      function noReturn(value: string): string { return value; }
     `);
     const problems: string[] = checkJSDoc(source);
     expect(problems.some((problem: string) : boolean => problem.includes("missing @param value"))).toBe(true);
-    expect(problems.some((problem: string) : boolean => problem.includes("options.name"))).toBe(true);
+    expect(problems.some((problem: string) : boolean => problem.includes("value must use [name]"))).toBe(true);
+    expect(problems.some((problem: string) : boolean => problem.includes("values must use a rest type"))).toBe(true);
+    expect(problems.some((problem: string) : boolean => problem.includes("@param name: JSDoc {string}"))).toBe(true);
+    expect(problems.some((problem: string) : boolean => problem.includes("destructured"))).toBe(false);
+    expect(problems.some((problem: string) : boolean => problem.includes("nested"))).toBe(false);
+    expect(problems.some((problem: string) : boolean => problem.includes("profile"))).toBe(false);
+    expect(problems.filter((problem: string) : boolean => problem.includes("missing @returns"))).toHaveLength(1);
   });
 });

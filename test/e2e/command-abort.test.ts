@@ -53,7 +53,11 @@ vi.mock("procage", () : { Policy: typeof Policy; Cage: typeof Cage; CapabilityGa
 
   class Policy {
     static preset(): { toJSON: () => { fs: never[]; net: string; ipc: { unix_sockets: never[]; }; }; } {
-      return { toJSON: () : { fs: never[]; net: string; ipc: { unix_sockets: never[]; }; } => ({ fs: [], net: "none", ipc: { unix_sockets: [] } }) };
+      return { toJSON: () : { fs: never[]; net: string; ipc: { unix_sockets: never[]; }; } => ({
+        fs: [],
+        net: "none",
+        ipc: { unix_sockets: [] },
+      }) };
     }
 
     static fromJSON(): Record<string, never> {
@@ -87,7 +91,11 @@ vi.mock("procage", () : { Policy: typeof Policy; Cage: typeof Cage; CapabilityGa
     }
   }
 
-  return { Policy, Cage, CapabilityGapError };
+  return {
+    Policy,
+    Cage,
+    CapabilityGapError,
+  };
 });
 
 const roots: string[] = [];
@@ -105,7 +113,7 @@ beforeEach(() : void => {
 });
 
 afterEach(async () : Promise<void> => {
-  for (const root of (((roots.splice(0) as unknown as Iterable<string>) as unknown as Iterable<string>) as unknown as Iterable<string>)) await fs.rm(root, { recursive: true, force: true });
+  for (const root of (roots.splice(0) as unknown as Iterable<string>)) await fs.rm(root, { recursive: true, force: true });
 });
 
 async function setup(): Promise<{ sb: Sandbox; controller: AbortController }> {

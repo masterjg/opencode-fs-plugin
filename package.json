@@ -1,6 +1,6 @@
 {
   "name": "opencode-fs-plugin",
-  "version": "3.7.19",
+  "version": "3.7.20",
   "type": "module",
   "engines": {
     "node": ">=22.22.2"
@@ -33,16 +33,16 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "docstrings": "node scripts/check-jsdoc-types.mjs",
-    "code:all": "npm run code:lint && npm run code:types && npm run code:coverage && npm run code:dead && npm run code:docstrings && npm run code:dry && npm run code:standards && npm run code:build && npm run code:refurb && npm run code:upgrade",
+    "code:all": "npm run code:lint && npm run code:types && npm run code:test && npm run code:coverage && npm run code:dead && npm run code:docstrings && npm run code:dry && npm run code:standards && npm run code:build && npm run code:refurb && npm run code:upgrade",
     "code:build": "npm pack --dry-run",
     "code:coverage": "vitest run --coverage",
+    "code:test": "vitest run",
     "code:dead": "knip",
     "code:docstrings": "eslint src --no-warn-ignored && node scripts/check-jsdoc-types.mjs",
     "code:dry": "jscpd src test",
     "code:lint": "eslint .",
     "code:refurb": "eslint src test --config eslint.refurb.config.js --pass-on-unpruned-suppressions",
     "code:standards": "node scripts/check-standards.mjs",
-    "code:test": "vitest run",
     "code:types": "tsc --noEmit",
     "code:upgrade": "node scripts/check-upgrade.mjs",
     "test": "vitest run",

@@ -52,7 +52,11 @@ vi.mock("procage", async () : Promise<{ Policy: typeof Policy; Cage: typeof Cage
 
   class Policy {
     static preset(): { toJSON: () => { fs: never[]; net: string; ipc: { unix_sockets: never[]; }; }; } {
-      return { toJSON: () : { fs: never[]; net: string; ipc: { unix_sockets: never[]; }; } => ({ fs: [], net: "none", ipc: { unix_sockets: [] } }) };
+      return { toJSON: () : { fs: never[]; net: string; ipc: { unix_sockets: never[]; }; } => ({
+        fs: [],
+        net: "none",
+        ipc: { unix_sockets: [] },
+      }) };
     }
 
     static fromJSON(): Record<string, never> {
@@ -93,7 +97,11 @@ vi.mock("procage", async () : Promise<{ Policy: typeof Policy; Cage: typeof Cage
     }
   }
 
-  return { Policy, Cage, CapabilityGapError };
+  return {
+    Policy,
+    Cage,
+    CapabilityGapError,
+  };
 });
 
 const roots: string[] = [];
@@ -110,7 +118,7 @@ beforeEach(() : void => {
 });
 
 afterEach(async () : Promise<void> => {
-  for (const root of (((roots.splice(0) as unknown as Iterable<string>) as unknown as Iterable<string>) as unknown as Iterable<string>)) await fs.rm(root, { recursive: true, force: true });
+  for (const root of (roots.splice(0) as unknown as Iterable<string>)) await fs.rm(root, { recursive: true, force: true });
 });
 
 async function setup(): Promise<{ root: string; sb: Sandbox }> {
@@ -353,7 +361,11 @@ describe("command relay violation discovery", () : void => {
                                                                                                                                                                           );
         const body: Record<string, unknown> = parsed(result);
 
-        expect(body).toMatchObject({ exitCode: 0, network: false, networkMode: "disabled" });
+        expect(body).toMatchObject({
+          exitCode: 0,
+          network: false,
+          networkMode: "disabled",
+        });
         expect(body.networkReason).toMatch(/relay control server failed to start/);
         expect(state.calls).toHaveLength(1);
         expect(state.calls[0]).not.toHaveProperty("relay_control_socket");

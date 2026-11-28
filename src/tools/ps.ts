@@ -12,7 +12,11 @@ import { textResult, type ToolSpec } from "../core/types.js";
 import type { RunContext, ToolResult } from "../core/types.js";
 import type { ProcessInfo } from "../core/procfs.js";
 
-const Schema: TObject<{ pids: TOptional<TArray<TInteger>>; user: TOptional<TString>; command: TOptional<TString>; sortBy: TOptional<TUnion<[TLiteral<"pid">, TLiteral<"rss">, TLiteral<"start">]>>; limit: TOptional<TInteger>; noHeader: TOptional<TBoolean>; format: TOptional<TUnion<[TLiteral<"table">, TLiteral<"json">]>>; }> = Type.Object(
+const Schema: TObject<{ pids: TOptional<TArray<TInteger>>; user: TOptional<TString>; command: TOptional<TString>; sortBy: TOptional<TUnion<[
+  TLiteral<"pid">,
+  TLiteral<"rss">,
+  TLiteral<"start">,
+]>>; limit: TOptional<TInteger>; noHeader: TOptional<TBoolean>; format: TOptional<TUnion<[TLiteral<"table">, TLiteral<"json">]>>; }> = Type.Object(
   {
     pids: Type.Optional(Type.Array(Type.Integer({ minimum: 1 }), { description: "Only these process ids." })),
     user: Type.Optional(Type.String({ description: "Only processes owned by this user name or uid." })),

@@ -13,7 +13,7 @@ import { makeRoot, runSpec } from "../helpers.js";
 const roots: string[] = [];
 
 afterEach(async () : Promise<void> => {
-  for (const root of (((roots.splice(0) as unknown as Iterable<string>) as unknown as Iterable<string>) as unknown as Iterable<string>)) await fs.rm(root, { recursive: true, force: true });
+  for (const root of (roots.splice(0) as unknown as Iterable<string>)) await fs.rm(root, { recursive: true, force: true });
 });
 
 async function setup(): Promise<{ root: string; sb: Sandbox; }> {
@@ -30,7 +30,12 @@ describe("bounded tail follow", () : void => {
     setTimeout(() : void => void fs.appendFile(file, "later\n"), 100);
     const result: RunSpecResult<{ timeoutMs?: number; paths?: string[]; verbose?: boolean; maxBytes?: number; follow?: boolean; bytes?: number; lines?: number; quiet?: boolean; fromStart?: boolean; intervalMs?: number; }> = await runSpec(
       tailTool,
-      { paths: ["app.log"], follow: true, timeoutMs: 600, intervalMs: 50 },
+      {
+        paths: ["app.log"],
+        follow: true,
+        timeoutMs: 600,
+        intervalMs: 50,
+      },
       sb,
     );
     expect(result.result.stdout.toString()).toContain("start");
@@ -43,7 +48,12 @@ describe("bounded tail follow", () : void => {
     setTimeout(() : void => void fs.writeFile(file, "created\n"), 100);
     const result: RunSpecResult<{ timeoutMs?: number; paths?: string[]; verbose?: boolean; maxBytes?: number; follow?: boolean; bytes?: number; lines?: number; quiet?: boolean; fromStart?: boolean; intervalMs?: number; }> = await runSpec(
       tailTool,
-      { paths: ["late.log"], follow: true, timeoutMs: 600, intervalMs: 50 },
+      {
+        paths: ["late.log"],
+        follow: true,
+        timeoutMs: 600,
+        intervalMs: 50,
+      },
       sb,
     );
     expect(result.result.stdout.toString()).toContain("created");
@@ -56,7 +66,13 @@ describe("bounded tail follow", () : void => {
     setTimeout(() : void => void fs.writeFile(file, "new\n"), 100);
     const result: RunSpecResult<{ timeoutMs?: number; paths?: string[]; verbose?: boolean; maxBytes?: number; follow?: boolean; bytes?: number; lines?: number; quiet?: boolean; fromStart?: boolean; intervalMs?: number; }> = await runSpec(
       tailTool,
-      { paths: ["trunc.log"], follow: true, timeoutMs: 600, intervalMs: 50, maxBytes: 3 },
+      {
+        paths: ["trunc.log"],
+        follow: true,
+        timeoutMs: 600,
+        intervalMs: 50,
+        maxBytes: 3,
+      },
       sb,
     );
     expect(result.result.stdout.toString()).toContain("new");
@@ -68,7 +84,11 @@ describe("bounded tail follow", () : void => {
     await expect(
       runSpec(
         tailTool,
-        { paths: [], follow: true, timeoutMs: 100 },
+        {
+          paths: [],
+          follow: true,
+          timeoutMs: 100,
+        },
         sb,
       ),
     ).rejects.toMatchObject({ code: "invalid" });
@@ -86,7 +106,12 @@ describe("bounded tail follow", () : void => {
     const started: number = Date.now();
     const result: RunSpecResult<{ timeoutMs?: number; paths?: string[]; verbose?: boolean; maxBytes?: number; follow?: boolean; bytes?: number; lines?: number; quiet?: boolean; fromStart?: boolean; intervalMs?: number; }> = await runSpec(
       tailTool,
-      { paths: ["missing.log"], follow: true, timeoutMs: 5_000, intervalMs: 50 },
+      {
+        paths: ["missing.log"],
+        follow: true,
+        timeoutMs: 5_000,
+        intervalMs: 50,
+      },
       sb,
       { signal: controller.signal },
     );
@@ -102,7 +127,12 @@ describe("bounded tail follow", () : void => {
     setTimeout(() : void => controller.abort(), 100);
     const result: RunSpecResult<{ timeoutMs?: number; paths?: string[]; verbose?: boolean; maxBytes?: number; follow?: boolean; bytes?: number; lines?: number; quiet?: boolean; fromStart?: boolean; intervalMs?: number; }> = await runSpec(
       tailTool,
-      { paths: ["abort.log"], follow: true, timeoutMs: 5_000, intervalMs: 1_000 },
+      {
+        paths: ["abort.log"],
+        follow: true,
+        timeoutMs: 5_000,
+        intervalMs: 1_000,
+      },
       sb,
       { signal: controller.signal },
     );
@@ -114,7 +144,13 @@ describe("bounded tail follow", () : void => {
     await fs.writeFile(path.join(root, "verbose.log"), "start\n");
     const verbose: RunSpecResult<{ timeoutMs?: number; paths?: string[]; verbose?: boolean; maxBytes?: number; follow?: boolean; bytes?: number; lines?: number; quiet?: boolean; fromStart?: boolean; intervalMs?: number; }> = await runSpec(
       tailTool,
-      { paths: ["verbose.log"], follow: true, verbose: true, timeoutMs: 100, intervalMs: 50 },
+      {
+        paths: ["verbose.log"],
+        follow: true,
+        verbose: true,
+        timeoutMs: 100,
+        intervalMs: 50,
+      },
       sb,
     );
     expect(verbose.result.stdout.toString()).toContain("==> verbose.log <==");

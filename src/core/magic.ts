@@ -133,7 +133,7 @@ const MAGIC: ReadonlyArray<{ readonly bytes: readonly number[]; readonly type: F
  */
 export function detectFileType(data: Buffer): FileType {
   if (data.length === 0) return { description: "empty", mime: "inode/x-empty" };
-  for (const entry of (((MAGIC as unknown as Iterable<{ readonly bytes: readonly number[]; readonly type: FileType; }>) as unknown as Iterable<{ readonly bytes: readonly number[]; readonly type: FileType; }>) as unknown as Iterable<{ readonly bytes: readonly number[]; readonly type: FileType; }>)) {
+  for (const entry of MAGIC) {
     if (data.length >= entry.bytes.length && entry.bytes.every((byte: number, index: number) : boolean => data[index] === byte)) {
       return entry.type;
     }

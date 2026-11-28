@@ -17,7 +17,7 @@ import { Sandbox } from "../../src/core/sandbox.js";
 const roots: string[] = [];
 
 afterEach(async () : Promise<void> => {
-  for (const root of (((roots.splice(0) as unknown as Iterable<string>) as unknown as Iterable<string>) as unknown as Iterable<string>)) await fs.rm(root, { recursive: true, force: true });
+  for (const root of (roots.splice(0) as unknown as Iterable<string>)) await fs.rm(root, { recursive: true, force: true });
 });
 
 async function setup(): Promise<{ root: string; sb: Sandbox; }> {
@@ -40,7 +40,11 @@ describe("parallel traversal", () : void => {
     const { sb }: { root: string; sb: Sandbox; } = await setup();
     const result: RunSpecResult<{ fixed?: boolean; recursive?: boolean; paths?: string[]; path?: string; count?: boolean; ignoreCase?: boolean; exclude?: string[]; context?: number; include?: string[]; invert?: boolean; lineNumbers?: boolean; withFilename?: boolean; noFilename?: boolean; filesWithMatches?: boolean; filesWithoutMatch?: boolean; onlyMatching?: boolean; word?: boolean; line?: boolean; extended?: boolean; before?: number; after?: number; maxCount?: number; limit?: number; noMessages?: boolean; pattern: string; }> = await runSpec(
       grepTool,
-      { pattern: "hit", paths: ["g1/b.log", "g1/a.log"], withFilename: true },
+      {
+        pattern: "hit",
+        paths: ["g1/b.log", "g1/a.log"],
+        withFilename: true,
+      },
       sb,
       { concurrency: 4 },
     );
@@ -51,7 +55,11 @@ describe("parallel traversal", () : void => {
     const { root, sb }: { root: string; sb: Sandbox; } = await setup();
     const grep: RunSpecResult<{ fixed?: boolean; recursive?: boolean; paths?: string[]; path?: string; count?: boolean; ignoreCase?: boolean; exclude?: string[]; context?: number; include?: string[]; invert?: boolean; lineNumbers?: boolean; withFilename?: boolean; noFilename?: boolean; filesWithMatches?: boolean; filesWithoutMatch?: boolean; onlyMatching?: boolean; word?: boolean; line?: boolean; extended?: boolean; before?: number; after?: number; maxCount?: number; limit?: number; noMessages?: boolean; pattern: string; }> = await runSpec(
       grepTool,
-      { pattern: "hit", paths: ["g1"], recursive: true },
+      {
+        pattern: "hit",
+        paths: ["g1"],
+        recursive: true,
+      },
       sb,
       { concurrency: 4 },
     );
@@ -76,7 +84,11 @@ describe("parallel traversal", () : void => {
 
     await runSpec(
       chmodTool,
-      { paths: ["modes"], mode: "700", recursive: true },
+      {
+        paths: ["modes"],
+        mode: "700",
+        recursive: true,
+      },
       sb,
       { concurrency: 4 },
     );
@@ -88,7 +100,11 @@ describe("parallel traversal", () : void => {
     const { sb }: { root: string; sb: Sandbox; } = await setup();
     const result: RunSpecResult<{ recursive?: boolean; reverse?: boolean; long?: boolean; directory?: boolean; paths?: string[]; path?: string; human?: boolean; all?: boolean; size?: boolean; almostAll?: boolean; inode?: boolean; classify?: boolean; numericIds?: boolean; noGroup?: boolean; noOwner?: boolean; slash?: boolean; quote?: boolean; versionSort?: boolean; extensionSort?: boolean; fullTime?: boolean; timeStyle?: "iso" | "full-iso" | "long-iso" | "locale"; hide?: string[]; ignore?: string[]; groupDirectoriesFirst?: boolean; sortBy?: "name" | "size" | "time" | "none"; onePerLine?: boolean; }> = await runSpec(
       lsTool,
-      { paths: ["g1", "tree"], long: true, numericIds: true },
+      {
+        paths: ["g1", "tree"],
+        long: true,
+        numericIds: true,
+      },
       sb,
       { concurrency: 2 },
     );

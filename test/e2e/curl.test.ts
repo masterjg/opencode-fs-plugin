@@ -42,8 +42,8 @@ afterAll(async () : Promise<void> => {
 });
 
 afterEach(async () : Promise<void> => {
-  for (const cleanup of (((cleanups.splice(0) as unknown as Iterable<() => void>) as unknown as Iterable<() => void>) as unknown as Iterable<() => void>)) cleanup();
-  for (const root of (((roots.splice(0) as unknown as Iterable<string>) as unknown as Iterable<string>) as unknown as Iterable<string>)) await fs.rm(root, { recursive: true, force: true });
+  for (const cleanup of (cleanups.splice(0) as unknown as Iterable<() => void>)) cleanup();
+  for (const root of (roots.splice(0) as unknown as Iterable<string>)) await fs.rm(root, { recursive: true, force: true });
   bodies.clear();
 });
 
@@ -193,7 +193,11 @@ describe("curl", () : void => {
     await fs.mkdir(path.join(root, "downloads"));
     const download: RunSpecResult<{ timeoutMs?: number; method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE" | "HEAD"; headers?: { [x: string]: string; }; body?: string; json?: unknown; output?: string; checksum?: string; maxBytes?: number; failOnError?: boolean; followRedirects?: boolean; maxRedirects?: number; url: string; }> = await runSpec(
       curlTool,
-      { url: `${base}/text`, output: "downloads/text.txt", checksum: `sha256:${digest}` },
+      {
+        url: `${base}/text`,
+        output: "downloads/text.txt",
+        checksum: `sha256:${digest}`,
+      },
       sb,
     );
     expect(download.result.stdout.toString()).toContain("Downloaded 12 bytes");
@@ -202,7 +206,11 @@ describe("curl", () : void => {
 
     const bare: RunSpecResult<{ timeoutMs?: number; method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE" | "HEAD"; headers?: { [x: string]: string; }; body?: string; json?: unknown; output?: string; checksum?: string; maxBytes?: number; failOnError?: boolean; followRedirects?: boolean; maxRedirects?: number; url: string; }> = await runSpec(
       curlTool,
-      { url: `${base}/text`, output: "bare.txt", checksum: digest },
+      {
+        url: `${base}/text`,
+        output: "bare.txt",
+        checksum: digest,
+      },
       sb,
     );
     expect(bare.result.metadata.checksum).toBe(digest);
@@ -211,7 +219,11 @@ describe("curl", () : void => {
     const md5: string = crypto.createHash("md5").update("hello world\n").digest("hex");
     const other: RunSpecResult<{ timeoutMs?: number; method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE" | "HEAD"; headers?: { [x: string]: string; }; body?: string; json?: unknown; output?: string; checksum?: string; maxBytes?: number; failOnError?: boolean; followRedirects?: boolean; maxRedirects?: number; url: string; }> = await runSpec(
       curlTool,
-      { url: `${base}/text`, output: "md5.txt", checksum: `md5:${md5}` },
+      {
+        url: `${base}/text`,
+        output: "md5.txt",
+        checksum: `md5:${md5}`,
+      },
       sb,
     );
     expect(other.result.metadata.checksum).toBe(md5);
@@ -219,7 +231,11 @@ describe("curl", () : void => {
     await expect(
       runSpec(
         curlTool,
-        { url: `${base}/text`, output: "mismatch.txt", checksum: "sha256:deadbeef" },
+        {
+          url: `${base}/text`,
+          output: "mismatch.txt",
+          checksum: "sha256:deadbeef",
+        },
         sb,
       ),
     ).rejects.toMatchObject({ code: "checksum" });
@@ -232,7 +248,11 @@ describe("curl", () : void => {
     await expect(
       runSpec(
         curlTool,
-        { url: `${base}/big`, output: "out/big.txt", maxBytes: 5 },
+        {
+          url: `${base}/big`,
+          output: "out/big.txt",
+          maxBytes: 5,
+        },
         sb,
       ),
     ).rejects.toMatchObject({ code: "invalid" });
@@ -273,7 +293,11 @@ describe("curl", () : void => {
   });
 
   it("sends text and JSON request bodies", async () : Promise<void> => {
-    const text: { root: string; } & RunSpecResult<unknown> = await run({ url: `${base}/echo`, method: "POST", body: "raw" });
+    const text: { root: string; } & RunSpecResult<unknown> = await run({
+      url: `${base}/echo`,
+      method: "POST",
+      body: "raw",
+    });
     const textPayload: Record<string, unknown> = JSON.parse(text.result.stdout.toString()) as Record<string, unknown>;
     expect(textPayload).toMatchObject({ method: "POST", body: "raw" });
 
@@ -299,13 +323,21 @@ describe("curl", () : void => {
       contentType: "application/vnd.test+json",
     });
 
-    await expect(run({ url: `${base}/echo`, body: "x", json: {} })).rejects.toMatchObject({
+    await expect(run({
+      url: `${base}/echo`,
+      body: "x",
+      json: {},
+    })).rejects.toMatchObject({
       code: "invalid",
     });
     await expect(run({ url: `${base}/echo`, body: "x" })).rejects.toMatchObject({
       code: "invalid",
     });
-    await expect(run({ url: `${base}/echo`, method: "HEAD", json: {} })).rejects.toMatchObject({
+    await expect(run({
+      url: `${base}/echo`,
+      method: "HEAD",
+      json: {},
+    })).rejects.toMatchObject({
       code: "invalid",
     });
   });

@@ -43,7 +43,7 @@ export function parseMode(
   }
 
   let result: number = base & 0o7777;
-  for (const clause of (((mode.split(",") as unknown as Iterable<string>) as unknown as Iterable<string>) as unknown as Iterable<string>)) {
+  for (const clause of (mode.split(",") as unknown as Iterable<string>)) {
     const match: RegExpExecArray | null = /^([ugoa]*)([+\-=])(.*)$/.exec(clause);
     if (match === null) throw new FsError(`Invalid mode: ${mode}`, "invalid");
     const who: string = match[1] as string;
@@ -55,7 +55,7 @@ export function parseMode(
         ? [...who].reduce((mask: number, ch: string) : number => mask | WHO[ch as keyof typeof WHO], 0)
         : ~umask & 0o777;
     let bits: number = 0;
-    for (const ch of (((permissions as unknown as Iterable<string>) as unknown as Iterable<string>) as unknown as Iterable<string>)) {
+    for (const ch of permissions) {
       if (ch === "X") {
         if (isDirectory || (result & 0o111) !== 0) bits |= PERM.X & whoMask;
       } else if (ch === "s") {

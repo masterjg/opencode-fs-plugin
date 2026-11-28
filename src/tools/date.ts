@@ -9,7 +9,12 @@ import { FsError } from "../core/errors.js";
 import { textResult, type ToolSpec } from "../core/types.js";
 import type { RunContext, ToolResult } from "../core/types.js";
 
-const Schema: TObject<{ value: TOptional<TString>; utc: TOptional<TBoolean>; format: TOptional<TUnion<[TLiteral<"iso">, TLiteral<"unix">, TLiteral<"rfc">, TLiteral<"date">]>>; }> = Type.Object(
+const Schema: TObject<{ value: TOptional<TString>; utc: TOptional<TBoolean>; format: TOptional<TUnion<[
+  TLiteral<"iso">,
+  TLiteral<"unix">,
+  TLiteral<"rfc">,
+  TLiteral<"date">,
+]>>; }> = Type.Object(
   {
     value: Type.Optional(Type.String({ description: "Date string parsed by Date.parse, or @epoch seconds (`-d`)." })),
     utc: Type.Optional(Type.Boolean({ description: "Use UTC (`-u`)." })),

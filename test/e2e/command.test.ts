@@ -34,7 +34,7 @@ import { makeOutside, makeRoot, pathExists, runSpec } from "../helpers.js";
 const roots: string[] = [];
 
 afterEach(async () : Promise<void> => {
-  for (const root of (((roots.splice(0) as unknown as Iterable<string>) as unknown as Iterable<string>) as unknown as Iterable<string>)) await fs.rm(root, { recursive: true, force: true });
+  for (const root of (roots.splice(0) as unknown as Iterable<string>)) await fs.rm(root, { recursive: true, force: true });
 });
 
 async function setup(): Promise<{ root: string; sb: Sandbox }> {
@@ -73,7 +73,13 @@ async function makeCommandPath(prefix: string): Promise<string> {
 }
 
 /** Ports the relay sniffs as HTTP; the fixture falls back to an ephemeral one. */
-const HTTP_PORTS: readonly [8080, 8000, 8888, 3000, 5000] = [
+const HTTP_PORTS: readonly [
+  8080,
+  8000,
+  8888,
+  3000,
+  5000,
+] = [
                                                               8080,
                                                               8000,
                                                               8888,
@@ -89,7 +95,17 @@ const HTTP_PORTS: readonly [8080, 8000, 8888, 3000, 5000] = [
 function isPrivateIPv4(address: string): boolean {
   const octets: number[] = address.split(".").map(Number);
   if (octets.length !== 4 || octets.some((octet: number) : boolean => !Number.isInteger(octet))) return false;
-  const [a, b]: [number, number, number, number] = octets as [number, number, number, number];
+  const [a, b]: [
+    number,
+    number,
+    number,
+    number,
+  ] = octets as [
+    number,
+    number,
+    number,
+    number,
+  ];
   return a === 10 || (a === 192 && b === 168) || (a === 172 && b >= 16 && b <= 31);
 }
 
@@ -98,8 +114,9 @@ function isPrivateIPv4(address: string): boolean {
  * @returns {string | undefined}
  */
 function privateIPv4(): string | undefined {
-  for (const infos of (((Object.values(os.networkInterfaces()) as unknown as Iterable<os.NetworkInterfaceInfo[] | undefined>) as unknown as Iterable<os.NetworkInterfaceInfo[] | undefined>) as unknown as Iterable<os.NetworkInterfaceInfo[] | undefined>)) {
-    for (const info of (((infos ?? [] as unknown as Iterable<os.NetworkInterfaceInfo>) as unknown as Iterable<os.NetworkInterfaceInfo>) as unknown as Iterable<os.NetworkInterfaceInfo>)) {
+  for (const infos of (Object.values(os.networkInterfaces()) as unknown as Iterable<os.NetworkInterfaceInfo[] | undefined>)) {
+    const availableInfos: os.NetworkInterfaceInfo[] = infos ?? [];
+    for (const info of availableInfos) {
       if (info.family === "IPv4" && !info.internal && isPrivateIPv4(info.address)) {
         return info.address;
       }
@@ -124,7 +141,7 @@ interface LocalFixture {
  */
 async function startLocalFixture(address: string): Promise<LocalFixture> {
   let connections: number = 0;
-  for (const candidate of ((([...HTTP_PORTS, 0] as unknown as Iterable<number>) as unknown as Iterable<number>) as unknown as Iterable<number>)) {
+  for (const candidate of ([...HTTP_PORTS, 0] as unknown as Iterable<number>)) {
     const sockets: Set<net.Socket> = new Set<net.Socket>();
     const server: net.Server = net.createServer((socket: net.Socket) : void => {
       connections++;
@@ -160,7 +177,7 @@ async function startLocalFixture(address: string): Promise<LocalFixture> {
       port: bound.port,
       connections: () : number => connections,
       close: async () : Promise<void> => {
-        for (const socket of (((sockets as unknown as Iterable<net.Socket>) as unknown as Iterable<net.Socket>) as unknown as Iterable<net.Socket>)) socket.destroy();
+        for (const socket of sockets) socket.destroy();
         await new Promise<void>((resolve: (value: void | PromiseLike<void>) => void) : net.Server => server.close(() : void => resolve()));
       },
     };
@@ -177,7 +194,13 @@ describe("command", () : void => {
       sb,
       { allowCommands: ["node"] },
     );
-    expect(parsed(result)).toMatchObject({ command: "node", exitCode: 0, timedOut: false, stdout: "ok", stderr: "" });
+    expect(parsed(result)).toMatchObject({
+      command: "node",
+      exitCode: 0,
+      timedOut: false,
+      stdout: "ok",
+      stderr: "",
+    });
     expect(result.requests).toContainEqual(
       expect.objectContaining({ action: "fs_command", resources: ["node"] }),
     );
@@ -223,7 +246,7 @@ describe("command", () : void => {
       expect(seen.home).toEqual(expect.any(String));
       expect(seen.path).toEqual(expect.any(String));
     } finally {
-      for (const [name, value] of (((Object.entries(original) as unknown as Iterable<[string, string | undefined]>) as unknown as Iterable<[string, string | undefined]>) as unknown as Iterable<[string, string | undefined]>)) {
+      for (const [name, value] of (Object.entries(original) as unknown as Iterable<[string, string | undefined]>)) {
         if (value === undefined) delete process.env[name];
         else process.env[name] = value;
       }
@@ -238,7 +261,11 @@ describe("command", () : void => {
       sb,
       { allowCommands: ["node"] },
     );
-    expect(parsed(result)).toMatchObject({ exitCode: 3, stderr: "bad\n", stdout: "" });
+    expect(parsed(result)).toMatchObject({
+      exitCode: 3,
+      stderr: "bad\n",
+      stdout: "",
+    });
     expect(result.result.exitCode).toBe(1);
   });
 
@@ -264,12 +291,12 @@ describe("command", () : void => {
 
   it("rejects paths and shell syntax in the command name", async () : Promise<void> => {
     const { sb }: { root: string; sb: Sandbox; } = await setup();
-    for (const command of ((([
+    for (const command of ([
                                "/bin/node",
                                "node -e x",
                                "node;rm",
                                "../node",
-                             ] as unknown as Iterable<string>) as unknown as Iterable<string>) as unknown as Iterable<string>)) {
+                             ] as unknown as Iterable<string>)) {
       await expect(runSpec(
                      commandTool,
                      { command },
@@ -306,7 +333,11 @@ describe("command", () : void => {
     await fs.mkdir(path.join(root, "sub"));
     const result: RunSpecResult<{ timeoutMs?: number; args?: string[]; cwd?: string; stdin?: string; envVars?: { [x: string]: unknown; }; command: string; }> = await runSpec(
       commandTool,
-      { command: "node", args: ["-e", "process.stdout.write(process.cwd())"], cwd: "sub" },
+      {
+        command: "node",
+        args: ["-e", "process.stdout.write(process.cwd())"],
+        cwd: "sub",
+      },
       sb,
       { allowCommands: ["node"] },
     );
@@ -315,7 +346,11 @@ describe("command", () : void => {
     await expect(
       runSpec(
         commandTool,
-        { command: "node", args: ["-e", ""], cwd: "file" },
+        {
+          command: "node",
+          args: ["-e", ""],
+          cwd: "file",
+        },
         sb,
         { allowCommands: ["node"] },
       ),
@@ -326,7 +361,11 @@ describe("command", () : void => {
     const { sb }: { root: string; sb: Sandbox; } = await setup();
     const result: RunSpecResult<{ timeoutMs?: number; args?: string[]; cwd?: string; stdin?: string; envVars?: { [x: string]: unknown; }; command: string; }> = await runSpec(
       commandTool,
-      { command: "node", args: ["-e", "process.stdin.pipe(process.stdout)"], stdin: "hello" },
+      {
+        command: "node",
+        args: ["-e", "process.stdin.pipe(process.stdout)"],
+        stdin: "hello",
+      },
       sb,
       { allowCommands: ["node"] },
     );
@@ -337,7 +376,11 @@ describe("command", () : void => {
     const { sb }: { root: string; sb: Sandbox; } = await setup();
     const result: RunSpecResult<{ timeoutMs?: number; args?: string[]; cwd?: string; stdin?: string; envVars?: { [x: string]: unknown; }; command: string; }> = await runSpec(
       commandTool,
-      { command: "node", args: ["-e", "setTimeout(() => {}, 10000)"], timeoutMs: 100 },
+      {
+        command: "node",
+        args: ["-e", "setTimeout(() => {}, 10000)"],
+        timeoutMs: 100,
+      },
       sb,
       { allowCommands: ["node"] },
     );
@@ -350,7 +393,11 @@ describe("command", () : void => {
     setTimeout(() : void => controller.abort(), 100);
     const result: RunSpecResult<{ timeoutMs?: number; args?: string[]; cwd?: string; stdin?: string; envVars?: { [x: string]: unknown; }; command: string; }> = await runSpec(
       commandTool,
-      { command: "node", args: ["-e", "setTimeout(() => {}, 10000)"], timeoutMs: 5000 },
+      {
+        command: "node",
+        args: ["-e", "setTimeout(() => {}, 10000)"],
+        timeoutMs: 5000,
+      },
       sb,
       { allowCommands: ["node"], signal: controller.signal },
     );
@@ -452,7 +499,11 @@ describe("command", () : void => {
     const { sb }: { root: string; sb: Sandbox; } = await setup();
     const result: RunSpecResult<{ timeoutMs?: number; args?: string[]; cwd?: string; stdin?: string; envVars?: { [x: string]: unknown; }; command: string; }> = await runSpec(
       commandTool,
-      { command: "node", args: ["-e", "process.exit(0)"], stdin: "x".repeat(1_000_000) },
+      {
+        command: "node",
+        args: ["-e", "process.exit(0)"],
+        stdin: "x".repeat(1_000_000),
+      },
       sb,
       { allowCommands: ["node"] },
     );
@@ -562,7 +613,11 @@ describe("command", () : void => {
       { allowCommands: ["node"] },
     );
     const body: Record<string, unknown> = parsed(result);
-    expect(body).toMatchObject({ exitCode: 1, sandboxBlocked: true, externalPaths: [] });
+    expect(body).toMatchObject({
+      exitCode: 1,
+      sandboxBlocked: true,
+      externalPaths: [],
+    });
     expect(
       result.requests.some(
         (request: PermissionAssertInput) : boolean =>
@@ -877,7 +932,7 @@ describe("command paths", () : void => {
           );
     const original: string | undefined = process.env.PATH;
     try {
-      for (const value of ((([undefined, ""] as unknown as Iterable<string | undefined>) as unknown as Iterable<string | undefined>) as unknown as Iterable<string | undefined>)) {
+      for (const value of ([undefined, ""] as unknown as Iterable<string | undefined>)) {
         if (value === undefined) delete process.env.PATH;
         else process.env.PATH = value;
         const result: RunSpecResult<{ timeoutMs?: number; args?: string[]; cwd?: string; stdin?: string; envVars?: { [x: string]: unknown; }; command: string; }> = await runSpec(
@@ -917,11 +972,11 @@ describe("command paths", () : void => {
 
   it("rejects config-only fields in the tool input", async () : Promise<void> => {
     const { sb }: { root: string; sb: Sandbox; } = await setup();
-    for (const extra of ((([
+    for (const extra of ([
       { commandPaths: ["/tmp"] },
       { commandEnvFiles: [".env"] },
       { commandEnvVars: { FS_EXTRA: "x" } },
-    ] as unknown as Iterable<{ commandPaths: string[]; commandEnvFiles?: never; commandEnvVars?: never; } | { commandEnvFiles: string[]; commandPaths?: never; commandEnvVars?: never; } | { commandEnvVars: { FS_EXTRA: string; }; commandPaths?: never; commandEnvFiles?: never; }>) as unknown as Iterable<{ commandPaths: string[]; commandEnvFiles?: never; commandEnvVars?: never; } | { commandEnvFiles: string[]; commandPaths?: never; commandEnvVars?: never; } | { commandEnvVars: { FS_EXTRA: string; }; commandPaths?: never; commandEnvFiles?: never; }>) as unknown as Iterable<{ commandPaths: string[]; commandEnvFiles?: never; commandEnvVars?: never; } | { commandEnvFiles: string[]; commandPaths?: never; commandEnvVars?: never; } | { commandEnvVars: { FS_EXTRA: string; }; commandPaths?: never; commandEnvFiles?: never; }>)) {
+    ] as unknown as Iterable<{ commandPaths: string[]; commandEnvFiles?: never; commandEnvVars?: never; } | { commandEnvFiles: string[]; commandPaths?: never; commandEnvVars?: never; } | { commandEnvVars: { FS_EXTRA: string; }; commandPaths?: never; commandEnvFiles?: never; }>)) {
       await expect(
         runSpec(
           commandTool,
@@ -950,13 +1005,13 @@ describe("command paths", () : void => {
                    root,
                    4),
                  ).resolves.toEqual([]);
-    for (const value of ((([
+    for (const value of ([
                              "nope",
                              [42],
                              [""],
                              ["relative/bin"],
                              ["/"],
-                           ] as unknown as Iterable<string | string[] | number[]>) as unknown as Iterable<string | string[] | number[]>) as unknown as Iterable<string | string[] | number[]>)) {
+                           ] as unknown as Iterable<string | string[] | number[]>)) {
       await expect(resolveCommandPaths(
                      value,
                      root,
@@ -1260,7 +1315,11 @@ describe("command environment", () : void => {
       commandTool,
       { command: "node", args: ["-e", "process.stdout.write(process.env.TMPDIR ?? '')"] },
       sb,
-      { allowCommands: ["node"], tmpdir, commandEnvVars: { FS_TEST_MARKER: "configured" } },
+      {
+        allowCommands: ["node"],
+        tmpdir,
+        commandEnvVars: { FS_TEST_MARKER: "configured" },
+      },
     );
     const seen: string = parsed(result).stdout as string;
     expect(seen.startsWith(`${tmpdir}${path.sep}fs-exec-`)).toBe(true);
@@ -1299,12 +1358,20 @@ describe("command environment", () : void => {
           "-e",
           'process.stdout.write(JSON.stringify({ marker: process.env.FS_TEST_MARKER, keep: process.env.FS_TEST_KEEP, only: process.env.FS_TEST_ONLY, empty: process.env.FS_TEST_EMPTY }))',
         ],
-        envVars: { FS_TEST_MARKER: "call-value", FS_TEST_ONLY: "call-only", FS_TEST_EMPTY: "" },
+        envVars: {
+          FS_TEST_MARKER: "call-value",
+          FS_TEST_ONLY: "call-only",
+          FS_TEST_EMPTY: "",
+        },
       },
       sb,
       {
         allowCommands: ["node"],
-        commandEnvVars: { FS_TEST_MARKER: "configured-value", FS_TEST_KEEP: "keep-value", FS_TEST_EMPTY: "configured" },
+        commandEnvVars: {
+          FS_TEST_MARKER: "configured-value",
+          FS_TEST_KEEP: "keep-value",
+          FS_TEST_EMPTY: "configured",
+        },
       },
     );
     expect(JSON.parse(parsed(result).stdout as string)).toEqual({
@@ -1361,7 +1428,7 @@ describe("command environment", () : void => {
   it("rejects invalid per-call entries without running or leaking values", async () : Promise<void> => {
     const { sb }: { root: string; sb: Sandbox; } = await setup();
     const secret: string = "s3cret-call\0value";
-    for (const envVars of ((([
+    for (const envVars of ([
                                "nope",
                                null,
                                [],
@@ -1372,12 +1439,16 @@ describe("command environment", () : void => {
                                { "TOPSECRET\nKEY": 42 },
                                { FS_BAD: 1 },
                                { FS_SECRET: secret },
-                             ] as unknown as Iterable<string | never[] | { PATH: string; TMPDIR?: never; "1BAD"?: never; "TOPSECRET\nKEY"?: never; FS_BAD?: never; FS_SECRET?: never; } | { TMPDIR: string; PATH?: never; "1BAD"?: never; "TOPSECRET\nKEY"?: never; FS_BAD?: never; FS_SECRET?: never; } | { "1BAD": string; PATH?: never; TMPDIR?: never; "TOPSECRET\nKEY"?: never; FS_BAD?: never; FS_SECRET?: never; } | { "TOPSECRET\nKEY": string; PATH?: never; TMPDIR?: never; "1BAD"?: never; FS_BAD?: never; FS_SECRET?: never; } | { "TOPSECRET\nKEY": number; PATH?: never; TMPDIR?: never; "1BAD"?: never; FS_BAD?: never; FS_SECRET?: never; } | { FS_BAD: number; PATH?: never; TMPDIR?: never; "1BAD"?: never; "TOPSECRET\nKEY"?: never; FS_SECRET?: never; } | { FS_SECRET: string; PATH?: never; TMPDIR?: never; "1BAD"?: never; "TOPSECRET\nKEY"?: never; FS_BAD?: never; } | null>) as unknown as Iterable<string | never[] | { PATH: string; TMPDIR?: never; "1BAD"?: never; "TOPSECRET\nKEY"?: never; FS_BAD?: never; FS_SECRET?: never; } | { TMPDIR: string; PATH?: never; "1BAD"?: never; "TOPSECRET\nKEY"?: never; FS_BAD?: never; FS_SECRET?: never; } | { "1BAD": string; PATH?: never; TMPDIR?: never; "TOPSECRET\nKEY"?: never; FS_BAD?: never; FS_SECRET?: never; } | { "TOPSECRET\nKEY": string; PATH?: never; TMPDIR?: never; "1BAD"?: never; FS_BAD?: never; FS_SECRET?: never; } | { "TOPSECRET\nKEY": number; PATH?: never; TMPDIR?: never; "1BAD"?: never; FS_BAD?: never; FS_SECRET?: never; } | { FS_BAD: number; PATH?: never; TMPDIR?: never; "1BAD"?: never; "TOPSECRET\nKEY"?: never; FS_SECRET?: never; } | { FS_SECRET: string; PATH?: never; TMPDIR?: never; "1BAD"?: never; "TOPSECRET\nKEY"?: never; FS_BAD?: never; } | null>) as unknown as Iterable<string | never[] | { PATH: string; TMPDIR?: never; "1BAD"?: never; "TOPSECRET\nKEY"?: never; FS_BAD?: never; FS_SECRET?: never; } | { TMPDIR: string; PATH?: never; "1BAD"?: never; "TOPSECRET\nKEY"?: never; FS_BAD?: never; FS_SECRET?: never; } | { "1BAD": string; PATH?: never; TMPDIR?: never; "TOPSECRET\nKEY"?: never; FS_BAD?: never; FS_SECRET?: never; } | { "TOPSECRET\nKEY": string; PATH?: never; TMPDIR?: never; "1BAD"?: never; FS_BAD?: never; FS_SECRET?: never; } | { "TOPSECRET\nKEY": number; PATH?: never; TMPDIR?: never; "1BAD"?: never; FS_BAD?: never; FS_SECRET?: never; } | { FS_BAD: number; PATH?: never; TMPDIR?: never; "1BAD"?: never; "TOPSECRET\nKEY"?: never; FS_SECRET?: never; } | { FS_SECRET: string; PATH?: never; TMPDIR?: never; "1BAD"?: never; "TOPSECRET\nKEY"?: never; FS_BAD?: never; } | null>)) {
+                             ] as unknown as Iterable<string | never[] | { PATH: string; TMPDIR?: never; "1BAD"?: never; "TOPSECRET\nKEY"?: never; FS_BAD?: never; FS_SECRET?: never; } | { TMPDIR: string; PATH?: never; "1BAD"?: never; "TOPSECRET\nKEY"?: never; FS_BAD?: never; FS_SECRET?: never; } | { "1BAD": string; PATH?: never; TMPDIR?: never; "TOPSECRET\nKEY"?: never; FS_BAD?: never; FS_SECRET?: never; } | { "TOPSECRET\nKEY": string; PATH?: never; TMPDIR?: never; "1BAD"?: never; FS_BAD?: never; FS_SECRET?: never; } | { "TOPSECRET\nKEY": number; PATH?: never; TMPDIR?: never; "1BAD"?: never; FS_BAD?: never; FS_SECRET?: never; } | { FS_BAD: number; PATH?: never; TMPDIR?: never; "1BAD"?: never; "TOPSECRET\nKEY"?: never; FS_SECRET?: never; } | { FS_SECRET: string; PATH?: never; TMPDIR?: never; "1BAD"?: never; "TOPSECRET\nKEY"?: never; FS_BAD?: never; } | null>)) {
       let message: string = "";
       try {
         await runSpec(
           commandTool,
-          { command: "node", args: ["-e", "process.stdout.write('ran')"], envVars },
+          {
+            command: "node",
+            args: ["-e", "process.stdout.write('ran')"],
+            envVars,
+          },
           sb,
           { allowCommands: ["node"] },
         );
@@ -1505,7 +1576,7 @@ describe("command env files", () : void => {
       { file: root, code: "not-file" },
       { file: "/dev/null", code: "not-file" },
     ];
-    for (const [index, item] of (((cases.entries() as unknown as Iterable<[number, { file: string; code: string; }]>) as unknown as Iterable<[number, { file: string; code: string; }]>) as unknown as Iterable<[number, { file: string; code: string; }]>)) {
+    for (const [index, item] of (cases.entries() as unknown as Iterable<[number, { file: string; code: string; }]>)) {
       const marker: string = path.join(root, `spawned-${index}`);
       let message: string = "";
       try {
@@ -1552,7 +1623,7 @@ describe("command env files", () : void => {
       { content: `FS_ENV_SECRET=${secret}\0tail\n`, match: /line 1: FS_ENV_SECRET must not contain NUL/ },
       { content: `FS_ENV_SECRET="${secret}\n`, match: /line 1: unterminated double-quoted value/ },
     ];
-    for (const [index, item] of (((cases.entries() as unknown as Iterable<[number, { content: string; match: RegExp; }]>) as unknown as Iterable<[number, { content: string; match: RegExp; }]>) as unknown as Iterable<[number, { content: string; match: RegExp; }]>)) {
+    for (const [index, item] of (cases.entries() as unknown as Iterable<[number, { content: string; match: RegExp; }]>)) {
       const file: string = await writeEnvFile(
                                    root,
                                    `bad-${index}.env`,
@@ -1677,14 +1748,14 @@ describe("command env files", () : void => {
       { path: path.resolve("/project", "x.env"), index: 0 },
       { path: path.resolve("/project", "y.env"), index: 1 },
     ]);
-    for (const raw of ((([
+    for (const raw of ([
                            "nope",
                            null,
                            42,
                            [""],
                            [1],
                            ["a\0b"],
-                         ] as unknown as Iterable<string | number | string[] | number[] | null>) as unknown as Iterable<string | number | string[] | number[] | null>) as unknown as Iterable<string | number | string[] | number[] | null>)) {
+                         ] as unknown as Iterable<string | number | string[] | number[] | null>)) {
       expect(() : EnvFileSource[] => resolveCommandEnvFiles(raw, "/project")).toThrow(/commandEnvFiles/);
     }
   });
@@ -1696,30 +1767,34 @@ describe("command environment validation", () : void => {
   });
 
   it("accepts standard names and string values, including empty", () : void => {
-    const raw: { FS_A: string; _FS_B2: string; LC_ALL: string; } = { FS_A: "1", _FS_B2: "", LC_ALL: "C" };
+    const raw: { FS_A: string; _FS_B2: string; LC_ALL: string; } = {
+      FS_A: "1",
+      _FS_B2: "",
+      LC_ALL: "C",
+    };
     expect(resolveCommandEnvVars(raw)).toEqual(raw);
   });
 
   it("rejects non-object shapes", () : void => {
-    for (const value of ((([
+    for (const value of ([
                              null,
                              [],
                              "nope",
                              42,
                              true,
-                           ] as unknown as Iterable<string | number | boolean | never[] | null>) as unknown as Iterable<string | number | boolean | never[] | null>) as unknown as Iterable<string | number | boolean | never[] | null>)) {
+                           ] as unknown as Iterable<string | number | boolean | never[] | null>)) {
       expect(() : Record<string, string> => resolveCommandEnvVars(value)).toThrow(/must be an object/);
     }
   });
 
   it("rejects invalid environment names without echoing the key", () : void => {
-    for (const name of ((([
+    for (const name of ([
                             "1BAD",
                             "BAD-NAME",
                             "BAD NAME",
                             "A=B",
                             "A\0B",
-                          ] as unknown as Iterable<string>) as unknown as Iterable<string>) as unknown as Iterable<string>)) {
+                          ] as unknown as Iterable<string>)) {
       let message: string = "";
       try {
         resolveCommandEnvVars({ [name]: "x" });
@@ -1735,7 +1810,7 @@ describe("command environment validation", () : void => {
   });
 
   it("rejects the plugin-managed PATH and TMPDIR names", () : void => {
-    for (const name of (((["PATH", "TMPDIR"] as unknown as Iterable<string>) as unknown as Iterable<string>) as unknown as Iterable<string>)) {
+    for (const name of (["PATH", "TMPDIR"] as unknown as Iterable<string>)) {
       expect(() : Record<string, string> => resolveCommandEnvVars({ [name]: "x" })).toThrow(
         new RegExp(`cannot set ${name}`),
       );
@@ -1743,12 +1818,12 @@ describe("command environment validation", () : void => {
   });
 
   it("rejects non-string and NUL values without echoing the value", () : void => {
-    for (const value of ((([
+    for (const value of ([
                              1,
                              null,
                              true,
                              {},
-                           ] as unknown as Iterable<Record<string, never> | null>) as unknown as Iterable<Record<string, never> | null>) as unknown as Iterable<Record<string, never> | null>)) {
+                           ] as unknown as Iterable<Record<string, never> | null>)) {
       expect(() : Record<string, string> => resolveCommandEnvVars({ FS_BAD: value })).toThrow(/must be a string/);
     }
     const secret: string = "s3cret\0value";
@@ -1826,7 +1901,12 @@ describe("command sandbox helpers", () : void => {
       { sandbox: sb } as never,
       outcome({
         violations: [
-          { ...violation("/home/marius/private.example"), pid: 0, process: "relay", operation: "network-outbound" },
+          {
+            ...violation("/home/marius/private.example"),
+            pid: 0,
+            process: "relay",
+            operation: "network-outbound",
+          },
           { ...violation("/home/c"), operation: "file-write-data" },
         ],
       }),
@@ -1835,7 +1915,11 @@ describe("command sandbox helpers", () : void => {
   });
 
   it("grants no implicit roots and only the configured command roots", () : void => {
-    const doc: PolicyDocument = { fs: [], net: "none", ipc: { unix_sockets: [] } };
+    const doc: PolicyDocument = {
+      fs: [],
+      net: "none",
+      ipc: { unix_sockets: [] },
+    };
     addCommandRoots(doc, []);
     expect(doc.fs).toEqual([]);
     addCommandRoots(doc, ["/opt/toolchain", "/opt/toolchain"]);
@@ -1862,7 +1946,11 @@ describe("command sandbox helpers", () : void => {
     };
     const kept: Violation[] = filterViolations([
       { ...base, target: "/home/user/secret" },
-      { ...base, operation: "socket", target: "family AF_INET" },
+      {
+        ...base,
+        operation: "socket",
+        target: "family AF_INET",
+      },
       {
         ...base,
         pid: 0,
@@ -1883,7 +1971,13 @@ describe("command sandbox helpers", () : void => {
   it("recognizes only an unsupported net-relay gap", async () : Promise<void> => {
     const api: typeof Procage = await import("procage");
     const gap: (construct: string, kind: string) => never = (construct: string, kind: string): never =>
-      ({ construct, kind, target: "linux", subject: null, accept: [] }) as never;
+      ({
+        construct,
+        kind,
+        target: "linux",
+        subject: null,
+        accept: [],
+      }) as never;
     expect(relayGapReason(new Error("x"), api)).toBeUndefined();
     expect(
       relayGapReason(new api.CapabilityGapError("net-ip", [gap("net-ip", "unsupported")]), api),

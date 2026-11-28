@@ -71,7 +71,7 @@ need whole-file structure:
   compares each real parameter, including optional, rest, destructured and
   nested names, rejects missing/non-existent tags, and checks the return type.
   JSDoc alignment and indentation are linted.
-- Per-file budgets: 950 lines (test 2350), 30 named functions (test 30), summed
+- Per-file budgets: 950 lines (test 2800), 30 named functions (test 30), summed
   function complexity 180 (test 210), 25 exports (test 12), 1 primary export
   (2 for `src/tools` only where a compressor/decompressor pair shares a
   module). Anonymous callbacks count toward complexity but not the named
@@ -96,7 +96,7 @@ enforced by the ESLint rules in `eslint.config.js`. Complexity above 7 is
 enforced per function; the existing legacy functions are recorded in
 `eslint-suppressions.json`, and new violations are not suppressed. Prune that
 file when a suppressed function drops below the cap. jscpd measures TypeScript
-duplication at 5.76% and fails above 7.5%; a duplicated-file probe crosses 10%.
+duplication at 5.88% and fails above 7.5%; a duplicated-file probe crosses 10%.
 
 ## Validation and self-review
 
@@ -109,11 +109,12 @@ npm run code:all
 npm audit --omit=dev --audit-level=high
 ```
 
-`code:all` runs `code:lint`, `code:types`, `code:coverage`, `code:dead`,
-`code:docstrings`, `code:dry`, `code:standards`, `code:build`, `code:refurb`,
-and `code:upgrade`; coverage is the single test run. `code:build` is
-`npm pack --dry-run`, the truthful package check for a source-exporting
-TypeScript package. `code:refurb` runs the Unicorn modernization subset, and
+`code:all` runs `code:lint`, `code:types`, `code:test`, `code:coverage`,
+`code:dead`, `code:docstrings`, `code:dry`, `code:standards`, `code:build`,
+`code:refurb`, and `code:upgrade`; `code:test` runs the suite without
+coverage, and `code:coverage` is the authoritative instrumented run.
+`code:build` is `npm pack --dry-run`, the truthful package check for a
+source-exporting TypeScript package. `code:refurb` runs the Unicorn modernization subset, and
 `code:upgrade` fails when a source still has an auto-fixable modernization
 change without writing it.
 

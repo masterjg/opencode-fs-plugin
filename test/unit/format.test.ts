@@ -36,7 +36,11 @@ describe("format helpers", () : void => {
     const text: RenderedResult = renderResult({ stdout: Buffer.from("hello\n"), stderr: "warn" });
     expect(text.content).toContain("hello");
     expect(text.content).toContain("[stderr]\nwarn");
-    expect(text.metadata).toMatchObject({ ok: true, exitCode: 0, stderr: "warn" });
+    expect(text.metadata).toMatchObject({
+      ok: true,
+      exitCode: 0,
+      stderr: "warn",
+    });
 
     const textWithoutNewline: RenderedResult = renderResult({ stdout: Buffer.from("hello"), stderr: "warn" });
     expect(textWithoutNewline.content).toContain("hello\n[stderr]\nwarn");
@@ -113,7 +117,7 @@ describe("error helpers", () : void => {
       ["EISDIR", "not-file"],
       ["EIO", "io"],
     ];
-    for (const [errno, code] of (((cases as unknown as Iterable<[string, string]>) as unknown as Iterable<[string, string]>) as unknown as Iterable<[string, string]>)) {
+    for (const [errno, code] of cases) {
       expect(fromErrno(Object.assign(new Error(errno), { code: errno })).code).toBe(code);
     }
   });

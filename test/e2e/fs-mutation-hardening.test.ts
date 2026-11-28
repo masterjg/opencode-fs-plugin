@@ -64,15 +64,19 @@ afterEach(async () : Promise<void> => {
   copyState.yield = false;
   copyState.renameError = false;
   copyState.beforeRename = null;
-  for (const root of (((roots.splice(0) as unknown as Iterable<string>) as unknown as Iterable<string>) as unknown as Iterable<string>)) await fs.rm(root, { recursive: true, force: true });
-  for (const file of (((files.splice(0) as unknown as Iterable<string>) as unknown as Iterable<string>) as unknown as Iterable<string>)) await fs.rm(file, { force: true });
+  for (const root of (roots.splice(0) as unknown as Iterable<string>)) await fs.rm(root, { recursive: true, force: true });
+  for (const file of (files.splice(0) as unknown as Iterable<string>)) await fs.rm(file, { force: true });
 });
 
 async function setup(): Promise<{ root: string; outside: string; sb: Sandbox }> {
   const root: string = await makeRoot();
   const outside: string = await makeRoot("fs-plugin-outside-");
   roots.push(root, outside);
-  return { root, outside, sb: await Sandbox.create(root) };
+  return {
+    root,
+    outside,
+    sb: await Sandbox.create(root),
+  };
 }
 
 function unique(label: string): string {
@@ -117,7 +121,12 @@ describe("cp destination hardening", () : void => {
 
     const result: RunSpecResult<{ recursive?: boolean; archive?: boolean; verbose?: boolean; sources?: string[]; source?: string; force?: boolean; noClobber?: boolean; update?: boolean; preserve?: boolean; dereference?: boolean; destination: string; }> = await runSpec(
       cpTool,
-      { sources: ["link"], destination: "existing", archive: true, noClobber: true },
+      {
+        sources: ["link"],
+        destination: "existing",
+        archive: true,
+        noClobber: true,
+      },
       sb,
     );
     expect(result.result.metadata?.copied).toBe(0);
@@ -143,7 +152,11 @@ describe("cp destination hardening", () : void => {
     await expect(
       runSpec(
         cpTool,
-        { sources: ["src"], destination: "dest", recursive: true },
+        {
+          sources: ["src"],
+          destination: "dest",
+          recursive: true,
+        },
         sb,
       ),
     ).rejects.toMatchObject({ code: "invalid" });
@@ -165,7 +178,11 @@ describe("cp destination hardening", () : void => {
     await expect(
       runSpec(
         cpTool,
-        { sources: ["src"], destination: "dest", recursive: true },
+        {
+          sources: ["src"],
+          destination: "dest",
+          recursive: true,
+        },
         sb,
       ),
     ).rejects.toMatchObject({ code: "invalid" });
@@ -183,7 +200,11 @@ describe("cp destination hardening", () : void => {
     await expect(
       runSpec(
         cpTool,
-        { sources: ["src"], destination: "dest", recursive: true },
+        {
+          sources: ["src"],
+          destination: "dest",
+          recursive: true,
+        },
         sb,
       ),
     ).rejects.toMatchObject({ code: "invalid" });
@@ -201,7 +222,11 @@ describe("cp destination hardening", () : void => {
 
     await runSpec(
             cpTool,
-            { sources: ["link"], destination: "link2", archive: true },
+            {
+              sources: ["link"],
+              destination: "link2",
+              archive: true,
+            },
             sb,
           );
     expect(await fs.readlink(path.join(root, "link2"))).toBe("target");
@@ -217,7 +242,11 @@ describe("cp destination hardening", () : void => {
     await expect(
       runSpec(
         cpTool,
-        { sources: ["link"], destination: "link", archive: true },
+        {
+          sources: ["link"],
+          destination: "link",
+          archive: true,
+        },
         sb,
       ),
     ).rejects.toMatchObject({ code: "invalid" });
@@ -230,7 +259,11 @@ describe("cp destination hardening", () : void => {
 
     await runSpec(
             cpTool,
-            { sources: ["src"], destination: "new", noClobber: true },
+            {
+              sources: ["src"],
+              destination: "new",
+              noClobber: true,
+            },
             sb,
           );
     expect(await fs.readFile(path.join(root, "new"), "utf8")).toBe("src");
@@ -244,7 +277,11 @@ describe("cp destination hardening", () : void => {
     await expect(
       runSpec(
         cpTool,
-        { sources: ["link"], destination: "target", archive: true },
+        {
+          sources: ["link"],
+          destination: "target",
+          archive: true,
+        },
         sb,
       ),
     ).rejects.toMatchObject({ code: "invalid" });
@@ -259,7 +296,11 @@ describe("cp destination hardening", () : void => {
 
     await runSpec(
             cpTool,
-            { sources: ["dangling"], destination: "copy", archive: true },
+            {
+              sources: ["dangling"],
+              destination: "copy",
+              archive: true,
+            },
             sb,
           );
     expect(await fs.readlink(path.join(root, "copy"))).toBe("missing-target");
@@ -274,7 +315,11 @@ describe("cp destination hardening", () : void => {
 
     const result: RunSpecResult<{ recursive?: boolean; archive?: boolean; verbose?: boolean; sources?: string[]; source?: string; force?: boolean; noClobber?: boolean; update?: boolean; preserve?: boolean; dereference?: boolean; destination: string; }> = await runSpec(
       cpTool,
-      { sources: ["src"], destination: "dangling", noClobber: true },
+      {
+        sources: ["src"],
+        destination: "dangling",
+        noClobber: true,
+      },
       sb,
     );
     expect(result.result.metadata?.copied).toBe(0);
@@ -386,7 +431,11 @@ describe("cp destination hardening", () : void => {
     const expected: number = await makeSyntheticTree(root);
     const copied: RunSpecResult<{ recursive?: boolean; archive?: boolean; verbose?: boolean; sources?: string[]; source?: string; force?: boolean; noClobber?: boolean; update?: boolean; preserve?: boolean; dereference?: boolean; destination: string; }> = await runSpec(
       cpTool,
-      { sources: ["tree"], destination: "copy", recursive: true },
+      {
+        sources: ["tree"],
+        destination: "copy",
+        recursive: true,
+      },
       sb,
       { concurrency: 8 },
     );
@@ -424,7 +473,11 @@ describe("cp destination hardening", () : void => {
     copyState.yield = true;
     const result: RunSpecResult<{ recursive?: boolean; archive?: boolean; verbose?: boolean; sources?: string[]; source?: string; force?: boolean; noClobber?: boolean; update?: boolean; preserve?: boolean; dereference?: boolean; destination: string; }> = await runSpec(
       cpTool,
-      { sources, destination: "dest", recursive: true },
+      {
+        sources,
+        destination: "dest",
+        recursive: true,
+      },
       sb,
       { concurrency: 4 },
     );
@@ -497,7 +550,11 @@ describe("mv destination hardening", () : void => {
 
     await runSpec(
             mvTool,
-            { sources: ["a"], destination: "b", force: true },
+            {
+              sources: ["a"],
+              destination: "b",
+              force: true,
+            },
             sb,
           );
     expect(await pathExists(path.join(root, "a"))).toBe(false);
@@ -514,7 +571,11 @@ describe("mv destination hardening", () : void => {
     await expect(
       runSpec(
         mvTool,
-        { sources: ["source"], destination: "dest", force: true },
+        {
+          sources: ["source"],
+          destination: "dest",
+          force: true,
+        },
         sb,
       ),
     ).rejects.toMatchObject({ code: "not-empty" });
@@ -554,7 +615,11 @@ describe("mv destination hardening", () : void => {
     await expect(
       runSpec(
         mvTool,
-        { sources: ["source"], destination, noClobber: true },
+        {
+          sources: ["source"],
+          destination,
+          noClobber: true,
+        },
         sb,
       ),
     ).rejects.toMatchObject({ code: "cross-device" });
@@ -589,7 +654,11 @@ describe("mv destination hardening", () : void => {
 
     const move: Promise<RunSpecResult<{ verbose?: boolean; sources?: string[]; source?: string; force?: boolean; noClobber?: boolean; update?: boolean; destination: string; }>> = runSpec(
                                                                                                                                                                                      mvTool,
-                                                                                                                                                                                     { sources: ["src"], destination: "dest", update: true },
+                                                                                                                                                                                     {
+                                                                                                                                                                                       sources: ["src"],
+                                                                                                                                                                                       destination: "dest",
+                                                                                                                                                                                       update: true,
+                                                                                                                                                                                     },
                                                                                                                                                                                      sb,
                                                                                                                                                                                    );
     const error: unknown = await move.catch((value: unknown) : unknown => value);
@@ -748,7 +817,11 @@ describe("mktemp hardening", () : void => {
     try {
       const result: RunSpecResult<{ directory?: boolean; suffix?: string; template?: string; tmpdir?: string; }> = await runSpec(
         mktempTool,
-        { tmpdir: root, template: "d.XXX", directory: true },
+        {
+          tmpdir: root,
+          template: "d.XXX",
+          directory: true,
+        },
         sb,
       );
       const created: string = result.result.stdout.toString().trim();
@@ -779,35 +852,55 @@ describe("mktemp hardening", () : void => {
     await expect(
       runSpec(
         mktempTool,
-        { tmpdir: root, template: "ok.XXX", suffix: "/escape" },
+        {
+          tmpdir: root,
+          template: "ok.XXX",
+          suffix: "/escape",
+        },
         sb,
       ),
     ).rejects.toMatchObject({ code: "invalid" });
     await expect(
       runSpec(
         mktempTool,
-        { tmpdir: root, template: "ok.XXX", suffix: "..\\escape" },
+        {
+          tmpdir: root,
+          template: "ok.XXX",
+          suffix: "..\\escape",
+        },
         sb,
       ),
     ).rejects.toMatchObject({ code: "invalid" });
     await expect(
       runSpec(
         mktempTool,
-        { tmpdir: root, template: "ok.XXX", suffix: "." },
+        {
+          tmpdir: root,
+          template: "ok.XXX",
+          suffix: ".",
+        },
         sb,
       ),
     ).rejects.toMatchObject({ code: "invalid" });
     await expect(
       runSpec(
         mktempTool,
-        { tmpdir: root, template: "ok.XXX", suffix: ".." },
+        {
+          tmpdir: root,
+          template: "ok.XXX",
+          suffix: "..",
+        },
         sb,
       ),
     ).rejects.toMatchObject({ code: "invalid" });
     await expect(
       runSpec(
         mktempTool,
-        { tmpdir: root, template: "ok.XXX", suffix: "a\0b" },
+        {
+          tmpdir: root,
+          template: "ok.XXX",
+          suffix: "a\0b",
+        },
         sb,
       ),
     ).rejects.toMatchObject({ code: "invalid" });
@@ -823,7 +916,11 @@ describe("mktemp hardening", () : void => {
     await expect(
       runSpec(
         mktempTool,
-        { tmpdir: root, template: "x.XXX", suffix: ".suf" },
+        {
+          tmpdir: root,
+          template: "x.XXX",
+          suffix: ".suf",
+        },
         sb,
       ),
     ).rejects.toMatchObject({ code: "exists" });
@@ -839,7 +936,12 @@ describe("mktemp hardening", () : void => {
     await expect(
       runSpec(
         mktempTool,
-        { tmpdir: root, template: "d.XXX", suffix: ".suf", directory: true },
+        {
+          tmpdir: root,
+          template: "d.XXX",
+          suffix: ".suf",
+          directory: true,
+        },
         sb,
       ),
     ).rejects.toMatchObject({ code: "exists" });

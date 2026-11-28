@@ -239,7 +239,7 @@ export default Plugin.define({
         description: "Linux-style filesystem and text tools with native command semantics.",
       });
 
-      for (const spec of (((TOOLS as unknown as Iterable<AnyTool>) as unknown as Iterable<AnyTool>) as unknown as Iterable<AnyTool>)) {
+      for (const spec of TOOLS) {
         const schema: TSchema = withBackground(spec.schema);
         editor.add({
           name: spec.name,
@@ -378,7 +378,11 @@ export default Plugin.define({
                            null,
                            2,
                          ),
-                metadata: { ok: true, jobId: status.id, state: status.state },
+                metadata: {
+                  ok: true,
+                  jobId: status.id,
+                  state: status.state,
+                },
               };
             }
 
@@ -421,7 +425,11 @@ export default Plugin.define({
                          null,
                          2,
                        ),
-              metadata: { ok: true, jobId: status.id, state: status.state },
+              metadata: {
+                ok: true,
+                jobId: status.id,
+                state: status.state,
+              },
             };
           } catch (error: unknown) {
             if (error instanceof FsError) return renderError(error, error.code === "outside");

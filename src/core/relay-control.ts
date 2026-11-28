@@ -255,7 +255,7 @@ export class RelayControlServer {
    */
   private onData(session: ControlSession, chunk: Buffer): void {
     try {
-      for (const payload of (((session.reader.push(chunk) as unknown as Iterable<Buffer<ArrayBufferLike>>) as unknown as Iterable<Buffer<ArrayBufferLike>>) as unknown as Iterable<Buffer<ArrayBufferLike>>)) {
+      for (const payload of (session.reader.push(chunk) as unknown as Iterable<Buffer<ArrayBufferLike>>)) {
         this.dispatch(session, payload);
       }
     } catch {
@@ -383,7 +383,11 @@ export class RelayControlServer {
       session.decided.delete(oldest.value);
     }
     if (session.closed) return;
-    session.socket.write(encodeDecisionResponse({ id, verdict, reason }));
+    session.socket.write(encodeDecisionResponse({
+      id,
+      verdict,
+      reason,
+    }));
   }
 
   /**
@@ -394,7 +398,7 @@ export class RelayControlServer {
     if (session.closed) return;
     session.closed = true;
     clearTimeout(session.handshakeTimer);
-    for (const pending of (((session.active.values() as unknown as Iterable<PendingDecision>) as unknown as Iterable<PendingDecision>) as unknown as Iterable<PendingDecision>)) clearTimeout(pending.timer);
+    for (const pending of (session.active.values() as unknown as Iterable<PendingDecision>)) clearTimeout(pending.timer);
     session.active.clear();
     session.socket.destroy();
     this.session = undefined;

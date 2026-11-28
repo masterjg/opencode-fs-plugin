@@ -46,13 +46,17 @@ export const catTool: ToolSpec<Input> = {
       input.showTabs !== true &&
       input.showNonPrinting !== true
     ) {
-      return { stdout: await collect(stream), exitCode: 0, metadata: { paths } };
+      return {
+        stdout: await collect(stream),
+        exitCode: 0,
+        metadata: { paths },
+      };
     }
 
     const output: string[] = [];
     let number: number = 0;
     let blank: boolean = false;
-    for await (const line of (((lines(stream) as unknown as AsyncIterable<{ text: string; newline: boolean; }>) as unknown as AsyncIterable<{ text: string; newline: boolean; }>) as unknown as AsyncIterable<{ text: string; newline: boolean; }>)) {
+    for await (const line of (lines(stream) as unknown as AsyncIterable<{ text: string; newline: boolean; }>)) {
       if (input.squeezeBlank === true && line.text === "") {
         if (blank) continue;
         blank = true;
@@ -78,9 +82,13 @@ async function resolvePaths(
   paths: readonly string[],
 ): Promise<Array<{ requested: string; full: string }>> {
   const targets: Array<{ requested: string; full: string; target: ResolvedTarget }> = [];
-  for (const requested of (((paths as unknown as Iterable<string>) as unknown as Iterable<string>) as unknown as Iterable<string>)) {
+  for (const requested of paths) {
     const target: ResolvedTarget = await ctx.sandbox.resolveFollow(requested);
-    targets.push({ requested, full: target.full, target });
+    targets.push({
+      requested,
+      full: target.full,
+      target,
+    });
   }
   await ctx.permission.assert(targets.map(({ target }: { requested: string; full: string; target: ResolvedTarget; }) : { target: ResolvedTarget; boundary: string; } => ({ target, boundary: target.full })));
   return targets;

@@ -6,91 +6,182 @@
 /* eslint-disable complexity -- the checker is a single-pass validator */
 
 import { readFile, readdir } from "node:fs/promises";
+import * as os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import ts from "typescript";
 
 const repoRoot = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const sourceRoot = path.join(repoRoot, "src");
-const ioLimit = 32;
+const ioLimit = Math.max(1, os.availableParallelism());
 
-/** @param {readonly T[]} items @param {number} limit @param {(item: T) => Promise<R>} mapper @returns {Promise<R[]>} @template T, R */
-async function mapLimit(items, limit, mapper) {
-  const results = new Array(items.length);
+/** @param {readonly string[]} roots @returns {Promise<string[]>} */
+async function collectTypeScriptFiles(roots) {
+  const directories = [...roots];
+  const files = [];
+  await new Promise((resolve, reject) => {
+    let active = 0;
+    const pump = () => {
+      while (active < ioLimit && directories.length > 0) {
+        const directory = directories.shift();
+        active++;
+        readdir(directory, { withFileTypes: true })
+          .then((entries) => {
+            for (const entry of entries) {
+              const file = path.join(directory, entry.name);
+              if (entry.isDirectory()) directories.push(file);
+              else if (file.endsWith(".ts")) files.push(file);
+            }
+          })
+          .catch(reject)
+          .finally(() => {
+            active--;
+            pump();
+          });
+      }
+      if (active === 0 && directories.length === 0) resolve();
+    };
+    pump();
+  });
+  return files;
+}
+
+/** @param {readonly string[]} files @returns {Promise<Array<{ file: string, text: string }>>} */
+async function readTypeScriptFiles(files) {
+  const results = new Array(files.length);
   let next = 0;
   const worker = async () => {
     for (;;) {
       const index = next++;
-      if (index >= items.length) return;
-      results[index] = await mapper(items[index]);
+      if (index >= files.length) return;
+      results[index] = { file: files[index], text: await readFile(files[index], "utf8") };
     }
   };
-  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, () => worker()));
+  await Promise.all(Array.from({ length: Math.min(ioLimit, files.length) }, () => worker()));
   return results;
 }
 
-/** @param {string} directory @returns {Promise<string[]>} */
-async function collectTypeScriptFiles(directory) {
-  const entries = await readdir(directory, { withFileTypes: true });
-  const files = await mapLimit(entries, ioLimit, async (entry) => {
-    const file = path.join(directory, entry.name);
-    if (entry.isDirectory()) return collectTypeScriptFiles(file);
-    return file.endsWith(".ts") ? [file] : [];
-  });
-  return files.flat();
+/**
+ * Split a top-level separator while respecting (), [], {}, <>, and quotes.
+ * This is the supported grammar: TypeScript type text with balanced brackets.
+ *
+ * @param {string} text
+ * @param {string} separator
+ * @returns {string[]}
+ */
+function splitTopLevel(text, separator) {
+  const parts = [];
+  let depth = 0;
+  let start = 0;
+  let quote = "";
+  for (let index = 0; index < text.length; index++) {
+    const char = text[index];
+    if (quote !== "") {
+      if (char === quote && text[index - 1] !== "\\") quote = "";
+      continue;
+    }
+    if (char === '"' || char === "'" || char === "`") quote = char;
+    else if ("([{<".includes(char)) depth++;
+    else if (")]}>".includes(char)) depth--;
+    else if (char === separator && depth === 0) {
+      parts.push(text.slice(start, index));
+      start = index + 1;
+    }
+  }
+  parts.push(text.slice(start));
+  return parts;
 }
 
 /** @param {string} value @returns {string} */
 function canonicalType(value) {
   let text = value.replaceAll(/\s+/g, " ").trim();
-  for (;;) {
-    const changed = text
-      .replace(/^\((.*)\)$/s, "$1")
-      .replace(/^Array<(.*)>$/s, "$1[]")
-      .replace(/^ReadonlyArray<(.*)>$/s, "readonly $1[]")
-      .replace(/^Promise<(.*)>$/s, "Promise<$1>");
-    if (changed === text) break;
-    text = changed;
-  }
-  const union = text.split("|").map((part) => part.trim()).filter(Boolean);
-  if (union.length > 1) text = [...new Set(union)].sort().join(" | ");
+  while (text.startsWith("(") && text.endsWith(")")) text = text.slice(1, -1).trim();
+  const array = /^Array<(.+)>$/.exec(text);
+  if (array) text = `${array[1].trim()}[]`;
+  const readonlyArray = /^ReadonlyArray<(.+)>$/.exec(text);
+  if (readonlyArray) text = `readonly ${readonlyArray[1].trim()}[]`;
+  const union = splitTopLevel(text, "|").map((part) => part.trim()).filter((part) => part.length > 0);
+  if (union.length > 1) return [...new Set(union)].sort().join(" | ");
   return text;
 }
 
 /** @param {string} value @returns {string} */
 function optionalBase(value) {
-  const canonical = canonicalType(value);
-  return canonical.replaceAll(/(^| \| )undefined($| \| )/g, " ").replaceAll(/\s+/g, " ").trim();
+  const union = splitTopLevel(canonicalType(value), "|").map((part) => part.trim());
+  return union.filter((part) => part !== "undefined").join(" | ");
 }
 
-/** @param {ts.BindingName} name @param {Set<string>} names */
-function collectBindingNames(name, names) {
+/** @param {string} value @returns {string | undefined} */
+function elementType(value) {
+  const canonical = canonicalType(value);
+  if (canonical.endsWith("[]")) return canonical.slice(0, -2).trim();
+  const array = /^Array<(.+)>$/.exec(canonical);
+  return array?.[1].trim();
+}
+
+/** @param {string} text @returns {boolean} */
+function validTypeText(text) {
+  const source = ts.createSourceFile("type.ts", `type __T = ${text};`, ts.ScriptTarget.Latest, true);
+  return source.parseDiagnostics.length === 0;
+}
+
+/**
+ * @param {ts.BindingName} name
+ * @param {string[]} prefix
+ * @param {boolean} optional
+ * @param {Map<string, { path: string[], optional: boolean }>} paths
+ */
+function collectBindingPaths(name, prefix, optional, paths) {
   if (ts.isIdentifier(name)) {
-    names.add(name.text);
+    paths.set(name.text, { path: prefix, optional });
     return;
   }
-  for (const element of name.elements) {
-    if (!ts.isOmittedExpression(element)) collectBindingNames(element.name, names);
+  const indexed = ts.isArrayBindingPattern(name);
+  for (const [index, element] of name.elements.entries()) {
+    if (ts.isOmittedExpression(element)) continue;
+    const property = indexed ? undefined : element.propertyName ?? (ts.isIdentifier(element.name) ? element.name : undefined);
+    const pathPart = indexed ? String(index) : property?.getText().replaceAll(/^["']|["']$/g, "");
+    collectBindingPaths(
+      element.name,
+      pathPart === undefined ? prefix : [...prefix, pathPart],
+      optional || element.initializer !== undefined,
+      paths,
+    );
   }
+}
+
+/**
+ * Resolve the type and optionality of a nested property path.
+ *
+ * @param {ts.TypeNode | undefined} type
+ * @param {string[]} parts
+ * @returns {{ text: string, optional: boolean } | undefined}
+ */
+function propertyInfo(type, parts) {
+  let current = type;
+  let optional = false;
+  for (const part of parts) {
+    if (current === undefined) return undefined;
+    if (ts.isTupleTypeNode(current)) {
+      const element = current.elements[Number(part)];
+      current = element === undefined ? undefined : ts.isNamedTupleMember(element) ? element.type : element;
+      optional = false;
+      continue;
+    }
+    if (!ts.isTypeLiteralNode(current)) return undefined;
+    const property = current.members.find(
+      (member) => ts.isPropertySignature(member) && member.name?.getText().replaceAll(/^["']|["']$/g, "") === part,
+    );
+    current = property?.type;
+    optional = property?.questionToken !== undefined;
+  }
+  return current === undefined ? undefined : { text: current.getText(), optional };
 }
 
 /** @param {ts.Node} tag @returns {string} */
 function tagType(tag) {
   if (!tag.typeExpression) return "";
   return tag.typeExpression.type.getText().replaceAll(/\s+/g, " ").trim();
-}
-
-/** @param {ts.TypeNode | undefined} type @param {string[]} parts @returns {string | undefined} */
-function propertyType(type, parts) {
-  let current = type;
-  for (const part of parts) {
-    if (current === undefined || !ts.isTypeLiteralNode(current)) return undefined;
-    const property = current.members.find(
-      (member) => ts.isPropertySignature(member) && member.name?.getText() === part,
-    );
-    current = property?.type;
-  }
-  return current?.getText();
 }
 
 /**
@@ -103,59 +194,89 @@ function propertyType(type, parts) {
 export function checkJSDocNode(sourceFile, node) {
   const docs = ts.getJSDocCommentsAndTags(node).filter((entry) => ts.isJSDoc(entry));
   if (docs.length === 0) return [];
-  const names = new Set();
-  for (const parameter of node.parameters) collectBindingNames(parameter.name, names);
-  const parameters = new Map();
-  const bindingParameters = new Map();
+  const bindings = new Map();
   for (const parameter of node.parameters) {
-    if (ts.isIdentifier(parameter.name)) parameters.set(parameter.name.text, parameter);
-    else {
-      const bound = new Set();
-      collectBindingNames(parameter.name, bound);
-      for (const name of bound) bindingParameters.set(name, parameter);
+    const parameterOptional = parameter.questionToken !== undefined || parameter.initializer !== undefined;
+    if (ts.isIdentifier(parameter.name)) {
+      bindings.set(parameter.name.text, { parameter, path: undefined, optional: parameterOptional });
+    } else {
+      const paths = new Map();
+      collectBindingPaths(parameter.name, [], parameterOptional, paths);
+      for (const [name, binding] of paths) bindings.set(name, { parameter, path: binding.path, optional: binding.optional });
     }
   }
   const documented = new Set();
   const problems = [];
   const where = (position) =>
     `${path.relative(repoRoot, sourceFile.fileName)}:${sourceFile.getLineAndCharacterOfPosition(position).line + 1}`;
+  let hasReturnTag = false;
   for (const tag of ts.getJSDocTags(node)) {
     if (ts.isJSDocParameterTag(tag)) {
+      const bracketed = tag.isBracketed === true;
       const rawName = tag.name.getText().replaceAll(/^\[|\]$/g, "");
-      const root = rawName.split(".")[0];
+      const parts = rawName.split(".");
+      const root = parts[0];
+      const binding = bindings.get(root);
       documented.add(root);
-      if (!names.has(root)) {
+      if (binding === undefined) {
         problems.push(`${where(tag.pos)} @param ${rawName} does not name a parameter`);
         continue;
+      }
+      const { parameter, path: bindingPath, optional: bindingOptional } = binding;
+      const nested = bindingPath === undefined ? parts.slice(1) : [...bindingPath, ...parts.slice(1)];
+      const property = nested.length === 0 ? undefined : propertyInfo(parameter.type, nested);
+      const optional = bindingOptional || property?.optional === true;
+      if (optional !== bracketed) {
+        problems.push(`${where(tag.pos)} @param ${rawName} must ${optional ? "use [name]" : "not use [name]"}`);
       }
       const type = tagType(tag);
       if (type === "") {
         problems.push(`${where(tag.pos)} @param ${rawName} has no visible type`);
         continue;
       }
-      const parameter = parameters.get(root) ?? bindingParameters.get(root);
-      if (parameter === undefined) continue;
+      if (parameter.dotDotDotToken && !type.startsWith("...")) {
+        problems.push(`${where(tag.pos)} @param ${rawName} must use a rest type {...Type}`);
+        continue;
+      }
+      if (!parameter.dotDotDotToken && type.startsWith("...")) {
+        problems.push(`${where(tag.pos)} @param ${rawName} must not use a rest type`);
+        continue;
+      }
       if (parameter.type === undefined) {
         problems.push(`${where(tag.pos)} @param ${rawName} has no TypeScript annotation`);
         continue;
       }
-      const nested = rawName.split(".");
-      const expectedText = nested.length > 1 && !ts.isIdentifier(parameter.name)
-        ? propertyType(parameter.type, nested) ?? parameter.type.getText()
-        : parameter.type.getText();
+      const expectedText = nested.length === 0
+        ? parameter.type.getText().replaceAll(/\s+/g, " ").trim()
+        : property?.text;
+      if (expectedText === undefined) {
+        problems.push(`${where(tag.pos)} @param ${rawName} has no resolvable TypeScript property type`);
+        continue;
+      }
       const expected = parameter.dotDotDotToken
-        ? canonicalType(expectedText).replace(/\[\]$/, "")
-        : tag.name.getText().startsWith("[")
+        ? elementType(expectedText)
+        : optional
           ? optionalBase(expectedText)
           : canonicalType(expectedText);
-      const actual = tag.name.getText().startsWith("[") || type.startsWith("...")
-        ? optionalBase(type.replace(/^\.\.\./, ""))
-        : canonicalType(type);
+      if (expected === undefined) {
+        problems.push(`${where(tag.pos)} @param ${rawName} has an unsupported array type`);
+        continue;
+      }
+      const actual = parameter.dotDotDotToken || type.startsWith("...")
+        ? elementType(type.replace(/^\.\.\./, ""))
+        : optional
+          ? optionalBase(type)
+          : canonicalType(type);
+      if (actual === undefined || !validTypeText(parameter.dotDotDotToken ? `${actual}[]` : actual)) {
+        problems.push(`${where(tag.pos)} @param ${rawName} has an unsupported type grammar`);
+        continue;
+      }
       if (actual !== expected) {
         problems.push(`${where(tag.pos)} @param ${rawName}: JSDoc {${type}} != TypeScript {${expectedText}}`);
       }
     }
     if (ts.isJSDocReturnTag(tag)) {
+      hasReturnTag = true;
       const type = tagType(tag);
       if (type === "") {
         problems.push(`${where(tag.pos)} @returns has no visible type`);
@@ -167,14 +288,22 @@ export function checkJSDocNode(sourceFile, node) {
       }
       const expected = canonicalType(node.type.getText());
       const actual = canonicalType(type);
+      if (!validTypeText(actual)) {
+        problems.push(`${where(tag.pos)} @returns has an unsupported type grammar`);
+        continue;
+      }
       if (actual !== expected) {
         problems.push(`${where(tag.pos)} @returns: JSDoc {${type}} != TypeScript {${node.type.getText()}}`);
       }
     }
   }
-  for (const name of names) {
-    if (!documented.has(name)) {
-      problems.push(`${where(node.getStart())} missing @param ${name}`);
+  for (const name of bindings.keys()) {
+    if (!documented.has(name)) problems.push(`${where(node.getStart())} missing @param ${name}`);
+  }
+  if (!ts.isConstructorDeclaration(node) && node.type) {
+    const normalized = node.type.getText().replaceAll(/\s+/g, " ").trim();
+    if (!hasReturnTag && normalized !== "void" && normalized !== "undefined" && normalized !== "never") {
+      problems.push(`${where(node.getStart())} missing @returns`);
     }
   }
   return problems;
@@ -184,7 +313,15 @@ export function checkJSDocNode(sourceFile, node) {
 export function checkJSDocSource(sourceFile) {
   const problems = [];
   const visit = (node) => {
-    if (ts.isFunctionLike(node) && !ts.isMethodSignature(node) && !ts.isCallSignatureDeclaration(node) && !ts.isFunctionTypeNode(node) && !ts.isConstructorTypeNode(node) && !ts.isConstructSignatureDeclaration(node) && !ts.isIndexSignatureDeclaration(node)) {
+    if (
+      ts.isFunctionLike(node) &&
+      !ts.isMethodSignature(node) &&
+      !ts.isCallSignatureDeclaration(node) &&
+      !ts.isFunctionTypeNode(node) &&
+      !ts.isConstructorTypeNode(node) &&
+      !ts.isConstructSignatureDeclaration(node) &&
+      !ts.isIndexSignatureDeclaration(node)
+    ) {
       problems.push(...checkJSDocNode(sourceFile, node));
     }
     ts.forEachChild(node, visit);
@@ -194,14 +331,9 @@ export function checkJSDocSource(sourceFile) {
 }
 
 async function main() {
-  const files = await collectTypeScriptFiles(sourceRoot);
-  if (files.length === 0) {
-    throw new Error("JSDoc check: no src TypeScript files discovered");
-  }
-  const entries = await mapLimit(files, ioLimit, async (file) => ({
-    file,
-    text: await readFile(file, "utf8"),
-  }));
+  const files = await collectTypeScriptFiles([sourceRoot]);
+  if (files.length === 0) throw new Error("JSDoc check: no src TypeScript files discovered");
+  const entries = await readTypeScriptFiles(files);
   const problems = [];
   for (const { file, text } of entries) {
     const sourceFile = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true);

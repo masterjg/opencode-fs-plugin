@@ -100,7 +100,7 @@ vi.mock("node:net", () : { createServer: (onConnection: (socket: FakeNodeSocket)
         return this;
       }
       queueMicrotask(() : void => {
-        for (const listener of (((this.errorListeners as unknown as Iterable<(error: Error) => void>) as unknown as Iterable<(error: Error) => void>) as unknown as Iterable<(error: Error) => void>)) listener(state.listenError);
+        for (const listener of this.errorListeners) listener(state.listenError);
       });
       return this;
     }
@@ -125,14 +125,18 @@ beforeEach(() : void => {
 });
 
 afterEach(async () : Promise<void> => {
-  for (const root of (((roots.splice(0) as unknown as Iterable<string>) as unknown as Iterable<string>) as unknown as Iterable<string>)) await fs.rm(root, { recursive: true, force: true });
+  for (const root of (roots.splice(0) as unknown as Iterable<string>)) await fs.rm(root, { recursive: true, force: true });
 });
 
 describe("relay control start error", () : void => {
   it("rejects and removes its directory when listen emits an asynchronous error", async () : Promise<void> => {
     const baseDir: string = await makeRoot("relay-start-error-");
     roots.push(baseDir);
-    const server: RelayControlServer = new RelayControlServer({ runId: 1n, assertNetwork: async () : Promise<void> => {}, baseDir });
+    const server: RelayControlServer = new RelayControlServer({
+      runId: 1n,
+      assertNetwork: async () : Promise<void> => {},
+      baseDir,
+    });
 
     await expect(server.start()).rejects.toMatchObject({
       code: "io",

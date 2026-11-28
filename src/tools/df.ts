@@ -42,7 +42,7 @@ import type { ResolvedTarget } from "../core/sandbox.js";
          ? `${typeHeader}Filesystem Inodes IUsed IFree IUse% Mounted on`
          : `${typeHeader}Filesystem Size Used Avail Use% Mounted on`,
      );
-     for (const requested of (((paths as unknown as Iterable<string>) as unknown as Iterable<string>) as unknown as Iterable<string>)) {
+     for (const requested of paths) {
        const target: ResolvedTarget = await ctx.sandbox.resolveExisting(requested, { allowRoot: true });
        await ctx.permission.assert([{ target, boundary: target.full }]);
        let stats: StatsFs;

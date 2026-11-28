@@ -26,7 +26,11 @@ const GzipSchema: TObject<{ paths: TOptional<TArray<TString>>; keep: TOptional<T
     keep: Type.Optional(Type.Boolean({ description: "Keep the input file (`-k`)." })),
     force: Type.Optional(Type.Boolean({ description: "Overwrite existing output (`-f`)." })),
     stdout: Type.Optional(Type.Boolean({ description: "Write compressed data to stdout (`-c`)." })),
-    level: Type.Optional(Type.Integer({ minimum: 0, maximum: 9, description: "Compression level (`-1`..`-9`)." })),
+    level: Type.Optional(Type.Integer({
+      minimum: 0,
+      maximum: 9,
+      description: "Compression level (`-1`..`-9`).",
+    })),
   },
   { additionalProperties: false },
 );
@@ -57,15 +61,23 @@ export const gzipTool: ToolSpec<GzipInput> = {
     if (input.paths === undefined || input.paths.length === 0) {
       if (io.stdin === undefined) throw new FsError("no input files and no stdin.", "invalid");
       const compressed: NonSharedBuffer = await gzipAsync(await collect(io.stdin), { level: input.level ?? 6 });
-      return { stdout: compressed, exitCode: 0, metadata: { stdin: true } };
+      return {
+        stdout: compressed,
+        exitCode: 0,
+        metadata: { stdin: true },
+      };
     }
     const targets: Array<{ requested: string; source: ResolvedTarget; destination: ResolvedTarget }> = [];
-    for (const requested of (((input.paths as unknown as Iterable<string>) as unknown as Iterable<string>) as unknown as Iterable<string>)) {
+    for (const requested of input.paths) {
       const source: ResolvedTarget = await ctx.sandbox.resolveFollow(requested);
       const destination: ResolvedTarget = input.stdout === true
         ? source
         : await resolveOutputTarget(ctx.sandbox, `${requested}.gz`);
-      targets.push({ requested, source, destination });
+      targets.push({
+        requested,
+        source,
+        destination,
+      });
     }
     await ctx.permission.assert(
       targets.flatMap(({ source, destination }: { requested: string; source: ResolvedTarget; destination: ResolvedTarget; }) : { target: ResolvedTarget; boundary: string; }[] => [
@@ -100,7 +112,11 @@ export const gzipTool: ToolSpec<GzipInput> = {
     },
                                                ctx.signal,
                                              );
-    if (input.stdout === true) return { stdout: Buffer.concat(results), exitCode: 0, metadata: { files: input.paths } };
+    if (input.stdout === true) return {
+      stdout: Buffer.concat(results),
+      exitCode: 0,
+      metadata: { files: input.paths },
+    };
     return textResult("", { files: input.paths });
   },
 };
@@ -119,18 +135,26 @@ export const gunzipTool: ToolSpec<GunzipInput> = {
       const data: NonSharedBuffer = await gunzipAsync(await collect(io.stdin)).catch((error: unknown) : never => {
         throw fromErrno(error);
       });
-      return { stdout: data, exitCode: 0, metadata: { stdin: true } };
+      return {
+        stdout: data,
+        exitCode: 0,
+        metadata: { stdin: true },
+      };
     }
     const suffix: string = input.suffix ?? ".gz";
     const targets: Array<{ requested: string; source: ResolvedTarget; destination: ResolvedTarget }> = [];
-    for (const requested of (((input.paths as unknown as Iterable<string>) as unknown as Iterable<string>) as unknown as Iterable<string>)) {
+    for (const requested of input.paths) {
       if (!requested.endsWith(suffix)) throw new FsError(`"${requested}" does not end with ${suffix}.`, "invalid");
       const source: ResolvedTarget = await ctx.sandbox.resolveFollow(requested);
       const output: string = requested.slice(0, -suffix.length);
       const destination: ResolvedTarget = input.stdout === true
         ? source
         : await resolveOutputTarget(ctx.sandbox, output);
-      targets.push({ requested, source, destination });
+      targets.push({
+        requested,
+        source,
+        destination,
+      });
     }
     await ctx.permission.assert(
       targets.flatMap(({ source, destination }: { requested: string; source: ResolvedTarget; destination: ResolvedTarget; }) : { target: ResolvedTarget; boundary: string; }[] => [
@@ -171,7 +195,11 @@ export const gunzipTool: ToolSpec<GunzipInput> = {
                                                ctx.signal,
                                              );
     /* v8 ignore next */
-    if (input.stdout === true) return { stdout: Buffer.concat(results), exitCode: 0, metadata: { files: input.paths } };
+    if (input.stdout === true) return {
+      stdout: Buffer.concat(results),
+      exitCode: 0,
+      metadata: { files: input.paths },
+    };
     return textResult("", { files: input.paths });
   },
 };

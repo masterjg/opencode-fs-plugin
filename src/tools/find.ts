@@ -19,7 +19,17 @@ import type { RunContext, ToolResult } from "../core/types.js";
 import type { ResolvedTarget } from "../core/sandbox.js";
 import type { WalkEntry } from "../core/fsutil.js";
 
-const Schema: TObject<{ paths: TOptional<TArray<TString>>; path: TOptional<TString>; name: TOptional<TString>; iname: TOptional<TString>; pathPattern: TOptional<TString>; lname: TOptional<TString>; ilname: TOptional<TString>; regex: TOptional<TString>; iregex: TOptional<TString>; type: TOptional<TUnion<[TLiteral<"f">, TLiteral<"d">, TLiteral<"l">, TLiteral<"p">, TLiteral<"s">]>>; size: TOptional<TString>; mtime: TOptional<TString>; mmin: TOptional<TString>; maxDepth: TOptional<TInteger>; minDepth: TOptional<TInteger>; empty: TOptional<TBoolean>; perm: TOptional<TString>; uid: TOptional<TInteger>; gid: TOptional<TInteger>; user: TOptional<TString>; group: TOptional<TString>; links: TOptional<TString>; inum: TOptional<TInteger>; samefile: TOptional<TString>; fstype: TOptional<TString>; newer: TOptional<TString>; newerXY: TOptional<TString>; printf: TOptional<TString>; follow: TOptional<TBoolean>; print0: TOptional<TBoolean>; sort: TOptional<TBoolean>; action: TOptional<TUnion<[TLiteral<"print">, TLiteral<"delete">, TLiteral<"trash">]>>; recursive: TOptional<TBoolean>; }> = Type.Object(
+const Schema: TObject<{ paths: TOptional<TArray<TString>>; path: TOptional<TString>; name: TOptional<TString>; iname: TOptional<TString>; pathPattern: TOptional<TString>; lname: TOptional<TString>; ilname: TOptional<TString>; regex: TOptional<TString>; iregex: TOptional<TString>; type: TOptional<TUnion<[
+  TLiteral<"f">,
+  TLiteral<"d">,
+  TLiteral<"l">,
+  TLiteral<"p">,
+  TLiteral<"s">,
+]>>; size: TOptional<TString>; mtime: TOptional<TString>; mmin: TOptional<TString>; maxDepth: TOptional<TInteger>; minDepth: TOptional<TInteger>; empty: TOptional<TBoolean>; perm: TOptional<TString>; uid: TOptional<TInteger>; gid: TOptional<TInteger>; user: TOptional<TString>; group: TOptional<TString>; links: TOptional<TString>; inum: TOptional<TInteger>; samefile: TOptional<TString>; fstype: TOptional<TString>; newer: TOptional<TString>; newerXY: TOptional<TString>; printf: TOptional<TString>; follow: TOptional<TBoolean>; print0: TOptional<TBoolean>; sort: TOptional<TBoolean>; action: TOptional<TUnion<[
+  TLiteral<"print">,
+  TLiteral<"delete">,
+  TLiteral<"trash">,
+]>>; recursive: TOptional<TBoolean>; }> = Type.Object(
   {
     paths: Type.Optional(Type.Array(Type.String({ minLength: 1 }), { description: "Starting paths. Default: ['.']." })),
     path: Type.Optional(Type.String({ minLength: 1, description: "Alias for a single element of `paths`." })),
@@ -185,7 +195,7 @@ export const findTool: ToolSpec<Input> = {
     patterns.gid = input.gid ?? await resolveId(input.group, "group");
 
     const found: Match[] = [];
-    for (const requested of (((paths as unknown as Iterable<string>) as unknown as Iterable<string>) as unknown as Iterable<string>)) {
+    for (const requested of paths) {
       const target: ResolvedTarget = await ctx.sandbox.resolveExisting(requested, { allowRoot: true });
       await ctx.permission.assert([{ target, boundary: target.full }]);
       /* v8 ignore next 3 */
@@ -201,7 +211,14 @@ export const findTool: ToolSpec<Input> = {
                     patterns,
                     0)
                   ) {
-          found.push({ requested, full: target.full, stats: rootStats, root: target.full, depth: 0, isRoot: true });
+          found.push({
+            requested,
+            full: target.full,
+            stats: rootStats,
+            root: target.full,
+            depth: 0,
+            isRoot: true,
+          });
         }
         continue;
       }
@@ -214,18 +231,25 @@ export const findTool: ToolSpec<Input> = {
                     patterns,
                     0)
                   ) {
-          found.push({ requested, full: target.full, stats: rootStats, root: target.full, depth: 0, isRoot: true });
+          found.push({
+            requested,
+            full: target.full,
+            stats: rootStats,
+            root: target.full,
+            depth: 0,
+            isRoot: true,
+          });
         }
         continue;
       }
-      for (const entry of (((await walkAll(target.full, {
+      for (const entry of (await walkAll(target.full, {
         recursive: true,
         followSymlinks: input.follow === true,
         ...(input.maxDepth === undefined ? {} : { maxDepth: input.maxDepth }),
         includeHidden: true,
         signal: ctx.signal,
         concurrency: ctx.concurrency,
-      }) as unknown as Iterable<WalkEntry>) as unknown as Iterable<WalkEntry>) as unknown as Iterable<WalkEntry>)) {
+      }) as unknown as Iterable<WalkEntry>)) {
         const relative: string = path.relative(target.full, entry.path);
         const depth: number = relative.split(path.sep).length;
         if (input.minDepth !== undefined && depth < input.minDepth) continue;
@@ -236,7 +260,14 @@ export const findTool: ToolSpec<Input> = {
                     patterns,
                     depth)
                   ) {
-          found.push({ requested: entry.path, full: entry.path, stats: entry.stats, root: target.full, depth, isRoot: false });
+          found.push({
+            requested: entry.path,
+            full: entry.path,
+            stats: entry.stats,
+            root: target.full,
+            depth,
+            isRoot: false,
+          });
         }
       }
     }
@@ -247,27 +278,43 @@ export const findTool: ToolSpec<Input> = {
         .sort((a: Match, b: Match) : number => b.depth - a.depth || a.full.localeCompare(b.full));
       const unique: Match[] = [...new Map(targets.map((match: Match) : [string, Match] => [match.full, match])).values()];
       if (unique.length === 0) {
-        return textResult("", { found: found.length, action, ...(action === "delete" ? { removed: [] } : { trashed: [] }) });
+        return textResult("", {
+          found: found.length,
+          action,
+          ...(action === "delete" ? { removed: [] } : { trashed: [] }),
+        });
       }
       const pathsToChange: string[] = unique.map((match: Match) : string => match.full);
       if (action === "delete") {
         const result: ToolResult = await rmTool.run(
           { ...ctx, permission: ctx.permissionFor("fs_rm") },
-          { paths: pathsToChange, recursive: input.recursive === true, force: true },
+          {
+            paths: pathsToChange,
+            recursive: input.recursive === true,
+            force: true,
+          },
           {},
         );
-        return textResult("", { found: found.length, action, ...result.metadata });
+        return textResult("", {
+          found: found.length,
+          action,
+          ...result.metadata,
+        });
       }
       const result: ToolResult = await trashTool.run(
         { ...ctx, permission: ctx.permissionFor("fs_trash") },
         { paths: pathsToChange },
         {},
       );
-      return textResult("", { found: found.length, action, ...result.metadata });
+      return textResult("", {
+        found: found.length,
+        action,
+        ...result.metadata,
+      });
     }
 
     const results: string[] = [];
-    for (const match of (((found as unknown as Iterable<Match>) as unknown as Iterable<Match>) as unknown as Iterable<Match>)) {
+    for (const match of found) {
       results.push(await render(
                            match.requested,
                            match.full,
@@ -394,7 +441,11 @@ async function parseNewerXY(
   const match: RegExpExecArray | null = /^([acmB])([acmB]):(.+)$/.exec(expression);
   if (match === null) throw new FsError("newerXY must look like mm:/path.", "invalid");
   const reference: Stats | BigIntStats = await referenceStats(ctx, match[3] as string);
-  return { x: match[1] as NewerXY["x"], y: match[2] as NewerXY["y"], value: timeValue(reference, match[2] as NewerXY["y"]) };
+  return {
+    x: match[1] as NewerXY["x"],
+    y: match[2] as NewerXY["y"],
+    value: timeValue(reference, match[2] as NewerXY["y"]),
+  };
 }
 
 const TIME_FIELDS: { readonly a: "atimeMs"; readonly c: "ctimeMs"; readonly m: "mtimeMs"; readonly B: "birthtimeMs"; } = {
@@ -420,7 +471,7 @@ async function loadUserMap(): Promise<Map<string, number>> {
   userMap = new Map();
   /* v8 ignore next -- /etc/passwd exists on supported Linux systems */
   const text: string = await fs.readFile("/etc/passwd", "utf8").catch(() : string => "");
-  for (const line of (((text.split("\n") as unknown as Iterable<string>) as unknown as Iterable<string>) as unknown as Iterable<string>)) {
+  for (const line of (text.split("\n") as unknown as Iterable<string>)) {
     const fields: string[] = line.split(":");
     if (fields.length > 2) userMap.set(fields[0] as string, Number(fields[2]));
   }
@@ -432,7 +483,7 @@ async function loadGroupMap(): Promise<Map<string, number>> {
   groupMap = new Map();
   /* v8 ignore next -- /etc/group exists on supported Linux systems */
   const text: string = await fs.readFile("/etc/group", "utf8").catch(() : string => "");
-  for (const line of (((text.split("\n") as unknown as Iterable<string>) as unknown as Iterable<string>) as unknown as Iterable<string>)) {
+  for (const line of (text.split("\n") as unknown as Iterable<string>)) {
     const fields: string[] = line.split(":");
     if (fields.length > 2) groupMap.set(fields[0] as string, Number(fields[2]));
   }

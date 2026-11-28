@@ -35,7 +35,11 @@ function deferred<T>(): Deferred<T> {
     resolve = res;
     reject = rej;
   });
-  return { promise, resolve, reject };
+  return {
+    promise,
+    resolve,
+    reject,
+  };
 }
 
 interface FrameWaiter {
@@ -60,7 +64,7 @@ class Client {
     socket.on("close", () : void => {
       this.closed = true;
       this.resolveClose();
-      for (const waiter of (((this.waiters.splice(0) as unknown as Iterable<FrameWaiter>) as unknown as Iterable<FrameWaiter>) as unknown as Iterable<FrameWaiter>)) {
+      for (const waiter of (this.waiters.splice(0) as unknown as Iterable<FrameWaiter>)) {
         clearTimeout(waiter.timer);
         waiter.reject(new Error("control link closed"));
       }
@@ -147,7 +151,12 @@ function helloPayload(runId: bigint = 7n, pid: number = 4242, version: number = 
 }
 
 function request(id: bigint, resource: string, port: number = 443, proto: 1 | 2 = 1): Buffer {
-  return encodeDecisionRequest({ id, resource, port, proto });
+  return encodeDecisionRequest({
+    id,
+    resource,
+    port,
+    proto,
+  });
 }
 
 function parseAck(payload: Buffer): { type: number; version: number; protocol: number; maxInflight: number; runId: bigint; } {
@@ -191,9 +200,9 @@ const clients: Client[] = [];
 const roots: string[] = [];
 
 afterEach(async () : Promise<void> => {
-  for (const client of (((clients.splice(0) as unknown as Iterable<Client>) as unknown as Iterable<Client>) as unknown as Iterable<Client>)) client.destroy();
+  for (const client of (clients.splice(0) as unknown as Iterable<Client>)) client.destroy();
   await Promise.all(servers.splice(0).map(async (server: RelayControlServer) : Promise<void> => server.close()));
-  for (const root of (((roots.splice(0) as unknown as Iterable<string>) as unknown as Iterable<string>) as unknown as Iterable<string>)) await fs.rm(root, { recursive: true, force: true });
+  for (const root of (roots.splice(0) as unknown as Iterable<string>)) await fs.rm(root, { recursive: true, force: true });
 });
 
 async function makeServer(
@@ -270,9 +279,21 @@ describe("RelayControlServer", () : void => {
     const base: { assertNetwork: () => Promise<void>; } = { assertNetwork: async () : Promise<void> => {} };
     expect(() : RelayControlServer => new RelayControlServer({ ...base, runId: -1n })).toThrow(/unsigned 64-bit/);
     expect(() : RelayControlServer => new RelayControlServer({ ...base, runId: 1n << 64n })).toThrow(/unsigned 64-bit/);
-    expect(() : RelayControlServer => new RelayControlServer({ ...base, runId: 1n, maxInflight: 1.5 })).toThrow(/maxInflight/);
-    expect(() : RelayControlServer => new RelayControlServer({ ...base, runId: 1n, maxInflight: 0 })).toThrow(/maxInflight/);
-    expect(() : RelayControlServer => new RelayControlServer({ ...base, runId: 1n, maxInflight: 0x1_0000_0000 })).toThrow(/maxInflight/);
+    expect(() : RelayControlServer => new RelayControlServer({
+      ...base,
+      runId: 1n,
+      maxInflight: 1.5,
+    })).toThrow(/maxInflight/);
+    expect(() : RelayControlServer => new RelayControlServer({
+      ...base,
+      runId: 1n,
+      maxInflight: 0,
+    })).toThrow(/maxInflight/);
+    expect(() : RelayControlServer => new RelayControlServer({
+      ...base,
+      runId: 1n,
+      maxInflight: 0x1_0000_0000,
+    })).toThrow(/maxInflight/);
   });
 
   it("cleans up when the directory cannot be created", async () : Promise<void> => {
@@ -291,7 +312,11 @@ describe("RelayControlServer", () : void => {
     roots.push(root);
     const baseDir: string = path.join(root, "x".repeat(120));
     await fs.mkdir(baseDir);
-    const server: RelayControlServer = new RelayControlServer({ runId: 1n, assertNetwork: async () : Promise<void> => {}, baseDir });
+    const server: RelayControlServer = new RelayControlServer({
+      runId: 1n,
+      assertNetwork: async () : Promise<void> => {},
+      baseDir,
+    });
     await expect(server.start()).rejects.toThrow(/failed to start/);
     expect(await fs.readdir(baseDir)).toEqual([]);
   });
@@ -328,7 +353,7 @@ describe("RelayControlServer", () : void => {
       helloPayload(8n),
       Buffer.concat([helloPayload(), Buffer.from([0])]),
     ];
-    for (const payload of (((cases as unknown as Iterable<Buffer<ArrayBufferLike>>) as unknown as Iterable<Buffer<ArrayBufferLike>>) as unknown as Iterable<Buffer<ArrayBufferLike>>)) {
+    for (const payload of cases) {
       const server: RelayControlServer = await makeServer();
       const client: Client = await connect(server);
       client.sendPayload(payload);
@@ -372,7 +397,7 @@ describe("RelayControlServer", () : void => {
                                 0,
                               ])),
     ];
-    for (const frame of (((frames as unknown as Iterable<Buffer<ArrayBufferLike>>) as unknown as Iterable<Buffer<ArrayBufferLike>>) as unknown as Iterable<Buffer<ArrayBufferLike>>)) {
+    for (const frame of frames) {
       const server: RelayControlServer = await makeServer();
       const client: Client = await connect(server);
       await handshake(client);
@@ -399,7 +424,12 @@ describe("RelayControlServer", () : void => {
                   443,
                   1),
                 );
-    expect(await decision(client)).toEqual({ type: 2, id: 1n, verdict: 1, reason: "allowed" });
+    expect(await decision(client)).toEqual({
+      type: 2,
+      id: 1n,
+      verdict: 1,
+      reason: "allowed",
+    });
 
     client.send(request(
                   2n,
@@ -407,7 +437,12 @@ describe("RelayControlServer", () : void => {
                   443,
                   1),
                 );
-    expect(await decision(client)).toEqual({ type: 2, id: 2n, verdict: 0, reason: "blocked by policy" });
+    expect(await decision(client)).toEqual({
+      type: 2,
+      id: 2n,
+      verdict: 0,
+      reason: "blocked by policy",
+    });
 
     client.send(request(
                   3n,
@@ -415,7 +450,12 @@ describe("RelayControlServer", () : void => {
                   53,
                   2),
                 );
-    expect(await decision(client)).toEqual({ type: 2, id: 3n, verdict: 0, reason: "permission denied" });
+    expect(await decision(client)).toEqual({
+      type: 2,
+      id: 3n,
+      verdict: 0,
+      reason: "permission denied",
+    });
 
     // A direct IP flow and a DNS QNAME flow are separate resources; the port
     // and protocol never reach the permission decision.
@@ -425,14 +465,24 @@ describe("RelayControlServer", () : void => {
                   443,
                   1),
                 );
-    expect(await decision(client)).toEqual({ type: 2, id: 4n, verdict: 1, reason: "allowed" });
+    expect(await decision(client)).toEqual({
+      type: 2,
+      id: 4n,
+      verdict: 1,
+      reason: "allowed",
+    });
     client.send(request(
                   5n,
                   "registry.npmjs.org",
                   53,
                   2),
                 );
-    expect(await decision(client)).toEqual({ type: 2, id: 5n, verdict: 1, reason: "allowed" });
+    expect(await decision(client)).toEqual({
+      type: 2,
+      id: 5n,
+      verdict: 1,
+      reason: "allowed",
+    });
 
     expect(seen).toEqual([
                            "example.com",
@@ -462,10 +512,20 @@ describe("RelayControlServer", () : void => {
     expect(server.pendingCount).toBe(2);
 
     gates.get("b.test")!.resolve();
-    expect(await decision(client)).toEqual({ type: 2, id: 20n, verdict: 1, reason: "allowed" });
+    expect(await decision(client)).toEqual({
+      type: 2,
+      id: 20n,
+      verdict: 1,
+      reason: "allowed",
+    });
 
     gates.get("a.test")!.reject(new Error("nope"));
-    expect(await decision(client)).toEqual({ type: 2, id: 10n, verdict: 0, reason: "nope" });
+    expect(await decision(client)).toEqual({
+      type: 2,
+      id: 10n,
+      verdict: 0,
+      reason: "nope",
+    });
     expect(server.pendingCount).toBe(0);
   });
 
@@ -485,11 +545,21 @@ describe("RelayControlServer", () : void => {
     client.send(request(1n, "first.test"));
     await eventually(() : boolean => server.pendingCount === 1);
     client.send(request(2n, "second.test"));
-    expect(await decision(client)).toEqual({ type: 2, id: 2n, verdict: 0, reason: "inflight limit" });
+    expect(await decision(client)).toEqual({
+      type: 2,
+      id: 2n,
+      verdict: 0,
+      reason: "inflight limit",
+    });
     expect(seen).toEqual(["first.test"]);
 
     gate.resolve();
-    expect(await decision(client)).toEqual({ type: 2, id: 1n, verdict: 1, reason: "allowed" });
+    expect(await decision(client)).toEqual({
+      type: 2,
+      id: 1n,
+      verdict: 1,
+      reason: "allowed",
+    });
   });
 
   it("denies on timeout and ignores a late permission result", async () : Promise<void> => {
@@ -502,7 +572,12 @@ describe("RelayControlServer", () : void => {
     await handshake(client);
 
     client.send(request(1n, "slow.test"));
-    expect(await decision(client)).toEqual({ type: 2, id: 1n, verdict: 0, reason: "decision timeout" });
+    expect(await decision(client)).toEqual({
+      type: 2,
+      id: 1n,
+      verdict: 0,
+      reason: "decision timeout",
+    });
 
     slow.resolve();
     await delay(10);
@@ -510,7 +585,12 @@ describe("RelayControlServer", () : void => {
     expect(server.pendingCount).toBe(0);
 
     client.send(request(2n, "fast.test"));
-    expect(await decision(client)).toEqual({ type: 2, id: 2n, verdict: 1, reason: "allowed" });
+    expect(await decision(client)).toEqual({
+      type: 2,
+      id: 2n,
+      verdict: 1,
+      reason: "allowed",
+    });
   });
 
   it("rejects duplicate in-flight and stale decision ids", async () : Promise<void> => {
@@ -530,7 +610,12 @@ describe("RelayControlServer", () : void => {
     const staleClient: Client = await connect(staleServer);
     await handshake(staleClient);
     staleClient.send(request(9n, "once.test"));
-    expect(await decision(staleClient)).toEqual({ type: 2, id: 9n, verdict: 1, reason: "allowed" });
+    expect(await decision(staleClient)).toEqual({
+      type: 2,
+      id: 9n,
+      verdict: 1,
+      reason: "allowed",
+    });
     staleClient.send(request(9n, "once.test"));
     await staleClient.expectClose();
   });
@@ -561,7 +646,12 @@ describe("RelayControlServer", () : void => {
     await second.expectClose();
 
     first.send(request(1n, "still.test"));
-    expect(await decision(first)).toEqual({ type: 2, id: 1n, verdict: 1, reason: "allowed" });
+    expect(await decision(first)).toEqual({
+      type: 2,
+      id: 1n,
+      verdict: 1,
+      reason: "allowed",
+    });
 
     first.destroy();
     await first.expectClose();
@@ -603,6 +693,11 @@ describe("RelayControlServer", () : void => {
     await delay(5);
     client.send(frame.subarray(-1));
 
-    expect(await decision(client)).toEqual({ type: 2, id: 9n, verdict: 1, reason: "allowed" });
+    expect(await decision(client)).toEqual({
+      type: 2,
+      id: 9n,
+      verdict: 1,
+      reason: "allowed",
+    });
   });
 });

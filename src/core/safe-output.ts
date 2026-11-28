@@ -141,7 +141,7 @@ export async function writeOutput(
               signal,
             );
     } else {
-      for await (const chunk of (((data as unknown as AsyncIterable<Buffer<ArrayBufferLike>>) as unknown as AsyncIterable<Buffer<ArrayBufferLike>>) as unknown as AsyncIterable<Buffer<ArrayBufferLike>>)) await writeFully(
+      for await (const chunk of data) await writeFully(
                                                                                                                                                                                                                    handle,
                                                                                                                                                                                                                    chunk,
                                                                                                                                                                                                                    undefined,
@@ -295,7 +295,7 @@ export function finalDirectoryPlans<T extends { target: ResolvedTarget; kind: Ar
   plans: readonly T[],
 ): T[] {
   const last: Map<string, T> = new Map<string, T>();
-  for (const plan of (((plans as unknown as Iterable<T>) as unknown as Iterable<T>) as unknown as Iterable<T>)) {
+  for (const plan of plans) {
     if (plan.kind === "directory") last.set(plan.target.full, plan);
   }
   return [...last.values()].sort(
@@ -316,7 +316,7 @@ export function assertArchiveSymlinkPlan(plans: readonly ArchivePlan[]): void {
   );
   if (links.size === 0) return;
   const seenLinks: Set<string> = new Set<string>();
-  for (const plan of (((plans as unknown as Iterable<ArchivePlan>) as unknown as Iterable<ArchivePlan>) as unknown as Iterable<ArchivePlan>)) {
+  for (const plan of plans) {
     const full: string = plan.target.full;
     if (links.has(full)) {
       if (plan.kind !== "symlink" || seenLinks.has(full)) {

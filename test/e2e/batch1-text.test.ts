@@ -20,7 +20,7 @@ import { makeRoot, runSpec } from "../helpers.js";
 const roots: string[] = [];
 
 afterEach(async () : Promise<void> => {
-  for (const root of (((roots.splice(0) as unknown as Iterable<string>) as unknown as Iterable<string>) as unknown as Iterable<string>)) await fs.rm(root, { recursive: true, force: true });
+  for (const root of (roots.splice(0) as unknown as Iterable<string>)) await fs.rm(root, { recursive: true, force: true });
 });
 
 async function setup(): Promise<{ root: string; sb: Sandbox; }> {
@@ -73,7 +73,12 @@ describe("tac, rev and nl", () : void => {
     expect(plain.result.stdout.toString()).toBe("     1\ta\n       \n     2\tb\n");
     const all: RunSpecResult<{ paths?: string[]; all?: boolean; width?: number; start?: number; separator?: string; }> = await runSpec(
                                                                                                                                  nlTool,
-                                                                                                                                 { all: true, start: 5, width: 3, separator: ":" },
+                                                                                                                                 {
+                                                                                                                                   all: true,
+                                                                                                                                   start: 5,
+                                                                                                                                   width: 3,
+                                                                                                                                   separator: ":",
+                                                                                                                                 },
                                                                                                                                  sb,
                                                                                                                                  stdin("a\n\nb\n"),
                                                                                                                                );
@@ -94,7 +99,11 @@ describe("paste and comm", () : void => {
     expect(parallel.result.stdout.toString()).toBe("a:1\nb:2\n:3\n");
     const serial: RunSpecResult<{ paths?: string[]; delimiters?: string; serial?: boolean; }> = await runSpec(
                                                                                                         pasteTool,
-                                                                                                        { paths: ["a"], serial: true, delimiters: ":-" },
+                                                                                                        {
+                                                                                                          paths: ["a"],
+                                                                                                          serial: true,
+                                                                                                          delimiters: ":-",
+                                                                                                        },
                                                                                                         sb,
                                                                                                       );
     expect(serial.result.stdout.toString()).toBe("a:b\n");
@@ -119,32 +128,54 @@ describe("paste and comm", () : void => {
     expect(all.result.stdout.toString()).toBe("a\n\tb\n\t\tc\n\td\ne\n");
     const onlyRight: RunSpecResult<{ suppress1?: boolean; suppress2?: boolean; suppress3?: boolean; outputDelimiter?: string; left: string; right: string; }> = await runSpec(
                                                                                                                                                                         commTool,
-                                                                                                                                                                        { left: "left", right: "right", suppress1: true, suppress3: true },
+                                                                                                                                                                        {
+                                                                                                                                                                          left: "left",
+                                                                                                                                                                          right: "right",
+                                                                                                                                                                          suppress1: true,
+                                                                                                                                                                          suppress3: true,
+                                                                                                                                                                        },
                                                                                                                                                                         sb,
                                                                                                                                                                       );
     expect(onlyRight.result.stdout.toString()).toBe("b\nd\n");
     const onlyLeft: RunSpecResult<{ suppress1?: boolean; suppress2?: boolean; suppress3?: boolean; outputDelimiter?: string; left: string; right: string; }> = await runSpec(
                                                                                                                                                                        commTool,
-                                                                                                                                                                       { left: "left", right: "right", suppress2: true, suppress3: true },
+                                                                                                                                                                       {
+                                                                                                                                                                         left: "left",
+                                                                                                                                                                         right: "right",
+                                                                                                                                                                         suppress2: true,
+                                                                                                                                                                         suppress3: true,
+                                                                                                                                                                       },
                                                                                                                                                                        sb,
                                                                                                                                                                      );
     expect(onlyLeft.result.stdout.toString()).toBe("a\ne\n");
     const custom: RunSpecResult<{ suppress1?: boolean; suppress2?: boolean; suppress3?: boolean; outputDelimiter?: string; left: string; right: string; }> = await runSpec(
                                                                                                                                                                      commTool,
-                                                                                                                                                                     { left: "left", right: "right", outputDelimiter: "|" },
+                                                                                                                                                                     {
+                                                                                                                                                                       left: "left",
+                                                                                                                                                                       right: "right",
+                                                                                                                                                                       outputDelimiter: "|",
+                                                                                                                                                                     },
                                                                                                                                                                      sb,
                                                                                                                                                                    );
     expect(custom.result.stdout.toString()).toContain("||c");
     const keepCommon: RunSpecResult<{ suppress1?: boolean; suppress2?: boolean; suppress3?: boolean; outputDelimiter?: string; left: string; right: string; }> = await runSpec(
                                                                                                                                                                          commTool,
-                                                                                                                                                                         { left: "left", right: "right", suppress1: true },
+                                                                                                                                                                         {
+                                                                                                                                                                           left: "left",
+                                                                                                                                                                           right: "right",
+                                                                                                                                                                           suppress1: true,
+                                                                                                                                                                         },
                                                                                                                                                                          sb,
                                                                                                                                                                        );
     expect(keepCommon.result.stdout.toString()).toContain("b");
     expect(keepCommon.result.stdout.toString()).toContain("c");
     const suppressGroups: RunSpecResult<{ suppress1?: boolean; suppress2?: boolean; suppress3?: boolean; outputDelimiter?: string; left: string; right: string; }> = await runSpec(
                                                                                                                                                                              commTool,
-                                                                                                                                                                             { left: "left", right: "right", suppress2: true },
+                                                                                                                                                                             {
+                                                                                                                                                                               left: "left",
+                                                                                                                                                                               right: "right",
+                                                                                                                                                                               suppress2: true,
+                                                                                                                                                                             },
                                                                                                                                                                              sb,
                                                                                                                                                                            );
     expect(suppressGroups.result.stdout.toString()).toContain("a");
@@ -157,7 +188,11 @@ describe("split, shuf and fold", () : void => {
     await fs.writeFile(path.join(root, "data"), "a\nb\nc\n");
     const lines: RunSpecResult<{ numeric?: boolean; input?: string; bytes?: number; lines?: number; prefix?: string; suffixLength?: number; additionalSuffix?: string; }> = await runSpec(
                                                                                                                                                                                     splitTool,
-                                                                                                                                                                                    { input: "data", prefix: "part", lines: 2 },
+                                                                                                                                                                                    {
+                                                                                                                                                                                      input: "data",
+                                                                                                                                                                                      prefix: "part",
+                                                                                                                                                                                      lines: 2,
+                                                                                                                                                                                    },
                                                                                                                                                                                     sb,
                                                                                                                                                                                   );
     expect(lines.result.metadata.files).toEqual(["partaa", "partab"]);
@@ -166,7 +201,14 @@ describe("split, shuf and fold", () : void => {
 
     const bytes: RunSpecResult<{ numeric?: boolean; input?: string; bytes?: number; lines?: number; prefix?: string; suffixLength?: number; additionalSuffix?: string; }> = await runSpec(
                                                                                                                                                                                     splitTool,
-                                                                                                                                                                                    { input: "data", prefix: "b", bytes: 3, numeric: true, suffixLength: 2, additionalSuffix: ".chunk" },
+                                                                                                                                                                                    {
+                                                                                                                                                                                      input: "data",
+                                                                                                                                                                                      prefix: "b",
+                                                                                                                                                                                      bytes: 3,
+                                                                                                                                                                                      numeric: true,
+                                                                                                                                                                                      suffixLength: 2,
+                                                                                                                                                                                      additionalSuffix: ".chunk",
+                                                                                                                                                                                    },
                                                                                                                                                                                     sb,
                                                                                                                                                                                   );
     expect(bytes.result.metadata.chunks).toBe(2);

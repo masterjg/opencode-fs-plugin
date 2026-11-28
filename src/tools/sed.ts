@@ -59,16 +59,20 @@ export const sedTool: ToolSpec<Input> = {
     }
 
     const targets: Array<{ requested: string; full: string; target: ResolvedTarget }> = [];
-    for (const requested of (((paths as unknown as Iterable<string>) as unknown as Iterable<string>) as unknown as Iterable<string>)) {
+    for (const requested of paths) {
       const target: ResolvedTarget = await ctx.sandbox.resolveFollow(requested);
-      targets.push({ requested, full: target.full, target });
+      targets.push({
+        requested,
+        full: target.full,
+        target,
+      });
     }
     if (targets.length > 0) {
       await ctx.permission.assert(targets.map(({ target }: { requested: string; full: string; target: ResolvedTarget; }) : { target: ResolvedTarget; boundary: string; } => ({ target, boundary: target.full })));
     }
 
     if (input.inPlace === true) {
-      for (const target of (((targets as unknown as Iterable<{ requested: string; full: string; target: ResolvedTarget; }>) as unknown as Iterable<{ requested: string; full: string; target: ResolvedTarget; }>) as unknown as Iterable<{ requested: string; full: string; target: ResolvedTarget; }>)) {
+      for (const target of targets) {
         /* v8 ignore next */
         const data: NonSharedBuffer = await fs.readFile(target.full).catch((error: unknown) : never => {
           throw fromErrno(error);
@@ -152,9 +156,9 @@ function transform(text: string, substitutions: Substitution[], quiet: boolean):
   /* v8 ignore next */
   if (trailing) rows.pop();
   const output: string[] = [];
-  for (const row of (((rows as unknown as Iterable<string>) as unknown as Iterable<string>) as unknown as Iterable<string>)) {
+  for (const row of rows) {
     let line: string = row;
-    for (const substitution of (((substitutions as unknown as Iterable<Substitution>) as unknown as Iterable<Substitution>) as unknown as Iterable<Substitution>)) {
+    for (const substitution of substitutions) {
       const before: string = line;
       line = substitution.global
         ? line.replace(substitution.pattern, substitution.replacement)
@@ -169,6 +173,6 @@ function transform(text: string, substitutions: Substitution[], quiet: boolean):
 
 async function collectText(stream: AsyncIterable<Buffer>): Promise<string> {
   let text: string = "";
-  for await (const chunk of (((stream as unknown as AsyncIterable<Buffer<ArrayBufferLike>>) as unknown as AsyncIterable<Buffer<ArrayBufferLike>>) as unknown as AsyncIterable<Buffer<ArrayBufferLike>>)) text += chunk.toString("utf8");
+  for await (const chunk of stream) text += chunk.toString("utf8");
   return text;
 }

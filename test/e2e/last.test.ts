@@ -22,7 +22,7 @@ import { makeRoot, runSpec } from "../helpers.js";
 const roots: string[] = [];
 
 afterEach(async () : Promise<void> => {
-  for (const root of (((roots.splice(0) as unknown as Iterable<string>) as unknown as Iterable<string>) as unknown as Iterable<string>)) await fs.rm(root, { recursive: true, force: true });
+  for (const root of (roots.splice(0) as unknown as Iterable<string>)) await fs.rm(root, { recursive: true, force: true });
 });
 
 async function setup(): Promise<{ root: string; sb: Sandbox }> {
@@ -44,7 +44,11 @@ describe("remaining option branches", () : void => {
     expect(cat.result.stdout.toString()).toContain("^?");
     const cut: RunSpecResult<{ paths?: string[]; outputDelimiter?: string; fields?: string; characters?: string; bytes?: string; delimiter?: string; complement?: boolean; onlyDelimited?: boolean; }> = await runSpec(
                                                                                                                                                                                                                  cutTool,
-                                                                                                                                                                                                                 { paths: ["cut"], fields: "2", delimiter: ":" },
+                                                                                                                                                                                                                 {
+                                                                                                                                                                                                                   paths: ["cut"],
+                                                                                                                                                                                                                   fields: "2",
+                                                                                                                                                                                                                   delimiter: ":",
+                                                                                                                                                                                                                 },
                                                                                                                                                                                                                  sb,
                                                                                                                                                                                                                );
     expect(cut.result.stdout.toString()).toBe("b\n");
@@ -56,7 +60,11 @@ describe("remaining option branches", () : void => {
     await fs.writeFile(path.join(root, "file"), "x");
     const mixed: RunSpecResult<{ recursive?: boolean; unified?: number; brief?: boolean; ignoreWhitespace?: boolean; ignoreCase?: boolean; exclude?: string[]; left: string; right: string; }> = await runSpec(
                                                                                                                                                                                                          diffTool,
-                                                                                                                                                                                                         { left: "dir", right: "file", recursive: true },
+                                                                                                                                                                                                         {
+                                                                                                                                                                                                           left: "dir",
+                                                                                                                                                                                                           right: "file",
+                                                                                                                                                                                                           recursive: true,
+                                                                                                                                                                                                         },
                                                                                                                                                                                                          sb,
                                                                                                                                                                                                        );
     expect(mixed.result.stdout.toString()).toContain("directory");
@@ -67,7 +75,11 @@ describe("remaining option branches", () : void => {
     await fs.writeFile(path.join(root, "dir2/sub/a"), "b");
     const recursive: RunSpecResult<{ recursive?: boolean; unified?: number; brief?: boolean; ignoreWhitespace?: boolean; ignoreCase?: boolean; exclude?: string[]; left: string; right: string; }> = await runSpec(
                                                                                                                                                                                                              diffTool,
-                                                                                                                                                                                                             { left: "dir", right: "dir2", recursive: true },
+                                                                                                                                                                                                             {
+                                                                                                                                                                                                               left: "dir",
+                                                                                                                                                                                                               right: "dir2",
+                                                                                                                                                                                                               recursive: true,
+                                                                                                                                                                                                             },
                                                                                                                                                                                                              sb,
                                                                                                                                                                                                            );
     expect(recursive.result.exitCode).toBe(1);
@@ -105,7 +117,12 @@ describe("remaining option branches", () : void => {
     await fs.writeFile(path.join(root, "a"), "a");
     const ln: RunSpecResult<{ noDereference?: boolean; verbose?: boolean; sources?: string[]; source?: string; force?: boolean; symbolic?: boolean; relative?: boolean; destination: string; }> = await runSpec(
                                                                                                                                                                                                           lnTool,
-                                                                                                                                                                                                          { sources: ["a"], destination: "b", symbolic: true, verbose: true },
+                                                                                                                                                                                                          {
+                                                                                                                                                                                                            sources: ["a"],
+                                                                                                                                                                                                            destination: "b",
+                                                                                                                                                                                                            symbolic: true,
+                                                                                                                                                                                                            verbose: true,
+                                                                                                                                                                                                          },
                                                                                                                                                                                                           sb,
                                                                                                                                                                                                         );
     expect(ln.result.stdout.toString()).toContain("created");

@@ -40,7 +40,7 @@ import type { ResolvedTarget } from "../core/sandbox.js";
    async run(ctx: RunContext, input: { paths?: string[]; path?: string; follow?: boolean; format?: string; terse?: boolean; filesystem?: boolean; }) : Promise<ToolResult> {
      const blocks: string[] = [];
      const paths: string[] = requiredPaths(input, "stat");
-     for (const requested of (((paths as unknown as Iterable<string>) as unknown as Iterable<string>) as unknown as Iterable<string>)) {
+     for (const requested of paths) {
        const target: ResolvedTarget = input.follow === true
          ? await ctx.sandbox.resolveFollow(requested)
          : await ctx.sandbox.resolveExisting(requested, { allowRoot: true });
@@ -196,7 +196,7 @@ import type { ResolvedTarget } from "../core/sandbox.js";
      const points: string[] = [];
      /* v8 ignore next -- /proc/self/mountinfo exists on Linux */
      const text: string = await fs.readFile("/proc/self/mountinfo", "utf8").catch(() : string => "");
-     for (const line of (((text.split("\n") as unknown as Iterable<string>) as unknown as Iterable<string>) as unknown as Iterable<string>)) {
+     for (const line of (text.split("\n") as unknown as Iterable<string>)) {
        const fields: string[] = line.split(" ");
        const point: string | undefined = fields[4];
        if (point !== undefined) {
@@ -208,7 +208,7 @@ import type { ResolvedTarget } from "../core/sandbox.js";
      mountPoints = points;
    }
    let best: string = "/";
-   for (const point of (((mountPoints as unknown as Iterable<string>) as unknown as Iterable<string>) as unknown as Iterable<string>)) {
+   for (const point of mountPoints) {
      if (full === point || full.startsWith(point === "/" ? "/" : `${point}/`)) {
        /* v8 ignore next -- CI may only expose the root mount */
        if (point.length > best.length) best = point;

@@ -53,9 +53,13 @@ export const sortTool: ToolSpec<Input> = {
     const keys: KeySpec[] | undefined = input.keys === undefined ? undefined : input.keys.map(parseKey);
     const paths: string[] = input.paths ?? [];
     const targets: Array<{ requested: string; full: string; target: ResolvedTarget }> = [];
-    for (const requested of (((paths as unknown as Iterable<string>) as unknown as Iterable<string>) as unknown as Iterable<string>)) {
+    for (const requested of paths) {
       const target: ResolvedTarget = await ctx.sandbox.resolveFollow(requested);
-      targets.push({ requested, full: target.full, target });
+      targets.push({
+        requested,
+        full: target.full,
+        target,
+      });
     }
     if (targets.length > 0) {
       await ctx.permission.assert(targets.map(({ target }: { requested: string; full: string; target: ResolvedTarget; }) : { target: ResolvedTarget; boundary: string; } => ({ target, boundary: target.full })));
@@ -64,7 +68,7 @@ export const sortTool: ToolSpec<Input> = {
     const stream: AsyncGenerator<Buffer<ArrayBufferLike>, void, unknown> = inputStream(targets.map((target: { requested: string; full: string; target: ResolvedTarget; }) : string => target.full), io.stdin);
     const separator: "\n" | "\0" = input.zeroTerminated === true ? "\0" : "\n";
     const rows: string[] = [];
-    for await (const record of (((records(stream, separator) as unknown as AsyncIterable<string>) as unknown as AsyncIterable<string>) as unknown as AsyncIterable<string>)) rows.push(record);
+    for await (const record of (records(stream, separator) as unknown as AsyncIterable<string>)) rows.push(record);
 
     if (input.check === true || input.checkQuiet === true) {
       for (let index: number = 1; index < rows.length; index++) {
@@ -103,7 +107,7 @@ async function* records(
   separator: string,
 ): AsyncGenerator<string> {
   let buffer: string = "";
-  for await (const chunk of (((stream as unknown as AsyncIterable<Buffer<ArrayBufferLike>>) as unknown as AsyncIterable<Buffer<ArrayBufferLike>>) as unknown as AsyncIterable<Buffer<ArrayBufferLike>>)) {
+  for await (const chunk of stream) {
     buffer += chunk.toString("utf8");
     for (;;) {
       const index: number = buffer.indexOf(separator);
@@ -137,7 +141,7 @@ function parseKey(value: string): KeySpec {
 
 function compare(a: string, b: string, input: Input, keys?: KeySpec[]): number {
   if (keys !== undefined && keys.length > 0) {
-    for (const spec of (((keys as unknown as Iterable<KeySpec>) as unknown as Iterable<KeySpec>) as unknown as Iterable<KeySpec>)) {
+    for (const spec of keys) {
       const result: number = compareKey(
                                a,
                                b,

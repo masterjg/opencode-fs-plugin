@@ -14,8 +14,8 @@ const dirs: string[] = [];
 const managers: JobManager[] = [];
 
 afterEach(async () : Promise<void> => {
-  for (const manager of (((managers.splice(0) as unknown as Iterable<JobManager>) as unknown as Iterable<JobManager>) as unknown as Iterable<JobManager>)) manager.dispose();
-  for (const dir of (((dirs.splice(0) as unknown as Iterable<string>) as unknown as Iterable<string>) as unknown as Iterable<string>)) await fs.rm(dir, { recursive: true, force: true });
+  for (const manager of (managers.splice(0) as unknown as Iterable<JobManager>)) manager.dispose();
+  for (const dir of (dirs.splice(0) as unknown as Iterable<string>)) await fs.rm(dir, { recursive: true, force: true });
 });
 
 async function setup(): Promise<{ dir: string; manager: JobManager; }> {
@@ -40,7 +40,11 @@ describe("JobManager", () : void => {
     expect(manager.status(job.id).state).toBe("running");
     expect(manager.list()).toHaveLength(1);
     const status: { id: string; tool: string; state: string } = JSON.parse(await fs.readFile(path.join(dir, `${job.id}.json`), "utf8"));
-    expect(status).toMatchObject({ id: job.id, tool: "cp", state: "running" });
+    expect(status).toMatchObject({
+      id: job.id,
+      tool: "cp",
+      state: "running",
+    });
     release(ok);
     const waited: JobWait = await manager.wait(job.id, 1000);
     expect(waited).toMatchObject({ timedOut: false, result: ok });
@@ -179,7 +183,11 @@ describe("JobManager", () : void => {
     const dir: string = await makeRoot("fs-jobs-list-");
     dirs.push(dir);
     let clock: number = 100;
-    const manager: JobManager = new JobManager({ dir, now: () : number => clock++, ttlMs: 60_000 });
+    const manager: JobManager = new JobManager({
+      dir,
+      now: () : number => clock++,
+      ttlMs: 60_000,
+    });
     managers.push(manager);
     let release: (value: typeof ok) => void = (): void => {};
     const first: JobStatus = await manager.start(

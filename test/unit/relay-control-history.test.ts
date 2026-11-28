@@ -30,7 +30,7 @@ class Client {
     socket.on("data", (chunk: NonSharedBuffer) : void => this.onData(chunk));
     socket.on("close", () : void => {
       this.closed = true;
-      for (const waiter of (((this.waiters.splice(0) as unknown as Iterable<FrameWaiter>) as unknown as Iterable<FrameWaiter>) as unknown as Iterable<FrameWaiter>)) clearTimeout(waiter.timer);
+      for (const waiter of (this.waiters.splice(0) as unknown as Iterable<FrameWaiter>)) clearTimeout(waiter.timer);
     });
     /* v8 ignore next -- client-side errors are observed through close */
     socket.on("error", () : void => {});
@@ -104,7 +104,12 @@ function helloPayload(runId: bigint = 7n): Buffer {
 }
 
 function request(id: bigint): Buffer {
-  return encodeDecisionRequest({ id, resource: `h${id}.test`, port: 443, proto: 1 });
+  return encodeDecisionRequest({
+    id,
+    resource: `h${id}.test`,
+    port: 443,
+    proto: 1,
+  });
 }
 
 const servers: RelayControlServer[] = [];
@@ -112,9 +117,9 @@ const clients: Client[] = [];
 const roots: string[] = [];
 
 afterEach(async () : Promise<void> => {
-  for (const client of (((clients.splice(0) as unknown as Iterable<Client>) as unknown as Iterable<Client>) as unknown as Iterable<Client>)) client.destroy();
+  for (const client of (clients.splice(0) as unknown as Iterable<Client>)) client.destroy();
   await Promise.all(servers.splice(0).map(async (server: RelayControlServer) : Promise<void> => server.close()));
-  for (const root of (((roots.splice(0) as unknown as Iterable<string>) as unknown as Iterable<string>) as unknown as Iterable<string>)) await fs.rm(root, { recursive: true, force: true });
+  for (const root of (roots.splice(0) as unknown as Iterable<string>)) await fs.rm(root, { recursive: true, force: true });
 });
 
 async function setup(): Promise<{ server: RelayControlServer; client: Client }> {

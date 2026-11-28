@@ -24,7 +24,11 @@ import { textResult, type ToolSpec } from "../core/types.js";
 import type { RunContext, ToolResult } from "../core/types.js";
 import type { ResolvedTarget } from "../core/sandbox.js";
 
-const Schema: TObject<{ mode: TUnion<[TLiteral<"create">, TLiteral<"list">, TLiteral<"extract">]>; archive: TString; paths: TOptional<TArray<TString>>; directory: TOptional<TString>; members: TOptional<TArray<TString>>; }> = Type.Object(
+const Schema: TObject<{ mode: TUnion<[
+  TLiteral<"create">,
+  TLiteral<"list">,
+  TLiteral<"extract">,
+]>; archive: TString; paths: TOptional<TArray<TString>>; directory: TOptional<TString>; members: TOptional<TArray<TString>>; }> = Type.Object(
   {
     mode: Type.Union([
                        Type.Literal("create"),
@@ -72,7 +76,7 @@ export const arTool: ToolSpec<Input> = {
         throw new FsError("create requires paths.", "invalid");
       }
       const members: Member[] = [];
-      for (const requested of (((input.paths as unknown as Iterable<string>) as unknown as Iterable<string>) as unknown as Iterable<string>)) {
+      for (const requested of input.paths) {
         throwIfAborted(ctx.signal);
         const target: ResolvedTarget = await ctx.sandbox.resolveFollow(requested);
         await ctx.permission.assert([{ target, boundary: outputBoundary(target.full) }]);
@@ -134,7 +138,11 @@ export const arTool: ToolSpec<Input> = {
         path.join(root.full, safeName(member.name)),
         "file",
       );
-      return { member, target, kind: "file" as const };
+      return {
+        member,
+        target,
+        kind: "file" as const,
+      };
     },
                                                                                          ctx.signal,
                                                                                        );
@@ -144,7 +152,7 @@ export const arTool: ToolSpec<Input> = {
             planned,
             { target: root, boundary: root.full },
           );
-    for (const { member, target } of (((planned as unknown as Iterable<{ member: Member; target: ResolvedTarget; kind: "file"; }>) as unknown as Iterable<{ member: Member; target: ResolvedTarget; kind: "file"; }>) as unknown as Iterable<{ member: Member; target: ResolvedTarget; kind: "file"; }>)) {
+    for (const { member, target } of planned) {
       throwIfAborted(ctx.signal);
       /* v8 ignore next 4 -- write errors are environment-dependent */
       try {
@@ -168,7 +176,7 @@ export const arTool: ToolSpec<Input> = {
 
 function encode(members: readonly Member[]): Buffer {
   const chunks: Buffer[] = [Buffer.from(MAGIC, "ascii")];
-  for (const member of (((members as unknown as Iterable<Member>) as unknown as Iterable<Member>) as unknown as Iterable<Member>)) {
+  for (const member of members) {
     const header: string = [
       `${member.name}/`.padEnd(16, " "),
       String(member.mtime).padStart(12, " ").slice(-12),

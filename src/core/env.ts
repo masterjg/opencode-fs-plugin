@@ -42,7 +42,7 @@ export function resolveCommandEnvVars(
   }
 
   const entries: Array<[string, string]> = [];
-  for (const [name, value] of (((Object.entries(raw) as unknown as Iterable<[string, unknown]>) as unknown as Iterable<[string, unknown]>) as unknown as Iterable<[string, unknown]>)) {
+  for (const [name, value] of (Object.entries(raw) as unknown as Iterable<[string, unknown]>)) {
     if (!ENV_NAME.test(name)) {
       // Do not echo the supplied key: it can be malformed or carry sensitive text.
       throw new FsError(`${label} contains an invalid environment variable name.`, "invalid");

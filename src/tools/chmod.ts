@@ -52,7 +52,7 @@ export const chmodTool: ToolSpec<Input> = {
     }
 
     const changed: string[] = [];
-    for (const requested of (((input.paths as unknown as Iterable<string>) as unknown as Iterable<string>) as unknown as Iterable<string>)) {
+    for (const requested of input.paths) {
       const root: ResolvedTarget = input.noDereference === true
         ? await ctx.sandbox.resolveForCreate(requested)
         : await ctx.sandbox.resolveFollow(requested);
@@ -60,11 +60,11 @@ export const chmodTool: ToolSpec<Input> = {
       const rootStats: Stats | BigIntStats = await ctx.sandbox.lstat(root.full, requested);
       const targets: { target: ResolvedTarget; directory: boolean; }[] = [{ target: root, directory: rootStats.isDirectory() }];
       if (input.recursive === true && rootStats.isDirectory()) {
-        for (const entry of (((await walkAll(root.full, {
+        for (const entry of (await walkAll(root.full, {
           recursive: true,
           signal: ctx.signal,
           concurrency: ctx.concurrency,
-        }) as unknown as Iterable<WalkEntry>) as unknown as Iterable<WalkEntry>) as unknown as Iterable<WalkEntry>)) {
+        }) as unknown as Iterable<WalkEntry>)) {
           // Traversal symlinks are skipped: their targets were never resolved or gated.
           if (input.noDereference !== true && entry.stats.isSymbolicLink()) continue;
           targets.push({
@@ -83,7 +83,7 @@ export const chmodTool: ToolSpec<Input> = {
         boundary: ctx.sandbox.boundaryFor(target.full, directory ? "directory" : "file"),
       })));
 
-      for (const { target } of (((targets as unknown as Iterable<{ target: ResolvedTarget; directory: boolean; }>) as unknown as Iterable<{ target: ResolvedTarget; directory: boolean; }>) as unknown as Iterable<{ target: ResolvedTarget; directory: boolean; }>)) {
+      for (const { target } of targets) {
         const stats: Stats | BigIntStats = input.noDereference === true
           ? await ctx.sandbox.lstat(target.full, target.requested)
           : await ctx.sandbox.stat(target.full, target.requested);

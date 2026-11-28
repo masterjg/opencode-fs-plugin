@@ -63,7 +63,12 @@ export async function runSpec<I>(
                    );
   const requests: PermissionAssertInput[] = [];
   const gate: PermissionGate = new PermissionGate(
-    { sessionID: "ses_test", agent: "worker", messageID: "msg_test", id: "call_test" },
+    {
+      sessionID: "ses_test",
+      agent: "worker",
+      messageID: "msg_test",
+      id: "call_test",
+    },
     `fs_${spec.name}`,
     (full: string) : string => sandbox.resource(full),
     async (request: PermissionAssertInput) : Promise<void> => {
@@ -81,7 +86,12 @@ export async function runSpec<I>(
       permission: gate,
       permissionFor: (action: string) : PermissionGate =>
         new PermissionGate(
-          { sessionID: "ses_test", agent: "worker", messageID: "msg_test", id: "call_test" },
+          {
+            sessionID: "ses_test",
+            agent: "worker",
+            messageID: "msg_test",
+            id: "call_test",
+          },
           action,
           (full: string) : string => sandbox.resource(full),
           async (request: PermissionAssertInput) : Promise<void> => {
@@ -105,7 +115,11 @@ export async function runSpec<I>(
     input,
     options.stdin === undefined ? {} : { stdin: options.stdin },
   );
-  return { input, result, requests };
+  return {
+    input,
+    result,
+    requests,
+  };
 }
 
 function denied(options: RunSpecOptions, action: string, resources: readonly string[]): boolean {
@@ -189,7 +203,11 @@ export function makePluginHarness(root: string, options: Record<string, unknown>
       },
     },
   };
-  return { context, editor, permissionRequests };
+  return {
+    context,
+    editor,
+    permissionRequests,
+  };
 }
 
 export async function* bufferStream(data: string | Buffer): AsyncGenerator<Buffer> {

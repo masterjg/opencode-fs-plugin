@@ -49,7 +49,7 @@ export const truncateTool: ToolSpec<Input> = {
     }
 
     const changed: string[] = [];
-    for (const requested of (((input.paths as unknown as Iterable<string>) as unknown as Iterable<string>) as unknown as Iterable<string>)) {
+    for (const requested of input.paths) {
       const target: ResolvedTarget = input.noDereference === true
         ? await ctx.sandbox.resolveForCreate(requested)
         : await ctx.sandbox.resolveForWrite(requested);

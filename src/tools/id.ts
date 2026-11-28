@@ -11,7 +11,11 @@ import { lookupGroup, lookupUser } from "../core/fsutil.js";
 import { textResult, type ToolSpec } from "../core/types.js";
 import type { RunContext, ToolResult } from "../core/types.js";
 
-const Schema: TObject<{ only: TOptional<TUnion<[TLiteral<"user">, TLiteral<"group">, TLiteral<"groups">]>>; }> = Type.Object(
+const Schema: TObject<{ only: TOptional<TUnion<[
+  TLiteral<"user">,
+  TLiteral<"group">,
+  TLiteral<"groups">,
+]>>; }> = Type.Object(
   {
     only: Type.Optional(
       Type.Union([
@@ -48,7 +52,11 @@ export const idTool: ToolSpec<Input> = {
     if (input.only === "groups") return textResult(`${groups.map((entry: { gid: number; name: string; }) : number => entry.gid).join(" ")}\n`, { groups });
     return textResult(
       `uid=${uid}(${user}) gid=${gid}(${await lookupGroup(gid)}) groups=${groups.map((entry: { gid: number; name: string; }) : string => `${entry.gid}(${entry.name})`).join(",")}\n`,
-      { uid, gid, groups },
+      {
+        uid,
+        gid,
+        groups,
+      },
     );
   },
 };
@@ -60,7 +68,7 @@ async function groupsFor(
   const entries: Map<number, string> = new Map<number, string>();
   /* v8 ignore next -- /etc/group exists on supported Linux systems */
   const text: string = await fs.readFile("/etc/group", "utf8").catch(() : string => "");
-  for (const line of (((text.split("\n") as unknown as Iterable<string>) as unknown as Iterable<string>) as unknown as Iterable<string>)) {
+  for (const line of (text.split("\n") as unknown as Iterable<string>)) {
     const fields: string[] = line.split(":");
     if (fields.length < 4) continue;
     const gid: number = Number(fields[2]);

@@ -12,7 +12,7 @@ import { bufferStream, makeRoot, runSpec } from "../helpers.js";
 const roots: string[] = [];
 
 afterEach(async () : Promise<void> => {
-  for (const root of (((roots.splice(0) as unknown as Iterable<string>) as unknown as Iterable<string>) as unknown as Iterable<string>)) await fs.rm(root, { recursive: true, force: true });
+  for (const root of (roots.splice(0) as unknown as Iterable<string>)) await fs.rm(root, { recursive: true, force: true });
 });
 
 async function run(
@@ -67,7 +67,11 @@ describe("sort parity flags", () : void => {
     const defaultSort: RunSpecResult<unknown> = await run({ field: 1, separator: ":" }, "a:2\na:1\n");
     expect(defaultSort.result.stdout.toString()).toBe("a:1\na:2\n");
 
-    const stable: RunSpecResult<unknown> = await run({ field: 1, separator: ":", stable: true }, "a:2\na:1\n");
+    const stable: RunSpecResult<unknown> = await run({
+      field: 1,
+      separator: ":",
+      stable: true,
+    }, "a:2\na:1\n");
     expect(stable.result.stdout.toString()).toBe("a:2\na:1\n");
   });
 

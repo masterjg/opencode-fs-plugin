@@ -12,7 +12,7 @@ import { makePluginHarness, makeRoot, makeToolContext, pathExists } from "../hel
 const roots: string[] = [];
 
 afterEach(async () : Promise<void> => {
-  for (const root of (((roots.splice(0) as unknown as Iterable<string>) as unknown as Iterable<string>) as unknown as Iterable<string>)) await fs.rm(root, { recursive: true, force: true });
+  for (const root of (roots.splice(0) as unknown as Iterable<string>)) await fs.rm(root, { recursive: true, force: true });
 });
 
 async function load(
@@ -102,12 +102,12 @@ describe("plugin registration", () : void => {
   it("rejects invalid commandPaths", async () : Promise<void> => {
     const root: string = await makeRoot();
     roots.push(root);
-    for (const commandPaths of ((([
+    for (const commandPaths of ([
                                     "nope",
                                     [""],
                                     ["relative/bin"],
                                     [root],
-                                  ] as unknown as Iterable<string | string[]>) as unknown as Iterable<string | string[]>) as unknown as Iterable<string | string[]>)) {
+                                  ] as unknown as Iterable<string | string[]>)) {
       const harness: { context: FakePluginContext; editor: FakeEditor; permissionRequests: PermissionAssertInput[]; } = makePluginHarness(root, { commandPaths });
       await expect(plugin.setup(harness.context as never)).rejects.toThrow(/commandPaths/);
     }
@@ -116,7 +116,7 @@ describe("plugin registration", () : void => {
   it("rejects invalid commandEnvVars", async () : Promise<void> => {
     const root: string = await makeRoot();
     roots.push(root);
-    for (const commandEnvVars of ((([
+    for (const commandEnvVars of ([
       "nope",
       null,
       [],
@@ -125,7 +125,7 @@ describe("plugin registration", () : void => {
       { "1BAD": "x" },
       { FS_BAD: 1 },
       { FS_BAD: "x\0y" },
-    ] as unknown as Iterable<string | never[] | { PATH: string; TMPDIR?: never; "1BAD"?: never; FS_BAD?: never; } | { TMPDIR: string; PATH?: never; "1BAD"?: never; FS_BAD?: never; } | { "1BAD": string; PATH?: never; TMPDIR?: never; FS_BAD?: never; } | { FS_BAD: number; PATH?: never; TMPDIR?: never; "1BAD"?: never; } | { FS_BAD: string; PATH?: never; TMPDIR?: never; "1BAD"?: never; } | null>) as unknown as Iterable<string | never[] | { PATH: string; TMPDIR?: never; "1BAD"?: never; FS_BAD?: never; } | { TMPDIR: string; PATH?: never; "1BAD"?: never; FS_BAD?: never; } | { "1BAD": string; PATH?: never; TMPDIR?: never; FS_BAD?: never; } | { FS_BAD: number; PATH?: never; TMPDIR?: never; "1BAD"?: never; } | { FS_BAD: string; PATH?: never; TMPDIR?: never; "1BAD"?: never; } | null>) as unknown as Iterable<string | never[] | { PATH: string; TMPDIR?: never; "1BAD"?: never; FS_BAD?: never; } | { TMPDIR: string; PATH?: never; "1BAD"?: never; FS_BAD?: never; } | { "1BAD": string; PATH?: never; TMPDIR?: never; FS_BAD?: never; } | { FS_BAD: number; PATH?: never; TMPDIR?: never; "1BAD"?: never; } | { FS_BAD: string; PATH?: never; TMPDIR?: never; "1BAD"?: never; } | null>)) {
+    ] as unknown as Iterable<string | never[] | { PATH: string; TMPDIR?: never; "1BAD"?: never; FS_BAD?: never; } | { TMPDIR: string; PATH?: never; "1BAD"?: never; FS_BAD?: never; } | { "1BAD": string; PATH?: never; TMPDIR?: never; FS_BAD?: never; } | { FS_BAD: number; PATH?: never; TMPDIR?: never; "1BAD"?: never; } | { FS_BAD: string; PATH?: never; TMPDIR?: never; "1BAD"?: never; } | null>)) {
       const harness: { context: FakePluginContext; editor: FakeEditor; permissionRequests: PermissionAssertInput[]; } = makePluginHarness(root, { commandEnvVars });
       await expect(plugin.setup(harness.context as never)).rejects.toThrow(/commandEnvVars/);
     }
@@ -141,13 +141,13 @@ describe("plugin registration", () : void => {
   it("rejects invalid commandEnvFiles", async () : Promise<void> => {
     const root: string = await makeRoot();
     roots.push(root);
-    for (const commandEnvFiles of ((([
+    for (const commandEnvFiles of ([
                                        "nope",
                                        null,
                                        [""],
                                        [1],
                                        ["a\0b"],
-                                     ] as unknown as Iterable<string | string[] | number[] | null>) as unknown as Iterable<string | string[] | number[] | null>) as unknown as Iterable<string | string[] | number[] | null>)) {
+                                     ] as unknown as Iterable<string | string[] | number[] | null>)) {
       const harness: { context: FakePluginContext; editor: FakeEditor; permissionRequests: PermissionAssertInput[]; } = makePluginHarness(root, { commandEnvFiles });
       await expect(plugin.setup(harness.context as never)).rejects.toThrow(/commandEnvFiles/);
     }
@@ -205,7 +205,11 @@ describe("plugin registration", () : void => {
       )) as { content: string };
       const payload: { jobId: string; } = JSON.parse(started.content) as { jobId: string };
       const waited: { content: string; metadata: Record<string, unknown>; } = (await job?.execute(
-        { id: payload.jobId, wait: true, timeoutMs: 5000 },
+        {
+          id: payload.jobId,
+          wait: true,
+          timeoutMs: 5000,
+        },
         makeToolContext(),
       )) as { content: string; metadata: Record<string, unknown> };
       expect(JSON.parse(waited.content)).toMatchObject({ stdout: "file-env", exitCode: 0 });
@@ -271,7 +275,11 @@ describe("plugin registration", () : void => {
       )) as { content: string; metadata: Record<string, unknown> };
       const payload: { jobId: string; } = JSON.parse(started.content) as { jobId: string };
       const waited: { content: string; metadata: Record<string, unknown>; } = (await job?.execute(
-        { id: payload.jobId, wait: true, timeoutMs: 5000 },
+        {
+          id: payload.jobId,
+          wait: true,
+          timeoutMs: 5000,
+        },
         makeToolContext(),
       )) as { content: string; metadata: Record<string, unknown> };
       expect(JSON.parse(waited.content)).toMatchObject({ stdout: "background", exitCode: 0 });
@@ -305,7 +313,11 @@ describe("plugin registration", () : void => {
       )) as { content: string };
       const payload: { jobId: string; } = JSON.parse(started.content) as { jobId: string };
       const waited: { content: string; metadata: Record<string, unknown>; } = (await job?.execute(
-        { id: payload.jobId, wait: true, timeoutMs: 5000 },
+        {
+          id: payload.jobId,
+          wait: true,
+          timeoutMs: 5000,
+        },
         makeToolContext(),
       )) as { content: string; metadata: Record<string, unknown> };
       expect(JSON.parse(waited.content)).toMatchObject({
@@ -349,7 +361,11 @@ describe("plugin registration", () : void => {
       )) as { content: string };
       const payload: { jobId: string; } = JSON.parse(started.content) as { jobId: string };
       const waited: { content: string; metadata: Record<string, unknown>; } = (await job?.execute(
-        { id: payload.jobId, wait: true, timeoutMs: 5000 },
+        {
+          id: payload.jobId,
+          wait: true,
+          timeoutMs: 5000,
+        },
         makeToolContext(),
       )) as { content: string; metadata: Record<string, unknown> };
       expect(JSON.parse(waited.content)).toMatchObject({

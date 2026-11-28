@@ -118,7 +118,12 @@ export class Sandbox {
     this.assertTarget(target);
     const abs: string = path.resolve(this.root, target);
     if (abs === this.root) {
-      return { full: this.root, outside: false, requested: target, realAncestor: this.root };
+      return {
+        full: this.root,
+        outside: false,
+        requested: target,
+        realAncestor: this.root,
+      };
     }
     const parentAbs: string = path.dirname(abs);
     const { real, tail }: { real: string; tail: string[]; } = await this.deepestExistingAncestor(parentAbs);
@@ -217,7 +222,12 @@ export class Sandbox {
           /* v8 ignore next 2 */
           throw fromErrno(error, "access");
         }
-        return { full: real, outside: !this.isWithin(real), requested: target, realAncestor: real };
+        return {
+          full: real,
+          outside: !this.isWithin(real),
+          requested: target,
+          realAncestor: real,
+        };
       }
       if (hops >= 40) throw new FsError(`Too many symbolic links: "${target}".`, "io");
       let link: string;
@@ -253,7 +263,7 @@ export class Sandbox {
   /**
    *
    * @param {string} full
-   * @param {string} label
+   * @param {string} [label]
    * @returns {Promise<Awaited<ReturnType<typeof fs.lstat>>>}
    */
   async lstat(full: string, label: string = full): Promise<Awaited<ReturnType<typeof fs.lstat>>> {
@@ -270,7 +280,7 @@ export class Sandbox {
   /**
    *
    * @param {string} full
-   * @param {string} label
+   * @param {string} [label]
    * @returns {Promise<Awaited<ReturnType<typeof fs.stat>>>}
    */
   async stat(full: string, label: string = full): Promise<Awaited<ReturnType<typeof fs.stat>>> {

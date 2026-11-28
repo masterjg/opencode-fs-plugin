@@ -43,7 +43,7 @@ export const mvTool: ToolSpec<Input> = {
     const requestedSources: string[] = sourcesFrom(input);
     if (requestedSources.length === 0) throw new FsError("mv needs sources: [...]", "invalid");
     const sources: Array<{ requested: string; target: ResolvedTarget; stats: Stats | BigIntStats; referent: { dev: number; ino: number } | undefined }> = [];
-    for (const requested of (((requestedSources as unknown as Iterable<string>) as unknown as Iterable<string>) as unknown as Iterable<string>)) {
+    for (const requested of requestedSources) {
       const target: ResolvedTarget = await ctx.sandbox.resolveExisting(requested);
       ctx.sandbox.assertSafeToDelete(target.full);
       const stats: Stats | BigIntStats = await ctx.sandbox.lstat(target.full, requested);
@@ -58,7 +58,12 @@ export const mvTool: ToolSpec<Input> = {
           if (!(error instanceof FsError) || error.code !== "not-found") throw error;
         }
       }
-      sources.push({ requested, target, stats, referent });
+      sources.push({
+        requested,
+        target,
+        stats,
+        referent,
+      });
     }
 
     const destTarget: ResolvedTarget = await ctx.sandbox.resolveForCreate(input.destination);
@@ -81,7 +86,7 @@ export const mvTool: ToolSpec<Input> = {
           : destTarget.full,
     }));
 
-    for (const job of (((jobs as unknown as Iterable<{ destination: string; requested: string; target: ResolvedTarget; stats: Stats | BigIntStats; referent: { dev: number; ino: number; } | undefined; }>) as unknown as Iterable<{ destination: string; requested: string; target: ResolvedTarget; stats: Stats | BigIntStats; referent: { dev: number; ino: number; } | undefined; }>) as unknown as Iterable<{ destination: string; requested: string; target: ResolvedTarget; stats: Stats | BigIntStats; referent: { dev: number; ino: number; } | undefined; }>)) {
+    for (const job of jobs) {
       if (job.target.full === job.destination) {
         throw new FsError(`"${job.requested}" and destination are the same file.`, "invalid");
       }
@@ -106,7 +111,7 @@ export const mvTool: ToolSpec<Input> = {
       target: job.target,
       boundary: job.stats.isDirectory() ? job.target.full : path.dirname(job.target.full),
     }));
-    for (const job of (((jobs as unknown as Iterable<{ destination: string; requested: string; target: ResolvedTarget; stats: Stats | BigIntStats; referent: { dev: number; ino: number; } | undefined; }>) as unknown as Iterable<{ destination: string; requested: string; target: ResolvedTarget; stats: Stats | BigIntStats; referent: { dev: number; ino: number; } | undefined; }>) as unknown as Iterable<{ destination: string; requested: string; target: ResolvedTarget; stats: Stats | BigIntStats; referent: { dev: number; ino: number; } | undefined; }>)) {
+    for (const job of jobs) {
       const target: ResolvedTarget = await ctx.sandbox.resolveForCreate(job.destination);
       entries.push({ target, boundary: path.dirname(target.full) });
     }
@@ -114,7 +119,7 @@ export const mvTool: ToolSpec<Input> = {
 
     const limiter: <T>(fn: () => Promise<T>) => Promise<T> = createLimiter(ctx.concurrency);
     const moved: string[] = [];
-    for (const job of (((jobs as unknown as Iterable<{ destination: string; requested: string; target: ResolvedTarget; stats: Stats | BigIntStats; referent: { dev: number; ino: number; } | undefined; }>) as unknown as Iterable<{ destination: string; requested: string; target: ResolvedTarget; stats: Stats | BigIntStats; referent: { dev: number; ino: number; } | undefined; }>) as unknown as Iterable<{ destination: string; requested: string; target: ResolvedTarget; stats: Stats | BigIntStats; referent: { dev: number; ino: number; } | undefined; }>)) {
+    for (const job of jobs) {
       if (input.noClobber === true && (await exists(job.destination))) continue;
       if (input.update === true && (await exists(job.destination))) {
         const destStats: Stats = await fs.lstat(job.destination);
