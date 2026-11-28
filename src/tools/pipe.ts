@@ -126,10 +126,10 @@ export const pipeTool: ToolSpec<Input> = {
         throw new FsError(`Pipe stage "${stage.tool}" has no input.`, "invalid");
       }
       const parsed: unknown = parseSchema(
-                                tool.schema,
-                                stage.args ?? {},
-                                `${stage.tool} arguments`,
-                              );
+        tool.schema,
+        stage.args ?? {},
+        `${stage.tool} arguments`,
+      );
       const gate: PermissionGate = ctx.permissionFor(`fs_${tool.name}`);
       const result: ToolResult = await tool.run(
         { ...ctx, permission: gate },
@@ -156,12 +156,12 @@ export const pipeTool: ToolSpec<Input> = {
       const gate: PermissionGate = ctx.permissionFor("fs_tee");
       await gate.assert([{ target, boundary: outputBoundary(target.full) }]);
       await writeOutput(
-              target.full,
-              stdout,
-              input.append === true,
-              0o666,
-              ctx.signal,
-            );
+        target.full,
+        stdout,
+        input.append === true,
+        0o666,
+        ctx.signal,
+      );
     }
 
     return textResult(stdout.toString("utf8"), { stages, output: input.output ?? null });

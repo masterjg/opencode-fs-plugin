@@ -86,14 +86,14 @@ export function renderError(error: FsError, blocked: boolean): RenderedResult {
  */
 export function humanSize(bytes: number): string {
   const units: string[] = [
-                            "B",
-                            "K",
-                            "M",
-                            "G",
-                            "T",
-                            "P",
-                            "E",
-                          ];
+    "B",
+    "K",
+    "M",
+    "G",
+    "T",
+    "P",
+    "E",
+  ];
   let value: number = Math.abs(bytes);
   let unit: number = 0;
   while (value >= 1024 && unit < units.length - 1) {

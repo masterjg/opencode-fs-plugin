@@ -95,12 +95,13 @@ import type { ResolvedTarget } from "../core/sandbox.js";
            if (input.recursive !== true) {
              throw new FsError(`"${requested}" is a directory; recursive is required.`, "not-file");
            }
-           for (const entry of (await walkAll(target.full, {
+           const walkEntries: WalkEntry[] = await walkAll(target.full, {
              recursive: true,
              includeHidden: true,
              signal: ctx.signal,
              concurrency: ctx.concurrency,
-           }) as unknown as Iterable<WalkEntry>)) {
+           });
+           for (const entry of walkEntries) {
              /* v8 ignore next */
              if (!entry.stats.isFile()) continue;
              const resource: string = entry.path;
@@ -118,20 +119,20 @@ import type { ResolvedTarget } from "../core/sandbox.js";
      let matchedAny: boolean = false;
      if (paths.length > 0 && targets.length === 0) {
        return textResult(
-                "",
-                { matched: false, files: 0 },
-                1,
-              );
+         "",
+         { matched: false, files: 0 },
+         1,
+       );
      }
      if (targets.length === 0) {
        const data: Buffer<ArrayBufferLike> = await collect(await inputStream([], io.stdin));
        const result: { lines: string[]; matched: boolean; } = search(
-                                                                "(standard input)",
-                                                                data,
-                                                                regex,
-                                                                input,
-                                                                false,
-                                                              );
+         "(standard input)",
+         data,
+         regex,
+         input,
+         false,
+       );
        output.push(...result.lines);
        matchedAny = result.matched;
      } else {
@@ -150,12 +151,12 @@ import type { ResolvedTarget } from "../core/sandbox.js";
              throw fromErrno(error);
            }
            return search(
-                    target.requested,
-                    data,
-                    regex,
-                    input,
-                    showName,
-                  );
+             target.requested,
+             data,
+             regex,
+             input,
+             showName,
+           );
          },
          ctx.signal,
        );
@@ -167,10 +168,10 @@ import type { ResolvedTarget } from "../core/sandbox.js";
        }
      }
      return textResult(
-              output.map((line: string) : string => `${line}\n`).join(""),
-              { matched: matchedAny, files: targets.length },
-              matchedAny ? 0 : 1,
-            );
+       output.map((line: string) : string => `${line}\n`).join(""),
+       { matched: matchedAny, files: targets.length },
+       matchedAny ? 0 : 1,
+     );
    },
  };
 
@@ -230,7 +231,8 @@ import type { ResolvedTarget } from "../core/sandbox.js";
      }
      if (input.onlyMatching === true) {
        regex.lastIndex = 0;
-       for (const match of (row.matchAll(regex) as unknown as Iterable<RegExpExecArray>)) {
+       const matches: Iterable<RegExpExecArray> = row.matchAll(regex);
+       for (const match of matches) {
          /* v8 ignore next */
          lines.push(`${showName ? `${name}:` : ""}${input.lineNumbers === true ? `${index + 1}:` : ""}${match[0]}`);
        }

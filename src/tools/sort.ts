@@ -68,16 +68,17 @@ export const sortTool: ToolSpec<Input> = {
     const stream: AsyncGenerator<Buffer<ArrayBufferLike>, void, unknown> = inputStream(targets.map((target: { requested: string; full: string; target: ResolvedTarget; }) : string => target.full), io.stdin);
     const separator: "\n" | "\0" = input.zeroTerminated === true ? "\0" : "\n";
     const rows: string[] = [];
-    for await (const record of (records(stream, separator) as unknown as AsyncIterable<string>)) rows.push(record);
+    const recordsStream: AsyncIterable<string> = records(stream, separator);
+    for await (const record of recordsStream) rows.push(record);
 
     if (input.check === true || input.checkQuiet === true) {
       for (let index: number = 1; index < rows.length; index++) {
         if (compare(
-              rows[index - 1] as string,
-              rows[index] as string,
-              input,
-              keys,
-            ) > 0) {
+          rows[index - 1] as string,
+          rows[index] as string,
+          input,
+          keys,
+        ) > 0) {
           return textResult(
             input.checkQuiet === true ? "" : `sort: disorder at line ${index + 1}\n`,
             { checked: false, line: index + 1 },
@@ -89,11 +90,12 @@ export const sortTool: ToolSpec<Input> = {
     }
 
     rows.sort((a: string, b: string) : number => compare(
-                                                   a,
-                                                   b,
-                                                   input,
-                                                   keys),
-                                                 );
+      a,
+      b,
+      input,
+      keys,
+    ),
+    );
     const result: string[] = input.unique === true ? [...new Set(rows)] : rows;
     return textResult(
       result.map((record: string) : string => `${record}${separator}`).join(""),
@@ -143,19 +145,19 @@ function compare(a: string, b: string, input: Input, keys?: KeySpec[]): number {
   if (keys !== undefined && keys.length > 0) {
     for (const spec of keys) {
       const result: number = compareKey(
-                               a,
-                               b,
-                               spec,
-                               input,
-                             );
+        a,
+        b,
+        spec,
+        input,
+      );
       if (result !== 0) return result;
     }
   } else {
     const result: number = compareValue(
-                             key(a, input),
-                             key(b, input),
-                             input,
-                           );
+      key(a, input),
+      key(b, input),
+      input,
+    );
     if (result !== 0) return input.reverse === true ? -result : result;
   }
 
@@ -168,21 +170,21 @@ function compare(a: string, b: string, input: Input, keys?: KeySpec[]): number {
 
 function compareKey(a: string, b: string, spec: KeySpec, input: Input): number {
   const left: string = keyText(
-                         a,
-                         spec,
-                         input,
-                       );
+    a,
+    spec,
+    input,
+  );
   const right: string = keyText(
-                          b,
-                          spec,
-                          input,
-                        );
+    b,
+    spec,
+    input,
+  );
   const result: number = compareValue(
-                           left,
-                           right,
-                           input,
-                           spec,
-                         );
+    left,
+    right,
+    input,
+    spec,
+  );
   if (result === 0) return 0;
   const reverse: boolean = spec.modifiers.has("r") ? !(input.reverse === true) : input.reverse === true;
   return reverse ? -result : result;
@@ -214,15 +216,15 @@ function compareValue(left: string, right: string, input: Input, spec?: KeySpec)
     return numeric(left) - numeric(right);
   }
   const leftText: string = normalizeText(
-                             left,
-                             input,
-                             spec,
-                           );
+    left,
+    input,
+    spec,
+  );
   const rightText: string = normalizeText(
-                              right,
-                              input,
-                              spec,
-                            );
+    right,
+    input,
+    spec,
+  );
   return leftText.localeCompare(rightText);
 }
 

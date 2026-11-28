@@ -68,12 +68,13 @@ export const chownTool: ToolSpec<Input> = {
         directory: stats.isDirectory(),
       });
       if (input.recursive === true && stats.isDirectory()) {
-        for (const entry of (await walkAll(target.full, {
+        const walkEntries: WalkEntry[] = await walkAll(target.full, {
           recursive: true,
           includeHidden: true,
           concurrency: ctx.concurrency,
           signal: ctx.signal,
-        }) as unknown as Iterable<WalkEntry>)) {
+        });
+        for (const entry of walkEntries) {
           // Traversal symlinks are skipped: their targets were never resolved or gated.
           if (input.noDereference !== true && entry.stats.isSymbolicLink()) continue;
           entries.push({
@@ -96,30 +97,30 @@ export const chownTool: ToolSpec<Input> = {
     })));
 
     await mapLimit(
-            entries,
-            ctx.concurrency,
-            async (entry: { full: string; requested: string; outside: boolean; directory: boolean; }) : Promise<void> => {
+      entries,
+      ctx.concurrency,
+      async (entry: { full: string; requested: string; outside: boolean; directory: boolean; }) : Promise<void> => {
       try {
         const stats: Stats = await fs.lstat(entry.full);
         const nextUid: number = uid ?? Number(stats.uid);
         const nextGid: number = gid ?? Number(stats.gid);
         if (input.noDereference === true) await fs.lchown(
-                                                  entry.full,
-                                                  nextUid,
-                                                  nextGid,
-                                                );
+          entry.full,
+          nextUid,
+          nextGid,
+        );
         else await fs.chown(
-                     entry.full,
-                     nextUid,
-                     nextGid,
-                   );
+          entry.full,
+          nextUid,
+          nextGid,
+        );
       } catch (error: unknown) {
         /* v8 ignore next -- chown failures are permission-dependent */
         throw fromErrno(error);
       }
     },
-            ctx.signal,
-          );
+      ctx.signal,
+    );
     return textResult("", {
       changed: entries.length,
       uid: uid ?? null,

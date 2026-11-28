@@ -64,8 +64,10 @@ afterEach(async () : Promise<void> => {
   copyState.yield = false;
   copyState.renameError = false;
   copyState.beforeRename = null;
-  for (const root of (roots.splice(0) as unknown as Iterable<string>)) await fs.rm(root, { recursive: true, force: true });
-  for (const file of (files.splice(0) as unknown as Iterable<string>)) await fs.rm(file, { force: true });
+  const sourceRoot: Iterable<string> = roots.splice(0);
+  for (const root of sourceRoot) await fs.rm(root, { recursive: true, force: true });
+  const sourceFile: Iterable<string> = files.splice(0);
+  for (const file of sourceFile) await fs.rm(file, { force: true });
 });
 
 async function setup(): Promise<{ root: string; outside: string; sb: Sandbox }> {
@@ -91,25 +93,25 @@ describe("cp destination hardening", () : void => {
     await fs.symlink("target", path.join(root, "link"));
     await fs.mkdir(path.join(root, "real-dir"));
     await fs.symlink(
-            "real-dir",
-            path.join(root, "dir-link"),
-            "dir",
-          );
+      "real-dir",
+      path.join(root, "dir-link"),
+      "dir",
+    );
 
     await runSpec(
-            cpTool,
-            { sources: ["src"], destination: "link" },
-            sb,
-          );
+      cpTool,
+      { sources: ["src"], destination: "link" },
+      sb,
+    );
     expect(await fs.readFile(path.join(root, "target"), "utf8")).toBe("new");
     expect((await fs.lstat(path.join(root, "link"))).isSymbolicLink()).toBe(true);
     expect(await fs.readlink(path.join(root, "link"))).toBe("target");
 
     await runSpec(
-            cpTool,
-            { sources: ["src"], destination: "dir-link" },
-            sb,
-          );
+      cpTool,
+      { sources: ["src"], destination: "dir-link" },
+      sb,
+    );
     expect(await fs.readFile(path.join(root, "real-dir/src"), "utf8")).toBe("new");
   });
 
@@ -142,10 +144,10 @@ describe("cp destination hardening", () : void => {
     await fs.chmod(victim, 0o640);
     await fs.mkdir(path.join(root, "dest/src"), { recursive: true });
     await fs.symlink(
-            outside,
-            path.join(root, "dest/src/sub"),
-            "dir",
-          );
+      outside,
+      path.join(root, "dest/src/sub"),
+      "dir",
+    );
     await fs.mkdir(path.join(root, "src/sub"), { recursive: true });
     await fs.writeFile(path.join(root, "src/sub/file"), "inside");
 
@@ -221,14 +223,14 @@ describe("cp destination hardening", () : void => {
     await fs.symlink(victim, path.join(root, "link2"));
 
     await runSpec(
-            cpTool,
-            {
-              sources: ["link"],
-              destination: "link2",
-              archive: true,
-            },
-            sb,
-          );
+      cpTool,
+      {
+        sources: ["link"],
+        destination: "link2",
+        archive: true,
+      },
+      sb,
+    );
     expect(await fs.readlink(path.join(root, "link2"))).toBe("target");
     expect(await fs.readFile(victim, "utf8")).toBe("victim");
     expect(await fs.readFile(path.join(root, "target"), "utf8")).toBe("target");
@@ -258,14 +260,14 @@ describe("cp destination hardening", () : void => {
     await fs.writeFile(path.join(root, "src"), "src");
 
     await runSpec(
-            cpTool,
-            {
-              sources: ["src"],
-              destination: "new",
-              noClobber: true,
-            },
-            sb,
-          );
+      cpTool,
+      {
+        sources: ["src"],
+        destination: "new",
+        noClobber: true,
+      },
+      sb,
+    );
     expect(await fs.readFile(path.join(root, "new"), "utf8")).toBe("src");
   });
 
@@ -295,14 +297,14 @@ describe("cp destination hardening", () : void => {
     await fs.symlink("missing-target", path.join(root, "dangling"));
 
     await runSpec(
-            cpTool,
-            {
-              sources: ["dangling"],
-              destination: "copy",
-              archive: true,
-            },
-            sb,
-          );
+      cpTool,
+      {
+        sources: ["dangling"],
+        destination: "copy",
+        archive: true,
+      },
+      sb,
+    );
     expect(await fs.readlink(path.join(root, "copy"))).toBe("missing-target");
     expect((await fs.lstat(path.join(root, "dangling"))).isSymbolicLink()).toBe(true);
   });
@@ -363,10 +365,10 @@ describe("cp destination hardening", () : void => {
     expect(await pathExists(target)).toBe(false);
 
     const allowed: RunSpecResult<{ recursive?: boolean; archive?: boolean; verbose?: boolean; sources?: string[]; source?: string; force?: boolean; noClobber?: boolean; update?: boolean; preserve?: boolean; dereference?: boolean; destination: string; }> = await runSpec(
-                                                                                                                                                                                                                                                                        cpTool,
-                                                                                                                                                                                                                                                                        { sources: ["src"], destination: "dangling" },
-                                                                                                                                                                                                                                                                        sb,
-                                                                                                                                                                                                                                                                      );
+      cpTool,
+      { sources: ["src"], destination: "dangling" },
+      sb,
+    );
     expect(await fs.readFile(target, "utf8")).toBe("made");
     expect((await fs.lstat(path.join(root, "dangling"))).isSymbolicLink()).toBe(true);
     expect(allowed.requests).toContainEqual(
@@ -417,10 +419,10 @@ describe("cp destination hardening", () : void => {
     await fs.writeFile(destination, "old");
 
     await runSpec(
-            cpTool,
-            { sources: ["src"], destination },
-            sb,
-          );
+      cpTool,
+      { sources: ["src"], destination },
+      sb,
+    );
     expect(await fs.readFile(destination, "utf8")).toBe("new");
   });
 
@@ -453,11 +455,11 @@ describe("cp destination hardening", () : void => {
       const name: string = `src${source}`;
       sources.push(name);
       const deep: string = path.join(
-                             root,
-                             name,
-                             "one",
-                             "two",
-                           );
+        root,
+        name,
+        "one",
+        "two",
+      );
       await fs.mkdir(deep, { recursive: true });
       await Promise.all(
         Array.from({ length: filesPerSource }, (_: unknown, index: number) : Promise<void> =>
@@ -535,10 +537,10 @@ describe("mv destination hardening", () : void => {
     await fs.symlink("missing-target", path.join(root, "dangling"));
 
     await runSpec(
-            mvTool,
-            { sources: ["dangling"], destination: "moved" },
-            sb,
-          );
+      mvTool,
+      { sources: ["dangling"], destination: "moved" },
+      sb,
+    );
     expect(await fs.readlink(path.join(root, "moved"))).toBe("missing-target");
     expect(await pathExists(path.join(root, "dangling"))).toBe(false);
   });
@@ -549,14 +551,14 @@ describe("mv destination hardening", () : void => {
     await fs.writeFile(path.join(root, "b"), "b");
 
     await runSpec(
-            mvTool,
-            {
-              sources: ["a"],
-              destination: "b",
-              force: true,
-            },
-            sb,
-          );
+      mvTool,
+      {
+        sources: ["a"],
+        destination: "b",
+        force: true,
+      },
+      sb,
+    );
     expect(await pathExists(path.join(root, "a"))).toBe(false);
     expect(await fs.readFile(path.join(root, "b"), "utf8")).toBe("a");
   });
@@ -636,31 +638,31 @@ describe("mv destination hardening", () : void => {
     await fs.writeFile(path.join(root, "dest/src/sub/a"), "dest-a");
     const future: Date = new Date(Date.now() + 120_000);
     await fs.utimes(
-            path.join(root, "dest/src/sub/a"),
-            future,
-            future,
-          );
+      path.join(root, "dest/src/sub/a"),
+      future,
+      future,
+    );
     await fs.utimes(
-            path.join(root, "src"),
-            future,
-            future,
-          );
+      path.join(root, "src"),
+      future,
+      future,
+    );
     await fs.utimes(
-            path.join(root, "src/sub"),
-            future,
-            future,
-          );
+      path.join(root, "src/sub"),
+      future,
+      future,
+    );
     copyState.renameError = true;
 
     const move: Promise<RunSpecResult<{ verbose?: boolean; sources?: string[]; source?: string; force?: boolean; noClobber?: boolean; update?: boolean; destination: string; }>> = runSpec(
-                                                                                                                                                                                     mvTool,
-                                                                                                                                                                                     {
-                                                                                                                                                                                       sources: ["src"],
-                                                                                                                                                                                       destination: "dest",
-                                                                                                                                                                                       update: true,
-                                                                                                                                                                                     },
-                                                                                                                                                                                     sb,
-                                                                                                                                                                                   );
+      mvTool,
+      {
+        sources: ["src"],
+        destination: "dest",
+        update: true,
+      },
+      sb,
+    );
     const error: unknown = await move.catch((value: unknown) : unknown => value);
     expect(error).toMatchObject({ code: "cross-device" });
     expect((error as Error).message).toContain("partial destination");
@@ -678,10 +680,10 @@ describe("mv destination hardening", () : void => {
     copyState.renameError = true;
 
     await runSpec(
-            mvTool,
-            { sources: ["source"], destination },
-            sb,
-          );
+      mvTool,
+      { sources: ["source"], destination },
+      sb,
+    );
     expect(await pathExists(source)).toBe(false);
     expect(await fs.readFile(destination, "utf8")).toBe("new");
   });
@@ -692,10 +694,10 @@ describe("mv destination hardening", () : void => {
     await Promise.all(
       Array.from({ length: 8 }, (_: unknown, index: number) : Promise<void> =>
         fs.writeFile(path.join(
-                       root,
-                       "src/sub",
-                       `f${index}`,
-                     ), "x"),
+          root,
+          "src/sub",
+          `f${index}`,
+        ), "x"),
       ),
     );
     copyState.renameError = true;
@@ -705,11 +707,11 @@ describe("mv destination hardening", () : void => {
     copyState.yield = true;
 
     await runSpec(
-            mvTool,
-            { sources: ["src"], destination: "dest" },
-            sb,
-            { concurrency: 4 },
-          );
+      mvTool,
+      { sources: ["src"], destination: "dest" },
+      sb,
+      { concurrency: 4 },
+    );
     copyState.yield = false;
 
     expect(await pathExists(path.join(root, "dest/sub/f7"))).toBe(true);
@@ -761,16 +763,17 @@ describe("mktemp hardening", () : void => {
     expect(await pathExists(cwdCandidate)).toBe(false);
 
     const result: RunSpecResult<{ directory?: boolean; suffix?: string; template?: string; tmpdir?: string; }> = await runSpec(
-                                                                                                                         mktempTool,
-                                                                                                                         { tmpdir: name, template: "f.XXX" },
-                                                                                                                         sb,
-                                                                                                                       );
+      mktempTool,
+      { tmpdir: name, template: "f.XXX" },
+      sb,
+    );
     const created: string = result.result.stdout.toString().trim();
     expect(created).toBe(path.join(
-                           root,
-                           name,
-                           "f.000"),
-                         );
+      root,
+      name,
+      "f.000",
+    ),
+    );
     expect(await pathExists(created)).toBe(true);
     expect(await pathExists(cwdCandidate)).toBe(false);
     expect(result.requests).toContainEqual(
@@ -782,10 +785,10 @@ describe("mktemp hardening", () : void => {
   it("uses the default template when it is omitted", async () : Promise<void> => {
     const { root, sb }: { root: string; outside: string; sb: Sandbox; } = await setup();
     const result: RunSpecResult<{ directory?: boolean; suffix?: string; template?: string; tmpdir?: string; }> = await runSpec(
-                                                                                                                         mktempTool,
-                                                                                                                         { tmpdir: root },
-                                                                                                                         sb,
-                                                                                                                       );
+      mktempTool,
+      { tmpdir: root },
+      sb,
+    );
     const created: string = result.result.stdout.toString().trim();
     expect(created).toBe(path.join(root, "tmp.0000000000"));
     expect(await pathExists(created)).toBe(true);
@@ -795,10 +798,10 @@ describe("mktemp hardening", () : void => {
     const { sb }: { root: string; outside: string; sb: Sandbox; } = await setup();
     const template: string = `${unique("opencode-fs")}.XXXXXX`;
     const result: RunSpecResult<{ directory?: boolean; suffix?: string; template?: string; tmpdir?: string; }> = await runSpec(
-                                                                                                                         mktempTool,
-                                                                                                                         { template },
-                                                                                                                         sb,
-                                                                                                                       );
+      mktempTool,
+      { template },
+      sb,
+    );
     const created: string = result.result.stdout.toString().trim();
     files.push(created);
     expect(path.dirname(created)).toBe(path.resolve(os.tmpdir()));
@@ -961,10 +964,10 @@ describe("mktemp hardening", () : void => {
     expect(await fs.readdir(outside)).toEqual([]);
 
     const allowed: RunSpecResult<{ directory?: boolean; suffix?: string; template?: string; tmpdir?: string; }> = await runSpec(
-                                                                                                                          mktempTool,
-                                                                                                                          { tmpdir: outside, template: "t.XXX" },
-                                                                                                                          sb,
-                                                                                                                        );
+      mktempTool,
+      { tmpdir: outside, template: "t.XXX" },
+      sb,
+    );
     const created: string = allowed.result.stdout.toString().trim();
     expect(created).toBe(path.join(outside, "t.000"));
     expect(await pathExists(created)).toBe(true);
@@ -976,10 +979,10 @@ describe("mktemp hardening", () : void => {
   it("gates a tmpdir symlink by its outside target", async () : Promise<void> => {
     const { root, outside, sb }: { root: string; outside: string; sb: Sandbox; } = await setup();
     await fs.symlink(
-            outside,
-            path.join(root, "tmplink"),
-            "dir",
-          );
+      outside,
+      path.join(root, "tmplink"),
+      "dir",
+    );
 
     await expect(
       runSpec(
@@ -992,10 +995,10 @@ describe("mktemp hardening", () : void => {
     expect(await fs.readdir(outside)).toEqual([]);
 
     const allowed: RunSpecResult<{ directory?: boolean; suffix?: string; template?: string; tmpdir?: string; }> = await runSpec(
-                                                                                                                          mktempTool,
-                                                                                                                          { tmpdir: "tmplink", template: "t.XXX" },
-                                                                                                                          sb,
-                                                                                                                        );
+      mktempTool,
+      { tmpdir: "tmplink", template: "t.XXX" },
+      sb,
+    );
     expect(allowed.result.stdout.toString().trim()).toBe(path.join(outside, "t.000"));
     expect(allowed.requests).toContainEqual(
       expect.objectContaining({ action: "external_directory", resources: [`${outside}/*`] }),

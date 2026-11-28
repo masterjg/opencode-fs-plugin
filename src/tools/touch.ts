@@ -71,16 +71,16 @@ export const touchTool: ToolSpec<Input> = {
       try {
         if (input.noDereference === true) {
           await fs.lutimes(
-                  target.full,
-                  atime,
-                  mtime,
-                );
+            target.full,
+            atime,
+            mtime,
+          );
         } else {
           await fs.utimes(
-                  target.full,
-                  atime,
-                  mtime,
-                );
+            target.full,
+            atime,
+            mtime,
+          );
         }
       } catch (error: unknown) {
         /* v8 ignore next */
@@ -156,13 +156,13 @@ export function parseGnuTimestamp(value: string): Date {
   const minute: number = Number(match[7]);
   const second: number = Number(match[8] ?? "0");
   const date: Date = new Date(
-                       year,
-                       month,
-                       day,
-                       hour,
-                       minute,
-                       second,
-                     );
+    year,
+    month,
+    day,
+    hour,
+    minute,
+    second,
+  );
   /* v8 ignore next */
   if (Number.isNaN(date.getTime())) throw new FsError(`Invalid timestamp: ${value}`, "invalid");
   return date;

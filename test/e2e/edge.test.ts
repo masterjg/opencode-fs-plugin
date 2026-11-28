@@ -32,7 +32,8 @@ const roots: string[] = [];
 const originalDataHome: string | undefined = process.env.XDG_DATA_HOME;
 
 afterEach(async () : Promise<void> => {
-  for (const root of (roots.splice(0) as unknown as Iterable<string>)) await fs.rm(root, { recursive: true, force: true });
+  const sourceRoot: Iterable<string> = roots.splice(0);
+  for (const root of sourceRoot) await fs.rm(root, { recursive: true, force: true });
   if (originalDataHome === undefined) delete process.env.XDG_DATA_HOME;
   else process.env.XDG_DATA_HOME = originalDataHome;
 });
@@ -53,21 +54,22 @@ describe("diff edge cases", () : void => {
     await fs.mkdir(path.join(root, "left/sub/mixed"));
     await fs.writeFile(path.join(root, "right/sub/mixed"), "not a dir");
     const recursive: RunSpecResult<{ recursive?: boolean; unified?: number; brief?: boolean; ignoreWhitespace?: boolean; ignoreCase?: boolean; exclude?: string[]; left: string; right: string; }> = await runSpec(
-                                                                                                                                                                                                             diffTool,
-                                                                                                                                                                                                             {
-                                                                                                                                                                                                               left: "left",
-                                                                                                                                                                                                               right: "right",
-                                                                                                                                                                                                               recursive: true,
-                                                                                                                                                                                                             },
-                                                                                                                                                                                                             sb,
-                                                                                                                                                                                                           );
+      diffTool,
+      {
+        left: "left",
+        right: "right",
+        recursive: true,
+      },
+      sb,
+    );
     expect(recursive.result.stdout.toString()).toContain("left/sub/a");
     expect(recursive.result.stdout.toString()).toContain("directory");
     await expect(runSpec(
-                   diffTool,
-                   { left: "left", right: "right" },
-                   sb),
-                 ).resolves.toBeTruthy();
+      diffTool,
+      { left: "left", right: "right" },
+      sb,
+    ),
+    ).resolves.toBeTruthy();
     const ignored: RunSpecResult<{ recursive?: boolean; unified?: number; brief?: boolean; ignoreWhitespace?: boolean; ignoreCase?: boolean; exclude?: string[]; left: string; right: string; }> = await runSpec(
       diffTool,
       {
@@ -81,33 +83,33 @@ describe("diff edge cases", () : void => {
     await fs.writeFile(path.join(root, "case1"), "ABC");
     await fs.writeFile(path.join(root, "case2"), "abc");
     const folded: RunSpecResult<{ recursive?: boolean; unified?: number; brief?: boolean; ignoreWhitespace?: boolean; ignoreCase?: boolean; exclude?: string[]; left: string; right: string; }> = await runSpec(
-                                                                                                                                                                                                          diffTool,
-                                                                                                                                                                                                          {
-                                                                                                                                                                                                            left: "case1",
-                                                                                                                                                                                                            right: "case2",
-                                                                                                                                                                                                            ignoreCase: true,
-                                                                                                                                                                                                          },
-                                                                                                                                                                                                          sb,
-                                                                                                                                                                                                        );
+      diffTool,
+      {
+        left: "case1",
+        right: "case2",
+        ignoreCase: true,
+      },
+      sb,
+    );
     expect(folded.result.exitCode).toBe(0);
     await fs.writeFile(path.join(root, "bin1"), Buffer.from([0, 1]));
     await fs.writeFile(path.join(root, "bin2"), Buffer.from([0, 2]));
     const binary: RunSpecResult<{ recursive?: boolean; unified?: number; brief?: boolean; ignoreWhitespace?: boolean; ignoreCase?: boolean; exclude?: string[]; left: string; right: string; }> = await runSpec(
-                                                                                                                                                                                                          diffTool,
-                                                                                                                                                                                                          { left: "bin1", right: "bin2" },
-                                                                                                                                                                                                          sb,
-                                                                                                                                                                                                        );
+      diffTool,
+      { left: "bin1", right: "bin2" },
+      sb,
+    );
     expect(binary.result.stdout.toString()).toContain("Binary files");
     await fs.writeFile(path.join(root, "single"), "x");
     const mixed: RunSpecResult<{ recursive?: boolean; unified?: number; brief?: boolean; ignoreWhitespace?: boolean; ignoreCase?: boolean; exclude?: string[]; left: string; right: string; }> = await runSpec(
-                                                                                                                                                                                                         diffTool,
-                                                                                                                                                                                                         {
-                                                                                                                                                                                                           left: "left",
-                                                                                                                                                                                                           right: "single",
-                                                                                                                                                                                                           recursive: true,
-                                                                                                                                                                                                         },
-                                                                                                                                                                                                         sb,
-                                                                                                                                                                                                       );
+      diffTool,
+      {
+        left: "left",
+        right: "single",
+        recursive: true,
+      },
+      sb,
+    );
     expect(mixed.result.stdout.toString()).toContain("directory");
   });
 
@@ -118,15 +120,15 @@ describe("diff edge cases", () : void => {
     await fs.writeFile(path.join(root, "a/skip.log"), "a");
     await fs.writeFile(path.join(root, "b/skip.log"), "b");
     const result: RunSpecResult<{ recursive?: boolean; unified?: number; brief?: boolean; ignoreWhitespace?: boolean; ignoreCase?: boolean; exclude?: string[]; left: string; right: string; }> = await runSpec(
-                                                                                                                                                                                                          diffTool,
-                                                                                                                                                                                                          {
-                                                                                                                                                                                                            left: "a",
-                                                                                                                                                                                                            right: "b",
-                                                                                                                                                                                                            recursive: true,
-                                                                                                                                                                                                            exclude: ["*.log"],
-                                                                                                                                                                                                          },
-                                                                                                                                                                                                          sb,
-                                                                                                                                                                                                        );
+      diffTool,
+      {
+        left: "a",
+        right: "b",
+        recursive: true,
+        exclude: ["*.log"],
+      },
+      sb,
+    );
     expect(result.result.stdout.toString()).toBe("");
   });
 });
@@ -140,10 +142,10 @@ describe("mv and trash cross-device paths", () : void => {
     const destination: string = path.join(os.tmpdir(), `fs-plugin-moved-${Date.now()}`);
     roots.push(destination);
     await runSpec(
-            mvTool,
-            { sources: ["a"], destination },
-            sb,
-          );
+      mvTool,
+      { sources: ["a"], destination },
+      sb,
+    );
     expect(await pathExists(path.join(shm, "a"))).toBe(false);
     expect(await fs.readFile(destination, "utf8")).toBe("a");
     await fs.rm(destination, { force: true });
@@ -157,10 +159,11 @@ describe("mv and trash cross-device paths", () : void => {
     roots.push(process.env.XDG_DATA_HOME);
     await fs.writeFile(path.join(shm, "a"), "a");
     await expect(runSpec(
-                   trashTool,
-                   { paths: ["a"] },
-                   sb),
-                 ).rejects.toMatchObject({
+      trashTool,
+      { paths: ["a"] },
+      sb,
+    ),
+    ).rejects.toMatchObject({
       code: "cross-device",
     });
   });
@@ -186,10 +189,10 @@ describe("archive edge cases", () : void => {
     );
     expect(created.result.stdout.toString()).toContain("dir/sub/a");
     const list: RunSpecResult<{ directory?: string; paths?: string[]; verbose?: boolean; input?: string; member?: string; exclude?: string[]; gzip?: boolean; stripComponents?: number; mode: "list" | "create" | "extract"; archive: string; }> = await runSpec(
-                                                                                                                                                                                                                                                           tarTool,
-                                                                                                                                                                                                                                                           { mode: "list", archive: "a.tar" },
-                                                                                                                                                                                                                                                           sb,
-                                                                                                                                                                                                                                                         );
+      tarTool,
+      { mode: "list", archive: "a.tar" },
+      sb,
+    );
     expect(list.result.stdout.toString()).not.toContain("skip.log");
     await fs.mkdir(path.join(root, "out"));
     await runSpec(
@@ -215,10 +218,11 @@ describe("archive edge cases", () : void => {
     for await (const chunk of pack) chunks.push(chunk);
     await fs.writeFile(path.join(root, "evil.tar"), Buffer.concat(chunks));
     await expect(runSpec(
-                   tarTool,
-                   { mode: "extract", archive: "evil.tar" },
-                   sb),
-                 ).rejects.toMatchObject({
+      tarTool,
+      { mode: "extract", archive: "evil.tar" },
+      sb,
+    ),
+    ).rejects.toMatchObject({
       code: "archive",
     });
 
@@ -233,10 +237,11 @@ describe("archive edge cases", () : void => {
     for await (const chunk of linkPack) linkChunks.push(chunk);
     await fs.writeFile(path.join(root, "link.tar"), Buffer.concat(linkChunks));
     await expect(runSpec(
-                   tarTool,
-                   { mode: "extract", archive: "link.tar" },
-                   sb),
-                 ).rejects.toMatchObject({
+      tarTool,
+      { mode: "extract", archive: "link.tar" },
+      sb,
+    ),
+    ).rejects.toMatchObject({
       code: "archive",
     });
   });
@@ -247,29 +252,30 @@ describe("archive edge cases", () : void => {
     await fs.writeFile(path.join(root, "dir/a"), "a");
     await fs.symlink("a", path.join(root, "dir/link"));
     await runSpec(
-            zipTool,
-            { archive: "a.zip", paths: ["dir"] },
-            sb,
-          );
+      zipTool,
+      { archive: "a.zip", paths: ["dir"] },
+      sb,
+    );
     const list: RunSpecResult<{ directory?: string; mode?: "list" | "extract"; overwrite?: boolean; noOverwrite?: boolean; archive: string; }> = await runSpec(
-                                                                                                                                                         unzipTool,
-                                                                                                                                                         { archive: "a.zip", mode: "list" },
-                                                                                                                                                         sb,
-                                                                                                                                                       );
+      unzipTool,
+      { archive: "a.zip", mode: "list" },
+      sb,
+    );
     expect(list.result.stdout.toString()).toContain("dir/link");
     await fs.mkdir(path.join(root, "out"));
     await runSpec(
-            unzipTool,
-            { archive: "a.zip", directory: "out" },
-            sb,
-          );
+      unzipTool,
+      { archive: "a.zip", directory: "out" },
+      sb,
+    );
     expect((await fs.lstat(path.join(root, "out/dir/link"))).isSymbolicLink()).toBe(true);
     await fs.writeFile(path.join(root, "bad.zip"), "not zip");
     await expect(runSpec(
-                   unzipTool,
-                   { archive: "bad.zip", mode: "list" },
-                   sb),
-                 ).rejects.toBeTruthy();
+      unzipTool,
+      { archive: "bad.zip", mode: "list" },
+      sb,
+    ),
+    ).rejects.toBeTruthy();
   });
 });
 
@@ -278,20 +284,20 @@ describe("misc edge cases", () : void => {
     const { root, sb }: { root: string; sb: Sandbox; } = await setup();
     await fs.writeFile(path.join(root, "a"), "a");
     await runSpec(
-            touchTool,
-            { paths: ["a"], timestamp: "0102030405" },
-            sb,
-          );
+      touchTool,
+      { paths: ["a"], timestamp: "0102030405" },
+      sb,
+    );
     await runSpec(
-            touchTool,
-            { paths: ["a"], timestamp: "200102030405.06" },
-            sb,
-          );
+      touchTool,
+      { paths: ["a"], timestamp: "200102030405.06" },
+      sb,
+    );
     const stat: RunSpecResult<{ paths?: string[]; path?: string; follow?: boolean; format?: string; terse?: boolean; filesystem?: boolean; }> = await runSpec(
-                                                                                                                                                        statTool,
-                                                                                                                                                        { paths: ["a"], format: "%q" },
-                                                                                                                                                        sb,
-                                                                                                                                                      );
+      statTool,
+      { paths: ["a"], format: "%q" },
+      sb,
+    );
     expect(stat.result.stdout.toString()).toContain("%q");
   });
 
@@ -299,87 +305,95 @@ describe("misc edge cases", () : void => {
     const { root, sb }: { root: string; sb: Sandbox; } = await setup();
     await fs.writeFile(path.join(root, "a"), "a");
     await expect(runSpec(
-                   lnTool,
-                   { sources: ["a"], destination: "a" },
-                   sb),
-                 ).rejects.toMatchObject({
+      lnTool,
+      { sources: ["a"], destination: "a" },
+      sb,
+    ),
+    ).rejects.toMatchObject({
       code: "exists",
     });
     await expect(runSpec(
-                   lnTool,
-                   { sources: ["missing"], destination: "x" },
-                   sb),
-                 ).rejects.toMatchObject({
+      lnTool,
+      { sources: ["missing"], destination: "x" },
+      sb,
+    ),
+    ).rejects.toMatchObject({
       code: "not-found",
     });
     await fs.symlink("missing", path.join(root, "broken"));
     await expect(runSpec(
-                   readlinkTool,
-                   { paths: ["broken"], mode: "existing" },
-                   sb),
-                 ).rejects.toMatchObject({
+      readlinkTool,
+      { paths: ["broken"], mode: "existing" },
+      sb,
+    ),
+    ).rejects.toMatchObject({
       code: "not-found",
     });
     await expect(runSpec(
-                   pipeTool,
-                   { stages: [{ tool: "hash" }] },
-                   sb),
-                 ).rejects.toMatchObject({ code: "invalid" });
+      pipeTool,
+      { stages: [{ tool: "hash" }] },
+      sb,
+    ),
+    ).rejects.toMatchObject({ code: "invalid" });
     await expect(runSpec(
-                   sedTool,
-                   { script: "s/a/b" },
-                   sb),
-                 ).rejects.toBeTruthy();
+      sedTool,
+      { script: "s/a/b" },
+      sb,
+    ),
+    ).rejects.toBeTruthy();
     await expect(runSpec(
-                   uniqTool,
-                   { repeated: true },
-                   sb),
-                 ).rejects.toMatchObject({ code: "invalid" });
+      uniqTool,
+      { repeated: true },
+      sb,
+    ),
+    ).rejects.toMatchObject({ code: "invalid" });
   });
 
   it("covers cut, tr, gzip and du branches", async () : Promise<void> => {
     const { root, sb }: { root: string; sb: Sandbox; } = await setup();
     await fs.writeFile(path.join(root, "a"), "a");
     await expect(runSpec(
-                   cutTool,
-                   { fields: "" },
-                   sb,
-                   { stdin: bufferStream("x") }),
-                 ).rejects.toMatchObject({
+      cutTool,
+      { fields: "" },
+      sb,
+      { stdin: bufferStream("x") },
+    ),
+    ).rejects.toMatchObject({
       code: "invalid",
     });
     await expect(runSpec(
-                   trTool,
-                   { set1: "\\" },
-                   sb,
-                   { stdin: bufferStream("x") }),
-                 ).rejects.toMatchObject({
+      trTool,
+      { set1: "\\" },
+      sb,
+      { stdin: bufferStream("x") },
+    ),
+    ).rejects.toMatchObject({
       code: "invalid",
     });
     await runSpec(
-            gzipTool,
-            {
-              paths: ["a"],
-              stdout: true,
-              force: true,
-            },
-            sb,
-          );
+      gzipTool,
+      {
+        paths: ["a"],
+        stdout: true,
+        force: true,
+      },
+      sb,
+    );
     const du: RunSpecResult<{ paths?: string[]; follow?: boolean; human?: boolean; all?: boolean; summarize?: boolean; total?: boolean; maxDepth?: number; oneFileSystem?: boolean; }> = await runSpec(
-                                                                                                                                                                                                 duTool,
-                                                                                                                                                                                                 {
-                                                                                                                                                                                                   paths: ["a"],
-                                                                                                                                                                                                   total: true,
-                                                                                                                                                                                                   all: true,
-                                                                                                                                                                                                 },
-                                                                                                                                                                                                 sb,
-                                                                                                                                                                                               );
+      duTool,
+      {
+        paths: ["a"],
+        total: true,
+        all: true,
+      },
+      sb,
+    );
     expect(du.result.stdout.toString()).toContain("total");
     const find: RunSpecResult<{ recursive?: boolean; sort?: boolean; paths?: string[]; path?: string; user?: string; uid?: number; group?: string; gid?: number; follow?: boolean; maxDepth?: number; name?: string; iname?: string; pathPattern?: string; lname?: string; ilname?: string; regex?: string; iregex?: string; type?: "f" | "d" | "l" | "p" | "s"; size?: string; mtime?: string; mmin?: string; minDepth?: number; empty?: boolean; perm?: string; links?: string; inum?: number; samefile?: string; fstype?: string; newer?: string; newerXY?: string; printf?: string; print0?: boolean; action?: "print" | "delete" | "trash"; }> = await runSpec(
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              findTool,
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              { paths: ["a"], type: "f" },
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              sb,
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            );
+      findTool,
+      { paths: ["a"], type: "f" },
+      sb,
+    );
     expect(find.result.stdout.toString()).toContain("a");
   });
 });

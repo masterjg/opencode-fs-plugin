@@ -65,11 +65,11 @@ const Schema: TObject<{ paths: TOptional<TArray<TString>>; path: TOptional<TStri
     groupDirectoriesFirst: Type.Optional(Type.Boolean({ description: "List directories before files (`--group-directories-first`)." })),
     sortBy: Type.Optional(
       Type.Union([
-                   Type.Literal("name"),
-                   Type.Literal("size"),
-                   Type.Literal("time"),
-                   Type.Literal("none"),
-                 ], {
+        Type.Literal("name"),
+        Type.Literal("size"),
+        Type.Literal("time"),
+        Type.Literal("none"),
+      ], {
         description: "Sort key. Default: name.",
       }),
     ),
@@ -105,13 +105,13 @@ export const lsTool: ToolSpec<Input> = {
       await ctx.permission.assert([{ target, boundary: target.full }]);
       const stats: Stats | BigIntStats = await ctx.sandbox.lstat(target.full, requested);
       const entries: string[] = await collect(
-                                        ctx,
-                                        requested,
-                                        target.full,
-                                        stats,
-                                        input,
-                                        0,
-                                      );
+        ctx,
+        requested,
+        target.full,
+        stats,
+        input,
+        0,
+      );
       blocks.push(entries.join("\n"));
     }
     return textResult(blocks.filter((block: string) : boolean => block.length > 0).join("\n\n"), { paths });
@@ -140,9 +140,10 @@ async function collect(
       lines.push(`total ${total}`);
     }
     lines.push(...(await formatEntries(
-                           entries,
-                           input,
-                           ctx.concurrency)
+      entries,
+      input,
+      ctx.concurrency,
+    )
                          ));
     if (recursive) {
       for (const entry of entries) {
@@ -151,12 +152,13 @@ async function collect(
         /* v8 ignore next */
         lines.push(`${requested === "." ? entry.name : `${requested}/${entry.name}`}:`);
         lines.push(...(await collect(
-                               ctx,
-                               path.join(requested, entry.name),
-                               entry.full,
-                               entry.stats,
-                               input,
-                               depth + 1)
+          ctx,
+          path.join(requested, entry.name),
+          entry.full,
+          entry.stats,
+          input,
+          depth + 1,
+        )
                              ));
       }
     }
@@ -184,10 +186,10 @@ async function readEntries(full: string, input: Input): Promise<Entry[]> {
     throw fromErrno(error, "access");
   }
   if (input.all === true) names = [
-                                    ".",
-                                    "..",
-                                    ...names,
-                                  ];
+    ".",
+    "..",
+    ...names,
+  ];
   else if (input.almostAll !== true) names = names.filter((name: string) : boolean => !name.startsWith("."));
   const hidden: picomatch.Matcher[] | undefined = input.hide?.map((pattern: string) : picomatch.Matcher => picomatch(pattern, { dot: true }));
   const ignored: picomatch.Matcher[] | undefined = input.ignore?.map((pattern: string) : picomatch.Matcher => picomatch(pattern, { dot: true }));
@@ -267,18 +269,18 @@ function versionCompare(left: string, right: string): number {
 
 async function formatEntries(entries: Entry[], input: Input, concurrency: number): Promise<string[]> {
   return mapLimit(
-           entries,
-           Math.max(1, concurrency),
-           (entry: Entry) : Promise<string> => formatEntry(entry, input),
-         );
+    entries,
+    Math.max(1, concurrency),
+    (entry: Entry) : Promise<string> => formatEntry(entry, input),
+  );
 }
 
 async function formatEntry(entry: Entry, input: Input): Promise<string> {
   const name: string = displayName(
-                         entry.name,
-                         entry.stats,
-                         input,
-                       );
+    entry.name,
+    entry.stats,
+    input,
+  );
   const long: boolean = input.long === true || input.numericIds === true || input.noOwner === true || input.noGroup === true;
   /* v8 ignore next */
   if (!long) {
@@ -324,10 +326,10 @@ function formatTime(date: Date, input: Input): string {
 function displayName(name: string, stats: Awaited<ReturnType<typeof fs.lstat>>, input: Input): string {
   const quoted: string = input.quote === true ? JSON.stringify(name) : name;
   const classified: string = classify(
-                               quoted,
-                               stats,
-                               input,
-                             );
+    quoted,
+    stats,
+    input,
+  );
   if (input.slash === true && stats.isDirectory() && !classified.endsWith("/")) return `${classified}/`;
   return classified;
 }

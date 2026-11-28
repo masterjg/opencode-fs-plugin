@@ -39,10 +39,10 @@ const Schema: TObject<{ mode: TUnion<[
 ]>; archive: TString; paths: TOptional<TArray<TString>>; directory: TOptional<TString>; members: TOptional<TArray<TString>>; input: TOptional<TString>; member: TOptional<TString>; verbose: TOptional<TBoolean>; }> = Type.Object(
   {
     mode: Type.Union([
-                       Type.Literal("create"),
-                       Type.Literal("list"),
-                       Type.Literal("extract"),
-                     ], {
+      Type.Literal("create"),
+      Type.Literal("list"),
+      Type.Literal("extract"),
+    ], {
       description: "Operation (`-o`, `-t`, `-i`).",
     }),
     archive: Type.String({ minLength: 1, description: "Archive path (`-F`)." }),
@@ -82,18 +82,18 @@ export const cpioTool: ToolSpec<Input> = {
 
     if (input.mode === "create") {
       const entries: Entry[] = await collectEntries(
-                                       ctx,
-                                       input,
-                                       io,
-                                     );
+        ctx,
+        input,
+        io,
+      );
       throwIfAborted(ctx.signal);
       await writeOutput(
-              archive.full,
-              encode(entries),
-              false,
-              0o666,
-              ctx.signal,
-            );
+        archive.full,
+        encode(entries),
+        false,
+        0o666,
+        ctx.signal,
+      );
       return textResult(input.verbose === true ? `${entries.map((entry: Entry) : string => entry.name).join("\n")}\n` : "", {
         archive: input.archive,
         members: entries.length,
@@ -120,9 +120,9 @@ export const cpioTool: ToolSpec<Input> = {
       : await resolveOutputTarget(ctx.sandbox, input.directory);
 
     const plan: { entry: Entry; name: string; kind: "file" | "directory" | "symlink"; target: ResolvedTarget; }[] = await mapLimit(
-                                                                                                                            selected,
-                                                                                                                            ctx.concurrency,
-                                                                                                                            async (entry: Entry) : Promise<{ entry: Entry; name: string; kind: "file" | "directory" | "symlink"; target: ResolvedTarget; }> => {
+      selected,
+      ctx.concurrency,
+      async (entry: Entry) : Promise<{ entry: Entry; name: string; kind: "file" | "directory" | "symlink"; target: ResolvedTarget; }> => {
       throwIfAborted(ctx.signal);
       const name: string = safeName(entry.name);
       const kind: "file" | "directory" | "symlink" = (entry.mode & 0o170000) === 0o040000
@@ -144,15 +144,15 @@ export const cpioTool: ToolSpec<Input> = {
         target,
       };
     },
-                                                                                                                            ctx.signal,
-                                                                                                                          );
+      ctx.signal,
+    );
     throwIfAborted(ctx.signal);
     assertArchiveSymlinkPlan(plan);
     await assertArchivePlan(
-            ctx.permission,
-            plan,
-            { target: root, boundary: root.full },
-          );
+      ctx.permission,
+      plan,
+      { target: root, boundary: root.full },
+    );
     for (const { entry, kind, target } of plan) {
       throwIfAborted(ctx.signal);
       if (kind === "directory") {
@@ -178,13 +178,13 @@ export const cpioTool: ToolSpec<Input> = {
         }
         const mode: number = safeMode(entry.mode);
         await writeOutput(
-                target.full,
-                entry.data,
-                false,
-                mode,
-                ctx.signal,
-                mode,
-              );
+          target.full,
+          entry.data,
+          false,
+          mode,
+          ctx.signal,
+          mode,
+        );
       }
     }
     const directories: { entry: Entry; name: string; kind: "file" | "directory" | "symlink"; target: ResolvedTarget; }[] = finalDirectoryPlans(plan);
@@ -237,30 +237,33 @@ async function collectEntries(
       boundary: ctx.sandbox.boundaryFor(target.full, stats.isDirectory() ? "directory" : "file"),
     }]);
     const name: string = archiveSourceName(
-                           requested,
-                           target.full,
-                           base,
-                           ctx.sandbox.root,
-                         );
+      requested,
+      target.full,
+      base,
+      ctx.sandbox.root,
+    );
     entries.push(await entryFor(
-                         target.full,
-                         name,
-                         stats),
-                       );
+      target.full,
+      name,
+      stats,
+    ),
+    );
     if (stats.isDirectory()) {
-      for (const child of (await walkAll(target.full, {
+      const walkEntries: WalkEntry[] = await walkAll(target.full, {
         recursive: true,
         includeHidden: true,
         concurrency: ctx.concurrency,
         signal: ctx.signal,
-      }) as unknown as Iterable<WalkEntry>)) {
+      });
+      for (const child of walkEntries) {
         throwIfAborted(ctx.signal);
         const childName: string = path.join(name, path.relative(target.full, child.path));
         entries.push(await entryFor(
-                             child.path,
-                             childName,
-                             child.stats),
-                           );
+          child.path,
+          childName,
+          child.stats,
+        ),
+        );
       }
     }
   }
@@ -367,10 +370,10 @@ function decodeWithPadding(data: Buffer, legacyNamePadding: boolean): Entry[] {
       throw new FsError("Unsupported cpio format.", "archive");
     }
     const decoded: { fields: number[]; radix: 8 | 16; } = decodeFields(
-                                                            data,
-                                                            offset,
-                                                            radix,
-                                                          );
+      data,
+      offset,
+      radix,
+    );
     radix ??= decoded.radix;
     const fields: number[] = decoded.fields;
     const mode: number = fields[1] as number;
@@ -441,16 +444,17 @@ function decodeFields(
         const hexName: number = parseField(nameText, 16);
         const octalName: number | undefined = /^[0-7]{8}$/.test(nameText) ? Number.parseInt(nameText, 8) : undefined;
         if (nameFits(
-              data,
-              offset,
-              hexName)
+          data,
+          offset,
+          hexName,
+        )
             ) {
           radix = 16;
         } else if (octalName !== undefined && nameFits(
-                                                data,
-                                                offset,
-                                                octalName)
-                                              ) {
+          data,
+          offset,
+          octalName,
+        )) {
           radix = 8;
         } else {
           throw new FsError("Truncated cpio name.", "archive");

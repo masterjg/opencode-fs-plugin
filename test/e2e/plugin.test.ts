@@ -12,7 +12,8 @@ import { makePluginHarness, makeRoot, makeToolContext, pathExists } from "../hel
 const roots: string[] = [];
 
 afterEach(async () : Promise<void> => {
-  for (const root of (roots.splice(0) as unknown as Iterable<string>)) await fs.rm(root, { recursive: true, force: true });
+  const sourceRoot: Iterable<string> = roots.splice(0);
+  for (const root of sourceRoot) await fs.rm(root, { recursive: true, force: true });
 });
 
 async function load(
@@ -35,10 +36,10 @@ async function writeProbe(dir: string, name: string, body: string): Promise<void
   await fs.mkdir(dir, { recursive: true });
   const file: string = path.join(dir, name);
   await fs.writeFile(
-          file,
-          `#!${process.execPath}\n${body}\n`,
-          { mode: 0o755 },
-        );
+    file,
+    `#!${process.execPath}\n${body}\n`,
+    { mode: 0o755 },
+  );
   await fs.chmod(file, 0o755);
 }
 
@@ -48,13 +49,13 @@ describe("plugin registration", () : void => {
     expect(editor.namespaceValue).toMatchObject({ name: "fs" });
     expect(editor.tools.map((tool: { name: string; description: string; input: TSchema; options?: { namespace?: string; permission?: string; }; execute: (input: unknown, context: FakeToolContext) => Promise<unknown>; }) : string => tool.name)).toEqual(
       expect.arrayContaining([
-                               "mkdir",
-                               "rmdir",
-                               "rm",
-                               "cp",
-                               "mv",
-                               "pipe",
-                             ]),
+        "mkdir",
+        "rmdir",
+        "rm",
+        "cp",
+        "mv",
+        "pipe",
+      ]),
     );
     const mkdir: { name: string; description: string; input: TSchema; options?: { namespace?: string; permission?: string; }; execute: (input: unknown, context: FakeToolContext) => Promise<unknown>; } | undefined = editor.tools.find((tool: { name: string; description: string; input: TSchema; options?: { namespace?: string; permission?: string; }; execute: (input: unknown, context: FakeToolContext) => Promise<unknown>; }) : boolean => tool.name === "mkdir");
     expect(mkdir?.options).toMatchObject({
@@ -102,12 +103,13 @@ describe("plugin registration", () : void => {
   it("rejects invalid commandPaths", async () : Promise<void> => {
     const root: string = await makeRoot();
     roots.push(root);
-    for (const commandPaths of ([
-                                    "nope",
-                                    [""],
-                                    ["relative/bin"],
-                                    [root],
-                                  ] as unknown as Iterable<string | string[]>)) {
+    const sourceCommandPaths: Iterable<string | string[]> = [
+      "nope",
+      [""],
+      ["relative/bin"],
+      [root],
+    ];
+    for (const commandPaths of sourceCommandPaths) {
       const harness: { context: FakePluginContext; editor: FakeEditor; permissionRequests: PermissionAssertInput[]; } = makePluginHarness(root, { commandPaths });
       await expect(plugin.setup(harness.context as never)).rejects.toThrow(/commandPaths/);
     }
@@ -116,7 +118,7 @@ describe("plugin registration", () : void => {
   it("rejects invalid commandEnvVars", async () : Promise<void> => {
     const root: string = await makeRoot();
     roots.push(root);
-    for (const commandEnvVars of ([
+    const sourceCommandEnvVars: Iterable<string | never[] | { PATH: string; TMPDIR?: never; "1BAD"?: never; FS_BAD?: never; } | { TMPDIR: string; PATH?: never; "1BAD"?: never; FS_BAD?: never; } | { "1BAD": string; PATH?: never; TMPDIR?: never; FS_BAD?: never; } | { FS_BAD: number; PATH?: never; TMPDIR?: never; "1BAD"?: never; } | { FS_BAD: string; PATH?: never; TMPDIR?: never; "1BAD"?: never; } | null> = [
       "nope",
       null,
       [],
@@ -125,7 +127,8 @@ describe("plugin registration", () : void => {
       { "1BAD": "x" },
       { FS_BAD: 1 },
       { FS_BAD: "x\0y" },
-    ] as unknown as Iterable<string | never[] | { PATH: string; TMPDIR?: never; "1BAD"?: never; FS_BAD?: never; } | { TMPDIR: string; PATH?: never; "1BAD"?: never; FS_BAD?: never; } | { "1BAD": string; PATH?: never; TMPDIR?: never; FS_BAD?: never; } | { FS_BAD: number; PATH?: never; TMPDIR?: never; "1BAD"?: never; } | { FS_BAD: string; PATH?: never; TMPDIR?: never; "1BAD"?: never; } | null>)) {
+    ];
+    for (const commandEnvVars of sourceCommandEnvVars) {
       const harness: { context: FakePluginContext; editor: FakeEditor; permissionRequests: PermissionAssertInput[]; } = makePluginHarness(root, { commandEnvVars });
       await expect(plugin.setup(harness.context as never)).rejects.toThrow(/commandEnvVars/);
     }
@@ -141,13 +144,14 @@ describe("plugin registration", () : void => {
   it("rejects invalid commandEnvFiles", async () : Promise<void> => {
     const root: string = await makeRoot();
     roots.push(root);
-    for (const commandEnvFiles of ([
-                                       "nope",
-                                       null,
-                                       [""],
-                                       [1],
-                                       ["a\0b"],
-                                     ] as unknown as Iterable<string | string[] | number[] | null>)) {
+    const sourceCommandEnvFiles: Iterable<string | string[] | number[] | null> = [
+      "nope",
+      null,
+      [""],
+      [1],
+      ["a\0b"],
+    ];
+    for (const commandEnvFiles of sourceCommandEnvFiles) {
       const harness: { context: FakePluginContext; editor: FakeEditor; permissionRequests: PermissionAssertInput[]; } = makePluginHarness(root, { commandEnvFiles });
       await expect(plugin.setup(harness.context as never)).rejects.toThrow(/commandEnvFiles/);
     }
@@ -226,10 +230,10 @@ describe("plugin registration", () : void => {
     await fs.writeFile(path.join(root, ".env"), "FS_PRESENT=1\n");
     const harness: { context: FakePluginContext; editor: FakeEditor; permissionRequests: PermissionAssertInput[]; } = makePluginHarness(root, {
       commandEnvFiles: [
-                         ".env",
-                         "missing.env",
-                         "missing.env",
-                       ],
+        ".env",
+        "missing.env",
+        "missing.env",
+      ],
     });
     const cleanup: () => void = (await plugin.setup(harness.context as never)) as () => void;
     try {
@@ -256,10 +260,10 @@ describe("plugin registration", () : void => {
     const root: string = await makeRoot();
     const dir: string = await makeCommandPath("fs-command-plugin-");
     await writeProbe(
-            dir,
-            "fs-command-probe",
-            'process.stdout.write("background")',
-          );
+      dir,
+      "fs-command-probe",
+      'process.stdout.write("background")',
+    );
     roots.push(root);
     const harness: { context: FakePluginContext; editor: FakeEditor; permissionRequests: PermissionAssertInput[]; } = makePluginHarness(root, {
       commandPaths: [dir],

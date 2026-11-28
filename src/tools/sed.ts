@@ -78,10 +78,10 @@ export const sedTool: ToolSpec<Input> = {
           throw fromErrno(error);
         });
         const transformed: string = transform(
-                                      data.toString("utf8"),
-                                      substitutions,
-                                      input.quiet === true,
-                                    );
+          data.toString("utf8"),
+          substitutions,
+          input.quiet === true,
+        );
         const temp: string = path.join(path.dirname(target.full), `.opencode-sed-${randomBytes(6).toString("hex")}`);
         await writeAll(temp, Buffer.from(transformed, "utf8"));
         const stats: Stats = await fs.stat(target.full);
@@ -99,10 +99,10 @@ export const sedTool: ToolSpec<Input> = {
     const stream: AsyncGenerator<Buffer<ArrayBufferLike>, void, unknown> = inputStream(targets.map((target: { requested: string; full: string; target: ResolvedTarget; }) : string => target.full), io.stdin);
     const source: string = await collectText(stream);
     return textResult(transform(
-                        source,
-                        substitutions,
-                        input.quiet === true,
-                      ), { lines: source.split("\n").length });
+      source,
+      substitutions,
+      input.quiet === true,
+    ), { lines: source.split("\n").length });
   },
 };
 

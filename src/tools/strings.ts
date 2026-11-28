@@ -56,13 +56,13 @@ export const stringsTool: ToolSpec<Input> = {
     }
 
     const chunks: string[] = await mapLimit(
-                                     targets,
-                                     ctx.concurrency,
-                                     async ({ full }: { requested: string; full: string; target: ResolvedTarget; }) : Promise<string> => {
+      targets,
+      ctx.concurrency,
+      async ({ full }: { requested: string; full: string; target: ResolvedTarget; }) : Promise<string> => {
       return extract(await collect(inputStream([full], undefined)), minLength);
     },
-                                     ctx.signal,
-                                   );
+      ctx.signal,
+    );
     return textResult(chunks.join(""), { files: targets.length });
   },
 };

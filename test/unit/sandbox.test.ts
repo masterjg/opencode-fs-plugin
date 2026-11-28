@@ -13,7 +13,8 @@ import { makeOutside, makeRoot } from "../helpers.js";
 const roots: string[] = [];
 
 afterEach(async () : Promise<void> => {
-  for (const root of (roots.splice(0) as unknown as Iterable<string>)) await fs.rm(root, { recursive: true, force: true });
+  const sourceRoot: Iterable<string> = roots.splice(0);
+  for (const root of sourceRoot) await fs.rm(root, { recursive: true, force: true });
 });
 
 async function sandbox(): Promise<{ root: string; sb: Sandbox }> {
@@ -48,16 +49,17 @@ describe("Sandbox", () : void => {
     const outside: { dir: string; file: string; } = await makeOutside();
     roots.push(outside.dir);
     await fs.symlink(
-            outside.dir,
-            path.join(root, "somedir"),
-            "dir",
-          );
+      outside.dir,
+      path.join(root, "somedir"),
+      "dir",
+    );
 
     const lexical: ResolvedTarget = await sb.resolveForCreate(path.join(
-                                                                "..",
-                                                                path.basename(outside.dir),
-                                                                "new"),
-                                                              );
+      "..",
+      path.basename(outside.dir),
+      "new",
+    ),
+    );
     expect(lexical.outside).toBe(true);
 
     const viaLink: ResolvedTarget = await sb.resolveForCreate("somedir/new");

@@ -19,10 +19,10 @@ const Schema: TObject<{ only: TOptional<TUnion<[
   {
     only: Type.Optional(
       Type.Union([
-                   Type.Literal("user"),
-                   Type.Literal("group"),
-                   Type.Literal("groups"),
-                 ], {
+        Type.Literal("user"),
+        Type.Literal("group"),
+        Type.Literal("groups"),
+      ], {
         description: "Print only uid, gid, or group list (`-u`, `-g`, `-G`).",
       }),
     ),
@@ -68,7 +68,8 @@ async function groupsFor(
   const entries: Map<number, string> = new Map<number, string>();
   /* v8 ignore next -- /etc/group exists on supported Linux systems */
   const text: string = await fs.readFile("/etc/group", "utf8").catch(() : string => "");
-  for (const line of (text.split("\n") as unknown as Iterable<string>)) {
+  const lines: string[] = text.split("\n");
+  for (const line of lines) {
     const fields: string[] = line.split(":");
     if (fields.length < 4) continue;
     const gid: number = Number(fields[2]);

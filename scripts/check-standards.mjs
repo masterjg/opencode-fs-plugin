@@ -194,27 +194,79 @@ function primaryInfo(sourceFile) {
   let primary = 0;
   const hasPrimaryTag = (node) =>
     ts.getJSDocTags(node).some((tag) => tag.tagName.text === "primary");
+  const hasDefaultModifier = (node) =>
+    node.modifiers?.some((modifier) => modifier.kind === ts.SyntaxKind.DefaultKeyword) === true;
+  const declarations = new Map();
+  const recordDeclaration = (name, kind, node, directExport) => {
+    declarations.set(name, { kind, primary: kind === "class" || kind === "tool" || hasPrimaryTag(node), directExport });
+  };
+  for (const statement of sourceFile.statements) {
+    const directExport = isExported(statement);
+    if (ts.isFunctionDeclaration(statement) && statement.name) recordDeclaration(statement.name.text, "function", statement, directExport);
+    if (ts.isClassDeclaration(statement) && statement.name) recordDeclaration(statement.name.text, "class", statement, directExport);
+    if (ts.isVariableStatement(statement)) {
+      for (const declaration of statement.declarationList.declarations) {
+        if (!ts.isIdentifier(declaration.name)) continue;
+        const type = declaration.type?.getText(sourceFile) ?? "";
+        if (type.startsWith("ToolSpec")) recordDeclaration(declaration.name.text, "tool", statement, directExport);
+        else if (declaration.initializer && (ts.isArrowFunction(declaration.initializer) || ts.isFunctionExpression(declaration.initializer))) {
+          recordDeclaration(declaration.name.text, "function", statement, directExport);
+        } else {
+          recordDeclaration(declaration.name.text, "other", statement, directExport);
+        }
+      }
+    }
+  }
+  const countedDirect = new Set();
   for (const statement of sourceFile.statements) {
     if (ts.isExportAssignment(statement)) {
       candidates++;
       primary++;
       continue;
     }
+    if (ts.isExportDeclaration(statement)) {
+      if (statement.isTypeOnly) continue;
+      const tagged = hasPrimaryTag(statement);
+      if (!statement.exportClause || !ts.isNamedExports(statement.exportClause)) {
+        if (tagged) {
+          candidates++;
+          primary++;
+        }
+        continue;
+      }
+      for (const element of statement.exportClause.elements) {
+        if (element.isTypeOnly) continue;
+        const localName = element.propertyName?.text ?? element.name.text;
+        const exportedName = element.name.text;
+        const declaration = statement.moduleSpecifier === undefined ? declarations.get(localName) : undefined;
+        if (declaration === undefined) {
+          if (tagged) {
+            candidates++;
+            primary++;
+          }
+          continue;
+        }
+        if (declaration.kind === "other" || declaration.directExport || countedDirect.has(localName)) continue;
+        countedDirect.add(localName);
+        candidates++;
+        if (declaration.primary || exportedName === "default") primary++;
+      }
+      continue;
+    }
     if (!isExported(statement)) continue;
     if (ts.isFunctionDeclaration(statement) || ts.isClassDeclaration(statement)) {
       candidates++;
-      if (ts.isClassDeclaration(statement) || hasPrimaryTag(statement)) primary++;
+      if (ts.isClassDeclaration(statement) || hasDefaultModifier(statement) || hasPrimaryTag(statement)) primary++;
+      if (statement.name) countedDirect.add(statement.name.text);
     }
     if (ts.isVariableStatement(statement)) {
       for (const declaration of statement.declarationList.declarations) {
-        const type = declaration.type?.getText(sourceFile) ?? "";
-        if (type.startsWith("ToolSpec")) {
-          candidates++;
-          primary++;
-        } else if (declaration.initializer && (ts.isArrowFunction(declaration.initializer) || ts.isFunctionExpression(declaration.initializer))) {
-          candidates++;
-          if (hasPrimaryTag(statement)) primary++;
-        }
+        if (!ts.isIdentifier(declaration.name)) continue;
+        const info = declarations.get(declaration.name.text);
+        if (info === undefined || info.kind === "other") continue;
+        candidates++;
+        countedDirect.add(declaration.name.text);
+        if (info.primary) primary++;
       }
     }
   }
@@ -241,6 +293,33 @@ function layoutProblems(sourceFile, relative) {
         if (previous === current) {
           problems.push(`${relative}:${current + 1} more than two arguments/items must be one per line`);
           break;
+        }
+      }
+      const nodeLine = sourceFile.getLineAndCharacterOfPosition(node.getStart()).line;
+      const nodeLineStart = sourceFile.getPositionOfLineAndCharacter(nodeLine, 0);
+      const baseIndent = sourceFile.text.slice(nodeLineStart, node.getStart()).match(/^[ \t]*/)?.[0] ?? "";
+      const itemIndent = `${baseIndent}  `;
+      for (const item of items) {
+        const line = sourceFile.getLineAndCharacterOfPosition(item.getStart()).line;
+        const lineStart = sourceFile.getPositionOfLineAndCharacter(line, 0);
+        const prefix = sourceFile.text.slice(lineStart, item.getStart());
+        if (prefix.trim() === "" && prefix !== itemIndent) {
+          problems.push(`${relative}:${line + 1} list item must be indented ${itemIndent.length} spaces`);
+          break;
+        }
+      }
+      const closeToken = ts.isCallExpression(node) || ts.isNewExpression(node)
+        ? ")"
+        : ts.isArrayLiteralExpression(node) || ts.isTupleTypeNode(node)
+          ? "]"
+          : "}";
+      const close = sourceFile.text.lastIndexOf(closeToken, node.getEnd());
+      if (close > 0) {
+        const line = sourceFile.getLineAndCharacterOfPosition(close).line;
+        const lineStart = sourceFile.getPositionOfLineAndCharacter(line, 0);
+        const prefix = sourceFile.text.slice(lineStart, close);
+        if (prefix.trim() === "" && prefix !== baseIndent) {
+          problems.push(`${relative}:${line + 1} list closing delimiter must be indented ${baseIndent.length} spaces`);
         }
       }
     }
@@ -341,13 +420,13 @@ function annotationProblems(sourceFile, node) {
   const line = sourceFile.getLineAndCharacterOfPosition(node.getStart()).line + 1;
   const where = `${path.relative(repoRoot, sourceFile.fileName)}:${line}`;
   const problems = [];
-  if (ts.isFunctionLike(node) && !isTypeOnly(node) && !ts.isSetAccessorDeclaration(node)) {
+  if (ts.isFunctionLike(node)) {
     for (const parameter of node.parameters) {
       if (!parameter.type) {
         problems.push(`${where} parameter ${parameter.name.getText()} needs an explicit type`);
       }
     }
-    if (!node.type && !ts.isConstructorDeclaration(node)) {
+    if (!node.type && !ts.isConstructorDeclaration(node) && !ts.isSetAccessorDeclaration(node)) {
       problems.push(`${where} ${node.name?.getText() ?? "function"} needs an explicit return type`);
     }
   }
@@ -363,11 +442,20 @@ function annotationProblems(sourceFile, node) {
       const typedIdentifier =
         ts.isIdentifier(source) ||
         (ts.isPropertyAccessExpression(source) && (ts.isIdentifier(source.expression) || source.expression.kind === ts.SyntaxKind.ThisKeyword));
-      const typedIterable =
-        (ts.isAsExpression(source) || ts.isTypeAssertionExpression(source)) &&
-        /^(?:readonly )?(?:Async)?Iterable</.test(source.type.getText(sourceFile).replaceAll(/\s+/g, " ").trim());
-      if (!typedIdentifier && !typedIterable) {
-        problems.push(`${where} loop source needs a typed identifier or an Iterable/AsyncIterable assertion`);
+      const asserted =
+        ts.isAsExpression(source) || ts.isTypeAssertionExpression(source)
+          ? source
+          : undefined;
+      const narrowAssertion =
+        asserted !== undefined &&
+        /^(?:readonly )?(?:Async)?Iterable</.test(asserted.type.getText(sourceFile).replaceAll(/\s+/g, " ").trim()) &&
+        (() => {
+          let expression = asserted.expression;
+          while (ts.isParenthesizedExpression(expression)) expression = expression.expression;
+          return !(ts.isAsExpression(expression) && expression.type.getText(sourceFile).trim() === "unknown");
+        })();
+      if (!typedIdentifier && !narrowAssertion) {
+        problems.push(`${where} loop source needs a typed identifier or a narrow Iterable/AsyncIterable assertion`);
       }
     } else {
       problems.push(`${where} binding ${node.name.getText()} needs an explicit type`);

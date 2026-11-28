@@ -91,21 +91,21 @@ export const zipTool: ToolSpec<ZipInput> = {
         data,
         name.split(path.sep).join("/"),
         {
-        mtime: new Date(),
-        mode: 0o644,
-        compress: (input.level ?? 6) !== 0,
-        compressionLevel: input.level ?? 6,
-      },
+          mtime: new Date(),
+          mode: 0o644,
+          compress: (input.level ?? 6) !== 0,
+          compressionLevel: input.level ?? 6,
+        },
       );
       writer.end();
       const streamed: Buffer<ArrayBufferLike> = await collect(writer.outputStream as AsyncIterable<Buffer>);
       await writeOutput(
-              archive.full,
-              streamed,
-              false,
-              0o666,
-              ctx.signal,
-            );
+        archive.full,
+        streamed,
+        false,
+        0o666,
+        ctx.signal,
+      );
       return textResult("", { archive: input.archive, members: 1 });
     }
 
@@ -122,12 +122,12 @@ export const zipTool: ToolSpec<ZipInput> = {
       });
       if (stats.isDirectory()) {
         await collectMembers(
-                target.full,
-                base,
-                members,
-                ctx.concurrency,
-                ctx.signal,
-              );
+          target.full,
+          base,
+          members,
+          ctx.concurrency,
+          ctx.signal,
+        );
       }
     }
     const entries: { target: ResolvedTarget; boundary: string; }[] = await mapLimit(
@@ -156,33 +156,33 @@ export const zipTool: ToolSpec<ZipInput> = {
           Buffer.from(await fs.readlink(member.full)),
           name,
           {
-          mtime: member.stats.mtime,
-          mode: 0o120777,
-          compress: true,
-        },
+            mtime: member.stats.mtime,
+            mode: 0o120777,
+            compress: true,
+          },
         );
       } else {
         writer.addFile(
           member.full,
           name,
           {
-          mtime: member.stats.mtime,
-          mode: Number(member.stats.mode) & 0o7777,
-          compress: (input.level ?? 6) !== 0,
-          compressionLevel: input.level ?? 6,
-        },
+            mtime: member.stats.mtime,
+            mode: Number(member.stats.mode) & 0o7777,
+            compress: (input.level ?? 6) !== 0,
+            compressionLevel: input.level ?? 6,
+          },
         );
       }
     }
     writer.end();
     const data: Buffer<ArrayBufferLike> = await collect(writer.outputStream as AsyncIterable<Buffer>);
     await writeOutput(
-            archive.full,
-            data,
-            false,
-            0o666,
-            ctx.signal,
-          );
+      archive.full,
+      data,
+      false,
+      0o666,
+      ctx.signal,
+    );
     return textResult("", { archive: input.archive, members: members.length });
   },
 };
@@ -267,10 +267,10 @@ export const unzipTool: ToolSpec<UnzipInput> = {
     throwIfAborted(ctx.signal);
     assertArchiveSymlinkPlan(planned);
     await assertArchivePlan(
-            ctx.permission,
-            planned,
-            { target: rootTarget, boundary: root },
-          );
+      ctx.permission,
+      planned,
+      { target: rootTarget, boundary: root },
+    );
     await fs.mkdir(root, { recursive: true });
     for (const item of planned) {
       throwIfAborted(ctx.signal);

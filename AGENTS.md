@@ -64,12 +64,15 @@ need whole-file structure:
   explicit type. TypeBox builder constants use their full `TObject`/`TArray`
   generic types so `Static<>` remains exact. The only syntax exception is a
   `for`/`for await` binding, which TypeScript does not allow annotating: its
-  iterable is typed with an `as unknown as Iterable<T>`/`AsyncIterable<T>`
-  assertion (or a typed identifier).
-- JSDoc on every exported function/class, exported arrow constant, and public
-  class method uses `@param {Type}` and `@returns {Type}`; `npm run docstrings`
-  compares each real parameter, including optional, rest, destructured and
-  nested names, rejects missing/non-existent tags, and checks the return type.
+  iterable is a typed identifier or a narrow `Iterable<T>`/`AsyncIterable<T>`
+  assertion. An `as unknown as` bridge is rejected for a loop source; declare a
+  typed local when a wider expression needs narrowing.
+- JSDoc on every exported function/class, exported arrow constant, default
+  export, and public class method or property-arrow method uses `@param {Type}`
+  and `@returns {Type}`. `npm run docstrings` compares each real parameter,
+  including optional, rest, destructured, nested and named-interface/alias
+  property names, rejects missing/non-existent tags and missing documentation,
+  and checks the return type.
   JSDoc alignment and indentation are linted.
 - Per-file budgets: 950 lines (test 2800), 30 named functions (test 30), summed
   function complexity 180 (test 210), 25 exports (test 12), 1 primary export
@@ -78,8 +81,10 @@ need whole-file structure:
   function budget. The Python reference is 200 lines, 10 functions, complexity
   40, 10 exports, 1 class; the larger caps fit the measured command
   implementations and security matrices without splitting either.
-- A module's primary is an exported class, default export, `ToolSpec`, or the
-  single exported function carrying the `@primary` JSDoc tag. Supporting
+- A module's primary is an exported class, default export (including a default
+  function), `ToolSpec`, or the single exported function carrying the
+  `@primary` JSDoc tag. Exports through `export { ... }` clauses count after the
+  local declaration is resolved; default aliases are primary. Supporting
   helpers/types/constants stay unmarked. Directory budgets: 20 TypeScript files
   except `src/tools` (65) and `test/e2e` (40).
 - Nested function declarations are forbidden; use a named arrow/function
@@ -89,7 +94,9 @@ need whole-file structure:
 - Sync filesystem APIs are rejected by `n/no-sync` in `src` and a
   `*Sync`-selector in tests/scripts.
 - Calls and collections with more than two arguments/items put each argument
-  or item on its own line; the checker reports the exact AST position.
+  or item on its own line, indented exactly two spaces past the line that opens
+  the list, with the closing delimiter at the opener's indentation. The checker
+  reports the exact AST position.
 
 Formatting, blank lines, trailing commas, spacing, and collection layout are
 enforced by the ESLint rules in `eslint.config.js`. Complexity above 7 is
@@ -111,12 +118,14 @@ npm audit --omit=dev --audit-level=high
 
 `code:all` runs `code:lint`, `code:types`, `code:test`, `code:coverage`,
 `code:dead`, `code:docstrings`, `code:dry`, `code:standards`, `code:build`,
-`code:refurb`, and `code:upgrade`; `code:test` runs the suite without
+`code:refurb`; `code:test` runs the suite without
 coverage, and `code:coverage` is the authoritative instrumented run.
 `code:build` is `npm pack --dry-run`, the truthful package check for a
-source-exporting TypeScript package. `code:refurb` runs the Unicorn modernization subset, and
-`code:upgrade` fails when a source still has an auto-fixable modernization
-change without writing it.
+source-exporting TypeScript package. `code:refurb` runs the Unicorn
+modernization subset and fails on any violation. `code:upgrade` is a standalone
+fixable-only alias over the same config: it fails when a source still has an
+auto-fixable modernization change without writing it. It is not duplicated in
+`code:all` because `code:refurb` already fails on the same source.
 
 - Every behavior change or bugfix needs focused regression tests: the reported
   failure, the successful path, and the relevant rejection/boundary cases. 100%

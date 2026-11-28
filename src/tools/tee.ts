@@ -52,12 +52,12 @@ export const teeTool: ToolSpec<Input> = {
     );
     for (const target of targets) {
       await writeOutput(
-              target.target.full,
-              data,
-              input.append === true,
-              0o666,
-              ctx.signal,
-            );
+        target.target.full,
+        data,
+        input.append === true,
+        0o666,
+        ctx.signal,
+      );
     }
     return {
       stdout: data,

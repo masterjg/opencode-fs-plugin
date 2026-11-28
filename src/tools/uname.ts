@@ -31,12 +31,12 @@ export const unameTool: ToolSpec<Input> = {
   async run(ctx: RunContext, input: { version?: boolean; kernel?: boolean; nodename?: boolean; release?: boolean; machine?: boolean; }) : Promise<ToolResult> {
     await ctx.permission.assertTrusted(["*"]);
     const selected: (boolean | undefined)[] = [
-                                                input.kernel,
-                                                input.nodename,
-                                                input.release,
-                                                input.version,
-                                                input.machine,
-                                              ];
+      input.kernel,
+      input.nodename,
+      input.release,
+      input.version,
+      input.machine,
+    ];
     const all: boolean = selected.every((value: boolean | undefined) : boolean => value !== true);
     return textResult(`${values(input, all).join(" ")}\n`, {});
   },

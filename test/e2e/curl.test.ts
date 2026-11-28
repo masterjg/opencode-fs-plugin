@@ -26,10 +26,11 @@ beforeAll(async () : Promise<void> => {
     route(request, response);
   });
   await new Promise<void>((resolve: (value: void | PromiseLike<void>) => void) : Server<typeof IncomingMessage, typeof ServerResponse> => server.listen(
-                                                                                                                                            0,
-                                                                                                                                            "127.0.0.1",
-                                                                                                                                            resolve),
-                                                                                                                                          );
+    0,
+    "127.0.0.1",
+    resolve,
+  ),
+  );
   const address: string | AddressInfo | null = server.address();
   if (address === null || typeof address === "string") throw new Error("no server address");
   base = `http://127.0.0.1:${address.port}`;
@@ -42,8 +43,10 @@ afterAll(async () : Promise<void> => {
 });
 
 afterEach(async () : Promise<void> => {
-  for (const cleanup of (cleanups.splice(0) as unknown as Iterable<() => void>)) cleanup();
-  for (const root of (roots.splice(0) as unknown as Iterable<string>)) await fs.rm(root, { recursive: true, force: true });
+  const sourceCleanup: Iterable<() => void> = cleanups.splice(0);
+  for (const cleanup of sourceCleanup) cleanup();
+  const sourceRoot: Iterable<string> = roots.splice(0);
+  for (const root of sourceRoot) await fs.rm(root, { recursive: true, force: true });
   bodies.clear();
 });
 
@@ -61,11 +64,11 @@ function route(request: IncomingMessage, response: ServerResponse): void {
     case "/binary":
       response.writeHead(200, { "content-type": "application/octet-stream" });
       response.end(Buffer.from([
-                                 0x00,
-                                 0x01,
-                                 0xff,
-                                 0xfe,
-                               ]));
+        0x00,
+        0x01,
+        0xff,
+        0xfe,
+      ]));
       return;
     case "/redirect":
       response.writeHead(302, { location: "/text" });
@@ -144,10 +147,10 @@ async function run(
 ): Promise<{ root: string } & Awaited<ReturnType<typeof runSpec>>> {
   const { root, sb }: { root: string; sb: Sandbox; } = await setup();
   const result: RunSpecResult<{ timeoutMs?: number; method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE" | "HEAD"; headers?: { [x: string]: string; }; body?: string; json?: unknown; output?: string; checksum?: string; maxBytes?: number; failOnError?: boolean; followRedirects?: boolean; maxRedirects?: number; url: string; }> = await runSpec(
-                                                                                                                                                                                                                                                                                                                                                curlTool,
-                                                                                                                                                                                                                                                                                                                                                input,
-                                                                                                                                                                                                                                                                                                                                                sb,
-                                                                                                                                                                                                                                                                                                                                              );
+    curlTool,
+    input,
+    sb,
+  );
   return { root, ...result };
 }
 
@@ -172,18 +175,18 @@ describe("curl", () : void => {
 
     const binary: { root: string; } & RunSpecResult<unknown> = await run({ url: `${base}/binary` });
     expect([...binary.result.stdout]).toEqual([
-                                                0x00,
-                                                0x01,
-                                                0xff,
-                                                0xfe,
-                                              ]);
+      0x00,
+      0x01,
+      0xff,
+      0xfe,
+    ]);
     expect(binary.result.metadata.sha256).toBe(
       crypto.createHash("sha256").update(Buffer.from([
-                                                       0x00,
-                                                       0x01,
-                                                       0xff,
-                                                       0xfe,
-                                                     ])).digest("hex"),
+        0x00,
+        0x01,
+        0xff,
+        0xfe,
+      ])).digest("hex"),
     );
   });
 
@@ -397,8 +400,8 @@ describe("curl", () : void => {
         { url: `${base}/slow`, timeoutMs: 5_000 },
         sb,
         {
-        signal: controller.signal,
-      },
+          signal: controller.signal,
+        },
       ),
     ).rejects.toMatchObject({ code: "interrupted" });
 

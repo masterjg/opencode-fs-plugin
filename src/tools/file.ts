@@ -47,15 +47,15 @@ export const fileTool: ToolSpec<Input> = {
     await ctx.permission.assert(targets.map(({ target }: { requested: string; full: string; target: ResolvedTarget; }) : { target: ResolvedTarget; boundary: string; } => ({ target, boundary: target.full })));
 
     const lines: string[] = await mapLimit(
-                                    targets,
-                                    ctx.concurrency,
-                                    async ({ requested, full }: { requested: string; full: string; target: ResolvedTarget; }) : Promise<string> => {
+      targets,
+      ctx.concurrency,
+      async ({ requested, full }: { requested: string; full: string; target: ResolvedTarget; }) : Promise<string> => {
       const sample: Buffer<ArrayBufferLike> = await readSample(full);
       const type: FileType = detectFileType(sample);
       return `${requested}: ${input.mime === true ? type.mime : type.description}`;
     },
-                                    ctx.signal,
-                                  );
+      ctx.signal,
+    );
     return textResult(`${lines.join("\n")}\n`, { files: lines.length });
   },
 };
@@ -66,11 +66,11 @@ async function readSample(full: string): Promise<Buffer> {
     handle = await fs.open(full, "r");
     const buffer: Buffer<ArrayBuffer> = Buffer.alloc(1024);
     const { bytesRead }: fs.FileReadResult<Buffer<ArrayBuffer>> = await handle.read(
-                                                                          buffer,
-                                                                          0,
-                                                                          buffer.length,
-                                                                          0,
-                                                                        );
+      buffer,
+      0,
+      buffer.length,
+      0,
+    );
     return buffer.subarray(0, bytesRead);
   } catch (error: unknown) {
     throw fromErrno(error);

@@ -62,7 +62,8 @@ const roots: string[] = [];
 
 afterEach(async () : Promise<void> => {
   chownState.calls.length = 0;
-  for (const root of (roots.splice(0) as unknown as Iterable<string>)) await fs.rm(root, { recursive: true, force: true });
+  const sourceRoot: Iterable<string> = roots.splice(0);
+  for (const root of sourceRoot) await fs.rm(root, { recursive: true, force: true });
 });
 
 interface GatedRun {
@@ -78,10 +79,10 @@ async function runGated<I>(
   deny?: (request: PermissionAssertInput) => boolean,
 ): Promise<GatedRun> {
   const input: I = parseSchema<I>(
-                     spec.schema,
-                     raw,
-                     `${spec.name} input`,
-                   );
+    spec.schema,
+    raw,
+    `${spec.name} input`,
+  );
   const requests: PermissionAssertInput[] = [];
   const assertPermission: (request: PermissionAssertInput) => Promise<void> = async (request: PermissionAssertInput): Promise<void> => {
     requests.push(request);
@@ -174,19 +175,19 @@ describe("final symlink mutation gating", () : void => {
     const beforeMode: number = (await fs.stat(external)).mode & 0o777;
 
     const denied: GatedRun = await runGated(
-                                     chmodTool,
-                                     { paths: ["link"], mode: "600" },
-                                     sb,
-                                     denyExternal,
-                                   );
+      chmodTool,
+      { paths: ["link"], mode: "600" },
+      sb,
+      denyExternal,
+    );
     expectDenied(denied, outside);
     expect((await fs.stat(external)).mode & 0o777).toBe(beforeMode);
 
     const allowed: GatedRun = await runGated(
-                                      chmodTool,
-                                      { paths: ["link"], mode: "600" },
-                                      sb,
-                                    );
+      chmodTool,
+      { paths: ["link"], mode: "600" },
+      sb,
+    );
     expect(allowed.error).toBeUndefined();
     expect((await fs.stat(external)).mode & 0o777).toBe(0o600);
     expect(resourceList(allowed, "fs_chmod")).toContain(external);
@@ -201,10 +202,10 @@ describe("final symlink mutation gating", () : void => {
     await fs.symlink(target, path.join(root, "in-link"));
 
     const run: GatedRun = await runGated(
-                                  chmodTool,
-                                  { paths: ["in-link"], mode: "600" },
-                                  sb,
-                                );
+      chmodTool,
+      { paths: ["in-link"], mode: "600" },
+      sb,
+    );
     expect(run.error).toBeUndefined();
     expect((await fs.stat(target)).mode & 0o777).toBe(0o600);
     expect(run.requests.some((request: PermissionAssertInput) : boolean => request.action === "external_directory")).toBe(false);
@@ -219,14 +220,14 @@ describe("final symlink mutation gating", () : void => {
     await fs.symlink(external, path.join(tree, "external-link"));
 
     const run: GatedRun = await runGated(
-                                  chmodTool,
-                                  {
-                                    paths: ["tree"],
-                                    mode: "700",
-                                    recursive: true,
-                                  },
-                                  sb,
-                                );
+      chmodTool,
+      {
+        paths: ["tree"],
+        mode: "700",
+        recursive: true,
+      },
+      sb,
+    );
     expect(run.error).toBeUndefined();
     expect((await fs.stat(tree)).mode & 0o777).toBe(0o700);
     expect((await fs.stat(path.join(tree, "file"))).mode & 0o777).toBe(0o700);
@@ -258,19 +259,19 @@ describe("final symlink mutation gating", () : void => {
 
     const beforeMode: number = (await fs.stat(local)).mode & 0o777;
     const denied: GatedRun = await runGated(
-                                     chmodTool,
-                                     { paths: ["local"], reference: "reference" },
-                                     sb,
-                                     denyExternal,
-                                   );
+      chmodTool,
+      { paths: ["local"], reference: "reference" },
+      sb,
+      denyExternal,
+    );
     expectDenied(denied, outside);
     expect((await fs.stat(local)).mode & 0o777).toBe(beforeMode);
 
     const allowed: GatedRun = await runGated(
-                                      chmodTool,
-                                      { paths: ["local"], reference: "reference" },
-                                      sb,
-                                    );
+      chmodTool,
+      { paths: ["local"], reference: "reference" },
+      sb,
+    );
     expect(allowed.error).toBeUndefined();
     expect((await fs.stat(local)).mode & 0o777).toBe(0o600);
     expect(resourceList(allowed, "fs_chmod")).toEqual(expect.arrayContaining([external, "local"]));
@@ -284,11 +285,11 @@ describe("final symlink mutation gating", () : void => {
 
     const deniedMark: number = chownMark();
     const denied: GatedRun = await runGated(
-                                     chownTool,
-                                     { paths: ["link"], uid },
-                                     sb,
-                                     denyExternal,
-                                   );
+      chownTool,
+      { paths: ["link"], uid },
+      sb,
+      denyExternal,
+    );
     expectDenied(denied, outside);
     expect(chownCallsSince(deniedMark)).toEqual([]);
     expect((await fs.lstat(external)).uid).toBe(before.uid);
@@ -296,10 +297,10 @@ describe("final symlink mutation gating", () : void => {
 
     const allowedMark: number = chownMark();
     const allowed: GatedRun = await runGated(
-                                      chownTool,
-                                      { paths: ["link"], uid },
-                                      sb,
-                                    );
+      chownTool,
+      { paths: ["link"], uid },
+      sb,
+    );
     expect(allowed.error).toBeUndefined();
     expect(allowed.result?.metadata).toMatchObject({ changed: 1 });
     expect(resourceList(allowed, "fs_chown")).toContain(external);
@@ -324,15 +325,15 @@ describe("final symlink mutation gating", () : void => {
 
     const deniedMark: number = chownMark();
     const denied: GatedRun = await runGated(
-                                     chownTool,
-                                     {
-                                       paths: ["alias"],
-                                       uid,
-                                       recursive: true,
-                                     },
-                                     sb,
-                                     denyExternal,
-                                   );
+      chownTool,
+      {
+        paths: ["alias"],
+        uid,
+        recursive: true,
+      },
+      sb,
+      denyExternal,
+    );
     expectDenied(denied, tree);
     expect(chownCallsSince(deniedMark)).toEqual([]);
     expect((await fs.lstat(tree)).uid).toBe(treeBefore.uid);
@@ -344,22 +345,22 @@ describe("final symlink mutation gating", () : void => {
 
     const allowedMark: number = chownMark();
     const allowed: GatedRun = await runGated(
-                                      chownTool,
-                                      {
-                                        paths: ["alias"],
-                                        uid,
-                                        recursive: true,
-                                      },
-                                      sb,
-                                    );
+      chownTool,
+      {
+        paths: ["alias"],
+        uid,
+        recursive: true,
+      },
+      sb,
+    );
     expect(allowed.error).toBeUndefined();
     const resources: string[] = resourceList(allowed, "fs_chown");
     expect(resources).toEqual(
       expect.arrayContaining([
-                               tree,
-                               path.join(tree, "sub"),
-                               path.join(tree, "sub/file"),
-                             ]),
+        tree,
+        path.join(tree, "sub"),
+        path.join(tree, "sub/file"),
+      ]),
     );
     for (const resource of resources) expect(resource.startsWith("/")).toBe(true);
     const allowedCalls: ChownCall[] = chownCallsSince(allowedMark);
@@ -384,14 +385,14 @@ describe("final symlink mutation gating", () : void => {
 
     const followMark: number = chownMark();
     const run: GatedRun = await runGated(
-                                  chownTool,
-                                  {
-                                    paths: ["tree"],
-                                    uid,
-                                    recursive: true,
-                                  },
-                                  sb,
-                                );
+      chownTool,
+      {
+        paths: ["tree"],
+        uid,
+        recursive: true,
+      },
+      sb,
+    );
     expect(run.error).toBeUndefined();
     expect((await fs.lstat(external)).uid).toBe(before.uid);
     expect(run.requests.some((request: PermissionAssertInput) : boolean => request.action === "external_directory")).toBe(false);
@@ -425,20 +426,20 @@ describe("final symlink mutation gating", () : void => {
     const before: Stats = await fs.stat(external);
 
     const denied: GatedRun = await runGated(
-                                     truncateTool,
-                                     { paths: ["link"], size: "0" },
-                                     sb,
-                                     denyExternal,
-                                   );
+      truncateTool,
+      { paths: ["link"], size: "0" },
+      sb,
+      denyExternal,
+    );
     expectDenied(denied, outside);
     expect((await fs.stat(external)).size).toBe(before.size);
     expect((await fs.stat(external)).mtimeMs).toBe(before.mtimeMs);
 
     const allowed: GatedRun = await runGated(
-                                      truncateTool,
-                                      { paths: ["link"], size: "3" },
-                                      sb,
-                                    );
+      truncateTool,
+      { paths: ["link"], size: "3" },
+      sb,
+    );
     expect(allowed.error).toBeUndefined();
     expect((await fs.stat(external)).size).toBe(3);
     expect(resourceList(allowed, "fs_truncate")).toContain(external);
@@ -450,19 +451,19 @@ describe("final symlink mutation gating", () : void => {
     await fs.symlink(missing, path.join(root, "dangling"));
 
     const denied: GatedRun = await runGated(
-                                     truncateTool,
-                                     { paths: ["dangling"], size: "2" },
-                                     sb,
-                                     denyExternal,
-                                   );
+      truncateTool,
+      { paths: ["dangling"], size: "2" },
+      sb,
+      denyExternal,
+    );
     expectDenied(denied, outside);
     expect(await pathExists(missing)).toBe(false);
 
     const allowed: GatedRun = await runGated(
-                                      truncateTool,
-                                      { paths: ["dangling"], size: "2" },
-                                      sb,
-                                    );
+      truncateTool,
+      { paths: ["dangling"], size: "2" },
+      sb,
+    );
     expect(allowed.error).toBeUndefined();
     expect((await fs.stat(missing)).size).toBe(2);
     expect(resourceList(allowed, "fs_truncate")).toContain(missing);
@@ -474,10 +475,10 @@ describe("final symlink mutation gating", () : void => {
     await fs.symlink(target, path.join(root, "dangling"));
 
     const created: GatedRun = await runGated(
-                                      truncateTool,
-                                      { paths: ["dangling"], size: "1" },
-                                      sb,
-                                    );
+      truncateTool,
+      { paths: ["dangling"], size: "1" },
+      sb,
+    );
     expect(created.error).toBeUndefined();
     expect((await fs.stat(target)).size).toBe(1);
     expect(created.requests.some((request: PermissionAssertInput) : boolean => request.action === "external_directory")).toBe(false);
@@ -485,10 +486,10 @@ describe("final symlink mutation gating", () : void => {
     await fs.symlink("cycle2", path.join(root, "cycle1"));
     await fs.symlink("cycle1", path.join(root, "cycle2"));
     const cycle: GatedRun = await runGated(
-                                    truncateTool,
-                                    { paths: ["cycle1"], size: "1" },
-                                    sb,
-                                  );
+      truncateTool,
+      { paths: ["cycle1"], size: "1" },
+      sb,
+    );
     expect(cycle.error).toMatchObject({ code: "io" });
   });
 
@@ -500,20 +501,20 @@ describe("final symlink mutation gating", () : void => {
 
     const localBefore: Stats = await fs.lstat(local);
     const denied: GatedRun = await runGated(
-                                     truncateTool,
-                                     { paths: ["local"], reference: "reference" },
-                                     sb,
-                                     denyExternal,
-                                   );
+      truncateTool,
+      { paths: ["local"], reference: "reference" },
+      sb,
+      denyExternal,
+    );
     expectDenied(denied, outside);
     expect((await fs.stat(local)).size).toBe(localBefore.size);
     expect((await fs.stat(local)).mtimeMs).toBe(localBefore.mtimeMs);
 
     const allowed: GatedRun = await runGated(
-                                      truncateTool,
-                                      { paths: ["local"], reference: "reference" },
-                                      sb,
-                                    );
+      truncateTool,
+      { paths: ["local"], reference: "reference" },
+      sb,
+    );
     expect(allowed.error).toBeUndefined();
     expect((await fs.stat(local)).size).toBe(8);
     expect(resourceList(allowed, "fs_truncate")).toEqual(expect.arrayContaining([external, "local"]));
@@ -525,21 +526,21 @@ describe("final symlink mutation gating", () : void => {
     const before: Stats = await fs.lstat(external);
 
     const denied: GatedRun = await runGated(
-                                     touchTool,
-                                     { paths: ["link"] },
-                                     sb,
-                                     denyExternal,
-                                   );
+      touchTool,
+      { paths: ["link"] },
+      sb,
+      denyExternal,
+    );
     expectDenied(denied, outside);
     const unchanged: Stats = await fs.lstat(external);
     expect(unchanged.atimeMs).toBe(before.atimeMs);
     expect(unchanged.mtimeMs).toBe(before.mtimeMs);
 
     const allowed: GatedRun = await runGated(
-                                      touchTool,
-                                      { paths: ["link"], date: "@1000000000" },
-                                      sb,
-                                    );
+      touchTool,
+      { paths: ["link"], date: "@1000000000" },
+      sb,
+    );
     expect(allowed.error).toBeUndefined();
     expect((await fs.lstat(external)).mtime.toISOString()).toBe("2001-09-09T01:46:40.000Z");
     expect(resourceList(allowed, "fs_touch")).toContain(external);
@@ -551,19 +552,19 @@ describe("final symlink mutation gating", () : void => {
     await fs.symlink(missing, path.join(root, "dangling"));
 
     const denied: GatedRun = await runGated(
-                                     touchTool,
-                                     { paths: ["dangling"] },
-                                     sb,
-                                     denyExternal,
-                                   );
+      touchTool,
+      { paths: ["dangling"] },
+      sb,
+      denyExternal,
+    );
     expectDenied(denied, outside);
     expect(await pathExists(missing)).toBe(false);
 
     const allowed: GatedRun = await runGated(
-                                      touchTool,
-                                      { paths: ["dangling"] },
-                                      sb,
-                                    );
+      touchTool,
+      { paths: ["dangling"] },
+      sb,
+    );
     expect(allowed.error).toBeUndefined();
     expect(await pathExists(missing)).toBe(true);
     expect(resourceList(allowed, "fs_touch")).toContain(missing);
@@ -575,48 +576,48 @@ describe("final symlink mutation gating", () : void => {
     await fs.writeFile(target, "x");
     const old: Date = new Date("2020-01-02T03:04:05Z");
     await fs.utimes(
-            target,
-            old,
-            old,
-          );
+      target,
+      old,
+      old,
+    );
     await fs.symlink(target, path.join(root, "in-link"));
 
     const followed: GatedRun = await runGated(
-                                       touchTool,
-                                       { paths: ["in-link"], date: "@1000000000" },
-                                       sb,
-                                     );
+      touchTool,
+      { paths: ["in-link"], date: "@1000000000" },
+      sb,
+    );
     expect(followed.error).toBeUndefined();
     expect((await fs.lstat(target)).mtime.toISOString()).toBe("2001-09-09T01:46:40.000Z");
     expect(followed.requests.some((request: PermissionAssertInput) : boolean => request.action === "external_directory")).toBe(false);
     expect(resourceList(followed, "fs_touch")).toContain("target");
 
     await fs.utimes(
-            target,
-            old,
-            old,
-          );
+      target,
+      old,
+      old,
+    );
     const referenceTime: Date = new Date("2019-05-06T07:08:09Z");
     await fs.utimes(
-            external,
-            referenceTime,
-            referenceTime,
-          );
+      external,
+      referenceTime,
+      referenceTime,
+    );
     await fs.symlink(external, path.join(root, "reference"));
     const denied: GatedRun = await runGated(
-                                     touchTool,
-                                     { paths: ["target"], reference: "reference" },
-                                     sb,
-                                     denyExternal,
-                                   );
+      touchTool,
+      { paths: ["target"], reference: "reference" },
+      sb,
+      denyExternal,
+    );
     expectDenied(denied, outside);
     expect((await fs.lstat(target)).mtime.toISOString()).toBe(old.toISOString());
 
     const allowed: GatedRun = await runGated(
-                                      touchTool,
-                                      { paths: ["target"], reference: "reference" },
-                                      sb,
-                                    );
+      touchTool,
+      { paths: ["target"], reference: "reference" },
+      sb,
+    );
     expect(allowed.error).toBeUndefined();
     expect((await fs.lstat(target)).mtime.toISOString()).toBe(referenceTime.toISOString());
   });
@@ -790,10 +791,10 @@ describe("final symlink mutation gating", () : void => {
     const before: Stats = await fs.lstat(root);
     const mark: number = chownMark();
     const run: GatedRun = await runGated(
-                                  chownTool,
-                                  { paths: ["."], uid },
-                                  sb,
-                                );
+      chownTool,
+      { paths: ["."], uid },
+      sb,
+    );
     expect(run.error).toMatchObject({ code: "outside" });
     expect(run.requests).toHaveLength(0);
     expect(chownCallsSince(mark)).toEqual([]);
@@ -809,19 +810,19 @@ describe("final symlink mutation gating", () : void => {
 
     const initialTreeMode: number = (await fs.stat(tree)).mode & 0o777;
     const chmodDenied: GatedRun = await runGated(
-                                          chmodTool,
-                                          { paths: ["alias"], mode: "750" },
-                                          sb,
-                                          denyExternal,
-                                        );
+      chmodTool,
+      { paths: ["alias"], mode: "750" },
+      sb,
+      denyExternal,
+    );
     expectDenied(chmodDenied, tree);
     expect((await fs.stat(tree)).mode & 0o777).toBe(initialTreeMode);
 
     const chmodAllowed: GatedRun = await runGated(
-                                           chmodTool,
-                                           { paths: ["alias"], mode: "750" },
-                                           sb,
-                                         );
+      chmodTool,
+      { paths: ["alias"], mode: "750" },
+      sb,
+    );
     expect(chmodAllowed.error).toBeUndefined();
     expect((await fs.stat(tree)).mode & 0o777).toBe(0o750);
     expect(resourceList(chmodAllowed, "fs_chmod")).toContain(tree);
@@ -838,20 +839,20 @@ describe("final symlink mutation gating", () : void => {
     expect((await fs.stat(local)).mode & 0o777).toBe(referenceLocalMode);
 
     const chmodReferenceAllowed: GatedRun = await runGated(
-                                                    chmodTool,
-                                                    { paths: ["local"], reference: "reference" },
-                                                    sb,
-                                                  );
+      chmodTool,
+      { paths: ["local"], reference: "reference" },
+      sb,
+    );
     expect(chmodReferenceAllowed.error).toBeUndefined();
     expect((await fs.stat(local)).mode & 0o777).toBe(0o750);
 
     const treeBefore: Stats = await fs.lstat(tree);
     const truncateTargetDenied: GatedRun = await runGated(
-                                                   truncateTool,
-                                                   { paths: ["alias"], size: "1" },
-                                                   sb,
-                                                   denyExternal,
-                                                 );
+      truncateTool,
+      { paths: ["alias"], size: "1" },
+      sb,
+      denyExternal,
+    );
     expectDenied(truncateTargetDenied, tree);
     expect((await fs.lstat(tree)).mode).toBe(treeBefore.mode);
     expect((await fs.lstat(tree)).size).toBe(treeBefore.size);
@@ -870,30 +871,30 @@ describe("final symlink mutation gating", () : void => {
 
     const treeSize: number = (await fs.lstat(tree)).size;
     const truncateReferenceAllowed: GatedRun = await runGated(
-                                                       truncateTool,
-                                                       { paths: ["local"], reference: "reference" },
-                                                       sb,
-                                                     );
+      truncateTool,
+      { paths: ["local"], reference: "reference" },
+      sb,
+    );
     expect(truncateReferenceAllowed.error).toBeUndefined();
     expect((await fs.stat(local)).size).toBe(treeSize);
 
     const treeBeforeTouch: Stats = await fs.lstat(tree);
     const touchTargetDenied: GatedRun = await runGated(
-                                                touchTool,
-                                                { paths: ["alias"] },
-                                                sb,
-                                                denyExternal,
-                                              );
+      touchTool,
+      { paths: ["alias"] },
+      sb,
+      denyExternal,
+    );
     expectDenied(touchTargetDenied, tree);
     expect((await fs.lstat(tree)).mtimeMs).toBe(treeBeforeTouch.mtimeMs);
     expect((await fs.lstat(tree)).atimeMs).toBe(treeBeforeTouch.atimeMs);
 
     const treeTime: Date = new Date("2018-04-03T02:01:00Z");
     await fs.utimes(
-            tree,
-            treeTime,
-            treeTime,
-          );
+      tree,
+      treeTime,
+      treeTime,
+    );
     const localBefore: string = (await fs.lstat(local)).mtime.toISOString();
     const touchReferenceDenied: GatedRun = await runGated(
       touchTool,
@@ -905,10 +906,10 @@ describe("final symlink mutation gating", () : void => {
     expect((await fs.lstat(local)).mtime.toISOString()).toBe(localBefore);
 
     const touchReferenceAllowed: GatedRun = await runGated(
-                                                    touchTool,
-                                                    { paths: ["local"], reference: "reference" },
-                                                    sb,
-                                                  );
+      touchTool,
+      { paths: ["local"], reference: "reference" },
+      sb,
+    );
     expect(touchReferenceAllowed.error).toBeUndefined();
     expect((await fs.lstat(local)).mtime.toISOString()).toBe(treeTime.toISOString());
   });

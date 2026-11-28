@@ -40,7 +40,8 @@ import { makeRoot, pathExists } from "../helpers.js";
 const roots: string[] = [];
 
 afterEach(async () : Promise<void> => {
-  for (const root of (roots.splice(0) as unknown as Iterable<string>)) await fs.rm(root, { recursive: true, force: true });
+  const sourceRoot: Iterable<string> = roots.splice(0);
+  for (const root of sourceRoot) await fs.rm(root, { recursive: true, force: true });
 });
 
 interface GatedRun {
@@ -57,10 +58,10 @@ async function runGated<I>(
   options: { signal?: AbortSignal } = {},
 ): Promise<GatedRun> {
   const input: I = parseSchema<I>(
-                     spec.schema,
-                     raw,
-                     `${spec.name} input`,
-                   );
+    spec.schema,
+    raw,
+    `${spec.name} input`,
+  );
   const requests: PermissionAssertInput[] = [];
   const assertPermission: (request: PermissionAssertInput) => Promise<void> = async (request: PermissionAssertInput): Promise<void> => {
     requests.push(request);
@@ -132,20 +133,20 @@ describe("final symlink output writes", () : void => {
     await fs.symlink(outsideFile, link);
 
     const denied: GatedRun = await runGated(
-                                     teeTool,
-                                     { paths: ["tee-link"], content: "pwned" },
-                                     sb,
-                                     denyExternal,
-                                   );
+      teeTool,
+      { paths: ["tee-link"], content: "pwned" },
+      sb,
+      denyExternal,
+    );
     expectDenied(denied);
     expect(await fs.readFile(outsideFile, "utf8")).toBe("outside-original");
     expect(resources(denied, "external_directory")).toContain(`${outside}/*`);
 
     const allowed: GatedRun = await runGated(
-                                      teeTool,
-                                      { paths: ["tee-link"], content: "pwned" },
-                                      sb,
-                                    );
+      teeTool,
+      { paths: ["tee-link"], content: "pwned" },
+      sb,
+    );
     expect(allowed.error).toBeUndefined();
     expect(await fs.readFile(outsideFile, "utf8")).toBe("pwned");
     expect((await fs.lstat(link)).isSymbolicLink()).toBe(true);
@@ -206,11 +207,11 @@ describe("final symlink output writes", () : void => {
       await fs.symlink(outsideFile, path.join(root, "archive-link"));
 
       const denied: GatedRun = await runGated(
-                                       testCase.spec,
-                                       testCase.input,
-                                       sb,
-                                       denyExternal,
-                                     );
+        testCase.spec,
+        testCase.input,
+        sb,
+        denyExternal,
+      );
       expectDenied(denied);
       expect(await fs.readFile(outsideFile, "utf8")).toBe("outside-original");
       expect(resources(denied, "external_directory")).toContain(`${outside}/*`);
@@ -225,21 +226,21 @@ describe("final symlink output writes", () : void => {
     await fs.symlink(outsideFile, path.join(root, "packed"));
 
     const gzipDenied: GatedRun = await runGated(
-                                         gzipTool,
-                                         { paths: ["gzin"] },
-                                         sb,
-                                         denyExternal,
-                                       );
+      gzipTool,
+      { paths: ["gzin"] },
+      sb,
+      denyExternal,
+    );
     expectDenied(gzipDenied);
     expect(await fs.readFile(outsideFile, "utf8")).toBe("outside-original");
     expect(resources(gzipDenied, "external_directory")).toContain(`${outside}/*`);
 
     const gunzipDenied: GatedRun = await runGated(
-                                           gunzipTool,
-                                           { paths: ["packed.gz"] },
-                                           sb,
-                                           denyExternal,
-                                         );
+      gunzipTool,
+      { paths: ["packed.gz"] },
+      sb,
+      denyExternal,
+    );
     expectDenied(gunzipDenied);
     expect(await fs.readFile(outsideFile, "utf8")).toBe("outside-original");
     expect(resources(gunzipDenied, "external_directory")).toContain(`${outside}/*`);
@@ -253,26 +254,26 @@ describe("final symlink output writes", () : void => {
     await fs.symlink(outsideFile, path.join(root, "pipe-out"));
 
     const splitDenied: GatedRun = await runGated(
-                                          splitTool,
-                                          {
-                                            input: "data",
-                                            prefix: "x",
-                                            bytes: 10,
-                                          },
-                                          sb,
-                                          denyExternal,
-                                        );
+      splitTool,
+      {
+        input: "data",
+        prefix: "x",
+        bytes: 10,
+      },
+      sb,
+      denyExternal,
+    );
     expectDenied(splitDenied);
     expect(await fs.readFile(outsideFile, "utf8")).toBe("outside-original");
     expect(resources(splitDenied, "external_directory")).toContain(`${outside}/*`);
     expect(await pathExists(path.join(root, "xaa"))).toBe(true);
 
     const ddDenied: GatedRun = await runGated(
-                                       ddTool,
-                                       { input: "data", output: "dd-out" },
-                                       sb,
-                                       denyExternal,
-                                     );
+      ddTool,
+      { input: "data", output: "dd-out" },
+      sb,
+      denyExternal,
+    );
     expectDenied(ddDenied);
     expect(await fs.readFile(outsideFile, "utf8")).toBe("outside-original");
     expect(resources(ddDenied, "external_directory")).toContain(`${outside}/*`);
@@ -310,10 +311,10 @@ describe("final symlink output writes", () : void => {
     expect(await fs.readFile(path.join(root, "out.txt"), "utf8")).toBe("ab\n");
 
     const directory: GatedRun = await runGated(
-                                        teeTool,
-                                        { paths: ["."], content: "x" },
-                                        sb,
-                                      );
+      teeTool,
+      { paths: ["."], content: "x" },
+      sb,
+    );
     expect(directory.error).toMatchObject({ code: "not-file" });
   });
 
@@ -370,10 +371,10 @@ describe("follow-up hardening", () : void => {
     await fs.writeFile(path.join(root, "data"), "x");
     await fs.mkdir(path.join(root, "dd-out"));
     const dd: GatedRun = await runGated(
-                                 ddTool,
-                                 { input: "data", output: "dd-out" },
-                                 sb,
-                               );
+      ddTool,
+      { input: "data", output: "dd-out" },
+      sb,
+    );
     expect(dd.error).toMatchObject({ code: "not-file" });
   });
 
@@ -393,10 +394,10 @@ describe("follow-up hardening", () : void => {
       },
     } as unknown as FileHandle;
     await writeFully(
-            partial,
-            Buffer.from("abcdef"),
-            0,
-          );
+      partial,
+      Buffer.from("abcdef"),
+      0,
+    );
     expect(target.toString("utf8")).toBe("abcdef");
 
     const stuck: FileHandle = {
@@ -405,10 +406,11 @@ describe("follow-up hardening", () : void => {
       },
     } as unknown as FileHandle;
     await expect(writeFully(
-                   stuck,
-                   Buffer.from("x"),
-                   0),
-                 ).rejects.toMatchObject({ code: "io" });
+      stuck,
+      Buffer.from("x"),
+      0,
+    ),
+    ).rejects.toMatchObject({ code: "io" });
 
     const failing: FileHandle = {
       async write() : Promise<never> {
@@ -416,10 +418,11 @@ describe("follow-up hardening", () : void => {
       },
     } as unknown as FileHandle;
     await expect(writeFully(
-                   failing,
-                   Buffer.from("x"),
-                   0),
-                 ).rejects.toMatchObject({ code: "io" });
+      failing,
+      Buffer.from("x"),
+      0,
+    ),
+    ).rejects.toMatchObject({ code: "io" });
   });
 
   it("surfaces an aborted signal as interrupted before writing", async () : Promise<void> => {
@@ -471,10 +474,10 @@ describe("follow-up hardening", () : void => {
     );
     expect(withDirectory.error).toBeUndefined();
     const baseList: GatedRun = await runGated(
-                                       tarTool,
-                                       { mode: "list", archive: "base.tar" },
-                                       sb,
-                                     );
+      tarTool,
+      { mode: "list", archive: "base.tar" },
+      sb,
+    );
     expect(baseList.result?.metadata?.members).toEqual(["dir/sub", "dir/sub/file"]);
 
     const nested: GatedRun = await runGated(
@@ -488,10 +491,10 @@ describe("follow-up hardening", () : void => {
     );
     expect(nested.error).toBeUndefined();
     const nestedList: GatedRun = await runGated(
-                                         tarTool,
-                                         { mode: "list", archive: "nested.tar" },
-                                         sb,
-                                       );
+      tarTool,
+      { mode: "list", archive: "nested.tar" },
+      sb,
+    );
     expect(nestedList.result?.metadata?.members).toEqual(["dir/sub", "dir/sub/file"]);
 
     const absolute: GatedRun = await runGated(
@@ -506,10 +509,10 @@ describe("follow-up hardening", () : void => {
     );
     expect(absolute.error).toBeUndefined();
     const absoluteList: GatedRun = await runGated(
-                                           tarTool,
-                                           { mode: "list", archive: "absolute.tar" },
-                                           sb,
-                                         );
+      tarTool,
+      { mode: "list", archive: "absolute.tar" },
+      sb,
+    );
     expect(absoluteList.result?.metadata?.members).toEqual(["dir/sub", "dir/sub/file"]);
 
     const absoluteOutsideBase: GatedRun = await runGated(
@@ -524,10 +527,10 @@ describe("follow-up hardening", () : void => {
     );
     expect(absoluteOutsideBase.error).toBeUndefined();
     const rootList: GatedRun = await runGated(
-                                       tarTool,
-                                       { mode: "list", archive: "absolute-root.tar" },
-                                       sb,
-                                     );
+      tarTool,
+      { mode: "list", archive: "absolute-root.tar" },
+      sb,
+    );
     expect(rootList.result?.metadata?.members).toEqual(["dir/sub", "dir/sub/file"]);
 
     const extracted: GatedRun = await runGated(
@@ -561,10 +564,10 @@ describe("follow-up hardening", () : void => {
     );
     expect(relativeEscape.error).toBeUndefined();
     const escapeList: GatedRun = await runGated(
-                                         tarTool,
-                                         { mode: "list", archive: "escape.tar" },
-                                         sb,
-                                       );
+      tarTool,
+      { mode: "list", archive: "escape.tar" },
+      sb,
+    );
     expect(escapeList.result?.metadata?.members).toEqual(["file"]);
 
     const external: GatedRun = await runGated(
@@ -578,10 +581,10 @@ describe("follow-up hardening", () : void => {
     );
     expect(external.error).toBeUndefined();
     const externalList: GatedRun = await runGated(
-                                           tarTool,
-                                           { mode: "list", archive: "external.tar" },
-                                           sb,
-                                         );
+      tarTool,
+      { mode: "list", archive: "external.tar" },
+      sb,
+    );
     expect(externalList.result?.metadata?.members).toEqual(["target.txt"]);
 
     const self: GatedRun = await runGated(
@@ -596,10 +599,10 @@ describe("follow-up hardening", () : void => {
     );
     expect(self.error).toBeUndefined();
     const selfList: GatedRun = await runGated(
-                                       tarTool,
-                                       { mode: "list", archive: "self.tar" },
-                                       sb,
-                                     );
+      tarTool,
+      { mode: "list", archive: "self.tar" },
+      sb,
+    );
     const names: string[] = selfList.result?.metadata?.members as string[];
     expect(names[0]).toBe(path.basename(root));
     expect(names).toContain(`${path.basename(root)}/outside/file`);
@@ -624,10 +627,10 @@ describe("follow-up hardening", () : void => {
     );
     expect(created.error).toBeUndefined();
     const list: GatedRun = await runGated(
-                                   tarTool,
-                                   { mode: "list", archive: "tree.tar" },
-                                   sb,
-                                 );
+      tarTool,
+      { mode: "list", archive: "tree.tar" },
+      sb,
+    );
     const output: string = list.result?.stdout.toString() ?? "";
     expect(output).toContain("dir/a.txt");
     expect(output).toContain("dir/z.txt");
@@ -646,10 +649,10 @@ describe("follow-up hardening", () : void => {
     ]));
     await fs.mkdir(path.join(root, "out"));
     await fs.symlink(
-            outside,
-            path.join(root, "out/dir"),
-            "dir",
-          );
+      outside,
+      path.join(root, "out/dir"),
+      "dir",
+    );
 
     const run: GatedRun = await runGated(
       cpioTool,
@@ -738,10 +741,10 @@ describe("final review hardening", () : void => {
       await fs.writeFile(path.join(root, "a"), "a");
       await fs.writeFile(path.join(root, "b"), "b");
       const created: GatedRun = await runGated(
-                                        testCase.createSpec,
-                                        testCase.create,
-                                        sb,
-                                      );
+        testCase.createSpec,
+        testCase.create,
+        sb,
+      );
       expect(created.error).toBeUndefined();
 
       const denied: GatedRun = await runGated(
@@ -839,30 +842,32 @@ describe("final review hardening", () : void => {
       const { root, outside, outsideFile, sb }: { root: string; outside: string; outsideFile: string; sb: Sandbox; } = await setup();
       if (testCase.label === "ar") await fs.writeFile(path.join(root, "source"), "x");
       const created: GatedRun = await runGated(
-                                        testCase.createSpec,
-                                        testCase.create,
-                                        sb,
-                                      );
+        testCase.createSpec,
+        testCase.create,
+        sb,
+      );
       expect(created.error).toBeUndefined();
       await fs.mkdir(path.join(root, "out"));
       await fs.symlink(outsideFile, path.join(
-                                      root,
-                                      "out",
-                                      testCase.member),
-                                    );
+        root,
+        "out",
+        testCase.member,
+      ),
+      );
 
       const run: GatedRun = await runGated(
-                                    testCase.extractSpec,
-                                    testCase.extract,
-                                    sb,
-                                  );
+        testCase.extractSpec,
+        testCase.extract,
+        sb,
+      );
       expect(run.error).toMatchObject({ code: "archive" });
       expect(run.requests.every((request: PermissionAssertInput) : boolean => !request.resources.includes(`out/${testCase.member}`))).toBe(true);
       expect(await fs.readFile(outsideFile, "utf8")).toBe("outside-original");
       expect((await fs.lstat(path.join(
-                               root,
-                               "out",
-                               testCase.member),
+        root,
+        "out",
+        testCase.member,
+      ),
                              )).isSymbolicLink()).toBe(true);
       expect(await fs.readdir(outside)).toEqual(["target.txt"]);
     });
@@ -917,23 +922,23 @@ describe("final review hardening", () : void => {
       const { root, outside, sb }: { root: string; outside: string; outsideFile: string; sb: Sandbox; } = await setup();
       await fs.mkdir(path.join(root, "dir"));
       const created: GatedRun = await runGated(
-                                        testCase.createSpec,
-                                        testCase.create,
-                                        sb,
-                                      );
+        testCase.createSpec,
+        testCase.create,
+        sb,
+      );
       expect(created.error).toBeUndefined();
       await fs.mkdir(path.join(root, "out"));
       await fs.symlink(
-              outside,
-              path.join(root, "out/dir"),
-              "dir",
-            );
+        outside,
+        path.join(root, "out/dir"),
+        "dir",
+      );
 
       const run: GatedRun = await runGated(
-                                    testCase.extractSpec,
-                                    testCase.extract,
-                                    sb,
-                                  );
+        testCase.extractSpec,
+        testCase.extract,
+        sb,
+      );
       expect(run.error).toMatchObject({ code: "archive" });
       expect(await fs.readFile(path.join(outside, "target.txt"), "utf8")).toBe("outside-original");
       expect((await fs.lstat(path.join(root, "out/dir"))).isSymbolicLink()).toBe(true);
@@ -983,10 +988,10 @@ describe("final review hardening", () : void => {
     );
     expect(created.error).toBeUndefined();
     const list: GatedRun = await runGated(
-                                   cpioTool,
-                                   { mode: "list", archive: "nested.cpio" },
-                                   sb,
-                                 );
+      cpioTool,
+      { mode: "list", archive: "nested.cpio" },
+      sb,
+    );
     expect(list.result?.stdout.toString()).toBe("dir/sub\ndir/sub/file\n");
     const extracted: GatedRun = await runGated(
       cpioTool,
@@ -1011,10 +1016,10 @@ describe("final review hardening", () : void => {
     );
     expect(external.error).toBeUndefined();
     const externalList: GatedRun = await runGated(
-                                           cpioTool,
-                                           { mode: "list", archive: "external.cpio" },
-                                           sb,
-                                         );
+      cpioTool,
+      { mode: "list", archive: "external.cpio" },
+      sb,
+    );
     expect(externalList.result?.stdout.toString()).toBe("target.txt\n");
     const externalExtract: GatedRun = await runGated(
       cpioTool,
@@ -1040,22 +1045,23 @@ describe("final review hardening", () : void => {
     );
     expect(unsafe.error).toBeUndefined();
     const unsafeList: GatedRun = await runGated(
-                                         cpioTool,
-                                         { mode: "list", archive: "unsafe.cpio" },
-                                         sb,
-                                       );
+      cpioTool,
+      { mode: "list", archive: "unsafe.cpio" },
+      sb,
+    );
     expect(unsafeList.result?.stdout.toString()).toBe("target.txt\n");
   });
 
   it("validates cpio hex field boundaries", () : void => {
     expect(hexField(0)).toBe("00000000");
     expect(hexField(0xffffffff)).toBe("ffffffff");
-    for (const value of ([
-                             -1,
-                             1.5,
-                             Number.NaN,
-                             0x100000000,
-                           ] as unknown as Iterable<number>)) {
+    const sourceValue: Iterable<number> = [
+      -1,
+      1.5,
+      Number.NaN,
+      0x100000000,
+    ];
+    for (const value of sourceValue) {
       expect(() : string => hexField(value)).toThrowError(/out of range/);
     }
   });
@@ -1129,16 +1135,16 @@ describe("final review hardening", () : void => {
       expect((await fs.stat(source)).mode & 0o7000).toBe(0o6000);
 
       const created: GatedRun = await runGated(
-                                        testCase.createSpec,
-                                        testCase.create,
-                                        sb,
-                                      );
+        testCase.createSpec,
+        testCase.create,
+        sb,
+      );
       expect(created.error).toBeUndefined();
       const extracted: GatedRun = await runGated(
-                                          testCase.extractSpec,
-                                          testCase.extract,
-                                          sb,
-                                        );
+        testCase.extractSpec,
+        testCase.extract,
+        sb,
+      );
       expect(extracted.error).toBeUndefined();
       const mode: number = (await fs.stat(path.join(root, "out/setuid"))).mode;
       expect(mode & 0o7000).toBe(0);
@@ -1151,19 +1157,19 @@ describe("final review hardening", () : void => {
     await fs.writeFile(path.join(root, "a"), "a");
     await fs.writeFile(path.join(root, "b"), "b");
     await runGated(
-            tarTool,
-            {
-              mode: "create",
-              archive: "list.tar",
-              paths: ["a", "b"],
-            },
-            sb,
-          );
+      tarTool,
+      {
+        mode: "create",
+        archive: "list.tar",
+        paths: ["a", "b"],
+      },
+      sb,
+    );
     await runGated(
-            zipTool,
-            { archive: "list.zip", paths: ["a", "b"] },
-            sb,
-          );
+      zipTool,
+      { archive: "list.zip", paths: ["a", "b"] },
+      sb,
+    );
 
     const preAborted: AbortController = new AbortController();
     preAborted.abort();
@@ -1301,16 +1307,16 @@ describe("final semantic hardening", () : void => {
       await testCase.write(root);
       await fs.mkdir(path.join(root, "out"));
       await fs.symlink(
-              outside,
-              path.join(root, "out/sub"),
-              "dir",
-            );
+        outside,
+        path.join(root, "out/sub"),
+        "dir",
+      );
 
       const run: GatedRun = await runGated(
-                                    testCase.extractSpec,
-                                    testCase.extract,
-                                    sb,
-                                  );
+        testCase.extractSpec,
+        testCase.extract,
+        sb,
+      );
       expect(run.error).toMatchObject({ code: "archive" });
       expect(await pathExists(path.join(root, "out/link"))).toBe(false);
       expect(await pathExists(path.join(outside, "pwn"))).toBe(false);
@@ -1323,10 +1329,10 @@ describe("final semantic hardening", () : void => {
     await fs.writeFile(path.join(root, "strip.tar"), await tarSymlinkChildArchive("prefix"));
     await fs.mkdir(path.join(root, "out"));
     await fs.symlink(
-            outside,
-            path.join(root, "out/sub"),
-            "dir",
-          );
+      outside,
+      path.join(root, "out/sub"),
+      "dir",
+    );
 
     const run: GatedRun = await runGated(
       tarTool,
@@ -1365,10 +1371,10 @@ describe("final semantic hardening", () : void => {
     ]));
     await fs.mkdir(path.join(root, "out"));
     await fs.symlink(
-            outside,
-            path.join(root, "out/sub"),
-            "dir",
-          );
+      outside,
+      path.join(root, "out/sub"),
+      "dir",
+    );
 
     const canonical: GatedRun = await runGated(
       cpioTool,
@@ -1402,10 +1408,10 @@ describe("final semantic hardening", () : void => {
     try {
       await fs.writeFile(path.join(root, "dos.zip"), await zipDosModeArchive());
       const run: GatedRun = await runGated(
-                                    unzipTool,
-                                    { archive: "dos.zip", directory: "out" },
-                                    sb,
-                                  );
+        unzipTool,
+        { archive: "dos.zip", directory: "out" },
+        sb,
+      );
       expect(run.error).toBeUndefined();
       expect((await fs.stat(path.join(root, "out/dos.txt"))).mode & 0o7777).toBe(0o644);
       expect((await fs.stat(path.join(root, "out/dosdir"))).mode & 0o7777).toBe(0o755);
@@ -1472,16 +1478,16 @@ describe("final semantic hardening", () : void => {
         await fs.chmod(path.join(root, "src/sticky"), 0o1777);
 
         const created: GatedRun = await runGated(
-                                          testCase.createSpec,
-                                          testCase.create,
-                                          sb,
-                                        );
+          testCase.createSpec,
+          testCase.create,
+          sb,
+        );
         expect(created.error).toBeUndefined();
         const extracted: GatedRun = await runGated(
-                                            testCase.extractSpec,
-                                            testCase.extract,
-                                            sb,
-                                          );
+          testCase.extractSpec,
+          testCase.extract,
+          sb,
+        );
         expect(extracted.error).toBeUndefined();
         expect((await fs.stat(path.join(root, "out/src/private"))).mode & 0o7777).toBe(0o700);
         expect((await fs.stat(path.join(root, "out/src/sticky"))).mode & 0o7777).toBe(0o1755);
@@ -1587,10 +1593,10 @@ describe("final semantic hardening", () : void => {
     await fs.mkdir(outsideDir);
     await fs.chmod(outsideDir, 0o700);
     await fs.symlink(
-            outsideDir,
-            path.join(root, "dir-link"),
-            "dir",
-          );
+      outsideDir,
+      path.join(root, "dir-link"),
+      "dir",
+    );
 
     await expect(
       chmodDirectoryNoFollow(path.join(root, "dir-link"), 0o755),
@@ -1640,10 +1646,10 @@ describe("final semantic hardening", () : void => {
       expect((await fs.stat(path.join(root, "cpio-out/file000"))).mode & 0o7777).toBe(0);
 
       await fs.writeFile(path.join(root, "umask.tar"), await tarModeArchive([
-                                                                              0o666,
-                                                                              0o777,
-                                                                              0,
-                                                                            ]));
+        0o666,
+        0o777,
+        0,
+      ]));
       const tarRun: GatedRun = await runGated(
         tarTool,
         {
@@ -1669,14 +1675,14 @@ describe("final semantic hardening", () : void => {
       await fs.writeFile(path.join(root, "file"), "new");
       await fs.chmod(path.join(root, "file"), 0o666);
       await runGated(
-              tarTool,
-              {
-                mode: "create",
-                archive: "handle.tar",
-                paths: ["file"],
-              },
-              sb,
-            );
+        tarTool,
+        {
+          mode: "create",
+          archive: "handle.tar",
+          paths: ["file"],
+        },
+        sb,
+      );
       await fs.mkdir(path.join(root, "out"));
       await fs.writeFile(path.join(root, "out/file"), "old");
       await fs.chmod(path.join(root, "out/file"), 0o600);
@@ -1696,10 +1702,10 @@ describe("final semantic hardening", () : void => {
       await fs.writeFile(path.join(root, "zfile"), "zip-new");
       await fs.chmod(path.join(root, "zfile"), 0o666);
       await runGated(
-              zipTool,
-              { archive: "handle.zip", paths: ["zfile"] },
-              sb,
-            );
+        zipTool,
+        { archive: "handle.zip", paths: ["zfile"] },
+        sb,
+      );
       await fs.writeFile(path.join(root, "out/zfile"), "zip-old");
       await fs.chmod(path.join(root, "out/zfile"), 0o600);
       const zipRun: GatedRun = await runGated(
@@ -1730,14 +1736,14 @@ describe("final semantic hardening", () : void => {
     const { root, sb }: { root: string; outside: string; outsideFile: string; sb: Sandbox; } = await setup();
     await fs.writeFile(path.join(root, "duplicate.zip"), await zipDuplicateArchive());
     const run: GatedRun = await runGated(
-                                  unzipTool,
-                                  {
-                                    archive: "duplicate.zip",
-                                    directory: "out",
-                                    noOverwrite: true,
-                                  },
-                                  sb,
-                                );
+      unzipTool,
+      {
+        archive: "duplicate.zip",
+        directory: "out",
+        noOverwrite: true,
+      },
+      sb,
+    );
     expect(run.error).toBeUndefined();
     expect(await fs.readFile(path.join(root, "out/dup.txt"), "utf8")).toBe("first");
     expect(run.result?.metadata?.members).toEqual(["dup.txt"]);
@@ -1748,25 +1754,25 @@ describe("archive read permission", () : void => {
   it("gates tar list and extract on the resolved archive target", async () : Promise<void> => {
     const { root, outside, sb }: { root: string; outside: string; outsideFile: string; sb: Sandbox; } = await setup();
     await runGated(
-            tarTool,
-            {
-              mode: "create",
-              archive: "real.tar",
-              input: "x",
-              member: "file",
-            },
-            sb,
-          );
+      tarTool,
+      {
+        mode: "create",
+        archive: "real.tar",
+        input: "x",
+        member: "file",
+      },
+      sb,
+    );
     const outsideArchive: string = path.join(outside, "real.tar");
     await fs.copyFile(path.join(root, "real.tar"), outsideArchive);
     await fs.symlink(outsideArchive, path.join(root, "archive.tar"));
 
     const list: GatedRun = await runGated(
-                                   tarTool,
-                                   { mode: "list", archive: "archive.tar" },
-                                   sb,
-                                   denyExternal,
-                                 );
+      tarTool,
+      { mode: "list", archive: "archive.tar" },
+      sb,
+      denyExternal,
+    );
     expectDenied(list);
     expect(resources(list, "external_directory")).toContain(`${outside}/*`);
 
@@ -1788,24 +1794,24 @@ describe("archive read permission", () : void => {
   it("gates unzip list on the resolved archive target", async () : Promise<void> => {
     const { root, outside, sb }: { root: string; outside: string; outsideFile: string; sb: Sandbox; } = await setup();
     await runGated(
-            zipTool,
-            {
-              archive: "real.zip",
-              input: "x",
-              member: "file",
-            },
-            sb,
-          );
+      zipTool,
+      {
+        archive: "real.zip",
+        input: "x",
+        member: "file",
+      },
+      sb,
+    );
     const outsideArchive: string = path.join(outside, "real.zip");
     await fs.copyFile(path.join(root, "real.zip"), outsideArchive);
     await fs.symlink(outsideArchive, path.join(root, "archive.zip"));
 
     const list: GatedRun = await runGated(
-                                   unzipTool,
-                                   { archive: "archive.zip", mode: "list" },
-                                   sb,
-                                   denyExternal,
-                                 );
+      unzipTool,
+      { archive: "archive.zip", mode: "list" },
+      sb,
+      denyExternal,
+    );
     expectDenied(list);
     expect(resources(list, "external_directory")).toContain(`${outside}/*`);
   });
@@ -1866,33 +1872,33 @@ describe("archive extraction escapes", () : void => {
     it(`gates a ${testCase.label} extraction root symlink and a child symlink escape`, async () : Promise<void> => {
       const { root, outside, sb }: { root: string; outside: string; outsideFile: string; sb: Sandbox; } = await setup();
       await runGated(
-              testCase.createSpec,
-              testCase.create,
-              sb,
-            );
+        testCase.createSpec,
+        testCase.create,
+        sb,
+      );
       const rootLink: GatedRun = await setupRootLink(
-                                         root,
-                                         outside,
-                                         sb,
-                                         testCase.extract,
-                                         testCase.extractSpec,
-                                       );
+        root,
+        outside,
+        sb,
+        testCase.extract,
+        testCase.extractSpec,
+      );
       expectDenied(rootLink);
       expect(await pathExists(path.join(outside, "dir/file"))).toBe(false);
 
       await fs.rm(path.join(root, "out"), { recursive: true, force: true });
       await fs.mkdir(path.join(root, "out"));
       await fs.symlink(
-              outside,
-              path.join(root, "out/dir"),
-              "dir",
-            );
+        outside,
+        path.join(root, "out/dir"),
+        "dir",
+      );
       const childLink: GatedRun = await runGated(
-                                          testCase.extractSpec,
-                                          testCase.extract,
-                                          sb,
-                                          denyExternal,
-                                        );
+        testCase.extractSpec,
+        testCase.extract,
+        sb,
+        denyExternal,
+      );
       expectDenied(childLink);
       expect(await fs.readFile(path.join(outside, "target.txt"), "utf8")).toBe("outside-original");
       expect(await pathExists(path.join(outside, "file"))).toBe(false);
@@ -1903,22 +1909,22 @@ describe("archive extraction escapes", () : void => {
   it("rejects a child symlink that leaves the extraction root but stays in the sandbox", async () : Promise<void> => {
     const { root, sb }: { root: string; outside: string; outsideFile: string; sb: Sandbox; } = await setup();
     await runGated(
-            cpioTool,
-            {
-              mode: "create",
-              archive: "inside.cpio",
-              input: "x",
-              member: "dir/file",
-            },
-            sb,
-          );
+      cpioTool,
+      {
+        mode: "create",
+        archive: "inside.cpio",
+        input: "x",
+        member: "dir/file",
+      },
+      sb,
+    );
     await fs.mkdir(path.join(root, "inside-target"));
     await fs.mkdir(path.join(root, "out"));
     await fs.symlink(
-            path.join(root, "inside-target"),
-            path.join(root, "out/dir"),
-            "dir",
-          );
+      path.join(root, "inside-target"),
+      path.join(root, "out/dir"),
+      "dir",
+    );
 
     const run: GatedRun = await runGated(
       cpioTool,
@@ -1938,40 +1944,40 @@ describe("archive extraction escapes", () : void => {
     await fs.writeFile(path.join(root, "case.a"), arArchive("dir/file", Buffer.from("x")));
 
     await fs.symlink(
-            outside,
-            path.join(root, "out"),
-            "dir",
-          );
+      outside,
+      path.join(root, "out"),
+      "dir",
+    );
     const rootLink: GatedRun = await runGated(
-                                       arTool,
-                                       {
-                                         mode: "extract",
-                                         archive: "case.a",
-                                         directory: "out",
-                                       },
-                                       sb,
-                                       denyExternal,
-                                     );
+      arTool,
+      {
+        mode: "extract",
+        archive: "case.a",
+        directory: "out",
+      },
+      sb,
+      denyExternal,
+    );
     expectDenied(rootLink);
     expect(await pathExists(path.join(outside, "dir/file"))).toBe(false);
 
     await fs.rm(path.join(root, "out"), { recursive: true, force: true });
     await fs.mkdir(path.join(root, "out"));
     await fs.symlink(
-            outside,
-            path.join(root, "out/dir"),
-            "dir",
-          );
+      outside,
+      path.join(root, "out/dir"),
+      "dir",
+    );
     const childLink: GatedRun = await runGated(
-                                        arTool,
-                                        {
-                                          mode: "extract",
-                                          archive: "case.a",
-                                          directory: "out",
-                                        },
-                                        sb,
-                                        denyExternal,
-                                      );
+      arTool,
+      {
+        mode: "extract",
+        archive: "case.a",
+        directory: "out",
+      },
+      sb,
+      denyExternal,
+    );
     expectDenied(childLink);
     expect(await pathExists(path.join(outside, "file"))).toBe(false);
     expect(resources(childLink, "external_directory")).toContain(`${outside}/*`);
@@ -2054,16 +2060,16 @@ async function setupRootLink<I>(
   spec: ToolSpec<I>,
 ): Promise<GatedRun> {
   await fs.symlink(
-          outside,
-          path.join(root, "out"),
-          "dir",
-        );
+    outside,
+    path.join(root, "out"),
+    "dir",
+  );
   return runGated(
-           spec,
-           extract,
-           sb,
-           denyExternal,
-         );
+    spec,
+    extract,
+    sb,
+    denyExternal,
+  );
 }
 
 describe("symlink read permission", () : void => {
@@ -2072,19 +2078,19 @@ describe("symlink read permission", () : void => {
     await fs.symlink(outsideFile, path.join(root, "secret"));
 
     const denied: GatedRun = await runGated(
-                                     grepTool,
-                                     { pattern: "outside", paths: ["secret"] },
-                                     sb,
-                                     denyExternal,
-                                   );
+      grepTool,
+      { pattern: "outside", paths: ["secret"] },
+      sb,
+      denyExternal,
+    );
     expectDenied(denied);
     expect(resources(denied, "external_directory")).toContain(`${outside}/*`);
 
     const allowed: GatedRun = await runGated(
-                                      grepTool,
-                                      { pattern: "outside", paths: ["secret"] },
-                                      sb,
-                                    );
+      grepTool,
+      { pattern: "outside", paths: ["secret"] },
+      sb,
+    );
     expect(allowed.error).toBeUndefined();
     expect(allowed.result?.stdout.toString()).toContain("outside-original");
     expect(resources(allowed, "fs_grep")).toContain(outsideFile);
@@ -2096,11 +2102,11 @@ describe("symlink read permission", () : void => {
     await fs.symlink(outsideFile, path.join(root, "secret"));
 
     const files: GatedRun = await runGated(
-                                    diffTool,
-                                    { left: "secret", right: "local" },
-                                    sb,
-                                    denyExternal,
-                                  );
+      diffTool,
+      { left: "secret", right: "local" },
+      sb,
+      denyExternal,
+    );
     expectDenied(files);
     expect(resources(files, "external_directory")).toContain(`${outside}/*`);
 
@@ -2150,10 +2156,10 @@ describe("archive decoder hardening", () : void => {
       arHeader("a", "-60"),
     ].join(""), "ascii"));
     const run: GatedRun = await runGated(
-                                  arTool,
-                                  { mode: "list", archive: "negative.a" },
-                                  sb,
-                                );
+      arTool,
+      { mode: "list", archive: "negative.a" },
+      sb,
+    );
     expect(run.error).toMatchObject({ code: "archive" });
 
     await fs.writeFile(path.join(root, "blank-size.a"), Buffer.from([
@@ -2161,10 +2167,10 @@ describe("archive decoder hardening", () : void => {
       arHeader("a", ""),
     ].join(""), "ascii"));
     const blank: GatedRun = await runGated(
-                                    arTool,
-                                    { mode: "list", archive: "blank-size.a" },
-                                    sb,
-                                  );
+      arTool,
+      { mode: "list", archive: "blank-size.a" },
+      sb,
+    );
     expect(blank.error).toMatchObject({ code: "archive" });
 
     await fs.writeFile(path.join(root, "bad-mode.a"), Buffer.from([
@@ -2176,10 +2182,10 @@ describe("archive decoder hardening", () : void => {
       ),
     ].join(""), "ascii"));
     const badMode: GatedRun = await runGated(
-                                      arTool,
-                                      { mode: "list", archive: "bad-mode.a" },
-                                      sb,
-                                    );
+      arTool,
+      { mode: "list", archive: "bad-mode.a" },
+      sb,
+    );
     expect(badMode.error).toMatchObject({ code: "archive" });
   },
     2_000,
@@ -2189,10 +2195,10 @@ describe("archive decoder hardening", () : void => {
     const { root, sb }: { root: string; outside: string; outsideFile: string; sb: Sandbox; } = await setup();
     await fs.writeFile(path.join(root, "gnu.cpio"), GNU_HEX_CPIO);
     const list: GatedRun = await runGated(
-                                   cpioTool,
-                                   { mode: "list", archive: "gnu.cpio" },
-                                   sb,
-                                 );
+      cpioTool,
+      { mode: "list", archive: "gnu.cpio" },
+      sb,
+    );
     expect(list.result?.stdout.toString()).toBe("hello.txt\n");
     const extracted: GatedRun = await runGated(
       cpioTool,
@@ -2214,10 +2220,10 @@ describe("archive decoder hardening", () : void => {
     );
     await fs.writeFile(path.join(root, "bad-field.cpio"), bad);
     const rejected: GatedRun = await runGated(
-                                       cpioTool,
-                                       { mode: "list", archive: "bad-field.cpio" },
-                                       sb,
-                                     );
+      cpioTool,
+      { mode: "list", archive: "bad-field.cpio" },
+      sb,
+    );
     expect(rejected.error).toMatchObject({ code: "archive" });
 
     const patches: Array<[
@@ -2255,10 +2261,10 @@ describe("archive decoder hardening", () : void => {
       );
       await fs.writeFile(path.join(root, name), copy);
       const run: GatedRun = await runGated(
-                                    cpioTool,
-                                    { mode: "list", archive: name },
-                                    sb,
-                                  );
+        cpioTool,
+        { mode: "list", archive: name },
+        sb,
+      );
       expect(run.error).toMatchObject({ code: "archive" });
     }
 
@@ -2268,10 +2274,10 @@ describe("archive decoder hardening", () : void => {
       unpadded.subarray(0, -1),
     );
     const missingPad: GatedRun = await runGated(
-                                         cpioTool,
-                                         { mode: "list", archive: "unpadded.cpio" },
-                                         sb,
-                                       );
+      cpioTool,
+      { mode: "list", archive: "unpadded.cpio" },
+      sb,
+    );
     expect(missingPad.error).toMatchObject({ code: "archive" });
 
     await fs.writeFile(
@@ -2279,10 +2285,10 @@ describe("archive decoder hardening", () : void => {
       Buffer.concat([Buffer.from(GNU_HEX_CPIO), Buffer.from("x")]),
     );
     const junk: GatedRun = await runGated(
-                                   cpioTool,
-                                   { mode: "list", archive: "trailing-junk.cpio" },
-                                   sb,
-                                 );
+      cpioTool,
+      { mode: "list", archive: "trailing-junk.cpio" },
+      sb,
+    );
     expect(junk.error).toMatchObject({ code: "archive" });
 
     const emptyBadName: Buffer<ArrayBuffer> = Buffer.alloc(110, 0x30);
@@ -2293,10 +2299,10 @@ describe("archive decoder hardening", () : void => {
     );
     await fs.writeFile(path.join(root, "empty-bad-name.cpio"), emptyBadName);
     const noName: GatedRun = await runGated(
-                                     cpioTool,
-                                     { mode: "list", archive: "empty-bad-name.cpio" },
-                                     sb,
-                                   );
+      cpioTool,
+      { mode: "list", archive: "empty-bad-name.cpio" },
+      sb,
+    );
     expect(noName.error).toMatchObject({ code: "archive" });
 
     const nonOctalName: Buffer<ArrayBuffer> = Buffer.from(emptyBadName);
@@ -2307,10 +2313,10 @@ describe("archive decoder hardening", () : void => {
     );
     await fs.writeFile(path.join(root, "empty-hex-name.cpio"), nonOctalName);
     const hexName: GatedRun = await runGated(
-                                      cpioTool,
-                                      { mode: "list", archive: "empty-hex-name.cpio" },
-                                      sb,
-                                    );
+      cpioTool,
+      { mode: "list", archive: "empty-hex-name.cpio" },
+      sb,
+    );
     expect(hexName.error).toMatchObject({ code: "archive" });
   });
 
@@ -2318,10 +2324,10 @@ describe("archive decoder hardening", () : void => {
     const { root, sb }: { root: string; outside: string; outsideFile: string; sb: Sandbox; } = await setup();
     await fs.writeFile(path.join(root, "legacy.cpio"), LEGACY_OCTAL_CPIO);
     const list: GatedRun = await runGated(
-                                   cpioTool,
-                                   { mode: "list", archive: "legacy.cpio" },
-                                   sb,
-                                 );
+      cpioTool,
+      { mode: "list", archive: "legacy.cpio" },
+      sb,
+    );
     expect(list.error).toBeUndefined();
     expect(list.result?.stdout.toString()).toBe("legacy.txt\n");
     const extracted: GatedRun = await runGated(
@@ -2338,10 +2344,10 @@ describe("archive decoder hardening", () : void => {
 
     await fs.writeFile(path.join(root, "empty-legacy.cpio"), LEGACY_EMPTY_CPIO);
     const empty: GatedRun = await runGated(
-                                    cpioTool,
-                                    { mode: "list", archive: "empty-legacy.cpio" },
-                                    sb,
-                                  );
+      cpioTool,
+      { mode: "list", archive: "empty-legacy.cpio" },
+      sb,
+    );
     expect(empty.error).toBeUndefined();
     expect(empty.result?.stdout.toString()).toBe("\n");
     expect(empty.result?.metadata).toMatchObject({ members: 0 });
@@ -2539,7 +2545,8 @@ function cpioSymlinkChildArchive(prefix: string): Buffer {
 
 async function tarModeArchive(modes: number[]): Promise<Buffer> {
   const chunks: Buffer[] = [];
-  for (const [index, mode] of (modes.entries() as unknown as Iterable<[number, number]>)) {
+  const sourceIndex: Iterable<[number, number]> = modes.entries();
+  for (const [index, mode] of sourceIndex) {
     const header: Buffer<ArrayBuffer> = Buffer.alloc(512, 0);
     header.write(
       `file${index}`,
@@ -2638,10 +2645,10 @@ async function zipDuplicateArchive(): Promise<Buffer> {
 
 function arArchive(name: string, data: Buffer): Buffer {
   const chunks: Buffer<ArrayBufferLike>[] = [
-                                              Buffer.from("!<arch>\n", "ascii"),
-                                              Buffer.from(arHeader(name, String(data.length)), "ascii"),
-                                              data,
-                                            ];
+    Buffer.from("!<arch>\n", "ascii"),
+    Buffer.from(arHeader(name, String(data.length)), "ascii"),
+    data,
+  ];
   if (data.length % 2 === 1) chunks.push(Buffer.from("\n", "ascii"));
   return Buffer.concat(chunks);
 }
@@ -2665,20 +2672,20 @@ function arHeader(
 function newcEntry(name: string, data: Buffer, mode: number = 0o100644): Buffer {
   const nameBuffer: Buffer<ArrayBuffer> = Buffer.from(`${name}\0`, "utf8");
   const fields: number[] = [
-                             1,
-                             mode,
-                             0,
-                             0,
-                             1,
-                             0,
-                             data.length,
-                             0,
-                             0,
-                             0,
-                             0,
-                             nameBuffer.length,
-                             0,
-                           ];
+    1,
+    mode,
+    0,
+    0,
+    1,
+    0,
+    data.length,
+    0,
+    0,
+    0,
+    0,
+    nameBuffer.length,
+    0,
+  ];
   const header: string = `070701${fields.map((value: number) : string => value.toString(16).padStart(8, "0")).join("")}`;
   return Buffer.concat([
     Buffer.from(header, "ascii"),
@@ -2692,20 +2699,20 @@ function newcEntry(name: string, data: Buffer, mode: number = 0o100644): Buffer 
 function newcTrailer(): Buffer {
   const name: Buffer<ArrayBuffer> = Buffer.from("TRAILER!!!\0", "utf8");
   const fields: number[] = [
-                             0,
-                             0,
-                             0,
-                             0,
-                             1,
-                             0,
-                             0,
-                             0,
-                             0,
-                             0,
-                             0,
-                             name.length,
-                             0,
-                           ];
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    name.length,
+    0,
+  ];
   return Buffer.concat([
     Buffer.from(`070701${fields.map((value: number) : string => value.toString(16).padStart(8, "0")).join("")}`, "ascii"),
     name,

@@ -132,9 +132,9 @@ export async function forEachLimit<T>(
   signal?: AbortSignal,
 ): Promise<void> {
   await mapLimit(
-          items,
-          limit,
-          mapper,
-          signal,
-        );
+    items,
+    limit,
+    mapper,
+    signal,
+  );
 }

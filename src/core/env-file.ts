@@ -61,11 +61,11 @@ export async function readEnvFileBytes(
   let total: number = 0;
   while (total < buffer.length) {
     const { bytesRead }: { bytesRead: number; } = await handle.read(
-                                                          buffer,
-                                                          total,
-                                                          buffer.length - total,
-                                                          total,
-                                                        );
+      buffer,
+      total,
+      buffer.length - total,
+      total,
+    );
     if (bytesRead === 0) break;
     total += bytesRead;
   }
@@ -89,20 +89,20 @@ function assertTrailing(label: string, line: number, tail: string): void {
   const rest: string = tail.trimStart();
   if (rest.length > 0 && !rest.startsWith("#")) {
     throw invalidLine(
-            label,
-            line,
-            "unexpected characters after a quoted value.",
-          );
+      label,
+      line,
+      "unexpected characters after a quoted value.",
+    );
   }
 }
 
 function parseSingleQuoted(label: string, line: number, raw: string): string {
   const close: number = raw.indexOf("'", 1);
   if (close < 0) throw invalidLine(
-                         label,
-                         line,
-                         "unterminated single-quoted value.",
-                       );
+    label,
+    line,
+    "unterminated single-quoted value.",
+  );
   assertTrailing(
     label,
     line,
@@ -132,19 +132,19 @@ function parseDoubleQuoted(label: string, line: number, raw: string): string {
     // The escape itself is never echoed: it may be part of a secret value.
     if (mapped === undefined) {
       throw invalidLine(
-              label,
-              line,
-              "unsupported escape sequence in a double-quoted value.",
-            );
+        label,
+        line,
+        "unsupported escape sequence in a double-quoted value.",
+      );
     }
     value += mapped;
     index++;
   }
   throw invalidLine(
-          label,
-          line,
-          "unterminated double-quoted value.",
-        );
+    label,
+    line,
+    "unterminated double-quoted value.",
+  );
 }
 
 /**
@@ -168,15 +168,15 @@ function parseUnquoted(raw: string): string {
 
 function parseValue(label: string, line: number, raw: string): string {
   if (raw.startsWith("'")) return parseSingleQuoted(
-                                    label,
-                                    line,
-                                    raw,
-                                  );
+    label,
+    line,
+    raw,
+  );
   if (raw.startsWith('"')) return parseDoubleQuoted(
-                                    label,
-                                    line,
-                                    raw,
-                                  );
+    label,
+    line,
+    raw,
+  );
   return parseUnquoted(raw);
 }
 
@@ -200,37 +200,37 @@ function parseLine(label: string, line: number, text: string): [string, string] 
     body = body.slice(6).trimStart();
     if (body.length === 0 || body.startsWith("#")) {
       throw invalidLine(
-              label,
-              line,
-              "expected KEY=VALUE after export.",
-            );
+        label,
+        line,
+        "expected KEY=VALUE after export.",
+      );
     }
   }
   const equals: number = body.indexOf("=");
   if (equals < 0) throw invalidLine(
-                          label,
-                          line,
-                          "expected KEY=VALUE.",
-                        );
+    label,
+    line,
+    "expected KEY=VALUE.",
+  );
   const name: string = body.slice(0, equals).trim();
   if (!ENV_NAME.test(name)) {
     throw invalidLine(
-            label,
-            line,
-            "invalid environment variable name.",
-          );
+      label,
+      line,
+      "invalid environment variable name.",
+    );
   }
   const value: string = parseValue(
-                          label,
-                          line,
-                          body.slice(equals + 1).trimStart(),
-                        );
+    label,
+    line,
+    body.slice(equals + 1).trimStart(),
+  );
   if (value.includes("\0")) {
     throw invalidLine(
-            label,
-            line,
-            `${name} must not contain NUL bytes.`,
-          );
+      label,
+      line,
+      `${name} must not contain NUL bytes.`,
+    );
   }
   return [name, value];
 }
@@ -248,13 +248,14 @@ function parseLine(label: string, line: number, text: string): [string, string] 
  */
 export function parseEnvFile(text: string, label: string): Record<string, string> {
   const entries: Map<string, string> = new Map<string, string>();
-  for (const [index, raw] of (text.split("\n").entries() as unknown as Iterable<[number, string]>)) {
+  const indexed: Iterable<[number, string]> = text.split("\n").entries();
+  for (const [index, raw] of indexed) {
     const line: string = raw.endsWith("\r") ? raw.slice(0, -1) : raw;
     const parsed: [string, string] | undefined = parseLine(
-                                                   label,
-                                                   index + 1,
-                                                   line,
-                                                 );
+      label,
+      index + 1,
+      line,
+    );
     if (parsed !== undefined) entries.set(parsed[0], parsed[1]);
   }
   return resolveCommandEnvVars(Object.fromEntries(entries), label);
@@ -314,10 +315,10 @@ export async function loadEnvFile(file: string, label: string): Promise<Record<s
       );
     }
     const data: Buffer<ArrayBufferLike> = await readEnvFileBytes(
-                                                  handle,
-                                                  MAX_ENV_FILE_BYTES,
-                                                  label,
-                                                );
+      handle,
+      MAX_ENV_FILE_BYTES,
+      label,
+    );
     let text: string;
     try {
       // Fatal decoding rejects arbitrary binary instead of silently replacing
@@ -375,7 +376,8 @@ export async function loadEnvFiles(
   const merged: Map<string, string> = new Map<string, string>();
   for (const result of results) {
     if (!result.ok) throw result.error;
-    for (const [name, value] of (Object.entries(result.entries) as unknown as Iterable<[string, string]>)) merged.set(name, value);
+    const resultEntries: Array<[string, string]> = Object.entries(result.entries);
+    for (const [name, value] of resultEntries) merged.set(name, value);
   }
   return Object.fromEntries(merged);
 }

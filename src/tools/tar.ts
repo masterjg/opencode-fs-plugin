@@ -47,10 +47,10 @@ const Schema: TObject<{ mode: TUnion<[
 ]>; archive: TString; paths: TOptional<TArray<TString>>; directory: TOptional<TString>; gzip: TOptional<TBoolean>; stripComponents: TOptional<TInteger>; exclude: TOptional<TArray<TString>>; verbose: TOptional<TBoolean>; input: TOptional<TString>; member: TOptional<TString>; }> = Type.Object(
   {
     mode: Type.Union([
-                       Type.Literal("create"),
-                       Type.Literal("extract"),
-                       Type.Literal("list"),
-                     ], {
+      Type.Literal("create"),
+      Type.Literal("extract"),
+      Type.Literal("list"),
+    ], {
       description: "Tar operation (`-c`, `-x`, `-t`).",
     }),
     archive: Type.String({ minLength: 1, description: "Archive path (`-f`)." }),
@@ -116,15 +116,15 @@ export const tarTool: ToolSpec<Input> = {
         };
         pack.entry(header, data);
         pack.finalize();
-        let buffer: Buffer<ArrayBufferLike> = await collect(pack as unknown as AsyncIterable<Buffer>);
+        let buffer: Buffer<ArrayBufferLike> = await collect(pack as AsyncIterable<Buffer>);
         if (useGzip) buffer = await gzipAsync(buffer);
         await writeOutput(
-                archive.full,
-                buffer,
-                false,
-                0o666,
-                ctx.signal,
-              );
+          archive.full,
+          buffer,
+          false,
+          0o666,
+          ctx.signal,
+        );
         return textResult(input.verbose === true ? `${header.name}\n` : "", {
           archive: input.archive,
           members: [header.name],
@@ -140,11 +140,11 @@ export const tarTool: ToolSpec<Input> = {
         const target: ResolvedTarget = await ctx.sandbox.resolveExisting(source, { allowRoot: true });
         const stats: Stats | BigIntStats = await ctx.sandbox.lstat(target.full, requested);
         const name: string = archiveSourceName(
-                               requested,
-                               target.full,
-                               createBase,
-                               ctx.sandbox.root,
-                             );
+          requested,
+          target.full,
+          createBase,
+          ctx.sandbox.root,
+        );
         members.push({
           name,
           full: target.full,
@@ -196,15 +196,15 @@ export const tarTool: ToolSpec<Input> = {
         names.push(header.name);
       }
       pack.finalize();
-      let buffer: Buffer<ArrayBufferLike> = await collect(pack as unknown as AsyncIterable<Buffer>);
+      let buffer: Buffer<ArrayBufferLike> = await collect(pack as AsyncIterable<Buffer>);
       if (useGzip) buffer = await gzipAsync(buffer);
       await writeOutput(
-              archive.full,
-              buffer,
-              false,
-              0o666,
-              ctx.signal,
-            );
+        archive.full,
+        buffer,
+        false,
+        0o666,
+        ctx.signal,
+      );
       return textResult(input.verbose === true ? names.map((name: string) : string => `${name}\n`).join("") : "", {
         archive: input.archive,
         members: names,
@@ -225,7 +225,7 @@ export const tarTool: ToolSpec<Input> = {
       for await (const entry of extract) {
         throwIfAborted(ctx.signal);
         names.push(entry.header.name);
-        await collect(entry as unknown as AsyncIterable<Buffer>);
+        await collect(entry as AsyncIterable<Buffer>);
       }
       return textResult(names.map((name: string) : string => `${name}\n`).join(""), { archive: input.archive, members: names });
     }
@@ -246,7 +246,7 @@ export const tarTool: ToolSpec<Input> = {
     for await (const entry of extract) {
       throwIfAborted(ctx.signal);
       const name: string | undefined = safeMember(entry.header.name, input.stripComponents ?? 0);
-      const data: Buffer<ArrayBufferLike> = await collect(entry as unknown as AsyncIterable<Buffer>);
+      const data: Buffer<ArrayBufferLike> = await collect(entry as AsyncIterable<Buffer>);
       if (name === undefined) continue;
       const kind: "file" | "directory" | "symlink" = entry.header.type === "directory"
         ? "directory"
@@ -271,10 +271,10 @@ export const tarTool: ToolSpec<Input> = {
     throwIfAborted(ctx.signal);
     assertArchiveSymlinkPlan(planned);
     await assertArchivePlan(
-            ctx.permission,
-            planned,
-            { target: destTarget, boundary: destRoot },
-          );
+      ctx.permission,
+      planned,
+      { target: destTarget, boundary: destRoot },
+    );
     await ctx.sandbox.lstat(destRoot).catch(async () : Promise<void> => {
       await fs.mkdir(destRoot, { recursive: true });
     });

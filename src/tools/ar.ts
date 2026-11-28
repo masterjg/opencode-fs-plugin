@@ -31,10 +31,10 @@ const Schema: TObject<{ mode: TUnion<[
 ]>; archive: TString; paths: TOptional<TArray<TString>>; directory: TOptional<TString>; members: TOptional<TArray<TString>>; }> = Type.Object(
   {
     mode: Type.Union([
-                       Type.Literal("create"),
-                       Type.Literal("list"),
-                       Type.Literal("extract"),
-                     ], {
+      Type.Literal("create"),
+      Type.Literal("list"),
+      Type.Literal("extract"),
+    ], {
       description: "Operation.",
     }),
     archive: Type.String({ minLength: 1, description: "Archive path." }),
@@ -100,12 +100,12 @@ export const arTool: ToolSpec<Input> = {
       }
       throwIfAborted(ctx.signal);
       await writeOutput(
-              archive.full,
-              encode(members),
-              false,
-              0o666,
-              ctx.signal,
-            );
+        archive.full,
+        encode(members),
+        false,
+        0o666,
+        ctx.signal,
+      );
       return textResult("", { archive: input.archive, members: members.map((member: Member) : string => member.name) });
     }
 
@@ -128,9 +128,9 @@ export const arTool: ToolSpec<Input> = {
       ? await resolveOutputTarget(ctx.sandbox, ".")
       : await resolveOutputTarget(ctx.sandbox, input.directory);
     const planned: { member: Member; target: ResolvedTarget; kind: "file"; }[] = await mapLimit(
-                                                                                         selected,
-                                                                                         ctx.concurrency,
-                                                                                         async (member: Member) : Promise<{ member: Member; target: ResolvedTarget; kind: "file"; }> => {
+      selected,
+      ctx.concurrency,
+      async (member: Member) : Promise<{ member: Member; target: ResolvedTarget; kind: "file"; }> => {
       throwIfAborted(ctx.signal);
       const target: ResolvedTarget = await resolveArchiveTarget(
         ctx.sandbox,
@@ -144,14 +144,14 @@ export const arTool: ToolSpec<Input> = {
         kind: "file" as const,
       };
     },
-                                                                                         ctx.signal,
-                                                                                       );
+      ctx.signal,
+    );
     throwIfAborted(ctx.signal);
     await assertArchivePlan(
-            ctx.permission,
-            planned,
-            { target: root, boundary: root.full },
-          );
+      ctx.permission,
+      planned,
+      { target: root, boundary: root.full },
+    );
     for (const { member, target } of planned) {
       throwIfAborted(ctx.signal);
       /* v8 ignore next 4 -- write errors are environment-dependent */
@@ -162,13 +162,13 @@ export const arTool: ToolSpec<Input> = {
       }
       const mode: number = safeMode(member.mode);
       await writeOutput(
-              target.full,
-              member.data,
-              false,
-              mode,
-              ctx.signal,
-              mode,
-            );
+        target.full,
+        member.data,
+        false,
+        mode,
+        ctx.signal,
+        mode,
+      );
     }
     return textResult("", { extracted: selected.length });
   },
@@ -212,20 +212,20 @@ function decode(data: Buffer): Member[] {
       members.push({
         name,
         mtime: decimalField(
-                 header.slice(16, 28),
-                 "mtime",
-                 true,
-               ),
+          header.slice(16, 28),
+          "mtime",
+          true,
+        ),
         uid: decimalField(
-               header.slice(28, 34),
-               "uid",
-               true,
-             ),
+          header.slice(28, 34),
+          "uid",
+          true,
+        ),
         gid: decimalField(
-               header.slice(34, 40),
-               "gid",
-               true,
-             ),
+          header.slice(34, 40),
+          "gid",
+          true,
+        ),
         mode: octalField(header.slice(40, 48)),
         data: data.subarray(dataStart, dataStart + size),
       });

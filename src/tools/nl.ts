@@ -52,7 +52,8 @@ export const nlTool: ToolSpec<Input> = {
     const separator: string = input.separator ?? "\t";
     let number: number = (input.start ?? 1) - 1;
     const output: string[] = [];
-    for await (const line of (lines({ async *[Symbol.asyncIterator]() : AsyncGenerator<Buffer<ArrayBufferLike>, void, unknown> { yield data; } }) as unknown as AsyncIterable<{ text: string; newline: boolean; }>)) {
+    const lineStream: AsyncIterable<{ text: string; newline: boolean; }> = lines({ async *[Symbol.asyncIterator]() : AsyncGenerator<Buffer<ArrayBufferLike>, void, unknown> { yield data; } });
+    for await (const line of lineStream) {
       const numbered: boolean = input.all === true || line.text.length > 0;
       if (numbered) number++;
       const prefix: string = numbered ? `${String(number).padStart(width)}${separator}` : " ".repeat(width + separator.length);

@@ -34,7 +34,8 @@ const roots: string[] = [];
 const execFileAsync: { (file: string): PromiseWithChild<{ stdout: string; stderr: string; }>; (file: string, args: readonly string[] | undefined | null): PromiseWithChild<{ stdout: string; stderr: string; }>; (file: string, options: ExecFileOptionsWithBufferEncoding): PromiseWithChild<{ stdout: NonSharedBuffer; stderr: NonSharedBuffer; }>; (file: string, args: readonly string[] | undefined | null, options: ExecFileOptionsWithBufferEncoding): PromiseWithChild<{ stdout: NonSharedBuffer; stderr: NonSharedBuffer; }>; (file: string, options: ExecFileOptionsWithStringEncoding): PromiseWithChild<{ stdout: string; stderr: string; }>; (file: string, args: readonly string[] | undefined | null, options: ExecFileOptionsWithStringEncoding): PromiseWithChild<{ stdout: string; stderr: string; }>; (file: string, options: ExecFileOptions | undefined | null): PromiseWithChild<{ stdout: string | NonSharedBuffer; stderr: string | NonSharedBuffer; }>; (file: string, args: readonly string[] | undefined | null, options: ExecFileOptions | undefined | null): PromiseWithChild<{ stdout: string | NonSharedBuffer; stderr: string | NonSharedBuffer; }>; } = promisify(execFile);
 
 afterEach(async () : Promise<void> => {
-  for (const root of (roots.splice(0) as unknown as Iterable<string>)) await fs.rm(root, { recursive: true, force: true });
+  const sourceRoot: Iterable<string> = roots.splice(0);
+  for (const root of sourceRoot) await fs.rm(root, { recursive: true, force: true });
 });
 
 async function setup(): Promise<string> {
@@ -51,21 +52,25 @@ describe("fsutil walk and copy", () : void => {
     await fs.writeFile(path.join(root, "dir/.hidden"), "h");
     await fs.writeFile(path.join(root, "dir/sub/deep"), "d");
     const names: string[] = [];
-    for await (const entry of (walk(path.join(root, "dir"), { recursive: true, includeHidden: true }) as unknown as AsyncIterable<WalkEntry>)) names.push(entry.name);
+    const sourceEntry: AsyncIterable<WalkEntry> = walk(path.join(root, "dir"), { recursive: true, includeHidden: true });
+    for await (const entry of sourceEntry) names.push(entry.name);
     expect(names).toEqual(expect.arrayContaining([
-                                                   "a",
-                                                   ".hidden",
-                                                   "sub",
-                                                 ]));
+      "a",
+      ".hidden",
+      "sub",
+    ]));
     const shallow: string[] = [];
-    for await (const entry of (walk(path.join(root, "dir"), { recursive: true, maxDepth: 1 }) as unknown as AsyncIterable<WalkEntry>)) shallow.push(entry.name);
+    const sourceEntry2: AsyncIterable<WalkEntry> = walk(path.join(root, "dir"), { recursive: true, maxDepth: 1 });
+    for await (const entry of sourceEntry2) shallow.push(entry.name);
     expect(shallow).toContain("sub");
     expect(shallow).not.toContain("deep");
     const hidden: string[] = [];
-    for await (const entry of (walk(path.join(root, "dir"), { recursive: true }) as unknown as AsyncIterable<WalkEntry>)) hidden.push(entry.name);
+    const sourceEntry3: AsyncIterable<WalkEntry> = walk(path.join(root, "dir"), { recursive: true });
+    for await (const entry of sourceEntry3) hidden.push(entry.name);
     expect(hidden).not.toContain(".hidden");
     const flat: string[] = [];
-    for await (const entry of (walk(path.join(root, "dir"), { recursive: false, includeHidden: true }) as unknown as AsyncIterable<WalkEntry>)) flat.push(entry.name);
+    const sourceEntry4: AsyncIterable<WalkEntry> = walk(path.join(root, "dir"), { recursive: false, includeHidden: true });
+    for await (const entry of sourceEntry4) flat.push(entry.name);
     expect(flat).toContain("a");
     expect(flat).not.toContain("deep");
     await expect(collectWalk(path.join(root, "missing"))).rejects.toBeInstanceOf(FsError);
@@ -78,7 +83,8 @@ describe("fsutil walk and copy", () : void => {
     await fs.writeFile(path.join(root, "target/a"), "a");
     await fs.symlink(path.join(root, "target"), path.join(root, "dir/link"));
     const names: string[] = [];
-    for await (const entry of (walk(path.join(root, "dir"), { recursive: true, followSymlinks: true }) as unknown as AsyncIterable<WalkEntry>)) names.push(entry.name);
+    const sourceEntry5: AsyncIterable<WalkEntry> = walk(path.join(root, "dir"), { recursive: true, followSymlinks: true });
+    for await (const entry of sourceEntry5) names.push(entry.name);
     expect(names).toContain("a");
     const controller: AbortController = new AbortController();
     controller.abort();
@@ -93,7 +99,8 @@ describe("fsutil walk and copy", () : void => {
     await fs.writeFile(path.join(root, "dir/sub/deep/file"), "d");
 
     const sequential: string[] = [];
-    for await (const entry of (walk(path.join(root, "dir"), { recursive: true, includeHidden: true }) as unknown as AsyncIterable<WalkEntry>)) {
+    const sourceEntry6: AsyncIterable<WalkEntry> = walk(path.join(root, "dir"), { recursive: true, includeHidden: true });
+    for await (const entry of sourceEntry6) {
       sequential.push(entry.path);
     }
     const concurrent: WalkEntry[] = await walkAll(path.join(root, "dir"), {
@@ -144,58 +151,64 @@ describe("fsutil walk and copy", () : void => {
     await fs.writeFile(path.join(src, "sub/a"), "a");
     await fs.symlink("sub/a", path.join(src, "link"));
     const copied: number = await copyTree(
-                                   src,
-                                   dest,
-                                   {
-                                     recursive: true,
-                                     concurrency: 2,
-                                     dereference: false,
-                                     preserve: true,
-                                   },
-                                 );
+      src,
+      dest,
+      {
+        recursive: true,
+        concurrency: 2,
+        dereference: false,
+        preserve: true,
+      },
+    );
     expect(copied).toBeGreaterThan(0);
     expect((await fs.lstat(path.join(dest, "link"))).isSymbolicLink()).toBe(true);
     await fs.writeFile(path.join(root, "newer"), "new");
     await fs.utimes(
-            path.join(root, "newer"),
-            new Date(),
-            new Date(Date.now() + 10_000),
-          );
+      path.join(root, "newer"),
+      new Date(),
+      new Date(Date.now() + 10_000),
+    );
     expect(await copyTree(
-                   path.join(src, "sub/a"),
-                   path.join(root, "newer"),
-                   { concurrency: 1, update: true }),
-                 ).toBe(0);
+      path.join(src, "sub/a"),
+      path.join(root, "newer"),
+      { concurrency: 1, update: true },
+    ),
+    ).toBe(0);
     expect(await copyTree(
-                   path.join(src, "sub/a"),
-                   path.join(root, "existing"),
-                   { concurrency: 1 }),
-                 ).toBe(1);
+      path.join(src, "sub/a"),
+      path.join(root, "existing"),
+      { concurrency: 1 },
+    ),
+    ).toBe(1);
     expect(await copyTree(
-                   path.join(src, "sub/a"),
-                   path.join(root, "existing"),
-                   { concurrency: 1, noClobber: true }),
-                 ).toBe(0);
+      path.join(src, "sub/a"),
+      path.join(root, "existing"),
+      { concurrency: 1, noClobber: true },
+    ),
+    ).toBe(0);
     await expect(copyTree(
-                   src,
-                   path.join(root, "x"),
-                   { concurrency: 1 }),
-                 ).rejects.toMatchObject({ code: "not-file" });
+      src,
+      path.join(root, "x"),
+      { concurrency: 1 },
+    ),
+    ).rejects.toMatchObject({ code: "not-file" });
     const controller: AbortController = new AbortController();
     controller.abort();
     await expect(copyTree(
-                   path.join(src, "sub/a"),
-                   path.join(root, "aborted"),
-                   { concurrency: 1, signal: controller.signal }),
-                 ).rejects.toMatchObject({ code: "interrupted" });
+      path.join(src, "sub/a"),
+      path.join(root, "aborted"),
+      { concurrency: 1, signal: controller.signal },
+    ),
+    ).rejects.toMatchObject({ code: "interrupted" });
     await fs.writeFile(path.join(root, "symlink-source"), "x");
     await fs.unlink(path.join(root, "existing"));
     await fs.symlink(path.join(root, "symlink-source"), path.join(root, "existing"));
     expect(await copyTree(
-                   path.join(src, "link"),
-                   path.join(root, "existing"),
-                   { concurrency: 1, dereference: false }),
-                 ).toBe(1);
+      path.join(src, "link"),
+      path.join(root, "existing"),
+      { concurrency: 1, dereference: false },
+    ),
+    ).toBe(1);
     expect((await fs.lstat(path.join(root, "existing"))).isSymbolicLink()).toBe(true);
   });
 
@@ -204,10 +217,11 @@ describe("fsutil walk and copy", () : void => {
     const fifo: string = path.join(root, "fifo");
     await execFileAsync("mkfifo", [fifo]);
     await expect(copyTree(
-                   fifo,
-                   path.join(root, "copy"),
-                   { concurrency: 1 }),
-                 ).rejects.toMatchObject({
+      fifo,
+      path.join(root, "copy"),
+      { concurrency: 1 },
+    ),
+    ).rejects.toMatchObject({
       code: "unsupported",
     });
     await fs.writeFile(path.join(root, "file"), "x");
@@ -270,6 +284,7 @@ describe("fsutil metadata helpers", () : void => {
 
 async function collectWalk(root: string, signal?: AbortSignal): Promise<string[]> {
   const names: string[] = [];
-  for await (const entry of (walk(root, { recursive: true, ...(signal === undefined ? {} : { signal }) }) as unknown as AsyncIterable<WalkEntry>)) names.push(entry.name);
+  const sourceEntry7: AsyncIterable<WalkEntry> = walk(root, { recursive: true, ...(signal === undefined ? {} : { signal }) });
+  for await (const entry of sourceEntry7) names.push(entry.name);
   return names;
 }

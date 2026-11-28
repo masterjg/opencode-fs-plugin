@@ -41,7 +41,8 @@ export const tacTool: ToolSpec<Input> = {
     }
     const data: Buffer<ArrayBufferLike> = await collect(inputStream(targets.map((target: { requested: string; full: string; target: ResolvedTarget; }) : string => target.full), io.stdin));
     const rows: string[] = [];
-    for await (const line of (lines({ async *[Symbol.asyncIterator]() : AsyncGenerator<Buffer<ArrayBufferLike>, void, unknown> { yield data; } }) as unknown as AsyncIterable<{ text: string; newline: boolean; }>)) rows.push(line.text);
+    const lineStream: AsyncIterable<{ text: string; newline: boolean; }> = lines({ async *[Symbol.asyncIterator]() : AsyncGenerator<Buffer<ArrayBufferLike>, void, unknown> { yield data; } });
+    for await (const line of lineStream) rows.push(line.text);
     rows.reverse();
     return textResult(rows.length > 0 ? `${rows.join("\n")}\n` : "", { lines: rows.length });
   },

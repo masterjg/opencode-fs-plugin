@@ -17,7 +17,8 @@ import { Sandbox } from "../../src/core/sandbox.js";
 const roots: string[] = [];
 
 afterEach(async () : Promise<void> => {
-  for (const root of (roots.splice(0) as unknown as Iterable<string>)) await fs.rm(root, { recursive: true, force: true });
+  const sourceRoot: Iterable<string> = roots.splice(0);
+  for (const root of sourceRoot) await fs.rm(root, { recursive: true, force: true });
 });
 
 async function setup(): Promise<{ root: string; sb: Sandbox; }> {
@@ -66,20 +67,20 @@ describe("parallel traversal", () : void => {
     expect(grep.result.metadata.matched).toBe(true);
 
     const find: RunSpecResult<{ recursive?: boolean; sort?: boolean; paths?: string[]; path?: string; user?: string; uid?: number; group?: string; gid?: number; follow?: boolean; maxDepth?: number; name?: string; iname?: string; pathPattern?: string; lname?: string; ilname?: string; regex?: string; iregex?: string; type?: "f" | "d" | "l" | "p" | "s"; size?: string; mtime?: string; mmin?: string; minDepth?: number; empty?: boolean; perm?: string; links?: string; inum?: number; samefile?: string; fstype?: string; newer?: string; newerXY?: string; printf?: string; print0?: boolean; action?: "print" | "delete" | "trash"; }> = await runSpec(
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              findTool,
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              { paths: ["tree"], type: "f" },
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              sb,
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              { concurrency: 4 },
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            );
+      findTool,
+      { paths: ["tree"], type: "f" },
+      sb,
+      { concurrency: 4 },
+    );
     expect(find.result.stdout.toString()).toContain("one.txt");
     expect(find.result.stdout.toString()).toContain("two.txt");
 
     const du: RunSpecResult<{ paths?: string[]; follow?: boolean; human?: boolean; all?: boolean; summarize?: boolean; total?: boolean; maxDepth?: number; oneFileSystem?: boolean; }> = await runSpec(
-                                                                                                                                                                                                 duTool,
-                                                                                                                                                                                                 { paths: ["tree"], summarize: true },
-                                                                                                                                                                                                 sb,
-                                                                                                                                                                                                 { concurrency: 4 },
-                                                                                                                                                                                               );
+      duTool,
+      { paths: ["tree"], summarize: true },
+      sb,
+      { concurrency: 4 },
+    );
     expect(du.result.metadata.total).toBeGreaterThan(0);
 
     await runSpec(

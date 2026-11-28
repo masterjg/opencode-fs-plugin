@@ -48,11 +48,11 @@ export const pasteTool: ToolSpec<Input> = {
     const tables: string[][] = sources === undefined
       ? [splitLines(await collect(inputStream([], io.stdin)))]
       : await mapLimit(
-                sources,
-                ctx.concurrency,
-                async (full: string) : Promise<string[]> => splitLines(await collect(inputStream([full], undefined))),
-                ctx.signal,
-              );
+        sources,
+        ctx.concurrency,
+        async (full: string) : Promise<string[]> => splitLines(await collect(inputStream([full], undefined))),
+        ctx.signal,
+      );
 
     const delimiters: string = input.delimiters === undefined || input.delimiters.length === 0 ? "\t" : input.delimiters;
     const rows: string[] = [];

@@ -13,7 +13,8 @@ import { makeRoot, pathExists, runSpec } from "../helpers.js";
 const roots: string[] = [];
 
 afterEach(async () : Promise<void> => {
-  for (const root of (roots.splice(0) as unknown as Iterable<string>)) await fs.rm(root, { recursive: true, force: true });
+  const sourceRoot: Iterable<string> = roots.splice(0);
+  for (const root of sourceRoot) await fs.rm(root, { recursive: true, force: true });
   delete process.env.XDG_DATA_HOME;
 });
 
@@ -26,10 +27,10 @@ async function setup(): Promise<{ root: string; dir: string; sb: Sandbox }> {
   await fs.writeFile(path.join(dir, "b.txt"), "b\n");
   await fs.writeFile(path.join(dir, "c.log"), "c\n");
   await fs.writeFile(path.join(
-                       dir,
-                       "sub",
-                       "nested.txt",
-                     ), "nested\n");
+    dir,
+    "sub",
+    "nested.txt",
+  ), "nested\n");
   return {
     root,
     dir,
@@ -41,27 +42,28 @@ describe("find actions", () : void => {
   it("deletes matching files and asserts fs_rm", async () : Promise<void> => {
     const { dir, sb }: { root: string; dir: string; sb: Sandbox; } = await setup();
     const result: RunSpecResult<{ recursive?: boolean; sort?: boolean; paths?: string[]; path?: string; user?: string; uid?: number; group?: string; gid?: number; follow?: boolean; maxDepth?: number; name?: string; iname?: string; pathPattern?: string; lname?: string; ilname?: string; regex?: string; iregex?: string; type?: "f" | "d" | "l" | "p" | "s"; size?: string; mtime?: string; mmin?: string; minDepth?: number; empty?: boolean; perm?: string; links?: string; inum?: number; samefile?: string; fstype?: string; newer?: string; newerXY?: string; printf?: string; print0?: boolean; action?: "print" | "delete" | "trash"; }> = await runSpec(
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                findTool,
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                {
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  paths: ["dir"],
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  name: "*.txt",
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  action: "delete",
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                },
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                sb,
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              );
+      findTool,
+      {
+        paths: ["dir"],
+        name: "*.txt",
+        action: "delete",
+      },
+      sb,
+    );
     expect(result.result.metadata).toMatchObject({ found: 3, action: "delete" });
     const removed: string[] = result.result.metadata?.removed as string[];
     expect(removed).toHaveLength(3);
     expect(removed.map((entry: string) : string => path.basename(entry)).sort()).toEqual([
-                                                                                           "a.txt",
-                                                                                           "b.txt",
-                                                                                           "nested.txt",
-                                                                                         ]);
+      "a.txt",
+      "b.txt",
+      "nested.txt",
+    ]);
     expect(await pathExists(path.join(dir, "a.txt"))).toBe(false);
     expect(await pathExists(path.join(
-                              dir,
-                              "sub",
-                              "nested.txt"),
+      dir,
+      "sub",
+      "nested.txt",
+    ),
                             )).toBe(false);
     expect(await pathExists(path.join(dir, "c.log"))).toBe(true);
     expect(result.requests.some((request: PermissionAssertInput) : boolean => request.action === "fs_rm")).toBe(true);
@@ -70,14 +72,15 @@ describe("find actions", () : void => {
   it("requires recursive for a matched directory", async () : Promise<void> => {
     const { dir, sb }: { root: string; dir: string; sb: Sandbox; } = await setup();
     await expect(runSpec(
-                   findTool,
-                   {
-                     paths: ["dir"],
-                     name: "sub",
-                     action: "delete",
-                   },
-                   sb),
-                 ).rejects.toMatchObject({
+      findTool,
+      {
+        paths: ["dir"],
+        name: "sub",
+        action: "delete",
+      },
+      sb,
+    ),
+    ).rejects.toMatchObject({
       code: "not-file",
     });
     expect(await pathExists(path.join(dir, "sub"))).toBe(true);
@@ -102,14 +105,14 @@ describe("find actions", () : void => {
   it("never deletes the starting directory itself", async () : Promise<void> => {
     const { dir, sb }: { root: string; dir: string; sb: Sandbox; } = await setup();
     const result: RunSpecResult<{ recursive?: boolean; sort?: boolean; paths?: string[]; path?: string; user?: string; uid?: number; group?: string; gid?: number; follow?: boolean; maxDepth?: number; name?: string; iname?: string; pathPattern?: string; lname?: string; ilname?: string; regex?: string; iregex?: string; type?: "f" | "d" | "l" | "p" | "s"; size?: string; mtime?: string; mmin?: string; minDepth?: number; empty?: boolean; perm?: string; links?: string; inum?: number; samefile?: string; fstype?: string; newer?: string; newerXY?: string; printf?: string; print0?: boolean; action?: "print" | "delete" | "trash"; }> = await runSpec(
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                findTool,
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                {
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  paths: ["dir"],
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  action: "delete",
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  recursive: true,
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                },
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                sb,
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              );
+      findTool,
+      {
+        paths: ["dir"],
+        action: "delete",
+        recursive: true,
+      },
+      sb,
+    );
     expect(result.result.metadata).toMatchObject({ action: "delete" });
     expect(await pathExists(dir)).toBe(true);
     expect(await fs.readdir(dir)).toEqual([]);
@@ -120,14 +123,14 @@ describe("find actions", () : void => {
     const file: string = path.join(root, "single.txt");
     await fs.writeFile(file, "one\n");
     await runSpec(
-            findTool,
-            {
-              paths: ["single.txt"],
-              name: "single.txt",
-              action: "delete",
-            },
-            sb,
-          );
+      findTool,
+      {
+        paths: ["single.txt"],
+        name: "single.txt",
+        action: "delete",
+      },
+      sb,
+    );
     expect(await pathExists(file)).toBe(false);
   });
 
@@ -135,14 +138,14 @@ describe("find actions", () : void => {
     const { root, dir, sb }: { root: string; dir: string; sb: Sandbox; } = await setup();
     process.env.XDG_DATA_HOME = path.join(root, "data");
     const result: RunSpecResult<{ recursive?: boolean; sort?: boolean; paths?: string[]; path?: string; user?: string; uid?: number; group?: string; gid?: number; follow?: boolean; maxDepth?: number; name?: string; iname?: string; pathPattern?: string; lname?: string; ilname?: string; regex?: string; iregex?: string; type?: "f" | "d" | "l" | "p" | "s"; size?: string; mtime?: string; mmin?: string; minDepth?: number; empty?: boolean; perm?: string; links?: string; inum?: number; samefile?: string; fstype?: string; newer?: string; newerXY?: string; printf?: string; print0?: boolean; action?: "print" | "delete" | "trash"; }> = await runSpec(
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                findTool,
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                {
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  paths: ["dir"],
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  name: "a.txt",
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  action: "trash",
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                },
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                sb,
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              );
+      findTool,
+      {
+        paths: ["dir"],
+        name: "a.txt",
+        action: "trash",
+      },
+      sb,
+    );
     expect(result.result.metadata).toMatchObject({ found: 1, action: "trash" });
     const trashed: string[] = result.result.metadata?.trashed as string[];
     expect(trashed).toHaveLength(1);
@@ -155,28 +158,28 @@ describe("find actions", () : void => {
   it("returns empty success when nothing matches", async () : Promise<void> => {
     const { sb }: { root: string; dir: string; sb: Sandbox; } = await setup();
     const deleted: RunSpecResult<{ recursive?: boolean; sort?: boolean; paths?: string[]; path?: string; user?: string; uid?: number; group?: string; gid?: number; follow?: boolean; maxDepth?: number; name?: string; iname?: string; pathPattern?: string; lname?: string; ilname?: string; regex?: string; iregex?: string; type?: "f" | "d" | "l" | "p" | "s"; size?: string; mtime?: string; mmin?: string; minDepth?: number; empty?: boolean; perm?: string; links?: string; inum?: number; samefile?: string; fstype?: string; newer?: string; newerXY?: string; printf?: string; print0?: boolean; action?: "print" | "delete" | "trash"; }> = await runSpec(
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 findTool,
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 {
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   paths: ["dir"],
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   name: "none",
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   action: "delete",
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 },
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 sb,
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               );
+      findTool,
+      {
+        paths: ["dir"],
+        name: "none",
+        action: "delete",
+      },
+      sb,
+    );
     expect(deleted.result.metadata).toMatchObject({
       found: 0,
       action: "delete",
       removed: [],
     });
     const trashed: RunSpecResult<{ recursive?: boolean; sort?: boolean; paths?: string[]; path?: string; user?: string; uid?: number; group?: string; gid?: number; follow?: boolean; maxDepth?: number; name?: string; iname?: string; pathPattern?: string; lname?: string; ilname?: string; regex?: string; iregex?: string; type?: "f" | "d" | "l" | "p" | "s"; size?: string; mtime?: string; mmin?: string; minDepth?: number; empty?: boolean; perm?: string; links?: string; inum?: number; samefile?: string; fstype?: string; newer?: string; newerXY?: string; printf?: string; print0?: boolean; action?: "print" | "delete" | "trash"; }> = await runSpec(
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 findTool,
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 {
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   paths: ["dir"],
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   name: "none",
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   action: "trash",
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 },
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 sb,
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               );
+      findTool,
+      {
+        paths: ["dir"],
+        name: "none",
+        action: "trash",
+      },
+      sb,
+    );
     expect(trashed.result.metadata).toMatchObject({
       found: 0,
       action: "trash",

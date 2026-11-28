@@ -137,22 +137,22 @@ export const mvTool: ToolSpec<Input> = {
         }
         const skipped: { count: number; } = { count: 0 };
         const copied: number = await copyTree(
-                                       job.target.full,
-                                       job.destination,
-                                       {
-          recursive: true,
-          dereference: false,
-          preserve: true,
-          noClobber: input.noClobber === true,
-          update: input.update === true,
-          signal: ctx.signal,
-          concurrency: ctx.concurrency,
-          limiter,
-          onSkip: () : void => {
+          job.target.full,
+          job.destination,
+          {
+            recursive: true,
+            dereference: false,
+            preserve: true,
+            noClobber: input.noClobber === true,
+            update: input.update === true,
+            signal: ctx.signal,
+            concurrency: ctx.concurrency,
+            limiter,
+            onSkip: () : void => {
             skipped.count++;
           },
-        },
-                                     );
+          },
+        );
         if (copied === 0) {
           throw new FsError(
             `Cross-device move did not transfer "${job.requested}"; source preserved.`,

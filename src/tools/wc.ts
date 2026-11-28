@@ -84,11 +84,12 @@ export const wcTool: ToolSpec<Input> = {
 
     const any: boolean | undefined = input.lines || input.words || input.bytes || input.chars || input.maxLineLength;
     const rows: string[] = results.map((result: { name: string; counts: Counts; }) : string => format(
-                                                                                                 result.counts,
-                                                                                                 result.name,
-                                                                                                 input,
-                                                                                                 !any),
-                                                                                               );
+      result.counts,
+      result.name,
+      input,
+      !any,
+    ),
+    );
     /* v8 ignore next */
     return textResult(rows.join("\n") + (rows.length > 0 ? "\n" : ""), { total });
   },

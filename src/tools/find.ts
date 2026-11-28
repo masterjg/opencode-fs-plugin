@@ -42,12 +42,12 @@ const Schema: TObject<{ paths: TOptional<TArray<TString>>; path: TOptional<TStri
     iregex: Type.Optional(Type.String({ description: "Case-insensitive full-path regex (`-iregex`)." })),
     type: Type.Optional(
       Type.Union([
-                   Type.Literal("f"),
-                   Type.Literal("d"),
-                   Type.Literal("l"),
-                   Type.Literal("p"),
-                   Type.Literal("s"),
-                 ], {
+        Type.Literal("f"),
+        Type.Literal("d"),
+        Type.Literal("l"),
+        Type.Literal("p"),
+        Type.Literal("s"),
+      ], {
         description: "Entry type (`-type`).",
       }),
     ),
@@ -74,10 +74,10 @@ const Schema: TObject<{ paths: TOptional<TArray<TString>>; path: TOptional<TStri
     sort: Type.Optional(Type.Boolean({ description: "Sort results lexically. Default: true." })),
     action: Type.Optional(
       Type.Union([
-                   Type.Literal("print"),
-                   Type.Literal("delete"),
-                   Type.Literal("trash"),
-                 ], {
+        Type.Literal("print"),
+        Type.Literal("delete"),
+        Type.Literal("trash"),
+      ], {
         description:
           "What to do with matches. Default `print`. `delete`/`trash` are destructive and assert `fs_rm`/`fs_trash`; the starting directory itself is never removed.",
       }),
@@ -205,11 +205,12 @@ export const findTool: ToolSpec<Input> = {
       /* v8 ignore next */
       if (!rootStats.isDirectory()) {
         if (await matches(
-                    target.full,
-                    rootStats,
-                    input,
-                    patterns,
-                    0)
+          target.full,
+          rootStats,
+          input,
+          patterns,
+          0,
+        )
                   ) {
           found.push({
             requested,
@@ -225,11 +226,12 @@ export const findTool: ToolSpec<Input> = {
       /* v8 ignore next */
       if (input.maxDepth === 0) {
         if (await matches(
-                    target.full,
-                    rootStats,
-                    input,
-                    patterns,
-                    0)
+          target.full,
+          rootStats,
+          input,
+          patterns,
+          0,
+        )
                   ) {
           found.push({
             requested,
@@ -242,23 +244,25 @@ export const findTool: ToolSpec<Input> = {
         }
         continue;
       }
-      for (const entry of (await walkAll(target.full, {
+      const walkEntries: WalkEntry[] = await walkAll(target.full, {
         recursive: true,
         followSymlinks: input.follow === true,
         ...(input.maxDepth === undefined ? {} : { maxDepth: input.maxDepth }),
         includeHidden: true,
         signal: ctx.signal,
         concurrency: ctx.concurrency,
-      }) as unknown as Iterable<WalkEntry>)) {
+      });
+      for (const entry of walkEntries) {
         const relative: string = path.relative(target.full, entry.path);
         const depth: number = relative.split(path.sep).length;
         if (input.minDepth !== undefined && depth < input.minDepth) continue;
         if (await matches(
-                    entry.path,
-                    entry.stats,
-                    input,
-                    patterns,
-                    depth)
+          entry.path,
+          entry.stats,
+          input,
+          patterns,
+          depth,
+        )
                   ) {
           found.push({
             requested: entry.path,
@@ -316,14 +320,15 @@ export const findTool: ToolSpec<Input> = {
     const results: string[] = [];
     for (const match of found) {
       results.push(await render(
-                           match.requested,
-                           match.full,
-                           match.stats,
-                           input,
-                           patterns,
-                           match.root,
-                           match.depth),
-                         );
+        match.requested,
+        match.full,
+        match.stats,
+        input,
+        patterns,
+        match.root,
+        match.depth,
+      ),
+      );
     }
     if (input.sort !== false) results.sort((a: string, b: string) : number => a.localeCompare(b));
     if (input.printf !== undefined) {
@@ -394,10 +399,10 @@ async function matches(
   }
   if (patterns.fstype !== undefined) {
     const type: string = await filesystemType(
-                                 full,
-                                 stats,
-                                 patterns.fstypeCache,
-                               );
+      full,
+      stats,
+      patterns.fstypeCache,
+    );
     if (type !== patterns.fstype) return false;
   }
   void depth;
@@ -415,14 +420,14 @@ async function render(
 ): Promise<string> {
   if (input.printf === undefined) return display;
   return printf(
-           display,
-           full,
-           stats,
-           input,
-           patterns,
-           root,
-           depth,
-         );
+    display,
+    full,
+    stats,
+    input,
+    patterns,
+    root,
+    depth,
+  );
 }
 
 async function referenceStats(
@@ -456,7 +461,9 @@ const TIME_FIELDS: { readonly a: "atimeMs"; readonly c: "ctimeMs"; readonly m: "
 } as const;
 
 function timeValue(stats: Awaited<ReturnType<typeof fs.lstat>>, field: "a" | "c" | "m" | "B"): number {
-  return num((stats as unknown as Record<(typeof TIME_FIELDS)[typeof field], number>)[TIME_FIELDS[field]]);
+  const key: (typeof TIME_FIELDS)[typeof field] = TIME_FIELDS[field];
+  const value: number | bigint = stats[key];
+  return num(value);
 }
 
 async function resolveId(value: string | undefined, kind: "user" | "group"): Promise<number | null | undefined> {
@@ -471,7 +478,8 @@ async function loadUserMap(): Promise<Map<string, number>> {
   userMap = new Map();
   /* v8 ignore next -- /etc/passwd exists on supported Linux systems */
   const text: string = await fs.readFile("/etc/passwd", "utf8").catch(() : string => "");
-  for (const line of (text.split("\n") as unknown as Iterable<string>)) {
+  const lines: string[] = text.split("\n");
+  for (const line of lines) {
     const fields: string[] = line.split(":");
     if (fields.length > 2) userMap.set(fields[0] as string, Number(fields[2]));
   }
@@ -483,7 +491,8 @@ async function loadGroupMap(): Promise<Map<string, number>> {
   groupMap = new Map();
   /* v8 ignore next -- /etc/group exists on supported Linux systems */
   const text: string = await fs.readFile("/etc/group", "utf8").catch(() : string => "");
-  for (const line of (text.split("\n") as unknown as Iterable<string>)) {
+  const lines: string[] = text.split("\n");
+  for (const line of lines) {
     const fields: string[] = line.split(":");
     if (fields.length > 2) groupMap.set(fields[0] as string, Number(fields[2]));
   }
@@ -544,10 +553,10 @@ async function printf(
     k: String(Math.ceil(num(stats.blocks) / 2)),
     D: String(num(stats.dev)),
     F: await filesystemType(
-               full,
-               stats,
-               patterns.fstypeCache,
-             ),
+      full,
+      stats,
+      patterns.fstypeCache,
+    ),
     a: stats.atime.toISOString(),
     A: stats.atime.toISOString(),
     c: stats.ctime.toISOString(),

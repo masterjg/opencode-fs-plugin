@@ -204,6 +204,7 @@ function sessionOwner(context: { sessionID: string }): string {
   return context.sessionID;
 }
 
+/** Register the filesystem plugin and its tools. */
 export default Plugin.define({
   id: "opencode-fs-plugin",
   async setup(ctx: Plugin.Context) : Promise<() => void> {
@@ -249,10 +250,10 @@ export default Plugin.define({
           execute: async (input: unknown, context: ToolContext) : Promise<RenderedResult> => {
             try {
               const parsed: unknown = parseSchema<unknown>(
-                                        schema,
-                                        input,
-                                        `${spec.name} input`,
-                                      );
+                schema,
+                input,
+                `${spec.name} input`,
+              );
               const assertPermission: PermissionAssert = async (
                 request: PermissionAssertInput,
               ): Promise<void> => {
@@ -295,10 +296,10 @@ export default Plugin.define({
               if ((parsed as { background?: unknown }).background === true) {
                 const owner: string = sessionOwner(context);
                 const job: JobStatus = await jobs.start(
-                                               spec.name,
-                                               runSpec,
-                                               owner,
-                                             );
+                  spec.name,
+                  runSpec,
+                  owner,
+                );
                 return {
                   content: JSON.stringify(
                     {
@@ -346,10 +347,10 @@ export default Plugin.define({
               list?: boolean;
               timeoutMs?: number;
             }>(
-                                                                                                                     JOB_SCHEMA,
-                                                                                                                     input,
-                                                                                                                     "job input",
-                                                                                                                   );
+              JOB_SCHEMA,
+              input,
+              "job input",
+            );
 
             if (parsed.list === true) {
               if (parsed.id !== undefined || parsed.wait === true || parsed.cancel === true) {
@@ -357,10 +358,10 @@ export default Plugin.define({
               }
               return {
                 content: JSON.stringify(
-                           { jobs: jobs.list(owner) },
-                           null,
-                           2,
-                         ),
+                  { jobs: jobs.list(owner) },
+                  null,
+                  2,
+                ),
                 metadata: { ok: true },
               };
             }
@@ -374,10 +375,10 @@ export default Plugin.define({
               const status: JobStatus = jobs.cancel(parsed.id, owner);
               return {
                 content: JSON.stringify(
-                           status,
-                           null,
-                           2,
-                         ),
+                  status,
+                  null,
+                  2,
+                ),
                 metadata: {
                   ok: true,
                   jobId: status.id,
@@ -405,10 +406,10 @@ export default Plugin.define({
               }
               return {
                 content: JSON.stringify(
-                           { ...waited.status, timedOut: waited.timedOut },
-                           null,
-                           2,
-                         ),
+                  { ...waited.status, timedOut: waited.timedOut },
+                  null,
+                  2,
+                ),
                 metadata: {
                   ok: false,
                   jobId: waited.status.id,
@@ -421,10 +422,10 @@ export default Plugin.define({
             const status: JobStatus = jobs.status(parsed.id, owner);
             return {
               content: JSON.stringify(
-                         status,
-                         null,
-                         2,
-                       ),
+                status,
+                null,
+                2,
+              ),
               metadata: {
                 ok: true,
                 jobId: status.id,

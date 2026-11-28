@@ -55,11 +55,12 @@ export const readlinkTool: ToolSpec<Input> = {
         : await ctx.sandbox.resolveExisting(requested, { allowRoot: true });
       await ctx.permission.assert([{ target, boundary: target.full }]);
       results.push(await resolveLink(
-                           ctx,
-                           requested,
-                           target.full,
-                           mode),
-                         );
+        ctx,
+        requested,
+        target.full,
+        mode,
+      ),
+      );
     }
     const text: string = results.join(input.noNewline === true ? "" : "\n");
     return textResult(input.noNewline === true ? text : `${text}\n`, { paths: input.paths, mode });

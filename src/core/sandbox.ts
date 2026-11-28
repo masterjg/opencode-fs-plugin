@@ -128,10 +128,10 @@ export class Sandbox {
     const parentAbs: string = path.dirname(abs);
     const { real, tail }: { real: string; tail: string[]; } = await this.deepestExistingAncestor(parentAbs);
     const full: string = path.join(
-                           real,
-                           ...tail,
-                           path.basename(abs),
-                         );
+      real,
+      ...tail,
+      path.basename(abs),
+    );
     return {
       full,
       outside: !this.isWithin(real),

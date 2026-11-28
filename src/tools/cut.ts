@@ -55,7 +55,8 @@ export const cutTool: ToolSpec<Input> = {
     }
 
     const output: string[] = [];
-    for await (const line of (lines(inputStream(targets.map((target: { requested: string; full: string; target: ResolvedTarget; }) : string => target.full), io.stdin)) as unknown as AsyncIterable<{ text: string; newline: boolean; }>)) {
+    const lineStream: AsyncIterable<{ text: string; newline: boolean; }> = lines(inputStream(targets.map((target: { requested: string; full: string; target: ResolvedTarget; }) : string => target.full), io.stdin));
+    for await (const line of lineStream) {
       if (mode === "fields") {
         const delimiter: string = input.delimiter ?? "\t";
         if (input.onlyDelimited === true && !line.text.includes(delimiter)) {
@@ -64,18 +65,18 @@ export const cutTool: ToolSpec<Input> = {
         }
         const fields: string[] = line.text.split(delimiter);
         const selected: string[] = select(
-                                     fields,
-                                     ranges,
-                                     input.complement === true,
-                                   );
+          fields,
+          ranges,
+          input.complement === true,
+        );
         output.push(selected.join(input.outputDelimiter ?? delimiter));
       } else {
         const units: string[] = mode === "chars" ? [...line.text] : [...Buffer.from(line.text, "utf8")].map((byte: number) : string => String.fromCharCode(byte));
         output.push(select(
-                      units,
-                      ranges,
-                      input.complement === true,
-                    ).join(""));
+          units,
+          ranges,
+          input.complement === true,
+        ).join(""));
       }
     }
     return textResult(output.map((line: string) : string => `${line}\n`).join(""), { lines: output.length });
@@ -90,7 +91,8 @@ export const cutTool: ToolSpec<Input> = {
  */
 export function parseRanges(value: string): Array<{ start: number; end: number }> {
   const ranges: Array<{ start: number; end: number }> = [];
-  for (const part of (value.split(",") as unknown as Iterable<string>)) {
+  const parts: string[] = value.split(",");
+  for (const part of parts) {
     if (part.length === 0) continue;
     const match: RegExpExecArray | null = /^(\d+)(?:-(\d*))?$/.exec(part);
     if (!match) throw new FsError(`Invalid field list: ${value}`, "invalid");

@@ -149,7 +149,8 @@ beforeEach(() : void => {
 });
 
 afterEach(async () : Promise<void> => {
-  for (const root of (roots.splice(0) as unknown as Iterable<string>)) await fs.rm(root, { recursive: true, force: true });
+  const sourceRoot: Iterable<string> = roots.splice(0);
+  for (const root of sourceRoot) await fs.rm(root, { recursive: true, force: true });
 });
 
 async function run(
@@ -221,7 +222,8 @@ describe("command relay success", () : void => {
       expect(state.spawnEnv).not.toHaveProperty("HOME");
       expect(state.spawnEnv).not.toHaveProperty("PATH");
     } finally {
-      for (const [name, value] of (Object.entries(original) as unknown as Iterable<[string, string | undefined]>)) {
+      const sourceName: Iterable<[string, string | undefined]> = Object.entries(original);
+      for (const [name, value] of sourceName) {
         if (value === undefined) delete process.env[name];
         else process.env[name] = value;
       }

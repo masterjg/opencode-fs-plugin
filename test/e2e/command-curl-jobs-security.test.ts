@@ -47,12 +47,16 @@ const managers: JobManager[] = [];
 const cleanups: Array<() => void> = [];
 
 afterEach(async () : Promise<void> => {
-  for (const cleanup of (cleanups.splice(0) as unknown as Iterable<() => void>)) cleanup();
-  for (const manager of (managers.splice(0) as unknown as Iterable<JobManager>)) manager.dispose();
-  for (const server of (servers.splice(0) as unknown as Iterable<Server<typeof IncomingMessage, typeof ServerResponse>>)) {
+  const sourceCleanup: Iterable<() => void> = cleanups.splice(0);
+  for (const cleanup of sourceCleanup) cleanup();
+  const sourceManager: Iterable<JobManager> = managers.splice(0);
+  for (const manager of sourceManager) manager.dispose();
+  const sourceServer: Iterable<Server<typeof IncomingMessage, typeof ServerResponse>> = servers.splice(0);
+  for (const server of sourceServer) {
     await new Promise<void>((resolve: (value: void | PromiseLike<void>) => void) : Server<typeof IncomingMessage, typeof ServerResponse> => server.close(() : void => resolve()));
   }
-  for (const root of (roots.splice(0) as unknown as Iterable<string>)) await fs.rm(root, { recursive: true, force: true });
+  const sourceRoot: Iterable<string> = roots.splice(0);
+  for (const root of sourceRoot) await fs.rm(root, { recursive: true, force: true });
 });
 
 async function setup(): Promise<{ root: string; sb: Sandbox }> {
@@ -93,10 +97,10 @@ describe("command cwd symlink boundary", () : void => {
     roots.push(outside.dir);
     const realOutside: string = await fs.realpath(outside.dir);
     await fs.symlink(
-            realOutside,
-            path.join(root, "outside-link"),
-            "dir",
-          );
+      realOutside,
+      path.join(root, "outside-link"),
+      "dir",
+    );
 
     const result: RunSpecResult<{ timeoutMs?: number; args?: string[]; cwd?: string; stdin?: string; envVars?: { [x: string]: unknown; }; command: string; }> = await runSpec(
       commandTool,
@@ -124,10 +128,10 @@ describe("command cwd symlink boundary", () : void => {
     roots.push(outside.dir);
     const realOutside: string = await fs.realpath(outside.dir);
     await fs.symlink(
-            realOutside,
-            path.join(root, "outside-link"),
-            "dir",
-          );
+      realOutside,
+      path.join(root, "outside-link"),
+      "dir",
+    );
     const marker: string = path.join(realOutside, "spawned.txt");
     const requests: PermissionAssertInput[] = [];
     const context: { sessionID: string; agent: string; messageID: string; id: string; } = {
@@ -141,11 +145,11 @@ describe("command cwd symlink boundary", () : void => {
       if (request.action === "external_directory") throw new Error("external denied by test");
     };
     const gate: PermissionGate = new PermissionGate(
-                                   context,
-                                   "fs_command",
-                                   (full: string) : string => sb.resource(full),
-                                   assert,
-                                 );
+      context,
+      "fs_command",
+      (full: string) : string => sb.resource(full),
+      assert,
+    );
     const parsed: { timeoutMs?: number; args?: string[]; cwd?: string; stdin?: string; envVars?: { [x: string]: unknown; }; command: string; } = parseSchema<Parameters<typeof commandTool.run>[1]>(
       commandTool.schema,
       {
@@ -205,58 +209,65 @@ describe("curl redirect security", () : void => {
     const from: URL = new URL("https://a.test/one");
     const to: URL = new URL("https://b.test/two");
     expect(() : Record<string, string> => headersForRedirect(
-                                            { Authorization: "Bearer secret" },
-                                            from,
-                                            to,
-                                            "GET",
-                                            false),
-                                          )
+      { Authorization: "Bearer secret" },
+      from,
+      to,
+      "GET",
+      false,
+    ),
+    )
       .toThrow(/cross-origin/);
     expect(() : Record<string, string> => headersForRedirect(
-                                            { "X-Api-Key": "secret" },
-                                            from,
-                                            to,
-                                            "GET",
-                                            false),
-                                          )
+      { "X-Api-Key": "secret" },
+      from,
+      to,
+      "GET",
+      false,
+    ),
+    )
       .toThrow(/cross-origin/);
     expect(() : Record<string, string> => headersForRedirect(
-                                            {},
-                                            from,
-                                            to,
-                                            "POST",
-                                            false),
-                                          ).toThrow(/cross-origin/);
+      {},
+      from,
+      to,
+      "POST",
+      false,
+    ),
+    ).toThrow(/cross-origin/);
     expect(() : Record<string, string> => headersForRedirect(
-                                            {},
-                                            from,
-                                            to,
-                                            "GET",
-                                            true),
-                                          ).toThrow(/cross-origin/);
+      {},
+      from,
+      to,
+      "GET",
+      true,
+    ),
+    ).toThrow(/cross-origin/);
     expect(() : Record<string, string> => headersForRedirect(
-                                            {},
-                                            from,
-                                            new URL("https://user@b.test/two"),
-                                            "GET",
-                                            false),
-                                          )
+      {},
+      from,
+      new URL("https://user@b.test/two"),
+      "GET",
+      false,
+    ),
+    )
       .toThrow(/embedded credentials/);
     expect(() : Record<string, string> => headersForRedirect(
-                                            {},
-                                            from,
-                                            new URL("https://:pass@b.test/two"),
-                                            "GET",
-                                            false),
-                                          )
+      {},
+      from,
+      new URL("https://:pass@b.test/two"),
+      "GET",
+      false,
+    ),
+    )
       .toThrow(/embedded credentials/);
     expect(headersForRedirect(
-             { Accept: "text/plain" },
-             from,
-             to,
-             "GET",
-             false),
-           ).toEqual({
+      { Accept: "text/plain" },
+      from,
+      to,
+      "GET",
+      false,
+    ),
+    ).toEqual({
       Accept: "text/plain",
     });
   });
@@ -726,7 +737,8 @@ describe("relay resource validation", () : void => {
   });
 
   it("closes the control link without asking for a wildcard grant", async () : Promise<void> => {
-    for (const resource of (["*", "*.example.com"] as unknown as Iterable<string>)) {
+    const sourceResource: Iterable<string> = ["*", "*.example.com"];
+    for (const resource of sourceResource) {
       const baseDir: string = await makeRoot("fs-relay-glob-");
       roots.push(baseDir);
       const seen: string[] = [];
@@ -802,7 +814,8 @@ describe("job retention cap", () : void => {
     expect(manager.list()).toHaveLength(3);
     expect(() : JobStatus => manager.status(first)).toThrow(/job not found/);
     expect(await pathExists(path.join(dir, `${first}.json`))).toBe(false);
-    for (const id of (ids.slice(1) as unknown as Iterable<string>)) {
+    const sourceId: Iterable<string> = ids.slice(1);
+    for (const id of sourceId) {
       expect(await pathExists(path.join(dir, `${id}.json`))).toBe(true);
     }
     expect(manager.status(ids[3] as string).state).toBe("completed");
@@ -885,7 +898,8 @@ describe("job retention cap", () : void => {
     // Let every retained job write its final status before afterEach removes the
     // directory; otherwise an in-flight write can recreate a file mid-rm. Use
     // the current list because an earlier job may already be evicted.
-    for (const row of (manager.list().filter((job: JobStatus) : boolean => job.state === "running") as unknown as Iterable<JobStatus>)) {
+    const sourceRow: Iterable<JobStatus> = manager.list().filter((job: JobStatus) : boolean => job.state === "running");
+    for (const row of sourceRow) {
       await manager.wait(row.id, 1000);
     }
   });
@@ -1008,7 +1022,8 @@ describe("job ownership", () : void => {
 
   it("rejects empty or missing session ids without creating a shared job", async () : Promise<void> => {
     const { mkdir, job }: { mkdir: ReturnType<typeof makePluginHarness>["editor"]["tools"][number]; job: ReturnType<typeof makePluginHarness>["editor"]["tools"][number]; } = await loadJobPlugin();
-    for (const sessionID of (["", undefined] as unknown as Iterable<string | undefined>)) {
+    const sourceSessionID: Iterable<string | undefined> = ["", undefined];
+    for (const sessionID of sourceSessionID) {
       const context: { sessionID: string; agent: string; messageID: string; id: string; signal: AbortSignal; } = {
         ...makeToolContext(),
         sessionID: sessionID as unknown as string,
@@ -1035,10 +1050,11 @@ describe("job ownership", () : void => {
     const manager: JobManager = new JobManager({ dir, ttlMs: 60_000 });
     managers.push(manager);
     await expect(manager.start(
-                   "stat",
-                   async () : Promise<{ content: string; metadata: Record<string, never>; }> => ({ content: "ok", metadata: {} }),
-                   ""),
-                 )
+      "stat",
+      async () : Promise<{ content: string; metadata: Record<string, never>; }> => ({ content: "ok", metadata: {} }),
+      "",
+    ),
+    )
       .rejects.toMatchObject({ code: "invalid" });
     expect(manager.list("")).toEqual([]);
   });
@@ -1082,10 +1098,10 @@ describe("job status privacy", () : void => {
     await fs.chmod(target, 0o755);
     const link: string = path.join(root, "jobs-link");
     await fs.symlink(
-            target,
-            link,
-            "dir",
-          );
+      target,
+      link,
+      "dir",
+    );
 
     const manager: JobManager = new JobManager({ dir: link, ttlMs: 60_000 });
     managers.push(manager);
@@ -1105,10 +1121,10 @@ describe("job status privacy", () : void => {
     await fs.chmod(outside.dir, 0o755);
     const parent: string = path.join(root, "parent");
     await fs.symlink(
-            outside.dir,
-            parent,
-            "dir",
-          );
+      outside.dir,
+      parent,
+      "dir",
+    );
 
     const manager: JobManager = new JobManager({ dir: path.join(parent, "jobs"), ttlMs: 60_000 });
     managers.push(manager);
@@ -1125,10 +1141,10 @@ describe("job status privacy", () : void => {
     const root: string = await makeRoot("fs-jobs-nested-");
     roots.push(root);
     const dir: string = path.join(
-                          root,
-                          "a",
-                          "b",
-                        );
+      root,
+      "a",
+      "b",
+    );
     const manager: JobManager = new JobManager({ dir, ttlMs: 60_000 });
     managers.push(manager);
     const job: JobStatus = await manager.start("stat", async () : Promise<{ content: string; metadata: Record<string, never>; }> => ({ content: "ok", metadata: {} }));

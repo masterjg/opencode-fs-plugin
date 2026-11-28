@@ -60,11 +60,12 @@ export const chmodTool: ToolSpec<Input> = {
       const rootStats: Stats | BigIntStats = await ctx.sandbox.lstat(root.full, requested);
       const targets: { target: ResolvedTarget; directory: boolean; }[] = [{ target: root, directory: rootStats.isDirectory() }];
       if (input.recursive === true && rootStats.isDirectory()) {
-        for (const entry of (await walkAll(root.full, {
+        const walkEntries: WalkEntry[] = await walkAll(root.full, {
           recursive: true,
           signal: ctx.signal,
           concurrency: ctx.concurrency,
-        }) as unknown as Iterable<WalkEntry>)) {
+        });
+        for (const entry of walkEntries) {
           // Traversal symlinks are skipped: their targets were never resolved or gated.
           if (input.noDereference !== true && entry.stats.isSymbolicLink()) continue;
           targets.push({
@@ -91,10 +92,10 @@ export const chmodTool: ToolSpec<Input> = {
           throw new FsError(`"${target.requested}" is a symlink; -h is not supported on this platform.`, "unsupported");
         }
         const nextMode: number = referenceMode ?? parseMode(
-                                                    input.mode as string,
-                                                    num(stats.mode) & 0o7777,
-                                                    stats.isDirectory(),
-                                                  );
+          input.mode as string,
+          num(stats.mode) & 0o7777,
+          stats.isDirectory(),
+        );
         if (input.changes === true && (num(stats.mode) & 0o7777) === nextMode) continue;
         try {
           await fs.chmod(target.full, nextMode);

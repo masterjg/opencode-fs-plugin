@@ -43,9 +43,9 @@ export const syncTool: ToolSpec<Input> = {
     }
     await ctx.permission.assert(targets.map(({ target }: { requested: string; full: string; target: ResolvedTarget; }) : { target: ResolvedTarget; boundary: string; } => ({ target, boundary: target.full })));
     await mapLimit(
-            targets,
-            ctx.concurrency,
-            async ({ full }: { requested: string; full: string; target: ResolvedTarget; }) : Promise<void> => {
+      targets,
+      ctx.concurrency,
+      async ({ full }: { requested: string; full: string; target: ResolvedTarget; }) : Promise<void> => {
       let handle: Awaited<ReturnType<typeof fs.open>> | undefined;
       try {
         handle = await fs.open(full, "r");
@@ -57,8 +57,8 @@ export const syncTool: ToolSpec<Input> = {
         await handle?.close();
       }
     },
-            ctx.signal,
-          );
+      ctx.signal,
+    );
     return textResult("", { synced: targets.length });
   },
 };

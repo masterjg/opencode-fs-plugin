@@ -59,39 +59,39 @@ function parseDecision(frame: Buffer): { type: number; id: bigint; verdict: numb
 describe("relay protocol", () : void => {
   it("wraps and validates frame lengths", () : void => {
     const frame: Buffer<ArrayBufferLike> = encodeFrame(Buffer.from([
-                                                                     1,
-                                                                     2,
-                                                                     3,
-                                                                   ]));
+      1,
+      2,
+      3,
+    ]));
     expect(frame.readUInt32BE(0)).toBe(3);
     expect(frame.subarray(4)).toEqual(Buffer.from([
-                                                    1,
-                                                    2,
-                                                    3,
-                                                  ]));
+      1,
+      2,
+      3,
+    ]));
     expect(readFrameLength(frame.subarray(0, 4))).toBe(3);
     expect(readFrameLength(Buffer.from([
-                                         0,
-                                         0,
-                                         0x10,
-                                         0x00,
-                                       ]))).toBe(RELAY_MAX_FRAME);
+      0,
+      0,
+      0x10,
+      0x00,
+    ]))).toBe(RELAY_MAX_FRAME);
 
     expect(() : Buffer<ArrayBufferLike> => encodeFrame(Buffer.alloc(0))).toThrow(RelayProtocolError);
     expect(() : Buffer<ArrayBufferLike> => encodeFrame(Buffer.alloc(RELAY_MAX_FRAME + 1))).toThrow(RelayProtocolError);
     expect(() : number => readFrameLength(Buffer.alloc(3))).toThrow(RelayProtocolError);
     expect(() : number => readFrameLength(Buffer.from([
-                                                        0,
-                                                        0,
-                                                        0,
-                                                        0,
-                                                      ]))).toThrow(RelayProtocolError);
+      0,
+      0,
+      0,
+      0,
+    ]))).toThrow(RelayProtocolError);
     expect(() : number => readFrameLength(Buffer.from([
-                                                        0,
-                                                        0,
-                                                        0x10,
-                                                        0x01,
-                                                      ]))).toThrow(RelayProtocolError);
+      0,
+      0,
+      0x10,
+      0x01,
+    ]))).toThrow(RelayProtocolError);
   });
 
   it("decodes HELLO and encodes HELLO_ACK", () : void => {
@@ -113,17 +113,17 @@ describe("relay protocol", () : void => {
   it("rejects malformed HELLO payloads", () : void => {
     expect(() : RelayHello => decodeHello(Buffer.alloc(0))).toThrow(RelayProtocolError);
     expect(() : RelayHello => decodeHello(Buffer.from([
-                                                        2,
-                                                        1,
-                                                        0,
-                                                      ]))).toThrow(RelayProtocolError);
+      2,
+      1,
+      0,
+    ]))).toThrow(RelayProtocolError);
     expect(() : RelayHello => decodeHello(helloPayload().subarray(0, 13))).toThrow(RelayProtocolError);
     expect(() : RelayHello => decodeHello(Buffer.concat([helloPayload(), Buffer.from([0])]))).toThrow(RelayProtocolError);
     expect(() : RelayHello => decodeHello(helloPayload(
-                                            7n,
-                                            1,
-                                            2),
-                                          )).toThrow(RelayProtocolError);
+      7n,
+      1,
+      2,
+    ))).toThrow(RelayProtocolError);
   });
 
   it("round-trips DECIDE_REQ", () : void => {
@@ -279,50 +279,50 @@ describe("relay protocol", () : void => {
 
   it("assembles partial and coalesced frames", () : void => {
     const first: Buffer<ArrayBufferLike> = encodeFrame(Buffer.from([
-                                                                     RELAY_DECIDE_REQUEST,
-                                                                     1,
-                                                                     2,
-                                                                     3,
-                                                                   ]));
+      RELAY_DECIDE_REQUEST,
+      1,
+      2,
+      3,
+    ]));
     const second: Buffer<ArrayBufferLike> = encodeFrame(Buffer.from([
-                                                                      RELAY_DECIDE_REQUEST,
-                                                                      4,
-                                                                      5,
-                                                                    ]));
+      RELAY_DECIDE_REQUEST,
+      4,
+      5,
+    ]));
     const reader: RelayFrameReader = new RelayFrameReader();
 
     expect(reader.push(first.subarray(0, 2))).toEqual([]);
     expect(reader.push(first.subarray(2, 4))).toEqual([]);
     expect(reader.push(first.subarray(4, 5))).toEqual([]);
     expect(reader.push(first.subarray(5))).toEqual([Buffer.from([
-                                                                  RELAY_DECIDE_REQUEST,
-                                                                  1,
-                                                                  2,
-                                                                  3,
-                                                                ])]);
+      RELAY_DECIDE_REQUEST,
+      1,
+      2,
+      3,
+    ])]);
     expect(reader.push(Buffer.concat([second, second]))).toEqual([
       Buffer.from([
-                    RELAY_DECIDE_REQUEST,
-                    4,
-                    5,
-                  ]),
+        RELAY_DECIDE_REQUEST,
+        4,
+        5,
+      ]),
       Buffer.from([
-                    RELAY_DECIDE_REQUEST,
-                    4,
-                    5,
-                  ]),
+        RELAY_DECIDE_REQUEST,
+        4,
+        5,
+      ]),
     ]);
     expect(() : Buffer<ArrayBufferLike>[] => reader.push(Buffer.from([
-                                                                       0,
-                                                                       0,
-                                                                       0,
-                                                                       0,
-                                                                     ]))).toThrow(RelayProtocolError);
+      0,
+      0,
+      0,
+      0,
+    ]))).toThrow(RelayProtocolError);
     expect(() : Buffer<ArrayBufferLike>[] => reader.push(Buffer.from([
-                                                                       0,
-                                                                       0,
-                                                                       0x10,
-                                                                       0x01,
-                                                                     ]))).toThrow(RelayProtocolError);
+      0,
+      0,
+      0x10,
+      0x01,
+    ]))).toThrow(RelayProtocolError);
   });
 });

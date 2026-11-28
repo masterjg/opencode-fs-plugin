@@ -187,7 +187,7 @@ Combined example, modeled on a Homebrew + uv/podman setup:
     {
       "package": "opencode-fs-plugin@<version>",
       "options": {
-        "commandPaths": ["/var/home/linuxbrew/.linuxbrew/bin"],
+        "commandPaths": ["/var/home/linuxbrew/.linuxbrew", "/var/home/linuxbrew/.linuxbrew/bin"],
         "commandEnvVars": {
           "PYTHONDONTWRITEBYTECODE": "1",
           "HOMEBREW_NO_ENV_HINTS": "1",
@@ -205,6 +205,10 @@ Combined example, modeled on a Homebrew + uv/podman setup:
   ]
 }
 ```
+
+On Homebrew, trust both the prefix and its `bin` directory: `bin` supplies
+the lookup entry points, while those symlinks resolve into the Cellar beneath
+the prefix, which must also be trusted.
 
 **`commandPaths` — lookup and PATH.** Entries must be absolute, existing
 directories and are canonicalized (a configuration symlink is trusted at its real
@@ -875,18 +879,18 @@ Run `npm ci` once, then use the `code:*` gates:
 
 | Script | Purpose |
 |---|---|
-| `code:all` | Runs every gate below in order |
+| `code:all` | Runs the gate pipeline below in order, excluding standalone `code:upgrade` |
 | `code:build` | `npm pack --dry-run`; the package exports TypeScript source and has no compiled artifact |
 | `code:coverage` | Vitest with the 100% statement, branch, function and line thresholds |
 | `code:dead` | Knip: unused files, exports and dependencies |
 | `code:docstrings` | JSDoc rules plus `@param`/`@returns` type comparison against TypeScript |
 | `code:dry` | jscpd TypeScript duplication above the calibrated threshold |
 | `code:lint` | ESLint with typescript-eslint, Unicorn, Node, JSDoc, complexity and formatting rules |
-| `code:refurb` | The Unicorn modernization subset; fails on a nonconforming source |
+| `code:refurb` | The Unicorn modernization subset; fails on any nonconforming source |
 | `code:standards` | Explicit type annotations, file/directory budgets and module shape |
 | `code:test` | Vitest without coverage |
 | `code:types` | `tsc --noEmit` |
-| `code:upgrade` | Non-mutating check for source that still has a pending modernization fix |
+| `code:upgrade` | Standalone fixable-only check over the same modernization config; not part of `code:all` |
 
 `code:all` runs the checks in order; `code:test` runs the suite without
 coverage, and `code:coverage` is the authoritative instrumented run.

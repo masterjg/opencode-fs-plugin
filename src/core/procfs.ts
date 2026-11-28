@@ -57,11 +57,11 @@ export async function readProcess(pid: number): Promise<ProcessInfo | undefined>
   ]);
   if (statText === undefined || stats === undefined) return undefined;
   return parseStat(
-           pid,
-           statText,
-           cmdline,
-           stats.uid,
-         );
+    pid,
+    statText,
+    cmdline,
+    stats.uid,
+  );
 }
 
 /**

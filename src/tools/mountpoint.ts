@@ -50,10 +50,10 @@ export const mountpointTool: ToolSpec<Input> = {
       if (input.quiet !== true) lines.push(`${requested} is ${mounted ? "a" : "not a"} mountpoint`);
     }
     return textResult(
-             lines.length > 0 ? `${lines.join("\n")}\n` : "",
-             { mountpoints: allMounted },
-             allMounted ? 0 : 1,
-           );
+      lines.length > 0 ? `${lines.join("\n")}\n` : "",
+      { mountpoints: allMounted },
+      allMounted ? 0 : 1,
+    );
   },
 };
 

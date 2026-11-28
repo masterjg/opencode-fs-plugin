@@ -50,10 +50,12 @@ export const trTool: ToolSpec<Input> = {
     const source: string[] = input.complement === true ? complement(expandSet(input.set1)) : expandSet(input.set1);
     const replacement: string[] = input.set2 === undefined ? [] : expandSet(input.set2);
     const output: string[] = [];
-    for await (const line of (lines(inputStream(targets.map((target: { requested: string; full: string; target: ResolvedTarget; }) : string => target.full), io.stdin)) as unknown as AsyncIterable<{ text: string; newline: boolean; }>)) {
+    const lineStream: AsyncIterable<{ text: string; newline: boolean; }> = lines(inputStream(targets.map((target: { requested: string; full: string; target: ResolvedTarget; }) : string => target.full), io.stdin));
+    for await (const line of lineStream) {
       let text: string = "";
       let previous: string = "";
-      for (const char of ([...line.text] as unknown as Iterable<string>)) {
+      const chars: string[] = [...line.text];
+      for (const char of chars) {
         if (input.delete === true) {
           if (source.includes(char)) continue;
           text += char;

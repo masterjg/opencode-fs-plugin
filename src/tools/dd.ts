@@ -90,11 +90,11 @@ export const ddTool: ToolSpec<Input> = {
       try {
         handle = await openOutput(outputPath);
         if (data.length > 0) await writeFully(
-                                     handle,
-                                     data,
-                                     seekBytes,
-                                     ctx.signal,
-                                   );
+          handle,
+          data,
+          seekBytes,
+          ctx.signal,
+        );
       } finally {
         await handle?.close();
       }
@@ -133,11 +133,11 @@ async function* fileChunks(full: string, block: number): AsyncGenerator<Buffer> 
     for (;;) {
       const buffer: Buffer<ArrayBuffer> = Buffer.alloc(block);
       const { bytesRead }: fs.FileReadResult<Buffer<ArrayBuffer>> = await handle.read(
-                                                                            buffer,
-                                                                            0,
-                                                                            block,
-                                                                            position,
-                                                                          );
+        buffer,
+        0,
+        block,
+        position,
+      );
       if (bytesRead === 0) break;
       position += bytesRead;
       yield buffer.subarray(0, bytesRead);

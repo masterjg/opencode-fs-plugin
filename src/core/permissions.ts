@@ -159,7 +159,8 @@ export class PermissionGate {
   private async projectRootOf(dir: string): Promise<string> {
     let current: string = dir;
     for (;;) {
-      for (const marker of ([".git", ".hg"] as unknown as Iterable<string>)) {
+      const markers: string[] = [".git", ".hg"];
+      for (const marker of markers) {
         try {
           await fs.lstat(path.join(current, marker));
           return current;

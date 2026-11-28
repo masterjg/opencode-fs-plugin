@@ -118,7 +118,8 @@ beforeEach(() : void => {
 });
 
 afterEach(async () : Promise<void> => {
-  for (const root of (roots.splice(0) as unknown as Iterable<string>)) await fs.rm(root, { recursive: true, force: true });
+  const sourceRoot: Iterable<string> = roots.splice(0);
+  for (const root of sourceRoot) await fs.rm(root, { recursive: true, force: true });
 });
 
 async function setup(): Promise<{ root: string; sb: Sandbox }> {
@@ -156,13 +157,13 @@ describe("command relay violation discovery", () : void => {
     state.violations = [relayDenial("/home/marius/private.example")];
     const { sb }: { root: string; sb: Sandbox; } = await setup();
     const result: RunSpecResult<{ timeoutMs?: number; args?: string[]; cwd?: string; stdin?: string; envVars?: { [x: string]: unknown; }; command: string; }> = await runSpec(
-                                                                                                                                                                        commandTool,
-                                                                                                                                                                        { command: "node", args: ["-e", ""] },
-                                                                                                                                                                        sb,
-                                                                                                                                                                        {
-      allowCommands: ["node"],
-    },
-                                                                                                                                                                      );
+      commandTool,
+      { command: "node", args: ["-e", ""] },
+      sb,
+      {
+        allowCommands: ["node"],
+      },
+    );
     const body: Record<string, unknown> = parsed(result);
 
     expect(
@@ -187,13 +188,13 @@ describe("command relay violation discovery", () : void => {
     state.violations = [filesystemDenial(file)];
     const { sb }: { root: string; sb: Sandbox; } = await setup();
     const result: RunSpecResult<{ timeoutMs?: number; args?: string[]; cwd?: string; stdin?: string; envVars?: { [x: string]: unknown; }; command: string; }> = await runSpec(
-                                                                                                                                                                        commandTool,
-                                                                                                                                                                        { command: "node", args: ["-e", ""] },
-                                                                                                                                                                        sb,
-                                                                                                                                                                        {
-      allowCommands: ["node"],
-    },
-                                                                                                                                                                      );
+      commandTool,
+      { command: "node", args: ["-e", ""] },
+      sb,
+      {
+        allowCommands: ["node"],
+      },
+    );
     const body: Record<string, unknown> = parsed(result);
 
     expect(body.externalPaths).toEqual([outside.dir]);
@@ -211,21 +212,21 @@ describe("command relay violation discovery", () : void => {
     const outside: { dir: string; file: string; } = await makeOutside();
     roots.push(outside.dir);
     const missing: string = path.join(
-                              outside.dir,
-                              "missing",
-                              "nested",
-                              "file.txt",
-                            );
+      outside.dir,
+      "missing",
+      "nested",
+      "file.txt",
+    );
     state.violations = [filesystemDenial(missing)];
     const { sb }: { root: string; sb: Sandbox; } = await setup();
     const result: RunSpecResult<{ timeoutMs?: number; args?: string[]; cwd?: string; stdin?: string; envVars?: { [x: string]: unknown; }; command: string; }> = await runSpec(
-                                                                                                                                                                        commandTool,
-                                                                                                                                                                        { command: "node", args: ["-e", ""] },
-                                                                                                                                                                        sb,
-                                                                                                                                                                        {
-      allowCommands: ["node"],
-    },
-                                                                                                                                                                      );
+      commandTool,
+      { command: "node", args: ["-e", ""] },
+      sb,
+      {
+        allowCommands: ["node"],
+      },
+    );
     const body: Record<string, unknown> = parsed(result);
 
     expect(body.externalPaths).toEqual([outside.dir]);
@@ -237,13 +238,13 @@ describe("command relay violation discovery", () : void => {
     state.violations = [filesystemDenial(target)];
     const { sb }: { root: string; sb: Sandbox; } = await setup();
     const result: RunSpecResult<{ timeoutMs?: number; args?: string[]; cwd?: string; stdin?: string; envVars?: { [x: string]: unknown; }; command: string; }> = await runSpec(
-                                                                                                                                                                        commandTool,
-                                                                                                                                                                        { command: "node", args: ["-e", ""] },
-                                                                                                                                                                        sb,
-                                                                                                                                                                        {
-      allowCommands: ["node"],
-    },
-                                                                                                                                                                      );
+      commandTool,
+      { command: "node", args: ["-e", ""] },
+      sb,
+      {
+        allowCommands: ["node"],
+      },
+    );
     const body: Record<string, unknown> = parsed(result);
 
     expect(body.externalPaths).toEqual([]);
@@ -269,13 +270,13 @@ describe("command relay violation discovery", () : void => {
     ];
     const { sb }: { root: string; sb: Sandbox; } = await setup();
     const result: RunSpecResult<{ timeoutMs?: number; args?: string[]; cwd?: string; stdin?: string; envVars?: { [x: string]: unknown; }; command: string; }> = await runSpec(
-                                                                                                                                                                        commandTool,
-                                                                                                                                                                        { command: "node", args: ["-e", ""] },
-                                                                                                                                                                        sb,
-                                                                                                                                                                        {
-      allowCommands: ["node"],
-    },
-                                                                                                                                                                      );
+      commandTool,
+      { command: "node", args: ["-e", ""] },
+      sb,
+      {
+        allowCommands: ["node"],
+      },
+    );
     const body: Record<string, unknown> = parsed(result);
 
     expect(body.externalPaths).toEqual([]);
@@ -300,9 +301,9 @@ describe("command relay violation discovery", () : void => {
         { command: "node", args: ["-e", ""] },
         sb,
         {
-        allowCommands: ["node"],
-        signal: controller.signal,
-      },
+          allowCommands: ["node"],
+          signal: controller.signal,
+        },
       ),
     ).rejects.toMatchObject({ code: "interrupted" });
 
@@ -351,14 +352,14 @@ describe("command relay violation discovery", () : void => {
       process.env.TMPDIR = path.join(blocker, "nested");
       try {
         const result: RunSpecResult<{ timeoutMs?: number; args?: string[]; cwd?: string; stdin?: string; envVars?: { [x: string]: unknown; }; command: string; }> = await runSpec(
-                                                                                                                                                                            commandTool,
-                                                                                                                                                                            { command: "node", args: ["-e", ""] },
-                                                                                                                                                                            sb,
-                                                                                                                                                                            {
-          allowCommands: ["node"],
-          tmpdir: root,
-        },
-                                                                                                                                                                          );
+          commandTool,
+          { command: "node", args: ["-e", ""] },
+          sb,
+          {
+            allowCommands: ["node"],
+            tmpdir: root,
+          },
+        );
         const body: Record<string, unknown> = parsed(result);
 
         expect(body).toMatchObject({

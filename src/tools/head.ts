@@ -63,10 +63,10 @@ export const headTool: ToolSpec<Input> = {
       const data: Buffer<ArrayBufferLike> = input.bytes !== undefined
         ? await collect(await inputStream([], io.stdin), input.bytes)
         : await takeLines(
-                  inputStream([], io.stdin),
-                  count,
-                  skip,
-                );
+          inputStream([], io.stdin),
+          count,
+          skip,
+        );
       output.push(data);
     } else {
       for (const target of targets) {
@@ -77,10 +77,10 @@ export const headTool: ToolSpec<Input> = {
           input.bytes !== undefined
             ? await collect(readFiles([target.full]), input.bytes)
             : await takeLines(
-                      readFiles([target.full]),
-                      count,
-                      skip,
-                    ),
+              readFiles([target.full]),
+              count,
+              skip,
+            ),
         );
       }
     }
@@ -92,7 +92,8 @@ async function takeLines(stream: AsyncIterable<Buffer>, count: number, skip: num
   const output: string[] = [];
   let seen: number = 0;
   let taken: number = 0;
-  for await (const line of (lines(stream) as unknown as AsyncIterable<{ text: string; newline: boolean; }>)) {
+  const lineStream: AsyncIterable<{ text: string; newline: boolean; }> = lines(stream);
+  for await (const line of lineStream) {
     if (seen++ < skip) continue;
     output.push(line.text + (line.newline ? "\n" : ""));
     taken++;

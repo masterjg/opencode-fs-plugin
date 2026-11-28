@@ -12,7 +12,8 @@ import { bufferStream, makeRoot, runSpec } from "../helpers.js";
 const roots: string[] = [];
 
 afterEach(async () : Promise<void> => {
-  for (const root of (roots.splice(0) as unknown as Iterable<string>)) await fs.rm(root, { recursive: true, force: true });
+  const sourceRoot: Iterable<string> = roots.splice(0);
+  for (const root of sourceRoot) await fs.rm(root, { recursive: true, force: true });
 });
 
 async function run(
@@ -22,11 +23,11 @@ async function run(
   const root: string = await makeRoot("fs-sort-parity-");
   roots.push(root);
   return runSpec(
-           sortTool,
-           input,
-           await Sandbox.create(root),
-           { stdin: bufferStream(text) },
-         );
+    sortTool,
+    input,
+    await Sandbox.create(root),
+    { stdin: bufferStream(text) },
+  );
 }
 
 describe("sort parity flags", () : void => {

@@ -150,26 +150,62 @@ function collectBindingPaths(name, prefix, optional, paths) {
   }
 }
 
+/** @param {ts.SourceFile} sourceFile @returns {Map<string, ts.InterfaceDeclaration | ts.TypeAliasDeclaration>} */
+function collectTypeDeclarations(sourceFile) {
+  const declarations = new Map();
+  const visit = (node) => {
+    if ((ts.isInterfaceDeclaration(node) || ts.isTypeAliasDeclaration(node)) && node.name) {
+      declarations.set(node.name.text, node);
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(sourceFile);
+  return declarations;
+}
+
+/**
+ * Resolve a type reference through local interfaces and aliases.
+ *
+ * @param {ts.TypeNode} type
+ * @param {Map<string, ts.InterfaceDeclaration | ts.TypeAliasDeclaration>} declarations
+ * @param {Set<string>} seen
+ * @returns {ts.NodeArray<ts.TypeElement> | ts.TupleTypeNode | undefined}
+ */
+function typeMembers(type, declarations, seen) {
+  if (ts.isTypeLiteralNode(type)) return type.members;
+  if (ts.isTupleTypeNode(type)) return type;
+  if (!ts.isTypeReferenceNode(type)) return undefined;
+  const name = type.typeName.getText().split(".").at(-1);
+  if (seen.has(name)) return undefined;
+  const declaration = declarations.get(name);
+  if (declaration === undefined) return undefined;
+  if (ts.isInterfaceDeclaration(declaration)) return declaration.members;
+  seen.add(name);
+  return typeMembers(declaration.type, declarations, seen);
+}
+
 /**
  * Resolve the type and optionality of a nested property path.
  *
  * @param {ts.TypeNode | undefined} type
  * @param {string[]} parts
+ * @param {Map<string, ts.InterfaceDeclaration | ts.TypeAliasDeclaration>} declarations
  * @returns {{ text: string, optional: boolean } | undefined}
  */
-function propertyInfo(type, parts) {
+function propertyInfo(type, parts, declarations) {
   let current = type;
   let optional = false;
   for (const part of parts) {
     if (current === undefined) return undefined;
-    if (ts.isTupleTypeNode(current)) {
-      const element = current.elements[Number(part)];
+    const members = typeMembers(current, declarations, new Set());
+    if (members === undefined) return undefined;
+    if (ts.isTupleTypeNode(members)) {
+      const element = members.elements[Number(part)];
       current = element === undefined ? undefined : ts.isNamedTupleMember(element) ? element.type : element;
       optional = false;
       continue;
     }
-    if (!ts.isTypeLiteralNode(current)) return undefined;
-    const property = current.members.find(
+    const property = members.find(
       (member) => ts.isPropertySignature(member) && member.name?.getText().replaceAll(/^["']|["']$/g, "") === part,
     );
     current = property?.type;
@@ -189,9 +225,10 @@ function tagType(tag) {
  *
  * @param {ts.SourceFile} sourceFile
  * @param {ts.SignatureDeclaration} node
+ * @param {Map<string, ts.InterfaceDeclaration | ts.TypeAliasDeclaration>} declarations
  * @returns {string[]}
  */
-export function checkJSDocNode(sourceFile, node) {
+export function checkJSDocNode(sourceFile, node, declarations) {
   const docs = ts.getJSDocCommentsAndTags(node).filter((entry) => ts.isJSDoc(entry));
   if (docs.length === 0) return [];
   const bindings = new Map();
@@ -224,7 +261,7 @@ export function checkJSDocNode(sourceFile, node) {
       }
       const { parameter, path: bindingPath, optional: bindingOptional } = binding;
       const nested = bindingPath === undefined ? parts.slice(1) : [...bindingPath, ...parts.slice(1)];
-      const property = nested.length === 0 ? undefined : propertyInfo(parameter.type, nested);
+      const property = nested.length === 0 ? undefined : propertyInfo(parameter.type, nested, declarations);
       const optional = bindingOptional || property?.optional === true;
       if (optional !== bracketed) {
         problems.push(`${where(tag.pos)} @param ${rawName} must ${optional ? "use [name]" : "not use [name]"}`);
@@ -312,6 +349,15 @@ export function checkJSDocNode(sourceFile, node) {
 /** @param {ts.SourceFile} sourceFile @returns {string[]} */
 export function checkJSDocSource(sourceFile) {
   const problems = [];
+  const declarations = collectTypeDeclarations(sourceFile);
+  const where = (position) =>
+    `${path.relative(repoRoot, sourceFile.fileName)}:${sourceFile.getLineAndCharacterOfPosition(position).line + 1}`;
+  const hasDoc = (node) => ts.getJSDocCommentsAndTags(node).some((entry) => ts.isJSDoc(entry));
+  const isExported = (node) =>
+    node.modifiers?.some(
+      (modifier) => modifier.kind === ts.SyntaxKind.ExportKeyword || modifier.kind === ts.SyntaxKind.DefaultKeyword,
+    ) === true;
+  const missingDoc = (node, label) => problems.push(`${where(node.getStart())} missing JSDoc for ${label}`);
   const visit = (node) => {
     if (
       ts.isFunctionLike(node) &&
@@ -322,10 +368,46 @@ export function checkJSDocSource(sourceFile) {
       !ts.isConstructSignatureDeclaration(node) &&
       !ts.isIndexSignatureDeclaration(node)
     ) {
-      problems.push(...checkJSDocNode(sourceFile, node));
+      problems.push(...checkJSDocNode(sourceFile, node, declarations));
     }
     ts.forEachChild(node, visit);
   };
+  for (const statement of sourceFile.statements) {
+    if (ts.isFunctionDeclaration(statement) && isExported(statement) && !hasDoc(statement)) {
+      missingDoc(statement, `exported function ${statement.name?.text ?? "default"}`);
+    }
+    if (ts.isClassDeclaration(statement)) {
+      if (isExported(statement) && !hasDoc(statement)) missingDoc(statement, `exported class ${statement.name?.text ?? "default"}`);
+      for (const member of statement.members) {
+        const isPublic =
+          member.modifiers?.some(
+            (modifier) => modifier.kind === ts.SyntaxKind.PrivateKeyword || modifier.kind === ts.SyntaxKind.ProtectedKeyword,
+          ) !== true;
+        const isPropertyArrow =
+          ts.isPropertyDeclaration(member) &&
+          member.initializer !== undefined &&
+          (ts.isArrowFunction(member.initializer) || ts.isFunctionExpression(member.initializer));
+        if (
+          isPublic &&
+          (ts.isMethodDeclaration(member) || ts.isGetAccessorDeclaration(member) || ts.isSetAccessorDeclaration(member) || isPropertyArrow) &&
+          !hasDoc(member)
+        ) {
+          missingDoc(member, `public method ${member.name.getText()}`);
+        }
+      }
+    }
+    if (ts.isVariableStatement(statement) && isExported(statement) && !hasDoc(statement)) {
+      for (const declaration of statement.declarationList.declarations) {
+        if (
+          declaration.initializer &&
+          (ts.isArrowFunction(declaration.initializer) || ts.isFunctionExpression(declaration.initializer))
+        ) {
+          missingDoc(statement, `exported function ${declaration.name.getText()}`);
+        }
+      }
+    }
+    if (ts.isExportAssignment(statement) && !hasDoc(statement)) missingDoc(statement, "default export");
+  }
   visit(sourceFile);
   return problems;
 }

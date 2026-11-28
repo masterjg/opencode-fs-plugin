@@ -43,7 +43,8 @@ export function parseMode(
   }
 
   let result: number = base & 0o7777;
-  for (const clause of (mode.split(",") as unknown as Iterable<string>)) {
+  const clauses: string[] = mode.split(",");
+  for (const clause of clauses) {
     const match: RegExpExecArray | null = /^([ugoa]*)([+\-=])(.*)$/.exec(clause);
     if (match === null) throw new FsError(`Invalid mode: ${mode}`, "invalid");
     const who: string = match[1] as string;
@@ -83,16 +84,16 @@ export function parseMode(
  */
 export function formatMode(mode: number): string {
   return `${fileType(mode)}${triplet(
-                               mode,
-                               6,
-                               0o4000,
-                               "s",
-                             )}${triplet(
-                                                               mode,
-                                                               3,
-                                                               0o2000,
-                                                               "s",
-                                                             )}${triplet(
+    mode,
+    6,
+    0o4000,
+    "s",
+  )}${triplet(
+    mode,
+    3,
+    0o2000,
+    "s",
+  )}${triplet(
     mode,
     0,
     0o1000,

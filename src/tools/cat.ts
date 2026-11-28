@@ -56,7 +56,8 @@ export const catTool: ToolSpec<Input> = {
     const output: string[] = [];
     let number: number = 0;
     let blank: boolean = false;
-    for await (const line of (lines(stream) as unknown as AsyncIterable<{ text: string; newline: boolean; }>)) {
+    const lineStream: AsyncIterable<{ text: string; newline: boolean; }> = lines(stream);
+    for await (const line of lineStream) {
       if (input.squeezeBlank === true && line.text === "") {
         if (blank) continue;
         blank = true;

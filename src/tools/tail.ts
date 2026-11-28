@@ -87,18 +87,20 @@ export const tailTool: ToolSpec<Input> = {
         output.push(Buffer.from(`==> ${target.requested} <==\n`));
       }
       output.push(await follow(
-                          target.full,
-                          count,
-                          input,
-                          ctx.signal),
-                        );
+        target.full,
+        count,
+        input,
+        ctx.signal,
+      ),
+      );
     } else if (targets.length === 0) {
       const data: Buffer<ArrayBufferLike> = await collect(await inputStream([], io.stdin));
       output.push(tailBuffer(
-                    data,
-                    count,
-                    input),
-                  );
+        data,
+        count,
+        input,
+      ),
+      );
     } else {
       for (const target of targets) {
         if (input.quiet !== true && (targets.length > 1 || input.verbose === true)) {
@@ -106,10 +108,11 @@ export const tailTool: ToolSpec<Input> = {
         }
         const data: Buffer<ArrayBufferLike> = await collect(readFiles([target.full]));
         output.push(tailBuffer(
-                      data,
-                      count,
-                      input),
-                    );
+          data,
+          count,
+          input,
+        ),
+        );
       }
     }
     return textResult(Buffer.concat(output).toString("utf8"), { paths });
@@ -134,10 +137,11 @@ async function follow(
   try {
     const initial: NonSharedBuffer = await fs.readFile(full);
     output.push(tailBuffer(
-                  initial,
-                  count,
-                  input),
-                );
+      initial,
+      count,
+      input,
+    ),
+    );
     offset = initial.length;
   } catch {
     // Follow starts when the file appears.
@@ -156,10 +160,10 @@ async function follow(
     if (stats.size > offset) {
       const length: number = Math.min(stats.size - offset, maxBytes - appended);
       const data: Buffer<ArrayBufferLike> = await readRange(
-                                                    full,
-                                                    offset,
-                                                    length,
-                                                  );
+        full,
+        offset,
+        length,
+      );
       /* v8 ignore next -- the file can shrink between stat and read */
       if (data.length > 0) {
         output.push(data);
@@ -177,11 +181,11 @@ async function readRange(full: string, start: number, length: number): Promise<B
   try {
     const buffer: Buffer<ArrayBuffer> = Buffer.alloc(Math.max(0, length));
     const { bytesRead }: fs.FileReadResult<Buffer<ArrayBuffer>> = await handle.read(
-                                                                          buffer,
-                                                                          0,
-                                                                          buffer.length,
-                                                                          start,
-                                                                        );
+      buffer,
+      0,
+      buffer.length,
+      start,
+    );
     return buffer.subarray(0, bytesRead);
   } finally {
     await handle.close();

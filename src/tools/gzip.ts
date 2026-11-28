@@ -87,9 +87,9 @@ export const gzipTool: ToolSpec<GzipInput> = {
       ]),
     );
     const results: NonSharedBuffer[] = await mapLimit(
-                                               targets,
-                                               ctx.concurrency,
-                                               async ({ source, destination }: { requested: string; source: ResolvedTarget; destination: ResolvedTarget; }) : Promise<NonSharedBuffer> => {
+      targets,
+      ctx.concurrency,
+      async ({ source, destination }: { requested: string; source: ResolvedTarget; destination: ResolvedTarget; }) : Promise<NonSharedBuffer> => {
       /* v8 ignore next */
       const data: NonSharedBuffer = await fs.readFile(source.full).catch((error: unknown) : never => {
         throw fromErrno(error);
@@ -100,18 +100,18 @@ export const gzipTool: ToolSpec<GzipInput> = {
         throw new FsError(`Output exists: "${destination.full}"`, "exists");
       }
       await writeOutput(
-              destination.full,
-              compressed,
-              false,
-              0o666,
-              ctx.signal,
-            );
+        destination.full,
+        compressed,
+        false,
+        0o666,
+        ctx.signal,
+      );
       /* v8 ignore next */
       if (input.keep !== true) await fs.unlink(source.full).catch(() : undefined => undefined);
       return Buffer.alloc(0);
     },
-                                               ctx.signal,
-                                             );
+      ctx.signal,
+    );
     if (input.stdout === true) return {
       stdout: Buffer.concat(results),
       exitCode: 0,
@@ -164,9 +164,9 @@ export const gunzipTool: ToolSpec<GunzipInput> = {
       ]),
     );
     const results: NonSharedBuffer[] = await mapLimit(
-                                               targets,
-                                               ctx.concurrency,
-                                               async ({ source, destination }: { requested: string; source: ResolvedTarget; destination: ResolvedTarget; }) : Promise<NonSharedBuffer> => {
+      targets,
+      ctx.concurrency,
+      async ({ source, destination }: { requested: string; source: ResolvedTarget; destination: ResolvedTarget; }) : Promise<NonSharedBuffer> => {
       /* v8 ignore next */
       const data: NonSharedBuffer = await fs.readFile(source.full).catch((error: unknown) : never => {
         throw fromErrno(error);
@@ -182,18 +182,18 @@ export const gunzipTool: ToolSpec<GunzipInput> = {
         throw new FsError(`Output exists: "${destination.full}"`, "exists");
       }
       await writeOutput(
-              destination.full,
-              decompressed,
-              false,
-              0o666,
-              ctx.signal,
-            );
+        destination.full,
+        decompressed,
+        false,
+        0o666,
+        ctx.signal,
+      );
       /* v8 ignore next */
       if (input.keep !== true) await fs.unlink(source.full).catch(() : undefined => undefined);
       return Buffer.alloc(0);
     },
-                                               ctx.signal,
-                                             );
+      ctx.signal,
+    );
     /* v8 ignore next */
     if (input.stdout === true) return {
       stdout: Buffer.concat(results),

@@ -23,10 +23,10 @@ const Schema: TObject<{ pids: TOptional<TArray<TInteger>>; user: TOptional<TStri
     command: Type.Optional(Type.String({ description: "Only processes whose command line matches this regex." })),
     sortBy: Type.Optional(
       Type.Union([
-                   Type.Literal("pid"),
-                   Type.Literal("rss"),
-                   Type.Literal("start"),
-                 ], {
+        Type.Literal("pid"),
+        Type.Literal("rss"),
+        Type.Literal("start"),
+      ], {
         description: "Sort key. Default: pid.",
       }),
     ),
@@ -74,10 +74,10 @@ export const psTool: ToolSpec<Input> = {
     );
     if (input.format === "json") {
       return textResult(`${JSON.stringify(
-                             withUser,
-                             null,
-                             2,
-                           )}\n`, { processes: withUser.length });
+        withUser,
+        null,
+        2,
+      )}\n`, { processes: withUser.length });
     }
 
     const table: string[] = withUser.map((row: { user: string; pid: number; ppid: number; comm: string; state: string; uid: number; rssBytes: number; startTime: number; threads: number; command: string; }) : string => [
@@ -89,13 +89,13 @@ export const psTool: ToolSpec<Input> = {
       row.command,
     ].join(" "));
     const header: string = [
-                             "PID".padStart(6),
-                             "PPID".padStart(6),
-                             "USER".padEnd(10),
-                             "STAT".padEnd(4),
-                             "RSS".padStart(10),
-                             "COMMAND",
-                           ].join(" ");
+      "PID".padStart(6),
+      "PPID".padStart(6),
+      "USER".padEnd(10),
+      "STAT".padEnd(4),
+      "RSS".padStart(10),
+      "COMMAND",
+    ].join(" ");
     const lines: string[] = input.noHeader === true ? table : [header, ...table];
     return textResult(lines.length > 0 ? `${lines.join("\n")}\n` : "", { processes: rows.length });
   },

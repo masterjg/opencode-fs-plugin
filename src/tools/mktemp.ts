@@ -72,10 +72,10 @@ export const mktempTool: ToolSpec<Input> = {
           await fs.mkdir(candidate, { mode: 0o700 });
         } else {
           const handle: fs.FileHandle = await fs.open(
-                                                candidate,
-                                                "wx",
-                                                0o600,
-                                              );
+            candidate,
+            "wx",
+            0o600,
+          );
           await handle.close();
         }
         return textResult(`${candidate}\n`, { path: candidate, directory: input.directory === true });

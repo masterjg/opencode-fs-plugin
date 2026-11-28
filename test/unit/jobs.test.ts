@@ -14,8 +14,10 @@ const dirs: string[] = [];
 const managers: JobManager[] = [];
 
 afterEach(async () : Promise<void> => {
-  for (const manager of (managers.splice(0) as unknown as Iterable<JobManager>)) manager.dispose();
-  for (const dir of (dirs.splice(0) as unknown as Iterable<string>)) await fs.rm(dir, { recursive: true, force: true });
+  const sourceManager: Iterable<JobManager> = managers.splice(0);
+  for (const manager of sourceManager) manager.dispose();
+  const sourceDir: Iterable<string> = dirs.splice(0);
+  for (const dir of sourceDir) await fs.rm(dir, { recursive: true, force: true });
 });
 
 async function setup(): Promise<{ dir: string; manager: JobManager; }> {

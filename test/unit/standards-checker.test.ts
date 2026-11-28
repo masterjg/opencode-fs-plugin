@@ -72,11 +72,11 @@ const checkJSDoc: (sourceFile: ts.SourceFile) => string[] = checkJSDocSource;
 
 function parse(text: string): ts.SourceFile {
   return ts.createSourceFile(
-           "fixture.ts",
-           text,
-           ts.ScriptTarget.Latest,
-           true,
-         );
+    "fixture.ts",
+    text,
+    ts.ScriptTarget.Latest,
+    true,
+  );
 }
 
 describe("standards checker", () : void => {
@@ -128,6 +128,40 @@ describe("standards checker", () : void => {
     );
     expect(paired.problems.some((problem: string) : boolean => problem.includes("primary"))).toBe(false);
     expect(paired.metrics.primary).toBe(2);
+    const reexported: Analysis = analyze(
+      parse("function a(): void {} function b(): void {} export { a, b };"),
+      "src/fixture.ts",
+      config,
+    );
+    expect(reexported.problems).toContain("src/fixture.ts: missing primary export");
+    const taggedReexport: Analysis = analyze(
+      parse("/** @primary */ function a(): void {} function b(): void {} export { a, b };"),
+      "src/fixture.ts",
+      config,
+    );
+    expect(taggedReexport.problems.some((problem: string) : boolean => problem.includes("primary"))).toBe(false);
+    expect(taggedReexport.metrics.primary).toBe(1);
+    const defaultFunction: Analysis = analyze(
+      parse("export default function f(): void {}"),
+      "src/fixture.ts",
+      config,
+    );
+    expect(defaultFunction.problems.some((problem: string) : boolean => problem.includes("primary"))).toBe(false);
+    expect(defaultFunction.metrics.primary).toBe(1);
+    const defaultReexport: Analysis = analyze(
+      parse("function a(): void {} export { a as default };"),
+      "src/fixture.ts",
+      config,
+    );
+    expect(defaultReexport.problems.some((problem: string) : boolean => problem.includes("primary"))).toBe(false);
+    expect(defaultReexport.metrics.primary).toBe(1);
+    const declaredLater: Analysis = analyze(
+      parse("export { a };\n/** @primary */\nfunction a(): void {}"),
+      "src/fixture.ts",
+      config,
+    );
+    expect(declaredLater.problems.some((problem: string) : boolean => problem.includes("primary"))).toBe(false);
+    expect(declaredLater.metrics.primary).toBe(1);
   });
 
   it("flags extra primary declarations and nested function declarations", () : void => {
@@ -163,18 +197,38 @@ describe("standards checker", () : void => {
     expect(problems.some((problem: string) : boolean => problem.includes("binding ok"))).toBe(false);
   });
 
-  it("requires a typed identifier or Iterable assertion for loop sources", () : void => {
+  it("requires a typed identifier or narrow Iterable assertion for loop sources", () : void => {
     const problems: string[] = annotations(
       "src/fixture.ts",
       `
         const array: string[] = [];
         const loose: unknown = [];
+        const typed: Iterable<string> = array;
         for (const value of array) void value;
+        for (const value of typed) void value;
+        for (const value of (array as Iterable<string>)) void value;
         for (const value of (loose as unknown as Iterable<string>)) void value;
+        for (const value of (array as unknown as Iterable<string>)) void value;
         for (const value of (array as string[])) void value;
       `,
     );
-    expect(problems.filter((problem: string) : boolean => problem.includes("loop source"))).toHaveLength(1);
+    expect(problems.filter((problem: string) : boolean => problem.includes("loop source"))).toHaveLength(3);
+  });
+
+  it("requires explicit setter and signature parameter types", () : void => {
+    const problems: string[] = annotations(
+      "src/fixture.ts",
+      `
+        class Fixture {
+          value: string = "";
+          set item(next) { this.value = next; }
+        }
+        interface Signature { method(value): void; }
+        type Callback = (value) => void;
+      `,
+    );
+    expect(problems.some((problem: string) : boolean => problem.includes("parameter next"))).toBe(true);
+    expect(problems.filter((problem: string) : boolean => problem.includes("parameter value")).length).toBeGreaterThanOrEqual(2);
   });
 
   it("flags more than two in-line arguments, arrays, objects and tuples", () : void => {
@@ -189,6 +243,21 @@ describe("standards checker", () : void => {
       config,
     );
     expect(result.problems.filter((problem: string) : boolean => problem.includes("one per line"))).toHaveLength(4);
+  });
+
+  it("flags list items indented past two spaces beyond the opener", () : void => {
+    const result: Analysis = analyze(
+      parse(`
+        const value: number = f(
+                              1,
+                              2,
+                              3,
+                            );
+      `),
+      "src/fixture.ts",
+      config,
+    );
+    expect(result.problems.some((problem: string) : boolean => problem.includes("list item must be indented"))).toBe(true);
   });
 
   it("accepts one-per-line arguments and collection items", () : void => {
@@ -295,5 +364,61 @@ describe("standards checker", () : void => {
     expect(problems.some((problem: string) : boolean => problem.includes("nested"))).toBe(false);
     expect(problems.some((problem: string) : boolean => problem.includes("profile"))).toBe(false);
     expect(problems.filter((problem: string) : boolean => problem.includes("missing @returns"))).toHaveLength(1);
+  });
+
+  it("resolves named interface and type-alias properties", () : void => {
+    const source: ts.SourceFile = parse(`
+      interface Profile { name: string; }
+      type Alias = { name: string };
+      type Pair = [string, number];
+
+      /**
+       * @param {string} profile.name
+       * @returns {void}
+       */
+      function named(profile: Profile): void {}
+
+      /**
+       * @param {string} alias.name
+       * @returns {void}
+       */
+      function aliased(alias: Alias): void {}
+
+      /**
+       * @param {string} pair.0
+       * @returns {void}
+       */
+      function tuple(pair: Pair): void {}
+
+      /**
+       * @param {string} missing.name
+       * @returns {void}
+       */
+      function unresolved(missing: Missing): void {}
+    `);
+    const problems: string[] = checkJSDoc(source);
+    expect(problems.some((problem: string) : boolean => problem.includes("named"))).toBe(false);
+    expect(problems.some((problem: string) : boolean => problem.includes("aliased"))).toBe(false);
+    expect(problems.some((problem: string) : boolean => problem.includes("tuple"))).toBe(false);
+    expect(problems.some((problem: string) : boolean => problem.includes("resolvable"))).toBe(true);
+  });
+
+  it("requires JSDoc on exported defaults, arrows and public property arrows", () : void => {
+    const source: ts.SourceFile = parse(`
+      export default function (): void {}
+      export const exportedArrow = (): void => {};
+      export class Widget {
+        run = (): void => {};
+        private hidden = (): void => {};
+        method(): void {}
+      }
+    `);
+    const problems: string[] = checkJSDoc(source);
+    expect(problems.filter((problem: string) : boolean => problem.includes("missing JSDoc"))).toHaveLength(5);
+    const documented: ts.SourceFile = parse(`
+      /** Default entry point. */
+      export default function (): void {}
+    `);
+    expect(checkJSDoc(documented).some((problem: string) : boolean => problem.includes("missing JSDoc"))).toBe(false);
   });
 });

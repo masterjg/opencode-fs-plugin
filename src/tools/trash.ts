@@ -34,10 +34,10 @@ export const trashTool: ToolSpec<Input> = {
   async run(ctx: RunContext, input: { force?: boolean; paths: string[]; }) : Promise<ToolResult> {
     /* v8 ignore next */
     const dataHome: string = process.env.XDG_DATA_HOME ?? path.join(
-                                                            os.homedir(),
-                                                            ".local",
-                                                            "share",
-                                                          );
+      os.homedir(),
+      ".local",
+      "share",
+    );
     const trash: string = path.join(dataHome, "Trash");
     const filesDir: string = path.join(trash, "files");
     const infoDir: string = path.join(trash, "info");
@@ -60,10 +60,10 @@ export const trashTool: ToolSpec<Input> = {
       const body: string = `[Trash Info]\nPath=${encodeURIComponent(target.full)}\nDeletionDate=${new Date().toISOString()}\n`;
       /* v8 ignore next 3 */
       await fs.writeFile(
-              info,
-              body,
-              { mode: 0o600 },
-            ).catch((error: unknown) : never => {
+        info,
+        body,
+        { mode: 0o600 },
+      ).catch((error: unknown) : never => {
         throw fromErrno(error);
       });
       try {

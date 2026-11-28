@@ -20,7 +20,8 @@ import { bufferStream, makeRoot } from "../helpers.js";
 const roots: string[] = [];
 
 afterEach(async () : Promise<void> => {
-  for (const root of (roots.splice(0) as unknown as Iterable<string>)) await fs.rm(root, { recursive: true, force: true });
+  const sourceRoot: Iterable<string> = roots.splice(0);
+  for (const root of sourceRoot) await fs.rm(root, { recursive: true, force: true });
 });
 
 describe("stream helpers", () : void => {
@@ -48,7 +49,8 @@ describe("stream helpers", () : void => {
 
   it("splits lines and preserves missing trailing newlines", async () : Promise<void> => {
     const output: Array<{ text: string; newline: boolean }> = [];
-    for await (const line of (lines(bufferStream("a\nb")) as unknown as AsyncIterable<{ text: string; newline: boolean; }>)) output.push(line);
+    const sourceLine: AsyncIterable<{ text: string; newline: boolean; }> = lines(bufferStream("a\nb"));
+    for await (const line of sourceLine) output.push(line);
     expect(output).toEqual([
       { text: "a", newline: true },
       { text: "b", newline: false },
@@ -61,10 +63,10 @@ describe("stream helpers", () : void => {
     const file: string = path.join(root, "a");
     await writeAll(file, toBuffer("one"));
     await writeAll(
-            file,
-            toBuffer("two"),
-            true,
-          );
+      file,
+      toBuffer("two"),
+      true,
+    );
     expect(await fs.readFile(file, "utf8")).toBe("onetwo");
     await writeAll(file, bufferStream("three"));
     expect(await fs.readFile(file, "utf8")).toBe("three");

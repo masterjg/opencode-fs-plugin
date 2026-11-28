@@ -107,11 +107,11 @@ export class JobManager {
    */
   constructor(options: JobManagerOptions = {}) {
     this.dir = options.dir ?? path.join(
-                                os.tmpdir(),
-                                "opencode",
-                                "fs-jobs",
-                                String(process.pid),
-                              );
+      os.tmpdir(),
+      "opencode",
+      "fs-jobs",
+      String(process.pid),
+    );
     this.limit = options.limit ?? DEFAULT_LIMIT;
     this.ttlMs = options.ttlMs ?? DEFAULT_TTL_MS;
     this.retainedLimit = options.retainedLimit ?? DEFAULT_MAX_RETAINED_JOBS;
@@ -215,7 +215,8 @@ export class JobManager {
    *
    */
   dispose(): void {
-    for (const job of (this.jobs.values() as unknown as Iterable<JobRecord>)) {
+    const records: Iterable<JobRecord> = this.jobs.values();
+    for (const job of records) {
       clearTimeout(job.timer);
       if (job.state === "running") job.controller.abort();
     }
@@ -308,7 +309,8 @@ export class JobManager {
    */
   private oldestFinished(): JobRecord | undefined {
     let oldest: JobRecord | undefined;
-    for (const job of (this.jobs.values() as unknown as Iterable<JobRecord>)) {
+    const records: Iterable<JobRecord> = this.jobs.values();
+    for (const job of records) {
       if (job.state === "running") continue;
       if (oldest === undefined || (job.finishedAt as number) < (oldest.finishedAt as number)) {
         oldest = job;
@@ -392,14 +394,14 @@ export class JobManager {
       ...(job.result ? { hasResult: true } : {}),
     };
     await fs.writeFile(
-            temp,
-            `${JSON.stringify(payload)}\n`,
-            {
-      encoding: "utf8",
-      mode: 0o600,
-      flag: "wx",
-    },
-          );
+      temp,
+      `${JSON.stringify(payload)}\n`,
+      {
+        encoding: "utf8",
+        mode: 0o600,
+        flag: "wx",
+      },
+    );
     await fs.chmod(temp, 0o600);
     await fs.rename(temp, job.statusPath);
   }
@@ -422,7 +424,8 @@ export class JobManager {
 
     let current: string = root;
     let missing: boolean = false;
-    for (const part of (path.relative(root, absolute).split(path.sep) as unknown as Iterable<string>)) {
+    const parts: string[] = path.relative(root, absolute).split(path.sep);
+    for (const part of parts) {
       current = path.join(current, part);
       if (missing) continue;
       let stats: Awaited<ReturnType<typeof fs.lstat>>;
@@ -489,7 +492,8 @@ export class JobManager {
    */
   private runningCount(): number {
     let count: number = 0;
-    for (const job of (this.jobs.values() as unknown as Iterable<JobRecord>)) if (job.state === "running") count++;
+    const records: Iterable<JobRecord> = this.jobs.values();
+    for (const job of records) if (job.state === "running") count++;
     return count;
   }
 }

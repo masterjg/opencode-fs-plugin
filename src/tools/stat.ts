@@ -59,17 +59,17 @@ import type { ResolvedTarget } from "../core/sandbox.js";
            ? input.terse === true
              ? await terseFormat(requested, stats)
              : await defaultFormat(
-                       requested,
-                       stats,
-                       link,
-                     )
+               requested,
+               stats,
+               link,
+             )
            : await customFormat(
-                     input.format,
-                     requested,
-                     target.full,
-                     stats,
-                     link,
-                   ),
+             input.format,
+             requested,
+             target.full,
+             stats,
+             link,
+           ),
        );
      }
      return textResult(blocks.join("\n"), { paths });
@@ -196,7 +196,8 @@ import type { ResolvedTarget } from "../core/sandbox.js";
      const points: string[] = [];
      /* v8 ignore next -- /proc/self/mountinfo exists on Linux */
      const text: string = await fs.readFile("/proc/self/mountinfo", "utf8").catch(() : string => "");
-     for (const line of (text.split("\n") as unknown as Iterable<string>)) {
+     const lines: string[] = text.split("\n");
+     for (const line of lines) {
        const fields: string[] = line.split(" ");
        const point: string | undefined = fields[4];
        if (point !== undefined) {

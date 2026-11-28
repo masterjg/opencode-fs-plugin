@@ -24,13 +24,13 @@ const METHODS: readonly [
   "DELETE",
   "HEAD",
 ] = [
-                                                                              "GET",
-                                                                              "POST",
-                                                                              "PUT",
-                                                                              "PATCH",
-                                                                              "DELETE",
-                                                                              "HEAD",
-                                                                            ] as const;
+  "GET",
+  "POST",
+  "PUT",
+  "PATCH",
+  "DELETE",
+  "HEAD",
+] as const;
 
 const Schema: TObject<{ url: TString; method: TOptional<TUnion<TLiteral<"GET" | "POST" | "PUT" | "PATCH" | "DELETE" | "HEAD">[]>>; headers: TOptional<TRecord<TString, TString>>; body: TOptional<TString>; json: TOptional<TUnknown>; output: TOptional<TString>; checksum: TOptional<TString>; maxBytes: TOptional<TInteger>; timeoutMs: TOptional<TInteger>; failOnError: TOptional<TBoolean>; followRedirects: TOptional<TBoolean>; maxRedirects: TOptional<TInteger>; }> = Type.Object(
   {
@@ -232,33 +232,33 @@ export const curlTool: ToolSpec<Input> = {
       if (ctx.signal.aborted) throw new FsError("HTTP request aborted.", "interrupted");
 
       const { response, finalUrl }: { response: Response; finalUrl: string; } = await request(
-                                                                                        ctx,
-                                                                                        url,
-                                                                                        {
-        method,
-        headers,
-        ...(body === undefined ? {} : { body }),
-        followRedirects: input.followRedirects !== false,
-        maxRedirects: input.maxRedirects ?? 10,
-        signal: controller.signal,
-        mapError,
-      },
-                                                                                      );
+        ctx,
+        url,
+        {
+          method,
+          headers,
+          ...(body === undefined ? {} : { body }),
+          followRedirects: input.followRedirects !== false,
+          maxRedirects: input.maxRedirects ?? 10,
+          signal: controller.signal,
+          mapError,
+        },
+      );
 
       const status: number = response.status;
       const manualRedirect: boolean =
         input.followRedirects === false && status >= 300 && status < 400;
       if (!response.ok && !manualRedirect && input.failOnError !== false) {
         const snippet: string = await readSnippet(
-                                        response,
-                                        4096,
-                                        mapError,
-                                      );
+          response,
+          4096,
+          mapError,
+        );
         const base: string = [
-                               `HTTP ${status}`,
-                               response.statusText,
-                               `for ${finalUrl}`,
-                             ].join(" ");
+          `HTTP ${status}`,
+          response.statusText,
+          `for ${finalUrl}`,
+        ].join(" ");
         throw new FsError(snippet.length > 0 ? `${base}: ${snippet}` : base, "io");
       }
 
@@ -280,12 +280,12 @@ export const curlTool: ToolSpec<Input> = {
           throw new PermissionDenied(error);
         }
         const downloaded: Downloaded = await download(
-                                               target.full,
-                                               response,
-                                               input.maxBytes,
-                                               checksum,
-                                               mapError,
-                                             );
+          target.full,
+          response,
+          input.maxBytes,
+          checksum,
+          mapError,
+        );
         return textResult(
           `Downloaded ${downloaded.bytes} bytes to ${input.output}\n`,
           {
@@ -298,11 +298,11 @@ export const curlTool: ToolSpec<Input> = {
       }
 
       const collected: Collected = await collectBody(
-                                           response,
-                                           input.maxBytes,
-                                           checksum,
-                                           mapError,
-                                         );
+        response,
+        input.maxBytes,
+        checksum,
+        mapError,
+      );
       return {
         stdout: collected.body,
         exitCode: 0,
@@ -386,12 +386,12 @@ async function request(
       body = undefined;
     }
     headers = headersForRedirect(
-                headers,
-                current,
-                next,
-                method,
-                body !== undefined,
-              );
+      headers,
+      current,
+      next,
+      method,
+      body !== undefined,
+    );
     current = next;
     if (response.status === 301 || response.status === 302) {
       if (method === "POST") {
@@ -421,7 +421,8 @@ async function collectBody(
   const chunks: Buffer[] = [];
   let total: number = 0;
   const hashers: { update: (chunk: Buffer) => void; digests: () => { sha256: string; checksum: string | undefined; }; } = makeHashers(checksum);
-  for await (const chunk of (bodyChunks(response, mapError) as unknown as AsyncIterable<Buffer<ArrayBufferLike>>)) {
+  const chunkStream: AsyncIterable<Buffer<ArrayBufferLike>> = bodyChunks(response, mapError);
+  for await (const chunk of chunkStream) {
     total += chunk.length;
     if (maxBytes !== undefined && total > maxBytes) {
       throw new FsError(`Response exceeded maxBytes (${maxBytes}).`, "invalid");
@@ -449,7 +450,8 @@ async function download(
   const hashers: { update: (chunk: Buffer) => void; digests: () => { sha256: string; checksum: string | undefined; }; } = makeHashers(checksum);
   try {
     handle = await fs.open(temp, "wx");
-    for await (const chunk of (bodyChunks(response, mapError) as unknown as AsyncIterable<Buffer<ArrayBufferLike>>)) {
+    const chunkStream: AsyncIterable<Buffer<ArrayBufferLike>> = bodyChunks(response, mapError);
+  for await (const chunk of chunkStream) {
       bytes += chunk.length;
       if (maxBytes !== undefined && bytes > maxBytes) {
         throw new FsError(`Response exceeded maxBytes (${maxBytes}).`, "invalid");
@@ -497,10 +499,10 @@ export async function writeChunkFully(handle: WriteHandle, chunk: Buffer): Promi
   let offset: number = 0;
   while (offset < chunk.length) {
     const { bytesWritten }: { bytesWritten: number; } = await handle.write(
-                                                                chunk,
-                                                                offset,
-                                                                chunk.length - offset,
-                                                              );
+      chunk,
+      offset,
+      chunk.length - offset,
+    );
     if (bytesWritten <= 0) {
       throw new FsError("Download write made no progress.", "io");
     }
@@ -560,7 +562,8 @@ async function readSnippet(
 ): Promise<string> {
   const chunks: Buffer[] = [];
   let total: number = 0;
-  for await (const chunk of (bodyChunks(response, mapError) as unknown as AsyncIterable<Buffer<ArrayBufferLike>>)) {
+  const chunkStream: AsyncIterable<Buffer<ArrayBufferLike>> = bodyChunks(response, mapError);
+  for await (const chunk of chunkStream) {
     chunks.push(chunk);
     total += chunk.length;
     if (total >= limit) break;

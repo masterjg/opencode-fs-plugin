@@ -15,7 +15,8 @@ import { makeRoot, runSpec } from "../helpers.js";
 const roots: string[] = [];
 
 afterEach(async () : Promise<void> => {
-  for (const root of (roots.splice(0) as unknown as Iterable<string>)) await fs.rm(root, { recursive: true, force: true });
+  const sourceRoot: Iterable<string> = roots.splice(0);
+  for (const root of sourceRoot) await fs.rm(root, { recursive: true, force: true });
 });
 
 async function setup(): Promise<{ root: string; sb: Sandbox; }> {
@@ -39,10 +40,10 @@ describe("archive stream input", () : void => {
       sb,
     );
     const tarList: RunSpecResult<{ directory?: string; paths?: string[]; verbose?: boolean; input?: string; member?: string; exclude?: string[]; gzip?: boolean; stripComponents?: number; mode: "list" | "create" | "extract"; archive: string; }> = await runSpec(
-                                                                                                                                                                                                                                                              tarTool,
-                                                                                                                                                                                                                                                              { mode: "list", archive: "stream.tar" },
-                                                                                                                                                                                                                                                              sb,
-                                                                                                                                                                                                                                                            );
+      tarTool,
+      { mode: "list", archive: "stream.tar" },
+      sb,
+    );
     expect(tarList.result.stdout.toString()).toContain("hello.txt");
 
     await runSpec(
@@ -55,10 +56,10 @@ describe("archive stream input", () : void => {
       sb,
     );
     const zipList: RunSpecResult<{ directory?: string; mode?: "list" | "extract"; overwrite?: boolean; noOverwrite?: boolean; archive: string; }> = await runSpec(
-                                                                                                                                                            unzipTool,
-                                                                                                                                                            { archive: "stream.zip", mode: "list" },
-                                                                                                                                                            sb,
-                                                                                                                                                          );
+      unzipTool,
+      { archive: "stream.zip", mode: "list" },
+      sb,
+    );
     expect(zipList.result.stdout.toString()).toContain("hello.txt");
 
     await expect(
@@ -111,10 +112,10 @@ describe("archive stream input", () : void => {
     );
     expect(defaultName.result.stdout.toString()).toContain("stdin");
     const defaultZip: RunSpecResult<{ paths?: string[]; input?: string; member?: string; level?: number; archive: string; }> = await runSpec(
-                                                                                                                                       zipTool,
-                                                                                                                                       { archive: "default.zip", input: "x" },
-                                                                                                                                       sb,
-                                                                                                                                     );
+      zipTool,
+      { archive: "default.zip", input: "x" },
+      sb,
+    );
     expect(defaultZip.result.metadata.members).toBe(1);
   });
 
@@ -135,10 +136,10 @@ describe("archive stream input", () : void => {
       sb,
     );
     const tarList: RunSpecResult<{ directory?: string; paths?: string[]; verbose?: boolean; input?: string; member?: string; exclude?: string[]; gzip?: boolean; stripComponents?: number; mode: "list" | "create" | "extract"; archive: string; }> = await runSpec(
-                                                                                                                                                                                                                                                              tarTool,
-                                                                                                                                                                                                                                                              { mode: "list", archive: "pipe.tar" },
-                                                                                                                                                                                                                                                              sb,
-                                                                                                                                                                                                                                                            );
+      tarTool,
+      { mode: "list", archive: "pipe.tar" },
+      sb,
+    );
     expect(tarList.result.stdout.toString()).toContain("data.txt");
 
     await runSpec(
@@ -152,10 +153,10 @@ describe("archive stream input", () : void => {
       sb,
     );
     const zipList: RunSpecResult<{ directory?: string; mode?: "list" | "extract"; overwrite?: boolean; noOverwrite?: boolean; archive: string; }> = await runSpec(
-                                                                                                                                                            unzipTool,
-                                                                                                                                                            { archive: "pipe.zip", mode: "list" },
-                                                                                                                                                            sb,
-                                                                                                                                                          );
+      unzipTool,
+      { archive: "pipe.zip", mode: "list" },
+      sb,
+    );
     expect(zipList.result.stdout.toString()).toContain("data.txt");
     expect(await fs.readFile(path.join(root, "data.txt"), "utf8")).toBe("streamed\n");
   });

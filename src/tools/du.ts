@@ -61,14 +61,15 @@ export const duTool: ToolSpec<Input> = {
         local.push({ path: requested, bytes: total });
       }
       if (rootStats.isDirectory()) {
-        for (const entry of (await walkAll(target.full, {
+        const walkEntries: WalkEntry[] = await walkAll(target.full, {
           recursive: true,
           followSymlinks: input.follow === true,
           ...(input.maxDepth === undefined ? {} : { maxDepth: input.maxDepth }),
           includeHidden: true,
           signal: ctx.signal,
           concurrency: ctx.concurrency,
-        }) as unknown as Iterable<WalkEntry>)) {
+        });
+        for (const entry of walkEntries) {
           /* v8 ignore next */
           if (input.oneFileSystem === true && num(entry.stats.dev) !== rootDev) continue;
           const bytes: number = usage(entry.stats, seen);

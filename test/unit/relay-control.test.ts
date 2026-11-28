@@ -64,7 +64,8 @@ class Client {
     socket.on("close", () : void => {
       this.closed = true;
       this.resolveClose();
-      for (const waiter of (this.waiters.splice(0) as unknown as Iterable<FrameWaiter>)) {
+      const sourceWaiter: Iterable<FrameWaiter> = this.waiters.splice(0);
+      for (const waiter of sourceWaiter) {
         clearTimeout(waiter.timer);
         waiter.reject(new Error("control link closed"));
       }
@@ -200,9 +201,11 @@ const clients: Client[] = [];
 const roots: string[] = [];
 
 afterEach(async () : Promise<void> => {
-  for (const client of (clients.splice(0) as unknown as Iterable<Client>)) client.destroy();
+  const sourceClient: Iterable<Client> = clients.splice(0);
+  for (const client of sourceClient) client.destroy();
   await Promise.all(servers.splice(0).map(async (server: RelayControlServer) : Promise<void> => server.close()));
-  for (const root of (roots.splice(0) as unknown as Iterable<string>)) await fs.rm(root, { recursive: true, force: true });
+  const sourceRoot: Iterable<string> = roots.splice(0);
+  for (const root of sourceRoot) await fs.rm(root, { recursive: true, force: true });
 });
 
 async function makeServer(
@@ -325,10 +328,11 @@ describe("RelayControlServer", () : void => {
     const server: RelayControlServer = await makeServer({ maxInflight: 3 });
     const client: Client = await connect(server);
     expect(await handshake(
-                   client,
-                   7n,
-                   4242),
-                 ).toEqual({
+      client,
+      7n,
+      4242,
+    ),
+    ).toEqual({
       type: RELAY_HELLO_ACK,
       version: 1,
       protocol: 1,
@@ -379,23 +383,23 @@ describe("RelayControlServer", () : void => {
   it("closes on malformed frames", async () : Promise<void> => {
     const frames: Buffer<ArrayBufferLike>[] = [
       Buffer.from([
-                    0,
-                    0,
-                    0,
-                    0,
-                  ]),
+        0,
+        0,
+        0,
+        0,
+      ]),
       Buffer.from([
-                    0,
-                    0,
-                    0x10,
-                    0x01,
-                  ]),
+        0,
+        0,
+        0x10,
+        0x01,
+      ]),
       encodeFrame(Buffer.from([9])),
       encodeFrame(Buffer.from([
-                                1,
-                                0,
-                                0,
-                              ])),
+        1,
+        0,
+        0,
+      ])),
     ];
     for (const frame of frames) {
       const server: RelayControlServer = await makeServer();
@@ -419,11 +423,12 @@ describe("RelayControlServer", () : void => {
     await handshake(client);
 
     client.send(request(
-                  1n,
-                  "example.com",
-                  443,
-                  1),
-                );
+      1n,
+      "example.com",
+      443,
+      1,
+    ),
+    );
     expect(await decision(client)).toEqual({
       type: 2,
       id: 1n,
@@ -432,11 +437,12 @@ describe("RelayControlServer", () : void => {
     });
 
     client.send(request(
-                  2n,
-                  "blocked.test",
-                  443,
-                  1),
-                );
+      2n,
+      "blocked.test",
+      443,
+      1,
+    ),
+    );
     expect(await decision(client)).toEqual({
       type: 2,
       id: 2n,
@@ -445,11 +451,12 @@ describe("RelayControlServer", () : void => {
     });
 
     client.send(request(
-                  3n,
-                  "empty.test",
-                  53,
-                  2),
-                );
+      3n,
+      "empty.test",
+      53,
+      2,
+    ),
+    );
     expect(await decision(client)).toEqual({
       type: 2,
       id: 3n,
@@ -460,11 +467,12 @@ describe("RelayControlServer", () : void => {
     // A direct IP flow and a DNS QNAME flow are separate resources; the port
     // and protocol never reach the permission decision.
     client.send(request(
-                  4n,
-                  "2001:db8::1",
-                  443,
-                  1),
-                );
+      4n,
+      "2001:db8::1",
+      443,
+      1,
+    ),
+    );
     expect(await decision(client)).toEqual({
       type: 2,
       id: 4n,
@@ -472,11 +480,12 @@ describe("RelayControlServer", () : void => {
       reason: "allowed",
     });
     client.send(request(
-                  5n,
-                  "registry.npmjs.org",
-                  53,
-                  2),
-                );
+      5n,
+      "registry.npmjs.org",
+      53,
+      2,
+    ),
+    );
     expect(await decision(client)).toEqual({
       type: 2,
       id: 5n,
@@ -485,12 +494,12 @@ describe("RelayControlServer", () : void => {
     });
 
     expect(seen).toEqual([
-                           "example.com",
-                           "blocked.test",
-                           "empty.test",
-                           "2001:db8::1",
-                           "registry.npmjs.org",
-                         ]);
+      "example.com",
+      "blocked.test",
+      "empty.test",
+      "2001:db8::1",
+      "registry.npmjs.org",
+    ]);
     expect(server.pendingCount).toBe(0);
     expect(server.decidedCount).toBe(5);
   });

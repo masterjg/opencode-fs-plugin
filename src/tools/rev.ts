@@ -41,7 +41,8 @@ export const revTool: ToolSpec<Input> = {
     }
     const data: Buffer<ArrayBufferLike> = await collect(inputStream(targets.map((target: { requested: string; full: string; target: ResolvedTarget; }) : string => target.full), io.stdin));
     const output: string[] = [];
-    for await (const line of (lines({ async *[Symbol.asyncIterator]() : AsyncGenerator<Buffer<ArrayBufferLike>, void, unknown> { yield data; } }) as unknown as AsyncIterable<{ text: string; newline: boolean; }>)) {
+    const lineStream: AsyncIterable<{ text: string; newline: boolean; }> = lines({ async *[Symbol.asyncIterator]() : AsyncGenerator<Buffer<ArrayBufferLike>, void, unknown> { yield data; } });
+    for await (const line of lineStream) {
       output.push([...line.text].reverse().join("") + (line.newline ? "\n" : ""));
     }
     return textResult(output.join(""), { lines: output.length });

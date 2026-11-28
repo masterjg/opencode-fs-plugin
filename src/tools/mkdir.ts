@@ -44,10 +44,10 @@ export const mkdirTool: ToolSpec<Input> = {
   async run(ctx: RunContext, input: { mode?: string; paths?: string[]; path?: string; verbose?: boolean; parents?: boolean; }) : Promise<ToolResult> {
     const directories: string[] = directoryPaths(input);
     const mode: number | undefined = input.mode === undefined ? undefined : parseMode(
-                                                                              input.mode,
-                                                                              0o777,
-                                                                              true,
-                                                                            );
+      input.mode,
+      0o777,
+      true,
+    );
     const summaries: string[] = [];
     let createdAny: boolean = false;
     for (const requested of directories) {

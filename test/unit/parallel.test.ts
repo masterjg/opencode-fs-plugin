@@ -50,56 +50,58 @@ describe("parallel helpers", () : void => {
     let active: number = 0;
     let maximum: number = 0;
     const result: number[] = await mapLimit(
-                                     [
-                                              1,
-                                              2,
-                                              3,
-                                              4,
-                                              5,
-                                            ],
-                                     2,
-                                     async (value: number) : Promise<number> => {
+      [
+        1,
+        2,
+        3,
+        4,
+        5,
+      ],
+      2,
+      async (value: number) : Promise<number> => {
       active++;
       maximum = Math.max(maximum, active);
       await new Promise((resolve: (value: unknown) => void) : NodeJS.Timeout => setTimeout(resolve, 2));
       active--;
       return value * 2;
     },
-                                   );
+    );
     expect(result).toEqual([
-                             2,
-                             4,
-                             6,
-                             8,
-                             10,
-                           ]);
+      2,
+      4,
+      6,
+      8,
+      10,
+    ]);
     expect(maximum).toBeLessThanOrEqual(2);
   });
 
   it("returns an empty result without scheduling", async () : Promise<void> => {
     expect(await mapLimit(
-                   [],
-                   2,
-                   async () : Promise<number> => 1),
-                 ).toEqual([]);
+      [],
+      2,
+      async () : Promise<number> => 1,
+    ),
+    ).toEqual([]);
   });
 
   it("rejects invalid limits", async () : Promise<void> => {
     await expect(mapLimit(
-                   [1],
-                   0,
-                   async () : Promise<number> => 1),
-                 ).rejects.toThrow(FsError);
+      [1],
+      0,
+      async () : Promise<number> => 1,
+    ),
+    ).rejects.toThrow(FsError);
   });
 
   it("stops on the first task failure", async () : Promise<void> => {
     await expect(
       mapLimit(
         [
-                 1,
-                 2,
-                 3,
-               ],
+          1,
+          2,
+          3,
+        ],
         2,
         async (value: number) : Promise<number> => {
         if (value === 2) throw new Error("boom");
@@ -159,20 +161,20 @@ describe("parallel helpers", () : void => {
   it("runs forEachLimit", async () : Promise<void> => {
     const seen: number[] = [];
     await forEachLimit(
-            [
-                         1,
-                         2,
-                         3,
-                       ],
-            2,
-            async (value: number) : Promise<void> => {
+      [
+        1,
+        2,
+        3,
+      ],
+      2,
+      async (value: number) : Promise<void> => {
       seen.push(value);
     },
-          );
+    );
     expect(seen.sort()).toEqual([
-                                  1,
-                                  2,
-                                  3,
-                                ]);
+      1,
+      2,
+      3,
+    ]);
   });
 });

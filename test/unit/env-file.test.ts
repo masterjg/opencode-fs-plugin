@@ -21,7 +21,8 @@ import {
 const roots: string[] = [];
 
 afterEach(async () : Promise<void> => {
-  for (const root of (roots.splice(0) as unknown as Iterable<string>)) await fs.rm(root, { recursive: true, force: true });
+  const sourceRoot: Iterable<string> = roots.splice(0);
+  for (const root of sourceRoot) await fs.rm(root, { recursive: true, force: true });
 });
 
 async function makeDir(): Promise<string> {
@@ -147,13 +148,14 @@ describe("env file parser", () : void => {
   });
 
   it("rejects invalid names without echoing the line", () : void => {
-    for (const line of ([
-                            "=x",
-                            "1BAD=x",
-                            "BAD-NAME=x",
-                            "A.B=x",
-                            "BAD NAME=x",
-                          ] as unknown as Iterable<string>)) {
+    const sourceLine: Iterable<string> = [
+      "=x",
+      "1BAD=x",
+      "BAD-NAME=x",
+      "A.B=x",
+      "BAD NAME=x",
+    ];
+    for (const line of sourceLine) {
       const message: string = messageOf(() : Record<string, string> => parseEnvFile(line, "test.env"));
       expect(message).toMatch(/line 1: invalid environment variable name\./);
       expect(message).not.toContain("BAD");
@@ -207,16 +209,16 @@ describe("bounded env file read", () : void => {
   it("accepts exactly the cap, reads in chunks, and stops at EOF", async () : Promise<void> => {
     const data: Buffer<ArrayBuffer> = Buffer.alloc(MAX_ENV_FILE_BYTES, 0x41);
     const bytes: Buffer<ArrayBufferLike> = await readEnvFileBytes(
-                                                   fakeReader(data, 8192),
-                                                   MAX_ENV_FILE_BYTES,
-                                                   "label",
-                                                 );
+      fakeReader(data, 8192),
+      MAX_ENV_FILE_BYTES,
+      "label",
+    );
     expect(bytes.length).toBe(MAX_ENV_FILE_BYTES);
     const empty: Buffer<ArrayBufferLike> = await readEnvFileBytes(
-                                                   fakeReader(Buffer.alloc(0)),
-                                                   MAX_ENV_FILE_BYTES,
-                                                   "label",
-                                                 );
+      fakeReader(Buffer.alloc(0)),
+      MAX_ENV_FILE_BYTES,
+      "label",
+    );
     expect(empty.length).toBe(0);
   });
 
@@ -300,10 +302,10 @@ describe("env file loading", () : void => {
     const dir: string = await makeDir();
     const file: string = path.join(dir, ".env");
     await fs.writeFile(
-            file,
-            "A=one\n",
-            { mode: 0o000 },
-          );
+      file,
+      "A=one\n",
+      { mode: 0o000 },
+    );
     await expect(loadEnvFile(file, "label")).rejects.toMatchObject({ code: "access" });
   });
 
@@ -329,12 +331,12 @@ describe("env file loading", () : void => {
     const dir: string = await makeDir();
     const binary: string = path.join(dir, "binary.env");
     await fs.writeFile(binary, Buffer.from([
-                                             0x41,
-                                             0x3d,
-                                             0xff,
-                                             0xfe,
-                                             0x0a,
-                                           ]));
+      0x41,
+      0x3d,
+      0xff,
+      0xfe,
+      0x0a,
+    ]));
     await expect(loadEnvFile(binary, "label")).rejects.toMatchObject({ code: "invalid" });
   });
 
@@ -397,10 +399,11 @@ describe("env file merge", () : void => {
     const controller: AbortController = new AbortController();
     controller.abort();
     await expect(loadEnvFiles(
-                   [source(file, 0)],
-                   4,
-                   controller.signal),
-                 ).rejects.toMatchObject({
+      [source(file, 0)],
+      4,
+      controller.signal,
+    ),
+    ).rejects.toMatchObject({
       code: "interrupted",
     });
   });

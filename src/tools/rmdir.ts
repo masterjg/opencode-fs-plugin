@@ -77,12 +77,12 @@ export const rmdirTool: ToolSpec<Input> = {
 
       if (input.parents === true) {
         await removeParents(
-                ctx,
-                target.full,
-                removed,
-                warnings,
-                input.verbose === true,
-              );
+          ctx,
+          target.full,
+          removed,
+          warnings,
+          input.verbose === true,
+        );
       }
     }
 

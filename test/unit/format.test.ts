@@ -21,10 +21,10 @@ describe("format helpers", () : void => {
   it("detects binary content", () : void => {
     expect(isBinary(Buffer.from("hello"))).toBe(false);
     expect(isBinary(Buffer.from([
-                                  1,
-                                  0,
-                                  2,
-                                ]))).toBe(true);
+      1,
+      0,
+      2,
+    ]))).toBe(true);
   });
 
   it("renders text, empty, binary and stderr results", () : void => {
@@ -46,10 +46,10 @@ describe("format helpers", () : void => {
     expect(textWithoutNewline.content).toContain("hello\n[stderr]\nwarn");
 
     const binary: RenderedResult = renderResult({ stdout: Buffer.from([
-                                                                        1,
-                                                                        0,
-                                                                        2,
-                                                                      ]) });
+      1,
+      0,
+      2,
+    ]) });
     expect(binary.metadata.encoding).toBe("base64");
 
     const full: RenderedResult = renderResult({ stdout: Buffer.from("abcdef") });
@@ -132,19 +132,22 @@ describe("schema parsing", () : void => {
 
   it("rejects invalid input with a useful label", () : void => {
     expect(() : unknown => parseSchema(
-                             schema,
-                             { name: 1 },
-                             "tool input"),
-                           ).toThrow(/Invalid tool input/);
+      schema,
+      { name: 1 },
+      "tool input",
+    ),
+    ).toThrow(/Invalid tool input/);
     expect(() : unknown => parseSchema(
-                             schema,
-                             {},
-                             "tool input"),
-                           ).toThrow(FsError);
+      schema,
+      {},
+      "tool input",
+    ),
+    ).toThrow(FsError);
     expect(() : unknown => parseSchema(
-                             schema,
-                             { name: "x", extra: true },
-                             "tool input"),
-                           ).toThrow(/Unexpected property/);
+      schema,
+      { name: "x", extra: true },
+      "tool input",
+    ),
+    ).toThrow(/Unexpected property/);
   });
 });

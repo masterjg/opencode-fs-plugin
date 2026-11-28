@@ -57,7 +57,8 @@ export const uniqTool: ToolSpec<Input> = {
       if (input.uniqueOnly === true && count > 1) return;
       output.push(`${input.count === true ? `${String(count).padStart(7)} ` : ""}${first}`);
     };
-    for await (const line of (lines(inputStream(targets.map((target: { requested: string; full: string; target: ResolvedTarget; }) : string => target.full), io.stdin)) as unknown as AsyncIterable<{ text: string; newline: boolean; }>)) {
+    const lineStream: AsyncIterable<{ text: string; newline: boolean; }> = lines(inputStream(targets.map((target: { requested: string; full: string; target: ResolvedTarget; }) : string => target.full), io.stdin));
+    for await (const line of lineStream) {
       const comparable: string = compareKey(line.text, input);
       if (comparable === previous) {
         count++;

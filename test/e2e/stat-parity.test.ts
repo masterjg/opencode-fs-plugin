@@ -13,7 +13,8 @@ import { makeRoot, runSpec } from "../helpers.js";
 const roots: string[] = [];
 
 afterEach(async () : Promise<void> => {
-  for (const root of (roots.splice(0) as unknown as Iterable<string>)) await fs.rm(root, { recursive: true, force: true });
+  const sourceRoot: Iterable<string> = roots.splice(0);
+  for (const root of sourceRoot) await fs.rm(root, { recursive: true, force: true });
 });
 
 async function setup(): Promise<{ root: string; sb: Sandbox; }> {
@@ -40,10 +41,10 @@ describe("stat parity tokens", () : void => {
   it("supports terse output", async () : Promise<void> => {
     const { sb }: { root: string; sb: Sandbox; } = await setup();
     const result: RunSpecResult<{ paths?: string[]; path?: string; follow?: boolean; format?: string; terse?: boolean; filesystem?: boolean; }> = await runSpec(
-                                                                                                                                                          statTool,
-                                                                                                                                                          { paths: ["a"], terse: true },
-                                                                                                                                                          sb,
-                                                                                                                                                        );
+      statTool,
+      { paths: ["a"], terse: true },
+      sb,
+    );
     const fields: string[] = result.result.stdout.toString().trim().split(" ");
     expect(fields[0]).toBe("a");
     expect(fields.length).toBe(15);

@@ -228,7 +228,8 @@ export function resolveCommandEnvFiles(raw: unknown, projectRoot: string): EnvFi
   }
   const seen: Set<string> = new Set<string>();
   const files: EnvFileSource[] = [];
-  for (const [index, entry] of (raw.entries() as unknown as Iterable<[number, unknown]>)) {
+  const indexed: Iterable<[number, unknown]> = raw.entries();
+  for (const [index, entry] of indexed) {
     if (typeof entry !== "string" || entry.length === 0) {
       throw new FsError("commandEnvFiles entries must be non-empty strings.", "invalid");
     }
@@ -265,9 +266,9 @@ const Schema: TObject<{ command: TString; args: TOptional<TArray<TString>>; cwd:
         Type.String({ pattern: "^[\\s\\S]*$" }),
         Type.Unknown(),
         {
-        description:
+          description:
           "Object mapping environment variable names to string values. Shallow per-call overlay on the plugin `commandEnvVars` and `commandEnvFiles` values: same name overrides, unspecified values remain. Same rules as the plugin option; `PATH` and `TMPDIR` are refused.",
-      },
+        },
       ),
     ),
   },
@@ -391,10 +392,10 @@ export const commandTool: ToolSpec<Input> = {
     // oversized, or malformed file fails here, before executable resolution,
     // temp-directory creation, and any child spawn.
     const fileEnvVars: Record<string, string> = await loadEnvFiles(
-                                                        ctx.commandEnvFiles,
-                                                        ctx.concurrency,
-                                                        ctx.signal,
-                                                      );
+      ctx.commandEnvFiles,
+      ctx.concurrency,
+      ctx.signal,
+    );
 
     const executable: { path: string; real: string; } = await resolveExecutable(command, ctx.commandPaths);
     const tempDir: string = await fs.mkdtemp(path.join(ctx.tmpdir, "fs-exec-"));
@@ -425,10 +426,10 @@ export const commandTool: ToolSpec<Input> = {
       let attempt: RelayAttempt | undefined;
       for (let round: number = 0; round < 12; round++) {
         attempt = await runAttempt(
-                          ctx,
-                          base,
-                          assertNetwork,
-                        );
+          ctx,
+          base,
+          assertNetwork,
+        );
         const deniedPaths: string[] = discoverExternalPaths(ctx, attempt.outcome)
           .filter((candidate: string) : boolean => !approved.some((entry: { full: string; }) : boolean => entry.full === candidate));
         let added: boolean = false;
@@ -487,14 +488,14 @@ export const commandTool: ToolSpec<Input> = {
         ...(sandboxBlocked ? { hint: blockedHint(networkMode) } : {}),
       };
       return textResult(
-               JSON.stringify(
-                          body,
-                          null,
-                          2,
-                        ),
-               metadata,
-               outcome.exitCode === 0 ? 0 : 1,
-             );
+        JSON.stringify(
+          body,
+          null,
+          2,
+        ),
+        metadata,
+        outcome.exitCode === 0 ? 0 : 1,
+      );
     } finally {
       /* v8 ignore next 5 */
       try {
@@ -594,10 +595,10 @@ async function runCaged(ctx: RunContext, input: CagedInput): Promise<ExecOutcome
   }
 
   const doc: PolicyDocument = api.Policy.preset(
-                                "agent_workspace",
-                                3,
-                                { workspace: ctx.sandbox.root },
-                              ).toJSON() as PolicyDocument;
+    "agent_workspace",
+    3,
+    { workspace: ctx.sandbox.root },
+  ).toJSON() as PolicyDocument;
   // Networking is off unless procage's relay replaces this policy value with
   // `Network::Relay`; the plugin never grants IP networking or resolver sockets.
   doc.net = "none";
@@ -646,25 +647,25 @@ async function runCaged(ctx: RunContext, input: CagedInput): Promise<ExecOutcome
     input.cwd,
   );
   for (const allowed of input.allowed) addRule(
-                                                                                                                                                                             doc,
-                                                                                                                                                                             "write",
-                                                                                                                                                                             allowed.full,
-                                                                                                                                                                           );
+    doc,
+    "write",
+    allowed.full,
+  );
 
   const cageOptions: CageOptions = {
     violations: true,
     acceptSpawnSnapshot: true,
     relax: [
-             "waive:trust-handoff",
-             "signals-same-user",
-             "no-unix-sockets",
-           ] as Relaxation[],
+      "waive:trust-handoff",
+      "signals-same-user",
+      "no-unix-sockets",
+    ] as Relaxation[],
     ...(input.relay === undefined
       ? {}
       : {
-          relay_control_socket: input.relay.socketPath,
-          relay_run_id: input.relay.runId.toString(),
-        }),
+        relay_control_socket: input.relay.socketPath,
+        relay_run_id: input.relay.runId.toString(),
+      }),
   };
 
   let cage: InstanceType<typeof api.Cage>;
@@ -708,11 +709,12 @@ async function runCaged(ctx: RunContext, input: CagedInput): Promise<ExecOutcome
         .join(path.delimiter),
     ]);
   }
-  for (const [name, value] of (Object.entries({
+  const mergedEnvVars: Array<[string, string]> = Object.entries({
     ...ctx.commandEnvVars,
     ...input.fileEnvVars,
     ...input.envVars,
-  }) as unknown as Iterable<[string, string]>)) {
+  });
+  for (const [name, value] of mergedEnvVars) {
     envEntries.push([name, value]);
   }
   const env: Record<string, string> = Object.fromEntries(envEntries);

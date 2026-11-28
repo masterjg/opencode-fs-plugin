@@ -53,10 +53,10 @@ export async function openOutput(
     : constants.O_WRONLY | constants.O_CREAT | constants.O_TRUNC | constants.O_NOFOLLOW;
   try {
     return await fs.open(
-                   full,
-                   flags,
-                   mode,
-                 );
+      full,
+      flags,
+      mode,
+    );
   } catch (error: unknown) {
     throw fromErrno(error);
   }
@@ -129,24 +129,24 @@ export async function writeOutput(
   let handle: fs.FileHandle | undefined;
   try {
     handle = await openOutput(
-                     full,
-                     append,
-                     mode,
-                   );
+      full,
+      append,
+      mode,
+    );
     if (Buffer.isBuffer(data)) {
       await writeFully(
-              handle,
-              data,
-              undefined,
-              signal,
-            );
+        handle,
+        data,
+        undefined,
+        signal,
+      );
     } else {
       for await (const chunk of data) await writeFully(
-                                                                                                                                                                                                                   handle,
-                                                                                                                                                                                                                   chunk,
-                                                                                                                                                                                                                   undefined,
-                                                                                                                                                                                                                   signal,
-                                                                                                                                                                                                                 );
+        handle,
+        chunk,
+        undefined,
+        signal,
+      );
     }
     if (finalMode !== undefined) await handle.chmod(finalMode);
   } catch (error: unknown) {

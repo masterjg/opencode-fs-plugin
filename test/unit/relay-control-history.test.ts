@@ -30,7 +30,8 @@ class Client {
     socket.on("data", (chunk: NonSharedBuffer) : void => this.onData(chunk));
     socket.on("close", () : void => {
       this.closed = true;
-      for (const waiter of (this.waiters.splice(0) as unknown as Iterable<FrameWaiter>)) clearTimeout(waiter.timer);
+      const sourceWaiter: Iterable<FrameWaiter> = this.waiters.splice(0);
+      for (const waiter of sourceWaiter) clearTimeout(waiter.timer);
     });
     /* v8 ignore next -- client-side errors are observed through close */
     socket.on("error", () : void => {});
@@ -117,9 +118,11 @@ const clients: Client[] = [];
 const roots: string[] = [];
 
 afterEach(async () : Promise<void> => {
-  for (const client of (clients.splice(0) as unknown as Iterable<Client>)) client.destroy();
+  const sourceClient: Iterable<Client> = clients.splice(0);
+  for (const client of sourceClient) client.destroy();
   await Promise.all(servers.splice(0).map(async (server: RelayControlServer) : Promise<void> => server.close()));
-  for (const root of (roots.splice(0) as unknown as Iterable<string>)) await fs.rm(root, { recursive: true, force: true });
+  const sourceRoot: Iterable<string> = roots.splice(0);
+  for (const root of sourceRoot) await fs.rm(root, { recursive: true, force: true });
 });
 
 async function setup(): Promise<{ server: RelayControlServer; client: Client }> {
@@ -167,10 +170,10 @@ describe("RelayControlServer decision history", () : void => {
     expect(server.decidedCount).toBe(0);
     const count: number = RELAY_CONTROL_DECIDED_HISTORY + 64;
     await decideMany(
-            server,
-            client,
-            count,
-          );
+      server,
+      client,
+      count,
+    );
 
     client.send(request(BigInt(count)));
     await client.expectClose();
@@ -180,10 +183,10 @@ describe("RelayControlServer decision history", () : void => {
     const { server, client }: { server: RelayControlServer; client: Client; } = await setup();
     const count: number = RELAY_CONTROL_DECIDED_HISTORY + 64;
     await decideMany(
-            server,
-            client,
-            count,
-          );
+      server,
+      client,
+      count,
+    );
 
     // 1n was the first decision and is now older than the retained window.
     client.send(request(1n));

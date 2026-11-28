@@ -38,11 +38,11 @@ export interface WalkOptions {
 export async function* walk(root: string, options: WalkOptions = {}): AsyncGenerator<WalkEntry> {
   const maxDepth: number = options.maxDepth ?? (options.recursive === false ? 0 : Infinity);
   yield* walkAt(
-           root,
-           0,
-           maxDepth,
-           options,
-         );
+    root,
+    0,
+    maxDepth,
+    options,
+  );
 }
 
 async function* walkAt(
@@ -87,11 +87,11 @@ async function* walkAt(
     yield entry;
     if (depth + 1 < maxDepth && entry.stats.isDirectory()) {
       yield* walkAt(
-               entry.path,
-               depth + 1,
-               maxDepth,
-               options,
-             );
+        entry.path,
+        depth + 1,
+        maxDepth,
+        options,
+      );
     }
   }
 }
@@ -109,12 +109,12 @@ export async function walkAll(root: string, options: WalkOptions = {}): Promise<
   const maxDepth: number = options.maxDepth ?? (options.recursive === false ? 0 : Infinity);
   const gate: <T>(fn: () => Promise<T>) => Promise<T> = createLimiter(Math.max(1, options.concurrency ?? 1));
   return walkDir(
-           root,
-           0,
-           maxDepth,
-           options,
-           gate,
-         );
+    root,
+    0,
+    maxDepth,
+    options,
+    gate,
+  );
 }
 
 async function walkDir(
@@ -155,12 +155,12 @@ async function walkDir(
       entry === undefined || depth + 1 >= maxDepth || !entry.stats.isDirectory()
         ? Promise.resolve(undefined)
         : walkDir(
-            entry.path,
-            depth + 1,
-            maxDepth,
-            options,
-            gate,
-          ),
+          entry.path,
+          depth + 1,
+          maxDepth,
+          options,
+          gate,
+        ),
     ),
   );
 
@@ -261,10 +261,10 @@ export async function copyTree(src: string, dest: string, options: CopyOptions):
         if (current >= entries.length) break;
         const name: string = entries[current] as string;
         copied += await copyTree(
-                          path.join(src, name),
-                          path.join(dest, name),
-                          options,
-                        );
+          path.join(src, name),
+          path.join(dest, name),
+          options,
+        );
       }
       return copied;
     });
@@ -294,10 +294,11 @@ export async function copyTree(src: string, dest: string, options: CopyOptions):
   await limit(() : Promise<void> => ensureParent(dest));
   try {
     await limit(() : Promise<void> => fs.copyFile(
-                                        src,
-                                        dest,
-                                        options.noClobber === true ? constants.COPYFILE_EXCL : 0),
-                                      );
+      src,
+      dest,
+      options.noClobber === true ? constants.COPYFILE_EXCL : 0,
+    ),
+    );
   } catch (error: unknown) {
     /* v8 ignore next */
     if (options.noClobber === true && isExists(error)) {
@@ -372,10 +373,10 @@ export async function preserve(dest: string, stats: Awaited<ReturnType<typeof fs
   try {
     await fs.chmod(dest, num(stats.mode) & 0o7777);
     await fs.utimes(
-            dest,
-            stats.atime,
-            stats.mtime,
-          );
+      dest,
+      stats.atime,
+      stats.mtime,
+    );
   } catch (error: unknown) {
     /* v8 ignore next */
     throw fromErrno(error, "io");
@@ -420,7 +421,8 @@ async function loadIds(file: string): Promise<IdTable | undefined> {
     return undefined;
   }
   const table: IdTable = { byId: new Map(), byName: new Map() };
-  for (const line of (text.split("\n") as unknown as Iterable<string>)) {
+  const lines: string[] = text.split("\n");
+  for (const line of lines) {
     const fields: string[] = line.split(":");
     if (fields.length >= 3) {
       const id: number = Number(fields[2]);

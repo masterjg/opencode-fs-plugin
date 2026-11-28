@@ -58,9 +58,9 @@ export const pgrepTool: ToolSpec<Input> = {
     const delimiter: string = input.delimiter ?? "\n";
     const text: string = matches.length === 0 ? "" : `${matches.map((row: ProcessInfo) : number => row.pid).join(delimiter)}${delimiter}`;
     return textResult(
-             text,
-             { matched: matches.length },
-             matches.length > 0 ? 0 : 1,
-           );
+      text,
+      { matched: matches.length },
+      matches.length > 0 ? 0 : 1,
+    );
   },
 };

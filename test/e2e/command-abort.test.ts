@@ -113,7 +113,8 @@ beforeEach(() : void => {
 });
 
 afterEach(async () : Promise<void> => {
-  for (const root of (roots.splice(0) as unknown as Iterable<string>)) await fs.rm(root, { recursive: true, force: true });
+  const sourceRoot: Iterable<string> = roots.splice(0);
+  for (const root of sourceRoot) await fs.rm(root, { recursive: true, force: true });
 });
 
 async function setup(): Promise<{ sb: Sandbox; controller: AbortController }> {
@@ -134,9 +135,9 @@ describe("command abort edges", () : void => {
         { command: "node", args: ["-e", ""] },
         sb,
         {
-        allowCommands: ["node"],
-        signal: controller.signal,
-      },
+          allowCommands: ["node"],
+          signal: controller.signal,
+        },
       ),
     ).rejects.toMatchObject({ code: "interrupted" });
 
@@ -155,9 +156,9 @@ describe("command abort edges", () : void => {
         { command: "node", args: ["-e", ""] },
         sb,
         {
-        allowCommands: ["node"],
-        signal: controller.signal,
-      },
+          allowCommands: ["node"],
+          signal: controller.signal,
+        },
       ),
     ).rejects.toMatchObject({ code: "interrupted" });
 
@@ -210,9 +211,9 @@ describe("command abort edges", () : void => {
         { command: "node", args: ["-e", ""] },
         sb,
         {
-        allowCommands: ["node"],
-        signal: controller.signal,
-      },
+          allowCommands: ["node"],
+          signal: controller.signal,
+        },
       ),
     ).rejects.toMatchObject({ code: "interrupted" });
 
@@ -228,9 +229,9 @@ describe("command abort edges", () : void => {
         { command: "node", args: ["-e", ""] },
         sb,
         {
-        allowCommands: ["node"],
-        signal: controller.signal,
-      },
+          allowCommands: ["node"],
+          signal: controller.signal,
+        },
       ),
     ).rejects.toMatchObject({ code: "unsupported", message: expect.stringMatching(/exec spawn failed/) });
   });

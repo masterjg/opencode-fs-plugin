@@ -70,10 +70,10 @@ export const splitTool: ToolSpec<Input> = {
     }
 
     const names: string[] = chunks.map((_chunk: Buffer<ArrayBufferLike>, index: number) : string => `${prefix}${suffix(
-                                                                                                                  index,
-                                                                                                                  suffixLength,
-                                                                                                                  input.numeric === true,
-                                                                                                                )}${additional}`);
+      index,
+      suffixLength,
+      input.numeric === true,
+    )}${additional}`);
     const targets: ResolvedTarget[] = [];
     for (const name of names) {
       targets.push(await resolveOutputTarget(ctx.sandbox, name));
@@ -82,9 +82,9 @@ export const splitTool: ToolSpec<Input> = {
       targets.map((target: ResolvedTarget) : { target: ResolvedTarget; boundary: string; } => ({ target, boundary: outputBoundary(target.full) })),
     );
     await mapLimit(
-            chunks,
-            ctx.concurrency,
-            async (chunk: Buffer<ArrayBufferLike>, index: number) : Promise<void> => {
+      chunks,
+      ctx.concurrency,
+      async (chunk: Buffer<ArrayBufferLike>, index: number) : Promise<void> => {
       await writeOutput(
         (targets[index] as { full: string }).full,
         chunk,
@@ -93,8 +93,8 @@ export const splitTool: ToolSpec<Input> = {
         ctx.signal,
       );
     },
-            ctx.signal,
-          );
+      ctx.signal,
+    );
     return textResult("", { files: names, chunks: chunks.length });
   },
 };
@@ -108,7 +108,8 @@ function byteChunks(data: Buffer, size: number): Buffer[] {
 async function lineChunks(data: Buffer, size: number): Promise<Buffer[]> {
   const chunks: string[] = [];
   let current: string[] = [];
-  for await (const line of (lines({ async *[Symbol.asyncIterator]() : AsyncGenerator<Buffer<ArrayBufferLike>, void, unknown> { yield data; } }) as unknown as AsyncIterable<{ text: string; newline: boolean; }>)) {
+  const lineStream: AsyncIterable<{ text: string; newline: boolean; }> = lines({ async *[Symbol.asyncIterator]() : AsyncGenerator<Buffer<ArrayBufferLike>, void, unknown> { yield data; } });
+  for await (const line of lineStream) {
     current.push(line.text + (line.newline ? "\n" : ""));
     if (current.length === size) {
       chunks.push(current.join(""));

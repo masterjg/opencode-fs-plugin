@@ -57,10 +57,10 @@ export async function runSpec<I>(
   options: RunSpecOptions = {},
 ): Promise<RunSpecResult<I>> {
   const input: I = parseSchema<I>(
-                     spec.schema,
-                     rawInput,
-                     `${spec.name} input`,
-                   );
+    spec.schema,
+    rawInput,
+    `${spec.name} input`,
+  );
   const requests: PermissionAssertInput[] = [];
   const gate: PermissionGate = new PermissionGate(
     {
@@ -74,9 +74,10 @@ export async function runSpec<I>(
     async (request: PermissionAssertInput) : Promise<void> => {
       requests.push(request);
       if (denied(
-            options,
-            request.action,
-            request.resources)
+        options,
+        request.action,
+        request.resources,
+      )
           ) throw new Error("permission denied by test");
     },
   );
@@ -97,9 +98,10 @@ export async function runSpec<I>(
           async (request: PermissionAssertInput) : Promise<void> => {
             requests.push(request);
             if (denied(
-                  options,
-                  request.action,
-                  request.resources)
+              options,
+              request.action,
+              request.resources,
+            )
                 ) {
               throw new Error("permission denied by test");
             }

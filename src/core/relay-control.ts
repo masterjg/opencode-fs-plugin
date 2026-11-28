@@ -106,12 +106,12 @@ export class RelayControlServer {
   constructor(options: RelayControlOptions) {
     this.runId = normalizeRunId(options.runId);
     this.maxInflight = integerOption(
-                         options.maxInflight,
-                         RELAY_CONTROL_MAX_INFLIGHT,
-                         1,
-                         0xffffffff,
-                         "maxInflight",
-                       );
+      options.maxInflight,
+      RELAY_CONTROL_MAX_INFLIGHT,
+      1,
+      0xffffffff,
+      "maxInflight",
+    );
     this.requestTimeoutMs = integerOption(
       options.requestTimeoutMs,
       RELAY_CONTROL_REQUEST_TIMEOUT_MS,
@@ -255,7 +255,8 @@ export class RelayControlServer {
    */
   private onData(session: ControlSession, chunk: Buffer): void {
     try {
-      for (const payload of (session.reader.push(chunk) as unknown as Iterable<Buffer<ArrayBufferLike>>)) {
+      const frames: Buffer<ArrayBufferLike>[] = session.reader.push(chunk);
+      for (const payload of frames) {
         this.dispatch(session, payload);
       }
     } catch {
@@ -326,11 +327,11 @@ export class RelayControlServer {
     }
 
     const timer: NodeJS.Timeout = setTimeout(() : void => this.settle(
-                                                            session,
-                                                            request.id,
-                                                            0,
-                                                            "decision timeout",
-                                                          ), this.requestTimeoutMs);
+      session,
+      request.id,
+      0,
+      "decision timeout",
+    ), this.requestTimeoutMs);
     timer.unref();
     session.active.set(request.id, { timer });
     void this.evaluate(session, request);
@@ -398,7 +399,8 @@ export class RelayControlServer {
     if (session.closed) return;
     session.closed = true;
     clearTimeout(session.handshakeTimer);
-    for (const pending of (session.active.values() as unknown as Iterable<PendingDecision>)) clearTimeout(pending.timer);
+    const pending: Iterable<PendingDecision> = session.active.values();
+    for (const request of pending) clearTimeout(request.timer);
     session.active.clear();
     session.socket.destroy();
     this.session = undefined;

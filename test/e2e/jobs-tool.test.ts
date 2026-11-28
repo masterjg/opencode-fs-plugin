@@ -20,8 +20,10 @@ const roots: string[] = [];
 const cleanups: Array<() => void> = [];
 
 afterEach(async () : Promise<void> => {
-  for (const cleanup of (cleanups.splice(0) as unknown as Iterable<() => void>)) cleanup();
-  for (const root of (roots.splice(0) as unknown as Iterable<string>)) await fs.rm(root, { recursive: true, force: true });
+  const sourceCleanup: Iterable<() => void> = cleanups.splice(0);
+  for (const cleanup of sourceCleanup) cleanup();
+  const sourceRoot: Iterable<string> = roots.splice(0);
+  for (const root of sourceRoot) await fs.rm(root, { recursive: true, force: true });
 });
 
 async function load(): Promise<{ root: string } & ReturnType<typeof makePluginHarness>> {
@@ -50,7 +52,8 @@ async function start(editor: FakeEditor, name: string, input: Record<string, unk
 describe("background fs jobs", () : void => {
   it("exposes background on every tool and registers fs.job", async () : Promise<void> => {
     const { editor }: { root: string; } & { context: FakePluginContext; editor: FakeEditor; permissionRequests: PermissionAssertInput[]; } = await load();
-    for (const item of (editor.tools.filter((entry: { name: string; description: string; input: TSchema; options?: { namespace?: string; permission?: string; }; execute: (input: unknown, context: FakeToolContext) => Promise<unknown>; }) : boolean => entry.name !== "job") as unknown as Iterable<{ name: string; description: string; input: TSchema; options?: { namespace?: string; permission?: string; }; execute: (input: unknown, context: FakeToolContext) => Promise<unknown>; }>)) {
+    const sourceItem: Iterable<{ name: string; description: string; input: TSchema; options?: { namespace?: string; permission?: string; }; execute: (input: unknown, context: FakeToolContext) => Promise<unknown>; }> = editor.tools.filter((entry: { name: string; description: string; input: TSchema; options?: { namespace?: string; permission?: string; }; execute: (input: unknown, context: FakeToolContext) => Promise<unknown>; }) : boolean => entry.name !== "job");
+    for (const item of sourceItem) {
       expect(item.input.properties.background).toBeDefined();
     }
     expect(tool(editor, "job").options).toMatchObject({ namespace: "fs", permission: "fs_job" });
@@ -59,10 +62,10 @@ describe("background fs jobs", () : void => {
   it("returns immediately, then waits for the job and returns its result", async () : Promise<void> => {
     const { root, editor }: { root: string; } & { context: FakePluginContext; editor: FakeEditor; permissionRequests: PermissionAssertInput[]; } = await load();
     const { result, payload }: { result: { content: string; metadata: Record<string, unknown>; }; payload: Record<string, unknown>; } = await start(
-                                                                                                                                                editor,
-                                                                                                                                                "mkdir",
-                                                                                                                                                { path: "background", verbose: true },
-                                                                                                                                              );
+      editor,
+      "mkdir",
+      { path: "background", verbose: true },
+    );
     expect(payload).toMatchObject({ tool: "mkdir", state: "running" });
     expect(result.metadata).toMatchObject({
       ok: true,
@@ -114,10 +117,10 @@ describe("background fs jobs", () : void => {
     });
 
     const { payload }: { result: { content: string; metadata: Record<string, unknown>; }; payload: Record<string, unknown>; } = await start(
-                                                                                                                                        editor,
-                                                                                                                                        "mkdir",
-                                                                                                                                        { path: "blocked" },
-                                                                                                                                      );
+      editor,
+      "mkdir",
+      { path: "blocked" },
+    );
     await asserted;
     const job: { name: string; description: string; input: TSchema; options?: { namespace?: string; permission?: string; }; execute: (input: unknown, context: FakeToolContext) => Promise<unknown>; } = tool(editor, "job");
 
@@ -159,10 +162,10 @@ describe("background fs jobs", () : void => {
   it("returns a failed job status when the background tool fails", async () : Promise<void> => {
     const { editor }: { root: string; } & { context: FakePluginContext; editor: FakeEditor; permissionRequests: PermissionAssertInput[]; } = await load();
     const { payload }: { result: { content: string; metadata: Record<string, unknown>; }; payload: Record<string, unknown>; } = await start(
-                                                                                                                                        editor,
-                                                                                                                                        "mkdir",
-                                                                                                                                        { path: "missing/child" },
-                                                                                                                                      );
+      editor,
+      "mkdir",
+      { path: "missing/child" },
+    );
     const job: { name: string; description: string; input: TSchema; options?: { namespace?: string; permission?: string; }; execute: (input: unknown, context: FakeToolContext) => Promise<unknown>; } = tool(editor, "job");
     const waited: { content: string; metadata: Record<string, unknown>; } = (await job.execute(
       {

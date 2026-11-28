@@ -50,12 +50,14 @@ export const foldTool: ToolSpec<Input> = {
     const data: Buffer<ArrayBufferLike> = await collect(inputStream(targets.map((target: { requested: string; full: string; target: ResolvedTarget; }) : string => target.full), io.stdin));
     const width: number = input.width ?? 80;
     const output: string[] = [];
-    for await (const line of (lines({ async *[Symbol.asyncIterator]() : AsyncGenerator<Buffer<ArrayBufferLike>, void, unknown> { yield data; } }) as unknown as AsyncIterable<{ text: string; newline: boolean; }>)) {
-      for (const chunk of (wrap(
-                               line.text,
-                               width,
-                               input.spaces === true,
-                             ) as unknown as Iterable<string>)) output.push(`${chunk}\n`);
+    const lineStream: AsyncIterable<{ text: string; newline: boolean; }> = lines({ async *[Symbol.asyncIterator]() : AsyncGenerator<Buffer<ArrayBufferLike>, void, unknown> { yield data; } });
+    for await (const line of lineStream) {
+      const chunks: Iterable<string> = wrap(
+        line.text,
+        width,
+        input.spaces === true,
+      );
+      for (const chunk of chunks) output.push(`${chunk}\n`);
     }
     return textResult(output.join(""), { lines: output.length });
   },
