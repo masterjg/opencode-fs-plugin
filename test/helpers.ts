@@ -106,14 +106,6 @@ function denied(options: RunSpecOptions, action: string, resources: readonly str
   return false;
 }
 
-export async function runSchema<T>(
-  schema: TSchema,
-  rawInput: unknown,
-  label?: string,
-): Promise<T> {
-  return parseSchema<T>(schema, rawInput, label);
-}
-
 export async function pathExists(target: string): Promise<boolean> {
   try {
     await fs.lstat(target);
