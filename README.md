@@ -900,6 +900,14 @@ A small number of OS-error branches are marked with `/* v8 ignore next */` when
 they cannot be produced deterministically; all tool logic and normal error
 paths are exercised.
 
+`overrides` pins `glob` and `minimatch` to patched majors because
+`@opencode/util`, a dev-only dependency of `@opencode/plugin`, still pins
+versions covered by GHSA-3g3m-2fjr-6pw4 and GHSA-g3hv-75wg-m249. Drop the
+overrides once upstream moves. Fresh installs still print deprecation notices
+for the `@opentelemetry/sdk-trace-*` 2.8.0 packages that `@opencode/util` pins
+and for `node-domexception`, whose every published version is deprecated; both
+come from that dev-only tree.
+
 ## Releases
 
 Every push to `main` runs `.github/workflows/release.yml`. It reads the version
