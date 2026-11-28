@@ -1,6 +1,7 @@
 # Compatibility specification
 
-This fork targets Linux and Node 22+. Tool names follow native commands; option
+This fork targets Linux only (the package declares `os: ["linux"]`) and requires
+Node.js >=22.22.2. Tool names follow native commands; option
 fields follow the native long options. The model-facing tools are grouped under
 the `fs` namespace (`tools.fs.cp`, direct `fs_cp`).
 
@@ -298,10 +299,10 @@ Aliases are accepted only where noted: `path` for one `paths` element (`stat`,
   flow. Completed decision ids are retained in a bounded 1024-entry window so a
   replay is rejected without unbounded memory. There is no direct-route
   fallback.
-- On Linux T2 and macOS procage reports the `net-relay` gap; a relay control
-  server that cannot start is treated the same way. The run retries once with
-  networking off (`net: "none"`), no resolver sockets, and no macOS resolver
-  exception, and reports `networkMode: "disabled"` plus `networkReason`.
+- On Linux T2 procage reports the `net-relay` gap; a relay control server that
+  cannot start is treated the same way. The run retries once with networking off
+  (`net: "none"`), no resolver sockets, and reports `networkMode: "disabled"`
+  plus `networkReason`.
 - External proxy variables (`HTTP_PROXY`, `HTTPS_PROXY`, `ALL_PROXY`,
   `NO_PROXY`, lowercase forms, and npm proxy variables) are passed explicitly
   because they are not in the preset environment allowlist. The relay treats
@@ -336,7 +337,7 @@ Aliases are accepted only where noted: `path` for one `paths` element (`stat`,
 - A non-zero exit is a normal result, not a tool error.
 - `procage` is lazy-loaded; if the host cannot load it, `fs.command` fails with
   `unsupported` while the other fs tools continue to work. Requires Linux
-  x64/arm64, glibc 2.28+, and Node 22.12+. On kernels before Landlock ABI 6,
+  x64/arm64, glibc 2.28+, and Node 22.22.2+. On kernels before Landlock ABI 6,
   signals are relaxed from self-and-children to same-user, as procage requires.
   The trust-handoff class is waived so package tools can update workspace files
   such as `.git/hooks`; the `fs_command` permission remains the trust boundary.

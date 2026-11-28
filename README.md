@@ -443,10 +443,10 @@ same as every other tool. If a path stays blocked after approval, the result
 reports `violations` and a `hint`. `fs.command` also kills every process it started
 when the run ends, including detached descendants.
 
-On Linux T2 and on macOS the relay is unavailable, and a relay control server
-that cannot start is treated the same way. `fs.command` retries the same run once
-with networking off: the policy stays `net: "none"`, no resolver sockets are
-granted, and macOS gets no resolver exception. The result carries
+On Linux T2 the relay is unavailable, and a relay control server that cannot
+start is treated the same way. `fs.command` retries the same run once with
+networking off: the policy stays `net: "none"` and no resolver sockets are
+granted. The result carries
 `networkMode: "disabled"` and a `networkReason`; there is no direct-IP fallback. Every flow decision is
 fail-closed: a denial, a closed control link, an oversized or malformed frame,
 a missing HELLO, or a decision timeout refuses the flow. The control socket
@@ -487,7 +487,7 @@ await tools.fs.pipe({
 ```
 
 The command asserts `fs_command`, returns stdout/stderr in full, and treats a non-zero exit as
-a normal result. Procage requires Linux x64/arm64, glibc 2.28+, and Node 22.12+.
+a normal result. Procage requires Linux x64/arm64, glibc 2.28+, and Node 22.22.2+.
 On kernels before Landlock ABI 6, signal isolation relaxes to same-user. The
 trust-handoff class is waived so package tools can update workspace files such as
 `.git/hooks`; the `fs_command` permission remains the trust boundary.
@@ -681,7 +681,8 @@ Then use `./node_modules/opencode-fs-plugin` in `plugins` and
 }
 ```
 
-The plugin exports TypeScript source directly and targets Node 22+.
+The plugin exports TypeScript source directly and requires Node.js >=22.22.2
+on Linux; the package declares `os: ["linux"]`.
 
 ## Skill discovery
 
@@ -881,13 +882,13 @@ Run `npm ci` once, then use the `code:*` gates:
 | `code:docstrings` | JSDoc rules plus `@param`/`@returns` type comparison against TypeScript |
 | `code:dry` | jscpd TypeScript duplication above the calibrated threshold |
 | `code:lint` | ESLint with typescript-eslint, Unicorn, Node, JSDoc, complexity and formatting rules |
-| `code:refurb` | Reuses the Unicorn/Node modernization rules from `code:lint`; run it alone when only that subset matters |
+| `code:refurb` | The Unicorn modernization subset; fails on a nonconforming source |
 | `code:standards` | Explicit type annotations, file/directory budgets and module shape |
 | `code:test` | Vitest without coverage |
 | `code:types` | `tsc --noEmit` |
-| `code:upgrade` | `npm outdated`, informational and non-blocking |
+| `code:upgrade` | Non-mutating check for source that still has a pending modernization fix |
 
-`code:all` is the local equivalent of CI plus the stricter standards gates.
+`code:all` runs the checks in order; `code:coverage` is the single test run.
 `npm run coverage` enforces 100% statements, branches, functions and lines.
 A small number of OS-error branches are marked with `/* v8 ignore next */` when
 they cannot be produced deterministically; all tool logic and normal error
@@ -896,7 +897,7 @@ paths are exercised.
 ## Releases
 
 Every push to `main` runs `.github/workflows/release.yml`. It reads the version
-from `package.json`, runs typecheck and the 100% coverage gate, packs the npm
+from `package.json`, runs `code:all` (the full validation set), packs the npm
 tarball, uploads it as a workflow artifact, publishes it to npm with provenance
 when the version is new, and creates a GitHub release tagged `v<version>` when
 that release does not exist yet. Bump the version in `package.json` to publish a

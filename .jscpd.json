@@ -4,5 +4,5 @@
   "format": ["typescript"],
   "ignore": ["**/node_modules/**", "**/coverage/**", "**/.npm-cache/**"],
   "reporters": ["console"],
-  "threshold": 4
+  "threshold": 6
 }

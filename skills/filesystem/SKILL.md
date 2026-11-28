@@ -411,10 +411,10 @@ structured **write** violation (`file-write-*`). Read, exec, network, and
 unknown operations never add a write rule; otherwise no path grant is inferred
 and access stays denied — pre-grant the path or configure a rule. A path printed
 on stdout or stderr is reported, never auto-approved. Denied access returns
-`violations` and a `hint`. On Linux T2 or macOS the relay is unavailable, and a
-relay control server that cannot start is treated the same way: the run
-retries once with networking off (`net: "none"`, no resolver sockets, no macOS
-resolver grant) and reports `networkMode: "disabled"` plus `networkReason`. A
+`violations` and a `hint`. On Linux T2 the relay is unavailable, and a relay
+control server that cannot start is treated the same way: the run retries once
+with networking off (`net: "none"`, no resolver sockets) and reports
+`networkMode: "disabled"` plus `networkReason`. A
 denial, lost control link, malformed frame, or decision timeout refuses the
 flow; there is no direct-IP fallback. `command` is a bare name, `args` are
 literal, and `cwd` is sandboxed. Direct calls return JSON with
@@ -434,7 +434,7 @@ await tools.fs.pipe({
 A non-zero exit is a normal result; permission denial, timeout, and abort are
 handled explicitly. Procage kills every process the run started, including
 detached descendants, and returns captured stdout/stderr in full. It requires Linux
-x64/arm64, glibc 2.28+, and Node 22.12+.
+x64/arm64, glibc 2.28+, and Node 22.22.2+.
 
 ## Batch independent calls
 
@@ -695,10 +695,10 @@ await tools.fs.curl({
 
 ## Limits
 
-- Linux only; there is no Windows branch.
+- Linux only (`os: ["linux"]`); there is no Windows or macOS branch.
 - `fs.sed` supports `s<delim>pattern<delim>replacement<delim>flags` with `g`,
   `i` and `p`. It is not a full sed interpreter.
-- `fs.command` requires procage: Linux x64/arm64, glibc 2.28+, Node 22.12+.
+- `fs.command` requires procage: Linux x64/arm64, glibc 2.28+, Node 22.22.2+.
   Network egress needs Linux T1; elsewhere networking is disabled. External
   paths are denied until approved.
 - `fs.find` has no arbitrary `-exec`; use `action: "delete"`/`"trash"` for the
