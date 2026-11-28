@@ -10,7 +10,7 @@ import { ESLint } from "eslint";
 const repoRoot = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 
 const eslint = new ESLint({
-  cwd: path.join(repoRoot, "scripts"),
+  cwd: repoRoot,
   fix: false,
   overrideConfigFile: path.join(repoRoot, "eslint.refurb.config.js"),
   errorOnUnmatchedPattern: false,
