@@ -87,13 +87,11 @@ function snapshot(job: JobRecord): JobStatus {
   };
 }
 
-
-
 /**
  * Tracks background jobs and their result files.
  */
 export class JobManager {
-  private readonly jobs = new Map<string, JobRecord>();
+  private readonly jobs: Map<string, JobRecord> = new Map<string, JobRecord>();
   private readonly dir: string;
   private readonly limit: number;
   private readonly ttlMs: number;
@@ -181,7 +179,7 @@ export class JobManager {
    * Reserve both a running slot and a retained slot. The check, eviction and
    * insertion run under one admission lock, so two concurrent starts cannot
    * both observe free capacity and then both insert.
-   
+
  *
  * @param {string} tool
  * @param {string} owner
@@ -229,7 +227,7 @@ export class JobManager {
    * Evict the oldest finished jobs until one slot remains for a new job.
    * Running jobs are never evicted; if only running jobs remain, the caller
    * fails with `busy` rather than growing the retained window.
-   
+
  *
  * @returns {Promise<void>}
  */
@@ -334,7 +332,7 @@ export class JobManager {
    * directory keeps working; any symlink, non-directory, root, or inaccessible
    * component fails before a chmod or write. A resolve/check-to-syscall race
    * remains possible, so this is a guardrail, not a kernel boundary.
-   
+
  *
  * @returns {Promise<void>}
  */

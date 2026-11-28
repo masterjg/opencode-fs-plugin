@@ -32,7 +32,7 @@ export function parseMode(
   mode: string,
   base: number,
   isDirectory: boolean,
-  umask = 0o022,
+  umask: number = 0o022,
 ): number {
   if (typeof mode !== "string" || mode.length === 0) {
     throw new FsError("mode is empty.", "invalid");

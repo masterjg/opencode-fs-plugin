@@ -18,7 +18,7 @@ afterEach(async () => {
   for (const root of roots.splice(0)) await fs.rm(root, { recursive: true, force: true });
 });
 
-async function setup() {
+async function setup(): Promise<{ root: string; sb: Sandbox; }> {
   const root = await makeRoot("fs-batch1-owner-");
   roots.push(root);
   return { root, sb: await Sandbox.create(root) };
@@ -79,7 +79,7 @@ describe("sync and dd", () => {
     const status = await runSpec(ddTool, { input: "in", blockSize: 4, count: 1, status: true }, sb);
     expect(status.result.stdout.toString()).toContain("bytes copied");
     const stdout = await runSpec(ddTool, { blockSize: 2 }, sb, {
-      stdin: (async function* () {
+      stdin: (async function* (): AsyncGenerator<Buffer<ArrayBuffer>, void, unknown> {
         yield Buffer.from("abcdef");
       })(),
     });

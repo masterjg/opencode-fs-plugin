@@ -53,5 +53,3 @@ export const teeTool: ToolSpec<Input> = {
     return { stdout: data, exitCode: 0, metadata: { files: paths, append: input.append === true } };
   },
 };
-
-

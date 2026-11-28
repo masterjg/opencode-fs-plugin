@@ -7,9 +7,13 @@ import * as os from "node:os";
 import { Type, type TSchema } from "@sinclair/typebox";
 import { Plugin } from "@opencode/plugin";
 import { FsError } from "./core/errors.js";
-import { renderError, renderResult } from "./core/format.js";
+import { renderError, renderResult, type RenderedResult } from "./core/format.js";
 import { JobManager } from "./core/jobs.js";
-import { PermissionGate, type PermissionAssert } from "./core/permissions.js";
+import {
+  PermissionGate,
+  type PermissionAssert,
+  type PermissionAssertInput,
+} from "./core/permissions.js";
 import { clampConcurrency } from "./core/parallel.js";
 import { Sandbox } from "./core/sandbox.js";
 import { parseSchema } from "./core/schema.js";
@@ -240,12 +244,14 @@ export default Plugin.define({
           execute: async (input, context) => {
             try {
               const parsed = parseSchema<unknown>(schema, input, `${spec.name} input`);
-              const assertPermission: PermissionAssert = async (request) => {
+              const assertPermission: PermissionAssert = async (
+                request: PermissionAssertInput,
+              ): Promise<void> => {
                 await ctx.permission.assert(
                   request as unknown as Parameters<typeof ctx.permission.assert>[0],
                 );
               };
-              const permissionFor = (action: string) =>
+              const permissionFor = (action: string): PermissionGate =>
                 new PermissionGate(
                   {
                     sessionID: context.sessionID,
@@ -258,7 +264,7 @@ export default Plugin.define({
                   (full) => sandbox.resource(full),
                   assertPermission,
                 );
-              const runSpec = async (signal: AbortSignal) => {
+              const runSpec = async (signal: AbortSignal): Promise<RenderedResult> => {
                 const result = await spec.run(
                   {
                     sandbox,
@@ -392,7 +398,7 @@ export default Plugin.define({
       });
     });
 
-    return () => {
+    return (): void => {
       jobs.dispose();
       void registration.dispose();
     };

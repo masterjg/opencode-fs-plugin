@@ -124,13 +124,15 @@ function route(request: IncomingMessage, response: ServerResponse): void {
   }
 }
 
-async function setup() {
+async function setup(): Promise<{ root: string; sb: Sandbox; }> {
   const root = await makeRoot("fs-curl-");
   roots.push(root);
   return { root, sb: await Sandbox.create(root) };
 }
 
-async function run(input: Record<string, unknown>) {
+async function run(
+  input: Record<string, unknown>,
+): Promise<{ root: string } & Awaited<ReturnType<typeof runSpec>>> {
   const { root, sb } = await setup();
   const result = await runSpec(curlTool, input, sb);
   return { root, ...result };

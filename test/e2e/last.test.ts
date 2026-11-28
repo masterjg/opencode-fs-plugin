@@ -35,7 +35,7 @@ describe("remaining option branches", () => {
   it("covers cat delete marker and cut file paths", async () => {
     const { root, sb } = await setup();
     await fs.writeFile(path.join(root, "cut"), "a:b:c");
-    const cat = await runSpec(catTool, { showNonPrinting: true }, sb, { stdin: new (class { async *[Symbol.asyncIterator]() { yield Buffer.from([127, 10]); } })() });
+    const cat = await runSpec(catTool, { showNonPrinting: true }, sb, { stdin: new (class { async *[Symbol.asyncIterator](): AsyncGenerator<Buffer<ArrayBuffer>, void, unknown> { yield Buffer.from([127, 10]); } })() });
     expect(cat.result.stdout.toString()).toContain("^?");
     const cut = await runSpec(cutTool, { paths: ["cut"], fields: "2", delimiter: ":" }, sb);
     expect(cut.result.stdout.toString()).toBe("b\n");
@@ -66,7 +66,7 @@ describe("remaining option branches", () => {
   it("covers grep missing stdin and no-match outcomes", async () => {
     const { sb } = await setup();
     await expect(runSpec(grepTool, { pattern: "x" }, sb)).rejects.toMatchObject({ code: "invalid" });
-    const noMatch = await runSpec(grepTool, { pattern: "zzz" }, sb, { stdin: new (class { async *[Symbol.asyncIterator]() { yield Buffer.from("a\n"); } })() });
+    const noMatch = await runSpec(grepTool, { pattern: "zzz" }, sb, { stdin: new (class { async *[Symbol.asyncIterator](): AsyncGenerator<Buffer<ArrayBuffer>, void, unknown> { yield Buffer.from("a\n"); } })() });
     expect(noMatch.result.exitCode).toBe(1);
   });
 
@@ -82,8 +82,8 @@ describe("remaining option branches", () => {
 
   it("covers tr backslash escapes and invalid ranges", async () => {
     const { sb } = await setup();
-    const result = await runSpec(trTool, { set1: "\\\\", set2: "x" }, sb, { stdin: new (class { async *[Symbol.asyncIterator]() { yield Buffer.from("a\\b\n"); } })() });
+    const result = await runSpec(trTool, { set1: "\\\\", set2: "x" }, sb, { stdin: new (class { async *[Symbol.asyncIterator](): AsyncGenerator<Buffer<ArrayBuffer>, void, unknown> { yield Buffer.from("a\\b\n"); } })() });
     expect(result.result.stdout.toString()).toContain("axb");
-    await expect(runSpec(trTool, { set1: "a-", set2: "x" }, sb, { stdin: new (class { async *[Symbol.asyncIterator]() { yield Buffer.from("a"); } })() })).resolves.toBeTruthy();
+    await expect(runSpec(trTool, { set1: "a-", set2: "x" }, sb, { stdin: new (class { async *[Symbol.asyncIterator](): AsyncGenerator<Buffer<ArrayBuffer>, void, unknown> { yield Buffer.from("a"); } })() })).resolves.toBeTruthy();
   });
 });

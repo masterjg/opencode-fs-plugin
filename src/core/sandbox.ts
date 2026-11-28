@@ -79,7 +79,7 @@ export class Sandbox {
     return candidate === this.root || candidate.startsWith(this.rootSep);
   }
 
-  /** Convert an absolute path to the permission resource form. 
+  /** Convert an absolute path to the permission resource form.
  *
  * @param {string} full
  * @returns {string}
@@ -94,7 +94,7 @@ export class Sandbox {
    * followed; an existing final symlink is left as the link itself so callers
    * can replace it (for example `ln -f`) instead of silently touching its
    * target.
-   
+
  *
  * @param {string} target
  * @returns {Promise<ResolvedTarget>}
@@ -119,7 +119,7 @@ export class Sandbox {
   /**
    * Resolve an existing target without following its final component. Used by
    * deletion, rename, lstat-style metadata, and symlink operations.
-   
+
  *
  * @param {string} target
  * @param {ResolveOptions} [options]
@@ -142,7 +142,7 @@ export class Sandbox {
     };
   }
 
-  /** Resolve an existing target, following a final symlink. 
+  /** Resolve an existing target, following a final symlink.
  *
  * @param {string} target
  * @returns {Promise<ResolvedTarget>}
@@ -171,7 +171,7 @@ export class Sandbox {
    * Resolve the real path a following syscall will mutate. Existing final
    * symlinks and chains are followed; a dangling link resolves to the path its
    * target would create, so callers can gate that location before writing.
-   
+
  *
  * @param {string} target
  * @returns {Promise<ResolvedTarget>}
@@ -214,7 +214,7 @@ export class Sandbox {
     }
   }
 
-  /** Resolve the parent of a target that may be created or replaced. 
+  /** Resolve the parent of a target that may be created or replaced.
  *
  * @param {string} target
  * @returns {Promise<ResolvedTarget>}
@@ -233,7 +233,7 @@ export class Sandbox {
     };
   }
 
-  async lstat(full: string, label = full): Promise<Awaited<ReturnType<typeof fs.lstat>>> {
+  async lstat(full: string, label: string = full): Promise<Awaited<ReturnType<typeof fs.lstat>>> {
     try {
       return await fs.lstat(full);
     } catch (error) {
@@ -244,7 +244,7 @@ export class Sandbox {
     }
   }
 
-  async stat(full: string, label = full): Promise<Awaited<ReturnType<typeof fs.stat>>> {
+  async stat(full: string, label: string = full): Promise<Awaited<ReturnType<typeof fs.stat>>> {
     try {
       return await fs.stat(full);
     } catch (error) {
@@ -276,7 +276,7 @@ export class Sandbox {
     }
   }
 
-  /** Refuse destructive operations on the root, its ancestors, and core paths. 
+  /** Refuse destructive operations on the root, its ancestors, and core paths.
  *
  * @param {string} full
  */
@@ -293,7 +293,7 @@ export class Sandbox {
     }
   }
 
-  /** Boundary directory used for the external_directory permission. 
+  /** Boundary directory used for the external_directory permission.
  *
  * @param {string} full
  * @param {"file" | "directory"} kind

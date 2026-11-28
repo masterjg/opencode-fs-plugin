@@ -113,7 +113,7 @@ describe("command cwd symlink boundary", () => {
     const marker = path.join(realOutside, "spawned.txt");
     const requests: PermissionAssertInput[] = [];
     const context = { sessionID: "ses_test", agent: "worker", messageID: "msg_test", id: "call_test" };
-    const assert = async (request: PermissionAssertInput) => {
+    const assert = async (request: PermissionAssertInput): Promise<void> => {
       requests.push(request);
       if (request.action === "external_directory") throw new Error("external denied by test");
     };
@@ -453,7 +453,7 @@ describe("curl redirect security", () => {
     const harness = makePluginHarness(root);
     const cleanup = (await plugin.setup(harness.context as never)) as () => void;
     cleanups.push(cleanup);
-    harness.context.permission.assert = async (request) => {
+    harness.context.permission.assert = async (request: PermissionAssertInput): Promise<void> => {
       if (request.resources.includes(`${fixture.url}/blocked`)) {
         throw new Error("redirect hop denied");
       }
@@ -468,7 +468,12 @@ describe("curl redirect security", () => {
 });
 
 describe("curl permission propagation", () => {
-  async function loadCurl(root: string) {
+  async function loadCurl(
+    root: string,
+  ): Promise<{
+    harness: ReturnType<typeof makePluginHarness>;
+    tool: ReturnType<typeof makePluginHarness>["editor"]["tools"][number];
+  }> {
     const harness = makePluginHarness(root);
     const cleanup = (await plugin.setup(harness.context as never)) as () => void;
     cleanups.push(cleanup);
@@ -481,7 +486,7 @@ describe("curl permission propagation", () => {
     const root = await makeRoot("fs-curl-deny-");
     roots.push(root);
     const { harness, tool } = await loadCurl(root);
-    harness.context.permission.assert = async () => {
+    harness.context.permission.assert = async (): Promise<never> => {
       throw new Error("permission denied by test");
     };
     await expect(
@@ -501,7 +506,7 @@ describe("curl permission propagation", () => {
     });
     const { harness, tool } = await loadCurl(root);
     const requests: PermissionAssertInput[] = [];
-    harness.context.permission.assert = async (request) => {
+    harness.context.permission.assert = async (request: PermissionAssertInput): Promise<void> => {
       requests.push(request);
     };
 
@@ -528,7 +533,7 @@ describe("curl permission propagation", () => {
       response.end("body");
     });
     const { harness, tool } = await loadCurl(root);
-    harness.context.permission.assert = async (request) => {
+    harness.context.permission.assert = async (request: PermissionAssertInput): Promise<void> => {
       if (request.action === "external_directory") throw new Error("external denied by test");
     };
     await expect(
@@ -735,7 +740,7 @@ describe("job retention cap", () => {
 
     let maxRetained = 0;
     let maxRunning = 0;
-    const snapshot = () => {
+    const snapshot = (): void => {
       const rows = manager.list();
       maxRetained = Math.max(maxRetained, rows.length);
       maxRunning = Math.max(maxRunning, rows.filter((row) => row.state === "running").length);
@@ -775,7 +780,7 @@ describe("job retention cap", () => {
     roots.push(dir);
     const manager = makeManager(dir, { limit: 2, retainedLimit: 20 });
     const releases: Array<(value: RenderedResult) => void> = [];
-    const run = () =>
+    const run = (): Promise<RenderedResult> =>
       new Promise<RenderedResult>((resolve) => {
         releases.push(resolve);
       });
@@ -800,7 +805,10 @@ describe("job retention cap", () => {
 });
 
 describe("job ownership", () => {
-  async function loadJobPlugin() {
+  async function loadJobPlugin(): Promise<{
+    mkdir: ReturnType<typeof makePluginHarness>["editor"]["tools"][number];
+    job: ReturnType<typeof makePluginHarness>["editor"]["tools"][number];
+  }> {
     const root = await makeRoot("fs-jobs-owner-");
     roots.push(root);
     const harness = makePluginHarness(root, { jobDir: path.join(root, "jobs") });
@@ -812,7 +820,7 @@ describe("job ownership", () => {
     return { mkdir, job };
   }
 
-  const session = (sessionID: string) => ({ ...makeToolContext(), sessionID });
+  const session = (sessionID: string): { sessionID: string; agent: string; messageID: string; id: string; signal: AbortSignal; } => ({ ...makeToolContext(), sessionID });
 
   it("scopes list, status, wait and cancel to the originating session", async () => {
     const { mkdir, job } = await loadJobPlugin();

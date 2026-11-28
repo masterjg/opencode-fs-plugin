@@ -53,6 +53,36 @@ a tool.
 - `skills/filesystem/SKILL.md` — shipped skill. Keep it byte-identical to
   `/var/home/marius/.config/opencode/skills/filesystem/SKILL.md`.
 
+## TypeScript standards
+
+`npm run code:standards` runs `scripts/check-standards.mjs` through the
+TypeScript compiler API. It is a separate gate from ESLint because these rules
+need whole-file structure:
+
+- Functions, methods, class fields, and exported or mutable module bindings
+  carry explicit types. Inline callbacks and object members covered by a
+  declared interface (`ToolSpec.run`) rely on contextual typing; local
+  bindings rely on inference.
+- JSDoc on exported declarations uses `@param {Type}` and `@returns {Type}`;
+  `npm run docstrings` checks every tag against the compiler signature.
+- Per-file budgets: 850 lines (test 1750), 25 top-level functions (test 20),
+  summed function complexity 170 (test 140), 25 exports (test 10), 2 exported
+  classes (test 1). The Python reference is 200 lines, 10 functions, complexity
+  40, 10 exports, 1 class; the larger caps are the smallest that fit the
+  one-tool-per-file command implementations and the security regression
+  matrices without splitting either.
+- Directory budgets: 20 TypeScript files except `src/tools` (65) and
+  `test/e2e` (40), where one command or security matrix per file is deliberate.
+- Every `src/tools/*.ts` module exports one `ToolSpec`, or two when a
+  compressor and decompressor share a format (`gzip`/`gunzip`, `zip`/`unzip`).
+- Imports stay above executable statements.
+
+Formatting, blank lines, trailing commas, spacing, and collection layout are
+enforced by the ESLint rules in `eslint.config.js`. Complexity above 7 is
+enforced per function; the existing 107 legacy functions are recorded in
+`eslint-suppressions.json`, and new violations are not suppressed. Prune that
+file when a suppressed function drops below the cap.
+
 ## Validation and self-review
 
 CI (`.github/workflows/ci.yml`) runs Node 22, 24 and 26 on Ubuntu and is the

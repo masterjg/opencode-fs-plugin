@@ -15,7 +15,9 @@ afterEach(async () => {
   for (const root of roots.splice(0)) await fs.rm(root, { recursive: true, force: true });
 });
 
-async function load(options: Record<string, unknown> = {}) {
+async function load(
+  options: Record<string, unknown> = {},
+): Promise<{ root: string } & ReturnType<typeof makePluginHarness>> {
   const root = await makeRoot();
   roots.push(root);
   const harness = makePluginHarness(root, options);
@@ -404,7 +406,7 @@ describe("plugin execution", () => {
     const root = await makeRoot();
     roots.push(root);
     const harness = makePluginHarness(root);
-    harness.context.permission.assert = async () => {
+    harness.context.permission.assert = async (): Promise<never> => {
       throw new Error("denied");
     };
     await plugin.setup(harness.context as never);

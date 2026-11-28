@@ -77,5 +77,3 @@ export function textResult(
 ): ToolResult {
   return { stdout: Buffer.from(text, "utf8"), exitCode, metadata };
 }
-
-

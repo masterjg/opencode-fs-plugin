@@ -51,11 +51,11 @@ vi.mock("procage", async () => {
   }
 
   class Policy {
-    static preset() {
+    static preset(): { toJSON: () => { fs: never[]; net: string; ipc: { unix_sockets: never[]; }; }; } {
       return { toJSON: () => ({ fs: [], net: "none", ipc: { unix_sockets: [] } }) };
     }
 
-    static fromJSON() {
+    static fromJSON(): Record<string, never> {
       return {};
     }
   }
@@ -72,7 +72,7 @@ vi.mock("procage", async () => {
       state.abortInCage?.abort();
     }
 
-    async spawn() {
+    async spawn(): Promise<{ output: () => Promise<{ stdout: Buffer<ArrayBuffer>; stderr: Buffer<ArrayBuffer>; exitCode: number; signal: null; timedOut: boolean; }>; violations: () => Promise<ViolationLike[]>; kill: () => void; close: () => void; }> {
       state.spawns++;
       return {
         output: async () => ({
@@ -133,7 +133,7 @@ const relayDenial = (target: string): ViolationLike => ({
   message: `relay denied ${target}`,
 });
 
-const filesystemDenial = (target: string, operation = "file-write-data"): ViolationLike => ({
+const filesystemDenial = (target: string, operation: string = "file-write-data"): ViolationLike => ({
   pid: 123,
   process: "node",
   operation,

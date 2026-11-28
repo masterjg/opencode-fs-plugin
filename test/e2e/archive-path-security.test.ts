@@ -99,7 +99,7 @@ function resources(run: GatedRun, action: string): string[] {
   return run.requests.filter((request) => request.action === action).flatMap((request) => request.resources);
 }
 
-async function setup() {
+async function setup(): Promise<{ root: string; outside: string; outsideFile: string; sb: Sandbox; }> {
   const root = await makeRoot("fs-sec-archive-");
   const outside = await makeRoot("fs-sec-archive-out-");
   roots.push(root, outside);
@@ -234,14 +234,14 @@ describe("final symlink output writes", () => {
   it("streams to an output and wraps a failing stream", async () => {
     const { root } = await setup();
     const target = path.join(root, "streamed");
-    await writeOutput(target, (async function* () {
+    await writeOutput(target, (async function* (): AsyncGenerator<Buffer<ArrayBuffer>, void, unknown> {
       yield Buffer.from("a");
       yield Buffer.from("b");
     })());
     expect(await fs.readFile(target, "utf8")).toBe("ab");
 
     // eslint-disable-next-line require-yield -- the rejected iterable must fail before yielding
-    await expect(writeOutput(path.join(root, "failed"), (async function* () {
+    await expect(writeOutput(path.join(root, "failed"), (async function* (): AsyncGenerator<never, never, unknown> {
       throw new Error("stream failed");
     })())).rejects.toMatchObject({ code: "io" });
   });
@@ -821,7 +821,7 @@ describe("final review hardening", () => {
   it("preserves empty pipe output for a non-Buffer stage result", async () => {
     const { root, sb } = await setup();
     const original = teeTool.run;
-    teeTool.run = (async () => ({
+    teeTool.run = (async (): Promise<{ stdout: Buffer; exitCode: 0; }> => ({
       stdout: undefined as unknown as Buffer,
       exitCode: 0,
     })) as typeof teeTool.run;
@@ -1674,7 +1674,7 @@ function arHeader(
   ].join("");
 }
 
-function newcEntry(name: string, data: Buffer, mode = 0o100644): Buffer {
+function newcEntry(name: string, data: Buffer, mode: number = 0o100644): Buffer {
   const nameBuffer = Buffer.from(`${name}\0`, "utf8");
   const fields = [1, mode, 0, 0, 1, 0, data.length, 0, 0, 0, 0, nameBuffer.length, 0];
   const header = `070701${fields.map((value) => value.toString(16).padStart(8, "0")).join("")}`;

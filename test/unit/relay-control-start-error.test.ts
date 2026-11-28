@@ -42,7 +42,7 @@ vi.mock("node:fs/promises", async (importOriginal) => {
 
 vi.mock("node:net", () => {
   class FakeNodeSocket implements FakeSocket {
-    destroyed = 0;
+    destroyed: number = 0;
 
     setNoDelay(): this {
       return this;

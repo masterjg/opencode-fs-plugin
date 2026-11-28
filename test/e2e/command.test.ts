@@ -111,7 +111,7 @@ async function startLocalFixture(address: string): Promise<LocalFixture> {
     server.on("error", () => {});
     try {
       await new Promise<void>((resolve, reject) => {
-        const onError = (error: Error) => reject(error);
+        const onError = (error: Error): void => reject(error);
         server.once("error", onError);
         server.listen(candidate, address, () => {
           server.off("error", onError);
@@ -1148,7 +1148,7 @@ describe("command environment", () => {
 });
 
 describe("command env files", () => {
-  function source(file: string, index = 0): EnvFileSource {
+  function source(file: string, index: number = 0): EnvFileSource {
     return { path: file, index };
   }
 
@@ -1455,7 +1455,7 @@ describe("command sandbox helpers", () => {
     violations: [],
     ...overrides,
   });
-  const violation = (target: string) => ({
+  const violation = (target: string): { pid: number; process: string; operation: string; target: string; deniedBy: string; repeats: number; message: string; } => ({
     pid: 1,
     process: "node",
     operation: "openat",
@@ -1467,7 +1467,7 @@ describe("command sandbox helpers", () => {
 
   it("discovers and filters blocked paths", async () => {
     const { root, sb } = await setup();
-    const write = (target: string) => ({ ...violation(target), operation: "file-write-data" });
+    const write = (target: string): { operation: string; pid: number; process: string; target: string; deniedBy: string; repeats: number; message: string; } => ({ ...violation(target), operation: "file-write-data" });
     const found = discoverExternalPaths(
       { sandbox: sb } as never,
       outcome({
@@ -1565,7 +1565,7 @@ describe("command sandbox helpers", () => {
 
   it("recognizes only an unsupported net-relay gap", async () => {
     const api = await import("procage");
-    const gap = (construct: string, kind: string) =>
+    const gap = (construct: string, kind: string): never =>
       ({ construct, kind, target: "linux", subject: null, accept: [] }) as never;
     expect(relayGapReason(new Error("x"), api)).toBeUndefined();
     expect(

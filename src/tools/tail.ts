@@ -158,7 +158,7 @@ function delay(ms: number, signal: AbortSignal): Promise<void> {
       signal.removeEventListener("abort", onAbort);
       resolve();
     }, ms);
-    const onAbort = () => {
+    const onAbort = (): void => {
       clearTimeout(timer);
       resolve();
     };

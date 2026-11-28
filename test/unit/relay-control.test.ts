@@ -45,10 +45,10 @@ interface FrameWaiter {
 }
 
 class Client {
-  private buffer = Buffer.alloc(0);
+  private buffer: Buffer<ArrayBuffer> = Buffer.alloc(0);
   private readonly frames: Buffer[] = [];
   private waiters: FrameWaiter[] = [];
-  private closed = false;
+  private closed: boolean = false;
   private readonly closePromise: Promise<void>;
   private resolveClose!: () => void;
 
@@ -88,7 +88,7 @@ class Client {
     this.send(encodeFrame(payload));
   }
 
-  async next(timeoutMs = 1000): Promise<Buffer> {
+  async next(timeoutMs: number = 1000): Promise<Buffer> {
     const frame = this.frames.shift();
     if (frame !== undefined) return frame;
     if (this.closed) throw new Error("control link closed");
@@ -105,7 +105,7 @@ class Client {
     });
   }
 
-  async expectClose(timeoutMs = 1000): Promise<void> {
+  async expectClose(timeoutMs: number = 1000): Promise<void> {
     if (this.closed) return;
     await Promise.race([
       this.closePromise,
@@ -137,7 +137,7 @@ class Client {
   }
 }
 
-function helloPayload(runId = 7n, pid = 4242, version = 1): Buffer {
+function helloPayload(runId: bigint = 7n, pid: number = 4242, version: number = 1): Buffer {
   const payload = Buffer.alloc(14);
   payload.writeUInt8(RELAY_HELLO, 0);
   payload.writeUInt8(version, 1);
@@ -146,11 +146,11 @@ function helloPayload(runId = 7n, pid = 4242, version = 1): Buffer {
   return payload;
 }
 
-function request(id: bigint, resource: string, port = 443, proto: 1 | 2 = 1): Buffer {
+function request(id: bigint, resource: string, port: number = 443, proto: 1 | 2 = 1): Buffer {
   return encodeDecisionRequest({ id, resource, port, proto });
 }
 
-function parseAck(payload: Buffer) {
+function parseAck(payload: Buffer): { type: number; version: number; protocol: number; maxInflight: number; runId: bigint; } {
   return {
     type: payload.readUInt8(0),
     version: payload.readUInt8(1),
@@ -160,7 +160,7 @@ function parseAck(payload: Buffer) {
   };
 }
 
-function parseDecision(payload: Buffer) {
+function parseDecision(payload: Buffer): { type: number; id: bigint; verdict: number; reason: string; } {
   const reasonLength = payload.readUInt16BE(10);
   return {
     type: payload.readUInt8(0),
@@ -178,7 +178,7 @@ function delay(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-async function eventually(check: () => boolean, timeoutMs = 1000): Promise<void> {
+async function eventually(check: () => boolean, timeoutMs: number = 1000): Promise<void> {
   const deadline = Date.now() + timeoutMs;
   while (!check()) {
     if (Date.now() > deadline) throw new Error("condition was not reached in time");
@@ -218,7 +218,7 @@ async function connect(server: RelayControlServer): Promise<Client> {
   return client;
 }
 
-async function handshake(client: Client, runId = 7n, pid = 4242): Promise<ReturnType<typeof parseAck>> {
+async function handshake(client: Client, runId: bigint = 7n, pid: number = 4242): Promise<ReturnType<typeof parseAck>> {
   client.sendPayload(helloPayload(runId, pid));
   return parseAck(await client.next());
 }

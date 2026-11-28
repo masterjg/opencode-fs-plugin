@@ -424,7 +424,7 @@ describe("filesystem option coverage", () => {
     await expect(runSpec(trTool, { set1: "[:bad" }, sb, { stdin: bufferStream("x") })).rejects.toMatchObject({
       code: "invalid",
     });
-    const carriage = await runSpec(trTool, { set1: "\\r", set2: "X" }, sb, { stdin: new (class { async *[Symbol.asyncIterator]() { yield Buffer.from("a\r"); } })() });
+    const carriage = await runSpec(trTool, { set1: "\\r", set2: "X" }, sb, { stdin: new (class { async *[Symbol.asyncIterator](): AsyncGenerator<Buffer<ArrayBuffer>, void, unknown> { yield Buffer.from("a\r"); } })() });
     expect(carriage.result.stdout.toString()).toContain("X");
     await runSpec(touchTool, { paths: ["exact"], date: "@0" }, sb);
     await expect(runSpec(touchTool, { paths: ["exact"], date: "@bad" }, sb)).rejects.toMatchObject({ code: "invalid" });

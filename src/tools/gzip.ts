@@ -158,5 +158,3 @@ async function exists(target: string): Promise<boolean> {
     return false;
   }
 }
-
-

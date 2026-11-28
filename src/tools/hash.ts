@@ -84,5 +84,3 @@ async function hashStream(algorithm: string, stream: AsyncIterable<Buffer>): Pro
   for await (const chunk of stream) hash.update(chunk);
   return hash.digest("hex");
 }
-
-

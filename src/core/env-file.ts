@@ -12,7 +12,7 @@ import { FsError, errorMessage, fromErrno, isMissing } from "./errors.js";
 import { mapLimit } from "./parallel.js";
 
 /** Largest configured env file the plugin reads, in bytes. */
-export const MAX_ENV_FILE_BYTES = 1024 * 1024;
+export const MAX_ENV_FILE_BYTES: number = 1024 * 1024;
 
 /** Escape sequences accepted inside a double-quoted value. */
 const DOUBLE_QUOTE_ESCAPES: Readonly<Record<string, string>> = {
@@ -73,7 +73,7 @@ function invalidLine(label: string, line: number, detail: string): FsError {
   return new FsError(`${label}: line ${line}: ${detail}`, "invalid");
 }
 
-/** A quoted value may be followed only by whitespace and an optional comment. 
+/** A quoted value may be followed only by whitespace and an optional comment.
  *
  * @param {string} label
  * @param {number} line

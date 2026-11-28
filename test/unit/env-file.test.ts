@@ -35,7 +35,7 @@ function source(file: string, index: number): EnvFileSource {
 }
 
 /** A reader that yields at most `chunkSize` bytes per call. */
-function fakeReader(data: Buffer, chunkSize = data.length): EnvFileReader {
+function fakeReader(data: Buffer, chunkSize: number = data.length): EnvFileReader {
   return {
     async read(buffer, offset, length, position) {
       const end = Math.min(position + Math.min(length, chunkSize), data.length);

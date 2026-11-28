@@ -425,7 +425,7 @@ export async function resolveGid(value: string): Promise<number> {
  * @param {Date} [now]
  * @returns {string}
  */
-export function formatDate(date: Date, now = new Date()): string {
+export function formatDate(date: Date, now: Date = new Date()): string {
   const month = date.toLocaleString("en-US", { month: "short" });
   const day = String(date.getDate()).padStart(2, " ");
   const sixMonths = 183 * 24 * 60 * 60 * 1000;

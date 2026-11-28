@@ -442,7 +442,7 @@ describe("mv destination hardening", () => {
     const destination = path.join(root, "dest");
     await fs.writeFile(source, "source");
     copyState.renameError = true;
-    copyState.beforeRename = async (_source, target) => {
+    copyState.beforeRename = async (_source: string, target: string): Promise<void> => {
       await fs.writeFile(target, "raced");
     };
 

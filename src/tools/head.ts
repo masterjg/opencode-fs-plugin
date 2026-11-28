@@ -73,7 +73,7 @@ export const headTool: ToolSpec<Input> = {
   },
 };
 
-async function takeLines(stream: AsyncIterable<Buffer>, count: number, skip = 0): Promise<Buffer> {
+async function takeLines(stream: AsyncIterable<Buffer>, count: number, skip: number = 0): Promise<Buffer> {
   const output: string[] = [];
   let seen = 0;
   let taken = 0;

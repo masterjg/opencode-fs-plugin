@@ -23,28 +23,28 @@ import { isIP } from "node:net";
  * Node sees: a DNS QNAME, TLS SNI, HTTP Host, QUIC SNI, or an IP literal.
  */
 
-export const RELAY_DECIDE_REQUEST = 1;
-export const RELAY_DECIDE_RESPONSE = 2;
-export const RELAY_HELLO = 3;
-export const RELAY_HELLO_ACK = 4;
+export const RELAY_DECIDE_REQUEST = 1 as const;
+export const RELAY_DECIDE_RESPONSE = 2 as const;
+export const RELAY_HELLO = 3 as const;
+export const RELAY_HELLO_ACK = 4 as const;
 
 /** Envelope version carried by HELLO and HELLO_ACK. */
-export const RELAY_MESSAGE_VERSION = 1;
+export const RELAY_MESSAGE_VERSION = 1 as const;
 /** Semantic protocol version announced by HELLO_ACK. */
-export const RELAY_PROTOCOL_VERSION = 1;
-export const RELAY_MAX_FRAME = 4096;
+export const RELAY_PROTOCOL_VERSION = 1 as const;
+export const RELAY_MAX_FRAME = 4096 as const;
 /**
  * The relay never names a resource longer than this: a DNS name is at most
  * 253 bytes and an IP literal is far shorter. procage enforces the same bound
  * before it asks; the server rejects an oversized request instead of
  * answering a resource no permission rule can cover.
  */
-export const RELAY_MAX_RESOURCE = 255;
+export const RELAY_MAX_RESOURCE = 255 as const;
 /** Reasons are diagnostic only and are truncated before they reach the wire. */
-export const RELAY_MAX_REASON_BYTES = 512;
+export const RELAY_MAX_REASON_BYTES = 512 as const;
 
-export const RELAY_PROTO_TCP = 1;
-export const RELAY_PROTO_UDP = 2;
+export const RELAY_PROTO_TCP = 1 as const;
+export const RELAY_PROTO_UDP = 2 as const;
 
 export type RelayProto = typeof RELAY_PROTO_TCP | typeof RELAY_PROTO_UDP;
 export type RelayVerdict = 0 | 1;
@@ -123,7 +123,7 @@ function isRelayResource(resource: string): boolean {
   return isHostName(resource);
 }
 
-/** Wrap one payload in the length prefix. 
+/** Wrap one payload in the length prefix.
  *
  * @param {Buffer} payload
  * @returns {Buffer}
@@ -138,7 +138,7 @@ export function encodeFrame(payload: Buffer): Buffer {
   return frame;
 }
 
-/** Read and validate the length prefix from a complete 4-byte header. 
+/** Read and validate the length prefix from a complete 4-byte header.
  *
  * @param {Buffer} header
  * @returns {number}
@@ -307,7 +307,7 @@ function assertType(payload: Buffer, expected: number, name: string): void {
   }
 }
 
-/** Truncate on a UTF-8 character boundary, never in the middle of a code point. 
+/** Truncate on a UTF-8 character boundary, never in the middle of a code point.
  *
  * @param {string} text
  * @param {number} maxBytes

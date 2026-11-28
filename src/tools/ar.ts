@@ -185,7 +185,7 @@ function decode(data: Buffer): Member[] {
   return members;
 }
 
-function decimalField(field: string, label: string, blankDefault = false): number {
+function decimalField(field: string, label: string, blankDefault: boolean = false): number {
   const text = field.trim();
   if (text === "") {
     if (blankDefault) return 0;

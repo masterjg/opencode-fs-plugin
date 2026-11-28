@@ -52,7 +52,7 @@ export async function* inputStream(
  */
 export async function collect(
   stream: AsyncIterable<Buffer>,
-  limit = Number.POSITIVE_INFINITY,
+  limit: number = Number.POSITIVE_INFINITY,
 ): Promise<Buffer> {
   const chunks: Buffer[] = [];
   let total = 0;
@@ -97,7 +97,7 @@ export async function* lines(
  * @param {boolean} [append]
  * @returns {Promise<void>}
  */
-export async function writeAll(path: string, data: AsyncIterable<Buffer> | Buffer, append = false): Promise<void> {
+export async function writeAll(path: string, data: AsyncIterable<Buffer> | Buffer, append: boolean = false): Promise<void> {
   let handle: Awaited<ReturnType<typeof fs.open>> | undefined;
   try {
     handle = await fs.open(path, append ? "a" : "w");

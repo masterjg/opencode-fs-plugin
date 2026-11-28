@@ -33,14 +33,14 @@ afterEach(async () => {
   for (const root of roots.splice(0)) await fs.rm(root, { recursive: true, force: true });
 });
 
-async function setup() {
+async function setup(): Promise<{ root: string; sb: Sandbox; }> {
   const root = await makeRoot("fs-batch1-cov-");
   roots.push(root);
   return { root, sb: await Sandbox.create(root) };
 }
 
-const stdin = (text: string) => ({
-  stdin: (async function* () {
+const stdin = (text: string): { stdin: AsyncGenerator<Buffer<ArrayBuffer>, void, unknown>; } => ({
+  stdin: (async function* (): AsyncGenerator<Buffer<ArrayBuffer>, void, unknown> {
     yield Buffer.from(text);
   })(),
 });

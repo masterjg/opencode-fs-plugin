@@ -21,20 +21,20 @@ import {
   type RelayVerdict,
 } from "./relay-protocol.js";
 
-export const RELAY_CONTROL_MAX_INFLIGHT = 64;
+export const RELAY_CONTROL_MAX_INFLIGHT = 64 as const;
 /**
  * Completed decision ids retained to reject a replay. procage allocates ids
  * monotonically and never reuses one, so only a recent duplicate can be a
  * protocol error; older ids are forgotten to keep a long run's memory
  * bounded. The Rust client keeps its own bounded late-answer queue.
  */
-export const RELAY_CONTROL_DECIDED_HISTORY = 1024;
+export const RELAY_CONTROL_DECIDED_HISTORY = 1024 as const;
 /**
  * Permission prompts are interactive, so the default is generous. The caller
  * can lower it; every timeout resolves to a deny.
  */
-export const RELAY_CONTROL_REQUEST_TIMEOUT_MS = 60_000;
-export const RELAY_CONTROL_HANDSHAKE_TIMEOUT_MS = 5_000;
+export const RELAY_CONTROL_REQUEST_TIMEOUT_MS = 60_000 as const;
+export const RELAY_CONTROL_HANDSHAKE_TIMEOUT_MS = 5_000 as const;
 
 const DIR_PREFIX = "opencode-relay-";
 const SOCKET_NAME = "control.sock";
@@ -86,17 +86,17 @@ export class RelayControlServer {
   readonly maxInflight: number;
 
   /** The Unix socket path once started; empty before start and after close. */
-  socketPath = "";
+  socketPath: string = "";
 
   private readonly assertNetwork: (resource: string) => Promise<void>;
   private readonly requestTimeoutMs: number;
   private readonly handshakeTimeoutMs: number;
   private readonly baseDir: string;
-  private dir = "";
+  private dir: string = "";
   private server!: net.Server;
   private session: ControlSession | undefined;
-  private connected = false;
-  private started = false;
+  private connected: boolean = false;
+  private started: boolean = false;
 
   constructor(options: RelayControlOptions) {
     this.runId = normalizeRunId(options.runId);
@@ -119,7 +119,7 @@ export class RelayControlServer {
     this.baseDir = options.baseDir ?? os.tmpdir();
   }
 
-  /** Number of decisions currently awaiting a permission result. 
+  /** Number of decisions currently awaiting a permission result.
  *
  * @returns {number}
  */
@@ -127,7 +127,7 @@ export class RelayControlServer {
     return this.session === undefined ? 0 : this.session.active.size;
   }
 
-  /** Number of recent completed ids kept to reject a replay. 
+  /** Number of recent completed ids kept to reject a replay.
  *
  * @returns {number}
  */
@@ -135,7 +135,7 @@ export class RelayControlServer {
     return this.session === undefined ? 0 : this.session.decided.size;
   }
 
-  /** Create the private directory, bind the socket, and begin listening. 
+  /** Create the private directory, bind the socket, and begin listening.
  *
  * @returns {Promise<string>}
  */
@@ -154,7 +154,7 @@ export class RelayControlServer {
       server.on("error", () => {});
       this.server = server;
       await new Promise<void>((resolve, reject) => {
-        const onError = (error: Error) => {
+        const onError = (error: Error): void => {
           reject(error);
         };
         server.once("error", onError);
@@ -186,7 +186,7 @@ export class RelayControlServer {
     }
   }
 
-  /** Stop listening, close the control link, and remove the socket directory. 
+  /** Stop listening, close the control link, and remove the socket directory.
  *
  * @returns {Promise<void>}
  */

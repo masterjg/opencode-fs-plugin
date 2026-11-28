@@ -23,7 +23,7 @@ import {
   readFrameLength,
 } from "../../src/core/relay-protocol.js";
 
-function helloPayload(runId = 7n, pid = 4242, version = RELAY_MESSAGE_VERSION): Buffer {
+function helloPayload(runId: bigint = 7n, pid: number = 4242, version: number = RELAY_MESSAGE_VERSION): Buffer {
   const payload = Buffer.alloc(14);
   payload.writeUInt8(RELAY_HELLO, 0);
   payload.writeUInt8(version, 1);
@@ -32,7 +32,7 @@ function helloPayload(runId = 7n, pid = 4242, version = RELAY_MESSAGE_VERSION): 
   return payload;
 }
 
-function parseHelloAck(frame: Buffer) {
+function parseHelloAck(frame: Buffer): { type: number; version: number; protocol: number; maxInflight: number; runId: bigint; } {
   const payload = frame.subarray(4);
   expect(frame.readUInt32BE(0)).toBe(payload.length);
   return {
@@ -44,7 +44,7 @@ function parseHelloAck(frame: Buffer) {
   };
 }
 
-function parseDecision(frame: Buffer) {
+function parseDecision(frame: Buffer): { type: number; id: bigint; verdict: number; reason: string; } {
   const payload = frame.subarray(4);
   expect(frame.readUInt32BE(0)).toBe(payload.length);
   const reasonLength = payload.readUInt16BE(10);

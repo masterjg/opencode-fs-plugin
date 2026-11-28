@@ -382,7 +382,7 @@ function safeName(name: string): string {
   return parts.join("/");
 }
 
-/** Encode one newc numeric field, rejecting values the format cannot hold. 
+/** Encode one newc numeric field, rejecting values the format cannot hold.
  *
  * @param {number} value
  * @returns {string}

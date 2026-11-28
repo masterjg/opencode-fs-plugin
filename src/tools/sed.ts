@@ -160,5 +160,3 @@ async function collectText(stream: AsyncIterable<Buffer>): Promise<string> {
   for await (const chunk of stream) text += chunk.toString("utf8");
   return text;
 }
-
-

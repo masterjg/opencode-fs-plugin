@@ -52,11 +52,11 @@ vi.mock("procage", () => {
   class CapabilityGapError extends Error {}
 
   class Policy {
-    static preset() {
+    static preset(): { toJSON: () => { fs: never[]; net: string; ipc: { unix_sockets: never[]; }; }; } {
       return { toJSON: () => ({ fs: [], net: "none", ipc: { unix_sockets: [] } }) };
     }
 
-    static fromJSON() {
+    static fromJSON(): Record<string, never> {
       return {};
     }
   }
@@ -66,7 +66,7 @@ vi.mock("procage", () => {
       state.cages++;
     }
 
-    async spawn() {
+    async spawn(): Promise<{ output: () => Promise<{ stdout: Buffer<ArrayBuffer>; stderr: Buffer<ArrayBuffer>; exitCode: number; signal: null; timedOut: boolean; }>; violations: () => Promise<never[]>; kill: () => void; close: () => void; }> {
       state.spawns++;
       if (state.spawnAborts) state.controller?.abort();
       if (state.spawnThrows) throw new Error("spawn failed");

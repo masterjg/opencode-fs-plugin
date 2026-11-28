@@ -114,7 +114,7 @@ function resourceList(run: GatedRun, action: string): string[] {
   return run.requests.filter((request) => request.action === action).flatMap((request) => request.resources);
 }
 
-async function setup() {
+async function setup(): Promise<{ root: string; outside: string; external: string; tree: string; sb: Sandbox; }> {
   const root = await makeRoot("fs-sec-root-");
   const outside = await makeRoot("fs-sec-outside-");
   roots.push(root, outside);

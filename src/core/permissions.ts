@@ -51,7 +51,7 @@ export class PermissionGate {
    * An empty list is a deliberate wildcard request; any other list saves its
    * exact resources, so "allow always" never widens a specific host or path to
    * every resource of the action.
-   
+
  *
  * @param {readonly string[]} resources
  * @returns {Promise<void>}
@@ -81,7 +81,7 @@ export class PermissionGate {
   /**
    * Assert only the external_directory boundary for targets outside the
    * project, without asserting this gate's action on their paths.
-   
+
  *
  * @param {readonly PermissionEntry[]} entries
  * @returns {Promise<void>}
@@ -111,7 +111,7 @@ export class PermissionGate {
    * `save` mirrors the asserted resources so a persisted "allow always" rule
    * stays as narrow as the request. The only wildcard is the explicit `*` the
    * caller asked for (an empty-call default or a supplied wildcard).
-   
+
  *
  * @param {string[]} resources
  * @returns {Promise<void>}
@@ -125,7 +125,7 @@ export class PermissionGate {
     });
   }
 
-  private base() {
+  private base(): { sessionID: string; agent: string; source: { type: "tool"; messageID: string; id: string; }; } {
     return {
       sessionID: this.context.sessionID,
       agent: this.context.agent,

@@ -306,5 +306,3 @@ function safeMember(name: string, strip: number): string | undefined {
   const stripped = parts.slice(strip);
   return stripped.length === 0 ? undefined : stripped.join(path.sep);
 }
-
-

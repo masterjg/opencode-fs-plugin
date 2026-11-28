@@ -17,7 +17,7 @@ afterEach(async () => {
   for (const root of roots.splice(0)) await fs.rm(root, { recursive: true, force: true });
 });
 
-async function setup() {
+async function setup(): Promise<{ root: string; sb: Sandbox; }> {
   const root = await makeRoot("fs-find-parity-");
   roots.push(root);
   await fs.mkdir(path.join(root, "sub"));
@@ -29,7 +29,7 @@ async function setup() {
   return { root, sb: await Sandbox.create(root) };
 }
 
-function lines(result: Awaited<ReturnType<typeof runSpec>>) {
+function lines(result: Awaited<ReturnType<typeof runSpec>>): string[] {
   return result.result.stdout.toString().trim().split("\n").filter(Boolean);
 }
 

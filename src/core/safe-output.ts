@@ -23,7 +23,7 @@ export async function resolveOutputTarget(sandbox: Sandbox, target: string): Pro
   return sandbox.resolveForWrite(target);
 }
 
-/** Permission boundary for a file output is its containing directory. 
+/** Permission boundary for a file output is its containing directory.
  *
  * @param {string} full
  * @returns {string}
@@ -44,8 +44,8 @@ export function outputBoundary(full: string): string {
  */
 export async function openOutput(
   full: string,
-  append = false,
-  mode = 0o666,
+  append: boolean = false,
+  mode: number = 0o666,
 ): Promise<fs.FileHandle> {
   const flags = append
     ? constants.O_WRONLY | constants.O_APPEND | constants.O_CREAT | constants.O_NOFOLLOW
@@ -101,7 +101,7 @@ export async function writeFully(
   }
 }
 
-/** Write a buffer or stream to an already-resolved output path. 
+/** Write a buffer or stream to an already-resolved output path.
  *
  * @param {string} full
  * @param {Buffer | AsyncIterable<Buffer>} data
@@ -114,8 +114,8 @@ export async function writeFully(
 export async function writeOutput(
   full: string,
   data: Buffer | AsyncIterable<Buffer>,
-  append = false,
-  mode = 0o666,
+  append: boolean = false,
+  mode: number = 0o666,
   signal?: AbortSignal,
   finalMode?: number,
 ): Promise<void> {
@@ -179,23 +179,23 @@ export async function chmodDirectoryNoFollow(full: string, mode: number): Promis
 
 export type ArchiveEntryKind = "file" | "directory" | "symlink";
 
-/** File bits safe to apply: strip suid/sgid/sticky, then respect umask. 
+/** File bits safe to apply: strip suid/sgid/sticky, then respect umask.
  *
  * @param {number} mode
  * @param {number} [umask]
  * @returns {number}
  */
-export function safeMode(mode: number, umask = process.umask()): number {
+export function safeMode(mode: number, umask: number = process.umask()): number {
   return (mode & 0o777) & ~umask;
 }
 
-/** Directory bits: strip suid/sgid, preserve sticky, then respect umask. 
+/** Directory bits: strip suid/sgid, preserve sticky, then respect umask.
  *
  * @param {number} mode
  * @param {number} [umask]
  * @returns {number}
  */
-export function safeDirectoryMode(mode: number, umask = process.umask()): number {
+export function safeDirectoryMode(mode: number, umask: number = process.umask()): number {
   return (mode & 0o1000) | ((mode & 0o777) & ~umask);
 }
 
@@ -244,7 +244,7 @@ export interface ArchivePlan {
   readonly kind: ArchiveEntryKind;
 }
 
-/** Assert one bulk permission request for all planned extraction targets. 
+/** Assert one bulk permission request for all planned extraction targets.
  *
  * @param {PermissionGate} gate
  * @param {readonly ArchivePlan[]} plans
@@ -344,7 +344,7 @@ function relativeMember(parent: string, child: string): string | undefined {
   return relative === "" ? undefined : relative;
 }
 
-/** Reject archived symlink targets that are absolute, empty, or traversing. 
+/** Reject archived symlink targets that are absolute, empty, or traversing.
  *
  * @param {string} linkname
  */

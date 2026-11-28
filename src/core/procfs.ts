@@ -18,7 +18,7 @@ export interface ProcessInfo {
   readonly command: string;
 }
 
-/** Read `/proc` with bounded parallelism; vanished processes are skipped. 
+/** Read `/proc` with bounded parallelism; vanished processes are skipped.
  *
  * @param {number} concurrency
  * @param {AbortSignal} [signal]

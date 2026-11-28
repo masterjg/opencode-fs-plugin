@@ -90,5 +90,3 @@ function visible(text: string): string {
     return `^${String.fromCharCode(code === 127 ? 63 : code + 64)}`;
   });
 }
-
-

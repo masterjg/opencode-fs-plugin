@@ -46,11 +46,11 @@ vi.mock("procage", async () => {
   }
 
   class Policy {
-    static preset() {
+    static preset(): { toJSON: () => { fs: never[]; net: string; ipc: { unix_sockets: never[]; }; }; } {
       return { toJSON: () => ({ fs: [], net: "none", ipc: { unix_sockets: [] } }) };
     }
 
-    static fromJSON(doc: { net?: unknown; ipc?: { unix_sockets?: unknown[] } }) {
+    static fromJSON(doc: { net?: unknown; ipc?: { unix_sockets?: unknown[] } }): Record<string, never> {
       state.docs.push(doc);
       return {};
     }
@@ -69,7 +69,7 @@ vi.mock("procage", async () => {
       }
     }
 
-    async spawn() {
+    async spawn(): Promise<{ output: () => Promise<{ stdout: Buffer<ArrayBuffer>; stderr: Buffer<ArrayBuffer>; exitCode: number; signal: null; timedOut: boolean; }>; violations: () => Promise<never[]>; kill: () => void; close: () => void; }> {
       state.spawns++;
       return {
         output: async () => ({

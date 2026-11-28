@@ -31,11 +31,11 @@ vi.mock("procage", async () => {
   class CapabilityGapError extends Error {}
 
   class Policy {
-    static preset() {
+    static preset(): { toJSON: () => { fs: never[]; net: string; ipc: { unix_sockets: never[]; }; }; } {
       return { toJSON: () => ({ fs: [], net: "none", ipc: { unix_sockets: [] } }) };
     }
 
-    static fromJSON(doc: unknown) {
+    static fromJSON(doc: unknown): Record<string, never> {
       state.policy = doc as MockState["policy"];
       return {};
     }
@@ -46,7 +46,7 @@ vi.mock("procage", async () => {
       state.options = options;
     }
 
-    async spawn(_command: string[], options: { env?: Record<string, string> }) {
+    async spawn(_command: string[], options: { env?: Record<string, string> }): Promise<{ output: () => Promise<{ stdout: Buffer<ArrayBuffer>; stderr: Buffer<ArrayBuffer>; exitCode: number; signal: null; timedOut: boolean; }>; violations: () => Promise<never[]>; kill: () => void; close: () => void; }> {
       state.spawnEnv = options.env;
       const socketPath = state.options?.relay_control_socket;
       const runId = BigInt(state.options?.relay_run_id as string);
@@ -134,7 +134,10 @@ afterEach(async () => {
   for (const root of roots.splice(0)) await fs.rm(root, { recursive: true, force: true });
 });
 
-async function run(denyNetwork = false, denyLegacyNetwork = false) {
+async function run(
+  denyNetwork: boolean = false,
+  denyLegacyNetwork: boolean = false,
+): Promise<{ result: Awaited<ReturnType<typeof runSpec>>; body: Record<string, unknown> }> {
   const root = await makeRoot("fs-command-relay-success-");
   roots.push(root);
   const sb = await Sandbox.create(root);

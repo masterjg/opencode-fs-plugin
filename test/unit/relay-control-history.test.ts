@@ -21,10 +21,10 @@ interface FrameWaiter {
 
 /** Minimal framing client for one control link. */
 class Client {
-  private buffer = Buffer.alloc(0);
+  private buffer: Buffer<ArrayBuffer> = Buffer.alloc(0);
   private readonly frames: Buffer[] = [];
   private waiters: FrameWaiter[] = [];
-  private closed = false;
+  private closed: boolean = false;
 
   private constructor(readonly socket: net.Socket) {
     socket.on("data", (chunk) => this.onData(chunk));
@@ -47,7 +47,7 @@ class Client {
     this.socket.write(frame);
   }
 
-  async next(timeoutMs = 2000): Promise<Buffer> {
+  async next(timeoutMs: number = 2000): Promise<Buffer> {
     const frame = this.frames.shift();
     if (frame !== undefined) return frame;
     if (this.closed) throw new Error("control link closed");
@@ -63,7 +63,7 @@ class Client {
     });
   }
 
-  async expectClose(timeoutMs = 1000): Promise<void> {
+  async expectClose(timeoutMs: number = 1000): Promise<void> {
     if (this.closed) return;
     const deadline = Date.now() + timeoutMs;
     while (!this.closed) {
@@ -94,7 +94,7 @@ class Client {
   }
 }
 
-function helloPayload(runId = 7n): Buffer {
+function helloPayload(runId: bigint = 7n): Buffer {
   const payload = Buffer.alloc(14);
   payload.writeUInt8(RELAY_HELLO, 0);
   payload.writeUInt8(1, 1);

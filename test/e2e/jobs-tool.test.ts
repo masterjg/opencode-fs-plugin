@@ -24,7 +24,7 @@ afterEach(async () => {
   for (const root of roots.splice(0)) await fs.rm(root, { recursive: true, force: true });
 });
 
-async function load() {
+async function load(): Promise<{ root: string } & ReturnType<typeof makePluginHarness>> {
   const root = await makeRoot("fs-jobs-plugin-");
   roots.push(root);
   const harness = makePluginHarness(root, { jobDir: path.join(root, "jobs") });
@@ -33,13 +33,13 @@ async function load() {
   return { root, ...harness };
 }
 
-function tool(editor: FakeEditor, name: string) {
+function tool(editor: FakeEditor, name: string): FakeEditor["tools"][number] {
   const found = editor.tools.find((item) => item.name === name);
   if (!found) throw new Error(`missing tool: ${name}`);
   return found;
 }
 
-async function start(editor: FakeEditor, name: string, input: Record<string, unknown>) {
+async function start(editor: FakeEditor, name: string, input: Record<string, unknown>): Promise<{ result: { content: string; metadata: Record<string, unknown>; }; payload: any; }> { // eslint-disable-line @typescript-eslint/no-explicit-any -- parsed fixture JSON
   const result = (await tool(editor, name).execute({ ...input, background: true }, makeToolContext())) as {
     content: string;
     metadata: Record<string, unknown>;
@@ -98,7 +98,7 @@ describe("background fs jobs", () => {
     const { editor, context } = await load();
     let release!: () => void;
     const asserted = new Promise<void>((resolve) => {
-      context.permission.assert = () =>
+      context.permission.assert = (): Promise<void> =>
         new Promise<void>((done) => {
           release = done;
           resolve();

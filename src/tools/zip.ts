@@ -315,8 +315,6 @@ function safeName(name: string): string | undefined {
   return parts.length === 0 ? undefined : parts.join(path.sep);
 }
 
-
-
 async function exists(target: string): Promise<boolean> {
   try {
     await fs.lstat(target);

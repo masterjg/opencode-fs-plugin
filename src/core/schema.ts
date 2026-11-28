@@ -15,7 +15,7 @@ import { FsError } from "./errors.js";
  * @param {string} [label]
  * @returns {T}
  */
-export function parseSchema<T>(schema: TSchema, input: unknown, label = "input"): T {
+export function parseSchema<T>(schema: TSchema, input: unknown, label: string = "input"): T {
   if (!Value.Check(schema, input)) {
     const first = Value.Errors(schema, input).First() as { path: string; message: string };
     throw new FsError(`Invalid ${label}: ${first.path}: ${first.message}`, "invalid");

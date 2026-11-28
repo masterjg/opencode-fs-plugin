@@ -177,7 +177,7 @@ export const curlTool: ToolSpec<Input> = {
       timedOut = true;
       controller.abort();
     }, timeoutMs);
-    const forwardAbort = () => controller.abort();
+    const forwardAbort = (): void => controller.abort();
     ctx.signal.addEventListener("abort", forwardAbort, { once: true });
     const mapError = (error: unknown): FsError => {
       // A permission denial is not a transport failure: preserve the host's

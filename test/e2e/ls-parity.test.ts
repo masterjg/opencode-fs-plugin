@@ -16,7 +16,7 @@ afterEach(async () => {
   for (const root of roots.splice(0)) await fs.rm(root, { recursive: true, force: true });
 });
 
-async function setup() {
+async function setup(): Promise<{ root: string; sb: Sandbox; }> {
   const root = await makeRoot("fs-ls-parity-");
   roots.push(root);
   await fs.mkdir(path.join(root, "dir"));
@@ -44,7 +44,7 @@ describe("ls parity flags", () => {
     const noGroup = await runSpec(lsTool, { noGroup: true }, sb);
     const longSized = await runSpec(lsTool, { long: true, size: true, human: true }, sb);
     expect(longSized.result.stdout.toString()).toMatch(/\d+(?:\.\d+)?[KMG]? /);
-    const fieldCount = (value: string) =>
+    const fieldCount = (value: string): number =>
       value.split("\n").find((line) => !line.startsWith("total "))!.trim().split(/\s+/).length;
     expect(fieldCount(noOwner.result.stdout.toString())).toBeLessThan(fieldCount(long.result.stdout.toString()));
     expect(fieldCount(noGroup.result.stdout.toString())).toBeLessThan(fieldCount(long.result.stdout.toString()));

@@ -21,7 +21,7 @@ afterEach(async () => {
   for (const root of roots.splice(0)) await fs.rm(root, { recursive: true, force: true });
 });
 
-async function setup() {
+async function setup(): Promise<{ root: string; sb: Sandbox; }> {
   const root = await makeRoot("fs-batch1-system-");
   roots.push(root);
   return { root, sb: await Sandbox.create(root) };

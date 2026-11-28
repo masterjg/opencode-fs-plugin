@@ -39,7 +39,7 @@ export interface RunSpecResult<I> {
   requests: PermissionAssertInput[];
 }
 
-export async function makeRoot(prefix = "fs-plugin-test-"): Promise<string> {
+export async function makeRoot(prefix: string = "fs-plugin-test-"): Promise<string> {
   return fs.mkdtemp(path.join(os.tmpdir(), prefix));
 }
 

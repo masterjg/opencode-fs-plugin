@@ -44,7 +44,7 @@ export const uniqTool: ToolSpec<Input> = {
     let previous: string | undefined;
     let count = 0;
     let first = "";
-    const flush = () => {
+    const flush = (): void => {
       if (previous === undefined) return;
       if (input.repeated === true && count < 2) return;
       if (input.uniqueOnly === true && count > 1) return;

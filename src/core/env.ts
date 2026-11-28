@@ -6,7 +6,7 @@
 import { FsError } from "./errors.js";
 
 /** POSIX-style environment variable names only; no `=` or NUL can occur. */
-export const ENV_NAME = /^[A-Za-z_][A-Za-z0-9_]*$/;
+export const ENV_NAME: RegExp = /^[A-Za-z_][A-Za-z0-9_]*$/;
 
 /** Names the plugin owns, so a configuration cannot break resolution or sandboxing. */
 export const MANAGED_ENV_NAMES: ReadonlySet<string> = new Set(["PATH", "TMPDIR"]);
@@ -30,7 +30,7 @@ export const MANAGED_ENV_NAMES: ReadonlySet<string> = new Set(["PATH", "TMPDIR"]
  */
 export function resolveCommandEnvVars(
   raw: unknown,
-  label = "commandEnvVars",
+  label: string = "commandEnvVars",
 ): Record<string, string> {
   if (raw === undefined) return {};
   if (typeof raw !== "object" || raw === null || Array.isArray(raw)) {

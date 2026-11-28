@@ -16,7 +16,7 @@ afterEach(async () => {
   for (const root of roots.splice(0)) await fs.rm(root, { recursive: true, force: true });
 });
 
-async function setup() {
+async function setup(): Promise<{ root: string; sb: Sandbox; }> {
   const root = await makeRoot("fs-stat-parity-");
   roots.push(root);
   await fs.writeFile(path.join(root, "a"), "hello");

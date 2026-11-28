@@ -74,5 +74,3 @@ function size(bytes: number, human: boolean): string {
   if (human) return humanSize(bytes);
   return String(Math.ceil(bytes / 1024));
 }
-
-

@@ -15,7 +15,10 @@ afterEach(async () => {
   for (const root of roots.splice(0)) await fs.rm(root, { recursive: true, force: true });
 });
 
-async function run(input: Record<string, unknown>, text: string) {
+async function run(
+  input: Record<string, unknown>,
+  text: string,
+): Promise<Awaited<ReturnType<typeof runSpec>>> {
   const root = await makeRoot("fs-sort-parity-");
   roots.push(root);
   return runSpec(sortTool, input, await Sandbox.create(root), { stdin: bufferStream(text) });

@@ -14,6 +14,7 @@ import { resolveCommandEnvVars } from "../core/env.js";
 import { loadEnvFiles, type EnvFileSource } from "../core/env-file.js";
 import { mapLimit } from "../core/parallel.js";
 import { RelayControlServer } from "../core/relay-control.js";
+import type { ResolvedTarget } from "../core/sandbox.js";
 import { collect } from "../core/stream.js";
 import { textResult, type RunContext, type ToolSpec } from "../core/types.js";
 
@@ -25,7 +26,7 @@ import { textResult, type RunContext, type ToolSpec } from "../core/types.js";
  * `process.env` variable is, but the preset's allowlist still applies, and a
  * proxy variable may itself carry proxy credentials.
  */
-export const EXEC_PROXY_ENV = [
+export const EXEC_PROXY_ENV: readonly ["HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY", "NO_PROXY", "http_proxy", "https_proxy", "all_proxy", "no_proxy", "npm_config_proxy", "npm_config_https_proxy", "npm_config_http_proxy", "npm_config_noproxy", "NPM_CONFIG_PROXY", "NPM_CONFIG_HTTPS_PROXY", "NPM_CONFIG_HTTP_PROXY", "NPM_CONFIG_NOPROXY"] = [
   "HTTP_PROXY",
   "HTTPS_PROXY",
   "ALL_PROXY",
@@ -266,7 +267,7 @@ export interface RelaySettings {
   readonly runId: bigint;
 }
 
-/** The `net-relay` gap an unsupported backend reports, if this error is one. 
+/** The `net-relay` gap an unsupported backend reports, if this error is one.
  *
  * @param {unknown} error
  * @param {typeof import("procage")} api
@@ -288,7 +289,7 @@ class RelayUnsupportedError extends Error {
   }
 }
 
-/** Why a blocked run failed, and what to do about it. 
+/** Why a blocked run failed, and what to do about it.
  *
  * @param {NetworkMode} mode
  * @returns {string}
@@ -370,7 +371,7 @@ export const commandTool: ToolSpec<Input> = {
         : await collect(io.stdin);
       const approvedResources: string[] = [];
       const approved: Array<{ full: string }> = [];
-      const assertNetwork = async (resource: string) => {
+      const assertNetwork = async (resource: string): Promise<void> => {
         await ctx.permissionFor("fs_command_network").assertTrusted([resource]);
         if (!approvedResources.includes(resource)) approvedResources.push(resource);
       };
@@ -633,7 +634,7 @@ async function runCaged(ctx: RunContext, input: CagedInput): Promise<ExecOutcome
   // attached afterwards would never see.
   let child!: Awaited<ReturnType<typeof cage.spawn>>;
   let aborted = ctx.signal.aborted;
-  const onAbort = () => {
+  const onAbort = (): void => {
     aborted = true;
     child?.kill();
   };
@@ -700,9 +701,12 @@ async function runCaged(ctx: RunContext, input: CagedInput): Promise<ExecOutcome
  *
  * @param {RunContext} ctx
  * @param {string} candidate
- * @returns {Promise<import("/var/home/marius/.config/opencode/repos/opencode-fs-plugin/src/core/sandbox").ResolvedTarget | undefined>}
+ * @returns {Promise<ResolvedTarget | undefined>}
  */
-async function existingBoundary(ctx: RunContext, candidate: string) {
+async function existingBoundary(
+  ctx: RunContext,
+  candidate: string,
+): Promise<ResolvedTarget | undefined> {
   let current = candidate;
   for (;;) {
     /* v8 ignore next */

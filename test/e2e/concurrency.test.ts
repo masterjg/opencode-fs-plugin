@@ -20,7 +20,7 @@ afterEach(async () => {
   for (const root of roots.splice(0)) await fs.rm(root, { recursive: true, force: true });
 });
 
-async function setup() {
+async function setup(): Promise<{ root: string; sb: Sandbox; }> {
   const root = await makeRoot("fs-concurrency-");
   roots.push(root);
   await fs.mkdir(path.join(root, "g1"));
