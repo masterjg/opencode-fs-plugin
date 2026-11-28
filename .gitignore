@@ -1,6 +1,5 @@
 node_modules/
-.npm-cache/
 dist/
 coverage/
-*.log
-.DS_Store
+tmp/*
+!tmp/.gitkeep
