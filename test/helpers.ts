@@ -13,6 +13,82 @@ import { parseSchema } from "../src/core/schema.js";
 import { type Sandbox } from "../src/core/sandbox.js";
 import type { ToolResult, ToolSpec } from "../src/core/types.js";
 
+/**
+ * Returns whether `child` is `parent` or lives below it.
+ *
+ * @param {string} child
+ * @param {string} parent
+ * @returns {boolean}
+ */
+function isInside(child: string, parent: string): boolean {
+  const relative: string = path.relative(parent, child);
+  return relative === "" || (!relative.startsWith("..") && !path.isAbsolute(relative));
+}
+
+/**
+ * Reports whether a path resolves to the running Node binary.
+ *
+ * @param {string} candidate
+ * @param {string} binary
+ * @returns {Promise<boolean>}
+ */
+async function isNodeBinary(candidate: string, binary: string): Promise<boolean> {
+  try {
+    return await fs.realpath(candidate) === binary;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Finds the install prefix that owns the running Node binary.
+ *
+ * The command sandbox grants exec on the executable's directory and its parent
+ * only. That covers distributions whose `bin/` and `lib/` are siblings, but not
+ * split installs such as Homebrew, where the runtime libraries live in sibling
+ * formula directories. Walking to the highest non-root ancestor whose
+ * `bin/node` resolves to the running binary reproduces the prefix the runtime
+ * `commandPaths` option grants, so tests use the same Node as the plugin.
+ *
+ * @returns {Promise<readonly string[]>} Absolute prefixes, empty when unknown.
+ */
+async function nodeCommandPaths(): Promise<readonly string[]> {
+  const binary: string = await fs.realpath(process.execPath);
+  const boundary: string = path.parse(binary).root;
+  let directory: string = path.dirname(binary);
+  let prefix: string | undefined;
+  while (directory !== boundary) {
+    const candidate: string = path.join(
+      directory,
+      "bin",
+      "node",
+    );
+    const match: boolean = await isNodeBinary(candidate, binary);
+    if (match) prefix = directory;
+    directory = path.dirname(directory);
+  }
+  return prefix === undefined ? [] : [prefix];
+}
+
+const NODE_COMMAND_PATHS: readonly string[] = await nodeCommandPaths();
+
+/**
+ * Resolves the trusted command roots for a test context.
+ *
+ * @param {string} root
+ * @param {readonly string[] | undefined} configured
+ * @param {boolean} grantNode
+ * @returns {readonly string[]}
+ */
+function commandPathsFor(root: string, configured: readonly string[] | undefined, grantNode: boolean): readonly string[] {
+  const declared: readonly string[] = configured ?? [];
+  if (!grantNode) return declared;
+  return [
+    ...declared,
+    ...NODE_COMMAND_PATHS.filter((prefix: string) : boolean => !isInside(prefix, root)),
+  ];
+}
+
 export interface RunSpecOptions {
   deny?: boolean;
   /** Reject only fs_command_network, leaving the tool's own permissions allowed. */
@@ -27,6 +103,14 @@ export interface RunSpecOptions {
   allowCommands?: readonly string[];
   /** Canonical trusted executable directories, as resolved by the plugin option. */
   commandPaths?: readonly string[];
+  /**
+   * Add the running Node install prefix to the trusted command roots.
+   *
+   * Enabled by default so the same Node the plugin uses can load its runtime
+   * libraries. Disable it only for tests that inspect the spawn environment
+   * without executing the child.
+   */
+  grantNode?: boolean;
   /** Extra child environment entries, as resolved by the plugin option. */
   commandEnvVars?: Readonly<Record<string, string>>;
   /** Resolved env-file sources, as produced by the plugin option resolver. */
@@ -37,6 +121,8 @@ export interface RunSpecResult<I> {
   input: I;
   result: ToolResult;
   requests: PermissionAssertInput[];
+  /** Trusted command roots resolved for this run. */
+  commandPaths: readonly string[];
 }
 
 export async function makeRoot(prefix: string = "fs-plugin-test-"): Promise<string> {
@@ -81,6 +167,11 @@ export async function runSpec<I>(
           ) throw new Error("permission denied by test");
     },
   );
+  const commandPaths: readonly string[] = commandPathsFor(
+    sandbox.root,
+    options.commandPaths,
+    options.grantNode !== false,
+  );
   const result: ToolResult = await spec.run(
     {
       sandbox,
@@ -110,7 +201,7 @@ export async function runSpec<I>(
       concurrency: options.concurrency ?? 4,
       signal: options.signal ?? new AbortController().signal,
       tmpdir: options.tmpdir ?? os.tmpdir(),
-      commandPaths: options.commandPaths ?? [],
+      commandPaths,
       commandEnvVars: options.commandEnvVars ?? {},
       commandEnvFiles: options.commandEnvFiles ?? [],
     },
@@ -121,6 +212,7 @@ export async function runSpec<I>(
     input,
     result,
     requests,
+    commandPaths,
   };
 }
 
@@ -181,6 +273,19 @@ export function makePluginHarness(root: string, options: Record<string, unknown>
   permissionRequests: PermissionAssertInput[];
 } {
   const permissionRequests: PermissionAssertInput[] = [];
+  const configured: readonly string[] | undefined = Array.isArray(options.commandPaths)
+    ? options.commandPaths as readonly string[]
+    : undefined;
+  const resolvedOptions: Record<string, unknown> = options.commandPaths !== undefined && !Array.isArray(options.commandPaths)
+    ? options
+    : {
+      ...options,
+      commandPaths: commandPathsFor(
+        root,
+        configured,
+        true,
+      ),
+    };
   const editor: FakeEditor = {
     tools: [],
     namespace: (namespace: { name: string; description: string; }) : void => {
@@ -191,7 +296,7 @@ export function makePluginHarness(root: string, options: Record<string, unknown>
     },
   };
   const context: FakePluginContext = {
-    options,
+    options: resolvedOptions,
     location: { project: { canonical: root }, directory: root },
     tool: {
       transform: async (callback: (editor: FakeEditor) => void) : Promise<{ dispose: () => Promise<void>; }> => {

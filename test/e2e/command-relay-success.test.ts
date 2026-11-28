@@ -156,6 +156,7 @@ afterEach(async () : Promise<void> => {
 async function run(
   denyNetwork: boolean = false,
   denyLegacyNetwork: boolean = false,
+  grantNode: boolean = true,
 ): Promise<{ result: Awaited<ReturnType<typeof runSpec>>; body: Record<string, unknown> }> {
   const root: string = await makeRoot("fs-command-relay-success-");
   roots.push(root);
@@ -168,6 +169,7 @@ async function run(
       allowCommands: ["node"],
       denyNetwork,
       denyLegacyNetwork,
+      grantNode,
     },
   );
   return { result, body: JSON.parse(result.result.stdout.toString()) as Record<string, unknown> };
@@ -212,7 +214,11 @@ describe("command relay success", () : void => {
     process.env.npm_config_https_proxy = "http://proxy.example:8443";
     process.env.FS_EXEC_TEST_CANARY = "must-not-reach-the-child";
     try {
-      await run();
+      await run(
+        false,
+        false,
+        false,
+      );
       expect(state.spawnEnv).toMatchObject({
         TMPDIR: expect.any(String),
         HTTPS_PROXY: "http://proxy.example:8443",
@@ -246,9 +252,10 @@ describe("command relay success", () : void => {
     expect(rules).toContainEqual({ access: "read", target: { subpath: real } });
     expect(rules).toContainEqual({ access: "exec", target: { subpath: real } });
     expect(rules.some((rule: { access: string; target: { subpath: string; }; }) : boolean => rule.access === "write" && rule.target.subpath === real)).toBe(false);
-    expect(state.spawnEnv?.PATH).toBe(
-      `${real}${path.delimiter}${process.env.PATH ?? ""}`,
-    );
+    const childPath: string = [...result.commandPaths, process.env.PATH ?? ""]
+      .filter((entry: string) : boolean => entry.length > 0)
+      .join(path.delimiter);
+    expect(state.spawnEnv?.PATH).toBe(childPath);
     expect(JSON.parse(result.result.stdout.toString())).toMatchObject({ exitCode: 0 });
   });
 

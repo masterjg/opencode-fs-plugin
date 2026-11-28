@@ -128,6 +128,12 @@ non-mutating fixable-only check over the same config: it fails when a source
 still has an auto-fixable modernization change without writing it. Both gates
 remain in `code:all` even though `code:refurb` is a superset.
 
+The test harness derives the install prefix that owns `process.execPath` and
+adds it as a command root, so the same Node the plugin runs can load its runtime
+libraries from a split install (Homebrew) instead of only the standard sibling
+`bin/` and `lib/` layout. Tests that only inspect the spawn environment pass
+`grantNode: false`.
+
 - Every behavior change or bugfix needs focused regression tests: the reported
   failure, the successful path, and the relevant rejection/boundary cases. 100%
   coverage does not establish correctness; a test that mirrors the

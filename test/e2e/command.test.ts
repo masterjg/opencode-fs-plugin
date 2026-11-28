@@ -948,7 +948,7 @@ describe("command paths", () : void => {
           sb,
           { allowCommands: ["fs-command-probe"], commandPaths: [dir] },
         );
-        expect(parsed(result).stdout).toBe(dir);
+        expect(parsed(result).stdout).toBe(result.commandPaths.join(path.delimiter));
       }
     } finally {
       if (original === undefined) delete process.env.PATH;
