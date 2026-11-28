@@ -894,7 +894,8 @@ Run `npm ci` once, then use the `code:*` gates:
 
 `code:all` runs the checks in order; `code:test` runs the suite without
 coverage, and `code:coverage` is the authoritative instrumented run.
-`npm run coverage` enforces 100% statements, branches, functions and lines.
+`npm run coverage` enforces 100% statements, branches, functions and lines and
+writes its reports to `tmp/coverage/`.
 A small number of OS-error branches are marked with `/* v8 ignore next */` when
 they cannot be produced deterministically; all tool logic and normal error
 paths are exercised.

@@ -2,7 +2,7 @@
   "minTokens": 70,
   "minLines": 5,
   "format": ["typescript"],
-  "ignore": ["**/node_modules/**", "**/coverage/**", "**/.npm-cache/**"],
+  "ignore": ["**/node_modules/**", "**/tmp/**", "**/.npm-cache/**"],
   "reporters": ["console"],
   "threshold": 7.5
 }

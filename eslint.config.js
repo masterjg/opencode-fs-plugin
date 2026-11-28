@@ -11,7 +11,7 @@ import tseslint from "typescript-eslint";
 
 export default tseslint.config(
   {
-    ignores: ["coverage/**", "node_modules/**", ".npm-cache/**"],
+    ignores: ["tmp/**", "node_modules/**", ".npm-cache/**"],
   },
   js.configs.recommended,
   ...tseslint.configs.recommended,
