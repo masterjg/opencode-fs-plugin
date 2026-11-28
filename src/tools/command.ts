@@ -46,6 +46,12 @@ export const EXEC_PROXY_ENV = [
 
 const EXEC_NAME = /^[A-Za-z0-9][A-Za-z0-9._+-]*$/;
 
+/**
+ * Rejects executable names that contain shell syntax.
+ *
+ * @param {string} value
+ * @returns {boolean}
+ */
 export function isSafeExecName(value: string): boolean {
   return EXEC_NAME.test(value);
 }
@@ -55,6 +61,10 @@ export function isSafeExecName(value: string): boolean {
  * the filesystem root correctly: for root `/`, relative("/", "/usr") is "usr",
  * while a naive `startsWith(root + path.sep)` becomes `startsWith("//")` and
  * reports a false negative.
+ *
+ * @param {string} root
+ * @param {string} candidate
+ * @returns {boolean}
  */
 function isWithinRoot(root: string, candidate: string): boolean {
   if (candidate === root) return true;
@@ -82,6 +92,11 @@ type CommandPathResult =
  * the project root, or a descendant of the project root. Those roots are
  * rejected because the workspace baseline is writable, while `commandPaths`
  * grants only read+exec.
+ *
+ * @param {unknown} raw
+ * @param {string} projectRoot
+ * @param {number} concurrency
+ * @returns {Promise<string[]>}
  */
 export async function resolveCommandPaths(
   raw: unknown,
@@ -179,6 +194,10 @@ export { resolveCommandEnvVars };
  * checked on every `fs.command` call, not at setup, so a rotated or recreated
  * file applies without a plugin reload. Identical resolved paths are read once;
  * the entry keeps the first configured index for diagnostics.
+ *
+ * @param {unknown} raw
+ * @param {string} projectRoot
+ * @returns {EnvFileSource[]}
  */
 export function resolveCommandEnvFiles(raw: unknown, projectRoot: string): EnvFileSource[] {
   if (raw === undefined) return [];
@@ -247,7 +266,12 @@ export interface RelaySettings {
   readonly runId: bigint;
 }
 
-/** The `net-relay` gap an unsupported backend reports, if this error is one. */
+/** The `net-relay` gap an unsupported backend reports, if this error is one. 
+ *
+ * @param {unknown} error
+ * @param {typeof import("procage")} api
+ * @returns {string | undefined}
+ */
 export function relayGapReason(error: unknown, api: typeof import("procage")): string | undefined {
   if (!(error instanceof api.CapabilityGapError)) return undefined;
   const unsupported = error.gaps.some((gap) => gap.construct === "net-relay" && gap.kind === "unsupported");
@@ -264,7 +288,11 @@ class RelayUnsupportedError extends Error {
   }
 }
 
-/** Why a blocked run failed, and what to do about it. */
+/** Why a blocked run failed, and what to do about it. 
+ *
+ * @param {NetworkMode} mode
+ * @returns {string}
+ */
 export function blockedHint(mode: NetworkMode): string {
   return mode === "relay"
     ? "The sandbox denied a path or refused a network flow. Approve the denied path, or the refused resource in fs_command_network, and retry."
@@ -461,6 +489,11 @@ interface RelayAttempt {
  * closes it and retries the same attempt with networking off. A control server
  * that cannot start is treated the same way: without it every flow is refused,
  * so the run keeps networking off instead of failing outright.
+ *
+ * @param {RunContext} ctx
+ * @param {Omit<CagedInput, "relay">} base
+ * @param {(resource: string) => Promise<void>} assertNetwork
+ * @returns {Promise<RelayAttempt>}
  */
 async function runAttempt(
   ctx: RunContext,
@@ -664,6 +697,10 @@ async function runCaged(ctx: RunContext, input: CagedInput): Promise<ExecOutcome
  * Resolve a denied path to the nearest existing ancestor, so a missing
  * directory or a redacted temp name still yields an approvable boundary.
  * The filesystem root is never exposed.
+ *
+ * @param {RunContext} ctx
+ * @param {string} candidate
+ * @returns {Promise<import("/var/home/marius/.config/opencode/repos/opencode-fs-plugin/src/core/sandbox").ResolvedTarget | undefined>}
  */
 async function existingBoundary(ctx: RunContext, candidate: string) {
   let current = candidate;
@@ -687,6 +724,11 @@ function addRule(doc: PolicyDocument, access: string, target: string): void {
  * Grant read and exec on each optional root that exists on this host. The
  * predicate is injected so tests can simulate present and absent roots without
  * touching the real filesystem layout.
+ *
+ * @param {PolicyDocument} doc
+ * @param {readonly string[]} roots
+ * @param {(root: string) => Promise<void>} access
+ * @returns {Promise<void>}
  */
 export async function addOptionalRoots(
   doc: PolicyDocument,
@@ -704,6 +746,12 @@ export async function addOptionalRoots(
   }
 }
 
+/**
+ * Filters procage violations by requested path.
+ *
+ * @param {readonly Violation[]} violations
+ * @returns {Violation[]}
+ */
 export function filterViolations(violations: readonly Violation[]): Violation[] {
   return violations.filter((violation) => {
     if (violation.operation === "network-outbound") return true;
@@ -712,12 +760,25 @@ export function filterViolations(violations: readonly Violation[]): Violation[] 
   });
 }
 
+/**
+ * Reports whether an error is a sandbox denial.
+ *
+ * @param {ExecOutcome} outcome
+ * @returns {boolean}
+ */
 export function isSandboxBlocked(outcome: ExecOutcome): boolean {
   if (outcome.violations.length > 0) return true;
   if (outcome.exitCode === 0) return false;
   return /EACCES|EPERM|EROFS|Permission denied|Read-only file system/i.test(outcome.stderr.toString("utf8"));
 }
 
+/**
+ * Finds external paths in a denial message.
+ *
+ * @param {RunContext} ctx
+ * @param {ExecOutcome} outcome
+ * @returns {string[]}
+ */
 export function discoverExternalPaths(ctx: RunContext, outcome: ExecOutcome): string[] {
   const found = new Set<string>();
   for (const violation of outcome.violations) {
@@ -739,6 +800,13 @@ export function discoverExternalPaths(ctx: RunContext, outcome: ExecOutcome): st
     .filter((candidate, index, all) => all.indexOf(candidate) === index);
 }
 
+/**
+ * Resolves an executable through configured paths.
+ *
+ * @param {string} command
+ * @param {readonly string[]} [commandPaths]
+ * @returns {Promise<{ path: string; real: string }>}
+ */
 export async function resolveExecutable(
   command: string,
   commandPaths: readonly string[] = [],

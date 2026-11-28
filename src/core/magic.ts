@@ -28,6 +28,12 @@ const MAGIC: ReadonlyArray<{ readonly bytes: readonly number[]; readonly type: F
   { bytes: [0x4d, 0x5a], type: { description: "PE executable", mime: "application/vnd.microsoft.portable-executable" } },
 ];
 
+/**
+ * Detects a file type from magic bytes.
+ *
+ * @param {Buffer} data
+ * @returns {FileType}
+ */
 export function detectFileType(data: Buffer): FileType {
   if (data.length === 0) return { description: "empty", mime: "inode/x-empty" };
   for (const entry of MAGIC) {

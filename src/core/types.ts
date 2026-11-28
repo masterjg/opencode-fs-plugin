@@ -62,6 +62,14 @@ export interface ToolSpec<I> {
   readonly run: (ctx: RunContext, input: I, io: IO) => Promise<ToolResult>;
 }
 
+/**
+ * Builds a successful tool result from text.
+ *
+ * @param {string} text
+ * @param {Record<string, unknown>} [metadata]
+ * @param {0 | 1 | 2} [exitCode]
+ * @returns {ToolResult}
+ */
 export function textResult(
   text: string,
   metadata: Record<string, unknown> = {},

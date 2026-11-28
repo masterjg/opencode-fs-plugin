@@ -45,6 +45,11 @@ export interface EnvFileReader {
  * Read at most `maxBytes + 1` bytes, so a file that grows after `fstat`, or a
  * pseudo-file that reports a zero size, cannot make the read unbounded. One
  * extra byte distinguishes "exactly at the cap" from "over it".
+ *
+ * @param {EnvFileReader} handle
+ * @param {number} maxBytes
+ * @param {string} label
+ * @returns {Promise<Buffer>}
  */
 export async function readEnvFileBytes(
   handle: EnvFileReader,
@@ -68,7 +73,12 @@ function invalidLine(label: string, line: number, detail: string): FsError {
   return new FsError(`${label}: line ${line}: ${detail}`, "invalid");
 }
 
-/** A quoted value may be followed only by whitespace and an optional comment. */
+/** A quoted value may be followed only by whitespace and an optional comment. 
+ *
+ * @param {string} label
+ * @param {number} line
+ * @param {string} tail
+ */
 function assertTrailing(label: string, line: number, tail: string): void {
   const rest = tail.trimStart();
   if (rest.length > 0 && !rest.startsWith("#")) {
@@ -110,6 +120,9 @@ function parseDoubleQuoted(label: string, line: number, raw: string): string {
 /**
  * An unquoted value ends at `#` when the `#` starts the value or follows
  * whitespace; otherwise `#` is literal. Surrounding whitespace is trimmed.
+ *
+ * @param {string} raw
+ * @returns {string}
  */
 function parseUnquoted(raw: string): string {
   let end = raw.length;
@@ -133,6 +146,11 @@ function parseValue(label: string, line: number, raw: string): string {
  * Parse one `.env` line. Returns `undefined` for a blank or comment line.
  * Malformed input fails with a line number but never echoes the line, the
  * key when invalid, or the value: a configured file may hold credentials.
+ *
+ * @param {string} label
+ * @param {number} line
+ * @param {string} text
+ * @returns {[string, string] | undefined}
  */
 function parseLine(label: string, line: number, text: string): [string, string] | undefined {
   const trimmed = text.trimStart();
@@ -165,6 +183,10 @@ function parseLine(label: string, line: number, text: string): [string, string] 
  * Later duplicate keys win within one file. The shared environment validator
  * applies the same name/value rules as `commandEnvVars`, including refusing
  * `PATH` and `TMPDIR`.
+ *
+ * @param {string} text
+ * @param {string} label
+ * @returns {Record<string, string>}
  */
 export function parseEnvFile(text: string, label: string): Record<string, string> {
   const entries = new Map<string, string>();
@@ -186,6 +208,10 @@ export function parseEnvFile(text: string, label: string): Record<string, string
  * sandbox. The plugin reads this file itself, outside the child sandbox, and
  * adds no read rule for it to the procage policy. This host-side read is not
  * bounded by the command timeout and is not cancelled by an abort.
+ *
+ * @param {string} file
+ * @param {string} label
+ * @returns {Promise<Record<string, string>>}
  */
 export async function loadEnvFile(file: string, label: string): Promise<Record<string, string>> {
   let real: string;
@@ -250,6 +276,11 @@ type EnvFileResult =
  * so the first configured file's error is the one reported even when another
  * file failed first, and each label keeps the original option index. An abort
  * stops scheduling new reads.
+ *
+ * @param {readonly EnvFileSource[]} files
+ * @param {number} concurrency
+ * @param {AbortSignal} [signal]
+ * @returns {Promise<Record<string, string>>}
  */
 export async function loadEnvFiles(
   files: readonly EnvFileSource[],

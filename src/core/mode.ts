@@ -19,6 +19,15 @@ const PERM = {
   X: 0o111,
 } as const;
 
+/**
+ * Parses an octal or symbolic chmod mode.
+ *
+ * @param {string} mode
+ * @param {number} base
+ * @param {boolean} isDirectory
+ * @param {number} [umask]
+ * @returns {number}
+ */
 export function parseMode(
   mode: string,
   base: number,
@@ -65,6 +74,12 @@ export function parseMode(
   return result & 0o7777;
 }
 
+/**
+ * Formats a mode as a symbolic rwx string.
+ *
+ * @param {number} mode
+ * @returns {string}
+ */
 export function formatMode(mode: number): string {
   return `${fileType(mode)}${triplet(mode, 6, 0o4000, "s")}${triplet(mode, 3, 0o2000, "s")}${triplet(
     mode,
@@ -74,6 +89,12 @@ export function formatMode(mode: number): string {
   )}`;
 }
 
+/**
+ * Formats a mode as a four-digit octal string.
+ *
+ * @param {number} mode
+ * @returns {string}
+ */
 export function formatOctalMode(mode: number): string {
   return (mode & 0o7777).toString(8).padStart(4, "0");
 }

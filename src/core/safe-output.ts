@@ -14,12 +14,20 @@ import type { ResolvedTarget, Sandbox } from "./sandbox.js";
  * Resolve the path a following write actually reaches. Existing final
  * symlinks (including a dangling link's would-be target) are followed so the
  * permission gate sees the real destination, not only the link path.
+ *
+ * @param {Sandbox} sandbox
+ * @param {string} target
+ * @returns {Promise<ResolvedTarget>}
  */
 export async function resolveOutputTarget(sandbox: Sandbox, target: string): Promise<ResolvedTarget> {
   return sandbox.resolveForWrite(target);
 }
 
-/** Permission boundary for a file output is its containing directory. */
+/** Permission boundary for a file output is its containing directory. 
+ *
+ * @param {string} full
+ * @returns {string}
+ */
 export function outputBoundary(full: string): string {
   return path.dirname(full);
 }
@@ -28,6 +36,11 @@ export function outputBoundary(full: string): string {
  * Open a file for a direct write without following a final symlink. The caller
  * resolves and gates the canonical target first; `O_NOFOLLOW` closes the gap
  * where the final component is swapped for a link after that check.
+ *
+ * @param {string} full
+ * @param {boolean} [append]
+ * @param {number} [mode]
+ * @returns {Promise<fs.FileHandle>}
  */
 export async function openOutput(
   full: string,
@@ -44,6 +57,11 @@ export async function openOutput(
   }
 }
 
+/**
+ * Throws an interrupted FsError when the signal aborted.
+ *
+ * @param {AbortSignal} [signal]
+ */
 export function throwIfAborted(signal?: AbortSignal): void {
   if (signal?.aborted === true) throw new FsError("Operation interrupted.", "interrupted");
 }
@@ -51,6 +69,12 @@ export function throwIfAborted(signal?: AbortSignal): void {
 /**
  * Write every byte of a buffer, retrying partial writes. A zero-progress write
  * is a hard I/O error, never a silent truncation.
+ *
+ * @param {fs.FileHandle} handle
+ * @param {Buffer} data
+ * @param {number} [position]
+ * @param {AbortSignal} [signal]
+ * @returns {Promise<void>}
  */
 export async function writeFully(
   handle: fs.FileHandle,
@@ -77,7 +101,16 @@ export async function writeFully(
   }
 }
 
-/** Write a buffer or stream to an already-resolved output path. */
+/** Write a buffer or stream to an already-resolved output path. 
+ *
+ * @param {string} full
+ * @param {Buffer | AsyncIterable<Buffer>} data
+ * @param {boolean} [append]
+ * @param {number} [mode]
+ * @param {AbortSignal} [signal]
+ * @param {number} [finalMode]
+ * @returns {Promise<void>}
+ */
 export async function writeOutput(
   full: string,
   data: Buffer | AsyncIterable<Buffer>,
@@ -110,6 +143,10 @@ export async function writeOutput(
  * after lstat confirms a real, non-symlink directory. That narrow fallback
  * retains the final-component swap race; ordinary readable directories stay
  * on the handle path.
+ *
+ * @param {string} full
+ * @param {number} mode
+ * @returns {Promise<void>}
  */
 export async function chmodDirectoryNoFollow(full: string, mode: number): Promise<void> {
   let handle: fs.FileHandle | undefined;
@@ -142,12 +179,22 @@ export async function chmodDirectoryNoFollow(full: string, mode: number): Promis
 
 export type ArchiveEntryKind = "file" | "directory" | "symlink";
 
-/** File bits safe to apply: strip suid/sgid/sticky, then respect umask. */
+/** File bits safe to apply: strip suid/sgid/sticky, then respect umask. 
+ *
+ * @param {number} mode
+ * @param {number} [umask]
+ * @returns {number}
+ */
 export function safeMode(mode: number, umask = process.umask()): number {
   return (mode & 0o777) & ~umask;
 }
 
-/** Directory bits: strip suid/sgid, preserve sticky, then respect umask. */
+/** Directory bits: strip suid/sgid, preserve sticky, then respect umask. 
+ *
+ * @param {number} mode
+ * @param {number} [umask]
+ * @returns {number}
+ */
 export function safeDirectoryMode(mode: number, umask = process.umask()): number {
   return (mode & 0o1000) | ((mode & 0o777) & ~umask);
 }
@@ -157,6 +204,12 @@ export function safeDirectoryMode(mode: number, umask = process.umask()): number
  * an existing final symlink. A target that leaves the sandbox is allowed only
  * through the later bulk `external_directory` gate; one that stays inside the
  * sandbox but escapes the extraction root is refused here.
+ *
+ * @param {Sandbox} sandbox
+ * @param {string} root
+ * @param {string} destination
+ * @param {ArchiveEntryKind} kind
+ * @returns {Promise<ResolvedTarget>}
  */
 export async function resolveArchiveTarget(
   sandbox: Sandbox,
@@ -191,7 +244,13 @@ export interface ArchivePlan {
   readonly kind: ArchiveEntryKind;
 }
 
-/** Assert one bulk permission request for all planned extraction targets. */
+/** Assert one bulk permission request for all planned extraction targets. 
+ *
+ * @param {PermissionGate} gate
+ * @param {readonly ArchivePlan[]} plans
+ * @param {{ target: ResolvedTarget; boundary: string }} root
+ * @returns {Promise<void>}
+ */
 export async function assertArchivePlan(
   gate: PermissionGate,
   plans: readonly ArchivePlan[],
@@ -208,6 +267,9 @@ export async function assertArchivePlan(
 /**
  * Directory plans to apply modes for: canonical target deduplicated with the
  * last archive entry winning, deepest path first.
+ *
+ * @param {readonly T[]} plans
+ * @returns {T[]}
  */
 export function finalDirectoryPlans<T extends { target: ResolvedTarget; kind: ArchiveEntryKind }>(
   plans: readonly T[],
@@ -225,6 +287,8 @@ export function finalDirectoryPlans<T extends { target: ResolvedTarget; kind: Ar
  * Reject members that collide with, or live beneath, an archive-created
  * symlink. Such descendants would otherwise be written through the newly
  * created link during extraction.
+ *
+ * @param {readonly ArchivePlan[]} plans
  */
 export function assertArchiveSymlinkPlan(plans: readonly ArchivePlan[]): void {
   const links = new Set(
@@ -252,6 +316,12 @@ export function assertArchiveSymlinkPlan(plans: readonly ArchivePlan[]): void {
  * Safe member name for archive creation. Relative sources keep their safe
  * relative layout; absolute sources are named relative to the base first, then
  * the project root; unsafe or external sources fall back to the basename.
+ *
+ * @param {string} requested
+ * @param {string} full
+ * @param {string} base
+ * @param {string} root
+ * @returns {string}
  */
 export function archiveSourceName(requested: string, full: string, base: string, root: string): string {
   if (!path.isAbsolute(requested)) {
@@ -274,7 +344,10 @@ function relativeMember(parent: string, child: string): string | undefined {
   return relative === "" ? undefined : relative;
 }
 
-/** Reject archived symlink targets that are absolute, empty, or traversing. */
+/** Reject archived symlink targets that are absolute, empty, or traversing. 
+ *
+ * @param {string} linkname
+ */
 export function assertSafeLinkTarget(linkname: string): void {
   if (linkname.length === 0 || linkname.includes("\0")) {
     throw new FsError(`Blocked symlink target: ${JSON.stringify(linkname)}`, "archive");
@@ -284,6 +357,13 @@ export function assertSafeLinkTarget(linkname: string): void {
   }
 }
 
+/**
+ * Reports whether a path is inside a root.
+ *
+ * @param {string} root
+ * @param {string} target
+ * @returns {boolean}
+ */
 export function isWithinRoot(root: string, target: string): boolean {
   const rel = path.relative(root, target);
   return rel === "" || (!rel.startsWith("..") && !path.isAbsolute(rel));

@@ -4,6 +4,7 @@
  */
 
 import js from "@eslint/js";
+import jsdoc from "eslint-plugin-jsdoc";
 import n from "eslint-plugin-n";
 import unicorn from "eslint-plugin-unicorn";
 import tseslint from "typescript-eslint";
@@ -15,6 +16,41 @@ export default tseslint.config(
   js.configs.recommended,
   ...tseslint.configs.recommended,
   n.configs["flat/recommended-module"],
+  {
+    files: ["src/**/*.ts"],
+    plugins: { jsdoc },
+    settings: { jsdoc: { mode: "typescript" } },
+    rules: {
+      "jsdoc/check-param-names": "error",
+      "jsdoc/check-tag-names": "error",
+      "jsdoc/check-types": "error",
+      "jsdoc/require-jsdoc": [
+        "error",
+        {
+          require: {
+            ArrowFunctionExpression: false,
+            ClassDeclaration: false,
+            ClassExpression: false,
+            FunctionDeclaration: false,
+            FunctionExpression: false,
+            MethodDefinition: false,
+          },
+          contexts: [
+            "ExportNamedDeclaration > FunctionDeclaration",
+            "ExportNamedDeclaration > ClassDeclaration",
+          ],
+        },
+      ],
+      "jsdoc/require-param": [
+        "error",
+        { checkDestructured: false, checkDestructuredRoots: false },
+      ],
+      "jsdoc/require-param-type": "error",
+      "jsdoc/require-returns": "error",
+      "jsdoc/require-returns-type": "error",
+      "jsdoc/valid-types": "error",
+    },
+  },
   {
     files: ["**/*.{js,ts}"],
     plugins: { unicorn },

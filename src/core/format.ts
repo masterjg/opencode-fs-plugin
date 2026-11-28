@@ -13,6 +13,12 @@ export interface RenderedResult {
 
 const BINARY_PROBE = 8192;
 
+/**
+ * Detects binary content in a buffer.
+ *
+ * @param {Buffer} buffer
+ * @returns {boolean}
+ */
 export function isBinary(buffer: Buffer): boolean {
   const length = Math.min(buffer.length, BINARY_PROBE);
   for (let index = 0; index < length; index++) {
@@ -21,6 +27,12 @@ export function isBinary(buffer: Buffer): boolean {
   return false;
 }
 
+/**
+ * Renders a tool result as text content and metadata.
+ *
+ * @param {ToolResult} result
+ * @returns {RenderedResult}
+ */
 export function renderResult(result: ToolResult): RenderedResult {
   const exitCode = result.exitCode ?? 0;
   const metadata: Record<string, unknown> = {
@@ -46,6 +58,13 @@ export function renderResult(result: ToolResult): RenderedResult {
   return { content, metadata };
 }
 
+/**
+ * Renders an FsError in the tool response shape.
+ *
+ * @param {FsError} error
+ * @param {boolean} blocked
+ * @returns {RenderedResult}
+ */
 export function renderError(error: FsError, blocked: boolean): RenderedResult {
   return {
     content: `${blocked ? "BLOCKED" : "ERROR"}: ${error.message}`,
@@ -58,6 +77,12 @@ export function renderError(error: FsError, blocked: boolean): RenderedResult {
   };
 }
 
+/**
+ * Formats a byte count with human-readable units.
+ *
+ * @param {number} bytes
+ * @returns {string}
+ */
 export function humanSize(bytes: number): string {
   const units = ["B", "K", "M", "G", "T", "P", "E"];
   let value = Math.abs(bytes);
@@ -71,6 +96,12 @@ export function humanSize(bytes: number): string {
   return `${sign}${value < 10 ? value.toFixed(1) : Math.trunc(value)}${units[unit]}`;
 }
 
+/**
+ * Parses a size expression with an optional unit suffix.
+ *
+ * @param {string} value
+ * @returns {number}
+ */
 export function parseSize(value: string): number {
   if (typeof value !== "string" || value.length === 0) {
     throw new FsError("size is empty.", "invalid");
@@ -85,6 +116,12 @@ export function parseSize(value: string): number {
   return sign * Math.round(number * multiplier);
 }
 
+/**
+ * Splits text into lines without a trailing empty line.
+ *
+ * @param {string} input
+ * @returns {string[]}
+ */
 export function splitLines(input: string): string[] {
   if (input.length === 0) return [];
   const lines = input.split("\n");
@@ -92,6 +129,12 @@ export function splitLines(input: string): string[] {
   return lines;
 }
 
+/**
+ * Ensures text ends with exactly one newline.
+ *
+ * @param {string} text
+ * @returns {string}
+ */
 export function withTrailingNewline(text: string): string {
   return text.endsWith("\n") ? text : `${text}\n`;
 }

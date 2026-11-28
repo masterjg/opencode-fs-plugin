@@ -184,6 +184,9 @@ const JOB_SCHEMA = Type.Object(
 /**
  * Background jobs are session-scoped. The host must supply a non-empty session
  * id; never fall back to the direct-call test owner in production.
+ *
+ * @param {{ sessionID: string }} context
+ * @returns {string}
  */
 function sessionOwner(context: { sessionID: string }): string {
   if (typeof context.sessionID !== "string" || context.sessionID.length === 0) {

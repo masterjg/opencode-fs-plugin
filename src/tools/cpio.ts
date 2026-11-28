@@ -320,6 +320,11 @@ function decodeWithPadding(data: Buffer, legacyNamePadding: boolean): Entry[] {
  * Newc stores every numeric field as eight hexadecimal digits. Archives written
  * by earlier releases of this plugin used octal, so a header whose hexadecimal
  * mode has no file-type bits is parsed as legacy octal instead.
+ *
+ * @param {Buffer} data
+ * @param {number} offset
+ * @param {8 | 16} [preferred]
+ * @returns {{ fields: number[]; radix: 8 | 16 }}
  */
 function decodeFields(
   data: Buffer,
@@ -377,7 +382,11 @@ function safeName(name: string): string {
   return parts.join("/");
 }
 
-/** Encode one newc numeric field, rejecting values the format cannot hold. */
+/** Encode one newc numeric field, rejecting values the format cannot hold. 
+ *
+ * @param {number} value
+ * @returns {string}
+ */
 export function hexField(value: number): string {
   if (!Number.isInteger(value) || value < 0 || value > 0xffffffff) {
     throw new FsError(`cpio field out of range: ${value}`, "invalid");

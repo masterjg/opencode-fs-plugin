@@ -7,6 +7,14 @@ import { Value } from "@sinclair/typebox/value";
 import type { TSchema } from "@sinclair/typebox";
 import { FsError } from "./errors.js";
 
+/**
+ * Validates input against a TypeBox schema.
+ *
+ * @param {TSchema} schema
+ * @param {unknown} input
+ * @param {string} [label]
+ * @returns {T}
+ */
 export function parseSchema<T>(schema: TSchema, input: unknown, label = "input"): T {
   if (!Value.Check(schema, input)) {
     const first = Value.Errors(schema, input).First() as { path: string; message: string };

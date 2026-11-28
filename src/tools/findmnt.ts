@@ -59,6 +59,12 @@ export const findmntTool: ToolSpec<Input> = {
   },
 };
 
+/**
+ * Parses one mountinfo line.
+ *
+ * @param {string} line
+ * @returns {Mount}
+ */
 export function parseMount(line: string): Mount {
   const fields = line.split(" ");
   const separator = fields.indexOf("-");

@@ -89,6 +89,9 @@ function snapshot(job: JobRecord): JobStatus {
 
 
 
+/**
+ * Tracks background jobs and their result files.
+ */
 export class JobManager {
   private readonly jobs = new Map<string, JobRecord>();
   private readonly dir: string;
@@ -178,7 +181,12 @@ export class JobManager {
    * Reserve both a running slot and a retained slot. The check, eviction and
    * insertion run under one admission lock, so two concurrent starts cannot
    * both observe free capacity and then both insert.
-   */
+   
+ *
+ * @param {string} tool
+ * @param {string} owner
+ * @returns {Promise<JobRecord>}
+ */
   private async admit(tool: string, owner: string): Promise<JobRecord> {
     if (owner.length === 0) throw new FsError("job owner is required.", "invalid");
     return this.withAdmission(async () => {
@@ -221,7 +229,10 @@ export class JobManager {
    * Evict the oldest finished jobs until one slot remains for a new job.
    * Running jobs are never evicted; if only running jobs remain, the caller
    * fails with `busy` rather than growing the retained window.
-   */
+   
+ *
+ * @returns {Promise<void>}
+ */
   private async ensureCapacity(): Promise<void> {
     while (this.jobs.size >= this.retainedLimit) {
       const victim = this.oldestFinished();
@@ -323,7 +334,10 @@ export class JobManager {
    * directory keeps working; any symlink, non-directory, root, or inaccessible
    * component fails before a chmod or write. A resolve/check-to-syscall race
    * remains possible, so this is a guardrail, not a kernel boundary.
-   */
+   
+ *
+ * @returns {Promise<void>}
+ */
   private async ensureDir(): Promise<void> {
     const absolute = path.resolve(this.dir);
     const root = path.parse(absolute).root;

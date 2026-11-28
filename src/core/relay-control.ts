@@ -119,17 +119,26 @@ export class RelayControlServer {
     this.baseDir = options.baseDir ?? os.tmpdir();
   }
 
-  /** Number of decisions currently awaiting a permission result. */
+  /** Number of decisions currently awaiting a permission result. 
+ *
+ * @returns {number}
+ */
   get pendingCount(): number {
     return this.session === undefined ? 0 : this.session.active.size;
   }
 
-  /** Number of recent completed ids kept to reject a replay. */
+  /** Number of recent completed ids kept to reject a replay. 
+ *
+ * @returns {number}
+ */
   get decidedCount(): number {
     return this.session === undefined ? 0 : this.session.decided.size;
   }
 
-  /** Create the private directory, bind the socket, and begin listening. */
+  /** Create the private directory, bind the socket, and begin listening. 
+ *
+ * @returns {Promise<string>}
+ */
   async start(): Promise<string> {
     if (this.started) {
       throw new FsError("relay control server is already started.", "exists");
@@ -177,7 +186,10 @@ export class RelayControlServer {
     }
   }
 
-  /** Stop listening, close the control link, and remove the socket directory. */
+  /** Stop listening, close the control link, and remove the socket directory. 
+ *
+ * @returns {Promise<void>}
+ */
   async close(): Promise<void> {
     if (!this.started) return;
     this.started = false;

@@ -6,6 +6,11 @@
 import * as os from "node:os";
 import { FsError } from "./errors.js";
 
+/**
+ * Returns the configured or hardware concurrency limit.
+ *
+ * @returns {number}
+ */
 export function autoConcurrency(): number {
   const raw = process.env.OPENCODE_FS_CONCURRENCY;
   if (raw !== undefined) {
@@ -15,6 +20,12 @@ export function autoConcurrency(): number {
   return Math.max(1, os.availableParallelism());
 }
 
+/**
+ * Validates an explicit concurrency limit.
+ *
+ * @param {number | undefined} value
+ * @returns {number}
+ */
 export function clampConcurrency(value: number | undefined): number {
   if (value === undefined) return autoConcurrency();
   if (!Number.isInteger(value) || value < 1) {
@@ -26,6 +37,12 @@ export function clampConcurrency(value: number | undefined): number {
 /**
  * Bounded parallel map that preserves input order and stops scheduling new
  * work as soon as the signal aborts or a task fails.
+ *
+ * @param {readonly T[]} items
+ * @param {number} limit
+ * @param {(item: T, index: number) => Promise<R>} mapper
+ * @param {AbortSignal} [signal]
+ * @returns {Promise<R[]>}
  */
 export async function mapLimit<T, R>(
   items: readonly T[],
@@ -69,6 +86,9 @@ export async function mapLimit<T, R>(
 /**
  * Bounds concurrent async work without holding a slot across nested calls.
  * Useful when a traversal recurses while only its syscalls need limiting.
+ *
+ * @param {number} limit
+ * @returns {<T>(fn: () => Promise<T>) => Promise<T>}
  */
 export function createLimiter(limit: number): <T>(fn: () => Promise<T>) => Promise<T> {
   if (!Number.isInteger(limit) || limit < 1) {
@@ -95,6 +115,15 @@ export function createLimiter(limit: number): <T>(fn: () => Promise<T>) => Promi
   };
 }
 
+/**
+ * Runs an async mapper with bounded concurrency.
+ *
+ * @param {readonly T[]} items
+ * @param {number} limit
+ * @param {(item: T, index: number) => Promise<void>} mapper
+ * @param {AbortSignal} [signal]
+ * @returns {Promise<void>}
+ */
 export async function forEachLimit<T>(
   items: readonly T[],
   limit: number,

@@ -23,6 +23,10 @@ export const MANAGED_ENV_NAMES: ReadonlySet<string> = new Set(["PATH", "TMPDIR"]
  * `TMPDIR` are rejected because `commandPaths` owns lookup/PATH and the tool
  * owns each child's private temp directory. Empty values are accepted and set
  * the variable to the empty string; they do not unset or remove it.
+ *
+ * @param {unknown} raw
+ * @param {string} [label]
+ * @returns {Record<string, string>}
  */
 export function resolveCommandEnvVars(
   raw: unknown,

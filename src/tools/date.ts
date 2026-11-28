@@ -52,6 +52,12 @@ function parseDate(value: string | undefined): Date {
   return date;
 }
 
+/**
+ * Formats a date as a local ISO string.
+ *
+ * @param {Date} date
+ * @returns {string}
+ */
 export function localIso(date: Date): string {
   const offset = -date.getTimezoneOffset();
   const sign = offset >= 0 ? "+" : "-";

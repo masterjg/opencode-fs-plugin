@@ -94,6 +94,13 @@ class PermissionDenied extends Error {
  * Credentials, custom headers, unsafe methods and request bodies are refused
  * instead of being stripped or forwarded. An HTTPS to HTTP downgrade is always
  * refused. The input object is never mutated.
+ *
+ * @param {Record<string, string>} headers
+ * @param {URL} from
+ * @param {URL} to
+ * @param {string} method
+ * @param {boolean} hasBody
+ * @returns {Record<string, string>}
  */
 export function headersForRedirect(
   headers: Record<string, string>,
@@ -413,6 +420,10 @@ interface WriteHandle {
  * Write every byte of a chunk. `FileHandle.write` may write less than the whole
  * buffer in one call; keep going until the chunk is complete and fail on a
  * zero-progress write rather than silently truncating the download.
+ *
+ * @param {WriteHandle} handle
+ * @param {Buffer} chunk
+ * @returns {Promise<void>}
  */
 export async function writeChunkFully(handle: WriteHandle, chunk: Buffer): Promise<void> {
   let offset = 0;

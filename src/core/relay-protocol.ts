@@ -99,6 +99,9 @@ function isHostName(host: string): boolean {
  * IPv6 literals may be bare or bracketed for the Host form. Wildcards, glob
  * metacharacters, malformed brackets, invalid ports and other URI syntax are
  * rejected before they can reach a wildcard-aware permission layer.
+ *
+ * @param {string} resource
+ * @returns {boolean}
  */
 function isRelayResource(resource: string): boolean {
   if (resource.startsWith("[")) {
@@ -120,7 +123,11 @@ function isRelayResource(resource: string): boolean {
   return isHostName(resource);
 }
 
-/** Wrap one payload in the length prefix. */
+/** Wrap one payload in the length prefix. 
+ *
+ * @param {Buffer} payload
+ * @returns {Buffer}
+ */
 export function encodeFrame(payload: Buffer): Buffer {
   if (payload.length === 0 || payload.length > RELAY_MAX_FRAME) {
     throw new RelayProtocolError(`relay frame length out of range: ${payload.length}`);
@@ -131,7 +138,11 @@ export function encodeFrame(payload: Buffer): Buffer {
   return frame;
 }
 
-/** Read and validate the length prefix from a complete 4-byte header. */
+/** Read and validate the length prefix from a complete 4-byte header. 
+ *
+ * @param {Buffer} header
+ * @returns {number}
+ */
 export function readFrameLength(header: Buffer): number {
   if (header.length < 4) {
     throw new RelayProtocolError("relay frame header is incomplete");
@@ -164,6 +175,12 @@ export class RelayFrameReader {
   }
 }
 
+/**
+ * Decodes a relay hello frame.
+ *
+ * @param {Buffer} payload
+ * @returns {RelayHello}
+ */
 export function decodeHello(payload: Buffer): RelayHello {
   assertType(payload, RELAY_HELLO, "HELLO");
   if (payload.length !== 14) {
@@ -180,6 +197,13 @@ export function decodeHello(payload: Buffer): RelayHello {
   };
 }
 
+/**
+ * Encodes a relay hello acknowledgement.
+ *
+ * @param {bigint} runId
+ * @param {number} maxInflight
+ * @returns {Buffer}
+ */
 export function encodeHelloAck(runId: bigint, maxInflight: number): Buffer {
   const payload = Buffer.allocUnsafe(18);
   payload.writeUInt8(RELAY_HELLO_ACK, 0);
@@ -190,6 +214,12 @@ export function encodeHelloAck(runId: bigint, maxInflight: number): Buffer {
   return encodeFrame(payload);
 }
 
+/**
+ * Decodes a relay permission decision request.
+ *
+ * @param {Buffer} payload
+ * @returns {RelayDecisionRequest}
+ */
 export function decodeDecisionRequest(payload: Buffer): RelayDecisionRequest {
   assertType(payload, RELAY_DECIDE_REQUEST, "DECIDE_REQ");
   if (payload.length < 14) {
@@ -233,6 +263,12 @@ export function decodeDecisionRequest(payload: Buffer): RelayDecisionRequest {
   return { id, resource, port, proto };
 }
 
+/**
+ * Encodes a relay permission decision request.
+ *
+ * @param {RelayDecisionRequest} request
+ * @returns {Buffer}
+ */
 export function encodeDecisionRequest(request: RelayDecisionRequest): Buffer {
   const resource = Buffer.from(request.resource, "utf8");
   if (resource.length === 0 || resource.length > RELAY_MAX_RESOURCE) {
@@ -248,6 +284,12 @@ export function encodeDecisionRequest(request: RelayDecisionRequest): Buffer {
   return encodeFrame(payload);
 }
 
+/**
+ * Encodes a relay permission decision response.
+ *
+ * @param {RelayDecisionResponse} response
+ * @returns {Buffer}
+ */
 export function encodeDecisionResponse(response: RelayDecisionResponse): Buffer {
   const reason = truncateUtf8(response.reason, RELAY_MAX_REASON_BYTES);
   const payload = Buffer.allocUnsafe(12 + reason.length);
@@ -265,7 +307,12 @@ function assertType(payload: Buffer, expected: number, name: string): void {
   }
 }
 
-/** Truncate on a UTF-8 character boundary, never in the middle of a code point. */
+/** Truncate on a UTF-8 character boundary, never in the middle of a code point. 
+ *
+ * @param {string} text
+ * @param {number} maxBytes
+ * @returns {Buffer}
+ */
 function truncateUtf8(text: string, maxBytes: number): Buffer {
   const bytes = Buffer.from(text, "utf8");
   if (bytes.length <= maxBytes) return bytes;

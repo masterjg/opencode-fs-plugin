@@ -67,6 +67,12 @@ export const cutTool: ToolSpec<Input> = {
   },
 };
 
+/**
+ * Parses cut-style field or character ranges.
+ *
+ * @param {string} value
+ * @returns {Array<{ start: number; end: number }>}
+ */
 export function parseRanges(value: string): Array<{ start: number; end: number }> {
   const ranges: Array<{ start: number; end: number }> = [];
   for (const part of value.split(",")) {

@@ -101,6 +101,12 @@ async function resolveTimes(
   return { atime: now, mtime: now };
 }
 
+/**
+ * Parses a date expression for touch.
+ *
+ * @param {string} value
+ * @returns {Date}
+ */
 export function parseDate(value: string): Date {
   if (value.startsWith("@")) {
     const seconds = Number(value.slice(1));
@@ -112,6 +118,12 @@ export function parseDate(value: string): Date {
   return new Date(parsed);
 }
 
+/**
+ * Parses a GNU touch timestamp expression.
+ *
+ * @param {string} value
+ * @returns {Date}
+ */
 export function parseGnuTimestamp(value: string): Date {
   const match = /^(?:(\d{2})(\d{2})|(\d{2}))?(\d{2})(\d{2})(\d{2})(\d{2})(?:\.(\d{2}))?$/.exec(value);
   if (!match) throw new FsError(`Invalid timestamp: ${value}`, "invalid");

@@ -26,6 +26,13 @@ export interface WalkOptions {
   readonly concurrency?: number;
 }
 
+/**
+ * Walks a directory tree as an async entry stream.
+ *
+ * @param {string} root
+ * @param {WalkOptions} [options]
+ * @returns {AsyncGenerator<WalkEntry>}
+ */
 export async function* walk(root: string, options: WalkOptions = {}): AsyncGenerator<WalkEntry> {
   const maxDepth = options.maxDepth ?? (options.recursive === false ? 0 : Infinity);
   yield* walkAt(root, 0, maxDepth, options);
@@ -76,6 +83,10 @@ async function* walkAt(
 /**
  * Collect a tree with directory stats and subtree recursion running
  * concurrently. Syscalls share one limit, and results keep depth-first order.
+ *
+ * @param {string} root
+ * @param {WalkOptions} [options]
+ * @returns {Promise<WalkEntry[]>}
  */
 export async function walkAll(root: string, options: WalkOptions = {}): Promise<WalkEntry[]> {
   const maxDepth = options.maxDepth ?? (options.recursive === false ? 0 : Infinity);
@@ -149,6 +160,14 @@ export interface CopyOptions {
   readonly onSkip?: () => void;
 }
 
+/**
+ * Copies a directory tree and returns the entry count.
+ *
+ * @param {string} src
+ * @param {string} dest
+ * @param {CopyOptions} options
+ * @returns {Promise<number>}
+ */
 export async function copyTree(src: string, dest: string, options: CopyOptions): Promise<number> {
   if (options.signal?.aborted) throw new FsError("Operation interrupted.", "interrupted");
   const limit = options.limiter ?? immediate;
@@ -268,6 +287,12 @@ function immediate<T>(fn: () => Promise<T>): Promise<T> {
   return fn();
 }
 
+/**
+ * Creates the parent directory of a destination path.
+ *
+ * @param {string} dest
+ * @returns {Promise<void>}
+ */
 export async function ensureParent(dest: string): Promise<void> {
   try {
     await fs.mkdir(path.dirname(dest), { recursive: true });
@@ -276,10 +301,23 @@ export async function ensureParent(dest: string): Promise<void> {
   }
 }
 
+/**
+ * Converts a number or bigint to a number.
+ *
+ * @param {number | bigint} value
+ * @returns {number}
+ */
 export function num(value: number | bigint): number {
   return typeof value === "bigint" ? Number(value) : value;
 }
 
+/**
+ * Applies source ownership and mode metadata to a path.
+ *
+ * @param {string} dest
+ * @param {Awaited<ReturnType<typeof fs.stat>>} stats
+ * @returns {Promise<void>}
+ */
 export async function preserve(dest: string, stats: Awaited<ReturnType<typeof fs.stat>>): Promise<void> {
   let current: Awaited<ReturnType<typeof fs.lstat>>;
   try {
@@ -299,10 +337,22 @@ export async function preserve(dest: string, stats: Awaited<ReturnType<typeof fs
   }
 }
 
+/**
+ * Looks up a user name for a uid.
+ *
+ * @param {number} uid
+ * @returns {Promise<string>}
+ */
 export async function lookupUser(uid: number): Promise<string> {
   return (await lookupId("/etc/passwd", uid)) ?? String(uid);
 }
 
+/**
+ * Looks up a group name for a gid.
+ *
+ * @param {number} gid
+ * @returns {Promise<string>}
+ */
 export async function lookupGroup(gid: number): Promise<string> {
   return (await lookupId("/etc/group", gid)) ?? String(gid);
 }
@@ -342,6 +392,12 @@ async function lookupId(file: string, id: number): Promise<string | undefined> {
   return (await loadIds(file))?.byId.get(id);
 }
 
+/**
+ * Resolves a user name or numeric uid.
+ *
+ * @param {string} value
+ * @returns {Promise<number>}
+ */
 export async function resolveUid(value: string): Promise<number> {
   if (/^\d+$/.test(value)) return Number(value);
   const id = (await loadIds("/etc/passwd"))?.byName.get(value);
@@ -349,6 +405,12 @@ export async function resolveUid(value: string): Promise<number> {
   return id;
 }
 
+/**
+ * Resolves a group name or numeric gid.
+ *
+ * @param {string} value
+ * @returns {Promise<number>}
+ */
 export async function resolveGid(value: string): Promise<number> {
   if (/^\d+$/.test(value)) return Number(value);
   const id = (await loadIds("/etc/group"))?.byName.get(value);
@@ -356,6 +418,13 @@ export async function resolveGid(value: string): Promise<number> {
   return id;
 }
 
+/**
+ * Formats a timestamp in ls-style date form.
+ *
+ * @param {Date} date
+ * @param {Date} [now]
+ * @returns {string}
+ */
 export function formatDate(date: Date, now = new Date()): string {
   const month = date.toLocaleString("en-US", { month: "short" });
   const day = String(date.getDate()).padStart(2, " ");
@@ -367,6 +436,12 @@ export function formatDate(date: Date, now = new Date()): string {
   return `${month} ${day} ${recent ? time : ` ${time}`}`;
 }
 
+/**
+ * Returns the ls-style type name for file stats.
+ *
+ * @param {Awaited<ReturnType<typeof fs.lstat>>} stats
+ * @returns {string}
+ */
 export function typeName(stats: Awaited<ReturnType<typeof fs.lstat>>): string {
   if (stats.isDirectory()) return "directory";
   if (stats.isSymbolicLink()) return "symbolic link";
@@ -382,15 +457,34 @@ export function typeName(stats: Awaited<ReturnType<typeof fs.lstat>>): string {
   return "unknown";
 }
 
+/**
+ * Returns the ls-style permission string.
+ *
+ * @param {Awaited<ReturnType<typeof fs.lstat>>} stats
+ * @returns {string}
+ */
 export function modeString(stats: Awaited<ReturnType<typeof fs.lstat>>): string {
   return formatMode(num(stats.mode));
 }
 
+/**
+ * Reports whether a path stays within a parent.
+ *
+ * @param {string} parent
+ * @param {string} child
+ * @returns {boolean}
+ */
 export function isSubpath(parent: string, child: string): boolean {
   const rel = path.relative(parent, child);
   return rel === "" || (!rel.startsWith("..") && !path.isAbsolute(rel));
 }
 
+/**
+ * Reports whether an error is EEXIST.
+ *
+ * @param {unknown} error
+ * @returns {boolean}
+ */
 export function isExists(error: unknown): boolean {
   return (error as NodeJS.ErrnoException | undefined)?.code === "EEXIST";
 }

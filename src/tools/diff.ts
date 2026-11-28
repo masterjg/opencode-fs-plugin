@@ -184,6 +184,10 @@ async function planDir(
 /**
  * Recursive diff reads regular children directly. A symlink child is resolved
  * and gated first, so an external link cannot read without permission.
+ *
+ * @param {RunContext} ctx
+ * @param {string} file
+ * @returns {Promise<Buffer>}
  */
 async function readDiffFile(ctx: RunContext, file: string): Promise<Buffer> {
   const stats = await fs.lstat(file);

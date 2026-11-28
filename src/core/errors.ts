@@ -36,27 +36,58 @@ export class FsError extends Error {
   }
 }
 
+/**
+ * Returns the Node errno code carried by an error.
+ *
+ * @param {unknown} error
+ * @returns {string | undefined}
+ */
 export function errnoCode(error: unknown): string | undefined {
   if (typeof error !== "object" || error === null) return undefined;
   const code = (error as NodeJS.ErrnoException).code;
   return typeof code === "string" ? code : undefined;
 }
 
+/**
+ * Returns a printable message for an unknown thrown value.
+ *
+ * @param {unknown} error
+ * @returns {string}
+ */
 export function errorMessage(error: unknown): string {
   if (error instanceof Error && error.message) return error.message;
   return String(error);
 }
 
+/**
+ * Reports whether an error represents a missing path.
+ *
+ * @param {unknown} error
+ * @returns {boolean}
+ */
 export function isMissing(error: unknown): boolean {
   const code = errnoCode(error);
   return code === "ENOENT" || code === "ENOTDIR";
 }
 
+/**
+ * Reports whether an error represents a permission denial.
+ *
+ * @param {unknown} error
+ * @returns {boolean}
+ */
 export function isPermission(error: unknown): boolean {
   const code = errnoCode(error);
   return code === "EACCES" || code === "EPERM";
 }
 
+/**
+ * Converts a Node error into a stable FsError code.
+ *
+ * @param {unknown} error
+ * @param {FsErrorCode} [fallback]
+ * @returns {FsError}
+ */
 export function fromErrno(error: unknown, fallback: FsErrorCode = "io"): FsError {
   const code = errnoCode(error);
   const message = errorMessage(error);

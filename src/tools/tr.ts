@@ -64,6 +64,12 @@ export const trTool: ToolSpec<Input> = {
   },
 };
 
+/**
+ * Expands a tr character set expression.
+ *
+ * @param {string} value
+ * @returns {string[]}
+ */
 export function expandSet(value: string): string[] {
   const output: string[] = [];
   for (let index = 0; index < value.length; index++) {
