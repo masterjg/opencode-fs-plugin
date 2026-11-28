@@ -900,13 +900,13 @@ A small number of OS-error branches are marked with `/* v8 ignore next */` when
 they cannot be produced deterministically; all tool logic and normal error
 paths are exercised.
 
-`overrides` pins `glob` and `minimatch` to patched majors because
-`@opencode/util`, a dev-only dependency of `@opencode/plugin`, still pins
-versions covered by GHSA-3g3m-2fjr-6pw4 and GHSA-g3hv-75wg-m249. Drop the
-overrides once upstream moves. Fresh installs still print deprecation notices
-for the `@opentelemetry/sdk-trace-*` 2.8.0 packages that `@opencode/util` pins
-and for `node-domexception`, whose every published version is deprecated; both
-come from that dev-only tree.
+`overrides` pins `glob` and `minimatch` to patched majors and moves the
+OpenTelemetry trace packages that `@opencode/util` pins from the deprecated
+2.8.0 line to 2.12.1, because that dev-only dependency still pins versions
+covered by GHSA-3g3m-2fjr-6pw4 and GHSA-g3hv-75wg-m249 and carries end-of-life
+deprecation notices. Drop the overrides once upstream moves. The only remaining
+install warning is `node-domexception`, which is deprecated at every published
+version and resolves to the native `DOMException` on Node 22.
 
 ## Releases
 
