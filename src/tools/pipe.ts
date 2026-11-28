@@ -61,6 +61,7 @@ const Schema = Type.Object(
 );
 
 type Input = Static<typeof Schema>;
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- the registry stores tools with different input types
 type AnyTool = ToolSpec<any>;
 
 const REGISTRY: ReadonlyMap<string, AnyTool> = new Map(

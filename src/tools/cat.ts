@@ -84,6 +84,7 @@ async function resolvePaths(
 }
 
 function visible(text: string): string {
+  // eslint-disable-next-line no-control-regex -- `cat -v` renders control bytes by definition
   return text.replace(/[\x00-\x08\x0b-\x1f\x7f]/g, (char) => {
     const code = char.charCodeAt(0);
     return `^${String.fromCharCode(code === 127 ? 63 : code + 64)}`;

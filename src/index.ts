@@ -77,6 +77,7 @@ import { uptimeTool } from "./tools/uptime.js";
 import { wcTool } from "./tools/wc.js";
 import { unzipTool, zipTool } from "./tools/zip.js";
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- a heterogeneous registry erases each tool's input type
 type AnyTool = ToolSpec<any>;
 
 const TOOLS: readonly AnyTool[] = [

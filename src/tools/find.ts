@@ -399,7 +399,9 @@ async function filesystemType(
     const fsStats = await fs.statfs(full);
     /* v8 ignore next -- unknown filesystems fall back to their numeric magic */
     name = FS_TYPES.get(Number(fsStats.type)) ?? `0x${Number(fsStats.type).toString(16)}`;
-  } catch {}
+  } catch {
+    /* statfs is best effort: unknown hosts keep the numeric fallback */
+  }
   cache.set(key, name);
   return name;
 }

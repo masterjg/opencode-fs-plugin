@@ -1,6 +1,6 @@
 {
   "name": "opencode-fs-plugin",
-  "version": "3.7.4",
+  "version": "3.7.5",
   "type": "module",
   "engines": {
     "node": ">=22.22.2"
@@ -31,6 +31,7 @@
   ],
   "scripts": {
     "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
     "test": "vitest run",
     "test:watch": "vitest",
     "coverage": "vitest run --coverage"
@@ -53,13 +54,16 @@
     }
   },
   "devDependencies": {
+    "@eslint/js": "^10.0.1",
     "@opencode/plugin": "^2.2.7",
     "@types/node": "^24.0.0",
     "@types/picomatch": "^4.0.2",
     "@types/yauzl": "^2.10.3",
     "@types/yazl": "^3.3.0",
     "@vitest/coverage-v8": "^5.1.0",
+    "eslint": "^10.16.0",
     "typescript": "^5.9.0",
+    "typescript-eslint": "^8.74.0",
     "vitest": "^5.1.0"
   },
   "license": "EPL-2.0",

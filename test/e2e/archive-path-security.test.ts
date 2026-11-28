@@ -240,6 +240,7 @@ describe("final symlink output writes", () => {
     })());
     expect(await fs.readFile(target, "utf8")).toBe("ab");
 
+    // eslint-disable-next-line require-yield -- the rejected iterable must fail before yielding
     await expect(writeOutput(path.join(root, "failed"), (async function* () {
       throw new Error("stream failed");
     })())).rejects.toMatchObject({ code: "io" });
@@ -1158,7 +1159,7 @@ describe("final semantic hardening", () => {
 
 describe("archive read permission", () => {
   it("gates tar list and extract on the resolved archive target", async () => {
-    const { root, outside, outsideFile, sb } = await setup();
+    const { root, outside, sb } = await setup();
     await runGated(tarTool, { mode: "create", archive: "real.tar", input: "x", member: "file" }, sb);
     const outsideArchive = path.join(outside, "real.tar");
     await fs.copyFile(path.join(root, "real.tar"), outsideArchive);
@@ -1180,7 +1181,7 @@ describe("archive read permission", () => {
   });
 
   it("gates unzip list on the resolved archive target", async () => {
-    const { root, outside, outsideFile, sb } = await setup();
+    const { root, outside, sb } = await setup();
     await runGated(zipTool, { archive: "real.zip", input: "x", member: "file" }, sb);
     const outsideArchive = path.join(outside, "real.zip");
     await fs.copyFile(path.join(root, "real.zip"), outsideArchive);

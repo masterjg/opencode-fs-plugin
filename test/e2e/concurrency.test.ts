@@ -64,7 +64,7 @@ describe("parallel traversal", () => {
     const du = await runSpec(duTool, { paths: ["tree"], summarize: true }, sb, { concurrency: 4 });
     expect(du.result.metadata.total).toBeGreaterThan(0);
 
-    const chmod = await runSpec(
+    await runSpec(
       chmodTool,
       { paths: ["modes"], mode: "700", recursive: true },
       sb,

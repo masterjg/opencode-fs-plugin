@@ -77,6 +77,7 @@ export class RelayProtocolError extends Error {
 }
 
 const UTF8 = new TextDecoder("utf-8", { fatal: true });
+// eslint-disable-next-line no-control-regex -- resource names intentionally reject control characters
 const FORBIDDEN_RESOURCE = /[\u0000-\u0020\u007f]/;
 const HOST_LABEL = /^[A-Za-z0-9_](?:[A-Za-z0-9_-]*[A-Za-z0-9_])?$/;
 const PORT_TEXT = /^\d{1,5}$/;

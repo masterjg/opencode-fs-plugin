@@ -6,14 +6,12 @@
 import { afterEach, describe, expect, it } from "vitest";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import * as net from "node:net";
 import { Sandbox } from "../../src/core/sandbox.js";
 import { catTool } from "../../src/tools/cat.js";
 import { chmodTool } from "../../src/tools/chmod.js";
 import { cpTool } from "../../src/tools/cp.js";
 import { cutTool } from "../../src/tools/cut.js";
 import { dfTool } from "../../src/tools/df.js";
-import { diffTool } from "../../src/tools/diff.js";
 import { duTool } from "../../src/tools/du.js";
 import { findTool } from "../../src/tools/find.js";
 import { grepTool } from "../../src/tools/grep.js";

@@ -27,7 +27,7 @@ async function setup() {
 
 describe("archive stream input", () => {
   it("creates tar and zip archives from text input", async () => {
-    const { root, sb } = await setup();
+    const { sb } = await setup();
     await runSpec(
       tarTool,
       { mode: "create", archive: "stream.tar", input: "hello", member: "hello.txt" },

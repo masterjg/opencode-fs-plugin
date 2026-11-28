@@ -7,7 +7,6 @@ import { afterEach, describe, expect, it } from "vitest";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
 import * as os from "node:os";
-import { createTwoFilesPatch } from "diff";
 import * as tar from "tar-stream";
 import { Sandbox } from "../../src/core/sandbox.js";
 import { cutTool } from "../../src/tools/cut.js";

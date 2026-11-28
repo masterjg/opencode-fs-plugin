@@ -8,7 +8,7 @@ import * as fs from "node:fs/promises";
 import * as path from "node:path";
 import { FsError } from "../../src/core/errors.js";
 import { Sandbox } from "../../src/core/sandbox.js";
-import { makeOutside, makeRoot, pathExists } from "../helpers.js";
+import { makeOutside, makeRoot } from "../helpers.js";
 
 const roots: string[] = [];
 
