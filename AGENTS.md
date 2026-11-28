@@ -118,14 +118,14 @@ npm audit --omit=dev --audit-level=high
 
 `code:all` runs `code:lint`, `code:types`, `code:test`, `code:coverage`,
 `code:dead`, `code:docstrings`, `code:dry`, `code:standards`, `code:build`,
-`code:refurb`; `code:test` runs the suite without
+`code:refurb`, and `code:upgrade`; `code:test` runs the suite without
 coverage, and `code:coverage` is the authoritative instrumented run.
 `code:build` is `npm pack --dry-run`, the truthful package check for a
 source-exporting TypeScript package. `code:refurb` runs the Unicorn
-modernization subset and fails on any violation. `code:upgrade` is a standalone
-fixable-only alias over the same config: it fails when a source still has an
-auto-fixable modernization change without writing it. It is not duplicated in
-`code:all` because `code:refurb` already fails on the same source.
+modernization subset and fails on any violation. `code:upgrade` is a
+non-mutating fixable-only check over the same config: it fails when a source
+still has an auto-fixable modernization change without writing it. Both gates
+remain in `code:all` even though `code:refurb` is a superset.
 
 - Every behavior change or bugfix needs focused regression tests: the reported
   failure, the successful path, and the relevant rejection/boundary cases. 100%

@@ -879,7 +879,7 @@ Run `npm ci` once, then use the `code:*` gates:
 
 | Script | Purpose |
 |---|---|
-| `code:all` | Runs the gate pipeline below in order, excluding standalone `code:upgrade` |
+| `code:all` | Runs the gate pipeline below in order, including `code:upgrade` |
 | `code:build` | `npm pack --dry-run`; the package exports TypeScript source and has no compiled artifact |
 | `code:coverage` | Vitest with the 100% statement, branch, function and line thresholds |
 | `code:dead` | Knip: unused files, exports and dependencies |
@@ -890,7 +890,7 @@ Run `npm ci` once, then use the `code:*` gates:
 | `code:standards` | Explicit type annotations, file/directory budgets and module shape |
 | `code:test` | Vitest without coverage |
 | `code:types` | `tsc --noEmit` |
-| `code:upgrade` | Standalone fixable-only check over the same modernization config; not part of `code:all` |
+| `code:upgrade` | Non-mutating fixable-only check over the same modernization config; also runs last in `code:all` |
 
 `code:all` runs the checks in order; `code:test` runs the suite without
 coverage, and `code:coverage` is the authoritative instrumented run.

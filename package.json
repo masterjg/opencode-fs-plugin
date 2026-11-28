@@ -1,6 +1,6 @@
 {
   "name": "opencode-fs-plugin",
-  "version": "3.7.21",
+  "version": "3.7.22",
   "type": "module",
   "engines": {
     "node": ">=22.22.2"
@@ -33,7 +33,7 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "docstrings": "node scripts/check-jsdoc-types.mjs",
-    "code:all": "npm run code:lint && npm run code:types && npm run code:test && npm run code:coverage && npm run code:dead && npm run code:docstrings && npm run code:dry && npm run code:standards && npm run code:build && npm run code:refurb",
+    "code:all": "npm run code:lint && npm run code:types && npm run code:test && npm run code:coverage && npm run code:dead && npm run code:docstrings && npm run code:dry && npm run code:standards && npm run code:build && npm run code:refurb && npm run code:upgrade",
     "code:build": "npm pack --dry-run",
     "code:coverage": "vitest run --coverage",
     "code:test": "vitest run",
