@@ -55,6 +55,7 @@ export default tseslint.config(
     files: ["**/*.{js,ts}"],
     plugins: { unicorn },
     rules: {
+      complexity: ["error", { max: 7 }],
       "unicorn/prefer-array-flat-map": "error",
       "unicorn/prefer-at": "error",
       "unicorn/prefer-date-now": "error",

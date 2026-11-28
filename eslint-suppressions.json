@@ -1,0 +1,327 @@
+{
+  "src/core/env-file.ts": {
+    "complexity": {
+      "count": 2
+    }
+  },
+  "src/core/env.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/core/errors.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/core/fsutil.ts": {
+    "complexity": {
+      "count": 4
+    }
+  },
+  "src/core/jobs.ts": {
+    "complexity": {
+      "count": 2
+    }
+  },
+  "src/core/magic.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/core/mode.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/core/parallel.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/core/relay-protocol.ts": {
+    "complexity": {
+      "count": 2
+    }
+  },
+  "src/core/safe-output.ts": {
+    "complexity": {
+      "count": 3
+    }
+  },
+  "src/core/sandbox.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/index.ts": {
+    "complexity": {
+      "count": 2
+    }
+  },
+  "src/tools/ar.ts": {
+    "complexity": {
+      "count": 2
+    }
+  },
+  "src/tools/base64.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/tools/cat.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/tools/chmod.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/tools/chown.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/tools/comm.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/tools/command.ts": {
+    "complexity": {
+      "count": 4
+    }
+  },
+  "src/tools/cp.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/tools/cpio.ts": {
+    "complexity": {
+      "count": 4
+    }
+  },
+  "src/tools/curl.ts": {
+    "complexity": {
+      "count": 3
+    }
+  },
+  "src/tools/cut.ts": {
+    "complexity": {
+      "count": 2
+    }
+  },
+  "src/tools/dd.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/tools/df.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/tools/diff.ts": {
+    "complexity": {
+      "count": 2
+    }
+  },
+  "src/tools/du.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/tools/find.ts": {
+    "complexity": {
+      "count": 3
+    }
+  },
+  "src/tools/grep.ts": {
+    "complexity": {
+      "count": 2
+    }
+  },
+  "src/tools/gzip.ts": {
+    "complexity": {
+      "count": 2
+    }
+  },
+  "src/tools/head.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/tools/id.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/tools/ln.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/tools/ls.ts": {
+    "complexity": {
+      "count": 4
+    }
+  },
+  "src/tools/mkdir.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/tools/mktemp.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/tools/mountpoint.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/tools/mv.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/tools/nl.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/tools/od.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/tools/paste.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/tools/pgrep.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/tools/pipe.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/tools/ps.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/tools/readlink.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/tools/rm.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/tools/rmdir.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/tools/sed.ts": {
+    "complexity": {
+      "count": 3
+    }
+  },
+  "src/tools/shuf.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/tools/sort.ts": {
+    "complexity": {
+      "count": 6
+    }
+  },
+  "src/tools/split.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/tools/stat.ts": {
+    "complexity": {
+      "count": 3
+    }
+  },
+  "src/tools/tail.ts": {
+    "complexity": {
+      "count": 2
+    }
+  },
+  "src/tools/tar.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/tools/tee.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/tools/touch.ts": {
+    "complexity": {
+      "count": 2
+    }
+  },
+  "src/tools/tr.ts": {
+    "complexity": {
+      "count": 2
+    }
+  },
+  "src/tools/truncate.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/tools/uname.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/tools/wc.ts": {
+    "complexity": {
+      "count": 2
+    }
+  },
+  "src/tools/zip.ts": {
+    "complexity": {
+      "count": 2
+    }
+  },
+  "test/e2e/archive-path-security.test.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "test/e2e/command.test.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "test/e2e/curl.test.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "test/helpers.ts": {
+    "complexity": {
+      "count": 2
+    }
+  }
+}
