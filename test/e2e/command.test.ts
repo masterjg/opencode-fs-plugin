@@ -11,7 +11,7 @@ import * as path from "node:path";
 import { FsError } from "../../src/core/errors.js";
 import { Sandbox } from "../../src/core/sandbox.js";
 import {
-  addOptionalRoots,
+  addCommandRoots,
   blockedHint,
   discoverExternalPaths,
   commandTool,
@@ -1514,17 +1514,14 @@ describe("command sandbox helpers", () => {
     expect(found).toEqual(["/home/c"]);
   });
 
-  it("grants read and exec only for an optional root that exists", async () => {
+  it("grants no implicit roots and only the configured command roots", () => {
     const doc: PolicyDocument = { fs: [], net: "none", ipc: { unix_sockets: [] } };
-    const asked: string[] = [];
-    await addOptionalRoots(doc, ["/home/linuxbrew", "/var/home/linuxbrew"], async (root) => {
-      asked.push(root);
-      if (root === "/var/home/linuxbrew") throw new Error("absent");
-    });
-    expect(asked).toEqual(["/home/linuxbrew", "/var/home/linuxbrew"]);
+    addCommandRoots(doc, []);
+    expect(doc.fs).toEqual([]);
+    addCommandRoots(doc, ["/opt/toolchain", "/opt/toolchain"]);
     expect(doc.fs).toEqual([
-      { access: "read", target: { subpath: "/home/linuxbrew" } },
-      { access: "exec", target: { subpath: "/home/linuxbrew" } },
+      { access: "read", target: { subpath: "/opt/toolchain" } },
+      { access: "exec", target: { subpath: "/opt/toolchain" } },
     ]);
   });
 

@@ -554,14 +554,10 @@ async function runCaged(ctx: RunContext, input: CagedInput): Promise<ExecOutcome
   addRule(doc, "exec", path.resolve(path.dirname(process.execPath), ".."));
   addRule(doc, "exec", path.dirname(input.executable.real));
   addRule(doc, "exec", path.resolve(path.dirname(input.executable.real), ".."));
-  await addOptionalRoots(doc, ["/home/linuxbrew", "/var/home/linuxbrew"], (root) => fs.access(root));
   // Configured command roots are trusted for read and exec only. Never add a
   // write rule here: the option exists to resolve binaries, not to widen the
-  // writable workspace.
-  for (const root of input.commandPaths) {
-    addRule(doc, "read", root);
-    addRule(doc, "exec", root);
-  }
+  // writable workspace. No root is granted implicitly.
+  addCommandRoots(doc, input.commandPaths);
   addRule(doc, "write", input.tempDir);
   addRule(doc, "write", input.cwd);
   for (const allowed of input.allowed) addRule(doc, "write", allowed.full);
@@ -725,28 +721,17 @@ function addRule(doc: PolicyDocument, access: string, target: string): void {
 }
 
 /**
- * Grant read and exec on each optional root that exists on this host. The
- * predicate is injected so tests can simulate present and absent roots without
- * touching the real filesystem layout.
+ * Grant read and exec on explicitly configured command roots. The list is the
+ * only source of extra roots; an empty list grants nothing.
  *
  * @param {PolicyDocument} doc
  * @param {readonly string[]} roots
- * @param {(root: string) => Promise<void>} access
- * @returns {Promise<void>}
+ * @returns {void}
  */
-export async function addOptionalRoots(
-  doc: PolicyDocument,
-  roots: readonly string[],
-  access: (root: string) => Promise<void>,
-): Promise<void> {
+export function addCommandRoots(doc: PolicyDocument, roots: readonly string[]): void {
   for (const root of roots) {
-    try {
-      await access(root);
-      addRule(doc, "read", root);
-      addRule(doc, "exec", root);
-    } catch {
-      // Optional root: the preset stays portable without it.
-    }
+    addRule(doc, "read", root);
+    addRule(doc, "exec", root);
   }
 }
 

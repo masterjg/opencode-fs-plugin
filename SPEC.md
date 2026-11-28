@@ -159,8 +159,10 @@ Aliases are accepted only where noted: `path` for one `paths` element (`stat`,
   prepended, in order, to executable resolution and to the child `PATH`; the
   existing PATH follows. Each root grants procage `read` and `exec` for its
   whole directory tree and never pre-grants `write`; a later write denial still
-  goes through the normal `external_directory` prompt. The existing exec rules
-  also grant `exec` on the resolved binary's directory and its parent; this
+  goes through the normal `external_directory` prompt. No other filesystem root
+  is granted implicitly; `commandPaths` is the only mechanism that adds read or
+  exec roots. The existing exec rules also grant `exec` on the resolved binary's
+  directory and its parent; this
   option adds no read or write there. The option is config-level only: there is
   no per-call path or arbitrary `env`/PATH field; the only invocation-level
   environment input is the validated `envVars` overlay below. It never adds

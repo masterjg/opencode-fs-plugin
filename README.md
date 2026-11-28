@@ -212,7 +212,9 @@ target), deduplicated in configured order, and prepended to both executable
 lookup and the child `PATH`; the existing PATH follows them. Each root grants
 procage `read` and `exec` for its whole directory tree and never pre-grants
 `write`; a later write denial still goes through the normal `external_directory`
-prompt. The existing exec rules also grant `exec` on the resolved binary's
+prompt. No other filesystem root is granted implicitly; `commandPaths` is the
+only mechanism that adds read or exec roots. The existing exec rules also grant
+`exec` on the resolved binary's
 directory and its parent; this option adds no read or write there. The bare-name
 `fs_command` check is unchanged, so the option adds trusted locations, not
 executable names. Entries must be absolute existing directories that are not the
