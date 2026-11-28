@@ -50,7 +50,7 @@ function positiveInteger(value, label) {
   return Number(value);
 }
 
-/** @param {unknown} raw @returns {{ budgets: Record<string, object>, directories: Record<string, number> }} */
+/** @param {unknown} raw @returns {{ budgets: Record<string, object>, primary: Record<string, number>, directories: Record<string, number> }} */
 export function validateConfig(raw) {
   if (typeof raw !== "object" || raw === null || Array.isArray(raw)) {
     throw new Error("standards config: root must be an object");
@@ -80,7 +80,7 @@ export function validateConfig(raw) {
   for (const [directory, count] of Object.entries(config.directories)) {
     positiveInteger(count, `directories.${directory}`);
   }
-  return /** @type {{ budgets: Record<string, object>, directories: Record<string, number> }} */ (config);
+  return /** @type {{ budgets: Record<string, object>, primary: Record<string, number>, directories: Record<string, number> }} */ (config);
 }
 
 /** @param {ts.Node} node @returns {boolean} */
@@ -246,7 +246,7 @@ function importProblems(sourceFile, relative) {
  *
  * @param {ts.SourceFile} sourceFile
  * @param {string} relative
- * @param {{ budgets: Record<string, object>, directories: Record<string, number> }} config
+ * @param {{ budgets: Record<string, object>, primary: Record<string, number>, directories: Record<string, number> }} config
  * @returns {{ metrics: object, problems: string[] }}
  */
 export function analyzeSource(sourceFile, relative, config) {
