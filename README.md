@@ -868,13 +868,24 @@ See [AGENTS.md](AGENTS.md) for the engineering rules: async-only I/O,
 core-count concurrency, and where every independent operation must be
 parallelized.
 
-```bash
-npm install
-npm run typecheck
-npm test
-npm run coverage
-```
+Run `npm ci` once, then use the `code:*` gates:
 
+| Script | Purpose |
+|---|---|
+| `code:all` | Runs every gate below in order |
+| `code:build` | `npm pack --dry-run`; the package exports TypeScript source and has no compiled artifact |
+| `code:coverage` | Vitest with the 100% statement, branch, function and line thresholds |
+| `code:dead` | Knip: unused files, exports and dependencies |
+| `code:docstrings` | JSDoc rules plus `@param`/`@returns` type comparison against TypeScript |
+| `code:dry` | jscpd TypeScript duplication above the calibrated threshold |
+| `code:lint` | ESLint with typescript-eslint, Unicorn, Node, JSDoc, complexity and formatting rules |
+| `code:refurb` | Reuses the Unicorn/Node modernization rules from `code:lint`; run it alone when only that subset matters |
+| `code:standards` | Explicit type annotations, file/directory budgets and module shape |
+| `code:test` | Vitest without coverage |
+| `code:types` | `tsc --noEmit` |
+| `code:upgrade` | `npm outdated`, informational and non-blocking |
+
+`code:all` is the local equivalent of CI plus the stricter standards gates.
 `npm run coverage` enforces 100% statements, branches, functions and lines.
 A small number of OS-error branches are marked with `/* v8 ignore next */` when
 they cannot be produced deterministically; all tool logic and normal error

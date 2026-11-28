@@ -90,11 +90,16 @@ floor, not proof. Reproduce it locally before declaring complete:
 
 ```bash
 npm ci
-npm run typecheck
-npm run coverage
+npm run code:all
 npm audit --omit=dev --audit-level=high
-npm pack --dry-run
 ```
+
+`code:all` runs `code:lint`, `code:types`, `code:test`, `code:coverage`,
+`code:dead`, `code:docstrings`, `code:dry`, `code:standards`, `code:build`,
+`code:refurb`, and `code:upgrade`. `code:build` is `npm pack --dry-run`, the
+truthful package check for a source-exporting TypeScript package. `code:refurb`
+is the Unicorn/Node modernization subset already included in `code:lint`;
+`code:upgrade` reports `npm outdated` without blocking.
 
 - Every behavior change or bugfix needs focused regression tests: the reported
   failure, the successful path, and the relevant rejection/boundary cases. 100%
