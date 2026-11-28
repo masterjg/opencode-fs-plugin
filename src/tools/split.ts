@@ -14,6 +14,7 @@ import {
 import { collect, inputStream, lines } from "../core/stream.js";
 import type { ResolvedTarget } from "../core/sandbox.js";
 import { textResult, type ToolSpec } from "../core/types.js";
+import type { IO, RunContext, ToolResult } from "../core/types.js";
 
 const Schema = Type.Object(
   {
@@ -37,7 +38,7 @@ export const splitTool: ToolSpec<Input> = {
   schema: Schema,
   pipeable: false,
   mutates: true,
-  async run(ctx, input, io) {
+  async run(ctx: RunContext, input: { input?: string; lines?: number; bytes?: number; numeric?: boolean; prefix?: string; suffixLength?: number; additionalSuffix?: string; }, io: IO) : Promise<ToolResult> {
     if ((input.lines === undefined) === (input.bytes === undefined)) {
       throw new FsError("exactly one of lines or bytes is required.", "invalid");
     }
@@ -63,15 +64,15 @@ export const splitTool: ToolSpec<Input> = {
       );
     }
 
-    const names = chunks.map((_chunk, index) => `${prefix}${suffix(index, suffixLength, input.numeric === true)}${additional}`);
+    const names = chunks.map((_chunk: Buffer<ArrayBufferLike>, index: number) : string => `${prefix}${suffix(index, suffixLength, input.numeric === true)}${additional}`);
     const targets: ResolvedTarget[] = [];
     for (const name of names) {
       targets.push(await resolveOutputTarget(ctx.sandbox, name));
     }
     await ctx.permission.assert(
-      targets.map((target) => ({ target, boundary: outputBoundary(target.full) })),
+      targets.map((target: ResolvedTarget) : { target: ResolvedTarget; boundary: string; } => ({ target, boundary: outputBoundary(target.full) })),
     );
-    await mapLimit(chunks, ctx.concurrency, async (chunk, index) => {
+    await mapLimit(chunks, ctx.concurrency, async (chunk: Buffer<ArrayBufferLike>, index: number) : Promise<void> => {
       await writeOutput(
         (targets[index] as { full: string }).full,
         chunk,
@@ -93,7 +94,7 @@ function byteChunks(data: Buffer, size: number): Buffer[] {
 async function lineChunks(data: Buffer, size: number): Promise<Buffer[]> {
   const chunks: string[] = [];
   let current: string[] = [];
-  for await (const line of lines({ async *[Symbol.asyncIterator]() { yield data; } })) {
+  for await (const line of lines({ async *[Symbol.asyncIterator]() : AsyncGenerator<Buffer<ArrayBufferLike>, void, unknown> { yield data; } })) {
     current.push(line.text + (line.newline ? "\n" : ""));
     if (current.length === size) {
       chunks.push(current.join(""));
@@ -102,7 +103,7 @@ async function lineChunks(data: Buffer, size: number): Promise<Buffer[]> {
   }
   if (current.length > 0) chunks.push(current.join(""));
   if (chunks.length === 0) chunks.push("");
-  return chunks.map((chunk) => Buffer.from(chunk, "utf8"));
+  return chunks.map((chunk: string) : Buffer<ArrayBuffer> => Buffer.from(chunk, "utf8"));
 }
 
 function suffix(index: number, length: number, numeric: boolean): string {

@@ -14,7 +14,7 @@ import { makeRoot, runSpec } from "../helpers.js";
 
 const roots: string[] = [];
 
-afterEach(async () => {
+afterEach(async () : Promise<void> => {
   for (const root of roots.splice(0)) await fs.rm(root, { recursive: true, force: true });
 });
 
@@ -27,8 +27,8 @@ async function setup(): Promise<{ root: string; sb: Sandbox; }> {
 const uid = process.getuid?.() ?? 0;
 const gid = process.getgid?.() ?? 0;
 
-describe("chown", () => {
-  it("changes owner and group recursively", async () => {
+describe("chown", () : void => {
+  it("changes owner and group recursively", async () : Promise<void> => {
     const { root, sb } = await setup();
     await fs.mkdir(path.join(root, "dir/sub"), { recursive: true });
     await fs.writeFile(path.join(root, "dir/a"), "a");
@@ -40,7 +40,7 @@ describe("chown", () => {
     expect(Number(stats.gid)).toBe(gid);
   });
 
-  it("uses names, preserves the missing id and handles symlinks", async () => {
+  it("uses names, preserves the missing id and handles symlinks", async () : Promise<void> => {
     const { root, sb } = await setup();
     await fs.writeFile(path.join(root, "file"), "x");
     await fs.symlink("file", path.join(root, "link"));
@@ -55,15 +55,15 @@ describe("chown", () => {
   });
 });
 
-describe("sync and dd", () => {
-  it("fsyncs files and directories", async () => {
+describe("sync and dd", () : void => {
+  it("fsyncs files and directories", async () : Promise<void> => {
     const { root, sb } = await setup();
     await fs.writeFile(path.join(root, "a"), "a");
     const result = await runSpec(syncTool, { paths: [".", "a"] }, sb);
     expect(result.result.metadata.synced).toBe(2);
   });
 
-  it("copies blocks with count, skip, seek and status", async () => {
+  it("copies blocks with count, skip, seek and status", async () : Promise<void> => {
     const { root, sb } = await setup();
     await fs.writeFile(path.join(root, "in"), "0123456789");
     const copied = await runSpec(ddTool, { input: "in", output: "out", blockSize: 4, count: 2 }, sb);

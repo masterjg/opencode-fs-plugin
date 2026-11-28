@@ -6,6 +6,8 @@
 import { Type, type Static } from "@sinclair/typebox";
 import { collect, inputStream, lines } from "../core/stream.js";
 import { textResult, type ToolSpec } from "../core/types.js";
+import type { IO, RunContext, ToolResult } from "../core/types.js";
+import type { ResolvedTarget } from "../core/sandbox.js";
 
 const Schema = Type.Object(
   {
@@ -26,21 +28,21 @@ export const nlTool: ToolSpec<Input> = {
   schema: Schema,
   pipeable: "source",
   mutates: false,
-  async run(ctx, input, io) {
+  async run(ctx: RunContext, input: { paths?: string[]; all?: boolean; width?: number; start?: number; separator?: string; }, io: IO) : Promise<ToolResult> {
     const targets = [];
     for (const requested of input.paths ?? []) {
       const target = await ctx.sandbox.resolveFollow(requested);
       targets.push({ requested, full: target.full, target });
     }
     if (targets.length > 0) {
-      await ctx.permission.assert(targets.map(({ target }) => ({ target, boundary: target.full })));
+      await ctx.permission.assert(targets.map(({ target }: { requested: string; full: string; target: ResolvedTarget; }) : { target: ResolvedTarget; boundary: string; } => ({ target, boundary: target.full })));
     }
-    const data = await collect(inputStream(targets.map((target) => target.full), io.stdin));
+    const data = await collect(inputStream(targets.map((target: { requested: string; full: string; target: ResolvedTarget; }) : string => target.full), io.stdin));
     const width = input.width ?? 6;
     const separator = input.separator ?? "\t";
     let number = (input.start ?? 1) - 1;
     const output: string[] = [];
-    for await (const line of lines({ async *[Symbol.asyncIterator]() { yield data; } })) {
+    for await (const line of lines({ async *[Symbol.asyncIterator]() : AsyncGenerator<Buffer<ArrayBufferLike>, void, unknown> { yield data; } })) {
       const numbered = input.all === true || line.text.length > 0;
       if (numbered) number++;
       const prefix = numbered ? `${String(number).padStart(width)}${separator}` : " ".repeat(width + separator.length);

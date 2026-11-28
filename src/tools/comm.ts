@@ -3,10 +3,11 @@
  * license-wizard managed-header v1 EPL-2.0 short 73897e75828f
  */
 
-import * as fs from "node:fs/promises";
 import { Type, type Static } from "@sinclair/typebox";
+import * as fs from "node:fs/promises";
 import { fromErrno } from "../core/errors.js";
 import { textResult, type ToolSpec } from "../core/types.js";
+import type { RunContext, ToolResult } from "../core/types.js";
 
 const Schema = Type.Object(
   {
@@ -28,15 +29,15 @@ export const commTool: ToolSpec<Input> = {
   schema: Schema,
   pipeable: false,
   mutates: false,
-  async run(ctx, input) {
+  async run(ctx: RunContext, input: { suppress1?: boolean; suppress2?: boolean; suppress3?: boolean; outputDelimiter?: string; left: string; right: string; }) : Promise<ToolResult> {
     const left = await resolve(ctx, input.left);
     const right = await resolve(ctx, input.right);
     let leftRows: string[];
     let rightRows: string[];
     try {
       [leftRows, rightRows] = await Promise.all([
-        fs.readFile(left, "utf8").then((text) => splitLines(text)),
-        fs.readFile(right, "utf8").then((text) => splitLines(text)),
+        fs.readFile(left, "utf8").then((text: string) : string[] => splitLines(text)),
+        fs.readFile(right, "utf8").then((text: string) : string[] => splitLines(text)),
       ]);
     } catch (error) {
       throw fromErrno(error);

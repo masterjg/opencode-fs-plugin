@@ -3,7 +3,10 @@
  * license-wizard managed-header v1 EPL-2.0 short 73897e75828f
  */
 
+/* eslint-disable jsdoc/check-indentation -- the wire-format table is intentionally indented */
+
 import { isIP } from "node:net";
+import { RelayProtocolError } from "./relay-errors.js";
 
 /**
  * Wire format shared with procage's relay control client.
@@ -68,13 +71,7 @@ export interface RelayDecisionResponse {
   readonly reason: string;
 }
 
-/** A malformed or unsupported frame; the connection is closed. */
-export class RelayProtocolError extends Error {
-  constructor(message: string) {
-    super(message);
-    this.name = "RelayProtocolError";
-  }
-}
+export { RelayProtocolError } from "./relay-errors.js";
 
 const UTF8 = new TextDecoder("utf-8", { fatal: true });
 // eslint-disable-next-line no-control-regex -- resource names intentionally reject control characters
@@ -91,7 +88,7 @@ function isPort(value: string): boolean {
 function isHostName(host: string): boolean {
   const trimmed = host.endsWith(".") ? host.slice(0, -1) : host;
   if (trimmed.length === 0) return false;
-  return trimmed.split(".").every((label) => HOST_LABEL.test(label));
+  return trimmed.split(".").every((label: string) : boolean => HOST_LABEL.test(label));
 }
 
 /**

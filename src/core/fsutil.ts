@@ -6,6 +6,7 @@
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
 import { constants } from "node:fs";
+import type { Dirent, Stats } from "node:fs";
 import { FsError, fromErrno, isMissing } from "./errors.js";
 import { formatMode } from "./mode.js";
 import { createLimiter, mapLimit } from "./parallel.js";
@@ -51,11 +52,11 @@ async function* walkAt(
   } catch (error) {
     throw fromErrno(error, "access");
   }
-  const visible = options.includeHidden ? entries : entries.filter((dirent) => !dirent.name.startsWith("."));
+  const visible = options.includeHidden ? entries : entries.filter((dirent: Dirent<string>) : boolean => !dirent.name.startsWith("."));
   const resolved = await mapLimit(
     visible,
     Math.max(1, options.concurrency ?? 1),
-    async (dirent): Promise<WalkEntry | undefined> => {
+    async (dirent: Dirent<string>): Promise<WalkEntry | undefined> => {
       const full = path.join(current, dirent.name);
       try {
         const stats = options.followSymlinks ? await fs.stat(full) : await fs.lstat(full);
@@ -104,16 +105,16 @@ async function walkDir(
   if (options.signal?.aborted) throw new FsError("Operation interrupted.", "interrupted");
   let entries;
   try {
-    entries = await gate(() => fs.readdir(current, { withFileTypes: true }));
+    entries = await gate(() : Promise<Dirent<string>[]> => fs.readdir(current, { withFileTypes: true }));
   } catch (error) {
     throw fromErrno(error, "access");
   }
-  const visible = options.includeHidden ? entries : entries.filter((dirent) => !dirent.name.startsWith("."));
+  const visible = options.includeHidden ? entries : entries.filter((dirent: Dirent<string>) : boolean => !dirent.name.startsWith("."));
   const resolved = await Promise.all(
-    visible.map(async (dirent): Promise<WalkEntry | undefined> => {
+    visible.map(async (dirent: Dirent<string>): Promise<WalkEntry | undefined> => {
       const full = path.join(current, dirent.name);
       try {
-        const stats = await gate(() => (options.followSymlinks ? fs.stat(full) : fs.lstat(full)));
+        const stats = await gate(() : Promise<Stats> => (options.followSymlinks ? fs.stat(full) : fs.lstat(full)));
         return { path: full, name: dirent.name, stats };
       } catch (error) {
         /* v8 ignore next 3 */
@@ -124,7 +125,7 @@ async function walkDir(
     }),
   );
   const subtrees = await Promise.all(
-    resolved.map((entry) =>
+    resolved.map((entry: WalkEntry | undefined) : Promise<undefined> | Promise<WalkEntry[]> =>
       entry === undefined || depth + 1 >= maxDepth || !entry.stats.isDirectory()
         ? Promise.resolve(undefined)
         : walkDir(entry.path, depth + 1, maxDepth, options, gate),
@@ -171,10 +172,10 @@ export interface CopyOptions {
 export async function copyTree(src: string, dest: string, options: CopyOptions): Promise<number> {
   if (options.signal?.aborted) throw new FsError("Operation interrupted.", "interrupted");
   const limit = options.limiter ?? immediate;
-  const stats = await limit(() => (options.dereference === false ? fs.lstat(src) : fs.stat(src)));
+  const stats = await limit(() : Promise<Stats> => (options.dereference === false ? fs.lstat(src) : fs.stat(src)));
   if (options.update === true) {
     try {
-      const destStats = await limit(() => fs.lstat(dest));
+      const destStats = await limit(() : Promise<Stats> => fs.lstat(dest));
       /* v8 ignore next */
       if (destStats.mtimeMs >= stats.mtimeMs) {
         options.onSkip?.();
@@ -187,10 +188,10 @@ export async function copyTree(src: string, dest: string, options: CopyOptions):
   }
 
   if (stats.isSymbolicLink() && options.dereference === false) {
-    const target = await limit(() => fs.readlink(src));
-    await limit(() => ensureParent(dest));
+    const target = await limit(() : Promise<string> => fs.readlink(src));
+    await limit(() : Promise<void> => ensureParent(dest));
     try {
-      await limit(() => fs.symlink(target, dest));
+      await limit(() : Promise<void> => fs.symlink(target, dest));
     } catch (error) {
       /* v8 ignore next */
       if (!isExists(error)) throw fromErrno(error);
@@ -198,8 +199,8 @@ export async function copyTree(src: string, dest: string, options: CopyOptions):
         options.onSkip?.();
         return 0;
       }
-      await limit(() => fs.unlink(dest));
-      await limit(() => fs.symlink(target, dest));
+      await limit(() : Promise<void> => fs.unlink(dest));
+      await limit(() : Promise<void> => fs.symlink(target, dest));
     }
     return 1;
   }
@@ -213,15 +214,15 @@ export async function copyTree(src: string, dest: string, options: CopyOptions):
       throw new FsError(`Refusing to write through symbolic link: "${dest}".`, "invalid");
     }
     try {
-      await limit(() => fs.mkdir(dest, { recursive: true }));
+      await limit(() : Promise<string | undefined> => fs.mkdir(dest, { recursive: true }));
     } catch (error) {
       /* v8 ignore next */
       throw fromErrno(error);
     }
-    const entries = await limit(() => fs.readdir(src));
+    const entries = await limit(() : Promise<string[]> => fs.readdir(src));
     const parallelism = Math.max(1, options.concurrency);
     let index = 0;
-    const workers = Array.from({ length: Math.min(parallelism, entries.length) }, async () => {
+    const workers = Array.from({ length: Math.min(parallelism, entries.length) }, async () : Promise<number> => {
       let copied = 0;
       for (;;) {
         const current = index++;
@@ -231,8 +232,8 @@ export async function copyTree(src: string, dest: string, options: CopyOptions):
       }
       return copied;
     });
-    const copied = 1 + (await Promise.all(workers)).reduce((sum, value) => sum + value, 0);
-    if (options.preserve === true) await limit(() => preserve(dest, stats));
+    const copied = 1 + (await Promise.all(workers)).reduce((sum: number, value: number) : number => sum + value, 0);
+    if (options.preserve === true) await limit(() : Promise<void> => preserve(dest, stats));
     return copied;
   }
 
@@ -254,9 +255,9 @@ export async function copyTree(src: string, dest: string, options: CopyOptions):
   ) {
     throw new FsError(`"${src}" and destination are the same file.`, "invalid");
   }
-  await limit(() => ensureParent(dest));
+  await limit(() : Promise<void> => ensureParent(dest));
   try {
-    await limit(() => fs.copyFile(src, dest, options.noClobber === true ? constants.COPYFILE_EXCL : 0));
+    await limit(() : Promise<void> => fs.copyFile(src, dest, options.noClobber === true ? constants.COPYFILE_EXCL : 0));
   } catch (error) {
     /* v8 ignore next */
     if (options.noClobber === true && isExists(error)) {
@@ -266,7 +267,7 @@ export async function copyTree(src: string, dest: string, options: CopyOptions):
     /* v8 ignore next */
     throw fromErrno(error);
   }
-  if (options.preserve === true) await limit(() => preserve(dest, stats));
+  if (options.preserve === true) await limit(() : Promise<void> => preserve(dest, stats));
   return 1;
 }
 
@@ -275,7 +276,7 @@ async function lstatOptional(
   limit: CopyLimiter,
 ): Promise<Awaited<ReturnType<typeof fs.lstat>> | undefined> {
   try {
-    return await limit(() => fs.lstat(dest));
+    return await limit(() : Promise<Stats> => fs.lstat(dest));
   } catch (error) {
     /* v8 ignore next */
     if (!isMissing(error)) throw fromErrno(error, "access");

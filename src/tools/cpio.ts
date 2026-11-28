@@ -3,9 +3,9 @@
  * license-wizard managed-header v1 EPL-2.0 short 73897e75828f
  */
 
+import { Type, type Static } from "@sinclair/typebox";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import { Type, type Static } from "@sinclair/typebox";
 import { FsError, fromErrno } from "../core/errors.js";
 import { num, walkAll } from "../core/fsutil.js";
 import { mapLimit } from "../core/parallel.js";
@@ -26,6 +26,8 @@ import {
 } from "../core/safe-output.js";
 import { collect } from "../core/stream.js";
 import { textResult, type ToolSpec } from "../core/types.js";
+import type { IO, RunContext, ToolResult } from "../core/types.js";
+import type { ResolvedTarget } from "../core/sandbox.js";
 
 const Schema = Type.Object(
   {
@@ -61,7 +63,7 @@ export const cpioTool: ToolSpec<Input> = {
   schema: Schema,
   pipeable: "sink",
   mutates: true,
-  async run(ctx, input, io) {
+  async run(ctx: RunContext, input: { directory?: string; input?: string; paths?: string[]; members?: string[]; member?: string; verbose?: boolean; archive: string; mode: "list" | "create" | "extract"; }, io: IO) : Promise<ToolResult> {
     const archive = input.mode === "create"
       ? await resolveOutputTarget(ctx.sandbox, input.archive)
       : await ctx.sandbox.resolveFollow(input.archive);
@@ -71,7 +73,7 @@ export const cpioTool: ToolSpec<Input> = {
       const entries = await collectEntries(ctx, input, io);
       throwIfAborted(ctx.signal);
       await writeOutput(archive.full, encode(entries), false, 0o666, ctx.signal);
-      return textResult(input.verbose === true ? `${entries.map((entry) => entry.name).join("\n")}\n` : "", {
+      return textResult(input.verbose === true ? `${entries.map((entry: Entry) : string => entry.name).join("\n")}\n` : "", {
         archive: input.archive,
         members: entries.length,
       });
@@ -86,17 +88,17 @@ export const cpioTool: ToolSpec<Input> = {
     }
     const entries = decode(data);
     const wanted = input.members === undefined ? undefined : new Set(input.members);
-    const selected = wanted === undefined ? entries : entries.filter((entry) => wanted.has(entry.name));
+    const selected = wanted === undefined ? entries : entries.filter((entry: Entry) : boolean => wanted.has(entry.name));
 
     if (input.mode === "list") {
-      return textResult(`${selected.map((entry) => entry.name).join("\n")}\n`, { members: selected.length });
+      return textResult(`${selected.map((entry: Entry) : string => entry.name).join("\n")}\n`, { members: selected.length });
     }
 
     const root = input.directory === undefined
       ? await resolveOutputTarget(ctx.sandbox, ".")
       : await resolveOutputTarget(ctx.sandbox, input.directory);
 
-    const plan = await mapLimit(selected, ctx.concurrency, async (entry) => {
+    const plan = await mapLimit(selected, ctx.concurrency, async (entry: Entry) : Promise<{ entry: Entry; name: string; kind: "file" | "directory" | "symlink"; target: ResolvedTarget; }> => {
       throwIfAborted(ctx.signal);
       const name = safeName(entry.name);
       const kind: "file" | "directory" | "symlink" = (entry.mode & 0o170000) === 0o040000
@@ -151,7 +153,7 @@ export const cpioTool: ToolSpec<Input> = {
         safeDirectoryMode(item.entry.mode),
       );
     }
-    return textResult(input.verbose === true ? `${selected.map((entry) => entry.name).join("\n")}\n` : "", {
+    return textResult(input.verbose === true ? `${selected.map((entry: Entry) : string => entry.name).join("\n")}\n` : "", {
       extracted: selected.length,
     });
   },
@@ -303,7 +305,7 @@ function decodeWithPadding(data: Buffer, legacyNamePadding: boolean): Entry[] {
     const dataPadding = legacyNamePadding ? align4(size) : align4(dataStart + size);
     if (name === "TRAILER!!!") {
       const trailerEnd = dataStart + size + dataPadding;
-      if (data.subarray(trailerEnd).some((byte) => byte !== 0)) {
+      if (data.subarray(trailerEnd).some((byte: number) : boolean => byte !== 0)) {
         throw new FsError("Trailing cpio data.", "archive");
       }
       return entries;
@@ -358,7 +360,7 @@ function decodeFields(
       }
     }
   }
-  const fields = Array.from({ length: 13 }, (_, index) => parseField(raw(index), radix as 8 | 16));
+  const fields = Array.from({ length: 13 }, (_: unknown, index: number) : number => parseField(raw(index), radix as 8 | 16));
   return { fields, radix };
 }
 
@@ -375,7 +377,7 @@ function parseField(text: string, radix: 8 | 16): number {
 
 function safeName(name: string): string {
   const normalized = name.replaceAll("\\", "/").replace(/^\/+/, "");
-  const parts = normalized.split("/").filter((part) => part !== "" && part !== ".");
+  const parts = normalized.split("/").filter((part: string) : boolean => part !== "" && part !== ".");
   if (parts.length === 0 || parts.includes("..")) {
     throw new FsError(`Unsafe archive member: "${name}".`, "archive");
   }

@@ -8,6 +8,8 @@ import { listProcesses } from "../core/procfs.js";
 import { resolveUid } from "../core/fsutil.js";
 import { FsError } from "../core/errors.js";
 import { textResult, type ToolSpec } from "../core/types.js";
+import type { RunContext, ToolResult } from "../core/types.js";
+import type { ProcessInfo } from "../core/procfs.js";
 
 const Schema = Type.Object(
   {
@@ -32,7 +34,7 @@ export const pgrepTool: ToolSpec<Input> = {
   schema: Schema,
   pipeable: false,
   mutates: false,
-  async run(ctx, input) {
+  async run(ctx: RunContext, input: { user?: string; delimiter?: string; count?: boolean; ignoreCase?: boolean; full?: boolean; newest?: boolean; oldest?: boolean; pattern: string; }) : Promise<ToolResult> {
     await ctx.permission.assertTrusted([input.pattern]);
     if (input.newest === true && input.oldest === true) {
       throw new FsError("newest and oldest are mutually exclusive.", "invalid");
@@ -45,15 +47,15 @@ export const pgrepTool: ToolSpec<Input> = {
     }
     const uid = input.user === undefined ? undefined : await resolveUid(input.user);
     let matches = (await listProcesses(ctx.concurrency, ctx.signal))
-      .filter((row) => uid === undefined || row.uid === uid)
-      .filter((row) => regex.test(input.full === true ? row.command : row.comm));
+      .filter((row: ProcessInfo) : boolean => uid === undefined || row.uid === uid)
+      .filter((row: ProcessInfo) : boolean => regex.test(input.full === true ? row.command : row.comm));
 
-    if (input.newest === true) matches = matches.sort((a, b) => b.startTime - a.startTime).slice(0, 1);
-    if (input.oldest === true) matches = matches.sort((a, b) => a.startTime - b.startTime).slice(0, 1);
+    if (input.newest === true) matches = matches.sort((a: ProcessInfo, b: ProcessInfo) : number => b.startTime - a.startTime).slice(0, 1);
+    if (input.oldest === true) matches = matches.sort((a: ProcessInfo, b: ProcessInfo) : number => a.startTime - b.startTime).slice(0, 1);
     if (input.count === true) return textResult(`${matches.length}\n`, { matched: matches.length });
 
     const delimiter = input.delimiter ?? "\n";
-    const text = matches.length === 0 ? "" : `${matches.map((row) => row.pid).join(delimiter)}${delimiter}`;
+    const text = matches.length === 0 ? "" : `${matches.map((row: ProcessInfo) : number => row.pid).join(delimiter)}${delimiter}`;
     return textResult(text, { matched: matches.length }, matches.length > 0 ? 0 : 1);
   },
 };

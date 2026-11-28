@@ -3,11 +3,12 @@
  * license-wizard managed-header v1 EPL-2.0 short 73897e75828f
  */
 
+import { Type, type Static } from "@sinclair/typebox";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import { Type, type Static } from "@sinclair/typebox";
 import { FsError, fromErrno, isMissing } from "../core/errors.js";
 import { textResult, type ToolSpec } from "../core/types.js";
+import type { RunContext, ToolResult } from "../core/types.js";
 
 const Schema = Type.Object(
   {
@@ -38,7 +39,7 @@ export const readlinkTool: ToolSpec<Input> = {
   schema: Schema,
   pipeable: false,
   mutates: false,
-  async run(ctx, input) {
+  async run(ctx: RunContext, input: { mode?: "raw" | "canonical" | "existing" | "missing"; noNewline?: boolean; paths: string[]; }) : Promise<ToolResult> {
     const mode = input.mode ?? "raw";
     const results: string[] = [];
     for (const requested of input.paths) {

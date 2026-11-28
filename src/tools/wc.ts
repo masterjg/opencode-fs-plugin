@@ -6,6 +6,8 @@
 import { Type, type Static } from "@sinclair/typebox";
 import { collect, inputStream, readFiles } from "../core/stream.js";
 import { textResult, type ToolSpec } from "../core/types.js";
+import type { IO, RunContext, ToolResult } from "../core/types.js";
+import type { ResolvedTarget } from "../core/sandbox.js";
 
 const Schema = Type.Object(
   {
@@ -37,7 +39,7 @@ export const wcTool: ToolSpec<Input> = {
   schema: Schema,
   pipeable: "sink",
   mutates: false,
-  async run(ctx, input, io) {
+  async run(ctx: RunContext, input: { paths?: string[]; lines?: boolean; bytes?: boolean; words?: boolean; chars?: boolean; maxLineLength?: boolean; }, io: IO) : Promise<ToolResult> {
     const paths = input.paths ?? [];
     const targets = [];
     for (const requested of paths) {
@@ -45,7 +47,7 @@ export const wcTool: ToolSpec<Input> = {
       targets.push({ requested, full: target.full, target });
     }
     if (targets.length > 0) {
-      await ctx.permission.assert(targets.map(({ target }) => ({ target, boundary: target.full })));
+      await ctx.permission.assert(targets.map(({ target }: { requested: string; full: string; target: ResolvedTarget; }) : { target: ResolvedTarget; boundary: string; } => ({ target, boundary: target.full })));
     }
 
     const results: Array<{ name: string; counts: Counts }> = [];
@@ -58,7 +60,7 @@ export const wcTool: ToolSpec<Input> = {
     }
 
     const total = results.reduce(
-      (sum, result) => ({
+      (sum: { lines: number; words: number; bytes: number; chars: number; maxLine: number; }, result: { name: string; counts: Counts; }) : { lines: number; words: number; bytes: number; chars: number; maxLine: number; } => ({
         lines: sum.lines + result.counts.lines,
         words: sum.words + result.counts.words,
         bytes: sum.bytes + result.counts.bytes,
@@ -70,7 +72,7 @@ export const wcTool: ToolSpec<Input> = {
     if (results.length > 1) results.push({ name: "total", counts: total });
 
     const any = input.lines || input.words || input.bytes || input.chars || input.maxLineLength;
-    const rows = results.map((result) => format(result.counts, result.name, input, !any));
+    const rows = results.map((result: { name: string; counts: Counts; }) : string => format(result.counts, result.name, input, !any));
     /* v8 ignore next */
     return textResult(rows.join("\n") + (rows.length > 0 ? "\n" : ""), { total });
   },
@@ -82,7 +84,7 @@ function count(data: Buffer): Counts {
   const lines = text.length === 0 ? 0 : text.split("\n").length - (text.endsWith("\n") ? 1 : 0);
   /* v8 ignore next */
   const words = text.trim().length === 0 ? 0 : text.trim().split(/\s+/).length;
-  const maxLine = text.split("\n").reduce((max, line) => Math.max(max, [...line].length), 0);
+  const maxLine = text.split("\n").reduce((max: number, line: string) : number => Math.max(max, [...line].length), 0);
   return { lines, words, bytes: data.length, chars: [...text].length, maxLine };
 }
 
@@ -93,5 +95,5 @@ function format(counts: Counts, name: string, input: Input, defaults: boolean): 
   if (defaults || input.bytes === true) values.push(counts.bytes);
   if (input.chars === true) values.push(counts.chars);
   if (input.maxLineLength === true) values.push(counts.maxLine);
-  return `${values.map((value) => String(value).padStart(7)).join(" ")}${name === "" ? "" : ` ${name}`}`;
+  return `${values.map((value: number) : string => String(value).padStart(7)).join(" ")}${name === "" ? "" : ` ${name}`}`;
 }

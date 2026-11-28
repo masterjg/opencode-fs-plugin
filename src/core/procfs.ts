@@ -26,14 +26,14 @@ export interface ProcessInfo {
  */
 export async function listProcesses(concurrency: number, signal?: AbortSignal): Promise<ProcessInfo[]> {
   const entries = await fs.readdir("/proc");
-  const pids = entries.filter((name) => /^\d+$/.test(name)).map(Number);
+  const pids = entries.filter((name: string) : boolean => /^\d+$/.test(name)).map(Number);
   const rows = await mapLimit(
     pids,
     Math.max(1, concurrency),
-    (pid) => readProcess(pid),
+    (pid: number) : Promise<ProcessInfo | undefined> => readProcess(pid),
     signal,
   );
-  return rows.filter((row): row is ProcessInfo => row !== undefined);
+  return rows.filter((row: ProcessInfo | undefined): row is ProcessInfo => row !== undefined);
 }
 
 /**

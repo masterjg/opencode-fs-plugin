@@ -21,7 +21,7 @@ import { makeRoot, runSpec } from "../helpers.js";
 
 const roots: string[] = [];
 
-afterEach(async () => {
+afterEach(async () : Promise<void> => {
   for (const root of roots.splice(0)) await fs.rm(root, { recursive: true, force: true });
 });
 
@@ -31,8 +31,8 @@ async function setup(): Promise<{ root: string; sb: Sandbox }> {
   return { root, sb: await Sandbox.create(root) };
 }
 
-describe("remaining option branches", () => {
-  it("covers cat delete marker and cut file paths", async () => {
+describe("remaining option branches", () : void => {
+  it("covers cat delete marker and cut file paths", async () : Promise<void> => {
     const { root, sb } = await setup();
     await fs.writeFile(path.join(root, "cut"), "a:b:c");
     const cat = await runSpec(catTool, { showNonPrinting: true }, sb, { stdin: new (class { async *[Symbol.asyncIterator](): AsyncGenerator<Buffer<ArrayBuffer>, void, unknown> { yield Buffer.from([127, 10]); } })() });
@@ -41,7 +41,7 @@ describe("remaining option branches", () => {
     expect(cut.result.stdout.toString()).toBe("b\n");
   });
 
-  it("covers diff file-versus-directory and directory recursion", async () => {
+  it("covers diff file-versus-directory and directory recursion", async () : Promise<void> => {
     const { root, sb } = await setup();
     await fs.mkdir(path.join(root, "dir"));
     await fs.writeFile(path.join(root, "file"), "x");
@@ -56,21 +56,21 @@ describe("remaining option branches", () => {
     expect(recursive.result.exitCode).toBe(1);
   });
 
-  it("covers find with a file root", async () => {
+  it("covers find with a file root", async () : Promise<void> => {
     const { root, sb } = await setup();
     await fs.writeFile(path.join(root, "a"), "x");
     const result = await runSpec(findTool, { paths: ["a"], type: "f" }, sb);
     expect(result.result.stdout.toString()).toContain("a");
   });
 
-  it("covers grep missing stdin and no-match outcomes", async () => {
+  it("covers grep missing stdin and no-match outcomes", async () : Promise<void> => {
     const { sb } = await setup();
     await expect(runSpec(grepTool, { pattern: "x" }, sb)).rejects.toMatchObject({ code: "invalid" });
     const noMatch = await runSpec(grepTool, { pattern: "zzz" }, sb, { stdin: new (class { async *[Symbol.asyncIterator](): AsyncGenerator<Buffer<ArrayBuffer>, void, unknown> { yield Buffer.from("a\n"); } })() });
     expect(noMatch.result.exitCode).toBe(1);
   });
 
-  it("covers ln verbose and sort/uniq/tail no-input errors", async () => {
+  it("covers ln verbose and sort/uniq/tail no-input errors", async () : Promise<void> => {
     const { root, sb } = await setup();
     await fs.writeFile(path.join(root, "a"), "a");
     const ln = await runSpec(lnTool, { sources: ["a"], destination: "b", symbolic: true, verbose: true }, sb);
@@ -80,7 +80,7 @@ describe("remaining option branches", () => {
     await expect(runSpec(tailTool, {}, sb)).rejects.toMatchObject({ code: "invalid" });
   });
 
-  it("covers tr backslash escapes and invalid ranges", async () => {
+  it("covers tr backslash escapes and invalid ranges", async () : Promise<void> => {
     const { sb } = await setup();
     const result = await runSpec(trTool, { set1: "\\\\", set2: "x" }, sb, { stdin: new (class { async *[Symbol.asyncIterator](): AsyncGenerator<Buffer<ArrayBuffer>, void, unknown> { yield Buffer.from("a\\b\n"); } })() });
     expect(result.result.stdout.toString()).toContain("axb");

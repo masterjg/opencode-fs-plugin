@@ -13,7 +13,7 @@ import { makeRoot, runSpec } from "../helpers.js";
 
 const roots: string[] = [];
 
-afterEach(async () => {
+afterEach(async () : Promise<void> => {
   for (const root of roots.splice(0)) await fs.rm(root, { recursive: true, force: true });
 });
 
@@ -33,11 +33,11 @@ function lines(result: Awaited<ReturnType<typeof runSpec>>): string[] {
   return result.result.stdout.toString().trim().split("\n").filter(Boolean);
 }
 
-describe("find parity predicates", () => {
-  it("matches symlink targets and full-path regexes", async () => {
+describe("find parity predicates", () : void => {
+  it("matches symlink targets and full-path regexes", async () : Promise<void> => {
     const { sb } = await setup();
     const lname = await runSpec(findTool, { paths: ["."], lname: "*.txt" }, sb);
-    expect(lines(lname).some((line) => line.endsWith("link"))).toBe(true);
+    expect(lines(lname).some((line: string) : boolean => line.endsWith("link"))).toBe(true);
 
     const ilname = await runSpec(findTool, { paths: ["."], ilname: "A.TXT" }, sb);
     expect(lines(ilname).length).toBe(1);
@@ -54,7 +54,7 @@ describe("find parity predicates", () => {
     expect(lines(iregex).length).toBe(1);
   });
 
-  it("matches owners, groups, links, inodes and same-file", async () => {
+  it("matches owners, groups, links, inodes and same-file", async () : Promise<void> => {
     const { root, sb } = await setup();
     const uid = process.getuid?.() ?? 0;
     const gid = process.getgid?.() ?? 0;
@@ -76,7 +76,7 @@ describe("find parity predicates", () => {
     expect(lines(unknown).length).toBe(0);
 
     const links = await runSpec(findTool, { paths: ["."], links: "+1" }, sb);
-    expect(lines(links).some((line) => line.endsWith("a.txt"))).toBe(true);
+    expect(lines(links).some((line: string) : boolean => line.endsWith("a.txt"))).toBe(true);
 
     const inode = await fs.lstat(path.join(root, "a.txt"));
     const inum = await runSpec(findTool, { paths: ["."], inum: Number(inode.ino) }, sb);
@@ -86,7 +86,7 @@ describe("find parity predicates", () => {
     expect(lines(same).length).toBe(2);
   });
 
-  it("matches filesystem type and newerXY", async () => {
+  it("matches filesystem type and newerXY", async () : Promise<void> => {
     const { root, sb } = await setup();
     const fsStats = await fs.statfs(root);
     const tmpfs = Number(fsStats.type) === 0x01021994;
@@ -100,7 +100,7 @@ describe("find parity predicates", () => {
     const old = new Date("2020-01-01T00:00:00Z");
     await fs.utimes(reference, old, old);
     const newer = await runSpec(findTool, { paths: ["."], newerXY: "mm:reference" }, sb);
-    expect(lines(newer).some((line) => line.endsWith("a.txt"))).toBe(true);
+    expect(lines(newer).some((line: string) : boolean => line.endsWith("a.txt"))).toBe(true);
 
     const bytes = await runSpec(findTool, { paths: ["."], size: "+1c", type: "f" }, sb);
     expect(lines(bytes).length).toBeGreaterThan(0);
@@ -110,7 +110,7 @@ describe("find parity predicates", () => {
     expect(lines(blocks).length).toBe(0);
 
     const pathPattern = await runSpec(findTool, { paths: ["."], pathPattern: "*sub*" }, sb);
-    expect(lines(pathPattern).some((line) => line.includes("sub"))).toBe(true);
+    expect(lines(pathPattern).some((line: string) : boolean => line.includes("sub"))).toBe(true);
 
     const noSuffix = await runSpec(findTool, { paths: ["."], size: "1", type: "f" }, sb);
     expect(lines(noSuffix).length).toBeGreaterThanOrEqual(0);
@@ -123,7 +123,7 @@ describe("find parity predicates", () => {
     });
   });
 
-  it("supports age, empty, permission, link count and group predicates", async () => {
+  it("supports age, empty, permission, link count and group predicates", async () : Promise<void> => {
     const { root, sb } = await setup();
     await fs.writeFile(path.join(root, "empty"), "");
 
@@ -133,7 +133,7 @@ describe("find parity predicates", () => {
     expect(lines(oldMinutes).length).toBe(0);
 
     const empty = await runSpec(findTool, { paths: ["."], empty: true }, sb);
-    expect(lines(empty).some((line) => line.endsWith("empty"))).toBe(true);
+    expect(lines(empty).some((line: string) : boolean => line.endsWith("empty"))).toBe(true);
 
     const mode = (await fs.lstat(path.join(root, "a.txt"))).mode & 0o7777;
     const perm = await runSpec(findTool, { paths: ["."], perm: mode.toString(8) }, sb);
@@ -165,7 +165,7 @@ describe("find parity predicates", () => {
     expect(lines(negative).length).toBe(0);
   });
 
-  it("supports newerXY time fields", async () => {
+  it("supports newerXY time fields", async () : Promise<void> => {
     const { root, sb } = await setup();
     const reference = path.join(root, "reference");
     await fs.writeFile(reference, "old");
@@ -177,7 +177,7 @@ describe("find parity predicates", () => {
     }
   });
 
-  it("formats printf output including timestamps and escapes", async () => {
+  it("formats printf output including timestamps and escapes", async () : Promise<void> => {
     const { sb } = await setup();
     const format = "%p|%f|%h|%P|%s|%m|%M|%u|%U|%g|%G|%y|%Y|%i|%n|%d|%l|%b|%k|%D|%F|%a|%A|%c|%C|%t|%T|%%|%Q|%T@|%A@|%C@|\\t|\\0|\\\\|\\q|%";
     const result = await runSpec(findTool, { paths: ["."], name: "a.txt", printf: format }, sb);

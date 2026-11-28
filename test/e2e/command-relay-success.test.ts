@@ -25,14 +25,14 @@ interface MockState {
   closed: number;
 }
 
-const state = vi.hoisted<MockState>(() => ({ closed: 0 }));
+const state = vi.hoisted<MockState>(() : { closed: number; } => ({ closed: 0 }));
 
-vi.mock("procage", async () => {
+vi.mock("procage", async () : Promise<{ Policy: typeof Policy; Cage: typeof Cage; CapabilityGapError: typeof CapabilityGapError; }> => {
   class CapabilityGapError extends Error {}
 
   class Policy {
     static preset(): { toJSON: () => { fs: never[]; net: string; ipc: { unix_sockets: never[]; }; }; } {
-      return { toJSON: () => ({ fs: [], net: "none", ipc: { unix_sockets: [] } }) };
+      return { toJSON: () : { fs: never[]; net: string; ipc: { unix_sockets: never[]; }; } => ({ fs: [], net: "none", ipc: { unix_sockets: [] } }) };
     }
 
     static fromJSON(doc: unknown): Record<string, never> {
@@ -56,7 +56,7 @@ vi.mock("procage", async () => {
       const frames: Buffer[] = [];
       const waiters: Array<(frame: Buffer) => void> = [];
       let buffer = Buffer.alloc(0);
-      socket.on("data", (chunk) => {
+      socket.on("data", (chunk: NonSharedBuffer) : void => {
         buffer = Buffer.concat([buffer, chunk]);
         while (buffer.length >= 4) {
           const length = buffer.readUInt32BE(0);
@@ -71,7 +71,7 @@ vi.mock("procage", async () => {
       const next = async (): Promise<Buffer> => {
         const frame = frames.shift();
         if (frame !== undefined) return frame;
-        return await new Promise<Buffer>((resolve) => waiters.push(resolve));
+        return await new Promise<Buffer>((resolve: (value: Buffer<ArrayBufferLike> | PromiseLike<Buffer<ArrayBufferLike>>) => void) : number => waiters.push(resolve));
       };
 
       const hello = Buffer.alloc(14);
@@ -100,16 +100,16 @@ vi.mock("procage", async () => {
       socket.end();
 
       return {
-        output: async () => ({
+        output: async () : Promise<{ stdout: Buffer<ArrayBuffer>; stderr: Buffer<ArrayBuffer>; exitCode: number; signal: null; timedOut: false; }> => ({
           stdout: Buffer.from(state.decision?.verdict === 1 ? "allowed" : "denied"),
           stderr: Buffer.alloc(0),
           exitCode: state.decision?.verdict === 1 ? 0 : 1,
           signal: null,
           timedOut: false,
         }),
-        violations: async () => [],
-        kill: () => {},
-        close: () => {
+        violations: async () : Promise<never[]> => [],
+        kill: () : void => {},
+        close: () : void => {
           state.closed++;
         },
       };
@@ -121,7 +121,7 @@ vi.mock("procage", async () => {
 
 const roots: string[] = [];
 
-beforeEach(() => {
+beforeEach(() : void => {
   state.options = undefined;
   state.policy = undefined;
   state.spawnEnv = undefined;
@@ -130,7 +130,7 @@ beforeEach(() => {
   state.closed = 0;
 });
 
-afterEach(async () => {
+afterEach(async () : Promise<void> => {
   for (const root of roots.splice(0)) await fs.rm(root, { recursive: true, force: true });
 });
 
@@ -150,8 +150,8 @@ async function run(
   return { result, body: JSON.parse(result.result.stdout.toString()) as Record<string, unknown> };
 }
 
-describe("command relay success", () => {
-  it("passes the relay endpoint and authorizes the named flow", async () => {
+describe("command relay success", () : void => {
+  it("passes the relay endpoint and authorizes the named flow", async () : Promise<void> => {
     const { result, body } = await run();
     const socketPath = state.options?.relay_control_socket;
 
@@ -171,7 +171,7 @@ describe("command relay success", () => {
     expect(body).not.toHaveProperty("networkReason");
     expect(
       result.requests.some(
-        (request) =>
+        (request: PermissionAssertInput) : boolean =>
           request.action === "fs_command_network" && request.resources.includes("registry.npmjs.org"),
       ),
     ).toBe(true);
@@ -179,7 +179,7 @@ describe("command relay success", () => {
     await expect(fs.access(socketPath as string)).rejects.toThrow();
   });
 
-  it("passes only TMPDIR and proxy settings to the child", async () => {
+  it("passes only TMPDIR and proxy settings to the child", async () : Promise<void> => {
     const original = {
       HTTPS_PROXY: process.env.HTTPS_PROXY,
       npm_config_https_proxy: process.env.npm_config_https_proxy,
@@ -206,7 +206,7 @@ describe("command relay success", () => {
     }
   });
 
-  it("grants read and exec only for configured command paths", async () => {
+  it("grants read and exec only for configured command paths", async () : Promise<void> => {
     const dir = await makeRoot("fs-command-relay-paths-");
     roots.push(dir);
     const real = await fs.realpath(dir);
@@ -221,14 +221,14 @@ describe("command relay success", () => {
     const rules = state.policy?.fs ?? [];
     expect(rules).toContainEqual({ access: "read", target: { subpath: real } });
     expect(rules).toContainEqual({ access: "exec", target: { subpath: real } });
-    expect(rules.some((rule) => rule.access === "write" && rule.target.subpath === real)).toBe(false);
+    expect(rules.some((rule: { access: string; target: { subpath: string; }; }) : boolean => rule.access === "write" && rule.target.subpath === real)).toBe(false);
     expect(state.spawnEnv?.PATH).toBe(
       `${real}${path.delimiter}${process.env.PATH ?? ""}`,
     );
     expect(JSON.parse(result.result.stdout.toString())).toMatchObject({ exitCode: 0 });
   });
 
-  it("executes a symlink target without granting its directory read or write", async () => {
+  it("executes a symlink target without granting its directory read or write", async () : Promise<void> => {
     const dir = await makeRoot("fs-command-link-path-");
     const targetDir = await makeRoot("fs-command-link-target-");
     roots.push(dir, targetDir);
@@ -252,12 +252,12 @@ describe("command relay success", () => {
     // The resolved target's directory gets the existing exec rule needed to run
     // it, but the option must not add read or write there.
     expect(rules).toContainEqual({ access: "exec", target: { subpath: realTargetDir } });
-    expect(rules.some((rule) => rule.access === "read" && rule.target.subpath === realTargetDir)).toBe(false);
-    expect(rules.some((rule) => rule.access === "write" && rule.target.subpath === realTargetDir)).toBe(false);
+    expect(rules.some((rule: { access: string; target: { subpath: string; }; }) : boolean => rule.access === "read" && rule.target.subpath === realTargetDir)).toBe(false);
+    expect(rules.some((rule: { access: string; target: { subpath: string; }; }) : boolean => rule.access === "write" && rule.target.subpath === realTargetDir)).toBe(false);
     expect(JSON.parse(result.result.stdout.toString())).toMatchObject({ exitCode: 0 });
   });
 
-  it("does not consult a legacy fs_exec_network rule", async () => {
+  it("does not consult a legacy fs_exec_network rule", async () : Promise<void> => {
     // A policy that denies only the removed action must not block the flow:
     // the relay asks fs_command_network, never the old name.
     const { result, body } = await run(false, true);
@@ -268,22 +268,22 @@ describe("command relay success", () => {
       network: true,
       networkHosts: ["registry.npmjs.org"],
     });
-    expect(result.requests.some((request) => request.action === "fs_exec_network")).toBe(false);
+    expect(result.requests.some((request: PermissionAssertInput) : boolean => request.action === "fs_exec_network")).toBe(false);
     expect(
       result.requests.some(
-        (request) =>
+        (request: PermissionAssertInput) : boolean =>
           request.action === "fs_command_network" && request.resources.includes("registry.npmjs.org"),
       ),
     ).toBe(true);
   });
 
-  it("denies the flow when fs_command_network rejects the resource", async () => {
+  it("denies the flow when fs_command_network rejects the resource", async () : Promise<void> => {
     const { result, body } = await run(true);
     expect(state.decision).toEqual({ verdict: 0, reason: "permission denied by test" });
     expect(body).toMatchObject({ stdout: "denied", exitCode: 1, networkHosts: [] });
     expect(
       result.requests.some(
-        (request) =>
+        (request: PermissionAssertInput) : boolean =>
           request.action === "fs_command_network" && request.resources.includes("registry.npmjs.org"),
       ),
     ).toBe(true);

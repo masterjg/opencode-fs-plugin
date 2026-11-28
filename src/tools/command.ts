@@ -3,12 +3,13 @@
  * license-wizard managed-header v1 EPL-2.0 short 73897e75828f
  */
 
+import { Type, type Static } from "@sinclair/typebox";
+import type * as Procage from "procage";
+import type { CageOptions, Gap, Relaxation, Violation } from "procage";
 import * as fs from "node:fs/promises";
 import { constants as fsConstants } from "node:fs";
 import { randomBytes } from "node:crypto";
 import * as path from "node:path";
-import { Type, type Static } from "@sinclair/typebox";
-import type { CageOptions, Relaxation, Violation } from "procage";
 import { FsError, errorMessage, fromErrno, isMissing } from "../core/errors.js";
 import { resolveCommandEnvVars } from "../core/env.js";
 import { loadEnvFiles, type EnvFileSource } from "../core/env-file.js";
@@ -17,6 +18,7 @@ import { RelayControlServer } from "../core/relay-control.js";
 import type { ResolvedTarget } from "../core/sandbox.js";
 import { collect } from "../core/stream.js";
 import { textResult, type RunContext, type ToolSpec } from "../core/types.js";
+import type { IO, ToolResult } from "../core/types.js";
 
 /**
  * Proxy settings the child may inherit in addition to the preset's own
@@ -270,12 +272,12 @@ export interface RelaySettings {
 /** The `net-relay` gap an unsupported backend reports, if this error is one.
  *
  * @param {unknown} error
- * @param {typeof import("procage")} api
+ * @param {typeof Procage} api
  * @returns {string | undefined}
  */
-export function relayGapReason(error: unknown, api: typeof import("procage")): string | undefined {
+export function relayGapReason(error: unknown, api: typeof Procage): string | undefined {
   if (!(error instanceof api.CapabilityGapError)) return undefined;
-  const unsupported = error.gaps.some((gap) => gap.construct === "net-relay" && gap.kind === "unsupported");
+  const unsupported = error.gaps.some((gap: Gap) : boolean => gap.construct === "net-relay" && gap.kind === "unsupported");
   if (!unsupported) return undefined;
   const message = error.message.trim();
   return message.length > 0 ? message : "the transparent relay is unavailable on this host";
@@ -312,9 +314,9 @@ export interface ExecOutcome {
   violations: Violation[];
 }
 
-let procage: Promise<typeof import("procage")> | undefined;
+let procage: Promise<typeof Procage> | undefined;
 
-function loadProcage(): Promise<typeof import("procage")> {
+function loadProcage(): Promise<typeof Procage> {
   procage ??= import("procage");
   return procage;
 }
@@ -330,13 +332,13 @@ export const commandTool: ToolSpec<Input> = {
   schema: Schema,
   pipeable: "filter",
   mutates: true,
-  async run(ctx, input, io) {
+  async run(ctx: RunContext, input: { timeoutMs?: number; args?: string[]; cwd?: string; stdin?: string; envVars?: { [x: string]: unknown; }; command: string; }, io: IO) : Promise<ToolResult | { stdout: Buffer<ArrayBufferLike>; stderr: string; exitCode: 0 | 1; metadata: { externalPaths: string[]; networkReason?: string; command: string; args: string[]; exitCode: number; signal: string | null; timedOut: boolean; aborted: boolean; sandboxBlocked: boolean; violations: number; network: boolean; networkMode: NetworkMode; networkHosts: string[]; }; }> {
     const command = input.command.trim();
     if (!isSafeExecName(command)) {
       throw new FsError(`command must be a bare executable name: "${input.command}"`, "invalid");
     }
     const args = input.args ?? [];
-    if (args.some((arg) => arg.includes("\0"))) {
+    if (args.some((arg: string) : boolean => arg.includes("\0"))) {
       throw new FsError("arguments must not contain NUL bytes.", "invalid");
     }
     // Validated before any permission or filesystem work for this command: a
@@ -393,7 +395,7 @@ export const commandTool: ToolSpec<Input> = {
       for (let round = 0; round < 12; round++) {
         attempt = await runAttempt(ctx, base, assertNetwork);
         const deniedPaths = discoverExternalPaths(ctx, attempt.outcome)
-          .filter((candidate) => !approved.some((entry) => entry.full === candidate));
+          .filter((candidate: string) : boolean => !approved.some((entry: { full: string; }) : boolean => entry.full === candidate));
         let added = false;
         for (const candidate of deniedPaths) {
           const target = await existingBoundary(ctx, candidate);
@@ -404,7 +406,7 @@ export const commandTool: ToolSpec<Input> = {
           if (stats === undefined) continue;
           const boundary = stats.isDirectory() ? target.full : path.dirname(target.full);
           const dirTarget = await ctx.sandbox.resolveExisting(boundary, { allowRoot: true });
-          if (approved.some((entry) => entry.full === dirTarget.full)) continue;
+          if (approved.some((entry: { full: string; }) : boolean => entry.full === dirTarget.full)) continue;
           await ctx.permission.assertExternal([{ target: dirTarget, boundary: dirTarget.full }]);
           approved.push({ full: dirTarget.full });
           added = true;
@@ -431,7 +433,7 @@ export const commandTool: ToolSpec<Input> = {
         networkMode,
         networkHosts: approvedResources,
         ...(networkReason === undefined ? {} : { networkReason }),
-        externalPaths: approved.map((entry) => entry.full),
+        externalPaths: approved.map((entry: { full: string; }) : string => entry.full),
       };
       if (io.piped === true) {
         return {
@@ -536,7 +538,7 @@ function interruptedError(): FsError {
 }
 
 async function runCaged(ctx: RunContext, input: CagedInput): Promise<ExecOutcome> {
-  let api: typeof import("procage");
+  let api: typeof Procage;
   try {
     api = await loadProcage();
   } catch (error) {
@@ -611,7 +613,7 @@ async function runCaged(ctx: RunContext, input: CagedInput): Promise<ExecOutcome
     envEntries.push([
       "PATH",
       [...input.commandPaths, process.env.PATH ?? ""]
-        .filter((entry) => entry.length > 0)
+        .filter((entry: string) : boolean => entry.length > 0)
         .join(path.delimiter),
     ]);
   }
@@ -716,7 +718,7 @@ async function existingBoundary(
 
 function addRule(doc: PolicyDocument, access: string, target: string): void {
   const subpath = path.resolve(target);
-  if (doc.fs.some((rule) => rule.access === access && rule.target.subpath === subpath)) return;
+  if (doc.fs.some((rule: { access: string; target: { subpath: string; }; }) : boolean => rule.access === access && rule.target.subpath === subpath)) return;
   doc.fs.push({ access, target: { subpath } });
 }
 
@@ -742,7 +744,7 @@ export function addCommandRoots(doc: PolicyDocument, roots: readonly string[]): 
  * @returns {Violation[]}
  */
 export function filterViolations(violations: readonly Violation[]): Violation[] {
-  return violations.filter((violation) => {
+  return violations.filter((violation: Violation) : boolean => {
     if (violation.operation === "network-outbound") return true;
     if (violation.target?.startsWith("/")) return true;
     return /AF_INET|AF_INET6/.test(violation.target ?? "");
@@ -783,10 +785,10 @@ export function discoverExternalPaths(ctx: RunContext, outcome: ExecOutcome): st
   // must never widen the permission boundary.
   const root = ctx.sandbox.root;
   return [...found]
-    .map((candidate) => path.resolve(candidate))
-    .map((candidate) => candidate.replace(/\/\*+$/, ""))
-    .filter((candidate) => candidate !== root && !candidate.startsWith(`${root}${path.sep}`))
-    .filter((candidate, index, all) => all.indexOf(candidate) === index);
+    .map((candidate: string) : string => path.resolve(candidate))
+    .map((candidate: string) : string => candidate.replace(/\/\*+$/, ""))
+    .filter((candidate: string) : boolean => candidate !== root && !candidate.startsWith(`${root}${path.sep}`))
+    .filter((candidate: string, index: number, all: string[]) : boolean => all.indexOf(candidate) === index);
 }
 
 /**

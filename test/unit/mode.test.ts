@@ -7,19 +7,19 @@ import { describe, expect, it } from "vitest";
 import { FsError } from "../../src/core/errors.js";
 import { formatMode, formatOctalMode, parseMode } from "../../src/core/mode.js";
 
-describe("mode parsing", () => {
-  it("parses octal modes", () => {
+describe("mode parsing", () : void => {
+  it("parses octal modes", () : void => {
     expect(parseMode("755", 0o777, false)).toBe(0o755);
     expect(parseMode("2755", 0o777, false)).toBe(0o2755);
   });
 
-  it("parses symbolic additions and removals", () => {
+  it("parses symbolic additions and removals", () : void => {
     expect(parseMode("u+x,g-w,o=r", 0o644, false)).toBe(0o744);
     expect(parseMode("a+x", 0o644, false)).toBe(0o755);
     expect(parseMode("u=rwx,go=rx", 0o600, false)).toBe(0o755);
   });
 
-  it("handles conditional execute and special bits", () => {
+  it("handles conditional execute and special bits", () : void => {
     expect(parseMode("a+X", 0o644, true)).toBe(0o755);
     expect(parseMode("a+X", 0o644, false)).toBe(0o644);
     expect(parseMode("u+s,g+s,+t", 0o755, false)).toBe(0o7755);
@@ -30,12 +30,12 @@ describe("mode parsing", () => {
     expect(parseMode("+s", 0o755, false)).toBe(0o6755);
   });
 
-  it("applies the umask when who is omitted", () => {
+  it("applies the umask when who is omitted", () : void => {
     expect(parseMode("+x", 0o644, false, 0o022)).toBe(0o755);
     expect(parseMode("a-w", 0o666, false)).toBe(0o444);
   });
 
-  it("formats modes", () => {
+  it("formats modes", () : void => {
     expect(formatMode(0o100644)).toBe("-rw-r--r--");
     expect(formatMode(0o40755)).toBe("drwxr-xr-x");
     expect(formatMode(0o120777)).toBe("lrwxrwxrwx");
@@ -50,12 +50,12 @@ describe("mode parsing", () => {
     expect(formatOctalMode(0o644)).toBe("0644");
   });
 
-  it("rejects invalid modes", () => {
-    expect(() => parseMode("", 0o644, false)).toThrow(FsError);
-    expect(() => parseMode("u+q", 0o644, false)).toThrow(FsError);
-    expect(() => parseMode("u", 0o644, false)).toThrow(FsError);
-    expect(() => parseMode("u+", 0o644, false)).not.toThrow();
-    expect(() => parseMode("u=rwx,", 0o644, false)).toThrow(FsError);
-    expect(() => parseMode("9999", 0o644, false)).toThrow(FsError);
+  it("rejects invalid modes", () : void => {
+    expect(() : number => parseMode("", 0o644, false)).toThrow(FsError);
+    expect(() : number => parseMode("u+q", 0o644, false)).toThrow(FsError);
+    expect(() : number => parseMode("u", 0o644, false)).toThrow(FsError);
+    expect(() : number => parseMode("u+", 0o644, false)).not.toThrow();
+    expect(() : number => parseMode("u=rwx,", 0o644, false)).toThrow(FsError);
+    expect(() : number => parseMode("9999", 0o644, false)).toThrow(FsError);
   });
 });

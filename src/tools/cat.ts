@@ -7,6 +7,8 @@ import { Type, type Static } from "@sinclair/typebox";
 import { pathsFrom } from "../core/aliases.js";
 import { collect, inputStream, lines } from "../core/stream.js";
 import { textResult, type ToolSpec } from "../core/types.js";
+import type { IO, RunContext, ToolResult } from "../core/types.js";
+import type { ResolvedTarget } from "../core/sandbox.js";
 
 const Schema = Type.Object(
   {
@@ -31,10 +33,10 @@ export const catTool: ToolSpec<Input> = {
   schema: Schema,
   pipeable: "source",
   mutates: false,
-  async run(ctx, input, io) {
+  async run(ctx: RunContext, input: { number?: boolean; paths?: string[]; path?: string; numberNonBlank?: boolean; squeezeBlank?: boolean; showEnds?: boolean; showTabs?: boolean; showNonPrinting?: boolean; }, io: IO) : Promise<ToolResult> {
     const paths = pathsFrom(input) ?? [];
     const targets = await resolvePaths(ctx, paths);
-    const stream = inputStream(targets.map((entry) => entry.full), io.stdin);
+    const stream = inputStream(targets.map((entry: { requested: string; full: string; }) : string => entry.full), io.stdin);
     if (
       input.number !== true &&
       input.numberNonBlank !== true &&
@@ -79,13 +81,13 @@ async function resolvePaths(
     const target = await ctx.sandbox.resolveFollow(requested);
     targets.push({ requested, full: target.full, target });
   }
-  await ctx.permission.assert(targets.map(({ target }) => ({ target, boundary: target.full })));
+  await ctx.permission.assert(targets.map(({ target }: { requested: string; full: string; target: ResolvedTarget; }) : { target: ResolvedTarget; boundary: string; } => ({ target, boundary: target.full })));
   return targets;
 }
 
 function visible(text: string): string {
   // eslint-disable-next-line no-control-regex -- `cat -v` renders control bytes by definition
-  return text.replaceAll(/[\x00-\x08\x0b-\x1f\x7f]/g, (char) => {
+  return text.replaceAll(/[\x00-\x08\x0b-\x1f\x7f]/g, (char: string) : string => {
     const code = char.charCodeAt(0);
     return `^${String.fromCharCode(code === 127 ? 63 : code + 64)}`;
   });

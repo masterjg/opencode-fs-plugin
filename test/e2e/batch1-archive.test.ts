@@ -13,7 +13,7 @@ import { makeRoot, runSpec } from "../helpers.js";
 
 const roots: string[] = [];
 
-afterEach(async () => {
+afterEach(async () : Promise<void> => {
   for (const root of roots.splice(0)) await fs.rm(root, { recursive: true, force: true });
 });
 
@@ -23,8 +23,8 @@ async function setup(): Promise<{ root: string; sb: Sandbox; }> {
   return { root, sb: await Sandbox.create(root) };
 }
 
-describe("cpio", () => {
-  it("creates, lists and extracts trees", async () => {
+describe("cpio", () : void => {
+  it("creates, lists and extracts trees", async () : Promise<void> => {
     const { root, sb } = await setup();
     await fs.mkdir(path.join(root, "tree/sub"), { recursive: true });
     await fs.writeFile(path.join(root, "tree/a"), "a\n");
@@ -52,7 +52,7 @@ describe("cpio", () => {
     expect(filtered.result.stdout.toString()).toBe("tree/a\n");
   });
 
-  it("accepts stream input and rejects unsafe or corrupt archives", async () => {
+  it("accepts stream input and rejects unsafe or corrupt archives", async () : Promise<void> => {
     const { sb } = await setup();
     const stream = await runSpec(cpioTool, {
       mode: "create",
@@ -70,8 +70,8 @@ describe("cpio", () => {
   });
 });
 
-describe("ar", () => {
-  it("creates, lists and extracts members", async () => {
+describe("ar", () : void => {
+  it("creates, lists and extracts members", async () : Promise<void> => {
     const { root, sb } = await setup();
     await fs.writeFile(path.join(root, "a.txt"), "alpha\n");
     await fs.writeFile(path.join(root, "b.txt"), "beta\n");
@@ -87,7 +87,7 @@ describe("ar", () => {
     expect(filteredExtract.result.metadata.extracted).toBe(1);
   });
 
-  it("rejects long names, directories and corrupt archives", async () => {
+  it("rejects long names, directories and corrupt archives", async () : Promise<void> => {
     const { root, sb } = await setup();
     await fs.writeFile(path.join(root, "this-name-is-way-too-long-for-ar.txt"), "x");
     await expect(runSpec(arTool, {

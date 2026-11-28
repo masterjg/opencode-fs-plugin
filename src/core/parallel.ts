@@ -77,7 +77,7 @@ export async function mapLimit<T, R>(
     }
   };
 
-  const workers = Array.from({ length: Math.min(limit, items.length) }, () => worker());
+  const workers = Array.from({ length: Math.min(limit, items.length) }, () : Promise<void> => worker());
   await Promise.all(workers);
   if (failed !== undefined) throw failed;
   return results;
@@ -105,7 +105,7 @@ export function createLimiter(limit: number): <T>(fn: () => Promise<T>) => Promi
     if (active < limit) {
       active++;
     } else {
-      await new Promise<void>((resolve) => queue.push(resolve));
+      await new Promise<void>((resolve: (value: void | PromiseLike<void>) => void) : number => queue.push(resolve));
     }
     try {
       return await fn();

@@ -15,12 +15,12 @@ import { makeRoot, runSpec } from "../helpers.js";
 const roots: string[] = [];
 const children: ChildProcess[] = [];
 
-afterEach(async () => {
+afterEach(async () : Promise<void> => {
   for (const child of children.splice(0)) {
     if (child.exitCode === null && child.signalCode === null) child.kill("SIGKILL");
-    await new Promise<void>((resolve) => {
+    await new Promise<void>((resolve: (value: void | PromiseLike<void>) => void) : void => {
       if (child.exitCode !== null || child.signalCode !== null) resolve();
-      else child.once("exit", () => resolve());
+      else child.once("exit", () : void => resolve());
     });
   }
   for (const root of roots.splice(0)) await fs.rm(root, { recursive: true, force: true });
@@ -38,8 +38,8 @@ function sleeper(): ChildProcess {
   return child;
 }
 
-describe("ps", () => {
-  it("lists the current process as a table and JSON", async () => {
+describe("ps", () : void => {
+  it("lists the current process as a table and JSON", async () : Promise<void> => {
     const { sb } = await setup();
     const table = await runSpec(psTool, { pids: [process.pid], noHeader: true }, sb);
     expect(table.result.stdout.toString()).toContain(String(process.pid));
@@ -51,7 +51,7 @@ describe("ps", () => {
     expect(String(rows[0]?.command)).toContain("node");
   });
 
-  it("filters by user and command, sorts and limits", async () => {
+  it("filters by user and command, sorts and limits", async () : Promise<void> => {
     const { sb } = await setup();
     const uid = String(process.getuid?.() ?? 0);
     const byUser = await runSpec(psTool, { user: uid, limit: 1, noHeader: true }, sb);
@@ -66,8 +66,8 @@ describe("ps", () => {
   });
 });
 
-describe("pgrep and kill", () => {
-  it("finds processes by command line", async () => {
+describe("pgrep and kill", () : void => {
+  it("finds processes by command line", async () : Promise<void> => {
     const { sb } = await setup();
     const child = sleeper();
     const found = await runSpec(pgrepTool, { pattern: "sleep 60", full: true }, sb);
@@ -88,7 +88,7 @@ describe("pgrep and kill", () => {
     await expect(runSpec(pgrepTool, { pattern: "x", newest: true, oldest: true }, sb)).rejects.toMatchObject({ code: "invalid" });
   });
 
-  it("supports dry runs and real signals", async () => {
+  it("supports dry runs and real signals", async () : Promise<void> => {
     const { sb } = await setup();
     const child = sleeper();
     const dry = await runSpec(killTool, { pids: [child.pid as number], dryRun: true }, sb);
@@ -97,7 +97,7 @@ describe("pgrep and kill", () => {
 
     const terminated = await runSpec(killTool, { pids: [child.pid as number], signal: "TERM" }, sb);
     expect(terminated.result.metadata).toMatchObject({ signal: "TERM", dryRun: false });
-    await new Promise<void>((resolve) => child.once("exit", () => resolve()));
+    await new Promise<void>((resolve: (value: void | PromiseLike<void>) => void) : ChildProcess => child.once("exit", () : void => resolve()));
     expect(child.exitCode !== null || child.signalCode !== null).toBe(true);
 
     await expect(runSpec(killTool, { pids: [999_999] }, sb)).rejects.toMatchObject({ code: "not-found" });

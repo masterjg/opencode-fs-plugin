@@ -256,7 +256,7 @@ export async function assertArchivePlan(
   plans: readonly ArchivePlan[],
   root: { target: ResolvedTarget; boundary: string },
 ): Promise<void> {
-  const entries = plans.map(({ target, kind }) => ({
+  const entries = plans.map(({ target, kind }: ArchivePlan) : { target: ResolvedTarget; boundary: string; } => ({
     target,
     boundary: kind === "directory" ? target.full : outputBoundary(target.full),
   }));
@@ -279,7 +279,7 @@ export function finalDirectoryPlans<T extends { target: ResolvedTarget; kind: Ar
     if (plan.kind === "directory") last.set(plan.target.full, plan);
   }
   return [...last.values()].sort(
-    (a, b) => b.target.full.split(path.sep).length - a.target.full.split(path.sep).length,
+    (a: T, b: T) : number => b.target.full.split(path.sep).length - a.target.full.split(path.sep).length,
   );
 }
 
@@ -292,7 +292,7 @@ export function finalDirectoryPlans<T extends { target: ResolvedTarget; kind: Ar
  */
 export function assertArchiveSymlinkPlan(plans: readonly ArchivePlan[]): void {
   const links = new Set(
-    plans.filter((plan) => plan.kind === "symlink").map((plan) => plan.target.full),
+    plans.filter((plan: ArchivePlan) : boolean => plan.kind === "symlink").map((plan: ArchivePlan) : string => plan.target.full),
   );
   if (links.size === 0) return;
   const seenLinks = new Set<string>();

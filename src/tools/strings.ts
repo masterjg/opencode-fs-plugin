@@ -7,6 +7,8 @@ import { Type, type Static } from "@sinclair/typebox";
 import { mapLimit } from "../core/parallel.js";
 import { collect, inputStream } from "../core/stream.js";
 import { textResult, type ToolSpec } from "../core/types.js";
+import type { IO, RunContext, ToolResult } from "../core/types.js";
+import type { ResolvedTarget } from "../core/sandbox.js";
 
 const Schema = Type.Object(
   {
@@ -27,14 +29,14 @@ export const stringsTool: ToolSpec<Input> = {
   schema: Schema,
   pipeable: "source",
   mutates: false,
-  async run(ctx, input, io) {
+  async run(ctx: RunContext, input: { minLength?: number; paths?: string[]; }, io: IO) : Promise<ToolResult> {
     const targets = [];
     for (const requested of input.paths ?? []) {
       const target = await ctx.sandbox.resolveFollow(requested);
       targets.push({ requested, full: target.full, target });
     }
     if (targets.length > 0) {
-      await ctx.permission.assert(targets.map(({ target }) => ({ target, boundary: target.full })));
+      await ctx.permission.assert(targets.map(({ target }: { requested: string; full: string; target: ResolvedTarget; }) : { target: ResolvedTarget; boundary: string; } => ({ target, boundary: target.full })));
     }
     const minLength = input.minLength ?? 4;
 
@@ -43,7 +45,7 @@ export const stringsTool: ToolSpec<Input> = {
       return textResult(extract(data, minLength), { files: 0 });
     }
 
-    const chunks = await mapLimit(targets, ctx.concurrency, async ({ full }) => {
+    const chunks = await mapLimit(targets, ctx.concurrency, async ({ full }: { requested: string; full: string; target: ResolvedTarget; }) : Promise<string> => {
       return extract(await collect(inputStream([full], undefined)), minLength);
     }, ctx.signal);
     return textResult(chunks.join(""), { files: targets.length });

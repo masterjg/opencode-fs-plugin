@@ -21,6 +21,8 @@ export default tseslint.config(
     plugins: { jsdoc },
     settings: { jsdoc: { mode: "typescript" } },
     rules: {
+      "jsdoc/check-alignment": "error",
+      "jsdoc/check-indentation": "error",
       "jsdoc/check-param-names": "error",
       "jsdoc/check-tag-names": "error",
       "jsdoc/check-types": "error",
@@ -52,9 +54,13 @@ export default tseslint.config(
     },
   },
   {
-    files: ["**/*.{js,ts}"],
+    files: ["**/*.{js,mjs,ts}"],
     plugins: { unicorn },
     rules: {
+      "@typescript-eslint/consistent-type-imports": [
+        "error",
+        { prefer: "type-imports", fixStyle: "inline-type-imports" },
+      ],
       "array-bracket-spacing": ["error", "never"],
       "arrow-spacing": "error",
       "comma-dangle": ["error", "always-multiline"],
@@ -65,6 +71,15 @@ export default tseslint.config(
       "no-trailing-spaces": "error",
       "object-curly-spacing": ["error", "always"],
       "padded-blocks": ["error", "never"],
+      "padding-line-between-statements": [
+        "error",
+        { blankLine: "always", prev: "import", next: "*" },
+        { blankLine: "any", prev: "import", next: "import" },
+        { blankLine: "always", prev: "*", next: "function" },
+        { blankLine: "always", prev: "function", next: "*" },
+        { blankLine: "always", prev: "*", next: "class" },
+        { blankLine: "always", prev: "class", next: "*" },
+      ],
       "space-before-blocks": "error",
       "space-infix-ops": "error",
       "unicorn/prefer-array-flat-map": "error",
@@ -86,6 +101,22 @@ export default tseslint.config(
     },
   },
   {
+    files: ["test/**/*.ts", "scripts/**/*.mjs"],
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector: "CallExpression[callee.property.name=/Sync$/]",
+          message: "Use the async filesystem or process API.",
+        },
+        {
+          selector: "CallExpression[callee.name=/Sync$/]",
+          message: "Use the async filesystem or process API.",
+        },
+      ],
+    },
+  },
+  {
     files: ["**/*.ts"],
     rules: {
       "@typescript-eslint/no-unused-vars": [
@@ -100,6 +131,9 @@ export default tseslint.config(
   },
   {
     files: ["src/**/*.ts"],
+    rules: {
+      "n/no-sync": "error",
+    },
     languageOptions: {
       parserOptions: {
         projectService: true,

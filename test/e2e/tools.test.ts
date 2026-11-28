@@ -15,7 +15,7 @@ import { makeRoot, pathExists, runSpec } from "../helpers.js";
 
 const roots: string[] = [];
 
-afterEach(async () => {
+afterEach(async () : Promise<void> => {
   for (const root of roots.splice(0)) await fs.rm(root, { recursive: true, force: true });
 });
 
@@ -25,20 +25,20 @@ async function setup(): Promise<{ root: string; sb: Sandbox }> {
   return { root, sb: await Sandbox.create(root) };
 }
 
-describe("mkdir", () => {
-  it("creates a directory and defaults to non-recursive", async () => {
+describe("mkdir", () : void => {
+  it("creates a directory and defaults to non-recursive", async () : Promise<void> => {
     const { root, sb } = await setup();
     const result = await runSpec(mkdirTool, { path: "one" }, sb);
     expect(result.result.exitCode).toBe(0);
     expect(await pathExists(path.join(root, "one"))).toBe(true);
   });
 
-  it("refuses missing parents without parents: true", async () => {
+  it("refuses missing parents without parents: true", async () : Promise<void> => {
     const { sb } = await setup();
     await expect(runSpec(mkdirTool, { path: "a/b" }, sb)).rejects.toBeInstanceOf(FsError);
   });
 
-  it("creates parents, applies mode and reports verbose output", async () => {
+  it("creates parents, applies mode and reports verbose output", async () : Promise<void> => {
     const { root, sb } = await setup();
     const result = await runSpec(
       mkdirTool,
@@ -50,14 +50,14 @@ describe("mkdir", () => {
     expect(stats.mode & 0o777).toBe(0o700);
   });
 
-  it("treats existing directories as a no-op with parents", async () => {
+  it("treats existing directories as a no-op with parents", async () : Promise<void> => {
     const { root, sb } = await setup();
     await fs.mkdir(path.join(root, "one"));
     const result = await runSpec(mkdirTool, { path: "one", parents: true }, sb);
     expect(result.result.metadata).toMatchObject({ created: false });
   });
 
-  it("rejects existing non-directories and existing directories without parents", async () => {
+  it("rejects existing non-directories and existing directories without parents", async () : Promise<void> => {
     const { root, sb } = await setup();
     await fs.writeFile(path.join(root, "file"), "x");
     await expect(runSpec(mkdirTool, { path: "file" }, sb)).rejects.toMatchObject({ code: "exists" });
@@ -65,7 +65,7 @@ describe("mkdir", () => {
     await expect(runSpec(mkdirTool, { path: "dir" }, sb)).rejects.toMatchObject({ code: "exists" });
   });
 
-  it("asks for permission before creating", async () => {
+  it("asks for permission before creating", async () : Promise<void> => {
     const { sb } = await setup();
     const result = await runSpec(mkdirTool, { path: "one" }, sb);
     expect(result.requests).toHaveLength(1);
@@ -73,8 +73,8 @@ describe("mkdir", () => {
   });
 });
 
-describe("rmdir", () => {
-  it("removes empty directories and reports verbose output", async () => {
+describe("rmdir", () : void => {
+  it("removes empty directories and reports verbose output", async () : Promise<void> => {
     const { root, sb } = await setup();
     await fs.mkdir(path.join(root, "empty"));
     const result = await runSpec(rmdirTool, { paths: ["empty"], verbose: true }, sb);
@@ -82,7 +82,7 @@ describe("rmdir", () => {
     expect(await pathExists(path.join(root, "empty"))).toBe(false);
   });
 
-  it("rejects files and symlinks", async () => {
+  it("rejects files and symlinks", async () : Promise<void> => {
     const { root, sb } = await setup();
     await fs.writeFile(path.join(root, "file"), "x");
     await fs.symlink(path.join(root, "file"), path.join(root, "link"));
@@ -94,7 +94,7 @@ describe("rmdir", () => {
     });
   });
 
-  it("handles non-empty directories and the ignore option", async () => {
+  it("handles non-empty directories and the ignore option", async () : Promise<void> => {
     const { root, sb } = await setup();
     await fs.mkdir(path.join(root, "full"));
     await fs.writeFile(path.join(root, "full/file"), "x");
@@ -105,7 +105,7 @@ describe("rmdir", () => {
     expect(ignored.result.metadata).toMatchObject({ removed: [] });
   });
 
-  it("removes parents up to the sandbox root", async () => {
+  it("removes parents up to the sandbox root", async () : Promise<void> => {
     const { root, sb } = await setup();
     await fs.mkdir(path.join(root, "a/b/c"), { recursive: true });
     const result = await runSpec(rmdirTool, { paths: ["a/b/c"], parents: true }, sb);
@@ -113,7 +113,7 @@ describe("rmdir", () => {
     expect(await pathExists(path.join(root, "a"))).toBe(false);
   });
 
-  it("stops parent removal at a non-empty parent", async () => {
+  it("stops parent removal at a non-empty parent", async () : Promise<void> => {
     const { root, sb } = await setup();
     await fs.mkdir(path.join(root, "a/b"), { recursive: true });
     await fs.writeFile(path.join(root, "a/keep"), "x");
@@ -122,8 +122,8 @@ describe("rmdir", () => {
   });
 });
 
-describe("rm", () => {
-  it("removes files and symlinks without touching link targets", async () => {
+describe("rm", () : void => {
+  it("removes files and symlinks without touching link targets", async () : Promise<void> => {
     const { root, sb } = await setup();
     const outside = await makeRoot();
     roots.push(outside);
@@ -137,7 +137,7 @@ describe("rm", () => {
     expect(await pathExists(target)).toBe(true);
   });
 
-  it("requires recursion for directories but supports -d", async () => {
+  it("requires recursion for directories but supports -d", async () : Promise<void> => {
     const { root, sb } = await setup();
     await fs.mkdir(path.join(root, "dir"));
     await expect(runSpec(rmTool, { paths: ["dir"] }, sb)).rejects.toMatchObject({
@@ -147,7 +147,7 @@ describe("rm", () => {
     expect(await pathExists(path.join(root, "dir"))).toBe(false);
   });
 
-  it("removes directory trees recursively", async () => {
+  it("removes directory trees recursively", async () : Promise<void> => {
     const { root, sb } = await setup();
     await fs.mkdir(path.join(root, "tree/nested"), { recursive: true });
     await fs.writeFile(path.join(root, "tree/nested/file"), "x");
@@ -155,20 +155,20 @@ describe("rm", () => {
     expect(await pathExists(path.join(root, "tree"))).toBe(false);
   });
 
-  it("ignores missing paths with force", async () => {
+  it("ignores missing paths with force", async () : Promise<void> => {
     const { sb } = await setup();
     const result = await runSpec(rmTool, { paths: ["missing"], force: true }, sb);
     expect(result.result.metadata).toMatchObject({ removed: [] });
   });
 
-  it("reports missing paths without force", async () => {
+  it("reports missing paths without force", async () : Promise<void> => {
     const { sb } = await setup();
     await expect(runSpec(rmTool, { paths: ["missing"] }, sb)).rejects.toMatchObject({
       code: "not-found",
     });
   });
 
-  it("blocks the sandbox root even with force", async () => {
+  it("blocks the sandbox root even with force", async () : Promise<void> => {
     const { sb } = await setup();
     await expect(runSpec(rmTool, { paths: ["."], recursive: true, force: true }, sb)).rejects.toMatchObject({
       code: "outside",

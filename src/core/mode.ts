@@ -51,7 +51,7 @@ export function parseMode(
     if (permissions.length === 0 && op !== "=") continue;
     const whoMask =
       who.length > 0
-        ? [...who].reduce((mask, ch) => mask | WHO[ch as keyof typeof WHO], 0)
+        ? [...who].reduce((mask: number, ch: string) : number => mask | WHO[ch as keyof typeof WHO], 0)
         : ~umask & 0o777;
     let bits = 0;
     for (const ch of permissions) {

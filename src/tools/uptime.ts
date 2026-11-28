@@ -3,9 +3,10 @@
  * license-wizard managed-header v1 EPL-2.0 short 73897e75828f
  */
 
-import * as os from "node:os";
 import { Type, type Static } from "@sinclair/typebox";
+import * as os from "node:os";
 import { textResult, type ToolSpec } from "../core/types.js";
+import type { RunContext, ToolResult } from "../core/types.js";
 
 const Schema = Type.Object(
   {
@@ -23,12 +24,12 @@ export const uptimeTool: ToolSpec<Input> = {
   schema: Schema,
   pipeable: false,
   mutates: false,
-  async run(ctx, input) {
+  async run(ctx: RunContext, input: { pretty?: boolean; loadAverage?: boolean; }) : Promise<ToolResult> {
     await ctx.permission.assertTrusted(["*"]);
     const seconds = os.uptime();
     const base = input.pretty === true ? pretty(seconds) : `${seconds.toFixed(2)} seconds`;
     const load = input.loadAverage === true
-      ? ` load average: ${os.loadavg().map((value) => value.toFixed(2)).join(", ")}`
+      ? ` load average: ${os.loadavg().map((value: number) : string => value.toFixed(2)).join(", ")}`
       : "";
     return textResult(`${base}${load}\n`, { seconds, load: os.loadavg() });
   },

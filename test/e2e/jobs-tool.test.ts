@@ -19,7 +19,7 @@ import {
 const roots: string[] = [];
 const cleanups: Array<() => void> = [];
 
-afterEach(async () => {
+afterEach(async () : Promise<void> => {
   for (const cleanup of cleanups.splice(0)) cleanup();
   for (const root of roots.splice(0)) await fs.rm(root, { recursive: true, force: true });
 });
@@ -34,7 +34,7 @@ async function load(): Promise<{ root: string } & ReturnType<typeof makePluginHa
 }
 
 function tool(editor: FakeEditor, name: string): FakeEditor["tools"][number] {
-  const found = editor.tools.find((item) => item.name === name);
+  const found = editor.tools.find((item: { name: string; description: string; input: TSchema; options?: { namespace?: string; permission?: string; }; execute: (input: unknown, context: FakeToolContext) => Promise<unknown>; }) : boolean => item.name === name);
   if (!found) throw new Error(`missing tool: ${name}`);
   return found;
 }
@@ -47,16 +47,16 @@ async function start(editor: FakeEditor, name: string, input: Record<string, unk
   return { result, payload: JSON.parse(result.content) };
 }
 
-describe("background fs jobs", () => {
-  it("exposes background on every tool and registers fs.job", async () => {
+describe("background fs jobs", () : void => {
+  it("exposes background on every tool and registers fs.job", async () : Promise<void> => {
     const { editor } = await load();
-    for (const item of editor.tools.filter((entry) => entry.name !== "job")) {
+    for (const item of editor.tools.filter((entry: { name: string; description: string; input: TSchema; options?: { namespace?: string; permission?: string; }; execute: (input: unknown, context: FakeToolContext) => Promise<unknown>; }) : boolean => entry.name !== "job")) {
       expect(item.input.properties.background).toBeDefined();
     }
     expect(tool(editor, "job").options).toMatchObject({ namespace: "fs", permission: "fs_job" });
   });
 
-  it("returns immediately, then waits for the job and returns its result", async () => {
+  it("returns immediately, then waits for the job and returns its result", async () : Promise<void> => {
     const { root, editor } = await load();
     const { result, payload } = await start(editor, "mkdir", { path: "background", verbose: true });
     expect(payload).toMatchObject({ tool: "mkdir", state: "running" });
@@ -85,7 +85,7 @@ describe("background fs jobs", () => {
     const listed = JSON.parse(
       ((await job.execute({ list: true }, makeToolContext())) as { content: string }).content,
     );
-    expect(listed.jobs.map((entry: { id: string }) => entry.id)).toContain(payload.jobId);
+    expect(listed.jobs.map((entry: { id: string }) : string => entry.id)).toContain(payload.jobId);
 
     const cancelled = JSON.parse(
       ((await job.execute({ id: payload.jobId, cancel: true }, makeToolContext())) as { content: string })
@@ -94,12 +94,12 @@ describe("background fs jobs", () => {
     expect(cancelled.state).toBe("completed");
   });
 
-  it("times out, reports running state, and cancels a blocked job", async () => {
+  it("times out, reports running state, and cancels a blocked job", async () : Promise<void> => {
     const { editor, context } = await load();
     let release!: () => void;
-    const asserted = new Promise<void>((resolve) => {
+    const asserted = new Promise<void>((resolve: (value: void | PromiseLike<void>) => void) : void => {
       context.permission.assert = (): Promise<void> =>
-        new Promise<void>((done) => {
+        new Promise<void>((done: (value: void | PromiseLike<void>) => void) : void => {
           release = done;
           resolve();
         });
@@ -136,7 +136,7 @@ describe("background fs jobs", () => {
     expect(waited.metadata).toMatchObject({ ok: false, state: "cancelled" });
   });
 
-  it("returns a failed job status when the background tool fails", async () => {
+  it("returns a failed job status when the background tool fails", async () : Promise<void> => {
     const { editor } = await load();
     const { payload } = await start(editor, "mkdir", { path: "missing/child" });
     const job = tool(editor, "job");
@@ -150,17 +150,17 @@ describe("background fs jobs", () => {
     expect(waited.metadata).toMatchObject({ ok: false, state: "failed" });
   });
 
-  it("propagates non-FsError job control failures", async () => {
+  it("propagates non-FsError job control failures", async () : Promise<void> => {
     const { editor } = await load();
     const job = tool(editor, "job");
-    const spy = vi.spyOn(JobManager.prototype, "status").mockImplementation(() => {
+    const spy = vi.spyOn(JobManager.prototype, "status").mockImplementation(() : never => {
       throw new Error("boom");
     });
     await expect(job.execute({ id: "job_x" }, makeToolContext())).rejects.toThrow("boom");
     spy.mockRestore();
   });
 
-  it("rejects invalid job requests", async () => {
+  it("rejects invalid job requests", async () : Promise<void> => {
     const { editor } = await load();
     const job = tool(editor, "job");
     const cases = [

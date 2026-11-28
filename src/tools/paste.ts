@@ -7,6 +7,8 @@ import { Type, type Static } from "@sinclair/typebox";
 import { mapLimit } from "../core/parallel.js";
 import { collect, inputStream } from "../core/stream.js";
 import { textResult, type ToolSpec } from "../core/types.js";
+import type { IO, RunContext, ToolResult } from "../core/types.js";
+import type { ResolvedTarget } from "../core/sandbox.js";
 
 const Schema = Type.Object(
   {
@@ -25,21 +27,21 @@ export const pasteTool: ToolSpec<Input> = {
   schema: Schema,
   pipeable: "source",
   mutates: false,
-  async run(ctx, input, io) {
+  async run(ctx: RunContext, input: { paths?: string[]; delimiters?: string; serial?: boolean; }, io: IO) : Promise<ToolResult> {
     const targets = [];
     for (const requested of input.paths ?? []) {
       const target = await ctx.sandbox.resolveFollow(requested);
       targets.push({ requested, full: target.full, target });
     }
     if (targets.length > 0) {
-      await ctx.permission.assert(targets.map(({ target }) => ({ target, boundary: target.full })));
+      await ctx.permission.assert(targets.map(({ target }: { requested: string; full: string; target: ResolvedTarget; }) : { target: ResolvedTarget; boundary: string; } => ({ target, boundary: target.full })));
     }
     const sources = targets.length > 0
-      ? targets.map((target) => target.full)
+      ? targets.map((target: { requested: string; full: string; target: ResolvedTarget; }) : string => target.full)
       : undefined;
     const tables = sources === undefined
       ? [splitLines(await collect(inputStream([], io.stdin)))]
-      : await mapLimit(sources, ctx.concurrency, async (full) => splitLines(await collect(inputStream([full], undefined))), ctx.signal);
+      : await mapLimit(sources, ctx.concurrency, async (full: string) : Promise<string[]> => splitLines(await collect(inputStream([full], undefined))), ctx.signal);
 
     const delimiters = input.delimiters === undefined || input.delimiters.length === 0 ? "\t" : input.delimiters;
     const rows: string[] = [];
@@ -48,18 +50,18 @@ export const pasteTool: ToolSpec<Input> = {
         if (table.length === 0) continue;
         rows.push(
           table
-            .map((line, index) => line + (index === table.length - 1 ? "" : delimiterAt(delimiters, index)))
+            .map((line: string, index: number) : string => line + (index === table.length - 1 ? "" : delimiterAt(delimiters, index)))
             .join(""),
         );
       }
     } else {
-      const height = Math.max(0, ...tables.map((table) => table.length));
+      const height = Math.max(0, ...tables.map((table: string[]) : number => table.length));
       for (let index = 0; index < height; index++) {
         const fields: string[] = [];
         for (let column = 0; column < tables.length; column++) {
           fields.push((tables[column] as string[])[index] ?? "");
         }
-        rows.push(fields.map((field, column) => `${field}${column === fields.length - 1 ? "" : delimiterAt(delimiters, column)}`).join(""));
+        rows.push(fields.map((field: string, column: number) : string => `${field}${column === fields.length - 1 ? "" : delimiterAt(delimiters, column)}`).join(""));
       }
     }
     return textResult(rows.length > 0 ? `${rows.join("\n")}\n` : "", { rows: rows.length });

@@ -6,6 +6,8 @@
 import { Type, type Static } from "@sinclair/typebox";
 import { collect, inputStream } from "../core/stream.js";
 import { textResult, type ToolSpec } from "../core/types.js";
+import type { IO, RunContext, ToolResult } from "../core/types.js";
+import type { ResolvedTarget } from "../core/sandbox.js";
 
 const Schema = Type.Object(
   {
@@ -28,16 +30,16 @@ export const odTool: ToolSpec<Input> = {
   schema: Schema,
   pipeable: "source",
   mutates: false,
-  async run(ctx, input, io) {
+  async run(ctx: RunContext, input: { length?: number; paths?: string[]; width?: number; offset?: number; }, io: IO) : Promise<ToolResult> {
     const targets = [];
     for (const requested of input.paths ?? []) {
       const target = await ctx.sandbox.resolveFollow(requested);
       targets.push({ requested, full: target.full, target });
     }
     if (targets.length > 0) {
-      await ctx.permission.assert(targets.map(({ target }) => ({ target, boundary: target.full })));
+      await ctx.permission.assert(targets.map(({ target }: { requested: string; full: string; target: ResolvedTarget; }) : { target: ResolvedTarget; boundary: string; } => ({ target, boundary: target.full })));
     }
-    const data = await collect(inputStream(targets.map((target) => target.full), io.stdin));
+    const data = await collect(inputStream(targets.map((target: { requested: string; full: string; target: ResolvedTarget; }) : string => target.full), io.stdin));
     const offset = input.offset ?? 0;
     const end = input.length === undefined ? data.length : Math.min(data.length, offset + input.length);
     const slice = data.subarray(offset, end);
@@ -50,7 +52,7 @@ export const odTool: ToolSpec<Input> = {
         groups.push(row.subarray(index, index + 2).toString("hex").padEnd(4, " "));
       }
       const hex = groups.join(" ").padEnd(width * 3 - 1, " ");
-      const ascii = [...row].map((byte) => (byte >= 0x20 && byte <= 0x7e ? String.fromCharCode(byte) : ".")).join("");
+      const ascii = [...row].map((byte: number) : string => (byte >= 0x20 && byte <= 0x7e ? String.fromCharCode(byte) : ".")).join("");
       lines.push(`${(offset + position).toString(16).padStart(8, "0")}: ${hex}  ${ascii}`);
     }
     return textResult(lines.length > 0 ? `${lines.join("\n")}\n` : "", { bytes: slice.length });

@@ -3,11 +3,12 @@
  * license-wizard managed-header v1 EPL-2.0 short 73897e75828f
  */
 
-import * as fs from "node:fs/promises";
 import { Type, type Static } from "@sinclair/typebox";
+import type * as fs from "node:fs/promises";
 import { num, walkAll } from "../core/fsutil.js";
 import { humanSize } from "../core/format.js";
 import { textResult, type ToolSpec } from "../core/types.js";
+import type { RunContext, ToolResult } from "../core/types.js";
 
 const Schema = Type.Object(
   {
@@ -38,7 +39,7 @@ export const duTool: ToolSpec<Input> = {
   schema: Schema,
   pipeable: false,
   mutates: false,
-  async run(ctx, input) {
+  async run(ctx: RunContext, input: { paths?: string[]; follow?: boolean; human?: boolean; all?: boolean; summarize?: boolean; total?: boolean; maxDepth?: number; oneFileSystem?: boolean; }) : Promise<ToolResult> {
     const paths = input.paths ?? ["."];
     const rows: Row[] = [];
     let grand = 0;
@@ -84,7 +85,7 @@ export const duTool: ToolSpec<Input> = {
     }
     if (input.total === true) rows.push({ path: "total", bytes: grand });
     const text = rows
-      .map((row) => `${input.human === true ? humanSize(row.bytes) : String(Math.ceil(row.bytes / 1024))}\t${row.path}`)
+      .map((row: Row) : string => `${input.human === true ? humanSize(row.bytes) : String(Math.ceil(row.bytes / 1024))}\t${row.path}`)
       .join("\n");
     return textResult(text.length > 0 ? `${text}\n` : "", { total: grand });
   },

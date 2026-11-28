@@ -27,13 +27,13 @@ class Client {
   private closed: boolean = false;
 
   private constructor(readonly socket: net.Socket) {
-    socket.on("data", (chunk) => this.onData(chunk));
-    socket.on("close", () => {
+    socket.on("data", (chunk: NonSharedBuffer) : void => this.onData(chunk));
+    socket.on("close", () : void => {
       this.closed = true;
       for (const waiter of this.waiters.splice(0)) clearTimeout(waiter.timer);
     });
     /* v8 ignore next -- client-side errors are observed through close */
-    socket.on("error", () => {});
+    socket.on("error", () : void => {});
   }
 
   static async connect(socketPath: string): Promise<Client> {
@@ -51,11 +51,11 @@ class Client {
     const frame = this.frames.shift();
     if (frame !== undefined) return frame;
     if (this.closed) throw new Error("control link closed");
-    return await new Promise<Buffer>((resolve, reject) => {
+    return await new Promise<Buffer>((resolve: (value: Buffer<ArrayBufferLike> | PromiseLike<Buffer<ArrayBufferLike>>) => void, reject: (reason?: unknown) => void) : void => {
       const waiter: FrameWaiter = {
         resolve,
-        timer: setTimeout(() => {
-          this.waiters = this.waiters.filter((entry) => entry !== waiter);
+        timer: setTimeout(() : void => {
+          this.waiters = this.waiters.filter((entry: FrameWaiter) : boolean => entry !== waiter);
           reject(new Error("timed out waiting for a control frame"));
         }, timeoutMs),
       };
@@ -68,7 +68,7 @@ class Client {
     const deadline = Date.now() + timeoutMs;
     while (!this.closed) {
       if (Date.now() > deadline) throw new Error("control link did not close");
-      await new Promise((resolve) => setTimeout(resolve, 2));
+      await new Promise((resolve: (value: unknown) => void) : NodeJS.Timeout => setTimeout(resolve, 2));
     }
   }
 
@@ -111,9 +111,9 @@ const servers: RelayControlServer[] = [];
 const clients: Client[] = [];
 const roots: string[] = [];
 
-afterEach(async () => {
+afterEach(async () : Promise<void> => {
   for (const client of clients.splice(0)) client.destroy();
-  await Promise.all(servers.splice(0).map(async (server) => server.close()));
+  await Promise.all(servers.splice(0).map(async (server: RelayControlServer) : Promise<void> => server.close()));
   for (const root of roots.splice(0)) await fs.rm(root, { recursive: true, force: true });
 });
 
@@ -122,7 +122,7 @@ async function setup(): Promise<{ server: RelayControlServer; client: Client }> 
   roots.push(baseDir);
   const server = new RelayControlServer({
     runId: 7n,
-    assertNetwork: async () => {},
+    assertNetwork: async () : Promise<void> => {},
     baseDir,
   });
   servers.push(server);
@@ -150,8 +150,8 @@ async function decideMany(server: RelayControlServer, client: Client, count: num
   expect(server.decidedCount).toBe(RELAY_CONTROL_DECIDED_HISTORY);
 }
 
-describe("RelayControlServer decision history", () => {
-  it("stays bounded and still rejects a recent duplicate", async () => {
+describe("RelayControlServer decision history", () : void => {
+  it("stays bounded and still rejects a recent duplicate", async () : Promise<void> => {
     const { server, client } = await setup();
     expect(server.decidedCount).toBe(0);
     const count = RELAY_CONTROL_DECIDED_HISTORY + 64;
@@ -161,7 +161,7 @@ describe("RelayControlServer decision history", () => {
     await client.expectClose();
   });
 
-  it("forgets ids older than the window instead of growing without bound", async () => {
+  it("forgets ids older than the window instead of growing without bound", async () : Promise<void> => {
     const { server, client } = await setup();
     const count = RELAY_CONTROL_DECIDED_HISTORY + 64;
     await decideMany(server, client, count);

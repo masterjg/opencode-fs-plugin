@@ -3,12 +3,14 @@
  * license-wizard managed-header v1 EPL-2.0 short 73897e75828f
  */
 
-import * as fs from "node:fs/promises";
 import { Type, type Static } from "@sinclair/typebox";
+import * as fs from "node:fs/promises";
 import { FsError, fromErrno } from "../core/errors.js";
 import { num, walkAll } from "../core/fsutil.js";
 import { parseMode } from "../core/mode.js";
 import { textResult, type ToolSpec } from "../core/types.js";
+import type { RunContext, ToolResult } from "../core/types.js";
+import type { ResolvedTarget } from "../core/sandbox.js";
 
 const Schema = Type.Object(
   {
@@ -34,7 +36,7 @@ export const chmodTool: ToolSpec<Input> = {
   schema: Schema,
   pipeable: false,
   mutates: true,
-  async run(ctx, input) {
+  async run(ctx: RunContext, input: { recursive?: boolean; mode?: string; reference?: string; noDereference?: boolean; verbose?: boolean; changes?: boolean; silent?: boolean; paths: string[]; }) : Promise<ToolResult> {
     if (input.mode === undefined && input.reference === undefined) {
       throw new FsError("mode or reference is required.", "invalid");
     }
@@ -73,7 +75,7 @@ export const chmodTool: ToolSpec<Input> = {
           });
         }
       }
-      await ctx.permission.assert(targets.map(({ target, directory }) => ({
+      await ctx.permission.assert(targets.map(({ target, directory }: { target: ResolvedTarget; directory: boolean; }) : { target: ResolvedTarget; boundary: string; } => ({
         target,
         boundary: ctx.sandbox.boundaryFor(target.full, directory ? "directory" : "file"),
       })));
@@ -100,7 +102,7 @@ export const chmodTool: ToolSpec<Input> = {
     }
     return textResult(
       input.verbose === true || input.changes === true
-        ? changed.map((item) => `mode of '${item}' changed`).join("\n")
+        ? changed.map((item: string) : string => `mode of '${item}' changed`).join("\n")
         : "",
       { changed },
     );

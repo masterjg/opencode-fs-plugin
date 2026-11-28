@@ -14,7 +14,7 @@ import { makeRoot, runSpec } from "../helpers.js";
 
 const roots: string[] = [];
 
-afterEach(async () => {
+afterEach(async () : Promise<void> => {
   for (const root of roots.splice(0)) await fs.rm(root, { recursive: true, force: true });
 });
 
@@ -25,8 +25,8 @@ async function setup(): Promise<{ root: string; sb: Sandbox; }> {
   return { root, sb: await Sandbox.create(root) };
 }
 
-describe("archive stream input", () => {
-  it("creates tar and zip archives from text input", async () => {
+describe("archive stream input", () : void => {
+  it("creates tar and zip archives from text input", async () : Promise<void> => {
     const { sb } = await setup();
     await runSpec(
       tarTool,
@@ -67,7 +67,7 @@ describe("archive stream input", () => {
     expect(defaultZip.result.metadata.members).toBe(1);
   });
 
-  it("feeds tar and zip from a pipe", async () => {
+  it("feeds tar and zip from a pipe", async () : Promise<void> => {
     const { root, sb } = await setup();
     await runSpec(
       pipeTool,

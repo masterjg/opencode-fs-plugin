@@ -3,14 +3,17 @@
  * license-wizard managed-header v1 EPL-2.0 short 73897e75828f
  */
 
+import { Type, type Static } from "@sinclair/typebox";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import { Type, type Static } from "@sinclair/typebox";
+import type { BigIntStats, Stats } from "node:fs";
 import { sourcesFrom } from "../core/aliases.js";
 import { FsError, fromErrno, isMissing } from "../core/errors.js";
 import { copyTree, ensureParent, isSubpath, num } from "../core/fsutil.js";
 import { createLimiter } from "../core/parallel.js";
 import { textResult, type ToolSpec } from "../core/types.js";
+import type { RunContext, ToolResult } from "../core/types.js";
+import type { ResolvedTarget } from "../core/sandbox.js";
 
 const Schema = Type.Object(
   {
@@ -35,7 +38,7 @@ export const mvTool: ToolSpec<Input> = {
   schema: Schema,
   pipeable: false,
   mutates: true,
-  async run(ctx, input) {
+  async run(ctx: RunContext, input: { force?: boolean; verbose?: boolean; sources?: string[]; source?: string; noClobber?: boolean; update?: boolean; destination: string; }) : Promise<ToolResult> {
     const requestedSources = sourcesFrom(input);
     if (requestedSources.length === 0) throw new FsError("mv needs sources: [...]", "invalid");
     const sources = [];
@@ -69,7 +72,7 @@ export const mvTool: ToolSpec<Input> = {
       throw new FsError("Multiple sources require an existing directory destination.", "not-directory");
     }
 
-    const jobs = sources.map((source) => ({
+    const jobs = sources.map((source: { requested: string; target: ResolvedTarget; stats: Stats | BigIntStats; referent: { dev: number; ino: number; } | undefined; }) : { destination: string; requested: string; target: ResolvedTarget; stats: Stats | BigIntStats; referent: { dev: number; ino: number; } | undefined; } => ({
       ...source,
       destination:
         destIsDirectory || sources.length > 1
@@ -98,7 +101,7 @@ export const mvTool: ToolSpec<Input> = {
       }
     }
 
-    const entries = jobs.map((job) => ({
+    const entries = jobs.map((job: { destination: string; requested: string; target: ResolvedTarget; stats: Stats | BigIntStats; referent: { dev: number; ino: number; } | undefined; }) : { target: ResolvedTarget; boundary: string; } => ({
       target: job.target,
       boundary: job.stats.isDirectory() ? job.target.full : path.dirname(job.target.full),
     }));
@@ -136,7 +139,7 @@ export const mvTool: ToolSpec<Input> = {
           signal: ctx.signal,
           concurrency: ctx.concurrency,
           limiter,
-          onSkip: () => {
+          onSkip: () : void => {
             skipped.count++;
           },
         });
@@ -159,7 +162,7 @@ export const mvTool: ToolSpec<Input> = {
     }
 
     const output = input.verbose === true
-      ? jobs.filter((job) => moved.includes(job.requested)).map((job) => `'${job.requested}' -> '${job.destination}'`).join("\n")
+      ? jobs.filter((job: { destination: string; requested: string; target: ResolvedTarget; stats: Stats | BigIntStats; referent: { dev: number; ino: number; } | undefined; }) : boolean => moved.includes(job.requested)).map((job: { destination: string; requested: string; target: ResolvedTarget; stats: Stats | BigIntStats; referent: { dev: number; ino: number; } | undefined; }) : string => `'${job.requested}' -> '${job.destination}'`).join("\n")
       : "";
     return textResult(output, { moved: moved.length });
   },

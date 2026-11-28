@@ -25,7 +25,7 @@ import { bufferStream, makeRoot, pathExists, runSpec } from "../helpers.js";
 
 const roots: string[] = [];
 
-afterEach(async () => {
+afterEach(async () : Promise<void> => {
   for (const root of roots.splice(0)) await fs.rm(root, { recursive: true, force: true });
 });
 
@@ -36,8 +36,8 @@ async function setup(): Promise<{ root: string; sb: Sandbox; outside: string }> 
   return { root, sb: await Sandbox.create(root), outside };
 }
 
-describe("cp and mv", () => {
-  it("copies files and directories, preserving mode", async () => {
+describe("cp and mv", () : void => {
+  it("copies files and directories, preserving mode", async () : Promise<void> => {
     const { root, sb } = await setup();
     await fs.writeFile(path.join(root, "a.txt"), "alpha");
     await fs.chmod(path.join(root, "a.txt"), 0o640);
@@ -51,7 +51,7 @@ describe("cp and mv", () => {
     expect(await fs.readFile(path.join(root, "copy/sub/file"), "utf8")).toBe("x");
   });
 
-  it("copies multiple sources into a directory", async () => {
+  it("copies multiple sources into a directory", async () : Promise<void> => {
     const { root, sb } = await setup();
     await fs.writeFile(path.join(root, "a"), "a");
     await fs.writeFile(path.join(root, "b"), "b");
@@ -61,7 +61,7 @@ describe("cp and mv", () => {
     expect(await pathExists(path.join(root, "dest/b"))).toBe(true);
   });
 
-  it("rejects directory copies without recursion and self-copy", async () => {
+  it("rejects directory copies without recursion and self-copy", async () : Promise<void> => {
     const { root, sb } = await setup();
     await fs.mkdir(path.join(root, "dir"));
     await expect(runSpec(cpTool, { sources: ["dir"], destination: "x" }, sb)).rejects.toMatchObject({
@@ -72,7 +72,7 @@ describe("cp and mv", () => {
     ).rejects.toMatchObject({ code: "invalid" });
   });
 
-  it("honors noClobber and archive symlinks", async () => {
+  it("honors noClobber and archive symlinks", async () : Promise<void> => {
     const { root, sb, outside } = await setup();
     await fs.writeFile(path.join(root, "a"), "new");
     await fs.writeFile(path.join(root, "b"), "old");
@@ -83,7 +83,7 @@ describe("cp and mv", () => {
     expect((await fs.lstat(path.join(root, "link-copy"))).isSymbolicLink()).toBe(true);
   });
 
-  it("moves files and directories, including multiple sources", async () => {
+  it("moves files and directories, including multiple sources", async () : Promise<void> => {
     const { root, sb } = await setup();
     await fs.writeFile(path.join(root, "a"), "a");
     await fs.mkdir(path.join(root, "dir"));
@@ -99,7 +99,7 @@ describe("cp and mv", () => {
     expect(await pathExists(path.join(root, "renamed"))).toBe(true);
   });
 
-  it("refuses moving the sandbox root", async () => {
+  it("refuses moving the sandbox root", async () : Promise<void> => {
     const { sb } = await setup();
     await expect(runSpec(mvTool, { sources: ["."], destination: "x" }, sb)).rejects.toMatchObject({
       code: "outside",
@@ -107,8 +107,8 @@ describe("cp and mv", () => {
   });
 });
 
-describe("ls and stat", () => {
-  it("lists names, hidden entries, long form and recursive output", async () => {
+describe("ls and stat", () : void => {
+  it("lists names, hidden entries, long form and recursive output", async () : Promise<void> => {
     const { root, sb } = await setup();
     await fs.writeFile(path.join(root, "visible"), "x");
     await fs.writeFile(path.join(root, ".hidden"), "x");
@@ -128,7 +128,7 @@ describe("ls and stat", () => {
     expect(recursive.result.stdout.toString()).toContain("child");
   });
 
-  it("supports directory, inode, sort and one-per-line options", async () => {
+  it("supports directory, inode, sort and one-per-line options", async () : Promise<void> => {
     const { root, sb } = await setup();
     await fs.writeFile(path.join(root, "big"), Buffer.alloc(100));
     await fs.writeFile(path.join(root, "small"), "x");
@@ -140,7 +140,7 @@ describe("ls and stat", () => {
     expect(file.result.stdout.toString()).toContain("big");
   });
 
-  it("formats default and custom stat output", async () => {
+  it("formats default and custom stat output", async () : Promise<void> => {
     const { root, sb } = await setup();
     const file = path.join(root, "a");
     await fs.writeFile(file, "hello");
@@ -155,8 +155,8 @@ describe("ls and stat", () => {
   });
 });
 
-describe("touch and truncate", () => {
-  it("creates files and updates times", async () => {
+describe("touch and truncate", () : void => {
+  it("creates files and updates times", async () : Promise<void> => {
     const { root, sb } = await setup();
     await runSpec(touchTool, { paths: ["new"], date: "2020-01-02T03:04:05Z" }, sb);
     const stats = await fs.stat(path.join(root, "new"));
@@ -174,7 +174,7 @@ describe("touch and truncate", () => {
     });
   });
 
-  it("resizes files absolutely, relatively and by reference", async () => {
+  it("resizes files absolutely, relatively and by reference", async () : Promise<void> => {
     const { root, sb } = await setup();
     await fs.writeFile(path.join(root, "a"), "12345");
     await runSpec(truncateTool, { paths: ["a"], size: "2" }, sb);
@@ -196,8 +196,8 @@ describe("touch and truncate", () => {
   });
 });
 
-describe("links and chmod", () => {
-  it("creates and reads symbolic and hard links", async () => {
+describe("links and chmod", () : void => {
+  it("creates and reads symbolic and hard links", async () : Promise<void> => {
     const { root, sb } = await setup();
     await fs.writeFile(path.join(root, "target"), "x");
     await runSpec(lnTool, { sources: ["target"], destination: "sym", symbolic: true }, sb);
@@ -227,7 +227,7 @@ describe("links and chmod", () => {
     await expect(runSpec(readlinkTool, { paths: ["target"] }, sb)).rejects.toMatchObject({ code: "not-file" });
   });
 
-  it("changes modes recursively and by reference", async () => {
+  it("changes modes recursively and by reference", async () : Promise<void> => {
     const { root, sb } = await setup();
     await fs.writeFile(path.join(root, "a"), "x");
     await fs.mkdir(path.join(root, "dir"));
@@ -243,8 +243,8 @@ describe("links and chmod", () => {
   });
 });
 
-describe("hash, du, df and find", () => {
-  it("hashes files, multiple files and stdin", async () => {
+describe("hash, du, df and find", () : void => {
+  it("hashes files, multiple files and stdin", async () : Promise<void> => {
     const { root, sb } = await setup();
     await fs.writeFile(path.join(root, "a"), "hello");
     const single = await runSpec(hashTool, { files: ["a"] }, sb);
@@ -256,7 +256,7 @@ describe("hash, du, df and find", () => {
     await expect(runSpec(hashTool, {}, sb)).rejects.toMatchObject({ code: "invalid" });
   });
 
-  it("reports disk usage and filesystem space", async () => {
+  it("reports disk usage and filesystem space", async () : Promise<void> => {
     const { root, sb } = await setup();
     await fs.mkdir(path.join(root, "dir"));
     await fs.writeFile(path.join(root, "dir/a"), "12345");
@@ -271,7 +271,7 @@ describe("hash, du, df and find", () => {
     expect(inodes.result.stdout.toString()).toContain("Inodes");
   });
 
-  it("reports allocated blocks consistently for files and directories", async () => {
+  it("reports allocated blocks consistently for files and directories", async () : Promise<void> => {
     const { root, sb } = await setup();
     const dir = path.join(root, "dir");
     const file = path.join(dir, "a");
@@ -290,7 +290,7 @@ describe("hash, du, df and find", () => {
     expect(human.result.stdout.toString()).toBe(`${humanSize(allocated)}\tdir\n`);
   });
 
-  it("finds by name, type, size, time, depth, perm and newer", async () => {
+  it("finds by name, type, size, time, depth, perm and newer", async () : Promise<void> => {
     const { root, sb } = await setup();
     await fs.mkdir(path.join(root, "dir/sub"), { recursive: true });
     await fs.writeFile(path.join(root, "dir/a.txt"), "12345");

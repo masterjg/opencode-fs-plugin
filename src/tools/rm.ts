@@ -3,10 +3,11 @@
  * license-wizard managed-header v1 EPL-2.0 short 73897e75828f
  */
 
-import * as fs from "node:fs/promises";
 import { Type, type Static } from "@sinclair/typebox";
+import * as fs from "node:fs/promises";
 import { FsError, fromErrno, isMissing } from "../core/errors.js";
 import { textResult, type ToolSpec } from "../core/types.js";
+import type { RunContext, ToolResult } from "../core/types.js";
 
 const Schema = Type.Object(
   {
@@ -34,7 +35,7 @@ export const rmTool: ToolSpec<Input> = {
   schema: Schema,
   pipeable: false,
   mutates: true,
-  async run(ctx, input) {
+  async run(ctx: RunContext, input: { recursive?: boolean; force?: boolean; dir?: boolean; verbose?: boolean; paths: string[]; }) : Promise<ToolResult> {
     const removed: string[] = [];
     const warnings: string[] = [];
 

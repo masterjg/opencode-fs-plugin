@@ -31,7 +31,7 @@ interface MockState {
   calls: Array<Record<string, unknown>>;
 }
 
-const state = vi.hoisted<MockState>(() => ({
+const state = vi.hoisted<MockState>(() : { violations: never[]; kill: number; closed: number; spawns: number; calls: never[]; } => ({
   violations: [],
   kill: 0,
   closed: 0,
@@ -39,7 +39,7 @@ const state = vi.hoisted<MockState>(() => ({
   calls: [],
 }));
 
-vi.mock("procage", async () => {
+vi.mock("procage", async () : Promise<{ Policy: typeof Policy; Cage: typeof Cage; CapabilityGapError: typeof CapabilityGapError; }> => {
   class CapabilityGapError extends Error {
     readonly gaps: Array<{ construct: string; kind: string }>;
 
@@ -52,7 +52,7 @@ vi.mock("procage", async () => {
 
   class Policy {
     static preset(): { toJSON: () => { fs: never[]; net: string; ipc: { unix_sockets: never[]; }; }; } {
-      return { toJSON: () => ({ fs: [], net: "none", ipc: { unix_sockets: [] } }) };
+      return { toJSON: () : { fs: never[]; net: string; ipc: { unix_sockets: never[]; }; } => ({ fs: [], net: "none", ipc: { unix_sockets: [] } }) };
     }
 
     static fromJSON(): Record<string, never> {
@@ -75,18 +75,18 @@ vi.mock("procage", async () => {
     async spawn(): Promise<{ output: () => Promise<{ stdout: Buffer<ArrayBuffer>; stderr: Buffer<ArrayBuffer>; exitCode: number; signal: null; timedOut: boolean; }>; violations: () => Promise<ViolationLike[]>; kill: () => void; close: () => void; }> {
       state.spawns++;
       return {
-        output: async () => ({
+        output: async () : Promise<{ stdout: Buffer<ArrayBuffer>; stderr: Buffer<ArrayBuffer>; exitCode: number; signal: null; timedOut: false; }> => ({
           stdout: Buffer.alloc(0),
           stderr: Buffer.alloc(0),
           exitCode: 0,
           signal: null,
           timedOut: false,
         }),
-        violations: async () => state.violations,
-        kill: () => {
+        violations: async () : Promise<ViolationLike[]> => state.violations,
+        kill: () : void => {
           state.kill++;
         },
-        close: () => {
+        close: () : void => {
           state.closed++;
         },
       };
@@ -98,7 +98,7 @@ vi.mock("procage", async () => {
 
 const roots: string[] = [];
 
-beforeEach(() => {
+beforeEach(() : void => {
   state.violations = [];
   state.abortInCage = undefined;
   state.rejectCage = undefined;
@@ -109,7 +109,7 @@ beforeEach(() => {
   state.calls.length = 0;
 });
 
-afterEach(async () => {
+afterEach(async () : Promise<void> => {
   for (const root of roots.splice(0)) await fs.rm(root, { recursive: true, force: true });
 });
 
@@ -143,8 +143,8 @@ const filesystemDenial = (target: string, operation: string = "file-write-data")
   message: `node denied ${operation} ${target}`,
 });
 
-describe("command relay violation discovery", () => {
-  it("reports a path-like relay target without granting it as a path", async () => {
+describe("command relay violation discovery", () : void => {
+  it("reports a path-like relay target without granting it as a path", async () : Promise<void> => {
     state.violations = [relayDenial("/home/marius/private.example")];
     const { sb } = await setup();
     const result = await runSpec(commandTool, { command: "node", args: ["-e", ""] }, sb, {
@@ -154,9 +154,9 @@ describe("command relay violation discovery", () => {
 
     expect(
       result.requests.some(
-        (request) =>
+        (request: PermissionAssertInput) : boolean =>
           request.action === "external_directory" &&
-          request.resources.some((resource) => resource.includes("private.example")),
+          request.resources.some((resource: string) : boolean => resource.includes("private.example")),
       ),
     ).toBe(false);
     expect(body.externalPaths).toEqual([]);
@@ -166,7 +166,7 @@ describe("command relay violation discovery", () => {
     );
   });
 
-  it("auto-approves a structured filesystem violation", async () => {
+  it("auto-approves a structured filesystem violation", async () : Promise<void> => {
     const outside = await makeOutside();
     roots.push(outside.dir);
     const file = path.join(outside.dir, "granted.txt");
@@ -181,7 +181,7 @@ describe("command relay violation discovery", () => {
     expect(body.externalPaths).toEqual([outside.dir]);
     expect(
       result.requests.some(
-        (request) =>
+        (request: PermissionAssertInput) : boolean =>
           request.action === "external_directory" &&
           request.resources.includes(`${outside.dir}/*`),
       ),
@@ -189,7 +189,7 @@ describe("command relay violation discovery", () => {
     expect(state.calls).toHaveLength(2);
   });
 
-  it("auto-approves the nearest existing ancestor of a structured missing path", async () => {
+  it("auto-approves the nearest existing ancestor of a structured missing path", async () : Promise<void> => {
     const outside = await makeOutside();
     roots.push(outside.dir);
     const missing = path.join(outside.dir, "missing", "nested", "file.txt");
@@ -204,7 +204,7 @@ describe("command relay violation discovery", () => {
     expect(state.calls).toHaveLength(2);
   });
 
-  it("ignores a structured target whose only ancestor is the filesystem root", async () => {
+  it("ignores a structured target whose only ancestor is the filesystem root", async () : Promise<void> => {
     const target = `/oc-fs-command-missing-${process.pid}/file.txt`;
     state.violations = [filesystemDenial(target)];
     const { sb } = await setup();
@@ -216,15 +216,15 @@ describe("command relay violation discovery", () => {
     expect(body.externalPaths).toEqual([]);
     expect(
       result.requests.some(
-        (request) =>
+        (request: PermissionAssertInput) : boolean =>
           request.action === "external_directory" &&
-          request.resources.some((resource) => resource.includes("oc-fs-command-missing")),
+          request.resources.some((resource: string) : boolean => resource.includes("oc-fs-command-missing")),
       ),
     ).toBe(false);
     expect(state.calls).toHaveLength(1);
   });
 
-  it("does not grant write access for read or exec path violations", async () => {
+  it("does not grant write access for read or exec path violations", async () : Promise<void> => {
     const outside = await makeOutside();
     roots.push(outside.dir);
     const file = path.join(outside.dir, "secret.txt");
@@ -243,16 +243,16 @@ describe("command relay violation discovery", () => {
     expect(body.externalPaths).toEqual([]);
     expect(
       result.requests.some(
-        (request) =>
+        (request: PermissionAssertInput) : boolean =>
           request.action === "external_directory" &&
-          request.resources.some((resource) => resource.includes(outside.dir)),
+          request.resources.some((resource: string) : boolean => resource.includes(outside.dir)),
       ),
     ).toBe(false);
     expect(body.violations).toHaveLength(4);
     expect(state.calls).toHaveLength(1);
   });
 
-  it("fails as interrupted when the abort arrived before the spawn", async () => {
+  it("fails as interrupted when the abort arrived before the spawn", async () : Promise<void> => {
     const controller = new AbortController();
     state.abortInCage = controller;
     const { sb } = await setup();
@@ -268,7 +268,7 @@ describe("command relay violation discovery", () => {
     expect(state.closed).toBe(0);
   });
 
-  it("surfaces a policy rejection instead of hiding it behind the relay", async () => {
+  it("surfaces a policy rejection instead of hiding it behind the relay", async () : Promise<void> => {
     state.rejectCage = true;
     const { sb } = await setup();
     await expect(
@@ -276,7 +276,7 @@ describe("command relay violation discovery", () => {
     ).rejects.toMatchObject({ code: "unsupported", message: expect.stringMatching(/exec policy rejected/) });
   });
 
-  it("surfaces a policy rejection on the networking-off fallback too", async () => {
+  it("surfaces a policy rejection on the networking-off fallback too", async () : Promise<void> => {
     state.gapOnFirst = true;
     state.rejectCage = true;
     const { sb } = await setup();
@@ -290,7 +290,7 @@ describe("command relay violation discovery", () => {
 
   it.runIf(process.platform === "linux")(
     "runs with networking off when the relay control server cannot start",
-    async () => {
+    async () : Promise<void> => {
       const { root, sb } = await setup();
       const blocker = path.join(root, "not-a-directory");
       await fs.writeFile(blocker, "x");

@@ -11,7 +11,7 @@ import { bufferStream, makeRoot, runSpec } from "../helpers.js";
 
 const roots: string[] = [];
 
-afterEach(async () => {
+afterEach(async () : Promise<void> => {
   for (const root of roots.splice(0)) await fs.rm(root, { recursive: true, force: true });
 });
 
@@ -24,8 +24,8 @@ async function run(
   return runSpec(sortTool, input, await Sandbox.create(root), { stdin: bufferStream(text) });
 }
 
-describe("sort parity flags", () => {
-  it("supports dictionary and non-printing filters", async () => {
+describe("sort parity flags", () : void => {
+  it("supports dictionary and non-printing filters", async () : Promise<void> => {
     const dictionary = await run({ dictionary: true }, "a-b\nab\n");
     expect(dictionary.result.stdout.toString()).toBe("a-b\nab\n");
 
@@ -33,7 +33,7 @@ describe("sort parity flags", () => {
     expect(nonPrinting.result.stdout.toString()).toBe("a\x01b\nab\n");
   });
 
-  it("sorts general numeric and human sizes", async () => {
+  it("sorts general numeric and human sizes", async () : Promise<void> => {
     const general = await run({ generalNumeric: true }, "1e2\n20\n3\n");
     expect(general.result.stdout.toString()).toBe("3\n20\n1e2\n");
 
@@ -44,7 +44,7 @@ describe("sort parity flags", () => {
     expect(nonNumeric.result.stdout.toString()).toBe("abc\n1K\n");
   });
 
-  it("sorts versions naturally", async () => {
+  it("sorts versions naturally", async () : Promise<void> => {
     const result = await run({ version: true }, "v1.10\nv1.2\nv1.2.1\n");
     expect(result.result.stdout.toString()).toBe("v1.2\nv1.2.1\nv1.10\n");
 
@@ -58,7 +58,7 @@ describe("sort parity flags", () => {
     expect(empty.result.stdout.toString()).toBe("\n\n1\n");
   });
 
-  it("uses a stable sort when requested", async () => {
+  it("uses a stable sort when requested", async () : Promise<void> => {
     const defaultSort = await run({ field: 1, separator: ":" }, "a:2\na:1\n");
     expect(defaultSort.result.stdout.toString()).toBe("a:1\na:2\n");
 
@@ -66,7 +66,7 @@ describe("sort parity flags", () => {
     expect(stable.result.stdout.toString()).toBe("a:2\na:1\n");
   });
 
-  it("supports GNU key ranges and modifiers", async () => {
+  it("supports GNU key ranges and modifiers", async () : Promise<void> => {
     const numeric = await run({ keys: ["2,2n"] }, "x 10\ny 2\n");
     expect(numeric.result.stdout.toString()).toBe("y 2\nx 10\n");
 
@@ -94,12 +94,12 @@ describe("sort parity flags", () => {
     await expect(run({ keys: ["bad"] }, "a\n")).rejects.toMatchObject({ code: "invalid" });
   });
 
-  it("supports NUL-separated input and output", async () => {
+  it("supports NUL-separated input and output", async () : Promise<void> => {
     const result = await run({ zeroTerminated: true }, "b\0a");
     expect(result.result.stdout.toString()).toBe("a\0b\0");
   });
 
-  it("checks sorted and unsorted input", async () => {
+  it("checks sorted and unsorted input", async () : Promise<void> => {
     const sorted = await run({ check: true }, "a\nb\n");
     expect(sorted.result.exitCode).toBe(0);
     expect(sorted.result.metadata).toMatchObject({ checked: true });

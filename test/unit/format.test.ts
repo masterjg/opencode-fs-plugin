@@ -17,13 +17,13 @@ import {
 } from "../../src/core/format.js";
 import { parseSchema } from "../../src/core/schema.js";
 
-describe("format helpers", () => {
-  it("detects binary content", () => {
+describe("format helpers", () : void => {
+  it("detects binary content", () : void => {
     expect(isBinary(Buffer.from("hello"))).toBe(false);
     expect(isBinary(Buffer.from([1, 0, 2]))).toBe(true);
   });
 
-  it("renders text, empty, binary and stderr results", () => {
+  it("renders text, empty, binary and stderr results", () : void => {
     expect(renderResult({ stdout: Buffer.alloc(0) })).toEqual({
       content: "",
       metadata: { ok: true, exitCode: 0 },
@@ -49,7 +49,7 @@ describe("format helpers", () => {
     expect(failed.metadata.exitCode).toBe(1);
   });
 
-  it("renders errors", () => {
+  it("renders errors", () : void => {
     const blocked = renderError(new FsError("no", "outside"), true);
     expect(blocked.content).toBe("BLOCKED: no");
     expect(blocked.metadata).toMatchObject({ blocked: true, code: "outside" });
@@ -57,7 +57,7 @@ describe("format helpers", () => {
     expect(failed.content).toBe("ERROR: bad");
   });
 
-  it("formats and parses sizes", () => {
+  it("formats and parses sizes", () : void => {
     expect(humanSize(0)).toBe("0");
     expect(humanSize(1024)).toBe("1.0K");
     expect(humanSize(10 * 1024)).toBe("10K");
@@ -66,11 +66,11 @@ describe("format helpers", () => {
     expect(parseSize("1K")).toBe(1024);
     expect(parseSize("1.5M")).toBe(1572864);
     expect(parseSize("-2G")).toBe(-2147483648);
-    expect(() => parseSize("")).toThrow(FsError);
-    expect(() => parseSize("nope")).toThrow(FsError);
+    expect(() : number => parseSize("")).toThrow(FsError);
+    expect(() : number => parseSize("nope")).toThrow(FsError);
   });
 
-  it("splits lines and adds newlines", () => {
+  it("splits lines and adds newlines", () : void => {
     expect(splitLines("")).toEqual([]);
     expect(splitLines("a\nb\n")).toEqual(["a", "b"]);
     expect(splitLines("a\nb")).toEqual(["a", "b"]);
@@ -79,8 +79,8 @@ describe("format helpers", () => {
   });
 });
 
-describe("error helpers", () => {
-  it("reads errno codes and messages", () => {
+describe("error helpers", () : void => {
+  it("reads errno codes and messages", () : void => {
     const errno = Object.assign(new Error("nope"), { code: "ENOENT" });
     expect(errnoCode(errno)).toBe("ENOENT");
     expect(errnoCode(null)).toBeUndefined();
@@ -92,7 +92,7 @@ describe("error helpers", () => {
     expect(isPermission(Object.assign(new Error("no"), { code: "EPERM" }))).toBe(true);
   });
 
-  it("maps errno failures", () => {
+  it("maps errno failures", () : void => {
     const cases: Array<[string, string]> = [
       ["ENOENT", "not-found"],
       ["ENOTDIR", "not-found"],
@@ -111,16 +111,16 @@ describe("error helpers", () => {
   });
 });
 
-describe("schema parsing", () => {
+describe("schema parsing", () : void => {
   const schema = Type.Object({ name: Type.String() }, { additionalProperties: false });
 
-  it("accepts valid input", () => {
+  it("accepts valid input", () : void => {
     expect(parseSchema(schema, { name: "x" })).toEqual({ name: "x" });
   });
 
-  it("rejects invalid input with a useful label", () => {
-    expect(() => parseSchema(schema, { name: 1 }, "tool input")).toThrow(/Invalid tool input/);
-    expect(() => parseSchema(schema, {}, "tool input")).toThrow(FsError);
-    expect(() => parseSchema(schema, { name: "x", extra: true }, "tool input")).toThrow(/Unexpected property/);
+  it("rejects invalid input with a useful label", () : void => {
+    expect(() : unknown => parseSchema(schema, { name: 1 }, "tool input")).toThrow(/Invalid tool input/);
+    expect(() : unknown => parseSchema(schema, {}, "tool input")).toThrow(FsError);
+    expect(() : unknown => parseSchema(schema, { name: "x", extra: true }, "tool input")).toThrow(/Unexpected property/);
   });
 });

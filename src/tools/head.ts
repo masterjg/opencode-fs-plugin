@@ -7,6 +7,8 @@ import { Type, type Static } from "@sinclair/typebox";
 import { collect, inputStream, lines, readFiles } from "../core/stream.js";
 import { FsError } from "../core/errors.js";
 import { textResult, type ToolSpec } from "../core/types.js";
+import type { IO, RunContext, ToolResult } from "../core/types.js";
+import type { ResolvedTarget } from "../core/sandbox.js";
 
 const Schema = Type.Object(
   {
@@ -32,7 +34,7 @@ export const headTool: ToolSpec<Input> = {
   schema: Schema,
   pipeable: "filter",
   mutates: false,
-  async run(ctx, input, io) {
+  async run(ctx: RunContext, input: { paths?: string[]; verbose?: boolean; lines?: number; bytes?: number; skip?: number; quiet?: boolean; }, io: IO) : Promise<ToolResult> {
     if (input.lines !== undefined && input.bytes !== undefined) {
       throw new FsError("head accepts either lines or bytes, not both.", "invalid");
     }
@@ -48,7 +50,7 @@ export const headTool: ToolSpec<Input> = {
       targets.push({ requested, full: target.full, target });
     }
     if (targets.length > 0) {
-      await ctx.permission.assert(targets.map(({ target }) => ({ target, boundary: target.full })));
+      await ctx.permission.assert(targets.map(({ target }: { requested: string; full: string; target: ResolvedTarget; }) : { target: ResolvedTarget; boundary: string; } => ({ target, boundary: target.full })));
     }
 
     const output: Buffer[] = [];

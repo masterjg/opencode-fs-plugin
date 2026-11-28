@@ -6,7 +6,13 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { once } from "node:events";
 import * as fs from "node:fs/promises";
-import { createServer, type IncomingHttpHeaders, type Server } from "node:http";
+import {
+  createServer,
+  type IncomingHttpHeaders,
+  type IncomingMessage,
+  type Server,
+  type ServerResponse,
+} from "node:http";
 import * as net from "node:net";
 import * as os from "node:os";
 import * as path from "node:path";
@@ -40,11 +46,11 @@ const servers: Server[] = [];
 const managers: JobManager[] = [];
 const cleanups: Array<() => void> = [];
 
-afterEach(async () => {
+afterEach(async () : Promise<void> => {
   for (const cleanup of cleanups.splice(0)) cleanup();
   for (const manager of managers.splice(0)) manager.dispose();
   for (const server of servers.splice(0)) {
-    await new Promise<void>((resolve) => server.close(() => resolve()));
+    await new Promise<void>((resolve: (value: void | PromiseLike<void>) => void) : Server<typeof IncomingMessage, typeof ServerResponse> => server.close(() : void => resolve()));
   }
   for (const root of roots.splice(0)) await fs.rm(root, { recursive: true, force: true });
 });
@@ -60,12 +66,12 @@ interface HttpFixture {
 }
 
 async function listen(
-  handler: (request: import("node:http").IncomingMessage, response: import("node:http").ServerResponse) => void,
+  handler: (request: IncomingMessage, response: ServerResponse) => void,
 ): Promise<HttpFixture> {
   const server = createServer(handler);
-  await new Promise<void>((resolve, reject) => {
+  await new Promise<void>((resolve: (value: void | PromiseLike<void>) => void, reject: (reason?: unknown) => void) : void => {
     server.once("error", reject);
-    server.listen(0, "127.0.0.1", () => {
+    server.listen(0, "127.0.0.1", () : void => {
       server.off("error", reject);
       resolve();
     });
@@ -76,8 +82,8 @@ async function listen(
   return { url: `http://127.0.0.1:${address.port}` };
 }
 
-describe("command cwd symlink boundary", () => {
-  it("asserts the canonical external directory and runs there", async () => {
+describe("command cwd symlink boundary", () : void => {
+  it("asserts the canonical external directory and runs there", async () : Promise<void> => {
     const { root, sb } = await setup();
     const outside = await makeOutside();
     roots.push(outside.dir);
@@ -104,7 +110,7 @@ describe("command cwd symlink boundary", () => {
     );
   });
 
-  it("denies the external boundary before spawning", async () => {
+  it("denies the external boundary before spawning", async () : Promise<void> => {
     const { root, sb } = await setup();
     const outside = await makeOutside();
     roots.push(outside.dir);
@@ -117,7 +123,7 @@ describe("command cwd symlink boundary", () => {
       requests.push(request);
       if (request.action === "external_directory") throw new Error("external denied by test");
     };
-    const gate = new PermissionGate(context, "fs_command", (full) => sb.resource(full), assert);
+    const gate = new PermissionGate(context, "fs_command", (full: string) : string => sb.resource(full), assert);
     const parsed = parseSchema<Parameters<typeof commandTool.run>[1]>(
       commandTool.schema,
       {
@@ -133,8 +139,8 @@ describe("command cwd symlink boundary", () => {
         {
           sandbox: sb,
           permission: gate,
-          permissionFor: (action) =>
-            new PermissionGate(context, action, (full) => sb.resource(full), assert),
+          permissionFor: (action: string) : PermissionGate =>
+            new PermissionGate(context, action, (full: string) : string => sb.resource(full), assert),
           concurrency: 4,
           signal: new AbortController().signal,
           tmpdir: os.tmpdir(),
@@ -144,14 +150,14 @@ describe("command cwd symlink boundary", () => {
       ),
     ).rejects.toThrow("external denied by test");
 
-    expect(requests.map((request) => request.action)).toEqual(["fs_command", "external_directory"]);
+    expect(requests.map((request: PermissionAssertInput) : string => request.action)).toEqual(["fs_command", "external_directory"]);
     expect(requests[1]?.resources).toEqual([`${realOutside}/*`]);
     expect(await pathExists(marker)).toBe(false);
   });
 });
 
-describe("curl redirect security", () => {
-  it("keeps caller headers on same-origin redirects", () => {
+describe("curl redirect security", () : void => {
+  it("keeps caller headers on same-origin redirects", () : void => {
     const headers = {
       Authorization: "Bearer secret",
       Cookie: "a=1",
@@ -168,34 +174,34 @@ describe("curl redirect security", () => {
     expect(same).toBe(headers);
   });
 
-  it("rejects cross-origin redirects with credentials, unsafe methods or a body", () => {
+  it("rejects cross-origin redirects with credentials, unsafe methods or a body", () : void => {
     const from = new URL("https://a.test/one");
     const to = new URL("https://b.test/two");
-    expect(() => headersForRedirect({ Authorization: "Bearer secret" }, from, to, "GET", false))
+    expect(() : Record<string, string> => headersForRedirect({ Authorization: "Bearer secret" }, from, to, "GET", false))
       .toThrow(/cross-origin/);
-    expect(() => headersForRedirect({ "X-Api-Key": "secret" }, from, to, "GET", false))
+    expect(() : Record<string, string> => headersForRedirect({ "X-Api-Key": "secret" }, from, to, "GET", false))
       .toThrow(/cross-origin/);
-    expect(() => headersForRedirect({}, from, to, "POST", false)).toThrow(/cross-origin/);
-    expect(() => headersForRedirect({}, from, to, "GET", true)).toThrow(/cross-origin/);
-    expect(() => headersForRedirect({}, from, new URL("https://user@b.test/two"), "GET", false))
+    expect(() : Record<string, string> => headersForRedirect({}, from, to, "POST", false)).toThrow(/cross-origin/);
+    expect(() : Record<string, string> => headersForRedirect({}, from, to, "GET", true)).toThrow(/cross-origin/);
+    expect(() : Record<string, string> => headersForRedirect({}, from, new URL("https://user@b.test/two"), "GET", false))
       .toThrow(/embedded credentials/);
-    expect(() => headersForRedirect({}, from, new URL("https://:pass@b.test/two"), "GET", false))
+    expect(() : Record<string, string> => headersForRedirect({}, from, new URL("https://:pass@b.test/two"), "GET", false))
       .toThrow(/embedded credentials/);
     expect(headersForRedirect({ Accept: "text/plain" }, from, to, "GET", false)).toEqual({
       Accept: "text/plain",
     });
   });
 
-  it("rejects an HTTPS to HTTP downgrade", () => {
-    expect(() =>
+  it("rejects an HTTPS to HTTP downgrade", () : void => {
+    expect(() : Record<string, string> =>
       headersForRedirect({}, new URL("https://a.test/"), new URL("http://a.test/"), "GET", false),
     ).toThrow(/HTTPS to HTTP/);
   });
 
-  it("writes partial chunks fully and rejects zero progress", async () => {
+  it("writes partial chunks fully and rejects zero progress", async () : Promise<void> => {
     const written: Buffer[] = [];
     const partial = {
-      async write(buffer: Buffer, offset: number, length: number) {
+      async write(buffer: Buffer, offset: number, length: number) : Promise<{ bytesWritten: number; }> {
         const bytesWritten = Math.min(2, length);
         written.push(buffer.subarray(offset, offset + bytesWritten));
         return { bytesWritten };
@@ -205,21 +211,21 @@ describe("curl redirect security", () => {
     expect(Buffer.concat(written).toString("utf8")).toBe("abcdef");
 
     const zero = {
-      async write() {
+      async write() : Promise<{ bytesWritten: number; }> {
         return { bytesWritten: 0 };
       },
     };
     await expect(writeChunkFully(zero, Buffer.from("x"))).rejects.toMatchObject({ code: "io" });
   });
 
-  it("rejects a cross-origin redirect carrying custom credentials", async () => {
+  it("rejects a cross-origin redirect carrying custom credentials", async () : Promise<void> => {
     let targetHits = 0;
-    const target = await listen((_request, response) => {
+    const target = await listen((_request: IncomingMessage, response: ServerResponse<IncomingMessage>) : void => {
       targetHits++;
       response.writeHead(200, { "content-type": "text/plain" });
       response.end("should not run");
     });
-    const source = await listen((_request, response) => {
+    const source = await listen((_request: IncomingMessage, response: ServerResponse<IncomingMessage>) : void => {
       response.writeHead(302, { location: `${target.url}/capture` });
       response.end();
     });
@@ -241,14 +247,14 @@ describe("curl redirect security", () => {
     expect(targetHits).toBe(0);
   });
 
-  it("follows a bodyless cross-origin GET with safe headers", async () => {
+  it("follows a bodyless cross-origin GET with safe headers", async () : Promise<void> => {
     let captured: IncomingHttpHeaders | undefined;
-    const target = await listen((request, response) => {
+    const target = await listen((request: IncomingMessage, response: ServerResponse<IncomingMessage>) : void => {
       captured = request.headers;
       response.writeHead(200, { "content-type": "text/plain" });
       response.end("ok");
     });
-    const source = await listen((_request, response) => {
+    const source = await listen((_request: IncomingMessage, response: ServerResponse<IncomingMessage>) : void => {
       response.writeHead(302, { location: `${target.url}/capture` });
       response.end();
     });
@@ -263,14 +269,14 @@ describe("curl redirect security", () => {
     expect(captured?.accept).toBe("text/plain");
   });
 
-  it("rejects a cross-origin 307 redirect that would resend the body", async () => {
+  it("rejects a cross-origin 307 redirect that would resend the body", async () : Promise<void> => {
     let targetHits = 0;
-    const target = await listen((_request, response) => {
+    const target = await listen((_request: IncomingMessage, response: ServerResponse<IncomingMessage>) : void => {
       targetHits++;
       response.writeHead(200, { "content-type": "text/plain" });
       response.end("should not run");
     });
-    const source = await listen((_request, response) => {
+    const source = await listen((_request: IncomingMessage, response: ServerResponse<IncomingMessage>) : void => {
       response.writeHead(307, { location: `${target.url}/capture` });
       response.end();
     });
@@ -286,20 +292,20 @@ describe("curl redirect security", () => {
     expect(targetHits).toBe(0);
   });
 
-  it("rewrites a 303 POST to a safe bodyless GET across origins", async () => {
+  it("rewrites a 303 POST to a safe bodyless GET across origins", async () : Promise<void> => {
     let targetMethod: string | undefined;
     let targetBody = "";
-    const target = await listen((request, response) => {
+    const target = await listen((request: IncomingMessage, response: ServerResponse<IncomingMessage>) : void => {
       targetMethod = request.method;
-      request.on("data", (chunk: Buffer) => {
+      request.on("data", (chunk: Buffer) : void => {
         targetBody += chunk.toString("utf8");
       });
-      request.on("end", () => {
+      request.on("end", () : void => {
         response.writeHead(200, { "content-type": "text/plain" });
         response.end("ok");
       });
     });
-    const source = await listen((_request, response) => {
+    const source = await listen((_request: IncomingMessage, response: ServerResponse<IncomingMessage>) : void => {
       response.writeHead(303, { location: `${target.url}/capture` });
       response.end();
     });
@@ -315,14 +321,14 @@ describe("curl redirect security", () => {
     expect(targetBody).toBe("");
   });
 
-  it("still refuses a 303 that would carry custom auth", async () => {
+  it("still refuses a 303 that would carry custom auth", async () : Promise<void> => {
     let targetHits = 0;
-    const target = await listen((_request, response) => {
+    const target = await listen((_request: IncomingMessage, response: ServerResponse<IncomingMessage>) : void => {
       targetHits++;
       response.writeHead(200, { "content-type": "text/plain" });
       response.end("should not run");
     });
-    const source = await listen((_request, response) => {
+    const source = await listen((_request: IncomingMessage, response: ServerResponse<IncomingMessage>) : void => {
       response.writeHead(303, { location: `${target.url}/capture` });
       response.end();
     });
@@ -343,20 +349,20 @@ describe("curl redirect security", () => {
     expect(targetHits).toBe(0);
   });
 
-  it("rewrites a same-origin 302 POST after the policy", async () => {
+  it("rewrites a same-origin 302 POST after the policy", async () : Promise<void> => {
     let targetMethod: string | undefined;
     let targetBody = "";
-    const fixture = await listen((request, response) => {
+    const fixture = await listen((request: IncomingMessage, response: ServerResponse<IncomingMessage>) : void => {
       if (request.url === "/start") {
         response.writeHead(302, { location: "/capture" });
         response.end();
         return;
       }
       targetMethod = request.method;
-      request.on("data", (chunk: Buffer) => {
+      request.on("data", (chunk: Buffer) : void => {
         targetBody += chunk.toString("utf8");
       });
-      request.on("end", () => {
+      request.on("end", () : void => {
         response.writeHead(200, { "content-type": "text/plain" });
         response.end("ok");
       });
@@ -373,14 +379,14 @@ describe("curl redirect security", () => {
     expect(targetBody).toBe("");
   });
 
-  it("still refuses a cross-origin 302 POST body", async () => {
+  it("still refuses a cross-origin 302 POST body", async () : Promise<void> => {
     let targetHits = 0;
-    const target = await listen((_request, response) => {
+    const target = await listen((_request: IncomingMessage, response: ServerResponse<IncomingMessage>) : void => {
       targetHits++;
       response.writeHead(200, { "content-type": "text/plain" });
       response.end("should not run");
     });
-    const source = await listen((_request, response) => {
+    const source = await listen((_request: IncomingMessage, response: ServerResponse<IncomingMessage>) : void => {
       response.writeHead(302, { location: `${target.url}/capture` });
       response.end();
     });
@@ -396,9 +402,9 @@ describe("curl redirect security", () => {
     expect(targetHits).toBe(0);
   });
 
-  it("keeps credentials on a same-origin redirect", async () => {
+  it("keeps credentials on a same-origin redirect", async () : Promise<void> => {
     let captured: IncomingHttpHeaders | undefined;
-    const fixture = await listen((request, response) => {
+    const fixture = await listen((request: IncomingMessage, response: ServerResponse<IncomingMessage>) : void => {
       if (request.url === "/start") {
         response.writeHead(302, { location: "/capture" });
         response.end();
@@ -419,8 +425,8 @@ describe("curl redirect security", () => {
     expect(captured?.authorization).toBe("Bearer secret");
   });
 
-  it("rejects an HTTPS to HTTP redirect before the second request", async () => {
-    const fetchMock = vi.fn(async () =>
+  it("rejects an HTTPS to HTTP redirect before the second request", async () : Promise<void> => {
+    const fetchMock = vi.fn(async () : Promise<Response> =>
       new Response(null, {
         status: 302,
         headers: { location: "http://example.com/next" },
@@ -438,8 +444,8 @@ describe("curl redirect security", () => {
     }
   });
 
-  it("propagates a denied permission on a redirect hop", async () => {
-    const fixture = await listen((request, response) => {
+  it("propagates a denied permission on a redirect hop", async () : Promise<void> => {
+    const fixture = await listen((request: IncomingMessage, response: ServerResponse<IncomingMessage>) : void => {
       if (request.url === "/start") {
         response.writeHead(302, { location: "/blocked" });
         response.end();
@@ -458,7 +464,7 @@ describe("curl redirect security", () => {
         throw new Error("redirect hop denied");
       }
     };
-    const tool = harness.editor.tools.find((entry) => entry.name === "curl");
+    const tool = harness.editor.tools.find((entry: { name: string; description: string; input: TSchema; options?: { namespace?: string; permission?: string; }; execute: (input: unknown, context: FakeToolContext) => Promise<unknown>; }) : boolean => entry.name === "curl");
     if (tool === undefined) throw new Error("missing curl tool");
 
     await expect(
@@ -467,22 +473,22 @@ describe("curl redirect security", () => {
   });
 });
 
-describe("curl permission propagation", () => {
-  async function loadCurl(
+describe("curl permission propagation", () : void => {
+  const loadCurl = async (
     root: string,
   ): Promise<{
     harness: ReturnType<typeof makePluginHarness>;
     tool: ReturnType<typeof makePluginHarness>["editor"]["tools"][number];
-  }> {
+  }> => {
     const harness = makePluginHarness(root);
     const cleanup = (await plugin.setup(harness.context as never)) as () => void;
     cleanups.push(cleanup);
-    const tool = harness.editor.tools.find((entry) => entry.name === "curl");
+    const tool = harness.editor.tools.find((entry: { name: string; description: string; input: TSchema; options?: { namespace?: string; permission?: string; }; execute: (input: unknown, context: FakeToolContext) => Promise<unknown>; }) : boolean => entry.name === "curl");
     if (tool === undefined) throw new Error("missing curl tool");
     return { harness, tool };
-  }
+  };
 
-  it("propagates a webfetch denial through plugin execute", async () => {
+  it("propagates a webfetch denial through plugin execute", async () : Promise<void> => {
     const root = await makeRoot("fs-curl-deny-");
     roots.push(root);
     const { harness, tool } = await loadCurl(root);
@@ -494,13 +500,13 @@ describe("curl permission propagation", () => {
     ).rejects.toThrow("permission denied by test");
   });
 
-  it("gates external curl output on the containing directory", async () => {
+  it("gates external curl output on the containing directory", async () : Promise<void> => {
     const root = await makeRoot("fs-curl-out-boundary-");
     roots.push(root);
     const outside = await makeOutside();
     roots.push(outside.dir);
     const realOutside = await fs.realpath(outside.dir);
-    const fixture = await listen((_request, response) => {
+    const fixture = await listen((_request: IncomingMessage, response: ServerResponse<IncomingMessage>) : void => {
       response.writeHead(200, { "content-type": "text/plain" });
       response.end("body");
     });
@@ -518,17 +524,17 @@ describe("curl permission propagation", () => {
       makeToolContext(),
     );
 
-    const external = requests.find((request) => request.action === "external_directory");
+    const external = requests.find((request: PermissionAssertInput) : boolean => request.action === "external_directory");
     expect(external?.resources).toEqual([`${realOutside}/*`]);
     expect(await fs.readFile(path.join(realOutside, "out.txt"), "utf8")).toBe("body");
   });
 
-  it("propagates an external output denial through plugin execute", async () => {
+  it("propagates an external output denial through plugin execute", async () : Promise<void> => {
     const root = await makeRoot("fs-curl-out-deny-");
     roots.push(root);
     const outside = await makeOutside();
     roots.push(outside.dir);
-    const fixture = await listen((_request, response) => {
+    const fixture = await listen((_request: IncomingMessage, response: ServerResponse<IncomingMessage>) : void => {
       response.writeHead(200, { "content-type": "text/plain" });
       response.end("body");
     });
@@ -548,13 +554,13 @@ describe("curl permission propagation", () => {
   });
 });
 
-describe("relay resource validation", () => {
-  function decoded(resource: string): string {
+describe("relay resource validation", () : void => {
+  const decoded = (resource: string): string => {
     const frame = encodeDecisionRequest({ id: 1n, resource, port: 443, proto: 1 });
     return decodeDecisionRequest(frame.subarray(4)).resource;
-  }
+  };
 
-  it("accepts DNS, host:port, IPv4, bare IPv6 and bracketed IPv6 Host forms", () => {
+  it("accepts DNS, host:port, IPv4, bare IPv6 and bracketed IPv6 Host forms", () : void => {
     const accepted = [
       "example.com",
       "example.com.",
@@ -578,7 +584,7 @@ describe("relay resource validation", () => {
     for (const resource of accepted) expect(decoded(resource)).toBe(resource);
   });
 
-  it("rejects glob and malformed resource syntax", () => {
+  it("rejects glob and malformed resource syntax", () : void => {
     const rejected = [
       "*",
       "*.example.com",
@@ -615,18 +621,18 @@ describe("relay resource validation", () => {
       "a#b",
     ];
     for (const resource of rejected) {
-      expect(() => decoded(resource)).toThrow(RelayProtocolError);
+      expect(() : string => decoded(resource)).toThrow(RelayProtocolError);
     }
   });
 
-  it("closes the control link without asking for a wildcard grant", async () => {
+  it("closes the control link without asking for a wildcard grant", async () : Promise<void> => {
     for (const resource of ["*", "*.example.com"]) {
       const baseDir = await makeRoot("fs-relay-glob-");
       roots.push(baseDir);
       const seen: string[] = [];
       const server = new RelayControlServer({
         runId: 7n,
-        assertNetwork: async (value) => {
+        assertNetwork: async (value: string) : Promise<void> => {
           seen.push(value);
         },
         baseDir,
@@ -634,7 +640,7 @@ describe("relay resource validation", () => {
       await server.start();
       try {
         const socket = net.createConnection(server.socketPath);
-        socket.on("error", () => {});
+        socket.on("error", () : void => {});
         await once(socket, "connect");
         const hello = Buffer.alloc(14);
         hello.writeUInt8(RELAY_HELLO, 0);
@@ -642,12 +648,12 @@ describe("relay resource validation", () => {
         hello.writeBigUInt64BE(7n, 2);
         hello.writeUInt32BE(4242, 10);
         socket.write(encodeFrame(hello));
-        await new Promise<void>((resolve) => socket.once("data", () => resolve()));
+        await new Promise<void>((resolve: (value: void | PromiseLike<void>) => void) : net.Socket => socket.once("data", () : void => resolve()));
         socket.write(encodeDecisionRequest({ id: 1n, resource, port: 443, proto: 1 }));
         await Promise.race([
           once(socket, "close"),
-          new Promise<never>((_resolve, reject) => {
-            setTimeout(() => reject(new Error("relay did not close")), 3000).unref();
+          new Promise<never>((_resolve: (value: PromiseLike<never>) => void, reject: (reason?: unknown) => void) : void => {
+            setTimeout(() : void => reject(new Error("relay did not close")), 3000).unref();
           }),
         ]);
         expect(seen).toEqual([]);
@@ -658,25 +664,25 @@ describe("relay resource validation", () => {
   });
 });
 
-describe("job retention cap", () => {
+describe("job retention cap", () : void => {
   const ok: RenderedResult = { content: "ok", metadata: { ok: true } };
 
-  function makeManager(
+  const makeManager = (
     dir: string,
     extra: { limit?: number; retainedLimit?: number; maxResultBytes?: number } = {},
-  ): JobManager {
+  ): JobManager => {
     const manager = new JobManager({ dir, ttlMs: 60_000, ...extra });
     managers.push(manager);
     return manager;
-  }
+  };
 
-  async function completed(manager: JobManager): Promise<string> {
-    const job = await manager.start("stat", async () => ok);
+  const completed = async (manager: JobManager): Promise<string> => {
+    const job = await manager.start("stat", async () : Promise<RenderedResult> => ok);
     await manager.wait(job.id, 1000);
     return job.id;
-  }
+  };
 
-  it("evicts the oldest finished job and removes its status file", async () => {
+  it("evicts the oldest finished job and removes its status file", async () : Promise<void> => {
     const dir = await makeRoot("fs-jobs-retained-");
     roots.push(dir);
     const manager = makeManager(dir, { retainedLimit: 3 });
@@ -685,7 +691,7 @@ describe("job retention cap", () => {
 
     const first = ids[0] as string;
     expect(manager.list()).toHaveLength(3);
-    expect(() => manager.status(first)).toThrow(/job not found/);
+    expect(() : JobStatus => manager.status(first)).toThrow(/job not found/);
     expect(await pathExists(path.join(dir, `${first}.json`))).toBe(false);
     for (const id of ids.slice(1)) {
       expect(await pathExists(path.join(dir, `${id}.json`))).toBe(true);
@@ -693,14 +699,14 @@ describe("job retention cap", () => {
     expect(manager.status(ids[3] as string).state).toBe("completed");
   });
 
-  it("keeps a running job while evicting finished ones", async () => {
+  it("keeps a running job while evicting finished ones", async () : Promise<void> => {
     const dir = await makeRoot("fs-jobs-running-");
     roots.push(dir);
     const manager = makeManager(dir, { retainedLimit: 3 });
     let release!: (value: RenderedResult) => void;
     const running = await manager.start(
       "cp",
-      () => new Promise<RenderedResult>((resolve) => {
+      () : Promise<RenderedResult> => new Promise<RenderedResult>((resolve: (value: RenderedResult | PromiseLike<RenderedResult>) => void) : void => {
         release = resolve;
       }),
     );
@@ -708,30 +714,30 @@ describe("job retention cap", () => {
     await completed(manager);
     await completed(manager);
 
-    expect(manager.list().map((job) => job.id)).toContain(running.id);
+    expect(manager.list().map((job: JobStatus) : string => job.id)).toContain(running.id);
     expect(manager.status(running.id).state).toBe("running");
     release(ok);
     await manager.wait(running.id, 1000);
   });
 
-  it("rejects a new job when only running jobs fill the retained window", async () => {
+  it("rejects a new job when only running jobs fill the retained window", async () : Promise<void> => {
     const dir = await makeRoot("fs-jobs-full-");
     roots.push(dir);
     const manager = makeManager(dir, { limit: 4, retainedLimit: 1 });
     let release!: (value: RenderedResult) => void;
     const running = await manager.start(
       "cp",
-      () => new Promise<RenderedResult>((resolve) => {
+      () : Promise<RenderedResult> => new Promise<RenderedResult>((resolve: (value: RenderedResult | PromiseLike<RenderedResult>) => void) : void => {
         release = resolve;
       }),
     );
 
-    await expect(manager.start("stat", async () => ok)).rejects.toMatchObject({ code: "busy" });
+    await expect(manager.start("stat", async () : Promise<RenderedResult> => ok)).rejects.toMatchObject({ code: "busy" });
     release(ok);
     await manager.wait(running.id, 1000);
   });
 
-  it("holds both caps under simultaneous starts", async () => {
+  it("holds both caps under simultaneous starts", async () : Promise<void> => {
     const dir = await makeRoot("fs-jobs-concurrent-");
     roots.push(dir);
     const manager = makeManager(dir, { limit: 4, retainedLimit: 4 });
@@ -743,7 +749,7 @@ describe("job retention cap", () => {
     const snapshot = (): void => {
       const rows = manager.list();
       maxRetained = Math.max(maxRetained, rows.length);
-      maxRunning = Math.max(maxRunning, rows.filter((row) => row.state === "running").length);
+      maxRunning = Math.max(maxRunning, rows.filter((row: JobStatus) : boolean => row.state === "running").length);
     };
     const run = async (): Promise<RenderedResult> => {
       snapshot();
@@ -751,48 +757,48 @@ describe("job retention cap", () => {
     };
 
     const results = await Promise.allSettled(
-      Array.from({ length: 12 }, () => manager.start("stat", run)),
+      Array.from({ length: 12 }, () : Promise<JobStatus> => manager.start("stat", run)),
     );
     snapshot();
 
     const fulfilled = results.filter(
-      (result): result is PromiseFulfilledResult<JobStatus> => result.status === "fulfilled",
+      (result: PromiseSettledResult<JobStatus>): result is PromiseFulfilledResult<JobStatus> => result.status === "fulfilled",
     );
     const rejected = results.filter(
-      (result): result is PromiseRejectedResult => result.status === "rejected",
+      (result: PromiseSettledResult<JobStatus>): result is PromiseRejectedResult => result.status === "rejected",
     );
     expect(fulfilled.length).toBeGreaterThanOrEqual(4);
     for (const result of rejected) expect(result.reason).toMatchObject({ code: "busy" });
     expect(maxRetained).toBeLessThanOrEqual(4);
     expect(maxRunning).toBeLessThanOrEqual(4);
     expect(manager.list().length).toBeLessThanOrEqual(4);
-    for (const id of pre) expect(() => manager.status(id)).toThrow(/job not found/);
+    for (const id of pre) expect(() : JobStatus => manager.status(id)).toThrow(/job not found/);
     // Let every retained job write its final status before afterEach removes the
     // directory; otherwise an in-flight write can recreate a file mid-rm. Use
     // the current list because an earlier job may already be evicted.
-    for (const row of manager.list().filter((job) => job.state === "running")) {
+    for (const row of manager.list().filter((job: JobStatus) : boolean => job.state === "running")) {
       await manager.wait(row.id, 1000);
     }
   });
 
-  it("holds the running cap under simultaneous starts", async () => {
+  it("holds the running cap under simultaneous starts", async () : Promise<void> => {
     const dir = await makeRoot("fs-jobs-concurrent-running-");
     roots.push(dir);
     const manager = makeManager(dir, { limit: 2, retainedLimit: 20 });
     const releases: Array<(value: RenderedResult) => void> = [];
     const run = (): Promise<RenderedResult> =>
-      new Promise<RenderedResult>((resolve) => {
+      new Promise<RenderedResult>((resolve: (value: RenderedResult | PromiseLike<RenderedResult>) => void) : void => {
         releases.push(resolve);
       });
 
     const results = await Promise.allSettled(
-      Array.from({ length: 8 }, () => manager.start("cp", run)),
+      Array.from({ length: 8 }, () : Promise<JobStatus> => manager.start("cp", run)),
     );
     const fulfilled = results.filter(
-      (result): result is PromiseFulfilledResult<JobStatus> => result.status === "fulfilled",
+      (result: PromiseSettledResult<JobStatus>): result is PromiseFulfilledResult<JobStatus> => result.status === "fulfilled",
     );
     const rejected = results.filter(
-      (result): result is PromiseRejectedResult => result.status === "rejected",
+      (result: PromiseSettledResult<JobStatus>): result is PromiseRejectedResult => result.status === "rejected",
     );
 
     expect(fulfilled).toHaveLength(2);
@@ -804,25 +810,25 @@ describe("job retention cap", () => {
   });
 });
 
-describe("job ownership", () => {
-  async function loadJobPlugin(): Promise<{
+describe("job ownership", () : void => {
+  const loadJobPlugin = async (): Promise<{
     mkdir: ReturnType<typeof makePluginHarness>["editor"]["tools"][number];
     job: ReturnType<typeof makePluginHarness>["editor"]["tools"][number];
-  }> {
+  }> => {
     const root = await makeRoot("fs-jobs-owner-");
     roots.push(root);
     const harness = makePluginHarness(root, { jobDir: path.join(root, "jobs") });
     const cleanup = (await plugin.setup(harness.context as never)) as () => void;
     cleanups.push(cleanup);
-    const mkdir = harness.editor.tools.find((entry) => entry.name === "mkdir");
-    const job = harness.editor.tools.find((entry) => entry.name === "job");
+    const mkdir = harness.editor.tools.find((entry: { name: string; description: string; input: TSchema; options?: { namespace?: string; permission?: string; }; execute: (input: unknown, context: FakeToolContext) => Promise<unknown>; }) : boolean => entry.name === "mkdir");
+    const job = harness.editor.tools.find((entry: { name: string; description: string; input: TSchema; options?: { namespace?: string; permission?: string; }; execute: (input: unknown, context: FakeToolContext) => Promise<unknown>; }) : boolean => entry.name === "job");
     if (mkdir === undefined || job === undefined) throw new Error("missing job tools");
     return { mkdir, job };
-  }
+  };
 
   const session = (sessionID: string): { sessionID: string; agent: string; messageID: string; id: string; signal: AbortSignal; } => ({ ...makeToolContext(), sessionID });
 
-  it("scopes list, status, wait and cancel to the originating session", async () => {
+  it("scopes list, status, wait and cancel to the originating session", async () : Promise<void> => {
     const { mkdir, job } = await loadJobPlugin();
     const a = session("ses_a");
     const b = session("ses_b");
@@ -866,7 +872,7 @@ describe("job ownership", () => {
     const aList = JSON.parse(
       ((await job.execute({ list: true }, a)) as { content: string }).content,
     ) as { jobs: Array<{ id: string }> };
-    expect(aList.jobs.map((entry) => entry.id)).toContain(payload.jobId);
+    expect(aList.jobs.map((entry: { id: string; }) : string => entry.id)).toContain(payload.jobId);
 
     const aStatus = JSON.parse(
       ((await job.execute({ id: payload.jobId }, a)) as { content: string }).content,
@@ -879,7 +885,7 @@ describe("job ownership", () => {
     expect(aCancel.state).toBe("completed");
   });
 
-  it("rejects empty or missing session ids without creating a shared job", async () => {
+  it("rejects empty or missing session ids without creating a shared job", async () : Promise<void> => {
     const { mkdir, job } = await loadJobPlugin();
     for (const sessionID of ["", undefined]) {
       const context = {
@@ -902,19 +908,19 @@ describe("job ownership", () => {
     }
   });
 
-  it("rejects an explicitly empty owner at the manager boundary", async () => {
+  it("rejects an explicitly empty owner at the manager boundary", async () : Promise<void> => {
     const dir = await makeRoot("fs-jobs-owner-empty-");
     roots.push(dir);
     const manager = new JobManager({ dir, ttlMs: 60_000 });
     managers.push(manager);
-    await expect(manager.start("stat", async () => ({ content: "ok", metadata: {} }), ""))
+    await expect(manager.start("stat", async () : Promise<{ content: string; metadata: Record<string, never>; }> => ({ content: "ok", metadata: {} }), ""))
       .rejects.toMatchObject({ code: "invalid" });
     expect(manager.list("")).toEqual([]);
   });
 });
 
-describe("job status privacy", () => {
-  it("uses private modes and never writes result content", async () => {
+describe("job status privacy", () : void => {
+  it("uses private modes and never writes result content", async () : Promise<void> => {
     const dir = await makeRoot("fs-jobs-mode-");
     roots.push(dir);
     await fs.chmod(dir, 0o755);
@@ -922,7 +928,7 @@ describe("job status privacy", () => {
     managers.push(manager);
 
     const secret: RenderedResult = { content: "SECRET-RESULT-CONTENT", metadata: { ok: true } };
-    const job = await manager.start("cat", async () => secret);
+    const job = await manager.start("cat", async () : Promise<RenderedResult> => secret);
     await manager.wait(job.id, 1000);
 
     expect((await fs.stat(dir)).mode & 0o777).toBe(0o700);
@@ -941,7 +947,7 @@ describe("job status privacy", () => {
     expect(await fs.readdir(dir)).toEqual([`${job.id}.json`]);
   });
 
-  it("refuses a symlinked job directory and leaves the outside target unchanged", async () => {
+  it("refuses a symlinked job directory and leaves the outside target unchanged", async () : Promise<void> => {
     const root = await makeRoot("fs-jobs-symlink-");
     roots.push(root);
     const outside = await makeOutside();
@@ -954,7 +960,7 @@ describe("job status privacy", () => {
 
     const manager = new JobManager({ dir: link, ttlMs: 60_000 });
     managers.push(manager);
-    await expect(manager.start("stat", async () => ({ content: "ok", metadata: {} })))
+    await expect(manager.start("stat", async () : Promise<{ content: string; metadata: Record<string, never>; }> => ({ content: "ok", metadata: {} })))
       .rejects.toThrow(/symbolic link/);
 
     expect((await fs.stat(target)).mode & 0o777).toBe(0o755);
@@ -962,7 +968,7 @@ describe("job status privacy", () => {
     expect(manager.list()).toEqual([]);
   });
 
-  it("refuses a symlinked intermediate parent and leaves the outside target unchanged", async () => {
+  it("refuses a symlinked intermediate parent and leaves the outside target unchanged", async () : Promise<void> => {
     const root = await makeRoot("fs-jobs-parent-symlink-");
     roots.push(root);
     const outside = await makeOutside();
@@ -973,7 +979,7 @@ describe("job status privacy", () => {
 
     const manager = new JobManager({ dir: path.join(parent, "jobs"), ttlMs: 60_000 });
     managers.push(manager);
-    await expect(manager.start("stat", async () => ({ content: "ok", metadata: {} })))
+    await expect(manager.start("stat", async () : Promise<{ content: string; metadata: Record<string, never>; }> => ({ content: "ok", metadata: {} })))
       .rejects.toThrow(/symbolic link/);
 
     expect((await fs.stat(outside.dir)).mode & 0o777).toBe(0o755);
@@ -982,35 +988,35 @@ describe("job status privacy", () => {
     expect(manager.list()).toEqual([]);
   });
 
-  it("supports an ordinary nested job directory", async () => {
+  it("supports an ordinary nested job directory", async () : Promise<void> => {
     const root = await makeRoot("fs-jobs-nested-");
     roots.push(root);
     const dir = path.join(root, "a", "b");
     const manager = new JobManager({ dir, ttlMs: 60_000 });
     managers.push(manager);
-    const job = await manager.start("stat", async () => ({ content: "ok", metadata: {} }));
+    const job = await manager.start("stat", async () : Promise<{ content: string; metadata: Record<string, never>; }> => ({ content: "ok", metadata: {} }));
     await manager.wait(job.id, 1000);
 
     expect((await fs.stat(dir)).mode & 0o777).toBe(0o700);
     expect(await pathExists(path.join(dir, `${job.id}.json`))).toBe(true);
   });
 
-  it("refuses the filesystem root as a job directory", async () => {
+  it("refuses the filesystem root as a job directory", async () : Promise<void> => {
     const manager = new JobManager({ dir: "/", ttlMs: 60_000 });
     managers.push(manager);
-    await expect(manager.start("stat", async () => ({ content: "ok", metadata: {} })))
+    await expect(manager.start("stat", async () : Promise<{ content: string; metadata: Record<string, never>; }> => ({ content: "ok", metadata: {} })))
       .rejects.toThrow(/filesystem root/);
     expect(manager.list()).toEqual([]);
   });
 
-  it("keeps error detail in memory but not in the status file", async () => {
+  it("keeps error detail in memory but not in the status file", async () : Promise<void> => {
     const dir = await makeRoot("fs-jobs-error-");
     roots.push(dir);
     const manager = new JobManager({ dir, ttlMs: 60_000 });
     managers.push(manager);
     const sensitive = "https://secret.example/token?value=1";
 
-    const job = await manager.start("curl", async () => {
+    const job = await manager.start("curl", async () : Promise<never> => {
       throw new Error(sensitive);
     });
     const waited = await manager.wait(job.id, 1000);
@@ -1023,13 +1029,13 @@ describe("job status privacy", () => {
     expect(parsed).not.toHaveProperty("statusPath");
   });
 
-  it("bounds one rendered result and records truncation metadata", async () => {
+  it("bounds one rendered result and records truncation metadata", async () : Promise<void> => {
     const dir = await makeRoot("fs-jobs-cap-");
     roots.push(dir);
     const manager = new JobManager({ dir, ttlMs: 60_000, maxResultBytes: 64 });
     managers.push(manager);
 
-    const ascii = await manager.start("cat", async () => ({
+    const ascii = await manager.start("cat", async () : Promise<{ content: string; metadata: { ok: boolean; }; }> => ({
       content: "x".repeat(200),
       metadata: { ok: true },
     }));
@@ -1038,7 +1044,7 @@ describe("job status privacy", () => {
     expect(asciiWait.result?.content.length).toBeLessThan(200);
     expect(asciiWait.result?.content.endsWith("[truncated]")).toBe(true);
 
-    const multibyte = await manager.start("cat", async () => ({
+    const multibyte = await manager.start("cat", async () : Promise<{ content: string; metadata: { ok: boolean; }; }> => ({
       content: `a${"é".repeat(100)}`,
       metadata: { ok: true },
     }));
@@ -1046,7 +1052,7 @@ describe("job status privacy", () => {
     expect(multibyteWait.result?.metadata).toMatchObject({ truncated: true, originalBytes: 201 });
     expect(multibyteWait.result?.content.endsWith("[truncated]")).toBe(true);
 
-    const binary = await manager.start("cat", async () => ({
+    const binary = await manager.start("cat", async () : Promise<{ content: string; metadata: { encoding: string; }; }> => ({
       content: "A".repeat(200),
       metadata: { encoding: "base64" },
     }));
@@ -1060,7 +1066,7 @@ describe("job status privacy", () => {
     roots.push(tinyDir);
     const tiny = new JobManager({ dir: tinyDir, ttlMs: 60_000, maxResultBytes: 12 });
     managers.push(tiny);
-    const tinyJob = await tiny.start("cat", async () => ({
+    const tinyJob = await tiny.start("cat", async () : Promise<{ content: string; metadata: Record<string, never>; }> => ({
       content: "x".repeat(20),
       metadata: {},
     }));

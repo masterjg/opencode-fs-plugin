@@ -33,7 +33,7 @@ import { makeRoot } from "../helpers.js";
 const roots: string[] = [];
 const execFileAsync = promisify(execFile);
 
-afterEach(async () => {
+afterEach(async () : Promise<void> => {
   for (const root of roots.splice(0)) await fs.rm(root, { recursive: true, force: true });
 });
 
@@ -43,8 +43,8 @@ async function setup(): Promise<string> {
   return root;
 }
 
-describe("fsutil walk and copy", () => {
-  it("walks recursively with hidden and depth controls", async () => {
+describe("fsutil walk and copy", () : void => {
+  it("walks recursively with hidden and depth controls", async () : Promise<void> => {
     const root = await setup();
     await fs.mkdir(path.join(root, "dir/sub"), { recursive: true });
     await fs.writeFile(path.join(root, "dir/a"), "a");
@@ -67,7 +67,7 @@ describe("fsutil walk and copy", () => {
     await expect(collectWalk(path.join(root, "missing"))).rejects.toBeInstanceOf(FsError);
   });
 
-  it("walks symlinks when requested and stops on abort", async () => {
+  it("walks symlinks when requested and stops on abort", async () : Promise<void> => {
     const root = await setup();
     await fs.mkdir(path.join(root, "dir"));
     await fs.mkdir(path.join(root, "target"));
@@ -81,7 +81,7 @@ describe("fsutil walk and copy", () => {
     await expect(collectWalk(path.join(root, "dir"), controller.signal)).rejects.toMatchObject({ code: "interrupted" });
   });
 
-  it("collects trees concurrently in depth-first order", async () => {
+  it("collects trees concurrently in depth-first order", async () : Promise<void> => {
     const root = await setup();
     await fs.mkdir(path.join(root, "dir/sub/deep"), { recursive: true });
     await fs.writeFile(path.join(root, "dir/a"), "a");
@@ -97,17 +97,17 @@ describe("fsutil walk and copy", () => {
       includeHidden: true,
       concurrency: 4,
     });
-    expect(concurrent.map((entry) => entry.path)).toEqual(sequential);
+    expect(concurrent.map((entry: WalkEntry) : string => entry.path)).toEqual(sequential);
 
     const shallow = await walkAll(path.join(root, "dir"), { recursive: true, maxDepth: 1, concurrency: 2 });
-    expect(shallow.map((entry) => entry.name)).not.toContain("deep");
+    expect(shallow.map((entry: WalkEntry) : string => entry.name)).not.toContain("deep");
     const flat = await walkAll(path.join(root, "dir"), { recursive: false, concurrency: 2 });
-    expect(flat.map((entry) => entry.name)).toContain("a");
-    expect(flat.map((entry) => entry.name)).toContain("sub");
-    expect(flat.map((entry) => entry.name)).not.toContain("deep");
+    expect(flat.map((entry: WalkEntry) : string => entry.name)).toContain("a");
+    expect(flat.map((entry: WalkEntry) : string => entry.name)).toContain("sub");
+    expect(flat.map((entry: WalkEntry) : string => entry.name)).not.toContain("deep");
   });
 
-  it("skips unreadable symlink targets while walking concurrently", async () => {
+  it("skips unreadable symlink targets while walking concurrently", async () : Promise<void> => {
     const root = await setup();
     await fs.mkdir(path.join(root, "dir"));
     await fs.symlink("missing", path.join(root, "dir/dangling"));
@@ -116,9 +116,9 @@ describe("fsutil walk and copy", () => {
       followSymlinks: true,
       concurrency: 2,
     });
-    expect(followed.map((entry) => entry.name)).not.toContain("dangling");
+    expect(followed.map((entry: WalkEntry) : string => entry.name)).not.toContain("dangling");
     const plain = await walkAll(path.join(root, "dir"), { recursive: true, concurrency: 2 });
-    expect(plain.map((entry) => entry.name)).toContain("dangling");
+    expect(plain.map((entry: WalkEntry) : string => entry.name)).toContain("dangling");
 
     const controller = new AbortController();
     controller.abort();
@@ -128,7 +128,7 @@ describe("fsutil walk and copy", () => {
     await expect(walkAll(path.join(root, "missing"))).rejects.toBeInstanceOf(FsError);
   });
 
-  it("copies files, directories, symlinks and skips newer targets", async () => {
+  it("copies files, directories, symlinks and skips newer targets", async () : Promise<void> => {
     const root = await setup();
     const src = path.join(root, "src");
     const dest = path.join(root, "dest");
@@ -154,7 +154,7 @@ describe("fsutil walk and copy", () => {
     expect((await fs.lstat(path.join(root, "existing"))).isSymbolicLink()).toBe(true);
   });
 
-  it("rejects special files and reports parent errors", async () => {
+  it("rejects special files and reports parent errors", async () : Promise<void> => {
     const root = await setup();
     const fifo = path.join(root, "fifo");
     await execFileAsync("mkfifo", [fifo]);
@@ -167,8 +167,8 @@ describe("fsutil walk and copy", () => {
   });
 });
 
-describe("fsutil id resolution", () => {
-  it("resolves numeric and named ids", async () => {
+describe("fsutil id resolution", () : void => {
+  it("resolves numeric and named ids", async () : Promise<void> => {
     expect(await resolveUid("1000")).toBe(1000);
     expect(await resolveGid("1000")).toBe(1000);
     expect(await resolveUid(os.userInfo().username)).toBe(os.userInfo().uid);
@@ -179,15 +179,15 @@ describe("fsutil id resolution", () => {
   });
 });
 
-describe("fsutil metadata helpers", () => {
-  it("looks up users, groups and names", async () => {
+describe("fsutil metadata helpers", () : void => {
+  it("looks up users, groups and names", async () : Promise<void> => {
     expect(await lookupUser(process.getuid?.() ?? 0)).toBeTruthy();
     expect(await lookupUser(999999)).toBe("999999");
     expect(await lookupGroup(process.getgid?.() ?? 0)).toBeTruthy();
     expect(await lookupGroup(999999)).toBe("999999");
   });
 
-  it("formats dates, types and modes", async () => {
+  it("formats dates, types and modes", async () : Promise<void> => {
     const root = await setup();
     const file = path.join(root, "a");
     await fs.writeFile(file, "x");
@@ -202,16 +202,16 @@ describe("fsutil metadata helpers", () => {
     expect(num(5n)).toBe(5);
   });
 
-  it("detects sockets, fifos and subpaths", async () => {
+  it("detects sockets, fifos and subpaths", async () : Promise<void> => {
     const root = await setup();
     const fifo = path.join(root, "fifo-type");
     await execFileAsync("mkfifo", [fifo]);
     expect(typeName(await fs.lstat(fifo))).toBe("fifo");
     const socketPath = path.join(root, "sock");
     const server = net.createServer();
-    await new Promise<void>((resolve) => server.listen(socketPath, resolve));
+    await new Promise<void>((resolve: (value: void | PromiseLike<void>) => void) : net.Server => server.listen(socketPath, resolve));
     expect(typeName(await fs.lstat(socketPath))).toBe("socket");
-    await new Promise<void>((resolve) => server.close(() => resolve()));
+    await new Promise<void>((resolve: (value: void | PromiseLike<void>) => void) : net.Server => server.close(() : void => resolve()));
     expect(isSubpath(root, path.join(root, "a"))).toBe(true);
     expect(isSubpath(root, path.join(root, "../a"))).toBe(false);
     expect(isExists(Object.assign(new Error("x"), { code: "EEXIST" }))).toBe(true);

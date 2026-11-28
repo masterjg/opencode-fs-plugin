@@ -3,13 +3,15 @@
  * license-wizard managed-header v1 EPL-2.0 short 73897e75828f
  */
 
+import { Type, type Static } from "@sinclair/typebox";
 import * as fs from "node:fs";
 import { createHash } from "node:crypto";
-import { Type, type Static } from "@sinclair/typebox";
 import { filesFrom } from "../core/aliases.js";
 import { FsError, fromErrno } from "../core/errors.js";
 import { mapLimit } from "../core/parallel.js";
 import { textResult, type ToolSpec } from "../core/types.js";
+import type { IO, RunContext, ToolResult } from "../core/types.js";
+import type { ResolvedTarget } from "../core/sandbox.js";
 
 const Schema = Type.Object(
   {
@@ -37,7 +39,7 @@ export const hashTool: ToolSpec<Input> = {
   schema: Schema,
   pipeable: "sink",
   mutates: false,
-  async run(ctx, input, io) {
+  async run(ctx: RunContext, input: { paths?: string[]; path?: string; algorithm?: "sha256" | "md5" | "sha1" | "sha512"; files?: string[]; tag?: boolean; }, io: IO) : Promise<ToolResult> {
     const algorithm = input.algorithm ?? "sha256";
     const files = filesFrom(input);
     if (files === undefined || files.length === 0) {
@@ -51,12 +53,12 @@ export const hashTool: ToolSpec<Input> = {
       const target = await ctx.sandbox.resolveFollow(requested);
       targets.push({ requested, target });
     }
-    await ctx.permission.assert(targets.map(({ target }) => ({ target, boundary: target.full })));
+    await ctx.permission.assert(targets.map(({ target }: { requested: string; target: ResolvedTarget; }) : { target: ResolvedTarget; boundary: string; } => ({ target, boundary: target.full })));
 
     const results = await mapLimit(
       targets,
       ctx.concurrency,
-      async ({ requested, target }) => {
+      async ({ requested, target }: { requested: string; target: ResolvedTarget; }) : Promise<string> => {
         try {
           const hash = await hashFile(algorithm, target.full);
           return input.tag === true

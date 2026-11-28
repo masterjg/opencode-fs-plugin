@@ -3,11 +3,12 @@
  * license-wizard managed-header v1 EPL-2.0 short 73897e75828f
  */
 
+import { Type, type Static } from "@sinclair/typebox";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
-import { Type, type Static } from "@sinclair/typebox";
 import { lookupGroup, lookupUser } from "../core/fsutil.js";
 import { textResult, type ToolSpec } from "../core/types.js";
+import type { RunContext, ToolResult } from "../core/types.js";
 
 const Schema = Type.Object(
   {
@@ -28,7 +29,7 @@ export const idTool: ToolSpec<Input> = {
   schema: Schema,
   pipeable: false,
   mutates: false,
-  async run(ctx, input) {
+  async run(ctx: RunContext, input: { only?: "user" | "group" | "groups"; }) : Promise<ToolResult> {
     await ctx.permission.assertTrusted(["*"]);
     /* v8 ignore next -- process.getuid exists on supported platforms */
     const uid = process.getuid?.() ?? os.userInfo().uid;
@@ -39,9 +40,9 @@ export const idTool: ToolSpec<Input> = {
 
     if (input.only === "user") return textResult(`${uid}\n`, { uid });
     if (input.only === "group") return textResult(`${gid}\n`, { gid });
-    if (input.only === "groups") return textResult(`${groups.map((entry) => entry.gid).join(" ")}\n`, { groups });
+    if (input.only === "groups") return textResult(`${groups.map((entry: { gid: number; name: string; }) : number => entry.gid).join(" ")}\n`, { groups });
     return textResult(
-      `uid=${uid}(${user}) gid=${gid}(${await lookupGroup(gid)}) groups=${groups.map((entry) => `${entry.gid}(${entry.name})`).join(",")}\n`,
+      `uid=${uid}(${user}) gid=${gid}(${await lookupGroup(gid)}) groups=${groups.map((entry: { gid: number; name: string; }) : string => `${entry.gid}(${entry.name})`).join(",")}\n`,
       { uid, gid, groups },
     );
   },
@@ -53,7 +54,7 @@ async function groupsFor(
 ): Promise<Array<{ gid: number; name: string }>> {
   const entries = new Map<number, string>();
   /* v8 ignore next -- /etc/group exists on supported Linux systems */
-  const text = await fs.readFile("/etc/group", "utf8").catch(() => "");
+  const text = await fs.readFile("/etc/group", "utf8").catch(() : string => "");
   for (const line of text.split("\n")) {
     const fields = line.split(":");
     if (fields.length < 4) continue;
@@ -65,6 +66,6 @@ async function groupsFor(
   /* v8 ignore next -- the primary group is normally present in /etc/group */
   if (!entries.has(primary)) entries.set(primary, await lookupGroup(primary));
   return [...entries.entries()]
-    .sort((a, b) => a[0] - b[0])
-    .map(([gid, name]) => ({ gid, name }));
+    .sort((a: [number, string], b: [number, string]) : number => a[0] - b[0])
+    .map(([gid, name]: [number, string]) : { gid: number; name: string; } => ({ gid, name }));
 }

@@ -23,7 +23,7 @@ import { makeRoot, pathExists, runSpec } from "../helpers.js";
 
 const roots: string[] = [];
 
-afterEach(async () => {
+afterEach(async () : Promise<void> => {
   for (const root of roots.splice(0)) await fs.rm(root, { recursive: true, force: true });
 });
 
@@ -35,44 +35,44 @@ async function setup(): Promise<{ root: string; sb: Sandbox }> {
   return { root, sb: await Sandbox.create(root) };
 }
 
-describe("singular path aliases", () => {
-  it("stat accepts path", async () => {
+describe("singular path aliases", () : void => {
+  it("stat accepts path", async () : Promise<void> => {
     const { sb } = await setup();
     const result = await runSpec(statTool, { path: "a.txt" }, sb);
     expect(result.result.stdout.toString()).toContain("a.txt");
     expect(result.result.metadata).toMatchObject({ paths: ["a.txt"] });
   });
 
-  it("stat rejects an empty path list", async () => {
+  it("stat rejects an empty path list", async () : Promise<void> => {
     const { sb } = await setup();
     await expect(runSpec(statTool, {}, sb)).rejects.toMatchObject({ code: "invalid" });
   });
 
-  it("ls accepts path", async () => {
+  it("ls accepts path", async () : Promise<void> => {
     const { sb } = await setup();
     const result = await runSpec(lsTool, { path: "a.txt" }, sb);
     expect(result.result.stdout.toString()).toContain("a.txt");
   });
 
-  it("cat accepts path", async () => {
+  it("cat accepts path", async () : Promise<void> => {
     const { sb } = await setup();
     const result = await runSpec(catTool, { path: "a.txt" }, sb);
     expect(result.result.stdout.toString()).toBe("hello\n");
   });
 
-  it("find accepts path", async () => {
+  it("find accepts path", async () : Promise<void> => {
     const { sb } = await setup();
     const result = await runSpec(findTool, { path: ".", name: "a.txt" }, sb);
     expect(result.result.stdout.toString()).toContain("a.txt");
   });
 
-  it("tee accepts path with content", async () => {
+  it("tee accepts path with content", async () : Promise<void> => {
     const { root, sb } = await setup();
     await runSpec(teeTool, { path: "new.txt", content: "new\n" }, sb);
     expect(await fs.readFile(path.join(root, "new.txt"), "utf8")).toBe("new\n");
   });
 
-  it("tee accepts content without paths", async () => {
+  it("tee accepts content without paths", async () : Promise<void> => {
     const { sb } = await setup();
     const result = await runSpec(teeTool, { content: "pass\n" }, sb);
     expect(result.result.stdout.toString()).toBe("pass\n");
@@ -80,29 +80,29 @@ describe("singular path aliases", () => {
   });
 });
 
-describe("hash aliases", () => {
+describe("hash aliases", () : void => {
   it.each([
     ["paths", { paths: ["a.txt"] }],
     ["path", { path: "a.txt" }],
     ["files", { files: ["a.txt"] }],
-  ])("accepts %s", async (_label, input) => {
+  ])("accepts %s", async (_label: string, input: { paths: string[]; } | { path: string; } | { files: string[]; }) : Promise<void> => {
     const { sb } = await setup();
     const result = await runSpec(hashTool, input, sb);
     expect(result.result.stdout.toString()).toMatch(/[0-9a-f]{64}/);
   });
 
-  it("reads stdin when no files are given", async () => {
+  it("reads stdin when no files are given", async () : Promise<void> => {
     const { sb } = await setup();
-    async function* stdin(): AsyncIterable<Buffer> {
+    const stdin = async function* (): AsyncIterable<Buffer> {
       yield Buffer.from("hello\n");
-    }
+    };
     const result = await runSpec(hashTool, {}, sb, { stdin: stdin() });
     expect(result.result.stdout.toString()).toContain("  -");
   });
 });
 
-describe("mkdir paths alias", () => {
-  it("creates every paths entry", async () => {
+describe("mkdir paths alias", () : void => {
+  it("creates every paths entry", async () : Promise<void> => {
     const { root, sb } = await setup();
     const result = await runSpec(mkdirTool, { paths: ["d1", "d2"] }, sb);
     expect(result.result.metadata).toMatchObject({ created: true, paths: ["d1", "d2"] });
@@ -110,32 +110,32 @@ describe("mkdir paths alias", () => {
     expect(await pathExists(path.join(root, "d2"))).toBe(true);
   });
 
-  it("rejects path combined with paths", async () => {
+  it("rejects path combined with paths", async () : Promise<void> => {
     const { sb } = await setup();
     await expect(runSpec(mkdirTool, { path: "d1", paths: ["d2"] }, sb)).rejects.toMatchObject({
       code: "invalid",
     });
   });
 
-  it("rejects an empty mkdir request", async () => {
+  it("rejects an empty mkdir request", async () : Promise<void> => {
     const { sb } = await setup();
     await expect(runSpec(mkdirTool, {}, sb)).rejects.toMatchObject({ code: "invalid" });
   });
 });
 
-describe("source aliases", () => {
-  it("cp accepts source", async () => {
+describe("source aliases", () : void => {
+  it("cp accepts source", async () : Promise<void> => {
     const { root, sb } = await setup();
     await runSpec(cpTool, { source: "a.txt", destination: "b.txt" }, sb);
     expect(await fs.readFile(path.join(root, "b.txt"), "utf8")).toBe("hello\n");
   });
 
-  it("cp rejects an empty source list", async () => {
+  it("cp rejects an empty source list", async () : Promise<void> => {
     const { sb } = await setup();
     await expect(runSpec(cpTool, { destination: "b.txt" }, sb)).rejects.toMatchObject({ code: "invalid" });
   });
 
-  it("mv accepts source", async () => {
+  it("mv accepts source", async () : Promise<void> => {
     const { root, sb } = await setup();
     await fs.writeFile(path.join(root, "c.txt"), "move\n");
     await runSpec(mvTool, { source: "c.txt", destination: "d.txt" }, sb);
@@ -143,44 +143,44 @@ describe("source aliases", () => {
     expect(await fs.readFile(path.join(root, "d.txt"), "utf8")).toBe("move\n");
   });
 
-  it("mv rejects an empty source list", async () => {
+  it("mv rejects an empty source list", async () : Promise<void> => {
     const { sb } = await setup();
     await expect(runSpec(mvTool, { destination: "d.txt" }, sb)).rejects.toMatchObject({ code: "invalid" });
   });
 
-  it("ln accepts source", async () => {
+  it("ln accepts source", async () : Promise<void> => {
     const { root, sb } = await setup();
     await runSpec(lnTool, { source: "a.txt", destination: "link", symbolic: true }, sb);
     expect(await fs.readlink(path.join(root, "link"))).toBe("a.txt");
   });
 
-  it("ln rejects an empty source list", async () => {
+  it("ln rejects an empty source list", async () : Promise<void> => {
     const { sb } = await setup();
     await expect(runSpec(lnTool, { destination: "link" }, sb)).rejects.toMatchObject({ code: "invalid" });
   });
 });
 
-describe("sed expression alias", () => {
-  it("accepts expression without script", async () => {
+describe("sed expression alias", () : void => {
+  it("accepts expression without script", async () : Promise<void> => {
     const { sb } = await setup();
     const result = await runSpec(sedTool, { expression: "s/hello/bye/", path: "a.txt" }, sb);
     expect(result.result.stdout.toString()).toBe("bye\n");
   });
 
-  it("rejects a request with no script or expression", async () => {
+  it("rejects a request with no script or expression", async () : Promise<void> => {
     const { sb } = await setup();
     await expect(runSpec(sedTool, { paths: ["a.txt"] }, sb)).rejects.toMatchObject({ code: "invalid" });
   });
 });
 
-describe("grep limit alias", () => {
-  it("limits matches with limit", async () => {
+describe("grep limit alias", () : void => {
+  it("limits matches with limit", async () : Promise<void> => {
     const { sb } = await setup();
     const result = await runSpec(grepTool, { pattern: ".+", path: "g.txt", limit: 1 }, sb);
     expect(result.result.stdout.toString().trim()).toBe("one");
   });
 
-  it("stops filesWithMatches at limit", async () => {
+  it("stops filesWithMatches at limit", async () : Promise<void> => {
     const { sb } = await setup();
     const result = await runSpec(
       grepTool,

@@ -9,6 +9,8 @@ import { FsError } from "../core/errors.js";
 import { outputBoundary, resolveOutputTarget, writeOutput } from "../core/safe-output.js";
 import { collect } from "../core/stream.js";
 import type { ToolSpec } from "../core/types.js";
+import type { IO, RunContext } from "../core/types.js";
+import type { ResolvedTarget } from "../core/sandbox.js";
 
 const Schema = Type.Object(
   {
@@ -30,7 +32,7 @@ export const teeTool: ToolSpec<Input> = {
   schema: Schema,
   pipeable: "filter",
   mutates: true,
-  async run(ctx, input, io) {
+  async run(ctx: RunContext, input: { content?: string; paths?: string[]; path?: string; append?: boolean; }, io: IO) : Promise<{ stdout: Buffer<ArrayBufferLike>; exitCode: 0; metadata: { files: string[]; append: boolean; }; }> {
     const paths = pathsFrom(input) ?? [];
     if (paths.length === 0 && input.content === undefined && io.stdin === undefined) {
       throw new FsError("tee needs files, content, or stdin.", "invalid");
@@ -45,7 +47,7 @@ export const teeTool: ToolSpec<Input> = {
       targets.push({ requested, target });
     }
     await ctx.permission.assert(
-      targets.map(({ target }) => ({ target, boundary: outputBoundary(target.full) })),
+      targets.map(({ target }: { requested: string; target: ResolvedTarget; }) : { target: ResolvedTarget; boundary: string; } => ({ target, boundary: outputBoundary(target.full) })),
     );
     for (const target of targets) {
       await writeOutput(target.target.full, data, input.append === true, 0o666, ctx.signal);

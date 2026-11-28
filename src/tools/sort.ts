@@ -7,6 +7,8 @@ import { Type, type Static } from "@sinclair/typebox";
 import { FsError } from "../core/errors.js";
 import { inputStream } from "../core/stream.js";
 import { textResult, type ToolSpec } from "../core/types.js";
+import type { IO, RunContext, ToolResult } from "../core/types.js";
+import type { ResolvedTarget } from "../core/sandbox.js";
 
 const Schema = Type.Object(
   {
@@ -46,7 +48,7 @@ export const sortTool: ToolSpec<Input> = {
   schema: Schema,
   pipeable: "filter",
   mutates: false,
-  async run(ctx, input, io) {
+  async run(ctx: RunContext, input: { reverse?: boolean; keys?: string[]; paths?: string[]; ignoreCase?: boolean; separator?: string; zeroTerminated?: boolean; numeric?: boolean; generalNumeric?: boolean; humanNumeric?: boolean; version?: boolean; unique?: boolean; dictionary?: boolean; ignoreNonPrinting?: boolean; ignoreLeadingBlanks?: boolean; stable?: boolean; check?: boolean; checkQuiet?: boolean; field?: number; }, io: IO) : Promise<ToolResult> {
     const keys = input.keys === undefined ? undefined : input.keys.map(parseKey);
     const paths = input.paths ?? [];
     const targets = [];
@@ -55,10 +57,10 @@ export const sortTool: ToolSpec<Input> = {
       targets.push({ requested, full: target.full, target });
     }
     if (targets.length > 0) {
-      await ctx.permission.assert(targets.map(({ target }) => ({ target, boundary: target.full })));
+      await ctx.permission.assert(targets.map(({ target }: { requested: string; full: string; target: ResolvedTarget; }) : { target: ResolvedTarget; boundary: string; } => ({ target, boundary: target.full })));
     }
 
-    const stream = inputStream(targets.map((target) => target.full), io.stdin);
+    const stream = inputStream(targets.map((target: { requested: string; full: string; target: ResolvedTarget; }) : string => target.full), io.stdin);
     const separator = input.zeroTerminated === true ? "\0" : "\n";
     const rows: string[] = [];
     for await (const record of records(stream, separator)) rows.push(record);
@@ -76,10 +78,10 @@ export const sortTool: ToolSpec<Input> = {
       return textResult("", { checked: true });
     }
 
-    rows.sort((a, b) => compare(a, b, input, keys));
+    rows.sort((a: string, b: string) : number => compare(a, b, input, keys));
     const result = input.unique === true ? [...new Set(rows)] : rows;
     return textResult(
-      result.map((record) => `${record}${separator}`).join(""),
+      result.map((record: string) : string => `${record}${separator}`).join(""),
       { lines: result.length },
     );
   },

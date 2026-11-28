@@ -3,15 +3,17 @@
  * license-wizard managed-header v1 EPL-2.0 short 73897e75828f
  */
 
+import { Type, type Static } from "@sinclair/typebox";
 import * as fs from "node:fs/promises";
 import { gzip as gzipBuffer, gunzip as gunzipBuffer } from "node:zlib";
 import { promisify } from "node:util";
-import { Type, type Static } from "@sinclair/typebox";
 import { FsError, fromErrno } from "../core/errors.js";
 import { mapLimit } from "../core/parallel.js";
 import { outputBoundary, resolveOutputTarget, writeOutput } from "../core/safe-output.js";
 import { collect } from "../core/stream.js";
 import { textResult, type ToolSpec } from "../core/types.js";
+import type { IO, RunContext, ToolResult } from "../core/types.js";
+import type { ResolvedTarget } from "../core/sandbox.js";
 
 const gzipAsync = promisify(gzipBuffer);
 const gunzipAsync = promisify(gunzipBuffer);
@@ -49,7 +51,7 @@ export const gzipTool: ToolSpec<GzipInput> = {
   schema: GzipSchema,
   pipeable: "filter",
   mutates: true,
-  async run(ctx, input, io) {
+  async run(ctx: RunContext, input: { force?: boolean; paths?: string[]; stdout?: boolean; keep?: boolean; level?: number; }, io: IO) : Promise<ToolResult> {
     if (input.paths === undefined || input.paths.length === 0) {
       if (io.stdin === undefined) throw new FsError("no input files and no stdin.", "invalid");
       const compressed = await gzipAsync(await collect(io.stdin), { level: input.level ?? 6 });
@@ -64,15 +66,15 @@ export const gzipTool: ToolSpec<GzipInput> = {
       targets.push({ requested, source, destination });
     }
     await ctx.permission.assert(
-      targets.flatMap(({ source, destination }) => [
+      targets.flatMap(({ source, destination }: { requested: string; source: ResolvedTarget; destination: ResolvedTarget; }) : { target: ResolvedTarget; boundary: string; }[] => [
         { target: source, boundary: outputBoundary(source.full) },
         /* v8 ignore next */
         ...(input.stdout === true ? [] : [{ target: destination, boundary: outputBoundary(destination.full) }]),
       ]),
     );
-    const results = await mapLimit(targets, ctx.concurrency, async ({ source, destination }) => {
+    const results = await mapLimit(targets, ctx.concurrency, async ({ source, destination }: { requested: string; source: ResolvedTarget; destination: ResolvedTarget; }) : Promise<NonSharedBuffer> => {
       /* v8 ignore next */
-      const data = await fs.readFile(source.full).catch((error) => {
+      const data = await fs.readFile(source.full).catch((error) : never => {
         throw fromErrno(error);
       });
       const compressed = await gzipAsync(data, { level: input.level ?? 6 });
@@ -97,11 +99,11 @@ export const gunzipTool: ToolSpec<GunzipInput> = {
   schema: GunzipSchema,
   pipeable: "filter",
   mutates: true,
-  async run(ctx, input, io) {
+  async run(ctx: RunContext, input: { force?: boolean; paths?: string[]; stdout?: boolean; keep?: boolean; suffix?: string; }, io: IO) : Promise<ToolResult> {
     if (input.paths === undefined || input.paths.length === 0) {
       if (io.stdin === undefined) throw new FsError("no input files and no stdin.", "invalid");
       /* v8 ignore next 3 */
-      const data = await gunzipAsync(await collect(io.stdin)).catch((error) => {
+      const data = await gunzipAsync(await collect(io.stdin)).catch((error) : never => {
         throw fromErrno(error);
       });
       return { stdout: data, exitCode: 0, metadata: { stdin: true } };
@@ -118,19 +120,19 @@ export const gunzipTool: ToolSpec<GunzipInput> = {
       targets.push({ requested, source, destination });
     }
     await ctx.permission.assert(
-      targets.flatMap(({ source, destination }) => [
+      targets.flatMap(({ source, destination }: { requested: string; source: ResolvedTarget; destination: ResolvedTarget; }) : { target: ResolvedTarget; boundary: string; }[] => [
         { target: source, boundary: outputBoundary(source.full) },
         /* v8 ignore next */
         ...(input.stdout === true ? [] : [{ target: destination, boundary: outputBoundary(destination.full) }]),
       ]),
     );
-    const results = await mapLimit(targets, ctx.concurrency, async ({ source, destination }) => {
+    const results = await mapLimit(targets, ctx.concurrency, async ({ source, destination }: { requested: string; source: ResolvedTarget; destination: ResolvedTarget; }) : Promise<NonSharedBuffer> => {
       /* v8 ignore next */
-      const data = await fs.readFile(source.full).catch((error) => {
+      const data = await fs.readFile(source.full).catch((error) : never => {
         throw fromErrno(error);
       });
       /* v8 ignore next */
-      const decompressed = await gunzipAsync(data).catch((error) => {
+      const decompressed = await gunzipAsync(data).catch((error) : never => {
         throw fromErrno(error);
       });
       /* v8 ignore next */

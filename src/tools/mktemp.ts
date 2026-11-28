@@ -3,12 +3,13 @@
  * license-wizard managed-header v1 EPL-2.0 short 73897e75828f
  */
 
+import { Type, type Static } from "@sinclair/typebox";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
 import { randomBytes } from "node:crypto";
-import { Type, type Static } from "@sinclair/typebox";
 import { FsError, errnoCode, fromErrno } from "../core/errors.js";
 import { textResult, type ToolSpec } from "../core/types.js";
+import type { RunContext, ToolResult } from "../core/types.js";
 
 const Schema = Type.Object(
   {
@@ -30,7 +31,7 @@ export const mktempTool: ToolSpec<Input> = {
   schema: Schema,
   pipeable: false,
   mutates: true,
-  async run(ctx, input) {
+  async run(ctx: RunContext, input: { directory?: boolean; suffix?: string; template?: string; tmpdir?: string; }) : Promise<ToolResult> {
     const template = input.template ?? "tmp.XXXXXXXXXX";
     const tail = /X+$/.exec(template)?.[0] ?? "";
     if (tail.length < 3) throw new FsError("template must end with at least three X characters.", "invalid");

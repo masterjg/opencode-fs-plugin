@@ -21,23 +21,23 @@ const bodies = new Map<string, string>();
 const roots: string[] = [];
 const cleanups: Array<() => void> = [];
 
-beforeAll(async () => {
-  server = createServer((request, response) => {
+beforeAll(async () : Promise<void> => {
+  server = createServer((request: IncomingMessage, response: ServerResponse<IncomingMessage> & { req: IncomingMessage; }) : void => {
     route(request, response);
   });
-  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  await new Promise<void>((resolve: (value: void | PromiseLike<void>) => void) : Server<typeof IncomingMessage, typeof ServerResponse> => server.listen(0, "127.0.0.1", resolve));
   const address = server.address();
   if (address === null || typeof address === "string") throw new Error("no server address");
   base = `http://127.0.0.1:${address.port}`;
 });
 
-afterAll(async () => {
-  await new Promise<void>((resolve, reject) =>
-    server.close((error) => (error ? reject(error) : resolve())),
+afterAll(async () : Promise<void> => {
+  await new Promise<void>((resolve: (value: void | PromiseLike<void>) => void, reject: (reason?: unknown) => void) : Server<typeof IncomingMessage, typeof ServerResponse> =>
+    server.close((error: Error | undefined) : void => (error ? reject(error) : resolve())),
   );
 });
 
-afterEach(async () => {
+afterEach(async () : Promise<void> => {
   for (const cleanup of cleanups.splice(0)) cleanup();
   for (const root of roots.splice(0)) await fs.rm(root, { recursive: true, force: true });
   bodies.clear();
@@ -90,7 +90,7 @@ function route(request: IncomingMessage, response: ServerResponse): void {
       response.writeHead(200, { "content-type": "text/plain", "content-length": "100" });
       response.flushHeaders();
       response.write("partial");
-      setTimeout(() => response.destroy(), 20);
+      setTimeout(() : ServerResponse<IncomingMessage> => response.destroy(), 20);
       return;
     case "/big":
       response.writeHead(200, { "content-type": "text/plain" });
@@ -98,8 +98,8 @@ function route(request: IncomingMessage, response: ServerResponse): void {
       return;
     case "/echo": {
       const chunks: Buffer[] = [];
-      request.on("data", (chunk: Buffer) => chunks.push(chunk));
-      request.on("end", () => {
+      request.on("data", (chunk: Buffer) : number => chunks.push(chunk));
+      request.on("end", () : void => {
         bodies.set("echo", Buffer.concat(chunks).toString("utf8"));
         response.writeHead(200, { "content-type": "application/json" });
         response.end(
@@ -113,7 +113,7 @@ function route(request: IncomingMessage, response: ServerResponse): void {
       return;
     }
     case "/slow":
-      setTimeout(() => {
+      setTimeout(() : void => {
         response.writeHead(200, { "content-type": "text/plain" });
         response.end("slow\n");
       }, 400);
@@ -138,8 +138,8 @@ async function run(
   return { root, ...result };
 }
 
-describe("curl", () => {
-  it("fetches text, json and binary bodies", async () => {
+describe("curl", () : void => {
+  it("fetches text, json and binary bodies", async () : Promise<void> => {
     const text = await run({ url: `${base}/text` });
     expect(text.result.stdout.toString()).toBe("hello world\n");
     expect(text.result.metadata).toMatchObject({
@@ -164,7 +164,7 @@ describe("curl", () => {
     );
   });
 
-  it("downloads to a file atomically with checksum verification", async () => {
+  it("downloads to a file atomically with checksum verification", async () : Promise<void> => {
     const digest = crypto.createHash("sha256").update("hello world\n").digest("hex");
     const { root, sb } = await setup();
     await fs.mkdir(path.join(root, "downloads"));
@@ -203,7 +203,7 @@ describe("curl", () => {
     expect(await fs.readdir(root)).not.toContain("mismatch.txt");
   });
 
-  it("leaves no temp files behind when a download fails", async () => {
+  it("leaves no temp files behind when a download fails", async () : Promise<void> => {
     const { root, sb } = await setup();
     await fs.mkdir(path.join(root, "out"));
     await expect(
@@ -216,11 +216,11 @@ describe("curl", () => {
     expect(await fs.readdir(path.join(root, "out"))).toEqual([]);
   });
 
-  it("follows redirects, rewrites 303, and bounds redirect loops", async () => {
+  it("follows redirects, rewrites 303, and bounds redirect loops", async () : Promise<void> => {
     const followed = await run({ url: `${base}/redirect` });
     expect(followed.result.stdout.toString()).toBe("hello world\n");
     expect(followed.result.metadata.url).toBe(`${base}/text`);
-    expect(followed.requests.map((request) => request.resources[0])).toEqual([
+    expect(followed.requests.map((request: PermissionAssertInput) : string | undefined => request.resources[0])).toEqual([
       `${base}/redirect`,
       `${base}/text`,
     ]);
@@ -249,7 +249,7 @@ describe("curl", () => {
     });
   });
 
-  it("sends text and JSON request bodies", async () => {
+  it("sends text and JSON request bodies", async () : Promise<void> => {
     const text = await run({ url: `${base}/echo`, method: "POST", body: "raw" });
     const textPayload = JSON.parse(text.result.stdout.toString()) as Record<string, unknown>;
     expect(textPayload).toMatchObject({ method: "POST", body: "raw" });
@@ -287,13 +287,13 @@ describe("curl", () => {
     });
   });
 
-  it("honors failOnError, maxBytes, HEAD and status metadata", async () => {
+  it("honors failOnError, maxBytes, HEAD and status metadata", async () : Promise<void> => {
     await expect(run({ url: `${base}/notfound` })).rejects.toMatchObject({ code: "io" });
 
-    const empty = await run({ url: `${base}/notfound-empty` }).catch((error: FsError) => error);
+    const empty = await run({ url: `${base}/notfound-empty` }).catch((error: FsError) : FsError => error);
     expect(empty.message).toBe(`HTTP 404 Not Found for ${base}/notfound-empty`);
 
-    const big = await run({ url: `${base}/notfound-big` }).catch((error: FsError) => error);
+    const big = await run({ url: `${base}/notfound-big` }).catch((error: FsError) : FsError => error);
     expect(big.message).toContain("x".repeat(100));
     expect(big.message.length).toBeLessThan(5000);
 
@@ -315,7 +315,7 @@ describe("curl", () => {
     expect(head.result.stdout.length).toBe(0);
   });
 
-  it("rejects bad URLs, schemes and checksums", async () => {
+  it("rejects bad URLs, schemes and checksums", async () : Promise<void> => {
     await expect(run({ url: "not a url" })).rejects.toMatchObject({ code: "invalid" });
     await expect(run({ url: "ftp://example.com/file" })).rejects.toMatchObject({
       code: "unsupported",
@@ -328,14 +328,14 @@ describe("curl", () => {
     });
   });
 
-  it("times out, aborts, and maps connection failures", async () => {
+  it("times out, aborts, and maps connection failures", async () : Promise<void> => {
     await expect(run({ url: `${base}/slow`, timeoutMs: 100 })).rejects.toMatchObject({
       code: "interrupted",
     });
 
     const { sb } = await setup();
     const controller = new AbortController();
-    setTimeout(() => controller.abort(), 50);
+    setTimeout(() : void => controller.abort(), 50);
     await expect(
       runSpec(curlTool, { url: `${base}/slow`, timeoutMs: 5_000 }, sb, {
         signal: controller.signal,
@@ -351,14 +351,14 @@ describe("curl", () => {
     await expect(run({ url: "http://127.0.0.1:1/" })).rejects.toMatchObject({ code: "io" });
   });
 
-  it("propagates permission denials", async () => {
+  it("propagates permission denials", async () : Promise<void> => {
     const { sb } = await setup();
     await expect(
       runSpec(curlTool, { url: `${base}/text` }, sb, { deny: true }),
     ).rejects.toThrow(/permission denied/);
   });
 
-  it("works as a pipe source", async () => {
+  it("works as a pipe source", async () : Promise<void> => {
     const { sb } = await setup();
     const result = await runSpec(
       pipeTool,
@@ -374,11 +374,11 @@ describe("curl", () => {
     expect(result.result.stdout.toString().trim()).toBe("1");
     expect(
       result.requests.some(
-        (request) => request.action === "webfetch" && request.resources[0] === `${base}/text`,
+        (request: PermissionAssertInput) : boolean => request.action === "webfetch" && request.resources[0] === `${base}/text`,
       ),
     ).toBe(true);
     expect(
-      result.requests.some((request) => request.action === "fs_curl"),
+      result.requests.some((request: PermissionAssertInput) : boolean => request.action === "fs_curl"),
     ).toBe(false);
   });
 });

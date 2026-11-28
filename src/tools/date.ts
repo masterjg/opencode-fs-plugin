@@ -6,6 +6,7 @@
 import { Type, type Static } from "@sinclair/typebox";
 import { FsError } from "../core/errors.js";
 import { textResult, type ToolSpec } from "../core/types.js";
+import type { RunContext, ToolResult } from "../core/types.js";
 
 const Schema = Type.Object(
   {
@@ -29,7 +30,7 @@ export const dateTool: ToolSpec<Input> = {
   schema: Schema,
   pipeable: false,
   mutates: false,
-  async run(ctx, input) {
+  async run(ctx: RunContext, input: { value?: string; utc?: boolean; format?: "date" | "iso" | "unix" | "rfc"; }) : Promise<ToolResult> {
     await ctx.permission.assertTrusted(["*"]);
     const date = parseDate(input.value);
     const utc = input.utc === true;

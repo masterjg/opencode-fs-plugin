@@ -3,9 +3,9 @@
  * license-wizard managed-header v1 EPL-2.0 short 73897e75828f
  */
 
+import { Type, type Static } from "@sinclair/typebox";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import { Type, type Static } from "@sinclair/typebox";
 import { FsError, fromErrno } from "../core/errors.js";
 import { num } from "../core/fsutil.js";
 import { mapLimit } from "../core/parallel.js";
@@ -19,6 +19,8 @@ import {
   writeOutput,
 } from "../core/safe-output.js";
 import { textResult, type ToolSpec } from "../core/types.js";
+import type { RunContext, ToolResult } from "../core/types.js";
+import type { ResolvedTarget } from "../core/sandbox.js";
 
 const Schema = Type.Object(
   {
@@ -53,7 +55,7 @@ export const arTool: ToolSpec<Input> = {
   schema: Schema,
   pipeable: false,
   mutates: true,
-  async run(ctx, input) {
+  async run(ctx: RunContext, input: { directory?: string; paths?: string[]; members?: string[]; archive: string; mode: "list" | "create" | "extract"; }) : Promise<ToolResult> {
     const archive = input.mode === "create"
       ? await resolveOutputTarget(ctx.sandbox, input.archive)
       : await ctx.sandbox.resolveFollow(input.archive);
@@ -81,14 +83,14 @@ export const arTool: ToolSpec<Input> = {
           uid: Number(stats.uid),
           gid: Number(stats.gid),
           /* v8 ignore next 3 -- reading a stat-ed file normally succeeds */
-          data: await fs.readFile(target.full).catch((error: unknown) => {
+          data: await fs.readFile(target.full).catch((error: unknown) : never => {
             throw fromErrno(error);
           }),
         });
       }
       throwIfAborted(ctx.signal);
       await writeOutput(archive.full, encode(members), false, 0o666, ctx.signal);
-      return textResult("", { archive: input.archive, members: members.map((member) => member.name) });
+      return textResult("", { archive: input.archive, members: members.map((member: Member) : string => member.name) });
     }
 
     let data: Buffer;
@@ -100,16 +102,16 @@ export const arTool: ToolSpec<Input> = {
     }
     const all = decode(data);
     const wanted = input.members === undefined ? undefined : new Set(input.members);
-    const selected = wanted === undefined ? all : all.filter((member) => wanted.has(member.name));
+    const selected = wanted === undefined ? all : all.filter((member: Member) : boolean => wanted.has(member.name));
 
     if (input.mode === "list") {
-      return textResult(`${selected.map((member) => member.name).join("\n")}\n`, { members: selected.length });
+      return textResult(`${selected.map((member: Member) : string => member.name).join("\n")}\n`, { members: selected.length });
     }
 
     const root = input.directory === undefined
       ? await resolveOutputTarget(ctx.sandbox, ".")
       : await resolveOutputTarget(ctx.sandbox, input.directory);
-    const planned = await mapLimit(selected, ctx.concurrency, async (member) => {
+    const planned = await mapLimit(selected, ctx.concurrency, async (member: Member) : Promise<{ member: Member; target: ResolvedTarget; kind: "file"; }> => {
       throwIfAborted(ctx.signal);
       const target = await resolveArchiveTarget(
         ctx.sandbox,
@@ -204,7 +206,7 @@ function octalField(field: string): number {
 
 function safeName(name: string): string {
   const normalized = name.replaceAll("\\", "/").replace(/^\/+/, "");
-  const parts = normalized.split("/").filter((part) => part !== "" && part !== ".");
+  const parts = normalized.split("/").filter((part: string) : boolean => part !== "" && part !== ".");
   if (parts.length === 0 || parts.includes("..")) {
     throw new FsError(`Unsafe archive member: "${name}".`, "archive");
   }

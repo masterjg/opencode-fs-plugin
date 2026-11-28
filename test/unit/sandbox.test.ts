@@ -12,7 +12,7 @@ import { makeOutside, makeRoot } from "../helpers.js";
 
 const roots: string[] = [];
 
-afterEach(async () => {
+afterEach(async () : Promise<void> => {
   for (const root of roots.splice(0)) await fs.rm(root, { recursive: true, force: true });
 });
 
@@ -22,19 +22,19 @@ async function sandbox(): Promise<{ root: string; sb: Sandbox }> {
   return { root, sb: await Sandbox.create(root) };
 }
 
-describe("Sandbox", () => {
-  it("rejects empty roots", async () => {
+describe("Sandbox", () : void => {
+  it("rejects empty roots", async () : Promise<void> => {
     await expect(Sandbox.create("")).rejects.toMatchObject({ code: "empty" });
   });
 
-  it("falls back to the lexical root when it does not exist", async () => {
+  it("falls back to the lexical root when it does not exist", async () : Promise<void> => {
     const root = path.join(await makeRoot(), "missing");
     roots.push(root);
     const sb = await Sandbox.create(root);
     expect(sb.root).toBe(root);
   });
 
-  it("resolves create targets and reports containment", async () => {
+  it("resolves create targets and reports containment", async () : Promise<void> => {
     const { root, sb } = await sandbox();
     const target = await sb.resolveForCreate("build/nested");
     expect(target.full).toBe(path.join(root, "build/nested"));
@@ -43,7 +43,7 @@ describe("Sandbox", () => {
     expect(sb.resource(sb.root)).toBe(".");
   });
 
-  it("detects lexical and symlink escapes", async () => {
+  it("detects lexical and symlink escapes", async () : Promise<void> => {
     const { root, sb } = await sandbox();
     const outside = await makeOutside();
     roots.push(outside.dir);
@@ -57,7 +57,7 @@ describe("Sandbox", () => {
     expect(viaLink.full).toBe(path.join(outside.dir, "new"));
   });
 
-  it("resolves existing targets without following the final link", async () => {
+  it("resolves existing targets without following the final link", async () : Promise<void> => {
     const { root, sb } = await sandbox();
     const outside = await makeOutside();
     roots.push(outside.dir);
@@ -73,33 +73,33 @@ describe("Sandbox", () => {
     expect(followed.outside).toBe(true);
   });
 
-  it("refuses the root and missing targets", async () => {
+  it("refuses the root and missing targets", async () : Promise<void> => {
     const { sb } = await sandbox();
     await expect(sb.resolveExisting(".")).rejects.toMatchObject({ code: "outside" });
     await expect(sb.resolveExisting("missing")).rejects.toMatchObject({ code: "not-found" });
   });
 
-  it("resolves parents for replacement targets", async () => {
+  it("resolves parents for replacement targets", async () : Promise<void> => {
     const { root, sb } = await sandbox();
     const parent = await sb.resolveParent("a/b/c");
     expect(parent.full).toBe(path.join(root, "a/b"));
     expect(parent.outside).toBe(false);
   });
 
-  it("supports metadata helpers", async () => {
+  it("supports metadata helpers", async () : Promise<void> => {
     const { root, sb } = await sandbox();
     const file = path.join(root, "a.txt");
     await fs.writeFile(file, "hello");
     expect((await sb.lstat(file)).isFile()).toBe(true);
     expect((await sb.stat(file)).size).toBe(5);
-    expect((await sb.readdir(root)).map((entry) => entry.name)).toContain("a.txt");
+    expect((await sb.readdir(root)).map((entry: Dirent<string>) : string => entry.name)).toContain("a.txt");
     expect(await sb.exists(file)).toBe(true);
     expect(await sb.exists(path.join(root, "no"))).toBe(false);
     expect(sb.boundaryFor(file, "file")).toBe(root);
     expect(sb.boundaryFor(root, "directory")).toBe(root);
   });
 
-  it("maps missing and permission errors", async () => {
+  it("maps missing and permission errors", async () : Promise<void> => {
     const { sb } = await sandbox();
     await expect(sb.lstat(path.join(sb.root, "nope"))).rejects.toMatchObject({ code: "not-found" });
     await expect(sb.stat(path.join(sb.root, "nope"))).rejects.toMatchObject({ code: "not-found" });
@@ -108,30 +108,30 @@ describe("Sandbox", () => {
     });
   });
 
-  it("blocks destructive operations on hard stops", async () => {
+  it("blocks destructive operations on hard stops", async () : Promise<void> => {
     const { sb } = await sandbox();
-    expect(() => sb.assertSafeToDelete(sb.root)).toThrow(FsError);
-    expect(() => sb.assertSafeToDelete(path.dirname(sb.root))).toThrow(FsError);
-    expect(() => sb.assertSafeToDelete("/")).toThrow(FsError);
-    expect(() => sb.assertSafeToDelete("/etc")).toThrow(FsError);
-    expect(() => sb.assertSafeToDelete(path.join(sb.root, "ok"))).not.toThrow();
+    expect(() : void => sb.assertSafeToDelete(sb.root)).toThrow(FsError);
+    expect(() : void => sb.assertSafeToDelete(path.dirname(sb.root))).toThrow(FsError);
+    expect(() : void => sb.assertSafeToDelete("/")).toThrow(FsError);
+    expect(() : void => sb.assertSafeToDelete("/etc")).toThrow(FsError);
+    expect(() : void => sb.assertSafeToDelete(path.join(sb.root, "ok"))).not.toThrow();
   });
 
-  it("rejects empty and NUL paths", async () => {
+  it("rejects empty and NUL paths", async () : Promise<void> => {
     const { sb } = await sandbox();
     await expect(sb.resolveForCreate("")).rejects.toMatchObject({ code: "empty" });
     await expect(sb.resolveForCreate("a\0b")).rejects.toMatchObject({ code: "invalid" });
     await expect(sb.resolveExisting("")).rejects.toMatchObject({ code: "empty" });
   });
 
-  it("creates nested targets whose ancestors do not exist", async () => {
+  it("creates nested targets whose ancestors do not exist", async () : Promise<void> => {
     const { root, sb } = await sandbox();
     const target = await sb.resolveForCreate("a/b/c/d");
     expect(target.full).toBe(path.join(root, "a/b/c/d"));
     expect(target.outside).toBe(false);
   });
 
-  it("reports existing files through links and rejects broken links", async () => {
+  it("reports existing files through links and rejects broken links", async () : Promise<void> => {
     const { root, sb } = await sandbox();
     const link = path.join(root, "broken");
     await fs.symlink(path.join(root, "missing"), link);

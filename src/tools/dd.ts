@@ -3,8 +3,8 @@
  * license-wizard managed-header v1 EPL-2.0 short 73897e75828f
  */
 
-import * as fs from "node:fs/promises";
 import { Type, type Static } from "@sinclair/typebox";
+import * as fs from "node:fs/promises";
 import { FsError, fromErrno } from "../core/errors.js";
 import {
   openOutput,
@@ -14,6 +14,7 @@ import {
   writeFully,
 } from "../core/safe-output.js";
 import { textResult, type ToolSpec } from "../core/types.js";
+import type { IO, RunContext, ToolResult } from "../core/types.js";
 
 const Schema = Type.Object(
   {
@@ -37,7 +38,7 @@ export const ddTool: ToolSpec<Input> = {
   schema: Schema,
   pipeable: "source",
   mutates: true,
-  async run(ctx, input, io) {
+  async run(ctx: RunContext, input: { input?: string; output?: string; status?: boolean; blockSize?: number; count?: number; skip?: number; seek?: number; }, io: IO) : Promise<ToolResult> {
     const block = input.blockSize ?? 512;
     let inputPath: string | undefined;
     if (input.input !== undefined) {

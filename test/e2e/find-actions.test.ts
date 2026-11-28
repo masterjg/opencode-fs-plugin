@@ -12,7 +12,7 @@ import { makeRoot, pathExists, runSpec } from "../helpers.js";
 
 const roots: string[] = [];
 
-afterEach(async () => {
+afterEach(async () : Promise<void> => {
   for (const root of roots.splice(0)) await fs.rm(root, { recursive: true, force: true });
   delete process.env.XDG_DATA_HOME;
 });
@@ -29,21 +29,21 @@ async function setup(): Promise<{ root: string; dir: string; sb: Sandbox }> {
   return { root, dir, sb: await Sandbox.create(root) };
 }
 
-describe("find actions", () => {
-  it("deletes matching files and asserts fs_rm", async () => {
+describe("find actions", () : void => {
+  it("deletes matching files and asserts fs_rm", async () : Promise<void> => {
     const { dir, sb } = await setup();
     const result = await runSpec(findTool, { paths: ["dir"], name: "*.txt", action: "delete" }, sb);
     expect(result.result.metadata).toMatchObject({ found: 3, action: "delete" });
     const removed = result.result.metadata?.removed as string[];
     expect(removed).toHaveLength(3);
-    expect(removed.map((entry) => path.basename(entry)).sort()).toEqual(["a.txt", "b.txt", "nested.txt"]);
+    expect(removed.map((entry: string) : string => path.basename(entry)).sort()).toEqual(["a.txt", "b.txt", "nested.txt"]);
     expect(await pathExists(path.join(dir, "a.txt"))).toBe(false);
     expect(await pathExists(path.join(dir, "sub", "nested.txt"))).toBe(false);
     expect(await pathExists(path.join(dir, "c.log"))).toBe(true);
-    expect(result.requests.some((request) => request.action === "fs_rm")).toBe(true);
+    expect(result.requests.some((request: PermissionAssertInput) : boolean => request.action === "fs_rm")).toBe(true);
   });
 
-  it("requires recursive for a matched directory", async () => {
+  it("requires recursive for a matched directory", async () : Promise<void> => {
     const { dir, sb } = await setup();
     await expect(runSpec(findTool, { paths: ["dir"], name: "sub", action: "delete" }, sb)).rejects.toMatchObject({
       code: "not-file",
@@ -51,7 +51,7 @@ describe("find actions", () => {
     expect(await pathExists(path.join(dir, "sub"))).toBe(true);
   });
 
-  it("deletes a matched directory recursively", async () => {
+  it("deletes a matched directory recursively", async () : Promise<void> => {
     const { dir, sb } = await setup();
     const result = await runSpec(
       findTool,
@@ -62,7 +62,7 @@ describe("find actions", () => {
     expect(await pathExists(path.join(dir, "sub"))).toBe(false);
   });
 
-  it("never deletes the starting directory itself", async () => {
+  it("never deletes the starting directory itself", async () : Promise<void> => {
     const { dir, sb } = await setup();
     const result = await runSpec(findTool, { paths: ["dir"], action: "delete", recursive: true }, sb);
     expect(result.result.metadata).toMatchObject({ action: "delete" });
@@ -70,7 +70,7 @@ describe("find actions", () => {
     expect(await fs.readdir(dir)).toEqual([]);
   });
 
-  it("can delete a starting file", async () => {
+  it("can delete a starting file", async () : Promise<void> => {
     const { root, sb } = await setup();
     const file = path.join(root, "single.txt");
     await fs.writeFile(file, "one\n");
@@ -78,7 +78,7 @@ describe("find actions", () => {
     expect(await pathExists(file)).toBe(false);
   });
 
-  it("trashes matching files and asserts fs_trash", async () => {
+  it("trashes matching files and asserts fs_trash", async () : Promise<void> => {
     const { root, dir, sb } = await setup();
     process.env.XDG_DATA_HOME = path.join(root, "data");
     const result = await runSpec(findTool, { paths: ["dir"], name: "a.txt", action: "trash" }, sb);
@@ -88,10 +88,10 @@ describe("find actions", () => {
     expect(path.basename(trashed[0]!)).toBe("a.txt");
     expect(await pathExists(path.join(dir, "a.txt"))).toBe(false);
     expect(await fs.readdir(path.join(root, "data/Trash/files"))).toEqual(["a.txt"]);
-    expect(result.requests.some((request) => request.action === "fs_trash")).toBe(true);
+    expect(result.requests.some((request: PermissionAssertInput) : boolean => request.action === "fs_trash")).toBe(true);
   });
 
-  it("returns empty success when nothing matches", async () => {
+  it("returns empty success when nothing matches", async () : Promise<void> => {
     const { sb } = await setup();
     const deleted = await runSpec(findTool, { paths: ["dir"], name: "none", action: "delete" }, sb);
     expect(deleted.result.metadata).toMatchObject({ found: 0, action: "delete", removed: [] });
@@ -99,7 +99,7 @@ describe("find actions", () => {
     expect(trashed.result.metadata).toMatchObject({ found: 0, action: "trash", trashed: [] });
   });
 
-  it("rejects incompatible action combinations", async () => {
+  it("rejects incompatible action combinations", async () : Promise<void> => {
     const { sb } = await setup();
     await expect(
       runSpec(findTool, { paths: ["dir"], action: "delete", printf: "%p\n" }, sb),

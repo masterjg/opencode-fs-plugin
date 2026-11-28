@@ -24,7 +24,7 @@ interface MockState {
   closed: number;
 }
 
-const state = vi.hoisted<MockState>(() => ({
+const state = vi.hoisted<MockState>(() : { calls: never[]; socketExisted: never[]; docs: never[]; spawns: number; closed: number; } => ({
   calls: [],
   socketExisted: [],
   docs: [],
@@ -32,7 +32,7 @@ const state = vi.hoisted<MockState>(() => ({
   closed: 0,
 }));
 
-vi.mock("procage", async () => {
+vi.mock("procage", async () : Promise<{ Policy: typeof Policy; Cage: typeof Cage; CapabilityGapError: typeof CapabilityGapError; }> => {
   const { existsSync } = await import("node:fs");
 
   class CapabilityGapError extends Error {
@@ -47,7 +47,7 @@ vi.mock("procage", async () => {
 
   class Policy {
     static preset(): { toJSON: () => { fs: never[]; net: string; ipc: { unix_sockets: never[]; }; }; } {
-      return { toJSON: () => ({ fs: [], net: "none", ipc: { unix_sockets: [] } }) };
+      return { toJSON: () : { fs: never[]; net: string; ipc: { unix_sockets: never[]; }; } => ({ fs: [], net: "none", ipc: { unix_sockets: [] } }) };
     }
 
     static fromJSON(doc: { net?: unknown; ipc?: { unix_sockets?: unknown[] } }): Record<string, never> {
@@ -60,6 +60,7 @@ vi.mock("procage", async () => {
     constructor(_policy: unknown, options: CageCall = {}) {
       state.calls.push(options);
       state.socketExisted.push(
+        // eslint-disable-next-line no-restricted-syntax -- the mock records synchronous socket existence
         typeof options.relay_control_socket === "string" && existsSync(options.relay_control_socket),
       );
       if (state.calls.length === 1) {
@@ -72,16 +73,16 @@ vi.mock("procage", async () => {
     async spawn(): Promise<{ output: () => Promise<{ stdout: Buffer<ArrayBuffer>; stderr: Buffer<ArrayBuffer>; exitCode: number; signal: null; timedOut: boolean; }>; violations: () => Promise<never[]>; kill: () => void; close: () => void; }> {
       state.spawns++;
       return {
-        output: async () => ({
+        output: async () : Promise<{ stdout: Buffer<ArrayBuffer>; stderr: Buffer<ArrayBuffer>; exitCode: number; signal: null; timedOut: false; }> => ({
           stdout: Buffer.from("fallback"),
           stderr: Buffer.alloc(0),
           exitCode: 0,
           signal: null,
           timedOut: false,
         }),
-        violations: async () => [],
-        kill: () => {},
-        close: () => {
+        violations: async () : Promise<never[]> => [],
+        kill: () : void => {},
+        close: () : void => {
           state.closed++;
         },
       };
@@ -93,7 +94,7 @@ vi.mock("procage", async () => {
 
 const roots: string[] = [];
 
-beforeEach(() => {
+beforeEach(() : void => {
   state.calls.length = 0;
   state.socketExisted.length = 0;
   state.docs.length = 0;
@@ -101,12 +102,12 @@ beforeEach(() => {
   state.closed = 0;
 });
 
-afterEach(async () => {
+afterEach(async () : Promise<void> => {
   for (const root of roots.splice(0)) await fs.rm(root, { recursive: true, force: true });
 });
 
-describe("command relay fallback", () => {
-  it("starts the relay first, then retries with networking disabled on an unsupported backend", async () => {
+describe("command relay fallback", () : void => {
+  it("starts the relay first, then retries with networking disabled on an unsupported backend", async () : Promise<void> => {
     const root = await makeRoot("fs-command-relay-fallback-");
     roots.push(root);
     const sb = await Sandbox.create(root);
@@ -146,6 +147,6 @@ describe("command relay fallback", () => {
     expect(state.spawns).toBe(1);
     expect(state.closed).toBe(1);
     await expect(fs.access(first.relay_control_socket as string)).rejects.toThrow();
-    expect(result.requests.some((request) => request.action === "fs_command_network")).toBe(false);
+    expect(result.requests.some((request: PermissionAssertInput) : boolean => request.action === "fs_command_network")).toBe(false);
   });
 });

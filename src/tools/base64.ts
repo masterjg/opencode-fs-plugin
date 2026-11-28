@@ -7,6 +7,8 @@ import { Type, type Static } from "@sinclair/typebox";
 import { FsError } from "../core/errors.js";
 import { collect, inputStream } from "../core/stream.js";
 import { textResult, type ToolSpec, type ToolResult } from "../core/types.js";
+import type { IO, RunContext } from "../core/types.js";
+import type { ResolvedTarget } from "../core/sandbox.js";
 
 const Schema = Type.Object(
   {
@@ -29,17 +31,17 @@ export const base64Tool: ToolSpec<Input> = {
   schema: Schema,
   pipeable: "source",
   mutates: false,
-  async run(ctx, input, io): Promise<ToolResult> {
+  async run(ctx: RunContext, input: { paths?: string[]; decode?: boolean; wrap?: number; ignoreGarbage?: boolean; }, io: IO): Promise<ToolResult> {
     const targets = [];
     for (const requested of input.paths ?? []) {
       const target = await ctx.sandbox.resolveFollow(requested);
       targets.push({ requested, full: target.full, target });
     }
     if (targets.length > 0) {
-      await ctx.permission.assert(targets.map(({ target }) => ({ target, boundary: target.full })));
+      await ctx.permission.assert(targets.map(({ target }: { requested: string; full: string; target: ResolvedTarget; }) : { target: ResolvedTarget; boundary: string; } => ({ target, boundary: target.full })));
     }
     const data = await collect(
-      inputStream(targets.map((target) => target.full), io.stdin),
+      inputStream(targets.map((target: { requested: string; full: string; target: ResolvedTarget; }) : string => target.full), io.stdin),
     );
 
     if (input.decode !== true) {

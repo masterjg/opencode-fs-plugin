@@ -3,14 +3,14 @@
  * license-wizard managed-header v1 EPL-2.0 short 73897e75828f
  */
 
+import type { TSchema } from "@sinclair/typebox";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
-import type { TSchema } from "@sinclair/typebox";
 import type { EnvFileSource } from "../src/core/env-file.js";
 import { PermissionGate, type PermissionAssertInput } from "../src/core/permissions.js";
 import { parseSchema } from "../src/core/schema.js";
-import { Sandbox } from "../src/core/sandbox.js";
+import { type Sandbox } from "../src/core/sandbox.js";
 import type { ToolResult, ToolSpec } from "../src/core/types.js";
 
 export interface RunSpecOptions {
@@ -61,8 +61,8 @@ export async function runSpec<I>(
   const gate = new PermissionGate(
     { sessionID: "ses_test", agent: "worker", messageID: "msg_test", id: "call_test" },
     `fs_${spec.name}`,
-    (full) => sandbox.resource(full),
-    async (request) => {
+    (full: string) : string => sandbox.resource(full),
+    async (request: PermissionAssertInput) : Promise<void> => {
       requests.push(request);
       if (denied(options, request.action, request.resources)) throw new Error("permission denied by test");
     },
@@ -71,12 +71,12 @@ export async function runSpec<I>(
     {
       sandbox,
       permission: gate,
-      permissionFor: (action) =>
+      permissionFor: (action: string) : PermissionGate =>
         new PermissionGate(
           { sessionID: "ses_test", agent: "worker", messageID: "msg_test", id: "call_test" },
           action,
-          (full) => sandbox.resource(full),
-          async (request) => {
+          (full: string) : string => sandbox.resource(full),
+          async (request: PermissionAssertInput) : Promise<void> => {
             requests.push(request);
             if (denied(options, request.action, request.resources)) {
               throw new Error("permission denied by test");
@@ -101,7 +101,7 @@ function denied(options: RunSpecOptions, action: string, resources: readonly str
   if (options.denyNetwork === true && action === "fs_command_network") return true;
   if (options.denyLegacyNetwork === true && action === "fs_exec_network") return true;
   if (action === "fs_command" && options.allowCommands !== undefined) {
-    return resources.some((resource) => !options.allowCommands?.includes(resource));
+    return resources.some((resource: string) : boolean => !options.allowCommands?.includes(resource));
   }
   return false;
 }
@@ -155,10 +155,10 @@ export function makePluginHarness(root: string, options: Record<string, unknown>
   const permissionRequests: PermissionAssertInput[] = [];
   const editor: FakeEditor = {
     tools: [],
-    namespace: (namespace) => {
+    namespace: (namespace: { name: string; description: string; }) : void => {
       editor.namespaceValue = namespace;
     },
-    add: (tool) => {
+    add: (tool: { name: string; description: string; input: TSchema; options?: { namespace?: string; permission?: string; }; execute: (input: unknown, context: FakeToolContext) => Promise<unknown>; }) : void => {
       editor.tools.push(tool);
     },
   };
@@ -166,13 +166,13 @@ export function makePluginHarness(root: string, options: Record<string, unknown>
     options,
     location: { project: { canonical: root }, directory: root },
     tool: {
-      transform: async (callback) => {
+      transform: async (callback: (editor: FakeEditor) => void) : Promise<{ dispose: () => Promise<void>; }> => {
         callback(editor);
-        return { dispose: async () => {} };
+        return { dispose: async () : Promise<void> => {} };
       },
     },
     permission: {
-      assert: async (request) => {
+      assert: async (request: PermissionAssertInput) : Promise<void> => {
         permissionRequests.push(request);
       },
     },

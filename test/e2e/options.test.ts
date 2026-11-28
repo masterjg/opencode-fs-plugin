@@ -40,7 +40,7 @@ import { bufferStream, makeRoot, pathExists, runSpec } from "../helpers.js";
 const roots: string[] = [];
 const originalDataHome = process.env.XDG_DATA_HOME;
 
-afterEach(async () => {
+afterEach(async () : Promise<void> => {
   for (const root of roots.splice(0)) await fs.rm(root, { recursive: true, force: true });
   if (originalDataHome === undefined) delete process.env.XDG_DATA_HOME;
   else process.env.XDG_DATA_HOME = originalDataHome;
@@ -52,8 +52,8 @@ async function setup(): Promise<{ root: string; sb: Sandbox }> {
   return { root, sb: await Sandbox.create(root) };
 }
 
-describe("text option coverage", () => {
-  it("cat handles tabs, non-printing bytes and missing input", async () => {
+describe("text option coverage", () : void => {
+  it("cat handles tabs, non-printing bytes and missing input", async () : Promise<void> => {
     const { sb } = await setup();
     const tabs = await runSpec(catTool, { showTabs: true }, sb, { stdin: bufferStream("a\tb\n") });
     expect(tabs.result.stdout.toString()).toContain("a^Ib");
@@ -62,7 +62,7 @@ describe("text option coverage", () => {
     await expect(runSpec(catTool, {}, sb)).rejects.toMatchObject({ code: "invalid" });
   });
 
-  it("head and tail cover quiet, bytes, stdin and option errors", async () => {
+  it("head and tail cover quiet, bytes, stdin and option errors", async () : Promise<void> => {
     const { root, sb } = await setup();
     await fs.writeFile(path.join(root, "a"), "1\n2\n3\n");
     const headQuiet = await runSpec(headTool, { paths: ["a", "a"], lines: 1, quiet: true }, sb);
@@ -88,7 +88,7 @@ describe("text option coverage", () => {
     await expect(runSpec(tailTool, { paths: ["a"], lines: 1, bytes: 1 }, sb)).rejects.toMatchObject({ code: "invalid" });
   });
 
-  it("wc covers every flag and multiple totals", async () => {
+  it("wc covers every flag and multiple totals", async () : Promise<void> => {
     const { root, sb } = await setup();
     await fs.writeFile(path.join(root, "a"), "one two\nthree\n");
     const result = await runSpec(wcTool, { paths: ["a"], lines: true, words: true, bytes: true, chars: true, maxLineLength: true }, sb);
@@ -99,7 +99,7 @@ describe("text option coverage", () => {
     expect(stdin.result.stdout.toString().trim()).toBe("3");
   });
 
-  it("tee reads stdin, appends and rejects empty input", async () => {
+  it("tee reads stdin, appends and rejects empty input", async () : Promise<void> => {
     const { root, sb } = await setup();
     const result = await runSpec(teeTool, { paths: ["a"] }, sb, { stdin: bufferStream("stdin") });
     expect(result.result.stdout.toString()).toBe("stdin");
@@ -108,7 +108,7 @@ describe("text option coverage", () => {
     expect(await fs.readFile(path.join(root, "a"), "utf8")).toBe("stdin!");
   });
 
-  it("sort covers blanks, fields, numeric fallback and missing stdin", async () => {
+  it("sort covers blanks, fields, numeric fallback and missing stdin", async () : Promise<void> => {
     const { sb } = await setup();
     const blanks = await runSpec(sortTool, { ignoreLeadingBlanks: true }, sb, { stdin: bufferStream(" b\n a\n") });
     expect(blanks.result.stdout.toString()).toBe(" a\n b\n");
@@ -121,7 +121,7 @@ describe("text option coverage", () => {
     await expect(runSpec(sortTool, {}, sb)).rejects.toMatchObject({ code: "invalid" });
   });
 
-  it("uniq covers skip options and repeated/unique filters", async () => {
+  it("uniq covers skip options and repeated/unique filters", async () : Promise<void> => {
     const { sb } = await setup();
     const skipped = await runSpec(uniqTool, { skipFields: 1 }, sb, { stdin: bufferStream("x a\ny a\nz b\n") });
     expect(skipped.result.stdout.toString()).toBe("x a\nz b\n");
@@ -131,7 +131,7 @@ describe("text option coverage", () => {
     expect(repeated.result.stdout.toString()).toBe("a\n");
   });
 
-  it("cut covers output delimiter and invalid ranges", async () => {
+  it("cut covers output delimiter and invalid ranges", async () : Promise<void> => {
     const { sb } = await setup();
     const output = await runSpec(cutTool, { fields: "1,2", delimiter: ":", outputDelimiter: "-" }, sb, {
       stdin: bufferStream("a:b:c\n"),
@@ -149,7 +149,7 @@ describe("text option coverage", () => {
     expect(open.result.stdout.toString()).toBe("a:b:c\n");
   });
 
-  it("tr covers escapes, classes, ranges and invalid input", async () => {
+  it("tr covers escapes, classes, ranges and invalid input", async () : Promise<void> => {
     const { sb } = await setup();
     const escapes = await runSpec(trTool, { set1: "\\t", set2: "X" }, sb, { stdin: bufferStream("a\tb\t\n") });
     expect(escapes.result.stdout.toString()).toBe("aXbX\n");
@@ -170,7 +170,7 @@ describe("text option coverage", () => {
     });
   });
 
-  it("sed covers print, quiet, flags and in-place errors", async () => {
+  it("sed covers print, quiet, flags and in-place errors", async () : Promise<void> => {
     const { root, sb } = await setup();
     const print = await runSpec(sedTool, { script: "s/a/b/p", quiet: true }, sb, { stdin: bufferStream("a\nc\n") });
     expect(print.result.stdout.toString()).toBe("b\n");
@@ -182,7 +182,7 @@ describe("text option coverage", () => {
     expect(await fs.readFile(path.join(root, "a"), "utf8")).toBe("b\n");
   });
 
-  it("grep covers include/exclude, binary, max-count and errors", async () => {
+  it("grep covers include/exclude, binary, max-count and errors", async () : Promise<void> => {
     const { root, sb } = await setup();
     await fs.mkdir(path.join(root, "dir"));
     await fs.writeFile(path.join(root, "dir/a.txt"), "hit\nhit\n");
@@ -210,7 +210,7 @@ describe("text option coverage", () => {
     await expect(runSpec(grepTool, { pattern: "hit", paths: ["missing"], noMessages: true }, sb)).resolves.toBeTruthy();
   });
 
-  it("pipe covers input, sink and append", async () => {
+  it("pipe covers input, sink and append", async () : Promise<void> => {
     const { root, sb } = await setup();
     const input = await runSpec(
       pipeTool,
@@ -234,8 +234,8 @@ describe("text option coverage", () => {
   });
 });
 
-describe("filesystem option coverage", () => {
-  it("cp and mv cover verbose, noClobber, update and errors", async () => {
+describe("filesystem option coverage", () : void => {
+  it("cp and mv cover verbose, noClobber, update and errors", async () : Promise<void> => {
     const { root, sb } = await setup();
     await fs.writeFile(path.join(root, "a"), "a");
     await fs.writeFile(path.join(root, "b"), "b");
@@ -265,7 +265,7 @@ describe("filesystem option coverage", () => {
     });
   });
 
-  it("ls covers hidden, sort, recursive, links and type markers", async () => {
+  it("ls covers hidden, sort, recursive, links and type markers", async () : Promise<void> => {
     const { root, sb } = await setup();
     await fs.writeFile(path.join(root, "a"), "a");
     await fs.writeFile(path.join(root, ".hidden"), "h");
@@ -290,7 +290,7 @@ describe("filesystem option coverage", () => {
     expect(inode.result.stdout.toString()).toContain("a");
   });
 
-  it("stat covers follow, escapes and filesystem output", async () => {
+  it("stat covers follow, escapes and filesystem output", async () : Promise<void> => {
     const { root, sb } = await setup();
     await fs.writeFile(path.join(root, "a"), "x");
     await fs.symlink("a", path.join(root, "link"));
@@ -302,7 +302,7 @@ describe("filesystem option coverage", () => {
     expect(fsInfo.result.stdout.toString()).toContain("Inodes");
   });
 
-  it("touch and truncate cover no-follow, references and no-create", async () => {
+  it("touch and truncate cover no-follow, references and no-create", async () : Promise<void> => {
     const { root, sb } = await setup();
     await fs.writeFile(path.join(root, "a"), "12345");
     await fs.symlink("a", path.join(root, "link"));
@@ -318,7 +318,7 @@ describe("filesystem option coverage", () => {
     await runSpec(truncateTool, { paths: ["a"], size: "+1" }, sb);
   });
 
-  it("ln and chmod cover multi-source, force, relative and no-follow errors", async () => {
+  it("ln and chmod cover multi-source, force, relative and no-follow errors", async () : Promise<void> => {
     const { root, sb } = await setup();
     await fs.writeFile(path.join(root, "a"), "a");
     await fs.writeFile(path.join(root, "b"), "b");
@@ -341,7 +341,7 @@ describe("filesystem option coverage", () => {
     await runSpec(chmodTool, { paths: ["a"], mode: "600", recursive: true }, sb);
   });
 
-  it("hash, du and df cover multiple paths and flags", async () => {
+  it("hash, du and df cover multiple paths and flags", async () : Promise<void> => {
     const { root, sb } = await setup();
     await fs.writeFile(path.join(root, "a"), "a");
     await fs.writeFile(path.join(root, "b"), "b");
@@ -365,7 +365,7 @@ describe("filesystem option coverage", () => {
     expect(emptyDu.result.stdout.toString()).toBe("");
   });
 
-  it("find covers hidden, depth, time, print0 and sort controls", async () => {
+  it("find covers hidden, depth, time, print0 and sort controls", async () : Promise<void> => {
     const { root, sb } = await setup();
     await fs.mkdir(path.join(root, "dir/sub"), { recursive: true });
     await fs.writeFile(path.join(root, "dir/.hidden"), "x");
@@ -409,7 +409,7 @@ describe("filesystem option coverage", () => {
     expect(followed.result.stdout.toString()).toContain("dir");
   });
 
-  it("covers remaining path, format and error branches", async () => {
+  it("covers remaining path, format and error branches", async () : Promise<void> => {
     const { root, sb } = await setup();
     await fs.writeFile(path.join(root, "text"), "b\na\nb\n");
     await fs.writeFile(path.join(root, "exact"), "x");
@@ -456,7 +456,7 @@ describe("filesystem option coverage", () => {
     await expect(runSpec(gunzipTool, { paths: ["bad.gz"] }, sb)).rejects.toBeTruthy();
   });
 
-  it("gzip, mktemp and trash cover force, suffix and collisions", async () => {
+  it("gzip, mktemp and trash cover force, suffix and collisions", async () : Promise<void> => {
     const { root, sb } = await setup();
     await fs.writeFile(path.join(root, "a"), "a");
     await runSpec(gzipTool, { paths: ["a"], keep: true }, sb);

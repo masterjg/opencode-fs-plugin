@@ -16,43 +16,43 @@ import {
 
 const original = process.env.OPENCODE_FS_CONCURRENCY;
 
-afterEach(() => {
+afterEach(() : void => {
   if (original === undefined) delete process.env.OPENCODE_FS_CONCURRENCY;
   else process.env.OPENCODE_FS_CONCURRENCY = original;
 });
 
-describe("parallel helpers", () => {
-  it("defaults to the available core count", () => {
+describe("parallel helpers", () : void => {
+  it("defaults to the available core count", () : void => {
     delete process.env.OPENCODE_FS_CONCURRENCY;
     expect(autoConcurrency()).toBe(Math.max(1, os.availableParallelism()));
   });
 
-  it("reads a valid environment override", () => {
+  it("reads a valid environment override", () : void => {
     process.env.OPENCODE_FS_CONCURRENCY = "3";
     expect(autoConcurrency()).toBe(3);
   });
 
-  it("ignores invalid environment overrides", () => {
+  it("ignores invalid environment overrides", () : void => {
     process.env.OPENCODE_FS_CONCURRENCY = "0";
     expect(autoConcurrency()).toBeGreaterThanOrEqual(1);
     process.env.OPENCODE_FS_CONCURRENCY = "nope";
     expect(autoConcurrency()).toBeGreaterThanOrEqual(1);
   });
 
-  it("clamps explicit concurrency", () => {
+  it("clamps explicit concurrency", () : void => {
     expect(clampConcurrency(undefined)).toBe(autoConcurrency());
     expect(clampConcurrency(2)).toBe(2);
-    expect(() => clampConcurrency(0)).toThrow(FsError);
-    expect(() => clampConcurrency(1.5)).toThrow(FsError);
+    expect(() : number => clampConcurrency(0)).toThrow(FsError);
+    expect(() : number => clampConcurrency(1.5)).toThrow(FsError);
   });
 
-  it("maps in order with bounded concurrency", async () => {
+  it("maps in order with bounded concurrency", async () : Promise<void> => {
     let active = 0;
     let maximum = 0;
-    const result = await mapLimit([1, 2, 3, 4, 5], 2, async (value) => {
+    const result = await mapLimit([1, 2, 3, 4, 5], 2, async (value: number) : Promise<number> => {
       active++;
       maximum = Math.max(maximum, active);
-      await new Promise((resolve) => setTimeout(resolve, 2));
+      await new Promise((resolve: (value: unknown) => void) : NodeJS.Timeout => setTimeout(resolve, 2));
       active--;
       return value * 2;
     });
@@ -60,41 +60,41 @@ describe("parallel helpers", () => {
     expect(maximum).toBeLessThanOrEqual(2);
   });
 
-  it("returns an empty result without scheduling", async () => {
-    expect(await mapLimit([], 2, async () => 1)).toEqual([]);
+  it("returns an empty result without scheduling", async () : Promise<void> => {
+    expect(await mapLimit([], 2, async () : Promise<number> => 1)).toEqual([]);
   });
 
-  it("rejects invalid limits", async () => {
-    await expect(mapLimit([1], 0, async () => 1)).rejects.toThrow(FsError);
+  it("rejects invalid limits", async () : Promise<void> => {
+    await expect(mapLimit([1], 0, async () : Promise<number> => 1)).rejects.toThrow(FsError);
   });
 
-  it("stops on the first task failure", async () => {
+  it("stops on the first task failure", async () : Promise<void> => {
     await expect(
-      mapLimit([1, 2, 3], 2, async (value) => {
+      mapLimit([1, 2, 3], 2, async (value: number) : Promise<number> => {
         if (value === 2) throw new Error("boom");
         return value;
       }),
     ).rejects.toThrow("boom");
   });
 
-  it("stops when the signal aborts", async () => {
+  it("stops when the signal aborts", async () : Promise<void> => {
     const controller = new AbortController();
     controller.abort();
     await expect(
-      mapLimit([1, 2], 1, async (value) => value, controller.signal),
+      mapLimit([1, 2], 1, async (value: number) : Promise<number> => value, controller.signal),
     ).rejects.toMatchObject({ code: "interrupted" });
   });
 
-  it("limits work through a shared gate", async () => {
+  it("limits work through a shared gate", async () : Promise<void> => {
     const limit = createLimiter(2);
     let active = 0;
     let maximum = 0;
     await Promise.all(
-      [1, 2, 3, 4, 5, 6].map((value) =>
-        limit(async () => {
+      [1, 2, 3, 4, 5, 6].map((value: number) : Promise<number> =>
+        limit(async () : Promise<number> => {
           active++;
           maximum = Math.max(maximum, active);
-          await new Promise((resolve) => setTimeout(resolve, 2));
+          await new Promise((resolve: (value: unknown) => void) : NodeJS.Timeout => setTimeout(resolve, 2));
           active--;
           return value;
         }),
@@ -103,18 +103,18 @@ describe("parallel helpers", () => {
     expect(maximum).toBeLessThanOrEqual(2);
   });
 
-  it("validates the gate limit and releases after failures", async () => {
-    expect(() => createLimiter(0)).toThrow(FsError);
+  it("validates the gate limit and releases after failures", async () : Promise<void> => {
+    expect(() : <T>(fn: () => Promise<T>) => Promise<T> => createLimiter(0)).toThrow(FsError);
     const limit = createLimiter(1);
-    await expect(limit(async () => {
+    await expect(limit(async () : Promise<never> => {
       throw new Error("boom");
     })).rejects.toThrow("boom");
-    await expect(limit(async () => 1)).resolves.toBe(1);
+    await expect(limit(async () : Promise<number> => 1)).resolves.toBe(1);
   });
 
-  it("runs forEachLimit", async () => {
+  it("runs forEachLimit", async () : Promise<void> => {
     const seen: number[] = [];
-    await forEachLimit([1, 2, 3], 2, async (value) => {
+    await forEachLimit([1, 2, 3], 2, async (value: number) : Promise<void> => {
       seen.push(value);
     });
     expect(seen.sort()).toEqual([1, 2, 3]);

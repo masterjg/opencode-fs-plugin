@@ -3,12 +3,13 @@
  * license-wizard managed-header v1 EPL-2.0 short 73897e75828f
  */
 
-import * as fs from "node:fs/promises";
 import { Type, type Static } from "@sinclair/typebox";
+import * as fs from "node:fs/promises";
 import { FsError, fromErrno } from "../core/errors.js";
 import { resolveGid, resolveUid, walkAll } from "../core/fsutil.js";
 import { mapLimit } from "../core/parallel.js";
 import { textResult, type ToolSpec } from "../core/types.js";
+import type { RunContext, ToolResult } from "../core/types.js";
 
 const Schema = Type.Object(
   {
@@ -32,7 +33,7 @@ export const chownTool: ToolSpec<Input> = {
   schema: Schema,
   pipeable: false,
   mutates: true,
-  async run(ctx, input) {
+  async run(ctx: RunContext, input: { recursive?: boolean; noDereference?: boolean; user?: string; uid?: number; group?: string; gid?: number; paths: string[]; }) : Promise<ToolResult> {
     if (input.user !== undefined && input.uid !== undefined) {
       throw new FsError("user and uid are mutually exclusive.", "invalid");
     }
@@ -75,12 +76,12 @@ export const chownTool: ToolSpec<Input> = {
         }
       }
     }
-    await ctx.permission.assert(entries.map((entry) => ({
+    await ctx.permission.assert(entries.map((entry: { full: string; requested: string; outside: boolean; directory: boolean; }) : { target: { full: string; outside: boolean; requested: string; realAncestor: string; }; boundary: string; } => ({
       target: { full: entry.full, outside: entry.outside, requested: entry.requested, realAncestor: entry.full },
       boundary: ctx.sandbox.boundaryFor(entry.full, entry.directory ? "directory" : "file"),
     })));
 
-    await mapLimit(entries, ctx.concurrency, async (entry) => {
+    await mapLimit(entries, ctx.concurrency, async (entry: { full: string; requested: string; outside: boolean; directory: boolean; }) : Promise<void> => {
       try {
         const stats = await fs.lstat(entry.full);
         const nextUid = uid ?? Number(stats.uid);

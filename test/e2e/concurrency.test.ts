@@ -16,7 +16,7 @@ import { Sandbox } from "../../src/core/sandbox.js";
 
 const roots: string[] = [];
 
-afterEach(async () => {
+afterEach(async () : Promise<void> => {
   for (const root of roots.splice(0)) await fs.rm(root, { recursive: true, force: true });
 });
 
@@ -35,8 +35,8 @@ async function setup(): Promise<{ root: string; sb: Sandbox; }> {
   return { root, sb: await Sandbox.create(root) };
 }
 
-describe("parallel traversal", () => {
-  it("keeps explicit grep order under concurrency", async () => {
+describe("parallel traversal", () : void => {
+  it("keeps explicit grep order under concurrency", async () : Promise<void> => {
     const { sb } = await setup();
     const result = await runSpec(
       grepTool,
@@ -47,7 +47,7 @@ describe("parallel traversal", () => {
     expect(result.result.stdout.toString()).toBe("g1/b.log:hit b\ng1/a.log:hit a\n");
   });
 
-  it("recursive grep, find and du complete with concurrency", async () => {
+  it("recursive grep, find and du complete with concurrency", async () : Promise<void> => {
     const { root, sb } = await setup();
     const grep = await runSpec(
       grepTool,
@@ -74,7 +74,7 @@ describe("parallel traversal", () => {
     expect((await fs.stat(path.join(root, "modes/rec"))).mode & 0o777).toBe(0o700);
   });
 
-  it("lists and formats entries with bounded parallelism", async () => {
+  it("lists and formats entries with bounded parallelism", async () : Promise<void> => {
     const { sb } = await setup();
     const result = await runSpec(
       lsTool,

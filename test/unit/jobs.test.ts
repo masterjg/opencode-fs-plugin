@@ -13,7 +13,7 @@ import { makeRoot } from "../helpers.js";
 const dirs: string[] = [];
 const managers: JobManager[] = [];
 
-afterEach(async () => {
+afterEach(async () : Promise<void> => {
   for (const manager of managers.splice(0)) manager.dispose();
   for (const dir of dirs.splice(0)) await fs.rm(dir, { recursive: true, force: true });
 });
@@ -28,13 +28,13 @@ async function setup(): Promise<{ dir: string; manager: JobManager; }> {
 
 const ok = { content: "ok", metadata: { ok: true } };
 
-describe("JobManager", () => {
-  it("starts a running job and writes its status file", async () => {
+describe("JobManager", () : void => {
+  it("starts a running job and writes its status file", async () : Promise<void> => {
     const { dir, manager } = await setup();
     let release: (value: typeof ok) => void = (): void => {};
     const job = await manager.start(
       "cp",
-      () => new Promise((resolve) => (release = resolve)),
+      () : Promise<RenderedResult> => new Promise((resolve: (value: RenderedResult | PromiseLike<RenderedResult>) => void) : (value: RenderedResult | PromiseLike<RenderedResult>) => void => (release = resolve)),
     );
     expect(job.state).toBe("running");
     expect(manager.status(job.id).state).toBe("running");
@@ -47,9 +47,9 @@ describe("JobManager", () => {
     expect(waited.status.state).toBe("completed");
   });
 
-  it("records failures and returns their error", async () => {
+  it("records failures and returns their error", async () : Promise<void> => {
     const { manager } = await setup();
-    const job = await manager.start("grep", async () => {
+    const job = await manager.start("grep", async () : Promise<never> => {
       throw new Error("boom");
     });
     const waited = await manager.wait(job.id, 1000);
@@ -59,16 +59,16 @@ describe("JobManager", () => {
     expect(waited.result).toBeUndefined();
   });
 
-  it("cancels a running job through its signal", async () => {
+  it("cancels a running job through its signal", async () : Promise<void> => {
     const { manager } = await setup();
     let started!: () => void;
-    const ready = new Promise<void>((resolve) => (started = resolve));
+    const ready = new Promise<void>((resolve: (value: void | PromiseLike<void>) => void) : (value: void | PromiseLike<void>) => void => (started = resolve));
     const job = await manager.start(
       "rm",
-      (signal) =>
-        new Promise((_resolve, reject) => {
+      (signal: AbortSignal) : Promise<RenderedResult> =>
+        new Promise((_resolve: (value: RenderedResult | PromiseLike<RenderedResult>) => void, reject: (reason?: unknown) => void) : void => {
           started();
-          signal.addEventListener("abort", () => reject(new Error("aborted")), { once: true });
+          signal.addEventListener("abort", () : void => reject(new Error("aborted")), { once: true });
         }),
     );
     await ready;
@@ -78,20 +78,20 @@ describe("JobManager", () => {
     expect(waited.status.error).toBe("aborted");
   });
 
-  it("does not cancel a completed job", async () => {
+  it("does not cancel a completed job", async () : Promise<void> => {
     const { manager } = await setup();
-    const job = await manager.start("stat", async () => ok);
+    const job = await manager.start("stat", async () : Promise<{ content: string; metadata: { ok: boolean; }; }> => ok);
     const waited = await manager.wait(job.id, 1000);
     expect(waited.status.state).toBe("completed");
     expect(manager.cancel(job.id).state).toBe("completed");
   });
 
-  it("returns a timeout before the job finishes and can be waited again", async () => {
+  it("returns a timeout before the job finishes and can be waited again", async () : Promise<void> => {
     const { manager } = await setup();
     let release: (value: typeof ok) => void = (): void => {};
     const job = await manager.start(
       "tar",
-      () => new Promise((resolve) => (release = resolve)),
+      () : Promise<RenderedResult> => new Promise((resolve: (value: RenderedResult | PromiseLike<RenderedResult>) => void) : (value: RenderedResult | PromiseLike<RenderedResult>) => void => (release = resolve)),
     );
     const timedOut = await manager.wait(job.id, 10);
     expect(timedOut.timedOut).toBe(true);
@@ -103,7 +103,7 @@ describe("JobManager", () => {
     expect(completed.result).toEqual(ok);
   });
 
-  it("enforces the concurrency limit", async () => {
+  it("enforces the concurrency limit", async () : Promise<void> => {
     const dir = await makeRoot("fs-jobs-limit-");
     dirs.push(dir);
     const manager = new JobManager({ dir, limit: 1 });
@@ -111,43 +111,43 @@ describe("JobManager", () => {
     let release: (value: typeof ok) => void = (): void => {};
     const first = await manager.start(
       "cp",
-      () => new Promise((resolve) => (release = resolve)),
+      () : Promise<RenderedResult> => new Promise((resolve: (value: RenderedResult | PromiseLike<RenderedResult>) => void) : (value: RenderedResult | PromiseLike<RenderedResult>) => void => (release = resolve)),
     );
-    await expect(manager.start("cp", async () => ok)).rejects.toMatchObject({ code: "busy" });
+    await expect(manager.start("cp", async () : Promise<{ content: string; metadata: { ok: boolean; }; }> => ok)).rejects.toMatchObject({ code: "busy" });
     release(ok);
     await manager.wait(first.id, 1000);
-    const second = await manager.start("cp", async () => ok);
+    const second = await manager.start("cp", async () : Promise<{ content: string; metadata: { ok: boolean; }; }> => ok);
     expect((await manager.wait(second.id, 1000)).status.state).toBe("completed");
   });
 
-  it("reports a missing job", async () => {
+  it("reports a missing job", async () : Promise<void> => {
     const { manager } = await setup();
-    expect(() => manager.status("missing")).toThrow(FsError);
-    expect(() => manager.cancel("missing")).toThrow(FsError);
+    expect(() : JobStatus => manager.status("missing")).toThrow(FsError);
+    expect(() : JobStatus => manager.cancel("missing")).toThrow(FsError);
     await expect(manager.wait("missing", 10)).rejects.toMatchObject({ code: "not-found" });
   });
 
-  it("fails to start when the status directory cannot be created", async () => {
+  it("fails to start when the status directory cannot be created", async () : Promise<void> => {
     const dir = await makeRoot("fs-jobs-file-");
     dirs.push(dir);
     const file = path.join(dir, "not-a-dir");
     await fs.writeFile(file, "x");
     const manager = new JobManager({ dir: file });
     managers.push(manager);
-    await expect(manager.start("cp", async () => ok)).rejects.toThrow();
+    await expect(manager.start("cp", async () : Promise<{ content: string; metadata: { ok: boolean; }; }> => ok)).rejects.toThrow();
     expect(manager.list()).toEqual([]);
   });
 
-  it("aborts a job that exceeds the running TTL", async () => {
+  it("aborts a job that exceeds the running TTL", async () : Promise<void> => {
     const dir = await makeRoot("fs-jobs-running-ttl-");
     dirs.push(dir);
     const manager = new JobManager({ dir, ttlMs: 20 });
     managers.push(manager);
     const job = await manager.start(
       "cp",
-      (signal) =>
-        new Promise((_resolve, reject) => {
-          signal.addEventListener("abort", () => reject(new Error("ttl")), { once: true });
+      (signal: AbortSignal) : Promise<RenderedResult> =>
+        new Promise((_resolve: (value: RenderedResult | PromiseLike<RenderedResult>) => void, reject: (reason?: unknown) => void) : void => {
+          signal.addEventListener("abort", () : void => reject(new Error("ttl")), { once: true });
         }),
     );
     const waited = await manager.wait(job.id, 1000);
@@ -155,37 +155,37 @@ describe("JobManager", () => {
     expect(waited.status.error).toBe("ttl");
   });
 
-  it("removes completed jobs and status files after the cleanup TTL", async () => {
+  it("removes completed jobs and status files after the cleanup TTL", async () : Promise<void> => {
     const dir = await makeRoot("fs-jobs-cleanup-");
     dirs.push(dir);
     const manager = new JobManager({ dir, ttlMs: 20 });
     managers.push(manager);
-    const job = await manager.start("stat", async () => ok);
+    const job = await manager.start("stat", async () : Promise<{ content: string; metadata: { ok: boolean; }; }> => ok);
     await manager.wait(job.id, 1000);
-    await new Promise((resolve) => setTimeout(resolve, 60));
+    await new Promise((resolve: (value: unknown) => void) : NodeJS.Timeout => setTimeout(resolve, 60));
     expect(manager.list()).toEqual([]);
     await expect(fs.access(path.join(dir, `${job.id}.json`))).rejects.toThrow();
   });
 
-  it("lists jobs newest first and disposes running jobs", async () => {
+  it("lists jobs newest first and disposes running jobs", async () : Promise<void> => {
     const dir = await makeRoot("fs-jobs-list-");
     dirs.push(dir);
     let clock = 100;
-    const manager = new JobManager({ dir, now: () => clock++, ttlMs: 60_000 });
+    const manager = new JobManager({ dir, now: () : number => clock++, ttlMs: 60_000 });
     managers.push(manager);
     let release: (value: typeof ok) => void = (): void => {};
     const first = await manager.start(
       "cp",
-      () => new Promise((resolve) => (release = resolve)),
+      () : Promise<RenderedResult> => new Promise((resolve: (value: RenderedResult | PromiseLike<RenderedResult>) => void) : (value: RenderedResult | PromiseLike<RenderedResult>) => void => (release = resolve)),
     );
-    const second = await manager.start("stat", async () => ok);
-    expect(manager.list().map((job) => job.id)).toEqual([second.id, first.id]);
+    const second = await manager.start("stat", async () : Promise<{ content: string; metadata: { ok: boolean; }; }> => ok);
+    expect(manager.list().map((job: JobStatus) : string => job.id)).toEqual([second.id, first.id]);
     let aborted = false;
     const original = manager as unknown as {
       jobs: Map<string, { controller: AbortController; done: Promise<void> }>;
     };
     const running = original.jobs.get(first.id);
-    running?.controller.signal.addEventListener("abort", () => (aborted = true));
+    running?.controller.signal.addEventListener("abort", () : boolean => (aborted = true));
     // Capture the completion promise before dispose clears the map: `execute`
     // writes the final status file after the job settles, so the fixture
     // cleanup must wait for that write instead of racing it.

@@ -6,6 +6,8 @@
 import { Type, type Static } from "@sinclair/typebox";
 import { inputStream, lines } from "../core/stream.js";
 import { textResult, type ToolSpec } from "../core/types.js";
+import type { IO, RunContext, ToolResult } from "../core/types.js";
+import type { ResolvedTarget } from "../core/sandbox.js";
 
 const Schema = Type.Object(
   {
@@ -29,7 +31,7 @@ export const uniqTool: ToolSpec<Input> = {
   schema: Schema,
   pipeable: "filter",
   mutates: false,
-  async run(ctx, input, io) {
+  async run(ctx: RunContext, input: { paths?: string[]; count?: boolean; ignoreCase?: boolean; repeated?: boolean; uniqueOnly?: boolean; skipFields?: number; skipChars?: number; }, io: IO) : Promise<ToolResult> {
     const paths = input.paths ?? [];
     const targets = [];
     for (const requested of paths) {
@@ -37,7 +39,7 @@ export const uniqTool: ToolSpec<Input> = {
       targets.push({ requested, full: target.full, target });
     }
     if (targets.length > 0) {
-      await ctx.permission.assert(targets.map(({ target }) => ({ target, boundary: target.full })));
+      await ctx.permission.assert(targets.map(({ target }: { requested: string; full: string; target: ResolvedTarget; }) : { target: ResolvedTarget; boundary: string; } => ({ target, boundary: target.full })));
     }
 
     const output: string[] = [];
@@ -50,7 +52,7 @@ export const uniqTool: ToolSpec<Input> = {
       if (input.uniqueOnly === true && count > 1) return;
       output.push(`${input.count === true ? `${String(count).padStart(7)} ` : ""}${first}`);
     };
-    for await (const line of lines(inputStream(targets.map((target) => target.full), io.stdin))) {
+    for await (const line of lines(inputStream(targets.map((target: { requested: string; full: string; target: ResolvedTarget; }) : string => target.full), io.stdin))) {
       const comparable = compareKey(line.text, input);
       if (comparable === previous) {
         count++;
@@ -62,7 +64,7 @@ export const uniqTool: ToolSpec<Input> = {
       }
     }
     flush();
-    return textResult(output.map((line) => `${line}\n`).join(""), { lines: output.length });
+    return textResult(output.map((line: string) : string => `${line}\n`).join(""), { lines: output.length });
   },
 };
 

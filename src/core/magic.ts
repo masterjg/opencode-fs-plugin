@@ -37,7 +37,7 @@ const MAGIC: ReadonlyArray<{ readonly bytes: readonly number[]; readonly type: F
 export function detectFileType(data: Buffer): FileType {
   if (data.length === 0) return { description: "empty", mime: "inode/x-empty" };
   for (const entry of MAGIC) {
-    if (data.length >= entry.bytes.length && entry.bytes.every((byte, index) => data[index] === byte)) {
+    if (data.length >= entry.bytes.length && entry.bytes.every((byte: number, index: number) : boolean => data[index] === byte)) {
       return entry.type;
     }
   }
@@ -47,7 +47,7 @@ export function detectFileType(data: Buffer): FileType {
   if (!data.includes(0)) {
     const text = data.toString("utf8");
     if (!text.includes("\uFFFD")) {
-      const ascii = data.every((byte) => byte < 0x80);
+      const ascii = data.every((byte: number) : boolean => byte < 0x80);
       return ascii
         ? { description: "ASCII text", mime: "text/plain" }
         : { description: "UTF-8 Unicode text", mime: "text/plain; charset=utf-8" };

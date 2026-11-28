@@ -4,10 +4,10 @@
  */
 
 import { afterEach, describe, expect, it } from "vitest";
+import * as tar from "tar-stream";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
 import * as os from "node:os";
-import * as tar from "tar-stream";
 import { Sandbox } from "../../src/core/sandbox.js";
 import { cutTool } from "../../src/tools/cut.js";
 import { diffTool } from "../../src/tools/diff.js";
@@ -31,7 +31,7 @@ import { bufferStream, makeRoot, pathExists, runSpec } from "../helpers.js";
 const roots: string[] = [];
 const originalDataHome = process.env.XDG_DATA_HOME;
 
-afterEach(async () => {
+afterEach(async () : Promise<void> => {
   for (const root of roots.splice(0)) await fs.rm(root, { recursive: true, force: true });
   if (originalDataHome === undefined) delete process.env.XDG_DATA_HOME;
   else process.env.XDG_DATA_HOME = originalDataHome;
@@ -43,8 +43,8 @@ async function setup(): Promise<{ root: string; sb: Sandbox }> {
   return { root, sb: await Sandbox.create(root) };
 }
 
-describe("diff edge cases", () => {
-  it("covers directories, ignores, binary and brief modes", async () => {
+describe("diff edge cases", () : void => {
+  it("covers directories, ignores, binary and brief modes", async () : Promise<void> => {
     const { root, sb } = await setup();
     await fs.mkdir(path.join(root, "left/sub"), { recursive: true });
     await fs.mkdir(path.join(root, "right/sub"), { recursive: true });
@@ -75,7 +75,7 @@ describe("diff edge cases", () => {
     expect(mixed.result.stdout.toString()).toContain("directory");
   });
 
-  it("covers excluded directory names", async () => {
+  it("covers excluded directory names", async () : Promise<void> => {
     const { root, sb } = await setup();
     await fs.mkdir(path.join(root, "a"));
     await fs.mkdir(path.join(root, "b"));
@@ -86,8 +86,8 @@ describe("diff edge cases", () => {
   });
 });
 
-describe("mv and trash cross-device paths", () => {
-  it("falls back to copy-and-remove across filesystems", async () => {
+describe("mv and trash cross-device paths", () : void => {
+  it("falls back to copy-and-remove across filesystems", async () : Promise<void> => {
     const shm = await fs.mkdtemp("/dev/shm/fs-plugin-test-");
     roots.push(shm);
     const sb = await Sandbox.create(shm);
@@ -100,7 +100,7 @@ describe("mv and trash cross-device paths", () => {
     await fs.rm(destination, { force: true });
   });
 
-  it("reports cross-device trash failures", async () => {
+  it("reports cross-device trash failures", async () : Promise<void> => {
     const shm = await fs.mkdtemp("/dev/shm/fs-plugin-test-");
     roots.push(shm);
     const sb = await Sandbox.create(shm);
@@ -113,8 +113,8 @@ describe("mv and trash cross-device paths", () => {
   });
 });
 
-describe("archive edge cases", () => {
-  it("covers tar verbose, exclude, strip and symlinks", async () => {
+describe("archive edge cases", () : void => {
+  it("covers tar verbose, exclude, strip and symlinks", async () : Promise<void> => {
     const { root, sb } = await setup();
     await fs.mkdir(path.join(root, "dir/sub"), { recursive: true });
     await fs.writeFile(path.join(root, "dir/sub/a"), "a");
@@ -138,7 +138,7 @@ describe("archive edge cases", () => {
     expect((await fs.lstat(path.join(root, "out/link"))).isSymbolicLink()).toBe(true);
   });
 
-  it("rejects tar path traversal and symlink escapes", async () => {
+  it("rejects tar path traversal and symlink escapes", async () : Promise<void> => {
     const { root, sb } = await setup();
     const pack = tar.pack();
     pack.entry({ name: "../evil" }, "x");
@@ -161,7 +161,7 @@ describe("archive edge cases", () => {
     });
   });
 
-  it("covers zip symlinks and lazy list extraction", async () => {
+  it("covers zip symlinks and lazy list extraction", async () : Promise<void> => {
     const { root, sb } = await setup();
     await fs.mkdir(path.join(root, "dir"));
     await fs.writeFile(path.join(root, "dir/a"), "a");
@@ -177,8 +177,8 @@ describe("archive edge cases", () => {
   });
 });
 
-describe("misc edge cases", () => {
-  it("covers touch timestamp variants and stat unknown tokens", async () => {
+describe("misc edge cases", () : void => {
+  it("covers touch timestamp variants and stat unknown tokens", async () : Promise<void> => {
     const { root, sb } = await setup();
     await fs.writeFile(path.join(root, "a"), "a");
     await runSpec(touchTool, { paths: ["a"], timestamp: "0102030405" }, sb);
@@ -187,7 +187,7 @@ describe("misc edge cases", () => {
     expect(stat.result.stdout.toString()).toContain("%q");
   });
 
-  it("covers mv, ln, readlink, pipe, sed and uniq errors", async () => {
+  it("covers mv, ln, readlink, pipe, sed and uniq errors", async () : Promise<void> => {
     const { root, sb } = await setup();
     await fs.writeFile(path.join(root, "a"), "a");
     await expect(runSpec(lnTool, { sources: ["a"], destination: "a" }, sb)).rejects.toMatchObject({
@@ -205,7 +205,7 @@ describe("misc edge cases", () => {
     await expect(runSpec(uniqTool, { repeated: true }, sb)).rejects.toMatchObject({ code: "invalid" });
   });
 
-  it("covers cut, tr, gzip and du branches", async () => {
+  it("covers cut, tr, gzip and du branches", async () : Promise<void> => {
     const { root, sb } = await setup();
     await fs.writeFile(path.join(root, "a"), "a");
     await expect(runSpec(cutTool, { fields: "" }, sb, { stdin: bufferStream("x") })).rejects.toMatchObject({

@@ -23,7 +23,7 @@ import { bufferStream, makeRoot, runSpec } from "../helpers.js";
 
 const roots: string[] = [];
 
-afterEach(async () => {
+afterEach(async () : Promise<void> => {
   for (const root of roots.splice(0)) await fs.rm(root, { recursive: true, force: true });
 });
 
@@ -33,8 +33,8 @@ async function setup(): Promise<{ root: string; sb: Sandbox }> {
   return { root, sb: await Sandbox.create(root) };
 }
 
-describe("cat, head, tail, wc and tee", () => {
-  it("concatenates files and stdin with numbering", async () => {
+describe("cat, head, tail, wc and tee", () : void => {
+  it("concatenates files and stdin with numbering", async () : Promise<void> => {
     const { root, sb } = await setup();
     await fs.writeFile(path.join(root, "a"), "one\n\nthree\n");
     const plain = await runSpec(catTool, { paths: ["a"] }, sb);
@@ -48,7 +48,7 @@ describe("cat, head, tail, wc and tee", () => {
     expect(squeezed.result.stdout.toString()).toBe("a\n\nb\n");
   });
 
-it("takes heads and tails by lines and bytes", async () => {
+it("takes heads and tails by lines and bytes", async () : Promise<void> => {
     const { root, sb } = await setup();
     await fs.writeFile(path.join(root, "a"), "1\n2\n3\n4\n5\n");
     const head = await runSpec(headTool, { paths: ["a"], lines: 2 }, sb);
@@ -67,7 +67,7 @@ it("takes heads and tails by lines and bytes", async () => {
     expect(stdin.result.stdout.toString()).toBe("2\n3");
   });
 
-  it("counts lines, words, bytes, chars and max line length", async () => {
+  it("counts lines, words, bytes, chars and max line length", async () : Promise<void> => {
     const { root, sb } = await setup();
     await fs.writeFile(path.join(root, "a"), "one two\nthree\n");
     const counts = await runSpec(wcTool, { paths: ["a"] }, sb);
@@ -80,7 +80,7 @@ it("takes heads and tails by lines and bytes", async () => {
     expect(stdin.result.stdout.toString().trim()).toBe("2");
   });
 
-  it("tees stdin to files and stdout", async () => {
+  it("tees stdin to files and stdout", async () : Promise<void> => {
     const { root, sb } = await setup();
     const result = await runSpec(teeTool, { paths: ["a", "b"], content: "hello" }, sb);
     expect(result.result.stdout.toString()).toBe("hello");
@@ -91,8 +91,8 @@ it("takes heads and tails by lines and bytes", async () => {
   });
 });
 
-describe("sort, uniq, cut and tr", () => {
-  it("sorts numerically, uniquely and by field", async () => {
+describe("sort, uniq, cut and tr", () : void => {
+  it("sorts numerically, uniquely and by field", async () : Promise<void> => {
     const { sb } = await setup();
     const data = bufferStream("10 b\n2 a\n2 a\n");
     const numeric = await runSpec(sortTool, { numeric: true, unique: true }, sb, { stdin: data });
@@ -105,7 +105,7 @@ describe("sort, uniq, cut and tr", () => {
     expect(field.result.stdout.toString()).toBe("y a\nx B\n");
   });
 
-  it("filters adjacent duplicates and reports counts", async () => {
+  it("filters adjacent duplicates and reports counts", async () : Promise<void> => {
     const { sb } = await setup();
     const result = await runSpec(uniqTool, { count: true }, sb, { stdin: bufferStream("a\na\nb\n") });
     expect(result.result.stdout.toString()).toContain("2 a");
@@ -121,7 +121,7 @@ describe("sort, uniq, cut and tr", () => {
     expect(skipped.result.stdout.toString()).toBe("x a\n");
   });
 
-  it("cuts fields, characters and bytes", async () => {
+  it("cuts fields, characters and bytes", async () : Promise<void> => {
     const { sb } = await setup();
     const fields = await runSpec(cutTool, { fields: "1,3", delimiter: ":" }, sb, {
       stdin: bufferStream("a:b:c:d\n"),
@@ -142,7 +142,7 @@ describe("sort, uniq, cut and tr", () => {
     await expect(runSpec(cutTool, {}, sb, { stdin: bufferStream("x") })).rejects.toMatchObject({ code: "invalid" });
   });
 
-  it("translates, deletes and squeezes characters", async () => {
+  it("translates, deletes and squeezes characters", async () : Promise<void> => {
     const { sb } = await setup();
     const translate = await runSpec(trTool, { set1: "a-z", set2: "A-Z" }, sb, { stdin: bufferStream("abc\n") });
     expect(translate.result.stdout.toString()).toBe("ABC\n");
@@ -162,8 +162,8 @@ describe("sort, uniq, cut and tr", () => {
   });
 });
 
-describe("sed and grep", () => {
-  it("substitutes in streams and in place", async () => {
+describe("sed and grep", () : void => {
+  it("substitutes in streams and in place", async () : Promise<void> => {
     const { root, sb } = await setup();
     const stream = await runSpec(sedTool, { script: "s/foo/bar/g" }, sb, { stdin: bufferStream("foo foo\n") });
     expect(stream.result.stdout.toString()).toBe("bar bar\n");
@@ -182,7 +182,7 @@ describe("sed and grep", () => {
     });
   });
 
-  it("greps files and stdin with common flags", async () => {
+  it("greps files and stdin with common flags", async () : Promise<void> => {
     const { root, sb } = await setup();
     await fs.writeFile(path.join(root, "a"), "one\nError two\nthree\n");
     await fs.writeFile(path.join(root, "b"), "error\n");
@@ -216,8 +216,8 @@ describe("sed and grep", () => {
   });
 });
 
-describe("pipe", () => {
-  it("composes stages and writes output", async () => {
+describe("pipe", () : void => {
+  it("composes stages and writes output", async () : Promise<void> => {
     const { root, sb } = await setup();
     await fs.writeFile(path.join(root, "log"), "b\na\nb\nERROR\n");
     const result = await runSpec(
@@ -237,7 +237,7 @@ describe("pipe", () => {
     expect(result.result.metadata).toMatchObject({ output: "out" });
   });
 
-  it("rejects unknown, non-pipeable and empty stages", async () => {
+  it("rejects unknown, non-pipeable and empty stages", async () : Promise<void> => {
     const { sb } = await setup();
     await expect(runSpec(pipeTool, { stages: [{ tool: "nope" }] }, sb)).rejects.toMatchObject({
       code: "unsupported",

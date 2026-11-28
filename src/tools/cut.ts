@@ -7,6 +7,8 @@ import { Type, type Static } from "@sinclair/typebox";
 import { FsError } from "../core/errors.js";
 import { inputStream, lines } from "../core/stream.js";
 import { textResult, type ToolSpec } from "../core/types.js";
+import type { IO, RunContext, ToolResult } from "../core/types.js";
+import type { ResolvedTarget } from "../core/sandbox.js";
 
 const Schema = Type.Object(
   {
@@ -32,7 +34,7 @@ export const cutTool: ToolSpec<Input> = {
   schema: Schema,
   pipeable: "filter",
   mutates: false,
-  async run(ctx, input, io) {
+  async run(ctx: RunContext, input: { paths?: string[]; outputDelimiter?: string; bytes?: string; fields?: string; characters?: string; delimiter?: string; complement?: boolean; onlyDelimited?: boolean; }, io: IO) : Promise<ToolResult> {
     const mode = input.fields !== undefined ? "fields" : input.characters !== undefined ? "chars" : input.bytes !== undefined ? "bytes" : "";
     if (!mode) throw new FsError("cut requires fields, characters, or bytes.", "invalid");
     /* v8 ignore next */
@@ -44,11 +46,11 @@ export const cutTool: ToolSpec<Input> = {
       targets.push({ requested, full: target.full, target });
     }
     if (targets.length > 0) {
-      await ctx.permission.assert(targets.map(({ target }) => ({ target, boundary: target.full })));
+      await ctx.permission.assert(targets.map(({ target }: { requested: string; full: string; target: ResolvedTarget; }) : { target: ResolvedTarget; boundary: string; } => ({ target, boundary: target.full })));
     }
 
     const output: string[] = [];
-    for await (const line of lines(inputStream(targets.map((target) => target.full), io.stdin))) {
+    for await (const line of lines(inputStream(targets.map((target: { requested: string; full: string; target: ResolvedTarget; }) : string => target.full), io.stdin))) {
       if (mode === "fields") {
         const delimiter = input.delimiter ?? "\t";
         if (input.onlyDelimited === true && !line.text.includes(delimiter)) {
@@ -59,11 +61,11 @@ export const cutTool: ToolSpec<Input> = {
         const selected = select(fields, ranges, input.complement === true);
         output.push(selected.join(input.outputDelimiter ?? delimiter));
       } else {
-        const units = mode === "chars" ? [...line.text] : [...Buffer.from(line.text, "utf8")].map((byte) => String.fromCharCode(byte));
+        const units = mode === "chars" ? [...line.text] : [...Buffer.from(line.text, "utf8")].map((byte: number) : string => String.fromCharCode(byte));
         output.push(select(units, ranges, input.complement === true).join(""));
       }
     }
-    return textResult(output.map((line) => `${line}\n`).join(""), { lines: output.length });
+    return textResult(output.map((line: string) : string => `${line}\n`).join(""), { lines: output.length });
   },
 };
 
@@ -92,7 +94,7 @@ function select<T>(items: T[], ranges: Array<{ start: number; end: number }>, co
   const output: T[] = [];
   for (let index = 0; index < items.length; index++) {
     const position = index + 1;
-    const selected = ranges.some((range) => position >= range.start && position <= range.end);
+    const selected = ranges.some((range: { start: number; end: number; }) : boolean => position >= range.start && position <= range.end);
     if (selected !== complement) output.push(items[index] as T);
   }
   return output;

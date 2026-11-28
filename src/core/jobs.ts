@@ -134,9 +134,9 @@ export class JobManager {
 
   list(owner: string = LOCAL_OWNER): JobStatus[] {
     return [...this.jobs.values()]
-      .filter((job) => job.owner === owner)
-      .sort((a, b) => b.startedAt - a.startedAt)
-      .map((job) => snapshot(job));
+      .filter((job: JobRecord) : boolean => job.owner === owner)
+      .sort((a: JobRecord, b: JobRecord) : number => b.startedAt - a.startedAt)
+      .map((job: JobRecord) : JobStatus => snapshot(job));
   }
 
   async wait(id: string, timeoutMs: number, owner: string = LOCAL_OWNER): Promise<JobWait> {
@@ -147,9 +147,9 @@ export class JobManager {
       await job.done;
       return { status: snapshot(job), timedOut: false, ...(job.result ? { result: job.result } : {}) };
     }
-    await new Promise<void>((resolve) => {
+    await new Promise<void>((resolve: (value: void | PromiseLike<void>) => void) : void => {
       const timer = setTimeout(resolve, timeoutMs);
-      void job.done.then(() => {
+      void job.done.then(() : void => {
         clearTimeout(timer);
         resolve();
       });
@@ -179,15 +179,14 @@ export class JobManager {
    * Reserve both a running slot and a retained slot. The check, eviction and
    * insertion run under one admission lock, so two concurrent starts cannot
    * both observe free capacity and then both insert.
-
- *
- * @param {string} tool
- * @param {string} owner
- * @returns {Promise<JobRecord>}
- */
+   *
+   * @param {string} tool
+   * @param {string} owner
+   * @returns {Promise<JobRecord>}
+   */
   private async admit(tool: string, owner: string): Promise<JobRecord> {
     if (owner.length === 0) throw new FsError("job owner is required.", "invalid");
-    return this.withAdmission(async () => {
+    return this.withAdmission(async () : Promise<JobRecord> => {
       if (this.runningCount() >= this.limit) {
         throw new FsError(`background job limit reached (${this.limit} running).`, "busy");
       }
@@ -212,7 +211,7 @@ export class JobManager {
   private async withAdmission<T>(task: () => Promise<T>): Promise<T> {
     const previous = this.admission;
     let release!: () => void;
-    this.admission = new Promise<void>((resolve) => {
+    this.admission = new Promise<void>((resolve: (value: void | PromiseLike<void>) => void) : void => {
       release = resolve;
     });
     await previous;
@@ -227,10 +226,9 @@ export class JobManager {
    * Evict the oldest finished jobs until one slot remains for a new job.
    * Running jobs are never evicted; if only running jobs remain, the caller
    * fails with `busy` rather than growing the retained window.
-
- *
- * @returns {Promise<void>}
- */
+   *
+   * @returns {Promise<void>}
+   */
   private async ensureCapacity(): Promise<void> {
     while (this.jobs.size >= this.retainedLimit) {
       const victim = this.oldestFinished();
@@ -247,7 +245,7 @@ export class JobManager {
       await victim.done;
       clearTimeout(victim.timer);
       /* v8 ignore next -- retained status-file cleanup is best-effort */
-      await fs.rm(victim.statusPath, { force: true }).catch(() => {});
+      await fs.rm(victim.statusPath, { force: true }).catch(() : void => {});
     }
   }
 
@@ -280,13 +278,13 @@ export class JobManager {
     } finally {
       job.finishedAt = this.now();
       /* v8 ignore next 3 -- a status-file write failure must not lose the job result */
-      await this.write(job).catch(() => {});
+      await this.write(job).catch(() : void => {});
       this.armCleanup(job);
     }
   }
 
   private armRunningDeadline(job: JobRecord): void {
-    job.timer = setTimeout(() => {
+    job.timer = setTimeout(() : void => {
       job.controller.abort();
     }, this.ttlMs);
     job.timer.unref();
@@ -294,10 +292,10 @@ export class JobManager {
 
   private armCleanup(job: JobRecord): void {
     clearTimeout(job.timer);
-    job.timer = setTimeout(() => {
+    job.timer = setTimeout(() : void => {
       this.jobs.delete(job.id);
       /* v8 ignore next -- status-file cleanup is best-effort */
-      void fs.rm(job.statusPath, { force: true }).catch(() => {});
+      void fs.rm(job.statusPath, { force: true }).catch(() : void => {});
     }, this.ttlMs);
     job.timer.unref();
   }
@@ -332,10 +330,9 @@ export class JobManager {
    * directory keeps working; any symlink, non-directory, root, or inaccessible
    * component fails before a chmod or write. A resolve/check-to-syscall race
    * remains possible, so this is a guardrail, not a kernel boundary.
-
- *
- * @returns {Promise<void>}
- */
+   *
+   * @returns {Promise<void>}
+   */
   private async ensureDir(): Promise<void> {
     const absolute = path.resolve(this.dir);
     const root = path.parse(absolute).root;

@@ -51,11 +51,10 @@ export class PermissionGate {
    * An empty list is a deliberate wildcard request; any other list saves its
    * exact resources, so "allow always" never widens a specific host or path to
    * every resource of the action.
-
- *
- * @param {readonly string[]} resources
- * @returns {Promise<void>}
- */
+   *
+   * @param {readonly string[]} resources
+   * @returns {Promise<void>}
+   */
   async assertTrusted(resources: readonly string[]): Promise<void> {
     await this.assertAction(resources.length === 0 ? ["*"] : [...resources]);
   }
@@ -69,7 +68,7 @@ export class PermissionGate {
     await this.assertExternal(entries);
 
     const resources = unique(
-      entries.map((entry) =>
+      entries.map((entry: PermissionEntry) : string =>
         entry.target.outside
           ? slash(entry.target.full)
           : (entry.resource ?? this.sandboxResource(entry.target.full)),
@@ -81,13 +80,12 @@ export class PermissionGate {
   /**
    * Assert only the external_directory boundary for targets outside the
    * project, without asserting this gate's action on their paths.
-
- *
- * @param {readonly PermissionEntry[]} entries
- * @returns {Promise<void>}
- */
+   *
+   * @param {readonly PermissionEntry[]} entries
+   * @returns {Promise<void>}
+   */
   async assertExternal(entries: readonly PermissionEntry[]): Promise<void> {
-    const external = entries.filter((entry) => entry.target.outside);
+    const external = entries.filter((entry: PermissionEntry) : boolean => entry.target.outside);
     const boundaries = new Map<string, string[]>();
     for (const entry of external) {
       const dir = path.resolve(entry.boundary);
@@ -102,7 +100,7 @@ export class PermissionGate {
         ...this.base(),
         action: "external_directory",
         resources: [`${slash(dir)}/*`],
-        save: repoRoots.map((root) => `${slash(root)}/*`),
+        save: repoRoots.map((root: string) : string => `${slash(root)}/*`),
       });
     }
   }
@@ -111,11 +109,10 @@ export class PermissionGate {
    * `save` mirrors the asserted resources so a persisted "allow always" rule
    * stays as narrow as the request. The only wildcard is the explicit `*` the
    * caller asked for (an empty-call default or a supplied wildcard).
-
- *
- * @param {string[]} resources
- * @returns {Promise<void>}
- */
+   *
+   * @param {string[]} resources
+   * @returns {Promise<void>}
+   */
   private async assertAction(resources: string[]): Promise<void> {
     await this.assertPermission({
       ...this.base(),

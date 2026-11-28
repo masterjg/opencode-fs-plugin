@@ -32,7 +32,7 @@ import { makeOutside, makeRoot, pathExists, runSpec } from "../helpers.js";
 
 const roots: string[] = [];
 
-afterEach(async () => {
+afterEach(async () : Promise<void> => {
   for (const root of roots.splice(0)) await fs.rm(root, { recursive: true, force: true });
 });
 
@@ -67,7 +67,7 @@ const HTTP_PORTS = [8080, 8000, 8888, 3000, 5000] as const;
 /** RFC 1918 only: the fixture must never reach a public or loopback address. */
 function isPrivateIPv4(address: string): boolean {
   const octets = address.split(".").map(Number);
-  if (octets.length !== 4 || octets.some((octet) => !Number.isInteger(octet))) return false;
+  if (octets.length !== 4 || octets.some((octet: number) : boolean => !Number.isInteger(octet))) return false;
   const [a, b] = octets as [number, number, number, number];
   return a === 10 || (a === 192 && b === 168) || (a === 172 && b >= 16 && b <= 31);
 }
@@ -98,22 +98,22 @@ async function startLocalFixture(address: string): Promise<LocalFixture> {
   let connections = 0;
   for (const candidate of [...HTTP_PORTS, 0]) {
     const sockets = new Set<net.Socket>();
-    const server = net.createServer((socket) => {
+    const server = net.createServer((socket: net.Socket) : void => {
       connections++;
       sockets.add(socket);
-      socket.on("close", () => sockets.delete(socket));
-      socket.on("error", () => {});
-      socket.once("data", () => {
+      socket.on("close", () : boolean => sockets.delete(socket));
+      socket.on("error", () : void => {});
+      socket.once("data", () : void => {
         socket.end("HTTP/1.1 204 No Content\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
       });
       socket.resume();
     });
-    server.on("error", () => {});
+    server.on("error", () : void => {});
     try {
-      await new Promise<void>((resolve, reject) => {
+      await new Promise<void>((resolve: (value: void | PromiseLike<void>) => void, reject: (reason?: unknown) => void) : void => {
         const onError = (error: Error): void => reject(error);
         server.once("error", onError);
-        server.listen(candidate, address, () => {
+        server.listen(candidate, address, () : void => {
           server.off("error", onError);
           resolve();
         });
@@ -126,18 +126,18 @@ async function startLocalFixture(address: string): Promise<LocalFixture> {
     return {
       address,
       port: bound.port,
-      connections: () => connections,
-      close: async () => {
+      connections: () : number => connections,
+      close: async () : Promise<void> => {
         for (const socket of sockets) socket.destroy();
-        await new Promise<void>((resolve) => server.close(() => resolve()));
+        await new Promise<void>((resolve: (value: void | PromiseLike<void>) => void) : net.Server => server.close(() : void => resolve()));
       },
     };
   }
   throw new Error(`no local TCP fixture port available on ${address}`);
 }
 
-describe("command", () => {
-  it("runs a permitted command and returns JSON", async () => {
+describe("command", () : void => {
+  it("runs a permitted command and returns JSON", async () : Promise<void> => {
     const { sb } = await setup();
     const result = await runSpec(
       commandTool,
@@ -151,7 +151,7 @@ describe("command", () => {
     );
   });
 
-  it("passes only proxy settings beyond the preset environment allowlist", async () => {
+  it("passes only proxy settings beyond the preset environment allowlist", async () : Promise<void> => {
     const { sb } = await setup();
     const original = {
       HTTPS_PROXY: process.env.HTTPS_PROXY,
@@ -193,7 +193,7 @@ describe("command", () => {
     }
   });
 
-  it("captures stderr and a non-zero exit code", async () => {
+  it("captures stderr and a non-zero exit code", async () : Promise<void> => {
     const { sb } = await setup();
     const result = await runSpec(
       commandTool,
@@ -205,7 +205,7 @@ describe("command", () => {
     expect(result.result.exitCode).toBe(1);
   });
 
-  it("rejects commands the fs_command permission denies", async () => {
+  it("rejects commands the fs_command permission denies", async () : Promise<void> => {
     const { sb } = await setup();
     await expect(
       runSpec(commandTool, { command: "rm", args: ["-rf", "."] }, sb, { allowCommands: ["node"] }),
@@ -215,7 +215,7 @@ describe("command", () => {
     ).rejects.toThrow("permission denied by test");
   });
 
-  it("rejects paths and shell syntax in the command name", async () => {
+  it("rejects paths and shell syntax in the command name", async () : Promise<void> => {
     const { sb } = await setup();
     for (const command of ["/bin/node", "node -e x", "node;rm", "../node"]) {
       await expect(runSpec(commandTool, { command }, sb, { allowCommands: [command] })).rejects.toMatchObject({
@@ -224,7 +224,7 @@ describe("command", () => {
     }
   });
 
-  it("passes arguments verbatim without a shell", async () => {
+  it("passes arguments verbatim without a shell", async () : Promise<void> => {
     const { sb } = await setup();
     const result = await runSpec(
       commandTool,
@@ -238,7 +238,7 @@ describe("command", () => {
     expect(parsed(result).stdout).toBe("a;b|c|d|$HOME\n");
   });
 
-  it("resolves cwd inside the sandbox", async () => {
+  it("resolves cwd inside the sandbox", async () : Promise<void> => {
     const { root, sb } = await setup();
     await fs.mkdir(path.join(root, "sub"));
     const result = await runSpec(
@@ -254,7 +254,7 @@ describe("command", () => {
     ).rejects.toMatchObject({ code: "not-directory" });
   });
 
-  it("feeds direct stdin", async () => {
+  it("feeds direct stdin", async () : Promise<void> => {
     const { sb } = await setup();
     const result = await runSpec(
       commandTool,
@@ -265,7 +265,7 @@ describe("command", () => {
     expect(parsed(result).stdout).toBe("hello");
   });
 
-  it("times out and kills the process", async () => {
+  it("times out and kills the process", async () : Promise<void> => {
     const { sb } = await setup();
     const result = await runSpec(
       commandTool,
@@ -276,10 +276,10 @@ describe("command", () => {
     expect(parsed(result)).toMatchObject({ timedOut: true, exitCode: 124 });
   });
 
-  it("aborts on the signal and refuses a pre-aborted signal", async () => {
+  it("aborts on the signal and refuses a pre-aborted signal", async () : Promise<void> => {
     const { sb } = await setup();
     const controller = new AbortController();
-    setTimeout(() => controller.abort(), 100);
+    setTimeout(() : void => controller.abort(), 100);
     const result = await runSpec(
       commandTool,
       { command: "node", args: ["-e", "setTimeout(() => {}, 10000)"], timeoutMs: 5000 },
@@ -298,7 +298,7 @@ describe("command", () => {
     ).rejects.toMatchObject({ code: "interrupted" });
   });
 
-  it("returns the full stdout", async () => {
+  it("returns the full stdout", async () : Promise<void> => {
     const { sb } = await setup();
     const result = await runSpec(
       commandTool,
@@ -312,7 +312,7 @@ describe("command", () => {
     expect(parsed(result).stdout).toBe("abcdef");
   });
 
-  it("rejects a permitted command that does not exist", async () => {
+  it("rejects a permitted command that does not exist", async () : Promise<void> => {
     const { sb } = await setup();
     await expect(
       runSpec(commandTool, { command: "definitely-not-a-command" }, sb, {
@@ -321,14 +321,14 @@ describe("command", () => {
     ).rejects.toBeInstanceOf(FsError);
   });
 
-  it("rejects NUL bytes in arguments", async () => {
+  it("rejects NUL bytes in arguments", async () : Promise<void> => {
     const { sb } = await setup();
     await expect(
       runSpec(commandTool, { command: "node", args: ["a\0b"] }, sb, { allowCommands: ["node"] }),
     ).rejects.toMatchObject({ code: "invalid" });
   });
 
-  it("returns exit code 1 when the child is killed by a signal", async () => {
+  it("returns exit code 1 when the child is killed by a signal", async () : Promise<void> => {
     const { sb } = await setup();
     const result = await runSpec(
       commandTool,
@@ -339,7 +339,7 @@ describe("command", () => {
     expect(parsed(result)).toMatchObject({ exitCode: 1, signal: "SIGTERM" });
   });
 
-  it("returns the full stderr", async () => {
+  it("returns the full stderr", async () : Promise<void> => {
     const { sb } = await setup();
     const result = await runSpec(
       commandTool,
@@ -350,7 +350,7 @@ describe("command", () => {
     expect(parsed(result).stderr).toBe("abcdef");
   });
 
-  it("forces SIGKILL when the child ignores SIGTERM", async () => {
+  it("forces SIGKILL when the child ignores SIGTERM", async () : Promise<void> => {
     const { sb } = await setup();
     const result = await runSpec(
       commandTool,
@@ -365,7 +365,7 @@ describe("command", () => {
     expect(parsed(result)).toMatchObject({ timedOut: true, exitCode: 124 });
   });
 
-  it("survives a child closing stdin before the write completes", async () => {
+  it("survives a child closing stdin before the write completes", async () : Promise<void> => {
     const { sb } = await setup();
     const result = await runSpec(
       commandTool,
@@ -376,7 +376,7 @@ describe("command", () => {
     expect(parsed(result)).toMatchObject({ exitCode: 0 });
   });
 
-  it("works as a pipe source", async () => {
+  it("works as a pipe source", async () : Promise<void> => {
     const { sb } = await setup();
     const result = await runSpec(
       pipeTool,
@@ -391,13 +391,13 @@ describe("command", () => {
     );
     expect(result.result.stdout.toString()).toBe("abc");
     expect(
-      result.requests.some((request) => request.action === "fs_command" && request.resources.includes("*")),
+      result.requests.some((request: PermissionAssertInput) : boolean => request.action === "fs_command" && request.resources.includes("*")),
     ).toBe(false);
   });
 
   it.skipIf(PRIVATE_IPV4 === undefined)(
     "a pipe command stage asserts exact resources without a wildcard",
-    async ({ skip }) => {
+    async ({ skip }: TestContext & object) : Promise<void> => {
       const address = PRIVATE_IPV4;
       if (address === undefined) throw new Error("no private interface for the relay fixture");
       const fixture = await startLocalFixture(address);
@@ -421,13 +421,13 @@ describe("command", () => {
           sb,
           { allowCommands: ["node"] },
         );
-        const commandRequests = result.requests.filter((request) => request.action === "fs_command");
+        const commandRequests = result.requests.filter((request: PermissionAssertInput) : boolean => request.action === "fs_command");
         expect(commandRequests.length).toBeGreaterThan(0);
-        expect(commandRequests.every((request) => !request.resources.includes("*"))).toBe(true);
-        expect(commandRequests.some((request) => request.resources.includes("node"))).toBe(true);
-        expect(commandRequests.every((request) => !request.resources.includes(sb.root))).toBe(true);
+        expect(commandRequests.every((request: PermissionAssertInput) : boolean => !request.resources.includes("*"))).toBe(true);
+        expect(commandRequests.some((request: PermissionAssertInput) : boolean => request.resources.includes("node"))).toBe(true);
+        expect(commandRequests.every((request: PermissionAssertInput) : boolean => !request.resources.includes(sb.root))).toBe(true);
         const networkRequest = result.requests.some(
-          (request) =>
+          (request: PermissionAssertInput) : boolean =>
             request.action === "fs_command_network" && request.resources.includes(fixture.address),
         );
         if (!networkRequest) {
@@ -442,13 +442,13 @@ describe("command", () => {
     },
   );
 
-  it("aborts during setup before a relay or child starts", async () => {
+  it("aborts during setup before a relay or child starts", async () : Promise<void> => {
     const { sb } = await setup();
     const controller = new AbortController();
-    async function* stdin(): AsyncGenerator<Buffer> {
+    const stdin = async function* (): AsyncGenerator<Buffer> {
       controller.abort();
       yield Buffer.from("x");
-    }
+    };
     await expect(
       runSpec(commandTool, { command: "node", args: ["-e", ""] }, sb, {
         allowCommands: ["node"],
@@ -458,7 +458,7 @@ describe("command", () => {
     ).rejects.toMatchObject({ code: "interrupted" });
   });
 
-  it("does not grant an external path from the child's stderr", async () => {
+  it("does not grant an external path from the child's stderr", async () : Promise<void> => {
     const { sb } = await setup();
     const outside = await makeOutside();
     roots.push(outside.dir);
@@ -477,15 +477,15 @@ describe("command", () => {
     expect(body).toMatchObject({ exitCode: 1, sandboxBlocked: true, externalPaths: [] });
     expect(
       result.requests.some(
-        (request) =>
+        (request: PermissionAssertInput) : boolean =>
           request.action === "external_directory" &&
-          request.resources.some((resource) => resource.includes(outside.dir)),
+          request.resources.some((resource: string) : boolean => resource.includes(outside.dir)),
       ),
     ).toBe(false);
     expect(await fs.readFile(file, "utf8")).toBe("old\n");
   });
 
-  it("reports a denied external write without a path grant", async () => {
+  it("reports a denied external write without a path grant", async () : Promise<void> => {
     const { sb } = await setup();
     const outside = await makeOutside();
     roots.push(outside.dir);
@@ -509,14 +509,14 @@ describe("command", () => {
     expect(parsed(result).stderr).toMatch(/EACCES|EPERM|EROFS/);
     expect(
       result.requests.some(
-        (request) =>
+        (request: PermissionAssertInput) : boolean =>
           request.action === "external_directory" &&
-          request.resources.some((resource) => resource.includes(outside.dir)),
+          request.resources.some((resource: string) : boolean => resource.includes(outside.dir)),
       ),
     ).toBe(false);
   });
 
-  it("never grants paths printed by the child", async () => {
+  it("never grants paths printed by the child", async () : Promise<void> => {
     const { sb } = await setup();
     const outside = await makeOutside();
     roots.push(outside.dir);
@@ -531,16 +531,16 @@ describe("command", () => {
     });
     expect(
       result.requests.some(
-        (request) =>
+        (request: PermissionAssertInput) : boolean =>
           request.action === "external_directory" &&
-          request.resources.some((resource) => resource.includes(fake)),
+          request.resources.some((resource: string) : boolean => resource.includes(fake)),
       ),
     ).toBe(false);
     expect(parsed(result).externalPaths).toEqual([]);
-    expect(await fs.readFile(fake, "utf8").catch(() => "missing")).toBe("missing");
+    expect(await fs.readFile(fake, "utf8").catch(() : string => "missing")).toBe("missing");
   });
 
-  it.skipIf(PRIVATE_IPV4 === undefined)("runs without networking by default", async () => {
+  it.skipIf(PRIVATE_IPV4 === undefined)("runs without networking by default", async () : Promise<void> => {
     const address = PRIVATE_IPV4;
     if (address === undefined) throw new Error("no private interface for the relay fixture");
     const fixture = await startLocalFixture(address);
@@ -559,7 +559,7 @@ describe("command", () => {
       });
       const body = parsed(result);
       if (body.networkMode === "disabled") {
-        expect(result.requests.some((request) => request.action === "fs_command_network")).toBe(false);
+        expect(result.requests.some((request: PermissionAssertInput) : boolean => request.action === "fs_command_network")).toBe(false);
         expect(body.network).toBe(false);
       } else {
         expect(body).toMatchObject({
@@ -570,7 +570,7 @@ describe("command", () => {
         expect(fixture.connections()).toBeGreaterThan(0);
         expect(
           result.requests.some(
-            (request) =>
+            (request: PermissionAssertInput) : boolean =>
               request.action === "fs_command_network" && request.resources.includes(fixture.address),
           ),
         ).toBe(true);
@@ -580,7 +580,7 @@ describe("command", () => {
     }
   });
 
-  it("reports a repeated denied path without inventing a grant", async () => {
+  it("reports a repeated denied path without inventing a grant", async () : Promise<void> => {
     const { sb } = await setup();
     const outside = await makeOutside();
     roots.push(outside.dir);
@@ -604,14 +604,14 @@ describe("command", () => {
     });
     expect(
       result.requests.some(
-        (request) =>
+        (request: PermissionAssertInput) : boolean =>
           request.action === "external_directory" &&
-          request.resources.some((resource) => resource.includes(outside.dir)),
+          request.resources.some((resource: string) : boolean => resource.includes(outside.dir)),
       ),
     ).toBe(false);
   });
 
-  it("kills detached descendants", async () => {
+  it("kills detached descendants", async () : Promise<void> => {
     const { root, sb } = await setup();
     const out = path.join(root, "child.alive");
     const script = [
@@ -621,18 +621,18 @@ describe("command", () => {
       "process.exit(0);",
     ].join("");
     await runSpec(commandTool, { command: "node", args: ["-e", script] }, sb, { allowCommands: ["node"] });
-    await new Promise((resolve) => setTimeout(resolve, 1500));
+    await new Promise((resolve: (value: unknown) => void) : NodeJS.Timeout => setTimeout(resolve, 1500));
     expect(await pathExists(out)).toBe(false);
   });
 
-  it("reports a missing executable", async () => {
+  it("reports a missing executable", async () : Promise<void> => {
     const { sb } = await setup();
     await expect(
       runSpec(commandTool, { command: "missing-exec-command" }, sb, { allowCommands: ["missing-exec-command"] }),
     ).rejects.toMatchObject({ code: "not-found" });
   });
 
-  it("maps a piped non-zero exit to 1", async () => {
+  it("maps a piped non-zero exit to 1", async () : Promise<void> => {
     const { sb } = await setup();
     const result = await runSpec(
       pipeTool,
@@ -648,7 +648,7 @@ describe("command", () => {
     expect(result.result.metadata?.stages?.[0]).toMatchObject({ tool: "command", exitCode: 1 });
   });
 
-  it("works as a pipe filter", async () => {
+  it("works as a pipe filter", async () : Promise<void> => {
     const { root, sb } = await setup();
     await fs.writeFile(path.join(root, "in.txt"), "xyz\n");
     const result = await runSpec(
@@ -666,7 +666,7 @@ describe("command", () => {
     expect(result.result.stdout.toString()).toBe("xyz\n");
   });
 
-  it("applies stdin backpressure in a pipe", async () => {
+  it("applies stdin backpressure in a pipe", async () : Promise<void> => {
     const { sb } = await setup();
     const input = "x".repeat(2_000_000);
     const result = await runSpec(
@@ -685,8 +685,8 @@ describe("command", () => {
   });
 });
 
-describe("command paths", () => {
-  it("prepends configured paths to the child PATH and keeps the host PATH after them", async () => {
+describe("command paths", () : void => {
+  it("prepends configured paths to the child PATH and keeps the host PATH after them", async () : Promise<void> => {
     const { sb } = await setup();
     const extra = await makeCommandPath("fs-command-path-");
     const result = await runSpec(
@@ -700,7 +700,7 @@ describe("command paths", () => {
     expect(seen.endsWith(process.env.PATH ?? "")).toBe(true);
   });
 
-  it("resolves a command from a configured path before the host PATH", async () => {
+  it("resolves a command from a configured path before the host PATH", async () : Promise<void> => {
     const { sb } = await setup();
     const first = await makeCommandPath("fs-command-first-");
     const second = await makeCommandPath("fs-command-second-");
@@ -729,7 +729,7 @@ describe("command paths", () => {
     }
   });
 
-  it("uses a configured path in a pipe stage", async () => {
+  it("uses a configured path in a pipe stage", async () : Promise<void> => {
     const { sb } = await setup();
     const dir = await makeCommandPath("fs-command-pipe-");
     await writeProbe(dir, "fs-command-probe", 'process.stdout.write("piped")');
@@ -742,7 +742,7 @@ describe("command paths", () => {
     expect(result.result.stdout.toString()).toBe("piped");
   });
 
-  it("uses only the configured paths for the child PATH when PATH is unset or empty", async () => {
+  it("uses only the configured paths for the child PATH when PATH is unset or empty", async () : Promise<void> => {
     const { sb } = await setup();
     const dir = await makeCommandPath("fs-command-nopath-");
     await writeProbe(dir, "fs-command-probe", 'process.stdout.write(process.env.PATH??"")');
@@ -765,7 +765,7 @@ describe("command paths", () => {
     }
   });
 
-  it("does not add executable names to the fs_command allowlist", async () => {
+  it("does not add executable names to the fs_command allowlist", async () : Promise<void> => {
     const { sb } = await setup();
     const dir = await makeCommandPath("fs-command-deny-");
     await writeProbe(dir, "fs-command-probe", 'process.stdout.write("ran")');
@@ -777,7 +777,7 @@ describe("command paths", () => {
     ).rejects.toThrow("permission denied by test");
   });
 
-  it("rejects config-only fields in the tool input", async () => {
+  it("rejects config-only fields in the tool input", async () : Promise<void> => {
     const { sb } = await setup();
     for (const extra of [
       { commandPaths: ["/tmp"] },
@@ -790,7 +790,7 @@ describe("command paths", () => {
     }
   });
 
-  it("validates and canonicalizes the commandPaths option", async () => {
+  it("validates and canonicalizes the commandPaths option", async () : Promise<void> => {
     const { root } = await setup();
     await fs.mkdir(path.join(root, "sub"));
     await fs.writeFile(path.join(root, "file"), "x");
@@ -821,7 +821,7 @@ describe("command paths", () => {
     ).resolves.toEqual([outside]);
   });
 
-  it("reports the first configured entry's error in configured order", async () => {
+  it("reports the first configured entry's error in configured order", async () : Promise<void> => {
     const { root } = await setup();
     await expect(
       resolveCommandPaths(["/definitely/not/here", "relative"], root, 4),
@@ -831,7 +831,7 @@ describe("command paths", () => {
     ).rejects.toMatchObject({ code: "invalid" });
   });
 
-  it("deduplicates canonical paths without reordering", async () => {
+  it("deduplicates canonical paths without reordering", async () : Promise<void> => {
     const { root } = await setup();
     const first = await makeCommandPath("fs-command-order-first-");
     const second = await makeCommandPath("fs-command-order-second-");
@@ -843,7 +843,7 @@ describe("command paths", () => {
     ]);
   });
 
-  it("executes a configured-path symlink to an outside executable", async () => {
+  it("executes a configured-path symlink to an outside executable", async () : Promise<void> => {
     const { sb } = await setup();
     const dir = await makeCommandPath("fs-command-symlink-");
     await fs.symlink(process.execPath, path.join(dir, "fs-command-link"));
@@ -860,7 +860,7 @@ describe("command paths", () => {
     });
   });
 
-  it("executes a symlink target outside the configured entry", async () => {
+  it("executes a symlink target outside the configured entry", async () : Promise<void> => {
     const { sb } = await setup();
     const dir = await makeCommandPath("fs-command-symlink-");
     const targetDir = await makeCommandPath("fs-command-target-");
@@ -877,7 +877,7 @@ describe("command paths", () => {
     expect(parsed(result)).toMatchObject({ exitCode: 0, sandboxBlocked: false });
   });
 
-  it("resolves only executable files from configured paths in order", async () => {
+  it("resolves only executable files from configured paths in order", async () : Promise<void> => {
     const dir = await makeCommandPath("fs-command-resolve-");
     const empty = await makeCommandPath("fs-command-empty-");
     const probe = await writeProbe(dir, "fs-command-probe", 'process.stdout.write("x")');
@@ -891,7 +891,7 @@ describe("command paths", () => {
     });
   });
 
-  it("skips a directory named like the command and finds the later executable", async () => {
+  it("skips a directory named like the command and finds the later executable", async () : Promise<void> => {
     const { sb } = await setup();
     const first = await makeCommandPath("fs-command-shadow-first-");
     const second = await makeCommandPath("fs-command-shadow-second-");
@@ -910,7 +910,7 @@ describe("command paths", () => {
     expect(parsed(result).stdout).toBe("later");
   });
 
-  it("rejects a config symlink that resolves into the project root", async () => {
+  it("rejects a config symlink that resolves into the project root", async () : Promise<void> => {
     const { root } = await setup();
     const outside = await makeCommandPath("fs-command-project-link-");
     await fs.mkdir(path.join(root, "sub"));
@@ -927,8 +927,8 @@ describe("command paths", () => {
   });
 });
 
-describe("command environment", () => {
-  it("passes configured entries to the child and accepts an empty value", async () => {
+describe("command environment", () : void => {
+  it("passes configured entries to the child and accepts an empty value", async () : Promise<void> => {
     const { sb } = await setup();
     const result = await runSpec(
       commandTool,
@@ -951,7 +951,7 @@ describe("command environment", () => {
     });
   });
 
-  it("does not automatically add configured values to result metadata", async () => {
+  it("does not automatically add configured values to result metadata", async () : Promise<void> => {
     const { sb } = await setup();
     const secret = "fs-config-secret-9c1f";
     const result = await runSpec(
@@ -965,7 +965,7 @@ describe("command environment", () => {
     expect(JSON.stringify(result.result.metadata ?? {})).not.toContain(secret);
   });
 
-  it("does not forward unrelated parent environment variables", async () => {
+  it("does not forward unrelated parent environment variables", async () : Promise<void> => {
     const { sb } = await setup();
     const original = process.env.FS_TEST_PARENT_ONLY;
     process.env.FS_TEST_PARENT_ONLY = "parent-secret";
@@ -986,7 +986,7 @@ describe("command environment", () => {
     }
   });
 
-  it("overrides same-named proxy and preset values", async () => {
+  it("overrides same-named proxy and preset values", async () : Promise<void> => {
     const { sb } = await setup();
     const originalProxy = process.env.HTTP_PROXY;
     process.env.HTTP_PROXY = "http://parent.invalid:1";
@@ -1019,7 +1019,7 @@ describe("command environment", () => {
     }
   });
 
-  it("keeps TMPDIR tool-managed under the configured temp root", async () => {
+  it("keeps TMPDIR tool-managed under the configured temp root", async () : Promise<void> => {
     const { sb } = await setup();
     const tmpdir = await makeCommandPath("fs-command-env-tmp-");
     const result = await runSpec(
@@ -1033,7 +1033,7 @@ describe("command environment", () => {
     expect(seen.endsWith(path.sep)).toBe(false);
   });
 
-  it("passes configured entries into a pipe command stage", async () => {
+  it("passes configured entries into a pipe command stage", async () : Promise<void> => {
     const { sb } = await setup();
     const result = await runSpec(
       pipeTool,
@@ -1055,7 +1055,7 @@ describe("command environment", () => {
     expect(result.result.stdout.toString()).toBe("piped-env");
   });
 
-  it("overlays per-call entries on configured values and keeps unrelated ones", async () => {
+  it("overlays per-call entries on configured values and keeps unrelated ones", async () : Promise<void> => {
     const { sb } = await setup();
     const result = await runSpec(
       commandTool,
@@ -1081,7 +1081,7 @@ describe("command environment", () => {
     });
   });
 
-  it("does not add per-call values to result metadata", async () => {
+  it("does not add per-call values to result metadata", async () : Promise<void> => {
     const { sb } = await setup();
     const secret = "fs-call-secret-4a7d";
     const result = await runSpec(
@@ -1098,7 +1098,7 @@ describe("command environment", () => {
     expect(JSON.stringify(result.result.metadata ?? {})).not.toContain(secret);
   });
 
-  it("overlays per-call entries in a pipe command stage", async () => {
+  it("overlays per-call entries in a pipe command stage", async () : Promise<void> => {
     const { sb } = await setup();
     const result = await runSpec(
       pipeTool,
@@ -1124,7 +1124,7 @@ describe("command environment", () => {
     expect(result.result.stdout.toString()).toBe("call:only");
   });
 
-  it("rejects invalid per-call entries without running or leaking values", async () => {
+  it("rejects invalid per-call entries without running or leaking values", async () : Promise<void> => {
     const { sb } = await setup();
     const secret = "s3cret-call\0value";
     for (const envVars of ["nope", null, [], { PATH: "/tmp/bin" }, { TMPDIR: "/tmp" }, { "1BAD": "x" }, { "TOPSECRET\nKEY": "x" }, { "TOPSECRET\nKEY": 42 }, { FS_BAD: 1 }, { FS_SECRET: secret }]) {
@@ -1147,23 +1147,23 @@ describe("command environment", () => {
   });
 });
 
-describe("command env files", () => {
-  function source(file: string, index: number = 0): EnvFileSource {
+describe("command env files", () : void => {
+  const source = (file: string, index: number = 0): EnvFileSource => {
     return { path: file, index };
-  }
+  };
 
-  async function writeEnvFile(root: string, name: string, content: string): Promise<string> {
+  const writeEnvFile = async (root: string, name: string, content: string): Promise<string> => {
     const file = path.join(root, name);
     await fs.mkdir(path.dirname(file), { recursive: true });
     await fs.writeFile(file, content);
     return file;
-  }
+  };
 
-  function markerScript(marker: string): string {
+  const markerScript = (marker: string): string => {
     return `require("node:fs").writeFileSync(${JSON.stringify(marker)}, "ran")`;
-  }
+  };
 
-  it("merges configured values, files in order, and the per-call overlay", async () => {
+  it("merges configured values, files in order, and the per-call overlay", async () : Promise<void> => {
     const { root, sb } = await setup();
     const first = await writeEnvFile(
       root,
@@ -1202,7 +1202,7 @@ describe("command env files", () => {
     });
   });
 
-  it("lets a later file override an earlier file and the configured value", async () => {
+  it("lets a later file override an earlier file and the configured value", async () : Promise<void> => {
     const { root, sb } = await setup();
     const first = await writeEnvFile(root, ".env", "FS_ENV_ORDER=first\n");
     const second = await writeEnvFile(root, ".env.local", "FS_ENV_ORDER=second\n");
@@ -1219,7 +1219,7 @@ describe("command env files", () => {
     expect(parsed(result).stdout).toBe("second");
   });
 
-  it("re-reads configured files on every command", async () => {
+  it("re-reads configured files on every command", async () : Promise<void> => {
     const { root, sb } = await setup();
     const file = await writeEnvFile(root, ".env", "FS_ENV_ROTATE=first\n");
     const options = { allowCommands: ["node"], commandEnvFiles: [source(file)] };
@@ -1231,7 +1231,7 @@ describe("command env files", () => {
     expect(parsed(after).stdout).toBe("second");
   });
 
-  it("fails before spawning when a configured file is missing, a directory, or a device", async () => {
+  it("fails before spawning when a configured file is missing, a directory, or a device", async () : Promise<void> => {
     const { root, sb } = await setup();
     const cases: Array<{ file: string; code: string }> = [
       { file: path.join(root, "missing.env"), code: "not-found" },
@@ -1272,7 +1272,7 @@ describe("command env files", () => {
     }
   });
 
-  it("fails before spawning on malformed file content without leaking values", async () => {
+  it("fails before spawning on malformed file content without leaking values", async () : Promise<void> => {
     const { root, sb } = await setup();
     const secret = "fs-env-secret-7d2a";
     const cases = [
@@ -1302,7 +1302,7 @@ describe("command env files", () => {
     }
   });
 
-  it("rejects an oversized file before spawning", async () => {
+  it("rejects an oversized file before spawning", async () : Promise<void> => {
     const { root, sb } = await setup();
     const file = path.join(root, "huge.env");
     await fs.writeFile(file, `A=${"x".repeat(MAX_ENV_FILE_BYTES)}`);
@@ -1318,7 +1318,7 @@ describe("command env files", () => {
     expect(await pathExists(marker)).toBe(false);
   });
 
-  it("follows a configured symlink to a regular env file", async () => {
+  it("follows a configured symlink to a regular env file", async () : Promise<void> => {
     const { root, sb } = await setup();
     const target = await writeEnvFile(root, "real.env", "FS_ENV_LINK=followed\n");
     const link = path.join(root, ".env");
@@ -1332,7 +1332,7 @@ describe("command env files", () => {
     expect(parsed(result).stdout).toBe("followed");
   });
 
-  it("passes file entries into a pipe command stage", async () => {
+  it("passes file entries into a pipe command stage", async () : Promise<void> => {
     const { root, sb } = await setup();
     const file = await writeEnvFile(root, ".env", "FS_PIPE_ENV=from-file\n");
     const result = await runSpec(
@@ -1355,7 +1355,7 @@ describe("command env files", () => {
     expect(result.result.stdout.toString()).toBe("from-file");
   });
 
-  it("does not add file-derived values to result metadata", async () => {
+  it("does not add file-derived values to result metadata", async () : Promise<void> => {
     const { root, sb } = await setup();
     const secret = "fs-env-metadata-3b8c";
     const file = await writeEnvFile(root, ".env", `FS_ENV_SECRET=${secret}\n`);
@@ -1369,7 +1369,7 @@ describe("command env files", () => {
     expect(JSON.stringify(result.result.metadata ?? {})).not.toContain(secret);
   });
 
-  it("validates and resolves the commandEnvFiles option", () => {
+  it("validates and resolves the commandEnvFiles option", () : void => {
     expect(resolveCommandEnvFiles(undefined, "/project")).toEqual([]);
     expect(
       resolveCommandEnvFiles(["a.env", "/abs/b.env", "a.env", "./a.env"], "/project"),
@@ -1382,28 +1382,28 @@ describe("command env files", () => {
       { path: path.resolve("/project", "y.env"), index: 1 },
     ]);
     for (const raw of ["nope", null, 42, [""], [1], ["a\0b"]]) {
-      expect(() => resolveCommandEnvFiles(raw, "/project")).toThrow(/commandEnvFiles/);
+      expect(() : EnvFileSource[] => resolveCommandEnvFiles(raw, "/project")).toThrow(/commandEnvFiles/);
     }
   });
 });
 
-describe("command environment validation", () => {
-  it("returns an empty object when the option is unset", () => {
+describe("command environment validation", () : void => {
+  it("returns an empty object when the option is unset", () : void => {
     expect(resolveCommandEnvVars(undefined)).toEqual({});
   });
 
-  it("accepts standard names and string values, including empty", () => {
+  it("accepts standard names and string values, including empty", () : void => {
     const raw = { FS_A: "1", _FS_B2: "", LC_ALL: "C" };
     expect(resolveCommandEnvVars(raw)).toEqual(raw);
   });
 
-  it("rejects non-object shapes", () => {
+  it("rejects non-object shapes", () : void => {
     for (const value of [null, [], "nope", 42, true]) {
-      expect(() => resolveCommandEnvVars(value)).toThrow(/must be an object/);
+      expect(() : Record<string, string> => resolveCommandEnvVars(value)).toThrow(/must be an object/);
     }
   });
 
-  it("rejects invalid environment names without echoing the key", () => {
+  it("rejects invalid environment names without echoing the key", () : void => {
     for (const name of ["1BAD", "BAD-NAME", "BAD NAME", "A=B", "A\0B"]) {
       let message = "";
       try {
@@ -1414,22 +1414,22 @@ describe("command environment validation", () => {
       expect(message).toMatch(/invalid environment variable name/);
       expect(message).not.toContain(name);
     }
-    expect(() => resolveCommandEnvVars({ "": "x" })).toThrow(
+    expect(() : Record<string, string> => resolveCommandEnvVars({ "": "x" })).toThrow(
       /invalid environment variable name/,
     );
   });
 
-  it("rejects the plugin-managed PATH and TMPDIR names", () => {
+  it("rejects the plugin-managed PATH and TMPDIR names", () : void => {
     for (const name of ["PATH", "TMPDIR"]) {
-      expect(() => resolveCommandEnvVars({ [name]: "x" })).toThrow(
+      expect(() : Record<string, string> => resolveCommandEnvVars({ [name]: "x" })).toThrow(
         new RegExp(`cannot set ${name}`),
       );
     }
   });
 
-  it("rejects non-string and NUL values without echoing the value", () => {
+  it("rejects non-string and NUL values without echoing the value", () : void => {
     for (const value of [1, null, true, {}]) {
-      expect(() => resolveCommandEnvVars({ FS_BAD: value })).toThrow(/must be a string/);
+      expect(() : Record<string, string> => resolveCommandEnvVars({ FS_BAD: value })).toThrow(/must be a string/);
     }
     const secret = "s3cret\0value";
     let message = "";
@@ -1443,7 +1443,7 @@ describe("command environment validation", () => {
   });
 });
 
-describe("command sandbox helpers", () => {
+describe("command sandbox helpers", () : void => {
   const outcome = (overrides: Partial<ExecOutcome> = {}): ExecOutcome => ({
     stdout: Buffer.alloc(0),
     stderr: Buffer.alloc(0),
@@ -1465,7 +1465,7 @@ describe("command sandbox helpers", () => {
     message: "denied",
   });
 
-  it("discovers and filters blocked paths", async () => {
+  it("discovers and filters blocked paths", async () : Promise<void> => {
     const { root, sb } = await setup();
     const write = (target: string): { operation: string; pid: number; process: string; target: string; deniedBy: string; repeats: number; message: string; } => ({ ...violation(target), operation: "file-write-data" });
     const found = discoverExternalPaths(
@@ -1486,7 +1486,7 @@ describe("command sandbox helpers", () => {
     expect(found.sort()).toEqual(["/home/a/x", "/home/b"]);
   });
 
-  it("ignores paths printed by the child", async () => {
+  it("ignores paths printed by the child", async () : Promise<void> => {
     const { sb } = await setup();
     const ignored = discoverExternalPaths(
       { sandbox: sb } as never,
@@ -1500,7 +1500,7 @@ describe("command sandbox helpers", () => {
     expect(ignored).toEqual([]);
   });
 
-  it("never treats a relay denial as a filesystem path", async () => {
+  it("never treats a relay denial as a filesystem path", async () : Promise<void> => {
     const { sb } = await setup();
     const found = discoverExternalPaths(
       { sandbox: sb } as never,
@@ -1514,7 +1514,7 @@ describe("command sandbox helpers", () => {
     expect(found).toEqual(["/home/c"]);
   });
 
-  it("grants no implicit roots and only the configured command roots", () => {
+  it("grants no implicit roots and only the configured command roots", () : void => {
     const doc: PolicyDocument = { fs: [], net: "none", ipc: { unix_sockets: [] } };
     addCommandRoots(doc, []);
     expect(doc.fs).toEqual([]);
@@ -1525,13 +1525,13 @@ describe("command sandbox helpers", () => {
     ]);
   });
 
-  it("classifies blocked results", () => {
+  it("classifies blocked results", () : void => {
     expect(isSandboxBlocked(outcome({ violations: [violation("/home/a")] }))).toBe(true);
     expect(isSandboxBlocked(outcome({ stderr: Buffer.from("EACCES"), exitCode: 1 }))).toBe(true);
     expect(isSandboxBlocked(outcome())).toBe(false);
   });
 
-  it("keeps actionable violations only", () => {
+  it("keeps actionable violations only", () : void => {
     const base = {
       pid: 1,
       process: "node",
@@ -1553,14 +1553,14 @@ describe("command sandbox helpers", () => {
       { ...base, target: null },
       { ...base, target: "family AF_NETLINK" },
     ]);
-    expect(kept.map((violation) => violation.target)).toEqual([
+    expect(kept.map((violation: Violation) : string | null => violation.target)).toEqual([
       "/home/user/secret",
       "family AF_INET",
       'Domain("example.org"):443 from 10.10.0.2 (permission denied)',
     ]);
   });
 
-  it("recognizes only an unsupported net-relay gap", async () => {
+  it("recognizes only an unsupported net-relay gap", async () : Promise<void> => {
     const api = await import("procage");
     const gap = (construct: string, kind: string): never =>
       ({ construct, kind, target: "linux", subject: null, accept: [] }) as never;
@@ -1582,21 +1582,21 @@ describe("command sandbox helpers", () => {
     ).toBe("the transparent relay is unavailable on this host");
   });
 
-  it("explains a blocked run for each network mode", () => {
+  it("explains a blocked run for each network mode", () : void => {
     expect(blockedHint("relay")).toMatch(/fs_command_network/);
     expect(blockedHint("disabled")).toMatch(/Networking is disabled/);
   });
 });
 
-describe("command names", () => {
-  it("accepts only bare executable names", () => {
+describe("command names", () : void => {
+  it("accepts only bare executable names", () : void => {
     expect(isSafeExecName("uv")).toBe(true);
     expect(isSafeExecName("node-22.1_x")).toBe(true);
     expect(isSafeExecName("../node")).toBe(false);
     expect(isSafeExecName("-node")).toBe(false);
   });
 
-  it("rejects a command when PATH is unavailable", async () => {
+  it("rejects a command when PATH is unavailable", async () : Promise<void> => {
     const { sb } = await setup();
     const original = process.env.PATH;
     delete process.env.PATH;

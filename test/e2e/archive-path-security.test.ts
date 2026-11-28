@@ -4,11 +4,12 @@
  */
 
 import { afterEach, describe, expect, it } from "vitest";
+import * as tar from "tar-stream";
+import { ZipFile as ZipWriter } from "yazl";
+import type { FileHandle } from "node:fs/promises";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
-import * as tar from "tar-stream";
-import { ZipFile as ZipWriter } from "yazl";
 import { PermissionGate, type PermissionAssertInput } from "../../src/core/permissions.js";
 import {
   chmodDirectoryNoFollow,
@@ -36,7 +37,7 @@ import { makeRoot, pathExists } from "../helpers.js";
 
 const roots: string[] = [];
 
-afterEach(async () => {
+afterEach(async () : Promise<void> => {
   for (const root of roots.splice(0)) await fs.rm(root, { recursive: true, force: true });
 });
 
@@ -63,7 +64,7 @@ async function runGated<I>(
     new PermissionGate(
       { sessionID: "ses_test", agent: "worker", messageID: "msg_test", id: "call_test" },
       action,
-      (full) => sandbox.resource(full),
+      (full: string) : string => sandbox.resource(full),
       assertPermission,
     );
   try {
@@ -96,7 +97,7 @@ function expectDenied(run: GatedRun): void {
 }
 
 function resources(run: GatedRun, action: string): string[] {
-  return run.requests.filter((request) => request.action === action).flatMap((request) => request.resources);
+  return run.requests.filter((request: PermissionAssertInput) : boolean => request.action === action).flatMap((request: PermissionAssertInput) : string[] => request.resources);
 }
 
 async function setup(): Promise<{ root: string; outside: string; outsideFile: string; sb: Sandbox; }> {
@@ -108,8 +109,8 @@ async function setup(): Promise<{ root: string; outside: string; outsideFile: st
   return { root, outside, outsideFile, sb: await Sandbox.create(root) };
 }
 
-describe("final symlink output writes", () => {
-  it("gates tee and writes the canonical target only when external is allowed", async () => {
+describe("final symlink output writes", () : void => {
+  it("gates tee and writes the canonical target only when external is allowed", async () : Promise<void> => {
     const { root, outside, outsideFile, sb } = await setup();
     const link = path.join(root, "tee-link");
     await fs.symlink(outsideFile, link);
@@ -130,25 +131,25 @@ describe("final symlink output writes", () => {
     {
       label: "tar",
       spec: tarTool,
-      prepare: async (_root: string, _outsideFile: string) => ({}),
+      prepare: async (_root: string, _outsideFile: string) : Promise<Record<string, never>> => ({}),
       input: { mode: "create", archive: "archive-link", input: "x", member: "member" },
     },
     {
       label: "zip",
       spec: zipTool,
-      prepare: async (_root: string, _outsideFile: string) => ({}),
+      prepare: async (_root: string, _outsideFile: string) : Promise<Record<string, never>> => ({}),
       input: { archive: "archive-link", input: "x", member: "member" },
     },
     {
       label: "cpio",
       spec: cpioTool,
-      prepare: async (_root: string, _outsideFile: string) => ({}),
+      prepare: async (_root: string, _outsideFile: string) : Promise<Record<string, never>> => ({}),
       input: { mode: "create", archive: "archive-link", input: "x", member: "member" },
     },
     {
       label: "ar",
       spec: arTool,
-      prepare: async (root: string, _outsideFile: string) => {
+      prepare: async (root: string, _outsideFile: string) : Promise<void> => {
         await fs.writeFile(path.join(root, "member.txt"), "x");
       },
       input: { mode: "create", archive: "archive-link", paths: ["member.txt"] },
@@ -156,7 +157,7 @@ describe("final symlink output writes", () => {
   ];
 
   for (const testCase of archiveCases) {
-    it(`gates ${testCase.label} create through an external archive symlink`, async () => {
+    it(`gates ${testCase.label} create through an external archive symlink`, async () : Promise<void> => {
       const { root, outside, outsideFile, sb } = await setup();
       await testCase.prepare(root, outsideFile);
       await fs.symlink(outsideFile, path.join(root, "archive-link"));
@@ -168,7 +169,7 @@ describe("final symlink output writes", () => {
     });
   }
 
-  it("gates gzip and gunzip outputs through a symlink", async () => {
+  it("gates gzip and gunzip outputs through a symlink", async () : Promise<void> => {
     const { root, outside, outsideFile, sb } = await setup();
     await fs.writeFile(path.join(root, "gzin"), "hello");
     await fs.writeFile(path.join(root, "packed.gz"), await gzipped("hello"));
@@ -186,7 +187,7 @@ describe("final symlink output writes", () => {
     expect(resources(gunzipDenied, "external_directory")).toContain(`${outside}/*`);
   });
 
-  it("gates split, dd and pipe output through a symlink", async () => {
+  it("gates split, dd and pipe output through a symlink", async () : Promise<void> => {
     const { root, outside, outsideFile, sb } = await setup();
     await fs.writeFile(path.join(root, "data"), "hello");
     await fs.symlink(outsideFile, path.join(root, "xaa"));
@@ -215,7 +216,7 @@ describe("final symlink output writes", () => {
     expect(resources(pipeDenied, "external_directory")).toContain(`${outside}/*`);
   });
 
-  it("writes an allowed pipe output with append and rejects a directory sink", async () => {
+  it("writes an allowed pipe output with append and rejects a directory sink", async () : Promise<void> => {
     const { root, sb } = await setup();
     await fs.writeFile(path.join(root, "out.txt"), "a");
 
@@ -231,7 +232,7 @@ describe("final symlink output writes", () => {
     expect(directory.error).toMatchObject({ code: "not-file" });
   });
 
-  it("streams to an output and wraps a failing stream", async () => {
+  it("streams to an output and wraps a failing stream", async () : Promise<void> => {
     const { root } = await setup();
     const target = path.join(root, "streamed");
     await writeOutput(target, (async function* (): AsyncGenerator<Buffer<ArrayBuffer>, void, unknown> {
@@ -247,8 +248,8 @@ describe("final symlink output writes", () => {
   });
 });
 
-describe("follow-up hardening", () => {
-  it("gates a cpio file source by its containing external directory", async () => {
+describe("follow-up hardening", () : void => {
+  it("gates a cpio file source by its containing external directory", async () : Promise<void> => {
     const { root, outside, outsideFile, sb } = await setup();
     const run = await runGated(
       cpioTool,
@@ -261,7 +262,7 @@ describe("follow-up hardening", () => {
     expect(await pathExists(path.join(root, "source.cpio"))).toBe(false);
   });
 
-  it("preserves stable not-file codes for ar and dd directory outputs", async () => {
+  it("preserves stable not-file codes for ar and dd directory outputs", async () : Promise<void> => {
     const { root, sb } = await setup();
     await fs.mkdir(path.join(root, "archive-out/file"), { recursive: true });
     await fs.writeFile(path.join(root, "member.a"), arArchive("file", Buffer.from("x")));
@@ -278,35 +279,35 @@ describe("follow-up hardening", () => {
     expect(dd.error).toMatchObject({ code: "not-file" });
   });
 
-  it("retries partial writes and rejects zero progress", async () => {
+  it("retries partial writes and rejects zero progress", async () : Promise<void> => {
     const target = Buffer.alloc(6);
     const partial = {
-      async write(data: Buffer, offset: number, length: number, position: number = 0) {
+      async write(data: Buffer, offset: number, length: number, position: number = 0) : Promise<{ bytesWritten: number; buffer: Buffer<ArrayBufferLike>; }> {
         const start = position;
         const bytesWritten = Math.min(2, length);
         data.copy(target, start, offset, offset + bytesWritten);
         return { bytesWritten, buffer: data };
       },
-    } as unknown as import("node:fs/promises").FileHandle;
+    } as unknown as FileHandle;
     await writeFully(partial, Buffer.from("abcdef"), 0);
     expect(target.toString("utf8")).toBe("abcdef");
 
     const stuck = {
-      async write() {
+      async write() : Promise<{ bytesWritten: number; buffer: Buffer<ArrayBuffer>; }> {
         return { bytesWritten: 0, buffer: Buffer.alloc(0) };
       },
-    } as unknown as import("node:fs/promises").FileHandle;
+    } as unknown as FileHandle;
     await expect(writeFully(stuck, Buffer.from("x"), 0)).rejects.toMatchObject({ code: "io" });
 
     const failing = {
-      async write() {
+      async write() : Promise<never> {
         throw new Error("write failed");
       },
-    } as unknown as import("node:fs/promises").FileHandle;
+    } as unknown as FileHandle;
     await expect(writeFully(failing, Buffer.from("x"), 0)).rejects.toMatchObject({ code: "io" });
   });
 
-  it("surfaces an aborted signal as interrupted before writing", async () => {
+  it("surfaces an aborted signal as interrupted before writing", async () : Promise<void> => {
     const { root, sb } = await setup();
     const controller = new AbortController();
     controller.abort();
@@ -332,7 +333,7 @@ describe("follow-up hardening", () => {
     expect(await pathExists(path.join(root, "aborted.cpio"))).toBe(false);
   });
 
-  it("honors tar create directory and nested source member names", async () => {
+  it("honors tar create directory and nested source member names", async () : Promise<void> => {
     const { root, sb } = await setup();
     await fs.mkdir(path.join(root, "base/dir/sub"), { recursive: true });
     await fs.writeFile(path.join(root, "base/dir/sub/file"), "base");
@@ -394,7 +395,7 @@ describe("follow-up hardening", () => {
     expect(await fs.readFile(path.join(root, "out/dir/sub/file"), "utf8")).toBe("base");
   });
 
-  it("falls back to safe tar member names for traversing and external sources", async () => {
+  it("falls back to safe tar member names for traversing and external sources", async () : Promise<void> => {
     const { root, outsideFile, sb } = await setup();
     await fs.mkdir(path.join(root, "base"));
     await fs.mkdir(path.join(root, "outside"));
@@ -430,7 +431,7 @@ describe("follow-up hardening", () => {
     expect(names).toContain(`${path.basename(root)}/outside/file`);
   });
 
-  it("keeps tar exclusion and bounded traversal order", async () => {
+  it("keeps tar exclusion and bounded traversal order", async () : Promise<void> => {
     const { root, sb } = await setup();
     await fs.mkdir(path.join(root, "dir/skip"), { recursive: true });
     await fs.writeFile(path.join(root, "dir/a.txt"), "a");
@@ -450,7 +451,7 @@ describe("follow-up hardening", () => {
     expect(output).not.toContain("skip");
   });
 
-  it("refuses a directory member final symlink even when external is allowed", async () => {
+  it("refuses a directory member final symlink even when external is allowed", async () : Promise<void> => {
     const { root, outside, sb } = await setup();
     await fs.writeFile(path.join(root, "dir.cpio"), Buffer.concat([
       newcEntry("dir", Buffer.alloc(0), 0o040755),
@@ -465,13 +466,13 @@ describe("follow-up hardening", () => {
       sb,
     );
     expect(run.error).toMatchObject({ code: "archive" });
-    expect(run.requests.every((request) => !request.resources.includes("out/dir"))).toBe(true);
+    expect(run.requests.every((request: PermissionAssertInput) : boolean => !request.resources.includes("out/dir"))).toBe(true);
     expect(await fs.readFile(path.join(outside, "target.txt"), "utf8")).toBe("outside-original");
     expect((await fs.lstat(path.join(root, "out/dir"))).isSymbolicLink()).toBe(true);
   });
 });
 
-describe("final review hardening", () => {
+describe("final review hardening", () : void => {
   const preflightCases = [
     {
       label: "tar",
@@ -508,7 +509,7 @@ describe("final review hardening", () => {
   ] as const;
 
   for (const testCase of preflightCases) {
-    it(`plans every ${testCase.label} extraction target before writing`, async () => {
+    it(`plans every ${testCase.label} extraction target before writing`, async () : Promise<void> => {
       const { root, sb } = await setup();
       await fs.writeFile(path.join(root, "a"), "a");
       await fs.writeFile(path.join(root, "b"), "b");
@@ -519,11 +520,11 @@ describe("final review hardening", () => {
         testCase.extractSpec,
         testCase.extract,
         sb,
-        (request) => request.action === testCase.action && request.resources.includes("out/b"),
+        (request: PermissionAssertInput) : boolean => request.action === testCase.action && request.resources.includes("out/b"),
       );
       expect((denied.error as Error).message).toBe("permission denied by test");
       const memberRequest = denied.requests.find(
-        (request) => request.action === testCase.action && request.resources.includes("out/b"),
+        (request: PermissionAssertInput) : boolean => request.action === testCase.action && request.resources.includes("out/b"),
       );
       expect(memberRequest?.resources).toEqual(expect.arrayContaining(["out/a", "out/b"]));
       expect(await pathExists(path.join(root, "out/a"))).toBe(false);
@@ -571,7 +572,7 @@ describe("final review hardening", () => {
   ] as const;
 
   for (const testCase of finalFileLinkCases) {
-    it(`refuses a ${testCase.label} file destination final symlink`, async () => {
+    it(`refuses a ${testCase.label} file destination final symlink`, async () : Promise<void> => {
       const { root, outside, outsideFile, sb } = await setup();
       if (testCase.label === "ar") await fs.writeFile(path.join(root, "source"), "x");
       const created = await runGated(testCase.createSpec, testCase.create, sb);
@@ -581,7 +582,7 @@ describe("final review hardening", () => {
 
       const run = await runGated(testCase.extractSpec, testCase.extract, sb);
       expect(run.error).toMatchObject({ code: "archive" });
-      expect(run.requests.every((request) => !request.resources.includes(`out/${testCase.member}`))).toBe(true);
+      expect(run.requests.every((request: PermissionAssertInput) : boolean => !request.resources.includes(`out/${testCase.member}`))).toBe(true);
       expect(await fs.readFile(outsideFile, "utf8")).toBe("outside-original");
       expect((await fs.lstat(path.join(root, "out", testCase.member))).isSymbolicLink()).toBe(true);
       expect(await fs.readdir(outside)).toEqual(["target.txt"]);
@@ -613,7 +614,7 @@ describe("final review hardening", () => {
   ] as const;
 
   for (const testCase of finalDirectoryLinkCases) {
-    it(`refuses a ${testCase.label} directory destination final symlink`, async () => {
+    it(`refuses a ${testCase.label} directory destination final symlink`, async () : Promise<void> => {
       const { root, outside, sb } = await setup();
       await fs.mkdir(path.join(root, "dir"));
       const created = await runGated(testCase.createSpec, testCase.create, sb);
@@ -628,7 +629,7 @@ describe("final review hardening", () => {
     });
   }
 
-  it("refuses an archive symlink entry over an existing destination", async () => {
+  it("refuses an archive symlink entry over an existing destination", async () : Promise<void> => {
     const { root, sb } = await setup();
     await fs.writeFile(path.join(root, "symlink.cpio"), Buffer.concat([
       newcEntry("link", Buffer.from("target"), 0o120777),
@@ -647,7 +648,7 @@ describe("final review hardening", () => {
     expect((await fs.lstat(path.join(root, "out/link"))).isSymbolicLink()).toBe(false);
   });
 
-  it("emits safe cpio names for nested and external sources", async () => {
+  it("emits safe cpio names for nested and external sources", async () : Promise<void> => {
     const { root, outsideFile, sb } = await setup();
     await fs.mkdir(path.join(root, "dir/sub"), { recursive: true });
     await fs.writeFile(path.join(root, "dir/sub/file"), "nested");
@@ -695,11 +696,11 @@ describe("final review hardening", () => {
     expect(unsafeList.result?.stdout.toString()).toBe("target.txt\n");
   });
 
-  it("validates cpio hex field boundaries", () => {
+  it("validates cpio hex field boundaries", () : void => {
     expect(hexField(0)).toBe("00000000");
     expect(hexField(0xffffffff)).toBe("ffffffff");
     for (const value of [-1, 1.5, Number.NaN, 0x100000000]) {
-      expect(() => hexField(value)).toThrowError(/out of range/);
+      expect(() : string => hexField(value)).toThrowError(/out of range/);
     }
   });
 
@@ -735,7 +736,7 @@ describe("final review hardening", () => {
   ] as const;
 
   for (const testCase of modeCases) {
-    it(`strips setuid/setgid on ${testCase.label} extraction`, async () => {
+    it(`strips setuid/setgid on ${testCase.label} extraction`, async () : Promise<void> => {
       const { root, sb } = await setup();
       const source = path.join(root, "setuid");
       await fs.writeFile(source, "#!/bin/sh\n");
@@ -752,7 +753,7 @@ describe("final review hardening", () => {
     });
   }
 
-  it("aborts archive list collection, diff planning, and pipe stages", async () => {
+  it("aborts archive list collection, diff planning, and pipe stages", async () : Promise<void> => {
     const { root, sb } = await setup();
     await fs.writeFile(path.join(root, "a"), "a");
     await fs.writeFile(path.join(root, "b"), "b");
@@ -772,7 +773,7 @@ describe("final review hardening", () => {
 
     let checks = 0;
     const midSignal = {
-      get aborted() {
+      get aborted() : boolean {
         return checks++ >= 1;
       },
     } as AbortSignal;
@@ -818,7 +819,7 @@ describe("final review hardening", () => {
     expect(await pathExists(path.join(root, "pipe-out"))).toBe(false);
   });
 
-  it("preserves empty pipe output for a non-Buffer stage result", async () => {
+  it("preserves empty pipe output for a non-Buffer stage result", async () : Promise<void> => {
     const { root, sb } = await setup();
     const original = teeTool.run;
     teeTool.run = (async (): Promise<{ stdout: Buffer; exitCode: 0; }> => ({
@@ -840,33 +841,33 @@ describe("final review hardening", () => {
   });
 });
 
-describe("final semantic hardening", () => {
+describe("final semantic hardening", () : void => {
   const symlinkChildCases = [
     {
       label: "tar",
       archive: "symlink.tar",
-      write: async (root: string) => fs.writeFile(path.join(root, "symlink.tar"), await tarSymlinkChildArchive("")),
+      write: async (root: string) : Promise<void> => fs.writeFile(path.join(root, "symlink.tar"), await tarSymlinkChildArchive("")),
       extractSpec: tarTool,
       extract: { mode: "extract", archive: "symlink.tar", directory: "out" },
     },
     {
       label: "zip",
       archive: "symlink.zip",
-      write: async (root: string) => fs.writeFile(path.join(root, "symlink.zip"), await zipSymlinkChildArchive("")),
+      write: async (root: string) : Promise<void> => fs.writeFile(path.join(root, "symlink.zip"), await zipSymlinkChildArchive("")),
       extractSpec: unzipTool,
       extract: { archive: "symlink.zip", directory: "out" },
     },
     {
       label: "cpio",
       archive: "symlink.cpio",
-      write: async (root: string) => fs.writeFile(path.join(root, "symlink.cpio"), cpioSymlinkChildArchive("")),
+      write: async (root: string) : Promise<void> => fs.writeFile(path.join(root, "symlink.cpio"), cpioSymlinkChildArchive("")),
       extractSpec: cpioTool,
       extract: { mode: "extract", archive: "symlink.cpio", directory: "out" },
     },
   ] as const;
 
   for (const testCase of symlinkChildCases) {
-    it(`rejects ${testCase.label} members beneath an archive-created symlink`, async () => {
+    it(`rejects ${testCase.label} members beneath an archive-created symlink`, async () : Promise<void> => {
       const { root, outside, sb } = await setup();
       await testCase.write(root);
       await fs.mkdir(path.join(root, "out"));
@@ -880,7 +881,7 @@ describe("final semantic hardening", () => {
     });
   }
 
-  it("rejects a tar symlink ancestor after strip-components canonicalization", async () => {
+  it("rejects a tar symlink ancestor after strip-components canonicalization", async () : Promise<void> => {
     const { root, outside, sb } = await setup();
     await fs.writeFile(path.join(root, "strip.tar"), await tarSymlinkChildArchive("prefix"));
     await fs.mkdir(path.join(root, "out"));
@@ -896,7 +897,7 @@ describe("final semantic hardening", () => {
     expect(await pathExists(path.join(outside, "pwn"))).toBe(false);
   });
 
-  it("rejects canonical and duplicate archive symlink collisions", async () => {
+  it("rejects canonical and duplicate archive symlink collisions", async () : Promise<void> => {
     const { root, outside, sb } = await setup();
     await fs.writeFile(path.join(root, "canonical.cpio"), Buffer.concat([
       newcEntry("a/./link", Buffer.from("sub"), 0o120777),
@@ -929,7 +930,7 @@ describe("final semantic hardening", () => {
     expect(await pathExists(path.join(outside, "pwn"))).toBe(false);
   });
 
-  it("applies safe ZIP defaults when Unix mode bits are absent", async () => {
+  it("applies safe ZIP defaults when Unix mode bits are absent", async () : Promise<void> => {
     const { root, sb } = await setup();
     const previous = process.umask(0o022);
     try {
@@ -969,7 +970,7 @@ describe("final semantic hardening", () => {
   ] as const;
 
   for (const testCase of directoryModeCases) {
-    it(`applies private and sticky directory modes on ${testCase.label} extraction`, async () => {
+    it(`applies private and sticky directory modes on ${testCase.label} extraction`, async () : Promise<void> => {
       const previous = process.umask(0o022);
       try {
         const { root, sb } = await setup();
@@ -994,7 +995,7 @@ describe("final semantic hardening", () => {
     });
   }
 
-  it("applies only the last duplicate directory mode", async () => {
+  it("applies only the last duplicate directory mode", async () : Promise<void> => {
     const previous = process.umask(0o022);
     try {
       const { root, sb } = await setup();
@@ -1028,7 +1029,7 @@ describe("final semantic hardening", () => {
     }
   });
 
-  it("updates an existing unreadable directory mode", async () => {
+  it("updates an existing unreadable directory mode", async () : Promise<void> => {
     const previous = process.umask(0o022);
     try {
       const { root, sb } = await setup();
@@ -1050,7 +1051,7 @@ describe("final semantic hardening", () => {
     }
   });
 
-  it("never chmods a symlink target through the directory helper", async () => {
+  it("never chmods a symlink target through the directory helper", async () : Promise<void> => {
     const { root, outside } = await setup();
     const outsideDir = path.join(outside, "mode-target");
     await fs.mkdir(outsideDir);
@@ -1063,7 +1064,7 @@ describe("final semantic hardening", () => {
     expect((await fs.stat(outsideDir)).mode & 0o7777).toBe(0o700);
   });
 
-  it("applies umask to archive file modes and preserves explicit 0000", async () => {
+  it("applies umask to archive file modes and preserves explicit 0000", async () : Promise<void> => {
     const previous = process.umask(0o022);
     try {
       const { root, sb } = await setup();
@@ -1103,7 +1104,7 @@ describe("final semantic hardening", () => {
     }
   });
 
-  it("applies archive modes through the open handle and keeps contents", async () => {
+  it("applies archive modes through the open handle and keeps contents", async () : Promise<void> => {
     const previous = process.umask(0o022);
     try {
       const { root, sb } = await setup();
@@ -1140,14 +1141,14 @@ describe("final semantic hardening", () => {
     }
   });
 
-  it("reports directory handle chmod errors", async () => {
+  it("reports directory handle chmod errors", async () : Promise<void> => {
     const { root } = await setup();
     await expect(
       chmodDirectoryNoFollow(path.join(root, "missing"), 0o755),
     ).rejects.toMatchObject({ code: "not-found" });
   });
 
-  it("skips duplicate ZIP members with noOverwrite", async () => {
+  it("skips duplicate ZIP members with noOverwrite", async () : Promise<void> => {
     const { root, sb } = await setup();
     await fs.writeFile(path.join(root, "duplicate.zip"), await zipDuplicateArchive());
     const run = await runGated(unzipTool, { archive: "duplicate.zip", directory: "out", noOverwrite: true }, sb);
@@ -1157,8 +1158,8 @@ describe("final semantic hardening", () => {
   });
 });
 
-describe("archive read permission", () => {
-  it("gates tar list and extract on the resolved archive target", async () => {
+describe("archive read permission", () : void => {
+  it("gates tar list and extract on the resolved archive target", async () : Promise<void> => {
     const { root, outside, sb } = await setup();
     await runGated(tarTool, { mode: "create", archive: "real.tar", input: "x", member: "file" }, sb);
     const outsideArchive = path.join(outside, "real.tar");
@@ -1180,7 +1181,7 @@ describe("archive read permission", () => {
     expect(await pathExists(path.join(root, "out/file"))).toBe(false);
   });
 
-  it("gates unzip list on the resolved archive target", async () => {
+  it("gates unzip list on the resolved archive target", async () : Promise<void> => {
     const { root, outside, sb } = await setup();
     await runGated(zipTool, { archive: "real.zip", input: "x", member: "file" }, sb);
     const outsideArchive = path.join(outside, "real.zip");
@@ -1193,7 +1194,7 @@ describe("archive read permission", () => {
   });
 });
 
-describe("archive extraction escapes", () => {
+describe("archive extraction escapes", () : void => {
   const extractionCases = [
     {
       label: "tar",
@@ -1219,7 +1220,7 @@ describe("archive extraction escapes", () => {
   ] as const;
 
   for (const testCase of extractionCases) {
-    it(`gates a ${testCase.label} extraction root symlink and a child symlink escape`, async () => {
+    it(`gates a ${testCase.label} extraction root symlink and a child symlink escape`, async () : Promise<void> => {
       const { root, outside, sb } = await setup();
       await runGated(testCase.createSpec, testCase.create, sb);
       const rootLink = await setupRootLink(root, outside, sb, testCase.extract, testCase.extractSpec);
@@ -1237,7 +1238,7 @@ describe("archive extraction escapes", () => {
     });
   }
 
-  it("rejects a child symlink that leaves the extraction root but stays in the sandbox", async () => {
+  it("rejects a child symlink that leaves the extraction root but stays in the sandbox", async () : Promise<void> => {
     const { root, sb } = await setup();
     await runGated(cpioTool, { mode: "create", archive: "inside.cpio", input: "x", member: "dir/file" }, sb);
     await fs.mkdir(path.join(root, "inside-target"));
@@ -1253,7 +1254,7 @@ describe("archive extraction escapes", () => {
     expect(await pathExists(path.join(root, "inside-target/file"))).toBe(false);
   });
 
-  it("gates an ar extraction root symlink and a child symlink escape", async () => {
+  it("gates an ar extraction root symlink and a child symlink escape", async () : Promise<void> => {
     const { root, outside, sb } = await setup();
     await fs.writeFile(path.join(root, "case.a"), arArchive("dir/file", Buffer.from("x")));
 
@@ -1271,7 +1272,7 @@ describe("archive extraction escapes", () => {
     expect(resources(childLink, "external_directory")).toContain(`${outside}/*`);
   });
 
-  it("rejects absolute and traversing cpio symlink targets before writing beneath them", async () => {
+  it("rejects absolute and traversing cpio symlink targets before writing beneath them", async () : Promise<void> => {
     const { root, outside, sb } = await setup();
     const outsideTarget = path.join(outside, "pwn");
     await fs.writeFile(path.join(root, "absolute.cpio"), Buffer.concat([
@@ -1327,8 +1328,8 @@ async function setupRootLink<I>(
   return runGated(spec, extract, sb, denyExternal);
 }
 
-describe("symlink read permission", () => {
-  it("gates grep on the resolved external file before reading", async () => {
+describe("symlink read permission", () : void => {
+  it("gates grep on the resolved external file before reading", async () : Promise<void> => {
     const { root, outside, outsideFile, sb } = await setup();
     await fs.symlink(outsideFile, path.join(root, "secret"));
 
@@ -1342,7 +1343,7 @@ describe("symlink read permission", () => {
     expect(resources(allowed, "fs_grep")).toContain(outsideFile);
   });
 
-  it("gates diff on resolved file symlinks and recursive symlink children", async () => {
+  it("gates diff on resolved file symlinks and recursive symlink children", async () : Promise<void> => {
     const { root, outside, outsideFile, sb } = await setup();
     await fs.writeFile(path.join(root, "local"), "local\n");
     await fs.symlink(outsideFile, path.join(root, "secret"));
@@ -1379,8 +1380,8 @@ describe("symlink read permission", () => {
   });
 });
 
-describe("archive decoder hardening", () => {
-  it("rejects an ar member size that would not advance the offset", async () => {
+describe("archive decoder hardening", () : void => {
+  it("rejects an ar member size that would not advance the offset", async () : Promise<void> => {
     const { root, sb } = await setup();
     await fs.writeFile(path.join(root, "negative.a"), Buffer.from([
       "!<arch>\n",
@@ -1404,7 +1405,7 @@ describe("archive decoder hardening", () => {
     expect(badMode.error).toMatchObject({ code: "archive" });
   }, 2_000);
 
-  it("reads a GNU-compatible hexadecimal newc fixture and rejects invalid fields", async () => {
+  it("reads a GNU-compatible hexadecimal newc fixture and rejects invalid fields", async () : Promise<void> => {
     const { root, sb } = await setup();
     await fs.writeFile(path.join(root, "gnu.cpio"), GNU_HEX_CPIO);
     const list = await runGated(cpioTool, { mode: "list", archive: "gnu.cpio" }, sb);
@@ -1465,7 +1466,7 @@ describe("archive decoder hardening", () => {
     expect(hexName.error).toMatchObject({ code: "archive" });
   });
 
-  it("reads static legacy-octal old-padding newc archives, including an empty archive", async () => {
+  it("reads static legacy-octal old-padding newc archives, including an empty archive", async () : Promise<void> => {
     const { root, sb } = await setup();
     await fs.writeFile(path.join(root, "legacy.cpio"), LEGACY_OCTAL_CPIO);
     const list = await runGated(cpioTool, { mode: "list", archive: "legacy.cpio" }, sb);
@@ -1486,7 +1487,7 @@ describe("archive decoder hardening", () => {
     expect(empty.result?.metadata).toMatchObject({ members: 0 });
   });
 
-  it("maps a directory member creation failure to an archive error", async () => {
+  it("maps a directory member creation failure to an archive error", async () : Promise<void> => {
     const { root, sb } = await setup();
     await fs.writeFile(path.join(root, "dir.cpio"), Buffer.concat([
       newcEntry("dir", Buffer.alloc(0), 0o040755),
@@ -1503,7 +1504,7 @@ describe("archive decoder hardening", () => {
     expect(run.error).toMatchObject({ code: "exists" });
   });
 
-  it("round-trips a member larger than 16 MiB through hexadecimal newc fields", async () => {
+  it("round-trips a member larger than 16 MiB through hexadecimal newc fields", async () : Promise<void> => {
     const { root, sb } = await setup();
     const size = 16 * 1024 * 1024 + 1;
     const data = Buffer.alloc(size, 0x61);
@@ -1532,7 +1533,7 @@ describe("archive decoder hardening", () => {
     expect(roundTrip[size - 1]).toBe(0x45);
   }, 30_000);
 
-  it("rejects alphabetic and numeric suffix overflow before writing any chunk", async () => {
+  it("rejects alphabetic and numeric suffix overflow before writing any chunk", async () : Promise<void> => {
     const { root, sb } = await setup();
     await fs.writeFile(path.join(root, "data"), "x".repeat(677));
 
@@ -1542,7 +1543,7 @@ describe("archive decoder hardening", () => {
       sb,
     );
     expect(overflow.error).toMatchObject({ code: "invalid" });
-    expect((await fs.readdir(root)).filter((name) => name.startsWith("s"))).toEqual([]);
+    expect((await fs.readdir(root)).filter((name: string) : boolean => name.startsWith("s"))).toEqual([]);
 
     await fs.writeFile(path.join(root, "small"), "x".repeat(11));
     const numericOverflow = await runGated(
@@ -1551,7 +1552,7 @@ describe("archive decoder hardening", () => {
       sb,
     );
     expect(numericOverflow.error).toMatchObject({ code: "invalid" });
-    expect((await fs.readdir(root)).filter((name) => name.startsWith("n"))).toEqual([]);
+    expect((await fs.readdir(root)).filter((name: string) : boolean => name.startsWith("n"))).toEqual([]);
 
     const numeric = await runGated(
       splitTool,
@@ -1560,7 +1561,7 @@ describe("archive decoder hardening", () => {
     );
     expect(numeric.error).toBeUndefined();
     expect(numeric.result?.metadata?.chunks).toBe(6);
-    const names = (await fs.readdir(root)).filter((name) => name.startsWith("m")).sort();
+    const names = (await fs.readdir(root)).filter((name: string) : boolean => name.startsWith("m")).sort();
     expect(names).toHaveLength(6);
     expect(names[0]).toBe("m0");
     expect(names).toContain("m5");
@@ -1677,7 +1678,7 @@ function arHeader(
 function newcEntry(name: string, data: Buffer, mode: number = 0o100644): Buffer {
   const nameBuffer = Buffer.from(`${name}\0`, "utf8");
   const fields = [1, mode, 0, 0, 1, 0, data.length, 0, 0, 0, 0, nameBuffer.length, 0];
-  const header = `070701${fields.map((value) => value.toString(16).padStart(8, "0")).join("")}`;
+  const header = `070701${fields.map((value: number) : string => value.toString(16).padStart(8, "0")).join("")}`;
   return Buffer.concat([
     Buffer.from(header, "ascii"),
     nameBuffer,
@@ -1691,7 +1692,7 @@ function newcTrailer(): Buffer {
   const name = Buffer.from("TRAILER!!!\0", "utf8");
   const fields = [0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, name.length, 0];
   return Buffer.concat([
-    Buffer.from(`070701${fields.map((value) => value.toString(16).padStart(8, "0")).join("")}`, "ascii"),
+    Buffer.from(`070701${fields.map((value: number) : string => value.toString(16).padStart(8, "0")).join("")}`, "ascii"),
     name,
     pad4(110 + name.length),
   ]);

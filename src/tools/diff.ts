@@ -3,14 +3,15 @@
  * license-wizard managed-header v1 EPL-2.0 short 73897e75828f
  */
 
-import * as fs from "node:fs/promises";
-import * as path from "node:path";
 import { createTwoFilesPatch } from "diff";
 import { Type, type Static } from "@sinclair/typebox";
+import * as fs from "node:fs/promises";
+import * as path from "node:path";
 import { fromErrno } from "../core/errors.js";
 import { mapLimit } from "../core/parallel.js";
 import { outputBoundary, throwIfAborted } from "../core/safe-output.js";
 import { textResult, type RunContext, type ToolSpec } from "../core/types.js";
+import type { ToolResult } from "../core/types.js";
 
 const Schema = Type.Object(
   {
@@ -36,7 +37,7 @@ export const diffTool: ToolSpec<Input> = {
   schema: Schema,
   pipeable: false,
   mutates: false,
-  async run(ctx, input) {
+  async run(ctx: RunContext, input: { recursive?: boolean; unified?: number; brief?: boolean; ignoreWhitespace?: boolean; ignoreCase?: boolean; exclude?: string[]; left: string; right: string; }) : Promise<ToolResult> {
     const left = await ctx.sandbox.resolveFollow(input.left);
     const right = await ctx.sandbox.resolveFollow(input.right);
     const leftStats = await ctx.sandbox.lstat(left.full, input.left);
@@ -63,11 +64,11 @@ export const diffTool: ToolSpec<Input> = {
     }
 
     /* v8 ignore next */
-    const leftData = await fs.readFile(left.full).catch((error) => {
+    const leftData = await fs.readFile(left.full).catch((error) : never => {
       throw fromErrno(error);
     });
     /* v8 ignore next */
-    const rightData = await fs.readFile(right.full).catch((error) => {
+    const rightData = await fs.readFile(right.full).catch((error) : never => {
       throw fromErrno(error);
     });
     if (leftData.equals(rightData)) return textResult("", { differences: false }, 0);
@@ -108,8 +109,8 @@ async function diffDirs(
   const items: DiffItem[] = [];
   await planDir(left, right, input, items, ctx.signal);
 
-  const files = items.filter((item): item is Extract<DiffItem, { kind: "file" }> => item.kind === "file");
-  const patches = await mapLimit(files, Math.max(1, ctx.concurrency), async (item) => {
+  const files = items.filter((item: DiffItem): item is Extract<DiffItem, { kind: "file" }> => item.kind === "file");
+  const patches = await mapLimit(files, Math.max(1, ctx.concurrency), async (item: { readonly kind: "file"; readonly left: string; readonly right: string; }) : Promise<string | undefined> => {
     const [leftData, rightData] = await Promise.all([
       readDiffFile(ctx, item.left),
       readDiffFile(ctx, item.right),
@@ -152,7 +153,7 @@ async function planDir(
     throwIfAborted(signal);
     for (const name of await fs.readdir(dir)) {
       throwIfAborted(signal);
-      if (input.exclude?.some((pattern) => name.includes(pattern.replaceAll("*", ""))) === true) continue;
+      if (input.exclude?.some((pattern: string) : boolean => name.includes(pattern.replaceAll("*", ""))) === true) continue;
       names.add(name);
     }
   }

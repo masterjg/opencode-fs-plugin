@@ -3,12 +3,13 @@
  * license-wizard managed-header v1 EPL-2.0 short 73897e75828f
  */
 
+import { Type, type Static } from "@sinclair/typebox";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import { Type, type Static } from "@sinclair/typebox";
 import { sourcesFrom } from "../core/aliases.js";
 import { FsError, fromErrno, isMissing } from "../core/errors.js";
 import { textResult, type ToolSpec } from "../core/types.js";
+import type { RunContext, ToolResult } from "../core/types.js";
 
 const Schema = Type.Object(
   {
@@ -34,7 +35,7 @@ export const lnTool: ToolSpec<Input> = {
   schema: Schema,
   pipeable: false,
   mutates: true,
-  async run(ctx, input) {
+  async run(ctx: RunContext, input: { force?: boolean; noDereference?: boolean; verbose?: boolean; sources?: string[]; source?: string; symbolic?: boolean; relative?: boolean; destination: string; }) : Promise<ToolResult> {
     const sourcePaths = sourcesFrom(input);
     if (sourcePaths.length === 0) throw new FsError("ln needs sources: [...]", "invalid");
     const destTarget = await ctx.sandbox.resolveForCreate(input.destination);
@@ -95,7 +96,7 @@ export const lnTool: ToolSpec<Input> = {
     }
 
     return textResult(
-      input.verbose === true ? created.map((item) => `'${item}' created`).join("\n") : "",
+      input.verbose === true ? created.map((item: string) : string => `'${item}' created`).join("\n") : "",
       { created },
     );
   },

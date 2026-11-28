@@ -12,12 +12,12 @@ import { makeOutside, makeRoot } from "../helpers.js";
 
 const roots: string[] = [];
 
-afterEach(async () => {
+afterEach(async () : Promise<void> => {
   for (const root of roots.splice(0)) await fs.rm(root, { recursive: true, force: true });
 });
 
-describe("PermissionGate", () => {
-  it("asserts internal paths relative to the project", async () => {
+describe("PermissionGate", () : void => {
+  it("asserts internal paths relative to the project", async () : Promise<void> => {
     const root = await makeRoot();
     roots.push(root);
     const sb = await Sandbox.create(root);
@@ -25,8 +25,8 @@ describe("PermissionGate", () => {
     const gate = new PermissionGate(
       { sessionID: "s", agent: "a", messageID: "m", id: "i" },
       "fs_cp",
-      (full) => sb.resource(full),
-      async (request) => {
+      (full: string) : string => sb.resource(full),
+      async (request: PermissionAssertInput) : Promise<void> => {
         requests.push(request);
       },
     );
@@ -40,7 +40,7 @@ describe("PermissionGate", () => {
     });
   });
 
-  it("asserts external boundaries and repository save roots", async () => {
+  it("asserts external boundaries and repository save roots", async () : Promise<void> => {
     const root = await makeRoot();
     roots.push(root);
     const outside = await makeOutside();
@@ -51,8 +51,8 @@ describe("PermissionGate", () => {
     const gate = new PermissionGate(
       { sessionID: "s", agent: "a", messageID: "m", id: "i" },
       "fs_rm",
-      (full) => sb.resource(full),
-      async (request) => {
+      (full: string) : string => sb.resource(full),
+      async (request: PermissionAssertInput) : Promise<void> => {
         requests.push(request as unknown as Record<string, unknown>);
       },
     );
@@ -71,7 +71,7 @@ describe("PermissionGate", () => {
     });
   });
 
-  it("deduplicates resources and boundaries", async () => {
+  it("deduplicates resources and boundaries", async () : Promise<void> => {
     const root = await makeRoot();
     roots.push(root);
     const outside = await makeOutside();
@@ -81,8 +81,8 @@ describe("PermissionGate", () => {
     const gate = new PermissionGate(
       { sessionID: "s", agent: "a", messageID: "m", id: "i" },
       "fs_cp",
-      (full) => sb.resource(full),
-      async (request) => {
+      (full: string) : string => sb.resource(full),
+      async (request: PermissionAssertInput) : Promise<void> => {
         requests.push(request);
       },
     );
@@ -97,7 +97,7 @@ describe("PermissionGate", () => {
     expect((requests[1] as { save: string[] }).save).toEqual([outside.file]);
   });
 
-  it("asserts a wildcard action for an empty target list", async () => {
+  it("asserts a wildcard action for an empty target list", async () : Promise<void> => {
     const root = await makeRoot();
     roots.push(root);
     const sb = await Sandbox.create(root);
@@ -105,8 +105,8 @@ describe("PermissionGate", () => {
     const gate = new PermissionGate(
       { sessionID: "s", agent: "a", messageID: "m", id: "i" },
       "fs_pipe",
-      (full) => sb.resource(full),
-      async (request) => {
+      (full: string) : string => sb.resource(full),
+      async (request: PermissionAssertInput) : Promise<void> => {
         requests.push(request);
       },
     );
@@ -114,7 +114,7 @@ describe("PermissionGate", () => {
     expect(requests[0]).toMatchObject({ action: "fs_pipe", resources: ["*"], save: ["*"] });
   });
 
-  it("asserts trusted tool paths without an external gate", async () => {
+  it("asserts trusted tool paths without an external gate", async () : Promise<void> => {
     const root = await makeRoot();
     roots.push(root);
     const sb = await Sandbox.create(root);
@@ -122,8 +122,8 @@ describe("PermissionGate", () => {
     const gate = new PermissionGate(
       { sessionID: "s", agent: "a", messageID: "m", id: "i" },
       "fs_mktemp",
-      (full) => sb.resource(full),
-      async (request) => {
+      (full: string) : string => sb.resource(full),
+      async (request: PermissionAssertInput) : Promise<void> => {
         requests.push(request);
       },
     );
@@ -138,7 +138,7 @@ describe("PermissionGate", () => {
     expect(requests[1]).toMatchObject({ resources: ["*"], save: ["*"] });
   });
 
-  it("saves an exact trusted host instead of a wildcard", async () => {
+  it("saves an exact trusted host instead of a wildcard", async () : Promise<void> => {
     const root = await makeRoot();
     roots.push(root);
     const sb = await Sandbox.create(root);
@@ -146,8 +146,8 @@ describe("PermissionGate", () => {
     const gate = new PermissionGate(
       { sessionID: "s", agent: "a", messageID: "m", id: "i" },
       "fs_command_network",
-      (full) => sb.resource(full),
-      async (request) => {
+      (full: string) : string => sb.resource(full),
+      async (request: PermissionAssertInput) : Promise<void> => {
         requests.push(request);
       },
     );
@@ -159,7 +159,7 @@ describe("PermissionGate", () => {
     });
   });
 
-  it("keeps a caller-supplied wildcard resource as a wildcard save", async () => {
+  it("keeps a caller-supplied wildcard resource as a wildcard save", async () : Promise<void> => {
     const root = await makeRoot();
     roots.push(root);
     const sb = await Sandbox.create(root);
@@ -167,8 +167,8 @@ describe("PermissionGate", () => {
     const gate = new PermissionGate(
       { sessionID: "s", agent: "a", messageID: "m", id: "i" },
       "fs_uname",
-      (full) => sb.resource(full),
-      async (request) => {
+      (full: string) : string => sb.resource(full),
+      async (request: PermissionAssertInput) : Promise<void> => {
         requests.push(request);
       },
     );
@@ -176,7 +176,7 @@ describe("PermissionGate", () => {
     expect(requests[0]).toMatchObject({ resources: ["*"], save: ["*"] });
   });
 
-  it("saves an exact path resource from assert", async () => {
+  it("saves an exact path resource from assert", async () : Promise<void> => {
     const root = await makeRoot();
     roots.push(root);
     const sb = await Sandbox.create(root);
@@ -184,8 +184,8 @@ describe("PermissionGate", () => {
     const gate = new PermissionGate(
       { sessionID: "s", agent: "a", messageID: "m", id: "i" },
       "fs_tar",
-      (full) => sb.resource(full),
-      async (request) => {
+      (full: string) : string => sb.resource(full),
+      async (request: PermissionAssertInput) : Promise<void> => {
         requests.push(request);
       },
     );

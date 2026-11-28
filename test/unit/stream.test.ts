@@ -19,12 +19,12 @@ import { bufferStream, makeRoot } from "../helpers.js";
 
 const roots: string[] = [];
 
-afterEach(async () => {
+afterEach(async () : Promise<void> => {
   for (const root of roots.splice(0)) await fs.rm(root, { recursive: true, force: true });
 });
 
-describe("stream helpers", () => {
-  it("reads files and stdin", async () => {
+describe("stream helpers", () : void => {
+  it("reads files and stdin", async () : Promise<void> => {
     const root = await makeRoot();
     roots.push(root);
     const file = path.join(root, "a");
@@ -35,18 +35,18 @@ describe("stream helpers", () => {
     await expect(collect(inputStream([], undefined))).rejects.toBeInstanceOf(FsError);
   });
 
-  it("reports file read errors", async () => {
+  it("reports file read errors", async () : Promise<void> => {
     const root = await makeRoot();
     roots.push(root);
     await expect(collect(readFiles([path.join(root, "missing")]))).rejects.toBeInstanceOf(FsError);
   });
 
-  it("collects with a byte limit", async () => {
+  it("collects with a byte limit", async () : Promise<void> => {
     expect((await collect(bufferStream("abcdef"), 3)).toString()).toBe("abc");
     expect((await collect(bufferStream(""))).length).toBe(0);
   });
 
-  it("splits lines and preserves missing trailing newlines", async () => {
+  it("splits lines and preserves missing trailing newlines", async () : Promise<void> => {
     const output: Array<{ text: string; newline: boolean }> = [];
     for await (const line of lines(bufferStream("a\nb"))) output.push(line);
     expect(output).toEqual([
@@ -55,7 +55,7 @@ describe("stream helpers", () => {
     ]);
   });
 
-  it("writes buffers and appends", async () => {
+  it("writes buffers and appends", async () : Promise<void> => {
     const root = await makeRoot();
     roots.push(root);
     const file = path.join(root, "a");
@@ -66,7 +66,7 @@ describe("stream helpers", () => {
     expect(await fs.readFile(file, "utf8")).toBe("three");
   });
 
-  it("reports write errors", async () => {
+  it("reports write errors", async () : Promise<void> => {
     const root = await makeRoot();
     roots.push(root);
     await expect(writeAll(root, toBuffer("x"))).rejects.toBeInstanceOf(FsError);

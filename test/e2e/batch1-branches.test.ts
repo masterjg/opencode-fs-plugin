@@ -29,12 +29,12 @@ import { makeRoot, runSpec } from "../helpers.js";
 const roots: string[] = [];
 const children: ChildProcess[] = [];
 
-afterEach(async () => {
+afterEach(async () : Promise<void> => {
   for (const child of children.splice(0)) {
     if (child.exitCode === null && child.signalCode === null) child.kill("SIGKILL");
-    await new Promise<void>((resolve) => {
+    await new Promise<void>((resolve: (value: void | PromiseLike<void>) => void) : void => {
       if (child.exitCode !== null || child.signalCode !== null) resolve();
-      else child.once("exit", () => resolve());
+      else child.once("exit", () : void => resolve());
     });
   }
   for (const root of roots.splice(0)) await fs.rm(root, { recursive: true, force: true });
@@ -72,7 +72,7 @@ function arHeader(name: string, size: number, fields: { mtime?: string; uid?: st
 
 function cpioEntry(name: string, size: number = 0, mode: number = 0o100644): Buffer {
   const fields = [1, mode, 0, 0, 1, 0, size, 0, 0, 0, 0, Buffer.byteLength(name) + 1, 0]
-    .map((value) => value.toString(8).padStart(8, "0"))
+    .map((value: number) : string => value.toString(8).padStart(8, "0"))
     .join("");
   const header = Buffer.from(`070701${fields}`, "ascii");
   const nameBuffer = Buffer.from(`${name}\0`, "utf8");
@@ -80,8 +80,8 @@ function cpioEntry(name: string, size: number = 0, mode: number = 0o100644): Buf
   return Buffer.concat([header, nameBuffer, namePad, Buffer.alloc(size), Buffer.alloc((4 - (size % 4)) % 4)]);
 }
 
-describe("empty and error paths", () => {
-  it("handles empty inputs and missing-newline records", async () => {
+describe("empty and error paths", () : void => {
+  it("handles empty inputs and missing-newline records", async () : Promise<void> => {
     const { root, sb } = await setup();
     expect((await runSpec(tacTool, {}, sb, stdin(""))).result.stdout.toString()).toBe("");
     expect((await runSpec(shufTool, {}, sb, stdin(""))).result.stdout.toString()).toBe("");
@@ -101,7 +101,7 @@ describe("empty and error paths", () => {
     expect(noeol.result.metadata.chunks).toBe(2);
   });
 
-  it("covers dd limits and comm read failures", async () => {
+  it("covers dd limits and comm read failures", async () : Promise<void> => {
     const { root, sb } = await setup();
     await fs.writeFile(path.join(root, "data"), "0123456789");
     const limited = await runSpec(ddTool, { input: "data", blockSize: 2, count: 1 }, sb);
@@ -116,18 +116,18 @@ describe("empty and error paths", () => {
     expect(empty.result.stdout.toString()).toBe("");
   });
 
-  it("covers date defaults, findmnt headers and uptime durations", async () => {
+  it("covers date defaults, findmnt headers and uptime durations", async () : Promise<void> => {
     const { sb } = await setup();
     const now = await runSpec(dateTool, {}, sb);
     expect(now.result.stdout.toString()).toMatch(/^\d{4}-\d{2}-\d{2}T/);
     const fake = {
-      getTimezoneOffset: () => 120,
-      getFullYear: () => 2020,
-      getMonth: () => 0,
-      getDate: () => 2,
-      getHours: () => 3,
-      getMinutes: () => 4,
-      getSeconds: () => 5,
+      getTimezoneOffset: () : number => 120,
+      getFullYear: () : number => 2020,
+      getMonth: () : number => 0,
+      getDate: () : number => 2,
+      getHours: () : number => 3,
+      getMinutes: () : number => 4,
+      getSeconds: () : number => 5,
     } as unknown as Date;
     expect(localIso(fake)).toBe("2020-01-02T03:04:05-02:00");
     const defaultHeader = await runSpec(findmntTool, {}, sb);
@@ -139,8 +139,8 @@ describe("empty and error paths", () => {
   });
 });
 
-describe("process branch coverage", () => {
-  it("sorts multiple processes and filters case-insensitively", async () => {
+describe("process branch coverage", () : void => {
+  it("sorts multiple processes and filters case-insensitively", async () : Promise<void> => {
     const { sb } = await setup();
     const first = sleeper();
     const second = sleeper();
@@ -167,8 +167,8 @@ describe("process branch coverage", () => {
   });
 });
 
-describe("archive decoder branches", () => {
-  it("skips symbol tables and defaults blank ar fields", async () => {
+describe("archive decoder branches", () : void => {
+  it("skips symbol tables and defaults blank ar fields", async () : Promise<void> => {
     const { root, sb } = await setup();
     const archive = Buffer.concat([
       Buffer.from("!<arch>\n", "ascii"),
@@ -182,7 +182,7 @@ describe("archive decoder branches", () => {
     expect(extracted.result.metadata.extracted).toBe(1);
   });
 
-  it("rejects truncated and unsafe ar archives", async () => {
+  it("rejects truncated and unsafe ar archives", async () : Promise<void> => {
     const { root, sb } = await setup();
     await fs.writeFile(path.join(root, "trunc.a"), `!<arch>\n${arHeader("a", 99)}`);
     await expect(runSpec(arTool, { mode: "list", archive: "trunc.a" }, sb)).rejects.toMatchObject({ code: "archive" });
@@ -193,7 +193,7 @@ describe("archive decoder branches", () => {
     await expect(runSpec(arTool, { mode: "extract", archive: "evil.a" }, sb)).rejects.toMatchObject({ code: "archive" });
   });
 
-  it("handles cpio truncation, bad magic and unsafe members", async () => {
+  it("handles cpio truncation, bad magic and unsafe members", async () : Promise<void> => {
     const { root, sb } = await setup();
     await fs.writeFile(path.join(root, "short.cpio"), "070701");
     await expect(runSpec(cpioTool, { mode: "list", archive: "short.cpio" }, sb)).rejects.toMatchObject({ code: "archive" });

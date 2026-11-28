@@ -3,15 +3,16 @@
  * license-wizard managed-header v1 EPL-2.0 short 73897e75828f
  */
 
-import * as fs from "node:fs/promises";
 import picomatch from "picomatch";
 import { Type, type Static } from "@sinclair/typebox";
+import * as fs from "node:fs/promises";
 import { pathsFrom } from "../core/aliases.js";
 import { FsError, fromErrno } from "../core/errors.js";
 import { walkAll } from "../core/fsutil.js";
 import { mapLimit } from "../core/parallel.js";
 import { collect, inputStream } from "../core/stream.js";
 import { textResult, type ToolSpec } from "../core/types.js";
+import type { IO, RunContext, ToolResult } from "../core/types.js";
 
 const Schema = Type.Object(
   {
@@ -59,7 +60,7 @@ export const grepTool: ToolSpec<Input> = {
   schema: Schema,
   pipeable: "filter",
   mutates: false,
-  async run(ctx, input, io) {
+  async run(ctx: RunContext, input: { fixed?: boolean; recursive?: boolean; paths?: string[]; path?: string; count?: boolean; ignoreCase?: boolean; exclude?: string[]; context?: number; include?: string[]; invert?: boolean; lineNumbers?: boolean; withFilename?: boolean; noFilename?: boolean; filesWithMatches?: boolean; filesWithoutMatch?: boolean; onlyMatching?: boolean; word?: boolean; line?: boolean; extended?: boolean; before?: number; after?: number; maxCount?: number; limit?: number; noMessages?: boolean; pattern: string; }, io: IO) : Promise<ToolResult> {
     const regex = buildRegex(input);
     const include = input.include?.length ? picomatch(input.include, { dot: true, basename: true }) : undefined;
     const exclude = input.exclude?.length ? picomatch(input.exclude, { dot: true, basename: true }) : undefined;
@@ -124,7 +125,7 @@ export const grepTool: ToolSpec<Input> = {
       const results = await mapLimit(
         targets,
         ctx.concurrency,
-        async (target) => {
+        async (target: Target) : Promise<{ lines: string[]; matched: boolean; } | undefined> => {
           let data: Buffer;
           try {
             data = await fs.readFile(target.full);
@@ -145,7 +146,7 @@ export const grepTool: ToolSpec<Input> = {
         matchedAny ||= result.matched;
       }
     }
-    return textResult(output.map((line) => `${line}\n`).join(""), { matched: matchedAny, files: targets.length }, matchedAny ? 0 : 1);
+    return textResult(output.map((line: string) : string => `${line}\n`).join(""), { matched: matchedAny, files: targets.length }, matchedAny ? 0 : 1);
   },
 };
 

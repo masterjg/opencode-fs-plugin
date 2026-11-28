@@ -3,9 +3,10 @@
  * license-wizard managed-header v1 EPL-2.0 short 73897e75828f
  */
 
-import * as os from "node:os";
 import { Type, type TSchema } from "@sinclair/typebox";
 import { Plugin } from "@opencode/plugin";
+import type { ToolContext, ToolEditor } from "@opencode/plugin/promise/tool";
+import * as os from "node:os";
 import { FsError } from "./core/errors.js";
 import { renderError, renderResult, type RenderedResult } from "./core/format.js";
 import { JobManager } from "./core/jobs.js";
@@ -201,7 +202,7 @@ function sessionOwner(context: { sessionID: string }): string {
 
 export default Plugin.define({
   id: "opencode-fs-plugin",
-  async setup(ctx) {
+  async setup(ctx: Plugin.Context) : Promise<() => void> {
     const rawRoot =
       ctx.location?.project?.canonical ||
       ctx.location?.directory ||
@@ -228,7 +229,7 @@ export default Plugin.define({
       typeof ctx.options?.jobDir === "string" ? { dir: ctx.options.jobDir } : {},
     );
 
-    const registration = await ctx.tool.transform((editor) => {
+    const registration = await ctx.tool.transform((editor: ToolEditor) : void => {
       editor.namespace({
         name: "fs",
         description: "Linux-style filesystem and text tools with native command semantics.",
@@ -241,7 +242,7 @@ export default Plugin.define({
           description: spec.description,
           input: schema,
           options: { namespace: "fs", permission: `fs_${spec.name}` },
-          execute: async (input, context) => {
+          execute: async (input: unknown, context: ToolContext) : Promise<RenderedResult> => {
             try {
               const parsed = parseSchema<unknown>(schema, input, `${spec.name} input`);
               const assertPermission: PermissionAssert = async (
@@ -261,7 +262,7 @@ export default Plugin.define({
                   },
                   action,
                   /* v8 ignore next */
-                  (full) => sandbox.resource(full),
+                  (full: string) : string => sandbox.resource(full),
                   assertPermission,
                 );
               const runSpec = async (signal: AbortSignal): Promise<RenderedResult> => {
@@ -323,7 +324,7 @@ export default Plugin.define({
           "Inspect, wait for, cancel, or list background fs jobs. Jobs are created by passing background: true to any fs tool. wait returns the original tool result when the job completes; a timeout returns the current status.",
         input: JOB_SCHEMA,
         options: { namespace: "fs", permission: "fs_job" },
-        execute: async (input, context) => {
+        execute: async (input: unknown, context: ToolContext) : Promise<RenderedResult> => {
           try {
             const owner = sessionOwner(context);
             const parsed = parseSchema<{

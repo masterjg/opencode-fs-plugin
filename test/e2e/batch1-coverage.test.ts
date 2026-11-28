@@ -29,7 +29,7 @@ import { makeRoot, runSpec } from "../helpers.js";
 
 const roots: string[] = [];
 
-afterEach(async () => {
+afterEach(async () : Promise<void> => {
   for (const root of roots.splice(0)) await fs.rm(root, { recursive: true, force: true });
 });
 
@@ -45,8 +45,8 @@ const stdin = (text: string): { stdin: AsyncGenerator<Buffer<ArrayBuffer>, void,
   })(),
 });
 
-describe("path inputs for filters", () => {
-  it("reads files for tac, rev, nl, fold, shuf and strings", async () => {
+describe("path inputs for filters", () : void => {
+  it("reads files for tac, rev, nl, fold, shuf and strings", async () : Promise<void> => {
     const { root, sb } = await setup();
     await fs.writeFile(path.join(root, "a"), "aa\nbb\n");
     await fs.writeFile(path.join(root, "bin"), Buffer.from("hello\0world"));
@@ -60,7 +60,7 @@ describe("path inputs for filters", () => {
     expect(strings.result.stdout.toString()).toBe("hello\nworld\n");
   });
 
-  it("encodes and decodes base64 files with the default wrap", async () => {
+  it("encodes and decodes base64 files with the default wrap", async () : Promise<void> => {
     const { root, sb } = await setup();
     await fs.writeFile(path.join(root, "long"), "x".repeat(80));
     const encoded = await runSpec(base64Tool, { paths: ["long"] }, sb);
@@ -70,7 +70,7 @@ describe("path inputs for filters", () => {
     expect(decoded.result.stdout.toString()).toBe("hello");
   });
 
-  it("handles empty od output and default paste delimiters", async () => {
+  it("handles empty od output and default paste delimiters", async () : Promise<void> => {
     const { root, sb } = await setup();
     await fs.writeFile(path.join(root, "empty"), "");
     const dump = await runSpec(odTool, { paths: ["empty"] }, sb);
@@ -84,8 +84,8 @@ describe("path inputs for filters", () => {
   });
 });
 
-describe("option and error branches", () => {
-  it("covers date styles, ps misses and chown non-directories", async () => {
+describe("option and error branches", () : void => {
+  it("covers date styles, ps misses and chown non-directories", async () : Promise<void> => {
     const { root, sb } = await setup();
     const utcDate = await runSpec(dateTool, { value: "@0", utc: true, format: "date" }, sb);
     expect(utcDate.result.stdout.toString()).toContain("1970");
@@ -99,7 +99,7 @@ describe("option and error branches", () => {
     expect(rec.result.metadata.changed).toBe(1);
   });
 
-  it("covers mount, split and dd edge paths", async () => {
+  it("covers mount, split and dd edge paths", async () : Promise<void> => {
     const { root, sb } = await setup();
     const mounted = await runSpec(mountpointTool, { paths: ["/"], quiet: true }, sb);
     expect(mounted.result.exitCode).toBe(0);
@@ -119,7 +119,7 @@ describe("option and error branches", () => {
     await expect(runSpec(ddTool, { input: "missing" }, sb)).rejects.toMatchObject({ code: "not-found" });
   });
 
-  it("covers default sync and verbose cpio extraction", async () => {
+  it("covers default sync and verbose cpio extraction", async () : Promise<void> => {
     const { root, sb } = await setup();
     await fs.writeFile(path.join(root, "seed"), "x");
     const synced = await runSpec(syncTool, {}, sb);

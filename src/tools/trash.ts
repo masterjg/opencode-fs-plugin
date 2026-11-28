@@ -3,12 +3,13 @@
  * license-wizard managed-header v1 EPL-2.0 short 73897e75828f
  */
 
+import { Type, type Static } from "@sinclair/typebox";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
-import { Type, type Static } from "@sinclair/typebox";
 import { FsError, fromErrno } from "../core/errors.js";
 import { textResult, type ToolSpec } from "../core/types.js";
+import type { RunContext, ToolResult } from "../core/types.js";
 
 const Schema = Type.Object(
   {
@@ -28,7 +29,7 @@ export const trashTool: ToolSpec<Input> = {
   schema: Schema,
   pipeable: false,
   mutates: true,
-  async run(ctx, input) {
+  async run(ctx: RunContext, input: { force?: boolean; paths: string[]; }) : Promise<ToolResult> {
     /* v8 ignore next */
     const dataHome = process.env.XDG_DATA_HOME ?? path.join(os.homedir(), ".local", "share");
     const trash = path.join(dataHome, "Trash");
@@ -52,7 +53,7 @@ export const trashTool: ToolSpec<Input> = {
       const info = path.join(infoDir, `${name}.trashinfo`);
       const body = `[Trash Info]\nPath=${encodeURIComponent(target.full)}\nDeletionDate=${new Date().toISOString()}\n`;
       /* v8 ignore next 3 */
-      await fs.writeFile(info, body, { mode: 0o600 }).catch((error) => {
+      await fs.writeFile(info, body, { mode: 0o600 }).catch((error) : never => {
         throw fromErrno(error);
       });
       try {

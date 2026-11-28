@@ -3,6 +3,7 @@
  * license-wizard managed-header v1 EPL-2.0 short 73897e75828f
  */
 
+import type { Dirent } from "node:fs";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
 import { FsError, fromErrno, isMissing } from "./errors.js";
@@ -80,10 +81,10 @@ export class Sandbox {
   }
 
   /** Convert an absolute path to the permission resource form.
- *
- * @param {string} full
- * @returns {string}
- */
+   *
+   * @param {string} full
+   * @returns {string}
+   */
   resource(full: string): string {
     const rel = path.relative(this.lexicalRoot, full);
     return (rel === "" ? "." : rel).split(path.sep).join("/");
@@ -94,11 +95,10 @@ export class Sandbox {
    * followed; an existing final symlink is left as the link itself so callers
    * can replace it (for example `ln -f`) instead of silently touching its
    * target.
-
- *
- * @param {string} target
- * @returns {Promise<ResolvedTarget>}
- */
+   *
+   * @param {string} target
+   * @returns {Promise<ResolvedTarget>}
+   */
   async resolveForCreate(target: string): Promise<ResolvedTarget> {
     this.assertTarget(target);
     const abs = path.resolve(this.root, target);
@@ -119,12 +119,11 @@ export class Sandbox {
   /**
    * Resolve an existing target without following its final component. Used by
    * deletion, rename, lstat-style metadata, and symlink operations.
-
- *
- * @param {string} target
- * @param {ResolveOptions} [options]
- * @returns {Promise<ResolvedTarget>}
- */
+   *
+   * @param {string} target
+   * @param {ResolveOptions} [options]
+   * @returns {Promise<ResolvedTarget>}
+   */
   async resolveExisting(target: string, options: ResolveOptions = {}): Promise<ResolvedTarget> {
     this.assertTarget(target);
     const abs = path.resolve(this.root, target);
@@ -143,10 +142,10 @@ export class Sandbox {
   }
 
   /** Resolve an existing target, following a final symlink.
- *
- * @param {string} target
- * @returns {Promise<ResolvedTarget>}
- */
+   *
+   * @param {string} target
+   * @returns {Promise<ResolvedTarget>}
+   */
   async resolveFollow(target: string): Promise<ResolvedTarget> {
     this.assertTarget(target);
     const abs = path.resolve(this.root, target);
@@ -171,11 +170,10 @@ export class Sandbox {
    * Resolve the real path a following syscall will mutate. Existing final
    * symlinks and chains are followed; a dangling link resolves to the path its
    * target would create, so callers can gate that location before writing.
-
- *
- * @param {string} target
- * @returns {Promise<ResolvedTarget>}
- */
+   *
+   * @param {string} target
+   * @returns {Promise<ResolvedTarget>}
+   */
   async resolveForWrite(target: string): Promise<ResolvedTarget> {
     this.assertTarget(target);
     let node = path.resolve(this.root, target);
@@ -215,10 +213,10 @@ export class Sandbox {
   }
 
   /** Resolve the parent of a target that may be created or replaced.
- *
- * @param {string} target
- * @returns {Promise<ResolvedTarget>}
- */
+   *
+   * @param {string} target
+   * @returns {Promise<ResolvedTarget>}
+   */
   async resolveParent(target: string): Promise<ResolvedTarget> {
     this.assertTarget(target);
     const abs = path.resolve(this.root, target);
@@ -255,7 +253,7 @@ export class Sandbox {
     }
   }
 
-  async readdir(full: string): Promise<import("node:fs").Dirent[]> {
+  async readdir(full: string): Promise<Dirent[]> {
     try {
       return await fs.readdir(full, { withFileTypes: true });
     } catch (error) {
@@ -277,9 +275,9 @@ export class Sandbox {
   }
 
   /** Refuse destructive operations on the root, its ancestors, and core paths.
- *
- * @param {string} full
- */
+   *
+   * @param {string} full
+   */
   assertSafeToDelete(full: string): void {
     const resolved = path.resolve(full);
     if (resolved === this.root) {
@@ -294,11 +292,11 @@ export class Sandbox {
   }
 
   /** Boundary directory used for the external_directory permission.
- *
- * @param {string} full
- * @param {"file" | "directory"} kind
- * @returns {string}
- */
+   *
+   * @param {string} full
+   * @param {"file" | "directory"} kind
+   * @returns {string}
+   */
   boundaryFor(full: string, kind: "file" | "directory"): string {
     return kind === "directory" ? full : path.dirname(full);
   }

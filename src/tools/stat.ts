@@ -3,12 +3,13 @@
  * license-wizard managed-header v1 EPL-2.0 short 73897e75828f
  */
 
-import * as fs from "node:fs/promises";
 import { Type, type Static } from "@sinclair/typebox";
+import * as fs from "node:fs/promises";
 import { requiredPaths } from "../core/aliases.js";
 import { fromErrno } from "../core/errors.js";
 import { lookupGroup, lookupUser, modeString, num, typeName } from "../core/fsutil.js";
 import { textResult, type ToolSpec } from "../core/types.js";
+import type { RunContext, ToolResult } from "../core/types.js";
 
 const Schema = Type.Object(
   {
@@ -33,7 +34,7 @@ export const statTool: ToolSpec<Input> = {
   schema: Schema,
   pipeable: false,
   mutates: false,
-  async run(ctx, input) {
+  async run(ctx: RunContext, input: { paths?: string[]; path?: string; follow?: boolean; format?: string; terse?: boolean; filesystem?: boolean; }) : Promise<ToolResult> {
     const blocks: string[] = [];
     const paths = requiredPaths(input, "stat");
     for (const requested of paths) {
@@ -181,13 +182,13 @@ async function mountPoint(full: string): Promise<string> {
   if (mountPoints === undefined) {
     const points: string[] = [];
     /* v8 ignore next -- /proc/self/mountinfo exists on Linux */
-    const text = await fs.readFile("/proc/self/mountinfo", "utf8").catch(() => "");
+    const text = await fs.readFile("/proc/self/mountinfo", "utf8").catch(() : string => "");
     for (const line of text.split("\n")) {
       const fields = line.split(" ");
       const point = fields[4];
       if (point !== undefined) {
         /* v8 ignore next 2 -- escaped mount points are rare */
-        points.push(point.replaceAll(/\\([0-7]{3})/g, (_match: string, octal: string) =>
+        points.push(point.replaceAll(/\\([0-7]{3})/g, (_match: string, octal: string) : string =>
           String.fromCharCode(Number.parseInt(octal, 8))));
       }
     }

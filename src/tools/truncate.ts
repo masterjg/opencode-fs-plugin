@@ -3,13 +3,14 @@
  * license-wizard managed-header v1 EPL-2.0 short 73897e75828f
  */
 
+import { Type, type Static } from "@sinclair/typebox";
 import * as fs from "node:fs/promises";
 import { constants } from "node:fs";
-import { Type, type Static } from "@sinclair/typebox";
 import { FsError, fromErrno } from "../core/errors.js";
 import { parseSize } from "../core/format.js";
 import { num } from "../core/fsutil.js";
 import { textResult, type ToolSpec } from "../core/types.js";
+import type { RunContext, ToolResult } from "../core/types.js";
 
 const Schema = Type.Object(
   {
@@ -32,7 +33,7 @@ export const truncateTool: ToolSpec<Input> = {
   schema: Schema,
   pipeable: false,
   mutates: true,
-  async run(ctx, input) {
+  async run(ctx: RunContext, input: { reference?: string; noDereference?: boolean; size?: string; noCreate?: boolean; paths: string[]; }) : Promise<ToolResult> {
     if (input.size === undefined && input.reference === undefined) {
       throw new FsError("size or reference is required.", "invalid");
     }

@@ -4,6 +4,8 @@
  */
 
 import { afterEach, describe, expect, it, vi } from "vitest";
+import type * as NodeCrypto from "node:crypto";
+import type * as NodeFs from "node:fs/promises";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
@@ -14,12 +16,12 @@ import { mktempTool } from "../../src/tools/mktemp.js";
 import { mvTool } from "../../src/tools/mv.js";
 import { makeRoot, pathExists, runSpec } from "../helpers.js";
 
-vi.mock("node:crypto", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("node:crypto")>();
-  return { ...actual, randomBytes: (size: number) => Buffer.alloc(size) };
+vi.mock("node:crypto", async (importOriginal: <T = unknown>() => Promise<T>) : Promise<{ randomBytes: (size: number) => Buffer<ArrayBuffer>; createHash(algorithm: string, options?: HashOptions): Hash; createHmac(algorithm: string, key: BinaryLike | KeyObject, options?: Stream.TransformOptions): Hmac; createCipheriv(algorithm: CipherCCMTypes, key: CipherKey, iv: BinaryLike, options: CipherCCMOptions): CipherCCM; createCipheriv(algorithm: CipherOCBTypes, key: CipherKey, iv: BinaryLike, options: CipherOCBOptions): CipherOCB; createCipheriv(algorithm: CipherGCMTypes, key: CipherKey, iv: BinaryLike, options?: CipherGCMOptions): CipherGCM; createCipheriv(algorithm: CipherChaCha20Poly1305Types, key: CipherKey, iv: BinaryLike, options?: CipherChaCha20Poly1305Options): CipherChaCha20Poly1305; createCipheriv(algorithm: string, key: CipherKey, iv: BinaryLike | null, options?: Stream.TransformOptions): Cipheriv; createDecipheriv(algorithm: CipherCCMTypes, key: CipherKey, iv: BinaryLike, options: CipherCCMOptions): DecipherCCM; createDecipheriv(algorithm: CipherOCBTypes, key: CipherKey, iv: BinaryLike, options: CipherOCBOptions): DecipherOCB; createDecipheriv(algorithm: CipherGCMTypes, key: CipherKey, iv: BinaryLike, options?: CipherGCMOptions): DecipherGCM; createDecipheriv(algorithm: CipherChaCha20Poly1305Types, key: CipherKey, iv: BinaryLike, options?: CipherChaCha20Poly1305Options): DecipherChaCha20Poly1305; createDecipheriv(algorithm: string, key: CipherKey, iv: BinaryLike | null, options?: Stream.TransformOptions): Decipheriv; generateKey(type: "hmac" | "aes", options: { length: number; }, callback: (err: Error | null, key: KeyObject) => void): void; generateKeySync(type: "hmac" | "aes", options: { length: number; }): KeyObject; createPrivateKey(key: PrivateKeyInput | RawPrivateKeyInput | JsonWebKeyInput | string | NodeJS.ArrayBufferView): KeyObject; createPublicKey(key: PublicKeyInput | RawPublicKeyInput | JsonWebKeyInput | string | NodeJS.ArrayBufferView | KeyObject): KeyObject; createSecretKey(key: NodeJS.ArrayBufferView): KeyObject; createSecretKey(key: string, encoding: BufferEncoding): KeyObject; createSign(algorithm: string, options?: Stream.WritableOptions): Sign; createVerify(algorithm: string, options?: Stream.WritableOptions): Verify; createDiffieHellman(primeLength: number, generator?: number): DiffieHellman; createDiffieHellman(prime: ArrayBuffer | NodeJS.ArrayBufferView, generator?: number | ArrayBuffer | NodeJS.ArrayBufferView): DiffieHellman; createDiffieHellman(prime: ArrayBuffer | NodeJS.ArrayBufferView, generator: string, generatorEncoding: BinaryToTextEncoding): DiffieHellman; createDiffieHellman(prime: string, primeEncoding: BinaryToTextEncoding, generator?: number | ArrayBuffer | NodeJS.ArrayBufferView): DiffieHellman; createDiffieHellman(prime: string, primeEncoding: BinaryToTextEncoding, generator: string, generatorEncoding: BinaryToTextEncoding): DiffieHellman; getDiffieHellman(groupName: string): DiffieHellmanGroup; createDiffieHellmanGroup(name: string): DiffieHellmanGroup; pbkdf2(password: BinaryLike, salt: BinaryLike, iterations: number, keylen: number, digest: string, callback: (err: Error | null, derivedKey: NonSharedBuffer) => void): void; pbkdf2Sync(password: BinaryLike, salt: BinaryLike, iterations: number, keylen: number, digest: string): NonSharedBuffer; pseudoRandomBytes(size: number): NonSharedBuffer; pseudoRandomBytes(size: number, callback: (err: Error | null, buf: NonSharedBuffer) => void): void; randomInt(max: number): number; randomInt(min: number, max: number): number; randomInt(max: number, callback: (err: Error | null, value: number) => void): void; randomInt(min: number, max: number, callback: (err: Error | null, value: number) => void): void; randomFillSync<T extends NodeJS.ArrayBufferView>(buffer: T, offset?: number, size?: number): T; randomFill<T extends NodeJS.ArrayBufferView>(buffer: T, callback: (err: Error | null, buf: T) => void): void; randomFill<T extends NodeJS.ArrayBufferView>(buffer: T, offset: number, callback: (err: Error | null, buf: T) => void): void; randomFill<T extends NodeJS.ArrayBufferView>(buffer: T, offset: number, size: number, callback: (err: Error | null, buf: T) => void): void; scrypt(password: BinaryLike, salt: BinaryLike, keylen: number, callback: (err: Error | null, derivedKey: NonSharedBuffer) => void): void; scrypt(password: BinaryLike, salt: BinaryLike, keylen: number, options: ScryptOptions, callback: (err: Error | null, derivedKey: NonSharedBuffer) => void): void; scryptSync(password: BinaryLike, salt: BinaryLike, keylen: number, options?: ScryptOptions): NonSharedBuffer; publicEncrypt(key: RsaPublicKey | RsaPrivateKey | KeyLike, buffer: NodeJS.ArrayBufferView | string): NonSharedBuffer; publicDecrypt(key: RsaPublicKey | RsaPrivateKey | KeyLike, buffer: NodeJS.ArrayBufferView | string): NonSharedBuffer; privateDecrypt(privateKey: RsaPrivateKey | KeyLike, buffer: NodeJS.ArrayBufferView | string): NonSharedBuffer; privateEncrypt(privateKey: RsaPrivateKey | KeyLike, buffer: NodeJS.ArrayBufferView | string): NonSharedBuffer; getCiphers(): string[]; getCurves(): string[]; getFips(): 1 | 0; setFips(bool: boolean): void; getHashes(): string[]; createECDH(curveName: string): ECDH; timingSafeEqual(a: NodeJS.ArrayBufferView, b: NodeJS.ArrayBufferView): boolean; generateKeyPairSync(type: "rsa", options: RSAKeyPairOptions<"pem", "pem">): KeyPairSyncResult<string, string>; generateKeyPairSync(type: "rsa", options: RSAKeyPairOptions<"pem", "der">): KeyPairSyncResult<string, NonSharedBuffer>; generateKeyPairSync(type: "rsa", options: RSAKeyPairOptions<"der", "pem">): KeyPairSyncResult<NonSharedBuffer, string>; generateKeyPairSync(type: "rsa", options: RSAKeyPairOptions<"der", "der">): KeyPairSyncResult<NonSharedBuffer, NonSharedBuffer>; generateKeyPairSync(type: "rsa", options: RSAKeyPairKeyObjectOptions): KeyPairKeyObjectResult; generateKeyPairSync(type: "rsa-pss", options: RSAPSSKeyPairOptions<"pem", "pem">): KeyPairSyncResult<string, string>; generateKeyPairSync(type: "rsa-pss", options: RSAPSSKeyPairOptions<"pem", "der">): KeyPairSyncResult<string, NonSharedBuffer>; generateKeyPairSync(type: "rsa-pss", options: RSAPSSKeyPairOptions<"der", "pem">): KeyPairSyncResult<NonSharedBuffer, string>; generateKeyPairSync(type: "rsa-pss", options: RSAPSSKeyPairOptions<"der", "der">): KeyPairSyncResult<NonSharedBuffer, NonSharedBuffer>; generateKeyPairSync(type: "rsa-pss", options: RSAPSSKeyPairKeyObjectOptions): KeyPairKeyObjectResult; generateKeyPairSync(type: "dsa", options: DSAKeyPairOptions<"pem", "pem">): KeyPairSyncResult<string, string>; generateKeyPairSync(type: "dsa", options: DSAKeyPairOptions<"pem", "der">): KeyPairSyncResult<string, NonSharedBuffer>; generateKeyPairSync(type: "dsa", options: DSAKeyPairOptions<"der", "pem">): KeyPairSyncResult<NonSharedBuffer, string>; generateKeyPairSync(type: "dsa", options: DSAKeyPairOptions<"der", "der">): KeyPairSyncResult<NonSharedBuffer, NonSharedBuffer>; generateKeyPairSync(type: "dsa", options: DSAKeyPairKeyObjectOptions): KeyPairKeyObjectResult; generateKeyPairSync(type: "ec", options: ECKeyPairOptions<"pem", "pem">): KeyPairSyncResult<string, string>; generateKeyPairSync(type: "ec", options: ECKeyPairOptions<"pem", "der">): KeyPairSyncResult<string, NonSharedBuffer>; generateKeyPairSync(type: "ec", options: ECKeyPairOptions<"der", "pem">): KeyPairSyncResult<NonSharedBuffer, string>; generateKeyPairSync(type: "ec", options: ECKeyPairOptions<"der", "der">): KeyPairSyncResult<NonSharedBuffer, NonSharedBuffer>; generateKeyPairSync(type: "ec", options: ECKeyPairKeyObjectOptions): KeyPairKeyObjectResult; generateKeyPairSync(type: "ed25519", options: ED25519KeyPairOptions<"pem", "pem">): KeyPairSyncResult<string, string>; generateKeyPairSync(type: "ed25519", options: ED25519KeyPairOptions<"pem", "der">): KeyPairSyncResult<string, NonSharedBuffer>; generateKeyPairSync(type: "ed25519", options: ED25519KeyPairOptions<"der", "pem">): KeyPairSyncResult<NonSharedBuffer, string>; generateKeyPairSync(type: "ed25519", options: ED25519KeyPairOptions<"der", "der">): KeyPairSyncResult<NonSharedBuffer, NonSharedBuffer>; generateKeyPairSync(type: "ed25519", options?: ED25519KeyPairKeyObjectOptions): KeyPairKeyObjectResult; generateKeyPairSync(type: "ed448", options: ED448KeyPairOptions<"pem", "pem">): KeyPairSyncResult<string, string>; generateKeyPairSync(type: "ed448", options: ED448KeyPairOptions<"pem", "der">): KeyPairSyncResult<string, NonSharedBuffer>; generateKeyPairSync(type: "ed448", options: ED448KeyPairOptions<"der", "pem">): KeyPairSyncResult<NonSharedBuffer, string>; generateKeyPairSync(type: "ed448", options: ED448KeyPairOptions<"der", "der">): KeyPairSyncResult<NonSharedBuffer, NonSharedBuffer>; generateKeyPairSync(type: "ed448", options?: ED448KeyPairKeyObjectOptions): KeyPairKeyObjectResult; generateKeyPairSync(type: "x25519", options: X25519KeyPairOptions<"pem", "pem">): KeyPairSyncResult<string, string>; generateKeyPairSync(type: "x25519", options: X25519KeyPairOptions<"pem", "der">): KeyPairSyncResult<string, NonSharedBuffer>; generateKeyPairSync(type: "x25519", options: X25519KeyPairOptions<"der", "pem">): KeyPairSyncResult<NonSharedBuffer, string>; generateKeyPairSync(type: "x25519", options: X25519KeyPairOptions<"der", "der">): KeyPairSyncResult<NonSharedBuffer, NonSharedBuffer>; generateKeyPairSync(type: "x25519", options?: X25519KeyPairKeyObjectOptions): KeyPairKeyObjectResult; generateKeyPairSync(type: "x448", options: X448KeyPairOptions<"pem", "pem">): KeyPairSyncResult<string, string>; generateKeyPairSync(type: "x448", options: X448KeyPairOptions<"pem", "der">): KeyPairSyncResult<string, NonSharedBuffer>; generateKeyPairSync(type: "x448", options: X448KeyPairOptions<"der", "pem">): KeyPairSyncResult<NonSharedBuffer, string>; generateKeyPairSync(type: "x448", options: X448KeyPairOptions<"der", "der">): KeyPairSyncResult<NonSharedBuffer, NonSharedBuffer>; generateKeyPairSync(type: "x448", options?: X448KeyPairKeyObjectOptions): KeyPairKeyObjectResult; generateKeyPairSync(type: "ml-dsa-44" | "ml-dsa-65" | "ml-dsa-87", options: MLDSAKeyPairOptions<"pem", "pem">): KeyPairSyncResult<string, string>; generateKeyPairSync(type: "ml-dsa-44" | "ml-dsa-65" | "ml-dsa-87", options: MLDSAKeyPairOptions<"pem", "der">): KeyPairSyncResult<string, NonSharedBuffer>; generateKeyPairSync(type: "ml-dsa-44" | "ml-dsa-65" | "ml-dsa-87", options: MLDSAKeyPairOptions<"der", "pem">): KeyPairSyncResult<NonSharedBuffer, string>; generateKeyPairSync(type: "ml-dsa-44" | "ml-dsa-65" | "ml-dsa-87", options: MLDSAKeyPairOptions<"der", "der">): KeyPairSyncResult<NonSharedBuffer, NonSharedBuffer>; generateKeyPairSync(type: "ml-dsa-44" | "ml-dsa-65" | "ml-dsa-87", options?: MLDSAKeyPairKeyObjectOptions): KeyPairKeyObjectResult; generateKeyPairSync(type: "ml-kem-1024" | "ml-kem-512" | "ml-kem-768", options: MLKEMKeyPairOptions<"pem", "pem">): KeyPairSyncResult<string, string>; generateKeyPairSync(type: "ml-kem-1024" | "ml-kem-512" | "ml-kem-768", options: MLKEMKeyPairOptions<"pem", "der">): KeyPairSyncResult<string, NonSharedBuffer>; generateKeyPairSync(type: "ml-kem-1024" | "ml-kem-512" | "ml-kem-768", options: MLKEMKeyPairOptions<"der", "pem">): KeyPairSyncResult<NonSharedBuffer, string>; generateKeyPairSync(type: "ml-kem-1024" | "ml-kem-512" | "ml-kem-768", options: MLKEMKeyPairOptions<"der", "der">): KeyPairSyncResult<NonSharedBuffer, NonSharedBuffer>; generateKeyPairSync(type: "ml-kem-1024" | "ml-kem-512" | "ml-kem-768", options?: MLKEMKeyPairKeyObjectOptions): KeyPairKeyObjectResult; generateKeyPairSync(type: "slh-dsa-sha2-128f" | "slh-dsa-sha2-128s" | "slh-dsa-sha2-192f" | "slh-dsa-sha2-192s" | "slh-dsa-sha2-256f" | "slh-dsa-sha2-256s" | "slh-dsa-shake-128f" | "slh-dsa-shake-128s" | "slh-dsa-shake-192f" | "slh-dsa-shake-192s" | "slh-dsa-shake-256f" | "slh-dsa-shake-256s", options: SLHDSAKeyPairOptions<"pem", "pem">): KeyPairSyncResult<string, string>; generateKeyPairSync(type: "slh-dsa-sha2-128f" | "slh-dsa-sha2-128s" | "slh-dsa-sha2-192f" | "slh-dsa-sha2-192s" | "slh-dsa-sha2-256f" | "slh-dsa-sha2-256s" | "slh-dsa-shake-128f" | "slh-dsa-shake-128s" | "slh-dsa-shake-192f" | "slh-dsa-shake-192s" | "slh-dsa-shake-256f" | "slh-dsa-shake-256s", options: SLHDSAKeyPairOptions<"pem", "der">): KeyPairSyncResult<string, Buffer>; generateKeyPairSync(type: "slh-dsa-sha2-128f" | "slh-dsa-sha2-128s" | "slh-dsa-sha2-192f" | "slh-dsa-sha2-192s" | "slh-dsa-sha2-256f" | "slh-dsa-sha2-256s" | "slh-dsa-shake-128f" | "slh-dsa-shake-128s" | "slh-dsa-shake-192f" | "slh-dsa-shake-192s" | "slh-dsa-shake-256f" | "slh-dsa-shake-256s", options: SLHDSAKeyPairOptions<"der", "pem">): KeyPairSyncResult<Buffer, string>; generateKeyPairSync(type: "slh-dsa-sha2-128f" | "slh-dsa-sha2-128s" | "slh-dsa-sha2-192f" | "slh-dsa-sha2-192s" | "slh-dsa-sha2-256f" | "slh-dsa-sha2-256s" | "slh-dsa-shake-128f" | "slh-dsa-shake-128s" | "slh-dsa-shake-192f" | "slh-dsa-shake-192s" | "slh-dsa-shake-256f" | "slh-dsa-shake-256s", options: SLHDSAKeyPairOptions<"der", "der">): KeyPairSyncResult<Buffer, Buffer>; generateKeyPairSync(type: "slh-dsa-sha2-128f" | "slh-dsa-sha2-128s" | "slh-dsa-sha2-192f" | "slh-dsa-sha2-192s" | "slh-dsa-sha2-256f" | "slh-dsa-sha2-256s" | "slh-dsa-shake-128f" | "slh-dsa-shake-128s" | "slh-dsa-shake-192f" | "slh-dsa-shake-192s" | "slh-dsa-shake-256f" | "slh-dsa-shake-256s", options?: SLHDSAKeyPairKeyObjectOptions): KeyPairKeyObjectResult; generateKeyPair: typeof generateKeyPair; sign(algorithm: string | null | undefined, data: NodeJS.ArrayBufferView, key: KeyLike | SignKeyObjectInput | SignPrivateKeyInput | SignJsonWebKeyInput): NonSharedBuffer; sign(algorithm: string | null | undefined, data: NodeJS.ArrayBufferView, key: KeyLike | SignKeyObjectInput | SignPrivateKeyInput | SignJsonWebKeyInput, callback: (error: Error | null, data: NonSharedBuffer) => void): void; verify(algorithm: string | null | undefined, data: NodeJS.ArrayBufferView, key: KeyLike | VerifyKeyObjectInput | VerifyPublicKeyInput | VerifyJsonWebKeyInput, signature: NodeJS.ArrayBufferView): boolean; verify(algorithm: string | null | undefined, data: NodeJS.ArrayBufferView, key: KeyLike | VerifyKeyObjectInput | VerifyPublicKeyInput | VerifyJsonWebKeyInput, signature: NodeJS.ArrayBufferView, callback: (error: Error | null, result: boolean) => void): void; decapsulate(key: KeyLike | PrivateKeyInput | RawPrivateKeyInput | JsonWebKeyInput, ciphertext: ArrayBuffer | NodeJS.ArrayBufferView): NonSharedBuffer; decapsulate(key: KeyLike | PrivateKeyInput | RawPrivateKeyInput | JsonWebKeyInput, ciphertext: ArrayBuffer | NodeJS.ArrayBufferView, callback: (err: Error, sharedKey: NonSharedBuffer) => void): void; diffieHellman(options: { privateKey: KeyLike | PrivateKeyInput; publicKey: KeyLike | PublicKeyInput; }): NonSharedBuffer; diffieHellman(options: { privateKey: KeyLike | PrivateKeyInput; publicKey: KeyLike | PublicKeyInput; }, callback: (err: Error | null, secret: NonSharedBuffer) => void): void; encapsulate(key: KeyLike | PublicKeyInput | RawPublicKeyInput | JsonWebKeyInput): { sharedKey: NonSharedBuffer; ciphertext: NonSharedBuffer; }; encapsulate(key: KeyLike | PublicKeyInput | RawPublicKeyInput | JsonWebKeyInput, callback: (err: Error, result: { sharedKey: NonSharedBuffer; ciphertext: NonSharedBuffer; }) => void): void; hash(algorithm: string, data: BinaryLike, options?: OneShotDigestOptionsWithStringEncoding | BinaryToTextEncoding): string; hash(algorithm: string, data: BinaryLike, options: OneShotDigestOptionsWithBufferEncoding | "buffer"): NonSharedBuffer; hash(algorithm: string, data: BinaryLike, options: OneShotDigestOptions | BinaryToTextEncoding | "buffer"): string | NonSharedBuffer; getCipherInfo(nameOrNid: string | number, options?: CipherInfoOptions): CipherInfo | undefined; hkdf(digest: string, irm: BinaryLike | KeyObject, salt: BinaryLike, info: BinaryLike, keylen: number, callback: (err: Error | null, derivedKey: ArrayBuffer) => void): void; hkdfSync(digest: string, ikm: BinaryLike | KeyObject, salt: BinaryLike, info: BinaryLike, keylen: number): ArrayBuffer; secureHeapUsed(): SecureHeapUsage; randomUUID(options?: RandomUUIDOptions): UUID; randomUUIDv7(options?: RandomUUIDV7Options): UUID; generatePrime(size: number, callback: (err: Error | null, prime: ArrayBuffer) => void): void; generatePrime(size: number, options: GeneratePrimeOptionsBigInt, callback: (err: Error | null, prime: bigint) => void): void; generatePrime(size: number, options: GeneratePrimeOptionsArrayBuffer, callback: (err: Error | null, prime: ArrayBuffer) => void): void; generatePrime(size: number, options: GeneratePrimeOptions, callback: (err: Error | null, prime: ArrayBuffer | bigint) => void): void; generatePrimeSync(size: number): ArrayBuffer; generatePrimeSync(size: number, options: GeneratePrimeOptionsBigInt): bigint; generatePrimeSync(size: number, options: GeneratePrimeOptionsArrayBuffer): ArrayBuffer; generatePrimeSync(size: number, options: GeneratePrimeOptions): ArrayBuffer | bigint; checkPrime(value: LargeNumberLike, callback: (err: Error | null, result: boolean) => void): void; checkPrime(value: LargeNumberLike, options: CheckPrimeOptions, callback: (err: Error | null, result: boolean) => void): void; checkPrimeSync(candidate: LargeNumberLike, options?: CheckPrimeOptions): boolean; setEngine(engine: string, flags?: number): void; getRandomValues<T extends webcrypto.BufferSource>(typedArray: T): T; argon2(algorithm: Argon2Algorithm, parameters: Argon2Parameters, callback: (err: Error | null, derivedKey: NonSharedBuffer) => void): void; argon2Sync(algorithm: Argon2Algorithm, parameters: Argon2Parameters): NonSharedBuffer; Certificate: typeof Certificate; constants: typeof constants; fips: boolean; Hash: typeof Hash; Hmac: typeof Hmac; KeyObject: typeof KeyObject; Cipheriv: typeof Cipheriv; Decipheriv: typeof Decipheriv; Sign: typeof Sign; Verify: typeof Verify; DiffieHellman: typeof DiffieHellman; DiffieHellmanGroup: DiffieHellmanGroupConstructor; ECDH: typeof ECDH; X509Certificate: typeof X509Certificate; subtle: webcrypto.SubtleCrypto; webcrypto: webcrypto.Crypto; }> => {
+  const actual = await importOriginal<typeof NodeCrypto>();
+  return { ...actual, randomBytes: (size: number) : Buffer<ArrayBuffer> => Buffer.alloc(size) };
 });
 
-const copyState = vi.hoisted(() => ({
+const copyState = vi.hoisted(() : { active: number; max: number; calls: number; yield: boolean; renameError: boolean; beforeRename: null | ((source: string, destination: string) => Promise<void> | void); } => ({
   active: 0,
   max: 0,
   calls: 0,
@@ -28,22 +30,22 @@ const copyState = vi.hoisted(() => ({
   beforeRename: null as null | ((source: string, destination: string) => Promise<void> | void),
 }));
 
-vi.mock("node:fs/promises", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("node:fs/promises")>();
+vi.mock("node:fs/promises", async (importOriginal: <T = unknown>() => Promise<T>) : Promise<{ copyFile: (src: PathLike, dest: PathLike, mode?: number | undefined) => Promise<void>; rename: (oldPath: PathLike, newPath: PathLike) => Promise<void>; access(path: PathLike, mode?: number): Promise<void>; open(path: PathLike, flags?: string | number, mode?: Mode): Promise<fs.FileHandle>; truncate(path: PathLike, len?: number): Promise<void>; rmdir(path: PathLike, options?: RmDirOptions): Promise<void>; rm(path: PathLike, options?: RmOptions): Promise<void>; mkdir(path: PathLike, options: MakeDirectoryOptions & { recursive: true; }): Promise<string | undefined>; mkdir(path: PathLike, options?: Mode | (MakeDirectoryOptions & { recursive?: false | undefined; }) | null): Promise<void>; mkdir(path: PathLike, options?: Mode | MakeDirectoryOptions | null): Promise<string | undefined>; readdir(path: PathLike, options?: (ObjectEncodingOptions & { withFileTypes?: false | undefined; recursive?: boolean | undefined; }) | BufferEncoding | null): Promise<string[]>; readdir(path: PathLike, options: { encoding: "buffer"; withFileTypes?: false | undefined; recursive?: boolean | undefined; } | "buffer"): Promise<NonSharedBuffer[]>; readdir(path: PathLike, options?: (ObjectEncodingOptions & { withFileTypes?: false | undefined; recursive?: boolean | undefined; }) | BufferEncoding | null): Promise<string[] | NonSharedBuffer[]>; readdir(path: PathLike, options: ObjectEncodingOptions & { withFileTypes: true; recursive?: boolean | undefined; }): Promise<Dirent[]>; readdir(path: PathLike, options: { encoding: "buffer"; withFileTypes: true; recursive?: boolean | undefined; }): Promise<Dirent<NonSharedBuffer>[]>; readlink(path: PathLike, options?: ObjectEncodingOptions | BufferEncoding | null): Promise<string>; readlink(path: PathLike, options: BufferEncodingOption): Promise<NonSharedBuffer>; readlink(path: PathLike, options?: ObjectEncodingOptions | string | null): Promise<string | NonSharedBuffer>; symlink(target: PathLike, path: PathLike, type?: string | null): Promise<void>; lstat(path: PathLike, opts?: StatOptions & { bigint?: false | undefined; }): Promise<Stats>; lstat(path: PathLike, opts: StatOptions & { bigint: true; }): Promise<BigIntStats>; lstat(path: PathLike, opts?: StatOptions): Promise<Stats | BigIntStats>; stat(path: PathLike, opts?: StatOptions & { bigint?: false | undefined; }): Promise<Stats>; stat(path: PathLike, opts: StatOptions & { bigint: true; }): Promise<BigIntStats>; stat(path: PathLike, opts?: StatOptions): Promise<Stats | BigIntStats>; statfs(path: PathLike, opts?: StatFsOptions & { bigint?: false | undefined; }): Promise<StatsFs>; statfs(path: PathLike, opts: StatFsOptions & { bigint: true; }): Promise<BigIntStatsFs>; statfs(path: PathLike, opts?: StatFsOptions): Promise<StatsFs | BigIntStatsFs>; link(existingPath: PathLike, newPath: PathLike): Promise<void>; unlink(path: PathLike): Promise<void>; chmod(path: PathLike, mode: Mode): Promise<void>; lchmod(path: PathLike, mode: Mode): Promise<void>; lchown(path: PathLike, uid: number, gid: number): Promise<void>; lutimes(path: PathLike, atime: TimeLike, mtime: TimeLike): Promise<void>; chown(path: PathLike, uid: number, gid: number): Promise<void>; utimes(path: PathLike, atime: TimeLike, mtime: TimeLike): Promise<void>; realpath(path: PathLike, options?: ObjectEncodingOptions | BufferEncoding | null): Promise<string>; realpath(path: PathLike, options: BufferEncodingOption): Promise<NonSharedBuffer>; realpath(path: PathLike, options?: ObjectEncodingOptions | BufferEncoding | null): Promise<string | NonSharedBuffer>; mkdtemp(prefix: string, options?: ObjectEncodingOptions | BufferEncoding | null): Promise<string>; mkdtemp(prefix: string, options: BufferEncodingOption): Promise<NonSharedBuffer>; mkdtemp(prefix: string, options?: ObjectEncodingOptions | BufferEncoding | null): Promise<string | NonSharedBuffer>; mkdtempDisposable(prefix: PathLike, options?: EncodingOption): Promise<fs.DisposableTempDir>; writeFile(file: PathLike | fs.FileHandle, data: string | NodeJS.ArrayBufferView | Iterable<string | NodeJS.ArrayBufferView> | AsyncIterable<string | NodeJS.ArrayBufferView>, options?: (ObjectEncodingOptions & { mode?: Mode | undefined; flag?: OpenMode | undefined; flush?: boolean | undefined; } & EventEmitter.Abortable) | BufferEncoding | null): Promise<void>; appendFile(path: PathLike | fs.FileHandle, data: string | NodeJS.ArrayBufferView | Iterable<string | NodeJS.ArrayBufferView> | AsyncIterable<string | NodeJS.ArrayBufferView>, options?: (ObjectEncodingOptions & fs.FlagAndOpenMode & { flush?: boolean | undefined; }) | BufferEncoding | null): Promise<void>; readFile<T extends NodeJS.ArrayBufferView>(path: PathLike | fs.FileHandle, options: ReadFileOptionsWithBuffer<T>): Promise<BufferView<T>>; readFile(path: PathLike | fs.FileHandle, options?: ReadFileOptionsWithBufferEncoding | null): Promise<NonSharedBuffer>; readFile(path: PathLike | fs.FileHandle, options: ReadFileOptionsWithStringEncoding | BufferEncoding): Promise<string>; readFile(path: PathLike | fs.FileHandle, options: ReadFileOptions | BufferEncoding | null): Promise<string | NonSharedBuffer>; opendir(path: PathLike, options?: OpenDirOptions): Promise<Dir>; watch(filename: PathLike, options?: fs.WatchOptionsWithStringEncoding | BufferEncoding): NodeJS.AsyncIterator<fs.FileChangeInfo<string>>; watch(filename: PathLike, options: fs.WatchOptionsWithBufferEncoding | "buffer"): NodeJS.AsyncIterator<fs.FileChangeInfo<NonSharedBuffer>>; watch(filename: PathLike, options: fs.WatchOptions | BufferEncoding | "buffer"): NodeJS.AsyncIterator<fs.FileChangeInfo<string | NonSharedBuffer>>; cp(source: string | URL, destination: string | URL, opts?: CopyOptions): Promise<void>; glob(pattern: string | readonly string[]): NodeJS.AsyncIterator<string>; glob(pattern: string | readonly string[], options: GlobOptionsWithFileTypes): NodeJS.AsyncIterator<Dirent>; glob(pattern: string | readonly string[], options: GlobOptionsWithoutFileTypes): NodeJS.AsyncIterator<string>; glob(pattern: string | readonly string[], options: GlobOptions): NodeJS.AsyncIterator<Dirent | string>; constants: typeof constants; }> => {
+  const actual = await importOriginal<typeof NodeFs>();
   return {
     ...actual,
-    copyFile: async (...args: Parameters<typeof actual.copyFile>) => {
+    copyFile: async (...args: Parameters<typeof actual.copyFile>) : Promise<void> => {
       copyState.active++;
       copyState.max = Math.max(copyState.max, copyState.active);
       copyState.calls++;
-      if (copyState.yield) await new Promise<void>((resolve) => setImmediate(resolve));
+      if (copyState.yield) await new Promise<void>((resolve: (value: void | PromiseLike<void>) => void) : NodeJS.Immediate => setImmediate(resolve));
       try {
         return await actual.copyFile(...args);
       } finally {
         copyState.active--;
       }
     },
-    rename: async (...args: Parameters<typeof actual.rename>) => {
+    rename: async (...args: Parameters<typeof actual.rename>) : Promise<void> => {
       if (copyState.beforeRename !== null) {
         await copyState.beforeRename(String(args[0]), String(args[1]));
       }
@@ -58,7 +60,7 @@ vi.mock("node:fs/promises", async (importOriginal) => {
 const roots: string[] = [];
 const files: string[] = [];
 
-afterEach(async () => {
+afterEach(async () : Promise<void> => {
   copyState.yield = false;
   copyState.renameError = false;
   copyState.beforeRename = null;
@@ -77,8 +79,8 @@ function unique(label: string): string {
   return `${label}-${process.pid}-${Math.random().toString(36).slice(2)}`;
 }
 
-describe("cp destination hardening", () => {
-  it("follows an internal destination symlink without replacing the link", async () => {
+describe("cp destination hardening", () : void => {
+  it("follows an internal destination symlink without replacing the link", async () : Promise<void> => {
     const { root, sb } = await setup();
     await fs.writeFile(path.join(root, "src"), "new");
     await fs.writeFile(path.join(root, "target"), "old");
@@ -95,7 +97,7 @@ describe("cp destination hardening", () => {
     expect(await fs.readFile(path.join(root, "real-dir/src"), "utf8")).toBe("new");
   });
 
-  it("skips an existing destination with archive noClobber", async () => {
+  it("skips an existing destination with archive noClobber", async () : Promise<void> => {
     const { root, sb } = await setup();
     await fs.writeFile(path.join(root, "target"), "target");
     await fs.writeFile(path.join(root, "existing"), "keep");
@@ -111,7 +113,7 @@ describe("cp destination hardening", () => {
     expect((await fs.lstat(path.join(root, "existing"))).isFile()).toBe(true);
   });
 
-  it("fails closed on an existing symlink inside a recursive destination", async () => {
+  it("fails closed on an existing symlink inside a recursive destination", async () : Promise<void> => {
     const { root, outside, sb } = await setup();
     await fs.chmod(outside, 0o750);
     const victim = path.join(outside, "victim");
@@ -131,7 +133,7 @@ describe("cp destination hardening", () => {
     expect(await pathExists(path.join(outside, "file"))).toBe(false);
   });
 
-  it("fails closed on an existing file symlink inside a recursive destination", async () => {
+  it("fails closed on an existing file symlink inside a recursive destination", async () : Promise<void> => {
     const { root, outside, sb } = await setup();
     const victim = path.join(outside, "victim");
     await fs.writeFile(victim, "outside");
@@ -147,7 +149,7 @@ describe("cp destination hardening", () => {
     expect(await fs.readFile(path.join(root, "src/a"), "utf8")).toBe("inside");
   });
 
-  it("rejects a hard-link alias nested inside a recursive destination", async () => {
+  it("rejects a hard-link alias nested inside a recursive destination", async () : Promise<void> => {
     const { root, sb } = await setup();
     await fs.mkdir(path.join(root, "src"));
     await fs.writeFile(path.join(root, "src/a"), "safe");
@@ -161,7 +163,7 @@ describe("cp destination hardening", () => {
     expect(await fs.readFile(path.join(root, "dest/src/a"), "utf8")).toBe("safe");
   });
 
-  it("replaces an internal destination symlink without touching its outside referent", async () => {
+  it("replaces an internal destination symlink without touching its outside referent", async () : Promise<void> => {
     const { root, outside, sb } = await setup();
     const victim = path.join(outside, "victim");
     await fs.writeFile(path.join(root, "target"), "target");
@@ -175,7 +177,7 @@ describe("cp destination hardening", () => {
     expect(await fs.readFile(path.join(root, "target"), "utf8")).toBe("target");
   });
 
-  it("rejects an archived symlink copied onto itself", async () => {
+  it("rejects an archived symlink copied onto itself", async () : Promise<void> => {
     const { root, sb } = await setup();
     await fs.writeFile(path.join(root, "target"), "target");
     await fs.symlink("target", path.join(root, "link"));
@@ -186,7 +188,7 @@ describe("cp destination hardening", () => {
     expect(await fs.readlink(path.join(root, "link"))).toBe("target");
   });
 
-  it("still creates a missing destination under noClobber", async () => {
+  it("still creates a missing destination under noClobber", async () : Promise<void> => {
     const { root, sb } = await setup();
     await fs.writeFile(path.join(root, "src"), "src");
 
@@ -194,7 +196,7 @@ describe("cp destination hardening", () => {
     expect(await fs.readFile(path.join(root, "new"), "utf8")).toBe("src");
   });
 
-  it("rejects copying an archived symlink onto its referent", async () => {
+  it("rejects copying an archived symlink onto its referent", async () : Promise<void> => {
     const { root, sb } = await setup();
     await fs.writeFile(path.join(root, "target"), "keep");
     await fs.symlink("target", path.join(root, "link"));
@@ -207,7 +209,7 @@ describe("cp destination hardening", () => {
     expect((await fs.lstat(path.join(root, "link"))).isSymbolicLink()).toBe(true);
   });
 
-  it("copies a dangling archived symlink without a referent check", async () => {
+  it("copies a dangling archived symlink without a referent check", async () : Promise<void> => {
     const { root, sb } = await setup();
     await fs.symlink("missing-target", path.join(root, "dangling"));
 
@@ -216,7 +218,7 @@ describe("cp destination hardening", () => {
     expect((await fs.lstat(path.join(root, "dangling"))).isSymbolicLink()).toBe(true);
   });
 
-  it("does not create a noClobber destination's dangling symlink referent", async () => {
+  it("does not create a noClobber destination's dangling symlink referent", async () : Promise<void> => {
     const { root, outside, sb } = await setup();
     const target = path.join(outside, "created.txt");
     await fs.writeFile(path.join(root, "src"), "src");
@@ -232,7 +234,7 @@ describe("cp destination hardening", () => {
     expect((await fs.lstat(path.join(root, "dangling"))).isSymbolicLink()).toBe(true);
   });
 
-  it("denies an outside target reached through a destination symlink", async () => {
+  it("denies an outside target reached through a destination symlink", async () : Promise<void> => {
     const { root, outside, sb } = await setup();
     const victim = path.join(outside, "victim");
     await fs.writeFile(path.join(root, "src"), "replacement");
@@ -246,7 +248,7 @@ describe("cp destination hardening", () => {
     expect((await fs.lstat(path.join(root, "link"))).isSymbolicLink()).toBe(true);
   });
 
-  it("gates and writes a dangling destination symlink target outside", async () => {
+  it("gates and writes a dangling destination symlink target outside", async () : Promise<void> => {
     const { root, outside, sb } = await setup();
     const target = path.join(outside, "created.txt");
     await fs.writeFile(path.join(root, "src"), "made");
@@ -268,7 +270,7 @@ describe("cp destination hardening", () => {
     );
   });
 
-  it("rejects a destination symlink loop without writing", async () => {
+  it("rejects a destination symlink loop without writing", async () : Promise<void> => {
     const { root, sb } = await setup();
     await fs.writeFile(path.join(root, "src"), "src");
     await fs.symlink("loop", path.join(root, "loop"));
@@ -279,7 +281,7 @@ describe("cp destination hardening", () => {
     expect(await fs.readFile(path.join(root, "src"), "utf8")).toBe("src");
   });
 
-  it("rejects a hard-link alias of the source before writing", async () => {
+  it("rejects a hard-link alias of the source before writing", async () : Promise<void> => {
     const { root, sb } = await setup();
     await fs.writeFile(path.join(root, "a"), "safe");
     await fs.link(path.join(root, "a"), path.join(root, "b"));
@@ -291,7 +293,7 @@ describe("cp destination hardening", () => {
     expect(await fs.readFile(path.join(root, "b"), "utf8")).toBe("safe");
   });
 
-  it("overwrites a different inode on another device", async () => {
+  it("overwrites a different inode on another device", async () : Promise<void> => {
     const { root, sb } = await setup();
     const shm = await fs.mkdtemp("/dev/shm/fs-plugin-test-");
     roots.push(shm);
@@ -303,7 +305,7 @@ describe("cp destination hardening", () => {
     expect(await fs.readFile(destination, "utf8")).toBe("new");
   });
 
-  it("reports every copied file and directory at concurrency 8", async () => {
+  it("reports every copied file and directory at concurrency 8", async () : Promise<void> => {
     const { root, sb } = await setup();
     const expected = await makeSyntheticTree(root);
     const copied = await runSpec(
@@ -316,7 +318,7 @@ describe("cp destination hardening", () => {
     expect(await fs.readFile(path.join(root, "copy/d7/s7/f79"), "utf8")).toBe("x");
   }, 30_000);
 
-  it("bounds active copies across multiple deep sources", async () => {
+  it("bounds active copies across multiple deep sources", async () : Promise<void> => {
     const { root, sb } = await setup();
     const sources: string[] = [];
     const filesPerSource = 8;
@@ -326,7 +328,7 @@ describe("cp destination hardening", () => {
       const deep = path.join(root, name, "one", "two");
       await fs.mkdir(deep, { recursive: true });
       await Promise.all(
-        Array.from({ length: filesPerSource }, (_, index) =>
+        Array.from({ length: filesPerSource }, (_: unknown, index: number) : Promise<void> =>
           fs.writeFile(path.join(deep, `f${index}`), "x"),
         ),
       );
@@ -365,7 +367,7 @@ async function makeSyntheticTree(root: string): Promise<number> {
       const subDir = path.join(branchDir, `s${sub}`);
       await fs.mkdir(subDir);
       await Promise.all(
-        Array.from({ length: entries }, (_, index) =>
+        Array.from({ length: entries }, (_: unknown, index: number) : Promise<void> =>
           fs.writeFile(path.join(subDir, `f${index}`), "x"),
         ),
       );
@@ -374,8 +376,8 @@ async function makeSyntheticTree(root: string): Promise<number> {
   return 1 + branches + branches * subdirectories + branches * subdirectories * entries;
 }
 
-describe("mv destination hardening", () => {
-  it("rejects moving a symlink onto its referent", async () => {
+describe("mv destination hardening", () : void => {
+  it("rejects moving a symlink onto its referent", async () : Promise<void> => {
     const { root, sb } = await setup();
     await fs.writeFile(path.join(root, "target"), "keep");
     await fs.symlink("target", path.join(root, "link"));
@@ -388,7 +390,7 @@ describe("mv destination hardening", () => {
     expect((await fs.lstat(path.join(root, "link"))).isSymbolicLink()).toBe(true);
   });
 
-  it("moves a dangling symlink without a referent check", async () => {
+  it("moves a dangling symlink without a referent check", async () : Promise<void> => {
     const { root, sb } = await setup();
     await fs.symlink("missing-target", path.join(root, "dangling"));
 
@@ -397,7 +399,7 @@ describe("mv destination hardening", () => {
     expect(await pathExists(path.join(root, "dangling"))).toBe(false);
   });
 
-  it("still replaces an existing file with force", async () => {
+  it("still replaces an existing file with force", async () : Promise<void> => {
     const { root, sb } = await setup();
     await fs.writeFile(path.join(root, "a"), "a");
     await fs.writeFile(path.join(root, "b"), "b");
@@ -407,7 +409,7 @@ describe("mv destination hardening", () => {
     expect(await fs.readFile(path.join(root, "b"), "utf8")).toBe("a");
   });
 
-  it("fails instead of deleting a nonempty destination directory", async () => {
+  it("fails instead of deleting a nonempty destination directory", async () : Promise<void> => {
     const { root, sb } = await setup();
     await fs.mkdir(path.join(root, "source"));
     await fs.writeFile(path.join(root, "source/inside"), "inside");
@@ -421,7 +423,7 @@ describe("mv destination hardening", () => {
     expect(await fs.readFile(path.join(root, "dest/source/keep"), "utf8")).toBe("keep");
   });
 
-  it("refuses a cross-device move onto a destination symlink", async () => {
+  it("refuses a cross-device move onto a destination symlink", async () : Promise<void> => {
     const { root, outside, sb } = await setup();
     const victim = path.join(outside, "victim");
     await fs.writeFile(path.join(root, "source"), "source");
@@ -436,7 +438,7 @@ describe("mv destination hardening", () => {
     expect(await fs.readFile(victim, "utf8")).toBe("victim");
   });
 
-  it("keeps the source when a cross-device noClobber destination appears during the move", async () => {
+  it("keeps the source when a cross-device noClobber destination appears during the move", async () : Promise<void> => {
     const { root, sb } = await setup();
     const source = path.join(root, "source");
     const destination = path.join(root, "dest");
@@ -453,7 +455,7 @@ describe("mv destination hardening", () => {
     expect(await fs.readFile(destination, "utf8")).toBe("raced");
   });
 
-  it("keeps a source when a cross-device update skips a nested entry", async () => {
+  it("keeps a source when a cross-device update skips a nested entry", async () : Promise<void> => {
     const { root, sb } = await setup();
     await fs.mkdir(path.join(root, "src/sub"), { recursive: true });
     await fs.writeFile(path.join(root, "src/sub/a"), "source-a");
@@ -467,7 +469,7 @@ describe("mv destination hardening", () => {
     copyState.renameError = true;
 
     const move = runSpec(mvTool, { sources: ["src"], destination: "dest", update: true }, sb);
-    const error = await move.catch((value: unknown) => value);
+    const error = await move.catch((value: unknown) : unknown => value);
     expect(error).toMatchObject({ code: "cross-device" });
     expect((error as Error).message).toContain("partial destination");
     expect(await fs.readFile(path.join(root, "src/sub/a"), "utf8")).toBe("source-a");
@@ -475,7 +477,7 @@ describe("mv destination hardening", () => {
     expect(await fs.readFile(path.join(root, "dest/src/sub/a"), "utf8")).toBe("dest-a");
   });
 
-  it("completes a mocked cross-device move onto a regular destination", async () => {
+  it("completes a mocked cross-device move onto a regular destination", async () : Promise<void> => {
     const { root, sb } = await setup();
     const source = path.join(root, "source");
     const destination = path.join(root, "dest");
@@ -488,11 +490,11 @@ describe("mv destination hardening", () => {
     expect(await fs.readFile(destination, "utf8")).toBe("new");
   });
 
-  it("bounds EXDEV fallback copies with the shared limiter", async () => {
+  it("bounds EXDEV fallback copies with the shared limiter", async () : Promise<void> => {
     const { root, sb } = await setup();
     await fs.mkdir(path.join(root, "src/sub"), { recursive: true });
     await Promise.all(
-      Array.from({ length: 8 }, (_, index) =>
+      Array.from({ length: 8 }, (_: unknown, index: number) : Promise<void> =>
         fs.writeFile(path.join(root, "src/sub", `f${index}`), "x"),
       ),
     );
@@ -512,7 +514,7 @@ describe("mv destination hardening", () => {
     expect(copyState.max).toBeGreaterThanOrEqual(2);
   });
 
-  it("refuses a destination under the source directory before any fallback", async () => {
+  it("refuses a destination under the source directory before any fallback", async () : Promise<void> => {
     const { root, sb } = await setup();
     await fs.mkdir(path.join(root, "src"));
     await fs.writeFile(path.join(root, "src/file"), "keep");
@@ -526,8 +528,8 @@ describe("mv destination hardening", () => {
   });
 });
 
-describe("preserve hardening", () => {
-  it("refuses to preserve metadata through a symlink", async () => {
+describe("preserve hardening", () : void => {
+  it("refuses to preserve metadata through a symlink", async () : Promise<void> => {
     const { root, outside } = await setup();
     const victim = path.join(outside, "victim");
     await fs.writeFile(victim, "victim");
@@ -542,8 +544,8 @@ describe("preserve hardening", () => {
   });
 });
 
-describe("mktemp hardening", () => {
-  it("resolves a relative tmpdir inside the sandbox", async () => {
+describe("mktemp hardening", () : void => {
+  it("resolves a relative tmpdir inside the sandbox", async () : Promise<void> => {
     const { root, sb } = await setup();
     const name = unique("mktemp-relative");
     const cwdCandidate = path.resolve(name);
@@ -557,10 +559,10 @@ describe("mktemp hardening", () => {
     expect(result.requests).toContainEqual(
       expect.objectContaining({ action: "fs_mktemp", resources: [`${name}/*`] }),
     );
-    expect(result.requests.some((request) => request.action === "external_directory")).toBe(false);
+    expect(result.requests.some((request: PermissionAssertInput) : boolean => request.action === "external_directory")).toBe(false);
   });
 
-  it("uses the default template when it is omitted", async () => {
+  it("uses the default template when it is omitted", async () : Promise<void> => {
     const { root, sb } = await setup();
     const result = await runSpec(mktempTool, { tmpdir: root }, sb);
     const created = result.result.stdout.toString().trim();
@@ -568,7 +570,7 @@ describe("mktemp hardening", () => {
     expect(await pathExists(created)).toBe(true);
   });
 
-  it("uses the trusted OS tmpdir when tmpdir is omitted", async () => {
+  it("uses the trusted OS tmpdir when tmpdir is omitted", async () : Promise<void> => {
     const { sb } = await setup();
     const template = `${unique("opencode-fs")}.XXXXXX`;
     const result = await runSpec(mktempTool, { template }, sb);
@@ -584,7 +586,7 @@ describe("mktemp hardening", () => {
     );
   });
 
-  it("creates private temporary directories under a permissive umask", async () => {
+  it("creates private temporary directories under a permissive umask", async () : Promise<void> => {
     const { root, sb } = await setup();
     const previous = process.umask(0o000);
     try {
@@ -600,7 +602,7 @@ describe("mktemp hardening", () => {
     }
   });
 
-  it("rejects escaping template and suffix components without writing", async () => {
+  it("rejects escaping template and suffix components without writing", async () : Promise<void> => {
     const { root, outside, sb } = await setup();
     const escapeName = unique("escape");
 
@@ -630,7 +632,7 @@ describe("mktemp hardening", () => {
     expect(await pathExists(path.join(path.dirname(root), `${escapeName}.000`))).toBe(false);
   });
 
-  it("does not rename a file over an existing suffix target", async () => {
+  it("does not rename a file over an existing suffix target", async () : Promise<void> => {
     const { root, sb } = await setup();
     await fs.writeFile(path.join(root, "x.000.suf"), "keep");
 
@@ -641,7 +643,7 @@ describe("mktemp hardening", () => {
     expect(await pathExists(path.join(root, "x.000"))).toBe(false);
   });
 
-  it("does not rename a directory over an existing suffix target", async () => {
+  it("does not rename a directory over an existing suffix target", async () : Promise<void> => {
     const { root, sb } = await setup();
     await fs.mkdir(path.join(root, "d.000.suf"));
     await fs.writeFile(path.join(root, "d.000.suf/keep"), "keep");
@@ -656,7 +658,7 @@ describe("mktemp hardening", () => {
     expect(await fs.readFile(path.join(root, "d.000.suf/keep"), "utf8")).toBe("keep");
   });
 
-  it("gates an outside tmpdir and creates nothing when denied", async () => {
+  it("gates an outside tmpdir and creates nothing when denied", async () : Promise<void> => {
     const { outside, sb } = await setup();
     await expect(
       runSpec(mktempTool, { tmpdir: outside, template: "t.XXX" }, sb, { deny: true }),
@@ -672,7 +674,7 @@ describe("mktemp hardening", () => {
     );
   });
 
-  it("gates a tmpdir symlink by its outside target", async () => {
+  it("gates a tmpdir symlink by its outside target", async () : Promise<void> => {
     const { root, outside, sb } = await setup();
     await fs.symlink(outside, path.join(root, "tmplink"), "dir");
 
@@ -688,7 +690,7 @@ describe("mktemp hardening", () => {
     );
   });
 
-  it("maps a creation failure to a stable error code", async () => {
+  it("maps a creation failure to a stable error code", async () : Promise<void> => {
     const { root, sb } = await setup();
     await expect(
       runSpec(mktempTool, { tmpdir: root, template: `${"a".repeat(260)}.XXX` }, sb),

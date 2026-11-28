@@ -8,6 +8,8 @@ import { listProcesses } from "../core/procfs.js";
 import { lookupUser, resolveUid } from "../core/fsutil.js";
 import { FsError } from "../core/errors.js";
 import { textResult, type ToolSpec } from "../core/types.js";
+import type { RunContext, ToolResult } from "../core/types.js";
+import type { ProcessInfo } from "../core/procfs.js";
 
 const Schema = Type.Object(
   {
@@ -38,19 +40,19 @@ export const psTool: ToolSpec<Input> = {
   schema: Schema,
   pipeable: false,
   mutates: false,
-  async run(ctx, input) {
+  async run(ctx: RunContext, input: { user?: string; command?: string; format?: "json" | "table"; noHeader?: boolean; limit?: number; pids?: number[]; sortBy?: "start" | "pid" | "rss"; }) : Promise<ToolResult> {
     await ctx.permission.assertTrusted(["*"]);
     const uid = input.user === undefined ? undefined : await resolveUid(input.user);
     const regex = input.command === undefined ? undefined : compile(input.command);
 
     const wanted = input.pids === undefined ? undefined : new Set(input.pids);
     let rows = (await listProcesses(ctx.concurrency, ctx.signal))
-      .filter((row) => wanted === undefined || wanted.has(row.pid))
-      .filter((row) => uid === undefined || row.uid === uid)
-      .filter((row) => regex === undefined || regex.test(row.command));
+      .filter((row: ProcessInfo) : boolean => wanted === undefined || wanted.has(row.pid))
+      .filter((row: ProcessInfo) : boolean => uid === undefined || row.uid === uid)
+      .filter((row: ProcessInfo) : boolean => regex === undefined || regex.test(row.command));
 
     const sortBy = input.sortBy ?? "pid";
-    rows = rows.sort((a, b) =>
+    rows = rows.sort((a: ProcessInfo, b: ProcessInfo) : number =>
       sortBy === "rss"
         ? b.rssBytes - a.rssBytes
         : sortBy === "start"
@@ -59,13 +61,13 @@ export const psTool: ToolSpec<Input> = {
     if (input.limit !== undefined) rows = rows.slice(0, input.limit);
 
     const withUser = await Promise.all(
-      rows.map(async (row) => ({ ...row, user: await lookupUser(row.uid) })),
+      rows.map(async (row: ProcessInfo) : Promise<{ user: string; pid: number; ppid: number; comm: string; state: string; uid: number; rssBytes: number; startTime: number; threads: number; command: string; }> => ({ ...row, user: await lookupUser(row.uid) })),
     );
     if (input.format === "json") {
       return textResult(`${JSON.stringify(withUser, null, 2)}\n`, { processes: withUser.length });
     }
 
-    const table = withUser.map((row) => [
+    const table = withUser.map((row: { user: string; pid: number; ppid: number; comm: string; state: string; uid: number; rssBytes: number; startTime: number; threads: number; command: string; }) : string => [
       String(row.pid).padStart(6),
       String(row.ppid).padStart(6),
       row.user.padEnd(10),

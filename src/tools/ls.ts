@@ -3,16 +3,17 @@
  * license-wizard managed-header v1 EPL-2.0 short 73897e75828f
  */
 
-import * as fs from "node:fs/promises";
-import * as path from "node:path";
 import picomatch from "picomatch";
 import { Type, type Static } from "@sinclair/typebox";
+import * as fs from "node:fs/promises";
+import * as path from "node:path";
 import { pathsFrom } from "../core/aliases.js";
 import { fromErrno } from "../core/errors.js";
 import { formatDate, lookupGroup, lookupUser, modeString, num } from "../core/fsutil.js";
 import { humanSize } from "../core/format.js";
 import { mapLimit } from "../core/parallel.js";
 import { textResult, type ToolSpec } from "../core/types.js";
+import type { RunContext, ToolResult } from "../core/types.js";
 
 const Schema = Type.Object(
   {
@@ -73,7 +74,7 @@ export const lsTool: ToolSpec<Input> = {
   schema: Schema,
   pipeable: false,
   mutates: false,
-  async run(ctx, input) {
+  async run(ctx: RunContext, input: { recursive?: boolean; reverse?: boolean; directory?: boolean; paths?: string[]; path?: string; human?: boolean; all?: boolean; size?: boolean; almostAll?: boolean; long?: boolean; inode?: boolean; classify?: boolean; numericIds?: boolean; noGroup?: boolean; noOwner?: boolean; slash?: boolean; quote?: boolean; versionSort?: boolean; extensionSort?: boolean; fullTime?: boolean; timeStyle?: "iso" | "full-iso" | "long-iso" | "locale"; hide?: string[]; ignore?: string[]; groupDirectoriesFirst?: boolean; sortBy?: "name" | "size" | "time" | "none"; onePerLine?: boolean; }) : Promise<ToolResult> {
     const paths = pathsFrom(input) ?? ["."];
     const blocks: string[] = [];
     for (const requested of paths) {
@@ -83,7 +84,7 @@ export const lsTool: ToolSpec<Input> = {
       const entries = await collect(ctx, requested, target.full, stats, input, 0);
       blocks.push(entries.join("\n"));
     }
-    return textResult(blocks.filter((block) => block.length > 0).join("\n\n"), { paths });
+    return textResult(blocks.filter((block: string) : boolean => block.length > 0).join("\n\n"), { paths });
   },
 };
 
@@ -105,7 +106,7 @@ async function collect(
     }
     const entries = await readEntries(full, input);
     if (input.long === true) {
-      const total = entries.reduce((sum, entry) => sum + num(entry.stats.blocks), 0);
+      const total = entries.reduce((sum: number, entry: Entry) : number => sum + num(entry.stats.blocks), 0);
       lines.push(`total ${total}`);
     }
     lines.push(...(await formatEntries(entries, input, ctx.concurrency)));
@@ -137,12 +138,12 @@ async function readEntries(full: string, input: Input): Promise<Entry[]> {
     throw fromErrno(error, "access");
   }
   if (input.all === true) names = [".", "..", ...names];
-  else if (input.almostAll !== true) names = names.filter((name) => !name.startsWith("."));
-  const hidden = input.hide?.map((pattern) => picomatch(pattern, { dot: true }));
-  const ignored = input.ignore?.map((pattern) => picomatch(pattern, { dot: true }));
-  names = names.filter((name) =>
-    hidden?.some((match) => match(name)) !== true &&
-    ignored?.some((match) => match(name)) !== true);
+  else if (input.almostAll !== true) names = names.filter((name: string) : boolean => !name.startsWith("."));
+  const hidden = input.hide?.map((pattern: string) : picomatch.Matcher => picomatch(pattern, { dot: true }));
+  const ignored = input.ignore?.map((pattern: string) : picomatch.Matcher => picomatch(pattern, { dot: true }));
+  names = names.filter((name: string) : boolean =>
+    hidden?.some((match: picomatch.Matcher) : boolean => match(name)) !== true &&
+    ignored?.some((match: picomatch.Matcher) : boolean => match(name)) !== true);
   const entries: Entry[] = [];
   for (const name of names) {
     const target = path.join(full, name);
@@ -163,7 +164,7 @@ async function readEntries(full: string, input: Input): Promise<Entry[]> {
 function sortEntries(entries: Entry[], input: Input): Entry[] {
   const sortBy = input.sortBy ?? "name";
   if (sortBy !== "none" || input.versionSort === true || input.extensionSort === true) {
-    entries.sort((a, b) => {
+    entries.sort((a: Entry, b: Entry) : number => {
       if (input.extensionSort === true) {
         const extension = path.extname(a.name).localeCompare(path.extname(b.name));
         if (extension !== 0) return extension;
@@ -179,7 +180,7 @@ function sortEntries(entries: Entry[], input: Input): Entry[] {
   }
   if (input.reverse === true) entries.reverse();
   if (input.groupDirectoriesFirst === true) {
-    entries.sort((a, b) => Number(b.stats.isDirectory()) - Number(a.stats.isDirectory()));
+    entries.sort((a: Entry, b: Entry) : number => Number(b.stats.isDirectory()) - Number(a.stats.isDirectory()));
   }
   return entries;
 }
@@ -210,7 +211,7 @@ function versionCompare(left: string, right: string): number {
 }
 
 async function formatEntries(entries: Entry[], input: Input, concurrency: number): Promise<string[]> {
-  return mapLimit(entries, Math.max(1, concurrency), (entry) => formatEntry(entry, input));
+  return mapLimit(entries, Math.max(1, concurrency), (entry: Entry) : Promise<string> => formatEntry(entry, input));
 }
 
 async function formatEntry(entry: Entry, input: Input): Promise<string> {

@@ -3,10 +3,11 @@
  * license-wizard managed-header v1 EPL-2.0 short 73897e75828f
  */
 
-import * as fs from "node:fs/promises";
 import { Type, type Static } from "@sinclair/typebox";
+import * as fs from "node:fs/promises";
 import { fromErrno } from "../core/errors.js";
 import { textResult, type ToolSpec } from "../core/types.js";
+import type { RunContext, ToolResult } from "../core/types.js";
 
 const Schema = Type.Object(
   {
@@ -33,7 +34,7 @@ export const findmntTool: ToolSpec<Input> = {
   schema: Schema,
   pipeable: false,
   mutates: false,
-  async run(ctx, input) {
+  async run(ctx: RunContext, input: { paths?: string[]; fsType?: string; noHeader?: boolean; }) : Promise<ToolResult> {
     await ctx.permission.assertTrusted(["*"]);
     let text: string;
     try {
@@ -43,15 +44,15 @@ export const findmntTool: ToolSpec<Input> = {
       throw fromErrno(error);
     }
     const mounts = text.split("\n").filter(Boolean).map(parseMount);
-    const filters = (input.paths ?? []).map((value) => value.replace(/\/+$/, "") || "/");
+    const filters = (input.paths ?? []).map((value: string) : string => value.replace(/\/+$/, "") || "/");
     const rows = mounts
-      .filter((mount) => input.fsType === undefined || mount.fsType === input.fsType)
-      .filter((mount) => filters.length === 0 || filters.some((path) =>
+      .filter((mount: Mount) : boolean => input.fsType === undefined || mount.fsType === input.fsType)
+      .filter((mount: Mount) : boolean => filters.length === 0 || filters.some((path: string) : boolean =>
         mount.target === path ||
         mount.target === "/" ||
         path.startsWith(`${mount.target}/`) ||
         mount.target.startsWith(`${path}/`)))
-      .map((mount) => `${mount.target} ${mount.source} ${mount.fsType} ${mount.options}`);
+      .map((mount: Mount) : string => `${mount.target} ${mount.source} ${mount.fsType} ${mount.options}`);
 
     const header = "TARGET SOURCE FSTYPE OPTIONS";
     const lines = input.noHeader === true ? rows : [header, ...rows];
@@ -69,7 +70,7 @@ export function parseMount(line: string): Mount {
   const fields = line.split(" ");
   const separator = fields.indexOf("-");
   const decode = (value: string): string =>
-    value.replaceAll(/\\([0-7]{3})/g, (_match, octal: string) =>
+    value.replaceAll(/\\([0-7]{3})/g, (_match: string, octal: string) : string =>
       String.fromCharCode(Number.parseInt(octal, 8)));
   return {
     target: decode(fields[4] as string),

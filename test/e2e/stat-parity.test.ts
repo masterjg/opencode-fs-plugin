@@ -12,7 +12,7 @@ import { makeRoot, runSpec } from "../helpers.js";
 
 const roots: string[] = [];
 
-afterEach(async () => {
+afterEach(async () : Promise<void> => {
   for (const root of roots.splice(0)) await fs.rm(root, { recursive: true, force: true });
 });
 
@@ -23,8 +23,8 @@ async function setup(): Promise<{ root: string; sb: Sandbox; }> {
   return { root, sb: await Sandbox.create(root) };
 }
 
-describe("stat parity tokens", () => {
-  it("formats mount point, raw mode, device and birth-time tokens", async () => {
+describe("stat parity tokens", () : void => {
+  it("formats mount point, raw mode, device and birth-time tokens", async () : Promise<void> => {
     const { root, sb } = await setup();
     const result = await runSpec(
       statTool,
@@ -37,7 +37,7 @@ describe("stat parity tokens", () => {
     expect(text.split("\n")).toHaveLength(2);
   });
 
-  it("supports terse output", async () => {
+  it("supports terse output", async () : Promise<void> => {
     const { sb } = await setup();
     const result = await runSpec(statTool, { paths: ["a"], terse: true }, sb);
     const fields = result.result.stdout.toString().trim().split(" ");

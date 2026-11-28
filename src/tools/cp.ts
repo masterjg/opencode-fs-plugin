@@ -3,14 +3,16 @@
  * license-wizard managed-header v1 EPL-2.0 short 73897e75828f
  */
 
+import { Type, type Static } from "@sinclair/typebox";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import { Type, type Static } from "@sinclair/typebox";
 import { sourcesFrom } from "../core/aliases.js";
 import { FsError, fromErrno, isMissing } from "../core/errors.js";
 import { copyTree, isSubpath, num } from "../core/fsutil.js";
 import { createLimiter, mapLimit } from "../core/parallel.js";
 import { textResult, type ToolSpec } from "../core/types.js";
+import type { RunContext, ToolResult } from "../core/types.js";
+import type { ResolvedTarget } from "../core/sandbox.js";
 
 const Schema = Type.Object(
   {
@@ -54,7 +56,7 @@ export const cpTool: ToolSpec<Input> = {
   schema: Schema,
   pipeable: false,
   mutates: true,
-  async run(ctx, input) {
+  async run(ctx: RunContext, input: { recursive?: boolean; force?: boolean; archive?: boolean; verbose?: boolean; sources?: string[]; source?: string; noClobber?: boolean; update?: boolean; preserve?: boolean; dereference?: boolean; destination: string; }) : Promise<ToolResult> {
     const archive = input.archive === true;
     const recursive = archive || input.recursive === true;
     const dereference = !archive && input.dereference !== false;
@@ -113,7 +115,7 @@ export const cpTool: ToolSpec<Input> = {
     const jobs = await mapLimit(
       sources,
       ctx.concurrency,
-      async (source) => {
+      async (source: Source) : Promise<{ source: Source; destination: ResolvedTarget; }> => {
         const unfollowed = input.noClobber === true || source.isSymlink;
         const candidate =
           destIsDirectory || sources.length > 1
@@ -182,7 +184,7 @@ export const cpTool: ToolSpec<Input> = {
     const copied = await mapLimit(
       jobs,
       ctx.concurrency,
-      (job) =>
+      (job: { source: Source; destination: ResolvedTarget; }) : Promise<number> =>
         copyTree(job.source.full, job.destination.full, {
           recursive,
           dereference,
@@ -195,9 +197,9 @@ export const cpTool: ToolSpec<Input> = {
         }),
       ctx.signal,
     );
-    const total = copied.reduce((sum, value) => sum + value, 0);
+    const total = copied.reduce((sum: number, value: number) : number => sum + value, 0);
     const output = input.verbose === true
-      ? jobs.map((job) => `'${job.source.requested}' -> '${job.destination.full}'`).join("\n")
+      ? jobs.map((job: { source: Source; destination: ResolvedTarget; }) : string => `'${job.source.requested}' -> '${job.destination.full}'`).join("\n")
       : "";
     return textResult(output, { copied: total, jobs: jobs.length, force: input.force === true });
   },

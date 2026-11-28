@@ -3,12 +3,13 @@
  * license-wizard managed-header v1 EPL-2.0 short 73897e75828f
  */
 
-import * as fs from "node:fs/promises";
 import { Type, type Static } from "@sinclair/typebox";
+import * as fs from "node:fs/promises";
 import { directoryPaths } from "../core/aliases.js";
 import { FsError, fromErrno, isMissing } from "../core/errors.js";
 import { parseMode } from "../core/mode.js";
 import { textResult, type ToolSpec } from "../core/types.js";
+import type { RunContext, ToolResult } from "../core/types.js";
 
 const Schema = Type.Object(
   {
@@ -38,7 +39,7 @@ export const mkdirTool: ToolSpec<Input> = {
   schema: Schema,
   pipeable: false,
   mutates: true,
-  async run(ctx, input) {
+  async run(ctx: RunContext, input: { mode?: string; paths?: string[]; path?: string; verbose?: boolean; parents?: boolean; }) : Promise<ToolResult> {
     const directories = directoryPaths(input);
     const mode = input.mode === undefined ? undefined : parseMode(input.mode, 0o777, true);
     const summaries: string[] = [];

@@ -3,104 +3,188 @@
  * license-wizard managed-header v1 EPL-2.0 short 73897e75828f
  */
 
-import fs from "node:fs";
+/* eslint-disable complexity -- the checker is a single-pass validator */
+
+import { readFile, readdir } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import ts from "typescript";
 
 const repoRoot = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const sourceRoot = path.join(repoRoot, "src");
+const ioLimit = 32;
 
-/** @param {string} directory @returns {string[]} */
-function collectTypeScriptFiles(directory) {
-  const files = [];
-  for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
+/** @param {readonly T[]} items @param {number} limit @param {(item: T) => Promise<R>} mapper @returns {Promise<R[]>} @template T, R */
+async function mapLimit(items, limit, mapper) {
+  const results = new Array(items.length);
+  let next = 0;
+  const worker = async () => {
+    for (;;) {
+      const index = next++;
+      if (index >= items.length) return;
+      results[index] = await mapper(items[index]);
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, () => worker()));
+  return results;
+}
+
+/** @param {string} directory @returns {Promise<string[]>} */
+async function collectTypeScriptFiles(directory) {
+  const entries = await readdir(directory, { withFileTypes: true });
+  const files = await mapLimit(entries, ioLimit, async (entry) => {
     const file = path.join(directory, entry.name);
-    if (entry.isDirectory()) files.push(...collectTypeScriptFiles(file));
-    else if (file.endsWith(".ts")) files.push(file);
+    if (entry.isDirectory()) return collectTypeScriptFiles(file);
+    return file.endsWith(".ts") ? [file] : [];
+  });
+  return files.flat();
+}
+
+/** @param {string} value @returns {string} */
+function canonicalType(value) {
+  let text = value.replaceAll(/\s+/g, " ").trim();
+  for (;;) {
+    const changed = text
+      .replace(/^\((.*)\)$/s, "$1")
+      .replace(/^Array<(.*)>$/s, "$1[]")
+      .replace(/^ReadonlyArray<(.*)>$/s, "readonly $1[]")
+      .replace(/^Promise<(.*)>$/s, "Promise<$1>");
+    if (changed === text) break;
+    text = changed;
   }
-  return files;
+  const union = text.split("|").map((part) => part.trim()).filter(Boolean);
+  if (union.length > 1) text = [...new Set(union)].sort().join(" | ");
+  return text;
 }
 
 /** @param {string} value @returns {string} */
-function normalize(value) {
-  return value.replaceAll(/\s+/g, " ").trim();
+function optionalBase(value) {
+  const canonical = canonicalType(value);
+  return canonical.replaceAll(/(^| \| )undefined($| \| )/g, " ").replaceAll(/\s+/g, " ").trim();
 }
 
-/** @param {string} value @returns {string} */
-function normalizeRest(value) {
-  return value.replace(/^\.\.\./, "").replace(/\[\]$/, "");
+/** @param {ts.BindingName} name @param {Set<string>} names */
+function collectBindingNames(name, names) {
+  if (ts.isIdentifier(name)) {
+    names.add(name.text);
+    return;
+  }
+  for (const element of name.elements) {
+    if (!ts.isOmittedExpression(element)) collectBindingNames(element.name, names);
+  }
 }
 
-/** @param {ts.Node} node @returns {string} */
-function declaredTypeText(node, fallback, checker) {
-  if (node) return normalize(node.getText());
-  return normalize(
-    checker.typeToString(checker.getTypeAtLocation(fallback), fallback, ts.TypeFormatFlags.NoTruncation),
-  );
+/** @param {ts.Node} tag @returns {string} */
+function tagType(tag) {
+  if (!tag.typeExpression) return "";
+  return tag.typeExpression.type.getText().replaceAll(/\s+/g, " ").trim();
 }
 
-const files = collectTypeScriptFiles(sourceRoot);
-const config = ts.readConfigFile(path.join(repoRoot, "tsconfig.json"), ts.sys.readFile);
-const parsed = ts.parseJsonConfigFileContent(config.config, ts.sys, repoRoot);
-const program = ts.createProgram(files, parsed.options);
-const checker = program.getTypeChecker();
-const problems = [];
-
-/** @param {ts.SourceFile} sourceFile @param {string} text @param {ts.Node} node */
-function checkFunction(sourceFile, text, node) {
+/**
+ * Check the JSDoc tags on one parsed function-like node.
+ *
+ * @param {ts.SourceFile} sourceFile
+ * @param {ts.SignatureDeclaration} node
+ * @returns {string[]}
+ */
+export function checkJSDocNode(sourceFile, node) {
   const docs = ts.getJSDocCommentsAndTags(node).filter((entry) => ts.isJSDoc(entry));
-  if (docs.length === 0) return;
+  if (docs.length === 0) return [];
+  const names = new Set();
+  for (const parameter of node.parameters) collectBindingNames(parameter.name, names);
   const parameters = new Map();
-  for (const parameter of node.parameters ?? []) {
-    if (!ts.isIdentifier(parameter.name)) continue;
-    parameters.set(parameter.name.text, parameter);
+  for (const parameter of node.parameters) {
+    if (ts.isIdentifier(parameter.name)) parameters.set(parameter.name.text, parameter);
   }
+  const problems = [];
+  const where = (position) =>
+    `${path.relative(repoRoot, sourceFile.fileName)}:${sourceFile.getLineAndCharacterOfPosition(position).line + 1}`;
   for (const tag of ts.getJSDocTags(node)) {
     if (ts.isJSDocParameterTag(tag)) {
-      const parameter = parameters.get(tag.name.getText().replaceAll(/^\[|\]$/g, ""));
-      if (!parameter || !tag.typeExpression) continue;
-      const tagType = normalize(tag.typeExpression.type.getText());
-      const expected = declaredTypeText(parameter.type, parameter, checker);
-      const actual = tagType.startsWith("...") ? normalizeRest(tagType) : tagType;
-      const wanted = parameter.dotDotDotToken ? normalizeRest(expected) : expected;
-      if (actual !== wanted) {
-        problems.push(
-          `${path.relative(repoRoot, sourceFile.fileName)}:${sourceFile.getLineAndCharacterOfPosition(tag.pos).line + 1} @param ${tag.name.getText()}: JSDoc {${tagType}} != TypeScript {${expected}}`,
-        );
+      const rawName = tag.name.getText().replaceAll(/^\[|\]$/g, "");
+      const root = rawName.split(".")[0];
+      if (!names.has(root)) {
+        problems.push(`${where(tag.pos)} @param ${rawName} does not name a parameter`);
+        continue;
+      }
+      const type = tagType(tag);
+      if (type === "") {
+        problems.push(`${where(tag.pos)} @param ${rawName} has no visible type`);
+        continue;
+      }
+      const parameter = parameters.get(root);
+      if (parameter === undefined) continue;
+      if (parameter.type === undefined) {
+        problems.push(`${where(tag.pos)} @param ${rawName} has no TypeScript annotation`);
+        continue;
+      }
+      const expectedText = parameter.type.getText();
+      const expected = parameter.dotDotDotToken
+        ? canonicalType(expectedText).replace(/\[\]$/, "")
+        : tag.name.getText().startsWith("[")
+          ? optionalBase(expectedText)
+          : canonicalType(expectedText);
+      const actual = tag.name.getText().startsWith("[") || type.startsWith("...")
+        ? optionalBase(type.replace(/^\.\.\./, ""))
+        : canonicalType(type);
+      if (actual !== expected) {
+        problems.push(`${where(tag.pos)} @param ${rawName}: JSDoc {${type}} != TypeScript {${expectedText}}`);
       }
     }
-    if (ts.isJSDocReturnTag(tag) && tag.typeExpression) {
-      if (ts.isConstructorDeclaration(node)) continue;
-      const signature = checker.getSignatureFromDeclaration(node);
-      const expected = node.type
-        ? normalize(node.type.getText())
-        : normalize(checker.typeToString(signature.getReturnType(), node, ts.TypeFormatFlags.NoTruncation));
-      const tagType = normalize(tag.typeExpression.type.getText());
-      if (tagType !== expected) {
-        problems.push(
-          `${path.relative(repoRoot, sourceFile.fileName)}:${sourceFile.getLineAndCharacterOfPosition(tag.pos).line + 1} @returns: JSDoc {${tagType}} != TypeScript {${expected}}`,
-        );
+    if (ts.isJSDocReturnTag(tag)) {
+      const type = tagType(tag);
+      if (type === "") {
+        problems.push(`${where(tag.pos)} @returns has no visible type`);
+        continue;
+      }
+      if (node.type === undefined) {
+        problems.push(`${where(tag.pos)} @returns has no TypeScript annotation`);
+        continue;
+      }
+      const expected = canonicalType(node.type.getText());
+      const actual = canonicalType(type);
+      if (actual !== expected) {
+        problems.push(`${where(tag.pos)} @returns: JSDoc {${type}} != TypeScript {${node.type.getText()}}`);
       }
     }
   }
+  return problems;
 }
 
-for (const sourceFile of program.getSourceFiles()) {
-  if (sourceFile.isDeclarationFile) continue;
-  if (!sourceFile.fileName.startsWith(sourceRoot + path.sep)) continue;
-  const text = sourceFile.getFullText();
+/** @param {ts.SourceFile} sourceFile @returns {string[]} */
+export function checkJSDocSource(sourceFile) {
+  const problems = [];
   const visit = (node) => {
-    if (ts.isFunctionLike(node)) checkFunction(sourceFile, text, node);
+    if (ts.isFunctionLike(node) && !ts.isMethodSignature(node) && !ts.isCallSignatureDeclaration(node) && !ts.isFunctionTypeNode(node) && !ts.isConstructorTypeNode(node) && !ts.isConstructSignatureDeclaration(node) && !ts.isIndexSignatureDeclaration(node)) {
+      problems.push(...checkJSDocNode(sourceFile, node));
+    }
     ts.forEachChild(node, visit);
   };
   visit(sourceFile);
+  return problems;
 }
 
-if (problems.length > 0) {
-  for (const problem of problems) console.error(problem);
-  console.error(`${problems.length} JSDoc type mismatch(es).`);
-  process.exitCode = 1;
-} else {
+async function main() {
+  const files = await collectTypeScriptFiles(sourceRoot);
+  if (files.length === 0) {
+    throw new Error("JSDoc check: no src TypeScript files discovered");
+  }
+  const entries = await mapLimit(files, ioLimit, async (file) => ({
+    file,
+    text: await readFile(file, "utf8"),
+  }));
+  const problems = [];
+  for (const { file, text } of entries) {
+    const sourceFile = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true);
+    problems.push(...checkJSDocSource(sourceFile));
+  }
+  if (problems.length > 0) {
+    for (const problem of problems) console.error(problem);
+    console.error(`${problems.length} JSDoc type mismatch(es).`);
+    process.exitCode = 1;
+    return;
+  }
   console.log("JSDoc types match the TypeScript signatures.");
 }
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) await main();

@@ -120,25 +120,25 @@ export class RelayControlServer {
   }
 
   /** Number of decisions currently awaiting a permission result.
- *
- * @returns {number}
- */
+   *
+   * @returns {number}
+   */
   get pendingCount(): number {
     return this.session === undefined ? 0 : this.session.active.size;
   }
 
   /** Number of recent completed ids kept to reject a replay.
- *
- * @returns {number}
- */
+   *
+   * @returns {number}
+   */
   get decidedCount(): number {
     return this.session === undefined ? 0 : this.session.decided.size;
   }
 
   /** Create the private directory, bind the socket, and begin listening.
- *
- * @returns {Promise<string>}
- */
+   *
+   * @returns {Promise<string>}
+   */
   async start(): Promise<string> {
     if (this.started) {
       throw new FsError("relay control server is already started.", "exists");
@@ -150,15 +150,15 @@ export class RelayControlServer {
       dir = await fs.mkdtemp(path.join(this.baseDir, DIR_PREFIX));
       await fs.chmod(dir, 0o700);
       const socketPath = path.join(dir, SOCKET_NAME);
-      const server = net.createServer((socket) => this.accept(socket));
-      server.on("error", () => {});
+      const server = net.createServer((socket: net.Socket) : void => this.accept(socket));
+      server.on("error", () : void => {});
       this.server = server;
-      await new Promise<void>((resolve, reject) => {
+      await new Promise<void>((resolve: (value: void | PromiseLike<void>) => void, reject: (reason?: unknown) => void) : void => {
         const onError = (error: Error): void => {
           reject(error);
         };
         server.once("error", onError);
-        server.listen(socketPath, () => {
+        server.listen(socketPath, () : void => {
           server.off("error", onError);
           resolve();
         });
@@ -174,8 +174,8 @@ export class RelayControlServer {
       this.connected = false;
       const server = this.server as net.Server | undefined;
       if (server !== undefined) {
-        await new Promise<void>((resolve) => {
-          server.close(() => resolve());
+        await new Promise<void>((resolve: (value: void | PromiseLike<void>) => void) : void => {
+          server.close(() : void => resolve());
         });
       }
       this.started = false;
@@ -187,16 +187,16 @@ export class RelayControlServer {
   }
 
   /** Stop listening, close the control link, and remove the socket directory.
- *
- * @returns {Promise<void>}
- */
+   *
+   * @returns {Promise<void>}
+   */
   async close(): Promise<void> {
     if (!this.started) return;
     this.started = false;
     const session = this.session;
     if (session !== undefined) this.endSession(session);
-    await new Promise<void>((resolve) => {
-      this.server.close(() => resolve());
+    await new Promise<void>((resolve: (value: void | PromiseLike<void>) => void) : void => {
+      this.server.close(() : void => resolve());
     });
     const dir = this.dir;
     this.dir = "";
@@ -214,7 +214,7 @@ export class RelayControlServer {
 
     // eslint-disable-next-line prefer-const -- the timer closure needs the binding before initialization
     let session: ControlSession;
-    const handshakeTimer = setTimeout(() => this.endSession(session), this.handshakeTimeoutMs);
+    const handshakeTimer = setTimeout(() : void => this.endSession(session), this.handshakeTimeoutMs);
     handshakeTimer.unref();
     session = {
       socket,
@@ -227,10 +227,10 @@ export class RelayControlServer {
     };
     this.session = session;
 
-    socket.on("data", (chunk) => this.onData(session, chunk));
+    socket.on("data", (chunk: NonSharedBuffer) : void => this.onData(session, chunk));
     /* v8 ignore next 2 -- an errored socket also emits close */
-    socket.on("error", () => this.endSession(session));
-    socket.on("close", () => this.endSession(session));
+    socket.on("error", () : void => this.endSession(session));
+    socket.on("close", () : void => this.endSession(session));
   }
 
   private onData(session: ControlSession, chunk: Buffer): void {
@@ -285,7 +285,7 @@ export class RelayControlServer {
       return;
     }
 
-    const timer = setTimeout(() => this.settle(session, request.id, 0, "decision timeout"), this.requestTimeoutMs);
+    const timer = setTimeout(() : void => this.settle(session, request.id, 0, "decision timeout"), this.requestTimeoutMs);
     timer.unref();
     session.active.set(request.id, { timer });
     void this.evaluate(session, request);

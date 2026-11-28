@@ -3,9 +3,10 @@
  * license-wizard managed-header v1 EPL-2.0 short 73897e75828f
  */
 
-import * as os from "node:os";
 import { Type, type Static } from "@sinclair/typebox";
+import * as os from "node:os";
 import { textResult, type ToolSpec } from "../core/types.js";
+import type { RunContext, ToolResult } from "../core/types.js";
 
 const Schema = Type.Object(
   {
@@ -26,10 +27,10 @@ export const unameTool: ToolSpec<Input> = {
   schema: Schema,
   pipeable: false,
   mutates: false,
-  async run(ctx, input) {
+  async run(ctx: RunContext, input: { version?: boolean; kernel?: boolean; nodename?: boolean; release?: boolean; machine?: boolean; }) : Promise<ToolResult> {
     await ctx.permission.assertTrusted(["*"]);
     const selected = [input.kernel, input.nodename, input.release, input.version, input.machine];
-    const all = selected.every((value) => value !== true);
+    const all = selected.every((value: boolean | undefined) : boolean => value !== true);
     return textResult(`${values(input, all).join(" ")}\n`, {});
   },
 };

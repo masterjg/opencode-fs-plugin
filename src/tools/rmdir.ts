@@ -3,11 +3,12 @@
  * license-wizard managed-header v1 EPL-2.0 short 73897e75828f
  */
 
+import { Type, type Static } from "@sinclair/typebox";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import { Type, type Static } from "@sinclair/typebox";
 import { FsError, fromErrno, isMissing } from "../core/errors.js";
 import { textResult, type ToolSpec } from "../core/types.js";
+import type { RunContext, ToolResult } from "../core/types.js";
 
 const Schema = Type.Object(
   {
@@ -36,7 +37,7 @@ export const rmdirTool: ToolSpec<Input> = {
   schema: Schema,
   pipeable: false,
   mutates: true,
-  async run(ctx, input) {
+  async run(ctx: RunContext, input: { verbose?: boolean; parents?: boolean; ignoreNonEmpty?: boolean; paths: string[]; }) : Promise<ToolResult> {
     const removed: string[] = [];
     const warnings: string[] = [];
 
@@ -73,7 +74,7 @@ export const rmdirTool: ToolSpec<Input> = {
     }
 
     return textResult(
-      [...warnings, ...(input.verbose === true ? removed.map((item) => `Directory removed: ${item}`) : [])].join(
+      [...warnings, ...(input.verbose === true ? removed.map((item: string) : string => `Directory removed: ${item}`) : [])].join(
         "\n",
       ),
       { removed },

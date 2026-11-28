@@ -3,14 +3,16 @@
  * license-wizard managed-header v1 EPL-2.0 short 73897e75828f
  */
 
+import { Type, type Static } from "@sinclair/typebox";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
 import { randomBytes } from "node:crypto";
-import { Type, type Static } from "@sinclair/typebox";
 import { expressionsFrom, pathsFrom } from "../core/aliases.js";
 import { FsError, fromErrno } from "../core/errors.js";
 import { inputStream, writeAll } from "../core/stream.js";
 import { textResult, type ToolSpec } from "../core/types.js";
+import type { IO, RunContext, ToolResult } from "../core/types.js";
+import type { ResolvedTarget } from "../core/sandbox.js";
 
 const Schema = Type.Object(
   {
@@ -43,12 +45,12 @@ export const sedTool: ToolSpec<Input> = {
   schema: Schema,
   pipeable: "filter",
   mutates: false,
-  async run(ctx, input, io) {
+  async run(ctx: RunContext, input: { paths?: string[]; path?: string; quiet?: boolean; script?: string; expression?: string; expressions?: string[]; inPlace?: boolean; extendedRegexp?: boolean; }, io: IO) : Promise<ToolResult> {
     const scripts = [input.script, ...expressionsFrom(input)].filter(
-      (value): value is string => value !== undefined,
+      (value: string | undefined): value is string => value !== undefined,
     );
     if (scripts.length === 0) throw new FsError("sed needs script, expression, or expressions", "invalid");
-    const substitutions = scripts.map((script) => parseSubstitution(script, input.extendedRegexp === true));
+    const substitutions = scripts.map((script: string) : Substitution => parseSubstitution(script, input.extendedRegexp === true));
     const paths = pathsFrom(input) ?? [];
     if (input.inPlace === true && paths.length === 0) {
       throw new FsError("in-place editing requires paths.", "invalid");
@@ -60,13 +62,13 @@ export const sedTool: ToolSpec<Input> = {
       targets.push({ requested, full: target.full, target });
     }
     if (targets.length > 0) {
-      await ctx.permission.assert(targets.map(({ target }) => ({ target, boundary: target.full })));
+      await ctx.permission.assert(targets.map(({ target }: { requested: string; full: string; target: ResolvedTarget; }) : { target: ResolvedTarget; boundary: string; } => ({ target, boundary: target.full })));
     }
 
     if (input.inPlace === true) {
       for (const target of targets) {
         /* v8 ignore next */
-        const data = await fs.readFile(target.full).catch((error) => {
+        const data = await fs.readFile(target.full).catch((error) : never => {
           throw fromErrno(error);
         });
         const transformed = transform(data.toString("utf8"), substitutions, input.quiet === true);
@@ -76,7 +78,7 @@ export const sedTool: ToolSpec<Input> = {
         /* v8 ignore next */
         await fs.chmod(temp, stats.mode & 0o7777).catch(() => undefined);
         /* v8 ignore next */
-        await fs.rename(temp, target.full).catch((error) => {
+        await fs.rename(temp, target.full).catch((error) : never => {
           throw fromErrno(error);
         });
       }
@@ -84,7 +86,7 @@ export const sedTool: ToolSpec<Input> = {
     }
 
     /* v8 ignore next */
-    const stream = inputStream(targets.map((target) => target.full), io.stdin);
+    const stream = inputStream(targets.map((target: { requested: string; full: string; target: ResolvedTarget; }) : string => target.full), io.stdin);
     const source = await collectText(stream);
     return textResult(transform(source, substitutions, input.quiet === true), { lines: source.split("\n").length });
   },

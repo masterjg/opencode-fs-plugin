@@ -12,7 +12,7 @@ import { makeRoot, runSpec } from "../helpers.js";
 
 const roots: string[] = [];
 
-afterEach(async () => {
+afterEach(async () : Promise<void> => {
   for (const root of roots.splice(0)) await fs.rm(root, { recursive: true, force: true });
 });
 
@@ -30,8 +30,8 @@ async function setup(): Promise<{ root: string; sb: Sandbox; }> {
   return { root, sb: await Sandbox.create(root) };
 }
 
-describe("ls parity flags", () => {
-  it("supports block sizes, numeric ids, owner/group omission and quoting", async () => {
+describe("ls parity flags", () : void => {
+  it("supports block sizes, numeric ids, owner/group omission and quoting", async () : Promise<void> => {
     const { sb } = await setup();
     const sized = await runSpec(lsTool, { size: true }, sb);
     expect(sized.result.stdout.toString()).toMatch(/^\d+ /m);
@@ -45,7 +45,7 @@ describe("ls parity flags", () => {
     const longSized = await runSpec(lsTool, { long: true, size: true, human: true }, sb);
     expect(longSized.result.stdout.toString()).toMatch(/\d+(?:\.\d+)?[KMG]? /);
     const fieldCount = (value: string): number =>
-      value.split("\n").find((line) => !line.startsWith("total "))!.trim().split(/\s+/).length;
+      value.split("\n").find((line: string) : boolean => !line.startsWith("total "))!.trim().split(/\s+/).length;
     expect(fieldCount(noOwner.result.stdout.toString())).toBeLessThan(fieldCount(long.result.stdout.toString()));
     expect(fieldCount(noGroup.result.stdout.toString())).toBeLessThan(fieldCount(long.result.stdout.toString()));
 
@@ -53,7 +53,7 @@ describe("ls parity flags", () => {
     expect(quoted.result.stdout.toString()).toContain('"a.log"');
   });
 
-  it("supports slash, version, extension and directory-first sorting", async () => {
+  it("supports slash, version, extension and directory-first sorting", async () : Promise<void> => {
     const { root, sb } = await setup();
     await fs.writeFile(path.join(root, "z.md"), "z");
 
@@ -73,7 +73,7 @@ describe("ls parity flags", () => {
     expect(grouped.result.stdout.toString().split("\n")[0]).toBe("dir");
   });
 
-  it("supports timestamp styles and hide/ignore filters", async () => {
+  it("supports timestamp styles and hide/ignore filters", async () : Promise<void> => {
     const { sb } = await setup();
     const longIso = await runSpec(lsTool, { long: true, timeStyle: "long-iso" }, sb);
     expect(longIso.result.stdout.toString()).toMatch(/\d{4}-\d{2}-\d{2} \d{2}:\d{2}/);

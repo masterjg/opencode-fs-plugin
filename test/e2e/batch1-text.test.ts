@@ -19,7 +19,7 @@ import { makeRoot, runSpec } from "../helpers.js";
 
 const roots: string[] = [];
 
-afterEach(async () => {
+afterEach(async () : Promise<void> => {
   for (const root of roots.splice(0)) await fs.rm(root, { recursive: true, force: true });
 });
 
@@ -35,8 +35,8 @@ const stdin = (text: string): { stdin: AsyncGenerator<Buffer<ArrayBuffer>, void,
   })(),
 });
 
-describe("tac, rev and nl", () => {
-  it("reverses lines and characters", async () => {
+describe("tac, rev and nl", () : void => {
+  it("reverses lines and characters", async () : Promise<void> => {
     const { sb } = await setup();
     const tac = await runSpec(tacTool, {}, sb, stdin("a\nb\n"));
     expect(tac.result.stdout.toString()).toBe("b\na\n");
@@ -47,7 +47,7 @@ describe("tac, rev and nl", () => {
     expect(rev.result.stdout.toString()).toBe("ba\ndc");
   });
 
-  it("numbers lines with width, start and separator", async () => {
+  it("numbers lines with width, start and separator", async () : Promise<void> => {
     const { sb } = await setup();
     const plain = await runSpec(nlTool, {}, sb, stdin("a\n\nb\n"));
     expect(plain.result.stdout.toString()).toBe("     1\ta\n       \n     2\tb\n");
@@ -56,8 +56,8 @@ describe("tac, rev and nl", () => {
   });
 });
 
-describe("paste and comm", () => {
-  it("merges files in parallel and serial mode", async () => {
+describe("paste and comm", () : void => {
+  it("merges files in parallel and serial mode", async () : Promise<void> => {
     const { root, sb } = await setup();
     await fs.writeFile(path.join(root, "a"), "a\nb\n");
     await fs.writeFile(path.join(root, "b"), "1\n2\n3\n");
@@ -69,7 +69,7 @@ describe("paste and comm", () => {
     expect(piped.result.stdout.toString()).toBe("x\ty\n");
   });
 
-  it("compares sorted files with column suppression", async () => {
+  it("compares sorted files with column suppression", async () : Promise<void> => {
     const { root, sb } = await setup();
     await fs.writeFile(path.join(root, "left"), "a\nc\ne\n");
     await fs.writeFile(path.join(root, "right"), "b\nc\nd\n");
@@ -89,8 +89,8 @@ describe("paste and comm", () => {
   });
 });
 
-describe("split, shuf and fold", () => {
-  it("splits by lines and bytes with suffixes", async () => {
+describe("split, shuf and fold", () : void => {
+  it("splits by lines and bytes with suffixes", async () : Promise<void> => {
     const { root, sb } = await setup();
     await fs.writeFile(path.join(root, "data"), "a\nb\nc\n");
     const lines = await runSpec(splitTool, { input: "data", prefix: "part", lines: 2 }, sb);
@@ -105,7 +105,7 @@ describe("split, shuf and fold", () => {
     await expect(runSpec(splitTool, { lines: 1, bytes: 2 }, sb)).rejects.toMatchObject({ code: "invalid" });
   });
 
-  it("shuffles records and honors headCount", async () => {
+  it("shuffles records and honors headCount", async () : Promise<void> => {
     const { sb } = await setup();
     const shuffled = await runSpec(shufTool, {}, sb, stdin("a\nb\nc\n"));
     expect(shuffled.result.stdout.toString().trim().split("\n").sort()).toEqual(["a", "b", "c"]);
@@ -115,7 +115,7 @@ describe("split, shuf and fold", () => {
     expect(zero.result.stdout.toString().replaceAll("\0", "").trim().split("").sort()).toEqual(["a", "b"]);
   });
 
-  it("folds lines by width and spaces", async () => {
+  it("folds lines by width and spaces", async () : Promise<void> => {
     const { sb } = await setup();
     const hard = await runSpec(foldTool, { width: 5 }, sb, stdin("abcdefg\n"));
     expect(hard.result.stdout.toString()).toBe("abcde\nfg\n");

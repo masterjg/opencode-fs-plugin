@@ -12,8 +12,8 @@ const fields = [
   "20", "0", "4", "0", "12345", "100000", "256",
 ];
 
-describe("procfs stat parsing", () => {
-  it("parses comm with spaces and command lines", () => {
+describe("procfs stat parsing", () : void => {
+  it("parses comm with spaces and command lines", () : void => {
     const text = `42 (a b) ${fields.join(" ")}`;
     const parsed = parseStat(42, text, Buffer.from("node\0test\0"), 1000);
     expect(parsed).toMatchObject({
@@ -29,7 +29,7 @@ describe("procfs stat parsing", () => {
     });
   });
 
-  it("falls back to comm and rejects malformed rows", async () => {
+  it("falls back to comm and rejects malformed rows", async () : Promise<void> => {
     const parsed = parseStat(7, `7 (solo) ${fields.join(" ")}`, undefined, 0);
     expect(parsed?.command).toBe("solo");
     expect(parseStat(7, "no parentheses here", undefined, 0)).toBeUndefined();

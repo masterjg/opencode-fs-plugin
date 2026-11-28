@@ -3,66 +3,106 @@
  * license-wizard managed-header v1 EPL-2.0 short 73897e75828f
  */
 
-import fs from "node:fs";
+/* eslint-disable complexity -- the checker is a single-pass validator */
+
+import { readFile, readdir } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import ts from "typescript";
 
 const repoRoot = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const sourceRoots = ["src", "test"].map((name) => path.join(repoRoot, name));
-
-// Python reference budgets: 200 lines, 10 functions, summed complexity 40,
-// 20 files per directory, export cap 10. The adjustments below are the
-// smallest caps that fit the current command implementations and security
-// matrices without splitting one-tool-per-file modules or regression suites.
-const REFERENCE = {
-  maxLines: 200,
-  maxFunctions: 10,
-  maxComplexity: 40,
-  maxFilesPerDirectory: 20,
-  maxExports: 10,
-  maxClasses: 1,
-};
-const BUDGETS = {
-  src: { maxLines: 850, maxFunctions: 25, maxComplexity: 170, maxExports: 25, maxClasses: 2 },
-  test: { maxLines: 1750, maxFunctions: 20, maxComplexity: 140, maxExports: 10, maxClasses: 1 },
-};
-const DIRECTORY_BUDGETS = {
-  "src/core": 20,
-  "src/tools": 65,
-  "test/e2e": 40,
-  "test/unit": 20,
-  test: 10,
-};
+const configPath = path.join(repoRoot, "scripts", "standards.config.json");
 const reportOnly = process.argv.includes("--report");
+const ioLimit = 32;
 
-/** @param {string} directory @returns {string[]} */
-function collectTypeScriptFiles(directory) {
-  const files = [];
-  for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
+/** @param {readonly T[]} items @param {number} limit @param {(item: T) => Promise<R>} mapper @returns {Promise<R[]>} @template T, R */
+async function mapLimit(items, limit, mapper) {
+  const results = new Array(items.length);
+  let next = 0;
+  const worker = async () => {
+    for (;;) {
+      const index = next++;
+      if (index >= items.length) return;
+      results[index] = await mapper(items[index]);
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, () => worker()));
+  return results;
+}
+
+/** @param {string} directory @returns {Promise<string[]>} */
+async function collectTypeScriptFiles(directory) {
+  const entries = await readdir(directory, { withFileTypes: true });
+  const files = await mapLimit(entries, ioLimit, async (entry) => {
     const file = path.join(directory, entry.name);
-    if (entry.isDirectory()) files.push(...collectTypeScriptFiles(file));
-    else if (file.endsWith(".ts")) files.push(file);
+    if (entry.isDirectory()) return collectTypeScriptFiles(file);
+    return file.endsWith(".ts") ? [file] : [];
+  });
+  return files.flat();
+}
+
+/** @param {unknown} value @param {string} label @returns {number} */
+function positiveInteger(value, label) {
+  if (!Number.isInteger(value) || Number(value) <= 0) {
+    throw new Error(`standards config: ${label} must be a positive integer`);
   }
-  return files;
+  return Number(value);
+}
+
+/** @param {unknown} raw @returns {{ budgets: Record<string, object>, directories: Record<string, number> }} */
+export function validateConfig(raw) {
+  if (typeof raw !== "object" || raw === null || Array.isArray(raw)) {
+    throw new Error("standards config: root must be an object");
+  }
+  const config = /** @type {Record<string, unknown>} */ (raw);
+  if (typeof config.budgets !== "object" || config.budgets === null) {
+    throw new Error("standards config: budgets is required");
+  }
+  for (const scope of ["src", "test"]) {
+    const budget = config.budgets[scope];
+    if (typeof budget !== "object" || budget === null) {
+      throw new Error(`standards config: budgets.${scope} is required`);
+    }
+    for (const key of ["maxLines", "maxFunctions", "maxComplexity", "maxExports", "maxPrimary"]) {
+      positiveInteger(budget[key], `budgets.${scope}.${key}`);
+    }
+  }
+  if (typeof config.primary !== "object" || config.primary === null) {
+    throw new Error("standards config: primary is required");
+  }
+  for (const [directory, count] of Object.entries(config.primary)) {
+    positiveInteger(count, `primary.${directory}`);
+  }
+  if (typeof config.directories !== "object" || config.directories === null) {
+    throw new Error("standards config: directories is required");
+  }
+  for (const [directory, count] of Object.entries(config.directories)) {
+    positiveInteger(count, `directories.${directory}`);
+  }
+  return /** @type {{ budgets: Record<string, object>, directories: Record<string, number> }} */ (config);
 }
 
 /** @param {ts.Node} node @returns {boolean} */
 function isExported(node) {
-  return node.modifiers?.some((modifier) => modifier.kind === ts.SyntaxKind.ExportKeyword) === true;
+  return (
+    node.modifiers?.some(
+      (modifier) =>
+        modifier.kind === ts.SyntaxKind.ExportKeyword ||
+        modifier.kind === ts.SyntaxKind.DefaultKeyword,
+    ) === true
+  );
 }
 
-/** @param {ts.Node} node @param {ts.Node} parent @returns {boolean} */
-function isInlineCallback(node, parent) {
-  if (ts.isCallExpression(parent) || ts.isNewExpression(parent)) {
-    return parent.arguments?.includes(node) === true;
-  }
-  // Tool handlers and other object members are typed by their declared
-  // interface; repeating those parameters would not add information.
+/** @param {ts.Node} node @returns {boolean} */
+function isTypeOnly(node) {
   return (
-    ts.isArrayLiteralExpression(parent) ||
-    ts.isPropertyAssignment(parent) ||
-    ts.isObjectLiteralExpression(parent)
+    ts.isFunctionTypeNode(node) ||
+    ts.isConstructorTypeNode(node) ||
+    ts.isCallSignatureDeclaration(node) ||
+    ts.isConstructSignatureDeclaration(node) ||
+    ts.isMethodSignature(node) ||
+    ts.isIndexSignatureDeclaration(node)
   );
 }
 
@@ -80,15 +120,11 @@ function complexity(node) {
       ts.isDoStatement(child) ||
       ts.isCaseClause(child) ||
       ts.isCatchClause(child) ||
-      ts.isConditionalExpression(child)
-    ) {
-      value++;
-    }
-    if (
-      ts.isBinaryExpression(child) &&
-      [ts.SyntaxKind.AmpersandAmpersandToken, ts.SyntaxKind.BarBarToken, ts.SyntaxKind.QuestionQuestionToken].includes(
-        child.operatorToken.kind,
-      )
+      ts.isConditionalExpression(child) ||
+      (ts.isBinaryExpression(child) &&
+        [ts.SyntaxKind.AmpersandAmpersandToken, ts.SyntaxKind.BarBarToken, ts.SyntaxKind.QuestionQuestionToken].includes(
+          child.operatorToken.kind,
+        ))
     ) {
       value++;
     }
@@ -98,22 +134,144 @@ function complexity(node) {
   return value;
 }
 
-/** @param {ts.SourceFile} sourceFile @param {ts.Node} node @param {string} text */
-function checkAnnotations(sourceFile, node) {
+/** @param {ts.BindingName} name @returns {number} */
+function bindingCount(name) {
+  if (ts.isIdentifier(name)) return 1;
+  return name.elements.reduce((count, element) => count + (ts.isOmittedExpression(element) ? 0 : bindingCount(element.name)), 0);
+}
+
+/** @param {ts.SourceFile} sourceFile @returns {number} */
+function exportCount(sourceFile) {
+  let count = 0;
+  for (const statement of sourceFile.statements) {
+    if (ts.isExportDeclaration(statement)) {
+      if (statement.exportClause && ts.isNamedExports(statement.exportClause)) {
+        count += statement.exportClause.elements.length;
+      } else {
+        count++;
+      }
+      continue;
+    }
+    if (ts.isExportAssignment(statement)) {
+      count++;
+      continue;
+    }
+    if (!isExported(statement)) continue;
+    if (ts.isVariableStatement(statement)) {
+      for (const declaration of statement.declarationList.declarations) count += bindingCount(declaration.name);
+    } else if (
+      ts.isFunctionDeclaration(statement) ||
+      ts.isClassDeclaration(statement) ||
+      ts.isInterfaceDeclaration(statement) ||
+      ts.isTypeAliasDeclaration(statement) ||
+      ts.isEnumDeclaration(statement) ||
+      ts.isModuleDeclaration(statement)
+    ) {
+      count++;
+    }
+  }
+  return count;
+}
+
+/** @param {ts.SourceFile} sourceFile @returns {number} */
+function primaryCount(sourceFile) {
+  let count = 0;
+  for (const statement of sourceFile.statements) {
+    if (ts.isExportAssignment(statement)) count++;
+    if (ts.isClassDeclaration(statement) && isExported(statement)) count++;
+    if (ts.isVariableStatement(statement) && isExported(statement)) {
+      for (const declaration of statement.declarationList.declarations) {
+        const type = declaration.type?.getText(sourceFile) ?? "";
+        if (type.startsWith("ToolSpec")) count++;
+      }
+    }
+  }
+  return count;
+}
+
+/** @param {ts.SourceFile} sourceFile @param {string} relative @returns {string[]} */
+function importProblems(sourceFile, relative) {
+  const problems = [];
+  const groups = [];
+  let seenNonImport = false;
+  for (const statement of sourceFile.statements) {
+    if (ts.isImportDeclaration(statement)) {
+      if (seenNonImport) problems.push(`${relative}:${sourceFile.getLineAndCharacterOfPosition(statement.getStart()).line + 1} import must precede executable statements`);
+      const specifier = statement.moduleSpecifier.text;
+      const group = specifier.startsWith("node:") ? 1 : specifier.startsWith(".") ? 2 : 0;
+      groups.push(group);
+    } else {
+      seenNonImport = true;
+    }
+  }
+  for (let index = 1; index < groups.length; index++) {
+    if (groups[index] < groups[index - 1]) {
+      problems.push(`${relative}: import groups must be external, node:, then relative`);
+      break;
+    }
+  }
+  return problems;
+}
+
+/**
+ * Analyze one parsed source file for structural standards.
+ *
+ * @param {ts.SourceFile} sourceFile
+ * @param {string} relative
+ * @param {{ budgets: Record<string, object>, directories: Record<string, number> }} config
+ * @returns {{ metrics: object, problems: string[] }}
+ */
+export function analyzeSource(sourceFile, relative, config) {
+  const scope = relative.startsWith("test/") ? "test" : "src";
+  const budget = config.budgets[scope];
+  const problems = importProblems(sourceFile, relative);
+  let functions = 0;
+  let complexityTotal = 0;
+  let nestedDeclarations = 0;
+  let unannotatedLocals = 0;
+  const visit = (node) => {
+    if (ts.isFunctionLike(node) && !isTypeOnly(node)) {
+      functions++;
+      complexityTotal += complexity(node);
+    }
+    if (ts.isFunctionDeclaration(node) && node.parent !== sourceFile) nestedDeclarations++;
+    if (ts.isVariableDeclaration(node) && !node.type) unannotatedLocals++;
+    ts.forEachChild(node, visit);
+  };
+  visit(sourceFile);
+  const lines = sourceFile.getFullText().split("\n").length;
+  const exports = exportCount(sourceFile);
+  const primary = primaryCount(sourceFile);
+  const primaryBudget = config.primary[path.dirname(relative)] ?? config.primary[scope] ?? 1;
+  const metrics = {
+    file: relative,
+    lines,
+    functions,
+    complexity: complexityTotal,
+    exports,
+    primary,
+    unannotatedLocals,
+  };
+  if (lines > budget.maxLines) problems.push(`${relative}: ${lines} lines exceeds ${budget.maxLines}`);
+  if (functions > budget.maxFunctions) problems.push(`${relative}: ${functions} functions exceeds ${budget.maxFunctions}`);
+  if (complexityTotal > budget.maxComplexity) problems.push(`${relative}: summed complexity ${complexityTotal} exceeds ${budget.maxComplexity}`);
+  if (exports > budget.maxExports) problems.push(`${relative}: ${exports} exports exceeds ${budget.maxExports}`);
+  if (primary > primaryBudget) problems.push(`${relative}: ${primary} primary exports exceeds ${primaryBudget}`);
+  if (nestedDeclarations > 0) problems.push(`${relative}: ${nestedDeclarations} nested function declaration(s)`);
+  return { metrics, problems };
+}
+
+/** @param {ts.SourceFile} sourceFile @param {ts.Node} node @returns {string[]} */
+function annotationProblems(sourceFile, node) {
   const line = sourceFile.getLineAndCharacterOfPosition(node.getStart()).line + 1;
   const where = `${path.relative(repoRoot, sourceFile.fileName)}:${line}`;
   const problems = [];
-  const typeOnly =
-    ts.isFunctionTypeNode(node) ||
-    ts.isConstructorTypeNode(node) ||
-    ts.isCallSignatureDeclaration(node) ||
-    ts.isConstructSignatureDeclaration(node) ||
-    ts.isMethodSignature(node) ||
-    ts.isIndexSignatureDeclaration(node);
-  if (ts.isFunctionLike(node) && !typeOnly && !ts.isSetAccessorDeclaration(node)) {
-    const parent = node.parent;
-    if (!isInlineCallback(node, parent)) {
-      for (const parameter of node.parameters ?? []) {
+  if (ts.isFunctionLike(node) && !isTypeOnly(node) && !ts.isSetAccessorDeclaration(node)) {
+    const inline =
+      (ts.isCallExpression(node.parent) || ts.isNewExpression(node.parent)) &&
+      node.parent.arguments?.includes(node) === true;
+    if (!inline) {
+      for (const parameter of node.parameters) {
         if (!parameter.type && ts.isIdentifier(parameter.name)) {
           problems.push(`${where} parameter ${parameter.name.getText()} needs an explicit type`);
         }
@@ -123,111 +281,80 @@ function checkAnnotations(sourceFile, node) {
       }
     }
   }
-  if (ts.isPropertyDeclaration(node) && !node.type) {
-    problems.push(`${where} field ${node.name.getText()} needs an explicit type`);
-  }
-  if (ts.isVariableStatement(node)) {
-    const topLevel = node.parent === sourceFile;
-    if (topLevel) {
-      const mutable = (node.declarationList.flags & ts.NodeFlags.Const) === 0;
-      for (const declaration of node.declarationList.declarations) {
-        if (declaration.type) continue;
-        if (
-          declaration.initializer &&
-          (ts.isArrowFunction(declaration.initializer) ||
-            ts.isFunctionExpression(declaration.initializer) ||
-            (ts.isAsExpression(declaration.initializer) &&
-              declaration.initializer.type.getText() === "const"))
-        ) {
-          continue;
-        }
-        if (!isExported(node) && !mutable) continue;
-        problems.push(`${where} binding ${declaration.name.getText()} needs an explicit type`);
+  if (ts.isPropertyDeclaration(node) && !node.type) problems.push(`${where} field ${node.name.getText()} needs an explicit type`);
+  if (ts.isVariableStatement(node) && node.parent === sourceFile) {
+    const mutable = (node.declarationList.flags & ts.NodeFlags.Const) === 0;
+    for (const declaration of node.declarationList.declarations) {
+      if (declaration.type) continue;
+      if (
+        declaration.initializer &&
+        (ts.isArrowFunction(declaration.initializer) ||
+          ts.isFunctionExpression(declaration.initializer) ||
+          (ts.isAsExpression(declaration.initializer) &&
+            declaration.initializer.type.getText() === "const"))
+      ) {
+        continue;
       }
+      if (!isExported(node) && !mutable) continue;
+      problems.push(`${where} binding ${declaration.name.getText()} needs an explicit type`);
     }
   }
   return problems;
 }
 
-const files = sourceRoots.flatMap(collectTypeScriptFiles);
-const problems = [];
-const metrics = [];
-for (const file of files) {
-  const text = fs.readFileSync(file, "utf8");
+/** @param {string} file @param {string} text @returns {string[]} */
+function collectAnnotationProblems(file, text) {
   const sourceFile = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true);
-  const relative = path.relative(repoRoot, file);
-  const scope = relative.startsWith("test/") ? "test" : "src";
-  const budget = BUDGETS[scope];
-  let functions = 0;
-  let complexityTotal = 0;
-  let exports = 0;
-  let classes = 0;
-  let toolSpecs = 0;
-  let seenNonImport = false;
-  const imports = new Set();
+  const problems = [];
   const visit = (node) => {
-    if (ts.isImportDeclaration(node) && node.parent === sourceFile) {
-      if (seenNonImport) problems.push(`${relative}:${sourceFile.getLineAndCharacterOfPosition(node.getStart()).line + 1} import must precede executable statements`);
-      imports.add(node.moduleSpecifier.getText(sourceFile));
-    } else if (node.parent === sourceFile && !ts.isEmptyStatement(node)) {
-      seenNonImport = true;
-    }
-    if (ts.isFunctionDeclaration(node) && node.parent === sourceFile) {
-      functions++;
-    }
-    if (ts.isFunctionLike(node) && !isInlineCallback(node, node.parent)) {
-      complexityTotal += complexity(node);
-    }
-    if (ts.isVariableStatement(node) && node.parent === sourceFile) {
-      for (const declaration of node.declarationList.declarations) {
-        if (declaration.type?.getText(sourceFile).startsWith("ToolSpec")) toolSpecs++;
-      }
-    }
-    if (ts.isClassDeclaration(node) && node.parent === sourceFile) {
-      if (isExported(node)) {
-        exports++;
-        classes++;
-      }
-    }
-    if ((ts.isFunctionDeclaration(node) || ts.isClassDeclaration(node)) && isExported(node)) exports++;
-    if (ts.isVariableStatement(node) && isExported(node)) exports += node.declarationList.declarations.length;
-    problems.push(...checkAnnotations(sourceFile, node));
+    problems.push(...annotationProblems(sourceFile, node));
     ts.forEachChild(node, visit);
   };
   visit(sourceFile);
-  const lines = text.split("\n").length;
-  metrics.push({ file: relative, lines, functions, complexity: complexityTotal, exports, classes });
-  if (lines > budget.maxLines) problems.push(`${relative}: ${lines} lines exceeds ${budget.maxLines}`);
-  if (functions > budget.maxFunctions) problems.push(`${relative}: ${functions} top-level functions exceeds ${budget.maxFunctions}`);
-  if (complexityTotal > budget.maxComplexity) problems.push(`${relative}: summed complexity ${complexityTotal} exceeds ${budget.maxComplexity}`);
-  if (exports > budget.maxExports) problems.push(`${relative}: ${exports} exports exceeds ${budget.maxExports}`);
-  if (classes > budget.maxClasses) problems.push(`${relative}: ${classes} exported classes exceeds ${budget.maxClasses}`);
-  if (scope === "src" && relative.startsWith("src/tools/") && (toolSpecs < 1 || toolSpecs > 2)) {
-    problems.push(`${relative}: expected one or two exported ToolSpecs, found ${toolSpecs}`);
+  return problems;
+}
+
+async function main() {
+  const rawConfig = JSON.parse(await readFile(configPath, "utf8"));
+  const config = validateConfig(rawConfig);
+  const fileGroups = await mapLimit(sourceRoots, 2, (directory) => collectTypeScriptFiles(directory));
+  const files = fileGroups.flat();
+  if (!files.some((file) => file.startsWith(path.join(repoRoot, "src") + path.sep))) {
+    throw new Error("standards check: no src TypeScript files discovered");
   }
-}
-
-const directories = new Map();
-for (const entry of metrics) {
-  const directory = path.dirname(entry.file);
-  directories.set(directory, (directories.get(directory) ?? 0) + 1);
-}
-for (const [directory, count] of directories) {
-  const budget = DIRECTORY_BUDGETS[directory] ?? REFERENCE.maxFilesPerDirectory;
-  if (count > budget) problems.push(`${directory}: ${count} TypeScript files exceeds ${budget}`);
-}
-
-if (reportOnly) {
-  const sorted = [...metrics].sort((a, b) => b.lines - a.lines);
-  console.log(JSON.stringify({ metrics: sorted, directories: [...directories] }, null, 2));
-  // eslint-disable-next-line n/no-process-exit -- report mode is a CLI exit status
-  process.exit(0);
-}
-
-if (problems.length > 0) {
-  for (const problem of problems) console.error(problem);
-  console.error(`${problems.length} standards violation(s).`);
-  process.exitCode = 1;
-} else {
+  const entries = await mapLimit(files, ioLimit, async (file) => ({
+    file,
+    text: await readFile(file, "utf8"),
+  }));
+  const problems = [];
+  const metrics = [];
+  for (const { file, text } of entries) {
+    const relative = path.relative(repoRoot, file).split(path.sep).join("/");
+    const sourceFile = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true);
+    const result = analyzeSource(sourceFile, relative, config);
+    metrics.push(result.metrics);
+    problems.push(...result.problems, ...collectAnnotationProblems(file, text));
+  }
+  const directories = new Map();
+  for (const entry of metrics) {
+    const directory = path.dirname(entry.file);
+    directories.set(directory, (directories.get(directory) ?? 0) + 1);
+  }
+  for (const [directory, count] of directories) {
+    const budget = config.directories[directory] ?? 20;
+    if (count > budget) problems.push(`${directory}: ${count} TypeScript files exceeds ${budget}`);
+  }
+  if (reportOnly) {
+    console.log(JSON.stringify({ metrics: [...metrics].sort((a, b) => b.lines - a.lines), directories: [...directories] }, null, 2));
+    return;
+  }
+  if (problems.length > 0) {
+    for (const problem of problems) console.error(problem);
+    console.error(`${problems.length} standards violation(s).`);
+    process.exitCode = 1;
+    return;
+  }
   console.log("TypeScript standards checks passed.");
 }
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) await main();

@@ -3,13 +3,13 @@
  * license-wizard managed-header v1 EPL-2.0 short 73897e75828f
  */
 
+import * as tar from "tar-stream";
+import picomatch from "picomatch";
+import { Type, type Static } from "@sinclair/typebox";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
 import { gzip as gzipBuffer, gunzip as gunzipBuffer } from "node:zlib";
 import { promisify } from "node:util";
-import * as tar from "tar-stream";
-import picomatch from "picomatch";
-import { Type, type Static } from "@sinclair/typebox";
 import { FsError, fromErrno } from "../core/errors.js";
 import { walkAll } from "../core/fsutil.js";
 import { mapLimit } from "../core/parallel.js";
@@ -31,6 +31,7 @@ import {
 import type { ResolvedTarget } from "../core/sandbox.js";
 import { collect } from "../core/stream.js";
 import { textResult, type ToolSpec } from "../core/types.js";
+import type { IO, RunContext, ToolResult } from "../core/types.js";
 
 const gzipAsync = promisify(gzipBuffer);
 const gunzipAsync = promisify(gunzipBuffer);
@@ -64,7 +65,7 @@ export const tarTool: ToolSpec<Input> = {
   schema: Schema,
   pipeable: "sink",
   mutates: true,
-  async run(ctx, input, io) {
+  async run(ctx: RunContext, input: { directory?: string; input?: string; paths?: string[]; member?: string; verbose?: boolean; exclude?: string[]; gzip?: boolean; stripComponents?: number; archive: string; mode: "list" | "create" | "extract"; }, io: IO) : Promise<ToolResult> {
     const archive = input.mode === "create"
       ? await resolveOutputTarget(ctx.sandbox, input.archive)
       : await ctx.sandbox.resolveFollow(input.archive);
@@ -136,7 +137,7 @@ export const tarTool: ToolSpec<Input> = {
       const entries = await mapLimit(
         members,
         ctx.concurrency,
-        async (member) => ({
+        async (member: { name: string; full: string; stats: Awaited<ReturnType<typeof fs.lstat>>; }) : Promise<{ target: ResolvedTarget; boundary: string; }> => ({
           target: await ctx.sandbox.resolveExisting(member.full, { allowRoot: true }),
           boundary: member.stats.isDirectory() ? member.full : path.dirname(member.full),
         }),
@@ -171,18 +172,18 @@ export const tarTool: ToolSpec<Input> = {
       let buffer = await collect(pack as AsyncIterable<Buffer>);
       if (useGzip) buffer = await gzipAsync(buffer);
       await writeOutput(archive.full, buffer, false, 0o666, ctx.signal);
-      return textResult(input.verbose === true ? names.map((name) => `${name}\n`).join("") : "", {
+      return textResult(input.verbose === true ? names.map((name: string) : string => `${name}\n`).join("") : "", {
         archive: input.archive,
         members: names,
       });
     }
 
     /* v8 ignore next 3 */
-    const raw = await fs.readFile(archive.full).catch((error) => {
+    const raw = await fs.readFile(archive.full).catch((error) : never => {
       throw fromErrno(error);
     });
     /* v8 ignore next 3 */
-    const buffer = useGzip ? await gunzipAsync(raw).catch((error) => {
+    const buffer = useGzip ? await gunzipAsync(raw).catch((error) : never => {
       throw fromErrno(error);
     }) : raw;
     if (input.mode === "list") {
@@ -193,7 +194,7 @@ export const tarTool: ToolSpec<Input> = {
         names.push(entry.header.name);
         await collect(entry as AsyncIterable<Buffer>);
       }
-      return textResult(names.map((name) => `${name}\n`).join(""), { archive: input.archive, members: names });
+      return textResult(names.map((name: string) : string => `${name}\n`).join(""), { archive: input.archive, members: names });
     }
 
     const destTarget = input.directory === undefined
@@ -231,7 +232,7 @@ export const tarTool: ToolSpec<Input> = {
     throwIfAborted(ctx.signal);
     assertArchiveSymlinkPlan(planned);
     await assertArchivePlan(ctx.permission, planned, { target: destTarget, boundary: destRoot });
-    await ctx.sandbox.lstat(destRoot).catch(async () => {
+    await ctx.sandbox.lstat(destRoot).catch(async () : Promise<void> => {
       await fs.mkdir(destRoot, { recursive: true });
     });
     for (const item of planned) {
@@ -284,7 +285,7 @@ async function collectMembers(
   });
   const excludedDirs: string[] = [];
   for (const entry of walked) {
-    if (excludedDirs.some((dir) => entry.path === dir || entry.path.startsWith(dir + path.sep))) {
+    if (excludedDirs.some((dir: string) : boolean => entry.path === dir || entry.path.startsWith(dir + path.sep))) {
       continue;
     }
     const relative = path.relative(full, entry.path).split(path.sep).join("/");
@@ -301,7 +302,7 @@ async function collectMembers(
 function safeMember(name: string, strip: number): string | undefined {
   /* v8 ignore next */
   if (name.includes("\0") || path.isAbsolute(name)) throw new FsError(`Blocked archive path: ${name}`, "archive");
-  const parts = name.split("/").filter((part) => part.length > 0);
+  const parts = name.split("/").filter((part: string) : boolean => part.length > 0);
   if (parts.includes("..")) throw new FsError(`Blocked archive path: ${name}`, "archive");
   const stripped = parts.slice(strip);
   return stripped.length === 0 ? undefined : stripped.join(path.sep);

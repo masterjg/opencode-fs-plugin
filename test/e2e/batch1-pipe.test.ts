@@ -13,7 +13,7 @@ import { makeRoot, runSpec } from "../helpers.js";
 
 const roots: string[] = [];
 
-afterEach(async () => {
+afterEach(async () : Promise<void> => {
   for (const root of roots.splice(0)) await fs.rm(root, { recursive: true, force: true });
 });
 
@@ -23,8 +23,8 @@ async function setup(): Promise<{ root: string; sb: Sandbox; }> {
   return { root, sb: await Sandbox.create(root) };
 }
 
-describe("new pipe stages", () => {
-  it("chains text filters", async () => {
+describe("new pipe stages", () : void => {
+  it("chains text filters", async () : Promise<void> => {
     const { sb } = await setup();
     const tac = await runSpec(pipeTool, {
       input: "a\nb\n",
@@ -40,7 +40,7 @@ describe("new pipe stages", () => {
     expect(numbered.result.stdout.toString()).toContain(":b");
   });
 
-  it("encodes and decodes base64 in a pipeline", async () => {
+  it("encodes and decodes base64 in a pipeline", async () : Promise<void> => {
     const { sb } = await setup();
     const encoded = await runSpec(pipeTool, {
       input: "hello",
@@ -54,7 +54,7 @@ describe("new pipe stages", () => {
     expect(decoded.result.stdout.toString()).toBe("hello");
   });
 
-  it("dumps and extracts binary text through a pipe", async () => {
+  it("dumps and extracts binary text through a pipe", async () : Promise<void> => {
     const { root, sb } = await setup();
     await fs.writeFile(path.join(root, "data"), Buffer.from("hello\0world\n"));
     const dump = await runSpec(pipeTool, {
@@ -75,7 +75,7 @@ describe("new pipe stages", () => {
     expect(strings.result.stdout.toString()).toBe("hello\nworld\n");
   });
 
-  it("feeds cpio and dd", async () => {
+  it("feeds cpio and dd", async () : Promise<void> => {
     const { root, sb } = await setup();
     await fs.writeFile(path.join(root, "source"), "0123456789");
     const dd = await runSpec(pipeTool, {

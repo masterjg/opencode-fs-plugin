@@ -4,6 +4,7 @@
  */
 
 import { afterEach, describe, expect, it, vi } from "vitest";
+import type * as NodeFs from "node:fs/promises";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
@@ -19,20 +20,20 @@ import { makeRoot, pathExists } from "../helpers.js";
 
 type ChownCall = { op: "chown" | "lchown"; path: string; uid: number; gid: number };
 
-const chownState = vi.hoisted(() => ({ calls: [] as ChownCall[] }));
+const chownState = vi.hoisted(() : { calls: ChownCall[]; } => ({ calls: [] as ChownCall[] }));
 
 // A denied owner change must never reach the syscall. Recording every real
 // chown/lchown keeps the denial assertions meaningful on non-root runs, where
 // the target uid/gid snapshot already equals the process uid/gid.
-vi.mock("node:fs/promises", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("node:fs/promises")>();
+vi.mock("node:fs/promises", async (importOriginal: <T = unknown>() => Promise<T>) : Promise<{ chown: (path: PathLike, uid: number, gid: number) => Promise<void>; lchown: (path: PathLike, uid: number, gid: number) => Promise<void>; access(path: PathLike, mode?: number): Promise<void>; copyFile(src: PathLike, dest: PathLike, mode?: number): Promise<void>; open(path: PathLike, flags?: string | number, mode?: Mode): Promise<fs.FileHandle>; rename(oldPath: PathLike, newPath: PathLike): Promise<void>; truncate(path: PathLike, len?: number): Promise<void>; rmdir(path: PathLike, options?: RmDirOptions): Promise<void>; rm(path: PathLike, options?: RmOptions): Promise<void>; mkdir(path: PathLike, options: MakeDirectoryOptions & { recursive: true; }): Promise<string | undefined>; mkdir(path: PathLike, options?: Mode | (MakeDirectoryOptions & { recursive?: false | undefined; }) | null): Promise<void>; mkdir(path: PathLike, options?: Mode | MakeDirectoryOptions | null): Promise<string | undefined>; readdir(path: PathLike, options?: (ObjectEncodingOptions & { withFileTypes?: false | undefined; recursive?: boolean | undefined; }) | BufferEncoding | null): Promise<string[]>; readdir(path: PathLike, options: { encoding: "buffer"; withFileTypes?: false | undefined; recursive?: boolean | undefined; } | "buffer"): Promise<NonSharedBuffer[]>; readdir(path: PathLike, options?: (ObjectEncodingOptions & { withFileTypes?: false | undefined; recursive?: boolean | undefined; }) | BufferEncoding | null): Promise<string[] | NonSharedBuffer[]>; readdir(path: PathLike, options: ObjectEncodingOptions & { withFileTypes: true; recursive?: boolean | undefined; }): Promise<Dirent[]>; readdir(path: PathLike, options: { encoding: "buffer"; withFileTypes: true; recursive?: boolean | undefined; }): Promise<Dirent<NonSharedBuffer>[]>; readlink(path: PathLike, options?: ObjectEncodingOptions | BufferEncoding | null): Promise<string>; readlink(path: PathLike, options: BufferEncodingOption): Promise<NonSharedBuffer>; readlink(path: PathLike, options?: ObjectEncodingOptions | string | null): Promise<string | NonSharedBuffer>; symlink(target: PathLike, path: PathLike, type?: string | null): Promise<void>; lstat(path: PathLike, opts?: StatOptions & { bigint?: false | undefined; }): Promise<Stats>; lstat(path: PathLike, opts: StatOptions & { bigint: true; }): Promise<BigIntStats>; lstat(path: PathLike, opts?: StatOptions): Promise<Stats | BigIntStats>; stat(path: PathLike, opts?: StatOptions & { bigint?: false | undefined; }): Promise<Stats>; stat(path: PathLike, opts: StatOptions & { bigint: true; }): Promise<BigIntStats>; stat(path: PathLike, opts?: StatOptions): Promise<Stats | BigIntStats>; statfs(path: PathLike, opts?: StatFsOptions & { bigint?: false | undefined; }): Promise<StatsFs>; statfs(path: PathLike, opts: StatFsOptions & { bigint: true; }): Promise<BigIntStatsFs>; statfs(path: PathLike, opts?: StatFsOptions): Promise<StatsFs | BigIntStatsFs>; link(existingPath: PathLike, newPath: PathLike): Promise<void>; unlink(path: PathLike): Promise<void>; chmod(path: PathLike, mode: Mode): Promise<void>; lchmod(path: PathLike, mode: Mode): Promise<void>; lutimes(path: PathLike, atime: TimeLike, mtime: TimeLike): Promise<void>; utimes(path: PathLike, atime: TimeLike, mtime: TimeLike): Promise<void>; realpath(path: PathLike, options?: ObjectEncodingOptions | BufferEncoding | null): Promise<string>; realpath(path: PathLike, options: BufferEncodingOption): Promise<NonSharedBuffer>; realpath(path: PathLike, options?: ObjectEncodingOptions | BufferEncoding | null): Promise<string | NonSharedBuffer>; mkdtemp(prefix: string, options?: ObjectEncodingOptions | BufferEncoding | null): Promise<string>; mkdtemp(prefix: string, options: BufferEncodingOption): Promise<NonSharedBuffer>; mkdtemp(prefix: string, options?: ObjectEncodingOptions | BufferEncoding | null): Promise<string | NonSharedBuffer>; mkdtempDisposable(prefix: PathLike, options?: EncodingOption): Promise<fs.DisposableTempDir>; writeFile(file: PathLike | fs.FileHandle, data: string | NodeJS.ArrayBufferView | Iterable<string | NodeJS.ArrayBufferView> | AsyncIterable<string | NodeJS.ArrayBufferView>, options?: (ObjectEncodingOptions & { mode?: Mode | undefined; flag?: OpenMode | undefined; flush?: boolean | undefined; } & EventEmitter.Abortable) | BufferEncoding | null): Promise<void>; appendFile(path: PathLike | fs.FileHandle, data: string | NodeJS.ArrayBufferView | Iterable<string | NodeJS.ArrayBufferView> | AsyncIterable<string | NodeJS.ArrayBufferView>, options?: (ObjectEncodingOptions & fs.FlagAndOpenMode & { flush?: boolean | undefined; }) | BufferEncoding | null): Promise<void>; readFile<T extends NodeJS.ArrayBufferView>(path: PathLike | fs.FileHandle, options: ReadFileOptionsWithBuffer<T>): Promise<BufferView<T>>; readFile(path: PathLike | fs.FileHandle, options?: ReadFileOptionsWithBufferEncoding | null): Promise<NonSharedBuffer>; readFile(path: PathLike | fs.FileHandle, options: ReadFileOptionsWithStringEncoding | BufferEncoding): Promise<string>; readFile(path: PathLike | fs.FileHandle, options: ReadFileOptions | BufferEncoding | null): Promise<string | NonSharedBuffer>; opendir(path: PathLike, options?: OpenDirOptions): Promise<Dir>; watch(filename: PathLike, options?: fs.WatchOptionsWithStringEncoding | BufferEncoding): NodeJS.AsyncIterator<fs.FileChangeInfo<string>>; watch(filename: PathLike, options: fs.WatchOptionsWithBufferEncoding | "buffer"): NodeJS.AsyncIterator<fs.FileChangeInfo<NonSharedBuffer>>; watch(filename: PathLike, options: fs.WatchOptions | BufferEncoding | "buffer"): NodeJS.AsyncIterator<fs.FileChangeInfo<string | NonSharedBuffer>>; cp(source: string | URL, destination: string | URL, opts?: CopyOptions): Promise<void>; glob(pattern: string | readonly string[]): NodeJS.AsyncIterator<string>; glob(pattern: string | readonly string[], options: GlobOptionsWithFileTypes): NodeJS.AsyncIterator<Dirent>; glob(pattern: string | readonly string[], options: GlobOptionsWithoutFileTypes): NodeJS.AsyncIterator<string>; glob(pattern: string | readonly string[], options: GlobOptions): NodeJS.AsyncIterator<Dirent | string>; constants: typeof constants; }> => {
+  const actual = await importOriginal<typeof NodeFs>();
   return {
     ...actual,
-    chown: async (...args: Parameters<typeof actual.chown>) => {
+    chown: async (...args: Parameters<typeof actual.chown>) : Promise<void> => {
       chownState.calls.push({ op: "chown", path: String(args[0]), uid: Number(args[1]), gid: Number(args[2]) });
       return actual.chown(...args);
     },
-    lchown: async (...args: Parameters<typeof actual.lchown>) => {
+    lchown: async (...args: Parameters<typeof actual.lchown>) : Promise<void> => {
       chownState.calls.push({ op: "lchown", path: String(args[0]), uid: Number(args[1]), gid: Number(args[2]) });
       return actual.lchown(...args);
     },
@@ -49,7 +50,7 @@ function chownCallsSince(mark: number): ChownCall[] {
 
 const roots: string[] = [];
 
-afterEach(async () => {
+afterEach(async () : Promise<void> => {
   chownState.calls.length = 0;
   for (const root of roots.splice(0)) await fs.rm(root, { recursive: true, force: true });
 });
@@ -76,7 +77,7 @@ async function runGated<I>(
     new PermissionGate(
       { sessionID: "ses_test", agent: "worker", messageID: "msg_test", id: "call_test" },
       action,
-      (full) => sandbox.resource(full),
+      (full: string) : string => sandbox.resource(full),
       assertPermission,
     );
   try {
@@ -111,7 +112,7 @@ function expectDenied(run: GatedRun, boundaryDirectory: string): void {
 }
 
 function resourceList(run: GatedRun, action: string): string[] {
-  return run.requests.filter((request) => request.action === action).flatMap((request) => request.resources);
+  return run.requests.filter((request: PermissionAssertInput) : boolean => request.action === action).flatMap((request: PermissionAssertInput) : string[] => request.resources);
 }
 
 async function setup(): Promise<{ root: string; outside: string; external: string; tree: string; sb: Sandbox; }> {
@@ -127,8 +128,8 @@ async function setup(): Promise<{ root: string; outside: string; external: strin
   return { root, outside, external, tree, sb: await Sandbox.create(root) };
 }
 
-describe("sandbox root resolution", () => {
-  it('returns the sandbox root for resolveForCreate(".")', async () => {
+describe("sandbox root resolution", () : void => {
+  it('returns the sandbox root for resolveForCreate(".")', async () : Promise<void> => {
     const { root, sb } = await setup();
     const resolved = await sb.resolveForCreate(".");
     expect(resolved).toEqual({
@@ -141,8 +142,8 @@ describe("sandbox root resolution", () => {
   });
 });
 
-describe("final symlink mutation gating", () => {
-  it("gates chmod on the real external target", async () => {
+describe("final symlink mutation gating", () : void => {
+  it("gates chmod on the real external target", async () : Promise<void> => {
     const { root, outside, external, sb } = await setup();
     await fs.symlink(external, path.join(root, "link"));
     const beforeMode = (await fs.stat(external)).mode & 0o777;
@@ -158,7 +159,7 @@ describe("final symlink mutation gating", () => {
     expect((await fs.lstat(path.join(root, "link"))).isSymbolicLink()).toBe(true);
   });
 
-  it("follows an in-root chmod symlink without an external gate", async () => {
+  it("follows an in-root chmod symlink without an external gate", async () : Promise<void> => {
     const { root, sb } = await setup();
     const target = path.join(root, "target");
     await fs.writeFile(target, "x");
@@ -168,11 +169,11 @@ describe("final symlink mutation gating", () => {
     const run = await runGated(chmodTool, { paths: ["in-link"], mode: "600" }, sb);
     expect(run.error).toBeUndefined();
     expect((await fs.stat(target)).mode & 0o777).toBe(0o600);
-    expect(run.requests.some((request) => request.action === "external_directory")).toBe(false);
+    expect(run.requests.some((request: PermissionAssertInput) : boolean => request.action === "external_directory")).toBe(false);
     expect(resourceList(run, "fs_chmod")).toContain("target");
   });
 
-  it("never follows traversal symlinks in recursive chmod", async () => {
+  it("never follows traversal symlinks in recursive chmod", async () : Promise<void> => {
     const { root, external, sb } = await setup();
     const tree = path.join(root, "tree");
     await fs.mkdir(tree);
@@ -184,7 +185,7 @@ describe("final symlink mutation gating", () => {
     expect((await fs.stat(tree)).mode & 0o777).toBe(0o700);
     expect((await fs.stat(path.join(tree, "file"))).mode & 0o777).toBe(0o700);
     expect((await fs.stat(external)).mode & 0o777).toBe(0o640);
-    expect(run.requests.some((request) => request.action === "external_directory")).toBe(false);
+    expect(run.requests.some((request: PermissionAssertInput) : boolean => request.action === "external_directory")).toBe(false);
 
     await fs.unlink(path.join(tree, "external-link"));
     const noFollow = await runGated(
@@ -196,7 +197,7 @@ describe("final symlink mutation gating", () => {
     expect((await fs.stat(path.join(tree, "file"))).mode & 0o777).toBe(0o755);
   });
 
-  it("gates chmod references before reading them", async () => {
+  it("gates chmod references before reading them", async () : Promise<void> => {
     const { root, outside, external, sb } = await setup();
     await fs.chmod(external, 0o600);
     const local = path.join(root, "local");
@@ -215,7 +216,7 @@ describe("final symlink mutation gating", () => {
     expect(resourceList(allowed, "fs_chmod")).toEqual(expect.arrayContaining([external, "local"]));
   });
 
-  it("gates chown on the real external target", async () => {
+  it("gates chown on the real external target", async () : Promise<void> => {
     const { root, outside, external, sb } = await setup();
     await fs.symlink(external, path.join(root, "link"));
     const uid = process.getuid?.() ?? 0;
@@ -239,7 +240,7 @@ describe("final symlink mutation gating", () => {
     expect((await fs.lstat(external)).uid).toBe(uid);
   });
 
-  it("keeps external provenance through recursive chown", async () => {
+  it("keeps external provenance through recursive chown", async () : Promise<void> => {
     const { root, tree, sb } = await setup();
     await fs.symlink(tree, path.join(root, "alias"));
     const uid = process.getuid?.() ?? 0;
@@ -267,13 +268,13 @@ describe("final symlink mutation gating", () => {
     );
     for (const resource of resources) expect(resource.startsWith("/")).toBe(true);
     const allowedCalls = chownCallsSince(allowedMark);
-    expect(allowedCalls.every((call) => call.op === "chown")).toBe(true);
-    expect(allowedCalls.map((call) => call.path).sort()).toEqual(
+    expect(allowedCalls.every((call: ChownCall) : boolean => call.op === "chown")).toBe(true);
+    expect(allowedCalls.map((call: ChownCall) : string => call.path).sort()).toEqual(
       [tree, path.join(tree, "sub"), path.join(tree, "sub/file")].sort(),
     );
   });
 
-  it("does not follow traversal symlinks in recursive chown", async () => {
+  it("does not follow traversal symlinks in recursive chown", async () : Promise<void> => {
     const { root, external, sb } = await setup();
     const tree = path.join(root, "tree");
     await fs.mkdir(tree);
@@ -286,10 +287,10 @@ describe("final symlink mutation gating", () => {
     const run = await runGated(chownTool, { paths: ["tree"], uid, recursive: true }, sb);
     expect(run.error).toBeUndefined();
     expect((await fs.lstat(external)).uid).toBe(before.uid);
-    expect(run.requests.some((request) => request.action === "external_directory")).toBe(false);
+    expect(run.requests.some((request: PermissionAssertInput) : boolean => request.action === "external_directory")).toBe(false);
     const followCalls = chownCallsSince(followMark);
     expect(followCalls.length).toBe(2);
-    expect(followCalls.some((call) => call.path === external)).toBe(false);
+    expect(followCalls.some((call: ChownCall) : boolean => call.path === external)).toBe(false);
 
     const noFollowMark = chownMark();
     const noFollow = await runGated(
@@ -301,12 +302,12 @@ describe("final symlink mutation gating", () => {
     expect((await fs.lstat(external)).uid).toBe(before.uid);
     expect((await fs.lstat(path.join(tree, "external-link"))).isSymbolicLink()).toBe(true);
     const noFollowCalls = chownCallsSince(noFollowMark);
-    expect(noFollowCalls.every((call) => call.op === "lchown")).toBe(true);
-    expect(noFollowCalls.map((call) => call.path)).toContain(path.join(tree, "external-link"));
-    expect(noFollowCalls.some((call) => call.path === external)).toBe(false);
+    expect(noFollowCalls.every((call: ChownCall) : boolean => call.op === "lchown")).toBe(true);
+    expect(noFollowCalls.map((call: ChownCall) : string => call.path)).toContain(path.join(tree, "external-link"));
+    expect(noFollowCalls.some((call: ChownCall) : boolean => call.path === external)).toBe(false);
   });
 
-  it("gates truncate on the real external target", async () => {
+  it("gates truncate on the real external target", async () : Promise<void> => {
     const { root, outside, external, sb } = await setup();
     await fs.symlink(external, path.join(root, "link"));
     const before = await fs.stat(external);
@@ -322,7 +323,7 @@ describe("final symlink mutation gating", () => {
     expect(resourceList(allowed, "fs_truncate")).toContain(external);
   });
 
-  it("gates creation through a dangling external symlink", async () => {
+  it("gates creation through a dangling external symlink", async () : Promise<void> => {
     const { root, outside, sb } = await setup();
     const missing = path.join(outside, "created.txt");
     await fs.symlink(missing, path.join(root, "dangling"));
@@ -337,7 +338,7 @@ describe("final symlink mutation gating", () => {
     expect(resourceList(allowed, "fs_truncate")).toContain(missing);
   });
 
-  it("resolves in-root dangling symlinks and rejects link cycles", async () => {
+  it("resolves in-root dangling symlinks and rejects link cycles", async () : Promise<void> => {
     const { root, sb } = await setup();
     const target = path.join(root, "created");
     await fs.symlink(target, path.join(root, "dangling"));
@@ -345,7 +346,7 @@ describe("final symlink mutation gating", () => {
     const created = await runGated(truncateTool, { paths: ["dangling"], size: "1" }, sb);
     expect(created.error).toBeUndefined();
     expect((await fs.stat(target)).size).toBe(1);
-    expect(created.requests.some((request) => request.action === "external_directory")).toBe(false);
+    expect(created.requests.some((request: PermissionAssertInput) : boolean => request.action === "external_directory")).toBe(false);
 
     await fs.symlink("cycle2", path.join(root, "cycle1"));
     await fs.symlink("cycle1", path.join(root, "cycle2"));
@@ -353,7 +354,7 @@ describe("final symlink mutation gating", () => {
     expect(cycle.error).toMatchObject({ code: "io" });
   });
 
-  it("gates truncate references before reading their size", async () => {
+  it("gates truncate references before reading their size", async () : Promise<void> => {
     const { root, outside, external, sb } = await setup();
     const local = path.join(root, "local");
     await fs.writeFile(local, "1234");
@@ -371,7 +372,7 @@ describe("final symlink mutation gating", () => {
     expect(resourceList(allowed, "fs_truncate")).toEqual(expect.arrayContaining([external, "local"]));
   });
 
-  it("gates touch on the real external target", async () => {
+  it("gates touch on the real external target", async () : Promise<void> => {
     const { root, outside, external, sb } = await setup();
     await fs.symlink(external, path.join(root, "link"));
     const before = await fs.lstat(external);
@@ -388,7 +389,7 @@ describe("final symlink mutation gating", () => {
     expect(resourceList(allowed, "fs_touch")).toContain(external);
   });
 
-  it("gates touch creation through a dangling external symlink", async () => {
+  it("gates touch creation through a dangling external symlink", async () : Promise<void> => {
     const { root, outside, sb } = await setup();
     const missing = path.join(outside, "touched.txt");
     await fs.symlink(missing, path.join(root, "dangling"));
@@ -403,7 +404,7 @@ describe("final symlink mutation gating", () => {
     expect(resourceList(allowed, "fs_touch")).toContain(missing);
   });
 
-  it("follows an in-root touch symlink and gates touch references", async () => {
+  it("follows an in-root touch symlink and gates touch references", async () : Promise<void> => {
     const { root, outside, external, sb } = await setup();
     const target = path.join(root, "target");
     await fs.writeFile(target, "x");
@@ -414,7 +415,7 @@ describe("final symlink mutation gating", () => {
     const followed = await runGated(touchTool, { paths: ["in-link"], date: "@1000000000" }, sb);
     expect(followed.error).toBeUndefined();
     expect((await fs.lstat(target)).mtime.toISOString()).toBe("2001-09-09T01:46:40.000Z");
-    expect(followed.requests.some((request) => request.action === "external_directory")).toBe(false);
+    expect(followed.requests.some((request: PermissionAssertInput) : boolean => request.action === "external_directory")).toBe(false);
     expect(resourceList(followed, "fs_touch")).toContain("target");
 
     await fs.utimes(target, old, old);
@@ -430,7 +431,7 @@ describe("final symlink mutation gating", () => {
     expect((await fs.lstat(target)).mtime.toISOString()).toBe(referenceTime.toISOString());
   });
 
-  it("resolves parent symlinks for noDereference mutations", async () => {
+  it("resolves parent symlinks for noDereference mutations", async () : Promise<void> => {
     const { root, outside, external, sb } = await setup();
     await fs.symlink(outside, path.join(root, "aliasdir"));
     const uid = process.getuid?.() ?? 0;
@@ -518,7 +519,7 @@ describe("final symlink mutation gating", () => {
     expect((await fs.stat(external)).mode & 0o777).toBe(targetMode);
   });
 
-  it("gates noDereference touch and truncate through a parent symlink", async () => {
+  it("gates noDereference touch and truncate through a parent symlink", async () : Promise<void> => {
     const { root, outside, external, sb } = await setup();
     await fs.symlink(outside, path.join(root, "aliasdir"));
 
@@ -551,7 +552,7 @@ describe("final symlink mutation gating", () => {
     expect(await fs.readFile(external, "utf8")).toBe("external");
   });
 
-  it("refuses chown on the sandbox root before permission or mutation", async () => {
+  it("refuses chown on the sandbox root before permission or mutation", async () : Promise<void> => {
     const { root, sb } = await setup();
     const uid = process.getuid?.() ?? 0;
     const before = await fs.lstat(root);
@@ -563,7 +564,7 @@ describe("final symlink mutation gating", () => {
     expect((await fs.lstat(root)).uid).toBe(before.uid);
   });
 
-  it("uses directory targets and conservative reference boundaries", async () => {
+  it("uses directory targets and conservative reference boundaries", async () : Promise<void> => {
     const { root, outside, tree, sb } = await setup();
     await fs.symlink(tree, path.join(root, "alias"));
     const local = path.join(root, "local");

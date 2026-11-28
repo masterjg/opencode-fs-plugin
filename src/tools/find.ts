@@ -3,16 +3,17 @@
  * license-wizard managed-header v1 EPL-2.0 short 73897e75828f
  */
 
-import * as fs from "node:fs/promises";
-import * as path from "node:path";
 import picomatch from "picomatch";
 import { Type, type Static } from "@sinclair/typebox";
+import * as fs from "node:fs/promises";
+import * as path from "node:path";
 import { pathsFrom } from "../core/aliases.js";
 import { FsError } from "../core/errors.js";
 import { lookupGroup, lookupUser, modeString, num, typeName, walkAll } from "../core/fsutil.js";
 import { textResult, type ToolSpec } from "../core/types.js";
 import { rmTool } from "./rm.js";
 import { trashTool } from "./trash.js";
+import type { RunContext, ToolResult } from "../core/types.js";
 
 const Schema = Type.Object(
   {
@@ -133,7 +134,7 @@ export const findTool: ToolSpec<Input> = {
   schema: Schema,
   pipeable: false,
   mutates: true,
-  async run(ctx, input) {
+  async run(ctx: RunContext, input: { recursive?: boolean; sort?: boolean; name?: string; type?: "f" | "d" | "l" | "p" | "s"; empty?: boolean; paths?: string[]; path?: string; user?: string; uid?: number; group?: string; gid?: number; follow?: boolean; maxDepth?: number; iname?: string; pathPattern?: string; lname?: string; ilname?: string; regex?: string; iregex?: string; size?: string; mtime?: string; mmin?: string; minDepth?: number; perm?: string; links?: string; inum?: number; samefile?: string; fstype?: string; newer?: string; newerXY?: string; printf?: string; print0?: boolean; action?: "print" | "delete" | "trash"; }) : Promise<ToolResult> {
     /* v8 ignore next */
     const paths = pathsFrom(input) ?? ["."];
     const action = input.action ?? "print";
@@ -210,13 +211,13 @@ export const findTool: ToolSpec<Input> = {
 
     if (action !== "print") {
       const targets = found
-        .filter((match) => !(match.isRoot && match.stats.isDirectory()))
-        .sort((a, b) => b.depth - a.depth || a.full.localeCompare(b.full));
-      const unique = [...new Map(targets.map((match) => [match.full, match])).values()];
+        .filter((match: Match) : boolean => !(match.isRoot && match.stats.isDirectory()))
+        .sort((a: Match, b: Match) : number => b.depth - a.depth || a.full.localeCompare(b.full));
+      const unique = [...new Map(targets.map((match: Match) : [string, Match] => [match.full, match])).values()];
       if (unique.length === 0) {
         return textResult("", { found: found.length, action, ...(action === "delete" ? { removed: [] } : { trashed: [] }) });
       }
-      const pathsToChange = unique.map((match) => match.full);
+      const pathsToChange = unique.map((match: Match) : string => match.full);
       if (action === "delete") {
         const result = await rmTool.run(
           { ...ctx, permission: ctx.permissionFor("fs_rm") },
@@ -237,7 +238,7 @@ export const findTool: ToolSpec<Input> = {
     for (const match of found) {
       results.push(await render(match.requested, match.full, match.stats, input, patterns, match.root, match.depth));
     }
-    if (input.sort !== false) results.sort((a, b) => a.localeCompare(b));
+    if (input.sort !== false) results.sort((a: string, b: string) : number => a.localeCompare(b));
     if (input.printf !== undefined) {
       return textResult(results.join(""), { found: results.length });
     }
@@ -300,7 +301,7 @@ async function matches(
   if (patterns.lnameMatch !== undefined || patterns.ilnameMatch !== undefined) {
     if (!stats.isSymbolicLink()) return false;
     /* v8 ignore next -- a symlink readable by lstat is normally readable here */
-    const target = await fs.readlink(full).catch(() => "");
+    const target = await fs.readlink(full).catch(() : string => "");
     if (patterns.lnameMatch !== undefined && !patterns.lnameMatch(target)) return false;
     if (patterns.ilnameMatch !== undefined && !patterns.ilnameMatch(target)) return false;
   }
@@ -366,7 +367,7 @@ async function loadUserMap(): Promise<Map<string, number>> {
   if (userMap !== undefined) return userMap;
   userMap = new Map();
   /* v8 ignore next -- /etc/passwd exists on supported Linux systems */
-  const text = await fs.readFile("/etc/passwd", "utf8").catch(() => "");
+  const text = await fs.readFile("/etc/passwd", "utf8").catch(() : string => "");
   for (const line of text.split("\n")) {
     const fields = line.split(":");
     if (fields.length > 2) userMap.set(fields[0] as string, Number(fields[2]));
@@ -378,7 +379,7 @@ async function loadGroupMap(): Promise<Map<string, number>> {
   if (groupMap !== undefined) return groupMap;
   groupMap = new Map();
   /* v8 ignore next -- /etc/group exists on supported Linux systems */
-  const text = await fs.readFile("/etc/group", "utf8").catch(() => "");
+  const text = await fs.readFile("/etc/group", "utf8").catch(() : string => "");
   for (const line of text.split("\n")) {
     const fields = line.split(":");
     if (fields.length > 2) groupMap.set(fields[0] as string, Number(fields[2]));
@@ -416,7 +417,7 @@ async function printf(
   depth: number,
 ): Promise<string> {
   /* v8 ignore next -- a symlink readable by lstat is normally readable here */
-  const link = stats.isSymbolicLink() ? await fs.readlink(full).catch(() => "") : "";
+  const link = stats.isSymbolicLink() ? await fs.readlink(full).catch(() : string => "") : "";
   const relative = path.relative(root, full);
   const values: Record<string, string> = {
     p: display,

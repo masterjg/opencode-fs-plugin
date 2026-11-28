@@ -18,7 +18,7 @@ import { bufferStream, makeRoot, pathExists, runSpec } from "../helpers.js";
 const roots: string[] = [];
 const originalDataHome = process.env.XDG_DATA_HOME;
 
-afterEach(async () => {
+afterEach(async () : Promise<void> => {
   for (const root of roots.splice(0)) await fs.rm(root, { recursive: true, force: true });
   if (originalDataHome === undefined) delete process.env.XDG_DATA_HOME;
   else process.env.XDG_DATA_HOME = originalDataHome;
@@ -30,8 +30,8 @@ async function setup(): Promise<{ root: string; sb: Sandbox }> {
   return { root, sb: await Sandbox.create(root) };
 }
 
-describe("gzip and gunzip", () => {
-  it("round-trips files and stdin", async () => {
+describe("gzip and gunzip", () : void => {
+  it("round-trips files and stdin", async () : Promise<void> => {
     const { root, sb } = await setup();
     await fs.writeFile(path.join(root, "a"), "hello");
     await runSpec(gzipTool, { paths: ["a"] }, sb);
@@ -53,7 +53,7 @@ describe("gzip and gunzip", () => {
     expect(decompressed.result.stdout.toString()).toBe("hello");
   });
 
-  it("keeps inputs with keep and refuses existing output", async () => {
+  it("keeps inputs with keep and refuses existing output", async () : Promise<void> => {
     const { root, sb } = await setup();
     await fs.writeFile(path.join(root, "a"), "hello");
     await runSpec(gzipTool, { paths: ["a"], keep: true }, sb);
@@ -64,8 +64,8 @@ describe("gzip and gunzip", () => {
   });
 });
 
-describe("tar", () => {
-  it("creates, lists and extracts tar archives", async () => {
+describe("tar", () : void => {
+  it("creates, lists and extracts tar archives", async () : Promise<void> => {
     const { root, sb } = await setup();
     await fs.mkdir(path.join(root, "dir/sub"), { recursive: true });
     await fs.writeFile(path.join(root, "dir/a"), "a");
@@ -78,7 +78,7 @@ describe("tar", () => {
     expect(await fs.readFile(path.join(root, "out/dir/sub/b"), "utf8")).toBe("b");
   });
 
-  it("creates and extracts gzipped archives with strip-components", async () => {
+  it("creates and extracts gzipped archives with strip-components", async () : Promise<void> => {
     const { root, sb } = await setup();
     await fs.writeFile(path.join(root, "a"), "a");
     await runSpec(tarTool, { mode: "create", archive: "a.tgz", paths: ["a"], gzip: true }, sb);
@@ -93,8 +93,8 @@ describe("tar", () => {
   });
 });
 
-describe("zip and unzip", () => {
-  it("creates, lists and extracts zip archives", async () => {
+describe("zip and unzip", () : void => {
+  it("creates, lists and extracts zip archives", async () : Promise<void> => {
     const { root, sb } = await setup();
     await fs.mkdir(path.join(root, "dir/sub"), { recursive: true });
     await fs.writeFile(path.join(root, "dir/a"), "a");
@@ -107,7 +107,7 @@ describe("zip and unzip", () => {
     expect(await fs.readFile(path.join(root, "out/dir/sub/b"), "utf8")).toBe("b");
   });
 
-  it("honors overwrite flags", async () => {
+  it("honors overwrite flags", async () : Promise<void> => {
     const { root, sb } = await setup();
     await fs.writeFile(path.join(root, "a"), "a");
     await runSpec(zipTool, { archive: "a.zip", paths: ["a"] }, sb);
@@ -122,8 +122,8 @@ describe("zip and unzip", () => {
   });
 });
 
-describe("diff", () => {
-  it("compares files and directories", async () => {
+describe("diff", () : void => {
+  it("compares files and directories", async () : Promise<void> => {
     const { root, sb } = await setup();
     await fs.writeFile(path.join(root, "a"), "one\n");
     await fs.writeFile(path.join(root, "b"), "two\n");
@@ -147,8 +147,8 @@ describe("diff", () => {
   });
 });
 
-describe("mktemp and trash", () => {
-  it("creates unique files and directories", async () => {
+describe("mktemp and trash", () : void => {
+  it("creates unique files and directories", async () : Promise<void> => {
     const { root, sb } = await setup();
     const file = await runSpec(mktempTool, { tmpdir: root, template: "x.XXX" }, sb);
     const filePath = file.result.stdout.toString().trim();
@@ -162,7 +162,7 @@ describe("mktemp and trash", () => {
     });
   });
 
-  it("moves paths to the XDG trash", async () => {
+  it("moves paths to the XDG trash", async () : Promise<void> => {
     const { root, sb } = await setup();
     process.env.XDG_DATA_HOME = path.join(root, "data");
     await fs.writeFile(path.join(root, "a"), "a");

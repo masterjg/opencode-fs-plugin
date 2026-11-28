@@ -290,7 +290,7 @@ export async function loadEnvFiles(
   const results = await mapLimit(
     files,
     concurrency,
-    async (source): Promise<EnvFileResult> => {
+    async (source: EnvFileSource): Promise<EnvFileResult> => {
       const label = `commandEnvFiles[${source.index}] ("${source.path}")`;
       try {
         return { ok: true, entries: await loadEnvFile(source.path, label) };

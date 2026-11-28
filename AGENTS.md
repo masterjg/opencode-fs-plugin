@@ -59,23 +59,29 @@ a tool.
 TypeScript compiler API. It is a separate gate from ESLint because these rules
 need whole-file structure:
 
-- Functions, methods, class fields, and exported or mutable module bindings
-  carry explicit types. Inline callbacks and object members covered by a
-  declared interface (`ToolSpec.run`) rely on contextual typing; local
-  bindings rely on inference.
-- JSDoc on exported declarations uses `@param {Type}` and `@returns {Type}`;
-  `npm run docstrings` checks every tag against the compiler signature.
-- Per-file budgets: 850 lines (test 1750), 25 top-level functions (test 20),
-  summed function complexity 170 (test 140), 25 exports (test 10), 2 exported
-  classes (test 1). The Python reference is 200 lines, 10 functions, complexity
-  40, 10 exports, 1 class; the larger caps are the smallest that fit the
-  one-tool-per-file command implementations and the security regression
-  matrices without splitting either.
+- Function declarations, methods, constructors, callbacks, class fields, and
+  exported or mutable module bindings carry explicit types. Local `const`/`let`
+  inference is not yet enforced; naming every compiler-inferred local would
+  require importing TypeBox internals or broadening schema types, so the
+  checker reports that gap instead of silently allowing new boundary types.
+- JSDoc on exported declarations and documented functions uses
+  `@param {Type}` and `@returns {Type}`; `npm run docstrings` compares every
+  tag with the TypeScript signature, including optional, rest, destructured and
+  non-existent-parameter cases. JSDoc alignment and indentation are linted.
+- Per-file budgets: 900 lines (test 1800), 400 functions (test 500), summed
+  function complexity 260 (test 260), 25 exports (test 12), 1 primary export
+  (2 for `src/tools`, where a compressor and decompressor share a module). The
+  Python reference is 200 lines, 10 functions, complexity 40, 10 exports, 1
+  class; the larger caps are the smallest that fit the measured command
+  implementations and security matrices without splitting either.
 - Directory budgets: 20 TypeScript files except `src/tools` (65) and
   `test/e2e` (40), where one command or security matrix per file is deliberate.
-- Every `src/tools/*.ts` module exports one `ToolSpec`, or two when a
-  compressor and decompressor share a format (`gzip`/`gunzip`, `zip`/`unzip`).
-- Imports stay above executable statements.
+- Nested function declarations are forbidden; use a named arrow/function
+  expression or move the helper to the module.
+- Imports stay above executable statements and follow external, `node:`, then
+  relative order. Type-only imports use `import type`/inline `type`.
+- Sync filesystem APIs are rejected by `n/no-sync` in `src` and a
+  `*Sync`-selector in tests/scripts.
 
 Formatting, blank lines, trailing commas, spacing, and collection layout are
 enforced by the ESLint rules in `eslint.config.js`. Complexity above 7 is

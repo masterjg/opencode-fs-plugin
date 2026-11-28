@@ -17,7 +17,7 @@ import { makeRoot, runSpec } from "../helpers.js";
 
 const roots: string[] = [];
 
-afterEach(async () => {
+afterEach(async () : Promise<void> => {
   for (const root of roots.splice(0)) await fs.rm(root, { recursive: true, force: true });
 });
 
@@ -27,8 +27,8 @@ async function setup(): Promise<{ root: string; sb: Sandbox; }> {
   return { root, sb: await Sandbox.create(root) };
 }
 
-describe("id, uname and uptime", () => {
-  it("prints identity fields", async () => {
+describe("id, uname and uptime", () : void => {
+  it("prints identity fields", async () : Promise<void> => {
     const { sb } = await setup();
     const full = await runSpec(idTool, {}, sb);
     expect(full.result.stdout.toString()).toContain(`uid=${process.getuid?.() ?? 0}`);
@@ -40,7 +40,7 @@ describe("id, uname and uptime", () => {
     expect(groups.result.stdout.toString().trim().split(" ").length).toBeGreaterThan(0);
   });
 
-  it("prints uname and uptime fields", async () => {
+  it("prints uname and uptime fields", async () : Promise<void> => {
     const { sb } = await setup();
     const all = await runSpec(unameTool, {}, sb);
     expect(all.result.stdout.toString()).toContain(os.hostname());
@@ -56,8 +56,8 @@ describe("id, uname and uptime", () => {
   });
 });
 
-describe("date", () => {
-  it("formats parsed dates", async () => {
+describe("date", () : void => {
+  it("formats parsed dates", async () : Promise<void> => {
     const { sb } = await setup();
     const iso = await runSpec(dateTool, { value: "@0", utc: true }, sb);
     expect(iso.result.stdout.toString()).toBe("1970-01-01T00:00:00.000Z\n");
@@ -73,8 +73,8 @@ describe("date", () => {
   });
 });
 
-describe("findmnt and mountpoint", () => {
-  it("lists mounts with filters", async () => {
+describe("findmnt and mountpoint", () : void => {
+  it("lists mounts with filters", async () : Promise<void> => {
     const { sb } = await setup();
     const all = await runSpec(findmntTool, { noHeader: true }, sb);
     expect(all.result.metadata.mounts).toBeGreaterThan(0);
@@ -86,7 +86,7 @@ describe("findmnt and mountpoint", () => {
     expect(none.result.stdout.toString()).toBe("");
   });
 
-  it("detects mount points and quiet failures", async () => {
+  it("detects mount points and quiet failures", async () : Promise<void> => {
     const { root, sb } = await setup();
     const mounted = await runSpec(mountpointTool, { paths: ["/"] }, sb);
     expect(mounted.result.stdout.toString()).toContain("/ is a mountpoint");

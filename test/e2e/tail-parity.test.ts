@@ -12,7 +12,7 @@ import { makeRoot, runSpec } from "../helpers.js";
 
 const roots: string[] = [];
 
-afterEach(async () => {
+afterEach(async () : Promise<void> => {
   for (const root of roots.splice(0)) await fs.rm(root, { recursive: true, force: true });
 });
 
@@ -22,8 +22,8 @@ async function setup(): Promise<{ root: string; sb: Sandbox; }> {
   return { root, sb: await Sandbox.create(root) };
 }
 
-describe("bounded tail follow", () => {
-  it("returns initial content and appended data", async () => {
+describe("bounded tail follow", () : void => {
+  it("returns initial content and appended data", async () : Promise<void> => {
     const { root, sb } = await setup();
     const file = path.join(root, "app.log");
     await fs.writeFile(file, "start\n");
@@ -37,7 +37,7 @@ describe("bounded tail follow", () => {
     expect(result.result.stdout.toString()).toContain("later");
   });
 
-  it("starts when the followed file appears", async () => {
+  it("starts when the followed file appears", async () : Promise<void> => {
     const { root, sb } = await setup();
     const file = path.join(root, "late.log");
     setTimeout(() => void fs.writeFile(file, "created\n"), 100);
@@ -49,7 +49,7 @@ describe("bounded tail follow", () => {
     expect(result.result.stdout.toString()).toContain("created");
   });
 
-  it("handles truncation and maxBytes", async () => {
+  it("handles truncation and maxBytes", async () : Promise<void> => {
     const { root, sb } = await setup();
     const file = path.join(root, "trunc.log");
     await fs.writeFile(file, "0123456789\n");
@@ -63,7 +63,7 @@ describe("bounded tail follow", () => {
     expect(result.result.stdout.toString().length).toBeLessThan(30);
   });
 
-  it("rejects follow without exactly one file and aborts promptly", async () => {
+  it("rejects follow without exactly one file and aborts promptly", async () : Promise<void> => {
     const { sb } = await setup();
     await expect(
       runSpec(tailTool, { paths: [], follow: true, timeoutMs: 100 }, sb),
@@ -74,7 +74,7 @@ describe("bounded tail follow", () => {
     ).rejects.toMatchObject({ code: "not-found" });
 
     const controller = new AbortController();
-    setTimeout(() => controller.abort(), 100);
+    setTimeout(() : void => controller.abort(), 100);
     const started = Date.now();
     const result = await runSpec(
       tailTool,
@@ -86,12 +86,12 @@ describe("bounded tail follow", () => {
     expect(result.result.stdout.length).toBe(0);
   });
 
-  it("stops a long interval when aborted", async () => {
+  it("stops a long interval when aborted", async () : Promise<void> => {
     const { root, sb } = await setup();
     const file = path.join(root, "abort.log");
     await fs.writeFile(file, "start\n");
     const controller = new AbortController();
-    setTimeout(() => controller.abort(), 100);
+    setTimeout(() : void => controller.abort(), 100);
     const result = await runSpec(
       tailTool,
       { paths: ["abort.log"], follow: true, timeoutMs: 5_000, intervalMs: 1_000 },
@@ -101,7 +101,7 @@ describe("bounded tail follow", () => {
     expect(result.result.stdout.toString()).toContain("start");
   });
 
-  it("supports verbose headers and an already-aborted signal", async () => {
+  it("supports verbose headers and an already-aborted signal", async () : Promise<void> => {
     const { root, sb } = await setup();
     await fs.writeFile(path.join(root, "verbose.log"), "start\n");
     const verbose = await runSpec(

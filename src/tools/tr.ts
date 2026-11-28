@@ -7,6 +7,8 @@ import { Type, type Static } from "@sinclair/typebox";
 import { FsError } from "../core/errors.js";
 import { inputStream, lines } from "../core/stream.js";
 import { textResult, type ToolSpec } from "../core/types.js";
+import type { IO, RunContext, ToolResult } from "../core/types.js";
+import type { ResolvedTarget } from "../core/sandbox.js";
 
 const Schema = Type.Object(
   {
@@ -29,7 +31,7 @@ export const trTool: ToolSpec<Input> = {
   schema: Schema,
   pipeable: "filter",
   mutates: false,
-  async run(ctx, input, io) {
+  async run(ctx: RunContext, input: { paths?: string[]; complement?: boolean; delete?: boolean; set2?: string; squeeze?: boolean; set1: string; }, io: IO) : Promise<ToolResult> {
     const paths = input.paths ?? [];
     const targets = [];
     for (const requested of paths) {
@@ -37,13 +39,13 @@ export const trTool: ToolSpec<Input> = {
       targets.push({ requested, full: target.full, target });
     }
     if (targets.length > 0) {
-      await ctx.permission.assert(targets.map(({ target }) => ({ target, boundary: target.full })));
+      await ctx.permission.assert(targets.map(({ target }: { requested: string; full: string; target: ResolvedTarget; }) : { target: ResolvedTarget; boundary: string; } => ({ target, boundary: target.full })));
     }
 
     const source = input.complement === true ? complement(expandSet(input.set1)) : expandSet(input.set1);
     const replacement = input.set2 === undefined ? [] : expandSet(input.set2);
     const output: string[] = [];
-    for await (const line of lines(inputStream(targets.map((target) => target.full), io.stdin))) {
+    for await (const line of lines(inputStream(targets.map((target: { requested: string; full: string; target: ResolvedTarget; }) : string => target.full), io.stdin))) {
       let text = "";
       let previous = "";
       for (const char of [...line.text]) {
@@ -60,7 +62,7 @@ export const trTool: ToolSpec<Input> = {
       }
       output.push(text);
     }
-    return textResult(output.map((line) => `${line}\n`).join(""), { lines: output.length });
+    return textResult(output.map((line: string) : string => `${line}\n`).join(""), { lines: output.length });
   },
 };
 

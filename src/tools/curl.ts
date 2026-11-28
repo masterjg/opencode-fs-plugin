@@ -3,13 +3,15 @@
  * license-wizard managed-header v1 EPL-2.0 short 73897e75828f
  */
 
+import { Type, type Static } from "@sinclair/typebox";
+import type { TLiteral } from "@sinclair/typebox";
 import * as crypto from "node:crypto";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
 import { Readable } from "node:stream";
-import { Type, type Static } from "@sinclair/typebox";
 import { errorMessage, FsError, fromErrno } from "../core/errors.js";
 import { textResult, type ToolSpec } from "../core/types.js";
+import type { RunContext, ToolResult } from "../core/types.js";
 
 const METHODS = ["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD"] as const;
 
@@ -18,7 +20,7 @@ const Schema = Type.Object(
     url: Type.String({ minLength: 1, description: "Absolute http:// or https:// URL." }),
     method: Type.Optional(
       Type.Union(
-        METHODS.map((method) => Type.Literal(method)),
+        METHODS.map((method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE" | "HEAD") : TLiteral<"GET" | "POST" | "PUT" | "PATCH" | "DELETE" | "HEAD"> => Type.Literal(method)),
         { description: "HTTP method. Default: GET." },
       ),
     ),
@@ -132,7 +134,7 @@ export function headersForRedirect(
     );
   }
   const unsafe = Object.keys(headers).filter(
-    (name) => !SAFE_CROSS_ORIGIN_HEADERS.has(name.toLowerCase()),
+    (name: string) : boolean => !SAFE_CROSS_ORIGIN_HEADERS.has(name.toLowerCase()),
   );
   if (unsafe.length > 0) {
     throw new FsError(
@@ -152,7 +154,7 @@ export const curlTool: ToolSpec<Input> = {
   schema: Schema,
   pipeable: "source",
   mutates: true,
-  async run(ctx, input) {
+  async run(ctx: RunContext, input: { output?: string; checksum?: string; timeoutMs?: number; method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE" | "HEAD"; headers?: { [x: string]: string; }; body?: string; json?: unknown; maxBytes?: number; failOnError?: boolean; followRedirects?: boolean; maxRedirects?: number; url: string; }) : Promise<ToolResult> {
     const url = parseUrl(input.url);
     if (input.body !== undefined && input.json !== undefined) {
       throw new FsError("body and json are mutually exclusive.", "invalid");
@@ -166,14 +168,14 @@ export const curlTool: ToolSpec<Input> = {
     let body: string | undefined = input.body;
     if (input.json !== undefined) {
       body = JSON.stringify(input.json);
-      const hasContentType = Object.keys(headers).some((key) => key.toLowerCase() === "content-type");
+      const hasContentType = Object.keys(headers).some((key: string) : boolean => key.toLowerCase() === "content-type");
       if (!hasContentType) headers["content-type"] = "application/json";
     }
 
     const timeoutMs = input.timeoutMs ?? 30_000;
     const controller = new AbortController();
     let timedOut = false;
-    const timer = setTimeout(() => {
+    const timer = setTimeout(() : void => {
       timedOut = true;
       controller.abort();
     }, timeoutMs);
@@ -297,7 +299,7 @@ async function request(
       redirect: "manual",
       signal: options.signal,
       ...(body === undefined ? {} : { body }),
-    }).catch((error: unknown) => {
+    }).catch((error: unknown) : never => {
       throw options.mapError(error);
     });
 
@@ -446,11 +448,11 @@ function makeHashers(checksum: Checksum | undefined): {
       ? undefined
       : crypto.createHash(checksum.algorithm);
   return {
-    update(chunk) {
+    update(chunk: Buffer<ArrayBufferLike>) : void {
       sha256.update(chunk);
       other?.update(chunk);
     },
-    digests() {
+    digests() : { sha256: string; checksum: string | undefined; } {
       const sha256Hex = sha256.digest("hex");
       const actual = checksum === undefined ? undefined : other === undefined ? sha256Hex : other.digest("hex");
       if (checksum !== undefined && actual !== checksum.digest) {

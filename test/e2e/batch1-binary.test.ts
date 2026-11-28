@@ -15,7 +15,7 @@ import { makeRoot, runSpec } from "../helpers.js";
 
 const roots: string[] = [];
 
-afterEach(async () => {
+afterEach(async () : Promise<void> => {
   for (const root of roots.splice(0)) await fs.rm(root, { recursive: true, force: true });
 });
 
@@ -31,8 +31,8 @@ const stdin = (data: Buffer | string): { stdin: AsyncGenerator<Buffer<ArrayBuffe
   })(),
 });
 
-describe("file identification", () => {
-  it("detects common formats and text", async () => {
+describe("file identification", () : void => {
+  it("detects common formats and text", async () : Promise<void> => {
     const { root, sb } = await setup();
     await fs.writeFile(path.join(root, "empty"), "");
     await fs.writeFile(path.join(root, "ascii"), "hello\n");
@@ -67,8 +67,8 @@ describe("file identification", () => {
   });
 });
 
-describe("base64 encode and decode", () => {
-  it("wraps, decodes, ignores garbage and rejects invalid input", async () => {
+describe("base64 encode and decode", () : void => {
+  it("wraps, decodes, ignores garbage and rejects invalid input", async () : Promise<void> => {
     const { sb } = await setup();
     const plain = await runSpec(base64Tool, { wrap: 0 }, sb, stdin("hello"));
     expect(plain.result.stdout.toString()).toBe("aGVsbG8=\n");
@@ -85,8 +85,8 @@ describe("base64 encode and decode", () => {
   });
 });
 
-describe("od and strings", () => {
-  it("dumps hex with offsets and filters printable runs", async () => {
+describe("od and strings", () : void => {
+  it("dumps hex with offsets and filters printable runs", async () : Promise<void> => {
     const { root, sb } = await setup();
     await fs.writeFile(path.join(root, "data"), "hello\n");
     const dump = await runSpec(odTool, { paths: ["data"], width: 4 }, sb);

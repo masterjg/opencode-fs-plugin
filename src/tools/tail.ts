@@ -3,11 +3,13 @@
  * license-wizard managed-header v1 EPL-2.0 short 73897e75828f
  */
 
-import * as fs from "node:fs/promises";
 import { Type, type Static } from "@sinclair/typebox";
+import * as fs from "node:fs/promises";
 import { collect, inputStream, readFiles } from "../core/stream.js";
 import { textResult, type ToolSpec } from "../core/types.js";
 import { FsError } from "../core/errors.js";
+import type { IO, RunContext, ToolResult } from "../core/types.js";
+import type { ResolvedTarget } from "../core/sandbox.js";
 
 const Schema = Type.Object(
   {
@@ -41,7 +43,7 @@ export const tailTool: ToolSpec<Input> = {
   schema: Schema,
   pipeable: "filter",
   mutates: false,
-  async run(ctx, input, io) {
+  async run(ctx: RunContext, input: { timeoutMs?: number; paths?: string[]; verbose?: boolean; lines?: number; maxBytes?: number; bytes?: number; follow?: boolean; quiet?: boolean; fromStart?: boolean; intervalMs?: number; }, io: IO) : Promise<ToolResult> {
     if (input.lines !== undefined && input.bytes !== undefined) {
       throw new FsError("tail accepts either lines or bytes, not both.", "invalid");
     }
@@ -49,7 +51,7 @@ export const tailTool: ToolSpec<Input> = {
     const paths = input.paths ?? [];
     const targets = [];
     for (const requested of paths) {
-      const target = await ctx.sandbox.resolveFollow(requested).catch(async (error) => {
+      const target = await ctx.sandbox.resolveFollow(requested).catch(async (error) : Promise<ResolvedTarget> => {
         if (input.follow === true && error instanceof FsError && error.code === "not-found") {
           return ctx.sandbox.resolveForCreate(requested);
         }
@@ -58,7 +60,7 @@ export const tailTool: ToolSpec<Input> = {
       targets.push({ requested, full: target.full, target });
     }
     if (targets.length > 0) {
-      await ctx.permission.assert(targets.map(({ target }) => ({ target, boundary: target.full })));
+      await ctx.permission.assert(targets.map(({ target }: { requested: string; full: string; target: ResolvedTarget; }) : { target: ResolvedTarget; boundary: string; } => ({ target, boundary: target.full })));
     }
 
     if (input.follow === true && targets.length !== 1) {
@@ -148,13 +150,13 @@ async function readRange(full: string, start: number, length: number): Promise<B
 }
 
 function delay(ms: number, signal: AbortSignal): Promise<void> {
-  return new Promise((resolve) => {
+  return new Promise((resolve: (value: void | PromiseLike<void>) => void) : void => {
     /* v8 ignore next 4 -- follow checks the signal before calling delay */
     if (signal.aborted) {
       resolve();
       return;
     }
-    const timer = setTimeout(() => {
+    const timer = setTimeout(() : void => {
       signal.removeEventListener("abort", onAbort);
       resolve();
     }, ms);

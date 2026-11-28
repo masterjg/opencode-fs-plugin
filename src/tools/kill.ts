@@ -4,9 +4,11 @@
  */
 
 import { Type, type Static } from "@sinclair/typebox";
+import type { TLiteral } from "@sinclair/typebox";
 import { fromErrno } from "../core/errors.js";
 import { SIGNALS } from "../core/procfs.js";
 import { textResult, type ToolSpec } from "../core/types.js";
+import type { RunContext, ToolResult } from "../core/types.js";
 
 const Schema = Type.Object(
   {
@@ -16,7 +18,7 @@ const Schema = Type.Object(
     }),
     signal: Type.Optional(
       Type.Union(
-        Object.keys(SIGNALS).map((name) => Type.Literal(name)),
+        Object.keys(SIGNALS).map((name: string) : TLiteral<string> => Type.Literal(name)),
         { description: "Signal name. Default: TERM." },
       ),
     ),
@@ -35,7 +37,7 @@ export const killTool: ToolSpec<Input> = {
   schema: Schema,
   pipeable: false,
   mutates: true,
-  async run(ctx, input) {
+  async run(ctx: RunContext, input: { signal?: string; dryRun?: boolean; pids: number[]; }) : Promise<ToolResult> {
     await ctx.permission.assertTrusted(input.pids.map(String));
     const name = input.signal ?? "TERM";
     const signal = SIGNALS[name] as NodeJS.Signals;
@@ -53,7 +55,7 @@ export const killTool: ToolSpec<Input> = {
       signalled.push(pid);
     }
     return textResult(
-      input.dryRun === true ? signalled.map((pid) => `would signal ${pid} (${name})`).join("\n") + "\n" : "",
+      input.dryRun === true ? signalled.map((pid: number) : string => `would signal ${pid} (${name})`).join("\n") + "\n" : "",
       { signalled, signal: name, dryRun: input.dryRun === true },
     );
   },
