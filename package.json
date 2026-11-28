@@ -1,9 +1,9 @@
 {
   "name": "opencode-fs-plugin",
-  "version": "3.7.2",
+  "version": "3.7.3",
   "type": "module",
   "engines": {
-    "node": ">=22.12"
+    "node": ">=22.22.2"
   },
   "description": "OpenCode 2 plugin: Linux-style filesystem, text, and HTTP(S) tools under the fs namespace.",
   "repository": {
