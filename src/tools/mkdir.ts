@@ -4,14 +4,16 @@
  */
 
 import { Type, type Static } from "@sinclair/typebox";
+import type { TArray, TBoolean, TObject, TOptional, TString } from "@sinclair/typebox";
 import * as fs from "node:fs/promises";
 import { directoryPaths } from "../core/aliases.js";
 import { FsError, fromErrno, isMissing } from "../core/errors.js";
 import { parseMode } from "../core/mode.js";
 import { textResult, type ToolSpec } from "../core/types.js";
 import type { RunContext, ToolResult } from "../core/types.js";
+import type { ResolvedTarget } from "../core/sandbox.js";
 
-const Schema = Type.Object(
+const Schema: TObject<{ path: TOptional<TString>; paths: TOptional<TArray<TString>>; parents: TOptional<TBoolean>; mode: TOptional<TString>; verbose: TOptional<TBoolean>; }> = Type.Object(
   {
     path: Type.Optional(Type.String({ minLength: 1, description: "Directory path, relative to the project or absolute." })),
     paths: Type.Optional(
@@ -40,22 +42,26 @@ export const mkdirTool: ToolSpec<Input> = {
   pipeable: false,
   mutates: true,
   async run(ctx: RunContext, input: { mode?: string; paths?: string[]; path?: string; verbose?: boolean; parents?: boolean; }) : Promise<ToolResult> {
-    const directories = directoryPaths(input);
-    const mode = input.mode === undefined ? undefined : parseMode(input.mode, 0o777, true);
+    const directories: string[] = directoryPaths(input);
+    const mode: number | undefined = input.mode === undefined ? undefined : parseMode(
+                                                                              input.mode,
+                                                                              0o777,
+                                                                              true,
+                                                                            );
     const summaries: string[] = [];
-    let createdAny = false;
-    for (const requested of directories) {
-      const target = await ctx.sandbox.resolveForCreate(requested);
+    let createdAny: boolean = false;
+    for (const requested of (((directories as unknown as Iterable<string>) as unknown as Iterable<string>) as unknown as Iterable<string>)) {
+      const target: ResolvedTarget = await ctx.sandbox.resolveForCreate(requested);
       await ctx.permission.assert([
         { target, boundary: target.full, resource: ctx.sandbox.resource(target.full) },
       ]);
 
-      let exists = false;
-      let isDirectory = false;
+      let exists: boolean = false;
+      let isDirectory: boolean = false;
       try {
         isDirectory = (await fs.lstat(target.full)).isDirectory();
         exists = true;
-      } catch (error) {
+      } catch (error: unknown) {
         /* v8 ignore next */
         if (!isMissing(error)) throw fromErrno(error, "access");
       }
@@ -71,7 +77,7 @@ export const mkdirTool: ToolSpec<Input> = {
 
       try {
         await fs.mkdir(target.full, { recursive: input.parents === true, ...(mode === undefined ? {} : { mode }) });
-      } catch (error) {
+      } catch (error: unknown) {
         throw fromErrno(error);
       }
       createdAny = true;

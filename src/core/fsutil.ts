@@ -7,6 +7,7 @@ import * as fs from "node:fs/promises";
 import * as path from "node:path";
 import { constants } from "node:fs";
 import type { Dirent, Stats } from "node:fs";
+import type { BigIntStats } from "node:fs";
 import { FsError, fromErrno, isMissing } from "./errors.js";
 import { formatMode } from "./mode.js";
 import { createLimiter, mapLimit } from "./parallel.js";
@@ -35,8 +36,13 @@ export interface WalkOptions {
  * @returns {AsyncGenerator<WalkEntry>}
  */
 export async function* walk(root: string, options: WalkOptions = {}): AsyncGenerator<WalkEntry> {
-  const maxDepth = options.maxDepth ?? (options.recursive === false ? 0 : Infinity);
-  yield* walkAt(root, 0, maxDepth, options);
+  const maxDepth: number = options.maxDepth ?? (options.recursive === false ? 0 : Infinity);
+  yield* walkAt(
+           root,
+           0,
+           maxDepth,
+           options,
+         );
 }
 
 async function* walkAt(
@@ -46,22 +52,22 @@ async function* walkAt(
   options: WalkOptions,
 ): AsyncGenerator<WalkEntry> {
   if (options.signal?.aborted) throw new FsError("Operation interrupted.", "interrupted");
-  let entries;
+  let entries: Dirent<string>[];
   try {
     entries = await fs.readdir(current, { withFileTypes: true });
-  } catch (error) {
+  } catch (error: unknown) {
     throw fromErrno(error, "access");
   }
-  const visible = options.includeHidden ? entries : entries.filter((dirent: Dirent<string>) : boolean => !dirent.name.startsWith("."));
-  const resolved = await mapLimit(
+  const visible: Dirent<string>[] = options.includeHidden ? entries : entries.filter((dirent: Dirent<string>) : boolean => !dirent.name.startsWith("."));
+  const resolved: (WalkEntry | undefined)[] = await mapLimit(
     visible,
     Math.max(1, options.concurrency ?? 1),
     async (dirent: Dirent<string>): Promise<WalkEntry | undefined> => {
-      const full = path.join(current, dirent.name);
+      const full: string = path.join(current, dirent.name);
       try {
-        const stats = options.followSymlinks ? await fs.stat(full) : await fs.lstat(full);
+        const stats: Stats = options.followSymlinks ? await fs.stat(full) : await fs.lstat(full);
         return { path: full, name: dirent.name, stats };
-      } catch (error) {
+      } catch (error: unknown) {
         /* v8 ignore next 3 */
         if (isMissing(error)) return undefined;
         /* v8 ignore next */
@@ -71,12 +77,17 @@ async function* walkAt(
     options.signal,
   );
 
-  for (const entry of resolved) {
+  for (const entry of (((resolved as unknown as Iterable<WalkEntry | undefined>) as unknown as Iterable<WalkEntry | undefined>) as unknown as Iterable<WalkEntry | undefined>)) {
     /* v8 ignore next */
     if (entry === undefined) continue;
     yield entry;
     if (depth + 1 < maxDepth && entry.stats.isDirectory()) {
-      yield* walkAt(entry.path, depth + 1, maxDepth, options);
+      yield* walkAt(
+               entry.path,
+               depth + 1,
+               maxDepth,
+               options,
+             );
     }
   }
 }
@@ -84,15 +95,22 @@ async function* walkAt(
 /**
  * Collect a tree with directory stats and subtree recursion running
  * concurrently. Syscalls share one limit, and results keep depth-first order.
+ * @primary
  *
  * @param {string} root
  * @param {WalkOptions} [options]
  * @returns {Promise<WalkEntry[]>}
  */
 export async function walkAll(root: string, options: WalkOptions = {}): Promise<WalkEntry[]> {
-  const maxDepth = options.maxDepth ?? (options.recursive === false ? 0 : Infinity);
-  const gate = createLimiter(Math.max(1, options.concurrency ?? 1));
-  return walkDir(root, 0, maxDepth, options, gate);
+  const maxDepth: number = options.maxDepth ?? (options.recursive === false ? 0 : Infinity);
+  const gate: <T>(fn: () => Promise<T>) => Promise<T> = createLimiter(Math.max(1, options.concurrency ?? 1));
+  return walkDir(
+           root,
+           0,
+           maxDepth,
+           options,
+           gate,
+         );
 }
 
 async function walkDir(
@@ -103,20 +121,20 @@ async function walkDir(
   gate: <T>(fn: () => Promise<T>) => Promise<T>,
 ): Promise<WalkEntry[]> {
   if (options.signal?.aborted) throw new FsError("Operation interrupted.", "interrupted");
-  let entries;
+  let entries: Dirent<string>[];
   try {
     entries = await gate(() : Promise<Dirent<string>[]> => fs.readdir(current, { withFileTypes: true }));
-  } catch (error) {
+  } catch (error: unknown) {
     throw fromErrno(error, "access");
   }
-  const visible = options.includeHidden ? entries : entries.filter((dirent: Dirent<string>) : boolean => !dirent.name.startsWith("."));
-  const resolved = await Promise.all(
+  const visible: Dirent<string>[] = options.includeHidden ? entries : entries.filter((dirent: Dirent<string>) : boolean => !dirent.name.startsWith("."));
+  const resolved: (WalkEntry | undefined)[] = await Promise.all(
     visible.map(async (dirent: Dirent<string>): Promise<WalkEntry | undefined> => {
-      const full = path.join(current, dirent.name);
+      const full: string = path.join(current, dirent.name);
       try {
-        const stats = await gate(() : Promise<Stats> => (options.followSymlinks ? fs.stat(full) : fs.lstat(full)));
+        const stats: Stats = await gate(() : Promise<Stats> => (options.followSymlinks ? fs.stat(full) : fs.lstat(full)));
         return { path: full, name: dirent.name, stats };
-      } catch (error) {
+      } catch (error: unknown) {
         /* v8 ignore next 3 */
         if (isMissing(error)) return undefined;
         /* v8 ignore next */
@@ -124,21 +142,27 @@ async function walkDir(
       }
     }),
   );
-  const subtrees = await Promise.all(
+  const subtrees: (WalkEntry[] | undefined)[] = await Promise.all(
     resolved.map((entry: WalkEntry | undefined) : Promise<undefined> | Promise<WalkEntry[]> =>
       entry === undefined || depth + 1 >= maxDepth || !entry.stats.isDirectory()
         ? Promise.resolve(undefined)
-        : walkDir(entry.path, depth + 1, maxDepth, options, gate),
+        : walkDir(
+            entry.path,
+            depth + 1,
+            maxDepth,
+            options,
+            gate,
+          ),
     ),
   );
 
   const output: WalkEntry[] = [];
-  for (let index = 0; index < resolved.length; index++) {
-    const entry = resolved[index];
+  for (let index: number = 0; index < resolved.length; index++) {
+    const entry: WalkEntry | undefined = resolved[index];
     /* v8 ignore next */
     if (entry === undefined) continue;
     output.push(entry);
-    const subtree = subtrees[index];
+    const subtree: WalkEntry[] | undefined = subtrees[index];
     /* v8 ignore next */
     if (subtree !== undefined) output.push(...subtree);
   }
@@ -171,28 +195,28 @@ export interface CopyOptions {
  */
 export async function copyTree(src: string, dest: string, options: CopyOptions): Promise<number> {
   if (options.signal?.aborted) throw new FsError("Operation interrupted.", "interrupted");
-  const limit = options.limiter ?? immediate;
-  const stats = await limit(() : Promise<Stats> => (options.dereference === false ? fs.lstat(src) : fs.stat(src)));
+  const limit: CopyLimiter = options.limiter ?? immediate;
+  const stats: Stats = await limit(() : Promise<Stats> => (options.dereference === false ? fs.lstat(src) : fs.stat(src)));
   if (options.update === true) {
     try {
-      const destStats = await limit(() : Promise<Stats> => fs.lstat(dest));
+      const destStats: Stats = await limit(() : Promise<Stats> => fs.lstat(dest));
       /* v8 ignore next */
       if (destStats.mtimeMs >= stats.mtimeMs) {
         options.onSkip?.();
         return 0;
       }
-    } catch (error) {
+    } catch (error: unknown) {
       /* v8 ignore next 2 */
       if (!isMissing(error)) throw fromErrno(error, "access");
     }
   }
 
   if (stats.isSymbolicLink() && options.dereference === false) {
-    const target = await limit(() : Promise<string> => fs.readlink(src));
+    const target: string = await limit(() : Promise<string> => fs.readlink(src));
     await limit(() : Promise<void> => ensureParent(dest));
     try {
       await limit(() : Promise<void> => fs.symlink(target, dest));
-    } catch (error) {
+    } catch (error: unknown) {
       /* v8 ignore next */
       if (!isExists(error)) throw fromErrno(error);
       if (options.noClobber === true) {
@@ -209,30 +233,34 @@ export async function copyTree(src: string, dest: string, options: CopyOptions):
     if (options.recursive !== true) {
       throw new FsError(`"${src}" is a directory; recursive is required.`, "not-file");
     }
-    const existing = await lstatOptional(dest, limit);
+    const existing: Stats | BigIntStats | undefined = await lstatOptional(dest, limit);
     if (existing?.isSymbolicLink() === true) {
       throw new FsError(`Refusing to write through symbolic link: "${dest}".`, "invalid");
     }
     try {
       await limit(() : Promise<string | undefined> => fs.mkdir(dest, { recursive: true }));
-    } catch (error) {
+    } catch (error: unknown) {
       /* v8 ignore next */
       throw fromErrno(error);
     }
-    const entries = await limit(() : Promise<string[]> => fs.readdir(src));
-    const parallelism = Math.max(1, options.concurrency);
-    let index = 0;
-    const workers = Array.from({ length: Math.min(parallelism, entries.length) }, async () : Promise<number> => {
-      let copied = 0;
+    const entries: string[] = await limit(() : Promise<string[]> => fs.readdir(src));
+    const parallelism: number = Math.max(1, options.concurrency);
+    let index: number = 0;
+    const workers: Promise<number>[] = Array.from({ length: Math.min(parallelism, entries.length) }, async () : Promise<number> => {
+      let copied: number = 0;
       for (;;) {
-        const current = index++;
+        const current: number = index++;
         if (current >= entries.length) break;
-        const name = entries[current] as string;
-        copied += await copyTree(path.join(src, name), path.join(dest, name), options);
+        const name: string = entries[current] as string;
+        copied += await copyTree(
+                          path.join(src, name),
+                          path.join(dest, name),
+                          options,
+                        );
       }
       return copied;
     });
-    const copied = 1 + (await Promise.all(workers)).reduce((sum: number, value: number) : number => sum + value, 0);
+    const copied: number = 1 + (await Promise.all(workers)).reduce((sum: number, value: number) : number => sum + value, 0);
     if (options.preserve === true) await limit(() : Promise<void> => preserve(dest, stats));
     return copied;
   }
@@ -240,7 +268,7 @@ export async function copyTree(src: string, dest: string, options: CopyOptions):
   if (!stats.isFile()) {
     throw new FsError(`"${src}" is not a regular file or directory.`, "unsupported");
   }
-  const existing = await lstatOptional(dest, limit);
+  const existing: Stats | BigIntStats | undefined = await lstatOptional(dest, limit);
   if (options.noClobber === true && existing !== undefined) {
     options.onSkip?.();
     return 0;
@@ -257,8 +285,12 @@ export async function copyTree(src: string, dest: string, options: CopyOptions):
   }
   await limit(() : Promise<void> => ensureParent(dest));
   try {
-    await limit(() : Promise<void> => fs.copyFile(src, dest, options.noClobber === true ? constants.COPYFILE_EXCL : 0));
-  } catch (error) {
+    await limit(() : Promise<void> => fs.copyFile(
+                                        src,
+                                        dest,
+                                        options.noClobber === true ? constants.COPYFILE_EXCL : 0),
+                                      );
+  } catch (error: unknown) {
     /* v8 ignore next */
     if (options.noClobber === true && isExists(error)) {
       options.onSkip?.();
@@ -277,7 +309,7 @@ async function lstatOptional(
 ): Promise<Awaited<ReturnType<typeof fs.lstat>> | undefined> {
   try {
     return await limit(() : Promise<Stats> => fs.lstat(dest));
-  } catch (error) {
+  } catch (error: unknown) {
     /* v8 ignore next */
     if (!isMissing(error)) throw fromErrno(error, "access");
     return undefined;
@@ -297,7 +329,7 @@ function immediate<T>(fn: () => Promise<T>): Promise<T> {
 export async function ensureParent(dest: string): Promise<void> {
   try {
     await fs.mkdir(path.dirname(dest), { recursive: true });
-  } catch (error) {
+  } catch (error: unknown) {
     throw fromErrno(error);
   }
 }
@@ -323,7 +355,7 @@ export async function preserve(dest: string, stats: Awaited<ReturnType<typeof fs
   let current: Awaited<ReturnType<typeof fs.lstat>>;
   try {
     current = await fs.lstat(dest);
-  } catch (error) {
+  } catch (error: unknown) {
     throw fromErrno(error, "io");
   }
   if (current.isSymbolicLink()) {
@@ -331,8 +363,12 @@ export async function preserve(dest: string, stats: Awaited<ReturnType<typeof fs
   }
   try {
     await fs.chmod(dest, num(stats.mode) & 0o7777);
-    await fs.utimes(dest, stats.atime, stats.mtime);
-  } catch (error) {
+    await fs.utimes(
+            dest,
+            stats.atime,
+            stats.mtime,
+          );
+  } catch (error: unknown) {
     /* v8 ignore next */
     throw fromErrno(error, "io");
   }
@@ -363,10 +399,10 @@ interface IdTable {
   readonly byName: Map<string, number>;
 }
 
-const idTables = new Map<string, IdTable>();
+const idTables: Map<string, IdTable> = new Map<string, IdTable>();
 
 async function loadIds(file: string): Promise<IdTable | undefined> {
-  const cached = idTables.get(file);
+  const cached: IdTable | undefined = idTables.get(file);
   if (cached !== undefined) return cached;
   let text: string;
   try {
@@ -376,11 +412,11 @@ async function loadIds(file: string): Promise<IdTable | undefined> {
     return undefined;
   }
   const table: IdTable = { byId: new Map(), byName: new Map() };
-  for (const line of text.split("\n")) {
-    const fields = line.split(":");
+  for (const line of (((text.split("\n") as unknown as Iterable<string>) as unknown as Iterable<string>) as unknown as Iterable<string>)) {
+    const fields: string[] = line.split(":");
     if (fields.length >= 3) {
-      const id = Number(fields[2]);
-      const name = fields[0] as string;
+      const id: number = Number(fields[2]);
+      const name: string = fields[0] as string;
       table.byId.set(id, name);
       table.byName.set(name, id);
     }
@@ -401,7 +437,7 @@ async function lookupId(file: string, id: number): Promise<string | undefined> {
  */
 export async function resolveUid(value: string): Promise<number> {
   if (/^\d+$/.test(value)) return Number(value);
-  const id = (await loadIds("/etc/passwd"))?.byName.get(value);
+  const id: number | undefined = (await loadIds("/etc/passwd"))?.byName.get(value);
   if (id === undefined) throw new FsError(`Unknown user: "${value}".`, "invalid");
   return id;
 }
@@ -414,7 +450,7 @@ export async function resolveUid(value: string): Promise<number> {
  */
 export async function resolveGid(value: string): Promise<number> {
   if (/^\d+$/.test(value)) return Number(value);
-  const id = (await loadIds("/etc/group"))?.byName.get(value);
+  const id: number | undefined = (await loadIds("/etc/group"))?.byName.get(value);
   if (id === undefined) throw new FsError(`Unknown group: "${value}".`, "invalid");
   return id;
 }
@@ -427,11 +463,11 @@ export async function resolveGid(value: string): Promise<number> {
  * @returns {string}
  */
 export function formatDate(date: Date, now: Date = new Date()): string {
-  const month = date.toLocaleString("en-US", { month: "short" });
-  const day = String(date.getDate()).padStart(2, " ");
-  const sixMonths = 183 * 24 * 60 * 60 * 1000;
-  const recent = Math.abs(now.getTime() - date.getTime()) < sixMonths;
-  const time = recent
+  const month: string = date.toLocaleString("en-US", { month: "short" });
+  const day: string = String(date.getDate()).padStart(2, " ");
+  const sixMonths: number = 183 * 24 * 60 * 60 * 1000;
+  const recent: boolean = Math.abs(now.getTime() - date.getTime()) < sixMonths;
+  const time: string = recent
     ? `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`
     : String(date.getFullYear());
   return `${month} ${day} ${recent ? time : ` ${time}`}`;
@@ -476,7 +512,7 @@ export function modeString(stats: Awaited<ReturnType<typeof fs.lstat>>): string 
  * @returns {boolean}
  */
 export function isSubpath(parent: string, child: string): boolean {
-  const rel = path.relative(parent, child);
+  const rel: string = path.relative(parent, child);
   return rel === "" || (!rel.startsWith("..") && !path.isAbsolute(rel));
 }
 

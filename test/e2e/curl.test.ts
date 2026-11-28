@@ -16,7 +16,7 @@ import { makeRoot, runSpec } from "../helpers.js";
 
 let server: Server;
 let base: string;
-const bodies = new Map<string, string>();
+const bodies: Map<string, string> = new Map<string, string>();
 
 const roots: string[] = [];
 const cleanups: Array<() => void> = [];
@@ -25,8 +25,12 @@ beforeAll(async () : Promise<void> => {
   server = createServer((request: IncomingMessage, response: ServerResponse<IncomingMessage> & { req: IncomingMessage; }) : void => {
     route(request, response);
   });
-  await new Promise<void>((resolve: (value: void | PromiseLike<void>) => void) : Server<typeof IncomingMessage, typeof ServerResponse> => server.listen(0, "127.0.0.1", resolve));
-  const address = server.address();
+  await new Promise<void>((resolve: (value: void | PromiseLike<void>) => void) : Server<typeof IncomingMessage, typeof ServerResponse> => server.listen(
+                                                                                                                                            0,
+                                                                                                                                            "127.0.0.1",
+                                                                                                                                            resolve),
+                                                                                                                                          );
+  const address: string | AddressInfo | null = server.address();
   if (address === null || typeof address === "string") throw new Error("no server address");
   base = `http://127.0.0.1:${address.port}`;
 });
@@ -38,13 +42,13 @@ afterAll(async () : Promise<void> => {
 });
 
 afterEach(async () : Promise<void> => {
-  for (const cleanup of cleanups.splice(0)) cleanup();
-  for (const root of roots.splice(0)) await fs.rm(root, { recursive: true, force: true });
+  for (const cleanup of (((cleanups.splice(0) as unknown as Iterable<() => void>) as unknown as Iterable<() => void>) as unknown as Iterable<() => void>)) cleanup();
+  for (const root of (((roots.splice(0) as unknown as Iterable<string>) as unknown as Iterable<string>) as unknown as Iterable<string>)) await fs.rm(root, { recursive: true, force: true });
   bodies.clear();
 });
 
 function route(request: IncomingMessage, response: ServerResponse): void {
-  const url = new URL(request.url ?? "/", "http://127.0.0.1");
+  const url: URL = new URL(request.url ?? "/", "http://127.0.0.1");
   switch (url.pathname) {
     case "/text":
       response.writeHead(200, { "content-type": "text/plain", "x-test": "yes" });
@@ -56,7 +60,12 @@ function route(request: IncomingMessage, response: ServerResponse): void {
       return;
     case "/binary":
       response.writeHead(200, { "content-type": "application/octet-stream" });
-      response.end(Buffer.from([0x00, 0x01, 0xff, 0xfe]));
+      response.end(Buffer.from([
+                                 0x00,
+                                 0x01,
+                                 0xff,
+                                 0xfe,
+                               ]));
       return;
     case "/redirect":
       response.writeHead(302, { location: "/text" });
@@ -125,7 +134,7 @@ function route(request: IncomingMessage, response: ServerResponse): void {
 }
 
 async function setup(): Promise<{ root: string; sb: Sandbox; }> {
-  const root = await makeRoot("fs-curl-");
+  const root: string = await makeRoot("fs-curl-");
   roots.push(root);
   return { root, sb: await Sandbox.create(root) };
 }
@@ -133,14 +142,18 @@ async function setup(): Promise<{ root: string; sb: Sandbox; }> {
 async function run(
   input: Record<string, unknown>,
 ): Promise<{ root: string } & Awaited<ReturnType<typeof runSpec>>> {
-  const { root, sb } = await setup();
-  const result = await runSpec(curlTool, input, sb);
+  const { root, sb }: { root: string; sb: Sandbox; } = await setup();
+  const result: RunSpecResult<{ timeoutMs?: number; method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE" | "HEAD"; headers?: { [x: string]: string; }; body?: string; json?: unknown; output?: string; checksum?: string; maxBytes?: number; failOnError?: boolean; followRedirects?: boolean; maxRedirects?: number; url: string; }> = await runSpec(
+                                                                                                                                                                                                                                                                                                                                                curlTool,
+                                                                                                                                                                                                                                                                                                                                                input,
+                                                                                                                                                                                                                                                                                                                                                sb,
+                                                                                                                                                                                                                                                                                                                                              );
   return { root, ...result };
 }
 
 describe("curl", () : void => {
   it("fetches text, json and binary bodies", async () : Promise<void> => {
-    const text = await run({ url: `${base}/text` });
+    const text: { root: string; } & RunSpecResult<unknown> = await run({ url: `${base}/text` });
     expect(text.result.stdout.toString()).toBe("hello world\n");
     expect(text.result.metadata).toMatchObject({
       status: 200,
@@ -154,21 +167,31 @@ describe("curl", () : void => {
       resources: [`${base}/text`],
     });
 
-    const json = await run({ url: `${base}/json` });
+    const json: { root: string; } & RunSpecResult<unknown> = await run({ url: `${base}/json` });
     expect(JSON.parse(json.result.stdout.toString())).toEqual({ ok: true });
 
-    const binary = await run({ url: `${base}/binary` });
-    expect([...binary.result.stdout]).toEqual([0x00, 0x01, 0xff, 0xfe]);
+    const binary: { root: string; } & RunSpecResult<unknown> = await run({ url: `${base}/binary` });
+    expect([...binary.result.stdout]).toEqual([
+                                                0x00,
+                                                0x01,
+                                                0xff,
+                                                0xfe,
+                                              ]);
     expect(binary.result.metadata.sha256).toBe(
-      crypto.createHash("sha256").update(Buffer.from([0x00, 0x01, 0xff, 0xfe])).digest("hex"),
+      crypto.createHash("sha256").update(Buffer.from([
+                                                       0x00,
+                                                       0x01,
+                                                       0xff,
+                                                       0xfe,
+                                                     ])).digest("hex"),
     );
   });
 
   it("downloads to a file atomically with checksum verification", async () : Promise<void> => {
-    const digest = crypto.createHash("sha256").update("hello world\n").digest("hex");
-    const { root, sb } = await setup();
+    const digest: string = crypto.createHash("sha256").update("hello world\n").digest("hex");
+    const { root, sb }: { root: string; sb: Sandbox; } = await setup();
     await fs.mkdir(path.join(root, "downloads"));
-    const download = await runSpec(
+    const download: RunSpecResult<{ timeoutMs?: number; method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE" | "HEAD"; headers?: { [x: string]: string; }; body?: string; json?: unknown; output?: string; checksum?: string; maxBytes?: number; failOnError?: boolean; followRedirects?: boolean; maxRedirects?: number; url: string; }> = await runSpec(
       curlTool,
       { url: `${base}/text`, output: "downloads/text.txt", checksum: `sha256:${digest}` },
       sb,
@@ -177,7 +200,7 @@ describe("curl", () : void => {
     expect(await fs.readFile(path.join(root, "downloads/text.txt"), "utf8")).toBe("hello world\n");
     expect(download.result.metadata).toMatchObject({ bytes: 12, sha256: digest });
 
-    const bare = await runSpec(
+    const bare: RunSpecResult<{ timeoutMs?: number; method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE" | "HEAD"; headers?: { [x: string]: string; }; body?: string; json?: unknown; output?: string; checksum?: string; maxBytes?: number; failOnError?: boolean; followRedirects?: boolean; maxRedirects?: number; url: string; }> = await runSpec(
       curlTool,
       { url: `${base}/text`, output: "bare.txt", checksum: digest },
       sb,
@@ -185,8 +208,8 @@ describe("curl", () : void => {
     expect(bare.result.metadata.checksum).toBe(digest);
     expect(await fs.readFile(path.join(root, "bare.txt"), "utf8")).toBe("hello world\n");
 
-    const md5 = crypto.createHash("md5").update("hello world\n").digest("hex");
-    const other = await runSpec(
+    const md5: string = crypto.createHash("md5").update("hello world\n").digest("hex");
+    const other: RunSpecResult<{ timeoutMs?: number; method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE" | "HEAD"; headers?: { [x: string]: string; }; body?: string; json?: unknown; output?: string; checksum?: string; maxBytes?: number; failOnError?: boolean; followRedirects?: boolean; maxRedirects?: number; url: string; }> = await runSpec(
       curlTool,
       { url: `${base}/text`, output: "md5.txt", checksum: `md5:${md5}` },
       sb,
@@ -204,7 +227,7 @@ describe("curl", () : void => {
   });
 
   it("leaves no temp files behind when a download fails", async () : Promise<void> => {
-    const { root, sb } = await setup();
+    const { root, sb }: { root: string; sb: Sandbox; } = await setup();
     await fs.mkdir(path.join(root, "out"));
     await expect(
       runSpec(
@@ -217,7 +240,7 @@ describe("curl", () : void => {
   });
 
   it("follows redirects, rewrites 303, and bounds redirect loops", async () : Promise<void> => {
-    const followed = await run({ url: `${base}/redirect` });
+    const followed: { root: string; } & RunSpecResult<unknown> = await run({ url: `${base}/redirect` });
     expect(followed.result.stdout.toString()).toBe("hello world\n");
     expect(followed.result.metadata.url).toBe(`${base}/text`);
     expect(followed.requests.map((request: PermissionAssertInput) : string | undefined => request.resources[0])).toEqual([
@@ -225,7 +248,7 @@ describe("curl", () : void => {
       `${base}/text`,
     ]);
 
-    const posted = await run({
+    const posted: { root: string; } & RunSpecResult<unknown> = await run({
       url: `${base}/redirect-303`,
       method: "POST",
       body: "payload",
@@ -236,7 +259,7 @@ describe("curl", () : void => {
       run({ url: `${base}/loop`, maxRedirects: 2 }),
     ).rejects.toMatchObject({ code: "io" });
 
-    const manual = await run({ url: `${base}/redirect`, followRedirects: false });
+    const manual: { root: string; } & RunSpecResult<unknown> = await run({ url: `${base}/redirect`, followRedirects: false });
     expect(manual.result.metadata.status).toBe(302);
     expect((manual.result.metadata.headers as Record<string, string>).location).toBe("/text");
 
@@ -250,11 +273,11 @@ describe("curl", () : void => {
   });
 
   it("sends text and JSON request bodies", async () : Promise<void> => {
-    const text = await run({ url: `${base}/echo`, method: "POST", body: "raw" });
-    const textPayload = JSON.parse(text.result.stdout.toString()) as Record<string, unknown>;
+    const text: { root: string; } & RunSpecResult<unknown> = await run({ url: `${base}/echo`, method: "POST", body: "raw" });
+    const textPayload: Record<string, unknown> = JSON.parse(text.result.stdout.toString()) as Record<string, unknown>;
     expect(textPayload).toMatchObject({ method: "POST", body: "raw" });
 
-    const json = await run({
+    const json: { root: string; } & RunSpecResult<unknown> = await run({
       url: `${base}/echo`,
       method: "PUT",
       json: { hello: "world" },
@@ -266,7 +289,7 @@ describe("curl", () : void => {
       contentType: "application/json",
     });
 
-    const custom = await run({
+    const custom: { root: string; } & RunSpecResult<unknown> = await run({
       url: `${base}/echo`,
       method: "POST",
       json: [1, 2],
@@ -290,10 +313,10 @@ describe("curl", () : void => {
   it("honors failOnError, maxBytes, HEAD and status metadata", async () : Promise<void> => {
     await expect(run({ url: `${base}/notfound` })).rejects.toMatchObject({ code: "io" });
 
-    const empty = await run({ url: `${base}/notfound-empty` }).catch((error: FsError) : FsError => error);
+    const empty: FsError | ({ root: string; } & RunSpecResult<unknown>) = await run({ url: `${base}/notfound-empty` }).catch((error: FsError) : FsError => error);
     expect(empty.message).toBe(`HTTP 404 Not Found for ${base}/notfound-empty`);
 
-    const big = await run({ url: `${base}/notfound-big` }).catch((error: FsError) : FsError => error);
+    const big: FsError | ({ root: string; } & RunSpecResult<unknown>) = await run({ url: `${base}/notfound-big` }).catch((error: FsError) : FsError => error);
     expect(big.message).toContain("x".repeat(100));
     expect(big.message.length).toBeLessThan(5000);
 
@@ -303,7 +326,7 @@ describe("curl", () : void => {
       run({ url: `${base}/text`, output: "missing/text.txt" }),
     ).rejects.toMatchObject({ code: "not-found" });
 
-    const ignored = await run({ url: `${base}/notfound`, failOnError: false });
+    const ignored: { root: string; } & RunSpecResult<unknown> = await run({ url: `${base}/notfound`, failOnError: false });
     expect(ignored.result.metadata.status).toBe(404);
     expect(ignored.result.stdout.toString()).toBe("nope\n");
 
@@ -311,7 +334,7 @@ describe("curl", () : void => {
       code: "invalid",
     });
 
-    const head = await run({ url: `${base}/text`, method: "HEAD" });
+    const head: { root: string; } & RunSpecResult<unknown> = await run({ url: `${base}/text`, method: "HEAD" });
     expect(head.result.stdout.length).toBe(0);
   });
 
@@ -333,34 +356,49 @@ describe("curl", () : void => {
       code: "interrupted",
     });
 
-    const { sb } = await setup();
-    const controller = new AbortController();
+    const { sb }: { root: string; sb: Sandbox; } = await setup();
+    const controller: AbortController = new AbortController();
     setTimeout(() : void => controller.abort(), 50);
     await expect(
-      runSpec(curlTool, { url: `${base}/slow`, timeoutMs: 5_000 }, sb, {
+      runSpec(
+        curlTool,
+        { url: `${base}/slow`, timeoutMs: 5_000 },
+        sb,
+        {
         signal: controller.signal,
-      }),
+      },
+      ),
     ).rejects.toMatchObject({ code: "interrupted" });
 
-    const aborted = new AbortController();
+    const aborted: AbortController = new AbortController();
     aborted.abort();
     await expect(
-      runSpec(curlTool, { url: `${base}/text` }, sb, { signal: aborted.signal }),
+      runSpec(
+        curlTool,
+        { url: `${base}/text` },
+        sb,
+        { signal: aborted.signal },
+      ),
     ).rejects.toMatchObject({ code: "interrupted" });
 
     await expect(run({ url: "http://127.0.0.1:1/" })).rejects.toMatchObject({ code: "io" });
   });
 
   it("propagates permission denials", async () : Promise<void> => {
-    const { sb } = await setup();
+    const { sb }: { root: string; sb: Sandbox; } = await setup();
     await expect(
-      runSpec(curlTool, { url: `${base}/text` }, sb, { deny: true }),
+      runSpec(
+        curlTool,
+        { url: `${base}/text` },
+        sb,
+        { deny: true },
+      ),
     ).rejects.toThrow(/permission denied/);
   });
 
   it("works as a pipe source", async () : Promise<void> => {
-    const { sb } = await setup();
-    const result = await runSpec(
+    const { sb }: { root: string; sb: Sandbox; } = await setup();
+    const result: RunSpecResult<{ input?: string; output?: string; append?: boolean; stages: { args?: { [x: string]: unknown; }; tool: string; }[]; }> = await runSpec(
       pipeTool,
       {
         stages: [

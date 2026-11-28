@@ -23,6 +23,7 @@ export const MANAGED_ENV_NAMES: ReadonlySet<string> = new Set(["PATH", "TMPDIR"]
  * `TMPDIR` are rejected because `commandPaths` owns lookup/PATH and the tool
  * owns each child's private temp directory. Empty values are accepted and set
  * the variable to the empty string; they do not unset or remove it.
+ * @primary
  *
  * @param {unknown} raw
  * @param {string} [label]
@@ -41,7 +42,7 @@ export function resolveCommandEnvVars(
   }
 
   const entries: Array<[string, string]> = [];
-  for (const [name, value] of Object.entries(raw)) {
+  for (const [name, value] of (((Object.entries(raw) as unknown as Iterable<[string, unknown]>) as unknown as Iterable<[string, unknown]>) as unknown as Iterable<[string, unknown]>)) {
     if (!ENV_NAME.test(name)) {
       // Do not echo the supplied key: it can be malformed or carry sensitive text.
       throw new FsError(`${label} contains an invalid environment variable name.`, "invalid");

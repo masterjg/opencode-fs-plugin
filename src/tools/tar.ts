@@ -6,10 +6,14 @@
 import * as tar from "tar-stream";
 import picomatch from "picomatch";
 import { Type, type Static } from "@sinclair/typebox";
+import type { TArray, TBoolean, TInteger, TLiteral, TObject, TOptional, TString, TUnion } from "@sinclair/typebox";
+import type { Header } from "tar-stream";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
 import { gzip as gzipBuffer, gunzip as gunzipBuffer } from "node:zlib";
 import { promisify } from "node:util";
+import type { InputType, ZlibOptions } from "node:zlib";
+import type { BigIntStats, Stats } from "node:fs";
 import { FsError, fromErrno } from "../core/errors.js";
 import { walkAll } from "../core/fsutil.js";
 import { mapLimit } from "../core/parallel.js";
@@ -32,13 +36,18 @@ import type { ResolvedTarget } from "../core/sandbox.js";
 import { collect } from "../core/stream.js";
 import { textResult, type ToolSpec } from "../core/types.js";
 import type { IO, RunContext, ToolResult } from "../core/types.js";
+import type { WalkEntry } from "../core/fsutil.js";
 
-const gzipAsync = promisify(gzipBuffer);
-const gunzipAsync = promisify(gunzipBuffer);
+const gzipAsync: (buffer: InputType, options?: ZlibOptions) => Promise<NonSharedBuffer> = promisify(gzipBuffer);
+const gunzipAsync: (buffer: InputType, options?: ZlibOptions) => Promise<NonSharedBuffer> = promisify(gunzipBuffer);
 
-const Schema = Type.Object(
+const Schema: TObject<{ mode: TUnion<[TLiteral<"create">, TLiteral<"extract">, TLiteral<"list">]>; archive: TString; paths: TOptional<TArray<TString>>; directory: TOptional<TString>; gzip: TOptional<TBoolean>; stripComponents: TOptional<TInteger>; exclude: TOptional<TArray<TString>>; verbose: TOptional<TBoolean>; input: TOptional<TString>; member: TOptional<TString>; }> = Type.Object(
   {
-    mode: Type.Union([Type.Literal("create"), Type.Literal("extract"), Type.Literal("list")], {
+    mode: Type.Union([
+                       Type.Literal("create"),
+                       Type.Literal("extract"),
+                       Type.Literal("list"),
+                     ], {
       description: "Tar operation (`-c`, `-x`, `-t`).",
     }),
     archive: Type.String({ minLength: 1, description: "Archive path (`-f`)." }),
@@ -66,11 +75,11 @@ export const tarTool: ToolSpec<Input> = {
   pipeable: "sink",
   mutates: true,
   async run(ctx: RunContext, input: { directory?: string; input?: string; paths?: string[]; member?: string; verbose?: boolean; exclude?: string[]; gzip?: boolean; stripComponents?: number; archive: string; mode: "list" | "create" | "extract"; }, io: IO) : Promise<ToolResult> {
-    const archive = input.mode === "create"
+    const archive: ResolvedTarget = input.mode === "create"
       ? await resolveOutputTarget(ctx.sandbox, input.archive)
       : await ctx.sandbox.resolveFollow(input.archive);
-    const useGzip = input.gzip ?? /\.(?:tgz|tar\.gz)$/i.test(input.archive);
-    const excludes = input.exclude === undefined ? undefined : picomatch(input.exclude, { dot: true, basename: true });
+    const useGzip: boolean = input.gzip ?? /\.(?:tgz|tar\.gz)$/i.test(input.archive);
+    const excludes: picomatch.Matcher | undefined = input.exclude === undefined ? undefined : picomatch(input.exclude, { dot: true, basename: true });
     const names: string[] = [];
     if (input.mode !== "create") {
       await ctx.permission.assert([{ target: archive, boundary: outputBoundary(archive.full) }]);
@@ -81,13 +90,13 @@ export const tarTool: ToolSpec<Input> = {
         if (input.input === undefined && io.stdin === undefined) {
           throw new FsError("create requires paths, input, or stdin.", "invalid");
         }
-        const data = io.stdin === undefined
+        const data: Buffer<ArrayBufferLike> = io.stdin === undefined
           ? Buffer.from(input.input as string, "utf8")
           : await collect(io.stdin);
-        const name = safeMember(input.member ?? "stdin", 0);
+        const name: string | undefined = safeMember(input.member ?? "stdin", 0);
         if (name === undefined) throw new FsError("member must not be empty.", "invalid");
         await ctx.permission.assert([{ target: archive, boundary: outputBoundary(archive.full) }]);
-        const pack = tar.pack();
+        const pack: tar.Pack = tar.pack();
         const header: tar.Header = {
           name: name.split(path.sep).join("/"),
           size: data.length,
@@ -104,24 +113,35 @@ export const tarTool: ToolSpec<Input> = {
         };
         pack.entry(header, data);
         pack.finalize();
-        let buffer = await collect(pack as AsyncIterable<Buffer>);
+        let buffer: Buffer<ArrayBufferLike> = await collect(pack as unknown as AsyncIterable<Buffer>);
         if (useGzip) buffer = await gzipAsync(buffer);
-        await writeOutput(archive.full, buffer, false, 0o666, ctx.signal);
+        await writeOutput(
+                archive.full,
+                buffer,
+                false,
+                0o666,
+                ctx.signal,
+              );
         return textResult(input.verbose === true ? `${header.name}\n` : "", {
           archive: input.archive,
           members: [header.name],
         });
       }
-      const createBase = input.directory === undefined
+      const createBase: string = input.directory === undefined
         ? ctx.sandbox.root
         : (await ctx.sandbox.resolveFollow(input.directory)).full;
       const members: Array<{ name: string; full: string; stats: Awaited<ReturnType<typeof fs.lstat>> }> = [];
-      for (const requested of input.paths) {
+      for (const requested of (((input.paths as unknown as Iterable<string>) as unknown as Iterable<string>) as unknown as Iterable<string>)) {
         throwIfAborted(ctx.signal);
-        const source = path.isAbsolute(requested) ? requested : path.join(createBase, requested);
-        const target = await ctx.sandbox.resolveExisting(source, { allowRoot: true });
-        const stats = await ctx.sandbox.lstat(target.full, requested);
-        const name = archiveSourceName(requested, target.full, createBase, ctx.sandbox.root);
+        const source: string = path.isAbsolute(requested) ? requested : path.join(createBase, requested);
+        const target: ResolvedTarget = await ctx.sandbox.resolveExisting(source, { allowRoot: true });
+        const stats: Stats | BigIntStats = await ctx.sandbox.lstat(target.full, requested);
+        const name: string = archiveSourceName(
+                               requested,
+                               target.full,
+                               createBase,
+                               ctx.sandbox.root,
+                             );
         members.push({ name, full: target.full, stats });
         if (stats.isDirectory()) {
           await collectMembers(
@@ -134,7 +154,7 @@ export const tarTool: ToolSpec<Input> = {
           );
         }
       }
-      const entries = await mapLimit(
+      const entries: { target: ResolvedTarget; boundary: string; }[] = await mapLimit(
         members,
         ctx.concurrency,
         async (member: { name: string; full: string; stats: Awaited<ReturnType<typeof fs.lstat>>; }) : Promise<{ target: ResolvedTarget; boundary: string; }> => ({
@@ -144,8 +164,8 @@ export const tarTool: ToolSpec<Input> = {
         ctx.signal,
       );
       await ctx.permission.assert([...entries, { target: archive, boundary: outputBoundary(archive.full) }]);
-      const pack = tar.pack();
-      for (const member of members) {
+      const pack: tar.Pack = tar.pack();
+      for (const member of (((members as unknown as Iterable<{ name: string; full: string; stats: Awaited<ReturnType<typeof fs.lstat>>; }>) as unknown as Iterable<{ name: string; full: string; stats: Awaited<ReturnType<typeof fs.lstat>>; }>) as unknown as Iterable<{ name: string; full: string; stats: Awaited<ReturnType<typeof fs.lstat>>; }>)) {
         throwIfAborted(ctx.signal);
         const header: tar.Header = {
           name: member.name.split(path.sep).join("/"),
@@ -169,9 +189,15 @@ export const tarTool: ToolSpec<Input> = {
         names.push(header.name);
       }
       pack.finalize();
-      let buffer = await collect(pack as AsyncIterable<Buffer>);
+      let buffer: Buffer<ArrayBufferLike> = await collect(pack as unknown as AsyncIterable<Buffer>);
       if (useGzip) buffer = await gzipAsync(buffer);
-      await writeOutput(archive.full, buffer, false, 0o666, ctx.signal);
+      await writeOutput(
+              archive.full,
+              buffer,
+              false,
+              0o666,
+              ctx.signal,
+            );
       return textResult(input.verbose === true ? names.map((name: string) : string => `${name}\n`).join("") : "", {
         archive: input.archive,
         members: names,
@@ -179,28 +205,28 @@ export const tarTool: ToolSpec<Input> = {
     }
 
     /* v8 ignore next 3 */
-    const raw = await fs.readFile(archive.full).catch((error) : never => {
+    const raw: NonSharedBuffer = await fs.readFile(archive.full).catch((error: unknown) : never => {
       throw fromErrno(error);
     });
     /* v8 ignore next 3 */
-    const buffer = useGzip ? await gunzipAsync(raw).catch((error) : never => {
+    const buffer: NonSharedBuffer = useGzip ? await gunzipAsync(raw).catch((error: unknown) : never => {
       throw fromErrno(error);
     }) : raw;
     if (input.mode === "list") {
-      const extract = tar.extract();
+      const extract: tar.Extract<tar.ExtractEvents> = tar.extract();
       extract.end(buffer);
-      for await (const entry of extract) {
+      for await (const entry of (((extract as unknown as AsyncIterable<{ header: Header; offset: number }>) as unknown as AsyncIterable<{ header: Header; offset: number; }>) as unknown as AsyncIterable<{ header: Header; offset: number; }>)) {
         throwIfAborted(ctx.signal);
         names.push(entry.header.name);
-        await collect(entry as AsyncIterable<Buffer>);
+        await collect(entry as unknown as AsyncIterable<Buffer>);
       }
       return textResult(names.map((name: string) : string => `${name}\n`).join(""), { archive: input.archive, members: names });
     }
 
-    const destTarget = input.directory === undefined
+    const destTarget: ResolvedTarget = input.directory === undefined
       ? await resolveOutputTarget(ctx.sandbox, ".")
       : await resolveOutputTarget(ctx.sandbox, input.directory);
-    const destRoot = destTarget.full;
+    const destRoot: string = destTarget.full;
     const planned: Array<{
       header: tar.Header;
       data: Buffer;
@@ -208,20 +234,20 @@ export const tarTool: ToolSpec<Input> = {
       kind: "file" | "directory" | "symlink";
       target: ResolvedTarget;
     }> = [];
-    const extract = tar.extract();
+    const extract: tar.Extract<tar.ExtractEvents> = tar.extract();
     extract.end(buffer);
-    for await (const entry of extract) {
+    for await (const entry of (((extract as unknown as AsyncIterable<{ header: Header; offset: number }>) as unknown as AsyncIterable<{ header: Header; offset: number; }>) as unknown as AsyncIterable<{ header: Header; offset: number; }>)) {
       throwIfAborted(ctx.signal);
-      const name = safeMember(entry.header.name, input.stripComponents ?? 0);
-      const data = await collect(entry as AsyncIterable<Buffer>);
+      const name: string | undefined = safeMember(entry.header.name, input.stripComponents ?? 0);
+      const data: Buffer<ArrayBufferLike> = await collect(entry as unknown as AsyncIterable<Buffer>);
       if (name === undefined) continue;
-      const kind = entry.header.type === "directory"
+      const kind: "file" | "directory" | "symlink" = entry.header.type === "directory"
         ? "directory"
         : entry.header.type === "symlink"
           ? "symlink"
           : "file";
       if (kind === "symlink") assertSafeLinkTarget(entry.header.linkname);
-      const target = await resolveArchiveTarget(
+      const target: ResolvedTarget = await resolveArchiveTarget(
         ctx.sandbox,
         destRoot,
         path.join(destRoot, name),
@@ -231,11 +257,15 @@ export const tarTool: ToolSpec<Input> = {
     }
     throwIfAborted(ctx.signal);
     assertArchiveSymlinkPlan(planned);
-    await assertArchivePlan(ctx.permission, planned, { target: destTarget, boundary: destRoot });
+    await assertArchivePlan(
+            ctx.permission,
+            planned,
+            { target: destTarget, boundary: destRoot },
+          );
     await ctx.sandbox.lstat(destRoot).catch(async () : Promise<void> => {
       await fs.mkdir(destRoot, { recursive: true });
     });
-    for (const item of planned) {
+    for (const item of (((planned as unknown as Iterable<{ header: tar.Header; data: Buffer; name: string; kind: "file" | "directory" | "symlink"; target: ResolvedTarget; }>) as unknown as Iterable<{ header: tar.Header; data: Buffer; name: string; kind: "file" | "directory" | "symlink"; target: ResolvedTarget; }>) as unknown as Iterable<{ header: tar.Header; data: Buffer; name: string; kind: "file" | "directory" | "symlink"; target: ResolvedTarget; }>)) {
       throwIfAborted(ctx.signal);
       if (item.kind === "directory") {
         await fs.mkdir(item.target.full, { recursive: true });
@@ -244,7 +274,7 @@ export const tarTool: ToolSpec<Input> = {
         await fs.symlink(item.header.linkname, item.target.full);
       } else {
         await fs.mkdir(path.dirname(item.target.full), { recursive: true });
-        const mode = safeMode(Number(item.header.mode));
+        const mode: number = safeMode(Number(item.header.mode));
         await writeOutput(
           item.target.full,
           item.data,
@@ -256,8 +286,8 @@ export const tarTool: ToolSpec<Input> = {
       }
       names.push(item.name);
     }
-    const directories = finalDirectoryPlans(planned);
-    for (const item of directories) {
+    const directories: { header: tar.Header; data: Buffer; name: string; kind: "file" | "directory" | "symlink"; target: ResolvedTarget; }[] = finalDirectoryPlans(planned);
+    for (const item of (((directories as unknown as Iterable<{ header: tar.Header; data: Buffer; name: string; kind: "file" | "directory" | "symlink"; target: ResolvedTarget; }>) as unknown as Iterable<{ header: tar.Header; data: Buffer; name: string; kind: "file" | "directory" | "symlink"; target: ResolvedTarget; }>) as unknown as Iterable<{ header: tar.Header; data: Buffer; name: string; kind: "file" | "directory" | "symlink"; target: ResolvedTarget; }>)) {
       throwIfAborted(ctx.signal);
       await chmodDirectoryNoFollow(
         item.target.full,
@@ -277,20 +307,20 @@ async function collectMembers(
   signal: AbortSignal,
 ): Promise<void> {
   throwIfAborted(signal);
-  const walked = await walkAll(full, {
+  const walked: WalkEntry[] = await walkAll(full, {
     recursive: true,
     includeHidden: true,
     concurrency,
     signal,
   });
   const excludedDirs: string[] = [];
-  for (const entry of walked) {
+  for (const entry of (((walked as unknown as Iterable<WalkEntry>) as unknown as Iterable<WalkEntry>) as unknown as Iterable<WalkEntry>)) {
     if (excludedDirs.some((dir: string) : boolean => entry.path === dir || entry.path.startsWith(dir + path.sep))) {
       continue;
     }
-    const relative = path.relative(full, entry.path).split(path.sep).join("/");
+    const relative: string = path.relative(full, entry.path).split(path.sep).join("/");
     /* v8 ignore next */
-    const member = name === "" ? relative : `${name}/${relative}`;
+    const member: string = name === "" ? relative : `${name}/${relative}`;
     if (excludes !== undefined && excludes(member)) {
       if (entry.stats.isDirectory()) excludedDirs.push(entry.path);
       continue;
@@ -302,8 +332,8 @@ async function collectMembers(
 function safeMember(name: string, strip: number): string | undefined {
   /* v8 ignore next */
   if (name.includes("\0") || path.isAbsolute(name)) throw new FsError(`Blocked archive path: ${name}`, "archive");
-  const parts = name.split("/").filter((part: string) : boolean => part.length > 0);
+  const parts: string[] = name.split("/").filter((part: string) : boolean => part.length > 0);
   if (parts.includes("..")) throw new FsError(`Blocked archive path: ${name}`, "archive");
-  const stripped = parts.slice(strip);
+  const stripped: string[] = parts.slice(strip);
   return stripped.length === 0 ? undefined : stripped.join(path.sep);
 }

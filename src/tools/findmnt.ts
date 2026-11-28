@@ -4,12 +4,13 @@
  */
 
 import { Type, type Static } from "@sinclair/typebox";
+import type { TArray, TBoolean, TObject, TOptional, TString } from "@sinclair/typebox";
 import * as fs from "node:fs/promises";
 import { fromErrno } from "../core/errors.js";
 import { textResult, type ToolSpec } from "../core/types.js";
 import type { RunContext, ToolResult } from "../core/types.js";
 
-const Schema = Type.Object(
+const Schema: TObject<{ paths: TOptional<TArray<TString>>; fsType: TOptional<TString>; noHeader: TOptional<TBoolean>; }> = Type.Object(
   {
     paths: Type.Optional(Type.Array(Type.String({ minLength: 1 }), { description: "Only mounts containing these paths." })),
     fsType: Type.Optional(Type.String({ description: "Only this filesystem type." })),
@@ -39,13 +40,13 @@ export const findmntTool: ToolSpec<Input> = {
     let text: string;
     try {
       text = await fs.readFile("/proc/self/mountinfo", "utf8");
-    } catch (error) {
+    } catch (error: unknown) {
       /* v8 ignore next -- /proc/self/mountinfo exists on Linux */
       throw fromErrno(error);
     }
-    const mounts = text.split("\n").filter(Boolean).map(parseMount);
-    const filters = (input.paths ?? []).map((value: string) : string => value.replace(/\/+$/, "") || "/");
-    const rows = mounts
+    const mounts: Mount[] = text.split("\n").filter(Boolean).map(parseMount);
+    const filters: string[] = (input.paths ?? []).map((value: string) : string => value.replace(/\/+$/, "") || "/");
+    const rows: string[] = mounts
       .filter((mount: Mount) : boolean => input.fsType === undefined || mount.fsType === input.fsType)
       .filter((mount: Mount) : boolean => filters.length === 0 || filters.some((path: string) : boolean =>
         mount.target === path ||
@@ -54,8 +55,8 @@ export const findmntTool: ToolSpec<Input> = {
         mount.target.startsWith(`${path}/`)))
       .map((mount: Mount) : string => `${mount.target} ${mount.source} ${mount.fsType} ${mount.options}`);
 
-    const header = "TARGET SOURCE FSTYPE OPTIONS";
-    const lines = input.noHeader === true ? rows : [header, ...rows];
+    const header: string = "TARGET SOURCE FSTYPE OPTIONS";
+    const lines: string[] = input.noHeader === true ? rows : [header, ...rows];
     return textResult(lines.length > 0 ? `${lines.join("\n")}\n` : "", { mounts: rows.length });
   },
 };
@@ -67,9 +68,9 @@ export const findmntTool: ToolSpec<Input> = {
  * @returns {Mount}
  */
 export function parseMount(line: string): Mount {
-  const fields = line.split(" ");
-  const separator = fields.indexOf("-");
-  const decode = (value: string): string =>
+  const fields: string[] = line.split(" ");
+  const separator: number = fields.indexOf("-");
+  const decode: (value: string) => string = (value: string): string =>
     value.replaceAll(/\\([0-7]{3})/g, (_match: string, octal: string) : string =>
       String.fromCharCode(Number.parseInt(octal, 8)));
   return {

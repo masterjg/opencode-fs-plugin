@@ -6,6 +6,7 @@
 import { FsError } from "./errors.js";
 
 /** Accept a singular `path` wherever a tool normally takes `paths`.
+ * @primary
  *
  * @param {{ path?: string; paths?: string[] }} input
  * @returns {string[] | undefined}
@@ -22,7 +23,7 @@ export function pathsFrom(input: { path?: string; paths?: string[] }): string[] 
  * @returns {string[]}
  */
 export function requiredPaths(input: { path?: string; paths?: string[] }, tool: string): string[] {
-  const paths = pathsFrom(input);
+  const paths: string[] | undefined = pathsFrom(input);
   if (paths === undefined || paths.length === 0) {
     throw new FsError(`${tool} needs paths: [...]`, "invalid");
   }
@@ -65,7 +66,7 @@ export function directoryPaths(input: { path?: string; paths?: string[] }): stri
   if (input.path !== undefined && input.paths !== undefined) {
     throw new FsError("mkdir accepts path or paths, not both", "invalid");
   }
-  const paths = pathsFrom(input);
+  const paths: string[] | undefined = pathsFrom(input);
   if (paths === undefined || paths.length === 0) {
     throw new FsError("mkdir needs path or paths", "invalid");
   }

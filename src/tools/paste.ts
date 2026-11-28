@@ -4,13 +4,14 @@
  */
 
 import { Type, type Static } from "@sinclair/typebox";
+import type { TArray, TBoolean, TObject, TOptional, TString } from "@sinclair/typebox";
 import { mapLimit } from "../core/parallel.js";
 import { collect, inputStream } from "../core/stream.js";
 import { textResult, type ToolSpec } from "../core/types.js";
 import type { IO, RunContext, ToolResult } from "../core/types.js";
 import type { ResolvedTarget } from "../core/sandbox.js";
 
-const Schema = Type.Object(
+const Schema: TObject<{ paths: TOptional<TArray<TString>>; delimiters: TOptional<TString>; serial: TOptional<TBoolean>; }> = Type.Object(
   {
     paths: Type.Optional(Type.Array(Type.String({ minLength: 1 }), { description: "Input files. Omit to read stdin." })),
     delimiters: Type.Optional(Type.String({ description: "Delimiter cycle. Default: tab." })),
@@ -28,25 +29,30 @@ export const pasteTool: ToolSpec<Input> = {
   pipeable: "source",
   mutates: false,
   async run(ctx: RunContext, input: { paths?: string[]; delimiters?: string; serial?: boolean; }, io: IO) : Promise<ToolResult> {
-    const targets = [];
-    for (const requested of input.paths ?? []) {
-      const target = await ctx.sandbox.resolveFollow(requested);
+    const targets: Array<{ requested: string; full: string; target: ResolvedTarget }> = [];
+    for (const requested of (((input.paths ?? [] as unknown as Iterable<string>) as unknown as Iterable<string>) as unknown as Iterable<string>)) {
+      const target: ResolvedTarget = await ctx.sandbox.resolveFollow(requested);
       targets.push({ requested, full: target.full, target });
     }
     if (targets.length > 0) {
       await ctx.permission.assert(targets.map(({ target }: { requested: string; full: string; target: ResolvedTarget; }) : { target: ResolvedTarget; boundary: string; } => ({ target, boundary: target.full })));
     }
-    const sources = targets.length > 0
+    const sources: string[] | undefined = targets.length > 0
       ? targets.map((target: { requested: string; full: string; target: ResolvedTarget; }) : string => target.full)
       : undefined;
-    const tables = sources === undefined
+    const tables: string[][] = sources === undefined
       ? [splitLines(await collect(inputStream([], io.stdin)))]
-      : await mapLimit(sources, ctx.concurrency, async (full: string) : Promise<string[]> => splitLines(await collect(inputStream([full], undefined))), ctx.signal);
+      : await mapLimit(
+                sources,
+                ctx.concurrency,
+                async (full: string) : Promise<string[]> => splitLines(await collect(inputStream([full], undefined))),
+                ctx.signal,
+              );
 
-    const delimiters = input.delimiters === undefined || input.delimiters.length === 0 ? "\t" : input.delimiters;
+    const delimiters: string = input.delimiters === undefined || input.delimiters.length === 0 ? "\t" : input.delimiters;
     const rows: string[] = [];
     if (input.serial === true) {
-      for (const table of tables) {
+      for (const table of (((tables as unknown as Iterable<string[]>) as unknown as Iterable<string[]>) as unknown as Iterable<string[]>)) {
         if (table.length === 0) continue;
         rows.push(
           table
@@ -55,10 +61,10 @@ export const pasteTool: ToolSpec<Input> = {
         );
       }
     } else {
-      const height = Math.max(0, ...tables.map((table: string[]) : number => table.length));
-      for (let index = 0; index < height; index++) {
+      const height: number = Math.max(0, ...tables.map((table: string[]) : number => table.length));
+      for (let index: number = 0; index < height; index++) {
         const fields: string[] = [];
-        for (let column = 0; column < tables.length; column++) {
+        for (let column: number = 0; column < tables.length; column++) {
           fields.push((tables[column] as string[])[index] ?? "");
         }
         rows.push(fields.map((field: string, column: number) : string => `${field}${column === fields.length - 1 ? "" : delimiterAt(delimiters, column)}`).join(""));
@@ -69,7 +75,7 @@ export const pasteTool: ToolSpec<Input> = {
 };
 
 function splitLines(data: Buffer): string[] {
-  const rows = data.toString("utf8").split("\n");
+  const rows: string[] = data.toString("utf8").split("\n");
   /* v8 ignore next */
   if (rows.at(-1) === "") rows.pop();
   return rows;

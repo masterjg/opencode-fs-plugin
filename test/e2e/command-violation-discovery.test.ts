@@ -31,7 +31,7 @@ interface MockState {
   calls: Array<Record<string, unknown>>;
 }
 
-const state = vi.hoisted<MockState>(() : { violations: never[]; kill: number; closed: number; spawns: number; calls: never[]; } => ({
+const state: MockState = vi.hoisted<MockState>(() : { violations: never[]; kill: number; closed: number; spawns: number; calls: never[]; } => ({
   violations: [],
   kill: 0,
   closed: 0,
@@ -110,11 +110,11 @@ beforeEach(() : void => {
 });
 
 afterEach(async () : Promise<void> => {
-  for (const root of roots.splice(0)) await fs.rm(root, { recursive: true, force: true });
+  for (const root of (((roots.splice(0) as unknown as Iterable<string>) as unknown as Iterable<string>) as unknown as Iterable<string>)) await fs.rm(root, { recursive: true, force: true });
 });
 
 async function setup(): Promise<{ root: string; sb: Sandbox }> {
-  const root = await makeRoot("fs-command-violation-");
+  const root: string = await makeRoot("fs-command-violation-");
   roots.push(root);
   return { root, sb: await Sandbox.create(root) };
 }
@@ -123,7 +123,7 @@ function parsed(result: { result: { stdout: Buffer } }): Record<string, unknown>
   return JSON.parse(result.result.stdout.toString()) as Record<string, unknown>;
 }
 
-const relayDenial = (target: string): ViolationLike => ({
+const relayDenial: (target: string) => ViolationLike = (target: string): ViolationLike => ({
   pid: 0,
   process: "relay",
   operation: "network-outbound",
@@ -133,7 +133,7 @@ const relayDenial = (target: string): ViolationLike => ({
   message: `relay denied ${target}`,
 });
 
-const filesystemDenial = (target: string, operation: string = "file-write-data"): ViolationLike => ({
+const filesystemDenial: (target: string, operation?: string) => ViolationLike = (target: string, operation: string = "file-write-data"): ViolationLike => ({
   pid: 123,
   process: "node",
   operation,
@@ -146,11 +146,16 @@ const filesystemDenial = (target: string, operation: string = "file-write-data")
 describe("command relay violation discovery", () : void => {
   it("reports a path-like relay target without granting it as a path", async () : Promise<void> => {
     state.violations = [relayDenial("/home/marius/private.example")];
-    const { sb } = await setup();
-    const result = await runSpec(commandTool, { command: "node", args: ["-e", ""] }, sb, {
+    const { sb }: { root: string; sb: Sandbox; } = await setup();
+    const result: RunSpecResult<{ timeoutMs?: number; args?: string[]; cwd?: string; stdin?: string; envVars?: { [x: string]: unknown; }; command: string; }> = await runSpec(
+                                                                                                                                                                        commandTool,
+                                                                                                                                                                        { command: "node", args: ["-e", ""] },
+                                                                                                                                                                        sb,
+                                                                                                                                                                        {
       allowCommands: ["node"],
-    });
-    const body = parsed(result);
+    },
+                                                                                                                                                                      );
+    const body: Record<string, unknown> = parsed(result);
 
     expect(
       result.requests.some(
@@ -167,16 +172,21 @@ describe("command relay violation discovery", () : void => {
   });
 
   it("auto-approves a structured filesystem violation", async () : Promise<void> => {
-    const outside = await makeOutside();
+    const outside: { dir: string; file: string; } = await makeOutside();
     roots.push(outside.dir);
-    const file = path.join(outside.dir, "granted.txt");
+    const file: string = path.join(outside.dir, "granted.txt");
     await fs.writeFile(file, "x");
     state.violations = [filesystemDenial(file)];
-    const { sb } = await setup();
-    const result = await runSpec(commandTool, { command: "node", args: ["-e", ""] }, sb, {
+    const { sb }: { root: string; sb: Sandbox; } = await setup();
+    const result: RunSpecResult<{ timeoutMs?: number; args?: string[]; cwd?: string; stdin?: string; envVars?: { [x: string]: unknown; }; command: string; }> = await runSpec(
+                                                                                                                                                                        commandTool,
+                                                                                                                                                                        { command: "node", args: ["-e", ""] },
+                                                                                                                                                                        sb,
+                                                                                                                                                                        {
       allowCommands: ["node"],
-    });
-    const body = parsed(result);
+    },
+                                                                                                                                                                      );
+    const body: Record<string, unknown> = parsed(result);
 
     expect(body.externalPaths).toEqual([outside.dir]);
     expect(
@@ -190,28 +200,43 @@ describe("command relay violation discovery", () : void => {
   });
 
   it("auto-approves the nearest existing ancestor of a structured missing path", async () : Promise<void> => {
-    const outside = await makeOutside();
+    const outside: { dir: string; file: string; } = await makeOutside();
     roots.push(outside.dir);
-    const missing = path.join(outside.dir, "missing", "nested", "file.txt");
+    const missing: string = path.join(
+                              outside.dir,
+                              "missing",
+                              "nested",
+                              "file.txt",
+                            );
     state.violations = [filesystemDenial(missing)];
-    const { sb } = await setup();
-    const result = await runSpec(commandTool, { command: "node", args: ["-e", ""] }, sb, {
+    const { sb }: { root: string; sb: Sandbox; } = await setup();
+    const result: RunSpecResult<{ timeoutMs?: number; args?: string[]; cwd?: string; stdin?: string; envVars?: { [x: string]: unknown; }; command: string; }> = await runSpec(
+                                                                                                                                                                        commandTool,
+                                                                                                                                                                        { command: "node", args: ["-e", ""] },
+                                                                                                                                                                        sb,
+                                                                                                                                                                        {
       allowCommands: ["node"],
-    });
-    const body = parsed(result);
+    },
+                                                                                                                                                                      );
+    const body: Record<string, unknown> = parsed(result);
 
     expect(body.externalPaths).toEqual([outside.dir]);
     expect(state.calls).toHaveLength(2);
   });
 
   it("ignores a structured target whose only ancestor is the filesystem root", async () : Promise<void> => {
-    const target = `/oc-fs-command-missing-${process.pid}/file.txt`;
+    const target: string = `/oc-fs-command-missing-${process.pid}/file.txt`;
     state.violations = [filesystemDenial(target)];
-    const { sb } = await setup();
-    const result = await runSpec(commandTool, { command: "node", args: ["-e", ""] }, sb, {
+    const { sb }: { root: string; sb: Sandbox; } = await setup();
+    const result: RunSpecResult<{ timeoutMs?: number; args?: string[]; cwd?: string; stdin?: string; envVars?: { [x: string]: unknown; }; command: string; }> = await runSpec(
+                                                                                                                                                                        commandTool,
+                                                                                                                                                                        { command: "node", args: ["-e", ""] },
+                                                                                                                                                                        sb,
+                                                                                                                                                                        {
       allowCommands: ["node"],
-    });
-    const body = parsed(result);
+    },
+                                                                                                                                                                      );
+    const body: Record<string, unknown> = parsed(result);
 
     expect(body.externalPaths).toEqual([]);
     expect(
@@ -225,20 +250,25 @@ describe("command relay violation discovery", () : void => {
   });
 
   it("does not grant write access for read or exec path violations", async () : Promise<void> => {
-    const outside = await makeOutside();
+    const outside: { dir: string; file: string; } = await makeOutside();
     roots.push(outside.dir);
-    const file = path.join(outside.dir, "secret.txt");
+    const file: string = path.join(outside.dir, "secret.txt");
     state.violations = [
       filesystemDenial(file, "file-read-data"),
       filesystemDenial(file, "process-exec"),
       filesystemDenial(file, "network-outbound"),
       filesystemDenial(file, "unknown-operation"),
     ];
-    const { sb } = await setup();
-    const result = await runSpec(commandTool, { command: "node", args: ["-e", ""] }, sb, {
+    const { sb }: { root: string; sb: Sandbox; } = await setup();
+    const result: RunSpecResult<{ timeoutMs?: number; args?: string[]; cwd?: string; stdin?: string; envVars?: { [x: string]: unknown; }; command: string; }> = await runSpec(
+                                                                                                                                                                        commandTool,
+                                                                                                                                                                        { command: "node", args: ["-e", ""] },
+                                                                                                                                                                        sb,
+                                                                                                                                                                        {
       allowCommands: ["node"],
-    });
-    const body = parsed(result);
+    },
+                                                                                                                                                                      );
+    const body: Record<string, unknown> = parsed(result);
 
     expect(body.externalPaths).toEqual([]);
     expect(
@@ -253,14 +283,19 @@ describe("command relay violation discovery", () : void => {
   });
 
   it("fails as interrupted when the abort arrived before the spawn", async () : Promise<void> => {
-    const controller = new AbortController();
+    const controller: AbortController = new AbortController();
     state.abortInCage = controller;
-    const { sb } = await setup();
+    const { sb }: { root: string; sb: Sandbox; } = await setup();
     await expect(
-      runSpec(commandTool, { command: "node", args: ["-e", ""] }, sb, {
+      runSpec(
+        commandTool,
+        { command: "node", args: ["-e", ""] },
+        sb,
+        {
         allowCommands: ["node"],
         signal: controller.signal,
-      }),
+      },
+      ),
     ).rejects.toMatchObject({ code: "interrupted" });
 
     expect(state.spawns).toBe(0);
@@ -270,18 +305,28 @@ describe("command relay violation discovery", () : void => {
 
   it("surfaces a policy rejection instead of hiding it behind the relay", async () : Promise<void> => {
     state.rejectCage = true;
-    const { sb } = await setup();
+    const { sb }: { root: string; sb: Sandbox; } = await setup();
     await expect(
-      runSpec(commandTool, { command: "node", args: ["-e", ""] }, sb, { allowCommands: ["node"] }),
+      runSpec(
+        commandTool,
+        { command: "node", args: ["-e", ""] },
+        sb,
+        { allowCommands: ["node"] },
+      ),
     ).rejects.toMatchObject({ code: "unsupported", message: expect.stringMatching(/exec policy rejected/) });
   });
 
   it("surfaces a policy rejection on the networking-off fallback too", async () : Promise<void> => {
     state.gapOnFirst = true;
     state.rejectCage = true;
-    const { sb } = await setup();
+    const { sb }: { root: string; sb: Sandbox; } = await setup();
     await expect(
-      runSpec(commandTool, { command: "node", args: ["-e", ""] }, sb, { allowCommands: ["node"] }),
+      runSpec(
+        commandTool,
+        { command: "node", args: ["-e", ""] },
+        sb,
+        { allowCommands: ["node"] },
+      ),
     ).rejects.toMatchObject({ code: "unsupported", message: expect.stringMatching(/exec policy rejected/) });
     expect(state.calls).toHaveLength(2);
     expect(state.calls[0]).toHaveProperty("relay_control_socket");
@@ -291,17 +336,22 @@ describe("command relay violation discovery", () : void => {
   it.runIf(process.platform === "linux")(
     "runs with networking off when the relay control server cannot start",
     async () : Promise<void> => {
-      const { root, sb } = await setup();
-      const blocker = path.join(root, "not-a-directory");
+      const { root, sb }: { root: string; sb: Sandbox; } = await setup();
+      const blocker: string = path.join(root, "not-a-directory");
       await fs.writeFile(blocker, "x");
-      const original = process.env.TMPDIR;
+      const original: string | undefined = process.env.TMPDIR;
       process.env.TMPDIR = path.join(blocker, "nested");
       try {
-        const result = await runSpec(commandTool, { command: "node", args: ["-e", ""] }, sb, {
+        const result: RunSpecResult<{ timeoutMs?: number; args?: string[]; cwd?: string; stdin?: string; envVars?: { [x: string]: unknown; }; command: string; }> = await runSpec(
+                                                                                                                                                                            commandTool,
+                                                                                                                                                                            { command: "node", args: ["-e", ""] },
+                                                                                                                                                                            sb,
+                                                                                                                                                                            {
           allowCommands: ["node"],
           tmpdir: root,
-        });
-        const body = parsed(result);
+        },
+                                                                                                                                                                          );
+        const body: Record<string, unknown> = parsed(result);
 
         expect(body).toMatchObject({ exitCode: 0, network: false, networkMode: "disabled" });
         expect(body.networkReason).toMatch(/relay control server failed to start/);

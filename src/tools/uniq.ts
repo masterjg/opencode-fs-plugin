@@ -4,12 +4,13 @@
  */
 
 import { Type, type Static } from "@sinclair/typebox";
+import type { TArray, TBoolean, TInteger, TObject, TOptional, TString } from "@sinclair/typebox";
 import { inputStream, lines } from "../core/stream.js";
 import { textResult, type ToolSpec } from "../core/types.js";
 import type { IO, RunContext, ToolResult } from "../core/types.js";
 import type { ResolvedTarget } from "../core/sandbox.js";
 
-const Schema = Type.Object(
+const Schema: TObject<{ paths: TOptional<TArray<TString>>; count: TOptional<TBoolean>; repeated: TOptional<TBoolean>; uniqueOnly: TOptional<TBoolean>; ignoreCase: TOptional<TBoolean>; skipFields: TOptional<TInteger>; skipChars: TOptional<TInteger>; }> = Type.Object(
   {
     paths: Type.Optional(Type.Array(Type.String({ minLength: 1 }), { description: "Files to read. Omit to read stdin." })),
     count: Type.Optional(Type.Boolean({ description: "Prefix each line with its count (`-c`)." })),
@@ -32,10 +33,10 @@ export const uniqTool: ToolSpec<Input> = {
   pipeable: "filter",
   mutates: false,
   async run(ctx: RunContext, input: { paths?: string[]; count?: boolean; ignoreCase?: boolean; repeated?: boolean; uniqueOnly?: boolean; skipFields?: number; skipChars?: number; }, io: IO) : Promise<ToolResult> {
-    const paths = input.paths ?? [];
-    const targets = [];
-    for (const requested of paths) {
-      const target = await ctx.sandbox.resolveFollow(requested);
+    const paths: string[] = input.paths ?? [];
+    const targets: Array<{ requested: string; full: string; target: ResolvedTarget }> = [];
+    for (const requested of (((paths as unknown as Iterable<string>) as unknown as Iterable<string>) as unknown as Iterable<string>)) {
+      const target: ResolvedTarget = await ctx.sandbox.resolveFollow(requested);
       targets.push({ requested, full: target.full, target });
     }
     if (targets.length > 0) {
@@ -44,16 +45,16 @@ export const uniqTool: ToolSpec<Input> = {
 
     const output: string[] = [];
     let previous: string | undefined;
-    let count = 0;
-    let first = "";
-    const flush = (): void => {
+    let count: number = 0;
+    let first: string = "";
+    const flush: () => void = (): void => {
       if (previous === undefined) return;
       if (input.repeated === true && count < 2) return;
       if (input.uniqueOnly === true && count > 1) return;
       output.push(`${input.count === true ? `${String(count).padStart(7)} ` : ""}${first}`);
     };
-    for await (const line of lines(inputStream(targets.map((target: { requested: string; full: string; target: ResolvedTarget; }) : string => target.full), io.stdin))) {
-      const comparable = compareKey(line.text, input);
+    for await (const line of (((lines(inputStream(targets.map((target: { requested: string; full: string; target: ResolvedTarget; }) : string => target.full), io.stdin)) as unknown as AsyncIterable<{ text: string; newline: boolean; }>) as unknown as AsyncIterable<{ text: string; newline: boolean; }>) as unknown as AsyncIterable<{ text: string; newline: boolean; }>)) {
+      const comparable: string = compareKey(line.text, input);
       if (comparable === previous) {
         count++;
       } else {
@@ -69,7 +70,7 @@ export const uniqTool: ToolSpec<Input> = {
 };
 
 function compareKey(value: string, input: Input): string {
-  let text = value;
+  let text: string = value;
   if (input.skipFields !== undefined && input.skipFields > 0) {
     text = text.split(/\s+/).slice(input.skipFields).join(" ");
   }

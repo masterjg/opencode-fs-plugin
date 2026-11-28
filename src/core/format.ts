@@ -11,7 +11,7 @@ export interface RenderedResult {
   metadata: Record<string, unknown>;
 }
 
-const BINARY_PROBE = 8192;
+const BINARY_PROBE: number = 8192;
 
 /**
  * Detects binary content in a buffer.
@@ -20,8 +20,8 @@ const BINARY_PROBE = 8192;
  * @returns {boolean}
  */
 export function isBinary(buffer: Buffer): boolean {
-  const length = Math.min(buffer.length, BINARY_PROBE);
-  for (let index = 0; index < length; index++) {
+  const length: number = Math.min(buffer.length, BINARY_PROBE);
+  for (let index: number = 0; index < length; index++) {
     if (buffer[index] === 0) return true;
   }
   return false;
@@ -29,12 +29,13 @@ export function isBinary(buffer: Buffer): boolean {
 
 /**
  * Renders a tool result as text content and metadata.
+ * @primary
  *
  * @param {ToolResult} result
  * @returns {RenderedResult}
  */
 export function renderResult(result: ToolResult): RenderedResult {
-  const exitCode = result.exitCode ?? 0;
+  const exitCode: 0 | 1 | 2 = result.exitCode ?? 0;
   const metadata: Record<string, unknown> = {
     ...result.metadata,
     ok: exitCode === 0,
@@ -53,7 +54,7 @@ export function renderResult(result: ToolResult): RenderedResult {
     return { content: result.stdout.toString("base64"), metadata };
   }
 
-  let content = result.stdout.toString("utf8");
+  let content: string = result.stdout.toString("utf8");
   if (result.stderr) content += `${content.endsWith("\n") ? "" : "\n"}[stderr]\n${result.stderr}`;
   return { content, metadata };
 }
@@ -84,14 +85,22 @@ export function renderError(error: FsError, blocked: boolean): RenderedResult {
  * @returns {string}
  */
 export function humanSize(bytes: number): string {
-  const units = ["B", "K", "M", "G", "T", "P", "E"];
-  let value = Math.abs(bytes);
-  let unit = 0;
+  const units: string[] = [
+                            "B",
+                            "K",
+                            "M",
+                            "G",
+                            "T",
+                            "P",
+                            "E",
+                          ];
+  let value: number = Math.abs(bytes);
+  let unit: number = 0;
   while (value >= 1024 && unit < units.length - 1) {
     value /= 1024;
     unit++;
   }
-  const sign = bytes < 0 ? "-" : "";
+  const sign: "" | "-" = bytes < 0 ? "-" : "";
   if (unit === 0) return `${sign}${Math.trunc(value)}`;
   return `${sign}${value < 10 ? value.toFixed(1) : Math.trunc(value)}${units[unit]}`;
 }
@@ -106,13 +115,13 @@ export function parseSize(value: string): number {
   if (typeof value !== "string" || value.length === 0) {
     throw new FsError("size is empty.", "invalid");
   }
-  const match = /^([+-]?)(\d+(?:\.\d+)?)([KMGTPE]?)(?:i?B)?$/i.exec(value.trim());
+  const match: RegExpExecArray | null = /^([+-]?)(\d+(?:\.\d+)?)([KMGTPE]?)(?:i?B)?$/i.exec(value.trim());
   if (!match) throw new FsError(`Invalid size: ${value}`, "invalid");
-  const sign = match[1] === "-" ? -1 : 1;
-  const number = Number(match[2]);
-  const suffix = (match[3] as string).toUpperCase();
-  const exponent = suffix === "" ? 0 : "KMGTPE".indexOf(suffix) + 1;
-  const multiplier = exponent === 0 ? 1 : 1024 ** exponent;
+  const sign: 1 | -1 = match[1] === "-" ? -1 : 1;
+  const number: number = Number(match[2]);
+  const suffix: string = (match[3] as string).toUpperCase();
+  const exponent: number = suffix === "" ? 0 : "KMGTPE".indexOf(suffix) + 1;
+  const multiplier: number = exponent === 0 ? 1 : 1024 ** exponent;
   return sign * Math.round(number * multiplier);
 }
 
@@ -124,7 +133,7 @@ export function parseSize(value: string): number {
  */
 export function splitLines(input: string): string[] {
   if (input.length === 0) return [];
-  const lines = input.split("\n");
+  const lines: string[] = input.split("\n");
   if (lines.at(-1) === "") lines.pop();
   return lines;
 }

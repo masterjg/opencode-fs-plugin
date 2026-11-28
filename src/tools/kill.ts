@@ -5,12 +5,13 @@
 
 import { Type, type Static } from "@sinclair/typebox";
 import type { TLiteral } from "@sinclair/typebox";
+import type { TArray, TBoolean, TInteger, TObject, TOptional, TUnion } from "@sinclair/typebox";
 import { fromErrno } from "../core/errors.js";
 import { SIGNALS } from "../core/procfs.js";
 import { textResult, type ToolSpec } from "../core/types.js";
 import type { RunContext, ToolResult } from "../core/types.js";
 
-const Schema = Type.Object(
+const Schema: TObject<{ pids: TArray<TInteger>; signal: TOptional<TUnion<TLiteral<string>[]>>; dryRun: TOptional<TBoolean>; }> = Type.Object(
   {
     pids: Type.Array(Type.Integer({ minimum: 2 }), {
       minItems: 1,
@@ -39,17 +40,17 @@ export const killTool: ToolSpec<Input> = {
   mutates: true,
   async run(ctx: RunContext, input: { signal?: string; dryRun?: boolean; pids: number[]; }) : Promise<ToolResult> {
     await ctx.permission.assertTrusted(input.pids.map(String));
-    const name = input.signal ?? "TERM";
-    const signal = SIGNALS[name] as NodeJS.Signals;
+    const name: string = input.signal ?? "TERM";
+    const signal: NodeJS.Signals = SIGNALS[name] as NodeJS.Signals;
     const signalled: number[] = [];
-    for (const pid of input.pids) {
+    for (const pid of (((input.pids as unknown as Iterable<number>) as unknown as Iterable<number>) as unknown as Iterable<number>)) {
       if (input.dryRun === true) {
         signalled.push(pid);
         continue;
       }
       try {
         process.kill(pid, signal);
-      } catch (error) {
+      } catch (error: unknown) {
         throw fromErrno(error);
       }
       signalled.push(pid);

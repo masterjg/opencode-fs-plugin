@@ -5,14 +5,14 @@
 
 import { FsError } from "./errors.js";
 
-const WHO = {
+const WHO: { readonly u: 448; readonly g: 56; readonly o: 7; readonly a: 511; } = {
   u: 0o700,
   g: 0o070,
   o: 0o007,
   a: 0o777,
 } as const;
 
-const PERM = {
+const PERM: { readonly r: 292; readonly w: 146; readonly x: 73; readonly X: 73; } = {
   r: 0o444,
   w: 0o222,
   x: 0o111,
@@ -21,6 +21,7 @@ const PERM = {
 
 /**
  * Parses an octal or symbolic chmod mode.
+ * @primary
  *
  * @param {string} mode
  * @param {number} base
@@ -41,20 +42,20 @@ export function parseMode(
     return Number.parseInt(mode, 8);
   }
 
-  let result = base & 0o7777;
-  for (const clause of mode.split(",")) {
-    const match = /^([ugoa]*)([+\-=])(.*)$/.exec(clause);
+  let result: number = base & 0o7777;
+  for (const clause of (((mode.split(",") as unknown as Iterable<string>) as unknown as Iterable<string>) as unknown as Iterable<string>)) {
+    const match: RegExpExecArray | null = /^([ugoa]*)([+\-=])(.*)$/.exec(clause);
     if (match === null) throw new FsError(`Invalid mode: ${mode}`, "invalid");
-    const who = match[1] as string;
-    const op = match[2] as string;
-    const permissions = match[3] as string;
+    const who: string = match[1] as string;
+    const op: string = match[2] as string;
+    const permissions: string = match[3] as string;
     if (permissions.length === 0 && op !== "=") continue;
-    const whoMask =
+    const whoMask: number =
       who.length > 0
         ? [...who].reduce((mask: number, ch: string) : number => mask | WHO[ch as keyof typeof WHO], 0)
         : ~umask & 0o777;
-    let bits = 0;
-    for (const ch of permissions) {
+    let bits: number = 0;
+    for (const ch of (((permissions as unknown as Iterable<string>) as unknown as Iterable<string>) as unknown as Iterable<string>)) {
       if (ch === "X") {
         if (isDirectory || (result & 0o111) !== 0) bits |= PERM.X & whoMask;
       } else if (ch === "s") {
@@ -81,7 +82,17 @@ export function parseMode(
  * @returns {string}
  */
 export function formatMode(mode: number): string {
-  return `${fileType(mode)}${triplet(mode, 6, 0o4000, "s")}${triplet(mode, 3, 0o2000, "s")}${triplet(
+  return `${fileType(mode)}${triplet(
+                               mode,
+                               6,
+                               0o4000,
+                               "s",
+                             )}${triplet(
+                                                               mode,
+                                                               3,
+                                                               0o2000,
+                                                               "s",
+                                                             )}${triplet(
     mode,
     0,
     0o1000,
@@ -100,9 +111,9 @@ export function formatOctalMode(mode: number): string {
 }
 
 function triplet(mode: number, shift: number, special: number, specialChar: string): string {
-  const bits = (mode >> shift) & 0o7;
-  const execute = bits & 0o1;
-  const specialSet = (mode & special) !== 0;
+  const bits: number = (mode >> shift) & 0o7;
+  const execute: number = bits & 0o1;
+  const specialSet: boolean = (mode & special) !== 0;
   return `${bits & 0o4 ? "r" : "-"}${bits & 0o2 ? "w" : "-"}${
     specialSet ? (execute ? specialChar : specialChar.toUpperCase()) : execute ? "x" : "-"
   }`;

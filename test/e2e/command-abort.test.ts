@@ -21,7 +21,7 @@ interface AbortState {
   kills: number;
 }
 
-const state = vi.hoisted<AbortState>(() : { startAborts: false; startThrows: false; spawnAborts: false; spawnThrows: false; closed: number; cages: number; spawns: number; kills: number; } => ({
+const state: AbortState = vi.hoisted<AbortState>(() : { startAborts: false; startThrows: false; spawnAborts: false; spawnThrows: false; closed: number; cages: number; spawns: number; kills: number; } => ({
   startAborts: false,
   startThrows: false,
   spawnAborts: false,
@@ -105,26 +105,31 @@ beforeEach(() : void => {
 });
 
 afterEach(async () : Promise<void> => {
-  for (const root of roots.splice(0)) await fs.rm(root, { recursive: true, force: true });
+  for (const root of (((roots.splice(0) as unknown as Iterable<string>) as unknown as Iterable<string>) as unknown as Iterable<string>)) await fs.rm(root, { recursive: true, force: true });
 });
 
 async function setup(): Promise<{ sb: Sandbox; controller: AbortController }> {
-  const root = await makeRoot("fs-command-abort-");
+  const root: string = await makeRoot("fs-command-abort-");
   roots.push(root);
-  const controller = new AbortController();
+  const controller: AbortController = new AbortController();
   state.controller = controller;
   return { sb: await Sandbox.create(root), controller };
 }
 
 describe("command abort edges", () : void => {
   it("refuses to run when the abort arrives during relay start", async () : Promise<void> => {
-    const { sb, controller } = await setup();
+    const { sb, controller }: { sb: Sandbox; controller: AbortController; } = await setup();
     state.startAborts = true;
     await expect(
-      runSpec(commandTool, { command: "node", args: ["-e", ""] }, sb, {
+      runSpec(
+        commandTool,
+        { command: "node", args: ["-e", ""] },
+        sb,
+        {
         allowCommands: ["node"],
         signal: controller.signal,
-      }),
+      },
+      ),
     ).rejects.toMatchObject({ code: "interrupted" });
 
     expect(state.cages).toBe(0);
@@ -133,14 +138,19 @@ describe("command abort edges", () : void => {
   });
 
   it("does not fall back to an offline child when relay start aborts and fails", async () : Promise<void> => {
-    const { sb, controller } = await setup();
+    const { sb, controller }: { sb: Sandbox; controller: AbortController; } = await setup();
     state.startAborts = true;
     state.startThrows = true;
     await expect(
-      runSpec(commandTool, { command: "node", args: ["-e", ""] }, sb, {
+      runSpec(
+        commandTool,
+        { command: "node", args: ["-e", ""] },
+        sb,
+        {
         allowCommands: ["node"],
         signal: controller.signal,
-      }),
+      },
+      ),
     ).rejects.toMatchObject({ code: "interrupted" });
 
     expect(state.cages).toBe(0);
@@ -148,9 +158,9 @@ describe("command abort edges", () : void => {
   });
 
   it("falls back to networking off when relay start fails without an abort", async () : Promise<void> => {
-    const { sb, controller } = await setup();
+    const { sb, controller }: { sb: Sandbox; controller: AbortController; } = await setup();
     state.startThrows = true;
-    const result = await runSpec(
+    const result: RunSpecResult<{ timeoutMs?: number; args?: string[]; cwd?: string; stdin?: string; envVars?: { [x: string]: unknown; }; command: string; }> = await runSpec(
       commandTool,
       { command: "node", args: ["-e", ""] },
       sb,
@@ -166,9 +176,9 @@ describe("command abort edges", () : void => {
   });
 
   it("kills a child when the abort arrives during spawn", async () : Promise<void> => {
-    const { sb, controller } = await setup();
+    const { sb, controller }: { sb: Sandbox; controller: AbortController; } = await setup();
     state.spawnAborts = true;
-    const result = await runSpec(
+    const result: RunSpecResult<{ timeoutMs?: number; args?: string[]; cwd?: string; stdin?: string; envVars?: { [x: string]: unknown; }; command: string; }> = await runSpec(
       commandTool,
       { command: "node", args: ["-e", ""] },
       sb,
@@ -183,27 +193,37 @@ describe("command abort edges", () : void => {
   });
 
   it("fails as interrupted when spawn rejects after an abort", async () : Promise<void> => {
-    const { sb, controller } = await setup();
+    const { sb, controller }: { sb: Sandbox; controller: AbortController; } = await setup();
     state.spawnAborts = true;
     state.spawnThrows = true;
     await expect(
-      runSpec(commandTool, { command: "node", args: ["-e", ""] }, sb, {
+      runSpec(
+        commandTool,
+        { command: "node", args: ["-e", ""] },
+        sb,
+        {
         allowCommands: ["node"],
         signal: controller.signal,
-      }),
+      },
+      ),
     ).rejects.toMatchObject({ code: "interrupted" });
 
     expect(state.kills).toBe(0);
   });
 
   it("reports a spawn failure when no abort occurred", async () : Promise<void> => {
-    const { sb, controller } = await setup();
+    const { sb, controller }: { sb: Sandbox; controller: AbortController; } = await setup();
     state.spawnThrows = true;
     await expect(
-      runSpec(commandTool, { command: "node", args: ["-e", ""] }, sb, {
+      runSpec(
+        commandTool,
+        { command: "node", args: ["-e", ""] },
+        sb,
+        {
         allowCommands: ["node"],
         signal: controller.signal,
-      }),
+      },
+      ),
     ).rejects.toMatchObject({ code: "unsupported", message: expect.stringMatching(/exec spawn failed/) });
   });
 });

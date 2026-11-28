@@ -64,6 +64,7 @@ export interface ToolSpec<I> {
 
 /**
  * Builds a successful tool result from text.
+ * @primary
  *
  * @param {string} text
  * @param {Record<string, unknown>} [metadata]

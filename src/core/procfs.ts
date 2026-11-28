@@ -4,6 +4,7 @@
  */
 
 import * as fs from "node:fs/promises";
+import type { Stats } from "node:fs";
 import { mapLimit } from "./parallel.js";
 
 export interface ProcessInfo {
@@ -19,15 +20,16 @@ export interface ProcessInfo {
 }
 
 /** Read `/proc` with bounded parallelism; vanished processes are skipped.
+ * @primary
  *
  * @param {number} concurrency
  * @param {AbortSignal} [signal]
  * @returns {Promise<ProcessInfo[]>}
  */
 export async function listProcesses(concurrency: number, signal?: AbortSignal): Promise<ProcessInfo[]> {
-  const entries = await fs.readdir("/proc");
-  const pids = entries.filter((name: string) : boolean => /^\d+$/.test(name)).map(Number);
-  const rows = await mapLimit(
+  const entries: string[] = await fs.readdir("/proc");
+  const pids: number[] = entries.filter((name: string) : boolean => /^\d+$/.test(name)).map(Number);
+  const rows: (ProcessInfo | undefined)[] = await mapLimit(
     pids,
     Math.max(1, concurrency),
     (pid: number) : Promise<ProcessInfo | undefined> => readProcess(pid),
@@ -43,14 +45,19 @@ export async function listProcesses(concurrency: number, signal?: AbortSignal): 
  * @returns {Promise<ProcessInfo | undefined>}
  */
 export async function readProcess(pid: number): Promise<ProcessInfo | undefined> {
-  const base = `/proc/${pid}`;
-  const [statText, cmdline, stats] = await Promise.all([
-    fs.readFile(`${base}/stat`, "utf8").catch(() => undefined),
-    fs.readFile(`${base}/cmdline`).catch(() => undefined),
-    fs.stat(base).catch(() => undefined),
+  const base: string = `/proc/${pid}`;
+  const [statText, cmdline, stats]: [string | undefined, NonSharedBuffer | undefined, Stats | undefined] = await Promise.all([
+    fs.readFile(`${base}/stat`, "utf8").catch(() : undefined => undefined),
+    fs.readFile(`${base}/cmdline`).catch(() : undefined => undefined),
+    fs.stat(base).catch(() : undefined => undefined),
   ]);
   if (statText === undefined || stats === undefined) return undefined;
-  return parseStat(pid, statText, cmdline, stats.uid);
+  return parseStat(
+           pid,
+           statText,
+           cmdline,
+           stats.uid,
+         );
 }
 
 /**
@@ -68,13 +75,13 @@ export function parseStat(
   cmdline: Buffer | undefined,
   uid: number,
 ): ProcessInfo | undefined {
-  const open = text.indexOf("(");
-  const close = text.lastIndexOf(")");
+  const open: number = text.indexOf("(");
+  const close: number = text.lastIndexOf(")");
   if (open < 0 || close < open) return undefined;
-  const comm = text.slice(open + 1, close);
-  const tail = text.slice(close + 2).trim().split(/\s+/);
+  const comm: string = text.slice(open + 1, close);
+  const tail: string[] = text.slice(close + 2).trim().split(/\s+/);
   if (tail.length < 22) return undefined;
-  const command = cmdline === undefined
+  const command: string = cmdline === undefined
     ? comm
     : cmdline.toString("utf8").split("\0").filter(Boolean).join(" ") || comm;
   return {

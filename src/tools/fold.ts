@@ -4,12 +4,13 @@
  */
 
 import { Type, type Static } from "@sinclair/typebox";
+import type { TArray, TBoolean, TInteger, TObject, TOptional, TString } from "@sinclair/typebox";
 import { collect, inputStream, lines } from "../core/stream.js";
 import { textResult, type ToolSpec } from "../core/types.js";
 import type { IO, RunContext, ToolResult } from "../core/types.js";
 import type { ResolvedTarget } from "../core/sandbox.js";
 
-const Schema = Type.Object(
+const Schema: TObject<{ paths: TOptional<TArray<TString>>; width: TOptional<TInteger>; spaces: TOptional<TBoolean>; }> = Type.Object(
   {
     paths: Type.Optional(Type.Array(Type.String({ minLength: 1 }), { description: "Files to wrap. Omit to read stdin." })),
     width: Type.Optional(
@@ -29,19 +30,23 @@ export const foldTool: ToolSpec<Input> = {
   pipeable: "source",
   mutates: false,
   async run(ctx: RunContext, input: { paths?: string[]; width?: number; spaces?: boolean; }, io: IO) : Promise<ToolResult> {
-    const targets = [];
-    for (const requested of input.paths ?? []) {
-      const target = await ctx.sandbox.resolveFollow(requested);
+    const targets: Array<{ requested: string; full: string; target: ResolvedTarget }> = [];
+    for (const requested of (((input.paths ?? [] as unknown as Iterable<string>) as unknown as Iterable<string>) as unknown as Iterable<string>)) {
+      const target: ResolvedTarget = await ctx.sandbox.resolveFollow(requested);
       targets.push({ requested, full: target.full, target });
     }
     if (targets.length > 0) {
       await ctx.permission.assert(targets.map(({ target }: { requested: string; full: string; target: ResolvedTarget; }) : { target: ResolvedTarget; boundary: string; } => ({ target, boundary: target.full })));
     }
-    const data = await collect(inputStream(targets.map((target: { requested: string; full: string; target: ResolvedTarget; }) : string => target.full), io.stdin));
-    const width = input.width ?? 80;
+    const data: Buffer<ArrayBufferLike> = await collect(inputStream(targets.map((target: { requested: string; full: string; target: ResolvedTarget; }) : string => target.full), io.stdin));
+    const width: number = input.width ?? 80;
     const output: string[] = [];
-    for await (const line of lines({ async *[Symbol.asyncIterator]() : AsyncGenerator<Buffer<ArrayBufferLike>, void, unknown> { yield data; } })) {
-      for (const chunk of wrap(line.text, width, input.spaces === true)) output.push(`${chunk}\n`);
+    for await (const line of (((lines({ async *[Symbol.asyncIterator]() : AsyncGenerator<Buffer<ArrayBufferLike>, void, unknown> { yield data; } }) as unknown as AsyncIterable<{ text: string; newline: boolean; }>) as unknown as AsyncIterable<{ text: string; newline: boolean; }>) as unknown as AsyncIterable<{ text: string; newline: boolean; }>)) {
+      for (const chunk of (((wrap(
+                               line.text,
+                               width,
+                               input.spaces === true,
+                             ) as unknown as Iterable<string>) as unknown as Iterable<string>) as unknown as Iterable<string>)) output.push(`${chunk}\n`);
     }
     return textResult(output.join(""), { lines: output.length });
   },
@@ -58,11 +63,11 @@ export const foldTool: ToolSpec<Input> = {
 export function wrap(text: string, width: number, spaces: boolean): string[] {
   if (text.length === 0) return [""];
   const chunks: string[] = [];
-  let rest = text;
+  let rest: string = text;
   while (rest.length > width) {
-    let cut = width;
+    let cut: number = width;
     if (spaces) {
-      const space = rest.lastIndexOf(" ", width);
+      const space: number = rest.lastIndexOf(" ", width);
       if (space > 0) cut = space + 1;
     }
     chunks.push(rest.slice(0, cut));

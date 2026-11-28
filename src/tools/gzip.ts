@@ -4,9 +4,11 @@
  */
 
 import { Type, type Static } from "@sinclair/typebox";
+import type { TArray, TBoolean, TInteger, TObject, TOptional, TString } from "@sinclair/typebox";
 import * as fs from "node:fs/promises";
 import { gzip as gzipBuffer, gunzip as gunzipBuffer } from "node:zlib";
 import { promisify } from "node:util";
+import type { InputType, ZlibOptions } from "node:zlib";
 import { FsError, fromErrno } from "../core/errors.js";
 import { mapLimit } from "../core/parallel.js";
 import { outputBoundary, resolveOutputTarget, writeOutput } from "../core/safe-output.js";
@@ -15,10 +17,10 @@ import { textResult, type ToolSpec } from "../core/types.js";
 import type { IO, RunContext, ToolResult } from "../core/types.js";
 import type { ResolvedTarget } from "../core/sandbox.js";
 
-const gzipAsync = promisify(gzipBuffer);
-const gunzipAsync = promisify(gunzipBuffer);
+const gzipAsync: (buffer: InputType, options?: ZlibOptions) => Promise<NonSharedBuffer> = promisify(gzipBuffer);
+const gunzipAsync: (buffer: InputType, options?: ZlibOptions) => Promise<NonSharedBuffer> = promisify(gunzipBuffer);
 
-const GzipSchema = Type.Object(
+const GzipSchema: TObject<{ paths: TOptional<TArray<TString>>; keep: TOptional<TBoolean>; force: TOptional<TBoolean>; stdout: TOptional<TBoolean>; level: TOptional<TInteger>; }> = Type.Object(
   {
     paths: Type.Optional(Type.Array(Type.String({ minLength: 1 }), { description: "Files to compress. Omit to read stdin." })),
     keep: Type.Optional(Type.Boolean({ description: "Keep the input file (`-k`)." })),
@@ -29,7 +31,7 @@ const GzipSchema = Type.Object(
   { additionalProperties: false },
 );
 
-const GunzipSchema = Type.Object(
+const GunzipSchema: TObject<{ paths: TOptional<TArray<TString>>; keep: TOptional<TBoolean>; force: TOptional<TBoolean>; stdout: TOptional<TBoolean>; suffix: TOptional<TString>; }> = Type.Object(
   {
     paths: Type.Optional(Type.Array(Type.String({ minLength: 1 }), { description: "Files to decompress. Omit to read stdin." })),
     keep: Type.Optional(Type.Boolean({ description: "Keep the input file (`-k`)." })),
@@ -54,13 +56,13 @@ export const gzipTool: ToolSpec<GzipInput> = {
   async run(ctx: RunContext, input: { force?: boolean; paths?: string[]; stdout?: boolean; keep?: boolean; level?: number; }, io: IO) : Promise<ToolResult> {
     if (input.paths === undefined || input.paths.length === 0) {
       if (io.stdin === undefined) throw new FsError("no input files and no stdin.", "invalid");
-      const compressed = await gzipAsync(await collect(io.stdin), { level: input.level ?? 6 });
+      const compressed: NonSharedBuffer = await gzipAsync(await collect(io.stdin), { level: input.level ?? 6 });
       return { stdout: compressed, exitCode: 0, metadata: { stdin: true } };
     }
-    const targets = [];
-    for (const requested of input.paths) {
-      const source = await ctx.sandbox.resolveFollow(requested);
-      const destination = input.stdout === true
+    const targets: Array<{ requested: string; source: ResolvedTarget; destination: ResolvedTarget }> = [];
+    for (const requested of (((input.paths as unknown as Iterable<string>) as unknown as Iterable<string>) as unknown as Iterable<string>)) {
+      const source: ResolvedTarget = await ctx.sandbox.resolveFollow(requested);
+      const destination: ResolvedTarget = input.stdout === true
         ? source
         : await resolveOutputTarget(ctx.sandbox, `${requested}.gz`);
       targets.push({ requested, source, destination });
@@ -72,21 +74,32 @@ export const gzipTool: ToolSpec<GzipInput> = {
         ...(input.stdout === true ? [] : [{ target: destination, boundary: outputBoundary(destination.full) }]),
       ]),
     );
-    const results = await mapLimit(targets, ctx.concurrency, async ({ source, destination }: { requested: string; source: ResolvedTarget; destination: ResolvedTarget; }) : Promise<NonSharedBuffer> => {
+    const results: NonSharedBuffer[] = await mapLimit(
+                                               targets,
+                                               ctx.concurrency,
+                                               async ({ source, destination }: { requested: string; source: ResolvedTarget; destination: ResolvedTarget; }) : Promise<NonSharedBuffer> => {
       /* v8 ignore next */
-      const data = await fs.readFile(source.full).catch((error) : never => {
+      const data: NonSharedBuffer = await fs.readFile(source.full).catch((error: unknown) : never => {
         throw fromErrno(error);
       });
-      const compressed = await gzipAsync(data, { level: input.level ?? 6 });
+      const compressed: NonSharedBuffer = await gzipAsync(data, { level: input.level ?? 6 });
       if (input.stdout === true) return compressed;
       if (input.force !== true && (await exists(destination.full))) {
         throw new FsError(`Output exists: "${destination.full}"`, "exists");
       }
-      await writeOutput(destination.full, compressed, false, 0o666, ctx.signal);
+      await writeOutput(
+              destination.full,
+              compressed,
+              false,
+              0o666,
+              ctx.signal,
+            );
       /* v8 ignore next */
-      if (input.keep !== true) await fs.unlink(source.full).catch(() => undefined);
+      if (input.keep !== true) await fs.unlink(source.full).catch(() : undefined => undefined);
       return Buffer.alloc(0);
-    }, ctx.signal);
+    },
+                                               ctx.signal,
+                                             );
     if (input.stdout === true) return { stdout: Buffer.concat(results), exitCode: 0, metadata: { files: input.paths } };
     return textResult("", { files: input.paths });
   },
@@ -103,18 +116,18 @@ export const gunzipTool: ToolSpec<GunzipInput> = {
     if (input.paths === undefined || input.paths.length === 0) {
       if (io.stdin === undefined) throw new FsError("no input files and no stdin.", "invalid");
       /* v8 ignore next 3 */
-      const data = await gunzipAsync(await collect(io.stdin)).catch((error) : never => {
+      const data: NonSharedBuffer = await gunzipAsync(await collect(io.stdin)).catch((error: unknown) : never => {
         throw fromErrno(error);
       });
       return { stdout: data, exitCode: 0, metadata: { stdin: true } };
     }
-    const suffix = input.suffix ?? ".gz";
-    const targets = [];
-    for (const requested of input.paths) {
+    const suffix: string = input.suffix ?? ".gz";
+    const targets: Array<{ requested: string; source: ResolvedTarget; destination: ResolvedTarget }> = [];
+    for (const requested of (((input.paths as unknown as Iterable<string>) as unknown as Iterable<string>) as unknown as Iterable<string>)) {
       if (!requested.endsWith(suffix)) throw new FsError(`"${requested}" does not end with ${suffix}.`, "invalid");
-      const source = await ctx.sandbox.resolveFollow(requested);
-      const output = requested.slice(0, -suffix.length);
-      const destination = input.stdout === true
+      const source: ResolvedTarget = await ctx.sandbox.resolveFollow(requested);
+      const output: string = requested.slice(0, -suffix.length);
+      const destination: ResolvedTarget = input.stdout === true
         ? source
         : await resolveOutputTarget(ctx.sandbox, output);
       targets.push({ requested, source, destination });
@@ -126,13 +139,16 @@ export const gunzipTool: ToolSpec<GunzipInput> = {
         ...(input.stdout === true ? [] : [{ target: destination, boundary: outputBoundary(destination.full) }]),
       ]),
     );
-    const results = await mapLimit(targets, ctx.concurrency, async ({ source, destination }: { requested: string; source: ResolvedTarget; destination: ResolvedTarget; }) : Promise<NonSharedBuffer> => {
+    const results: NonSharedBuffer[] = await mapLimit(
+                                               targets,
+                                               ctx.concurrency,
+                                               async ({ source, destination }: { requested: string; source: ResolvedTarget; destination: ResolvedTarget; }) : Promise<NonSharedBuffer> => {
       /* v8 ignore next */
-      const data = await fs.readFile(source.full).catch((error) : never => {
+      const data: NonSharedBuffer = await fs.readFile(source.full).catch((error: unknown) : never => {
         throw fromErrno(error);
       });
       /* v8 ignore next */
-      const decompressed = await gunzipAsync(data).catch((error) : never => {
+      const decompressed: NonSharedBuffer = await gunzipAsync(data).catch((error: unknown) : never => {
         throw fromErrno(error);
       });
       /* v8 ignore next */
@@ -141,11 +157,19 @@ export const gunzipTool: ToolSpec<GunzipInput> = {
       if (input.force !== true && (await exists(destination.full))) {
         throw new FsError(`Output exists: "${destination.full}"`, "exists");
       }
-      await writeOutput(destination.full, decompressed, false, 0o666, ctx.signal);
+      await writeOutput(
+              destination.full,
+              decompressed,
+              false,
+              0o666,
+              ctx.signal,
+            );
       /* v8 ignore next */
-      if (input.keep !== true) await fs.unlink(source.full).catch(() => undefined);
+      if (input.keep !== true) await fs.unlink(source.full).catch(() : undefined => undefined);
       return Buffer.alloc(0);
-    }, ctx.signal);
+    },
+                                               ctx.signal,
+                                             );
     /* v8 ignore next */
     if (input.stdout === true) return { stdout: Buffer.concat(results), exitCode: 0, metadata: { files: input.paths } };
     return textResult("", { files: input.paths });

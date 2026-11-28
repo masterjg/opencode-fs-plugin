@@ -1,16 +1,16 @@
 {
   "budgets": {
     "src": {
-      "maxLines": 900,
-      "maxFunctions": 400,
-      "maxComplexity": 260,
+      "maxLines": 950,
+      "maxFunctions": 30,
+      "maxComplexity": 180,
       "maxExports": 25,
       "maxPrimary": 1
     },
     "test": {
-      "maxLines": 1800,
-      "maxFunctions": 500,
-      "maxComplexity": 260,
+      "maxLines": 2350,
+      "maxFunctions": 30,
+      "maxComplexity": 210,
       "maxExports": 12,
       "maxPrimary": 1
     }

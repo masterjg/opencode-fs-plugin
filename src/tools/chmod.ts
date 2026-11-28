@@ -4,15 +4,18 @@
  */
 
 import { Type, type Static } from "@sinclair/typebox";
+import type { TArray, TBoolean, TObject, TOptional, TString } from "@sinclair/typebox";
 import * as fs from "node:fs/promises";
+import type { BigIntStats, Stats } from "node:fs";
 import { FsError, fromErrno } from "../core/errors.js";
 import { num, walkAll } from "../core/fsutil.js";
 import { parseMode } from "../core/mode.js";
 import { textResult, type ToolSpec } from "../core/types.js";
 import type { RunContext, ToolResult } from "../core/types.js";
 import type { ResolvedTarget } from "../core/sandbox.js";
+import type { WalkEntry } from "../core/fsutil.js";
 
-const Schema = Type.Object(
+const Schema: TObject<{ paths: TArray<TString>; mode: TOptional<TString>; reference: TOptional<TString>; recursive: TOptional<TBoolean>; noDereference: TOptional<TBoolean>; verbose: TOptional<TBoolean>; changes: TOptional<TBoolean>; silent: TOptional<TBoolean>; }> = Type.Object(
   {
     paths: Type.Array(Type.String({ minLength: 1 }), { minItems: 1 }),
     mode: Type.Optional(Type.String({ description: "Octal or symbolic mode, e.g. 755 or u=rwx,go=rx." })),
@@ -42,26 +45,26 @@ export const chmodTool: ToolSpec<Input> = {
     }
     let referenceMode: number | undefined;
     if (input.reference !== undefined) {
-      const reference = await ctx.sandbox.resolveFollow(input.reference);
+      const reference: ResolvedTarget = await ctx.sandbox.resolveFollow(input.reference);
       await ctx.permission.assert([{ target: reference, boundary: ctx.sandbox.boundaryFor(reference.full, "file") }]);
-      const stats = await ctx.sandbox.lstat(reference.full, input.reference);
+      const stats: Stats | BigIntStats = await ctx.sandbox.lstat(reference.full, input.reference);
       referenceMode = num(stats.mode) & 0o7777;
     }
 
     const changed: string[] = [];
-    for (const requested of input.paths) {
-      const root = input.noDereference === true
+    for (const requested of (((input.paths as unknown as Iterable<string>) as unknown as Iterable<string>) as unknown as Iterable<string>)) {
+      const root: ResolvedTarget = input.noDereference === true
         ? await ctx.sandbox.resolveForCreate(requested)
         : await ctx.sandbox.resolveFollow(requested);
       ctx.sandbox.assertSafeToDelete(root.full);
-      const rootStats = await ctx.sandbox.lstat(root.full, requested);
-      const targets = [{ target: root, directory: rootStats.isDirectory() }];
+      const rootStats: Stats | BigIntStats = await ctx.sandbox.lstat(root.full, requested);
+      const targets: { target: ResolvedTarget; directory: boolean; }[] = [{ target: root, directory: rootStats.isDirectory() }];
       if (input.recursive === true && rootStats.isDirectory()) {
-        for (const entry of await walkAll(root.full, {
+        for (const entry of (((await walkAll(root.full, {
           recursive: true,
           signal: ctx.signal,
           concurrency: ctx.concurrency,
-        })) {
+        }) as unknown as Iterable<WalkEntry>) as unknown as Iterable<WalkEntry>) as unknown as Iterable<WalkEntry>)) {
           // Traversal symlinks are skipped: their targets were never resolved or gated.
           if (input.noDereference !== true && entry.stats.isSymbolicLink()) continue;
           targets.push({
@@ -80,18 +83,22 @@ export const chmodTool: ToolSpec<Input> = {
         boundary: ctx.sandbox.boundaryFor(target.full, directory ? "directory" : "file"),
       })));
 
-      for (const { target } of targets) {
-        const stats = input.noDereference === true
+      for (const { target } of (((targets as unknown as Iterable<{ target: ResolvedTarget; directory: boolean; }>) as unknown as Iterable<{ target: ResolvedTarget; directory: boolean; }>) as unknown as Iterable<{ target: ResolvedTarget; directory: boolean; }>)) {
+        const stats: Stats | BigIntStats = input.noDereference === true
           ? await ctx.sandbox.lstat(target.full, target.requested)
           : await ctx.sandbox.stat(target.full, target.requested);
         if (input.noDereference === true && stats.isSymbolicLink()) {
           throw new FsError(`"${target.requested}" is a symlink; -h is not supported on this platform.`, "unsupported");
         }
-        const nextMode = referenceMode ?? parseMode(input.mode as string, num(stats.mode) & 0o7777, stats.isDirectory());
+        const nextMode: number = referenceMode ?? parseMode(
+                                                    input.mode as string,
+                                                    num(stats.mode) & 0o7777,
+                                                    stats.isDirectory(),
+                                                  );
         if (input.changes === true && (num(stats.mode) & 0o7777) === nextMode) continue;
         try {
           await fs.chmod(target.full, nextMode);
-        } catch (error) {
+        } catch (error: unknown) {
           /* v8 ignore next 3 */
           if (input.silent === true) continue;
           /* v8 ignore next */

@@ -4,6 +4,7 @@
  */
 
 import { Type, type Static } from "@sinclair/typebox";
+import type { TArray, TBoolean, TObject, TOptional, TString } from "@sinclair/typebox";
 import { pathsFrom } from "../core/aliases.js";
 import { FsError } from "../core/errors.js";
 import { outputBoundary, resolveOutputTarget, writeOutput } from "../core/safe-output.js";
@@ -12,7 +13,7 @@ import type { ToolSpec } from "../core/types.js";
 import type { IO, RunContext } from "../core/types.js";
 import type { ResolvedTarget } from "../core/sandbox.js";
 
-const Schema = Type.Object(
+const Schema: TObject<{ paths: TOptional<TArray<TString>>; path: TOptional<TString>; append: TOptional<TBoolean>; content: TOptional<TString>; }> = Type.Object(
   {
     paths: Type.Optional(Type.Array(Type.String({ minLength: 1 }), { description: "Files to write. Empty means pass through only." })),
     path: Type.Optional(Type.String({ minLength: 1, description: "Alias for a single element of `paths`." })),
@@ -33,24 +34,30 @@ export const teeTool: ToolSpec<Input> = {
   pipeable: "filter",
   mutates: true,
   async run(ctx: RunContext, input: { content?: string; paths?: string[]; path?: string; append?: boolean; }, io: IO) : Promise<{ stdout: Buffer<ArrayBufferLike>; exitCode: 0; metadata: { files: string[]; append: boolean; }; }> {
-    const paths = pathsFrom(input) ?? [];
+    const paths: string[] = pathsFrom(input) ?? [];
     if (paths.length === 0 && input.content === undefined && io.stdin === undefined) {
       throw new FsError("tee needs files, content, or stdin.", "invalid");
     }
-    const data = input.content !== undefined
+    const data: Buffer<ArrayBufferLike> = input.content !== undefined
       ? Buffer.from(input.content, "utf8")
       : await collect(io.stdin as AsyncIterable<Buffer>);
 
-    const targets = [];
-    for (const requested of paths) {
-      const target = await resolveOutputTarget(ctx.sandbox, requested);
+    const targets: Array<{ requested: string; target: ResolvedTarget }> = [];
+    for (const requested of (((paths as unknown as Iterable<string>) as unknown as Iterable<string>) as unknown as Iterable<string>)) {
+      const target: ResolvedTarget = await resolveOutputTarget(ctx.sandbox, requested);
       targets.push({ requested, target });
     }
     await ctx.permission.assert(
       targets.map(({ target }: { requested: string; target: ResolvedTarget; }) : { target: ResolvedTarget; boundary: string; } => ({ target, boundary: outputBoundary(target.full) })),
     );
-    for (const target of targets) {
-      await writeOutput(target.target.full, data, input.append === true, 0o666, ctx.signal);
+    for (const target of (((targets as unknown as Iterable<{ requested: string; target: ResolvedTarget; }>) as unknown as Iterable<{ requested: string; target: ResolvedTarget; }>) as unknown as Iterable<{ requested: string; target: ResolvedTarget; }>)) {
+      await writeOutput(
+              target.target.full,
+              data,
+              input.append === true,
+              0o666,
+              ctx.signal,
+            );
     }
     return { stdout: data, exitCode: 0, metadata: { files: paths, append: input.append === true } };
   },

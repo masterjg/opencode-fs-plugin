@@ -4,12 +4,13 @@
  */
 
 import { Type, type Static } from "@sinclair/typebox";
+import type { TArray, TBoolean, TObject, TOptional, TString } from "@sinclair/typebox";
 import { collect, inputStream, readFiles } from "../core/stream.js";
 import { textResult, type ToolSpec } from "../core/types.js";
 import type { IO, RunContext, ToolResult } from "../core/types.js";
 import type { ResolvedTarget } from "../core/sandbox.js";
 
-const Schema = Type.Object(
+const Schema: TObject<{ paths: TOptional<TArray<TString>>; lines: TOptional<TBoolean>; words: TOptional<TBoolean>; bytes: TOptional<TBoolean>; chars: TOptional<TBoolean>; maxLineLength: TOptional<TBoolean>; }> = Type.Object(
   {
     paths: Type.Optional(Type.Array(Type.String({ minLength: 1 }), { description: "Files to count. Omit to read stdin." })),
     lines: Type.Optional(Type.Boolean({ description: "Count lines (`-l`)." })),
@@ -40,10 +41,10 @@ export const wcTool: ToolSpec<Input> = {
   pipeable: "sink",
   mutates: false,
   async run(ctx: RunContext, input: { paths?: string[]; lines?: boolean; bytes?: boolean; words?: boolean; chars?: boolean; maxLineLength?: boolean; }, io: IO) : Promise<ToolResult> {
-    const paths = input.paths ?? [];
-    const targets = [];
-    for (const requested of paths) {
-      const target = await ctx.sandbox.resolveFollow(requested);
+    const paths: string[] = input.paths ?? [];
+    const targets: Array<{ requested: string; full: string; target: ResolvedTarget }> = [];
+    for (const requested of (((paths as unknown as Iterable<string>) as unknown as Iterable<string>) as unknown as Iterable<string>)) {
+      const target: ResolvedTarget = await ctx.sandbox.resolveFollow(requested);
       targets.push({ requested, full: target.full, target });
     }
     if (targets.length > 0) {
@@ -54,12 +55,12 @@ export const wcTool: ToolSpec<Input> = {
     if (targets.length === 0) {
       results.push({ name: "", counts: count(await collect(await inputStream([], io.stdin))) });
     } else {
-      for (const target of targets) {
+      for (const target of (((targets as unknown as Iterable<{ requested: string; full: string; target: ResolvedTarget; }>) as unknown as Iterable<{ requested: string; full: string; target: ResolvedTarget; }>) as unknown as Iterable<{ requested: string; full: string; target: ResolvedTarget; }>)) {
         results.push({ name: target.requested, counts: count(await collect(readFiles([target.full]))) });
       }
     }
 
-    const total = results.reduce(
+    const total: { lines: number; words: number; bytes: number; chars: number; maxLine: number; } = results.reduce(
       (sum: { lines: number; words: number; bytes: number; chars: number; maxLine: number; }, result: { name: string; counts: Counts; }) : { lines: number; words: number; bytes: number; chars: number; maxLine: number; } => ({
         lines: sum.lines + result.counts.lines,
         words: sum.words + result.counts.words,
@@ -71,20 +72,25 @@ export const wcTool: ToolSpec<Input> = {
     );
     if (results.length > 1) results.push({ name: "total", counts: total });
 
-    const any = input.lines || input.words || input.bytes || input.chars || input.maxLineLength;
-    const rows = results.map((result: { name: string; counts: Counts; }) : string => format(result.counts, result.name, input, !any));
+    const any: boolean | undefined = input.lines || input.words || input.bytes || input.chars || input.maxLineLength;
+    const rows: string[] = results.map((result: { name: string; counts: Counts; }) : string => format(
+                                                                                                 result.counts,
+                                                                                                 result.name,
+                                                                                                 input,
+                                                                                                 !any),
+                                                                                               );
     /* v8 ignore next */
     return textResult(rows.join("\n") + (rows.length > 0 ? "\n" : ""), { total });
   },
 };
 
 function count(data: Buffer): Counts {
-  const text = data.toString("utf8");
+  const text: string = data.toString("utf8");
   /* v8 ignore next 2 */
-  const lines = text.length === 0 ? 0 : text.split("\n").length - (text.endsWith("\n") ? 1 : 0);
+  const lines: number = text.length === 0 ? 0 : text.split("\n").length - (text.endsWith("\n") ? 1 : 0);
   /* v8 ignore next */
-  const words = text.trim().length === 0 ? 0 : text.trim().split(/\s+/).length;
-  const maxLine = text.split("\n").reduce((max: number, line: string) : number => Math.max(max, [...line].length), 0);
+  const words: number = text.trim().length === 0 ? 0 : text.trim().split(/\s+/).length;
+  const maxLine: number = text.split("\n").reduce((max: number, line: string) : number => Math.max(max, [...line].length), 0);
   return { lines, words, bytes: data.length, chars: [...text].length, maxLine };
 }
 

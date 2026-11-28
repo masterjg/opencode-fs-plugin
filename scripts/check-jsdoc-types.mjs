@@ -80,6 +80,19 @@ function tagType(tag) {
   return tag.typeExpression.type.getText().replaceAll(/\s+/g, " ").trim();
 }
 
+/** @param {ts.TypeNode | undefined} type @param {string[]} parts @returns {string | undefined} */
+function propertyType(type, parts) {
+  let current = type;
+  for (const part of parts) {
+    if (current === undefined || !ts.isTypeLiteralNode(current)) return undefined;
+    const property = current.members.find(
+      (member) => ts.isPropertySignature(member) && member.name?.getText() === part,
+    );
+    current = property?.type;
+  }
+  return current?.getText();
+}
+
 /**
  * Check the JSDoc tags on one parsed function-like node.
  *
@@ -93,9 +106,16 @@ export function checkJSDocNode(sourceFile, node) {
   const names = new Set();
   for (const parameter of node.parameters) collectBindingNames(parameter.name, names);
   const parameters = new Map();
+  const bindingParameters = new Map();
   for (const parameter of node.parameters) {
     if (ts.isIdentifier(parameter.name)) parameters.set(parameter.name.text, parameter);
+    else {
+      const bound = new Set();
+      collectBindingNames(parameter.name, bound);
+      for (const name of bound) bindingParameters.set(name, parameter);
+    }
   }
+  const documented = new Set();
   const problems = [];
   const where = (position) =>
     `${path.relative(repoRoot, sourceFile.fileName)}:${sourceFile.getLineAndCharacterOfPosition(position).line + 1}`;
@@ -103,6 +123,7 @@ export function checkJSDocNode(sourceFile, node) {
     if (ts.isJSDocParameterTag(tag)) {
       const rawName = tag.name.getText().replaceAll(/^\[|\]$/g, "");
       const root = rawName.split(".")[0];
+      documented.add(root);
       if (!names.has(root)) {
         problems.push(`${where(tag.pos)} @param ${rawName} does not name a parameter`);
         continue;
@@ -112,13 +133,16 @@ export function checkJSDocNode(sourceFile, node) {
         problems.push(`${where(tag.pos)} @param ${rawName} has no visible type`);
         continue;
       }
-      const parameter = parameters.get(root);
+      const parameter = parameters.get(root) ?? bindingParameters.get(root);
       if (parameter === undefined) continue;
       if (parameter.type === undefined) {
         problems.push(`${where(tag.pos)} @param ${rawName} has no TypeScript annotation`);
         continue;
       }
-      const expectedText = parameter.type.getText();
+      const nested = rawName.split(".");
+      const expectedText = nested.length > 1 && !ts.isIdentifier(parameter.name)
+        ? propertyType(parameter.type, nested) ?? parameter.type.getText()
+        : parameter.type.getText();
       const expected = parameter.dotDotDotToken
         ? canonicalType(expectedText).replace(/\[\]$/, "")
         : tag.name.getText().startsWith("[")
@@ -146,6 +170,11 @@ export function checkJSDocNode(sourceFile, node) {
       if (actual !== expected) {
         problems.push(`${where(tag.pos)} @returns: JSDoc {${type}} != TypeScript {${node.type.getText()}}`);
       }
+    }
+  }
+  for (const name of names) {
+    if (!documented.has(name)) {
+      problems.push(`${where(node.getStart())} missing @param ${name}`);
     }
   }
   return problems;

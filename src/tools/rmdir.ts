@@ -4,13 +4,16 @@
  */
 
 import { Type, type Static } from "@sinclair/typebox";
+import type { TArray, TBoolean, TObject, TOptional, TString } from "@sinclair/typebox";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
+import type { BigIntStats, Stats } from "node:fs";
 import { FsError, fromErrno, isMissing } from "../core/errors.js";
 import { textResult, type ToolSpec } from "../core/types.js";
 import type { RunContext, ToolResult } from "../core/types.js";
+import type { ResolvedTarget } from "../core/sandbox.js";
 
-const Schema = Type.Object(
+const Schema: TObject<{ paths: TArray<TString>; parents: TOptional<TBoolean>; ignoreNonEmpty: TOptional<TBoolean>; verbose: TOptional<TBoolean>; }> = Type.Object(
   {
     paths: Type.Array(Type.String({ minLength: 1 }), {
       minItems: 1,
@@ -41,14 +44,14 @@ export const rmdirTool: ToolSpec<Input> = {
     const removed: string[] = [];
     const warnings: string[] = [];
 
-    for (const requested of input.paths) {
-      const target = await ctx.sandbox.resolveExisting(requested);
+    for (const requested of (((input.paths as unknown as Iterable<string>) as unknown as Iterable<string>) as unknown as Iterable<string>)) {
+      const target: ResolvedTarget = await ctx.sandbox.resolveExisting(requested);
       ctx.sandbox.assertSafeToDelete(target.full);
       await ctx.permission.assert([
         { target, boundary: target.full, resource: ctx.sandbox.resource(target.full) },
       ]);
 
-      const stats = await ctx.sandbox.lstat(target.full, requested);
+      const stats: Stats | BigIntStats = await ctx.sandbox.lstat(target.full, requested);
       if (stats.isSymbolicLink()) {
         throw new FsError(`"${requested}" is a symlink; use rm to remove the link.`, "not-directory");
       }
@@ -60,7 +63,7 @@ export const rmdirTool: ToolSpec<Input> = {
         await fs.rmdir(target.full);
         removed.push(requested);
         if (input.verbose === true) warnings.push(`rmdir: removing directory, '${requested}'`);
-      } catch (error) {
+      } catch (error: unknown) {
         if (isNonEmpty(error) && input.ignoreNonEmpty === true) {
           warnings.push(`rmdir: ignoring non-empty directory '${requested}'`);
           continue;
@@ -69,7 +72,13 @@ export const rmdirTool: ToolSpec<Input> = {
       }
 
       if (input.parents === true) {
-        await removeParents(ctx, target.full, removed, warnings, input.verbose === true);
+        await removeParents(
+                ctx,
+                target.full,
+                removed,
+                warnings,
+                input.verbose === true,
+              );
       }
     }
 
@@ -89,19 +98,19 @@ async function removeParents(
   warnings: string[],
   verbose: boolean,
 ): Promise<void> {
-  let current = path.dirname(start);
+  let current: string = path.dirname(start);
   while (ctx.sandbox.isWithin(current) && current !== ctx.sandbox.root) {
-    const target = await ctx.sandbox.resolveExisting(current);
+    const target: ResolvedTarget = await ctx.sandbox.resolveExisting(current);
     await ctx.permission.assert([
       { target, boundary: target.full, resource: ctx.sandbox.resource(target.full) },
     ]);
     try {
       await fs.rmdir(current);
-      const label = ctx.sandbox.resource(current);
+      const label: string = ctx.sandbox.resource(current);
       removed.push(label);
       /* v8 ignore next */
       if (verbose) warnings.push(`rmdir: removing directory, '${label}'`);
-    } catch (error) {
+    } catch (error: unknown) {
       /* v8 ignore next 3 */
       if (isMissing(error) || isNonEmpty(error)) return;
       /* v8 ignore next */
@@ -112,7 +121,7 @@ async function removeParents(
 }
 
 function isNonEmpty(error: unknown): boolean {
-  const code = (error as NodeJS.ErrnoException | undefined)?.code;
+  const code: string | undefined = (error as NodeJS.ErrnoException | undefined)?.code;
   /* v8 ignore next */
   return code === "ENOTEMPTY" || code === "ENOTDIR" || code === "EEXIST";
 }

@@ -4,14 +4,16 @@
  */
 
 import { Type, type Static } from "@sinclair/typebox";
+import type { TArray, TBoolean, TObject, TOptional, TString } from "@sinclair/typebox";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
 import { FsError, fromErrno } from "../core/errors.js";
 import { textResult, type ToolSpec } from "../core/types.js";
 import type { RunContext, ToolResult } from "../core/types.js";
+import type { ResolvedTarget } from "../core/sandbox.js";
 
-const Schema = Type.Object(
+const Schema: TObject<{ paths: TArray<TString>; force: TOptional<TBoolean>; }> = Type.Object(
   {
     paths: Type.Array(Type.String({ minLength: 1 }), { minItems: 1 }),
     force: Type.Optional(Type.Boolean({ description: "Trash even when a target looks unusual." })),
@@ -31,38 +33,46 @@ export const trashTool: ToolSpec<Input> = {
   mutates: true,
   async run(ctx: RunContext, input: { force?: boolean; paths: string[]; }) : Promise<ToolResult> {
     /* v8 ignore next */
-    const dataHome = process.env.XDG_DATA_HOME ?? path.join(os.homedir(), ".local", "share");
-    const trash = path.join(dataHome, "Trash");
-    const filesDir = path.join(trash, "files");
-    const infoDir = path.join(trash, "info");
+    const dataHome: string = process.env.XDG_DATA_HOME ?? path.join(
+                                                            os.homedir(),
+                                                            ".local",
+                                                            "share",
+                                                          );
+    const trash: string = path.join(dataHome, "Trash");
+    const filesDir: string = path.join(trash, "files");
+    const infoDir: string = path.join(trash, "info");
     await ctx.permission.assertTrusted([`${trash}/*`]);
     try {
       await fs.mkdir(filesDir, { recursive: true });
       await fs.mkdir(infoDir, { recursive: true });
-    } catch (error) {
+    } catch (error: unknown) {
       /* v8 ignore next */
       throw fromErrno(error);
     }
 
     const trashed: string[] = [];
-    for (const requested of input.paths) {
-      const target = await ctx.sandbox.resolveExisting(requested);
+    for (const requested of (((input.paths as unknown as Iterable<string>) as unknown as Iterable<string>) as unknown as Iterable<string>)) {
+      const target: ResolvedTarget = await ctx.sandbox.resolveExisting(requested);
       ctx.sandbox.assertSafeToDelete(target.full);
       await ctx.permission.assert([{ target, boundary: target.full }]);
-      const name = await uniqueName(filesDir, path.basename(target.full));
-      const info = path.join(infoDir, `${name}.trashinfo`);
-      const body = `[Trash Info]\nPath=${encodeURIComponent(target.full)}\nDeletionDate=${new Date().toISOString()}\n`;
+      const name: string = await uniqueName(filesDir, path.basename(target.full));
+      const info: string = path.join(infoDir, `${name}.trashinfo`);
+      const body: string = `[Trash Info]\nPath=${encodeURIComponent(target.full)}\nDeletionDate=${new Date().toISOString()}\n`;
       /* v8 ignore next 3 */
-      await fs.writeFile(info, body, { mode: 0o600 }).catch((error) : never => {
+      await fs.writeFile(
+              info,
+              body,
+              { mode: 0o600 },
+            ).catch((error: unknown) : never => {
         throw fromErrno(error);
       });
       try {
         await fs.rename(target.full, path.join(filesDir, name));
-      } catch (error) {
+      } catch (error: unknown) {
         /* v8 ignore next */
         if ((error as NodeJS.ErrnoException)?.code === "EXDEV") {
           /* v8 ignore next */
-          await fs.unlink(info).catch(() => undefined);
+          await fs.unlink(info).catch(() : undefined => undefined);
           throw new FsError(`Cannot trash across filesystems: "${requested}".`, "cross-device");
         }
         /* v8 ignore next */
@@ -75,8 +85,8 @@ export const trashTool: ToolSpec<Input> = {
 };
 
 async function uniqueName(dir: string, base: string): Promise<string> {
-  let candidate = base;
-  for (let index = 1; ; index++) {
+  let candidate: string = base;
+  for (let index: number = 1; ; index++) {
     try {
       await fs.lstat(path.join(dir, candidate));
       candidate = `${base}.${index}`;

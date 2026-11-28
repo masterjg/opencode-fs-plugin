@@ -5,15 +5,18 @@
 
 import { createTwoFilesPatch } from "diff";
 import { Type, type Static } from "@sinclair/typebox";
+import type { TArray, TBoolean, TInteger, TObject, TOptional, TString } from "@sinclair/typebox";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
+import type { BigIntStats, Stats } from "node:fs";
 import { fromErrno } from "../core/errors.js";
 import { mapLimit } from "../core/parallel.js";
 import { outputBoundary, throwIfAborted } from "../core/safe-output.js";
 import { textResult, type RunContext, type ToolSpec } from "../core/types.js";
 import type { ToolResult } from "../core/types.js";
+import type { ResolvedTarget } from "../core/sandbox.js";
 
-const Schema = Type.Object(
+const Schema: TObject<{ left: TString; right: TString; unified: TOptional<TInteger>; brief: TOptional<TBoolean>; recursive: TOptional<TBoolean>; ignoreWhitespace: TOptional<TBoolean>; ignoreCase: TOptional<TBoolean>; exclude: TOptional<TArray<TString>>; }> = Type.Object(
   {
     left: Type.String({ minLength: 1 }),
     right: Type.String({ minLength: 1 }),
@@ -38,10 +41,10 @@ export const diffTool: ToolSpec<Input> = {
   pipeable: false,
   mutates: false,
   async run(ctx: RunContext, input: { recursive?: boolean; unified?: number; brief?: boolean; ignoreWhitespace?: boolean; ignoreCase?: boolean; exclude?: string[]; left: string; right: string; }) : Promise<ToolResult> {
-    const left = await ctx.sandbox.resolveFollow(input.left);
-    const right = await ctx.sandbox.resolveFollow(input.right);
-    const leftStats = await ctx.sandbox.lstat(left.full, input.left);
-    const rightStats = await ctx.sandbox.lstat(right.full, input.right);
+    const left: ResolvedTarget = await ctx.sandbox.resolveFollow(input.left);
+    const right: ResolvedTarget = await ctx.sandbox.resolveFollow(input.right);
+    const leftStats: Stats | BigIntStats = await ctx.sandbox.lstat(left.full, input.left);
+    const rightStats: Stats | BigIntStats = await ctx.sandbox.lstat(right.full, input.right);
     await ctx.permission.assert([
       {
         target: left,
@@ -54,32 +57,61 @@ export const diffTool: ToolSpec<Input> = {
     ]);
     if (leftStats.isDirectory() || rightStats.isDirectory()) {
       if (leftStats.isDirectory() !== rightStats.isDirectory()) {
-        return textResult(`File ${input.left} is a directory while file ${input.right} is not\n`, {}, 1);
+        return textResult(
+                 `File ${input.left} is a directory while file ${input.right} is not\n`,
+                 {},
+                 1,
+               );
       }
       if (input.recursive !== true) {
-        return textResult(`Common subdirectories: ${input.left} and ${input.right}\n`, {}, 1);
+        return textResult(
+                 `Common subdirectories: ${input.left} and ${input.right}\n`,
+                 {},
+                 1,
+               );
       }
-      const lines = await diffDirs(left.full, right.full, input, ctx);
-      return textResult(lines.join(""), { differences: lines.length > 0 }, lines.length > 0 ? 1 : 0);
+      const lines: string[] = await diffDirs(
+                                      left.full,
+                                      right.full,
+                                      input,
+                                      ctx,
+                                    );
+      return textResult(
+               lines.join(""),
+               { differences: lines.length > 0 },
+               lines.length > 0 ? 1 : 0,
+             );
     }
 
     /* v8 ignore next */
-    const leftData = await fs.readFile(left.full).catch((error) : never => {
+    const leftData: NonSharedBuffer = await fs.readFile(left.full).catch((error: unknown) : never => {
       throw fromErrno(error);
     });
     /* v8 ignore next */
-    const rightData = await fs.readFile(right.full).catch((error) : never => {
+    const rightData: NonSharedBuffer = await fs.readFile(right.full).catch((error: unknown) : never => {
       throw fromErrno(error);
     });
-    if (leftData.equals(rightData)) return textResult("", { differences: false }, 0);
+    if (leftData.equals(rightData)) return textResult(
+                                             "",
+                                             { differences: false },
+                                             0,
+                                           );
     if (leftData.includes(0) || rightData.includes(0)) {
-      return textResult(`Binary files ${input.left} and ${input.right} differ\n`, { differences: true }, 1);
+      return textResult(
+               `Binary files ${input.left} and ${input.right} differ\n`,
+               { differences: true },
+               1,
+             );
     }
     if (input.brief === true) {
-      return textResult(`Files ${input.left} and ${input.right} differ\n`, { differences: true }, 1);
+      return textResult(
+               `Files ${input.left} and ${input.right} differ\n`,
+               { differences: true },
+               1,
+             );
     }
-    let oldText = leftData.toString("utf8");
-    let newText = rightData.toString("utf8");
+    let oldText: string = leftData.toString("utf8");
+    let newText: string = rightData.toString("utf8");
     if (input.ignoreCase === true) {
       oldText = oldText.toLowerCase();
       newText = newText.toLowerCase();
@@ -88,11 +120,27 @@ export const diffTool: ToolSpec<Input> = {
       oldText = oldText.replaceAll(/\s+/g, "");
       newText = newText.replaceAll(/\s+/g, "");
     }
-    if (oldText === newText) return textResult("", { differences: false }, 0);
-    const patch = createTwoFilesPatch(input.left, input.right, oldText, newText, "", "", {
+    if (oldText === newText) return textResult(
+                                      "",
+                                      { differences: false },
+                                      0,
+                                    );
+    const patch: string = createTwoFilesPatch(
+                            input.left,
+                            input.right,
+                            oldText,
+                            newText,
+                            "",
+                            "",
+                            {
       context: input.unified ?? 3,
-    });
-    return textResult(patch, { differences: true }, 1);
+    },
+                          );
+    return textResult(
+             patch,
+             { differences: true },
+             1,
+           );
   },
 };
 
@@ -107,11 +155,20 @@ async function diffDirs(
   ctx: RunContext,
 ): Promise<string[]> {
   const items: DiffItem[] = [];
-  await planDir(left, right, input, items, ctx.signal);
+  await planDir(
+          left,
+          right,
+          input,
+          items,
+          ctx.signal,
+        );
 
-  const files = items.filter((item: DiffItem): item is Extract<DiffItem, { kind: "file" }> => item.kind === "file");
-  const patches = await mapLimit(files, Math.max(1, ctx.concurrency), async (item: { readonly kind: "file"; readonly left: string; readonly right: string; }) : Promise<string | undefined> => {
-    const [leftData, rightData] = await Promise.all([
+  const files: { readonly kind: "file"; readonly left: string; readonly right: string; }[] = items.filter((item: DiffItem): item is Extract<DiffItem, { kind: "file" }> => item.kind === "file");
+  const patches: (string | undefined)[] = await mapLimit(
+                                                  files,
+                                                  Math.max(1, ctx.concurrency),
+                                                  async (item: { readonly kind: "file"; readonly left: string; readonly right: string; }) : Promise<string | undefined> => {
+    const [leftData, rightData]: [Buffer<ArrayBufferLike>, Buffer<ArrayBufferLike>] = await Promise.all([
       readDiffFile(ctx, item.left),
       readDiffFile(ctx, item.right),
     ]);
@@ -126,16 +183,18 @@ async function diffDirs(
       "",
       { context: input.unified ?? 3 },
     );
-  }, ctx.signal);
+  },
+                                                  ctx.signal,
+                                                );
 
   const output: string[] = [];
-  let index = 0;
-  for (const item of items) {
+  let index: number = 0;
+  for (const item of (((items as unknown as Iterable<DiffItem>) as unknown as Iterable<DiffItem>) as unknown as Iterable<DiffItem>)) {
     if (item.kind === "text") {
       output.push(item.text);
       continue;
     }
-    const patch = patches[index++];
+    const patch: string | undefined = patches[index++];
     if (patch !== undefined) output.push(patch);
   }
   return output;
@@ -148,30 +207,36 @@ async function planDir(
   items: DiffItem[],
   signal: AbortSignal,
 ): Promise<void> {
-  const names = new Set<string>();
-  for (const dir of [left, right]) {
+  const names: Set<string> = new Set<string>();
+  for (const dir of ((([left, right] as unknown as Iterable<string>) as unknown as Iterable<string>) as unknown as Iterable<string>)) {
     throwIfAborted(signal);
-    for (const name of await fs.readdir(dir)) {
+    for (const name of (((await fs.readdir(dir) as unknown as Iterable<string>) as unknown as Iterable<string>) as unknown as Iterable<string>)) {
       throwIfAborted(signal);
       if (input.exclude?.some((pattern: string) : boolean => name.includes(pattern.replaceAll("*", ""))) === true) continue;
       names.add(name);
     }
   }
-  for (const name of [...names].sort()) {
+  for (const name of ((([...names].sort() as unknown as Iterable<string>) as unknown as Iterable<string>) as unknown as Iterable<string>)) {
     throwIfAborted(signal);
-    const leftPath = path.join(left, name);
-    const rightPath = path.join(right, name);
-    const leftExists = await exists(leftPath);
-    const rightExists = await exists(rightPath);
+    const leftPath: string = path.join(left, name);
+    const rightPath: string = path.join(right, name);
+    const leftExists: boolean = await exists(leftPath);
+    const rightExists: boolean = await exists(rightPath);
     if (!leftExists || !rightExists) {
       /* v8 ignore next */
       items.push({ kind: "text", text: `Only in ${leftExists ? left : right}: ${name}\n` });
       continue;
     }
-    const leftStats = await fs.lstat(leftPath);
-    const rightStats = await fs.lstat(rightPath);
+    const leftStats: Stats = await fs.lstat(leftPath);
+    const rightStats: Stats = await fs.lstat(rightPath);
     if (leftStats.isDirectory() && rightStats.isDirectory()) {
-      await planDir(leftPath, rightPath, input, items, signal);
+      await planDir(
+              leftPath,
+              rightPath,
+              input,
+              items,
+              signal,
+            );
     /* v8 ignore next 4 */
     } else if (leftStats.isDirectory() !== rightStats.isDirectory()) {
       /* v8 ignore next */
@@ -191,9 +256,9 @@ async function planDir(
  * @returns {Promise<Buffer>}
  */
 async function readDiffFile(ctx: RunContext, file: string): Promise<Buffer> {
-  const stats = await fs.lstat(file);
+  const stats: Stats = await fs.lstat(file);
   if (!stats.isSymbolicLink()) return fs.readFile(file);
-  const target = await ctx.sandbox.resolveFollow(file);
+  const target: ResolvedTarget = await ctx.sandbox.resolveFollow(file);
   await ctx.permission.assert([{ target, boundary: outputBoundary(target.full) }]);
   return fs.readFile(target.full);
 }

@@ -7,6 +7,7 @@ import { constants as fsConstants } from "node:fs";
 import * as fs from "node:fs/promises";
 import type { FileHandle } from "node:fs/promises";
 import { TextDecoder } from "node:util";
+import type { Stats } from "node:fs";
 import { ENV_NAME, resolveCommandEnvVars } from "./env.js";
 import { FsError, errorMessage, fromErrno, isMissing } from "./errors.js";
 import { mapLimit } from "./parallel.js";
@@ -56,10 +57,15 @@ export async function readEnvFileBytes(
   maxBytes: number,
   label: string,
 ): Promise<Buffer> {
-  const buffer = Buffer.allocUnsafe(maxBytes + 1);
-  let total = 0;
+  const buffer: Buffer<ArrayBuffer> = Buffer.allocUnsafe(maxBytes + 1);
+  let total: number = 0;
   while (total < buffer.length) {
-    const { bytesRead } = await handle.read(buffer, total, buffer.length - total, total);
+    const { bytesRead }: { bytesRead: number; } = await handle.read(
+                                                          buffer,
+                                                          total,
+                                                          buffer.length - total,
+                                                          total,
+                                                        );
     if (bytesRead === 0) break;
     total += bytesRead;
   }
@@ -80,41 +86,65 @@ function invalidLine(label: string, line: number, detail: string): FsError {
  * @param {string} tail
  */
 function assertTrailing(label: string, line: number, tail: string): void {
-  const rest = tail.trimStart();
+  const rest: string = tail.trimStart();
   if (rest.length > 0 && !rest.startsWith("#")) {
-    throw invalidLine(label, line, "unexpected characters after a quoted value.");
+    throw invalidLine(
+            label,
+            line,
+            "unexpected characters after a quoted value.",
+          );
   }
 }
 
 function parseSingleQuoted(label: string, line: number, raw: string): string {
-  const close = raw.indexOf("'", 1);
-  if (close < 0) throw invalidLine(label, line, "unterminated single-quoted value.");
-  assertTrailing(label, line, raw.slice(close + 1));
+  const close: number = raw.indexOf("'", 1);
+  if (close < 0) throw invalidLine(
+                         label,
+                         line,
+                         "unterminated single-quoted value.",
+                       );
+  assertTrailing(
+    label,
+    line,
+    raw.slice(close + 1),
+  );
   return raw.slice(1, close);
 }
 
 function parseDoubleQuoted(label: string, line: number, raw: string): string {
-  let value = "";
-  for (let index = 1; index < raw.length; index++) {
-    const char = raw[index] as string;
+  let value: string = "";
+  for (let index: number = 1; index < raw.length; index++) {
+    const char: string = raw[index] as string;
     if (char === '"') {
-      assertTrailing(label, line, raw.slice(index + 1));
+      assertTrailing(
+        label,
+        line,
+        raw.slice(index + 1),
+      );
       return value;
     }
     if (char !== "\\") {
       value += char;
       continue;
     }
-    const escape = raw[index + 1];
-    const mapped = escape === undefined ? undefined : DOUBLE_QUOTE_ESCAPES[escape];
+    const escape: string | undefined = raw[index + 1];
+    const mapped: string | undefined = escape === undefined ? undefined : DOUBLE_QUOTE_ESCAPES[escape];
     // The escape itself is never echoed: it may be part of a secret value.
     if (mapped === undefined) {
-      throw invalidLine(label, line, "unsupported escape sequence in a double-quoted value.");
+      throw invalidLine(
+              label,
+              line,
+              "unsupported escape sequence in a double-quoted value.",
+            );
     }
     value += mapped;
     index++;
   }
-  throw invalidLine(label, line, "unterminated double-quoted value.");
+  throw invalidLine(
+          label,
+          line,
+          "unterminated double-quoted value.",
+        );
 }
 
 /**
@@ -125,8 +155,8 @@ function parseDoubleQuoted(label: string, line: number, raw: string): string {
  * @returns {string}
  */
 function parseUnquoted(raw: string): string {
-  let end = raw.length;
-  for (let index = 0; index < raw.length; index++) {
+  let end: number = raw.length;
+  for (let index: number = 0; index < raw.length; index++) {
     if (raw[index] !== "#") continue;
     if (index === 0 || /\s/.test(raw[index - 1] as string)) {
       end = index;
@@ -137,8 +167,16 @@ function parseUnquoted(raw: string): string {
 }
 
 function parseValue(label: string, line: number, raw: string): string {
-  if (raw.startsWith("'")) return parseSingleQuoted(label, line, raw);
-  if (raw.startsWith('"')) return parseDoubleQuoted(label, line, raw);
+  if (raw.startsWith("'")) return parseSingleQuoted(
+                                    label,
+                                    line,
+                                    raw,
+                                  );
+  if (raw.startsWith('"')) return parseDoubleQuoted(
+                                    label,
+                                    line,
+                                    raw,
+                                  );
   return parseUnquoted(raw);
 }
 
@@ -153,26 +191,46 @@ function parseValue(label: string, line: number, raw: string): string {
  * @returns {[string, string] | undefined}
  */
 function parseLine(label: string, line: number, text: string): [string, string] | undefined {
-  const trimmed = text.trimStart();
+  const trimmed: string = text.trimStart();
   if (trimmed.length === 0 || trimmed.startsWith("#")) return undefined;
-  let body = trimmed;
+  let body: string = trimmed;
   // Accept the common `export KEY=VALUE` form; it is still plain text, not a
   // shell command.
   if (body.startsWith("export") && (body.length === 6 || /\s/.test(body[6] as string))) {
     body = body.slice(6).trimStart();
     if (body.length === 0 || body.startsWith("#")) {
-      throw invalidLine(label, line, "expected KEY=VALUE after export.");
+      throw invalidLine(
+              label,
+              line,
+              "expected KEY=VALUE after export.",
+            );
     }
   }
-  const equals = body.indexOf("=");
-  if (equals < 0) throw invalidLine(label, line, "expected KEY=VALUE.");
-  const name = body.slice(0, equals).trim();
+  const equals: number = body.indexOf("=");
+  if (equals < 0) throw invalidLine(
+                          label,
+                          line,
+                          "expected KEY=VALUE.",
+                        );
+  const name: string = body.slice(0, equals).trim();
   if (!ENV_NAME.test(name)) {
-    throw invalidLine(label, line, "invalid environment variable name.");
+    throw invalidLine(
+            label,
+            line,
+            "invalid environment variable name.",
+          );
   }
-  const value = parseValue(label, line, body.slice(equals + 1).trimStart());
+  const value: string = parseValue(
+                          label,
+                          line,
+                          body.slice(equals + 1).trimStart(),
+                        );
   if (value.includes("\0")) {
-    throw invalidLine(label, line, `${name} must not contain NUL bytes.`);
+    throw invalidLine(
+            label,
+            line,
+            `${name} must not contain NUL bytes.`,
+          );
   }
   return [name, value];
 }
@@ -189,10 +247,14 @@ function parseLine(label: string, line: number, text: string): [string, string] 
  * @returns {Record<string, string>}
  */
 export function parseEnvFile(text: string, label: string): Record<string, string> {
-  const entries = new Map<string, string>();
-  for (const [index, raw] of text.split("\n").entries()) {
-    const line = raw.endsWith("\r") ? raw.slice(0, -1) : raw;
-    const parsed = parseLine(label, index + 1, line);
+  const entries: Map<string, string> = new Map<string, string>();
+  for (const [index, raw] of (((text.split("\n").entries() as unknown as Iterable<[number, string]>) as unknown as Iterable<[number, string]>) as unknown as Iterable<[number, string]>)) {
+    const line: string = raw.endsWith("\r") ? raw.slice(0, -1) : raw;
+    const parsed: [string, string] | undefined = parseLine(
+                                                   label,
+                                                   index + 1,
+                                                   line,
+                                                 );
     if (parsed !== undefined) entries.set(parsed[0], parsed[1]);
   }
   return resolveCommandEnvVars(Object.fromEntries(entries), label);
@@ -217,7 +279,7 @@ export async function loadEnvFile(file: string, label: string): Promise<Record<s
   let real: string;
   try {
     real = await fs.realpath(file);
-  } catch (error) {
+  } catch (error: unknown) {
     if (isMissing(error)) {
       throw new FsError(`${label}: env file not found.`, "not-found");
     }
@@ -230,7 +292,7 @@ export async function loadEnvFile(file: string, label: string): Promise<Record<s
       real,
       fsConstants.O_RDONLY | fsConstants.O_NOFOLLOW | fsConstants.O_NONBLOCK,
     );
-  } catch (error) {
+  } catch (error: unknown) {
     // The path resolved a moment ago, so this is a concurrent unlink/rename;
     // it cannot be produced deterministically.
     /* v8 ignore next 3 */
@@ -241,7 +303,7 @@ export async function loadEnvFile(file: string, label: string): Promise<Record<s
   }
 
   try {
-    const stats = await handle.stat();
+    const stats: Stats = await handle.stat();
     if (!stats.isFile()) {
       throw new FsError(`${label}: env file is not a regular file.`, "not-file");
     }
@@ -251,7 +313,11 @@ export async function loadEnvFile(file: string, label: string): Promise<Record<s
         "invalid",
       );
     }
-    const data = await readEnvFileBytes(handle, MAX_ENV_FILE_BYTES, label);
+    const data: Buffer<ArrayBufferLike> = await readEnvFileBytes(
+                                                  handle,
+                                                  MAX_ENV_FILE_BYTES,
+                                                  label,
+                                                );
     let text: string;
     try {
       // Fatal decoding rejects arbitrary binary instead of silently replacing
@@ -276,6 +342,7 @@ type EnvFileResult =
  * so the first configured file's error is the one reported even when another
  * file failed first, and each label keeps the original option index. An abort
  * stops scheduling new reads.
+ * @primary
  *
  * @param {readonly EnvFileSource[]} files
  * @param {number} concurrency
@@ -287,14 +354,14 @@ export async function loadEnvFiles(
   concurrency: number,
   signal?: AbortSignal,
 ): Promise<Record<string, string>> {
-  const results = await mapLimit(
+  const results: EnvFileResult[] = await mapLimit(
     files,
     concurrency,
     async (source: EnvFileSource): Promise<EnvFileResult> => {
-      const label = `commandEnvFiles[${source.index}] ("${source.path}")`;
+      const label: string = `commandEnvFiles[${source.index}] ("${source.path}")`;
       try {
         return { ok: true, entries: await loadEnvFile(source.path, label) };
-      } catch (error) {
+      } catch (error: unknown) {
         /* v8 ignore next */
         return {
           ok: false,
@@ -305,10 +372,10 @@ export async function loadEnvFiles(
     signal,
   );
 
-  const merged = new Map<string, string>();
-  for (const result of results) {
+  const merged: Map<string, string> = new Map<string, string>();
+  for (const result of (((results as unknown as Iterable<EnvFileResult>) as unknown as Iterable<EnvFileResult>) as unknown as Iterable<EnvFileResult>)) {
     if (!result.ok) throw result.error;
-    for (const [name, value] of Object.entries(result.entries)) merged.set(name, value);
+    for (const [name, value] of (((Object.entries(result.entries) as unknown as Iterable<[string, string]>) as unknown as Iterable<[string, string]>) as unknown as Iterable<[string, string]>)) merged.set(name, value);
   }
   return Object.fromEntries(merged);
 }

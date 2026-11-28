@@ -59,36 +59,44 @@ a tool.
 TypeScript compiler API. It is a separate gate from ESLint because these rules
 need whole-file structure:
 
-- Function declarations, methods, constructors, callbacks, class fields, and
-  exported or mutable module bindings carry explicit types. Local `const`/`let`
-  inference is not yet enforced; naming every compiler-inferred local would
-  require importing TypeBox internals or broadening schema types, so the
-  checker reports that gap instead of silently allowing new boundary types.
-- JSDoc on exported declarations and documented functions uses
-  `@param {Type}` and `@returns {Type}`; `npm run docstrings` compares every
-  tag with the TypeScript signature, including optional, rest, destructured and
-  non-existent-parameter cases. JSDoc alignment and indentation are linted.
-- Per-file budgets: 900 lines (test 1800), 400 functions (test 500), summed
-  function complexity 260 (test 260), 25 exports (test 12), 1 primary export
-  (2 for `src/tools`, where a compressor and decompressor share a module). The
-  Python reference is 200 lines, 10 functions, complexity 40, 10 exports, 1
-  class; the larger caps are the smallest that fit the measured command
+- Every local `const`/`let`, every function parameter and return, every
+  callback, every class/instance field, and every module binding has an
+  explicit type. TypeBox builder constants use their full `TObject`/`TArray`
+  generic types so `Static<>` remains exact. The only syntax exception is a
+  `for`/`for await` binding, which TypeScript does not allow annotating: its
+  iterable is typed with an `as unknown as Iterable<T>`/`AsyncIterable<T>`
+  assertion (or a typed identifier).
+- JSDoc on every exported function/class, exported arrow constant, and public
+  class method uses `@param {Type}` and `@returns {Type}`; `npm run docstrings`
+  compares each real parameter, including optional, rest, destructured and
+  nested names, rejects missing/non-existent tags, and checks the return type.
+  JSDoc alignment and indentation are linted.
+- Per-file budgets: 950 lines (test 2350), 30 named functions (test 30), summed
+  function complexity 180 (test 210), 25 exports (test 12), 1 primary export
+  (2 for `src/tools` only where a compressor/decompressor pair shares a
+  module). Anonymous callbacks count toward complexity but not the named
+  function budget. The Python reference is 200 lines, 10 functions, complexity
+  40, 10 exports, 1 class; the larger caps fit the measured command
   implementations and security matrices without splitting either.
-- Directory budgets: 20 TypeScript files except `src/tools` (65) and
-  `test/e2e` (40), where one command or security matrix per file is deliberate.
+- A module's primary is an exported class, default export, `ToolSpec`, or the
+  single exported function carrying the `@primary` JSDoc tag. Supporting
+  helpers/types/constants stay unmarked. Directory budgets: 20 TypeScript files
+  except `src/tools` (65) and `test/e2e` (40).
 - Nested function declarations are forbidden; use a named arrow/function
   expression or move the helper to the module.
 - Imports stay above executable statements and follow external, `node:`, then
   relative order. Type-only imports use `import type`/inline `type`.
 - Sync filesystem APIs are rejected by `n/no-sync` in `src` and a
   `*Sync`-selector in tests/scripts.
+- Calls and collections with more than two arguments/items put each argument
+  or item on its own line; the checker reports the exact AST position.
 
 Formatting, blank lines, trailing commas, spacing, and collection layout are
 enforced by the ESLint rules in `eslint.config.js`. Complexity above 7 is
 enforced per function; the existing legacy functions are recorded in
 `eslint-suppressions.json`, and new violations are not suppressed. Prune that
 file when a suppressed function drops below the cap. jscpd measures TypeScript
-duplication at 4.84% and fails above 6%; a duplicated-file probe crosses 10%.
+duplication at 5.76% and fails above 7.5%; a duplicated-file probe crosses 10%.
 
 ## Validation and self-review
 

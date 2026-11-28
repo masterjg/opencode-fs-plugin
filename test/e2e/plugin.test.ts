@@ -12,45 +12,56 @@ import { makePluginHarness, makeRoot, makeToolContext, pathExists } from "../hel
 const roots: string[] = [];
 
 afterEach(async () : Promise<void> => {
-  for (const root of roots.splice(0)) await fs.rm(root, { recursive: true, force: true });
+  for (const root of (((roots.splice(0) as unknown as Iterable<string>) as unknown as Iterable<string>) as unknown as Iterable<string>)) await fs.rm(root, { recursive: true, force: true });
 });
 
 async function load(
   options: Record<string, unknown> = {},
 ): Promise<{ root: string } & ReturnType<typeof makePluginHarness>> {
-  const root = await makeRoot();
+  const root: string = await makeRoot();
   roots.push(root);
-  const harness = makePluginHarness(root, options);
+  const harness: { context: FakePluginContext; editor: FakeEditor; permissionRequests: PermissionAssertInput[]; } = makePluginHarness(root, options);
   await plugin.setup(harness.context as never);
   return { root, ...harness };
 }
 
 async function makeCommandPath(prefix: string): Promise<string> {
-  const dir = await makeRoot(prefix);
+  const dir: string = await makeRoot(prefix);
   roots.push(dir);
   return fs.realpath(dir);
 }
 
 async function writeProbe(dir: string, name: string, body: string): Promise<void> {
   await fs.mkdir(dir, { recursive: true });
-  const file = path.join(dir, name);
-  await fs.writeFile(file, `#!${process.execPath}\n${body}\n`, { mode: 0o755 });
+  const file: string = path.join(dir, name);
+  await fs.writeFile(
+          file,
+          `#!${process.execPath}\n${body}\n`,
+          { mode: 0o755 },
+        );
   await fs.chmod(file, 0o755);
 }
 
 describe("plugin registration", () : void => {
   it("registers the fs namespace and native tools", async () : Promise<void> => {
-    const { editor } = await load();
+    const { editor }: { root: string; } & { context: FakePluginContext; editor: FakeEditor; permissionRequests: PermissionAssertInput[]; } = await load();
     expect(editor.namespaceValue).toMatchObject({ name: "fs" });
     expect(editor.tools.map((tool: { name: string; description: string; input: TSchema; options?: { namespace?: string; permission?: string; }; execute: (input: unknown, context: FakeToolContext) => Promise<unknown>; }) : string => tool.name)).toEqual(
-      expect.arrayContaining(["mkdir", "rmdir", "rm", "cp", "mv", "pipe"]),
+      expect.arrayContaining([
+                               "mkdir",
+                               "rmdir",
+                               "rm",
+                               "cp",
+                               "mv",
+                               "pipe",
+                             ]),
     );
-    const mkdir = editor.tools.find((tool: { name: string; description: string; input: TSchema; options?: { namespace?: string; permission?: string; }; execute: (input: unknown, context: FakeToolContext) => Promise<unknown>; }) : boolean => tool.name === "mkdir");
+    const mkdir: { name: string; description: string; input: TSchema; options?: { namespace?: string; permission?: string; }; execute: (input: unknown, context: FakeToolContext) => Promise<unknown>; } | undefined = editor.tools.find((tool: { name: string; description: string; input: TSchema; options?: { namespace?: string; permission?: string; }; execute: (input: unknown, context: FakeToolContext) => Promise<unknown>; }) : boolean => tool.name === "mkdir");
     expect(mkdir?.options).toMatchObject({
       namespace: "fs",
       permission: "fs_mkdir",
     });
-    const command = editor.tools.find((tool: { name: string; description: string; input: TSchema; options?: { namespace?: string; permission?: string; }; execute: (input: unknown, context: FakeToolContext) => Promise<unknown>; }) : boolean => tool.name === "command");
+    const command: { name: string; description: string; input: TSchema; options?: { namespace?: string; permission?: string; }; execute: (input: unknown, context: FakeToolContext) => Promise<unknown>; } | undefined = editor.tools.find((tool: { name: string; description: string; input: TSchema; options?: { namespace?: string; permission?: string; }; execute: (input: unknown, context: FakeToolContext) => Promise<unknown>; }) : boolean => tool.name === "command");
     expect(
       (command?.input as { properties?: Record<string, unknown> }).properties,
     ).toHaveProperty("envVars");
@@ -60,19 +71,19 @@ describe("plugin registration", () : void => {
   });
 
   it("fails when no root can be determined", async () : Promise<void> => {
-    const harness = makePluginHarness("");
+    const harness: { context: FakePluginContext; editor: FakeEditor; permissionRequests: PermissionAssertInput[]; } = makePluginHarness("");
     harness.context.location = { project: { canonical: "" }, directory: "" };
     await expect(plugin.setup(harness.context as never)).rejects.toThrow(/sandbox root/);
   });
 
   it("uses the session location as the root, ignoring a root option", async () : Promise<void> => {
-    const root = await makeRoot();
-    const elsewhere = await makeRoot();
+    const root: string = await makeRoot();
+    const elsewhere: string = await makeRoot();
     roots.push(root, elsewhere);
-    const harness = makePluginHarness(root, { root: elsewhere });
+    const harness: { context: FakePluginContext; editor: FakeEditor; permissionRequests: PermissionAssertInput[]; } = makePluginHarness(root, { root: elsewhere });
     await plugin.setup(harness.context as never);
-    const mkdir = harness.editor.tools.find((tool: { name: string; description: string; input: TSchema; options?: { namespace?: string; permission?: string; }; execute: (input: unknown, context: FakeToolContext) => Promise<unknown>; }) : boolean => tool.name === "mkdir");
-    const result = (await mkdir?.execute({ path: "one", verbose: true }, makeToolContext())) as {
+    const mkdir: { name: string; description: string; input: TSchema; options?: { namespace?: string; permission?: string; }; execute: (input: unknown, context: FakeToolContext) => Promise<unknown>; } | undefined = harness.editor.tools.find((tool: { name: string; description: string; input: TSchema; options?: { namespace?: string; permission?: string; }; execute: (input: unknown, context: FakeToolContext) => Promise<unknown>; }) : boolean => tool.name === "mkdir");
+    const result: { content: string; metadata: Record<string, unknown>; } = (await mkdir?.execute({ path: "one", verbose: true }, makeToolContext())) as {
       content: string;
       metadata: Record<string, unknown>;
     };
@@ -82,25 +93,30 @@ describe("plugin registration", () : void => {
   });
 
   it("rejects invalid concurrency", async () : Promise<void> => {
-    const root = await makeRoot();
+    const root: string = await makeRoot();
     roots.push(root);
-    const harness = makePluginHarness(root, { concurrency: 0 });
+    const harness: { context: FakePluginContext; editor: FakeEditor; permissionRequests: PermissionAssertInput[]; } = makePluginHarness(root, { concurrency: 0 });
     await expect(plugin.setup(harness.context as never)).rejects.toThrow(/concurrency/);
   });
 
   it("rejects invalid commandPaths", async () : Promise<void> => {
-    const root = await makeRoot();
+    const root: string = await makeRoot();
     roots.push(root);
-    for (const commandPaths of ["nope", [""], ["relative/bin"], [root]]) {
-      const harness = makePluginHarness(root, { commandPaths });
+    for (const commandPaths of ((([
+                                    "nope",
+                                    [""],
+                                    ["relative/bin"],
+                                    [root],
+                                  ] as unknown as Iterable<string | string[]>) as unknown as Iterable<string | string[]>) as unknown as Iterable<string | string[]>)) {
+      const harness: { context: FakePluginContext; editor: FakeEditor; permissionRequests: PermissionAssertInput[]; } = makePluginHarness(root, { commandPaths });
       await expect(plugin.setup(harness.context as never)).rejects.toThrow(/commandPaths/);
     }
   });
 
   it("rejects invalid commandEnvVars", async () : Promise<void> => {
-    const root = await makeRoot();
+    const root: string = await makeRoot();
     roots.push(root);
-    for (const commandEnvVars of [
+    for (const commandEnvVars of ((([
       "nope",
       null,
       [],
@@ -109,31 +125,37 @@ describe("plugin registration", () : void => {
       { "1BAD": "x" },
       { FS_BAD: 1 },
       { FS_BAD: "x\0y" },
-    ]) {
-      const harness = makePluginHarness(root, { commandEnvVars });
+    ] as unknown as Iterable<string | never[] | { PATH: string; TMPDIR?: never; "1BAD"?: never; FS_BAD?: never; } | { TMPDIR: string; PATH?: never; "1BAD"?: never; FS_BAD?: never; } | { "1BAD": string; PATH?: never; TMPDIR?: never; FS_BAD?: never; } | { FS_BAD: number; PATH?: never; TMPDIR?: never; "1BAD"?: never; } | { FS_BAD: string; PATH?: never; TMPDIR?: never; "1BAD"?: never; } | null>) as unknown as Iterable<string | never[] | { PATH: string; TMPDIR?: never; "1BAD"?: never; FS_BAD?: never; } | { TMPDIR: string; PATH?: never; "1BAD"?: never; FS_BAD?: never; } | { "1BAD": string; PATH?: never; TMPDIR?: never; FS_BAD?: never; } | { FS_BAD: number; PATH?: never; TMPDIR?: never; "1BAD"?: never; } | { FS_BAD: string; PATH?: never; TMPDIR?: never; "1BAD"?: never; } | null>) as unknown as Iterable<string | never[] | { PATH: string; TMPDIR?: never; "1BAD"?: never; FS_BAD?: never; } | { TMPDIR: string; PATH?: never; "1BAD"?: never; FS_BAD?: never; } | { "1BAD": string; PATH?: never; TMPDIR?: never; FS_BAD?: never; } | { FS_BAD: number; PATH?: never; TMPDIR?: never; "1BAD"?: never; } | { FS_BAD: string; PATH?: never; TMPDIR?: never; "1BAD"?: never; } | null>)) {
+      const harness: { context: FakePluginContext; editor: FakeEditor; permissionRequests: PermissionAssertInput[]; } = makePluginHarness(root, { commandEnvVars });
       await expect(plugin.setup(harness.context as never)).rejects.toThrow(/commandEnvVars/);
     }
   });
 
   it("rejects commandPaths inside the filesystem root project", async () : Promise<void> => {
-    const harness = makePluginHarness("/", { commandPaths: ["/tmp"] });
+    const harness: { context: FakePluginContext; editor: FakeEditor; permissionRequests: PermissionAssertInput[]; } = makePluginHarness("/", { commandPaths: ["/tmp"] });
     await expect(plugin.setup(harness.context as never)).rejects.toThrow(
       /project root or inside/,
     );
   });
 
   it("rejects invalid commandEnvFiles", async () : Promise<void> => {
-    const root = await makeRoot();
+    const root: string = await makeRoot();
     roots.push(root);
-    for (const commandEnvFiles of ["nope", null, [""], [1], ["a\0b"]]) {
-      const harness = makePluginHarness(root, { commandEnvFiles });
+    for (const commandEnvFiles of ((([
+                                       "nope",
+                                       null,
+                                       [""],
+                                       [1],
+                                       ["a\0b"],
+                                     ] as unknown as Iterable<string | string[] | number[] | null>) as unknown as Iterable<string | string[] | number[] | null>) as unknown as Iterable<string | string[] | number[] | null>)) {
+      const harness: { context: FakePluginContext; editor: FakeEditor; permissionRequests: PermissionAssertInput[]; } = makePluginHarness(root, { commandEnvFiles });
       await expect(plugin.setup(harness.context as never)).rejects.toThrow(/commandEnvFiles/);
     }
   });
 
   it("resolves a relative commandEnvFiles path against the project root", async () : Promise<void> => {
-    const root = await makeRoot();
-    const dir = await makeCommandPath("fs-command-plugin-env-file-");
+    const root: string = await makeRoot();
+    const dir: string = await makeCommandPath("fs-command-plugin-env-file-");
     await writeProbe(
       dir,
       "fs-command-probe",
@@ -141,14 +163,14 @@ describe("plugin registration", () : void => {
     );
     roots.push(root);
     await fs.writeFile(path.join(root, ".env"), "FS_RELATIVE_ENV=relative-ok\n");
-    const harness = makePluginHarness(root, {
+    const harness: { context: FakePluginContext; editor: FakeEditor; permissionRequests: PermissionAssertInput[]; } = makePluginHarness(root, {
       commandPaths: [dir],
       commandEnvFiles: [".env"],
     });
-    const cleanup = (await plugin.setup(harness.context as never)) as () => void;
+    const cleanup: () => void = (await plugin.setup(harness.context as never)) as () => void;
     try {
-      const command = harness.editor.tools.find((tool: { name: string; description: string; input: TSchema; options?: { namespace?: string; permission?: string; }; execute: (input: unknown, context: FakeToolContext) => Promise<unknown>; }) : boolean => tool.name === "command");
-      const result = (await command?.execute(
+      const command: { name: string; description: string; input: TSchema; options?: { namespace?: string; permission?: string; }; execute: (input: unknown, context: FakeToolContext) => Promise<unknown>; } | undefined = harness.editor.tools.find((tool: { name: string; description: string; input: TSchema; options?: { namespace?: string; permission?: string; }; execute: (input: unknown, context: FakeToolContext) => Promise<unknown>; }) : boolean => tool.name === "command");
+      const result: { content: string; metadata: Record<string, unknown>; } = (await command?.execute(
         { command: "fs-command-probe" },
         makeToolContext(),
       )) as { content: string; metadata: Record<string, unknown> };
@@ -159,8 +181,8 @@ describe("plugin registration", () : void => {
   });
 
   it("passes env-file entries to a background command", async () : Promise<void> => {
-    const root = await makeRoot();
-    const dir = await makeCommandPath("fs-command-plugin-env-file-bg-");
+    const root: string = await makeRoot();
+    const dir: string = await makeCommandPath("fs-command-plugin-env-file-bg-");
     await writeProbe(
       dir,
       "fs-command-probe",
@@ -168,21 +190,21 @@ describe("plugin registration", () : void => {
     );
     roots.push(root);
     await fs.writeFile(path.join(root, ".env"), "FS_BACKGROUND_FILE=file-env\n");
-    const harness = makePluginHarness(root, {
+    const harness: { context: FakePluginContext; editor: FakeEditor; permissionRequests: PermissionAssertInput[]; } = makePluginHarness(root, {
       commandPaths: [dir],
       commandEnvFiles: [".env"],
       jobDir: path.join(root, "jobs"),
     });
-    const cleanup = (await plugin.setup(harness.context as never)) as () => void;
+    const cleanup: () => void = (await plugin.setup(harness.context as never)) as () => void;
     try {
-      const command = harness.editor.tools.find((tool: { name: string; description: string; input: TSchema; options?: { namespace?: string; permission?: string; }; execute: (input: unknown, context: FakeToolContext) => Promise<unknown>; }) : boolean => tool.name === "command");
-      const job = harness.editor.tools.find((tool: { name: string; description: string; input: TSchema; options?: { namespace?: string; permission?: string; }; execute: (input: unknown, context: FakeToolContext) => Promise<unknown>; }) : boolean => tool.name === "job");
-      const started = (await command?.execute(
+      const command: { name: string; description: string; input: TSchema; options?: { namespace?: string; permission?: string; }; execute: (input: unknown, context: FakeToolContext) => Promise<unknown>; } | undefined = harness.editor.tools.find((tool: { name: string; description: string; input: TSchema; options?: { namespace?: string; permission?: string; }; execute: (input: unknown, context: FakeToolContext) => Promise<unknown>; }) : boolean => tool.name === "command");
+      const job: { name: string; description: string; input: TSchema; options?: { namespace?: string; permission?: string; }; execute: (input: unknown, context: FakeToolContext) => Promise<unknown>; } | undefined = harness.editor.tools.find((tool: { name: string; description: string; input: TSchema; options?: { namespace?: string; permission?: string; }; execute: (input: unknown, context: FakeToolContext) => Promise<unknown>; }) : boolean => tool.name === "job");
+      const started: { content: string; } = (await command?.execute(
         { command: "fs-command-probe", background: true },
         makeToolContext(),
       )) as { content: string };
-      const payload = JSON.parse(started.content) as { jobId: string };
-      const waited = (await job?.execute(
+      const payload: { jobId: string; } = JSON.parse(started.content) as { jobId: string };
+      const waited: { content: string; metadata: Record<string, unknown>; } = (await job?.execute(
         { id: payload.jobId, wait: true, timeoutMs: 5000 },
         makeToolContext(),
       )) as { content: string; metadata: Record<string, unknown> };
@@ -194,17 +216,21 @@ describe("plugin registration", () : void => {
   });
 
   it("fails a command per call, before spawn, when a configured env file is missing", async () : Promise<void> => {
-    const root = await makeRoot();
+    const root: string = await makeRoot();
     roots.push(root);
-    const marker = path.join(root, "spawned-missing-env");
+    const marker: string = path.join(root, "spawned-missing-env");
     await fs.writeFile(path.join(root, ".env"), "FS_PRESENT=1\n");
-    const harness = makePluginHarness(root, {
-      commandEnvFiles: [".env", "missing.env", "missing.env"],
+    const harness: { context: FakePluginContext; editor: FakeEditor; permissionRequests: PermissionAssertInput[]; } = makePluginHarness(root, {
+      commandEnvFiles: [
+                         ".env",
+                         "missing.env",
+                         "missing.env",
+                       ],
     });
-    const cleanup = (await plugin.setup(harness.context as never)) as () => void;
+    const cleanup: () => void = (await plugin.setup(harness.context as never)) as () => void;
     try {
-      const command = harness.editor.tools.find((tool: { name: string; description: string; input: TSchema; options?: { namespace?: string; permission?: string; }; execute: (input: unknown, context: FakeToolContext) => Promise<unknown>; }) : boolean => tool.name === "command");
-      const result = (await command?.execute(
+      const command: { name: string; description: string; input: TSchema; options?: { namespace?: string; permission?: string; }; execute: (input: unknown, context: FakeToolContext) => Promise<unknown>; } | undefined = harness.editor.tools.find((tool: { name: string; description: string; input: TSchema; options?: { namespace?: string; permission?: string; }; execute: (input: unknown, context: FakeToolContext) => Promise<unknown>; }) : boolean => tool.name === "command");
+      const result: { content: string; metadata: Record<string, unknown>; } = (await command?.execute(
         {
           command: "node",
           args: [
@@ -223,24 +249,28 @@ describe("plugin registration", () : void => {
   });
 
   it("resolves a background command from a configured command path", async () : Promise<void> => {
-    const root = await makeRoot();
-    const dir = await makeCommandPath("fs-command-plugin-");
-    await writeProbe(dir, "fs-command-probe", 'process.stdout.write("background")');
+    const root: string = await makeRoot();
+    const dir: string = await makeCommandPath("fs-command-plugin-");
+    await writeProbe(
+            dir,
+            "fs-command-probe",
+            'process.stdout.write("background")',
+          );
     roots.push(root);
-    const harness = makePluginHarness(root, {
+    const harness: { context: FakePluginContext; editor: FakeEditor; permissionRequests: PermissionAssertInput[]; } = makePluginHarness(root, {
       commandPaths: [dir],
       jobDir: path.join(root, "jobs"),
     });
-    const cleanup = (await plugin.setup(harness.context as never)) as () => void;
+    const cleanup: () => void = (await plugin.setup(harness.context as never)) as () => void;
     try {
-      const command = harness.editor.tools.find((tool: { name: string; description: string; input: TSchema; options?: { namespace?: string; permission?: string; }; execute: (input: unknown, context: FakeToolContext) => Promise<unknown>; }) : boolean => tool.name === "command");
-      const job = harness.editor.tools.find((tool: { name: string; description: string; input: TSchema; options?: { namespace?: string; permission?: string; }; execute: (input: unknown, context: FakeToolContext) => Promise<unknown>; }) : boolean => tool.name === "job");
-      const started = (await command?.execute(
+      const command: { name: string; description: string; input: TSchema; options?: { namespace?: string; permission?: string; }; execute: (input: unknown, context: FakeToolContext) => Promise<unknown>; } | undefined = harness.editor.tools.find((tool: { name: string; description: string; input: TSchema; options?: { namespace?: string; permission?: string; }; execute: (input: unknown, context: FakeToolContext) => Promise<unknown>; }) : boolean => tool.name === "command");
+      const job: { name: string; description: string; input: TSchema; options?: { namespace?: string; permission?: string; }; execute: (input: unknown, context: FakeToolContext) => Promise<unknown>; } | undefined = harness.editor.tools.find((tool: { name: string; description: string; input: TSchema; options?: { namespace?: string; permission?: string; }; execute: (input: unknown, context: FakeToolContext) => Promise<unknown>; }) : boolean => tool.name === "job");
+      const started: { content: string; metadata: Record<string, unknown>; } = (await command?.execute(
         { command: "fs-command-probe", background: true },
         makeToolContext(),
       )) as { content: string; metadata: Record<string, unknown> };
-      const payload = JSON.parse(started.content) as { jobId: string };
-      const waited = (await job?.execute(
+      const payload: { jobId: string; } = JSON.parse(started.content) as { jobId: string };
+      const waited: { content: string; metadata: Record<string, unknown>; } = (await job?.execute(
         { id: payload.jobId, wait: true, timeoutMs: 5000 },
         makeToolContext(),
       )) as { content: string; metadata: Record<string, unknown> };
@@ -252,29 +282,29 @@ describe("plugin registration", () : void => {
   });
 
   it("passes configured environment entries to a background command", async () : Promise<void> => {
-    const root = await makeRoot();
-    const dir = await makeCommandPath("fs-command-plugin-env-");
+    const root: string = await makeRoot();
+    const dir: string = await makeCommandPath("fs-command-plugin-env-");
     await writeProbe(
       dir,
       "fs-command-probe",
       'process.stdout.write(process.env.FS_BACKGROUND_MARKER ?? "missing")',
     );
     roots.push(root);
-    const harness = makePluginHarness(root, {
+    const harness: { context: FakePluginContext; editor: FakeEditor; permissionRequests: PermissionAssertInput[]; } = makePluginHarness(root, {
       commandPaths: [dir],
       commandEnvVars: { FS_BACKGROUND_MARKER: "background-env" },
       jobDir: path.join(root, "jobs"),
     });
-    const cleanup = (await plugin.setup(harness.context as never)) as () => void;
+    const cleanup: () => void = (await plugin.setup(harness.context as never)) as () => void;
     try {
-      const command = harness.editor.tools.find((tool: { name: string; description: string; input: TSchema; options?: { namespace?: string; permission?: string; }; execute: (input: unknown, context: FakeToolContext) => Promise<unknown>; }) : boolean => tool.name === "command");
-      const job = harness.editor.tools.find((tool: { name: string; description: string; input: TSchema; options?: { namespace?: string; permission?: string; }; execute: (input: unknown, context: FakeToolContext) => Promise<unknown>; }) : boolean => tool.name === "job");
-      const started = (await command?.execute(
+      const command: { name: string; description: string; input: TSchema; options?: { namespace?: string; permission?: string; }; execute: (input: unknown, context: FakeToolContext) => Promise<unknown>; } | undefined = harness.editor.tools.find((tool: { name: string; description: string; input: TSchema; options?: { namespace?: string; permission?: string; }; execute: (input: unknown, context: FakeToolContext) => Promise<unknown>; }) : boolean => tool.name === "command");
+      const job: { name: string; description: string; input: TSchema; options?: { namespace?: string; permission?: string; }; execute: (input: unknown, context: FakeToolContext) => Promise<unknown>; } | undefined = harness.editor.tools.find((tool: { name: string; description: string; input: TSchema; options?: { namespace?: string; permission?: string; }; execute: (input: unknown, context: FakeToolContext) => Promise<unknown>; }) : boolean => tool.name === "job");
+      const started: { content: string; } = (await command?.execute(
         { command: "fs-command-probe", background: true },
         makeToolContext(),
       )) as { content: string };
-      const payload = JSON.parse(started.content) as { jobId: string };
-      const waited = (await job?.execute(
+      const payload: { jobId: string; } = JSON.parse(started.content) as { jobId: string };
+      const waited: { content: string; metadata: Record<string, unknown>; } = (await job?.execute(
         { id: payload.jobId, wait: true, timeoutMs: 5000 },
         makeToolContext(),
       )) as { content: string; metadata: Record<string, unknown> };
@@ -289,15 +319,15 @@ describe("plugin registration", () : void => {
   });
 
   it("passes per-call environment overlays to a background command", async () : Promise<void> => {
-    const root = await makeRoot();
-    const dir = await makeCommandPath("fs-command-plugin-env-call-");
+    const root: string = await makeRoot();
+    const dir: string = await makeCommandPath("fs-command-plugin-env-call-");
     await writeProbe(
       dir,
       "fs-command-probe",
       'process.stdout.write(JSON.stringify({ marker: process.env.FS_BACKGROUND_MARKER, keep: process.env.FS_BACKGROUND_KEEP, only: process.env.FS_BACKGROUND_ONLY }))',
     );
     roots.push(root);
-    const harness = makePluginHarness(root, {
+    const harness: { context: FakePluginContext; editor: FakeEditor; permissionRequests: PermissionAssertInput[]; } = makePluginHarness(root, {
       commandPaths: [dir],
       commandEnvVars: {
         FS_BACKGROUND_MARKER: "background-env",
@@ -305,11 +335,11 @@ describe("plugin registration", () : void => {
       },
       jobDir: path.join(root, "jobs"),
     });
-    const cleanup = (await plugin.setup(harness.context as never)) as () => void;
+    const cleanup: () => void = (await plugin.setup(harness.context as never)) as () => void;
     try {
-      const command = harness.editor.tools.find((tool: { name: string; description: string; input: TSchema; options?: { namespace?: string; permission?: string; }; execute: (input: unknown, context: FakeToolContext) => Promise<unknown>; }) : boolean => tool.name === "command");
-      const job = harness.editor.tools.find((tool: { name: string; description: string; input: TSchema; options?: { namespace?: string; permission?: string; }; execute: (input: unknown, context: FakeToolContext) => Promise<unknown>; }) : boolean => tool.name === "job");
-      const started = (await command?.execute(
+      const command: { name: string; description: string; input: TSchema; options?: { namespace?: string; permission?: string; }; execute: (input: unknown, context: FakeToolContext) => Promise<unknown>; } | undefined = harness.editor.tools.find((tool: { name: string; description: string; input: TSchema; options?: { namespace?: string; permission?: string; }; execute: (input: unknown, context: FakeToolContext) => Promise<unknown>; }) : boolean => tool.name === "command");
+      const job: { name: string; description: string; input: TSchema; options?: { namespace?: string; permission?: string; }; execute: (input: unknown, context: FakeToolContext) => Promise<unknown>; } | undefined = harness.editor.tools.find((tool: { name: string; description: string; input: TSchema; options?: { namespace?: string; permission?: string; }; execute: (input: unknown, context: FakeToolContext) => Promise<unknown>; }) : boolean => tool.name === "job");
+      const started: { content: string; } = (await command?.execute(
         {
           command: "fs-command-probe",
           background: true,
@@ -317,8 +347,8 @@ describe("plugin registration", () : void => {
         },
         makeToolContext(),
       )) as { content: string };
-      const payload = JSON.parse(started.content) as { jobId: string };
-      const waited = (await job?.execute(
+      const payload: { jobId: string; } = JSON.parse(started.content) as { jobId: string };
+      const waited: { content: string; metadata: Record<string, unknown>; } = (await job?.execute(
         { id: payload.jobId, wait: true, timeoutMs: 5000 },
         makeToolContext(),
       )) as { content: string; metadata: Record<string, unknown> };
@@ -340,9 +370,9 @@ describe("plugin registration", () : void => {
 
 describe("plugin execution", () : void => {
   it("executes mkdir and returns model-visible content", async () : Promise<void> => {
-    const { root, editor } = await load();
-    const mkdir = editor.tools.find((tool: { name: string; description: string; input: TSchema; options?: { namespace?: string; permission?: string; }; execute: (input: unknown, context: FakeToolContext) => Promise<unknown>; }) : boolean => tool.name === "mkdir");
-    const result = (await mkdir?.execute({ path: "one", verbose: true }, makeToolContext())) as {
+    const { root, editor }: { root: string; } & { context: FakePluginContext; editor: FakeEditor; permissionRequests: PermissionAssertInput[]; } = await load();
+    const mkdir: { name: string; description: string; input: TSchema; options?: { namespace?: string; permission?: string; }; execute: (input: unknown, context: FakeToolContext) => Promise<unknown>; } | undefined = editor.tools.find((tool: { name: string; description: string; input: TSchema; options?: { namespace?: string; permission?: string; }; execute: (input: unknown, context: FakeToolContext) => Promise<unknown>; }) : boolean => tool.name === "mkdir");
+    const result: { content: string; metadata: Record<string, unknown>; } = (await mkdir?.execute({ path: "one", verbose: true }, makeToolContext())) as {
       content: string;
       metadata: Record<string, unknown>;
     };
@@ -352,9 +382,9 @@ describe("plugin execution", () : void => {
   });
 
   it("returns an ERROR result for invalid arguments", async () : Promise<void> => {
-    const { editor } = await load();
-    const mkdir = editor.tools.find((tool: { name: string; description: string; input: TSchema; options?: { namespace?: string; permission?: string; }; execute: (input: unknown, context: FakeToolContext) => Promise<unknown>; }) : boolean => tool.name === "mkdir");
-    const result = (await mkdir?.execute({ path: "" }, makeToolContext())) as {
+    const { editor }: { root: string; } & { context: FakePluginContext; editor: FakeEditor; permissionRequests: PermissionAssertInput[]; } = await load();
+    const mkdir: { name: string; description: string; input: TSchema; options?: { namespace?: string; permission?: string; }; execute: (input: unknown, context: FakeToolContext) => Promise<unknown>; } | undefined = editor.tools.find((tool: { name: string; description: string; input: TSchema; options?: { namespace?: string; permission?: string; }; execute: (input: unknown, context: FakeToolContext) => Promise<unknown>; }) : boolean => tool.name === "mkdir");
+    const result: { content: string; metadata: Record<string, unknown>; } = (await mkdir?.execute({ path: "" }, makeToolContext())) as {
       content: string;
       metadata: Record<string, unknown>;
     };
@@ -363,9 +393,9 @@ describe("plugin execution", () : void => {
   });
 
   it("rejects malformed envVars without echoing the key or value", async () : Promise<void> => {
-    const { editor, permissionRequests } = await load();
-    const command = editor.tools.find((tool: { name: string; description: string; input: TSchema; options?: { namespace?: string; permission?: string; }; execute: (input: unknown, context: FakeToolContext) => Promise<unknown>; }) : boolean => tool.name === "command");
-    const result = (await command?.execute(
+    const { editor, permissionRequests }: { root: string; } & { context: FakePluginContext; editor: FakeEditor; permissionRequests: PermissionAssertInput[]; } = await load();
+    const command: { name: string; description: string; input: TSchema; options?: { namespace?: string; permission?: string; }; execute: (input: unknown, context: FakeToolContext) => Promise<unknown>; } | undefined = editor.tools.find((tool: { name: string; description: string; input: TSchema; options?: { namespace?: string; permission?: string; }; execute: (input: unknown, context: FakeToolContext) => Promise<unknown>; }) : boolean => tool.name === "command");
+    const result: { content: string; metadata: Record<string, unknown>; } = (await command?.execute(
       {
         command: "node",
         args: ["-e", "process.stdout.write('ran')"],
@@ -381,9 +411,9 @@ describe("plugin execution", () : void => {
   });
 
   it("returns a BLOCKED result for sandbox hard stops", async () : Promise<void> => {
-    const { editor } = await load();
-    const rm = editor.tools.find((tool: { name: string; description: string; input: TSchema; options?: { namespace?: string; permission?: string; }; execute: (input: unknown, context: FakeToolContext) => Promise<unknown>; }) : boolean => tool.name === "rm");
-    const result = (await rm?.execute({ paths: ["."], recursive: true }, makeToolContext())) as {
+    const { editor }: { root: string; } & { context: FakePluginContext; editor: FakeEditor; permissionRequests: PermissionAssertInput[]; } = await load();
+    const rm: { name: string; description: string; input: TSchema; options?: { namespace?: string; permission?: string; }; execute: (input: unknown, context: FakeToolContext) => Promise<unknown>; } | undefined = editor.tools.find((tool: { name: string; description: string; input: TSchema; options?: { namespace?: string; permission?: string; }; execute: (input: unknown, context: FakeToolContext) => Promise<unknown>; }) : boolean => tool.name === "rm");
+    const result: { content: string; metadata: Record<string, unknown>; } = (await rm?.execute({ paths: ["."], recursive: true }, makeToolContext())) as {
       content: string;
       metadata: Record<string, unknown>;
     };
@@ -392,9 +422,9 @@ describe("plugin execution", () : void => {
   });
 
   it("executes a pipe with per-stage permission gates", async () : Promise<void> => {
-    const { editor } = await load();
-    const pipe = editor.tools.find((tool: { name: string; description: string; input: TSchema; options?: { namespace?: string; permission?: string; }; execute: (input: unknown, context: FakeToolContext) => Promise<unknown>; }) : boolean => tool.name === "pipe");
-    const result = (await pipe?.execute(
+    const { editor }: { root: string; } & { context: FakePluginContext; editor: FakeEditor; permissionRequests: PermissionAssertInput[]; } = await load();
+    const pipe: { name: string; description: string; input: TSchema; options?: { namespace?: string; permission?: string; }; execute: (input: unknown, context: FakeToolContext) => Promise<unknown>; } | undefined = editor.tools.find((tool: { name: string; description: string; input: TSchema; options?: { namespace?: string; permission?: string; }; execute: (input: unknown, context: FakeToolContext) => Promise<unknown>; }) : boolean => tool.name === "pipe");
+    const result: { content: string; metadata: Record<string, unknown>; } = (await pipe?.execute(
       { input: "b\na\n", stages: [{ tool: "sort" }, { tool: "uniq" }] },
       makeToolContext(),
     )) as { content: string; metadata: Record<string, unknown> };
@@ -403,14 +433,14 @@ describe("plugin execution", () : void => {
   });
 
   it("propagates permission denials", async () : Promise<void> => {
-    const root = await makeRoot();
+    const root: string = await makeRoot();
     roots.push(root);
-    const harness = makePluginHarness(root);
+    const harness: { context: FakePluginContext; editor: FakeEditor; permissionRequests: PermissionAssertInput[]; } = makePluginHarness(root);
     harness.context.permission.assert = async (): Promise<never> => {
       throw new Error("denied");
     };
     await plugin.setup(harness.context as never);
-    const mkdir = harness.editor.tools.find((tool: { name: string; description: string; input: TSchema; options?: { namespace?: string; permission?: string; }; execute: (input: unknown, context: FakeToolContext) => Promise<unknown>; }) : boolean => tool.name === "mkdir");
+    const mkdir: { name: string; description: string; input: TSchema; options?: { namespace?: string; permission?: string; }; execute: (input: unknown, context: FakeToolContext) => Promise<unknown>; } | undefined = harness.editor.tools.find((tool: { name: string; description: string; input: TSchema; options?: { namespace?: string; permission?: string; }; execute: (input: unknown, context: FakeToolContext) => Promise<unknown>; }) : boolean => tool.name === "mkdir");
     await expect(mkdir?.execute({ path: "one" }, makeToolContext())).rejects.toThrow("denied");
   });
 });

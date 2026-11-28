@@ -55,25 +55,25 @@ interface JobRecord {
   timer?: NodeJS.Timeout;
 }
 
-const DEFAULT_LIMIT = 8;
-const DEFAULT_TTL_MS = 60 * 60 * 1000;
+const DEFAULT_LIMIT: number = 8;
+const DEFAULT_TTL_MS: number = 60 * 60 * 1000;
 /**
  * Finished jobs are kept so `fs.job wait` can return their results. The TTL
  * alone bounds time, not count, so a burst of quick jobs would retain an
  * unbounded number of results and status files. Keep a finite window and evict
  * the oldest finished job before admitting a new one.
  */
-const DEFAULT_MAX_RETAINED_JOBS = 64;
+const DEFAULT_MAX_RETAINED_JOBS: number = 64;
 /** One retained rendered result; larger text is truncated and binary is dropped. */
-const DEFAULT_MAX_RESULT_BYTES = 1024 * 1024;
-const TRUNCATION_MARKER = "\n[truncated]";
+const DEFAULT_MAX_RESULT_BYTES: number = 1024 * 1024;
+const TRUNCATION_MARKER: string = "\n[truncated]";
 /**
  * Owner used by direct `JobManager` callers (unit tests and internal helpers).
  * The plugin always passes the originating host session id, so this namespace
  * cannot collide with a real `ses_…` session and never widens another caller's
  * view.
  */
-const LOCAL_OWNER = "local";
+const LOCAL_OWNER: string = "local";
 
 function snapshot(job: JobRecord): JobStatus {
   return {
@@ -101,8 +101,17 @@ export class JobManager {
   /** Serializes admission so concurrent starts cannot overrun either cap. */
   private admission: Promise<void> = Promise.resolve();
 
+  /**
+   *
+   * @param {JobManagerOptions} options
+   */
   constructor(options: JobManagerOptions = {}) {
-    this.dir = options.dir ?? path.join(os.tmpdir(), "opencode", "fs-jobs", String(process.pid));
+    this.dir = options.dir ?? path.join(
+                                os.tmpdir(),
+                                "opencode",
+                                "fs-jobs",
+                                String(process.pid),
+                              );
     this.limit = options.limit ?? DEFAULT_LIMIT;
     this.ttlMs = options.ttlMs ?? DEFAULT_TTL_MS;
     this.retainedLimit = options.retainedLimit ?? DEFAULT_MAX_RETAINED_JOBS;
@@ -110,15 +119,22 @@ export class JobManager {
     this.now = options.now ?? Date.now;
   }
 
+  /**
+   *
+   * @param {string} tool
+   * @param {(signal: AbortSignal) => Promise<RenderedResult>} run
+   * @param {string} owner
+   * @returns {Promise<JobStatus>}
+   */
   async start(
     tool: string,
     run: (signal: AbortSignal) => Promise<RenderedResult>,
     owner: string = LOCAL_OWNER,
   ): Promise<JobStatus> {
-    const job = await this.admit(tool, owner);
+    const job: JobRecord = await this.admit(tool, owner);
     try {
       await this.write(job);
-    } catch (error) {
+    } catch (error: unknown) {
       this.jobs.delete(job.id);
       throw error;
     }
@@ -128,10 +144,21 @@ export class JobManager {
     return snapshot(job);
   }
 
+  /**
+   *
+   * @param {string} id
+   * @param {string} owner
+   * @returns {JobStatus}
+   */
   status(id: string, owner: string = LOCAL_OWNER): JobStatus {
     return snapshot(this.require(id, owner));
   }
 
+  /**
+   *
+   * @param {string} owner
+   * @returns {JobStatus[]}
+   */
   list(owner: string = LOCAL_OWNER): JobStatus[] {
     return [...this.jobs.values()]
       .filter((job: JobRecord) : boolean => job.owner === owner)
@@ -139,8 +166,15 @@ export class JobManager {
       .map((job: JobRecord) : JobStatus => snapshot(job));
   }
 
+  /**
+   *
+   * @param {string} id
+   * @param {number} timeoutMs
+   * @param {string} owner
+   * @returns {Promise<JobWait>}
+   */
   async wait(id: string, timeoutMs: number, owner: string = LOCAL_OWNER): Promise<JobWait> {
-    const job = this.require(id, owner);
+    const job: JobRecord = this.require(id, owner);
     if (job.state !== "running") {
       // State flips before the final status write in `execute`; await the
       // completion promise so a caller never observes a stale "running" file.
@@ -148,7 +182,7 @@ export class JobManager {
       return { status: snapshot(job), timedOut: false, ...(job.result ? { result: job.result } : {}) };
     }
     await new Promise<void>((resolve: (value: void | PromiseLike<void>) => void) : void => {
-      const timer = setTimeout(resolve, timeoutMs);
+      const timer: NodeJS.Timeout = setTimeout(resolve, timeoutMs);
       void job.done.then(() : void => {
         clearTimeout(timer);
         resolve();
@@ -161,14 +195,23 @@ export class JobManager {
     };
   }
 
+  /**
+   *
+   * @param {string} id
+   * @param {string} owner
+   * @returns {JobStatus}
+   */
   cancel(id: string, owner: string = LOCAL_OWNER): JobStatus {
-    const job = this.require(id, owner);
+    const job: JobRecord = this.require(id, owner);
     if (job.state === "running") job.controller.abort();
     return snapshot(job);
   }
 
+  /**
+   *
+   */
   dispose(): void {
-    for (const job of this.jobs.values()) {
+    for (const job of (((this.jobs.values() as unknown as Iterable<JobRecord>) as unknown as Iterable<JobRecord>) as unknown as Iterable<JobRecord>)) {
       clearTimeout(job.timer);
       if (job.state === "running") job.controller.abort();
     }
@@ -192,7 +235,7 @@ export class JobManager {
       }
       await this.ensureCapacity();
 
-      const id = `job_${randomUUID()}`;
+      const id: string = `job_${randomUUID()}`;
       const job: JobRecord = {
         id,
         tool,
@@ -208,8 +251,13 @@ export class JobManager {
     });
   }
 
+  /**
+   *
+   * @param {() => Promise<T>} task
+   * @returns {Promise<T>}
+   */
   private async withAdmission<T>(task: () => Promise<T>): Promise<T> {
-    const previous = this.admission;
+    const previous: Promise<void> = this.admission;
     let release!: () => void;
     this.admission = new Promise<void>((resolve: (value: void | PromiseLike<void>) => void) : void => {
       release = resolve;
@@ -231,7 +279,7 @@ export class JobManager {
    */
   private async ensureCapacity(): Promise<void> {
     while (this.jobs.size >= this.retainedLimit) {
-      const victim = this.oldestFinished();
+      const victim: JobRecord | undefined = this.oldestFinished();
       if (victim === undefined) {
         throw new FsError(
           `background job retention limit reached (${this.retainedLimit} jobs).`,
@@ -249,9 +297,14 @@ export class JobManager {
     }
   }
 
+  /**
+   *
+   *
+   * @returns {JobRecord | undefined}
+   */
   private oldestFinished(): JobRecord | undefined {
     let oldest: JobRecord | undefined;
-    for (const job of this.jobs.values()) {
+    for (const job of (((this.jobs.values() as unknown as Iterable<JobRecord>) as unknown as Iterable<JobRecord>) as unknown as Iterable<JobRecord>)) {
       if (job.state === "running") continue;
       if (oldest === undefined || (job.finishedAt as number) < (oldest.finishedAt as number)) {
         oldest = job;
@@ -260,19 +313,25 @@ export class JobManager {
     return oldest;
   }
 
+  /**
+   *
+   * @param {JobRecord} job
+   * @param {(signal: AbortSignal) => Promise<RenderedResult>} run
+   * @returns {Promise<void>}
+   */
   private async execute(
     job: JobRecord,
     run: (signal: AbortSignal) => Promise<RenderedResult>,
   ): Promise<void> {
     try {
-      const result = await run(job.controller.signal);
+      const result: RenderedResult = await run(job.controller.signal);
       if (job.controller.signal.aborted) {
         job.state = "cancelled";
       } else {
         job.state = "completed";
         job.result = this.boundResult(result);
       }
-    } catch (error) {
+    } catch (error: unknown) {
       job.state = job.controller.signal.aborted ? "cancelled" : "failed";
       job.error = errorMessage(error);
     } finally {
@@ -283,6 +342,10 @@ export class JobManager {
     }
   }
 
+  /**
+   *
+   * @param {JobRecord} job
+   */
   private armRunningDeadline(job: JobRecord): void {
     job.timer = setTimeout(() : void => {
       job.controller.abort();
@@ -290,6 +353,10 @@ export class JobManager {
     job.timer.unref();
   }
 
+  /**
+   *
+   * @param {JobRecord} job
+   */
   private armCleanup(job: JobRecord): void {
     clearTimeout(job.timer);
     job.timer = setTimeout(() : void => {
@@ -300,14 +367,19 @@ export class JobManager {
     job.timer.unref();
   }
 
+  /**
+   *
+   * @param {JobRecord} job
+   * @returns {Promise<void>}
+   */
   private async write(job: JobRecord): Promise<void> {
     await this.ensureDir();
     // A random, exclusive-create temp name prevents a pre-planted symlink from
     // redirecting the status write (the job id and pid alone are predictable).
-    const temp = `${job.statusPath}.${process.pid}.${randomBytes(6).toString("hex")}.tmp`;
+    const temp: string = `${job.statusPath}.${process.pid}.${randomBytes(6).toString("hex")}.tmp`;
     // Keep sensitive runtime data (raw errors, absolute status path) out of the
     // on-disk file; the owner still gets the rich snapshot from fs.job.
-    const payload = {
+    const payload: { hasResult?: boolean; finishedAt?: number; id: string; tool: string; state: JobState; startedAt: number; } = {
       id: job.id,
       tool: job.tool,
       state: job.state,
@@ -315,11 +387,15 @@ export class JobManager {
       ...(job.finishedAt === undefined ? {} : { finishedAt: job.finishedAt }),
       ...(job.result ? { hasResult: true } : {}),
     };
-    await fs.writeFile(temp, `${JSON.stringify(payload)}\n`, {
+    await fs.writeFile(
+            temp,
+            `${JSON.stringify(payload)}\n`,
+            {
       encoding: "utf8",
       mode: 0o600,
       flag: "wx",
-    });
+    },
+          );
     await fs.chmod(temp, 0o600);
     await fs.rename(temp, job.statusPath);
   }
@@ -334,21 +410,21 @@ export class JobManager {
    * @returns {Promise<void>}
    */
   private async ensureDir(): Promise<void> {
-    const absolute = path.resolve(this.dir);
-    const root = path.parse(absolute).root;
+    const absolute: string = path.resolve(this.dir);
+    const root: string = path.parse(absolute).root;
     if (absolute === root) {
       throw new FsError(`job directory must not be the filesystem root: ${absolute}`, "invalid");
     }
 
-    let current = root;
-    let missing = false;
-    for (const part of path.relative(root, absolute).split(path.sep)) {
+    let current: string = root;
+    let missing: boolean = false;
+    for (const part of (((path.relative(root, absolute).split(path.sep) as unknown as Iterable<string>) as unknown as Iterable<string>) as unknown as Iterable<string>)) {
       current = path.join(current, part);
       if (missing) continue;
       let stats: Awaited<ReturnType<typeof fs.lstat>>;
       try {
         stats = await fs.lstat(current);
-      } catch (error) {
+      } catch (error: unknown) {
         /* v8 ignore next -- a non-missing lstat error is an OS access failure */
         if (!isMissing(error)) throw fromErrno(error, "access");
         missing = true;
@@ -366,19 +442,30 @@ export class JobManager {
     await fs.chmod(absolute, 0o700);
   }
 
+  /**
+   *
+   * @param {RenderedResult} result
+   * @returns {RenderedResult}
+   */
   private boundResult(result: RenderedResult): RenderedResult {
-    const bytes = Buffer.byteLength(result.content, "utf8");
+    const bytes: number = Buffer.byteLength(result.content, "utf8");
     if (bytes <= this.maxResultBytes) return result;
-    const metadata = { ...result.metadata, truncated: true, originalBytes: bytes };
+    const metadata: { truncated: boolean; originalBytes: number; } = { ...result.metadata, truncated: true, originalBytes: bytes };
     if (result.metadata.encoding === "base64") {
       return { content: "", metadata };
     }
-    const limit = Math.max(0, this.maxResultBytes - Buffer.byteLength(TRUNCATION_MARKER, "utf8"));
+    const limit: number = Math.max(0, this.maxResultBytes - Buffer.byteLength(TRUNCATION_MARKER, "utf8"));
     return { content: `${truncateUtf8(result.content, limit)}${TRUNCATION_MARKER}`, metadata };
   }
 
+  /**
+   *
+   * @param {string} id
+   * @param {string} owner
+   * @returns {JobRecord}
+   */
   private require(id: string, owner: string = LOCAL_OWNER): JobRecord {
-    const job = this.jobs.get(id);
+    const job: JobRecord | undefined = this.jobs.get(id);
     if (job === undefined || job.owner !== owner) {
       // Deliberately identical for missing and foreign jobs: a caller without
       // the owner token must not learn that another session's id exists.
@@ -387,16 +474,21 @@ export class JobManager {
     return job;
   }
 
+  /**
+   *
+   *
+   * @returns {number}
+   */
   private runningCount(): number {
-    let count = 0;
-    for (const job of this.jobs.values()) if (job.state === "running") count++;
+    let count: number = 0;
+    for (const job of (((this.jobs.values() as unknown as Iterable<JobRecord>) as unknown as Iterable<JobRecord>) as unknown as Iterable<JobRecord>)) if (job.state === "running") count++;
     return count;
   }
 }
 
 function truncateUtf8(text: string, maxBytes: number): string {
-  const bytes = Buffer.from(text, "utf8");
-  let end = Math.min(bytes.length, maxBytes);
+  const bytes: Buffer<ArrayBuffer> = Buffer.from(text, "utf8");
+  let end: number = Math.min(bytes.length, maxBytes);
   while (end > 0 && (bytes[end]! & 0xc0) === 0x80) end--;
   return bytes.subarray(0, end).toString("utf8");
 }

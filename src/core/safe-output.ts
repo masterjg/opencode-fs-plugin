@@ -6,6 +6,7 @@
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
 import { constants } from "node:fs";
+import type { Stats } from "node:fs";
 import { FsError, errnoCode, fromErrno, isMissing } from "./errors.js";
 import type { PermissionGate } from "./permissions.js";
 import type { ResolvedTarget, Sandbox } from "./sandbox.js";
@@ -47,12 +48,16 @@ export async function openOutput(
   append: boolean = false,
   mode: number = 0o666,
 ): Promise<fs.FileHandle> {
-  const flags = append
+  const flags: number = append
     ? constants.O_WRONLY | constants.O_APPEND | constants.O_CREAT | constants.O_NOFOLLOW
     : constants.O_WRONLY | constants.O_CREAT | constants.O_TRUNC | constants.O_NOFOLLOW;
   try {
-    return await fs.open(full, flags, mode);
-  } catch (error) {
+    return await fs.open(
+                   full,
+                   flags,
+                   mode,
+                 );
+  } catch (error: unknown) {
     throw fromErrno(error);
   }
 }
@@ -82,7 +87,7 @@ export async function writeFully(
   position?: number,
   signal?: AbortSignal,
 ): Promise<void> {
-  let offset = 0;
+  let offset: number = 0;
   while (offset < data.length) {
     throwIfAborted(signal);
     let bytesWritten: number;
@@ -93,7 +98,7 @@ export async function writeFully(
         data.length - offset,
         position === undefined ? undefined : position + offset,
       ));
-    } catch (error) {
+    } catch (error: unknown) {
       throw fromErrno(error);
     }
     if (bytesWritten <= 0) throw new FsError("Short write: no bytes written.", "io");
@@ -102,6 +107,7 @@ export async function writeFully(
 }
 
 /** Write a buffer or stream to an already-resolved output path.
+ * @primary
  *
  * @param {string} full
  * @param {Buffer | AsyncIterable<Buffer>} data
@@ -122,14 +128,28 @@ export async function writeOutput(
   throwIfAborted(signal);
   let handle: fs.FileHandle | undefined;
   try {
-    handle = await openOutput(full, append, mode);
+    handle = await openOutput(
+                     full,
+                     append,
+                     mode,
+                   );
     if (Buffer.isBuffer(data)) {
-      await writeFully(handle, data, undefined, signal);
+      await writeFully(
+              handle,
+              data,
+              undefined,
+              signal,
+            );
     } else {
-      for await (const chunk of data) await writeFully(handle, chunk, undefined, signal);
+      for await (const chunk of (((data as unknown as AsyncIterable<Buffer<ArrayBufferLike>>) as unknown as AsyncIterable<Buffer<ArrayBufferLike>>) as unknown as AsyncIterable<Buffer<ArrayBufferLike>>)) await writeFully(
+                                                                                                                                                                                                                   handle,
+                                                                                                                                                                                                                   chunk,
+                                                                                                                                                                                                                   undefined,
+                                                                                                                                                                                                                   signal,
+                                                                                                                                                                                                                 );
     }
     if (finalMode !== undefined) await handle.chmod(finalMode);
-  } catch (error) {
+  } catch (error: unknown) {
     if (error instanceof FsError) throw error;
     throw fromErrno(error);
   } finally {
@@ -157,16 +177,16 @@ export async function chmodDirectoryNoFollow(full: string, mode: number): Promis
     );
     await handle.chmod(mode);
     return;
-  } catch (error) {
+  } catch (error: unknown) {
     if (errnoCode(error) !== "EACCES") throw fromErrno(error);
     try {
-      const stats = await fs.lstat(full);
+      const stats: Stats = await fs.lstat(full);
       /* v8 ignore next 3 -- final-component swap guard cannot be made deterministic */
       if (!stats.isDirectory()) {
         throw new FsError(`Blocked directory mode: "${full}" is not a directory.`, "archive");
       }
       await fs.chmod(full, mode);
-    } catch (fallbackError) {
+    } catch (fallbackError: unknown) {
       /* v8 ignore next 2 -- fallback OS errors are environment-dependent */
       if (fallbackError instanceof FsError) throw fallbackError;
       /* v8 ignore next -- fallback OS errors are environment-dependent */
@@ -217,11 +237,11 @@ export async function resolveArchiveTarget(
   destination: string,
   kind: ArchiveEntryKind,
 ): Promise<ResolvedTarget> {
-  const target = await sandbox.resolveForCreate(destination);
+  const target: ResolvedTarget = await sandbox.resolveForCreate(destination);
   let stats: Awaited<ReturnType<typeof fs.lstat>> | undefined;
   try {
     stats = await fs.lstat(target.full);
-  } catch (error) {
+  } catch (error: unknown) {
     /* v8 ignore next */
     if (!isMissing(error)) throw fromErrno(error, "access");
   }
@@ -256,7 +276,7 @@ export async function assertArchivePlan(
   plans: readonly ArchivePlan[],
   root: { target: ResolvedTarget; boundary: string },
 ): Promise<void> {
-  const entries = plans.map(({ target, kind }: ArchivePlan) : { target: ResolvedTarget; boundary: string; } => ({
+  const entries: { target: ResolvedTarget; boundary: string; }[] = plans.map(({ target, kind }: ArchivePlan) : { target: ResolvedTarget; boundary: string; } => ({
     target,
     boundary: kind === "directory" ? target.full : outputBoundary(target.full),
   }));
@@ -274,8 +294,8 @@ export async function assertArchivePlan(
 export function finalDirectoryPlans<T extends { target: ResolvedTarget; kind: ArchiveEntryKind }>(
   plans: readonly T[],
 ): T[] {
-  const last = new Map<string, T>();
-  for (const plan of plans) {
+  const last: Map<string, T> = new Map<string, T>();
+  for (const plan of (((plans as unknown as Iterable<T>) as unknown as Iterable<T>) as unknown as Iterable<T>)) {
     if (plan.kind === "directory") last.set(plan.target.full, plan);
   }
   return [...last.values()].sort(
@@ -291,20 +311,20 @@ export function finalDirectoryPlans<T extends { target: ResolvedTarget; kind: Ar
  * @param {readonly ArchivePlan[]} plans
  */
 export function assertArchiveSymlinkPlan(plans: readonly ArchivePlan[]): void {
-  const links = new Set(
+  const links: Set<string> = new Set(
     plans.filter((plan: ArchivePlan) : boolean => plan.kind === "symlink").map((plan: ArchivePlan) : string => plan.target.full),
   );
   if (links.size === 0) return;
-  const seenLinks = new Set<string>();
-  for (const plan of plans) {
-    const full = plan.target.full;
+  const seenLinks: Set<string> = new Set<string>();
+  for (const plan of (((plans as unknown as Iterable<ArchivePlan>) as unknown as Iterable<ArchivePlan>) as unknown as Iterable<ArchivePlan>)) {
+    const full: string = plan.target.full;
     if (links.has(full)) {
       if (plan.kind !== "symlink" || seenLinks.has(full)) {
         throw new FsError(`Blocked archive path: "${full}" collides with a symlink member.`, "archive");
       }
       seenLinks.add(full);
     }
-    for (let parent = path.dirname(full); parent !== path.dirname(parent); parent = path.dirname(parent)) {
+    for (let parent: string = path.dirname(full); parent !== path.dirname(parent); parent = path.dirname(parent)) {
       if (links.has(parent)) {
         throw new FsError(`Blocked archive path: "${full}" is beneath a symlink member.`, "archive");
       }
@@ -325,14 +345,14 @@ export function assertArchiveSymlinkPlan(plans: readonly ArchivePlan[]): void {
  */
 export function archiveSourceName(requested: string, full: string, base: string, root: string): string {
   if (!path.isAbsolute(requested)) {
-    const normalized = path.normalize(requested);
+    const normalized: string = path.normalize(requested);
     if (!path.isAbsolute(normalized) && !normalized.split(path.sep).includes("..")) {
       return normalized;
     }
   } else {
-    const fromBase = relativeMember(base, full);
+    const fromBase: string | undefined = relativeMember(base, full);
     if (fromBase !== undefined) return fromBase;
-    const fromRoot = relativeMember(root, full);
+    const fromRoot: string | undefined = relativeMember(root, full);
     if (fromRoot !== undefined) return fromRoot;
   }
   return path.basename(full);
@@ -340,7 +360,7 @@ export function archiveSourceName(requested: string, full: string, base: string,
 
 function relativeMember(parent: string, child: string): string | undefined {
   if (!isWithinRoot(parent, child)) return undefined;
-  const relative = path.relative(parent, child);
+  const relative: string = path.relative(parent, child);
   return relative === "" ? undefined : relative;
 }
 
@@ -365,6 +385,6 @@ export function assertSafeLinkTarget(linkname: string): void {
  * @returns {boolean}
  */
 export function isWithinRoot(root: string, target: string): boolean {
-  const rel = path.relative(root, target);
+  const rel: string = path.relative(root, target);
   return rel === "" || (!rel.startsWith("..") && !path.isAbsolute(rel));
 }

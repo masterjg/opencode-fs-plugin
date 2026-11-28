@@ -4,13 +4,14 @@
  */
 
 import { Type, type Static } from "@sinclair/typebox";
+import type { TArray, TBoolean, TInteger, TObject, TOptional, TString } from "@sinclair/typebox";
 import { collect, inputStream, lines, readFiles } from "../core/stream.js";
 import { FsError } from "../core/errors.js";
 import { textResult, type ToolSpec } from "../core/types.js";
 import type { IO, RunContext, ToolResult } from "../core/types.js";
 import type { ResolvedTarget } from "../core/sandbox.js";
 
-const Schema = Type.Object(
+const Schema: TObject<{ paths: TOptional<TArray<TString>>; lines: TOptional<TInteger>; skip: TOptional<TInteger>; bytes: TOptional<TInteger>; quiet: TOptional<TBoolean>; verbose: TOptional<TBoolean>; }> = Type.Object(
   {
     paths: Type.Optional(Type.Array(Type.String({ minLength: 1 }), { description: "Files to read. Omit to read stdin." })),
     lines: Type.Optional(Type.Integer({ minimum: 1, description: "Number of lines. Default: 10 (`-n`)." })),
@@ -41,12 +42,12 @@ export const headTool: ToolSpec<Input> = {
     if (input.skip !== undefined && input.bytes !== undefined) {
       throw new FsError("head skip applies to lines, not bytes.", "invalid");
     }
-    const count = input.bytes ?? input.lines ?? 10;
-    const skip = input.skip ?? 0;
-    const paths = input.paths ?? [];
-    const targets = [];
-    for (const requested of paths) {
-      const target = await ctx.sandbox.resolveFollow(requested);
+    const count: number = input.bytes ?? input.lines ?? 10;
+    const skip: number = input.skip ?? 0;
+    const paths: string[] = input.paths ?? [];
+    const targets: Array<{ requested: string; full: string; target: ResolvedTarget }> = [];
+    for (const requested of (((paths as unknown as Iterable<string>) as unknown as Iterable<string>) as unknown as Iterable<string>)) {
+      const target: ResolvedTarget = await ctx.sandbox.resolveFollow(requested);
       targets.push({ requested, full: target.full, target });
     }
     if (targets.length > 0) {
@@ -55,19 +56,27 @@ export const headTool: ToolSpec<Input> = {
 
     const output: Buffer[] = [];
     if (targets.length === 0) {
-      const data = input.bytes !== undefined
+      const data: Buffer<ArrayBufferLike> = input.bytes !== undefined
         ? await collect(await inputStream([], io.stdin), input.bytes)
-        : await takeLines(inputStream([], io.stdin), count, skip);
+        : await takeLines(
+                  inputStream([], io.stdin),
+                  count,
+                  skip,
+                );
       output.push(data);
     } else {
-      for (const target of targets) {
+      for (const target of (((targets as unknown as Iterable<{ requested: string; full: string; target: ResolvedTarget; }>) as unknown as Iterable<{ requested: string; full: string; target: ResolvedTarget; }>) as unknown as Iterable<{ requested: string; full: string; target: ResolvedTarget; }>)) {
         if (input.quiet !== true && (targets.length > 1 || input.verbose === true)) {
           output.push(Buffer.from(`==> ${target.requested} <==\n`));
         }
         output.push(
           input.bytes !== undefined
             ? await collect(readFiles([target.full]), input.bytes)
-            : await takeLines(readFiles([target.full]), count, skip),
+            : await takeLines(
+                      readFiles([target.full]),
+                      count,
+                      skip,
+                    ),
         );
       }
     }
@@ -77,9 +86,9 @@ export const headTool: ToolSpec<Input> = {
 
 async function takeLines(stream: AsyncIterable<Buffer>, count: number, skip: number = 0): Promise<Buffer> {
   const output: string[] = [];
-  let seen = 0;
-  let taken = 0;
-  for await (const line of lines(stream)) {
+  let seen: number = 0;
+  let taken: number = 0;
+  for await (const line of (((lines(stream) as unknown as AsyncIterable<{ text: string; newline: boolean; }>) as unknown as AsyncIterable<{ text: string; newline: boolean; }>) as unknown as AsyncIterable<{ text: string; newline: boolean; }>)) {
     if (seen++ < skip) continue;
     output.push(line.text + (line.newline ? "\n" : ""));
     taken++;

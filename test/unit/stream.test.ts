@@ -20,14 +20,14 @@ import { bufferStream, makeRoot } from "../helpers.js";
 const roots: string[] = [];
 
 afterEach(async () : Promise<void> => {
-  for (const root of roots.splice(0)) await fs.rm(root, { recursive: true, force: true });
+  for (const root of (((roots.splice(0) as unknown as Iterable<string>) as unknown as Iterable<string>) as unknown as Iterable<string>)) await fs.rm(root, { recursive: true, force: true });
 });
 
 describe("stream helpers", () : void => {
   it("reads files and stdin", async () : Promise<void> => {
-    const root = await makeRoot();
+    const root: string = await makeRoot();
     roots.push(root);
-    const file = path.join(root, "a");
+    const file: string = path.join(root, "a");
     await fs.writeFile(file, "hello");
     expect((await collect(readFiles([file]))).toString()).toBe("hello");
     expect((await collect(inputStream([file], undefined))).toString()).toBe("hello");
@@ -36,7 +36,7 @@ describe("stream helpers", () : void => {
   });
 
   it("reports file read errors", async () : Promise<void> => {
-    const root = await makeRoot();
+    const root: string = await makeRoot();
     roots.push(root);
     await expect(collect(readFiles([path.join(root, "missing")]))).rejects.toBeInstanceOf(FsError);
   });
@@ -48,7 +48,7 @@ describe("stream helpers", () : void => {
 
   it("splits lines and preserves missing trailing newlines", async () : Promise<void> => {
     const output: Array<{ text: string; newline: boolean }> = [];
-    for await (const line of lines(bufferStream("a\nb"))) output.push(line);
+    for await (const line of (((lines(bufferStream("a\nb")) as unknown as AsyncIterable<{ text: string; newline: boolean; }>) as unknown as AsyncIterable<{ text: string; newline: boolean; }>) as unknown as AsyncIterable<{ text: string; newline: boolean; }>)) output.push(line);
     expect(output).toEqual([
       { text: "a", newline: true },
       { text: "b", newline: false },
@@ -56,18 +56,22 @@ describe("stream helpers", () : void => {
   });
 
   it("writes buffers and appends", async () : Promise<void> => {
-    const root = await makeRoot();
+    const root: string = await makeRoot();
     roots.push(root);
-    const file = path.join(root, "a");
+    const file: string = path.join(root, "a");
     await writeAll(file, toBuffer("one"));
-    await writeAll(file, toBuffer("two"), true);
+    await writeAll(
+            file,
+            toBuffer("two"),
+            true,
+          );
     expect(await fs.readFile(file, "utf8")).toBe("onetwo");
     await writeAll(file, bufferStream("three"));
     expect(await fs.readFile(file, "utf8")).toBe("three");
   });
 
   it("reports write errors", async () : Promise<void> => {
-    const root = await makeRoot();
+    const root: string = await makeRoot();
     roots.push(root);
     await expect(writeAll(root, toBuffer("x"))).rejects.toBeInstanceOf(FsError);
   });

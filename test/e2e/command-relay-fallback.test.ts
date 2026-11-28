@@ -4,6 +4,7 @@
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type * as NodeFs from "node:fs";
 import * as fs from "node:fs/promises";
 import { Sandbox } from "../../src/core/sandbox.js";
 import { commandTool } from "../../src/tools/command.js";
@@ -24,7 +25,7 @@ interface MockState {
   closed: number;
 }
 
-const state = vi.hoisted<MockState>(() : { calls: never[]; socketExisted: never[]; docs: never[]; spawns: number; closed: number; } => ({
+const state: MockState = vi.hoisted<MockState>(() : { calls: never[]; socketExisted: never[]; docs: never[]; spawns: number; closed: number; } => ({
   calls: [],
   socketExisted: [],
   docs: [],
@@ -33,7 +34,7 @@ const state = vi.hoisted<MockState>(() : { calls: never[]; socketExisted: never[
 }));
 
 vi.mock("procage", async () : Promise<{ Policy: typeof Policy; Cage: typeof Cage; CapabilityGapError: typeof CapabilityGapError; }> => {
-  const { existsSync } = await import("node:fs");
+  const { existsSync }: typeof NodeFs = await import("node:fs");
 
   class CapabilityGapError extends Error {
     readonly gaps: Array<{ construct: string; kind: string }>;
@@ -103,31 +104,31 @@ beforeEach(() : void => {
 });
 
 afterEach(async () : Promise<void> => {
-  for (const root of roots.splice(0)) await fs.rm(root, { recursive: true, force: true });
+  for (const root of (((roots.splice(0) as unknown as Iterable<string>) as unknown as Iterable<string>) as unknown as Iterable<string>)) await fs.rm(root, { recursive: true, force: true });
 });
 
 describe("command relay fallback", () : void => {
   it("starts the relay first, then retries with networking disabled on an unsupported backend", async () : Promise<void> => {
-    const root = await makeRoot("fs-command-relay-fallback-");
+    const root: string = await makeRoot("fs-command-relay-fallback-");
     roots.push(root);
-    const sb = await Sandbox.create(root);
-    const result = await runSpec(
+    const sb: Sandbox = await Sandbox.create(root);
+    const result: RunSpecResult<{ timeoutMs?: number; args?: string[]; cwd?: string; stdin?: string; envVars?: { [x: string]: unknown; }; command: string; }> = await runSpec(
       commandTool,
       { command: "node", args: ["-e", "process.stdout.write('ignored')"] },
       sb,
       { allowCommands: ["node"] },
     );
-    const body = JSON.parse(result.result.stdout.toString()) as Record<string, unknown>;
+    const body: Record<string, unknown> = JSON.parse(result.result.stdout.toString()) as Record<string, unknown>;
 
     expect(body).toMatchObject({ stdout: "fallback", exitCode: 0, networkMode: "disabled", network: false });
     expect(body.networkReason).toMatch(/net-relay/);
 
     expect(state.calls).toHaveLength(2);
-    const first = state.calls[0]!;
+    const first: CageCall = state.calls[0]!;
     expect(first.relay_control_socket).toEqual(expect.any(String));
     expect(first.relay_run_id).toEqual(expect.stringMatching(/^\d+$/));
     expect(state.socketExisted[0]).toBe(true);
-    const runId = BigInt(first.relay_run_id as string);
+    const runId: bigint = BigInt(first.relay_run_id as string);
     expect(runId).toBeGreaterThanOrEqual(0n);
     expect(runId).toBeLessThanOrEqual(0xffff_ffff_ffff_ffffn);
     expect(state.calls[1]).not.toHaveProperty("relay_control_socket");
@@ -137,7 +138,7 @@ describe("command relay fallback", () : void => {
     // replaced by procage, and the fallback keeps Network::None. Neither
     // grants resolver sockets or a macOS resolver exception.
     expect(state.docs).toHaveLength(2);
-    for (const doc of state.docs) {
+    for (const doc of (((state.docs as unknown as Iterable<{ net?: unknown; ipc?: { unix_sockets?: unknown[]; }; }>) as unknown as Iterable<{ net?: unknown; ipc?: { unix_sockets?: unknown[]; }; }>) as unknown as Iterable<{ net?: unknown; ipc?: { unix_sockets?: unknown[]; }; }>)) {
       expect(doc.net).toBe("none");
       expect(doc.ipc?.unix_sockets).toEqual([]);
     }

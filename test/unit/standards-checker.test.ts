@@ -10,7 +10,39 @@ import { analyzeSource, validateConfig } from "../../scripts/check-standards.mjs
 // eslint-disable-next-line n/no-missing-import -- the checker is an ESM script without declarations
 import { checkJSDocSource } from "../../scripts/check-jsdoc-types.mjs";
 
-const config = {
+interface Budget {
+  maxLines: number;
+  maxFunctions: number;
+  maxComplexity: number;
+  maxExports: number;
+  maxPrimary: number;
+}
+
+interface Config {
+  budgets: { src: Budget; test: Budget };
+  primary: { src: number; test: number; "src/tools": number };
+  directories: {
+    "src/core": number;
+    "src/tools": number;
+    "test/e2e": number;
+    "test/unit": number;
+    test: number;
+  };
+}
+
+interface Analysis {
+  metrics: {
+    file: string;
+    lines: number;
+    functions: number;
+    complexity: number;
+    exports: number;
+    primary: number;
+  };
+  problems: string[];
+}
+
+const config: Config = {
   budgets: {
     src: { maxLines: 900, maxFunctions: 400, maxComplexity: 260, maxExports: 25, maxPrimary: 1 },
     test: { maxLines: 1800, maxFunctions: 500, maxComplexity: 260, maxExports: 12, maxPrimary: 1 },
@@ -19,13 +51,22 @@ const config = {
   directories: { "src/core": 20, "src/tools": 65, "test/e2e": 40, "test/unit": 20, test: 10 },
 };
 
+const analyze: (sourceFile: ts.SourceFile, relative: string, settings: Config) => Analysis = analyzeSource;
+const validate: (raw: unknown) => Config = validateConfig;
+const checkJSDoc: (sourceFile: ts.SourceFile) => string[] = checkJSDocSource;
+
 function parse(text: string): ts.SourceFile {
-  return ts.createSourceFile("fixture.ts", text, ts.ScriptTarget.Latest, true);
+  return ts.createSourceFile(
+           "fixture.ts",
+           text,
+           ts.ScriptTarget.Latest,
+           true,
+         );
 }
 
-describe("standards checker", () => {
-  it("counts every exported symbol once", () => {
-    const result = analyzeSource(
+describe("standards checker", () : void => {
+  it("counts every exported symbol once", () : void => {
+    const result: Analysis = analyze(
       parse(`
         export interface A {}
         export type B = string;
@@ -40,8 +81,8 @@ describe("standards checker", () => {
     expect(result.metrics.exports).toBe(6);
   });
 
-  it("counts callbacks and their complexity without double counting", () => {
-    const result = analyzeSource(
+  it("counts callbacks and their complexity without double counting", () : void => {
+    const result: Analysis = analyze(
       parse("export const f = (): number => { const g = (): number => 1; return g(); };"),
       "src/fixture.ts",
       config,
@@ -50,8 +91,8 @@ describe("standards checker", () => {
     expect(result.metrics.complexity).toBe(2);
   });
 
-  it("flags extra primary declarations and nested function declarations", () => {
-    const result = analyzeSource(
+  it("flags extra primary declarations and nested function declarations", () : void => {
+    const result: Analysis = analyze(
       parse(`
         export class A {}
         export default class B {}
@@ -64,18 +105,18 @@ describe("standards checker", () => {
       config,
     );
     expect(result.problems).toContain("src/fixture.ts: 2 primary exports exceeds 1");
-    expect(result.problems.some((problem) => problem.includes("nested function declaration"))).toBe(true);
+    expect(result.problems.some((problem: string) : boolean => problem.includes("nested function declaration"))).toBe(true);
   });
 
-  it("rejects malformed budgets", () => {
-    expect(() => validateConfig({})).toThrow("budgets is required");
-    expect(() =>
-      validateConfig({ budgets: { src: {}, test: config.budgets.test }, primary: {}, directories: {} }),
+  it("rejects malformed budgets", () : void => {
+    expect(() : void => validate({})).toThrow("budgets is required");
+    expect(() : void =>
+      validate({ budgets: { src: {}, test: config.budgets.test }, primary: {}, directories: {} }),
     ).toThrow("budgets.src.maxLines must be a positive integer");
   });
 
-  it("checks JSDoc names, optional/rest shape and return types", () => {
-    const source = parse(`
+  it("checks JSDoc names, optional/rest shape and return types", () : void => {
+    const source: ts.SourceFile = parse(`
       /**
        * @param {string} missing
        * @returns {number}
@@ -91,9 +132,34 @@ describe("standards checker", () => {
         return String(count) + values.join("");
       }
     `);
-    const problems = checkJSDocSource(source);
-    expect(problems.some((problem) => problem.includes("missing does not name a parameter"))).toBe(true);
-    expect(problems.some((problem) => problem.includes("@returns"))).toBe(true);
-    expect(problems.some((problem) => problem.includes("second"))).toBe(false);
+    const problems: string[] = checkJSDoc(source);
+    expect(problems.some((problem: string) : boolean => problem.includes("missing does not name a parameter"))).toBe(true);
+    expect(problems.some((problem: string) : boolean => problem.includes("@returns"))).toBe(true);
+    expect(problems.some((problem: string) : boolean => problem.includes("second"))).toBe(false);
+  });
+
+  it("flags more than two in-line arguments or collection items", () : void => {
+    const result: Analysis = analyze(
+      parse("const value: number = f(1, 2, 3); const items: number[] = [1, 2, 3];"),
+      "src/fixture.ts",
+      config,
+    );
+    expect(result.problems.filter((problem: string) : boolean => problem.includes("one per line"))).toHaveLength(2);
+  });
+
+  it("rejects missing tags and destructured type mismatches", () : void => {
+    const source: ts.SourceFile = parse(`
+      /** @returns {void} */
+      function missing(value: string): void {}
+
+      /**
+       * @param {string} options.name
+       * @returns {void}
+       */
+      function nested({ name }: { name: number }): void {}
+    `);
+    const problems: string[] = checkJSDoc(source);
+    expect(problems.some((problem: string) : boolean => problem.includes("missing @param value"))).toBe(true);
+    expect(problems.some((problem: string) : boolean => problem.includes("options.name"))).toBe(true);
   });
 });

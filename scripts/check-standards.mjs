@@ -176,8 +176,11 @@ function exportCount(sourceFile) {
 /** @param {ts.SourceFile} sourceFile @returns {number} */
 function primaryCount(sourceFile) {
   let count = 0;
+  const hasPrimaryTag = (node) =>
+    ts.getJSDocTags(node).some((tag) => tag.tagName.text === "primary");
   for (const statement of sourceFile.statements) {
     if (ts.isExportAssignment(statement)) count++;
+    if (ts.isFunctionDeclaration(statement) && isExported(statement) && hasPrimaryTag(statement)) count++;
     if (ts.isClassDeclaration(statement) && isExported(statement)) count++;
     if (ts.isVariableStatement(statement) && isExported(statement)) {
       for (const declaration of statement.declarationList.declarations) {
@@ -187,6 +190,31 @@ function primaryCount(sourceFile) {
     }
   }
   return count;
+}
+
+/** @param {ts.SourceFile} sourceFile @param {string} relative @returns {string[]} */
+function layoutProblems(sourceFile, relative) {
+  const problems = [];
+  const visit = (node) => {
+    const items = ts.isCallExpression(node) || ts.isNewExpression(node)
+      ? node.arguments ?? []
+      : ts.isArrayLiteralExpression(node)
+        ? node.elements
+        : undefined;
+    if (items !== undefined && items.length > 2) {
+      for (let index = 1; index < items.length; index++) {
+        const previous = sourceFile.getLineAndCharacterOfPosition(items[index - 1].getEnd()).line;
+        const current = sourceFile.getLineAndCharacterOfPosition(items[index].getStart()).line;
+        if (previous === current) {
+          problems.push(`${relative}:${current + 1} more than two arguments/items must be one per line`);
+          break;
+        }
+      }
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(sourceFile);
+  return problems;
 }
 
 /** @param {ts.SourceFile} sourceFile @param {string} relative @returns {string[]} */
@@ -224,18 +252,28 @@ function importProblems(sourceFile, relative) {
 export function analyzeSource(sourceFile, relative, config) {
   const scope = relative.startsWith("test/") ? "test" : "src";
   const budget = config.budgets[scope];
-  const problems = importProblems(sourceFile, relative);
+  const problems = [...importProblems(sourceFile, relative), ...layoutProblems(sourceFile, relative)];
   let functions = 0;
+  let namedFunctions = 0;
   let complexityTotal = 0;
   let nestedDeclarations = 0;
-  let unannotatedLocals = 0;
   const visit = (node) => {
     if (ts.isFunctionLike(node) && !isTypeOnly(node)) {
       functions++;
       complexityTotal += complexity(node);
+      if (
+        (ts.isFunctionDeclaration(node) && node.name !== undefined) ||
+        ts.isMethodDeclaration(node) ||
+        ts.isGetAccessorDeclaration(node) ||
+        ts.isSetAccessorDeclaration(node) ||
+        ts.isConstructorDeclaration(node) ||
+        (ts.isFunctionExpression(node) && node.name !== undefined) ||
+        (ts.isArrowFunction(node) && ts.isVariableDeclaration(node.parent) && ts.isIdentifier(node.parent.name))
+      ) {
+        namedFunctions++;
+      }
     }
     if (ts.isFunctionDeclaration(node) && node.parent !== sourceFile) nestedDeclarations++;
-    if (ts.isVariableDeclaration(node) && !node.type) unannotatedLocals++;
     ts.forEachChild(node, visit);
   };
   visit(sourceFile);
@@ -247,13 +285,13 @@ export function analyzeSource(sourceFile, relative, config) {
     file: relative,
     lines,
     functions,
+    namedFunctions,
     complexity: complexityTotal,
     exports,
     primary,
-    unannotatedLocals,
   };
   if (lines > budget.maxLines) problems.push(`${relative}: ${lines} lines exceeds ${budget.maxLines}`);
-  if (functions > budget.maxFunctions) problems.push(`${relative}: ${functions} functions exceeds ${budget.maxFunctions}`);
+  if (namedFunctions > budget.maxFunctions) problems.push(`${relative}: ${namedFunctions} named functions exceeds ${budget.maxFunctions}`);
   if (complexityTotal > budget.maxComplexity) problems.push(`${relative}: summed complexity ${complexityTotal} exceeds ${budget.maxComplexity}`);
   if (exports > budget.maxExports) problems.push(`${relative}: ${exports} exports exceeds ${budget.maxExports}`);
   if (primary > primaryBudget) problems.push(`${relative}: ${primary} primary exports exceeds ${primaryBudget}`);
@@ -267,36 +305,41 @@ function annotationProblems(sourceFile, node) {
   const where = `${path.relative(repoRoot, sourceFile.fileName)}:${line}`;
   const problems = [];
   if (ts.isFunctionLike(node) && !isTypeOnly(node) && !ts.isSetAccessorDeclaration(node)) {
-    const inline =
-      (ts.isCallExpression(node.parent) || ts.isNewExpression(node.parent)) &&
-      node.parent.arguments?.includes(node) === true;
-    if (!inline) {
-      for (const parameter of node.parameters) {
-        if (!parameter.type && ts.isIdentifier(parameter.name)) {
-          problems.push(`${where} parameter ${parameter.name.getText()} needs an explicit type`);
-        }
+    for (const parameter of node.parameters) {
+      if (!parameter.type) {
+        problems.push(`${where} parameter ${parameter.name.getText()} needs an explicit type`);
       }
-      if (!node.type && !ts.isConstructorDeclaration(node)) {
-        problems.push(`${where} ${node.name?.getText() ?? "function"} needs an explicit return type`);
-      }
+    }
+    if (!node.type && !ts.isConstructorDeclaration(node)) {
+      problems.push(`${where} ${node.name?.getText() ?? "function"} needs an explicit return type`);
     }
   }
   if (ts.isPropertyDeclaration(node) && !node.type) problems.push(`${where} field ${node.name.getText()} needs an explicit type`);
-  if (ts.isVariableStatement(node) && node.parent === sourceFile) {
-    const mutable = (node.declarationList.flags & ts.NodeFlags.Const) === 0;
-    for (const declaration of node.declarationList.declarations) {
-      if (declaration.type) continue;
-      if (
-        declaration.initializer &&
-        (ts.isArrowFunction(declaration.initializer) ||
-          ts.isFunctionExpression(declaration.initializer) ||
-          (ts.isAsExpression(declaration.initializer) &&
-            declaration.initializer.type.getText() === "const"))
-      ) {
-        continue;
+  if (ts.isCatchClause(node) && node.variable && !node.variable.type) {
+    problems.push(`${where} catch binding ${node.variable.name.getText()} needs an explicit type`);
+  }
+  if (ts.isVariableDeclaration(node) && !node.type) {
+    const initializer = node.initializer;
+    if (
+      initializer &&
+      (ts.isArrowFunction(initializer) ||
+        ts.isFunctionExpression(initializer) ||
+        (ts.isAsExpression(initializer) && initializer.type.getText() === "const"))
+    ) {
+      return problems;
+    }
+    const container = node.parent.parent;
+    if (ts.isForOfStatement(container) || ts.isForInStatement(container)) {
+      let source = container.expression;
+      while (ts.isParenthesizedExpression(source)) source = source.expression;
+      const typedIdentifier =
+        ts.isIdentifier(source) ||
+        (ts.isPropertyAccessExpression(source) && ts.isIdentifier(source.expression));
+      if (!typedIdentifier && !ts.isAsExpression(source) && !ts.isTypeAssertionExpression(source)) {
+        problems.push(`${where} loop source needs an explicit type`);
       }
-      if (!isExported(node) && !mutable) continue;
-      problems.push(`${where} binding ${declaration.name.getText()} needs an explicit type`);
+    } else {
+      problems.push(`${where} binding ${node.name.getText()} needs an explicit type`);
     }
   }
   return problems;

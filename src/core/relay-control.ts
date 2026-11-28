@@ -20,25 +20,26 @@ import {
   type RelayDecisionRequest,
   type RelayVerdict,
 } from "./relay-protocol.js";
+import type { RelayHello } from "./relay-protocol.js";
 
-export const RELAY_CONTROL_MAX_INFLIGHT = 64 as const;
+export const RELAY_CONTROL_MAX_INFLIGHT: number = 64 as const;
 /**
  * Completed decision ids retained to reject a replay. procage allocates ids
  * monotonically and never reuses one, so only a recent duplicate can be a
  * protocol error; older ids are forgotten to keep a long run's memory
  * bounded. The Rust client keeps its own bounded late-answer queue.
  */
-export const RELAY_CONTROL_DECIDED_HISTORY = 1024 as const;
+export const RELAY_CONTROL_DECIDED_HISTORY: number = 1024 as const;
 /**
  * Permission prompts are interactive, so the default is generous. The caller
  * can lower it; every timeout resolves to a deny.
  */
-export const RELAY_CONTROL_REQUEST_TIMEOUT_MS = 60_000 as const;
-export const RELAY_CONTROL_HANDSHAKE_TIMEOUT_MS = 5_000 as const;
+export const RELAY_CONTROL_REQUEST_TIMEOUT_MS: number = 60_000 as const;
+export const RELAY_CONTROL_HANDSHAKE_TIMEOUT_MS: number = 5_000 as const;
 
-const DIR_PREFIX = "opencode-relay-";
-const SOCKET_NAME = "control.sock";
-const MAX_TIMER_MS = 2_147_483_647;
+const DIR_PREFIX: string = "opencode-relay-";
+const SOCKET_NAME: string = "control.sock";
+const MAX_TIMER_MS: number = 2_147_483_647;
 
 export interface RelayControlOptions {
   /** The run id HELLO must carry and HELLO_ACK echoes. */
@@ -98,9 +99,19 @@ export class RelayControlServer {
   private connected: boolean = false;
   private started: boolean = false;
 
+  /**
+   *
+   * @param {RelayControlOptions} options
+   */
   constructor(options: RelayControlOptions) {
     this.runId = normalizeRunId(options.runId);
-    this.maxInflight = integerOption(options.maxInflight, RELAY_CONTROL_MAX_INFLIGHT, 1, 0xffffffff, "maxInflight");
+    this.maxInflight = integerOption(
+                         options.maxInflight,
+                         RELAY_CONTROL_MAX_INFLIGHT,
+                         1,
+                         0xffffffff,
+                         "maxInflight",
+                       );
     this.requestTimeoutMs = integerOption(
       options.requestTimeoutMs,
       RELAY_CONTROL_REQUEST_TIMEOUT_MS,
@@ -145,16 +156,16 @@ export class RelayControlServer {
     }
     this.started = true;
 
-    let dir = "";
+    let dir: string = "";
     try {
       dir = await fs.mkdtemp(path.join(this.baseDir, DIR_PREFIX));
       await fs.chmod(dir, 0o700);
-      const socketPath = path.join(dir, SOCKET_NAME);
-      const server = net.createServer((socket: net.Socket) : void => this.accept(socket));
+      const socketPath: string = path.join(dir, SOCKET_NAME);
+      const server: net.Server = net.createServer((socket: net.Socket) : void => this.accept(socket));
       server.on("error", () : void => {});
       this.server = server;
       await new Promise<void>((resolve: (value: void | PromiseLike<void>) => void, reject: (reason?: unknown) => void) : void => {
-        const onError = (error: Error): void => {
+        const onError: (error: Error) => void = (error: Error): void => {
           reject(error);
         };
         server.once("error", onError);
@@ -167,12 +178,12 @@ export class RelayControlServer {
       this.dir = dir;
       this.socketPath = socketPath;
       return socketPath;
-    } catch (error) {
+    } catch (error: unknown) {
       // A bind that fails after accepting a client must not leak the session or
       // its socket: end it first, then close the listener and remove the dir.
       if (this.session !== undefined) this.endSession(this.session);
       this.connected = false;
-      const server = this.server as net.Server | undefined;
+      const server: net.Server | undefined = this.server as net.Server | undefined;
       if (server !== undefined) {
         await new Promise<void>((resolve: (value: void | PromiseLike<void>) => void) : void => {
           server.close(() : void => resolve());
@@ -193,17 +204,21 @@ export class RelayControlServer {
   async close(): Promise<void> {
     if (!this.started) return;
     this.started = false;
-    const session = this.session;
+    const session: ControlSession | undefined = this.session;
     if (session !== undefined) this.endSession(session);
     await new Promise<void>((resolve: (value: void | PromiseLike<void>) => void) : void => {
       this.server.close(() : void => resolve());
     });
-    const dir = this.dir;
+    const dir: string = this.dir;
     this.dir = "";
     await fs.rm(dir, { recursive: true, force: true });
     this.socketPath = "";
   }
 
+  /**
+   *
+   * @param {net.Socket} socket
+   */
   private accept(socket: net.Socket): void {
     if (this.connected) {
       socket.destroy();
@@ -214,7 +229,7 @@ export class RelayControlServer {
 
     // eslint-disable-next-line prefer-const -- the timer closure needs the binding before initialization
     let session: ControlSession;
-    const handshakeTimer = setTimeout(() : void => this.endSession(session), this.handshakeTimeoutMs);
+    const handshakeTimer: NodeJS.Timeout = setTimeout(() : void => this.endSession(session), this.handshakeTimeoutMs);
     handshakeTimer.unref();
     session = {
       socket,
@@ -233,9 +248,14 @@ export class RelayControlServer {
     socket.on("close", () : void => this.endSession(session));
   }
 
+  /**
+   *
+   * @param {ControlSession} session
+   * @param {Buffer} chunk
+   */
   private onData(session: ControlSession, chunk: Buffer): void {
     try {
-      for (const payload of session.reader.push(chunk)) {
+      for (const payload of (((session.reader.push(chunk) as unknown as Iterable<Buffer<ArrayBufferLike>>) as unknown as Iterable<Buffer<ArrayBufferLike>>) as unknown as Iterable<Buffer<ArrayBufferLike>>)) {
         this.dispatch(session, payload);
       }
     } catch {
@@ -243,8 +263,13 @@ export class RelayControlServer {
     }
   }
 
+  /**
+   *
+   * @param {ControlSession} session
+   * @param {Buffer} payload
+   */
   private dispatch(session: ControlSession, payload: Buffer): void {
-    const type = payload.readUInt8(0);
+    const type: number = payload.readUInt8(0);
     if (type === RELAY_HELLO) {
       this.onHello(session, payload);
       return;
@@ -256,8 +281,13 @@ export class RelayControlServer {
     throw new RelayProtocolError(`unexpected relay message type: ${type}`);
   }
 
+  /**
+   *
+   * @param {ControlSession} session
+   * @param {Buffer} payload
+   */
   private onHello(session: ControlSession, payload: Buffer): void {
-    const hello = decodeHello(payload);
+    const hello: RelayHello = decodeHello(payload);
     if (session.hello) {
       throw new RelayProtocolError("duplicate HELLO");
     }
@@ -269,11 +299,16 @@ export class RelayControlServer {
     session.socket.write(encodeHelloAck(this.runId, this.maxInflight));
   }
 
+  /**
+   *
+   * @param {ControlSession} session
+   * @param {Buffer} payload
+   */
   private onRequest(session: ControlSession, payload: Buffer): void {
     if (!session.hello) {
       throw new RelayProtocolError("DECIDE_REQ before HELLO");
     }
-    const request = decodeDecisionRequest(payload);
+    const request: RelayDecisionRequest = decodeDecisionRequest(payload);
     if (session.active.has(request.id)) {
       throw new RelayProtocolError(`duplicate in-flight decision id: ${request.id}`);
     }
@@ -281,27 +316,60 @@ export class RelayControlServer {
       throw new RelayProtocolError(`stale decision id: ${request.id}`);
     }
     if (session.active.size >= this.maxInflight) {
-      this.settle(session, request.id, 0, "inflight limit");
+      this.settle(
+        session,
+        request.id,
+        0,
+        "inflight limit",
+      );
       return;
     }
 
-    const timer = setTimeout(() : void => this.settle(session, request.id, 0, "decision timeout"), this.requestTimeoutMs);
+    const timer: NodeJS.Timeout = setTimeout(() : void => this.settle(
+                                                            session,
+                                                            request.id,
+                                                            0,
+                                                            "decision timeout",
+                                                          ), this.requestTimeoutMs);
     timer.unref();
     session.active.set(request.id, { timer });
     void this.evaluate(session, request);
   }
 
+  /**
+   *
+   * @param {ControlSession} session
+   * @param {RelayDecisionRequest} request
+   * @returns {Promise<void>}
+   */
   private async evaluate(session: ControlSession, request: RelayDecisionRequest): Promise<void> {
     try {
       await this.assertNetwork(request.resource);
-      this.settle(session, request.id, 1, "allowed");
-    } catch (error) {
-      this.settle(session, request.id, 0, denyReason(error));
+      this.settle(
+        session,
+        request.id,
+        1,
+        "allowed",
+      );
+    } catch (error: unknown) {
+      this.settle(
+        session,
+        request.id,
+        0,
+        denyReason(error),
+      );
     }
   }
 
+  /**
+   *
+   * @param {ControlSession} session
+   * @param {bigint} id
+   * @param {RelayVerdict} verdict
+   * @param {string} reason
+   */
   private settle(session: ControlSession, id: bigint, verdict: RelayVerdict, reason: string): void {
-    const pending = session.active.get(id);
+    const pending: PendingDecision | undefined = session.active.get(id);
     if (pending !== undefined) {
       session.active.delete(id);
       clearTimeout(pending.timer);
@@ -309,7 +377,7 @@ export class RelayControlServer {
     if (session.decided.has(id)) return;
     session.decided.set(id, true);
     while (session.decided.size > RELAY_CONTROL_DECIDED_HISTORY) {
-      const oldest = session.decided.keys().next();
+      const oldest: IteratorResult<bigint, undefined> = session.decided.keys().next();
       /* v8 ignore next -- size > cap guarantees one entry */
       if (oldest.done === true) break;
       session.decided.delete(oldest.value);
@@ -318,11 +386,15 @@ export class RelayControlServer {
     session.socket.write(encodeDecisionResponse({ id, verdict, reason }));
   }
 
+  /**
+   *
+   * @param {ControlSession} session
+   */
   private endSession(session: ControlSession): void {
     if (session.closed) return;
     session.closed = true;
     clearTimeout(session.handshakeTimer);
-    for (const pending of session.active.values()) clearTimeout(pending.timer);
+    for (const pending of (((session.active.values() as unknown as Iterable<PendingDecision>) as unknown as Iterable<PendingDecision>) as unknown as Iterable<PendingDecision>)) clearTimeout(pending.timer);
     session.active.clear();
     session.socket.destroy();
     this.session = undefined;
@@ -351,6 +423,6 @@ function integerOption(
 }
 
 function denyReason(error: unknown): string {
-  const text = errorMessage(error).trim();
+  const text: string = errorMessage(error).trim();
   return text.length === 0 ? "permission denied" : text;
 }

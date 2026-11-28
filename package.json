@@ -1,6 +1,6 @@
 {
   "name": "opencode-fs-plugin",
-  "version": "3.7.17",
+  "version": "3.7.18",
   "type": "module",
   "engines": {
     "node": ">=22.22.2"

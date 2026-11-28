@@ -4,13 +4,14 @@
  */
 
 import { Type, type Static } from "@sinclair/typebox";
+import type { TArray, TInteger, TObject, TOptional, TString } from "@sinclair/typebox";
 import { mapLimit } from "../core/parallel.js";
 import { collect, inputStream } from "../core/stream.js";
 import { textResult, type ToolSpec } from "../core/types.js";
 import type { IO, RunContext, ToolResult } from "../core/types.js";
 import type { ResolvedTarget } from "../core/sandbox.js";
 
-const Schema = Type.Object(
+const Schema: TObject<{ paths: TOptional<TArray<TString>>; minLength: TOptional<TInteger>; }> = Type.Object(
   {
     paths: Type.Optional(Type.Array(Type.String({ minLength: 1 }), { description: "Files to scan. Omit to read stdin." })),
     minLength: Type.Optional(
@@ -30,30 +31,35 @@ export const stringsTool: ToolSpec<Input> = {
   pipeable: "source",
   mutates: false,
   async run(ctx: RunContext, input: { minLength?: number; paths?: string[]; }, io: IO) : Promise<ToolResult> {
-    const targets = [];
-    for (const requested of input.paths ?? []) {
-      const target = await ctx.sandbox.resolveFollow(requested);
+    const targets: Array<{ requested: string; full: string; target: ResolvedTarget }> = [];
+    for (const requested of (((input.paths ?? [] as unknown as Iterable<string>) as unknown as Iterable<string>) as unknown as Iterable<string>)) {
+      const target: ResolvedTarget = await ctx.sandbox.resolveFollow(requested);
       targets.push({ requested, full: target.full, target });
     }
     if (targets.length > 0) {
       await ctx.permission.assert(targets.map(({ target }: { requested: string; full: string; target: ResolvedTarget; }) : { target: ResolvedTarget; boundary: string; } => ({ target, boundary: target.full })));
     }
-    const minLength = input.minLength ?? 4;
+    const minLength: number = input.minLength ?? 4;
 
     if (targets.length === 0) {
-      const data = await collect(inputStream([], io.stdin));
+      const data: Buffer<ArrayBufferLike> = await collect(inputStream([], io.stdin));
       return textResult(extract(data, minLength), { files: 0 });
     }
 
-    const chunks = await mapLimit(targets, ctx.concurrency, async ({ full }: { requested: string; full: string; target: ResolvedTarget; }) : Promise<string> => {
+    const chunks: string[] = await mapLimit(
+                                     targets,
+                                     ctx.concurrency,
+                                     async ({ full }: { requested: string; full: string; target: ResolvedTarget; }) : Promise<string> => {
       return extract(await collect(inputStream([full], undefined)), minLength);
-    }, ctx.signal);
+    },
+                                     ctx.signal,
+                                   );
     return textResult(chunks.join(""), { files: targets.length });
   },
 };
 
 function extract(data: Buffer, minLength: number): string {
-  const text = data.toString("latin1");
-  const matches = text.match(new RegExp(`[\\x20-\\x7e]{${minLength},}`, "g")) ?? [];
+  const text: string = data.toString("latin1");
+  const matches: [] | RegExpMatchArray = text.match(new RegExp(`[\\x20-\\x7e]{${minLength},}`, "g")) ?? [];
   return matches.length === 0 ? "" : `${matches.join("\n")}\n`;
 }

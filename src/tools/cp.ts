@@ -4,8 +4,10 @@
  */
 
 import { Type, type Static } from "@sinclair/typebox";
+import type { TArray, TBoolean, TObject, TOptional, TString } from "@sinclair/typebox";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
+import type { BigIntStats, Stats } from "node:fs";
 import { sourcesFrom } from "../core/aliases.js";
 import { FsError, fromErrno, isMissing } from "../core/errors.js";
 import { copyTree, isSubpath, num } from "../core/fsutil.js";
@@ -14,7 +16,7 @@ import { textResult, type ToolSpec } from "../core/types.js";
 import type { RunContext, ToolResult } from "../core/types.js";
 import type { ResolvedTarget } from "../core/sandbox.js";
 
-const Schema = Type.Object(
+const Schema: TObject<{ sources: TOptional<TArray<TString>>; source: TOptional<TString>; destination: TString; recursive: TOptional<TBoolean>; archive: TOptional<TBoolean>; force: TOptional<TBoolean>; noClobber: TOptional<TBoolean>; update: TOptional<TBoolean>; preserve: TOptional<TBoolean>; dereference: TOptional<TBoolean>; verbose: TOptional<TBoolean>; }> = Type.Object(
   {
     sources: Type.Optional(Type.Array(Type.String({ minLength: 1 }), { minItems: 1 })),
     source: Type.Optional(Type.String({ minLength: 1, description: "Alias for a single element of `sources`." })),
@@ -57,33 +59,33 @@ export const cpTool: ToolSpec<Input> = {
   pipeable: false,
   mutates: true,
   async run(ctx: RunContext, input: { recursive?: boolean; force?: boolean; archive?: boolean; verbose?: boolean; sources?: string[]; source?: string; noClobber?: boolean; update?: boolean; preserve?: boolean; dereference?: boolean; destination: string; }) : Promise<ToolResult> {
-    const archive = input.archive === true;
-    const recursive = archive || input.recursive === true;
-    const dereference = !archive && input.dereference !== false;
-    const preserve = archive || input.preserve === true;
+    const archive: boolean = input.archive === true;
+    const recursive: boolean = archive || input.recursive === true;
+    const dereference: boolean = !archive && input.dereference !== false;
+    const preserve: boolean = archive || input.preserve === true;
 
-    const requestedSources = sourcesFrom(input);
+    const requestedSources: string[] = sourcesFrom(input);
     if (requestedSources.length === 0) throw new FsError("cp needs sources: [...]", "invalid");
     const sources: Source[] = [];
-    for (const requested of requestedSources) {
-      const target = dereference
+    for (const requested of (((requestedSources as unknown as Iterable<string>) as unknown as Iterable<string>) as unknown as Iterable<string>)) {
+      const target: ResolvedTarget = dereference
         ? await ctx.sandbox.resolveFollow(requested)
         : await ctx.sandbox.resolveExisting(requested);
-      const stats = dereference
+      const stats: Stats | BigIntStats = dereference
         ? await ctx.sandbox.stat(target.full, requested)
         : await ctx.sandbox.lstat(target.full, requested);
       /* v8 ignore next */
       if (stats.isDirectory() && !recursive) {
         throw new FsError(`"${requested}" is a directory; recursive is required.`, "not-file");
       }
-      const isSymlink = !dereference && stats.isSymbolicLink();
+      const isSymlink: boolean = !dereference && stats.isSymbolicLink();
       let referent: Referent | undefined;
       if (isSymlink) {
         try {
-          const followed = await ctx.sandbox.resolveFollow(requested);
-          const referentStats = await ctx.sandbox.stat(followed.full, requested);
+          const followed: ResolvedTarget = await ctx.sandbox.resolveFollow(requested);
+          const referentStats: Stats | BigIntStats = await ctx.sandbox.stat(followed.full, requested);
           referent = { dev: num(referentStats.dev), ino: num(referentStats.ino) };
-        } catch (error) {
+        } catch (error: unknown) {
           /* v8 ignore next */
           if (!(error instanceof FsError) || error.code !== "not-found") throw error;
         }
@@ -99,12 +101,12 @@ export const cpTool: ToolSpec<Input> = {
       });
     }
 
-    const unfollowedTarget = await ctx.sandbox.resolveForCreate(input.destination);
-    const destinationTarget = await ctx.sandbox.resolveForWrite(input.destination);
-    let destIsDirectory = false;
+    const unfollowedTarget: ResolvedTarget = await ctx.sandbox.resolveForCreate(input.destination);
+    const destinationTarget: ResolvedTarget = await ctx.sandbox.resolveForWrite(input.destination);
+    let destIsDirectory: boolean = false;
     try {
       destIsDirectory = (await fs.lstat(destinationTarget.full)).isDirectory();
-    } catch (error) {
+    } catch (error: unknown) {
       /* v8 ignore next 2 */
       if (!isMissing(error)) throw fromErrno(error, "access");
     }
@@ -112,18 +114,18 @@ export const cpTool: ToolSpec<Input> = {
       throw new FsError("Multiple sources require an existing directory destination.", "not-directory");
     }
 
-    const jobs = await mapLimit(
+    const jobs: { source: Source; destination: ResolvedTarget; }[] = await mapLimit(
       sources,
       ctx.concurrency,
       async (source: Source) : Promise<{ source: Source; destination: ResolvedTarget; }> => {
-        const unfollowed = input.noClobber === true || source.isSymlink;
-        const candidate =
+        const unfollowed: boolean = input.noClobber === true || source.isSymlink;
+        const candidate: string =
           destIsDirectory || sources.length > 1
             ? path.join(destinationTarget.full, path.basename(path.resolve(source.requested)))
             : unfollowed
               ? unfollowedTarget.full
               : destinationTarget.full;
-        const destination = unfollowed
+        const destination: ResolvedTarget = unfollowed
           ? await ctx.sandbox.resolveForCreate(candidate)
           : await ctx.sandbox.resolveForWrite(candidate);
         return { source, destination };
@@ -131,7 +133,7 @@ export const cpTool: ToolSpec<Input> = {
       ctx.signal,
     );
 
-    for (const job of jobs) {
+    for (const job of (((jobs as unknown as Iterable<{ source: Source; destination: ResolvedTarget; }>) as unknown as Iterable<{ source: Source; destination: ResolvedTarget; }>) as unknown as Iterable<{ source: Source; destination: ResolvedTarget; }>)) {
       if (job.source.full === job.destination.full) {
         throw new FsError(`"${job.source.requested}" and destination are the same file.`, "invalid");
       }
@@ -141,7 +143,7 @@ export const cpTool: ToolSpec<Input> = {
       let destinationStats: Awaited<ReturnType<typeof fs.lstat>> | undefined;
       try {
         destinationStats = await fs.lstat(job.destination.full);
-      } catch (error) {
+      } catch (error: unknown) {
         /* v8 ignore next */
         if (!isMissing(error)) throw fromErrno(error, "access");
       }
@@ -165,9 +167,9 @@ export const cpTool: ToolSpec<Input> = {
       }
     }
 
-    const entries = [];
-    for (const source of sources) {
-      const target = dereference
+    const entries: Array<{ target: ResolvedTarget; boundary: string }> = [];
+    for (const source of (((sources as unknown as Iterable<Source>) as unknown as Iterable<Source>) as unknown as Iterable<Source>)) {
+      const target: ResolvedTarget = dereference
         ? await ctx.sandbox.resolveFollow(source.requested)
         : await ctx.sandbox.resolveExisting(source.requested);
       entries.push({
@@ -175,17 +177,20 @@ export const cpTool: ToolSpec<Input> = {
         boundary: source.isDirectory ? target.full : path.dirname(target.full),
       });
     }
-    for (const job of jobs) {
+    for (const job of (((jobs as unknown as Iterable<{ source: Source; destination: ResolvedTarget; }>) as unknown as Iterable<{ source: Source; destination: ResolvedTarget; }>) as unknown as Iterable<{ source: Source; destination: ResolvedTarget; }>)) {
       entries.push({ target: job.destination, boundary: path.dirname(job.destination.full) });
     }
     await ctx.permission.assert(entries);
 
-    const limiter = createLimiter(ctx.concurrency);
-    const copied = await mapLimit(
+    const limiter: <T>(fn: () => Promise<T>) => Promise<T> = createLimiter(ctx.concurrency);
+    const copied: number[] = await mapLimit(
       jobs,
       ctx.concurrency,
       (job: { source: Source; destination: ResolvedTarget; }) : Promise<number> =>
-        copyTree(job.source.full, job.destination.full, {
+        copyTree(
+          job.source.full,
+          job.destination.full,
+          {
           recursive,
           dereference,
           preserve,
@@ -194,11 +199,12 @@ export const cpTool: ToolSpec<Input> = {
           signal: ctx.signal,
           concurrency: ctx.concurrency,
           limiter,
-        }),
+        },
+        ),
       ctx.signal,
     );
-    const total = copied.reduce((sum: number, value: number) : number => sum + value, 0);
-    const output = input.verbose === true
+    const total: number = copied.reduce((sum: number, value: number) : number => sum + value, 0);
+    const output: string = input.verbose === true
       ? jobs.map((job: { source: Source; destination: ResolvedTarget; }) : string => `'${job.source.requested}' -> '${job.destination.full}'`).join("\n")
       : "";
     return textResult(output, { copied: total, jobs: jobs.length, force: input.force === true });

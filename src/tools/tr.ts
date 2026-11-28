@@ -4,13 +4,14 @@
  */
 
 import { Type, type Static } from "@sinclair/typebox";
+import type { TArray, TBoolean, TObject, TOptional, TString } from "@sinclair/typebox";
 import { FsError } from "../core/errors.js";
 import { inputStream, lines } from "../core/stream.js";
 import { textResult, type ToolSpec } from "../core/types.js";
 import type { IO, RunContext, ToolResult } from "../core/types.js";
 import type { ResolvedTarget } from "../core/sandbox.js";
 
-const Schema = Type.Object(
+const Schema: TObject<{ paths: TOptional<TArray<TString>>; set1: TString; set2: TOptional<TString>; delete: TOptional<TBoolean>; squeeze: TOptional<TBoolean>; complement: TOptional<TBoolean>; }> = Type.Object(
   {
     paths: Type.Optional(Type.Array(Type.String({ minLength: 1 }), { description: "Files to read. Omit to read stdin." })),
     set1: Type.String({ description: "Source character set." }),
@@ -32,29 +33,29 @@ export const trTool: ToolSpec<Input> = {
   pipeable: "filter",
   mutates: false,
   async run(ctx: RunContext, input: { paths?: string[]; complement?: boolean; delete?: boolean; set2?: string; squeeze?: boolean; set1: string; }, io: IO) : Promise<ToolResult> {
-    const paths = input.paths ?? [];
-    const targets = [];
-    for (const requested of paths) {
-      const target = await ctx.sandbox.resolveFollow(requested);
+    const paths: string[] = input.paths ?? [];
+    const targets: Array<{ requested: string; full: string; target: ResolvedTarget }> = [];
+    for (const requested of (((paths as unknown as Iterable<string>) as unknown as Iterable<string>) as unknown as Iterable<string>)) {
+      const target: ResolvedTarget = await ctx.sandbox.resolveFollow(requested);
       targets.push({ requested, full: target.full, target });
     }
     if (targets.length > 0) {
       await ctx.permission.assert(targets.map(({ target }: { requested: string; full: string; target: ResolvedTarget; }) : { target: ResolvedTarget; boundary: string; } => ({ target, boundary: target.full })));
     }
 
-    const source = input.complement === true ? complement(expandSet(input.set1)) : expandSet(input.set1);
-    const replacement = input.set2 === undefined ? [] : expandSet(input.set2);
+    const source: string[] = input.complement === true ? complement(expandSet(input.set1)) : expandSet(input.set1);
+    const replacement: string[] = input.set2 === undefined ? [] : expandSet(input.set2);
     const output: string[] = [];
-    for await (const line of lines(inputStream(targets.map((target: { requested: string; full: string; target: ResolvedTarget; }) : string => target.full), io.stdin))) {
-      let text = "";
-      let previous = "";
-      for (const char of [...line.text]) {
+    for await (const line of (((lines(inputStream(targets.map((target: { requested: string; full: string; target: ResolvedTarget; }) : string => target.full), io.stdin)) as unknown as AsyncIterable<{ text: string; newline: boolean; }>) as unknown as AsyncIterable<{ text: string; newline: boolean; }>) as unknown as AsyncIterable<{ text: string; newline: boolean; }>)) {
+      let text: string = "";
+      let previous: string = "";
+      for (const char of ((([...line.text] as unknown as Iterable<string>) as unknown as Iterable<string>) as unknown as Iterable<string>)) {
         if (input.delete === true) {
           if (source.includes(char)) continue;
           text += char;
         } else {
-          const index = source.indexOf(char);
-          const mapped = index >= 0 && replacement.length > 0 ? replacement[Math.min(index, replacement.length - 1)] as string : char;
+          const index: number = source.indexOf(char);
+          const mapped: string = index >= 0 && replacement.length > 0 ? replacement[Math.min(index, replacement.length - 1)] as string : char;
           if (input.squeeze === true && mapped === previous && source.includes(char)) continue;
           text += mapped;
           previous = mapped;
@@ -74,27 +75,27 @@ export const trTool: ToolSpec<Input> = {
  */
 export function expandSet(value: string): string[] {
   const output: string[] = [];
-  for (let index = 0; index < value.length; index++) {
-    const char = value[index] as string;
+  for (let index: number = 0; index < value.length; index++) {
+    const char: string = value[index] as string;
     if (char === "\\") {
-      const next = value[++index];
+      const next: string | undefined = value[++index];
       if (next === undefined) throw new FsError("trailing escape in set.", "invalid");
       /* v8 ignore next */
       output.push(next === "n" ? "\n" : next === "t" ? "\t" : next === "r" ? "\r" : next);
       continue;
     }
     if (char === "[" && value[index + 1] === ":") {
-      const end = value.indexOf(":]", index + 2);
+      const end: number = value.indexOf(":]", index + 2);
       if (end < 0) throw new FsError("unterminated character class.", "invalid");
       output.push(...characterClass(value.slice(index + 2, end)));
       index = end + 1;
       continue;
     }
     if (value[index + 1] === "-" && value[index + 2] !== undefined) {
-      const start = char.codePointAt(0) as number;
-      const end = value.codePointAt(index + 2) as number;
+      const start: number = char.codePointAt(0) as number;
+      const end: number = value.codePointAt(index + 2) as number;
       if (end < start) throw new FsError("invalid set range.", "invalid");
-      for (let code = start; code <= end; code++) output.push(String.fromCodePoint(code));
+      for (let code: number = start; code <= end; code++) output.push(String.fromCodePoint(code));
       index += 2;
       continue;
     }
@@ -111,10 +112,10 @@ function characterClass(name: string): string[] {
     lower: [97, 122],
     space: [9, 32],
   };
-  const range = ranges[name];
+  const range: [number, number] | undefined = ranges[name];
   if (range === undefined) throw new FsError(`Unknown character class: ${name}`, "invalid");
   const output: string[] = [];
-  for (let code = range[0]; code <= range[1]; code++) {
+  for (let code: number = range[0]; code <= range[1]; code++) {
     if (name === "alpha" && code > 90 && code < 97) continue;
     output.push(String.fromCharCode(code));
   }
@@ -123,8 +124,8 @@ function characterClass(name: string): string[] {
 
 function complement(set: string[]): string[] {
   const output: string[] = [];
-  for (let code = 0; code < 256; code++) {
-    const char = String.fromCharCode(code);
+  for (let code: number = 0; code < 256; code++) {
+    const char: string = String.fromCharCode(code);
     if (!set.includes(char)) output.push(char);
   }
   return output;

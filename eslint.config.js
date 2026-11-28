@@ -24,7 +24,7 @@ export default tseslint.config(
       "jsdoc/check-alignment": "error",
       "jsdoc/check-indentation": "error",
       "jsdoc/check-param-names": "error",
-      "jsdoc/check-tag-names": "error",
+      "jsdoc/check-tag-names": ["error", { definedTags: ["primary"] }],
       "jsdoc/check-types": "error",
       "jsdoc/require-jsdoc": [
         "error",
@@ -40,6 +40,9 @@ export default tseslint.config(
           contexts: [
             "ExportNamedDeclaration > FunctionDeclaration",
             "ExportNamedDeclaration > ClassDeclaration",
+            "ExportNamedDeclaration > VariableDeclaration > VariableDeclarator > ArrowFunctionExpression",
+            "ExportNamedDeclaration > VariableDeclaration > VariableDeclarator > FunctionExpression",
+            "ExportNamedDeclaration > ClassDeclaration > ClassBody > MethodDefinition",
           ],
         },
       ],

@@ -4,12 +4,15 @@
  */
 
 import { Type, type Static } from "@sinclair/typebox";
+import type { TArray, TBoolean, TObject, TOptional, TString } from "@sinclair/typebox";
 import * as fs from "node:fs/promises";
+import type { BigIntStats, Stats } from "node:fs";
 import { FsError, fromErrno } from "../core/errors.js";
 import { textResult, type ToolSpec } from "../core/types.js";
 import type { RunContext, ToolResult } from "../core/types.js";
+import type { ResolvedTarget } from "../core/sandbox.js";
 
-const Schema = Type.Object(
+const Schema: TObject<{ paths: TArray<TString>; accessOnly: TOptional<TBoolean>; modifyOnly: TOptional<TBoolean>; noCreate: TOptional<TBoolean>; date: TOptional<TString>; timestamp: TOptional<TString>; reference: TOptional<TString>; noDereference: TOptional<TBoolean>; }> = Type.Object(
   {
     paths: Type.Array(Type.String({ minLength: 1 }), { minItems: 1 }),
     accessOnly: Type.Optional(Type.Boolean({ description: "Change only access time (`-a`)." })),
@@ -34,16 +37,16 @@ export const touchTool: ToolSpec<Input> = {
   pipeable: false,
   mutates: true,
   async run(ctx: RunContext, input: { reference?: string; noDereference?: boolean; date?: string; accessOnly?: boolean; modifyOnly?: boolean; noCreate?: boolean; timestamp?: string; paths: string[]; }) : Promise<ToolResult> {
-    const base = await resolveTimes(ctx, input);
+    const base: { atime: Date; mtime: Date; } = await resolveTimes(ctx, input);
     const changed: string[] = [];
-    for (const requested of input.paths) {
-      const target = input.noDereference === true
+    for (const requested of (((input.paths as unknown as Iterable<string>) as unknown as Iterable<string>) as unknown as Iterable<string>)) {
+      const target: ResolvedTarget = input.noDereference === true
         ? await ctx.sandbox.resolveForCreate(requested)
         : await ctx.sandbox.resolveForWrite(requested);
       let stats: Awaited<ReturnType<typeof fs.lstat>> | undefined;
       try {
         stats = await ctx.sandbox.lstat(target.full, requested);
-      } catch (error) {
+      } catch (error: unknown) {
         /* v8 ignore next */
         if (!(error instanceof FsError) || error.code !== "not-found") throw error;
       }
@@ -54,24 +57,32 @@ export const touchTool: ToolSpec<Input> = {
       if (stats === undefined) {
         if (input.noCreate === true) continue;
         try {
-          const handle = await fs.open(target.full, "a");
+          const handle: fs.FileHandle = await fs.open(target.full, "a");
           await handle.close();
           stats = await ctx.sandbox.lstat(target.full, requested);
-        } catch (openError) {
+        } catch (openError: unknown) {
           /* v8 ignore next */
           throw fromErrno(openError);
         }
       }
 
-      const atime = input.modifyOnly === true ? stats.atime : base.atime;
-      const mtime = input.accessOnly === true ? stats.mtime : base.mtime;
+      const atime: Date = input.modifyOnly === true ? stats.atime : base.atime;
+      const mtime: Date = input.accessOnly === true ? stats.mtime : base.mtime;
       try {
         if (input.noDereference === true) {
-          await fs.lutimes(target.full, atime, mtime);
+          await fs.lutimes(
+                  target.full,
+                  atime,
+                  mtime,
+                );
         } else {
-          await fs.utimes(target.full, atime, mtime);
+          await fs.utimes(
+                  target.full,
+                  atime,
+                  mtime,
+                );
         }
-      } catch (error) {
+      } catch (error: unknown) {
         /* v8 ignore next */
         throw fromErrno(error);
       }
@@ -86,19 +97,19 @@ async function resolveTimes(
   input: Input,
 ): Promise<{ atime: Date; mtime: Date }> {
   if (input.reference !== undefined) {
-    const target = await ctx.sandbox.resolveFollow(input.reference);
+    const target: ResolvedTarget = await ctx.sandbox.resolveFollow(input.reference);
     await ctx.permission.assert([{ target, boundary: ctx.sandbox.boundaryFor(target.full, "file") }]);
-    const stats = await ctx.sandbox.lstat(target.full, input.reference);
+    const stats: Stats | BigIntStats = await ctx.sandbox.lstat(target.full, input.reference);
     return { atime: stats.atime, mtime: stats.mtime };
   }
   if (input.date !== undefined) {
     return { atime: parseDate(input.date), mtime: parseDate(input.date) };
   }
   if (input.timestamp !== undefined) {
-    const date = parseGnuTimestamp(input.timestamp);
+    const date: Date = parseGnuTimestamp(input.timestamp);
     return { atime: date, mtime: date };
   }
-  const now = new Date();
+  const now: Date = new Date();
   return { atime: now, mtime: now };
 }
 
@@ -110,11 +121,11 @@ async function resolveTimes(
  */
 export function parseDate(value: string): Date {
   if (value.startsWith("@")) {
-    const seconds = Number(value.slice(1));
+    const seconds: number = Number(value.slice(1));
     if (!Number.isFinite(seconds)) throw new FsError(`Invalid date: ${value}`, "invalid");
     return new Date(seconds * 1000);
   }
-  const parsed = Date.parse(value);
+  const parsed: number = Date.parse(value);
   if (Number.isNaN(parsed)) throw new FsError(`Invalid date: ${value}`, "invalid");
   return new Date(parsed);
 }
@@ -126,12 +137,12 @@ export function parseDate(value: string): Date {
  * @returns {Date}
  */
 export function parseGnuTimestamp(value: string): Date {
-  const match = /^(?:(\d{2})(\d{2})|(\d{2}))?(\d{2})(\d{2})(\d{2})(\d{2})(?:\.(\d{2}))?$/.exec(value);
+  const match: RegExpExecArray | null = /^(?:(\d{2})(\d{2})|(\d{2}))?(\d{2})(\d{2})(\d{2})(\d{2})(?:\.(\d{2}))?$/.exec(value);
   if (!match) throw new FsError(`Invalid timestamp: ${value}`, "invalid");
-  const current = new Date();
-  const century = match[1];
-  const twoDigitYear = match[2] ?? match[3];
-  const year = century !== undefined && twoDigitYear !== undefined
+  const current: Date = new Date();
+  const century: string | undefined = match[1];
+  const twoDigitYear: string | undefined = match[2] ?? match[3];
+  const year: number = century !== undefined && twoDigitYear !== undefined
     ? Number(century) * 100 + Number(twoDigitYear)
     : twoDigitYear === undefined
       ? current.getFullYear()
@@ -139,12 +150,19 @@ export function parseGnuTimestamp(value: string): Date {
       : Number(twoDigitYear) >= 69
         ? 1900 + Number(twoDigitYear)
         : 2000 + Number(twoDigitYear);
-  const month = Number(match[4]) - 1;
-  const day = Number(match[5]);
-  const hour = Number(match[6]);
-  const minute = Number(match[7]);
-  const second = Number(match[8] ?? "0");
-  const date = new Date(year, month, day, hour, minute, second);
+  const month: number = Number(match[4]) - 1;
+  const day: number = Number(match[5]);
+  const hour: number = Number(match[6]);
+  const minute: number = Number(match[7]);
+  const second: number = Number(match[8] ?? "0");
+  const date: Date = new Date(
+                       year,
+                       month,
+                       day,
+                       hour,
+                       minute,
+                       second,
+                     );
   /* v8 ignore next */
   if (Number.isNaN(date.getTime())) throw new FsError(`Invalid timestamp: ${value}`, "invalid");
   return date;

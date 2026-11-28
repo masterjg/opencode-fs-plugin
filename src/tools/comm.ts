@@ -4,12 +4,14 @@
  */
 
 import { Type, type Static } from "@sinclair/typebox";
+import type { TBoolean, TObject, TOptional, TString } from "@sinclair/typebox";
 import * as fs from "node:fs/promises";
 import { fromErrno } from "../core/errors.js";
 import { textResult, type ToolSpec } from "../core/types.js";
 import type { RunContext, ToolResult } from "../core/types.js";
+import type { ResolvedTarget } from "../core/sandbox.js";
 
-const Schema = Type.Object(
+const Schema: TObject<{ left: TString; right: TString; suppress1: TOptional<TBoolean>; suppress2: TOptional<TBoolean>; suppress3: TOptional<TBoolean>; outputDelimiter: TOptional<TString>; }> = Type.Object(
   {
     left: Type.String({ minLength: 1, description: "First sorted file." }),
     right: Type.String({ minLength: 1, description: "Second sorted file." }),
@@ -30,8 +32,8 @@ export const commTool: ToolSpec<Input> = {
   pipeable: false,
   mutates: false,
   async run(ctx: RunContext, input: { suppress1?: boolean; suppress2?: boolean; suppress3?: boolean; outputDelimiter?: string; left: string; right: string; }) : Promise<ToolResult> {
-    const left = await resolve(ctx, input.left);
-    const right = await resolve(ctx, input.right);
+    const left: string = await resolve(ctx, input.left);
+    const right: string = await resolve(ctx, input.right);
     let leftRows: string[];
     let rightRows: string[];
     try {
@@ -39,17 +41,17 @@ export const commTool: ToolSpec<Input> = {
         fs.readFile(left, "utf8").then((text: string) : string[] => splitLines(text)),
         fs.readFile(right, "utf8").then((text: string) : string[] => splitLines(text)),
       ]);
-    } catch (error) {
+    } catch (error: unknown) {
       throw fromErrno(error);
     }
 
-    const delimiter = input.outputDelimiter ?? "\t";
+    const delimiter: string = input.outputDelimiter ?? "\t";
     const output: string[] = [];
-    let leftIndex = 0;
-    let rightIndex = 0;
+    let leftIndex: number = 0;
+    let rightIndex: number = 0;
     while (leftIndex < leftRows.length || rightIndex < rightRows.length) {
-      const leftValue = leftRows[leftIndex];
-      const rightValue = rightRows[rightIndex];
+      const leftValue: string | undefined = leftRows[leftIndex];
+      const rightValue: string | undefined = rightRows[rightIndex];
       if (leftValue !== undefined && (rightValue === undefined || leftValue < rightValue)) {
         if (input.suppress1 !== true) output.push(leftValue);
         leftIndex++;
@@ -58,7 +60,7 @@ export const commTool: ToolSpec<Input> = {
         rightIndex++;
       } else {
         if (input.suppress3 !== true) {
-          const prefix = `${input.suppress1 === true ? "" : delimiter}${input.suppress2 === true ? "" : delimiter}`;
+          const prefix: string = `${input.suppress1 === true ? "" : delimiter}${input.suppress2 === true ? "" : delimiter}`;
           output.push(`${prefix}${leftValue}`);
         }
         leftIndex++;
@@ -73,13 +75,13 @@ async function resolve(
   ctx: Parameters<ToolSpec<Input>["run"]>[0],
   requested: string,
 ): Promise<string> {
-  const target = await ctx.sandbox.resolveFollow(requested);
+  const target: ResolvedTarget = await ctx.sandbox.resolveFollow(requested);
   await ctx.permission.assert([{ target, boundary: target.full }]);
   return target.full;
 }
 
 function splitLines(text: string): string[] {
-  const rows = text.split("\n");
+  const rows: string[] = text.split("\n");
   /* v8 ignore next */
   if (rows.at(-1) === "") rows.pop();
   return rows;

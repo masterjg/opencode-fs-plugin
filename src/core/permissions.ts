@@ -39,6 +39,13 @@ export interface PermissionEntry {
  * on the absolute boundary, then the action on the absolute path.
  */
 export class PermissionGate {
+  /**
+   *
+   * @param {PermissionContext} context
+   * @param {string} action
+   * @param {(full: string) => string} sandboxResource
+   * @param {PermissionAssert} assertPermission
+   */
   constructor(
     private readonly context: PermissionContext,
     private readonly action: string,
@@ -59,6 +66,11 @@ export class PermissionGate {
     await this.assertAction(resources.length === 0 ? ["*"] : [...resources]);
   }
 
+  /**
+   *
+   * @param {readonly PermissionEntry[]} entries
+   * @returns {Promise<void>}
+   */
   async assert(entries: readonly PermissionEntry[]): Promise<void> {
     if (entries.length === 0) {
       await this.assertAction(["*"]);
@@ -67,7 +79,7 @@ export class PermissionGate {
 
     await this.assertExternal(entries);
 
-    const resources = unique(
+    const resources: string[] = unique(
       entries.map((entry: PermissionEntry) : string =>
         entry.target.outside
           ? slash(entry.target.full)
@@ -85,17 +97,17 @@ export class PermissionGate {
    * @returns {Promise<void>}
    */
   async assertExternal(entries: readonly PermissionEntry[]): Promise<void> {
-    const external = entries.filter((entry: PermissionEntry) : boolean => entry.target.outside);
-    const boundaries = new Map<string, string[]>();
-    for (const entry of external) {
-      const dir = path.resolve(entry.boundary);
-      const saves = boundaries.get(dir) ?? [];
-      const repoRoot = await this.projectRootOf(dir);
+    const external: PermissionEntry[] = entries.filter((entry: PermissionEntry) : boolean => entry.target.outside);
+    const boundaries: Map<string, string[]> = new Map<string, string[]>();
+    for (const entry of (((external as unknown as Iterable<PermissionEntry>) as unknown as Iterable<PermissionEntry>) as unknown as Iterable<PermissionEntry>)) {
+      const dir: string = path.resolve(entry.boundary);
+      const saves: string[] = boundaries.get(dir) ?? [];
+      const repoRoot: string = await this.projectRootOf(dir);
       if (!saves.includes(repoRoot)) saves.push(repoRoot);
       boundaries.set(dir, saves);
     }
 
-    for (const [dir, repoRoots] of boundaries) {
+    for (const [dir, repoRoots] of (((boundaries as unknown as Iterable<[string, string[]]>) as unknown as Iterable<[string, string[]]>) as unknown as Iterable<[string, string[]]>)) {
       await this.assertPermission({
         ...this.base(),
         action: "external_directory",
@@ -122,6 +134,11 @@ export class PermissionGate {
     });
   }
 
+  /**
+   *
+   *
+   * @returns {{ sessionID: string; agent: string; source: { type: "tool"; messageID: string; id: string; }; }}
+   */
   private base(): { sessionID: string; agent: string; source: { type: "tool"; messageID: string; id: string; }; } {
     return {
       sessionID: this.context.sessionID,
@@ -134,10 +151,15 @@ export class PermissionGate {
     };
   }
 
+  /**
+   *
+   * @param {string} dir
+   * @returns {Promise<string>}
+   */
   private async projectRootOf(dir: string): Promise<string> {
-    let current = dir;
+    let current: string = dir;
     for (;;) {
-      for (const marker of [".git", ".hg"]) {
+      for (const marker of ((([".git", ".hg"] as unknown as Iterable<string>) as unknown as Iterable<string>) as unknown as Iterable<string>)) {
         try {
           await fs.lstat(path.join(current, marker));
           return current;
@@ -145,7 +167,7 @@ export class PermissionGate {
           // keep walking up
         }
       }
-      const parent = path.dirname(current);
+      const parent: string = path.dirname(current);
       if (parent === current) return dir;
       current = parent;
     }

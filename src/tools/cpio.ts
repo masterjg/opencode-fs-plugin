@@ -4,8 +4,10 @@
  */
 
 import { Type, type Static } from "@sinclair/typebox";
+import type { TArray, TBoolean, TLiteral, TObject, TOptional, TString, TUnion } from "@sinclair/typebox";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
+import type { BigIntStats, Stats } from "node:fs";
 import { FsError, fromErrno } from "../core/errors.js";
 import { num, walkAll } from "../core/fsutil.js";
 import { mapLimit } from "../core/parallel.js";
@@ -28,10 +30,15 @@ import { collect } from "../core/stream.js";
 import { textResult, type ToolSpec } from "../core/types.js";
 import type { IO, RunContext, ToolResult } from "../core/types.js";
 import type { ResolvedTarget } from "../core/sandbox.js";
+import type { WalkEntry } from "../core/fsutil.js";
 
-const Schema = Type.Object(
+const Schema: TObject<{ mode: TUnion<[TLiteral<"create">, TLiteral<"list">, TLiteral<"extract">]>; archive: TString; paths: TOptional<TArray<TString>>; directory: TOptional<TString>; members: TOptional<TArray<TString>>; input: TOptional<TString>; member: TOptional<TString>; verbose: TOptional<TBoolean>; }> = Type.Object(
   {
-    mode: Type.Union([Type.Literal("create"), Type.Literal("list"), Type.Literal("extract")], {
+    mode: Type.Union([
+                       Type.Literal("create"),
+                       Type.Literal("list"),
+                       Type.Literal("extract"),
+                     ], {
       description: "Operation (`-o`, `-t`, `-i`).",
     }),
     archive: Type.String({ minLength: 1, description: "Archive path (`-F`)." }),
@@ -64,15 +71,25 @@ export const cpioTool: ToolSpec<Input> = {
   pipeable: "sink",
   mutates: true,
   async run(ctx: RunContext, input: { directory?: string; input?: string; paths?: string[]; members?: string[]; member?: string; verbose?: boolean; archive: string; mode: "list" | "create" | "extract"; }, io: IO) : Promise<ToolResult> {
-    const archive = input.mode === "create"
+    const archive: ResolvedTarget = input.mode === "create"
       ? await resolveOutputTarget(ctx.sandbox, input.archive)
       : await ctx.sandbox.resolveFollow(input.archive);
     await ctx.permission.assert([{ target: archive, boundary: outputBoundary(archive.full) }]);
 
     if (input.mode === "create") {
-      const entries = await collectEntries(ctx, input, io);
+      const entries: Entry[] = await collectEntries(
+                                       ctx,
+                                       input,
+                                       io,
+                                     );
       throwIfAborted(ctx.signal);
-      await writeOutput(archive.full, encode(entries), false, 0o666, ctx.signal);
+      await writeOutput(
+              archive.full,
+              encode(entries),
+              false,
+              0o666,
+              ctx.signal,
+            );
       return textResult(input.verbose === true ? `${entries.map((entry: Entry) : string => entry.name).join("\n")}\n` : "", {
         archive: input.archive,
         members: entries.length,
@@ -83,47 +100,56 @@ export const cpioTool: ToolSpec<Input> = {
     /* v8 ignore next 4 -- read errors are environment-dependent */
     try {
       data = await fs.readFile(archive.full);
-    } catch (error) {
+    } catch (error: unknown) {
       throw fromErrno(error);
     }
-    const entries = decode(data);
-    const wanted = input.members === undefined ? undefined : new Set(input.members);
-    const selected = wanted === undefined ? entries : entries.filter((entry: Entry) : boolean => wanted.has(entry.name));
+    const entries: Entry[] = decode(data);
+    const wanted: Set<string> | undefined = input.members === undefined ? undefined : new Set(input.members);
+    const selected: Entry[] = wanted === undefined ? entries : entries.filter((entry: Entry) : boolean => wanted.has(entry.name));
 
     if (input.mode === "list") {
       return textResult(`${selected.map((entry: Entry) : string => entry.name).join("\n")}\n`, { members: selected.length });
     }
 
-    const root = input.directory === undefined
+    const root: ResolvedTarget = input.directory === undefined
       ? await resolveOutputTarget(ctx.sandbox, ".")
       : await resolveOutputTarget(ctx.sandbox, input.directory);
 
-    const plan = await mapLimit(selected, ctx.concurrency, async (entry: Entry) : Promise<{ entry: Entry; name: string; kind: "file" | "directory" | "symlink"; target: ResolvedTarget; }> => {
+    const plan: { entry: Entry; name: string; kind: "file" | "directory" | "symlink"; target: ResolvedTarget; }[] = await mapLimit(
+                                                                                                                            selected,
+                                                                                                                            ctx.concurrency,
+                                                                                                                            async (entry: Entry) : Promise<{ entry: Entry; name: string; kind: "file" | "directory" | "symlink"; target: ResolvedTarget; }> => {
       throwIfAborted(ctx.signal);
-      const name = safeName(entry.name);
+      const name: string = safeName(entry.name);
       const kind: "file" | "directory" | "symlink" = (entry.mode & 0o170000) === 0o040000
         ? "directory"
         : (entry.mode & 0o170000) === 0o120000
           ? "symlink"
           : "file";
       if (kind === "symlink") assertSafeLinkTarget(entry.data.toString("utf8"));
-      const target = await resolveArchiveTarget(
+      const target: ResolvedTarget = await resolveArchiveTarget(
         ctx.sandbox,
         root.full,
         path.join(root.full, name),
         kind,
       );
       return { entry, name, kind, target };
-    }, ctx.signal);
+    },
+                                                                                                                            ctx.signal,
+                                                                                                                          );
     throwIfAborted(ctx.signal);
     assertArchiveSymlinkPlan(plan);
-    await assertArchivePlan(ctx.permission, plan, { target: root, boundary: root.full });
-    for (const { entry, kind, target } of plan) {
+    await assertArchivePlan(
+            ctx.permission,
+            plan,
+            { target: root, boundary: root.full },
+          );
+    for (const { entry, kind, target } of (((plan as unknown as Iterable<{ entry: Entry; name: string; kind: "file" | "directory" | "symlink"; target: ResolvedTarget; }>) as unknown as Iterable<{ entry: Entry; name: string; kind: "file" | "directory" | "symlink"; target: ResolvedTarget; }>) as unknown as Iterable<{ entry: Entry; name: string; kind: "file" | "directory" | "symlink"; target: ResolvedTarget; }>)) {
       throwIfAborted(ctx.signal);
       if (kind === "directory") {
         try {
           await fs.mkdir(target.full, { recursive: true });
-        } catch (error) {
+        } catch (error: unknown) {
           throw fromErrno(error);
         }
       } else if (kind === "symlink") {
@@ -131,22 +157,29 @@ export const cpioTool: ToolSpec<Input> = {
         try {
           await fs.mkdir(path.dirname(target.full), { recursive: true });
           await fs.symlink(entry.data.toString("utf8"), target.full);
-        } catch (error) {
+        } catch (error: unknown) {
           throw fromErrno(error);
         }
       } else {
         /* v8 ignore next 3 -- extraction write errors are environment-dependent */
         try {
           await fs.mkdir(path.dirname(target.full), { recursive: true });
-        } catch (error) {
+        } catch (error: unknown) {
           throw fromErrno(error);
         }
-        const mode = safeMode(entry.mode);
-        await writeOutput(target.full, entry.data, false, mode, ctx.signal, mode);
+        const mode: number = safeMode(entry.mode);
+        await writeOutput(
+                target.full,
+                entry.data,
+                false,
+                mode,
+                ctx.signal,
+                mode,
+              );
       }
     }
-    const directories = finalDirectoryPlans(plan);
-    for (const item of directories) {
+    const directories: { entry: Entry; name: string; kind: "file" | "directory" | "symlink"; target: ResolvedTarget; }[] = finalDirectoryPlans(plan);
+    for (const item of (((directories as unknown as Iterable<{ entry: Entry; name: string; kind: "file" | "directory" | "symlink"; target: ResolvedTarget; }>) as unknown as Iterable<{ entry: Entry; name: string; kind: "file" | "directory" | "symlink"; target: ResolvedTarget; }>) as unknown as Iterable<{ entry: Entry; name: string; kind: "file" | "directory" | "symlink"; target: ResolvedTarget; }>)) {
       throwIfAborted(ctx.signal);
       await chmodDirectoryNoFollow(
         item.target.full,
@@ -168,37 +201,50 @@ async function collectEntries(
     if (input.input === undefined && io.stdin === undefined) {
       throw new FsError("create requires paths, input, or stdin.", "invalid");
     }
-    const data = io.stdin === undefined
+    const data: Buffer<ArrayBufferLike> = io.stdin === undefined
       ? Buffer.from(input.input as string, "utf8")
       : await collect(io.stdin);
-    const name = safeName(input.member ?? "stdin");
+    const name: string = safeName(input.member ?? "stdin");
     return [{ name, mode: 0o100644, uid: 0, gid: 0, mtime: now(), data }];
   }
 
-  const base = input.directory === undefined
+  const base: string = input.directory === undefined
     ? ctx.sandbox.root
     : (await ctx.sandbox.resolveExisting(input.directory, { allowRoot: true })).full;
   const entries: Entry[] = [];
-  for (const requested of input.paths) {
+  for (const requested of (((input.paths as unknown as Iterable<string>) as unknown as Iterable<string>) as unknown as Iterable<string>)) {
     throwIfAborted(ctx.signal);
-    const target = await ctx.sandbox.resolveExisting(requested, { allowRoot: true });
-    const stats = await ctx.sandbox.lstat(target.full, requested);
+    const target: ResolvedTarget = await ctx.sandbox.resolveExisting(requested, { allowRoot: true });
+    const stats: Stats | BigIntStats = await ctx.sandbox.lstat(target.full, requested);
     await ctx.permission.assert([{
       target,
       boundary: ctx.sandbox.boundaryFor(target.full, stats.isDirectory() ? "directory" : "file"),
     }]);
-    const name = archiveSourceName(requested, target.full, base, ctx.sandbox.root);
-    entries.push(await entryFor(target.full, name, stats));
+    const name: string = archiveSourceName(
+                           requested,
+                           target.full,
+                           base,
+                           ctx.sandbox.root,
+                         );
+    entries.push(await entryFor(
+                         target.full,
+                         name,
+                         stats),
+                       );
     if (stats.isDirectory()) {
-      for (const child of await walkAll(target.full, {
+      for (const child of (((await walkAll(target.full, {
         recursive: true,
         includeHidden: true,
         concurrency: ctx.concurrency,
         signal: ctx.signal,
-      })) {
+      }) as unknown as Iterable<WalkEntry>) as unknown as Iterable<WalkEntry>) as unknown as Iterable<WalkEntry>)) {
         throwIfAborted(ctx.signal);
-        const childName = path.join(name, path.relative(target.full, child.path));
-        entries.push(await entryFor(child.path, childName, child.stats));
+        const childName: string = path.join(name, path.relative(target.full, child.path));
+        entries.push(await entryFor(
+                             child.path,
+                             childName,
+                             child.stats),
+                           );
       }
     }
   }
@@ -210,7 +256,7 @@ async function entryFor(
   name: string,
   stats: Awaited<ReturnType<typeof fs.lstat>>,
 ): Promise<Entry> {
-  const data = stats.isSymbolicLink()
+  const data: Buffer<ArrayBuffer> = stats.isSymbolicLink()
     ? Buffer.from(await fs.readlink(full), "utf8")
     : stats.isFile()
       ? await fs.readFile(full)
@@ -227,10 +273,10 @@ async function entryFor(
 
 function encode(entries: readonly Entry[]): Buffer {
   const chunks: Buffer[] = [];
-  let inode = 1;
-  for (const entry of entries) {
-    const name = Buffer.from(`${entry.name}\0`, "utf8");
-    const header = [
+  let inode: number = 1;
+  for (const entry of (((entries as unknown as Iterable<Entry>) as unknown as Iterable<Entry>) as unknown as Iterable<Entry>)) {
+    const name: Buffer<ArrayBuffer> = Buffer.from(`${entry.name}\0`, "utf8");
+    const header: string = [
       "070701",
       hexField(inode++),
       hexField(entry.mode),
@@ -246,12 +292,33 @@ function encode(entries: readonly Entry[]): Buffer {
       hexField(name.length),
       hexField(0),
     ].join("");
-    chunks.push(Buffer.from(header, "ascii"), name, pad4(110 + name.length), entry.data, pad4(entry.data.length));
+    chunks.push(
+      Buffer.from(header, "ascii"),
+      name,
+      pad4(110 + name.length),
+      entry.data,
+      pad4(entry.data.length),
+    );
   }
-  const trailer = Buffer.from("TRAILER!!!\0", "utf8");
+  const trailer: Buffer<ArrayBuffer> = Buffer.from("TRAILER!!!\0", "utf8");
   chunks.push(
     Buffer.from(
-      ["070701", hexField(0), hexField(0), hexField(0), hexField(0), hexField(1), hexField(now()), hexField(0), hexField(0), hexField(0), hexField(0), hexField(0), hexField(trailer.length), hexField(0)].join(""),
+      [
+        "070701",
+        hexField(0),
+        hexField(0),
+        hexField(0),
+        hexField(0),
+        hexField(1),
+        hexField(now()),
+        hexField(0),
+        hexField(0),
+        hexField(0),
+        hexField(0),
+        hexField(0),
+        hexField(trailer.length),
+        hexField(0),
+      ].join(""),
       "ascii",
     ),
     trailer,
@@ -264,7 +331,7 @@ function decode(data: Buffer): Entry[] {
   let firstError: unknown;
   try {
     return decodeWithPadding(data, false);
-  } catch (error) {
+  } catch (error: unknown) {
     firstError = error;
   }
   try {
@@ -276,42 +343,46 @@ function decode(data: Buffer): Entry[] {
 
 function decodeWithPadding(data: Buffer, legacyNamePadding: boolean): Entry[] {
   const entries: Entry[] = [];
-  let offset = 0;
+  let offset: number = 0;
   let radix: 8 | 16 | undefined;
   for (;;) {
     if (offset + 110 > data.length) throw new FsError("Truncated cpio header.", "archive");
     if (data.subarray(offset, offset + 6).toString("ascii") !== "070701") {
       throw new FsError("Unsupported cpio format.", "archive");
     }
-    const decoded = decodeFields(data, offset, radix);
+    const decoded: { fields: number[]; radix: 8 | 16; } = decodeFields(
+                                                            data,
+                                                            offset,
+                                                            radix,
+                                                          );
     radix ??= decoded.radix;
-    const fields = decoded.fields;
-    const mode = fields[1] as number;
-    const uid = fields[2] as number;
-    const gid = fields[3] as number;
-    const mtime = fields[5] as number;
-    const size = fields[6] as number;
-    const nameSize = fields[11] as number;
-    const nameStart = offset + 110;
+    const fields: number[] = decoded.fields;
+    const mode: number = fields[1] as number;
+    const uid: number = fields[2] as number;
+    const gid: number = fields[3] as number;
+    const mtime: number = fields[5] as number;
+    const size: number = fields[6] as number;
+    const nameSize: number = fields[11] as number;
+    const nameStart: number = offset + 110;
     if (nameSize < 1 || nameStart + nameSize > data.length || data[nameStart + nameSize - 1] !== 0) {
       throw new FsError("Truncated cpio name.", "archive");
     }
-    const namePadding = legacyNamePadding ? align4(nameSize) : align4(nameStart + nameSize);
-    const dataStart = nameStart + nameSize + namePadding;
+    const namePadding: number = legacyNamePadding ? align4(nameSize) : align4(nameStart + nameSize);
+    const dataStart: number = nameStart + nameSize + namePadding;
     if (dataStart > data.length || dataStart + size > data.length) {
       throw new FsError("Truncated cpio member.", "archive");
     }
-    const name = data.subarray(nameStart, nameStart + nameSize - 1).toString("utf8");
-    const dataPadding = legacyNamePadding ? align4(size) : align4(dataStart + size);
+    const name: string = data.subarray(nameStart, nameStart + nameSize - 1).toString("utf8");
+    const dataPadding: number = legacyNamePadding ? align4(size) : align4(dataStart + size);
     if (name === "TRAILER!!!") {
-      const trailerEnd = dataStart + size + dataPadding;
+      const trailerEnd: number = dataStart + size + dataPadding;
       if (data.subarray(trailerEnd).some((byte: number) : boolean => byte !== 0)) {
         throw new FsError("Trailing cpio data.", "archive");
       }
       return entries;
     }
     if ((mode & 0o170000) === 0) throw new FsError("Invalid cpio mode field.", "archive");
-    const next = dataStart + size + dataPadding;
+    const next: number = dataStart + size + dataPadding;
     if (next > data.length || next <= offset) throw new FsError("Truncated cpio member.", "archive");
     entries.push({ name, mode, uid, gid, mtime, data: data.subarray(dataStart, dataStart + size) });
     offset = next;
@@ -333,22 +404,30 @@ function decodeFields(
   offset: number,
   preferred?: 8 | 16,
 ): { fields: number[]; radix: 8 | 16 } {
-  const raw = (index: number): string =>
+  const raw: (index: number) => string = (index: number): string =>
     data.subarray(offset + 6 + index * 8, offset + 14 + index * 8).toString("ascii");
-  let radix = preferred;
+  let radix: 8 | 16 | undefined = preferred;
   if (radix === undefined) {
-    const modeText = raw(1);
-    const hexMode = parseField(modeText, 16);
+    const modeText: string = raw(1);
+    const hexMode: number = parseField(modeText, 16);
     radix = 16;
     if ((hexMode & 0xf000) === 0) {
-      const octalMode = parseField(modeText, 8);
+      const octalMode: number = parseField(modeText, 8);
       if (hexMode === 0 && octalMode === 0) {
-        const nameText = raw(11);
-        const hexName = parseField(nameText, 16);
-        const octalName = /^[0-7]{8}$/.test(nameText) ? Number.parseInt(nameText, 8) : undefined;
-        if (nameFits(data, offset, hexName)) {
+        const nameText: string = raw(11);
+        const hexName: number = parseField(nameText, 16);
+        const octalName: number | undefined = /^[0-7]{8}$/.test(nameText) ? Number.parseInt(nameText, 8) : undefined;
+        if (nameFits(
+              data,
+              offset,
+              hexName)
+            ) {
           radix = 16;
-        } else if (octalName !== undefined && nameFits(data, offset, octalName)) {
+        } else if (octalName !== undefined && nameFits(
+                                                data,
+                                                offset,
+                                                octalName)
+                                              ) {
           radix = 8;
         } else {
           throw new FsError("Truncated cpio name.", "archive");
@@ -360,24 +439,24 @@ function decodeFields(
       }
     }
   }
-  const fields = Array.from({ length: 13 }, (_: unknown, index: number) : number => parseField(raw(index), radix as 8 | 16));
+  const fields: number[] = Array.from({ length: 13 }, (_: unknown, index: number) : number => parseField(raw(index), radix as 8 | 16));
   return { fields, radix };
 }
 
 function nameFits(data: Buffer, offset: number, size: number): boolean {
-  const start = offset + 110;
+  const start: number = offset + 110;
   return size >= 1 && start + size <= data.length && data[start + size - 1] === 0;
 }
 
 function parseField(text: string, radix: 8 | 16): number {
-  const valid = radix === 16 ? /^[0-9a-fA-F]{8}$/.test(text) : /^[0-7]{8}$/.test(text);
+  const valid: boolean = radix === 16 ? /^[0-9a-fA-F]{8}$/.test(text) : /^[0-7]{8}$/.test(text);
   if (!valid) throw new FsError("Invalid cpio numeric field.", "archive");
   return Number.parseInt(text, radix);
 }
 
 function safeName(name: string): string {
-  const normalized = name.replaceAll("\\", "/").replace(/^\/+/, "");
-  const parts = normalized.split("/").filter((part: string) : boolean => part !== "" && part !== ".");
+  const normalized: string = name.replaceAll("\\", "/").replace(/^\/+/, "");
+  const parts: string[] = normalized.split("/").filter((part: string) : boolean => part !== "" && part !== ".");
   if (parts.length === 0 || parts.includes("..")) {
     throw new FsError(`Unsafe archive member: "${name}".`, "archive");
   }

@@ -6,10 +6,12 @@
 import { Type, type Static } from "@sinclair/typebox";
 import type * as Procage from "procage";
 import type { CageOptions, Gap, Relaxation, Violation } from "procage";
+import type { TArray, TInteger, TObject, TOptional, TRecord, TString, TUnknown } from "@sinclair/typebox";
 import * as fs from "node:fs/promises";
 import { constants as fsConstants } from "node:fs";
 import { randomBytes } from "node:crypto";
 import * as path from "node:path";
+import type { BigIntStats, Stats } from "node:fs";
 import { FsError, errorMessage, fromErrno, isMissing } from "../core/errors.js";
 import { resolveCommandEnvVars } from "../core/env.js";
 import { loadEnvFiles, type EnvFileSource } from "../core/env-file.js";
@@ -47,7 +49,7 @@ export const EXEC_PROXY_ENV: readonly ["HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY",
   "NPM_CONFIG_NOPROXY",
 ] as const;
 
-const EXEC_NAME = /^[A-Za-z0-9][A-Za-z0-9._+-]*$/;
+const EXEC_NAME: RegExp = /^[A-Za-z0-9][A-Za-z0-9._+-]*$/;
 
 /**
  * Rejects executable names that contain shell syntax.
@@ -71,7 +73,7 @@ export function isSafeExecName(value: string): boolean {
  */
 function isWithinRoot(root: string, candidate: string): boolean {
   if (candidate === root) return true;
-  const relative = path.relative(root, candidate);
+  const relative: string = path.relative(root, candidate);
   return (
     relative.length > 0 &&
     relative !== ".." &&
@@ -111,15 +113,15 @@ export async function resolveCommandPaths(
     throw new FsError("commandPaths must be an array of absolute directory paths.", "invalid");
   }
 
-  const root = path.parse(projectRoot).root;
+  const root: string = path.parse(projectRoot).root;
   // Entries are independent, so resolve them in bounded parallel. Each mapper
   // returns a result instead of throwing: errors are then thrown in configured
   // order, so the first configured entry's error always wins regardless of
   // which realpath/stat finished first.
-  const results = await mapLimit(
+  const results: CommandPathResult[] = await mapLimit(
     raw,
     concurrency,
-    async (entry): Promise<CommandPathResult> => {
+    async (entry: unknown): Promise<CommandPathResult> => {
       try {
         if (typeof entry !== "string" || entry.length === 0) {
           throw new FsError("commandPaths entries must be non-empty strings.", "invalid");
@@ -137,12 +139,12 @@ export async function resolveCommandPaths(
         let real: string;
         try {
           real = await fs.realpath(entry);
-        } catch (error) {
+        } catch (error: unknown) {
           /* v8 ignore next */
           if (!isMissing(error)) throw fromErrno(error, "access");
           throw new FsError(`commandPaths entry not found: "${entry}".`, "not-found");
         }
-        const stats = await fs.stat(real);
+        const stats: Stats = await fs.stat(real);
         if (!stats.isDirectory()) {
           throw new FsError(`commandPaths entry is not a directory: "${entry}".`, "not-directory");
         }
@@ -159,15 +161,15 @@ export async function resolveCommandPaths(
           );
         }
         return { ok: true, real };
-      } catch (error) {
+      } catch (error: unknown) {
         /* v8 ignore next */
         return { ok: false, error: error instanceof FsError ? error : fromErrno(error, "access") };
       }
     },
   );
 
-  const resolved = new Set<string>();
-  for (const result of results) {
+  const resolved: Set<string> = new Set<string>();
+  for (const result of (((results as unknown as Iterable<CommandPathResult>) as unknown as Iterable<CommandPathResult>) as unknown as Iterable<CommandPathResult>)) {
     if (!result.ok) throw result.error;
     resolved.add(result.real);
   }
@@ -207,16 +209,16 @@ export function resolveCommandEnvFiles(raw: unknown, projectRoot: string): EnvFi
   if (!Array.isArray(raw)) {
     throw new FsError("commandEnvFiles must be an array of .env file paths.", "invalid");
   }
-  const seen = new Set<string>();
+  const seen: Set<string> = new Set<string>();
   const files: EnvFileSource[] = [];
-  for (const [index, entry] of raw.entries()) {
+  for (const [index, entry] of (((raw.entries() as unknown as Iterable<[number, unknown]>) as unknown as Iterable<[number, unknown]>) as unknown as Iterable<[number, unknown]>)) {
     if (typeof entry !== "string" || entry.length === 0) {
       throw new FsError("commandEnvFiles entries must be non-empty strings.", "invalid");
     }
     if (entry.includes("\0")) {
       throw new FsError("commandEnvFiles entries must not contain NUL bytes.", "invalid");
     }
-    const full = path.resolve(projectRoot, entry);
+    const full: string = path.resolve(projectRoot, entry);
     if (seen.has(full)) continue;
     seen.add(full);
     files.push({ path: full, index });
@@ -224,7 +226,7 @@ export function resolveCommandEnvFiles(raw: unknown, projectRoot: string): EnvFi
   return files;
 }
 
-const Schema = Type.Object(
+const Schema: TObject<{ command: TString; args: TOptional<TArray<TString>>; cwd: TOptional<TString>; stdin: TOptional<TString>; timeoutMs: TOptional<TInteger>; envVars: TOptional<TRecord<TString, TUnknown>>; }> = Type.Object(
   {
     command: Type.String({ minLength: 1, description: "Allowlisted executable name, without a path or shell syntax." }),
     args: Type.Optional(Type.Array(Type.String(), { description: "Arguments passed verbatim to the executable." })),
@@ -238,10 +240,14 @@ const Schema = Type.Object(
       // cannot surface a malformed-key path or a bad-value detail; the shared
       // validator enforces the name/value rules. It never echoes a malformed
       // key or a value, though a valid variable name can appear in its message.
-      Type.Record(Type.String({ pattern: "^[\\s\\S]*$" }), Type.Unknown(), {
+      Type.Record(
+        Type.String({ pattern: "^[\\s\\S]*$" }),
+        Type.Unknown(),
+        {
         description:
           "Object mapping environment variable names to string values. Shallow per-call overlay on the plugin `commandEnvVars` and `commandEnvFiles` values: same name overrides, unspecified values remain. Same rules as the plugin option; `PATH` and `TMPDIR` are refused.",
-      }),
+      },
+      ),
     ),
   },
   { additionalProperties: false },
@@ -277,9 +283,9 @@ export interface RelaySettings {
  */
 export function relayGapReason(error: unknown, api: typeof Procage): string | undefined {
   if (!(error instanceof api.CapabilityGapError)) return undefined;
-  const unsupported = error.gaps.some((gap: Gap) : boolean => gap.construct === "net-relay" && gap.kind === "unsupported");
+  const unsupported: boolean = error.gaps.some((gap: Gap) : boolean => gap.construct === "net-relay" && gap.kind === "unsupported");
   if (!unsupported) return undefined;
-  const message = error.message.trim();
+  const message: string = error.message.trim();
   return message.length > 0 ? message : "the transparent relay is unavailable on this host";
 }
 
@@ -333,26 +339,26 @@ export const commandTool: ToolSpec<Input> = {
   pipeable: "filter",
   mutates: true,
   async run(ctx: RunContext, input: { timeoutMs?: number; args?: string[]; cwd?: string; stdin?: string; envVars?: { [x: string]: unknown; }; command: string; }, io: IO) : Promise<ToolResult | { stdout: Buffer<ArrayBufferLike>; stderr: string; exitCode: 0 | 1; metadata: { externalPaths: string[]; networkReason?: string; command: string; args: string[]; exitCode: number; signal: string | null; timedOut: boolean; aborted: boolean; sandboxBlocked: boolean; violations: number; network: boolean; networkMode: NetworkMode; networkHosts: string[]; }; }> {
-    const command = input.command.trim();
+    const command: string = input.command.trim();
     if (!isSafeExecName(command)) {
       throw new FsError(`command must be a bare executable name: "${input.command}"`, "invalid");
     }
-    const args = input.args ?? [];
+    const args: string[] = input.args ?? [];
     if (args.some((arg: string) : boolean => arg.includes("\0"))) {
       throw new FsError("arguments must not contain NUL bytes.", "invalid");
     }
     // Validated before any permission or filesystem work for this command: a
     // malformed overlay fails closed, and this command is never spawned. A
     // pipe stage can be reached after earlier stages already ran.
-    const envVars = resolveCommandEnvVars(input.envVars, "envVars");
+    const envVars: Record<string, string> = resolveCommandEnvVars(input.envVars, "envVars");
     await ctx.permission.assertTrusted([command]);
 
-    const requested = input.cwd ?? ".";
+    const requested: string = input.cwd ?? ".";
     // Follow a final symlink: the child is started in the canonical directory,
     // so a project link to an outside directory must assert that real boundary
     // and the policy write rule must name the same canonical path.
-    const cwdTarget = await ctx.sandbox.resolveFollow(requested);
-    const cwdStats = await ctx.sandbox.stat(cwdTarget.full, requested);
+    const cwdTarget: ResolvedTarget = await ctx.sandbox.resolveFollow(requested);
+    const cwdStats: Stats | BigIntStats = await ctx.sandbox.stat(cwdTarget.full, requested);
     if (!cwdStats.isDirectory()) throw new FsError(`cwd is not a directory: "${requested}"`, "not-directory");
     await ctx.permission.assertExternal([{ target: cwdTarget, boundary: cwdTarget.full }]);
     if (ctx.signal.aborted) throw new FsError("command interrupted.", "interrupted");
@@ -363,21 +369,25 @@ export const commandTool: ToolSpec<Input> = {
     // denied command never causes a read. A missing, unreadable, non-regular,
     // oversized, or malformed file fails here, before executable resolution,
     // temp-directory creation, and any child spawn.
-    const fileEnvVars = await loadEnvFiles(ctx.commandEnvFiles, ctx.concurrency, ctx.signal);
+    const fileEnvVars: Record<string, string> = await loadEnvFiles(
+                                                        ctx.commandEnvFiles,
+                                                        ctx.concurrency,
+                                                        ctx.signal,
+                                                      );
 
-    const executable = await resolveExecutable(command, ctx.commandPaths);
-    const tempDir = await fs.mkdtemp(path.join(ctx.tmpdir, "fs-exec-"));
+    const executable: { path: string; real: string; } = await resolveExecutable(command, ctx.commandPaths);
+    const tempDir: string = await fs.mkdtemp(path.join(ctx.tmpdir, "fs-exec-"));
     try {
-      const inputData = io.stdin === undefined
+      const inputData: Buffer<ArrayBufferLike> | undefined = io.stdin === undefined
         ? input.stdin === undefined ? undefined : Buffer.from(input.stdin)
         : await collect(io.stdin);
       const approvedResources: string[] = [];
       const approved: Array<{ full: string }> = [];
-      const assertNetwork = async (resource: string): Promise<void> => {
+      const assertNetwork: (resource: string) => Promise<void> = async (resource: string): Promise<void> => {
         await ctx.permissionFor("fs_command_network").assertTrusted([resource]);
         if (!approvedResources.includes(resource)) approvedResources.push(resource);
       };
-      const base = {
+      const base: { command: string; executable: { path: string; real: string; }; args: string[]; cwd: string; timeoutMs: number; allowed: { full: string; }[]; tempDir: string; input: Buffer<ArrayBufferLike> | undefined; commandPaths: readonly string[]; fileEnvVars: Record<string, string>; envVars: Record<string, string>; } = {
         command,
         executable,
         args,
@@ -392,20 +402,24 @@ export const commandTool: ToolSpec<Input> = {
       };
 
       let attempt: RelayAttempt | undefined;
-      for (let round = 0; round < 12; round++) {
-        attempt = await runAttempt(ctx, base, assertNetwork);
-        const deniedPaths = discoverExternalPaths(ctx, attempt.outcome)
+      for (let round: number = 0; round < 12; round++) {
+        attempt = await runAttempt(
+                          ctx,
+                          base,
+                          assertNetwork,
+                        );
+        const deniedPaths: string[] = discoverExternalPaths(ctx, attempt.outcome)
           .filter((candidate: string) : boolean => !approved.some((entry: { full: string; }) : boolean => entry.full === candidate));
-        let added = false;
-        for (const candidate of deniedPaths) {
-          const target = await existingBoundary(ctx, candidate);
+        let added: boolean = false;
+        for (const candidate of (((deniedPaths as unknown as Iterable<string>) as unknown as Iterable<string>) as unknown as Iterable<string>)) {
+          const target: ResolvedTarget | undefined = await existingBoundary(ctx, candidate);
           if (target === undefined) continue;
           /* v8 ignore next */
-          const stats = await ctx.sandbox.stat(target.full, candidate).catch(() => undefined);
+          const stats: Stats | BigIntStats | undefined = await ctx.sandbox.stat(target.full, candidate).catch(() : undefined => undefined);
           /* v8 ignore next */
           if (stats === undefined) continue;
-          const boundary = stats.isDirectory() ? target.full : path.dirname(target.full);
-          const dirTarget = await ctx.sandbox.resolveExisting(boundary, { allowRoot: true });
+          const boundary: string = stats.isDirectory() ? target.full : path.dirname(target.full);
+          const dirTarget: ResolvedTarget = await ctx.sandbox.resolveExisting(boundary, { allowRoot: true });
           if (approved.some((entry: { full: string; }) : boolean => entry.full === dirTarget.full)) continue;
           await ctx.permission.assertExternal([{ target: dirTarget, boundary: dirTarget.full }]);
           approved.push({ full: dirTarget.full });
@@ -416,11 +430,11 @@ export const commandTool: ToolSpec<Input> = {
 
       /* v8 ignore next */
       if (attempt === undefined) throw new FsError("command produced no result.", "io");
-      const outcome = attempt.outcome;
-      const networkMode = attempt.mode;
-      const networkReason = attempt.reason;
+      const outcome: ExecOutcome = attempt.outcome;
+      const networkMode: NetworkMode = attempt.mode;
+      const networkReason: string | undefined = attempt.reason;
 
-      const metadata = {
+      const metadata: { externalPaths: string[]; networkReason?: string; command: string; args: string[]; exitCode: number; signal: string | null; timedOut: boolean; aborted: boolean; sandboxBlocked: boolean; violations: number; network: boolean; networkMode: NetworkMode; networkHosts: string[]; } = {
         command,
         args,
         exitCode: outcome.exitCode,
@@ -443,15 +457,23 @@ export const commandTool: ToolSpec<Input> = {
           metadata,
         };
       }
-      const sandboxBlocked = isSandboxBlocked(outcome);
-      const body = {
+      const sandboxBlocked: boolean = isSandboxBlocked(outcome);
+      const body: { hint?: string; stdout: string; stderr: string; violations: Procage.Violation[]; externalPaths: string[]; networkReason?: string; command: string; args: string[]; exitCode: number; signal: string | null; timedOut: boolean; aborted: boolean; sandboxBlocked: boolean; network: boolean; networkMode: NetworkMode; networkHosts: string[]; } = {
         ...metadata,
         stdout: outcome.stdout.toString("utf8"),
         stderr: outcome.stderr.toString("utf8"),
         violations: outcome.violations,
         ...(sandboxBlocked ? { hint: blockedHint(networkMode) } : {}),
       };
-      return textResult(JSON.stringify(body, null, 2), metadata, outcome.exitCode === 0 ? 0 : 1);
+      return textResult(
+               JSON.stringify(
+                          body,
+                          null,
+                          2,
+                        ),
+               metadata,
+               outcome.exitCode === 0 ? 0 : 1,
+             );
     } finally {
       /* v8 ignore next 5 */
       try {
@@ -504,12 +526,12 @@ async function runAttempt(
   assertNetwork: (resource: string) => Promise<void>,
 ): Promise<RelayAttempt> {
   if (ctx.signal.aborted) throw interruptedError();
-  const runId = randomBytes(8).readBigUInt64BE(0);
-  const control = new RelayControlServer({ runId, assertNetwork });
+  const runId: bigint = randomBytes(8).readBigUInt64BE(0);
+  const control: RelayControlServer = new RelayControlServer({ runId, assertNetwork });
   let socketPath: string;
   try {
     socketPath = await control.start();
-  } catch (error) {
+  } catch (error: unknown) {
     // An abort during relay setup must not fall through to an offline child.
     if (ctx.signal.aborted) throw interruptedError();
     // Nothing is granted without the relay, so this fallback cannot mask a
@@ -524,7 +546,7 @@ async function runAttempt(
     if (ctx.signal.aborted) throw interruptedError();
     try {
       return { outcome: await runCaged(ctx, { ...base, relay: { runId, socketPath } }), mode: "relay" };
-    } catch (error) {
+    } catch (error: unknown) {
       if (!(error instanceof RelayUnsupportedError)) throw error;
       return { outcome: await runCaged(ctx, base), mode: "disabled", reason: error.message };
     }
@@ -541,33 +563,77 @@ async function runCaged(ctx: RunContext, input: CagedInput): Promise<ExecOutcome
   let api: typeof Procage;
   try {
     api = await loadProcage();
-  } catch (error) {
+  } catch (error: unknown) {
     /* v8 ignore next */
     throw new FsError(`exec sandbox is unavailable: ${String(error)}`, "unsupported");
   }
 
-  const doc = api.Policy.preset("agent_workspace", 3, { workspace: ctx.sandbox.root }).toJSON() as PolicyDocument;
+  const doc: PolicyDocument = api.Policy.preset(
+                                "agent_workspace",
+                                3,
+                                { workspace: ctx.sandbox.root },
+                              ).toJSON() as PolicyDocument;
   // Networking is off unless procage's relay replaces this policy value with
   // `Network::Relay`; the plugin never grants IP networking or resolver sockets.
   doc.net = "none";
-  addRule(doc, "exec", path.dirname(input.executable.path));
-  addRule(doc, "exec", path.dirname(input.executable.real));
-  addRule(doc, "exec", path.dirname(process.execPath));
-  addRule(doc, "exec", path.resolve(path.dirname(process.execPath), ".."));
-  addRule(doc, "exec", path.dirname(input.executable.real));
-  addRule(doc, "exec", path.resolve(path.dirname(input.executable.real), ".."));
+  addRule(
+    doc,
+    "exec",
+    path.dirname(input.executable.path),
+  );
+  addRule(
+    doc,
+    "exec",
+    path.dirname(input.executable.real),
+  );
+  addRule(
+    doc,
+    "exec",
+    path.dirname(process.execPath),
+  );
+  addRule(
+    doc,
+    "exec",
+    path.resolve(path.dirname(process.execPath), ".."),
+  );
+  addRule(
+    doc,
+    "exec",
+    path.dirname(input.executable.real),
+  );
+  addRule(
+    doc,
+    "exec",
+    path.resolve(path.dirname(input.executable.real), ".."),
+  );
   // Configured command roots are trusted for read and exec only. Never add a
   // write rule here: the option exists to resolve binaries, not to widen the
   // writable workspace. No root is granted implicitly.
   addCommandRoots(doc, input.commandPaths);
-  addRule(doc, "write", input.tempDir);
-  addRule(doc, "write", input.cwd);
-  for (const allowed of input.allowed) addRule(doc, "write", allowed.full);
+  addRule(
+    doc,
+    "write",
+    input.tempDir,
+  );
+  addRule(
+    doc,
+    "write",
+    input.cwd,
+  );
+  for (const allowed of (((input.allowed as unknown as Iterable<{ full: string; }>) as unknown as Iterable<{ full: string; }>) as unknown as Iterable<{ full: string; }>)) addRule(
+                                                                                                                                                                             doc,
+                                                                                                                                                                             "write",
+                                                                                                                                                                             allowed.full,
+                                                                                                                                                                           );
 
   const cageOptions: CageOptions = {
     violations: true,
     acceptSpawnSnapshot: true,
-    relax: ["waive:trust-handoff", "signals-same-user", "no-unix-sockets"] as Relaxation[],
+    relax: [
+             "waive:trust-handoff",
+             "signals-same-user",
+             "no-unix-sockets",
+           ] as Relaxation[],
     ...(input.relay === undefined
       ? {}
       : {
@@ -581,9 +647,9 @@ async function runCaged(ctx: RunContext, input: CagedInput): Promise<ExecOutcome
   try {
     policy = api.Policy.fromJSON(doc);
     cage = new api.Cage(policy, cageOptions);
-  } catch (error) {
+  } catch (error: unknown) {
     if (input.relay !== undefined) {
-      const reason = relayGapReason(error, api);
+      const reason: string | undefined = relayGapReason(error, api);
       if (reason !== undefined) throw new RelayUnsupportedError(reason);
     }
     throw new FsError(`exec policy rejected: ${errorMessage(error)}`, "unsupported");
@@ -603,8 +669,8 @@ async function runCaged(ctx: RunContext, input: CagedInput): Promise<ExecOutcome
   // cached DNS name, is authorized through fs_command_network; the target URL
   // behind the proxy is never treated as approved.
   const envEntries: Array<[string, string]> = [["TMPDIR", input.tempDir]];
-  for (const name of EXEC_PROXY_ENV) {
-    const value = process.env[name];
+  for (const name of (((EXEC_PROXY_ENV as unknown as Iterable<"HTTP_PROXY" | "HTTPS_PROXY" | "ALL_PROXY" | "NO_PROXY" | "http_proxy" | "https_proxy" | "all_proxy" | "no_proxy" | "npm_config_proxy" | "npm_config_https_proxy" | "npm_config_http_proxy" | "npm_config_noproxy" | "NPM_CONFIG_PROXY" | "NPM_CONFIG_HTTPS_PROXY" | "NPM_CONFIG_HTTP_PROXY" | "NPM_CONFIG_NOPROXY">) as unknown as Iterable<"HTTP_PROXY" | "HTTPS_PROXY" | "ALL_PROXY" | "NO_PROXY" | "http_proxy" | "https_proxy" | "all_proxy" | "no_proxy" | "npm_config_proxy" | "npm_config_https_proxy" | "npm_config_http_proxy" | "npm_config_noproxy" | "NPM_CONFIG_PROXY" | "NPM_CONFIG_HTTPS_PROXY" | "NPM_CONFIG_HTTP_PROXY" | "NPM_CONFIG_NOPROXY">) as unknown as Iterable<"HTTP_PROXY" | "HTTPS_PROXY" | "ALL_PROXY" | "NO_PROXY" | "http_proxy" | "https_proxy" | "all_proxy" | "no_proxy" | "npm_config_proxy" | "npm_config_https_proxy" | "npm_config_http_proxy" | "npm_config_noproxy" | "NPM_CONFIG_PROXY" | "NPM_CONFIG_HTTPS_PROXY" | "NPM_CONFIG_HTTP_PROXY" | "NPM_CONFIG_NOPROXY">)) {
+    const value: string | undefined = process.env[name];
     if (value !== undefined) envEntries.push([name, value]);
   }
   // Configured command roots are prepended to the existing PATH. Add nothing
@@ -617,11 +683,11 @@ async function runCaged(ctx: RunContext, input: CagedInput): Promise<ExecOutcome
         .join(path.delimiter),
     ]);
   }
-  for (const [name, value] of Object.entries({
+  for (const [name, value] of (((Object.entries({
     ...ctx.commandEnvVars,
     ...input.fileEnvVars,
     ...input.envVars,
-  })) {
+  }) as unknown as Iterable<[string, string]>) as unknown as Iterable<[string, string]>) as unknown as Iterable<[string, string]>)) {
     envEntries.push([name, value]);
   }
   const env: Record<string, string> = Object.fromEntries(envEntries);
@@ -631,12 +697,16 @@ async function runCaged(ctx: RunContext, input: CagedInput): Promise<ExecOutcome
   // already arrived during relay setup or cage construction, which a listener
   // attached afterwards would never see.
   let child!: Awaited<ReturnType<typeof cage.spawn>>;
-  let aborted = ctx.signal.aborted;
-  const onAbort = (): void => {
+  let aborted: boolean = ctx.signal.aborted;
+  const onAbort: () => void = (): void => {
     aborted = true;
     child?.kill();
   };
-  ctx.signal.addEventListener("abort", onAbort, { once: true });
+  ctx.signal.addEventListener(
+    "abort",
+    onAbort,
+    { once: true },
+  );
   try {
     // An abort that arrived during relay setup or cage construction must not
     // start a child at all.
@@ -647,7 +717,7 @@ async function runCaged(ctx: RunContext, input: CagedInput): Promise<ExecOutcome
         env,
         stdin: input.input !== undefined,
       });
-    } catch (error) {
+    } catch (error: unknown) {
       if (aborted || ctx.signal.aborted) throw interruptedError();
       throw new FsError(`exec spawn failed: ${String(error)}`, "unsupported");
     }
@@ -656,8 +726,8 @@ async function runCaged(ctx: RunContext, input: CagedInput): Promise<ExecOutcome
     if (aborted) child.kill();
 
     try {
-      const out = await child.output({ timeout: input.timeoutMs, ...(input.input === undefined ? {} : { input: input.input }) });
-      const violations = filterViolations(await child.violations());
+      const out: Procage.Exit & { stdout: Buffer; stderr: Buffer; timedOut: boolean; } = await child.output({ timeout: input.timeoutMs, ...(input.input === undefined ? {} : { input: input.input }) });
+      const violations: Procage.Violation[] = filterViolations(await child.violations());
       return {
         stdout: out.stdout,
         stderr: out.stderr,
@@ -668,7 +738,7 @@ async function runCaged(ctx: RunContext, input: CagedInput): Promise<ExecOutcome
         networkMode: input.relay === undefined ? "disabled" : "relay",
         violations,
       };
-    } catch (error) {
+    } catch (error: unknown) {
       /* v8 ignore next 15 */
       if (aborted || ctx.signal.aborted) {
         return {
@@ -705,10 +775,10 @@ async function existingBoundary(
   ctx: RunContext,
   candidate: string,
 ): Promise<ResolvedTarget | undefined> {
-  let current = candidate;
+  let current: string = candidate;
   for (;;) {
     /* v8 ignore next */
-    const target = await ctx.sandbox.resolveExisting(current, { allowRoot: true }).catch(() => undefined);
+    const target: ResolvedTarget | undefined = await ctx.sandbox.resolveExisting(current, { allowRoot: true }).catch(() : undefined => undefined);
     if (target !== undefined) {
       return target.full === path.parse(target.full).root ? undefined : target;
     }
@@ -717,7 +787,7 @@ async function existingBoundary(
 }
 
 function addRule(doc: PolicyDocument, access: string, target: string): void {
-  const subpath = path.resolve(target);
+  const subpath: string = path.resolve(target);
   if (doc.fs.some((rule: { access: string; target: { subpath: string; }; }) : boolean => rule.access === access && rule.target.subpath === subpath)) return;
   doc.fs.push({ access, target: { subpath } });
 }
@@ -731,9 +801,17 @@ function addRule(doc: PolicyDocument, access: string, target: string): void {
  * @returns {void}
  */
 export function addCommandRoots(doc: PolicyDocument, roots: readonly string[]): void {
-  for (const root of roots) {
-    addRule(doc, "read", root);
-    addRule(doc, "exec", root);
+  for (const root of (((roots as unknown as Iterable<string>) as unknown as Iterable<string>) as unknown as Iterable<string>)) {
+    addRule(
+      doc,
+      "read",
+      root,
+    );
+    addRule(
+      doc,
+      "exec",
+      root,
+    );
   }
 }
 
@@ -771,8 +849,8 @@ export function isSandboxBlocked(outcome: ExecOutcome): boolean {
  * @returns {string[]}
  */
 export function discoverExternalPaths(ctx: RunContext, outcome: ExecOutcome): string[] {
-  const found = new Set<string>();
-  for (const violation of outcome.violations) {
+  const found: Set<string> = new Set<string>();
+  for (const violation of (((outcome.violations as unknown as Iterable<Procage.Violation>) as unknown as Iterable<Procage.Violation>) as unknown as Iterable<Procage.Violation>)) {
     // Only a structured write denial may become a write grant. Seatbelt names
     // that family `file-write-*`; a read, exec, network, or unknown operation
     // must never widen the boundary, even when its target is an absolute path.
@@ -783,7 +861,7 @@ export function discoverExternalPaths(ctx: RunContext, outcome: ExecOutcome): st
   // Only structured violation targets are grant candidates. The child controls
   // stdout and stderr, so a path printed there (even next to an EACCES string)
   // must never widen the permission boundary.
-  const root = ctx.sandbox.root;
+  const root: string = ctx.sandbox.root;
   return [...found]
     .map((candidate: string) : string => path.resolve(candidate))
     .map((candidate: string) : string => candidate.replace(/\/\*+$/, ""))
@@ -802,19 +880,19 @@ export async function resolveExecutable(
   command: string,
   commandPaths: readonly string[] = [],
 ): Promise<{ path: string; real: string }> {
-  const directories = [
+  const directories: string[] = [
     ...commandPaths,
     ...(process.env.PATH ?? "").split(path.delimiter).filter(Boolean),
   ];
-  for (const directory of directories) {
-    const candidate = path.join(directory, command);
+  for (const directory of (((directories as unknown as Iterable<string>) as unknown as Iterable<string>) as unknown as Iterable<string>)) {
+    const candidate: string = path.join(directory, command);
     try {
       await fs.access(candidate, fsConstants.X_OK);
       // A directory named like the command can pass the X_OK search check but
       // can never be spawned. Skip it so it does not shadow a real executable
       // further down PATH. `stat` follows symlinks, so a symlink to a regular
       // file still resolves and is accepted.
-      const stats = await fs.stat(candidate);
+      const stats: Stats = await fs.stat(candidate);
       if (!stats.isFile()) continue;
       return { path: candidate, real: await fs.realpath(candidate) };
     } catch {

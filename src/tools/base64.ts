@@ -4,13 +4,14 @@
  */
 
 import { Type, type Static } from "@sinclair/typebox";
+import type { TArray, TBoolean, TInteger, TObject, TOptional, TString } from "@sinclair/typebox";
 import { FsError } from "../core/errors.js";
 import { collect, inputStream } from "../core/stream.js";
 import { textResult, type ToolSpec, type ToolResult } from "../core/types.js";
 import type { IO, RunContext } from "../core/types.js";
 import type { ResolvedTarget } from "../core/sandbox.js";
 
-const Schema = Type.Object(
+const Schema: TObject<{ paths: TOptional<TArray<TString>>; decode: TOptional<TBoolean>; wrap: TOptional<TInteger>; ignoreGarbage: TOptional<TBoolean>; }> = Type.Object(
   {
     paths: Type.Optional(Type.Array(Type.String({ minLength: 1 }), { description: "Files to read. Omit to read stdin." })),
     decode: Type.Optional(Type.Boolean({ description: "Decode base64 instead of encoding (`-d`)." })),
@@ -32,34 +33,34 @@ export const base64Tool: ToolSpec<Input> = {
   pipeable: "source",
   mutates: false,
   async run(ctx: RunContext, input: { paths?: string[]; decode?: boolean; wrap?: number; ignoreGarbage?: boolean; }, io: IO): Promise<ToolResult> {
-    const targets = [];
-    for (const requested of input.paths ?? []) {
-      const target = await ctx.sandbox.resolveFollow(requested);
+    const targets: Array<{ requested: string; full: string; target: ResolvedTarget }> = [];
+    for (const requested of (((input.paths ?? [] as unknown as Iterable<string>) as unknown as Iterable<string>) as unknown as Iterable<string>)) {
+      const target: ResolvedTarget = await ctx.sandbox.resolveFollow(requested);
       targets.push({ requested, full: target.full, target });
     }
     if (targets.length > 0) {
       await ctx.permission.assert(targets.map(({ target }: { requested: string; full: string; target: ResolvedTarget; }) : { target: ResolvedTarget; boundary: string; } => ({ target, boundary: target.full })));
     }
-    const data = await collect(
+    const data: Buffer<ArrayBufferLike> = await collect(
       inputStream(targets.map((target: { requested: string; full: string; target: ResolvedTarget; }) : string => target.full), io.stdin),
     );
 
     if (input.decode !== true) {
-      const wrap = input.wrap ?? 76;
-      const encoded = data.toString("base64");
-      const body = wrap > 0
+      const wrap: number = input.wrap ?? 76;
+      const encoded: string = data.toString("base64");
+      const body: string = wrap > 0
         ? encoded.replace(new RegExp(`.{1,${wrap}}`, "g"), "$&\n")
         : `${encoded}\n`;
       return textResult(body, { encoded: true, bytes: data.length });
     }
 
-    const cleaned = input.ignoreGarbage === true
+    const cleaned: string = input.ignoreGarbage === true
       ? data.toString("latin1").replaceAll(/[^A-Za-z0-9+/=]/g, "")
       : data.toString("latin1").replaceAll(/\s+/g, "");
     if (cleaned.length % 4 === 1 || !/^[A-Za-z0-9+/]*={0,2}$/.test(cleaned)) {
       throw new FsError("Invalid base64 input.", "invalid");
     }
-    const decoded = Buffer.from(cleaned, "base64");
+    const decoded: Buffer<ArrayBuffer> = Buffer.from(cleaned, "base64");
     return { stdout: decoded, exitCode: 0, metadata: { encoded: false, bytes: decoded.length } };
   },
 };

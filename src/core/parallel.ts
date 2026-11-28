@@ -12,9 +12,9 @@ import { FsError } from "./errors.js";
  * @returns {number}
  */
 export function autoConcurrency(): number {
-  const raw = process.env.OPENCODE_FS_CONCURRENCY;
+  const raw: string | undefined = process.env.OPENCODE_FS_CONCURRENCY;
   if (raw !== undefined) {
-    const parsed = Number(raw);
+    const parsed: number = Number(raw);
     if (Number.isInteger(parsed) && parsed > 0) return parsed;
   }
   return Math.max(1, os.availableParallelism());
@@ -37,6 +37,7 @@ export function clampConcurrency(value: number | undefined): number {
 /**
  * Bounded parallel map that preserves input order and stops scheduling new
  * work as soon as the signal aborts or a task fails.
+ * @primary
  *
  * @param {readonly T[]} items
  * @param {number} limit
@@ -55,29 +56,29 @@ export async function mapLimit<T, R>(
   }
   if (items.length === 0) return [];
 
-  const results = new Array<R>(items.length);
-  let next = 0;
+  const results: R[] = new Array<R>(items.length);
+  let next: number = 0;
   let failed: unknown;
 
-  const worker = async (): Promise<void> => {
+  const worker: () => Promise<void> = async (): Promise<void> => {
     for (;;) {
       if (failed !== undefined) return;
       if (signal?.aborted) {
         failed = new FsError("Operation interrupted.", "interrupted");
         return;
       }
-      const index = next++;
+      const index: number = next++;
       if (index >= items.length) return;
       try {
         results[index] = await mapper(items[index] as T, index);
-      } catch (error) {
+      } catch (error: unknown) {
         failed ??= error;
         return;
       }
     }
   };
 
-  const workers = Array.from({ length: Math.min(limit, items.length) }, () : Promise<void> => worker());
+  const workers: Promise<void>[] = Array.from({ length: Math.min(limit, items.length) }, () : Promise<void> => worker());
   await Promise.all(workers);
   if (failed !== undefined) throw failed;
   return results;
@@ -94,10 +95,10 @@ export function createLimiter(limit: number): <T>(fn: () => Promise<T>) => Promi
   if (!Number.isInteger(limit) || limit < 1) {
     throw new FsError("parallel limit must be a positive integer.", "invalid");
   }
-  let active = 0;
+  let active: number = 0;
   const queue: Array<() => void> = [];
-  const release = (): void => {
-    const next = queue.shift();
+  const release: () => void = (): void => {
+    const next: (() => void) | undefined = queue.shift();
     if (next === undefined) active--;
     else next();
   };
@@ -130,5 +131,10 @@ export async function forEachLimit<T>(
   mapper: (item: T, index: number) => Promise<void>,
   signal?: AbortSignal,
 ): Promise<void> {
-  await mapLimit(items, limit, mapper, signal);
+  await mapLimit(
+          items,
+          limit,
+          mapper,
+          signal,
+        );
 }

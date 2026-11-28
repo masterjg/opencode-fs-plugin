@@ -29,6 +29,11 @@ export type FsErrorCode =
 export class FsError extends Error {
   readonly code: FsErrorCode;
 
+  /**
+   *
+   * @param {string} message
+   * @param {FsErrorCode} code
+   */
   constructor(message: string, code: FsErrorCode) {
     super(message);
     this.name = "FsError";
@@ -44,7 +49,7 @@ export class FsError extends Error {
  */
 export function errnoCode(error: unknown): string | undefined {
   if (typeof error !== "object" || error === null) return undefined;
-  const code = (error as NodeJS.ErrnoException).code;
+  const code: string | undefined = (error as NodeJS.ErrnoException).code;
   return typeof code === "string" ? code : undefined;
 }
 
@@ -66,7 +71,7 @@ export function errorMessage(error: unknown): string {
  * @returns {boolean}
  */
 export function isMissing(error: unknown): boolean {
-  const code = errnoCode(error);
+  const code: string | undefined = errnoCode(error);
   return code === "ENOENT" || code === "ENOTDIR";
 }
 
@@ -77,7 +82,7 @@ export function isMissing(error: unknown): boolean {
  * @returns {boolean}
  */
 export function isPermission(error: unknown): boolean {
-  const code = errnoCode(error);
+  const code: string | undefined = errnoCode(error);
   return code === "EACCES" || code === "EPERM";
 }
 
@@ -89,8 +94,8 @@ export function isPermission(error: unknown): boolean {
  * @returns {FsError}
  */
 export function fromErrno(error: unknown, fallback: FsErrorCode = "io"): FsError {
-  const code = errnoCode(error);
-  const message = errorMessage(error);
+  const code: string | undefined = errnoCode(error);
+  const message: string = errorMessage(error);
   if (code === "ENOENT" || code === "ENOTDIR" || code === "ESRCH") {
     return new FsError(message, "not-found");
   }

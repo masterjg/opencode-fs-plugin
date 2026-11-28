@@ -44,8 +44,8 @@ export async function makeRoot(prefix: string = "fs-plugin-test-"): Promise<stri
 }
 
 export async function makeOutside(): Promise<{ dir: string; file: string }> {
-  const dir = await makeRoot("fs-plugin-outside-");
-  const file = path.join(dir, "secret.txt");
+  const dir: string = await makeRoot("fs-plugin-outside-");
+  const file: string = path.join(dir, "secret.txt");
   await fs.writeFile(file, "secret\n");
   return { dir, file };
 }
@@ -56,18 +56,26 @@ export async function runSpec<I>(
   sandbox: Sandbox,
   options: RunSpecOptions = {},
 ): Promise<RunSpecResult<I>> {
-  const input = parseSchema<I>(spec.schema, rawInput, `${spec.name} input`);
+  const input: I = parseSchema<I>(
+                     spec.schema,
+                     rawInput,
+                     `${spec.name} input`,
+                   );
   const requests: PermissionAssertInput[] = [];
-  const gate = new PermissionGate(
+  const gate: PermissionGate = new PermissionGate(
     { sessionID: "ses_test", agent: "worker", messageID: "msg_test", id: "call_test" },
     `fs_${spec.name}`,
     (full: string) : string => sandbox.resource(full),
     async (request: PermissionAssertInput) : Promise<void> => {
       requests.push(request);
-      if (denied(options, request.action, request.resources)) throw new Error("permission denied by test");
+      if (denied(
+            options,
+            request.action,
+            request.resources)
+          ) throw new Error("permission denied by test");
     },
   );
-  const result = await spec.run(
+  const result: ToolResult = await spec.run(
     {
       sandbox,
       permission: gate,
@@ -78,7 +86,11 @@ export async function runSpec<I>(
           (full: string) : string => sandbox.resource(full),
           async (request: PermissionAssertInput) : Promise<void> => {
             requests.push(request);
-            if (denied(options, request.action, request.resources)) {
+            if (denied(
+                  options,
+                  request.action,
+                  request.resources)
+                ) {
               throw new Error("permission denied by test");
             }
           },

@@ -4,6 +4,7 @@
  */
 
 import { Type, type Static } from "@sinclair/typebox";
+import type { TArray, TBoolean, TInteger, TObject, TOptional, TString } from "@sinclair/typebox";
 import * as fs from "node:fs/promises";
 import { collect, inputStream, readFiles } from "../core/stream.js";
 import { textResult, type ToolSpec } from "../core/types.js";
@@ -11,7 +12,7 @@ import { FsError } from "../core/errors.js";
 import type { IO, RunContext, ToolResult } from "../core/types.js";
 import type { ResolvedTarget } from "../core/sandbox.js";
 
-const Schema = Type.Object(
+const Schema: TObject<{ paths: TOptional<TArray<TString>>; lines: TOptional<TInteger>; bytes: TOptional<TInteger>; fromStart: TOptional<TBoolean>; quiet: TOptional<TBoolean>; verbose: TOptional<TBoolean>; follow: TOptional<TBoolean>; timeoutMs: TOptional<TInteger>; intervalMs: TOptional<TInteger>; maxBytes: TOptional<TInteger>; }> = Type.Object(
   {
     paths: Type.Optional(Type.Array(Type.String({ minLength: 1 }), { description: "Files to read. Omit to read stdin." })),
     lines: Type.Optional(Type.Integer({ minimum: 1, description: "Number of lines. Default: 10 (`-n`)." })),
@@ -47,11 +48,11 @@ export const tailTool: ToolSpec<Input> = {
     if (input.lines !== undefined && input.bytes !== undefined) {
       throw new FsError("tail accepts either lines or bytes, not both.", "invalid");
     }
-    const count = input.bytes ?? input.lines ?? 10;
-    const paths = input.paths ?? [];
-    const targets = [];
-    for (const requested of paths) {
-      const target = await ctx.sandbox.resolveFollow(requested).catch(async (error) : Promise<ResolvedTarget> => {
+    const count: number = input.bytes ?? input.lines ?? 10;
+    const paths: string[] = input.paths ?? [];
+    const targets: Array<{ requested: string; full: string; target: ResolvedTarget }> = [];
+    for (const requested of (((paths as unknown as Iterable<string>) as unknown as Iterable<string>) as unknown as Iterable<string>)) {
+      const target: ResolvedTarget = await ctx.sandbox.resolveFollow(requested).catch(async (error: unknown) : Promise<ResolvedTarget> => {
         if (input.follow === true && error instanceof FsError && error.code === "not-found") {
           return ctx.sandbox.resolveForCreate(requested);
         }
@@ -69,21 +70,34 @@ export const tailTool: ToolSpec<Input> = {
 
     const output: Buffer[] = [];
     if (input.follow === true) {
-      const target = targets[0] as (typeof targets)[number];
+      const target: { requested: string; full: string; target: ResolvedTarget; } = targets[0] as (typeof targets)[number];
       if (input.quiet !== true && input.verbose === true) {
         output.push(Buffer.from(`==> ${target.requested} <==\n`));
       }
-      output.push(await follow(target.full, count, input, ctx.signal));
+      output.push(await follow(
+                          target.full,
+                          count,
+                          input,
+                          ctx.signal),
+                        );
     } else if (targets.length === 0) {
-      const data = await collect(await inputStream([], io.stdin));
-      output.push(tailBuffer(data, count, input));
+      const data: Buffer<ArrayBufferLike> = await collect(await inputStream([], io.stdin));
+      output.push(tailBuffer(
+                    data,
+                    count,
+                    input),
+                  );
     } else {
-      for (const target of targets) {
+      for (const target of (((targets as unknown as Iterable<{ requested: string; full: string; target: ResolvedTarget; }>) as unknown as Iterable<{ requested: string; full: string; target: ResolvedTarget; }>) as unknown as Iterable<{ requested: string; full: string; target: ResolvedTarget; }>)) {
         if (input.quiet !== true && (targets.length > 1 || input.verbose === true)) {
           output.push(Buffer.from(`==> ${target.requested} <==\n`));
         }
-        const data = await collect(readFiles([target.full]));
-        output.push(tailBuffer(data, count, input));
+        const data: Buffer<ArrayBufferLike> = await collect(readFiles([target.full]));
+        output.push(tailBuffer(
+                      data,
+                      count,
+                      input),
+                    );
       }
     }
     return textResult(Buffer.concat(output).toString("utf8"), { paths });
@@ -96,18 +110,22 @@ async function follow(
   input: Input,
   signal: AbortSignal,
 ): Promise<Buffer> {
-  const timeoutMs = Math.min(600_000, Math.max(100, input.timeoutMs ?? 10_000));
-  const intervalMs = Math.min(10_000, Math.max(50, input.intervalMs ?? 250));
-  const maxBytes = input.maxBytes ?? 1024 * 1024;
-  const deadline = Date.now() + timeoutMs;
+  const timeoutMs: number = Math.min(600_000, Math.max(100, input.timeoutMs ?? 10_000));
+  const intervalMs: number = Math.min(10_000, Math.max(50, input.intervalMs ?? 250));
+  const maxBytes: number = input.maxBytes ?? 1024 * 1024;
+  const deadline: number = Date.now() + timeoutMs;
   const output: Buffer[] = [];
-  let offset = 0;
-  let appended = 0;
+  let offset: number = 0;
+  let appended: number = 0;
   if (signal.aborted) return Buffer.alloc(0);
 
   try {
-    const initial = await fs.readFile(full);
-    output.push(tailBuffer(initial, count, input));
+    const initial: NonSharedBuffer = await fs.readFile(full);
+    output.push(tailBuffer(
+                  initial,
+                  count,
+                  input),
+                );
     offset = initial.length;
   } catch {
     // Follow starts when the file appears.
@@ -124,8 +142,12 @@ async function follow(
     }
     if (stats.size < offset) offset = 0;
     if (stats.size > offset) {
-      const length = Math.min(stats.size - offset, maxBytes - appended);
-      const data = await readRange(full, offset, length);
+      const length: number = Math.min(stats.size - offset, maxBytes - appended);
+      const data: Buffer<ArrayBufferLike> = await readRange(
+                                                    full,
+                                                    offset,
+                                                    length,
+                                                  );
       /* v8 ignore next -- the file can shrink between stat and read */
       if (data.length > 0) {
         output.push(data);
@@ -139,10 +161,15 @@ async function follow(
 }
 
 async function readRange(full: string, start: number, length: number): Promise<Buffer> {
-  const handle = await fs.open(full, "r");
+  const handle: fs.FileHandle = await fs.open(full, "r");
   try {
-    const buffer = Buffer.alloc(Math.max(0, length));
-    const { bytesRead } = await handle.read(buffer, 0, buffer.length, start);
+    const buffer: Buffer<ArrayBuffer> = Buffer.alloc(Math.max(0, length));
+    const { bytesRead }: fs.FileReadResult<Buffer<ArrayBuffer>> = await handle.read(
+                                                                          buffer,
+                                                                          0,
+                                                                          buffer.length,
+                                                                          start,
+                                                                        );
     return buffer.subarray(0, bytesRead);
   } finally {
     await handle.close();
@@ -156,23 +183,27 @@ function delay(ms: number, signal: AbortSignal): Promise<void> {
       resolve();
       return;
     }
-    const timer = setTimeout(() : void => {
+    const timer: NodeJS.Timeout = setTimeout(() : void => {
       signal.removeEventListener("abort", onAbort);
       resolve();
     }, ms);
-    const onAbort = (): void => {
+    const onAbort: () => void = (): void => {
       clearTimeout(timer);
       resolve();
     };
-    signal.addEventListener("abort", onAbort, { once: true });
+    signal.addEventListener(
+      "abort",
+      onAbort,
+      { once: true },
+    );
   });
 }
 
 function tailBuffer(data: Buffer, count: number, input: Input): Buffer {
   if (input.bytes !== undefined) return data.subarray(Math.max(0, data.length - count));
-  const text = data.toString("utf8");
-  const trailing = text.endsWith("\n");
-  const parts = text.split("\n");
+  const text: string = data.toString("utf8");
+  const trailing: boolean = text.endsWith("\n");
+  const parts: string[] = text.split("\n");
   if (trailing) parts.pop();
   /* v8 ignore next */
   if (input.fromStart === true) return Buffer.from(parts.slice(count - 1).join("\n") + (trailing ? "\n" : ""), "utf8");

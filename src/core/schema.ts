@@ -9,6 +9,7 @@ import { FsError } from "./errors.js";
 
 /**
  * Validates input against a TypeBox schema.
+ * @primary
  *
  * @param {TSchema} schema
  * @param {unknown} input
@@ -17,7 +18,7 @@ import { FsError } from "./errors.js";
  */
 export function parseSchema<T>(schema: TSchema, input: unknown, label: string = "input"): T {
   if (!Value.Check(schema, input)) {
-    const first = Value.Errors(schema, input).First() as { path: string; message: string };
+    const first: { path: string; message: string; } = Value.Errors(schema, input).First() as { path: string; message: string };
     throw new FsError(`Invalid ${label}: ${first.path}: ${first.message}`, "invalid");
   }
   return input as T;

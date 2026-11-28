@@ -24,7 +24,7 @@ export interface ResolveOptions {
   allowRoot?: boolean;
 }
 
-const CRITICAL_PATHS = new Set([
+const CRITICAL_PATHS: Set<string> = new Set([
   "/",
   "/bin",
   "/boot",
@@ -55,6 +55,11 @@ export class Sandbox {
   readonly lexicalRoot: string;
   private readonly rootSep: string;
 
+  /**
+   *
+   * @param {string} root
+   * @param {string} lexicalRoot
+   */
   private constructor(root: string, lexicalRoot: string) {
     this.root = root;
     this.lexicalRoot = lexicalRoot;
@@ -62,11 +67,16 @@ export class Sandbox {
     this.rootSep = root.endsWith(path.sep) ? root : root + path.sep;
   }
 
+  /**
+   *
+   * @param {string} rawRoot
+   * @returns {Promise<Sandbox>}
+   */
   static async create(rawRoot: string): Promise<Sandbox> {
     if (typeof rawRoot !== "string" || rawRoot.length === 0) {
       throw new FsError("Sandbox root is empty.", "empty");
     }
-    const lexicalRoot = path.resolve(rawRoot);
+    const lexicalRoot: string = path.resolve(rawRoot);
     let root: string;
     try {
       root = await fs.realpath(lexicalRoot);
@@ -76,6 +86,11 @@ export class Sandbox {
     return new Sandbox(root, lexicalRoot);
   }
 
+  /**
+   *
+   * @param {string} candidate
+   * @returns {boolean}
+   */
   isWithin(candidate: string): boolean {
     return candidate === this.root || candidate.startsWith(this.rootSep);
   }
@@ -86,7 +101,7 @@ export class Sandbox {
    * @returns {string}
    */
   resource(full: string): string {
-    const rel = path.relative(this.lexicalRoot, full);
+    const rel: string = path.relative(this.lexicalRoot, full);
     return (rel === "" ? "." : rel).split(path.sep).join("/");
   }
 
@@ -101,13 +116,17 @@ export class Sandbox {
    */
   async resolveForCreate(target: string): Promise<ResolvedTarget> {
     this.assertTarget(target);
-    const abs = path.resolve(this.root, target);
+    const abs: string = path.resolve(this.root, target);
     if (abs === this.root) {
       return { full: this.root, outside: false, requested: target, realAncestor: this.root };
     }
-    const parentAbs = path.dirname(abs);
-    const { real, tail } = await this.deepestExistingAncestor(parentAbs);
-    const full = path.join(real, ...tail, path.basename(abs));
+    const parentAbs: string = path.dirname(abs);
+    const { real, tail }: { real: string; tail: string[]; } = await this.deepestExistingAncestor(parentAbs);
+    const full: string = path.join(
+                           real,
+                           ...tail,
+                           path.basename(abs),
+                         );
     return {
       full,
       outside: !this.isWithin(real),
@@ -126,13 +145,13 @@ export class Sandbox {
    */
   async resolveExisting(target: string, options: ResolveOptions = {}): Promise<ResolvedTarget> {
     this.assertTarget(target);
-    const abs = path.resolve(this.root, target);
+    const abs: string = path.resolve(this.root, target);
     if (!options.allowRoot && abs === this.root) {
       throw new FsError(`Blocked: the sandbox root itself (${this.root}) is a hard stop.`, "outside");
     }
     await this.lstat(abs, target);
-    const parentAbs = path.dirname(abs);
-    const { real: parentReal, tail } = await this.deepestExistingAncestor(parentAbs);
+    const parentAbs: string = path.dirname(abs);
+    const { real: parentReal, tail }: { real: string; tail: string[]; } = await this.deepestExistingAncestor(parentAbs);
     return {
       full: abs,
       outside: tail.length > 0 || !this.isWithin(parentReal),
@@ -148,11 +167,11 @@ export class Sandbox {
    */
   async resolveFollow(target: string): Promise<ResolvedTarget> {
     this.assertTarget(target);
-    const abs = path.resolve(this.root, target);
+    const abs: string = path.resolve(this.root, target);
     let real: string;
     try {
       real = await fs.realpath(abs);
-    } catch (error) {
+    } catch (error: unknown) {
       /* v8 ignore next */
       if (isMissing(error)) throw new FsError(`Not found: "${target}"`, "not-found");
       /* v8 ignore next */
@@ -176,15 +195,15 @@ export class Sandbox {
    */
   async resolveForWrite(target: string): Promise<ResolvedTarget> {
     this.assertTarget(target);
-    let node = path.resolve(this.root, target);
-    for (let hops = 0; ; hops++) {
+    let node: string = path.resolve(this.root, target);
+    for (let hops: number = 0; ; hops++) {
       let stats: Awaited<ReturnType<typeof fs.lstat>>;
       try {
         stats = await fs.lstat(node);
-      } catch (error) {
+      } catch (error: unknown) {
         /* v8 ignore next */
         if (isMissing(error)) {
-          const created = await this.resolveForCreate(node);
+          const created: ResolvedTarget = await this.resolveForCreate(node);
           return { ...created, requested: target };
         }
         /* v8 ignore next */
@@ -194,7 +213,7 @@ export class Sandbox {
         let real: string;
         try {
           real = await fs.realpath(node);
-        } catch (error) {
+        } catch (error: unknown) {
           /* v8 ignore next 2 */
           throw fromErrno(error, "access");
         }
@@ -204,7 +223,7 @@ export class Sandbox {
       let link: string;
       try {
         link = await fs.readlink(node);
-      } catch (error) {
+      } catch (error: unknown) {
         /* v8 ignore next */
         throw fromErrno(error, "access");
       }
@@ -219,10 +238,10 @@ export class Sandbox {
    */
   async resolveParent(target: string): Promise<ResolvedTarget> {
     this.assertTarget(target);
-    const abs = path.resolve(this.root, target);
-    const parentAbs = path.dirname(abs);
-    const { real, tail } = await this.deepestExistingAncestor(parentAbs);
-    const parent = tail.length > 0 ? path.join(real, ...tail) : real;
+    const abs: string = path.resolve(this.root, target);
+    const parentAbs: string = path.dirname(abs);
+    const { real, tail }: { real: string; tail: string[]; } = await this.deepestExistingAncestor(parentAbs);
+    const parent: string = tail.length > 0 ? path.join(real, ...tail) : real;
     return {
       full: parent,
       outside: !this.isWithin(real),
@@ -231,10 +250,16 @@ export class Sandbox {
     };
   }
 
+  /**
+   *
+   * @param {string} full
+   * @param {string} label
+   * @returns {Promise<Awaited<ReturnType<typeof fs.lstat>>>}
+   */
   async lstat(full: string, label: string = full): Promise<Awaited<ReturnType<typeof fs.lstat>>> {
     try {
       return await fs.lstat(full);
-    } catch (error) {
+    } catch (error: unknown) {
       /* v8 ignore next */
       if (isMissing(error)) throw new FsError(`Not found: "${label}"`, "not-found");
       /* v8 ignore next */
@@ -242,10 +267,16 @@ export class Sandbox {
     }
   }
 
+  /**
+   *
+   * @param {string} full
+   * @param {string} label
+   * @returns {Promise<Awaited<ReturnType<typeof fs.stat>>>}
+   */
   async stat(full: string, label: string = full): Promise<Awaited<ReturnType<typeof fs.stat>>> {
     try {
       return await fs.stat(full);
-    } catch (error) {
+    } catch (error: unknown) {
       /* v8 ignore next */
       if (isMissing(error)) throw new FsError(`Not found: "${label}"`, "not-found");
       /* v8 ignore next */
@@ -253,20 +284,30 @@ export class Sandbox {
     }
   }
 
+  /**
+   *
+   * @param {string} full
+   * @returns {Promise<Dirent[]>}
+   */
   async readdir(full: string): Promise<Dirent[]> {
     try {
       return await fs.readdir(full, { withFileTypes: true });
-    } catch (error) {
+    } catch (error: unknown) {
       /* v8 ignore next */
       throw fromErrno(error, "access");
     }
   }
 
+  /**
+   *
+   * @param {string} full
+   * @returns {Promise<boolean>}
+   */
   async exists(full: string): Promise<boolean> {
     try {
       await fs.lstat(full);
       return true;
-    } catch (error) {
+    } catch (error: unknown) {
       /* v8 ignore next */
       if (isMissing(error)) return false;
       /* v8 ignore next */
@@ -279,7 +320,7 @@ export class Sandbox {
    * @param {string} full
    */
   assertSafeToDelete(full: string): void {
-    const resolved = path.resolve(full);
+    const resolved: string = path.resolve(full);
     if (resolved === this.root) {
       throw new FsError(`Blocked: the sandbox root itself (${this.root}) cannot be removed.`, "outside");
     }
@@ -301,6 +342,10 @@ export class Sandbox {
     return kind === "directory" ? full : path.dirname(full);
   }
 
+  /**
+   *
+   * @param {string} target
+   */
   private assertTarget(target: string): void {
     if (typeof target !== "string" || target.length === 0) {
       throw new FsError("Target path is empty.", "empty");
@@ -310,18 +355,23 @@ export class Sandbox {
     }
   }
 
+  /**
+   *
+   * @param {string} abs
+   * @returns {Promise<{ real: string; tail: string[] }>}
+   */
   private async deepestExistingAncestor(abs: string): Promise<{ real: string; tail: string[] }> {
-    let node = abs;
+    let node: string = abs;
     const tail: string[] = [];
     for (;;) {
       try {
         await fs.lstat(node);
         break;
-      } catch (error) {
+      } catch (error: unknown) {
         /* v8 ignore next */
         if (isMissing(error)) {
-          const base = path.basename(node);
-          const parent = path.dirname(node);
+          const base: string = path.basename(node);
+          const parent: string = path.dirname(node);
           /* v8 ignore next */
           if (base === "" || parent === node) break;
           tail.unshift(base);
@@ -335,7 +385,7 @@ export class Sandbox {
     let real: string;
     try {
       real = await fs.realpath(node);
-    } catch (error) {
+    } catch (error: unknown) {
       /* v8 ignore next 2 */
       throw fromErrno(error, "access");
     }
