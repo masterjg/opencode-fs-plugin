@@ -160,7 +160,6 @@ async function diffFileContents(targets: DiffTargets, input: Input): Promise<Too
  * @returns {Promise<NonSharedBuffer>}
  */
 async function readDiffInput(full: string): Promise<NonSharedBuffer> {
-  /* v8 ignore next */
   return await fs.readFile(full).catch((error: unknown) : never => {
     throw fromErrno(error);
   });
@@ -219,7 +218,6 @@ async function diffDirs(
       readDiffFile(ctx, item.left),
       readDiffFile(ctx, item.right),
     ]);
-    /* v8 ignore next */
     if (leftData.equals(rightData)) return undefined;
     return createTwoFilesPatch(
       item.left,
@@ -308,7 +306,6 @@ async function planEntry(
   const leftExists: boolean = await exists(leftPath);
   const rightExists: boolean = await exists(rightPath);
   if (!leftExists || !rightExists) {
-    /* v8 ignore next */
     items.push({ kind: "text", text: `Only in ${leftExists ? left : right}: ${name}\n` });
     return;
   }
@@ -324,7 +321,6 @@ async function planEntry(
     );
     return;
   }
-  /* v8 ignore next 3 */
   if (leftStats.isDirectory() !== rightStats.isDirectory()) {
     items.push({ kind: "text", text: `File ${leftPath} is a directory while file ${rightPath} is not\n` });
     return;

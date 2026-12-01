@@ -136,7 +136,6 @@ async function walkUsage(
   const local: Row[] = [];
   let total: number = 0;
   for (const entry of walkEntries) {
-    /* v8 ignore next */
     if (input.oneFileSystem === true && num(entry.stats.dev) !== rootDev) continue;
     const bytes: number = usage(entry.stats, seen);
     total += bytes;
@@ -162,7 +161,6 @@ function rootRows(
 function usage(stats: Awaited<ReturnType<typeof fs.lstat>>, seen: Set<string>): number {
   if (!stats.isDirectory() && num(stats.nlink) > 1) {
     const key: string = `${num(stats.dev)}:${num(stats.ino)}`;
-    /* v8 ignore next */
     if (seen.has(key)) return 0;
     seen.add(key);
   }

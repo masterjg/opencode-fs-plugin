@@ -141,7 +141,6 @@ async function memberFor(ctx: RunContext, requested: string): Promise<Member> {
     mtime: Math.floor(num(stats.mtimeMs) / 1000),
     uid: Number(stats.uid),
     gid: Number(stats.gid),
-    /* v8 ignore next 3 -- reading a stat-ed file normally succeeds */
     data: await fs.readFile(target.full).catch((error: unknown) : never => {
       throw fromErrno(error);
     }),
@@ -149,7 +148,6 @@ async function memberFor(ctx: RunContext, requested: string): Promise<Member> {
 }
 
 async function readArchive(full: string): Promise<Buffer> {
-  /* v8 ignore next 4 -- read errors are environment-dependent */
   try {
     return await fs.readFile(full);
   } catch (error: unknown) {
@@ -213,7 +211,6 @@ async function planMember(ctx: RunContext, member: Member, root: ResolvedTarget)
 }
 
 async function writeMember(ctx: RunContext, item: PlannedMember): Promise<void> {
-  /* v8 ignore next 4 -- write errors are environment-dependent */
   try {
     await fs.mkdir(path.dirname(item.target.full), { recursive: true });
   } catch (error: unknown) {

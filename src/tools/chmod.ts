@@ -158,9 +158,7 @@ async function changeMode(full: string, mode: number, silent: boolean): Promise<
   try {
     await fs.chmod(full, mode);
   } catch (error: unknown) {
-    /* v8 ignore next 3 */
     if (silent) return;
-    /* v8 ignore next */
     throw fromErrno(error);
   }
 }

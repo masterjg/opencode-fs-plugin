@@ -1114,6 +1114,18 @@ describe("command paths", () : void => {
     ).rejects.toMatchObject({ code: "invalid" });
   });
 
+  it("reports a non-missing realpath failure as an access error", async () : Promise<void> => {
+    const { root }: { root: string; sb: Sandbox; } = await setup();
+    await fs.symlink("loop", path.join(root, "loop"));
+    await expect(
+      resolveCommandPaths(
+        [path.join(root, "loop")],
+        root,
+        4,
+      ),
+    ).rejects.toMatchObject({ code: "access" });
+  });
+
   it("deduplicates canonical paths without reordering", async () : Promise<void> => {
     const { root }: { root: string; sb: Sandbox; } = await setup();
     const first: string = await makeCommandPath("fs-command-order-first-");

@@ -243,7 +243,6 @@ async function* fileChunks(full: string, block: number): AsyncGenerator<Buffer> 
       yield buffer.subarray(0, bytesRead);
     }
   } catch (error: unknown) {
-    /* v8 ignore next -- read errors after a successful open are rare */
     throw fromErrno(error);
   } finally {
     await handle?.close();

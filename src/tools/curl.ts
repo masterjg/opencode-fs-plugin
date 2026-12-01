@@ -529,7 +529,6 @@ async function assertRedirectBudget(
   redirects: number,
   maxRedirects: number,
 ): Promise<void> {
-  /* v8 ignore next -- a 3xx response always carries a body stream */
   await response.body?.cancel().catch(() : undefined => undefined);
   if (redirects < maxRedirects) return;
   throw new FsError(`Too many redirects (max ${maxRedirects}).`, "io");
@@ -624,9 +623,7 @@ async function download(
       ...digests,
     };
   } catch (error: unknown) {
-    /* v8 ignore next -- cleanup failures must not mask the original error */
     await handle?.close().catch(() : undefined => undefined);
-    /* v8 ignore next -- cleanup failures must not mask the original error */
     await fs.rm(temp, { force: true }).catch(() : undefined => undefined);
     if (error instanceof FsError) throw error;
     throw fromErrno(error);
@@ -701,7 +698,6 @@ async function* bodyChunks(
   const body: AsyncIterable<Uint8Array> = response.body;
   try {
     for await (const chunk of body) {
-      /* v8 ignore next -- Readable.fromWeb yields Buffers */
       yield Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk as Uint8Array);
     }
   } catch (error: unknown) {

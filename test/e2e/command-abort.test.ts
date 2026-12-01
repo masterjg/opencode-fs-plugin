@@ -10,17 +10,21 @@ interface AbortState {
   startThrows: boolean;
   spawnAborts: boolean;
   spawnThrows: boolean;
+  outputAborts: boolean;
+  outputThrows: boolean;
   closed: number;
   cages: number;
   spawns: number;
   kills: number;
 }
 
-const state: AbortState = vi.hoisted<AbortState>(() : { startAborts: false; startThrows: false; spawnAborts: false; spawnThrows: false; closed: number; cages: number; spawns: number; kills: number; } => ({
+const state: AbortState = vi.hoisted<AbortState>(() : { startAborts: false; startThrows: false; spawnAborts: false; spawnThrows: false; outputAborts: boolean; outputThrows: boolean; closed: number; cages: number; spawns: number; kills: number; } => ({
   startAborts: false,
   startThrows: false,
   spawnAborts: false,
   spawnThrows: false,
+  outputAborts: false,
+  outputThrows: false,
   closed: 0,
   cages: 0,
   spawns: 0,
@@ -70,13 +74,17 @@ vi.mock("procage", () : { Policy: typeof Policy; Cage: typeof Cage; CapabilityGa
       if (state.spawnAborts) state.controller?.abort();
       if (state.spawnThrows) throw new Error("spawn failed");
       return {
-        output: async () : Promise<{ stdout: Buffer<ArrayBuffer>; stderr: Buffer<ArrayBuffer>; exitCode: number; signal: null; timedOut: false; }> => ({
-          stdout: Buffer.alloc(0),
-          stderr: Buffer.alloc(0),
-          exitCode: 0,
-          signal: null,
-          timedOut: false,
-        }),
+        output: async () : Promise<{ stdout: Buffer<ArrayBuffer>; stderr: Buffer<ArrayBuffer>; exitCode: number; signal: null; timedOut: false; }> => {
+          if (state.outputAborts) state.controller?.abort();
+          if (state.outputThrows) throw new Error("output failed");
+          return {
+            stdout: Buffer.alloc(0),
+            stderr: Buffer.alloc(0),
+            exitCode: 0,
+            signal: null,
+            timedOut: false,
+          };
+        },
         violations: async () : Promise<never[]> => [],
         kill: () : void => {
           state.kills++;
@@ -101,6 +109,8 @@ beforeEach(() : void => {
   state.startThrows = false;
   state.spawnAborts = false;
   state.spawnThrows = false;
+  state.outputAborts = false;
+  state.outputThrows = false;
   state.closed = 0;
   state.cages = 0;
   state.spawns = 0;
@@ -213,6 +223,40 @@ describe("command abort edges", () : void => {
     ).rejects.toMatchObject({ code: "interrupted" });
 
     expect(state.kills).toBe(0);
+  });
+
+  it("reports a child output failure after an abort as interrupted", async () : Promise<void> => {
+    const { sb, controller }: { sb: Sandbox; controller: AbortController } = await setup();
+    state.outputAborts = true;
+    state.outputThrows = true;
+    const result: RunSpecResult<{ timeoutMs?: number; args?: string[]; cwd?: string; stdin?: string; envVars?: { [x: string]: unknown; }; command: string; }> = await runSpec(
+      commandTool,
+      { command: "node", args: ["-e", ""] },
+      sb,
+      { allowCommands: ["node"], signal: controller.signal },
+    );
+    expect(JSON.parse(result.result.stdout.toString())).toMatchObject({
+      aborted: true,
+      exitCode: 130,
+      timedOut: false,
+    });
+    expect(state.closed).toBe(1);
+  });
+
+  it("reports a child output failure without an abort as unsupported", async () : Promise<void> => {
+    const { sb, controller }: { sb: Sandbox; controller: AbortController } = await setup();
+    state.outputThrows = true;
+    await expect(
+      runSpec(
+        commandTool,
+        { command: "node", args: ["-e", ""] },
+        sb,
+        {
+          allowCommands: ["node"],
+          signal: controller.signal,
+        },
+      ),
+    ).rejects.toMatchObject({ code: "unsupported", message: expect.stringMatching(/exec failed/) });
   });
 
   it("reports a spawn failure when no abort occurred", async () : Promise<void> => {

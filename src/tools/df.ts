@@ -55,7 +55,6 @@ async function statfsFor(ctx: RunContext, requested: string): Promise<StatsFs> {
   try {
     return await fs.statfs(target.full);
   } catch (error: unknown) {
-    /* v8 ignore next */
     throw fromErrno(error, "access");
   }
 }
@@ -77,7 +76,6 @@ function formatRow(requested: string, stats: StatsFs, input: Input): string {
 
 function inodeRow(requested: string, stats: StatsFs, type: string): string {
   const used: number = stats.files - stats.ffree;
-  /* v8 ignore next */
   const percent: number = stats.files === 0 ? 0 : Math.ceil((used / stats.files) * 100);
   return `${type}${requested} ${stats.files} ${used} ${stats.ffree} ${percent}% ${requested}`;
 }
@@ -87,7 +85,6 @@ function spaceRow(requested: string, stats: StatsFs, type: string, human: boolea
   const free: number = stats.bfree * stats.bsize;
   const available: number = stats.bavail * stats.bsize;
   const used: number = total - free;
-  /* v8 ignore next */
   const percent: number = total === 0 ? 0 : Math.ceil((used / total) * 100);
   return `${type}${requested} ${size(total, human)} ${size(used, human)} ${size(available, human)} ${percent}% ${requested}`;
 }

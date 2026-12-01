@@ -253,13 +253,11 @@ export async function executeCommand(
       fileEnvVars: prepared.fileEnvVars,
       envVars: prepared.envVars,
     };
-    const attempt: RelayAttempt | undefined = await runAttempts(
+    const attempt: RelayAttempt = await runAttempts(
       ctx,
       base,
       prepared.network,
     );
-    /* v8 ignore next */
-    if (attempt === undefined) throw new FsError("command produced no result.", "io");
     return commandResult(
       io,
       attempt,
@@ -268,7 +266,6 @@ export async function executeCommand(
       prepared.args,
     );
   } finally {
-    /* v8 ignore next 5 */
     try {
       await fs.rm(prepared.tempDir, { recursive: true, force: true });
     } catch {
@@ -288,7 +285,6 @@ async function loadProcageApi(): Promise<typeof Procage> {
     procage ??= import("procage");
     return await procage;
   } catch (error: unknown) {
-    /* v8 ignore next */
     throw new FsError(`exec sandbox is unavailable: ${String(error)}`, "unsupported");
   }
 }
@@ -366,14 +362,14 @@ async function runAttempts(
   ctx: RunContext,
   base: Omit<CagedInput, "relay">,
   network: NetworkApprovals,
-): Promise<RelayAttempt | undefined> {
-  let attempt: RelayAttempt | undefined;
-  for (let round: number = 0; round < 12; round++) {
-    attempt = await runAttempt(
-      ctx,
-      base,
-      network.assert,
-    );
+): Promise<RelayAttempt> {
+  let attempt: RelayAttempt = await runAttempt(
+    ctx,
+    base,
+    network.assert,
+  );
+  // The first attempt always runs; each later one follows an approval round.
+  for (let round: number = 1; round <= 12; round++) {
     const deniedPaths: string[] = discoverExternalPaths(ctx, attempt.outcome)
       .filter((candidate: string) : boolean => !network.approved.some((entry: { full: string }) : boolean => entry.full === candidate));
     const added: boolean = await approveDeniedPaths(
@@ -381,7 +377,12 @@ async function runAttempts(
       network.approved,
       deniedPaths,
     );
-    if (!added) break;
+    if (!added || round === 12) break;
+    attempt = await runAttempt(
+      ctx,
+      base,
+      network.assert,
+    );
   }
   return attempt;
 }
@@ -395,9 +396,7 @@ async function approveDeniedPaths(
   for (const candidate of deniedPaths) {
     const target: ResolvedTarget | undefined = await existingBoundary(ctx, candidate);
     if (target === undefined) continue;
-    /* v8 ignore next */
     const stats: Stats | BigIntStats | undefined = await ctx.sandbox.stat(target.full, candidate).catch(() : undefined => undefined);
-    /* v8 ignore next */
     if (stats === undefined) continue;
     const boundary: string = stats.isDirectory() ? target.full : path.dirname(target.full);
     const dirTarget: ResolvedTarget = await ctx.sandbox.resolveExisting(boundary, { allowRoot: true });
@@ -736,7 +735,6 @@ async function collectChildOutput(
       violations,
     };
   } catch (error: unknown) {
-    /* v8 ignore next 15 */
     if (getAborted()) {
       return {
         stdout: Buffer.alloc(0),
@@ -749,7 +747,6 @@ async function collectChildOutput(
         violations: [],
       };
     }
-    /* v8 ignore next */
     throw new FsError(`exec failed: ${String(error)}`, "unsupported");
   } finally {
     child.close();
@@ -771,7 +768,6 @@ async function existingBoundary(
 ): Promise<ResolvedTarget | undefined> {
   let current: string = candidate;
   for (;;) {
-    /* v8 ignore next */
     const target: ResolvedTarget | undefined = await ctx.sandbox.resolveExisting(current, { allowRoot: true }).catch(() : undefined => undefined);
     if (target !== undefined) {
       return target.full === path.parse(target.full).root ? undefined : target;

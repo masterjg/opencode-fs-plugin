@@ -149,7 +149,6 @@ export async function resolveCommandPaths(
         try {
           real = await fs.realpath(candidate);
         } catch (error: unknown) {
-          /* v8 ignore next */
           if (!isMissing(error)) throw fromErrno(error, "access");
           throw new FsError(`commandPaths entry not found: "${candidate}".`, "not-found");
         }
@@ -161,7 +160,6 @@ export async function resolveCommandPaths(
         );
         return { ok: true, real };
       } catch (error: unknown) {
-        /* v8 ignore next */
         return { ok: false, error: error instanceof FsError ? error : fromErrno(error, "access") };
       }
     },

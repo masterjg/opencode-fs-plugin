@@ -3,8 +3,16 @@ import * as tar from "tar-stream";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
 import * as os from "node:os";
+import * as net from "node:net";
+import { execFile } from "node:child_process";
 import { Sandbox } from "../../src/core/sandbox.js";
+import { arTool } from "../../src/tools/ar.js";
+import { chownTool } from "../../src/tools/chown.js";
+import { cpTool } from "../../src/tools/cp.js";
+import { encode as encodeCpio } from "../../src/tools/cpio-format.js";
+import { cpioTool } from "../../src/tools/cpio.js";
 import { cutTool } from "../../src/tools/cut.js";
+import { ddTool } from "../../src/tools/dd.js";
 import { diffTool } from "../../src/tools/diff.js";
 import { duTool } from "../../src/tools/du.js";
 import { findTool } from "../../src/tools/find.js";
@@ -390,5 +398,297 @@ describe("misc edge cases", () : void => {
       sb,
     );
     expect(find.result.stdout.toString()).toContain("a");
+  });
+});
+
+describe("tool errno coverage", () : void => {
+  it("maps archive read, member and extraction failures", async () : Promise<void> => {
+    const { root, sb }: { root: string; sb: Sandbox; } = await setup();
+    await fs.mkdir(path.join(root, "dir"));
+    await expect(runSpec(
+      arTool,
+      {
+        mode: "list",
+        archive: "dir",
+      },
+      sb,
+    )).rejects.toMatchObject({ code: "not-file" });
+    await expect(runSpec(
+      cpioTool,
+      {
+        mode: "list",
+        archive: "dir",
+      },
+      sb,
+    )).rejects.toMatchObject({ code: "not-file" });
+
+    await fs.writeFile(path.join(root, "secret"), "x");
+    await fs.chmod(path.join(root, "secret"), 0o000);
+    try {
+      await expect(runSpec(
+        arTool,
+        {
+          mode: "create",
+          archive: "secret.ar",
+          paths: ["secret"],
+        },
+        sb,
+      )).rejects.toMatchObject({ code: "access" });
+    } finally {
+      await fs.chmod(path.join(root, "secret"), 0o600);
+    }
+
+    await fs.writeFile(path.join(root, "a"), "x");
+    await fs.writeFile(path.join(root, "a\\b"), "payload");
+    await runSpec(
+      arTool,
+      {
+        mode: "create",
+        archive: "nested.ar",
+        paths: ["a\\b"],
+      },
+      sb,
+    );
+    await expect(runSpec(
+      arTool,
+      {
+        mode: "extract",
+        archive: "nested.ar",
+      },
+      sb,
+    )).rejects.toMatchObject({ code: "exists" });
+    await runSpec(
+      cpioTool,
+      {
+        mode: "create",
+        archive: "nested.cpio",
+        paths: ["a\\b"],
+      },
+      sb,
+    );
+    await expect(runSpec(
+      cpioTool,
+      {
+        mode: "extract",
+        archive: "nested.cpio",
+      },
+      sb,
+    )).rejects.toMatchObject({ code: "exists" });
+
+    const entries: Array<{ name: string; mode: number; uid: number; gid: number; mtime: number; data: Buffer }> = [{
+      name: "link",
+      mode: 0o120777,
+      uid: 0,
+      gid: 0,
+      mtime: 0,
+      data: Buffer.from("a".repeat(5000)),
+    }];
+    await fs.writeFile(path.join(root, "long.cpio"), encodeCpio(entries));
+    await expect(runSpec(
+      cpioTool,
+      {
+        mode: "extract",
+        archive: "long.cpio",
+      },
+      sb,
+    )).rejects.toMatchObject({ code: "io" });
+  });
+
+  it("rethrows a non-missing symlink referent error", async () : Promise<void> => {
+    const { root, sb }: { root: string; sb: Sandbox; } = await setup();
+    await fs.symlink("loop", path.join(root, "loop"));
+    await fs.writeFile(path.join(root, "src"), "x");
+    await expect(runSpec(
+      cpTool,
+      {
+        sources: ["loop"],
+        destination: "copy",
+        archive: true,
+      },
+      sb,
+    )).rejects.toMatchObject({ code: "access" });
+  });
+
+  it("maps a directory input read failure", async () : Promise<void> => {
+    const { root, sb }: { root: string; sb: Sandbox; } = await setup();
+    await fs.mkdir(path.join(root, "dir"));
+    await expect(runSpec(
+      ddTool,
+      {
+        input: "dir",
+        output: "out.bin",
+      },
+      sb,
+    )).rejects.toMatchObject({ code: "not-file" });
+  });
+
+  it("maps an unreadable diff input and reports one-sided entries", async () : Promise<void> => {
+    const { root, sb }: { root: string; sb: Sandbox; } = await setup();
+    await fs.writeFile(path.join(root, "open"), "a");
+    await fs.writeFile(path.join(root, "locked"), "b");
+    await fs.chmod(path.join(root, "locked"), 0o000);
+    try {
+      await expect(runSpec(
+        diffTool,
+        {
+          left: "open",
+          right: "locked",
+        },
+        sb,
+      )).rejects.toMatchObject({ code: "access" });
+    } finally {
+      await fs.chmod(path.join(root, "locked"), 0o600);
+    }
+
+    await fs.mkdir(path.join(root, "left"));
+    await fs.mkdir(path.join(root, "right"));
+    await fs.writeFile(path.join(root, "left/only-left"), "a");
+    await fs.writeFile(path.join(root, "right/only-right"), "b");
+    const result: RunSpecResult<{ recursive?: boolean; left: string; right: string }> = await runSpec(
+      diffTool,
+      {
+        left: "left",
+        right: "right",
+        recursive: true,
+      },
+      sb,
+    );
+    expect(result.result.stdout.toString()).toContain(`Only in ${path.join(root, "left")}: only-left`);
+    expect(result.result.stdout.toString()).toContain(`Only in ${path.join(root, "right")}: only-right`);
+  });
+
+  it("dedupes hard links and stays on one filesystem", async () : Promise<void> => {
+    const { root, sb }: { root: string; sb: Sandbox; } = await setup();
+    await fs.mkdir(path.join(root, "tree"));
+    await fs.writeFile(path.join(root, "tree/a"), "x".repeat(5000));
+    await fs.link(path.join(root, "tree/a"), path.join(root, "tree/b"));
+    const hard: RunSpecResult<{ all?: boolean; paths?: string[] }> = await runSpec(
+      duTool,
+      {
+        paths: ["."],
+        all: true,
+      },
+      sb,
+    );
+    const hardRows: string[] = hard.result.stdout.toString().trim().split("\n").filter((line: string) : boolean => line.endsWith(path.join(root, "tree/a")) || line.endsWith(path.join(root, "tree/b")));
+    const zeroRows: string[] = hardRows.filter((line: string) : boolean => line.startsWith("0\t"));
+    expect(hardRows).toHaveLength(2);
+    expect(zeroRows).toHaveLength(1);
+
+    const shm: string = await fs.mkdtemp("/dev/shm/fs-plugin-du-");
+    roots.push(shm);
+    await fs.writeFile(path.join(shm, "far"), "z");
+    await fs.symlink(shm, path.join(root, "mnt"));
+    const confined: RunSpecResult<{ paths?: string[]; follow?: boolean; oneFileSystem?: boolean }> = await runSpec(
+      duTool,
+      {
+        paths: ["."],
+        follow: true,
+        oneFileSystem: true,
+      },
+      sb,
+    );
+    const across: RunSpecResult<{ paths?: string[]; follow?: boolean }> = await runSpec(
+      duTool,
+      {
+        paths: ["."],
+        follow: true,
+      },
+      sb,
+    );
+    expect(confined.result.stdout.toString()).not.toContain(path.join(root, "mnt"));
+    expect(across.result.stdout.toString()).toContain(path.join(root, "mnt"));
+  });
+
+  it("covers default paths, shallow roots and special file types", async () : Promise<void> => {
+    const { root, sb }: { root: string; sb: Sandbox; } = await setup();
+    await fs.writeFile(path.join(root, "a.txt"), "a");
+    await fs.writeFile(path.join(root, "b.txt"), "b");
+    const defaults: RunSpecResult<{ name?: string; paths?: string[] }> = await runSpec(
+      findTool,
+      { name: "*.txt" },
+      sb,
+    );
+    expect(defaults.result.metadata?.found).toBe(2);
+
+    const shallow: RunSpecResult<{ name?: string; paths?: string[]; maxDepth?: number }> = await runSpec(
+      findTool,
+      {
+        paths: ["."],
+        maxDepth: 0,
+        name: "a.txt",
+      },
+      sb,
+    );
+    expect(shallow.result.metadata?.found).toBe(0);
+
+    const fileRoot: RunSpecResult<{ name?: string; paths?: string[] }> = await runSpec(
+      findTool,
+      {
+        paths: ["a.txt"],
+        name: "b.txt",
+      },
+      sb,
+    );
+    expect(fileRoot.result.metadata?.found).toBe(0);
+
+    const fifo: string = path.join(root, "pipe");
+    await new Promise<void>((resolve: () => void, reject: (reason?: unknown) => void) : void => {
+      execFile(
+        "mkfifo",
+        [fifo],
+        (error: Error | null) : void => (error === null ? resolve() : reject(error)),
+      );
+    });
+    const fifoHit: RunSpecResult<{ paths?: string[]; type?: "p" }> = await runSpec(
+      findTool,
+      {
+        paths: ["."],
+        type: "p",
+      },
+      sb,
+    );
+    expect(fifoHit.result.metadata?.found).toBe(1);
+
+    const socket: string = path.join(root, "sock");
+    const server: net.Server = net.createServer();
+    await new Promise<void>((resolve: () => void) : net.Server => server.listen(socket, resolve));
+    try {
+      const socketHit: RunSpecResult<{ paths?: string[]; type?: "s" }> = await runSpec(
+        findTool,
+        {
+          paths: ["."],
+          type: "s",
+        },
+        sb,
+      );
+      expect(socketHit.result.metadata?.found).toBe(1);
+    } finally {
+      await new Promise<void>((resolve: () => void) : net.Server => server.close(() : void => resolve()));
+    }
+
+    await fs.symlink("a.txt", path.join(root, "link"));
+    const linkHit: RunSpecResult<{ paths?: string[]; type?: "l" }> = await runSpec(
+      findTool,
+      {
+        paths: ["."],
+        type: "l",
+      },
+      sb,
+    );
+    expect(linkHit.result.metadata?.found).toBe(1);
+  });
+
+  it("maps an ownership change failure", async () : Promise<void> => {
+    const { root, sb }: { root: string; sb: Sandbox; } = await setup();
+    await fs.writeFile(path.join(root, "owned"), "x");
+    await expect(runSpec(
+      chownTool,
+      {
+        paths: ["owned"],
+        uid: 0,
+      },
+      sb,
+    )).rejects.toMatchObject({ code: "access" });
   });
 });

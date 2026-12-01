@@ -150,7 +150,6 @@ async function resolve(ctx: RunContext, requested: string): Promise<string> {
 
 function splitLines(text: string): string[] {
   const rows: string[] = text.split("\n");
-  /* v8 ignore next */
   if (rows.at(-1) === "") rows.pop();
   return rows;
 }

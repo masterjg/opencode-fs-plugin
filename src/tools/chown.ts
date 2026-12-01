@@ -197,7 +197,6 @@ async function changeOwner(entry: ChownEntry, ownership: Ownership, noDereferenc
       nextGid,
     );
   } catch (error: unknown) {
-    /* v8 ignore next -- chown failures are permission-dependent */
     throw fromErrno(error);
   }
 }

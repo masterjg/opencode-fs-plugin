@@ -212,7 +212,6 @@ async function directoryChildren(ctx: RunContext, target: ResolvedTarget, name: 
 }
 
 async function readArchive(full: string): Promise<Buffer> {
-  /* v8 ignore next 4 -- read errors are environment-dependent */
   try {
     return await fs.readFile(full);
   } catch (error: unknown) {
@@ -299,7 +298,6 @@ async function makeDirectory(full: string): Promise<void> {
 }
 
 async function writeSymlink(full: string, linkname: string): Promise<void> {
-  /* v8 ignore next 3 -- extraction write errors are environment-dependent */
   try {
     await fs.mkdir(path.dirname(full), { recursive: true });
     await fs.symlink(linkname, full);
@@ -309,7 +307,6 @@ async function writeSymlink(full: string, linkname: string): Promise<void> {
 }
 
 async function writeMember(ctx: RunContext, item: ExtractPlan): Promise<void> {
-  /* v8 ignore next 3 -- extraction write errors are environment-dependent */
   try {
     await fs.mkdir(path.dirname(item.target.full), { recursive: true });
   } catch (error: unknown) {

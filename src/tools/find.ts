@@ -114,7 +114,6 @@ export const findTool: ToolSpec<Input> = {
   pipeable: false,
   mutates: true,
   async run(ctx: RunContext, input: { recursive?: boolean; sort?: boolean; name?: string; type?: "f" | "d" | "l" | "p" | "s"; empty?: boolean; paths?: string[]; path?: string; user?: string; uid?: number; group?: string; gid?: number; follow?: boolean; maxDepth?: number; iname?: string; pathPattern?: string; lname?: string; ilname?: string; regex?: string; iregex?: string; size?: string; mtime?: string; mmin?: string; minDepth?: number; perm?: string; links?: string; inum?: number; samefile?: string; fstype?: string; newer?: string; newerXY?: string; printf?: string; print0?: boolean; action?: "print" | "delete" | "trash"; }) : Promise<ToolResult> {
-    /* v8 ignore next */
     const paths: string[] = pathsFrom(input) ?? ["."];
     const action: MatchAction = input.action ?? "print";
     assertActionCombination(input, action);
@@ -205,11 +204,9 @@ async function scanRoot(
 ): Promise<Match[]> {
   const target: ResolvedTarget = await ctx.sandbox.resolveExisting(requested, { allowRoot: true });
   await ctx.permission.assert([{ target, boundary: target.full }]);
-  /* v8 ignore next 3 */
   const rootStats: Stats | BigIntStats = input.follow === true
     ? await ctx.sandbox.stat(target.full, requested)
     : await ctx.sandbox.lstat(target.full, requested);
-  /* v8 ignore next 12 */
   if (!rootStats.isDirectory() || input.maxDepth === 0) {
     const rootMatch: Match = {
       requested,
@@ -347,7 +344,6 @@ function printResults(results: string[], input: Input): ToolResult {
     return textResult(results.join(""), { found: results.length });
   }
   const separator: "\n" | "\0" = input.print0 === true ? "\0" : "\n";
-  /* v8 ignore next */
   const text: string = results.length === 0 ? "" : results.join(separator) + separator;
   return textResult(text, { found: results.length });
 }
@@ -385,7 +381,6 @@ async function resolveId(value: string | undefined, kind: "user" | "group"): Pro
 async function loadUserMap(): Promise<Map<string, number>> {
   if (userMap !== undefined) return userMap;
   userMap = new Map();
-  /* v8 ignore next -- /etc/passwd exists on supported Linux systems */
   const text: string = await fs.readFile("/etc/passwd", "utf8").catch(() : string => "");
   const lines: string[] = text.split("\n");
   for (const line of lines) {
@@ -398,7 +393,6 @@ async function loadUserMap(): Promise<Map<string, number>> {
 async function loadGroupMap(): Promise<Map<string, number>> {
   if (groupMap !== undefined) return groupMap;
   groupMap = new Map();
-  /* v8 ignore next -- /etc/group exists on supported Linux systems */
   const text: string = await fs.readFile("/etc/group", "utf8").catch(() : string => "");
   const lines: string[] = text.split("\n");
   for (const line of lines) {

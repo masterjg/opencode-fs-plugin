@@ -184,7 +184,6 @@ async function sourceFor(ctx: RunContext, requested: string, flags: CopyFlags): 
     requested,
     flags.dereference,
   );
-  /* v8 ignore next */
   if (stats.isDirectory() && !flags.recursive) {
     throw new FsError(`"${requested}" is a directory; recursive is required.`, "not-file");
   }
@@ -215,7 +214,6 @@ async function symlinkReferent(ctx: RunContext, requested: string): Promise<Refe
     const referentStats: Stats | BigIntStats = await ctx.sandbox.stat(followed.full, requested);
     return { dev: num(referentStats.dev), ino: num(referentStats.ino) };
   } catch (error: unknown) {
-    /* v8 ignore next */
     if (!(error instanceof FsError) || error.code !== "not-found") throw error;
     return undefined;
   }
@@ -241,7 +239,6 @@ async function destinationIsDirectory(full: string): Promise<boolean> {
   try {
     return (await fs.lstat(full)).isDirectory();
   } catch (error: unknown) {
-    /* v8 ignore next 2 */
     if (!isMissing(error)) throw fromErrno(error, "access");
     return false;
   }
@@ -310,7 +307,6 @@ async function existingStats(full: string): Promise<Awaited<ReturnType<typeof fs
   try {
     return await fs.lstat(full);
   } catch (error: unknown) {
-    /* v8 ignore next */
     if (!isMissing(error)) throw fromErrno(error, "access");
     return undefined;
   }

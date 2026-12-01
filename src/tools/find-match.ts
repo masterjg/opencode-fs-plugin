@@ -229,7 +229,6 @@ async function isEmpty(full: string, stats: EntryStats): Promise<boolean> {
 async function targetMatches(full: string, stats: EntryStats, patterns: Patterns): Promise<boolean> {
   if (!hasTargetPattern(patterns)) return true;
   if (!stats.isSymbolicLink()) return false;
-  /* v8 ignore next -- a symlink readable by lstat is normally readable here */
   const target: string = await fs.readlink(full).catch(() : string => "");
   if (patterns.lnameMatch !== undefined && !patterns.lnameMatch(target)) return false;
   if (patterns.ilnameMatch !== undefined && !patterns.ilnameMatch(target)) return false;
@@ -292,7 +291,6 @@ async function printf(
   root: string,
   depth: number,
 ): Promise<string> {
-  /* v8 ignore next -- a symlink readable by lstat is normally readable here */
   const link: string = stats.isSymbolicLink() ? await fs.readlink(full).catch(() : string => "") : "";
   const relative: string = path.relative(root, full);
   const values: Record<string, string> = {
@@ -399,11 +397,8 @@ export function timeValue(stats: EntryStats, field: "a" | "c" | "m" | "B"): numb
 
 function typeOf(stats: EntryStats): string {
   if (stats.isDirectory()) return "d";
-  /* v8 ignore next */
   if (stats.isSymbolicLink()) return "l";
-  /* v8 ignore next */
   if (stats.isFIFO()) return "p";
-  /* v8 ignore next */
   if (stats.isSocket()) return "s";
   return "f";
 }
@@ -448,7 +443,6 @@ async function filesystemType(
   let name: string = "unknown";
   try {
     const fsStats: StatsFs = await fs.statfs(full);
-    /* v8 ignore next -- unknown filesystems fall back to their numeric magic */
     name = FS_TYPES.get(Number(fsStats.type)) ?? `0x${Number(fsStats.type).toString(16)}`;
   } catch {
     /* statfs is best effort: unknown hosts keep the numeric fallback */

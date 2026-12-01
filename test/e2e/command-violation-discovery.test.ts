@@ -228,6 +228,34 @@ describe("command relay violation discovery", () : void => {
     expect(state.calls).toHaveLength(2);
   });
 
+  it("skips a structured target whose stat fails", async () : Promise<void> => {
+    const outside: { dir: string; file: string; } = await makeOutside();
+    roots.push(outside.dir);
+    const link: string = path.join(outside.dir, "dangling");
+    await fs.symlink("missing-target", link);
+    state.violations = [filesystemDenial(link)];
+    const { sb }: { root: string; sb: Sandbox; } = await setup();
+    const result: RunSpecResult<{ timeoutMs?: number; args?: string[]; cwd?: string; stdin?: string; envVars?: { [x: string]: unknown; }; command: string; }> = await runSpec(
+      commandTool,
+      { command: "node", args: ["-e", ""] },
+      sb,
+      {
+        allowCommands: ["node"],
+      },
+    );
+    const body: Record<string, unknown> = parsed(result);
+
+    expect(body.externalPaths).toEqual([]);
+    expect(
+      result.requests.some(
+        (request: PermissionAssertInput) : boolean =>
+          request.action === "external_directory" &&
+          request.resources.some((resource: string) : boolean => resource.includes(outside.dir)),
+      ),
+    ).toBe(false);
+    expect(state.calls).toHaveLength(1);
+  });
+
   it("ignores a structured target whose only ancestor is the filesystem root", async () : Promise<void> => {
     const target: string = `/oc-fs-command-missing-${process.pid}/file.txt`;
     state.violations = [filesystemDenial(target)];
