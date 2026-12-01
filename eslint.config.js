@@ -3,6 +3,10 @@ import jsdoc from "eslint-plugin-jsdoc";
 import n from "eslint-plugin-n";
 import unicorn from "eslint-plugin-unicorn";
 import tseslint from "typescript-eslint";
+import { dirname } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const configDir = dirname(fileURLToPath(import.meta.url));
 
 export default tseslint.config(
   {
@@ -135,8 +139,7 @@ export default tseslint.config(
     languageOptions: {
       parserOptions: {
         projectService: true,
-        // eslint-disable-next-line n/no-unsupported-features/node-builtins -- stable since Node 22.16, inside our >=22.22.2 floor
-        tsconfigRootDir: import.meta.dirname,
+        tsconfigRootDir: configDir,
       },
     },
   },
