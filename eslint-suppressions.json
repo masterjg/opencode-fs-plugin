@@ -1,44 +1,4 @@
 {
-  "src/tools/command.ts": {
-    "complexity": {
-      "count": 4
-    }
-  },
-  "src/tools/curl.ts": {
-    "complexity": {
-      "count": 3
-    }
-  },
-  "src/tools/cut.ts": {
-    "complexity": {
-      "count": 2
-    }
-  },
-  "src/tools/dd.ts": {
-    "complexity": {
-      "count": 1
-    }
-  },
-  "src/tools/df.ts": {
-    "complexity": {
-      "count": 1
-    }
-  },
-  "src/tools/diff.ts": {
-    "complexity": {
-      "count": 2
-    }
-  },
-  "src/tools/du.ts": {
-    "complexity": {
-      "count": 1
-    }
-  },
-  "src/tools/find.ts": {
-    "complexity": {
-      "count": 3
-    }
-  },
   "src/tools/grep.ts": {
     "complexity": {
       "count": 2

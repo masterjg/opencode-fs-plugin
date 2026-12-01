@@ -89,6 +89,8 @@ const Schema: TObject<{ url: TString; method: TOptional<TUnion<TLiteral<"GET" | 
 
 type Input = Static<typeof Schema>;
 
+type Method = "GET" | "POST" | "PUT" | "PATCH" | "DELETE" | "HEAD";
+
 type Algorithm = "md5" | "sha1" | "sha256" | "sha512";
 
 interface Checksum {
@@ -140,28 +142,13 @@ export function headersForRedirect(
   method: string,
   hasBody: boolean,
 ): Record<string, string> {
-  if (from.protocol === "https:" && to.protocol === "http:") {
-    throw new FsError(`Refusing an HTTPS to HTTP redirect to "${to}".`, "unsupported");
-  }
   if (from.origin === to.origin) return headers;
-  if (to.username.length > 0 || to.password.length > 0) {
-    throw new FsError(
-      `Refusing a cross-origin redirect to a URL with embedded credentials: "${to.origin}".`,
-      "unsupported",
-    );
-  }
-  if (hasBody) {
-    throw new FsError(
-      `Refusing a cross-origin redirect that would resend a request body to "${to.origin}".`,
-      "unsupported",
-    );
-  }
-  if (method !== "GET" && method !== "HEAD") {
-    throw new FsError(
-      `Refusing a cross-origin redirect for a ${method} request to "${to.origin}".`,
-      "unsupported",
-    );
-  }
+  assertCrossOriginRedirect(
+    from,
+    to,
+    hasBody,
+    method,
+  );
   const unsafe: string[] = Object.keys(headers).filter(
     (name: string) : boolean => !SAFE_CROSS_ORIGIN_HEADERS.has(name.toLowerCase()),
   );
@@ -172,6 +159,31 @@ export function headersForRedirect(
     );
   }
   return headers;
+}
+
+function assertCrossOriginRedirect(from: URL, to: URL, hasBody: boolean, method: string): void {
+  // Checks run in the original refusal order: downgrade, credentials, body,
+  // method. Each one is fail-closed, and the first that applies is reported.
+  rejectIf(
+    from.protocol === "https:" && to.protocol === "http:",
+    `Refusing an HTTPS to HTTP redirect to "${to}".`,
+  );
+  rejectIf(
+    to.username.length > 0 || to.password.length > 0,
+    `Refusing a cross-origin redirect to a URL with embedded credentials: "${to.origin}".`,
+  );
+  rejectIf(
+    hasBody,
+    `Refusing a cross-origin redirect that would resend a request body to "${to.origin}".`,
+  );
+  rejectIf(
+    method !== "GET" && method !== "HEAD",
+    `Refusing a cross-origin redirect for a ${method} request to "${to.origin}".`,
+  );
+}
+
+function rejectIf(blocked: boolean, message: string): void {
+  if (blocked) throw new FsError(message, "unsupported");
 }
 
 export const curlTool: ToolSpec<Input> = {
@@ -185,21 +197,9 @@ export const curlTool: ToolSpec<Input> = {
   mutates: true,
   async run(ctx: RunContext, input: { output?: string; checksum?: string; timeoutMs?: number; method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE" | "HEAD"; headers?: { [x: string]: string; }; body?: string; json?: unknown; maxBytes?: number; failOnError?: boolean; followRedirects?: boolean; maxRedirects?: number; url: string; }) : Promise<ToolResult> {
     const url: URL = parseUrl(input.url);
-    if (input.body !== undefined && input.json !== undefined) {
-      throw new FsError("body and json are mutually exclusive.", "invalid");
-    }
-    const method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE" | "HEAD" = input.method ?? "GET";
-    if ((input.body !== undefined || input.json !== undefined) && (method === "GET" || method === "HEAD")) {
-      throw new FsError(`${method} does not accept a request body.`, "invalid");
-    }
-
-    const headers: Record<string, string> = { ...(input.headers ?? {}) };
-    let body: string | undefined = input.body;
-    if (input.json !== undefined) {
-      body = JSON.stringify(input.json);
-      const hasContentType: boolean = Object.keys(headers).some((key: string) : boolean => key.toLowerCase() === "content-type");
-      if (!hasContentType) headers["content-type"] = "application/json";
-    }
+    const method: Method = resolveMethod(input);
+    const headers: Record<string, string> = { ...input.headers };
+    const body: string | undefined = applyJsonBody(input, headers);
 
     const timeoutMs: number = input.timeoutMs ?? 30_000;
     const controller: AbortController = new AbortController();
@@ -214,19 +214,11 @@ export const curlTool: ToolSpec<Input> = {
       forwardAbort,
       { once: true },
     );
-    const mapError: (error: unknown) => FsError = (error: unknown): FsError => {
-      // A permission denial is not a transport failure: preserve the host's
-      // error so plugin execute propagates it instead of rendering `io`.
-      if (error instanceof PermissionDenied) throw error.original;
-      if (error instanceof FsError) return error;
-      if (controller.signal.aborted) {
-        return new FsError(
-          timedOut ? `HTTP request timed out after ${timeoutMs} ms.` : "HTTP request aborted.",
-          "interrupted",
-        );
-      }
-      return new FsError(`HTTP request failed: ${errorMessage(error)}`, "io");
-    };
+    const mapError: (error: unknown) => FsError = createErrorMapper(
+      controller,
+      (): boolean => timedOut,
+      timeoutMs,
+    );
 
     try {
       if (ctx.signal.aborted) throw new FsError("HTTP request aborted.", "interrupted");
@@ -234,38 +226,29 @@ export const curlTool: ToolSpec<Input> = {
       const { response, finalUrl }: { response: Response; finalUrl: string; } = await request(
         ctx,
         url,
-        {
+        requestOptions(
+          input,
           method,
           headers,
-          ...(body === undefined ? {} : { body }),
-          followRedirects: input.followRedirects !== false,
-          maxRedirects: input.maxRedirects ?? 10,
-          signal: controller.signal,
+          body,
+          controller,
           mapError,
-        },
+        ),
       );
 
       const status: number = response.status;
-      const manualRedirect: boolean =
-        input.followRedirects === false && status >= 300 && status < 400;
-      if (!response.ok && !manualRedirect && input.failOnError !== false) {
-        const snippet: string = await readSnippet(
-          response,
-          4096,
-          mapError,
-        );
-        const base: string = [
-          `HTTP ${status}`,
-          response.statusText,
-          `for ${finalUrl}`,
-        ].join(" ");
-        throw new FsError(snippet.length > 0 ? `${base}: ${snippet}` : base, "io");
-      }
+      await assertHttpStatus(
+        response,
+        status,
+        finalUrl,
+        input,
+        mapError,
+      );
 
       const checksum: Checksum | undefined = input.checksum === undefined ? undefined : parseChecksum(input.checksum);
-      const metadata: { url: string; status: number; statusText: string; headers: { [k: string]: string; }; method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE" | "HEAD"; output: string | null; } = {
+      const metadata: Metadata = {
         url: finalUrl,
-        status,
+        status: response.status,
         statusText: response.statusText,
         headers: Object.fromEntries(response.headers.entries()),
         method,
@@ -273,46 +256,23 @@ export const curlTool: ToolSpec<Input> = {
       };
 
       if (input.output !== undefined) {
-        const target: ResolvedTarget = await ctx.sandbox.resolveForCreate(input.output);
-        try {
-          await ctx.permission.assert([{ target, boundary: path.dirname(target.full) }]);
-        } catch (error: unknown) {
-          throw new PermissionDenied(error);
-        }
-        const downloaded: Downloaded = await download(
-          target.full,
+        return await downloadResult(
+          ctx,
+          input.output,
+          input,
           response,
-          input.maxBytes,
           checksum,
+          metadata,
           mapError,
         );
-        return textResult(
-          `Downloaded ${downloaded.bytes} bytes to ${input.output}\n`,
-          {
-            ...metadata,
-            bytes: downloaded.bytes,
-            sha256: downloaded.sha256,
-            checksum: downloaded.checksum,
-          },
-        );
       }
-
-      const collected: Collected = await collectBody(
+      return await collectedResult(
         response,
         input.maxBytes,
         checksum,
+        metadata,
         mapError,
       );
-      return {
-        stdout: collected.body,
-        exitCode: 0,
-        metadata: {
-          ...metadata,
-          bytes: collected.body.length,
-          sha256: collected.sha256,
-          checksum: collected.checksum,
-        },
-      };
     } catch (error: unknown) {
       throw mapError(error);
     } finally {
@@ -321,6 +281,174 @@ export const curlTool: ToolSpec<Input> = {
     }
   },
 };
+
+interface Metadata {
+  url: string;
+  status: number;
+  statusText: string;
+  headers: { [k: string]: string };
+  method: Method;
+  output: string | null;
+}
+
+function resolveMethod(input: Input): Method {
+  if (input.body !== undefined && input.json !== undefined) {
+    throw new FsError("body and json are mutually exclusive.", "invalid");
+  }
+  const method: Method = input.method ?? "GET";
+  assertMethodAcceptsBody(method, input.body !== undefined || input.json !== undefined);
+  return method;
+}
+
+function assertMethodAcceptsBody(method: Method, body: boolean): void {
+  if (body && (method === "GET" || method === "HEAD")) {
+    throw new FsError(`${method} does not accept a request body.`, "invalid");
+  }
+}
+
+/**
+ * Resolves the request body. A JSON body is serialized and, unless the caller
+ * already set one, declares its own content type.
+ *
+ * @param {Input} input
+ * @param {Record<string, string>} headers
+ * @returns {string | undefined}
+ */
+function applyJsonBody(input: Input, headers: Record<string, string>): string | undefined {
+  if (input.json === undefined) return input.body;
+  const body: string = JSON.stringify(input.json);
+  const hasContentType: boolean = Object.keys(headers).some((key: string) : boolean => key.toLowerCase() === "content-type");
+  if (!hasContentType) headers["content-type"] = "application/json";
+  return body;
+}
+
+/**
+ * Maps transport, timeout and permission failures to the error the tool
+ * reports. A permission denial is rethrown unchanged so the host propagates it
+ * instead of rendering `io`.
+ *
+ * @param {AbortController} controller
+ * @param {() => boolean} isTimedOut
+ * @param {number} timeoutMs
+ * @returns {(error: unknown) => FsError}
+ */
+function createErrorMapper(
+  controller: AbortController,
+  isTimedOut: () => boolean,
+  timeoutMs: number,
+): (error: unknown) => FsError {
+  return (error: unknown): FsError => {
+    if (error instanceof PermissionDenied) throw error.original;
+    if (error instanceof FsError) return error;
+    if (controller.signal.aborted) {
+      return new FsError(
+        isTimedOut() ? `HTTP request timed out after ${timeoutMs} ms.` : "HTTP request aborted.",
+        "interrupted",
+      );
+    }
+    return new FsError(`HTTP request failed: ${errorMessage(error)}`, "io");
+  };
+}
+
+function requestOptions(
+  input: Input,
+  method: Method,
+  headers: Record<string, string>,
+  body: string | undefined,
+  controller: AbortController,
+  mapError: (error: unknown) => FsError,
+): RequestOptions {
+  return {
+    method,
+    headers,
+    ...(body === undefined ? {} : { body }),
+    followRedirects: input.followRedirects !== false,
+    maxRedirects: input.maxRedirects ?? 10,
+    signal: controller.signal,
+    mapError,
+  };
+}
+
+async function assertHttpStatus(
+  response: Response,
+  status: number,
+  finalUrl: string,
+  input: Input,
+  mapError: (error: unknown) => FsError,
+): Promise<void> {
+  const manualRedirect: boolean =
+    input.followRedirects === false && status >= 300 && status < 400;
+  if (response.ok || manualRedirect || input.failOnError === false) return;
+  const snippet: string = await readSnippet(
+    response,
+    4096,
+    mapError,
+  );
+  const base: string = [
+    `HTTP ${status}`,
+    response.statusText,
+    `for ${finalUrl}`,
+  ].join(" ");
+  throw new FsError(snippet.length > 0 ? `${base}: ${snippet}` : base, "io");
+}
+
+async function downloadResult(
+  ctx: RunContext,
+  output: string,
+  input: Input,
+  response: Response,
+  checksum: Checksum | undefined,
+  metadata: Metadata,
+  mapError: (error: unknown) => FsError,
+): Promise<ToolResult> {
+  const target: ResolvedTarget = await ctx.sandbox.resolveForCreate(output);
+  try {
+    await ctx.permission.assert([{ target, boundary: path.dirname(target.full) }]);
+  } catch (error: unknown) {
+    throw new PermissionDenied(error);
+  }
+  const downloaded: Downloaded = await download(
+    target.full,
+    response,
+    input.maxBytes,
+    checksum,
+    mapError,
+  );
+  return textResult(
+    `Downloaded ${downloaded.bytes} bytes to ${output}\n`,
+    {
+      ...metadata,
+      bytes: downloaded.bytes,
+      sha256: downloaded.sha256,
+      checksum: downloaded.checksum,
+    },
+  );
+}
+
+async function collectedResult(
+  response: Response,
+  maxBytes: number | undefined,
+  checksum: Checksum | undefined,
+  metadata: Metadata,
+  mapError: (error: unknown) => FsError,
+): Promise<ToolResult> {
+  const collected: Collected = await collectBody(
+    response,
+    maxBytes,
+    checksum,
+    mapError,
+  );
+  return {
+    stdout: collected.body,
+    exitCode: 0,
+    metadata: {
+      ...metadata,
+      bytes: collected.body.length,
+      sha256: collected.sha256,
+      checksum: collected.checksum,
+    },
+  };
+}
 
 interface RequestOptions {
   method: string;
@@ -360,24 +488,19 @@ async function request(
     });
 
     if (!options.followRedirects) return { response, finalUrl: current.toString() };
-    const location: string | null = response.headers.get("location");
-    if (response.status < 300 || response.status >= 400 || location === null) {
-      return { response, finalUrl: current.toString() };
-    }
-    if (redirects >= options.maxRedirects) {
-      /* v8 ignore next -- a 3xx response always carries a body stream */
-      await response.body?.cancel().catch(() : undefined => undefined);
-      throw new FsError(`Too many redirects (max ${options.maxRedirects}).`, "io");
-    }
+    const location: string | null = redirectLocation(response);
+    if (location === null) return { response, finalUrl: current.toString() };
+    await assertRedirectBudget(
+      response,
+      redirects,
+      options.maxRedirects,
+    );
 
-    /* v8 ignore next -- a 3xx response always carries a body stream */
-    await response.body?.cancel().catch(() : undefined => undefined);
-    let next: URL;
-    try {
-      next = parseUrl(new URL(location, current).toString());
-    } catch (error: unknown) {
-      throw options.mapError(error);
-    }
+    const next: URL = nextRedirectUrl(
+      location,
+      current,
+      options.mapError,
+    );
     // A 303 always turns into a bodyless GET before the redirect policy is
     // evaluated, so a safe resulting GET may cross origins; 301/302 keep their
     // existing POST rewrite after the policy, and 307/308 keep method/body.
@@ -393,13 +516,51 @@ async function request(
       body !== undefined,
     );
     current = next;
-    if (response.status === 301 || response.status === 302) {
-      if (method === "POST") {
-        method = "GET";
-        body = undefined;
-      }
-    }
+    ({ method, body } = redirectRewrite(
+      response.status,
+      method,
+      body,
+    ));
   }
+}
+
+function redirectLocation(response: Response): string | null {
+  const location: string | null = response.headers.get("location");
+  if (response.status < 300 || response.status >= 400 || location === null) return null;
+  return location;
+}
+
+async function assertRedirectBudget(
+  response: Response,
+  redirects: number,
+  maxRedirects: number,
+): Promise<void> {
+  /* v8 ignore next -- a 3xx response always carries a body stream */
+  await response.body?.cancel().catch(() : undefined => undefined);
+  if (redirects < maxRedirects) return;
+  throw new FsError(`Too many redirects (max ${maxRedirects}).`, "io");
+}
+
+function nextRedirectUrl(
+  location: string,
+  current: URL,
+  mapError: (error: unknown) => FsError,
+): URL {
+  try {
+    return parseUrl(new URL(location, current).toString());
+  } catch (error: unknown) {
+    throw mapError(error);
+  }
+}
+
+function redirectRewrite(
+  status: number,
+  method: string,
+  body: string | undefined,
+): { method: string; body: string | undefined } {
+  if (status === 303) return { method: "GET", body: undefined };
+  if ((status === 301 || status === 302) && method === "POST") return { method: "GET", body: undefined };
+  return { method, body };
 }
 
 interface Collected {

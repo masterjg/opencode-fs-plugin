@@ -32,6 +32,13 @@ const Schema: TObject<{ left: TString; right: TString; unified: TOptional<TInteg
 
 type Input = Static<typeof Schema>;
 
+interface DiffTargets {
+  left: ResolvedTarget;
+  right: ResolvedTarget;
+  leftStats: Stats | BigIntStats;
+  rightStats: Stats | BigIntStats;
+}
+
 export const diffTool: ToolSpec<Input> = {
   name: "diff",
   description:
@@ -41,108 +48,153 @@ export const diffTool: ToolSpec<Input> = {
   pipeable: false,
   mutates: false,
   async run(ctx: RunContext, input: { recursive?: boolean; unified?: number; brief?: boolean; ignoreWhitespace?: boolean; ignoreCase?: boolean; exclude?: string[]; left: string; right: string; }) : Promise<ToolResult> {
-    const left: ResolvedTarget = await ctx.sandbox.resolveFollow(input.left);
-    const right: ResolvedTarget = await ctx.sandbox.resolveFollow(input.right);
-    const leftStats: Stats | BigIntStats = await ctx.sandbox.lstat(left.full, input.left);
-    const rightStats: Stats | BigIntStats = await ctx.sandbox.lstat(right.full, input.right);
-    await ctx.permission.assert([
-      {
-        target: left,
-        boundary: ctx.sandbox.boundaryFor(left.full, leftStats.isDirectory() ? "directory" : "file"),
-      },
-      {
-        target: right,
-        boundary: ctx.sandbox.boundaryFor(right.full, rightStats.isDirectory() ? "directory" : "file"),
-      },
-    ]);
-    if (leftStats.isDirectory() || rightStats.isDirectory()) {
-      if (leftStats.isDirectory() !== rightStats.isDirectory()) {
-        return textResult(
-          `File ${input.left} is a directory while file ${input.right} is not\n`,
-          {},
-          1,
-        );
-      }
-      if (input.recursive !== true) {
-        return textResult(
-          `Common subdirectories: ${input.left} and ${input.right}\n`,
-          {},
-          1,
-        );
-      }
-      const lines: string[] = await diffDirs(
-        left.full,
-        right.full,
+    const targets: DiffTargets = await resolveDiffTargets(ctx, input);
+    if (targets.leftStats.isDirectory() || targets.rightStats.isDirectory()) {
+      return diffDirectories(
+        targets,
         input,
         ctx,
       );
-      return textResult(
-        lines.join(""),
-        { differences: lines.length > 0 },
-        lines.length > 0 ? 1 : 0,
-      );
     }
+    return diffFileContents(targets, input);
+  },
+};
 
-    /* v8 ignore next */
-    const leftData: NonSharedBuffer = await fs.readFile(left.full).catch((error: unknown) : never => {
-      throw fromErrno(error);
-    });
-    /* v8 ignore next */
-    const rightData: NonSharedBuffer = await fs.readFile(right.full).catch((error: unknown) : never => {
-      throw fromErrno(error);
-    });
-    if (leftData.equals(rightData)) return textResult(
-      "",
-      { differences: false },
-      0,
+async function resolveDiffTargets(ctx: RunContext, input: Input): Promise<DiffTargets> {
+  const left: ResolvedTarget = await ctx.sandbox.resolveFollow(input.left);
+  const right: ResolvedTarget = await ctx.sandbox.resolveFollow(input.right);
+  const leftStats: Stats | BigIntStats = await ctx.sandbox.lstat(left.full, input.left);
+  const rightStats: Stats | BigIntStats = await ctx.sandbox.lstat(right.full, input.right);
+  await ctx.permission.assert([
+    {
+      target: left,
+      boundary: ctx.sandbox.boundaryFor(left.full, leftStats.isDirectory() ? "directory" : "file"),
+    },
+    {
+      target: right,
+      boundary: ctx.sandbox.boundaryFor(right.full, rightStats.isDirectory() ? "directory" : "file"),
+    },
+  ]);
+  return {
+    left,
+    right,
+    leftStats,
+    rightStats,
+  };
+}
+
+async function diffDirectories(
+  targets: DiffTargets,
+  input: Input,
+  ctx: RunContext,
+): Promise<ToolResult> {
+  if (targets.leftStats.isDirectory() !== targets.rightStats.isDirectory()) {
+    return textResult(
+      `File ${input.left} is a directory while file ${input.right} is not\n`,
+      {},
+      1,
     );
-    if (leftData.includes(0) || rightData.includes(0)) {
-      return textResult(
-        `Binary files ${input.left} and ${input.right} differ\n`,
-        { differences: true },
-        1,
-      );
-    }
-    if (input.brief === true) {
-      return textResult(
-        `Files ${input.left} and ${input.right} differ\n`,
-        { differences: true },
-        1,
-      );
-    }
-    let oldText: string = leftData.toString("utf8");
-    let newText: string = rightData.toString("utf8");
-    if (input.ignoreCase === true) {
-      oldText = oldText.toLowerCase();
-      newText = newText.toLowerCase();
-    }
-    if (input.ignoreWhitespace === true) {
-      oldText = oldText.replaceAll(/\s+/g, "");
-      newText = newText.replaceAll(/\s+/g, "");
-    }
-    if (oldText === newText) return textResult(
-      "",
-      { differences: false },
-      0,
+  }
+  if (input.recursive !== true) {
+    return textResult(
+      `Common subdirectories: ${input.left} and ${input.right}\n`,
+      {},
+      1,
     );
-    const patch: string = createTwoFilesPatch(
+  }
+  const lines: string[] = await diffDirs(
+    targets.left.full,
+    targets.right.full,
+    input,
+    ctx,
+  );
+  return textResult(
+    lines.join(""),
+    { differences: lines.length > 0 },
+    lines.length > 0 ? 1 : 0,
+  );
+}
+
+async function diffFileContents(targets: DiffTargets, input: Input): Promise<ToolResult> {
+  const leftData: NonSharedBuffer = await readDiffInput(targets.left.full);
+  const rightData: NonSharedBuffer = await readDiffInput(targets.right.full);
+  if (leftData.equals(rightData)) return textResult(
+    "",
+    { differences: false },
+    0,
+  );
+  if (leftData.includes(0) || rightData.includes(0)) {
+    return textResult(
+      `Binary files ${input.left} and ${input.right} differ\n`,
+      { differences: true },
+      1,
+    );
+  }
+  if (input.brief === true) {
+    return textResult(
+      `Files ${input.left} and ${input.right} differ\n`,
+      { differences: true },
+      1,
+    );
+  }
+  const oldText: string = normalizeText(leftData.toString("utf8"), input);
+  const newText: string = normalizeText(rightData.toString("utf8"), input);
+  if (oldText === newText) return textResult(
+    "",
+    { differences: false },
+    0,
+  );
+  return textResult(
+    createPatch(
       input.left,
       input.right,
       oldText,
       newText,
-      "",
-      "",
-      {
-        context: input.unified ?? 3,
-      },
-    );
-    return textResult(
-      patch,
-      { differences: true },
-      1,
-    );
-  },
-};
+      input.unified,
+    ),
+    { differences: true },
+    1,
+  );
+}
+
+/**
+ * Read one side of a file comparison, mapping a read error to a filesystem
+ * error with the usual `access` code.
+ *
+ * @param {string} full
+ * @returns {Promise<NonSharedBuffer>}
+ */
+async function readDiffInput(full: string): Promise<NonSharedBuffer> {
+  /* v8 ignore next */
+  return await fs.readFile(full).catch((error: unknown) : never => {
+    throw fromErrno(error);
+  });
+}
+
+function normalizeText(text: string, input: Input): string {
+  const cased: string = input.ignoreCase === true ? text.toLowerCase() : text;
+  return input.ignoreWhitespace === true ? cased.replaceAll(/\s+/g, "") : cased;
+}
+
+function createPatch(
+  left: string,
+  right: string,
+  oldText: string,
+  newText: string,
+  unified: number = 3,
+): string {
+  return createTwoFilesPatch(
+    left,
+    right,
+    oldText,
+    newText,
+    "",
+    "",
+    {
+      context: unified,
+    },
+  );
+}
 
 type DiffItem =
   | { readonly kind: "text"; readonly text: string }
@@ -207,51 +259,86 @@ async function planDir(
   items: DiffItem[],
   signal: AbortSignal,
 ): Promise<void> {
+  const names: Set<string> = await collectNames(
+    [left, right],
+    input.exclude,
+    signal,
+  );
+  const sortedNames: string[] = [...names].sort();
+  for (const name of sortedNames) {
+    throwIfAborted(signal);
+    await planEntry(
+      left,
+      right,
+      name,
+      input,
+      items,
+      signal,
+    );
+  }
+}
+
+async function collectNames(
+  directories: string[],
+  exclude: string[] | undefined,
+  signal: AbortSignal,
+): Promise<Set<string>> {
   const names: Set<string> = new Set<string>();
-  const directories: string[] = [left, right];
   for (const dir of directories) {
     throwIfAborted(signal);
     const entries: string[] = await fs.readdir(dir);
     for (const name of entries) {
       throwIfAborted(signal);
-      if (input.exclude?.some((pattern: string) : boolean => name.includes(pattern.replaceAll("*", ""))) === true) continue;
+      if (isExcluded(name, exclude)) continue;
       names.add(name);
     }
   }
-  const sortedNames: string[] = [...names].sort();
-  for (const name of sortedNames) {
-    throwIfAborted(signal);
-    const leftPath: string = path.join(left, name);
-    const rightPath: string = path.join(right, name);
-    const leftExists: boolean = await exists(leftPath);
-    const rightExists: boolean = await exists(rightPath);
-    if (!leftExists || !rightExists) {
-      /* v8 ignore next */
-      items.push({ kind: "text", text: `Only in ${leftExists ? left : right}: ${name}\n` });
-      continue;
-    }
-    const leftStats: Stats = await fs.lstat(leftPath);
-    const rightStats: Stats = await fs.lstat(rightPath);
-    if (leftStats.isDirectory() && rightStats.isDirectory()) {
-      await planDir(
-        leftPath,
-        rightPath,
-        input,
-        items,
-        signal,
-      );
-    /* v8 ignore next 4 */
-    } else if (leftStats.isDirectory() !== rightStats.isDirectory()) {
-      /* v8 ignore next */
-      items.push({ kind: "text", text: `File ${leftPath} is a directory while file ${rightPath} is not\n` });
-    } else {
-      items.push({
-        kind: "file",
-        left: leftPath,
-        right: rightPath,
-      });
-    }
+  return names;
+}
+
+function isExcluded(name: string, exclude: string[] | undefined): boolean {
+  return exclude?.some((pattern: string) : boolean => name.includes(pattern.replaceAll("*", ""))) === true;
+}
+
+async function planEntry(
+  left: string,
+  right: string,
+  name: string,
+  input: Input,
+  items: DiffItem[],
+  signal: AbortSignal,
+): Promise<void> {
+  const leftPath: string = path.join(left, name);
+  const rightPath: string = path.join(right, name);
+  const leftExists: boolean = await exists(leftPath);
+  const rightExists: boolean = await exists(rightPath);
+  if (!leftExists || !rightExists) {
+    /* v8 ignore next */
+    items.push({ kind: "text", text: `Only in ${leftExists ? left : right}: ${name}\n` });
+    return;
   }
+  const leftStats: Stats = await fs.lstat(leftPath);
+  const rightStats: Stats = await fs.lstat(rightPath);
+  if (leftStats.isDirectory() && rightStats.isDirectory()) {
+    await planDir(
+      leftPath,
+      rightPath,
+      input,
+      items,
+      signal,
+    );
+    return;
+  }
+  /* v8 ignore next 3 */
+  if (leftStats.isDirectory() !== rightStats.isDirectory()) {
+    items.push({ kind: "text", text: `File ${leftPath} is a directory while file ${rightPath} is not\n` });
+    return;
+  }
+  items.push({
+    kind: "file",
+    left: leftPath,
+    right: rightPath,
+  });
 }
 
 /**

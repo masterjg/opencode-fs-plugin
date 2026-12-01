@@ -35,6 +35,16 @@ interface Row {
   bytes: number;
 }
 
+interface Measured {
+  rows: Row[];
+  total: number;
+}
+
+interface WalkUsage {
+  local: Row[];
+  total: number;
+}
+
 export const duTool: ToolSpec<Input> = {
   name: "du",
   description:
@@ -48,45 +58,13 @@ export const duTool: ToolSpec<Input> = {
     const rows: Row[] = [];
     let grand: number = 0;
     for (const requested of paths) {
-      const target: ResolvedTarget = await ctx.sandbox.resolveExisting(requested, { allowRoot: true });
-      await ctx.permission.assert([{ target, boundary: target.full }]);
-      const rootStats: Stats | BigIntStats = input.follow === true
-        ? await ctx.sandbox.stat(target.full, requested)
-        : await ctx.sandbox.lstat(target.full, requested);
-      const rootDev: number = num(rootStats.dev);
-      const seen: Set<string> = new Set<string>();
-      let total: number = usage(rootStats, seen);
-      const local: Row[] = [];
-      if (input.all === true && !rootStats.isDirectory()) {
-        local.push({ path: requested, bytes: total });
-      }
-      if (rootStats.isDirectory()) {
-        const walkEntries: WalkEntry[] = await walkAll(target.full, {
-          recursive: true,
-          followSymlinks: input.follow === true,
-          ...(input.maxDepth === undefined ? {} : { maxDepth: input.maxDepth }),
-          includeHidden: true,
-          signal: ctx.signal,
-          concurrency: ctx.concurrency,
-        });
-        for (const entry of walkEntries) {
-          /* v8 ignore next */
-          if (input.oneFileSystem === true && num(entry.stats.dev) !== rootDev) continue;
-          const bytes: number = usage(entry.stats, seen);
-          total += bytes;
-          if (input.all === true || entry.stats.isDirectory()) {
-            local.push({ path: entry.path, bytes });
-          }
-        }
-      }
-      if (!rootStats.isDirectory()) {
-        rows.push({ path: requested, bytes: total });
-      } else if (input.summarize === true) {
-        rows.push({ path: requested, bytes: total });
-      } else {
-        rows.push(...local, { path: requested, bytes: total });
-      }
-      grand += total;
+      const measured: Measured = await measureRoot(
+        ctx,
+        input,
+        requested,
+      );
+      rows.push(...measured.rows);
+      grand += measured.total;
     }
     if (input.total === true) rows.push({ path: "total", bytes: grand });
     const text: string = rows
@@ -95,6 +73,96 @@ export const duTool: ToolSpec<Input> = {
     return textResult(text.length > 0 ? `${text}\n` : "", { total: grand });
   },
 };
+
+async function measureRoot(ctx: RunContext, input: Input, requested: string): Promise<Measured> {
+  const target: ResolvedTarget = await ctx.sandbox.resolveExisting(requested, { allowRoot: true });
+  await ctx.permission.assert([{ target, boundary: target.full }]);
+  const rootStats: Stats | BigIntStats = await rootStatsFor(
+    ctx,
+    input.follow === true,
+    target.full,
+    requested,
+  );
+  const seen: Set<string> = new Set<string>();
+  let total: number = usage(rootStats, seen);
+  const local: Row[] = [];
+  if (input.all === true && !rootStats.isDirectory()) {
+    local.push({ path: requested, bytes: total });
+  }
+  if (rootStats.isDirectory()) {
+    const walked: WalkUsage = await walkUsage(
+      ctx,
+      input,
+      target.full,
+      num(rootStats.dev),
+      seen,
+    );
+    total += walked.total;
+    local.push(...walked.local);
+  }
+  return {
+    rows: rootRows(
+      input,
+      requested,
+      rootStats,
+      local,
+      total,
+    ),
+    total,
+  };
+}
+
+async function rootStatsFor(
+  ctx: RunContext,
+  follow: boolean,
+  full: string,
+  requested: string,
+): Promise<Stats | BigIntStats> {
+  return follow
+    ? await ctx.sandbox.stat(full, requested)
+    : await ctx.sandbox.lstat(full, requested);
+}
+
+async function walkUsage(
+  ctx: RunContext,
+  input: Input,
+  root: string,
+  rootDev: number,
+  seen: Set<string>,
+): Promise<WalkUsage> {
+  const walkEntries: WalkEntry[] = await walkAll(root, {
+    recursive: true,
+    followSymlinks: input.follow === true,
+    ...(input.maxDepth === undefined ? {} : { maxDepth: input.maxDepth }),
+    includeHidden: true,
+    signal: ctx.signal,
+    concurrency: ctx.concurrency,
+  });
+  const local: Row[] = [];
+  let total: number = 0;
+  for (const entry of walkEntries) {
+    /* v8 ignore next */
+    if (input.oneFileSystem === true && num(entry.stats.dev) !== rootDev) continue;
+    const bytes: number = usage(entry.stats, seen);
+    total += bytes;
+    if (input.all === true || entry.stats.isDirectory()) {
+      local.push({ path: entry.path, bytes });
+    }
+  }
+  return { local, total };
+}
+
+function rootRows(
+  input: Input,
+  requested: string,
+  rootStats: Stats | BigIntStats,
+  local: Row[],
+  total: number,
+): Row[] {
+  if (!rootStats.isDirectory()) return [{ path: requested, bytes: total }];
+  if (input.summarize === true) return [{ path: requested, bytes: total }];
+  return [...local, { path: requested, bytes: total }];
+}
 
 function usage(stats: Awaited<ReturnType<typeof fs.lstat>>, seen: Set<string>): number {
   if (!stats.isDirectory() && num(stats.nlink) > 1) {
