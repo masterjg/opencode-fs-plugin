@@ -421,7 +421,7 @@ These are not implemented:
 
 ## Coverage policy
 
-`npm run code:coverage` enforces 100% on `src/**` and writes its reports under
+`npm run code:test` enforces 100% on `src/**` and writes its reports under
 `tmp/coverage/`. `/* v8 ignore next */` is used only
 for OS-error branches that cannot be produced deterministically in the test
 environment; those paths remain in the source and are still exercised by the

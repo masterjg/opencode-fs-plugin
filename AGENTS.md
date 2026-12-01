@@ -118,9 +118,9 @@ npm audit --omit=dev --audit-level=high
 ```
 
 `code:all` runs `code:lint`, `code:suppressions`, `code:types`, `code:test`,
-`code:coverage`, `code:dead`, `code:docstrings`, `code:dry`, `code:standards`,
-`code:build`, `code:refurb`, and `code:upgrade`; `code:test` runs the suite
-without coverage, and `code:coverage` is the authoritative instrumented run.
+`code:dead`, `code:docstrings`, `code:dry`, `code:standards`, `code:build`,
+`code:refurb`, and `code:upgrade`; `code:test` is the single test gate and runs
+with the 100% coverage thresholds.
 `code:build` is `npm pack --dry-run`, the truthful package check for a
 source-exporting TypeScript package. `code:refurb` runs the Unicorn
 modernization subset and fails on any violation. `code:upgrade` is a

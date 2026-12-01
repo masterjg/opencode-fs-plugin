@@ -881,7 +881,6 @@ Run `npm ci` once, then use the `code:*` gates:
 |---|---|
 | `code:all` | Runs the gate pipeline below in order, including `code:upgrade` |
 | `code:build` | `npm pack --dry-run`; the package exports TypeScript source and has no compiled artifact |
-| `code:coverage` | Vitest with the 100% statement, branch, function and line thresholds |
 | `code:dead` | Knip: unused files, exports and dependencies |
 | `code:docstrings` | JSDoc rules plus `@param`/`@returns` type comparison against TypeScript |
 | `code:dry` | jscpd TypeScript duplication above the calibrated threshold |
@@ -889,14 +888,13 @@ Run `npm ci` once, then use the `code:*` gates:
 | `code:refurb` | The Unicorn modernization subset; fails on any nonconforming source |
 | `code:standards` | Explicit type annotations, file/directory budgets and module shape |
 | `code:suppressions` | Rejects `eslint-disable`, `@ts-ignore` and coverage-ignore comments |
-| `code:test` | Vitest without coverage |
+| `code:test` | Vitest with the 100% statement, branch, function and line thresholds |
 | `code:types` | `tsc --noEmit` |
 | `code:upgrade` | Non-mutating fixable-only check over the same modernization config; also runs last in `code:all` |
 
-`code:all` runs the checks in order; `code:test` runs the suite without
-coverage, and `code:coverage` is the authoritative instrumented run.
-`npm run code:coverage` enforces 100% statements, branches, functions and lines and
-writes its reports to `tmp/coverage/`. Every branch is exercised
+`code:all` runs the checks in order; `code:test` is the single test gate and runs
+with coverage. `npm run code:test` enforces 100% statements, branches, functions
+and lines and writes its reports to `tmp/coverage/`. Every branch is exercised
 deterministically; `code:suppressions` rejects `eslint-disable`, `@ts-ignore`
 and coverage-ignore comments in source, tests, scripts and root configs.
 
