@@ -4,7 +4,6 @@ import type { TBoolean, TInteger, TObject, TOptional, TRecord, TString, TUnion, 
 import * as crypto from "node:crypto";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import { Readable } from "node:stream";
 import { errorMessage, FsError, fromErrno } from "../core/errors.js";
 import { textResult, type ToolSpec } from "../core/types.js";
 import type { RunContext, ToolResult } from "../core/types.js";
@@ -699,10 +698,9 @@ async function* bodyChunks(
   mapError: (error: unknown) => FsError,
 ): AsyncGenerator<Buffer> {
   if (response.body === null) return;
-  // eslint-disable-next-line n/no-unsupported-features/node-builtins -- stable since Node 22.17, inside our >=22.22.2 floor
-  const stream: Readable = Readable.fromWeb(response.body as never);
+  const body: AsyncIterable<Uint8Array> = response.body;
   try {
-    for await (const chunk of stream) {
+    for await (const chunk of body) {
       /* v8 ignore next -- Readable.fromWeb yields Buffers */
       yield Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk as Uint8Array);
     }

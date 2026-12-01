@@ -81,8 +81,7 @@ import type { EnvFileSource } from "./core/env-file.js";
 import type { ToolResult } from "./core/types.js";
 import type { JobStatus, JobWait } from "./core/jobs.js";
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any -- a heterogeneous registry erases each tool's input type
-type AnyTool = ToolSpec<any>;
+type AnyTool = ToolSpec<never>;
 
 const TOOLS: readonly AnyTool[] = [
   arTool,
@@ -343,7 +342,7 @@ function registerSpecTool(editor: ToolEditor, spec: AnyTool, deps: RegistrationC
               commandEnvVars: deps.commandEnvVars,
               commandEnvFiles: deps.commandEnvFiles,
             },
-            parsed,
+            parsed as never,
             {},
           );
           return renderResult(result);

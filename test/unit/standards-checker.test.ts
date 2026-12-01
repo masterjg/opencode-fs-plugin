@@ -1,9 +1,5 @@
 import { describe, expect, it } from "vitest";
 import ts from "typescript";
-// eslint-disable-next-line n/no-missing-import -- the checker is an ESM script without declarations
-import { analyzeSource, collectAnnotationProblems, validateConfig } from "../../scripts/check-standards.mjs";
-// eslint-disable-next-line n/no-missing-import -- the checker is an ESM script without declarations
-import { checkJSDocSource } from "../../scripts/check-jsdoc-types.mjs";
 
 interface Budget {
   maxLines: number;
@@ -60,10 +56,24 @@ const config: Config = {
   },
 };
 
-const analyze: (sourceFile: ts.SourceFile, relative: string, settings: Config) => Analysis = analyzeSource;
-const annotations: (file: string, text: string) => string[] = collectAnnotationProblems;
-const validate: (raw: unknown) => Config = validateConfig;
-const checkJSDoc: (sourceFile: ts.SourceFile) => string[] = checkJSDocSource;
+interface StandardsChecker {
+  analyzeSource: (sourceFile: ts.SourceFile, relative: string, settings: Config) => Analysis;
+  collectAnnotationProblems: (file: string, text: string) => string[];
+  validateConfig: (raw: unknown) => Config;
+}
+
+interface JSDocChecker {
+  checkJSDocSource: (sourceFile: ts.SourceFile) => string[];
+}
+
+const standardsModuleUrl: string = new URL("../../scripts/check-standards.mjs", import.meta.url).href;
+const jsdocModuleUrl: string = new URL("../../scripts/check-jsdoc-types.mjs", import.meta.url).href;
+const standardsChecker: StandardsChecker = await import(standardsModuleUrl);
+const jsdocChecker: JSDocChecker = await import(jsdocModuleUrl);
+const analyze: (sourceFile: ts.SourceFile, relative: string, settings: Config) => Analysis = standardsChecker.analyzeSource;
+const annotations: (file: string, text: string) => string[] = standardsChecker.collectAnnotationProblems;
+const validate: (raw: unknown) => Config = standardsChecker.validateConfig;
+const checkJSDoc: (sourceFile: ts.SourceFile) => string[] = jsdocChecker.checkJSDocSource;
 
 function parse(text: string): ts.SourceFile {
   return ts.createSourceFile(

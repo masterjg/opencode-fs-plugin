@@ -328,14 +328,22 @@ function normalizeText(value: string, input: Input, spec?: KeySpec): string {
   );
 }
 
+function isNonPrinting(code: number): boolean {
+  return code <= 0x08 || (code >= 0x0b && code <= 0x1f) || code === 0x7f;
+}
+
 function stripNonPrinting(value: string, input: Input, spec?: KeySpec): string {
   if (!enabled(
     spec,
     "i",
     input.ignoreNonPrinting === true,
   )) return value;
-  // eslint-disable-next-line no-control-regex -- `sort -i` removes non-printing bytes by definition
-  return value.replaceAll(/[\x00-\x08\x0b-\x1f\x7f]/g, "");
+  let result: string = "";
+  for (let index: number = 0; index < value.length; index++) {
+    const code: number = value.charCodeAt(index);
+    if (!isNonPrinting(code)) result += value[index];
+  }
+  return result;
 }
 
 function stripDictionary(value: string, input: Input, spec?: KeySpec): string {

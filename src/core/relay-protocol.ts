@@ -1,5 +1,3 @@
-/* eslint-disable jsdoc/check-indentation -- the wire-format table is intentionally indented */
-
 import { isIP } from "node:net";
 import { RelayProtocolError } from "./relay-errors.js";
 
@@ -9,13 +7,10 @@ import { RelayProtocolError } from "./relay-errors.js";
  * Every frame is a 4-byte big-endian payload length followed by the payload.
  * Payloads start with a one-byte message type. All integers are big-endian.
  *
- *   HELLO (3)          u8 type, u8 version, u64 run_id, u32 pid
- *   HELLO_ACK (4)      u8 type, u8 version, u32 protocol_version,
- *                      u32 max_inflight, u64 run_id
- *   DECIDE_REQ (1)     u8 type, u64 id, u16 resource_len, resource UTF-8,
- *                      u16 port, u8 proto (1 TCP, 2 UDP)
- *   DECIDE_RESP (2)    u8 type, u64 id, u8 verdict (0 deny, 1 allow),
- *                      u16 reason_len, reason UTF-8
+ * - HELLO (3): u8 type, u8 version, u64 run_id, u32 pid
+ * - HELLO_ACK (4): u8 type, u8 version, u32 protocol_version, u32 max_inflight, u64 run_id
+ * - DECIDE_REQ (1): u8 type, u64 id, u16 resource_len, resource UTF-8, u16 port, u8 proto (1 TCP, 2 UDP)
+ * - DECIDE_RESP (2): u8 type, u64 id, u8 verdict (0 deny, 1 allow), u16 reason_len, reason UTF-8
  *
  * A payload is at most 4096 bytes. The resource is the only network detail
  * Node sees: a DNS QNAME, TLS SNI, HTTP Host, QUIC SNI, or an IP literal.
@@ -69,8 +64,6 @@ export interface RelayDecisionResponse {
 export { RelayProtocolError } from "./relay-errors.js";
 
 const UTF8: InstanceType<typeof TextDecoder> = new TextDecoder("utf-8", { fatal: true });
-// eslint-disable-next-line no-control-regex -- resource names intentionally reject control characters
-const FORBIDDEN_RESOURCE: RegExp = /[\u0000-\u0020\u007f]/;
 const HOST_LABEL: RegExp = /^[A-Za-z0-9_](?:[A-Za-z0-9_-]*[A-Za-z0-9_])?$/;
 const PORT_TEXT: RegExp = /^\d{1,5}$/;
 
@@ -269,6 +262,20 @@ function decodeDecisionHeader(payload: Buffer): DecisionLayout {
 }
 
 /**
+ * True when a resource contains whitespace or a control character.
+ *
+ * @param {string} resource
+ * @returns {boolean}
+ */
+function hasForbiddenResourceChar(resource: string): boolean {
+  for (let index: number = 0; index < resource.length; index++) {
+    const code: number = resource.charCodeAt(index);
+    if (code <= 0x20 || code === 0x7f) return true;
+  }
+  return false;
+}
+
+/**
  * Decodes and validates the DECIDE_REQ resource.
  *
  * @param {Buffer} payload
@@ -282,7 +289,7 @@ function decodeDecisionResource(payload: Buffer, layout: DecisionLayout): string
   } catch {
     throw new RelayProtocolError("DECIDE_REQ resource is not valid UTF-8");
   }
-  if (FORBIDDEN_RESOURCE.test(resource)) {
+  if (hasForbiddenResourceChar(resource)) {
     throw new RelayProtocolError("DECIDE_REQ resource contains whitespace or control characters");
   }
   if (!isRelayResource(resource)) {

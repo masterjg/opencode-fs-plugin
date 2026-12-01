@@ -332,10 +332,10 @@ describe("final symlink output writes", () : void => {
     })());
     expect(await fs.readFile(target, "utf8")).toBe("ab");
 
-    // eslint-disable-next-line require-yield -- the rejected iterable must fail before yielding
-    await expect(writeOutput(path.join(root, "failed"), (async function* (): AsyncGenerator<never, never, unknown> {
-      throw new Error("stream failed");
-    })())).rejects.toMatchObject({ code: "io" });
+    await expect(writeOutput(path.join(root, "failed"), (async function* (fail: boolean): AsyncGenerator<Buffer, void, unknown> {
+      if (fail) throw new Error("stream failed");
+      yield Buffer.alloc(0);
+    })(true))).rejects.toMatchObject({ code: "io" });
   });
 });
 

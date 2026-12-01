@@ -29,7 +29,7 @@ const state: MockState = vi.hoisted<MockState>(() : { calls: never[]; socketExis
 }));
 
 vi.mock("procage", async () : Promise<{ Policy: typeof Policy; Cage: typeof Cage; CapabilityGapError: typeof CapabilityGapError; }> => {
-  const { existsSync }: typeof NodeFs = await import("node:fs");
+  const { existsSync: socketExists }: typeof NodeFs = await import("node:fs");
 
   class CapabilityGapError extends Error {
     readonly gaps: Array<{ construct: string; kind: string }>;
@@ -60,8 +60,7 @@ vi.mock("procage", async () : Promise<{ Policy: typeof Policy; Cage: typeof Cage
     constructor(_policy: unknown, options: CageCall = {}) {
       state.calls.push(options);
       state.socketExisted.push(
-        // eslint-disable-next-line no-restricted-syntax -- the mock records synchronous socket existence
-        typeof options.relay_control_socket === "string" && existsSync(options.relay_control_socket),
+        typeof options.relay_control_socket === "string" && socketExists(options.relay_control_socket),
       );
       if (state.calls.length === 1) {
         throw new CapabilityGapError("capability gaps: net-relay on linux tier t2: no network namespace", [

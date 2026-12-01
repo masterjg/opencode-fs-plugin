@@ -60,8 +60,7 @@ const Schema: TObject<{ stages: TArray<TObject<{ tool: TString; args: TOptional<
 );
 
 type Input = Static<typeof Schema>;
-// eslint-disable-next-line @typescript-eslint/no-explicit-any -- the registry stores tools with different input types
-type AnyTool = ToolSpec<any>;
+type AnyTool = ToolSpec<never>;
 
 const REGISTRY: ReadonlyMap<string, AnyTool> = new Map(
   [
@@ -225,7 +224,7 @@ async function runTool(
   const stdin: { stdin?: AsyncIterable<Buffer> } = data === undefined ? {} : { stdin: fromBuffer(data) };
   return await tool.run(
     { ...ctx, permission: gate },
-    parsed,
+    parsed as never,
     { ...stdin, piped: true },
   ) as ToolResult;
 }

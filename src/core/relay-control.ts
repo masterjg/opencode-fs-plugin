@@ -222,11 +222,9 @@ export class RelayControlServer {
     this.connected = true;
     socket.setNoDelay(true);
 
-    // eslint-disable-next-line prefer-const -- the timer closure needs the binding before initialization
-    let session: ControlSession;
     const handshakeTimer: NodeJS.Timeout = setTimeout(() : void => this.endSession(session), this.handshakeTimeoutMs);
     handshakeTimer.unref();
-    session = {
+    const session: ControlSession = {
       socket,
       reader: new RelayFrameReader(),
       handshakeTimer,

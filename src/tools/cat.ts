@@ -127,10 +127,19 @@ function finishLine(text: string, newline: boolean): string {
   return text + (newline ? "\n" : "");
 }
 
+function isNonPrinting(code: number): boolean {
+  return code <= 0x08 || (code >= 0x0b && code <= 0x1f) || code === 0x7f;
+}
+
 function visible(text: string): string {
-  // eslint-disable-next-line no-control-regex -- `cat -v` renders control bytes by definition
-  return text.replaceAll(/[\x00-\x08\x0b-\x1f\x7f]/g, (char: string) : string => {
-    const code: number = char.charCodeAt(0);
-    return `^${String.fromCharCode(code === 127 ? 63 : code + 64)}`;
-  });
+  let result: string = "";
+  for (let index: number = 0; index < text.length; index++) {
+    const code: number = text.charCodeAt(index);
+    if (!isNonPrinting(code)) {
+      result += text[index];
+      continue;
+    }
+    result += `^${String.fromCharCode(code === 127 ? 63 : code + 64)}`;
+  }
+  return result;
 }
