@@ -69,7 +69,7 @@ need whole-file structure:
   typed local when a wider expression needs narrowing.
 - JSDoc on every exported function/class, exported arrow constant, default
   export, and public class method or property-arrow method uses `@param {Type}`
-  and `@returns {Type}`. `npm run docstrings` compares each real parameter,
+  and `@returns {Type}`. `npm run code:docstrings` compares each real parameter,
   including optional, rest, destructured, nested and named-interface/alias
   property names, rejects missing/non-existent tags and missing documentation,
   and checks the return type.

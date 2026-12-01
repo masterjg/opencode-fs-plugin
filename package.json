@@ -30,9 +30,6 @@
     "INSTALL.md"
   ],
   "scripts": {
-    "typecheck": "tsc --noEmit",
-    "lint": "eslint .",
-    "docstrings": "node scripts/check-jsdoc-types.mjs",
     "code:all": "npm run code:lint && npm run code:suppressions && npm run code:types && npm run code:test && npm run code:coverage && npm run code:dead && npm run code:docstrings && npm run code:dry && npm run code:standards && npm run code:build && npm run code:refurb && npm run code:upgrade",
     "code:build": "npm pack --dry-run",
     "code:coverage": "vitest run --coverage",
@@ -45,10 +42,7 @@
     "code:standards": "node scripts/check-standards.mjs",
     "code:suppressions": "node scripts/check-suppressions.mjs",
     "code:types": "tsc --noEmit",
-    "code:upgrade": "node scripts/check-upgrade.mjs",
-    "test": "vitest run",
-    "test:watch": "vitest",
-    "coverage": "vitest run --coverage"
+    "code:upgrade": "node scripts/check-upgrade.mjs"
   },
   "dependencies": {
     "@sinclair/typebox": "^0.34.52",
