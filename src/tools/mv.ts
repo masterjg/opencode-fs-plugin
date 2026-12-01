@@ -141,7 +141,6 @@ async function symlinkReferent(
     const referentStats: Stats | BigIntStats = await ctx.sandbox.stat(followed.full, requested);
     return { dev: num(referentStats.dev), ino: num(referentStats.ino) };
   } catch (error: unknown) {
-    /* v8 ignore next */
     if (!(error instanceof FsError) || error.code !== "not-found") throw error;
     return undefined;
   }
@@ -174,7 +173,6 @@ async function destDirectory(full: string): Promise<boolean> {
   try {
     return (await fs.lstat(full)).isDirectory();
   } catch (error: unknown) {
-    /* v8 ignore next 2 */
     if (!isMissing(error)) throw fromErrno(error, "access");
     return false;
   }
@@ -302,7 +300,6 @@ async function shouldSkip(job: Job, input: MoveOptions): Promise<boolean> {
   if (input.noClobber === true) return true;
   if (input.update !== true) return false;
   const destStats: Stats = await fs.lstat(job.destination);
-  /* v8 ignore next */
   return destStats.mtimeMs >= job.stats.mtimeMs;
 }
 
@@ -412,7 +409,6 @@ async function lstatOptional(target: string): Promise<Awaited<ReturnType<typeof 
   try {
     return await fs.lstat(target);
   } catch (error: unknown) {
-    /* v8 ignore next */
     if (!isMissing(error)) throw fromErrno(error, "access");
     return undefined;
   }

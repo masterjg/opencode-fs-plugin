@@ -104,7 +104,6 @@ async function isMountPoint(full: string): Promise<boolean> {
     const [stats, parent]: [Stats, Stats] = await Promise.all([fs.stat(full), fs.stat(path.dirname(full))]);
     return stats.dev !== parent.dev;
   } catch (error: unknown) {
-    /* v8 ignore next -- stat errors after resolution are rare */
     throw fromErrno(error);
   }
 }

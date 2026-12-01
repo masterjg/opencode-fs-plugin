@@ -124,7 +124,6 @@ function columnRows(tables: string[][], delimiters: string): string[] {
 
 function splitLines(data: Buffer): string[] {
   const rows: string[] = data.toString("utf8").split("\n");
-  /* v8 ignore next */
   if (rows.at(-1) === "") rows.pop();
   return rows;
 }

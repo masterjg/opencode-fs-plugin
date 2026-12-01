@@ -144,7 +144,6 @@ async function pathState(full: string): Promise<PathState> {
   try {
     return { exists: true, isDirectory: (await fs.lstat(full)).isDirectory() };
   } catch (error: unknown) {
-    /* v8 ignore next */
     if (!isMissing(error)) throw fromErrno(error, "access");
     return { exists: false, isDirectory: false };
   }

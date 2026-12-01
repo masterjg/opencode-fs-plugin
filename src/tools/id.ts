@@ -35,9 +35,7 @@ export const idTool: ToolSpec<Input> = {
   mutates: false,
   async run(ctx: RunContext, input: { only?: "user" | "group" | "groups"; }): Promise<ToolResult> {
     await ctx.permission.assertTrusted(["*"]);
-    /* v8 ignore next -- process.getuid exists on supported platforms */
     const uid: number = process.getuid?.() ?? os.userInfo().uid;
-    /* v8 ignore next -- process.getgid exists on supported platforms */
     const gid: number = process.getgid?.() ?? os.userInfo().gid;
     const user: string = await lookupUser(uid);
     const groups: { gid: number; name: string; }[] = await groupsFor(user, gid);
@@ -110,7 +108,6 @@ async function groupsFor(
   primary: number,
 ): Promise<Array<{ gid: number; name: string }>> {
   const entries: Map<number, string> = new Map<number, string>();
-  /* v8 ignore next -- /etc/group exists on supported Linux systems */
   const text: string = await fs.readFile("/etc/group", "utf8").catch(() : string => "");
   const lines: string[] = text.split("\n");
   for (const line of lines) {
@@ -121,7 +118,6 @@ async function groupsFor(
       entries.set(gid, fields[0] as string);
     }
   }
-  /* v8 ignore next -- the primary group is normally present in /etc/group */
   if (!entries.has(primary)) entries.set(primary, await lookupGroup(primary));
   return [...entries.entries()]
     .sort((a: [number, string], b: [number, string]) : number => a[0] - b[0])

@@ -81,7 +81,6 @@ async function isDirectory(full: string): Promise<boolean> {
   try {
     return (await fs.lstat(full)).isDirectory();
   } catch (error: unknown) {
-    /* v8 ignore next 2 */
     if (!isMissing(error)) throw fromErrno(error, "access");
     return false;
   }
@@ -186,7 +185,6 @@ async function removeExisting(full: string): Promise<void> {
   try {
     await fs.unlink(full);
   } catch (error: unknown) {
-    /* v8 ignore next 2 */
     if (!isMissing(error)) throw fromErrno(error);
   }
 }

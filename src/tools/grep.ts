@@ -197,9 +197,7 @@ async function resolvePathTarget(
   try {
     target = await ctx.sandbox.resolveFollow(requested);
   } catch (error: unknown) {
-    /* v8 ignore next 3 */
     if (input.noMessages === true) return undefined;
-    /* v8 ignore next */
     throw error;
   }
   const stats: Stats | BigIntStats = await ctx.sandbox.lstat(target.full, requested);
@@ -262,7 +260,6 @@ async function targetsForPath(
       isIncluded,
     );
   }
-  /* v8 ignore next */
   return isIncluded(resolved.target.full) ? [{ requested, full: resolved.target.full }] : [];
 }
 
@@ -292,7 +289,6 @@ async function directoryTargets(
   });
   const targets: Target[] = [];
   for (const entry of walkEntries) {
-    /* v8 ignore next */
     if (!entry.stats.isFile()) continue;
     if (!isIncluded(entry.path)) continue;
     targets.push({ requested: entry.path, full: entry.path });
@@ -386,7 +382,6 @@ async function searchFiles(
   const output: string[] = [];
   let matchedAny: boolean = false;
   for (const result of results) {
-    /* v8 ignore next */
     if (result === undefined) continue;
     output.push(...result.lines);
     matchedAny ||= result.matched;
@@ -424,9 +419,7 @@ async function readAndSearch(
   try {
     data = await fs.readFile(target.full);
   } catch (error: unknown) {
-    /* v8 ignore next 3 */
     if (input.noMessages === true) return undefined;
-    /* v8 ignore next */
     throw fromErrno(error);
   }
   return search(
@@ -492,7 +485,6 @@ function search(
  */
 function binaryResult(name: string, data: Buffer, regex: RegExp): { lines: string[]; matched: boolean } {
   const text: string = data.toString("utf8");
-  /* v8 ignore next */
   return { lines: regex.test(text) ? [`Binary file ${name} matches`] : [], matched: regex.test(text) };
 }
 
@@ -504,7 +496,6 @@ function binaryResult(name: string, data: Buffer, regex: RegExp): { lines: strin
  */
 function textRows(data: Buffer): string[] {
   const rows: string[] = data.toString("utf8").split("\n");
-  /* v8 ignore next */
   if (rows.at(-1) === "") rows.pop();
   return rows;
 }
@@ -617,7 +608,6 @@ function emitMatches(index: number, context: RowContext): void {
   context.regex.lastIndex = 0;
   const matches: Iterable<RegExpExecArray> = row.matchAll(context.regex);
   for (const match of matches) {
-    /* v8 ignore next */
     context.state.lines.push(`${context.showName ? `${context.name}:` : ""}${context.input.lineNumbers === true ? `${index + 1}:` : ""}${match[0]}`);
   }
 }
@@ -633,7 +623,6 @@ function emitContext(index: number, context: RowContext): void {
   const start: number = Math.max(0, index - context.config.before);
   const end: number = Math.min(context.rows.length - 1, index + context.config.after);
   for (let current: number = start; current <= end; current++) {
-    /* v8 ignore next */
     if (current <= context.state.lastPrinted) continue;
     context.state.lines.push(contextLine(
       current,
@@ -667,7 +656,6 @@ function contextLine(current: number, index: number, context: RowContext): strin
  */
 function finishSearch(context: RowContext): void {
   const maxCount: number | undefined = context.config.maxCount;
-  /* v8 ignore next */
   if (context.input.count === true) {
     context.state.lines.push(`${context.showName ? `${context.name}:` : ""}${Math.min(context.state.count, maxCount ?? context.state.count)}`);
   }

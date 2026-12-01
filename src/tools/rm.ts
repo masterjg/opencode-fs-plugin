@@ -167,11 +167,8 @@ async function removeEntry(
       input,
     );
   } catch (error: unknown) {
-    /* v8 ignore next */
     if (input.force === true && isMissing(error)) return;
-    /* v8 ignore next 2 */
     if (error instanceof FsError) throw error;
-    /* v8 ignore next */
     throw fromErrno(error);
   }
   removed.push(requested);

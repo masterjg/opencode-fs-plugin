@@ -120,11 +120,9 @@ async function rawLink(requested: string, full: string): Promise<string> {
   try {
     return await fs.readlink(full);
   } catch (error: unknown) {
-    /* v8 ignore next */
     if ((error as NodeJS.ErrnoException)?.code === "EINVAL") {
       throw new FsError(`"${requested}" is not a symbolic link.`, "not-file");
     }
-    /* v8 ignore next */
     throw fromErrno(error);
   }
 }
@@ -140,9 +138,7 @@ async function existingLink(requested: string, full: string): Promise<string> {
   try {
     return await fs.realpath(full);
   } catch (error: unknown) {
-    /* v8 ignore next */
     if (isMissing(error)) throw new FsError(`Not found: "${requested}"`, "not-found");
-    /* v8 ignore next */
     throw fromErrno(error, "access");
   }
 }
@@ -159,7 +155,6 @@ async function canonicalLink(ctx: RunContext, requested: string, full: string): 
   try {
     return await fs.realpath(full);
   } catch (error: unknown) {
-    /* v8 ignore next */
     if (!isMissing(error)) throw fromErrno(error);
   }
   const parent: ResolvedTarget = await ctx.sandbox.resolveParent(requested);
@@ -182,11 +177,9 @@ async function resolveDangling(start: string, requested: string): Promise<string
     } catch {
       return current;
     }
-    /* v8 ignore next -- a dangling target normally fails lstat first */
     if (!stats.isSymbolicLink()) return current;
     const link: string = await fs.readlink(current);
     current = path.resolve(path.dirname(current), link);
   }
-  /* v8 ignore next -- realpath already rejects cycles; this bounds manual resolution */
   throw new FsError(`Too many symbolic links: "${requested}".`, "io");
 }

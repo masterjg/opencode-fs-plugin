@@ -164,9 +164,7 @@ async function singleEntry(
   stats: Awaited<ReturnType<typeof fs.lstat>>,
   input: Input,
 ): Promise<string[]> {
-  /* v8 ignore next */
   const link: string | undefined = stats.isSymbolicLink() ? await fs.readlink(full).catch((): undefined => undefined) : undefined;
-  /* v8 ignore next */
   return [
     await formatEntry({
       name: requested,
@@ -227,7 +225,6 @@ async function directoryLines(
  * @returns {string[]} Header lines.
  */
 function headerLines(requested: string, input: Input, depth: number): string[] {
-  /* v8 ignore next */
   if (input.recursive !== true || depth === 0) return [];
   return [`${requested}:`];
 }
@@ -264,7 +261,6 @@ async function recursiveLines(
   for (const entry of entries) {
     if (!isRecursible(entry)) continue;
     lines.push("");
-    /* v8 ignore next */
     lines.push(`${requested === "." ? entry.name : `${requested}/${entry.name}`}:`);
     lines.push(...(await collect(
       ctx,
@@ -311,7 +307,6 @@ async function readNames(full: string): Promise<string[]> {
   try {
     return await fs.readdir(full);
   } catch (error: unknown) {
-    /* v8 ignore next */
     throw fromErrno(error, "access");
   }
 }
@@ -365,7 +360,6 @@ async function entryStats(full: string, names: string[]): Promise<Entry[]> {
     try {
       stats = await fs.lstat(target);
     } catch {
-      /* v8 ignore next */
       continue;
     }
     entries.push(await entryFor(
@@ -390,7 +384,6 @@ async function entryFor(
   target: string,
   stats: Awaited<ReturnType<typeof fs.lstat>>,
 ): Promise<Entry> {
-  /* v8 ignore next */
   const link: string | undefined = stats.isSymbolicLink() ? await fs.readlink(target).catch((): undefined => undefined) : undefined;
   return {
     name,
@@ -439,17 +432,27 @@ function sortEntries(entries: Entry[], input: Input): Entry[] {
  * @returns {number} Sort order.
  */
 function versionCompare(left: string, right: string): number {
-  /* v8 ignore next -- ls entry names are never empty */
-  const leftParts: [] | RegExpMatchArray = left.match(/\d+|\D+/g) ?? [];
-  /* v8 ignore next -- ls entry names are never empty */
-  const rightParts: [] | RegExpMatchArray = right.match(/\d+|\D+/g) ?? [];
+  const leftParts: string[] = versionParts(left);
+  const rightParts: string[] = versionParts(right);
   const length: number = Math.max(leftParts.length, rightParts.length);
   for (let index: number = 0; index < length; index++) {
     const result: number = comparePart(leftParts[index], rightParts[index]);
     if (result !== 0) return result;
   }
-  /* v8 ignore next -- distinct entry names cannot compare fully equal */
   return 0;
+}
+
+/**
+ * Split a name into its digit and non-digit runs.
+ *
+ * @param {string} name - Entry name.
+ * @returns {string[]} Version chunks, empty for an empty name.
+ */
+function versionParts(name: string): string[] {
+  return Array.from(
+    name.matchAll(/\d+|\D+/g),
+    (match: RegExpExecArray): string => match[0],
+  );
 }
 
 /**
@@ -460,9 +463,7 @@ function versionCompare(left: string, right: string): number {
  * @returns {number} Sort order.
  */
 function comparePart(left: string | undefined, right: string | undefined): number {
-  /* v8 ignore next */
   if (left === undefined) return -1;
-  /* v8 ignore next */
   if (right === undefined) return 1;
   if (/^\d+$/.test(left) && /^\d+$/.test(right)) return Number(left) - Number(right);
   return left.localeCompare(right);
@@ -497,7 +498,6 @@ async function formatEntry(entry: Entry, input: Input): Promise<string> {
     entry.stats,
     input,
   );
-  /* v8 ignore next */
   if (input.long !== true && input.numericIds !== true && input.noOwner !== true && input.noGroup !== true) {
     const inode: string = input.inode === true ? `${num(entry.stats.ino)} ` : "";
     const blocks: string = input.size === true ? `${blockSize(entry.stats, input)} ` : "";
@@ -521,7 +521,6 @@ async function formatEntry(entry: Entry, input: Input): Promise<string> {
 async function longEntry(entry: Entry, input: Input, name: string): Promise<string> {
   const parts: string[] = [];
   if (input.size === true) parts.push(blockSize(entry.stats, input));
-  /* v8 ignore next */
   if (input.inode === true) parts.push(String(num(entry.stats.ino)));
   parts.push(modeString(entry.stats), String(num(entry.stats.nlink)).padStart(2));
   await pushOwner(
@@ -641,9 +640,7 @@ function classify(name: string, stats: Awaited<ReturnType<typeof fs.lstat>>, inp
   if (input.classify !== true) return name;
   if (stats.isDirectory()) return `${name}/`;
   if (stats.isSymbolicLink()) return `${name}@`;
-  /* v8 ignore next */
   if (stats.isFIFO()) return `${name}|`;
-  /* v8 ignore next */
   if (stats.isSocket()) return `${name}=`;
   if ((num(stats.mode) & 0o111) !== 0) return `${name}*`;
   return name;

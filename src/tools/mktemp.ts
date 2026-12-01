@@ -111,7 +111,6 @@ async function ensureBaseDir(dir: string): Promise<void> {
   try {
     await fs.mkdir(dir, { recursive: true });
   } catch (error: unknown) {
-    /* v8 ignore next */
     throw fromErrno(error);
   }
 }

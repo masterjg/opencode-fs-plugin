@@ -153,7 +153,6 @@ async function compressStdin(input: GzipInput, io: IO): Promise<ToolResult> {
  */
 async function decompressStdin(io: IO): Promise<ToolResult> {
   if (io.stdin === undefined) throw new FsError("no input files and no stdin.", "invalid");
-  /* v8 ignore next 3 */
   const data: NonSharedBuffer = await gunzipAsync(await collect(io.stdin)).catch((error: unknown): never => {
     throw fromErrno(error);
   });
@@ -232,7 +231,6 @@ async function assertTaskPermissions(ctx: RunContext, targets: Task[], stdout: b
   await ctx.permission.assert(
     targets.flatMap((task: Task): { target: ResolvedTarget; boundary: string; }[] => [
       { target: task.source, boundary: outputBoundary(task.source.full) },
-      /* v8 ignore next */
       ...(stdout ? [] : [{ target: task.destination, boundary: outputBoundary(task.destination.full) }]),
     ]),
   );
@@ -247,7 +245,6 @@ async function assertTaskPermissions(ctx: RunContext, targets: Task[], stdout: b
  * @returns {Promise<NonSharedBuffer>} Compressed bytes, or an empty buffer in file mode.
  */
 async function compressOne(ctx: RunContext, task: Task, input: GzipInput): Promise<NonSharedBuffer> {
-  /* v8 ignore next */
   const data: NonSharedBuffer = await fs.readFile(task.source.full).catch((error: unknown): never => {
     throw fromErrno(error);
   });
@@ -259,7 +256,6 @@ async function compressOne(ctx: RunContext, task: Task, input: GzipInput): Promi
     compressed,
     input.force === true,
   );
-  /* v8 ignore next */
   if (input.keep !== true) await fs.unlink(task.source.full).catch((): undefined => undefined);
   return Buffer.alloc(0);
 }
@@ -273,15 +269,12 @@ async function compressOne(ctx: RunContext, task: Task, input: GzipInput): Promi
  * @returns {Promise<NonSharedBuffer>} Decompressed bytes, or an empty buffer in file mode.
  */
 async function decompressOne(ctx: RunContext, task: Task, input: GunzipInput): Promise<NonSharedBuffer> {
-  /* v8 ignore next */
   const data: NonSharedBuffer = await fs.readFile(task.source.full).catch((error: unknown): never => {
     throw fromErrno(error);
   });
-  /* v8 ignore next */
   const decompressed: NonSharedBuffer = await gunzipAsync(data).catch((error: unknown): never => {
     throw fromErrno(error);
   });
-  /* v8 ignore next */
   if (input.stdout === true) return decompressed;
   await writeUnique(
     ctx,
@@ -289,7 +282,6 @@ async function decompressOne(ctx: RunContext, task: Task, input: GunzipInput): P
     decompressed,
     input.force === true,
   );
-  /* v8 ignore next */
   if (input.keep !== true) await fs.unlink(task.source.full).catch((): undefined => undefined);
   return Buffer.alloc(0);
 }
@@ -334,7 +326,6 @@ async function taskResult(
   paths: string[],
   results: NonSharedBuffer[],
 ): Promise<ToolResult> {
-  /* v8 ignore next */
   if (input.stdout === true) {
     return {
       stdout: Buffer.concat(results),

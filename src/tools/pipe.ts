@@ -112,15 +112,14 @@ export const pipeTool: ToolSpec<Input> = {
       const outcome: StageOutcome = await runStage(
         ctx,
         stage,
-        index,
         data,
       );
       stages.push(outcome.summary);
       data = outcome.stdout;
     }
 
-    // A stage always yields a Buffer; non-Buffer output was normalized to an
-    // empty Buffer in the stage loop above.
+    // A stage always yields a Buffer; a non-Buffer result is normalized to an
+    // empty Buffer so the pipeline still reports an empty output.
     const stdout: Buffer<ArrayBufferLike> = data as Buffer;
     if (input.output !== undefined) {
       await writeFinal(
@@ -152,14 +151,12 @@ interface StageOutcome {
  *
  * @param {RunContext} ctx - Run context.
  * @param {Static<typeof Stage>} stage - Stage definition.
- * @param {number} index - Stage index.
  * @param {Buffer | undefined} data - Input bytes of this stage.
  * @returns {Promise<StageOutcome>} Stage stdout and summary.
  */
 async function runStage(
   ctx: RunContext,
   stage: Static<typeof Stage>,
-  index: number,
   data: Buffer | undefined,
 ): Promise<StageOutcome> {
   throwIfAborted(ctx.signal);
@@ -167,11 +164,6 @@ async function runStage(
   if (tool === undefined) {
     throw new FsError(`Unknown pipe stage: ${stage.tool}`, "unsupported");
   }
-  assertHasInput(
-    index,
-    data,
-    tool,
-  );
   const result: ToolResult = await runTool(
     ctx,
     stage,
@@ -183,21 +175,6 @@ async function runStage(
     data,
     result,
   );
-}
-
-/**
- * Reject a filtering stage that has no input.
- *
- * @param {number} index - Stage index.
- * @param {Buffer | undefined} data - Input bytes of this stage.
- * @param {AnyTool} tool - Stage tool.
- * @returns {void}
- */
-function assertHasInput(index: number, data: Buffer | undefined, tool: AnyTool): void {
-  /* v8 ignore next */
-  if (index > 0 && data === undefined && tool.pipeable !== "source") {
-    throw new FsError(`Pipe stage "${tool.name}" has no input.`, "invalid");
-  }
 }
 
 /**
@@ -243,10 +220,8 @@ function stageOutcome(name: string, data: Buffer | undefined, result: ToolResult
     stdout,
     summary: {
       tool: name,
-      /* v8 ignore next */
       bytesIn: data?.length ?? 0,
       bytesOut: stdout.length,
-      /* v8 ignore next */
       exitCode: result.exitCode ?? 0,
     },
   };
