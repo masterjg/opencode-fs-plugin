@@ -3,7 +3,7 @@ import type { EnvFileSource } from "./env-file.js";
 import type { Sandbox } from "./sandbox.js";
 import type { PermissionGate } from "./permissions.js";
 
-export type PipeMode = "source" | "filter" | "sink" | false;
+type PipeMode = "source" | "filter" | "sink" | false;
 
 export interface IO {
   /** Piped input when the tool is used as a pipe stage. */

@@ -168,7 +168,7 @@ async function resolveTimes(
  * @param {string} value
  * @returns {Date}
  */
-export function parseDate(value: string): Date {
+function parseDate(value: string): Date {
   if (value.startsWith("@")) {
     const seconds: number = Number(value.slice(1));
     if (!Number.isFinite(seconds)) throw new FsError(`Invalid date: ${value}`, "invalid");
@@ -185,7 +185,7 @@ export function parseDate(value: string): Date {
  * @param {string} value
  * @returns {Date}
  */
-export function parseGnuTimestamp(value: string): Date {
+function parseGnuTimestamp(value: string): Date {
   const match: RegExpExecArray | null = /^(?:(\d{2})(\d{2})|(\d{2}))?(\d{2})(\d{2})(\d{2})(\d{2})(?:\.(\d{2}))?$/.exec(value);
   if (!match) throw new FsError(`Invalid timestamp: ${value}`, "invalid");
   const year: number = resolveYear(match);

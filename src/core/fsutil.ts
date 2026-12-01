@@ -62,7 +62,7 @@ export async function walkAll(root: string, options: WalkOptions = {}): Promise<
   );
 }
 
-export type CopyLimiter = <T>(fn: () => Promise<T>) => Promise<T>;
+type CopyLimiter = <T>(fn: () => Promise<T>) => Promise<T>;
 
 export interface CopyOptions {
   readonly recursive?: boolean;

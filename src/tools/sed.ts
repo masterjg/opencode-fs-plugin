@@ -127,7 +127,7 @@ async function rewriteInPlace(targets: Target[], substitutions: Substitution[], 
  * @param {boolean} extended
  * @returns {Substitution}
  */
-export function parseSubstitution(script: string, extended: boolean): Substitution {
+function parseSubstitution(script: string, extended: boolean): Substitution {
   if (!script.startsWith("s") || script.length < 4) {
     throw new FsError(`Unsupported sed expression: ${script}`, "unsupported");
   }

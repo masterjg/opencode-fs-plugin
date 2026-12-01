@@ -110,7 +110,7 @@ function mapChar(char: string, source: string[], replacement: string[]): string 
  * @param {string} value
  * @returns {string[]}
  */
-export function expandSet(value: string): string[] {
+function expandSet(value: string): string[] {
   const output: string[] = [];
   let index: number = 0;
   while (index < value.length) {

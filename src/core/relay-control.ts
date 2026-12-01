@@ -29,8 +29,8 @@ export const RELAY_CONTROL_DECIDED_HISTORY: number = 1024 as const;
  * Permission prompts are interactive, so the default is generous. The caller
  * can lower it; every timeout resolves to a deny.
  */
-export const RELAY_CONTROL_REQUEST_TIMEOUT_MS: number = 60_000 as const;
-export const RELAY_CONTROL_HANDSHAKE_TIMEOUT_MS: number = 5_000 as const;
+const RELAY_CONTROL_REQUEST_TIMEOUT_MS: number = 60_000 as const;
+const RELAY_CONTROL_HANDSHAKE_TIMEOUT_MS: number = 5_000 as const;
 
 const DIR_PREFIX: string = "opencode-relay-";
 const SOCKET_NAME: string = "control.sock";

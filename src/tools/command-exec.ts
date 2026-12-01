@@ -22,7 +22,7 @@ import type { IO, RunContext, ToolResult } from "../core/types.js";
  * `process.env` variable is, but the preset's allowlist still applies, and a
  * proxy variable may itself carry proxy credentials.
  */
-export const EXEC_PROXY_ENV: readonly [
+const EXEC_PROXY_ENV: readonly [
   "HTTP_PROXY",
   "HTTPS_PROXY",
   "ALL_PROXY",
@@ -84,7 +84,7 @@ export interface PolicyDocument {
 export type NetworkMode = "relay" | "disabled";
 
 /** A relay control endpoint handed to procage's cage options. */
-export interface RelaySettings {
+interface RelaySettings {
   readonly socketPath: string;
   /** Unsigned 64-bit run id, as a decimal string on the wire. */
   readonly runId: bigint;

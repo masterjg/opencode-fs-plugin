@@ -5,7 +5,7 @@ import * as path from "node:path";
 import { FsError, errorMessage, fromErrno, isMissing } from "./errors.js";
 import type { RenderedResult } from "./format.js";
 
-export type JobState = "running" | "completed" | "failed" | "cancelled";
+type JobState = "running" | "completed" | "failed" | "cancelled";
 
 export interface JobStatus {
   readonly id: string;

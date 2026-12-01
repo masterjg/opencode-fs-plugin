@@ -133,7 +133,7 @@ function unitsOf(text: string, mode: CutMode): string[] {
  * @param {string} value
  * @returns {Array<{ start: number; end: number }>}
  */
-export function parseRanges(value: string): Array<{ start: number; end: number }> {
+function parseRanges(value: string): Array<{ start: number; end: number }> {
   const ranges: Array<{ start: number; end: number }> = [];
   const parts: string[] = value.split(",");
   for (const part of parts) {

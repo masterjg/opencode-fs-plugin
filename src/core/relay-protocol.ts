@@ -17,7 +17,7 @@ import { RelayProtocolError } from "./relay-errors.js";
  */
 
 export const RELAY_DECIDE_REQUEST: number = 1 as const;
-export const RELAY_DECIDE_RESPONSE: number = 2 as const;
+const RELAY_DECIDE_RESPONSE: number = 2 as const;
 export const RELAY_HELLO: number = 3 as const;
 export const RELAY_HELLO_ACK: number = 4 as const;
 
@@ -34,12 +34,12 @@ export const RELAY_MAX_FRAME: number = 4096 as const;
  */
 export const RELAY_MAX_RESOURCE: number = 255 as const;
 /** Reasons are diagnostic only and are truncated before they reach the wire. */
-export const RELAY_MAX_REASON_BYTES: number = 512 as const;
+const RELAY_MAX_REASON_BYTES: number = 512 as const;
 
-export const RELAY_PROTO_TCP: number = 1 as const;
-export const RELAY_PROTO_UDP: number = 2 as const;
+const RELAY_PROTO_TCP: number = 1 as const;
+const RELAY_PROTO_UDP: number = 2 as const;
 
-export type RelayProto = typeof RELAY_PROTO_TCP | typeof RELAY_PROTO_UDP;
+type RelayProto = typeof RELAY_PROTO_TCP | typeof RELAY_PROTO_UDP;
 export type RelayVerdict = 0 | 1;
 
 export interface RelayHello {

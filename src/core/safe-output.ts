@@ -454,7 +454,7 @@ export function assertSafeLinkTarget(linkname: string): void {
  * @param {string} target
  * @returns {boolean}
  */
-export function isWithinRoot(root: string, target: string): boolean {
+function isWithinRoot(root: string, target: string): boolean {
   const rel: string = path.relative(root, target);
   return rel === "" || (!rel.startsWith("..") && !path.isAbsolute(rel));
 }

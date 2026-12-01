@@ -4,7 +4,7 @@ import { FsError } from "./errors.js";
 export const ENV_NAME: RegExp = /^[A-Za-z_][A-Za-z0-9_]*$/;
 
 /** Names the plugin owns, so a configuration cannot break resolution or sandboxing. */
-export const MANAGED_ENV_NAMES: ReadonlySet<string> = new Set(["PATH", "TMPDIR"]);
+const MANAGED_ENV_NAMES: ReadonlySet<string> = new Set(["PATH", "TMPDIR"]);
 
 /**
  * Rejects a raw environment value that is not a plain object.
