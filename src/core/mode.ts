@@ -20,6 +20,172 @@ const PERM: { readonly r: 292; readonly w: 146; readonly x: 73; readonly X: 73; 
 } as const;
 
 /**
+ * Builds the permission mask for the `who` part of a symbolic clause.
+ *
+ * @param {string} who
+ * @param {number} umask
+ * @returns {number}
+ */
+function whoMaskFor(who: string, umask: number): number {
+  if (who.length === 0) return ~umask & 0o777;
+  return [...who].reduce((mask: number, ch: string) : number => mask | WHO[ch as keyof typeof WHO], 0);
+}
+
+/**
+ * Applies the conditional execute bit of `X`.
+ *
+ * @param {number} whoMask
+ * @param {number} current
+ * @param {boolean} isDirectory
+ * @returns {number}
+ */
+function executeBit(whoMask: number, current: number, isDirectory: boolean): number {
+  return isDirectory || (current & 0o111) !== 0 ? PERM.X & whoMask : 0;
+}
+
+/**
+ * Applies the setuid/setgid bits of `s`.
+ *
+ * @param {string} who
+ * @returns {number}
+ */
+function setidBits(who: string): number {
+  const user: number = who === "" || who.includes("u") ? 0o4000 : 0;
+  const group: number = who === "" || who.includes("g") ? 0o2000 : 0;
+  return user | group;
+}
+
+/**
+ * Applies the sticky bit of `t`.
+ *
+ * @param {string} who
+ * @returns {number}
+ */
+function stickyBit(who: string): number {
+  return who === "" || who.includes("o") || who.includes("a") ? 0o1000 : 0;
+}
+
+/**
+ * Maps one permission character to its bits.
+ *
+ * @param {string} ch
+ * @param {string} who
+ * @param {number} whoMask
+ * @param {number} current
+ * @param {boolean} isDirectory
+ * @param {string} mode
+ * @returns {number}
+ */
+function permissionCharBits(
+  ch: string,
+  who: string,
+  whoMask: number,
+  current: number,
+  isDirectory: boolean,
+  mode: string,
+): number {
+  if (ch === "X") {
+    return executeBit(
+      whoMask,
+      current,
+      isDirectory,
+    );
+  }
+  if (ch === "s") return setidBits(who);
+  if (ch === "t") return stickyBit(who);
+  if (ch in PERM) return PERM[ch as keyof typeof PERM] & whoMask;
+  throw new FsError(`Invalid mode: ${mode}`, "invalid");
+}
+
+/**
+ * Maps a permission string to its bits.
+ *
+ * @param {string} permissions
+ * @param {string} who
+ * @param {number} whoMask
+ * @param {number} current
+ * @param {boolean} isDirectory
+ * @param {string} mode
+ * @returns {number}
+ */
+function permissionBits(
+  permissions: string,
+  who: string,
+  whoMask: number,
+  current: number,
+  isDirectory: boolean,
+  mode: string,
+): number {
+  let bits: number = 0;
+  for (const ch of permissions) {
+    bits |= permissionCharBits(
+      ch,
+      who,
+      whoMask,
+      current,
+      isDirectory,
+      mode,
+    );
+  }
+  return bits;
+}
+
+/**
+ * Applies one clause operator to the accumulated mode.
+ *
+ * @param {number} result
+ * @param {string} op
+ * @param {number} whoMask
+ * @param {number} bits
+ * @returns {number}
+ */
+function applyOperator(result: number, op: string, whoMask: number, bits: number): number {
+  if (op === "+") return result | bits;
+  if (op === "-") return result & ~bits;
+  return (result & ~whoMask & 0o7777) | bits;
+}
+
+/**
+ * Applies one comma-separated symbolic clause.
+ *
+ * @param {string} clause
+ * @param {number} result
+ * @param {boolean} isDirectory
+ * @param {number} umask
+ * @param {string} mode
+ * @returns {number}
+ */
+function applyClause(
+  clause: string,
+  result: number,
+  isDirectory: boolean,
+  umask: number,
+  mode: string,
+): number {
+  const match: RegExpExecArray | null = /^([ugoa]*)([+\-=])(.*)$/.exec(clause);
+  if (match === null) throw new FsError(`Invalid mode: ${mode}`, "invalid");
+  const who: string = match[1] as string;
+  const op: string = match[2] as string;
+  const permissions: string = match[3] as string;
+  if (permissions.length === 0 && op !== "=") return result;
+  const whoMask: number = whoMaskFor(who, umask);
+  const bits: number = permissionBits(
+    permissions,
+    who,
+    whoMask,
+    result,
+    isDirectory,
+    mode,
+  );
+  return applyOperator(
+    result,
+    op,
+    whoMask,
+    bits,
+  );
+}
+
+/**
  * Parses an octal or symbolic chmod mode.
  * @primary
  *
@@ -45,33 +211,13 @@ export function parseMode(
   let result: number = base & 0o7777;
   const clauses: string[] = mode.split(",");
   for (const clause of clauses) {
-    const match: RegExpExecArray | null = /^([ugoa]*)([+\-=])(.*)$/.exec(clause);
-    if (match === null) throw new FsError(`Invalid mode: ${mode}`, "invalid");
-    const who: string = match[1] as string;
-    const op: string = match[2] as string;
-    const permissions: string = match[3] as string;
-    if (permissions.length === 0 && op !== "=") continue;
-    const whoMask: number =
-      who.length > 0
-        ? [...who].reduce((mask: number, ch: string) : number => mask | WHO[ch as keyof typeof WHO], 0)
-        : ~umask & 0o777;
-    let bits: number = 0;
-    for (const ch of permissions) {
-      if (ch === "X") {
-        if (isDirectory || (result & 0o111) !== 0) bits |= PERM.X & whoMask;
-      } else if (ch === "s") {
-        bits |= ((who === "" || who.includes("u")) ? 0o4000 : 0) | ((who === "" || who.includes("g")) ? 0o2000 : 0);
-      } else if (ch === "t") {
-        bits |= who === "" || who.includes("o") || who.includes("a") ? 0o1000 : 0;
-      } else if (ch in PERM) {
-        bits |= PERM[ch as keyof typeof PERM] & whoMask;
-      } else {
-        throw new FsError(`Invalid mode: ${mode}`, "invalid");
-      }
-    }
-    if (op === "+") result |= bits;
-    if (op === "-") result &= ~bits;
-    if (op === "=") result = (result & ~whoMask & 0o7777) | bits;
+    result = applyClause(
+      clause,
+      result,
+      isDirectory,
+      umask,
+      mode,
+    );
   }
   return result & 0o7777;
 }

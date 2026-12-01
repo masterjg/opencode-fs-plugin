@@ -106,6 +106,38 @@ export async function writeFully(
   }
 }
 
+/**
+ * Writes a buffer or a stream of buffers to an open handle.
+ *
+ * @param {fs.FileHandle} handle
+ * @param {Buffer | AsyncIterable<Buffer>} data
+ * @param {AbortSignal} [signal]
+ * @returns {Promise<void>}
+ */
+async function writeData(
+  handle: fs.FileHandle,
+  data: Buffer | AsyncIterable<Buffer>,
+  signal?: AbortSignal,
+): Promise<void> {
+  if (Buffer.isBuffer(data)) {
+    await writeFully(
+      handle,
+      data,
+      undefined,
+      signal,
+    );
+    return;
+  }
+  for await (const chunk of data) {
+    await writeFully(
+      handle,
+      chunk,
+      undefined,
+      signal,
+    );
+  }
+}
+
 /** Write a buffer or stream to an already-resolved output path.
  * @primary
  *
@@ -133,21 +165,11 @@ export async function writeOutput(
       append,
       mode,
     );
-    if (Buffer.isBuffer(data)) {
-      await writeFully(
-        handle,
-        data,
-        undefined,
-        signal,
-      );
-    } else {
-      for await (const chunk of data) await writeFully(
-        handle,
-        chunk,
-        undefined,
-        signal,
-      );
-    }
+    await writeData(
+      handle,
+      data,
+      signal,
+    );
     if (finalMode !== undefined) await handle.chmod(finalMode);
   } catch (error: unknown) {
     if (error instanceof FsError) throw error;
@@ -220,6 +242,44 @@ export function safeDirectoryMode(mode: number, umask: number = process.umask())
 }
 
 /**
+ * lstat that reports a missing path as `undefined`.
+ *
+ * @param {string} full
+ * @returns {Promise<Awaited<ReturnType<typeof fs.lstat>> | undefined>}
+ */
+async function lstatIfPresent(full: string): Promise<Awaited<ReturnType<typeof fs.lstat>> | undefined> {
+  try {
+    return await fs.lstat(full);
+  } catch (error: unknown) {
+    /* v8 ignore next */
+    if (!isMissing(error)) throw fromErrno(error, "access");
+    return undefined;
+  }
+}
+
+/**
+ * Rejects an archive target that already exists as a link, or any existing
+ * target for a link member.
+ *
+ * @param {string} destination
+ * @param {ArchiveEntryKind} kind
+ * @param {Awaited<ReturnType<typeof fs.lstat>> | undefined} stats
+ */
+function assertArchiveTargetKind(
+  destination: string,
+  kind: ArchiveEntryKind,
+  stats: Awaited<ReturnType<typeof fs.lstat>> | undefined,
+): void {
+  if (stats === undefined) return;
+  if (stats.isSymbolicLink()) {
+    throw new FsError(`Blocked archive path: "${destination}" is a symbolic link.`, "archive");
+  }
+  if (kind === "symlink") {
+    throw new FsError(`Blocked archive path: "${destination}" already exists.`, "archive");
+  }
+}
+
+/**
  * Resolve an archive extraction destination in its canonical parent, refusing
  * an existing final symlink. A target that leaves the sandbox is allowed only
  * through the later bulk `external_directory` gate; one that stays inside the
@@ -238,21 +298,11 @@ export async function resolveArchiveTarget(
   kind: ArchiveEntryKind,
 ): Promise<ResolvedTarget> {
   const target: ResolvedTarget = await sandbox.resolveForCreate(destination);
-  let stats: Awaited<ReturnType<typeof fs.lstat>> | undefined;
-  try {
-    stats = await fs.lstat(target.full);
-  } catch (error: unknown) {
-    /* v8 ignore next */
-    if (!isMissing(error)) throw fromErrno(error, "access");
-  }
-  if (stats !== undefined) {
-    if (stats.isSymbolicLink()) {
-      throw new FsError(`Blocked archive path: "${destination}" is a symbolic link.`, "archive");
-    }
-    if (kind === "symlink") {
-      throw new FsError(`Blocked archive path: "${destination}" already exists.`, "archive");
-    }
-  }
+  assertArchiveTargetKind(
+    destination,
+    kind,
+    await lstatIfPresent(target.full),
+  );
   if (!isWithinRoot(root, target.full) && !target.outside) {
     throw new FsError(`Blocked archive path: "${destination}" escapes the extraction root.`, "archive");
   }
@@ -304,6 +354,44 @@ export function finalDirectoryPlans<T extends { target: ResolvedTarget; kind: Ar
 }
 
 /**
+ * Collects the canonical targets of every symlink member.
+ *
+ * @param {readonly ArchivePlan[]} plans
+ * @returns {Set<string>}
+ */
+function symlinkTargets(plans: readonly ArchivePlan[]): Set<string> {
+  return new Set(
+    plans.filter((plan: ArchivePlan) : boolean => plan.kind === "symlink").map((plan: ArchivePlan) : string => plan.target.full),
+  );
+}
+
+/**
+ * Rejects one member that collides with, or lives beneath, a link member.
+ *
+ * @param {ArchivePlan} plan
+ * @param {ReadonlySet<string>} links
+ * @param {Set<string>} seenLinks
+ */
+function assertSymlinkMember(
+  plan: ArchivePlan,
+  links: ReadonlySet<string>,
+  seenLinks: Set<string>,
+): void {
+  const full: string = plan.target.full;
+  if (links.has(full)) {
+    if (plan.kind !== "symlink" || seenLinks.has(full)) {
+      throw new FsError(`Blocked archive path: "${full}" collides with a symlink member.`, "archive");
+    }
+    seenLinks.add(full);
+  }
+  for (let parent: string = path.dirname(full); parent !== path.dirname(parent); parent = path.dirname(parent)) {
+    if (links.has(parent)) {
+      throw new FsError(`Blocked archive path: "${full}" is beneath a symlink member.`, "archive");
+    }
+  }
+}
+
+/**
  * Reject members that collide with, or live beneath, an archive-created
  * symlink. Such descendants would otherwise be written through the newly
  * created link during extraction.
@@ -311,24 +399,15 @@ export function finalDirectoryPlans<T extends { target: ResolvedTarget; kind: Ar
  * @param {readonly ArchivePlan[]} plans
  */
 export function assertArchiveSymlinkPlan(plans: readonly ArchivePlan[]): void {
-  const links: Set<string> = new Set(
-    plans.filter((plan: ArchivePlan) : boolean => plan.kind === "symlink").map((plan: ArchivePlan) : string => plan.target.full),
-  );
+  const links: Set<string> = symlinkTargets(plans);
   if (links.size === 0) return;
   const seenLinks: Set<string> = new Set<string>();
   for (const plan of plans) {
-    const full: string = plan.target.full;
-    if (links.has(full)) {
-      if (plan.kind !== "symlink" || seenLinks.has(full)) {
-        throw new FsError(`Blocked archive path: "${full}" collides with a symlink member.`, "archive");
-      }
-      seenLinks.add(full);
-    }
-    for (let parent: string = path.dirname(full); parent !== path.dirname(parent); parent = path.dirname(parent)) {
-      if (links.has(parent)) {
-        throw new FsError(`Blocked archive path: "${full}" is beneath a symlink member.`, "archive");
-      }
-    }
+    assertSymlinkMember(
+      plan,
+      links,
+      seenLinks,
+    );
   }
 }
 

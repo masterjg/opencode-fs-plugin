@@ -181,6 +181,31 @@ function parseValue(label: string, line: number, raw: string): string {
 }
 
 /**
+ * Removes an optional leading `export` keyword from a `.env` line.
+ *
+ * @param {string} body
+ * @param {string} label
+ * @param {number} line
+ * @returns {string}
+ */
+function stripExport(body: string, label: string, line: number): string {
+  // Accept the common `export KEY=VALUE` form; it is still plain text, not a
+  // shell command.
+  if (!body.startsWith("export") || (body.length !== 6 && !/\s/.test(body[6] as string))) {
+    return body;
+  }
+  const rest: string = body.slice(6).trimStart();
+  if (rest.length === 0 || rest.startsWith("#")) {
+    throw invalidLine(
+      label,
+      line,
+      "expected KEY=VALUE after export.",
+    );
+  }
+  return rest;
+}
+
+/**
  * Parse one `.env` line. Returns `undefined` for a blank or comment line.
  * Malformed input fails with a line number but never echoes the line, the
  * key when invalid, or the value: a configured file may hold credentials.
@@ -193,19 +218,11 @@ function parseValue(label: string, line: number, raw: string): string {
 function parseLine(label: string, line: number, text: string): [string, string] | undefined {
   const trimmed: string = text.trimStart();
   if (trimmed.length === 0 || trimmed.startsWith("#")) return undefined;
-  let body: string = trimmed;
-  // Accept the common `export KEY=VALUE` form; it is still plain text, not a
-  // shell command.
-  if (body.startsWith("export") && (body.length === 6 || /\s/.test(body[6] as string))) {
-    body = body.slice(6).trimStart();
-    if (body.length === 0 || body.startsWith("#")) {
-      throw invalidLine(
-        label,
-        line,
-        "expected KEY=VALUE after export.",
-      );
-    }
-  }
+  const body: string = stripExport(
+    trimmed,
+    label,
+    line,
+  );
   const equals: number = body.indexOf("=");
   if (equals < 0) throw invalidLine(
     label,
@@ -262,6 +279,38 @@ export function parseEnvFile(text: string, label: string): Record<string, string
 }
 
 /**
+ * Validate an opened env file and decode its bounded content as UTF-8.
+ *
+ * @param {FileHandle} handle
+ * @param {string} label
+ * @returns {Promise<string>}
+ */
+async function readEnvText(handle: FileHandle, label: string): Promise<string> {
+  const stats: Stats = await handle.stat();
+  if (!stats.isFile()) {
+    throw new FsError(`${label}: env file is not a regular file.`, "not-file");
+  }
+  if (stats.size > MAX_ENV_FILE_BYTES) {
+    throw new FsError(
+      `${label}: env file exceeds ${MAX_ENV_FILE_BYTES} bytes.`,
+      "invalid",
+    );
+  }
+  const data: Buffer<ArrayBufferLike> = await readEnvFileBytes(
+    handle,
+    MAX_ENV_FILE_BYTES,
+    label,
+  );
+  try {
+    // Fatal decoding rejects arbitrary binary instead of silently replacing
+    // bytes, and the decoder drops a leading UTF-8 BOM.
+    return new TextDecoder("utf-8", { fatal: true }).decode(data);
+  } catch {
+    throw new FsError(`${label}: env file is not valid UTF-8.`, "invalid");
+  }
+}
+
+/**
  * Read one configured env file. The configured path is resolved first so a
  * configuration symlink is trusted at its real target, then the final
  * component is opened no-follow and non-blocking. A link swapped in after
@@ -304,30 +353,7 @@ export async function loadEnvFile(file: string, label: string): Promise<Record<s
   }
 
   try {
-    const stats: Stats = await handle.stat();
-    if (!stats.isFile()) {
-      throw new FsError(`${label}: env file is not a regular file.`, "not-file");
-    }
-    if (stats.size > MAX_ENV_FILE_BYTES) {
-      throw new FsError(
-        `${label}: env file exceeds ${MAX_ENV_FILE_BYTES} bytes.`,
-        "invalid",
-      );
-    }
-    const data: Buffer<ArrayBufferLike> = await readEnvFileBytes(
-      handle,
-      MAX_ENV_FILE_BYTES,
-      label,
-    );
-    let text: string;
-    try {
-      // Fatal decoding rejects arbitrary binary instead of silently replacing
-      // bytes, and the decoder drops a leading UTF-8 BOM.
-      text = new TextDecoder("utf-8", { fatal: true }).decode(data);
-    } catch {
-      throw new FsError(`${label}: env file is not valid UTF-8.`, "invalid");
-    }
-    return parseEnvFile(text, label);
+    return parseEnvFile(await readEnvText(handle, label), label);
   } finally {
     await handle.close();
   }

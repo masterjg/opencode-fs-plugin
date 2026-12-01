@@ -86,6 +86,19 @@ export function isPermission(error: unknown): boolean {
   return code === "EACCES" || code === "EPERM";
 }
 
+/** Stable FsError code for each Node errno the plugin translates. */
+const ERRNO_CODES: ReadonlyMap<string, FsErrorCode> = new Map<string, FsErrorCode>([
+  ["ENOENT", "not-found"],
+  ["ENOTDIR", "not-found"],
+  ["ESRCH", "not-found"],
+  ["EACCES", "access"],
+  ["EPERM", "access"],
+  ["EEXIST", "exists"],
+  ["ENOTEMPTY", "not-empty"],
+  ["EXDEV", "cross-device"],
+  ["EISDIR", "not-file"],
+]);
+
 /**
  * Converts a Node error into a stable FsError code.
  *
@@ -96,23 +109,6 @@ export function isPermission(error: unknown): boolean {
 export function fromErrno(error: unknown, fallback: FsErrorCode = "io"): FsError {
   const code: string | undefined = errnoCode(error);
   const message: string = errorMessage(error);
-  if (code === "ENOENT" || code === "ENOTDIR" || code === "ESRCH") {
-    return new FsError(message, "not-found");
-  }
-  if (code === "EACCES" || code === "EPERM") {
-    return new FsError(message, "access");
-  }
-  if (code === "EEXIST") {
-    return new FsError(message, "exists");
-  }
-  if (code === "ENOTEMPTY") {
-    return new FsError(message, "not-empty");
-  }
-  if (code === "EXDEV") {
-    return new FsError(message, "cross-device");
-  }
-  if (code === "EISDIR") {
-    return new FsError(message, "not-file");
-  }
-  return new FsError(message, fallback);
+  const mapped: FsErrorCode | undefined = code === undefined ? undefined : ERRNO_CODES.get(code);
+  return new FsError(message, mapped ?? fallback);
 }

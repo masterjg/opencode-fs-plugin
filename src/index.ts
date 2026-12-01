@@ -204,35 +204,397 @@ function sessionOwner(context: { sessionID: string }): string {
   return context.sessionID;
 }
 
+/** Everything a tool registration needs from the plugin setup. */
+interface RegistrationContext {
+  readonly ctx: Plugin.Context;
+  readonly sandbox: Sandbox;
+  readonly concurrency: number;
+  readonly commandPaths: readonly string[];
+  readonly commandEnvVars: Record<string, string>;
+  readonly commandEnvFiles: readonly EnvFileSource[];
+  readonly jobs: JobManager;
+}
+
+/** Parsed `fs.job` input. */
+interface JobInput {
+  readonly id?: string;
+  readonly wait?: boolean;
+  readonly cancel?: boolean;
+  readonly list?: boolean;
+  readonly timeoutMs?: number;
+}
+
+/**
+ * Resolves the sandbox root from the plugin context.
+ *
+ * @param {Plugin.Context} ctx
+ * @returns {string}
+ */
+function sandboxRoot(ctx: Plugin.Context): string {
+  const rawRoot: string =
+    ctx.location?.project?.canonical ||
+    ctx.location?.directory ||
+    "";
+  if (!rawRoot) {
+    throw new Error("opencode-fs-plugin: could not determine a sandbox root.");
+  }
+  return rawRoot;
+}
+
+/**
+ * Creates the job manager configured by the plugin options.
+ *
+ * @param {Plugin.Context} ctx
+ * @returns {JobManager}
+ */
+function jobManager(ctx: Plugin.Context): JobManager {
+  return new JobManager(
+    typeof ctx.options?.jobDir === "string" ? { dir: ctx.options.jobDir } : {},
+  );
+}
+
+/**
+ * Runs one tool call as a background job and renders its handle.
+ *
+ * @param {JobManager} jobs
+ * @param {string} tool
+ * @param {(signal: AbortSignal) => Promise<RenderedResult>} run
+ * @param {ToolContext} context
+ * @returns {Promise<RenderedResult>}
+ */
+async function runBackgroundSpec(
+  jobs: JobManager,
+  tool: string,
+  run: (signal: AbortSignal) => Promise<RenderedResult>,
+  context: ToolContext,
+): Promise<RenderedResult> {
+  const owner: string = sessionOwner(context);
+  const job: JobStatus = await jobs.start(
+    tool,
+    run,
+    owner,
+  );
+  return {
+    content: JSON.stringify(
+      {
+        jobId: job.id,
+        tool: job.tool,
+        state: job.state,
+        statusPath: job.statusPath,
+      },
+      null,
+      2,
+    ),
+    metadata: {
+      ok: true,
+      background: true,
+      jobId: job.id,
+      statusPath: job.statusPath,
+    },
+  };
+}
+
+/**
+ * Registers one fs tool and its background-capable execute hook.
+ *
+ * @param {ToolEditor} editor
+ * @param {AnyTool} spec
+ * @param {RegistrationContext} deps
+ */
+function registerSpecTool(editor: ToolEditor, spec: AnyTool, deps: RegistrationContext): void {
+  const schema: TSchema = withBackground(spec.schema);
+  editor.add({
+    name: spec.name,
+    description: spec.description,
+    input: schema,
+    options: { namespace: "fs", permission: `fs_${spec.name}` },
+    execute: async (input: unknown, context: ToolContext) : Promise<RenderedResult> => {
+      try {
+        const parsed: unknown = parseSchema<unknown>(
+          schema,
+          input,
+          `${spec.name} input`,
+        );
+        const assertPermission: PermissionAssert = async (
+          request: PermissionAssertInput,
+        ): Promise<void> => {
+          await deps.ctx.permission.assert(
+            request as unknown as Parameters<typeof deps.ctx.permission.assert>[0],
+          );
+        };
+        const permissionFor: (action: string) => PermissionGate = (action: string): PermissionGate =>
+          new PermissionGate(
+            {
+              sessionID: context.sessionID,
+              agent: context.agent,
+              messageID: context.messageID,
+              id: context.id,
+            },
+            action,
+            /* v8 ignore next */
+            (full: string) : string => deps.sandbox.resource(full),
+            assertPermission,
+          );
+        const runSpec: (signal: AbortSignal) => Promise<RenderedResult> = async (signal: AbortSignal): Promise<RenderedResult> => {
+          const result: ToolResult = await spec.run(
+            {
+              sandbox: deps.sandbox,
+              permission: permissionFor(`fs_${spec.name}`),
+              permissionFor,
+              concurrency: deps.concurrency,
+              signal,
+              tmpdir: os.tmpdir(),
+              commandPaths: deps.commandPaths,
+              commandEnvVars: deps.commandEnvVars,
+              commandEnvFiles: deps.commandEnvFiles,
+            },
+            parsed,
+            {},
+          );
+          return renderResult(result);
+        };
+
+        if ((parsed as { background?: unknown }).background === true) {
+          return await runBackgroundSpec(
+            deps.jobs,
+            spec.name,
+            runSpec,
+            context,
+          );
+        }
+
+        return await runSpec(context.signal);
+      } catch (error: unknown) {
+        if (error instanceof FsError) {
+          return renderError(error, error.code === "outside");
+        }
+        throw error;
+      }
+    },
+  });
+}
+
+/**
+ * Lists jobs, rejecting a list request combined with id, wait, or cancel.
+ *
+ * @param {JobManager} jobs
+ * @param {JobInput} parsed
+ * @param {string} owner
+ * @returns {RenderedResult}
+ */
+function jobListResult(jobs: JobManager, parsed: JobInput, owner: string): RenderedResult {
+  if (parsed.id !== undefined || parsed.wait === true || parsed.cancel === true) {
+    throw new FsError("list cannot be combined with id, wait, or cancel.", "invalid");
+  }
+  return {
+    content: JSON.stringify(
+      { jobs: jobs.list(owner) },
+      null,
+      2,
+    ),
+    metadata: { ok: true },
+  };
+}
+
+/**
+ * Cancels one job and renders its status.
+ *
+ * @param {JobManager} jobs
+ * @param {string} id
+ * @param {boolean | undefined} wait
+ * @param {string} owner
+ * @returns {RenderedResult}
+ */
+function jobCancelResult(
+  jobs: JobManager,
+  id: string,
+  wait: boolean | undefined,
+  owner: string,
+): RenderedResult {
+  if (wait === true) {
+    throw new FsError("cancel and wait are mutually exclusive.", "invalid");
+  }
+  const status: JobStatus = jobs.cancel(id, owner);
+  return {
+    content: JSON.stringify(
+      status,
+      null,
+      2,
+    ),
+    metadata: {
+      ok: true,
+      jobId: status.id,
+      state: status.state,
+    },
+  };
+}
+
+/**
+ * Waits for one job and renders its result or current status.
+ *
+ * @param {JobManager} jobs
+ * @param {string} id
+ * @param {number | undefined} timeoutMs
+ * @param {string} owner
+ * @returns {Promise<RenderedResult>}
+ */
+async function jobWaitResult(
+  jobs: JobManager,
+  id: string,
+  timeoutMs: number | undefined,
+  owner: string,
+): Promise<RenderedResult> {
+  const waited: JobWait = await jobs.wait(
+    id,
+    timeoutMs ?? 600000,
+    owner,
+  );
+  if (waited.result) {
+    return {
+      content: waited.result.content,
+      metadata: {
+        ...waited.result.metadata,
+        jobId: waited.status.id,
+        state: waited.status.state,
+        timedOut: waited.timedOut,
+      },
+    };
+  }
+  return {
+    content: JSON.stringify(
+      { ...waited.status, timedOut: waited.timedOut },
+      null,
+      2,
+    ),
+    metadata: {
+      ok: false,
+      jobId: waited.status.id,
+      state: waited.status.state,
+      timedOut: waited.timedOut,
+    },
+  };
+}
+
+/**
+ * Renders one job's current status.
+ *
+ * @param {JobManager} jobs
+ * @param {string} id
+ * @param {string} owner
+ * @returns {RenderedResult}
+ */
+function jobStatusResult(jobs: JobManager, id: string, owner: string): RenderedResult {
+  const status: JobStatus = jobs.status(id, owner);
+  return {
+    content: JSON.stringify(
+      status,
+      null,
+      2,
+    ),
+    metadata: {
+      ok: true,
+      jobId: status.id,
+      state: status.state,
+    },
+  };
+}
+
+/**
+ * Dispatches one parsed `fs.job` request.
+ *
+ * @param {JobManager} jobs
+ * @param {unknown} input
+ * @param {ToolContext} context
+ * @returns {Promise<RenderedResult>}
+ */
+async function runJobTool(jobs: JobManager, input: unknown, context: ToolContext): Promise<RenderedResult> {
+  const owner: string = sessionOwner(context);
+  const parsed: JobInput = parseSchema<JobInput>(
+    JOB_SCHEMA,
+    input,
+    "job input",
+  );
+  if (parsed.list === true) return jobListResult(
+    jobs,
+    parsed,
+    owner,
+  );
+  if (!parsed.id) throw new FsError("job requires id or list.", "invalid");
+  if (parsed.cancel === true) return jobCancelResult(
+    jobs,
+    parsed.id,
+    parsed.wait,
+    owner,
+  );
+  if (parsed.wait === true) {
+    return await jobWaitResult(
+      jobs,
+      parsed.id,
+      parsed.timeoutMs,
+      owner,
+    );
+  }
+  return jobStatusResult(
+    jobs,
+    parsed.id,
+    owner,
+  );
+}
+
+/**
+ * Registers the `fs.job` tool.
+ *
+ * @param {ToolEditor} editor
+ * @param {JobManager} jobs
+ */
+function registerJobTool(editor: ToolEditor, jobs: JobManager): void {
+  editor.add({
+    name: "job",
+    description:
+      "Inspect, wait for, cancel, or list background fs jobs. Jobs are created by passing background: true to any fs tool. wait returns the original tool result when the job completes; a timeout returns the current status.",
+    input: JOB_SCHEMA,
+    options: { namespace: "fs", permission: "fs_job" },
+    execute: async (input: unknown, context: ToolContext) : Promise<RenderedResult> => {
+      try {
+        return await runJobTool(
+          jobs,
+          input,
+          context,
+        );
+      } catch (error: unknown) {
+        if (error instanceof FsError) {
+          return renderError(error, error.code === "outside");
+        }
+        throw error;
+      }
+    },
+  });
+}
+
 /** Register the filesystem plugin and its tools. */
 export default Plugin.define({
   id: "opencode-fs-plugin",
   async setup(ctx: Plugin.Context) : Promise<() => void> {
-    const rawRoot: string =
-      ctx.location?.project?.canonical ||
-      ctx.location?.directory ||
-      "";
-    if (!rawRoot) {
-      throw new Error("opencode-fs-plugin: could not determine a sandbox root.");
-    }
-
-    const sandbox: Sandbox = await Sandbox.create(rawRoot);
+    const sandbox: Sandbox = await Sandbox.create(sandboxRoot(ctx));
     const concurrency: number = clampConcurrency(
       typeof ctx.options?.concurrency === "number" ? ctx.options.concurrency : undefined,
     );
-    const commandPaths: string[] = await resolveCommandPaths(
-      ctx.options?.commandPaths,
-      sandbox.root,
+    const deps: RegistrationContext = {
+      ctx,
+      sandbox,
       concurrency,
-    );
-    const commandEnvVars: Record<string, string> = resolveCommandEnvVars(ctx.options?.commandEnvVars);
-    const commandEnvFiles: EnvFileSource[] = resolveCommandEnvFiles(
-      ctx.options?.commandEnvFiles,
-      sandbox.root,
-    );
-    const jobs: JobManager = new JobManager(
-      typeof ctx.options?.jobDir === "string" ? { dir: ctx.options.jobDir } : {},
-    );
+      commandPaths: await resolveCommandPaths(
+        ctx.options?.commandPaths,
+        sandbox.root,
+        concurrency,
+      ),
+      commandEnvVars: resolveCommandEnvVars(ctx.options?.commandEnvVars),
+      commandEnvFiles: resolveCommandEnvFiles(
+        ctx.options?.commandEnvFiles,
+        sandbox.root,
+      ),
+      jobs: jobManager(ctx),
+    };
 
     const registration: Awaited<ReturnType<typeof ctx.tool.transform>> = await ctx.tool.transform((editor: ToolEditor) : void => {
       editor.namespace({
@@ -241,207 +603,18 @@ export default Plugin.define({
       });
 
       for (const spec of TOOLS) {
-        const schema: TSchema = withBackground(spec.schema);
-        editor.add({
-          name: spec.name,
-          description: spec.description,
-          input: schema,
-          options: { namespace: "fs", permission: `fs_${spec.name}` },
-          execute: async (input: unknown, context: ToolContext) : Promise<RenderedResult> => {
-            try {
-              const parsed: unknown = parseSchema<unknown>(
-                schema,
-                input,
-                `${spec.name} input`,
-              );
-              const assertPermission: PermissionAssert = async (
-                request: PermissionAssertInput,
-              ): Promise<void> => {
-                await ctx.permission.assert(
-                  request as unknown as Parameters<typeof ctx.permission.assert>[0],
-                );
-              };
-              const permissionFor: (action: string) => PermissionGate = (action: string): PermissionGate =>
-                new PermissionGate(
-                  {
-                    sessionID: context.sessionID,
-                    agent: context.agent,
-                    messageID: context.messageID,
-                    id: context.id,
-                  },
-                  action,
-                  /* v8 ignore next */
-                  (full: string) : string => sandbox.resource(full),
-                  assertPermission,
-                );
-              const runSpec: (signal: AbortSignal) => Promise<RenderedResult> = async (signal: AbortSignal): Promise<RenderedResult> => {
-                const result: ToolResult = await spec.run(
-                  {
-                    sandbox,
-                    permission: permissionFor(`fs_${spec.name}`),
-                    permissionFor,
-                    concurrency,
-                    signal,
-                    tmpdir: os.tmpdir(),
-                    commandPaths,
-                    commandEnvVars,
-                    commandEnvFiles,
-                  },
-                  parsed,
-                  {},
-                );
-                return renderResult(result);
-              };
-
-              if ((parsed as { background?: unknown }).background === true) {
-                const owner: string = sessionOwner(context);
-                const job: JobStatus = await jobs.start(
-                  spec.name,
-                  runSpec,
-                  owner,
-                );
-                return {
-                  content: JSON.stringify(
-                    {
-                      jobId: job.id,
-                      tool: job.tool,
-                      state: job.state,
-                      statusPath: job.statusPath,
-                    },
-                    null,
-                    2,
-                  ),
-                  metadata: {
-                    ok: true,
-                    background: true,
-                    jobId: job.id,
-                    statusPath: job.statusPath,
-                  },
-                };
-              }
-
-              return await runSpec(context.signal);
-            } catch (error: unknown) {
-              if (error instanceof FsError) {
-                return renderError(error, error.code === "outside");
-              }
-              throw error;
-            }
-          },
-        });
+        registerSpecTool(
+          editor,
+          spec,
+          deps,
+        );
       }
 
-      editor.add({
-        name: "job",
-        description:
-          "Inspect, wait for, cancel, or list background fs jobs. Jobs are created by passing background: true to any fs tool. wait returns the original tool result when the job completes; a timeout returns the current status.",
-        input: JOB_SCHEMA,
-        options: { namespace: "fs", permission: "fs_job" },
-        execute: async (input: unknown, context: ToolContext) : Promise<RenderedResult> => {
-          try {
-            const owner: string = sessionOwner(context);
-            const parsed: { id?: string; wait?: boolean; cancel?: boolean; list?: boolean; timeoutMs?: number; } = parseSchema<{
-              id?: string;
-              wait?: boolean;
-              cancel?: boolean;
-              list?: boolean;
-              timeoutMs?: number;
-            }>(
-              JOB_SCHEMA,
-              input,
-              "job input",
-            );
-
-            if (parsed.list === true) {
-              if (parsed.id !== undefined || parsed.wait === true || parsed.cancel === true) {
-                throw new FsError("list cannot be combined with id, wait, or cancel.", "invalid");
-              }
-              return {
-                content: JSON.stringify(
-                  { jobs: jobs.list(owner) },
-                  null,
-                  2,
-                ),
-                metadata: { ok: true },
-              };
-            }
-
-            if (!parsed.id) throw new FsError("job requires id or list.", "invalid");
-
-            if (parsed.cancel === true) {
-              if (parsed.wait === true) {
-                throw new FsError("cancel and wait are mutually exclusive.", "invalid");
-              }
-              const status: JobStatus = jobs.cancel(parsed.id, owner);
-              return {
-                content: JSON.stringify(
-                  status,
-                  null,
-                  2,
-                ),
-                metadata: {
-                  ok: true,
-                  jobId: status.id,
-                  state: status.state,
-                },
-              };
-            }
-
-            if (parsed.wait === true) {
-              const waited: JobWait = await jobs.wait(
-                parsed.id,
-                parsed.timeoutMs ?? 600000,
-                owner,
-              );
-              if (waited.result) {
-                return {
-                  content: waited.result.content,
-                  metadata: {
-                    ...waited.result.metadata,
-                    jobId: waited.status.id,
-                    state: waited.status.state,
-                    timedOut: waited.timedOut,
-                  },
-                };
-              }
-              return {
-                content: JSON.stringify(
-                  { ...waited.status, timedOut: waited.timedOut },
-                  null,
-                  2,
-                ),
-                metadata: {
-                  ok: false,
-                  jobId: waited.status.id,
-                  state: waited.status.state,
-                  timedOut: waited.timedOut,
-                },
-              };
-            }
-
-            const status: JobStatus = jobs.status(parsed.id, owner);
-            return {
-              content: JSON.stringify(
-                status,
-                null,
-                2,
-              ),
-              metadata: {
-                ok: true,
-                jobId: status.id,
-                state: status.state,
-              },
-            };
-          } catch (error: unknown) {
-            if (error instanceof FsError) return renderError(error, error.code === "outside");
-            throw error;
-          }
-        },
-      });
+      registerJobTool(editor, deps.jobs);
     });
 
     return (): void => {
-      jobs.dispose();
+      deps.jobs.dispose();
       void registration.dispose();
     };
   },

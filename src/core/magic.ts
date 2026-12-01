@@ -125,6 +125,49 @@ const MAGIC: ReadonlyArray<{ readonly bytes: readonly number[]; readonly type: F
 ];
 
 /**
+ * Matches the fixed magic-byte table.
+ *
+ * @param {Buffer} data
+ * @returns {FileType | undefined}
+ */
+function matchMagic(data: Buffer): FileType | undefined {
+  for (const entry of MAGIC) {
+    if (data.length >= entry.bytes.length && entry.bytes.every((byte: number, index: number) : boolean => data[index] === byte)) {
+      return entry.type;
+    }
+  }
+  return undefined;
+}
+
+/**
+ * Matches the POSIX tar header magic at offset 257.
+ *
+ * @param {Buffer} data
+ * @returns {FileType | undefined}
+ */
+function matchTar(data: Buffer): FileType | undefined {
+  return data.length >= 262 && data.subarray(257, 262).toString("latin1") === "ustar"
+    ? { description: "POSIX tar archive", mime: "application/x-tar" }
+    : undefined;
+}
+
+/**
+ * Classifies NUL-free, valid UTF-8 content as ASCII or UTF-8 text.
+ *
+ * @param {Buffer} data
+ * @returns {FileType}
+ */
+function matchText(data: Buffer): FileType {
+  if (data.includes(0)) return { description: "data", mime: "application/octet-stream" };
+  const text: string = data.toString("utf8");
+  if (text.includes("\uFFFD")) return { description: "data", mime: "application/octet-stream" };
+  const ascii: boolean = data.every((byte: number) : boolean => byte < 0x80);
+  return ascii
+    ? { description: "ASCII text", mime: "text/plain" }
+    : { description: "UTF-8 Unicode text", mime: "text/plain; charset=utf-8" };
+}
+
+/**
  * Detects a file type from magic bytes.
  * @primary
  *
@@ -133,22 +176,9 @@ const MAGIC: ReadonlyArray<{ readonly bytes: readonly number[]; readonly type: F
  */
 export function detectFileType(data: Buffer): FileType {
   if (data.length === 0) return { description: "empty", mime: "inode/x-empty" };
-  for (const entry of MAGIC) {
-    if (data.length >= entry.bytes.length && entry.bytes.every((byte: number, index: number) : boolean => data[index] === byte)) {
-      return entry.type;
-    }
-  }
-  if (data.length >= 262 && data.subarray(257, 262).toString("latin1") === "ustar") {
-    return { description: "POSIX tar archive", mime: "application/x-tar" };
-  }
-  if (!data.includes(0)) {
-    const text: string = data.toString("utf8");
-    if (!text.includes("\uFFFD")) {
-      const ascii: boolean = data.every((byte: number) : boolean => byte < 0x80);
-      return ascii
-        ? { description: "ASCII text", mime: "text/plain" }
-        : { description: "UTF-8 Unicode text", mime: "text/plain; charset=utf-8" };
-    }
-  }
-  return { description: "data", mime: "application/octet-stream" };
+  const magic: FileType | undefined = matchMagic(data);
+  if (magic !== undefined) return magic;
+  const tar: FileType | undefined = matchTar(data);
+  if (tar !== undefined) return tar;
+  return matchText(data);
 }

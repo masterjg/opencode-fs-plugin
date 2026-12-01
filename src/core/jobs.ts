@@ -87,6 +87,69 @@ function snapshot(job: JobRecord): JobStatus {
   };
 }
 
+/** Limits and clock a `JobManager` runs with. */
+interface JobLimits {
+  readonly limit: number;
+  readonly ttlMs: number;
+  readonly retainedLimit: number;
+  readonly maxResultBytes: number;
+  readonly now: () => number;
+}
+
+/**
+ * Default job status directory: per-process under the system temp dir.
+ *
+ * @returns {string}
+ */
+function defaultJobDir(): string {
+  return path.join(
+    os.tmpdir(),
+    "opencode",
+    "fs-jobs",
+    String(process.pid),
+  );
+}
+
+/**
+ * Resolves the configured limits against their defaults.
+ *
+ * @param {JobManagerOptions} options
+ * @returns {JobLimits}
+ */
+function resolveJobLimits(options: JobManagerOptions): JobLimits {
+  return {
+    limit: options.limit ?? DEFAULT_LIMIT,
+    ttlMs: options.ttlMs ?? DEFAULT_TTL_MS,
+    retainedLimit: options.retainedLimit ?? DEFAULT_MAX_RETAINED_JOBS,
+    maxResultBytes: options.maxResultBytes ?? DEFAULT_MAX_RESULT_BYTES,
+    now: options.now ?? Date.now,
+  };
+}
+
+/**
+ * Rejects a job directory component that is a symlink or not a directory.
+ *
+ * @param {string} current
+ * @returns {Promise<boolean>} true when the component does not exist yet
+ */
+async function checkComponent(current: string): Promise<boolean> {
+  let stats: Awaited<ReturnType<typeof fs.lstat>>;
+  try {
+    stats = await fs.lstat(current);
+  } catch (error: unknown) {
+    /* v8 ignore next -- a non-missing lstat error is an OS access failure */
+    if (!isMissing(error)) throw fromErrno(error, "access");
+    return true;
+  }
+  if (stats.isSymbolicLink()) {
+    throw new FsError(`job directory must not contain a symbolic link: ${current}`, "invalid");
+  }
+  if (!stats.isDirectory()) {
+    throw new FsError(`job directory component is not a directory: ${current}`, "not-directory");
+  }
+  return false;
+}
+
 /**
  * Tracks background jobs and their result files.
  */
@@ -106,17 +169,13 @@ export class JobManager {
    * @param {JobManagerOptions} [options]
    */
   constructor(options: JobManagerOptions = {}) {
-    this.dir = options.dir ?? path.join(
-      os.tmpdir(),
-      "opencode",
-      "fs-jobs",
-      String(process.pid),
-    );
-    this.limit = options.limit ?? DEFAULT_LIMIT;
-    this.ttlMs = options.ttlMs ?? DEFAULT_TTL_MS;
-    this.retainedLimit = options.retainedLimit ?? DEFAULT_MAX_RETAINED_JOBS;
-    this.maxResultBytes = options.maxResultBytes ?? DEFAULT_MAX_RESULT_BYTES;
-    this.now = options.now ?? Date.now;
+    const limits: JobLimits = resolveJobLimits(options);
+    this.dir = options.dir ?? defaultJobDir();
+    this.limit = limits.limit;
+    this.ttlMs = limits.ttlMs;
+    this.retainedLimit = limits.retainedLimit;
+    this.maxResultBytes = limits.maxResultBytes;
+    this.now = limits.now;
   }
 
   /**
@@ -421,32 +480,30 @@ export class JobManager {
     if (absolute === root) {
       throw new FsError(`job directory must not be the filesystem root: ${absolute}`, "invalid");
     }
+    if (await this.missingComponents(root, absolute)) {
+      await fs.mkdir(absolute, { recursive: true, mode: 0o700 });
+    }
+    await fs.chmod(absolute, 0o700);
+  }
 
+  /**
+   * Validate every existing component of `absolute` below `root` and report
+   * whether any component is missing.
+   *
+   * @param {string} root
+   * @param {string} absolute
+   * @returns {Promise<boolean>}
+   */
+  private async missingComponents(root: string, absolute: string): Promise<boolean> {
     let current: string = root;
     let missing: boolean = false;
     const parts: string[] = path.relative(root, absolute).split(path.sep);
     for (const part of parts) {
       current = path.join(current, part);
       if (missing) continue;
-      let stats: Awaited<ReturnType<typeof fs.lstat>>;
-      try {
-        stats = await fs.lstat(current);
-      } catch (error: unknown) {
-        /* v8 ignore next -- a non-missing lstat error is an OS access failure */
-        if (!isMissing(error)) throw fromErrno(error, "access");
-        missing = true;
-        continue;
-      }
-      if (stats.isSymbolicLink()) {
-        throw new FsError(`job directory must not contain a symbolic link: ${current}`, "invalid");
-      }
-      if (!stats.isDirectory()) {
-        throw new FsError(`job directory component is not a directory: ${current}`, "not-directory");
-      }
+      missing = await checkComponent(current);
     }
-
-    if (missing) await fs.mkdir(absolute, { recursive: true, mode: 0o700 });
-    await fs.chmod(absolute, 0o700);
+    return missing;
   }
 
   /**

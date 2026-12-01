@@ -6,11 +6,12 @@
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
 import { constants } from "node:fs";
-import type { Dirent, Stats } from "node:fs";
+import type { Stats } from "node:fs";
 import type { BigIntStats } from "node:fs";
 import { FsError, fromErrno, isMissing } from "./errors.js";
 import { formatMode } from "./mode.js";
-import { createLimiter, mapLimit } from "./parallel.js";
+import { createLimiter } from "./parallel.js";
+import { assertNotAborted, walkAt, walkDir } from "./traversal/walk.js";
 
 export interface WalkEntry {
   readonly path: string;
@@ -45,57 +46,6 @@ export async function* walk(root: string, options: WalkOptions = {}): AsyncGener
   );
 }
 
-async function* walkAt(
-  current: string,
-  depth: number,
-  maxDepth: number,
-  options: WalkOptions,
-): AsyncGenerator<WalkEntry> {
-  if (options.signal?.aborted) throw new FsError("Operation interrupted.", "interrupted");
-  let entries: Dirent<string>[];
-  try {
-    entries = await fs.readdir(current, { withFileTypes: true });
-  } catch (error: unknown) {
-    throw fromErrno(error, "access");
-  }
-  const visible: Dirent<string>[] = options.includeHidden ? entries : entries.filter((dirent: Dirent<string>) : boolean => !dirent.name.startsWith("."));
-  const resolved: (WalkEntry | undefined)[] = await mapLimit(
-    visible,
-    Math.max(1, options.concurrency ?? 1),
-    async (dirent: Dirent<string>): Promise<WalkEntry | undefined> => {
-      const full: string = path.join(current, dirent.name);
-      try {
-        const stats: Stats = options.followSymlinks ? await fs.stat(full) : await fs.lstat(full);
-        return {
-          path: full,
-          name: dirent.name,
-          stats,
-        };
-      } catch (error: unknown) {
-        /* v8 ignore next 3 */
-        if (isMissing(error)) return undefined;
-        /* v8 ignore next */
-        throw fromErrno(error, "access");
-      }
-    },
-    options.signal,
-  );
-
-  for (const entry of resolved) {
-    /* v8 ignore next */
-    if (entry === undefined) continue;
-    yield entry;
-    if (depth + 1 < maxDepth && entry.stats.isDirectory()) {
-      yield* walkAt(
-        entry.path,
-        depth + 1,
-        maxDepth,
-        options,
-      );
-    }
-  }
-}
-
 /**
  * Collect a tree with directory stats and subtree recursion running
  * concurrently. Syscalls share one limit, and results keep depth-first order.
@@ -117,66 +67,6 @@ export async function walkAll(root: string, options: WalkOptions = {}): Promise<
   );
 }
 
-async function walkDir(
-  current: string,
-  depth: number,
-  maxDepth: number,
-  options: WalkOptions,
-  gate: <T>(fn: () => Promise<T>) => Promise<T>,
-): Promise<WalkEntry[]> {
-  if (options.signal?.aborted) throw new FsError("Operation interrupted.", "interrupted");
-  let entries: Dirent<string>[];
-  try {
-    entries = await gate(() : Promise<Dirent<string>[]> => fs.readdir(current, { withFileTypes: true }));
-  } catch (error: unknown) {
-    throw fromErrno(error, "access");
-  }
-  const visible: Dirent<string>[] = options.includeHidden ? entries : entries.filter((dirent: Dirent<string>) : boolean => !dirent.name.startsWith("."));
-  const resolved: (WalkEntry | undefined)[] = await Promise.all(
-    visible.map(async (dirent: Dirent<string>): Promise<WalkEntry | undefined> => {
-      const full: string = path.join(current, dirent.name);
-      try {
-        const stats: Stats = await gate(() : Promise<Stats> => (options.followSymlinks ? fs.stat(full) : fs.lstat(full)));
-        return {
-          path: full,
-          name: dirent.name,
-          stats,
-        };
-      } catch (error: unknown) {
-        /* v8 ignore next 3 */
-        if (isMissing(error)) return undefined;
-        /* v8 ignore next */
-        throw fromErrno(error, "access");
-      }
-    }),
-  );
-  const subtrees: (WalkEntry[] | undefined)[] = await Promise.all(
-    resolved.map((entry: WalkEntry | undefined) : Promise<undefined> | Promise<WalkEntry[]> =>
-      entry === undefined || depth + 1 >= maxDepth || !entry.stats.isDirectory()
-        ? Promise.resolve(undefined)
-        : walkDir(
-          entry.path,
-          depth + 1,
-          maxDepth,
-          options,
-          gate,
-        ),
-    ),
-  );
-
-  const output: WalkEntry[] = [];
-  for (let index: number = 0; index < resolved.length; index++) {
-    const entry: WalkEntry | undefined = resolved[index];
-    /* v8 ignore next */
-    if (entry === undefined) continue;
-    output.push(entry);
-    const subtree: WalkEntry[] | undefined = subtrees[index];
-    /* v8 ignore next */
-    if (subtree !== undefined) output.push(...subtree);
-  }
-  return output;
-}
-
 export type CopyLimiter = <T>(fn: () => Promise<T>) => Promise<T>;
 
 export interface CopyOptions {
@@ -194,104 +84,190 @@ export interface CopyOptions {
 }
 
 /**
- * Copies a directory tree and returns the entry count.
+ * Stats the copy source, following symlinks unless dereferencing is disabled.
+ *
+ * @param {string} src
+ * @param {CopyOptions} options
+ * @param {CopyLimiter} limit
+ * @returns {Promise<Stats>}
+ */
+async function sourceStats(src: string, options: CopyOptions, limit: CopyLimiter): Promise<Stats> {
+  return limit(() : Promise<Stats> => (options.dereference === false ? fs.lstat(src) : fs.stat(src)));
+}
+
+/**
+ * Reports whether an `update` copy must leave an existing destination alone.
+ *
+ * @param {string} dest
+ * @param {Stats} stats
+ * @param {CopyOptions} options
+ * @param {CopyLimiter} limit
+ * @returns {Promise<boolean>}
+ */
+async function shouldSkipExisting(
+  dest: string,
+  stats: Stats,
+  options: CopyOptions,
+  limit: CopyLimiter,
+): Promise<boolean> {
+  if (options.update !== true) return false;
+  try {
+    const destStats: Stats = await limit(() : Promise<Stats> => fs.lstat(dest));
+    /* v8 ignore next */
+    if (destStats.mtimeMs >= stats.mtimeMs) {
+      options.onSkip?.();
+      return true;
+    }
+  } catch (error: unknown) {
+    /* v8 ignore next 2 */
+    if (!isMissing(error)) throw fromErrno(error, "access");
+  }
+  return false;
+}
+
+/**
+ * Copies one symbolic link, replacing a destination unless noClobber is set.
  *
  * @param {string} src
  * @param {string} dest
  * @param {CopyOptions} options
+ * @param {CopyLimiter} limit
  * @returns {Promise<number>}
  */
-export async function copyTree(src: string, dest: string, options: CopyOptions): Promise<number> {
-  if (options.signal?.aborted) throw new FsError("Operation interrupted.", "interrupted");
-  const limit: CopyLimiter = options.limiter ?? immediate;
-  const stats: Stats = await limit(() : Promise<Stats> => (options.dereference === false ? fs.lstat(src) : fs.stat(src)));
-  if (options.update === true) {
-    try {
-      const destStats: Stats = await limit(() : Promise<Stats> => fs.lstat(dest));
-      /* v8 ignore next */
-      if (destStats.mtimeMs >= stats.mtimeMs) {
-        options.onSkip?.();
-        return 0;
-      }
-    } catch (error: unknown) {
-      /* v8 ignore next 2 */
-      if (!isMissing(error)) throw fromErrno(error, "access");
+async function copyLink(
+  src: string,
+  dest: string,
+  options: CopyOptions,
+  limit: CopyLimiter,
+): Promise<number> {
+  const target: string = await limit(() : Promise<string> => fs.readlink(src));
+  await limit(() : Promise<void> => ensureParent(dest));
+  try {
+    await limit(() : Promise<void> => fs.symlink(target, dest));
+  } catch (error: unknown) {
+    /* v8 ignore next */
+    if (!isExists(error)) throw fromErrno(error);
+    if (options.noClobber === true) {
+      options.onSkip?.();
+      return 0;
     }
+    await limit(() : Promise<void> => fs.unlink(dest));
+    await limit(() : Promise<void> => fs.symlink(target, dest));
   }
+  return 1;
+}
 
-  if (stats.isSymbolicLink() && options.dereference === false) {
-    const target: string = await limit(() : Promise<string> => fs.readlink(src));
-    await limit(() : Promise<void> => ensureParent(dest));
-    try {
-      await limit(() : Promise<void> => fs.symlink(target, dest));
-    } catch (error: unknown) {
-      /* v8 ignore next */
-      if (!isExists(error)) throw fromErrno(error);
-      if (options.noClobber === true) {
-        options.onSkip?.();
-        return 0;
-      }
-      await limit(() : Promise<void> => fs.unlink(dest));
-      await limit(() : Promise<void> => fs.symlink(target, dest));
+/**
+ * Copies the entries of one directory with bounded parallel workers.
+ *
+ * @param {string} src
+ * @param {string} dest
+ * @param {readonly string[]} entries
+ * @param {CopyOptions} options
+ * @returns {Promise<number>}
+ */
+async function copyEntries(
+  src: string,
+  dest: string,
+  entries: readonly string[],
+  options: CopyOptions,
+): Promise<number> {
+  const parallelism: number = Math.max(1, options.concurrency);
+  let index: number = 0;
+  const workers: Promise<number>[] = Array.from({ length: Math.min(parallelism, entries.length) }, async () : Promise<number> => {
+    let copied: number = 0;
+    for (;;) {
+      const current: number = index++;
+      if (current >= entries.length) break;
+      const name: string = entries[current] as string;
+      copied += await copyTree(
+        path.join(src, name),
+        path.join(dest, name),
+        options,
+      );
     }
-    return 1;
-  }
-
-  if (stats.isDirectory()) {
-    if (options.recursive !== true) {
-      throw new FsError(`"${src}" is a directory; recursive is required.`, "not-file");
-    }
-    const existing: Stats | BigIntStats | undefined = await lstatOptional(dest, limit);
-    if (existing?.isSymbolicLink() === true) {
-      throw new FsError(`Refusing to write through symbolic link: "${dest}".`, "invalid");
-    }
-    try {
-      await limit(() : Promise<string | undefined> => fs.mkdir(dest, { recursive: true }));
-    } catch (error: unknown) {
-      /* v8 ignore next */
-      throw fromErrno(error);
-    }
-    const entries: string[] = await limit(() : Promise<string[]> => fs.readdir(src));
-    const parallelism: number = Math.max(1, options.concurrency);
-    let index: number = 0;
-    const workers: Promise<number>[] = Array.from({ length: Math.min(parallelism, entries.length) }, async () : Promise<number> => {
-      let copied: number = 0;
-      for (;;) {
-        const current: number = index++;
-        if (current >= entries.length) break;
-        const name: string = entries[current] as string;
-        copied += await copyTree(
-          path.join(src, name),
-          path.join(dest, name),
-          options,
-        );
-      }
-      return copied;
-    });
-    const copied: number = 1 + (await Promise.all(workers)).reduce((sum: number, value: number) : number => sum + value, 0);
-    if (options.preserve === true) await limit(() : Promise<void> => preserve(dest, stats));
     return copied;
-  }
+  });
+  return (await Promise.all(workers)).reduce((sum: number, value: number) : number => sum + value, 0);
+}
 
-  if (!stats.isFile()) {
-    throw new FsError(`"${src}" is not a regular file or directory.`, "unsupported");
+/**
+ * Copies one directory subtree.
+ *
+ * @param {string} src
+ * @param {string} dest
+ * @param {Stats} stats
+ * @param {CopyOptions} options
+ * @param {CopyLimiter} limit
+ * @returns {Promise<number>}
+ */
+async function copyDirectory(
+  src: string,
+  dest: string,
+  stats: Stats,
+  options: CopyOptions,
+  limit: CopyLimiter,
+): Promise<number> {
+  if (options.recursive !== true) {
+    throw new FsError(`"${src}" is a directory; recursive is required.`, "not-file");
   }
   const existing: Stats | BigIntStats | undefined = await lstatOptional(dest, limit);
-  if (options.noClobber === true && existing !== undefined) {
-    options.onSkip?.();
-    return 0;
-  }
   if (existing?.isSymbolicLink() === true) {
     throw new FsError(`Refusing to write through symbolic link: "${dest}".`, "invalid");
   }
-  if (
-    existing !== undefined &&
-    num(existing.dev) === num(stats.dev) &&
-    num(existing.ino) === num(stats.ino)
-  ) {
+  try {
+    await limit(() : Promise<string | undefined> => fs.mkdir(dest, { recursive: true }));
+  } catch (error: unknown) {
+    /* v8 ignore next */
+    throw fromErrno(error);
+  }
+  const entries: string[] = await limit(() : Promise<string[]> => fs.readdir(src));
+  const copied: number = await copyEntries(
+    src,
+    dest,
+    entries,
+    options,
+  );
+  if (options.preserve === true) await limit(() : Promise<void> => preserve(dest, stats));
+  return 1 + copied;
+}
+
+/**
+ * Rejects a copy whose destination is the source file itself.
+ *
+ * @param {string} src
+ * @param {Stats} stats
+ * @param {Stats | BigIntStats | undefined} existing
+ */
+function assertDistinctFiles(
+  src: string,
+  stats: Stats,
+  existing: Stats | BigIntStats | undefined,
+): void {
+  if (existing === undefined) return;
+  if (num(existing.dev) === num(stats.dev) && num(existing.ino) === num(stats.ino)) {
     throw new FsError(`"${src}" and destination are the same file.`, "invalid");
   }
-  await limit(() : Promise<void> => ensureParent(dest));
+}
+
+/**
+ * Copies file content, reporting a noClobber race as a skip, then applies
+ * preserved metadata.
+ *
+ * @param {string} src
+ * @param {string} dest
+ * @param {Stats} stats
+ * @param {CopyOptions} options
+ * @param {CopyLimiter} limit
+ * @returns {Promise<number>}
+ */
+async function copyFileContent(
+  src: string,
+  dest: string,
+  stats: Stats,
+  options: CopyOptions,
+  limit: CopyLimiter,
+): Promise<number> {
   try {
     await limit(() : Promise<void> => fs.copyFile(
       src,
@@ -310,6 +286,118 @@ export async function copyTree(src: string, dest: string, options: CopyOptions):
   }
   if (options.preserve === true) await limit(() : Promise<void> => preserve(dest, stats));
   return 1;
+}
+
+/**
+ * Reports whether a noClobber copy must leave an existing destination alone.
+ *
+ * @param {CopyOptions} options
+ * @param {Stats | BigIntStats | undefined} existing
+ * @returns {boolean}
+ */
+function skipNoClobber(options: CopyOptions, existing: Stats | BigIntStats | undefined): boolean {
+  if (options.noClobber !== true || existing === undefined) return false;
+  options.onSkip?.();
+  return true;
+}
+
+/**
+ * Copies one regular file.
+ *
+ * @param {string} src
+ * @param {string} dest
+ * @param {Stats} stats
+ * @param {CopyOptions} options
+ * @param {CopyLimiter} limit
+ * @returns {Promise<number>}
+ */
+async function copyFile(
+  src: string,
+  dest: string,
+  stats: Stats,
+  options: CopyOptions,
+  limit: CopyLimiter,
+): Promise<number> {
+  if (!stats.isFile()) {
+    throw new FsError(`"${src}" is not a regular file or directory.`, "unsupported");
+  }
+  const existing: Stats | BigIntStats | undefined = await lstatOptional(dest, limit);
+  if (skipNoClobber(options, existing)) return 0;
+  if (existing?.isSymbolicLink() === true) {
+    throw new FsError(`Refusing to write through symbolic link: "${dest}".`, "invalid");
+  }
+  assertDistinctFiles(
+    src,
+    stats,
+    existing,
+  );
+  await limit(() : Promise<void> => ensureParent(dest));
+  return copyFileContent(
+    src,
+    dest,
+    stats,
+    options,
+    limit,
+  );
+}
+
+/**
+ * Reports whether the source is a link copied as a link.
+ *
+ * @param {Stats} stats
+ * @param {CopyOptions} options
+ * @returns {boolean}
+ */
+function isLinkCopy(stats: Stats, options: CopyOptions): boolean {
+  return stats.isSymbolicLink() && options.dereference === false;
+}
+
+/**
+ * Copies a directory tree and returns the entry count.
+ *
+ * @param {string} src
+ * @param {string} dest
+ * @param {CopyOptions} options
+ * @returns {Promise<number>}
+ */
+export async function copyTree(src: string, dest: string, options: CopyOptions): Promise<number> {
+  assertNotAborted(options.signal);
+  const limit: CopyLimiter = options.limiter ?? immediate;
+  const stats: Stats = await sourceStats(
+    src,
+    options,
+    limit,
+  );
+  if (await shouldSkipExisting(
+    dest,
+    stats,
+    options,
+    limit,
+  )) return 0;
+  if (isLinkCopy(stats, options)) {
+    return copyLink(
+      src,
+      dest,
+      options,
+      limit,
+    );
+  }
+  if (stats.isDirectory()) {
+    return copyDirectory(
+      src,
+      dest,
+      stats,
+      options,
+      limit,
+    );
+  }
+  return copyFile(
+    src,
+    dest,
+    stats,
+    options,
+    limit,
+  );
 }
 
 async function lstatOptional(
@@ -483,6 +571,26 @@ export function formatDate(date: Date, now: Date = new Date()): string {
   return `${month} ${day} ${recent ? time : ` ${time}`}`;
 }
 
+/** Stats predicates that name a file type, in reporting order. */
+type StatKind =
+  | "isDirectory"
+  | "isSymbolicLink"
+  | "isFile"
+  | "isFIFO"
+  | "isSocket"
+  | "isCharacterDevice"
+  | "isBlockDevice";
+
+const TYPE_NAMES: ReadonlyArray<readonly [StatKind, string]> = [
+  ["isDirectory", "directory"],
+  ["isSymbolicLink", "symbolic link"],
+  ["isFile", "regular file"],
+  ["isFIFO", "fifo"],
+  ["isSocket", "socket"],
+  ["isCharacterDevice", "character special file"],
+  ["isBlockDevice", "block special file"],
+];
+
 /**
  * Returns the ls-style type name for file stats.
  *
@@ -490,16 +598,9 @@ export function formatDate(date: Date, now: Date = new Date()): string {
  * @returns {string}
  */
 export function typeName(stats: Awaited<ReturnType<typeof fs.lstat>>): string {
-  if (stats.isDirectory()) return "directory";
-  if (stats.isSymbolicLink()) return "symbolic link";
-  if (stats.isFile()) return "regular file";
-  if (stats.isFIFO()) return "fifo";
-  /* v8 ignore next */
-  if (stats.isSocket()) return "socket";
-  /* v8 ignore next */
-  if (stats.isCharacterDevice()) return "character special file";
-  /* v8 ignore next */
-  if (stats.isBlockDevice()) return "block special file";
+  for (const [kind, name] of TYPE_NAMES) {
+    if (stats[kind]()) return name;
+  }
   /* v8 ignore next */
   return "unknown";
 }

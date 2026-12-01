@@ -43,6 +43,52 @@ const CRITICAL_PATHS: Set<string> = new Set([
 ]);
 
 /**
+ * lstat that reports a missing path as `undefined`.
+ *
+ * @param {string} node
+ * @returns {Promise<Awaited<ReturnType<typeof fs.lstat>> | undefined>}
+ */
+async function lstatOptional(node: string): Promise<Awaited<ReturnType<typeof fs.lstat>> | undefined> {
+  try {
+    return await fs.lstat(node);
+  } catch (error: unknown) {
+    /* v8 ignore next */
+    if (!isMissing(error)) throw fromErrno(error, "access");
+    return undefined;
+  }
+}
+
+/**
+ * Reads a symbolic link target, mapping an OS failure to a stable code.
+ *
+ * @param {string} node
+ * @returns {Promise<string>}
+ */
+async function readLink(node: string): Promise<string> {
+  try {
+    return await fs.readlink(node);
+  } catch (error: unknown) {
+    /* v8 ignore next */
+    throw fromErrno(error, "access");
+  }
+}
+
+/**
+ * Canonicalizes a path, mapping an OS failure to a stable code.
+ *
+ * @param {string} node
+ * @returns {Promise<string>}
+ */
+async function realpath(node: string): Promise<string> {
+  try {
+    return await fs.realpath(node);
+  } catch (error: unknown) {
+    /* v8 ignore next 2 */
+    throw fromErrno(error, "access");
+  }
+}
+
+/**
  * An asynchronous, symlink-aware filesystem sandbox.
  *
  * The root is canonicalized once. Every public resolver follows symlinks for
@@ -202,43 +248,32 @@ export class Sandbox {
     this.assertTarget(target);
     let node: string = path.resolve(this.root, target);
     for (let hops: number = 0; ; hops++) {
-      let stats: Awaited<ReturnType<typeof fs.lstat>>;
-      try {
-        stats = await fs.lstat(node);
-      } catch (error: unknown) {
-        /* v8 ignore next */
-        if (isMissing(error)) {
-          const created: ResolvedTarget = await this.resolveForCreate(node);
-          return { ...created, requested: target };
-        }
-        /* v8 ignore next */
-        throw fromErrno(error, "access");
+      const stats: Awaited<ReturnType<typeof fs.lstat>> | undefined = await lstatOptional(node);
+      if (stats === undefined) {
+        const created: ResolvedTarget = await this.resolveForCreate(node);
+        return { ...created, requested: target };
       }
-      if (!stats.isSymbolicLink()) {
-        let real: string;
-        try {
-          real = await fs.realpath(node);
-        } catch (error: unknown) {
-          /* v8 ignore next 2 */
-          throw fromErrno(error, "access");
-        }
-        return {
-          full: real,
-          outside: !this.isWithin(real),
-          requested: target,
-          realAncestor: real,
-        };
-      }
+      if (!stats.isSymbolicLink()) return this.canonicalTarget(node, target);
       if (hops >= 40) throw new FsError(`Too many symbolic links: "${target}".`, "io");
-      let link: string;
-      try {
-        link = await fs.readlink(node);
-      } catch (error: unknown) {
-        /* v8 ignore next */
-        throw fromErrno(error, "access");
-      }
-      node = path.resolve(path.dirname(node), link);
+      node = path.resolve(path.dirname(node), await readLink(node));
     }
+  }
+
+  /**
+   * Report the canonical location of an existing path.
+   *
+   * @param {string} node
+   * @param {string} target
+   * @returns {Promise<ResolvedTarget>}
+   */
+  private async canonicalTarget(node: string, target: string): Promise<ResolvedTarget> {
+    const real: string = await realpath(node);
+    return {
+      full: real,
+      outside: !this.isWithin(real),
+      requested: target,
+      realAncestor: real,
+    };
   }
 
   /** Resolve the parent of a target that may be created or replaced.

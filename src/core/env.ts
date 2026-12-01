@@ -12,6 +12,48 @@ export const ENV_NAME: RegExp = /^[A-Za-z_][A-Za-z0-9_]*$/;
 export const MANAGED_ENV_NAMES: ReadonlySet<string> = new Set(["PATH", "TMPDIR"]);
 
 /**
+ * Rejects a raw environment value that is not a plain object.
+ *
+ * @param {unknown} raw
+ * @param {string} label
+ * @returns {Record<string, unknown>}
+ */
+function assertEnvMap(raw: unknown, label: string): Record<string, unknown> {
+  if (typeof raw !== "object" || raw === null || Array.isArray(raw)) {
+    throw new FsError(
+      `${label} must be an object mapping environment variable names to string values.`,
+      "invalid",
+    );
+  }
+  return raw as Record<string, unknown>;
+}
+
+/**
+ * Validates one environment entry and returns its value.
+ *
+ * @param {string} name
+ * @param {unknown} value
+ * @param {string} label
+ * @returns {string}
+ */
+function assertEnvEntry(name: string, value: unknown, label: string): string {
+  if (!ENV_NAME.test(name)) {
+    // Do not echo the supplied key: it can be malformed or carry sensitive text.
+    throw new FsError(`${label} contains an invalid environment variable name.`, "invalid");
+  }
+  if (MANAGED_ENV_NAMES.has(name)) {
+    throw new FsError(`${label} cannot set ${name}; the plugin manages it.`, "invalid");
+  }
+  if (typeof value !== "string") {
+    throw new FsError(`${label}.${name} must be a string.`, "invalid");
+  }
+  if (value.includes("\0")) {
+    throw new FsError(`${label}.${name} must not contain NUL bytes.`, "invalid");
+  }
+  return value;
+}
+
+/**
  * Validate an environment entry map and return its entries. The same rules
  * apply to the plugin `commandEnvVars` option, the per-invocation `envVars`
  * argument, and every entry parsed from a `commandEnvFiles` file; `label`
@@ -34,30 +76,17 @@ export function resolveCommandEnvVars(
   label: string = "commandEnvVars",
 ): Record<string, string> {
   if (raw === undefined) return {};
-  if (typeof raw !== "object" || raw === null || Array.isArray(raw)) {
-    throw new FsError(
-      `${label} must be an object mapping environment variable names to string values.`,
-      "invalid",
-    );
-  }
-
   const entries: Array<[string, string]> = [];
-  const rawEntries: Array<[string, unknown]> = Object.entries(raw);
+  const rawEntries: Array<[string, unknown]> = Object.entries(assertEnvMap(raw, label));
   for (const [name, value] of rawEntries) {
-    if (!ENV_NAME.test(name)) {
-      // Do not echo the supplied key: it can be malformed or carry sensitive text.
-      throw new FsError(`${label} contains an invalid environment variable name.`, "invalid");
-    }
-    if (MANAGED_ENV_NAMES.has(name)) {
-      throw new FsError(`${label} cannot set ${name}; the plugin manages it.`, "invalid");
-    }
-    if (typeof value !== "string") {
-      throw new FsError(`${label}.${name} must be a string.`, "invalid");
-    }
-    if (value.includes("\0")) {
-      throw new FsError(`${label}.${name} must not contain NUL bytes.`, "invalid");
-    }
-    entries.push([name, value]);
+    entries.push([
+      name,
+      assertEnvEntry(
+        name,
+        value,
+        label,
+      ),
+    ]);
   }
   return Object.fromEntries(entries);
 }

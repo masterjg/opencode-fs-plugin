@@ -60,15 +60,20 @@ export async function mapLimit<T, R>(
   let next: number = 0;
   let failed: unknown;
 
+  const takeNext: () => number | undefined = (): number | undefined => {
+    if (failed !== undefined) return undefined;
+    if (signal?.aborted) {
+      failed = new FsError("Operation interrupted.", "interrupted");
+      return undefined;
+    }
+    const index: number = next++;
+    return index >= items.length ? undefined : index;
+  };
+
   const worker: () => Promise<void> = async (): Promise<void> => {
     for (;;) {
-      if (failed !== undefined) return;
-      if (signal?.aborted) {
-        failed = new FsError("Operation interrupted.", "interrupted");
-        return;
-      }
-      const index: number = next++;
-      if (index >= items.length) return;
+      const index: number | undefined = takeNext();
+      if (index === undefined) return;
       try {
         results[index] = await mapper(items[index] as T, index);
       } catch (error: unknown) {

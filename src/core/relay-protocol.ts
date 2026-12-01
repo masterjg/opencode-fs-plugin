@@ -92,6 +92,36 @@ function isHostName(host: string): boolean {
 }
 
 /**
+ * Validates a bracketed IPv6 literal with an optional port.
+ *
+ * @param {string} resource
+ * @returns {boolean}
+ */
+function isBracketedResource(resource: string): boolean {
+  const end: number = resource.indexOf("]");
+  if (end < 0) return false;
+  if (isIP(resource.slice(1, end)) !== 6) return false;
+  const rest: string = resource.slice(end + 1);
+  if (rest.length === 0) return true;
+  if (!rest.startsWith(":")) return false;
+  return isPort(rest.slice(1));
+}
+
+/**
+ * Validates a bare host name or IP literal with an optional port.
+ *
+ * @param {string} resource
+ * @returns {boolean}
+ */
+function isHostResource(resource: string): boolean {
+  const firstColon: number = resource.indexOf(":");
+  if (firstColon === -1) return isHostName(resource);
+  if (firstColon !== resource.lastIndexOf(":")) return isIP(resource) === 6;
+  if (!isPort(resource.slice(firstColon + 1))) return false;
+  return isHostName(resource.slice(0, firstColon));
+}
+
+/**
  * A resource is a DNS name, IP literal, or HTTP Host (optionally host:port).
  * IPv6 literals may be bare or bracketed for the Host form. Wildcards, glob
  * metacharacters, malformed brackets, invalid ports and other URI syntax are
@@ -101,23 +131,9 @@ function isHostName(host: string): boolean {
  * @returns {boolean}
  */
 function isRelayResource(resource: string): boolean {
-  if (resource.startsWith("[")) {
-    const end: number = resource.indexOf("]");
-    if (end < 0) return false;
-    if (isIP(resource.slice(1, end)) !== 6) return false;
-    const rest: string = resource.slice(end + 1);
-    if (rest.length === 0) return true;
-    if (!rest.startsWith(":")) return false;
-    return isPort(rest.slice(1));
-  }
+  if (resource.startsWith("[")) return isBracketedResource(resource);
   if (resource.includes("[") || resource.includes("]")) return false;
-  const firstColon: number = resource.indexOf(":");
-  if (firstColon !== -1) {
-    if (firstColon !== resource.lastIndexOf(":")) return isIP(resource) === 6;
-    if (!isPort(resource.slice(firstColon + 1))) return false;
-    return isHostName(resource.slice(0, firstColon));
-  }
-  return isHostName(resource);
+  return isHostResource(resource);
 }
 
 /** Wrap one payload in the length prefix.
@@ -220,6 +236,96 @@ export function encodeHelloAck(runId: bigint, maxInflight: number): Buffer {
   return encodeFrame(payload);
 }
 
+/** Field offsets of a validated DECIDE_REQ payload. */
+interface DecisionLayout {
+  readonly id: bigint;
+  readonly resourceStart: number;
+  readonly portOffset: number;
+  readonly protoOffset: number;
+}
+
+/**
+ * Validates the DECIDE_REQ header and returns its field layout.
+ *
+ * @param {Buffer} payload
+ * @returns {DecisionLayout}
+ */
+function decodeDecisionHeader(payload: Buffer): DecisionLayout {
+  if (payload.length < 14) {
+    throw new RelayProtocolError(`DECIDE_REQ payload length is ${payload.length}, expected at least 14`);
+  }
+
+  const resourceLength: number = payload.readUInt16BE(9);
+  if (resourceLength === 0 || resourceLength > RELAY_MAX_RESOURCE) {
+    throw new RelayProtocolError(`DECIDE_REQ resource length out of range: ${resourceLength}`);
+  }
+  const resourceStart: number = 11;
+  const portOffset: number = resourceStart + resourceLength;
+  const protoOffset: number = portOffset + 2;
+  if (payload.length !== protoOffset + 1) {
+    throw new RelayProtocolError("DECIDE_REQ length does not match its resource length");
+  }
+  return {
+    id: payload.readBigUInt64BE(1),
+    resourceStart,
+    portOffset,
+    protoOffset,
+  };
+}
+
+/**
+ * Decodes and validates the DECIDE_REQ resource.
+ *
+ * @param {Buffer} payload
+ * @param {DecisionLayout} layout
+ * @returns {string}
+ */
+function decodeDecisionResource(payload: Buffer, layout: DecisionLayout): string {
+  let resource: string;
+  try {
+    resource = UTF8.decode(payload.subarray(layout.resourceStart, layout.portOffset));
+  } catch {
+    throw new RelayProtocolError("DECIDE_REQ resource is not valid UTF-8");
+  }
+  if (FORBIDDEN_RESOURCE.test(resource)) {
+    throw new RelayProtocolError("DECIDE_REQ resource contains whitespace or control characters");
+  }
+  if (!isRelayResource(resource)) {
+    throw new RelayProtocolError("DECIDE_REQ resource is not a valid host or IP literal");
+  }
+  return resource;
+}
+
+/**
+ * Decodes the DECIDE_REQ destination port.
+ *
+ * @param {Buffer} payload
+ * @param {DecisionLayout} layout
+ * @returns {number}
+ */
+function decodeDecisionPort(payload: Buffer, layout: DecisionLayout): number {
+  const port: number = payload.readUInt16BE(layout.portOffset);
+  if (port === 0) {
+    throw new RelayProtocolError("DECIDE_REQ port is zero");
+  }
+  return port;
+}
+
+/**
+ * Decodes the DECIDE_REQ transport protocol.
+ *
+ * @param {Buffer} payload
+ * @param {DecisionLayout} layout
+ * @returns {RelayProto}
+ */
+function decodeDecisionProto(payload: Buffer, layout: DecisionLayout): RelayProto {
+  const proto: number = payload.readUInt8(layout.protoOffset);
+  if (proto !== RELAY_PROTO_TCP && proto !== RELAY_PROTO_UDP) {
+    throw new RelayProtocolError(`unsupported DECIDE_REQ protocol: ${proto}`);
+  }
+  return proto;
+}
+
 /**
  * Decodes a relay permission decision request.
  *
@@ -232,49 +338,12 @@ export function decodeDecisionRequest(payload: Buffer): RelayDecisionRequest {
     RELAY_DECIDE_REQUEST,
     "DECIDE_REQ",
   );
-  if (payload.length < 14) {
-    throw new RelayProtocolError(`DECIDE_REQ payload length is ${payload.length}, expected at least 14`);
-  }
-
-  const id: bigint = payload.readBigUInt64BE(1);
-  const resourceLength: number = payload.readUInt16BE(9);
-  if (resourceLength === 0 || resourceLength > RELAY_MAX_RESOURCE) {
-    throw new RelayProtocolError(`DECIDE_REQ resource length out of range: ${resourceLength}`);
-  }
-  const resourceStart: number = 11;
-  const portOffset: number = resourceStart + resourceLength;
-  const protoOffset: number = portOffset + 2;
-  if (payload.length !== protoOffset + 1) {
-    throw new RelayProtocolError("DECIDE_REQ length does not match its resource length");
-  }
-
-  let resource: string;
-  try {
-    resource = UTF8.decode(payload.subarray(resourceStart, portOffset));
-  } catch {
-    throw new RelayProtocolError("DECIDE_REQ resource is not valid UTF-8");
-  }
-  if (FORBIDDEN_RESOURCE.test(resource)) {
-    throw new RelayProtocolError("DECIDE_REQ resource contains whitespace or control characters");
-  }
-  if (!isRelayResource(resource)) {
-    throw new RelayProtocolError("DECIDE_REQ resource is not a valid host or IP literal");
-  }
-
-  const port: number = payload.readUInt16BE(portOffset);
-  if (port === 0) {
-    throw new RelayProtocolError("DECIDE_REQ port is zero");
-  }
-  const proto: number = payload.readUInt8(protoOffset);
-  if (proto !== RELAY_PROTO_TCP && proto !== RELAY_PROTO_UDP) {
-    throw new RelayProtocolError(`unsupported DECIDE_REQ protocol: ${proto}`);
-  }
-
+  const layout: DecisionLayout = decodeDecisionHeader(payload);
   return {
-    id,
-    resource,
-    port,
-    proto,
+    id: layout.id,
+    resource: decodeDecisionResource(payload, layout),
+    port: decodeDecisionPort(payload, layout),
+    proto: decodeDecisionProto(payload, layout),
   };
 }
 
