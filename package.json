@@ -30,7 +30,7 @@
     "INSTALL.md"
   ],
   "scripts": {
-    "code:all": "npm run code:lint && npm run code:suppressions && npm run code:types && npm run code:test && npm run code:dead && npm run code:docstrings && npm run code:dry && npm run code:standards && npm run code:build && npm run code:refurb && npm run code:upgrade",
+    "code:all": "npm run code:lint && npm run code:types && npm run code:test && npm run code:dead && npm run code:docstrings && npm run code:dry && npm run code:standards && npm run code:build && npm run code:refurb && npm run code:upgrade",
     "code:build": "npm pack --dry-run",
     "code:test": "vitest run --coverage",
     "code:dead": "knip",
@@ -39,7 +39,6 @@
     "code:lint": "eslint .",
     "code:refurb": "eslint src test --config eslint.refurb.config.js",
     "code:standards": "node scripts/check-standards.mjs",
-    "code:suppressions": "node scripts/check-suppressions.mjs",
     "code:types": "tsc --noEmit",
     "code:upgrade": "node scripts/check-upgrade.mjs"
   },

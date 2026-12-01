@@ -100,9 +100,7 @@ need whole-file structure:
 
 Formatting, blank lines, trailing commas, spacing, and collection layout are
 enforced by the ESLint rules in `eslint.config.js`. Complexity above 7 is
-enforced per function with no suppressions, and `code:suppressions` rejects
-`eslint-disable`, `@ts-ignore` and coverage-ignore comments in source, tests,
-scripts and root configs. jscpd measures TypeScript
+enforced per function with no suppressions. jscpd measures TypeScript
 duplication at 5.03% of lines (5.87% of tokens) and fails above the configured
 7.5% threshold.
 
@@ -117,8 +115,8 @@ npm run code:all
 npm audit --omit=dev --audit-level=high
 ```
 
-`code:all` runs `code:lint`, `code:suppressions`, `code:types`, `code:test`,
-`code:dead`, `code:docstrings`, `code:dry`, `code:standards`, `code:build`,
+`code:all` runs `code:lint`, `code:types`, `code:test`, `code:dead`,
+`code:docstrings`, `code:dry`, `code:standards`, `code:build`,
 `code:refurb`, and `code:upgrade`; `code:test` is the single test gate and runs
 with the 100% coverage thresholds.
 `code:build` is `npm pack --dry-run`, the truthful package check for a

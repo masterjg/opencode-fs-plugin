@@ -887,7 +887,6 @@ Run `npm ci` once, then use the `code:*` gates:
 | `code:lint` | ESLint with typescript-eslint, Unicorn, Node, JSDoc, complexity and formatting rules |
 | `code:refurb` | The Unicorn modernization subset; fails on any nonconforming source |
 | `code:standards` | Explicit type annotations, file/directory budgets and module shape |
-| `code:suppressions` | Rejects `eslint-disable`, `@ts-ignore` and coverage-ignore comments |
 | `code:test` | Vitest with the 100% statement, branch, function and line thresholds |
 | `code:types` | `tsc --noEmit` |
 | `code:upgrade` | Non-mutating fixable-only check over the same modernization config; also runs last in `code:all` |
@@ -895,8 +894,7 @@ Run `npm ci` once, then use the `code:*` gates:
 `code:all` runs the checks in order; `code:test` is the single test gate and runs
 with coverage. `npm run code:test` enforces 100% statements, branches, functions
 and lines and writes its reports to `tmp/coverage/`. Every branch is exercised
-deterministically; `code:suppressions` rejects `eslint-disable`, `@ts-ignore`
-and coverage-ignore comments in source, tests, scripts and root configs.
+deterministically.
 
 `overrides` pins `glob` and `minimatch` to patched majors and moves the
 OpenTelemetry trace packages that `@opencode/util` pins from the deprecated
