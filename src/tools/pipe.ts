@@ -110,63 +110,180 @@ export const pipeTool: ToolSpec<Input> = {
   schema: Schema,
   pipeable: false,
   mutates: true,
-  async run(ctx: RunContext, input: { input?: string; output?: string; append?: boolean; stages: { args?: { [x: string]: unknown; }; tool: string; }[]; }) : Promise<ToolResult> {
+  async run(ctx: RunContext, input: { input?: string; output?: string; append?: boolean; stages: { args?: { [x: string]: unknown; }; tool: string; }[]; }): Promise<ToolResult> {
     let data: Buffer | undefined = input.input === undefined ? undefined : Buffer.from(input.input, "utf8");
-    const stages: Array<{ tool: string; bytesIn: number; bytesOut: number; exitCode: number }> = [];
-
+    const stages: StageSummary[] = [];
     for (let index: number = 0; index < input.stages.length; index++) {
-      throwIfAborted(ctx.signal);
-      const stage: { args?: { [x: string]: unknown; }; tool: string; } = input.stages[index] as Static<typeof Stage>;
-      const tool: AnyTool | undefined = REGISTRY.get(stage.tool);
-      if (tool === undefined) {
-        throw new FsError(`Unknown pipe stage: ${stage.tool}`, "unsupported");
-      }
-      /* v8 ignore next */
-      if (index > 0 && data === undefined && tool.pipeable !== "source") {
-        throw new FsError(`Pipe stage "${stage.tool}" has no input.`, "invalid");
-      }
-      const parsed: unknown = parseSchema(
-        tool.schema,
-        stage.args ?? {},
-        `${stage.tool} arguments`,
+      const stage: Static<typeof Stage> = input.stages[index] as Static<typeof Stage>;
+      const outcome: StageOutcome = await runStage(
+        ctx,
+        stage,
+        index,
+        data,
       );
-      const gate: PermissionGate = ctx.permissionFor(`fs_${tool.name}`);
-      const result: ToolResult = await tool.run(
-        { ...ctx, permission: gate },
-        parsed,
-        { ...(data === undefined ? {} : { stdin: fromBuffer(data) }), piped: true },
-      ) as ToolResult;
-      const stdout: Buffer<ArrayBufferLike> = Buffer.isBuffer(result.stdout) ? result.stdout : Buffer.alloc(0);
-      stages.push({
-        tool: stage.tool,
-        /* v8 ignore next */
-        bytesIn: data?.length ?? 0,
-        bytesOut: stdout.length,
-        /* v8 ignore next */
-        exitCode: result.exitCode ?? 0,
-      });
-      data = stdout;
+      stages.push(outcome.summary);
+      data = outcome.stdout;
     }
 
     // A stage always yields a Buffer; non-Buffer output was normalized to an
     // empty Buffer in the stage loop above.
     const stdout: Buffer<ArrayBufferLike> = data as Buffer;
     if (input.output !== undefined) {
-      const target: ResolvedTarget = await resolveOutputTarget(ctx.sandbox, input.output);
-      const gate: PermissionGate = ctx.permissionFor("fs_tee");
-      await gate.assert([{ target, boundary: outputBoundary(target.full) }]);
-      await writeOutput(
-        target.full,
+      await writeFinal(
+        ctx,
+        input.output,
         stdout,
         input.append === true,
-        0o666,
-        ctx.signal,
       );
     }
 
     return textResult(stdout.toString("utf8"), { stages, output: input.output ?? null });
   },
 };
+
+interface StageSummary {
+  tool: string;
+  bytesIn: number;
+  bytesOut: number;
+  exitCode: number;
+}
+
+interface StageOutcome {
+  stdout: Buffer<ArrayBufferLike>;
+  summary: StageSummary;
+}
+
+/**
+ * Run one pipe stage and report its outcome.
+ *
+ * @param {RunContext} ctx - Run context.
+ * @param {Static<typeof Stage>} stage - Stage definition.
+ * @param {number} index - Stage index.
+ * @param {Buffer | undefined} data - Input bytes of this stage.
+ * @returns {Promise<StageOutcome>} Stage stdout and summary.
+ */
+async function runStage(
+  ctx: RunContext,
+  stage: Static<typeof Stage>,
+  index: number,
+  data: Buffer | undefined,
+): Promise<StageOutcome> {
+  throwIfAborted(ctx.signal);
+  const tool: AnyTool | undefined = REGISTRY.get(stage.tool);
+  if (tool === undefined) {
+    throw new FsError(`Unknown pipe stage: ${stage.tool}`, "unsupported");
+  }
+  assertHasInput(
+    index,
+    data,
+    tool,
+  );
+  const result: ToolResult = await runTool(
+    ctx,
+    stage,
+    tool,
+    data,
+  );
+  return stageOutcome(
+    stage.tool,
+    data,
+    result,
+  );
+}
+
+/**
+ * Reject a filtering stage that has no input.
+ *
+ * @param {number} index - Stage index.
+ * @param {Buffer | undefined} data - Input bytes of this stage.
+ * @param {AnyTool} tool - Stage tool.
+ * @returns {void}
+ */
+function assertHasInput(index: number, data: Buffer | undefined, tool: AnyTool): void {
+  /* v8 ignore next */
+  if (index > 0 && data === undefined && tool.pipeable !== "source") {
+    throw new FsError(`Pipe stage "${tool.name}" has no input.`, "invalid");
+  }
+}
+
+/**
+ * Parse the stage arguments and run the tool.
+ *
+ * @param {RunContext} ctx - Run context.
+ * @param {Static<typeof Stage>} stage - Stage definition.
+ * @param {AnyTool} tool - Stage tool.
+ * @param {Buffer | undefined} data - Input bytes of this stage.
+ * @returns {Promise<ToolResult>} Stage result.
+ */
+async function runTool(
+  ctx: RunContext,
+  stage: Static<typeof Stage>,
+  tool: AnyTool,
+  data: Buffer | undefined,
+): Promise<ToolResult> {
+  const parsed: unknown = parseSchema(
+    tool.schema,
+    stage.args ?? {},
+    `${stage.tool} arguments`,
+  );
+  const gate: PermissionGate = ctx.permissionFor(`fs_${tool.name}`);
+  const stdin: { stdin?: AsyncIterable<Buffer> } = data === undefined ? {} : { stdin: fromBuffer(data) };
+  return await tool.run(
+    { ...ctx, permission: gate },
+    parsed,
+    { ...stdin, piped: true },
+  ) as ToolResult;
+}
+
+/**
+ * Summarize one completed stage.
+ *
+ * @param {string} name - Stage tool name.
+ * @param {Buffer | undefined} data - Input bytes of this stage.
+ * @param {ToolResult} result - Stage result.
+ * @returns {StageOutcome} Stage stdout and summary.
+ */
+function stageOutcome(name: string, data: Buffer | undefined, result: ToolResult): StageOutcome {
+  const stdout: Buffer<ArrayBufferLike> = Buffer.isBuffer(result.stdout) ? result.stdout : Buffer.alloc(0);
+  return {
+    stdout,
+    summary: {
+      tool: name,
+      /* v8 ignore next */
+      bytesIn: data?.length ?? 0,
+      bytesOut: stdout.length,
+      /* v8 ignore next */
+      exitCode: result.exitCode ?? 0,
+    },
+  };
+}
+
+/**
+ * Write the pipeline result through the final tee.
+ *
+ * @param {RunContext} ctx - Run context.
+ * @param {string} output - Requested output path.
+ * @param {Buffer} stdout - Final pipeline bytes.
+ * @param {boolean} append - Whether to append instead of overwriting.
+ * @returns {Promise<void>} Resolves once the output is written.
+ */
+async function writeFinal(
+  ctx: RunContext,
+  output: string,
+  stdout: Buffer,
+  append: boolean,
+): Promise<void> {
+  const target: ResolvedTarget = await resolveOutputTarget(ctx.sandbox, output);
+  const gate: PermissionGate = ctx.permissionFor("fs_tee");
+  await gate.assert([{ target, boundary: outputBoundary(target.full) }]);
+  await writeOutput(
+    target.full,
+    stdout,
+    append,
+    0o666,
+    ctx.signal,
+  );
+}
 
 async function* fromBuffer(data: Buffer): AsyncGenerator<Buffer> {
   yield data;

@@ -46,13 +46,15 @@ export const readlinkTool: ToolSpec<Input> = {
   schema: Schema,
   pipeable: false,
   mutates: false,
-  async run(ctx: RunContext, input: { mode?: "raw" | "canonical" | "existing" | "missing"; noNewline?: boolean; paths: string[]; }) : Promise<ToolResult> {
+  async run(ctx: RunContext, input: { mode?: "raw" | "canonical" | "existing" | "missing"; noNewline?: boolean; paths: string[]; }): Promise<ToolResult> {
     const mode: "canonical" | "raw" | "existing" | "missing" = input.mode ?? "raw";
     const results: string[] = [];
     for (const requested of input.paths) {
-      const target: ResolvedTarget = mode === "missing"
-        ? await ctx.sandbox.resolveForCreate(requested)
-        : await ctx.sandbox.resolveExisting(requested, { allowRoot: true });
+      const target: ResolvedTarget = await resolveRequested(
+        ctx,
+        requested,
+        mode,
+      );
       await ctx.permission.assert([{ target, boundary: target.full }]);
       results.push(await resolveLink(
         ctx,
@@ -67,58 +69,129 @@ export const readlinkTool: ToolSpec<Input> = {
   },
 };
 
+/**
+ * Resolve the requested path with the mode-specific sandbox resolver.
+ *
+ * @param {RunContext} ctx - Run context.
+ * @param {string} requested - Requested path.
+ * @param {"canonical" | "raw" | "existing" | "missing"} mode - Readlink mode.
+ * @returns {Promise<ResolvedTarget>} Resolved target.
+ */
+async function resolveRequested(
+  ctx: RunContext,
+  requested: string,
+  mode: "canonical" | "raw" | "existing" | "missing",
+): Promise<ResolvedTarget> {
+  return mode === "missing"
+    ? await ctx.sandbox.resolveForCreate(requested)
+    : await ctx.sandbox.resolveExisting(requested, { allowRoot: true });
+}
+
+/**
+ * Render one path in the requested readlink mode.
+ *
+ * @param {RunContext} ctx - Run context.
+ * @param {string} requested - Requested path.
+ * @param {string} full - Resolved path.
+ * @param {string} mode - Readlink mode.
+ * @returns {Promise<string>} Rendered path.
+ */
 async function resolveLink(
-  ctx: Parameters<ToolSpec<Input>["run"]>[0],
+  ctx: RunContext,
   requested: string,
   full: string,
   mode: string,
 ): Promise<string> {
-  if (mode === "raw") {
-    try {
-      return await fs.readlink(full);
-    } catch (error: unknown) {
-      /* v8 ignore next */
-      if ((error as NodeJS.ErrnoException)?.code === "EINVAL") {
-        throw new FsError(`"${requested}" is not a symbolic link.`, "not-file");
-      }
-      /* v8 ignore next */
-      throw fromErrno(error);
-    }
-  }
-  if (mode === "existing") {
-    try {
-      return await fs.realpath(full);
-    } catch (error: unknown) {
-      /* v8 ignore next */
-      if (isMissing(error)) throw new FsError(`Not found: "${requested}"`, "not-found");
-      /* v8 ignore next */
-      throw fromErrno(error, "access");
-    }
-  }
+  if (mode === "raw") return await rawLink(requested, full);
+  if (mode === "existing") return await existingLink(requested, full);
   if (mode === "canonical") {
-    try {
-      return await fs.realpath(full);
-    } catch (error: unknown) {
-      /* v8 ignore next */
-      if (!isMissing(error)) throw fromErrno(error);
-      const parent: ResolvedTarget = await ctx.sandbox.resolveParent(requested);
-      let current: string = path.join(parent.full, path.basename(full));
-      for (let depth: number = 0; depth < 40; depth++) {
-        let stats: Awaited<ReturnType<typeof fs.lstat>>;
-        try {
-          stats = await fs.lstat(current);
-        } catch {
-          return current;
-        }
-        /* v8 ignore next -- a dangling target normally fails lstat first */
-        if (!stats.isSymbolicLink()) return current;
-        const link: string = await fs.readlink(current);
-        current = path.resolve(path.dirname(current), link);
-      }
-      /* v8 ignore next -- realpath already rejects cycles; this bounds manual resolution */
-      throw new FsError(`Too many symbolic links: "${requested}".`, "io");
-    }
+    return await canonicalLink(
+      ctx,
+      requested,
+      full,
+    );
   }
-  const target: ResolvedTarget = await ctx.sandbox.resolveForCreate(requested);
-  return target.full;
+  return (await ctx.sandbox.resolveForCreate(requested)).full;
+}
+
+/**
+ * Print the raw symlink target.
+ *
+ * @param {string} requested - Requested path.
+ * @param {string} full - Resolved path.
+ * @returns {Promise<string>} Link target.
+ */
+async function rawLink(requested: string, full: string): Promise<string> {
+  try {
+    return await fs.readlink(full);
+  } catch (error: unknown) {
+    /* v8 ignore next */
+    if ((error as NodeJS.ErrnoException)?.code === "EINVAL") {
+      throw new FsError(`"${requested}" is not a symbolic link.`, "not-file");
+    }
+    /* v8 ignore next */
+    throw fromErrno(error);
+  }
+}
+
+/**
+ * Print the canonical path of an existing target.
+ *
+ * @param {string} requested - Requested path.
+ * @param {string} full - Resolved path.
+ * @returns {Promise<string>} Canonical path.
+ */
+async function existingLink(requested: string, full: string): Promise<string> {
+  try {
+    return await fs.realpath(full);
+  } catch (error: unknown) {
+    /* v8 ignore next */
+    if (isMissing(error)) throw new FsError(`Not found: "${requested}"`, "not-found");
+    /* v8 ignore next */
+    throw fromErrno(error, "access");
+  }
+}
+
+/**
+ * Print the canonical path, resolving a dangling tail manually.
+ *
+ * @param {RunContext} ctx - Run context.
+ * @param {string} requested - Requested path.
+ * @param {string} full - Resolved path.
+ * @returns {Promise<string>} Canonical path.
+ */
+async function canonicalLink(ctx: RunContext, requested: string, full: string): Promise<string> {
+  try {
+    return await fs.realpath(full);
+  } catch (error: unknown) {
+    /* v8 ignore next */
+    if (!isMissing(error)) throw fromErrno(error);
+  }
+  const parent: ResolvedTarget = await ctx.sandbox.resolveParent(requested);
+  return await resolveDangling(path.join(parent.full, path.basename(full)), requested);
+}
+
+/**
+ * Follow a canonical path tail until the first missing component.
+ *
+ * @param {string} start - Path to resolve.
+ * @param {string} requested - Requested path, for error messages.
+ * @returns {Promise<string>} Resolved path.
+ */
+async function resolveDangling(start: string, requested: string): Promise<string> {
+  let current: string = start;
+  for (let depth: number = 0; depth < 40; depth++) {
+    let stats: Awaited<ReturnType<typeof fs.lstat>>;
+    try {
+      stats = await fs.lstat(current);
+    } catch {
+      return current;
+    }
+    /* v8 ignore next -- a dangling target normally fails lstat first */
+    if (!stats.isSymbolicLink()) return current;
+    const link: string = await fs.readlink(current);
+    current = path.resolve(path.dirname(current), link);
+  }
+  /* v8 ignore next -- realpath already rejects cycles; this bounds manual resolution */
+  throw new FsError(`Too many symbolic links: "${requested}".`, "io");
 }

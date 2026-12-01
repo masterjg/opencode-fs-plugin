@@ -28,56 +28,104 @@ export const pasteTool: ToolSpec<Input> = {
   schema: Schema,
   pipeable: "source",
   mutates: false,
-  async run(ctx: RunContext, input: { paths?: string[]; delimiters?: string; serial?: boolean; }, io: IO) : Promise<ToolResult> {
-    const targets: Array<{ requested: string; full: string; target: ResolvedTarget }> = [];
-    const requestedPaths: string[] = input.paths ?? [];
-    for (const requested of requestedPaths) {
-      const target: ResolvedTarget = await ctx.sandbox.resolveFollow(requested);
-      targets.push({
-        requested,
-        full: target.full,
-        target,
-      });
-    }
-    if (targets.length > 0) {
-      await ctx.permission.assert(targets.map(({ target }: { requested: string; full: string; target: ResolvedTarget; }) : { target: ResolvedTarget; boundary: string; } => ({ target, boundary: target.full })));
-    }
-    const sources: string[] | undefined = targets.length > 0
-      ? targets.map((target: { requested: string; full: string; target: ResolvedTarget; }) : string => target.full)
-      : undefined;
-    const tables: string[][] = sources === undefined
-      ? [splitLines(await collect(inputStream([], io.stdin)))]
-      : await mapLimit(
-        sources,
-        ctx.concurrency,
-        async (full: string) : Promise<string[]> => splitLines(await collect(inputStream([full], undefined))),
-        ctx.signal,
-      );
-
+  async run(ctx: RunContext, input: { paths?: string[]; delimiters?: string; serial?: boolean; }, io: IO): Promise<ToolResult> {
+    const targets: Target[] = await resolveTargets(ctx, input.paths ?? []);
+    const tables: string[][] = await readTables(
+      ctx,
+      targets,
+      io,
+    );
     const delimiters: string = input.delimiters === undefined || input.delimiters.length === 0 ? "\t" : input.delimiters;
-    const rows: string[] = [];
-    if (input.serial === true) {
-      for (const table of tables) {
-        if (table.length === 0) continue;
-        rows.push(
-          table
-            .map((line: string, index: number) : string => line + (index === table.length - 1 ? "" : delimiterAt(delimiters, index)))
-            .join(""),
-        );
-      }
-    } else {
-      const height: number = Math.max(0, ...tables.map((table: string[]) : number => table.length));
-      for (let index: number = 0; index < height; index++) {
-        const fields: string[] = [];
-        for (let column: number = 0; column < tables.length; column++) {
-          fields.push((tables[column] as string[])[index] ?? "");
-        }
-        rows.push(fields.map((field: string, column: number) : string => `${field}${column === fields.length - 1 ? "" : delimiterAt(delimiters, column)}`).join(""));
-      }
-    }
+    const rows: string[] = input.serial === true
+      ? serialRows(tables, delimiters)
+      : columnRows(tables, delimiters);
     return textResult(rows.length > 0 ? `${rows.join("\n")}\n` : "", { rows: rows.length });
   },
 };
+
+interface Target {
+  requested: string;
+  full: string;
+  target: ResolvedTarget;
+}
+
+/**
+ * Resolve the requested paths and assert access for all of them.
+ *
+ * @param {RunContext} ctx - Run context.
+ * @param {string[]} paths - Requested paths.
+ * @returns {Promise<Target[]>} Resolved targets.
+ */
+async function resolveTargets(ctx: RunContext, paths: string[]): Promise<Target[]> {
+  const targets: Target[] = [];
+  for (const requested of paths) {
+    const target: ResolvedTarget = await ctx.sandbox.resolveFollow(requested);
+    targets.push({
+      requested,
+      full: target.full,
+      target,
+    });
+  }
+  if (targets.length > 0) {
+    await ctx.permission.assert(targets.map(({ target }: Target): { target: ResolvedTarget; boundary: string; } => ({ target, boundary: target.full })));
+  }
+  return targets;
+}
+
+/**
+ * Read the input tables from stdin or the resolved targets.
+ *
+ * @param {RunContext} ctx - Run context.
+ * @param {Target[]} targets - Resolved targets.
+ * @param {IO} io - IO streams.
+ * @returns {Promise<string[][]>} Split tables in input order.
+ */
+async function readTables(ctx: RunContext, targets: Target[], io: IO): Promise<string[][]> {
+  if (targets.length === 0) return [splitLines(await collect(inputStream([], io.stdin)))];
+  return await mapLimit(
+    targets.map((target: Target): string => target.full),
+    ctx.concurrency,
+    async (full: string): Promise<string[]> => splitLines(await collect(inputStream([full], undefined))),
+    ctx.signal,
+  );
+}
+
+/**
+ * Join each table separately, one row per input line.
+ *
+ * @param {string[][]} tables - Input tables.
+ * @param {string} delimiters - Delimiter cycle.
+ * @returns {string[]} Output rows.
+ */
+function serialRows(tables: string[][], delimiters: string): string[] {
+  const rows: string[] = [];
+  for (const table of tables) {
+    if (table.length === 0) continue;
+    rows.push(
+      table
+        .map((line: string, index: number): string => line + (index === table.length - 1 ? "" : delimiterAt(delimiters, index)))
+        .join(""),
+    );
+  }
+  return rows;
+}
+
+/**
+ * Merge the tables row by row into one output block.
+ *
+ * @param {string[][]} tables - Input tables.
+ * @param {string} delimiters - Delimiter cycle.
+ * @returns {string[]} Output rows.
+ */
+function columnRows(tables: string[][], delimiters: string): string[] {
+  const height: number = Math.max(0, ...tables.map((table: string[]): number => table.length));
+  const rows: string[] = [];
+  for (let index: number = 0; index < height; index++) {
+    const fields: string[] = tables.map((table: string[]): string => table[index] ?? "");
+    rows.push(fields.map((field: string, column: number): string => `${field}${column === fields.length - 1 ? "" : delimiterAt(delimiters, column)}`).join(""));
+  }
+  return rows;
+}
 
 function splitLines(data: Buffer): string[] {
   const rows: string[] = data.toString("utf8").split("\n");

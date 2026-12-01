@@ -40,60 +40,130 @@ export const rmdirTool: ToolSpec<Input> = {
   schema: Schema,
   pipeable: false,
   mutates: true,
-  async run(ctx: RunContext, input: { verbose?: boolean; parents?: boolean; ignoreNonEmpty?: boolean; paths: string[]; }) : Promise<ToolResult> {
+  async run(ctx: RunContext, input: { verbose?: boolean; parents?: boolean; ignoreNonEmpty?: boolean; paths: string[]; }): Promise<ToolResult> {
     const removed: string[] = [];
     const warnings: string[] = [];
 
     for (const requested of input.paths) {
-      const target: ResolvedTarget = await ctx.sandbox.resolveExisting(requested);
-      ctx.sandbox.assertSafeToDelete(target.full);
-      await ctx.permission.assert([
-        {
-          target,
-          boundary: target.full,
-          resource: ctx.sandbox.resource(target.full),
-        },
-      ]);
-
-      const stats: Stats | BigIntStats = await ctx.sandbox.lstat(target.full, requested);
-      if (stats.isSymbolicLink()) {
-        throw new FsError(`"${requested}" is a symlink; use rm to remove the link.`, "not-directory");
-      }
-      if (!stats.isDirectory()) {
-        throw new FsError(`"${requested}" is not a directory.`, "not-directory");
-      }
-
-      try {
-        await fs.rmdir(target.full);
-        removed.push(requested);
-        if (input.verbose === true) warnings.push(`rmdir: removing directory, '${requested}'`);
-      } catch (error: unknown) {
-        if (isNonEmpty(error) && input.ignoreNonEmpty === true) {
-          warnings.push(`rmdir: ignoring non-empty directory '${requested}'`);
-          continue;
-        }
-        throw fromErrno(error);
-      }
-
-      if (input.parents === true) {
-        await removeParents(
-          ctx,
-          target.full,
-          removed,
-          warnings,
-          input.verbose === true,
-        );
-      }
+      await removeOne(
+        ctx,
+        requested,
+        input,
+        removed,
+        warnings,
+      );
     }
 
     return textResult(
-      [...warnings, ...(input.verbose === true ? removed.map((item: string) : string => `Directory removed: ${item}`) : [])].join(
+      [...warnings, ...(input.verbose === true ? removed.map((item: string): string => `Directory removed: ${item}`) : [])].join(
         "\n",
       ),
       { removed },
     );
   },
 };
+
+interface RmdirOptions {
+  verbose?: boolean;
+  parents?: boolean;
+  ignoreNonEmpty?: boolean;
+}
+
+/**
+ * Remove one requested directory and its emptied parents.
+ *
+ * @param {RunContext} ctx - Run context.
+ * @param {string} requested - Requested path.
+ * @param {RmdirOptions} input - Tool input.
+ * @param {string[]} removed - Removed paths.
+ * @param {string[]} warnings - Report lines.
+ * @returns {Promise<void>} Resolves once the path is handled.
+ */
+async function removeOne(
+  ctx: RunContext,
+  requested: string,
+  input: RmdirOptions,
+  removed: string[],
+  warnings: string[],
+): Promise<void> {
+  const target: ResolvedTarget = await resolveDirectory(ctx, requested);
+  if (!(await removeDirectory(
+    target,
+    requested,
+    input,
+    removed,
+    warnings,
+  ))) return;
+  if (input.parents === true) {
+    await removeParents(
+      ctx,
+      target.full,
+      removed,
+      warnings,
+      input.verbose === true,
+    );
+  }
+}
+
+/**
+ * Resolve and validate a directory removal target.
+ *
+ * @param {RunContext} ctx - Run context.
+ * @param {string} requested - Requested path.
+ * @returns {Promise<ResolvedTarget>} Resolved directory target.
+ */
+async function resolveDirectory(ctx: RunContext, requested: string): Promise<ResolvedTarget> {
+  const target: ResolvedTarget = await ctx.sandbox.resolveExisting(requested);
+  ctx.sandbox.assertSafeToDelete(target.full);
+  await ctx.permission.assert([
+    {
+      target,
+      boundary: target.full,
+      resource: ctx.sandbox.resource(target.full),
+    },
+  ]);
+
+  const stats: Stats | BigIntStats = await ctx.sandbox.lstat(target.full, requested);
+  if (stats.isSymbolicLink()) {
+    throw new FsError(`"${requested}" is a symlink; use rm to remove the link.`, "not-directory");
+  }
+  if (!stats.isDirectory()) {
+    throw new FsError(`"${requested}" is not a directory.`, "not-directory");
+  }
+  return target;
+}
+
+/**
+ * Remove one empty directory, honouring the non-empty option.
+ *
+ * @param {ResolvedTarget} target - Resolved directory target.
+ * @param {string} requested - Requested path.
+ * @param {RmdirOptions} input - Tool input.
+ * @param {string[]} removed - Removed paths.
+ * @param {string[]} warnings - Report lines.
+ * @returns {Promise<boolean>} True when the directory was removed.
+ */
+async function removeDirectory(
+  target: ResolvedTarget,
+  requested: string,
+  input: RmdirOptions,
+  removed: string[],
+  warnings: string[],
+): Promise<boolean> {
+  try {
+    await fs.rmdir(target.full);
+  } catch (error: unknown) {
+    if (isNonEmpty(error) && input.ignoreNonEmpty === true) {
+      warnings.push(`rmdir: ignoring non-empty directory '${requested}'`);
+      return false;
+    }
+    throw fromErrno(error);
+  }
+
+  removed.push(requested);
+  if (input.verbose === true) warnings.push(`rmdir: removing directory, '${requested}'`);
+  return true;
+}
 
 async function removeParents(
   ctx: Parameters<ToolSpec<Input>["run"]>[0],

@@ -35,32 +35,80 @@ export const pgrepTool: ToolSpec<Input> = {
   schema: Schema,
   pipeable: false,
   mutates: false,
-  async run(ctx: RunContext, input: { user?: string; delimiter?: string; count?: boolean; ignoreCase?: boolean; full?: boolean; newest?: boolean; oldest?: boolean; pattern: string; }) : Promise<ToolResult> {
+  async run(ctx: RunContext, input: { user?: string; delimiter?: string; count?: boolean; ignoreCase?: boolean; full?: boolean; newest?: boolean; oldest?: boolean; pattern: string; }): Promise<ToolResult> {
     await ctx.permission.assertTrusted([input.pattern]);
     if (input.newest === true && input.oldest === true) {
       throw new FsError("newest and oldest are mutually exclusive.", "invalid");
     }
-    let regex: RegExp;
-    try {
-      regex = new RegExp(input.pattern, input.ignoreCase === true ? "i" : "");
-    } catch (error: unknown) {
-      throw new FsError(`Invalid pattern: ${(error as Error).message}`, "invalid");
-    }
+    const regex: RegExp = compilePattern(input.pattern, input.ignoreCase === true);
     const uid: number | undefined = input.user === undefined ? undefined : await resolveUid(input.user);
-    let matches: ProcessInfo[] = (await listProcesses(ctx.concurrency, ctx.signal))
-      .filter((row: ProcessInfo) : boolean => uid === undefined || row.uid === uid)
-      .filter((row: ProcessInfo) : boolean => regex.test(input.full === true ? row.command : row.comm));
+    const rows: ProcessInfo[] = await listProcesses(ctx.concurrency, ctx.signal);
+    const matches: ProcessInfo[] = selectMatches(rows, {
+      regex,
+      uid,
+      full: input.full === true,
+      newest: input.newest === true,
+      oldest: input.oldest === true,
+    });
 
-    if (input.newest === true) matches = matches.sort((a: ProcessInfo, b: ProcessInfo) : number => b.startTime - a.startTime).slice(0, 1);
-    if (input.oldest === true) matches = matches.sort((a: ProcessInfo, b: ProcessInfo) : number => a.startTime - b.startTime).slice(0, 1);
     if (input.count === true) return textResult(`${matches.length}\n`, { matched: matches.length });
 
     const delimiter: string = input.delimiter ?? "\n";
-    const text: string = matches.length === 0 ? "" : `${matches.map((row: ProcessInfo) : number => row.pid).join(delimiter)}${delimiter}`;
     return textResult(
-      text,
+      matchText(matches, delimiter),
       { matched: matches.length },
       matches.length > 0 ? 0 : 1,
     );
   },
 };
+
+interface MatchOptions {
+  regex: RegExp;
+  uid: number | undefined;
+  full: boolean;
+  newest: boolean;
+  oldest: boolean;
+}
+
+/**
+ * Compile the process pattern.
+ *
+ * @param {string} pattern - Requested pattern.
+ * @param {boolean} ignoreCase - Whether matching is case-insensitive.
+ * @returns {RegExp} Compiled matcher.
+ */
+function compilePattern(pattern: string, ignoreCase: boolean): RegExp {
+  try {
+    return new RegExp(pattern, ignoreCase ? "i" : "");
+  } catch (error: unknown) {
+    throw new FsError(`Invalid pattern: ${(error as Error).message}`, "invalid");
+  }
+}
+
+/**
+ * Filter the process table and apply the newest/oldest selection.
+ *
+ * @param {ProcessInfo[]} rows - Process table.
+ * @param {MatchOptions} options - Filter options.
+ * @returns {ProcessInfo[]} Selected processes.
+ */
+function selectMatches(rows: ProcessInfo[], options: MatchOptions): ProcessInfo[] {
+  const found: ProcessInfo[] = rows
+    .filter((row: ProcessInfo): boolean => options.uid === undefined || row.uid === options.uid)
+    .filter((row: ProcessInfo): boolean => options.regex.test(options.full ? row.command : row.comm));
+  if (options.newest) return found.sort((a: ProcessInfo, b: ProcessInfo): number => b.startTime - a.startTime).slice(0, 1);
+  if (options.oldest) return found.sort((a: ProcessInfo, b: ProcessInfo): number => a.startTime - b.startTime).slice(0, 1);
+  return found;
+}
+
+/**
+ * Render the matched pids.
+ *
+ * @param {ProcessInfo[]} matches - Selected processes.
+ * @param {string} delimiter - Separator between pids.
+ * @returns {string} Rendered pid list.
+ */
+function matchText(matches: ProcessInfo[], delimiter: string): string {
+  if (matches.length === 0) return "";
+  return `${matches.map((row: ProcessInfo): number => row.pid).join(delimiter)}${delimiter}`;
+}

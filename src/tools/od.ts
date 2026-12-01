@@ -35,36 +35,88 @@ export const odTool: ToolSpec<Input> = {
   schema: Schema,
   pipeable: "source",
   mutates: false,
-  async run(ctx: RunContext, input: { length?: number; paths?: string[]; width?: number; offset?: number; }, io: IO) : Promise<ToolResult> {
-    const targets: Array<{ requested: string; full: string; target: ResolvedTarget }> = [];
-    const requestedPaths: string[] = input.paths ?? [];
-    for (const requested of requestedPaths) {
-      const target: ResolvedTarget = await ctx.sandbox.resolveFollow(requested);
-      targets.push({
-        requested,
-        full: target.full,
-        target,
-      });
-    }
-    if (targets.length > 0) {
-      await ctx.permission.assert(targets.map(({ target }: { requested: string; full: string; target: ResolvedTarget; }) : { target: ResolvedTarget; boundary: string; } => ({ target, boundary: target.full })));
-    }
-    const data: Buffer<ArrayBufferLike> = await collect(inputStream(targets.map((target: { requested: string; full: string; target: ResolvedTarget; }) : string => target.full), io.stdin));
+  async run(ctx: RunContext, input: { length?: number; paths?: string[]; width?: number; offset?: number; }, io: IO): Promise<ToolResult> {
+    const targets: Target[] = await resolveTargets(ctx, input.paths ?? []);
+    const data: Buffer<ArrayBufferLike> = await collect(inputStream(targets.map((target: Target): string => target.full), io.stdin));
     const offset: number = input.offset ?? 0;
     const end: number = input.length === undefined ? data.length : Math.min(data.length, offset + input.length);
     const slice: Buffer<ArrayBufferLike> = data.subarray(offset, end);
-    const width: number = input.width ?? 16;
-    const lines: string[] = [];
-    for (let position: number = 0; position < slice.length; position += width) {
-      const row: Buffer<ArrayBufferLike> = slice.subarray(position, position + width);
-      const groups: string[] = [];
-      for (let index: number = 0; index < row.length; index += 2) {
-        groups.push(row.subarray(index, index + 2).toString("hex").padEnd(4, " "));
-      }
-      const hex: string = groups.join(" ").padEnd(width * 3 - 1, " ");
-      const ascii: string = [...row].map((byte: number) : string => (byte >= 0x20 && byte <= 0x7e ? String.fromCharCode(byte) : ".")).join("");
-      lines.push(`${(offset + position).toString(16).padStart(8, "0")}: ${hex}  ${ascii}`);
-    }
+    const lines: string[] = dumpLines(
+      slice,
+      offset,
+      input.width ?? 16,
+    );
     return textResult(lines.length > 0 ? `${lines.join("\n")}\n` : "", { bytes: slice.length });
   },
 };
+
+interface Target {
+  requested: string;
+  full: string;
+  target: ResolvedTarget;
+}
+
+/**
+ * Resolve the requested paths and assert access for all of them.
+ *
+ * @param {RunContext} ctx - Run context.
+ * @param {string[]} paths - Requested paths.
+ * @returns {Promise<Target[]>} Resolved targets.
+ */
+async function resolveTargets(ctx: RunContext, paths: string[]): Promise<Target[]> {
+  const targets: Target[] = [];
+  for (const requested of paths) {
+    const target: ResolvedTarget = await ctx.sandbox.resolveFollow(requested);
+    targets.push({
+      requested,
+      full: target.full,
+      target,
+    });
+  }
+  if (targets.length > 0) {
+    await ctx.permission.assert(targets.map(({ target }: Target): { target: ResolvedTarget; boundary: string; } => ({ target, boundary: target.full })));
+  }
+  return targets;
+}
+
+/**
+ * Render the hex dump rows of one slice.
+ *
+ * @param {Buffer} slice - Bytes to dump.
+ * @param {number} offset - Byte offset of the slice.
+ * @param {number} width - Bytes per row.
+ * @returns {string[]} Dump rows.
+ */
+function dumpLines(slice: Buffer, offset: number, width: number): string[] {
+  const lines: string[] = [];
+  for (let position: number = 0; position < slice.length; position += width) {
+    const row: Buffer<ArrayBufferLike> = slice.subarray(position, position + width);
+    const hex: string = hexGroups(row).padEnd(width * 3 - 1, " ");
+    lines.push(`${(offset + position).toString(16).padStart(8, "0")}: ${hex}  ${asciiColumn(row)}`);
+  }
+  return lines;
+}
+
+/**
+ * Render the two-byte hex groups of one row.
+ *
+ * @param {Buffer} row - Row bytes.
+ * @returns {string} Space-separated hex groups.
+ */
+function hexGroups(row: Buffer): string {
+  const groups: string[] = [];
+  for (let index: number = 0; index < row.length; index += 2) {
+    groups.push(row.subarray(index, index + 2).toString("hex").padEnd(4, " "));
+  }
+  return groups.join(" ");
+}
+
+/**
+ * Render the printable ASCII column of one row.
+ *
+ * @param {Buffer} row - Row bytes.
+ * @returns {string} ASCII column.
+ */
+function asciiColumn(row: Buffer): string {
+  return [...row].map((byte: number): string => (byte >= 0x20 && byte <= 0x7e ? String.fromCharCode(byte) : ".")).join("");
+}

@@ -29,6 +29,18 @@ const Schema: TObject<{ sources: TOptional<TArray<TString>>; source: TOptional<T
 
 type Input = Static<typeof Schema>;
 
+interface LinkOptions {
+  symbolic?: boolean;
+  relative?: boolean;
+  force?: boolean;
+  noDereference?: boolean;
+}
+
+interface LinkSource {
+  text: string;
+  entries: { target: ResolvedTarget; boundary: string; }[];
+}
+
 export const lnTool: ToolSpec<Input> = {
   name: "ln",
   description:
@@ -37,69 +49,173 @@ export const lnTool: ToolSpec<Input> = {
   schema: Schema,
   pipeable: false,
   mutates: true,
-  async run(ctx: RunContext, input: { force?: boolean; noDereference?: boolean; verbose?: boolean; sources?: string[]; source?: string; symbolic?: boolean; relative?: boolean; destination: string; }) : Promise<ToolResult> {
+  async run(ctx: RunContext, input: { force?: boolean; noDereference?: boolean; verbose?: boolean; sources?: string[]; source?: string; symbolic?: boolean; relative?: boolean; destination: string; }): Promise<ToolResult> {
     const sourcePaths: string[] = sourcesFrom(input);
     if (sourcePaths.length === 0) throw new FsError("ln needs sources: [...]", "invalid");
     const destTarget: ResolvedTarget = await ctx.sandbox.resolveForCreate(input.destination);
-    let destIsDirectory: boolean = false;
-    try {
-      destIsDirectory = (await fs.lstat(destTarget.full)).isDirectory();
-    } catch (error: unknown) {
-      /* v8 ignore next 2 */
-      if (!isMissing(error)) throw fromErrno(error, "access");
-    }
+    const destIsDirectory: boolean = await isDirectory(destTarget.full);
     if (sourcePaths.length > 1 && !destIsDirectory) {
       throw new FsError("Multiple sources require an existing directory destination.", "not-directory");
     }
-
+    const joinInto: boolean = destIsDirectory || sourcePaths.length > 1;
     const created: string[] = [];
     for (const requested of sourcePaths) {
-      const link: string = destIsDirectory || sourcePaths.length > 1
-        ? path.join(destTarget.full, path.basename(path.resolve(requested)))
-        : destTarget.full;
-      const linkTarget: ResolvedTarget = await ctx.sandbox.resolveForCreate(link);
-      const entries: { target: ResolvedTarget; boundary: string; }[] = [{ target: linkTarget, boundary: path.dirname(linkTarget.full) }];
-
-      let sourceFull: string | undefined;
-      let targetText: string = requested;
-      if (input.symbolic === true) {
-        if (input.relative === true) {
-          const sourceAbs: string = path.resolve(ctx.sandbox.root, requested);
-          targetText = path.relative(path.dirname(linkTarget.full), sourceAbs);
-        }
-      } else {
-        const source: ResolvedTarget = input.noDereference === true
-          ? await ctx.sandbox.resolveExisting(requested)
-          : await ctx.sandbox.resolveFollow(requested);
-        sourceFull = source.full;
-        targetText = source.full;
-        entries.push({ target: source, boundary: path.dirname(source.full) });
-      }
-      await ctx.permission.assert(entries);
-
-      if (input.force === true) {
-        try {
-          await fs.unlink(linkTarget.full);
-        } catch (error: unknown) {
-          /* v8 ignore next 2 */
-          if (!isMissing(error)) throw fromErrno(error);
-        }
-      }
-      try {
-        if (input.symbolic === true) {
-          await fs.symlink(targetText, linkTarget.full);
-        } else {
-          await fs.link(sourceFull as string, linkTarget.full);
-        }
-      } catch (error: unknown) {
-        throw fromErrno(error);
-      }
-      created.push(link);
+      created.push(await createLink(
+        ctx,
+        requested,
+        destTarget.full,
+        joinInto,
+        input,
+      ));
     }
 
     return textResult(
-      input.verbose === true ? created.map((item: string) : string => `'${item}' created`).join("\n") : "",
+      input.verbose === true ? created.map((item: string): string => `'${item}' created`).join("\n") : "",
       { created },
     );
   },
 };
+
+/**
+ * Check whether the destination is an existing directory.
+ *
+ * @param {string} full - Destination path.
+ * @returns {Promise<boolean>} True for an existing directory.
+ */
+async function isDirectory(full: string): Promise<boolean> {
+  try {
+    return (await fs.lstat(full)).isDirectory();
+  } catch (error: unknown) {
+    /* v8 ignore next 2 */
+    if (!isMissing(error)) throw fromErrno(error, "access");
+    return false;
+  }
+}
+
+/**
+ * Create one link and return its path.
+ *
+ * @param {RunContext} ctx - Run context.
+ * @param {string} requested - Requested source path.
+ * @param {string} destFull - Resolved destination path.
+ * @param {boolean} joinInto - Whether the destination is a directory to join.
+ * @param {LinkOptions} input - Tool input.
+ * @returns {Promise<string>} Created link path.
+ */
+async function createLink(
+  ctx: RunContext,
+  requested: string,
+  destFull: string,
+  joinInto: boolean,
+  input: LinkOptions,
+): Promise<string> {
+  const link: string = joinInto
+    ? path.join(destFull, path.basename(path.resolve(requested)))
+    : destFull;
+  const linkTarget: ResolvedTarget = await ctx.sandbox.resolveForCreate(link);
+  const entries: { target: ResolvedTarget; boundary: string; }[] = [{ target: linkTarget, boundary: path.dirname(linkTarget.full) }];
+  const source: LinkSource = input.symbolic === true
+    ? symbolicSource(
+      ctx,
+      requested,
+      linkTarget.full,
+      input,
+    )
+    : await hardLinkSource(
+      ctx,
+      requested,
+      input.noDereference === true,
+    );
+  entries.push(...source.entries);
+  await ctx.permission.assert(entries);
+
+  if (input.force === true) await removeExisting(linkTarget.full);
+  await makeLink(
+    linkTarget.full,
+    source.text,
+    input.symbolic === true,
+  );
+  return link;
+}
+
+/**
+ * Build the symbolic target text for one source.
+ *
+ * @param {RunContext} ctx - Run context.
+ * @param {string} requested - Requested source path.
+ * @param {string} linkFull - Resolved link path.
+ * @param {LinkOptions} input - Tool input.
+ * @returns {LinkSource} Symbolic target text without extra permission entries.
+ */
+function symbolicSource(
+  ctx: RunContext,
+  requested: string,
+  linkFull: string,
+  input: LinkOptions,
+): LinkSource {
+  const text: string = input.relative === true
+    ? path.relative(path.dirname(linkFull), path.resolve(ctx.sandbox.root, requested))
+    : requested;
+  return { text, entries: [] };
+}
+
+/**
+ * Resolve a hard-link source and its permission entry.
+ *
+ * @param {RunContext} ctx - Run context.
+ * @param {string} requested - Requested source path.
+ * @param {boolean} noDereference - Whether a symlink is linked itself.
+ * @returns {Promise<LinkSource>} Source path and permission entry.
+ */
+async function hardLinkSource(
+  ctx: RunContext,
+  requested: string,
+  noDereference: boolean,
+): Promise<LinkSource> {
+  const source: ResolvedTarget = noDereference
+    ? await ctx.sandbox.resolveExisting(requested)
+    : await ctx.sandbox.resolveFollow(requested);
+  return {
+    text: source.full,
+    entries: [{ target: source, boundary: path.dirname(source.full) }],
+  };
+}
+
+/**
+ * Remove an existing link target when forcing.
+ *
+ * @param {string} full - Link path.
+ * @returns {Promise<void>} Resolves once the path is gone or was already missing.
+ */
+async function removeExisting(full: string): Promise<void> {
+  try {
+    await fs.unlink(full);
+  } catch (error: unknown) {
+    /* v8 ignore next 2 */
+    if (!isMissing(error)) throw fromErrno(error);
+  }
+}
+
+/**
+ * Create the symbolic or hard link.
+ *
+ * @param {string} linkFull - Resolved link path.
+ * @param {string} text - Link target text.
+ * @param {boolean} symbolic - Whether to create a symbolic link.
+ * @returns {Promise<void>} Resolves once the link exists.
+ */
+async function makeLink(
+  linkFull: string,
+  text: string,
+  symbolic: boolean,
+): Promise<void> {
+  try {
+    if (symbolic) {
+      await fs.symlink(text, linkFull);
+      return;
+    }
+    await fs.link(text, linkFull);
+  } catch (error: unknown) {
+    throw fromErrno(error);
+  }
+}

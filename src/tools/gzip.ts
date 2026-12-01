@@ -49,6 +49,12 @@ const GunzipSchema: TObject<{ paths: TOptional<TArray<TString>>; keep: TOptional
 type GzipInput = Static<typeof GzipSchema>;
 type GunzipInput = Static<typeof GunzipSchema>;
 
+interface Task {
+  requested: string;
+  source: ResolvedTarget;
+  destination: ResolvedTarget;
+}
+
 export const gzipTool: ToolSpec<GzipInput> = {
   name: "gzip",
   description:
@@ -58,66 +64,33 @@ export const gzipTool: ToolSpec<GzipInput> = {
   pipeable: "filter",
   mutates: true,
   async run(ctx: RunContext, input: { force?: boolean; paths?: string[]; stdout?: boolean; keep?: boolean; level?: number; }, io: IO) : Promise<ToolResult> {
-    if (input.paths === undefined || input.paths.length === 0) {
-      if (io.stdin === undefined) throw new FsError("no input files and no stdin.", "invalid");
-      const compressed: NonSharedBuffer = await gzipAsync(await collect(io.stdin), { level: input.level ?? 6 });
-      return {
-        stdout: compressed,
-        exitCode: 0,
-        metadata: { stdin: true },
-      };
-    }
-    const targets: Array<{ requested: string; source: ResolvedTarget; destination: ResolvedTarget }> = [];
-    for (const requested of input.paths) {
-      const source: ResolvedTarget = await ctx.sandbox.resolveFollow(requested);
-      const destination: ResolvedTarget = input.stdout === true
-        ? source
-        : await resolveOutputTarget(ctx.sandbox, `${requested}.gz`);
-      targets.push({
-        requested,
-        source,
-        destination,
-      });
-    }
-    await ctx.permission.assert(
-      targets.flatMap(({ source, destination }: { requested: string; source: ResolvedTarget; destination: ResolvedTarget; }) : { target: ResolvedTarget; boundary: string; }[] => [
-        { target: source, boundary: outputBoundary(source.full) },
-        /* v8 ignore next */
-        ...(input.stdout === true ? [] : [{ target: destination, boundary: outputBoundary(destination.full) }]),
-      ]),
+    if (input.paths === undefined || input.paths.length === 0) return await compressStdin(input, io);
+    const paths: string[] = input.paths;
+    const targets: Task[] = await gzipTargets(
+      ctx,
+      paths,
+      input.stdout === true,
+    );
+    await assertTaskPermissions(
+      ctx,
+      targets,
+      input.stdout === true,
     );
     const results: NonSharedBuffer[] = await mapLimit(
       targets,
       ctx.concurrency,
-      async ({ source, destination }: { requested: string; source: ResolvedTarget; destination: ResolvedTarget; }) : Promise<NonSharedBuffer> => {
-      /* v8 ignore next */
-      const data: NonSharedBuffer = await fs.readFile(source.full).catch((error: unknown) : never => {
-        throw fromErrno(error);
-      });
-      const compressed: NonSharedBuffer = await gzipAsync(data, { level: input.level ?? 6 });
-      if (input.stdout === true) return compressed;
-      if (input.force !== true && (await exists(destination.full))) {
-        throw new FsError(`Output exists: "${destination.full}"`, "exists");
-      }
-      await writeOutput(
-        destination.full,
-        compressed,
-        false,
-        0o666,
-        ctx.signal,
-      );
-      /* v8 ignore next */
-      if (input.keep !== true) await fs.unlink(source.full).catch(() : undefined => undefined);
-      return Buffer.alloc(0);
-    },
+      async (task: Task): Promise<NonSharedBuffer> => compressOne(
+        ctx,
+        task,
+        input,
+      ),
       ctx.signal,
     );
-    if (input.stdout === true) return {
-      stdout: Buffer.concat(results),
-      exitCode: 0,
-      metadata: { files: input.paths },
-    };
-    return textResult("", { files: input.paths });
+    return await taskResult(
+      input,
+      paths,
+      results,
+    );
   },
 };
 
@@ -129,80 +102,253 @@ export const gunzipTool: ToolSpec<GunzipInput> = {
   pipeable: "filter",
   mutates: true,
   async run(ctx: RunContext, input: { force?: boolean; paths?: string[]; stdout?: boolean; keep?: boolean; suffix?: string; }, io: IO) : Promise<ToolResult> {
-    if (input.paths === undefined || input.paths.length === 0) {
-      if (io.stdin === undefined) throw new FsError("no input files and no stdin.", "invalid");
-      /* v8 ignore next 3 */
-      const data: NonSharedBuffer = await gunzipAsync(await collect(io.stdin)).catch((error: unknown) : never => {
-        throw fromErrno(error);
-      });
-      return {
-        stdout: data,
-        exitCode: 0,
-        metadata: { stdin: true },
-      };
-    }
-    const suffix: string = input.suffix ?? ".gz";
-    const targets: Array<{ requested: string; source: ResolvedTarget; destination: ResolvedTarget }> = [];
-    for (const requested of input.paths) {
-      if (!requested.endsWith(suffix)) throw new FsError(`"${requested}" does not end with ${suffix}.`, "invalid");
-      const source: ResolvedTarget = await ctx.sandbox.resolveFollow(requested);
-      const output: string = requested.slice(0, -suffix.length);
-      const destination: ResolvedTarget = input.stdout === true
-        ? source
-        : await resolveOutputTarget(ctx.sandbox, output);
-      targets.push({
-        requested,
-        source,
-        destination,
-      });
-    }
-    await ctx.permission.assert(
-      targets.flatMap(({ source, destination }: { requested: string; source: ResolvedTarget; destination: ResolvedTarget; }) : { target: ResolvedTarget; boundary: string; }[] => [
-        { target: source, boundary: outputBoundary(source.full) },
-        /* v8 ignore next */
-        ...(input.stdout === true ? [] : [{ target: destination, boundary: outputBoundary(destination.full) }]),
-      ]),
+    if (input.paths === undefined || input.paths.length === 0) return await decompressStdin(io);
+    const paths: string[] = input.paths;
+    const targets: Task[] = await gunzipTargets(
+      ctx,
+      paths,
+      input.stdout === true,
+      input.suffix ?? ".gz",
+    );
+    await assertTaskPermissions(
+      ctx,
+      targets,
+      input.stdout === true,
     );
     const results: NonSharedBuffer[] = await mapLimit(
       targets,
       ctx.concurrency,
-      async ({ source, destination }: { requested: string; source: ResolvedTarget; destination: ResolvedTarget; }) : Promise<NonSharedBuffer> => {
-      /* v8 ignore next */
-      const data: NonSharedBuffer = await fs.readFile(source.full).catch((error: unknown) : never => {
-        throw fromErrno(error);
-      });
-      /* v8 ignore next */
-      const decompressed: NonSharedBuffer = await gunzipAsync(data).catch((error: unknown) : never => {
-        throw fromErrno(error);
-      });
-      /* v8 ignore next */
-      if (input.stdout === true) return decompressed;
-      /* v8 ignore next */
-      if (input.force !== true && (await exists(destination.full))) {
-        throw new FsError(`Output exists: "${destination.full}"`, "exists");
-      }
-      await writeOutput(
-        destination.full,
-        decompressed,
-        false,
-        0o666,
-        ctx.signal,
-      );
-      /* v8 ignore next */
-      if (input.keep !== true) await fs.unlink(source.full).catch(() : undefined => undefined);
-      return Buffer.alloc(0);
-    },
+      async (task: Task): Promise<NonSharedBuffer> => decompressOne(
+        ctx,
+        task,
+        input,
+      ),
       ctx.signal,
     );
-    /* v8 ignore next */
-    if (input.stdout === true) return {
-      stdout: Buffer.concat(results),
-      exitCode: 0,
-      metadata: { files: input.paths },
-    };
-    return textResult("", { files: input.paths });
+    return await taskResult(
+      input,
+      paths,
+      results,
+    );
   },
 };
+
+/**
+ * Compress the piped stdin buffer.
+ *
+ * @param {GzipInput} input - Tool input.
+ * @param {IO} io - IO streams.
+ * @returns {Promise<ToolResult>} Compressed stdout.
+ */
+async function compressStdin(input: GzipInput, io: IO): Promise<ToolResult> {
+  if (io.stdin === undefined) throw new FsError("no input files and no stdin.", "invalid");
+  const compressed: NonSharedBuffer = await gzipAsync(await collect(io.stdin), { level: input.level ?? 6 });
+  return {
+    stdout: compressed,
+    exitCode: 0,
+    metadata: { stdin: true },
+  };
+}
+
+/**
+ * Decompress the piped stdin buffer.
+ *
+ * @param {IO} io - IO streams.
+ * @returns {Promise<ToolResult>} Decompressed stdout.
+ */
+async function decompressStdin(io: IO): Promise<ToolResult> {
+  if (io.stdin === undefined) throw new FsError("no input files and no stdin.", "invalid");
+  /* v8 ignore next 3 */
+  const data: NonSharedBuffer = await gunzipAsync(await collect(io.stdin)).catch((error: unknown): never => {
+    throw fromErrno(error);
+  });
+  return {
+    stdout: data,
+    exitCode: 0,
+    metadata: { stdin: true },
+  };
+}
+
+/**
+ * Resolve the source and `.gz` destination of every input path.
+ *
+ * @param {RunContext} ctx - Run context.
+ * @param {string[]} paths - Requested input paths.
+ * @param {boolean} stdout - Whether output goes to stdout.
+ * @returns {Promise<Task[]>} Resolved tasks.
+ */
+async function gzipTargets(ctx: RunContext, paths: string[], stdout: boolean): Promise<Task[]> {
+  const targets: Task[] = [];
+  for (const requested of paths) {
+    const source: ResolvedTarget = await ctx.sandbox.resolveFollow(requested);
+    const destination: ResolvedTarget = stdout
+      ? source
+      : await resolveOutputTarget(ctx.sandbox, `${requested}.gz`);
+    targets.push({
+      requested,
+      source,
+      destination,
+    });
+  }
+  return targets;
+}
+
+/**
+ * Resolve the source and suffix-stripped destination of every input path.
+ *
+ * @param {RunContext} ctx - Run context.
+ * @param {string[]} paths - Requested input paths.
+ * @param {boolean} stdout - Whether output goes to stdout.
+ * @param {string} suffix - Input suffix to strip.
+ * @returns {Promise<Task[]>} Resolved tasks.
+ */
+async function gunzipTargets(
+  ctx: RunContext,
+  paths: string[],
+  stdout: boolean,
+  suffix: string,
+): Promise<Task[]> {
+  const targets: Task[] = [];
+  for (const requested of paths) {
+    if (!requested.endsWith(suffix)) throw new FsError(`"${requested}" does not end with ${suffix}.`, "invalid");
+    const source: ResolvedTarget = await ctx.sandbox.resolveFollow(requested);
+    const output: string = requested.slice(0, -suffix.length);
+    const destination: ResolvedTarget = stdout
+      ? source
+      : await resolveOutputTarget(ctx.sandbox, output);
+    targets.push({
+      requested,
+      source,
+      destination,
+    });
+  }
+  return targets;
+}
+
+/**
+ * Assert read and write access for every task.
+ *
+ * @param {RunContext} ctx - Run context.
+ * @param {Task[]} targets - Resolved tasks.
+ * @param {boolean} stdout - Whether output goes to stdout.
+ * @returns {Promise<void>} Resolves once the permission gate passes.
+ */
+async function assertTaskPermissions(ctx: RunContext, targets: Task[], stdout: boolean): Promise<void> {
+  await ctx.permission.assert(
+    targets.flatMap((task: Task): { target: ResolvedTarget; boundary: string; }[] => [
+      { target: task.source, boundary: outputBoundary(task.source.full) },
+      /* v8 ignore next */
+      ...(stdout ? [] : [{ target: task.destination, boundary: outputBoundary(task.destination.full) }]),
+    ]),
+  );
+}
+
+/**
+ * Compress one task, writing or returning its result.
+ *
+ * @param {RunContext} ctx - Run context.
+ * @param {Task} task - Resolved task.
+ * @param {GzipInput} input - Tool input.
+ * @returns {Promise<NonSharedBuffer>} Compressed bytes, or an empty buffer in file mode.
+ */
+async function compressOne(ctx: RunContext, task: Task, input: GzipInput): Promise<NonSharedBuffer> {
+  /* v8 ignore next */
+  const data: NonSharedBuffer = await fs.readFile(task.source.full).catch((error: unknown): never => {
+    throw fromErrno(error);
+  });
+  const compressed: NonSharedBuffer = await gzipAsync(data, { level: input.level ?? 6 });
+  if (input.stdout === true) return compressed;
+  await writeUnique(
+    ctx,
+    task.destination,
+    compressed,
+    input.force === true,
+  );
+  /* v8 ignore next */
+  if (input.keep !== true) await fs.unlink(task.source.full).catch((): undefined => undefined);
+  return Buffer.alloc(0);
+}
+
+/**
+ * Decompress one task, writing or returning its result.
+ *
+ * @param {RunContext} ctx - Run context.
+ * @param {Task} task - Resolved task.
+ * @param {GunzipInput} input - Tool input.
+ * @returns {Promise<NonSharedBuffer>} Decompressed bytes, or an empty buffer in file mode.
+ */
+async function decompressOne(ctx: RunContext, task: Task, input: GunzipInput): Promise<NonSharedBuffer> {
+  /* v8 ignore next */
+  const data: NonSharedBuffer = await fs.readFile(task.source.full).catch((error: unknown): never => {
+    throw fromErrno(error);
+  });
+  /* v8 ignore next */
+  const decompressed: NonSharedBuffer = await gunzipAsync(data).catch((error: unknown): never => {
+    throw fromErrno(error);
+  });
+  /* v8 ignore next */
+  if (input.stdout === true) return decompressed;
+  await writeUnique(
+    ctx,
+    task.destination,
+    decompressed,
+    input.force === true,
+  );
+  /* v8 ignore next */
+  if (input.keep !== true) await fs.unlink(task.source.full).catch((): undefined => undefined);
+  return Buffer.alloc(0);
+}
+
+/**
+ * Write bytes to a fresh destination unless overwriting is forced.
+ *
+ * @param {RunContext} ctx - Run context.
+ * @param {ResolvedTarget} destination - Destination target.
+ * @param {NonSharedBuffer} data - Bytes to write.
+ * @param {boolean} force - Whether an existing file may be replaced.
+ * @returns {Promise<void>} Resolves once the output is written.
+ */
+async function writeUnique(
+  ctx: RunContext,
+  destination: ResolvedTarget,
+  data: NonSharedBuffer,
+  force: boolean,
+): Promise<void> {
+  if (!force && (await exists(destination.full))) {
+    throw new FsError(`Output exists: "${destination.full}"`, "exists");
+  }
+  await writeOutput(
+    destination.full,
+    data,
+    false,
+    0o666,
+    ctx.signal,
+  );
+}
+
+/**
+ * Shape the command result for stdout or file mode.
+ *
+ * @param {{ stdout?: boolean }} input - Tool input.
+ * @param {string[]} paths - Requested input paths.
+ * @param {NonSharedBuffer[]} results - Per-task results.
+ * @returns {Promise<ToolResult>} Command result.
+ */
+async function taskResult(
+  input: { stdout?: boolean },
+  paths: string[],
+  results: NonSharedBuffer[],
+): Promise<ToolResult> {
+  /* v8 ignore next */
+  if (input.stdout === true) {
+    return {
+      stdout: Buffer.concat(results),
+      exitCode: 0,
+      metadata: { files: paths },
+    };
+  }
+  return textResult("", { files: paths });
+}
 
 async function exists(target: string): Promise<boolean> {
   try {

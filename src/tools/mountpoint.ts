@@ -30,32 +30,78 @@ export const mountpointTool: ToolSpec<Input> = {
   schema: Schema,
   pipeable: false,
   mutates: false,
-  async run(ctx: RunContext, input: { quiet?: boolean; paths: string[]; }) : Promise<ToolResult> {
-    const targets: Array<{ requested: string; full: string; target: ResolvedTarget }> = [];
-    for (const requested of input.paths) {
-      const target: ResolvedTarget = await ctx.sandbox.resolveExisting(requested, { allowRoot: true });
-      targets.push({
-        requested,
-        full: target.full,
-        target,
-      });
-    }
-    await ctx.permission.assert(targets.map(({ target }: { requested: string; full: string; target: ResolvedTarget; }) : { target: ResolvedTarget; boundary: string; } => ({ target, boundary: target.full })));
-
+  async run(ctx: RunContext, input: { quiet?: boolean; paths: string[]; }): Promise<ToolResult> {
+    const targets: MountTarget[] = await resolveTargets(ctx, input.paths);
     const lines: string[] = [];
     let allMounted: boolean = true;
-    for (const { requested, full } of targets) {
-      const mounted: boolean = await isMountPoint(full);
+    for (const target of targets) {
+      const mounted: boolean = await isMountPoint(target.full);
       allMounted &&= mounted;
-      if (input.quiet !== true) lines.push(`${requested} is ${mounted ? "a" : "not a"} mountpoint`);
+      const line: string | undefined = reportLine(
+        target.requested,
+        mounted,
+        input.quiet === true,
+      );
+      if (line !== undefined) lines.push(line);
     }
-    return textResult(
-      lines.length > 0 ? `${lines.join("\n")}\n` : "",
-      { mountpoints: allMounted },
-      allMounted ? 0 : 1,
-    );
+    return mountResult(lines, allMounted);
   },
 };
+
+interface MountTarget {
+  requested: string;
+  full: string;
+  target: ResolvedTarget;
+}
+
+/**
+ * Resolve the requested paths and assert access for all of them.
+ *
+ * @param {RunContext} ctx - Run context.
+ * @param {string[]} paths - Requested paths.
+ * @returns {Promise<MountTarget[]>} Resolved targets.
+ */
+async function resolveTargets(ctx: RunContext, paths: string[]): Promise<MountTarget[]> {
+  const targets: MountTarget[] = [];
+  for (const requested of paths) {
+    const target: ResolvedTarget = await ctx.sandbox.resolveExisting(requested, { allowRoot: true });
+    targets.push({
+      requested,
+      full: target.full,
+      target,
+    });
+  }
+  await ctx.permission.assert(targets.map(({ target }: MountTarget): { target: ResolvedTarget; boundary: string; } => ({ target, boundary: target.full })));
+  return targets;
+}
+
+/**
+ * Render one mount-point report line.
+ *
+ * @param {string} requested - Requested path.
+ * @param {boolean} mounted - Whether the path is a mount point.
+ * @param {boolean} quiet - Whether output is suppressed.
+ * @returns {string | undefined} Report line, or undefined when quiet.
+ */
+function reportLine(requested: string, mounted: boolean, quiet: boolean): string | undefined {
+  if (quiet) return undefined;
+  return `${requested} is ${mounted ? "a" : "not a"} mountpoint`;
+}
+
+/**
+ * Shape the command result and exit code.
+ *
+ * @param {string[]} lines - Report lines.
+ * @param {boolean} allMounted - Whether every path is a mount point.
+ * @returns {ToolResult} Command result.
+ */
+function mountResult(lines: string[], allMounted: boolean): ToolResult {
+  return textResult(
+    lines.length > 0 ? `${lines.join("\n")}\n` : "",
+    { mountpoints: allMounted },
+    allMounted ? 0 : 1,
+  );
+}
 
 async function isMountPoint(full: string): Promise<boolean> {
   if (full === path.parse(full).root) return true;

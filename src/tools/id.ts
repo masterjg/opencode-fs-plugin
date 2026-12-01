@@ -38,7 +38,7 @@ export const idTool: ToolSpec<Input> = {
   schema: Schema,
   pipeable: false,
   mutates: false,
-  async run(ctx: RunContext, input: { only?: "user" | "group" | "groups"; }) : Promise<ToolResult> {
+  async run(ctx: RunContext, input: { only?: "user" | "group" | "groups"; }): Promise<ToolResult> {
     await ctx.permission.assertTrusted(["*"]);
     /* v8 ignore next -- process.getuid exists on supported platforms */
     const uid: number = process.getuid?.() ?? os.userInfo().uid;
@@ -47,19 +47,68 @@ export const idTool: ToolSpec<Input> = {
     const user: string = await lookupUser(uid);
     const groups: { gid: number; name: string; }[] = await groupsFor(user, gid);
 
-    if (input.only === "user") return textResult(`${uid}\n`, { uid });
-    if (input.only === "group") return textResult(`${gid}\n`, { gid });
-    if (input.only === "groups") return textResult(`${groups.map((entry: { gid: number; name: string; }) : number => entry.gid).join(" ")}\n`, { groups });
-    return textResult(
-      `uid=${uid}(${user}) gid=${gid}(${await lookupGroup(gid)}) groups=${groups.map((entry: { gid: number; name: string; }) : string => `${entry.gid}(${entry.name})`).join(",")}\n`,
-      {
+    if (input.only !== undefined) {
+      return await onlyResult(
+        input.only,
         uid,
         gid,
         groups,
-      },
-    );
+      );
+    }
+    return await fullResult({
+      uid,
+      gid,
+      user,
+      groups,
+    });
   },
 };
+
+interface IdState {
+  uid: number;
+  gid: number;
+  user: string;
+  groups: Array<{ gid: number; name: string }>;
+}
+
+/**
+ * Print only the requested id class.
+ *
+ * @param {"user" | "group" | "groups"} only - Requested class.
+ * @param {number} uid - User id.
+ * @param {number} gid - Group id.
+ * @param {Array<{ gid: number; name: string }>} groups - Group memberships.
+ * @returns {Promise<ToolResult>} Command result.
+ */
+async function onlyResult(
+  only: "user" | "group" | "groups",
+  uid: number,
+  gid: number,
+  groups: Array<{ gid: number; name: string }>,
+): Promise<ToolResult> {
+  if (only === "user") return textResult(`${uid}\n`, { uid });
+  if (only === "group") return textResult(`${gid}\n`, { gid });
+  return textResult(`${groups.map((entry: { gid: number; name: string; }): number => entry.gid).join(" ")}\n`, { groups });
+}
+
+/**
+ * Print the full uid, gid and group line.
+ *
+ * @param {IdState} state - Resolved identity.
+ * @returns {Promise<ToolResult>} Command result.
+ */
+async function fullResult(state: IdState): Promise<ToolResult> {
+  const group: string = await lookupGroup(state.gid);
+  const members: string = state.groups.map((entry: { gid: number; name: string; }): string => `${entry.gid}(${entry.name})`).join(",");
+  return textResult(
+    `uid=${state.uid}(${state.user}) gid=${state.gid}(${group}) groups=${members}\n`,
+    {
+      uid: state.uid,
+      gid: state.gid,
+      groups: state.groups,
+    },
+  );
+}
 
 async function groupsFor(
   user: string,

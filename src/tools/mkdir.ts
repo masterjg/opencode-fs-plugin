@@ -41,7 +41,7 @@ export const mkdirTool: ToolSpec<Input> = {
   schema: Schema,
   pipeable: false,
   mutates: true,
-  async run(ctx: RunContext, input: { mode?: string; paths?: string[]; path?: string; verbose?: boolean; parents?: boolean; }) : Promise<ToolResult> {
+  async run(ctx: RunContext, input: { mode?: string; paths?: string[]; path?: string; verbose?: boolean; parents?: boolean; }): Promise<ToolResult> {
     const directories: string[] = directoryPaths(input);
     const mode: number | undefined = input.mode === undefined ? undefined : parseMode(
       input.mode,
@@ -51,41 +51,14 @@ export const mkdirTool: ToolSpec<Input> = {
     const summaries: string[] = [];
     let createdAny: boolean = false;
     for (const requested of directories) {
-      const target: ResolvedTarget = await ctx.sandbox.resolveForCreate(requested);
-      await ctx.permission.assert([
-        {
-          target,
-          boundary: target.full,
-          resource: ctx.sandbox.resource(target.full),
-        },
-      ]);
-
-      let exists: boolean = false;
-      let isDirectory: boolean = false;
-      try {
-        isDirectory = (await fs.lstat(target.full)).isDirectory();
-        exists = true;
-      } catch (error: unknown) {
-        /* v8 ignore next */
-        if (!isMissing(error)) throw fromErrno(error, "access");
-      }
-
-      if (exists && isDirectory) {
-        if (input.parents === true) {
-          summaries.push(`Directory already exists (no-op): ${requested}\n`);
-          continue;
-        }
-        throw new FsError(`Already exists: "${requested}"`, "exists");
-      }
-      if (exists) throw new FsError(`Already exists and is not a directory: "${requested}"`, "exists");
-
-      try {
-        await fs.mkdir(target.full, { recursive: input.parents === true, ...(mode === undefined ? {} : { mode }) });
-      } catch (error: unknown) {
-        throw fromErrno(error);
-      }
-      createdAny = true;
-      if (input.verbose === true) summaries.push(`Directory created: ${requested}\n`);
+      const created: boolean = await createOne(
+        ctx,
+        requested,
+        input,
+        mode,
+        summaries,
+      );
+      createdAny ||= created;
     }
 
     return textResult(summaries.join(""), {
@@ -96,3 +69,107 @@ export const mkdirTool: ToolSpec<Input> = {
     });
   },
 };
+
+interface MkdirOptions {
+  parents?: boolean;
+  verbose?: boolean;
+}
+
+interface PathState {
+  exists: boolean;
+  isDirectory: boolean;
+}
+
+/**
+ * Create one requested directory.
+ *
+ * @param {RunContext} ctx - Run context.
+ * @param {string} requested - Requested path.
+ * @param {MkdirOptions} input - Tool input.
+ * @param {number | undefined} mode - Parsed permission mode.
+ * @param {string[]} summaries - Collected verbose lines.
+ * @returns {Promise<boolean>} True when a directory was created.
+ */
+async function createOne(
+  ctx: RunContext,
+  requested: string,
+  input: MkdirOptions,
+  mode: number | undefined,
+  summaries: string[],
+): Promise<boolean> {
+  const target: ResolvedTarget = await ctx.sandbox.resolveForCreate(requested);
+  await ctx.permission.assert([
+    {
+      target,
+      boundary: target.full,
+      resource: ctx.sandbox.resource(target.full),
+    },
+  ]);
+
+  const state: PathState = await pathState(target.full);
+  if (state.exists && state.isDirectory) {
+    return existingDirectory(
+      requested,
+      input,
+      summaries,
+    );
+  }
+  if (state.exists) throw new FsError(`Already exists and is not a directory: "${requested}"`, "exists");
+
+  await makeDirectory(
+    target.full,
+    input.parents === true,
+    mode,
+  );
+  if (input.verbose === true) summaries.push(`Directory created: ${requested}\n`);
+  return true;
+}
+
+/**
+ * Handle a destination that already exists as a directory.
+ *
+ * @param {string} requested - Requested path.
+ * @param {MkdirOptions} input - Tool input.
+ * @param {string[]} summaries - Collected verbose lines.
+ * @returns {boolean} Always false; nothing was created.
+ */
+function existingDirectory(requested: string, input: MkdirOptions, summaries: string[]): boolean {
+  if (input.parents !== true) throw new FsError(`Already exists: "${requested}"`, "exists");
+  summaries.push(`Directory already exists (no-op): ${requested}\n`);
+  return false;
+}
+
+/**
+ * Inspect one path without failing on a missing target.
+ *
+ * @param {string} full - Resolved path.
+ * @returns {Promise<PathState>} Existence and directory flag.
+ */
+async function pathState(full: string): Promise<PathState> {
+  try {
+    return { exists: true, isDirectory: (await fs.lstat(full)).isDirectory() };
+  } catch (error: unknown) {
+    /* v8 ignore next */
+    if (!isMissing(error)) throw fromErrno(error, "access");
+    return { exists: false, isDirectory: false };
+  }
+}
+
+/**
+ * Create the directory, mapping OS errors.
+ *
+ * @param {string} full - Resolved path.
+ * @param {boolean} recursive - Whether to create missing parents.
+ * @param {number | undefined} mode - Parsed permission mode.
+ * @returns {Promise<void>} Resolves once the directory exists.
+ */
+async function makeDirectory(full: string, recursive: boolean, mode: number | undefined): Promise<void> {
+  try {
+    await fs.mkdir(full, {
+      recursive,
+      ...(mode === undefined ? {} : { mode }),
+    });
+  } catch (error: unknown) {
+    throw fromErrno(error);
+  }
+}
