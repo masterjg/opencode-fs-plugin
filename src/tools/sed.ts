@@ -39,6 +39,12 @@ interface Substitution {
   print: boolean;
 }
 
+interface Target {
+  requested: string;
+  full: string;
+  target: ResolvedTarget;
+}
+
 export const sedTool: ToolSpec<Input> = {
   name: "sed",
   description:
@@ -48,9 +54,7 @@ export const sedTool: ToolSpec<Input> = {
   pipeable: "filter",
   mutates: false,
   async run(ctx: RunContext, input: { paths?: string[]; path?: string; quiet?: boolean; script?: string; expression?: string; expressions?: string[]; inPlace?: boolean; extendedRegexp?: boolean; }, io: IO) : Promise<ToolResult> {
-    const scripts: string[] = [input.script, ...expressionsFrom(input)].filter(
-      (value: string | undefined): value is string => value !== undefined,
-    );
+    const scripts: string[] = collectScripts(input);
     if (scripts.length === 0) throw new FsError("sed needs script, expression, or expressions", "invalid");
     const substitutions: Substitution[] = scripts.map((script: string) : Substitution => parseSubstitution(script, input.extendedRegexp === true));
     const paths: string[] = pathsFrom(input) ?? [];
@@ -58,53 +62,72 @@ export const sedTool: ToolSpec<Input> = {
       throw new FsError("in-place editing requires paths.", "invalid");
     }
 
-    const targets: Array<{ requested: string; full: string; target: ResolvedTarget }> = [];
-    for (const requested of paths) {
-      const target: ResolvedTarget = await ctx.sandbox.resolveFollow(requested);
-      targets.push({
-        requested,
-        full: target.full,
-        target,
-      });
-    }
-    if (targets.length > 0) {
-      await ctx.permission.assert(targets.map(({ target }: { requested: string; full: string; target: ResolvedTarget; }) : { target: ResolvedTarget; boundary: string; } => ({ target, boundary: target.full })));
-    }
-
+    const targets: Target[] = await resolveTargets(ctx, paths);
+    const quiet: boolean = input.quiet === true;
     if (input.inPlace === true) {
-      for (const target of targets) {
-        /* v8 ignore next */
-        const data: NonSharedBuffer = await fs.readFile(target.full).catch((error: unknown) : never => {
-          throw fromErrno(error);
-        });
-        const transformed: string = transform(
-          data.toString("utf8"),
-          substitutions,
-          input.quiet === true,
-        );
-        const temp: string = path.join(path.dirname(target.full), `.opencode-sed-${randomBytes(6).toString("hex")}`);
-        await writeAll(temp, Buffer.from(transformed, "utf8"));
-        const stats: Stats = await fs.stat(target.full);
-        /* v8 ignore next */
-        await fs.chmod(temp, stats.mode & 0o7777).catch(() : undefined => undefined);
-        /* v8 ignore next */
-        await fs.rename(temp, target.full).catch((error: unknown) : never => {
-          throw fromErrno(error);
-        });
-      }
+      await rewriteInPlace(
+        targets,
+        substitutions,
+        quiet,
+      );
       return textResult("", { files: paths });
     }
 
     /* v8 ignore next */
-    const stream: AsyncGenerator<Buffer<ArrayBufferLike>, void, unknown> = inputStream(targets.map((target: { requested: string; full: string; target: ResolvedTarget; }) : string => target.full), io.stdin);
+    const stream: AsyncGenerator<Buffer<ArrayBufferLike>, void, unknown> = inputStream(targets.map((target: Target) : string => target.full), io.stdin);
     const source: string = await collectText(stream);
     return textResult(transform(
       source,
       substitutions,
-      input.quiet === true,
+      quiet,
     ), { lines: source.split("\n").length });
   },
 };
+
+function collectScripts(input: Input): string[] {
+  return [input.script, ...expressionsFrom(input)].filter(
+    (value: string | undefined): value is string => value !== undefined,
+  );
+}
+
+async function resolveTargets(ctx: RunContext, paths: string[]): Promise<Target[]> {
+  const targets: Target[] = [];
+  for (const requested of paths) {
+    const target: ResolvedTarget = await ctx.sandbox.resolveFollow(requested);
+    targets.push({
+      requested,
+      full: target.full,
+      target,
+    });
+  }
+  if (targets.length > 0) {
+    await ctx.permission.assert(targets.map(({ target }: Target) : { target: ResolvedTarget; boundary: string; } => ({ target, boundary: target.full })));
+  }
+  return targets;
+}
+
+async function rewriteInPlace(targets: Target[], substitutions: Substitution[], quiet: boolean): Promise<void> {
+  for (const target of targets) {
+    /* v8 ignore next */
+    const data: NonSharedBuffer = await fs.readFile(target.full).catch((error: unknown) : never => {
+      throw fromErrno(error);
+    });
+    const transformed: string = transform(
+      data.toString("utf8"),
+      substitutions,
+      quiet,
+    );
+    const temp: string = path.join(path.dirname(target.full), `.opencode-sed-${randomBytes(6).toString("hex")}`);
+    await writeAll(temp, Buffer.from(transformed, "utf8"));
+    const stats: Stats = await fs.stat(target.full);
+    /* v8 ignore next */
+    await fs.chmod(temp, stats.mode & 0o7777).catch(() : undefined => undefined);
+    /* v8 ignore next */
+    await fs.rename(temp, target.full).catch((error: unknown) : never => {
+      throw fromErrno(error);
+    });
+  }
+}
 
 /**
  * Parses one sed substitution expression.
@@ -118,6 +141,24 @@ export function parseSubstitution(script: string, extended: boolean): Substituti
     throw new FsError(`Unsupported sed expression: ${script}`, "unsupported");
   }
   const delimiter: string = script[1] as string;
+  const parts: string[] = splitParts(script, delimiter);
+  /* v8 ignore next */
+  if (parts.length < 2) throw new FsError(`Invalid sed expression: ${script}`, "invalid");
+  const flags: string = parts[2] ?? "";
+  return {
+    /* v8 ignore next */
+    pattern: buildPattern(
+      parts[0] as string,
+      flags,
+      extended,
+    ),
+    replacement: toJsReplacement(parts[1] as string),
+    global: flags.includes("g"),
+    print: flags.includes("p"),
+  };
+}
+
+function splitParts(script: string, delimiter: string): string[] {
   const parts: string[] = [];
   let current: string = "";
   for (let index: number = 2; index < script.length; index++) {
@@ -134,16 +175,12 @@ export function parseSubstitution(script: string, extended: boolean): Substituti
     }
   }
   parts.push(current);
+  return parts;
+}
+
+function buildPattern(pattern: string, flags: string, extended: boolean): RegExp {
   /* v8 ignore next */
-  if (parts.length < 2) throw new FsError(`Invalid sed expression: ${script}`, "invalid");
-  const flags: string = parts[2] ?? "";
-  return {
-    /* v8 ignore next */
-    pattern: new RegExp(parts[0] as string, `${extended ? "" : ""}${flags.includes("i") ? "i" : ""}g`),
-    replacement: toJsReplacement(parts[1] as string),
-    global: flags.includes("g"),
-    print: flags.includes("p"),
-  };
+  return new RegExp(pattern, `${extended ? "" : ""}${flags.includes("i") ? "i" : ""}g`);
 }
 
 function toJsReplacement(value: string): string {
@@ -160,13 +197,21 @@ function transform(text: string, substitutions: Substitution[], quiet: boolean):
     let line: string = row;
     for (const substitution of substitutions) {
       const before: string = line;
-      line = substitution.global
-        ? line.replace(substitution.pattern, substitution.replacement)
-        : line.replace(new RegExp(substitution.pattern.source, substitution.pattern.flags.replace("g", "")), substitution.replacement);
+      line = applySubstitution(line, substitution);
       if (substitution.print && line !== before) output.push(line);
     }
     if (quiet !== true) output.push(line);
   }
+  return joinOutput(output, trailing);
+}
+
+function applySubstitution(line: string, substitution: Substitution): string {
+  return substitution.global
+    ? line.replace(substitution.pattern, substitution.replacement)
+    : line.replace(new RegExp(substitution.pattern.source, substitution.pattern.flags.replace("g", "")), substitution.replacement);
+}
+
+function joinOutput(output: string[], trailing: boolean): string {
   /* v8 ignore next */
   return output.join("\n") + (trailing ? "\n" : "");
 }

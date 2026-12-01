@@ -47,44 +47,107 @@ export const splitTool: ToolSpec<Input> = {
     if ((input.lines === undefined) === (input.bytes === undefined)) {
       throw new FsError("exactly one of lines or bytes is required.", "invalid");
     }
-    const prefix: string = input.prefix ?? "x";
-    const suffixLength: number = input.suffixLength ?? 2;
-    const additional: string = input.additionalSuffix ?? "";
-    let inputPath: string | undefined;
-    if (input.input !== undefined) {
-      const target: ResolvedTarget = await ctx.sandbox.resolveFollow(input.input);
-      await ctx.permission.assert([{ target, boundary: outputBoundary(target.full) }]);
-      inputPath = target.full;
-    }
-    const data: Buffer<ArrayBufferLike> = await collect(inputStream(inputPath === undefined ? [] : [inputPath], io.stdin));
-    const chunks: Buffer<ArrayBufferLike>[] = input.lines === undefined
-      ? byteChunks(data, input.bytes as number)
-      : await lineChunks(data, input.lines);
-
-    const capacity: number = (input.numeric === true ? 10 : 26) ** suffixLength;
-    if (chunks.length > capacity) {
-      throw new FsError(
-        `Suffix length ${suffixLength} cannot name ${chunks.length} chunks.`,
-        "invalid",
-      );
-    }
-
-    const names: string[] = chunks.map((_chunk: Buffer<ArrayBufferLike>, index: number) : string => `${prefix}${suffix(
-      index,
-      suffixLength,
-      input.numeric === true,
-    )}${additional}`);
-    const targets: ResolvedTarget[] = [];
-    for (const name of names) {
-      targets.push(await resolveOutputTarget(ctx.sandbox, name));
-    }
-    await ctx.permission.assert(
-      targets.map((target: ResolvedTarget) : { target: ResolvedTarget; boundary: string; } => ({ target, boundary: outputBoundary(target.full) })),
+    const options: SplitOptions = splitOptions(input);
+    const data: Buffer<ArrayBufferLike> = await readSource(
+      ctx,
+      input.input,
+      io,
     );
-    await mapLimit(
+    const chunks: Buffer<ArrayBufferLike>[] = await splitChunks(data, input);
+    validateCapacity(
+      chunks.length,
+      options.suffixLength,
+      options.numeric,
+    );
+
+    const names: string[] = chunkNames(
+      chunks.length,
+      options.prefix,
+      options.suffixLength,
+      options.numeric,
+      options.additional,
+    );
+    const targets: ResolvedTarget[] = await resolveOutputs(ctx, names);
+    await writeChunks(
+      ctx,
       chunks,
-      ctx.concurrency,
-      async (chunk: Buffer<ArrayBufferLike>, index: number) : Promise<void> => {
+      targets,
+    );
+    return textResult("", { files: names, chunks: chunks.length });
+  },
+};
+
+async function resolveInput(ctx: RunContext, requested: string): Promise<string> {
+  const target: ResolvedTarget = await ctx.sandbox.resolveFollow(requested);
+  await ctx.permission.assert([{ target, boundary: outputBoundary(target.full) }]);
+  return target.full;
+}
+
+interface SplitOptions {
+  prefix: string;
+  suffixLength: number;
+  additional: string;
+  numeric: boolean;
+}
+
+function splitOptions(input: Input): SplitOptions {
+  return {
+    prefix: input.prefix ?? "x",
+    suffixLength: input.suffixLength ?? 2,
+    additional: input.additionalSuffix ?? "",
+    numeric: input.numeric === true,
+  };
+}
+
+async function readSource(ctx: RunContext, requested: string | undefined, io: IO): Promise<Buffer<ArrayBufferLike>> {
+  const inputPath: string | undefined = requested === undefined ? undefined : await resolveInput(ctx, requested);
+  return collect(inputStream(inputPath === undefined ? [] : [inputPath], io.stdin));
+}
+
+async function splitChunks(data: Buffer<ArrayBufferLike>, input: Input): Promise<Buffer<ArrayBufferLike>[]> {
+  return input.lines === undefined
+    ? byteChunks(data, input.bytes as number)
+    : await lineChunks(data, input.lines);
+}
+
+function validateCapacity(count: number, suffixLength: number, numeric: boolean): void {
+  const capacity: number = (numeric ? 10 : 26) ** suffixLength;
+  if (count > capacity) {
+    throw new FsError(
+      `Suffix length ${suffixLength} cannot name ${count} chunks.`,
+      "invalid",
+    );
+  }
+}
+
+function chunkNames(count: number, prefix: string, length: number, numeric: boolean, additional: string): string[] {
+  const names: string[] = [];
+  for (let index: number = 0; index < count; index++) {
+    names.push(`${prefix}${suffix(
+      index,
+      length,
+      numeric,
+    )}${additional}`);
+  }
+  return names;
+}
+
+async function resolveOutputs(ctx: RunContext, names: string[]): Promise<ResolvedTarget[]> {
+  const targets: ResolvedTarget[] = [];
+  for (const name of names) {
+    targets.push(await resolveOutputTarget(ctx.sandbox, name));
+  }
+  await ctx.permission.assert(
+    targets.map((target: ResolvedTarget) : { target: ResolvedTarget; boundary: string; } => ({ target, boundary: outputBoundary(target.full) })),
+  );
+  return targets;
+}
+
+async function writeChunks(ctx: RunContext, chunks: Buffer<ArrayBufferLike>[], targets: ResolvedTarget[]): Promise<void> {
+  await mapLimit(
+    chunks,
+    ctx.concurrency,
+    async (chunk: Buffer<ArrayBufferLike>, index: number) : Promise<void> => {
       await writeOutput(
         (targets[index] as { full: string }).full,
         chunk,
@@ -93,11 +156,9 @@ export const splitTool: ToolSpec<Input> = {
         ctx.signal,
       );
     },
-      ctx.signal,
-    );
-    return textResult("", { files: names, chunks: chunks.length });
-  },
-};
+    ctx.signal,
+  );
+}
 
 function byteChunks(data: Buffer, size: number): Buffer[] {
   const chunks: Buffer[] = [];

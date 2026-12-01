@@ -25,6 +25,11 @@ const Schema: TObject<{ paths: TOptional<TArray<TString>>; path: TOptional<TStri
 
 type Input = Static<typeof Schema>;
 
+interface Target {
+  requested: string;
+  target: ResolvedTarget;
+}
+
 export const teeTool: ToolSpec<Input> = {
   name: "tee",
   description:
@@ -38,27 +43,14 @@ export const teeTool: ToolSpec<Input> = {
     if (paths.length === 0 && input.content === undefined && io.stdin === undefined) {
       throw new FsError("tee needs files, content, or stdin.", "invalid");
     }
-    const data: Buffer<ArrayBufferLike> = input.content !== undefined
-      ? Buffer.from(input.content, "utf8")
-      : await collect(io.stdin as AsyncIterable<Buffer>);
-
-    const targets: Array<{ requested: string; target: ResolvedTarget }> = [];
-    for (const requested of paths) {
-      const target: ResolvedTarget = await resolveOutputTarget(ctx.sandbox, requested);
-      targets.push({ requested, target });
-    }
-    await ctx.permission.assert(
-      targets.map(({ target }: { requested: string; target: ResolvedTarget; }) : { target: ResolvedTarget; boundary: string; } => ({ target, boundary: outputBoundary(target.full) })),
+    const data: Buffer<ArrayBufferLike> = await teeData(input, io);
+    const targets: Target[] = await resolveTargets(ctx, paths);
+    await writeTargets(
+      ctx,
+      targets,
+      data,
+      input.append === true,
     );
-    for (const target of targets) {
-      await writeOutput(
-        target.target.full,
-        data,
-        input.append === true,
-        0o666,
-        ctx.signal,
-      );
-    }
     return {
       stdout: data,
       exitCode: 0,
@@ -66,3 +58,38 @@ export const teeTool: ToolSpec<Input> = {
     };
   },
 };
+
+async function teeData(input: Input, io: IO): Promise<Buffer<ArrayBufferLike>> {
+  return input.content !== undefined
+    ? Buffer.from(input.content, "utf8")
+    : await collect(io.stdin as AsyncIterable<Buffer>);
+}
+
+async function resolveTargets(ctx: RunContext, paths: string[]): Promise<Target[]> {
+  const targets: Target[] = [];
+  for (const requested of paths) {
+    const target: ResolvedTarget = await resolveOutputTarget(ctx.sandbox, requested);
+    targets.push({ requested, target });
+  }
+  await ctx.permission.assert(
+    targets.map(({ target }: Target) : { target: ResolvedTarget; boundary: string; } => ({ target, boundary: outputBoundary(target.full) })),
+  );
+  return targets;
+}
+
+async function writeTargets(
+  ctx: RunContext,
+  targets: Target[],
+  data: Buffer<ArrayBufferLike>,
+  append: boolean,
+): Promise<void> {
+  for (const target of targets) {
+    await writeOutput(
+      target.target.full,
+      data,
+      append,
+      0o666,
+      ctx.signal,
+    );
+  }
+}

@@ -28,6 +28,13 @@ const Schema: TObject<{ paths: TArray<TString>; accessOnly: TOptional<TBoolean>;
 
 type Input = Static<typeof Schema>;
 
+type FileStats = Awaited<ReturnType<typeof fs.lstat>>;
+
+interface Times {
+  atime: Date;
+  mtime: Date;
+}
+
 export const touchTool: ToolSpec<Input> = {
   name: "touch",
   description:
@@ -37,65 +44,115 @@ export const touchTool: ToolSpec<Input> = {
   pipeable: false,
   mutates: true,
   async run(ctx: RunContext, input: { reference?: string; noDereference?: boolean; date?: string; accessOnly?: boolean; modifyOnly?: boolean; noCreate?: boolean; timestamp?: string; paths: string[]; }) : Promise<ToolResult> {
-    const base: { atime: Date; mtime: Date; } = await resolveTimes(ctx, input);
+    const base: Times = await resolveTimes(ctx, input);
     const changed: string[] = [];
     for (const requested of input.paths) {
-      const target: ResolvedTarget = input.noDereference === true
-        ? await ctx.sandbox.resolveForCreate(requested)
-        : await ctx.sandbox.resolveForWrite(requested);
-      let stats: Awaited<ReturnType<typeof fs.lstat>> | undefined;
-      try {
-        stats = await ctx.sandbox.lstat(target.full, requested);
-      } catch (error: unknown) {
-        /* v8 ignore next */
-        if (!(error instanceof FsError) || error.code !== "not-found") throw error;
-      }
-      await ctx.permission.assert([{
-        target,
-        boundary: ctx.sandbox.boundaryFor(target.full, stats?.isDirectory() === true ? "directory" : "file"),
-      }]);
-      if (stats === undefined) {
-        if (input.noCreate === true) continue;
-        try {
-          const handle: fs.FileHandle = await fs.open(target.full, "a");
-          await handle.close();
-          stats = await ctx.sandbox.lstat(target.full, requested);
-        } catch (openError: unknown) {
-          /* v8 ignore next */
-          throw fromErrno(openError);
-        }
-      }
-
-      const atime: Date = input.modifyOnly === true ? stats.atime : base.atime;
-      const mtime: Date = input.accessOnly === true ? stats.mtime : base.mtime;
-      try {
-        if (input.noDereference === true) {
-          await fs.lutimes(
-            target.full,
-            atime,
-            mtime,
-          );
-        } else {
-          await fs.utimes(
-            target.full,
-            atime,
-            mtime,
-          );
-        }
-      } catch (error: unknown) {
-        /* v8 ignore next */
-        throw fromErrno(error);
-      }
-      changed.push(requested);
+      if (await touchOne(
+        ctx,
+        requested,
+        input,
+        base,
+      )) changed.push(requested);
     }
     return textResult("", { changed });
   },
 };
 
+async function touchOne(ctx: RunContext, requested: string, input: Input, base: Times): Promise<boolean> {
+  const target: ResolvedTarget = await resolveTouchTarget(
+    ctx,
+    requested,
+    input.noDereference === true,
+  );
+  let stats: FileStats | undefined = await lstatOptional(
+    ctx,
+    target.full,
+    requested,
+  );
+  await ctx.permission.assert([{
+    target,
+    boundary: boundaryFor(
+      ctx,
+      target.full,
+      stats,
+    ),
+  }]);
+  if (stats === undefined) {
+    if (input.noCreate === true) return false;
+    stats = await createTarget(
+      ctx,
+      target.full,
+      requested,
+    );
+  }
+
+  const atime: Date = input.modifyOnly === true ? stats.atime : base.atime;
+  const mtime: Date = input.accessOnly === true ? stats.mtime : base.mtime;
+  await setTimes(
+    target.full,
+    atime,
+    mtime,
+    input.noDereference === true,
+  );
+  return true;
+}
+
+function resolveTouchTarget(ctx: RunContext, requested: string, noDereference: boolean): Promise<ResolvedTarget> {
+  return noDereference
+    ? ctx.sandbox.resolveForCreate(requested)
+    : ctx.sandbox.resolveForWrite(requested);
+}
+
+function boundaryFor(ctx: RunContext, full: string, stats: FileStats | undefined): string {
+  return ctx.sandbox.boundaryFor(full, stats?.isDirectory() === true ? "directory" : "file");
+}
+
+async function lstatOptional(ctx: RunContext, full: string, requested: string): Promise<FileStats | undefined> {
+  try {
+    return await ctx.sandbox.lstat(full, requested);
+  } catch (error: unknown) {
+    /* v8 ignore next */
+    if (!(error instanceof FsError) || error.code !== "not-found") throw error;
+    return undefined;
+  }
+}
+
+async function createTarget(ctx: RunContext, full: string, requested: string): Promise<FileStats> {
+  try {
+    const handle: fs.FileHandle = await fs.open(full, "a");
+    await handle.close();
+    return await ctx.sandbox.lstat(full, requested);
+  } catch (openError: unknown) {
+    /* v8 ignore next */
+    throw fromErrno(openError);
+  }
+}
+
+async function setTimes(full: string, atime: Date, mtime: Date, noDereference: boolean): Promise<void> {
+  try {
+    if (noDereference) {
+      await fs.lutimes(
+        full,
+        atime,
+        mtime,
+      );
+    } else {
+      await fs.utimes(
+        full,
+        atime,
+        mtime,
+      );
+    }
+  } catch (error: unknown) {
+    /* v8 ignore next */
+    throw fromErrno(error);
+  }
+}
+
 async function resolveTimes(
   ctx: Parameters<ToolSpec<Input>["run"]>[0],
   input: Input,
-): Promise<{ atime: Date; mtime: Date }> {
+): Promise<Times> {
   if (input.reference !== undefined) {
     const target: ResolvedTarget = await ctx.sandbox.resolveFollow(input.reference);
     await ctx.permission.assert([{ target, boundary: ctx.sandbox.boundaryFor(target.full, "file") }]);
@@ -139,17 +196,7 @@ export function parseDate(value: string): Date {
 export function parseGnuTimestamp(value: string): Date {
   const match: RegExpExecArray | null = /^(?:(\d{2})(\d{2})|(\d{2}))?(\d{2})(\d{2})(\d{2})(\d{2})(?:\.(\d{2}))?$/.exec(value);
   if (!match) throw new FsError(`Invalid timestamp: ${value}`, "invalid");
-  const current: Date = new Date();
-  const century: string | undefined = match[1];
-  const twoDigitYear: string | undefined = match[2] ?? match[3];
-  const year: number = century !== undefined && twoDigitYear !== undefined
-    ? Number(century) * 100 + Number(twoDigitYear)
-    : twoDigitYear === undefined
-      ? current.getFullYear()
-      /* v8 ignore next 3 */
-      : Number(twoDigitYear) >= 69
-        ? 1900 + Number(twoDigitYear)
-        : 2000 + Number(twoDigitYear);
+  const year: number = resolveYear(match);
   const month: number = Number(match[4]) - 1;
   const day: number = Number(match[5]);
   const hour: number = Number(match[6]);
@@ -166,4 +213,17 @@ export function parseGnuTimestamp(value: string): Date {
   /* v8 ignore next */
   if (Number.isNaN(date.getTime())) throw new FsError(`Invalid timestamp: ${value}`, "invalid");
   return date;
+}
+
+function resolveYear(match: RegExpExecArray): number {
+  const century: string | undefined = match[1];
+  const twoDigitYear: string | undefined = match[2] ?? match[3];
+  if (century !== undefined && twoDigitYear !== undefined) {
+    return Number(century) * 100 + Number(twoDigitYear);
+  }
+  if (twoDigitYear === undefined) return new Date().getFullYear();
+  /* v8 ignore next 3 */
+  return Number(twoDigitYear) >= 69
+    ? 1900 + Number(twoDigitYear)
+    : 2000 + Number(twoDigitYear);
 }

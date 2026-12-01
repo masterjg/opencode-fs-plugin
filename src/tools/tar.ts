@@ -68,6 +68,28 @@ const Schema: TObject<{ mode: TUnion<[
 
 type Input = Static<typeof Schema>;
 
+type FileStats = Awaited<ReturnType<typeof fs.lstat>>;
+
+interface Member {
+  name: string;
+  full: string;
+  stats: FileStats;
+}
+
+interface PlannedEntry {
+  header: tar.Header;
+  data: Buffer;
+  name: string;
+  kind: "file" | "directory" | "symlink";
+  target: ResolvedTarget;
+}
+
+interface ArchivePlan {
+  archive: ResolvedTarget;
+  useGzip: boolean;
+  excludes: picomatch.Matcher | undefined;
+}
+
 export const tarTool: ToolSpec<Input> = {
   name: "tar",
   description:
@@ -78,243 +100,361 @@ export const tarTool: ToolSpec<Input> = {
   pipeable: "sink",
   mutates: true,
   async run(ctx: RunContext, input: { directory?: string; input?: string; paths?: string[]; member?: string; verbose?: boolean; exclude?: string[]; gzip?: boolean; stripComponents?: number; archive: string; mode: "list" | "create" | "extract"; }, io: IO) : Promise<ToolResult> {
-    const archive: ResolvedTarget = input.mode === "create"
-      ? await resolveOutputTarget(ctx.sandbox, input.archive)
-      : await ctx.sandbox.resolveFollow(input.archive);
-    const useGzip: boolean = input.gzip ?? /\.(?:tgz|tar\.gz)$/i.test(input.archive);
-    const excludes: picomatch.Matcher | undefined = input.exclude === undefined ? undefined : picomatch(input.exclude, { dot: true, basename: true });
-    const names: string[] = [];
-    if (input.mode !== "create") {
-      await ctx.permission.assert([{ target: archive, boundary: outputBoundary(archive.full) }]);
-    }
-
+    const plan: ArchivePlan = await prepareArchive(ctx, input);
     if (input.mode === "create") {
-      if (input.paths === undefined || input.paths.length === 0) {
-        if (input.input === undefined && io.stdin === undefined) {
-          throw new FsError("create requires paths, input, or stdin.", "invalid");
-        }
-        const data: Buffer<ArrayBufferLike> = io.stdin === undefined
-          ? Buffer.from(input.input as string, "utf8")
-          : await collect(io.stdin);
-        const name: string | undefined = safeMember(input.member ?? "stdin", 0);
-        if (name === undefined) throw new FsError("member must not be empty.", "invalid");
-        await ctx.permission.assert([{ target: archive, boundary: outputBoundary(archive.full) }]);
-        const pack: tar.Pack = tar.pack();
-        const header: tar.Header = {
-          name: name.split(path.sep).join("/"),
-          size: data.length,
-          mode: 0o644,
-          mtime: new Date(),
-          type: "file",
-          linkname: "",
-          uid: 0,
-          gid: 0,
-          uname: "",
-          gname: "",
-          devmajor: 0,
-          devminor: 0,
-        };
-        pack.entry(header, data);
-        pack.finalize();
-        let buffer: Buffer<ArrayBufferLike> = await collect(pack as AsyncIterable<Buffer>);
-        if (useGzip) buffer = await gzipAsync(buffer);
-        await writeOutput(
-          archive.full,
-          buffer,
-          false,
-          0o666,
-          ctx.signal,
-        );
-        return textResult(input.verbose === true ? `${header.name}\n` : "", {
-          archive: input.archive,
-          members: [header.name],
-        });
-      }
-      const createBase: string = input.directory === undefined
-        ? ctx.sandbox.root
-        : (await ctx.sandbox.resolveFollow(input.directory)).full;
-      const members: Array<{ name: string; full: string; stats: Awaited<ReturnType<typeof fs.lstat>> }> = [];
-      for (const requested of input.paths) {
-        throwIfAborted(ctx.signal);
-        const source: string = path.isAbsolute(requested) ? requested : path.join(createBase, requested);
-        const target: ResolvedTarget = await ctx.sandbox.resolveExisting(source, { allowRoot: true });
-        const stats: Stats | BigIntStats = await ctx.sandbox.lstat(target.full, requested);
-        const name: string = archiveSourceName(
-          requested,
-          target.full,
-          createBase,
-          ctx.sandbox.root,
-        );
-        members.push({
-          name,
-          full: target.full,
-          stats,
-        });
-        if (stats.isDirectory()) {
-          await collectMembers(
-            target.full,
-            name,
-            members,
-            excludes,
-            ctx.concurrency,
-            ctx.signal,
-          );
-        }
-      }
-      const entries: { target: ResolvedTarget; boundary: string; }[] = await mapLimit(
-        members,
-        ctx.concurrency,
-        async (member: { name: string; full: string; stats: Awaited<ReturnType<typeof fs.lstat>>; }) : Promise<{ target: ResolvedTarget; boundary: string; }> => ({
-          target: await ctx.sandbox.resolveExisting(member.full, { allowRoot: true }),
-          boundary: member.stats.isDirectory() ? member.full : path.dirname(member.full),
-        }),
-        ctx.signal,
+      return createArchive(
+        ctx,
+        input,
+        io,
+        plan,
       );
-      await ctx.permission.assert([...entries, { target: archive, boundary: outputBoundary(archive.full) }]);
-      const pack: tar.Pack = tar.pack();
-      for (const member of members) {
-        throwIfAborted(ctx.signal);
-        const header: tar.Header = {
-          name: member.name.split(path.sep).join("/"),
-          size: member.stats.isFile() ? Number(member.stats.size) : 0,
-          mode: Number(member.stats.mode) & 0o7777,
-          mtime: member.stats.mtime,
-          type: member.stats.isDirectory() ? "directory" : member.stats.isSymbolicLink() ? "symlink" : "file",
-          linkname: member.stats.isSymbolicLink() ? await fs.readlink(member.full) : "",
-          uid: Number(member.stats.uid),
-          gid: Number(member.stats.gid),
-          uname: "",
-          gname: "",
-          devmajor: 0,
-          devminor: 0,
-        };
-        if (member.stats.isFile()) {
-          pack.entry(header, await fs.readFile(member.full));
-        } else {
-          pack.entry(header);
-        }
-        names.push(header.name);
-      }
-      pack.finalize();
-      let buffer: Buffer<ArrayBufferLike> = await collect(pack as AsyncIterable<Buffer>);
-      if (useGzip) buffer = await gzipAsync(buffer);
-      await writeOutput(
-        archive.full,
+    }
+    const buffer: NonSharedBuffer = await readArchive(plan.archive.full, plan.useGzip);
+    return input.mode === "list"
+      ? listArchive(
+        ctx,
+        input,
         buffer,
-        false,
-        0o666,
-        ctx.signal,
+      )
+      : extractArchive(
+        ctx,
+        input,
+        buffer,
       );
-      return textResult(input.verbose === true ? names.map((name: string) : string => `${name}\n`).join("") : "", {
-        archive: input.archive,
-        members: names,
-      });
-    }
-
-    /* v8 ignore next 3 */
-    const raw: NonSharedBuffer = await fs.readFile(archive.full).catch((error: unknown) : never => {
-      throw fromErrno(error);
-    });
-    /* v8 ignore next 3 */
-    const buffer: NonSharedBuffer = useGzip ? await gunzipAsync(raw).catch((error: unknown) : never => {
-      throw fromErrno(error);
-    }) : raw;
-    if (input.mode === "list") {
-      const extract: tar.Extract<tar.ExtractEvents> = tar.extract();
-      extract.end(buffer);
-      for await (const entry of extract) {
-        throwIfAborted(ctx.signal);
-        names.push(entry.header.name);
-        await collect(entry as AsyncIterable<Buffer>);
-      }
-      return textResult(names.map((name: string) : string => `${name}\n`).join(""), { archive: input.archive, members: names });
-    }
-
-    const destTarget: ResolvedTarget = input.directory === undefined
-      ? await resolveOutputTarget(ctx.sandbox, ".")
-      : await resolveOutputTarget(ctx.sandbox, input.directory);
-    const destRoot: string = destTarget.full;
-    const planned: Array<{
-      header: tar.Header;
-      data: Buffer;
-      name: string;
-      kind: "file" | "directory" | "symlink";
-      target: ResolvedTarget;
-    }> = [];
-    const extract: tar.Extract<tar.ExtractEvents> = tar.extract();
-    extract.end(buffer);
-    for await (const entry of extract) {
-      throwIfAborted(ctx.signal);
-      const name: string | undefined = safeMember(entry.header.name, input.stripComponents ?? 0);
-      const data: Buffer<ArrayBufferLike> = await collect(entry as AsyncIterable<Buffer>);
-      if (name === undefined) continue;
-      const kind: "file" | "directory" | "symlink" = entry.header.type === "directory"
-        ? "directory"
-        : entry.header.type === "symlink"
-          ? "symlink"
-          : "file";
-      if (kind === "symlink") assertSafeLinkTarget(entry.header.linkname);
-      const target: ResolvedTarget = await resolveArchiveTarget(
-        ctx.sandbox,
-        destRoot,
-        path.join(destRoot, name),
-        kind,
-      );
-      planned.push({
-        header: entry.header,
-        data,
-        name,
-        kind,
-        target,
-      });
-    }
-    throwIfAborted(ctx.signal);
-    assertArchiveSymlinkPlan(planned);
-    await assertArchivePlan(
-      ctx.permission,
-      planned,
-      { target: destTarget, boundary: destRoot },
-    );
-    await ctx.sandbox.lstat(destRoot).catch(async () : Promise<void> => {
-      await fs.mkdir(destRoot, { recursive: true });
-    });
-    for (const item of planned) {
-      throwIfAborted(ctx.signal);
-      if (item.kind === "directory") {
-        await fs.mkdir(item.target.full, { recursive: true });
-      } else if (item.kind === "symlink") {
-        await fs.mkdir(path.dirname(item.target.full), { recursive: true });
-        await fs.symlink(item.header.linkname, item.target.full);
-      } else {
-        await fs.mkdir(path.dirname(item.target.full), { recursive: true });
-        const mode: number = safeMode(Number(item.header.mode));
-        await writeOutput(
-          item.target.full,
-          item.data,
-          false,
-          mode,
-          ctx.signal,
-          mode,
-        );
-      }
-      names.push(item.name);
-    }
-    const directories: { header: tar.Header; data: Buffer; name: string; kind: "file" | "directory" | "symlink"; target: ResolvedTarget; }[] = finalDirectoryPlans(planned);
-    for (const item of directories) {
-      throwIfAborted(ctx.signal);
-      await chmodDirectoryNoFollow(
-        item.target.full,
-        safeDirectoryMode(Number(item.header.mode)),
-      );
-    }
-    return textResult("", { archive: input.archive, members: names });
   },
 };
+
+async function prepareArchive(ctx: RunContext, input: Input): Promise<ArchivePlan> {
+  const archive: ResolvedTarget = input.mode === "create"
+    ? await resolveOutputTarget(ctx.sandbox, input.archive)
+    : await ctx.sandbox.resolveFollow(input.archive);
+  const useGzip: boolean = input.gzip ?? /\.(?:tgz|tar\.gz)$/i.test(input.archive);
+  const excludes: picomatch.Matcher | undefined = input.exclude === undefined ? undefined : picomatch(input.exclude, { dot: true, basename: true });
+  if (input.mode !== "create") {
+    await ctx.permission.assert([{ target: archive, boundary: outputBoundary(archive.full) }]);
+  }
+  return {
+    archive,
+    useGzip,
+    excludes,
+  };
+}
+
+async function createArchive(ctx: RunContext, input: Input, io: IO, plan: ArchivePlan): Promise<ToolResult> {
+  if (input.paths === undefined || input.paths.length === 0) {
+    return createFromStream(
+      ctx,
+      input,
+      io,
+      plan,
+    );
+  }
+  return createFromPaths(
+    ctx,
+    input,
+    plan,
+  );
+}
+
+async function createFromStream(ctx: RunContext, input: Input, io: IO, plan: ArchivePlan): Promise<ToolResult> {
+  if (input.input === undefined && io.stdin === undefined) {
+    throw new FsError("create requires paths, input, or stdin.", "invalid");
+  }
+  const data: Buffer<ArrayBufferLike> = await streamData(input, io);
+  const name: string | undefined = safeMember(input.member ?? "stdin", 0);
+  if (name === undefined) throw new FsError("member must not be empty.", "invalid");
+  await ctx.permission.assert([{ target: plan.archive, boundary: outputBoundary(plan.archive.full) }]);
+  const pack: tar.Pack = tar.pack();
+  const header: tar.Header = streamHeader(name, data.length);
+  pack.entry(header, data);
+  pack.finalize();
+  const buffer: Buffer<ArrayBufferLike> = await finalizePack(pack, plan.useGzip);
+  await writeOutput(
+    plan.archive.full,
+    buffer,
+    false,
+    0o666,
+    ctx.signal,
+  );
+  return textResult(input.verbose === true ? `${header.name}\n` : "", {
+    archive: input.archive,
+    members: [header.name],
+  });
+}
+
+async function streamData(input: Input, io: IO): Promise<Buffer<ArrayBufferLike>> {
+  return io.stdin === undefined
+    ? Buffer.from(input.input as string, "utf8")
+    : await collect(io.stdin);
+}
+
+function streamHeader(name: string, size: number): tar.Header {
+  return {
+    name: name.split(path.sep).join("/"),
+    size,
+    mode: 0o644,
+    mtime: new Date(),
+    type: "file",
+    linkname: "",
+    uid: 0,
+    gid: 0,
+    uname: "",
+    gname: "",
+    devmajor: 0,
+    devminor: 0,
+  };
+}
+
+async function createFromPaths(ctx: RunContext, input: Input, plan: ArchivePlan): Promise<ToolResult> {
+  const createBase: string = input.directory === undefined
+    ? ctx.sandbox.root
+    : (await ctx.sandbox.resolveFollow(input.directory)).full;
+  const members: Member[] = await collectRequested(
+    ctx,
+    input.paths as string[],
+    createBase,
+    plan.excludes,
+  );
+  const entries: { target: ResolvedTarget; boundary: string; }[] = await mapLimit(
+    members,
+    ctx.concurrency,
+    async (member: Member) : Promise<{ target: ResolvedTarget; boundary: string; }> => ({
+      target: await ctx.sandbox.resolveExisting(member.full, { allowRoot: true }),
+      boundary: member.stats.isDirectory() ? member.full : path.dirname(member.full),
+    }),
+    ctx.signal,
+  );
+  await ctx.permission.assert([...entries, { target: plan.archive, boundary: outputBoundary(plan.archive.full) }]);
+  const pack: tar.Pack = tar.pack();
+  const names: string[] = await appendMembers(pack, members);
+  pack.finalize();
+  const buffer: Buffer<ArrayBufferLike> = await finalizePack(pack, plan.useGzip);
+  await writeOutput(
+    plan.archive.full,
+    buffer,
+    false,
+    0o666,
+    ctx.signal,
+  );
+  return textResult(input.verbose === true ? names.map((name: string) : string => `${name}\n`).join("") : "", {
+    archive: input.archive,
+    members: names,
+  });
+}
+
+async function collectRequested(
+  ctx: RunContext,
+  requestedPaths: string[],
+  createBase: string,
+  excludes: picomatch.Matcher | undefined,
+): Promise<Member[]> {
+  const members: Member[] = [];
+  for (const requested of requestedPaths) {
+    throwIfAborted(ctx.signal);
+    const source: string = path.isAbsolute(requested) ? requested : path.join(createBase, requested);
+    const target: ResolvedTarget = await ctx.sandbox.resolveExisting(source, { allowRoot: true });
+    const stats: Stats | BigIntStats = await ctx.sandbox.lstat(target.full, requested);
+    const name: string = archiveSourceName(
+      requested,
+      target.full,
+      createBase,
+      ctx.sandbox.root,
+    );
+    members.push({
+      name,
+      full: target.full,
+      stats,
+    });
+    if (stats.isDirectory()) {
+      await collectMembers(
+        target.full,
+        name,
+        members,
+        excludes,
+        ctx.concurrency,
+        ctx.signal,
+      );
+    }
+  }
+  return members;
+}
+
+async function appendMembers(pack: tar.Pack, members: Member[]): Promise<string[]> {
+  const names: string[] = [];
+  for (const member of members) {
+    const header: tar.Header = await memberHeader(member);
+    if (member.stats.isFile()) {
+      pack.entry(header, await fs.readFile(member.full));
+    } else {
+      pack.entry(header);
+    }
+    names.push(header.name);
+  }
+  return names;
+}
+
+async function memberHeader(member: Member): Promise<tar.Header> {
+  return {
+    name: member.name.split(path.sep).join("/"),
+    size: member.stats.isFile() ? Number(member.stats.size) : 0,
+    mode: Number(member.stats.mode) & 0o7777,
+    mtime: member.stats.mtime,
+    type: member.stats.isDirectory() ? "directory" : member.stats.isSymbolicLink() ? "symlink" : "file",
+    linkname: member.stats.isSymbolicLink() ? await fs.readlink(member.full) : "",
+    uid: Number(member.stats.uid),
+    gid: Number(member.stats.gid),
+    uname: "",
+    gname: "",
+    devmajor: 0,
+    devminor: 0,
+  };
+}
+
+async function finalizePack(pack: tar.Pack, useGzip: boolean): Promise<Buffer<ArrayBufferLike>> {
+  const buffer: Buffer<ArrayBufferLike> = await collect(pack as AsyncIterable<Buffer>);
+  return useGzip ? gzipAsync(buffer) : buffer;
+}
+
+async function readArchive(full: string, useGzip: boolean): Promise<NonSharedBuffer> {
+  /* v8 ignore next 3 */
+  const raw: NonSharedBuffer = await fs.readFile(full).catch((error: unknown) : never => {
+    throw fromErrno(error);
+  });
+  /* v8 ignore next 3 */
+  const buffer: NonSharedBuffer = useGzip ? await gunzipAsync(raw).catch((error: unknown) : never => {
+    throw fromErrno(error);
+  }) : raw;
+  return buffer;
+}
+
+async function listArchive(ctx: RunContext, input: Input, buffer: NonSharedBuffer): Promise<ToolResult> {
+  const names: string[] = [];
+  const extract: tar.Extract<tar.ExtractEvents> = tar.extract();
+  extract.end(buffer);
+  for await (const entry of extract) {
+    throwIfAborted(ctx.signal);
+    names.push(entry.header.name);
+    await collect(entry as AsyncIterable<Buffer>);
+  }
+  return textResult(names.map((name: string) : string => `${name}\n`).join(""), { archive: input.archive, members: names });
+}
+
+async function extractArchive(ctx: RunContext, input: Input, buffer: NonSharedBuffer): Promise<ToolResult> {
+  const destTarget: ResolvedTarget = input.directory === undefined
+    ? await resolveOutputTarget(ctx.sandbox, ".")
+    : await resolveOutputTarget(ctx.sandbox, input.directory);
+  const destRoot: string = destTarget.full;
+  const planned: PlannedEntry[] = await planEntries(
+    ctx,
+    buffer,
+    input,
+    destRoot,
+  );
+  throwIfAborted(ctx.signal);
+  assertArchiveSymlinkPlan(planned);
+  await assertArchivePlan(
+    ctx.permission,
+    planned,
+    { target: destTarget, boundary: destRoot },
+  );
+  await ensureDirectory(ctx, destRoot);
+  const names: string[] = await writePlanned(ctx, planned);
+  await chmodDirectories(ctx, planned);
+  return textResult("", { archive: input.archive, members: names });
+}
+
+async function planEntries(
+  ctx: RunContext,
+  buffer: NonSharedBuffer,
+  input: Input,
+  destRoot: string,
+): Promise<PlannedEntry[]> {
+  const planned: PlannedEntry[] = [];
+  const extract: tar.Extract<tar.ExtractEvents> = tar.extract();
+  extract.end(buffer);
+  for await (const entry of extract) {
+    throwIfAborted(ctx.signal);
+    const name: string | undefined = safeMember(entry.header.name, input.stripComponents ?? 0);
+    const data: Buffer<ArrayBufferLike> = await collect(entry as AsyncIterable<Buffer>);
+    if (name === undefined) continue;
+    const kind: "file" | "directory" | "symlink" = entryKind(entry.header);
+    if (kind === "symlink") assertSafeLinkTarget(entry.header.linkname);
+    const target: ResolvedTarget = await resolveArchiveTarget(
+      ctx.sandbox,
+      destRoot,
+      path.join(destRoot, name),
+      kind,
+    );
+    planned.push({
+      header: entry.header,
+      data,
+      name,
+      kind,
+      target,
+    });
+  }
+  return planned;
+}
+
+function entryKind(header: tar.Header): "file" | "directory" | "symlink" {
+  return header.type === "directory"
+    ? "directory"
+    : header.type === "symlink"
+      ? "symlink"
+      : "file";
+}
+
+async function ensureDirectory(ctx: RunContext, destRoot: string): Promise<void> {
+  await ctx.sandbox.lstat(destRoot).catch(async () : Promise<void> => {
+    await fs.mkdir(destRoot, { recursive: true });
+  });
+}
+
+async function writePlanned(ctx: RunContext, planned: PlannedEntry[]): Promise<string[]> {
+  const names: string[] = [];
+  for (const item of planned) {
+    throwIfAborted(ctx.signal);
+    await writePlannedEntry(ctx, item);
+    names.push(item.name);
+  }
+  return names;
+}
+
+async function writePlannedEntry(ctx: RunContext, item: PlannedEntry): Promise<void> {
+  if (item.kind === "directory") {
+    await fs.mkdir(item.target.full, { recursive: true });
+  } else if (item.kind === "symlink") {
+    await fs.mkdir(path.dirname(item.target.full), { recursive: true });
+    await fs.symlink(item.header.linkname, item.target.full);
+  } else {
+    await fs.mkdir(path.dirname(item.target.full), { recursive: true });
+    const mode: number = safeMode(Number(item.header.mode));
+    await writeOutput(
+      item.target.full,
+      item.data,
+      false,
+      mode,
+      ctx.signal,
+      mode,
+    );
+  }
+}
+
+async function chmodDirectories(ctx: RunContext, planned: PlannedEntry[]): Promise<void> {
+  const directories: PlannedEntry[] = finalDirectoryPlans(planned);
+  for (const item of directories) {
+    throwIfAborted(ctx.signal);
+    await chmodDirectoryNoFollow(
+      item.target.full,
+      safeDirectoryMode(Number(item.header.mode)),
+    );
+  }
+}
 
 async function collectMembers(
   full: string,
   name: string,
-  members: Array<{ name: string; full: string; stats: Awaited<ReturnType<typeof fs.lstat>> }>,
+  members: Member[],
   excludes: ((value: string) => boolean) | undefined,
   concurrency: number,
   signal: AbortSignal,

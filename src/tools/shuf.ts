@@ -22,6 +22,12 @@ const Schema: TObject<{ paths: TOptional<TArray<TString>>; headCount: TOptional<
 
 type Input = Static<typeof Schema>;
 
+interface Target {
+  requested: string;
+  full: string;
+  target: ResolvedTarget;
+}
+
 export const shufTool: ToolSpec<Input> = {
   name: "shuf",
   description: "Shuffle lines or NUL-separated records from files or stdin (`-n`, `-z`).",
@@ -29,29 +35,43 @@ export const shufTool: ToolSpec<Input> = {
   pipeable: "source",
   mutates: false,
   async run(ctx: RunContext, input: { paths?: string[]; headCount?: number; zeroTerminated?: boolean; }, io: IO) : Promise<ToolResult> {
-    const targets: Array<{ requested: string; full: string; target: ResolvedTarget }> = [];
     const requestedPaths: string[] = input.paths ?? [];
-    for (const requested of requestedPaths) {
-      const target: ResolvedTarget = await ctx.sandbox.resolveFollow(requested);
-      targets.push({
-        requested,
-        full: target.full,
-        target,
-      });
-    }
-    if (targets.length > 0) {
-      await ctx.permission.assert(targets.map(({ target }: { requested: string; full: string; target: ResolvedTarget; }) : { target: ResolvedTarget; boundary: string; } => ({ target, boundary: target.full })));
-    }
-    const data: Buffer<ArrayBufferLike> = await collect(inputStream(targets.map((target: { requested: string; full: string; target: ResolvedTarget; }) : string => target.full), io.stdin));
+    const targets: Target[] = await resolveTargets(ctx, requestedPaths);
+    const data: Buffer<ArrayBufferLike> = await collect(inputStream(targets.map((target: Target) : string => target.full), io.stdin));
     const delimiter: "\n" | "\0" = input.zeroTerminated === true ? "\0" : "\n";
-    const rows: string[] = data.toString("utf8").split(delimiter);
-    /* v8 ignore next */
-    if (rows.at(-1) === "") rows.pop();
-    for (let index: number = rows.length - 1; index > 0; index--) {
-      const swap: number = crypto.randomInt(index + 1);
-      [rows[index], rows[swap]] = [rows[swap] as string, rows[index] as string];
-    }
+    const rows: string[] = splitRecords(data.toString("utf8"), delimiter);
+    shuffleRows(rows);
     const result: string[] = input.headCount === undefined ? rows : rows.slice(0, input.headCount);
     return textResult(result.length > 0 ? `${result.join(delimiter)}${delimiter}` : "", { lines: result.length });
   },
 };
+
+async function resolveTargets(ctx: RunContext, paths: string[]): Promise<Target[]> {
+  const targets: Target[] = [];
+  for (const requested of paths) {
+    const target: ResolvedTarget = await ctx.sandbox.resolveFollow(requested);
+    targets.push({
+      requested,
+      full: target.full,
+      target,
+    });
+  }
+  if (targets.length > 0) {
+    await ctx.permission.assert(targets.map(({ target }: Target) : { target: ResolvedTarget; boundary: string; } => ({ target, boundary: target.full })));
+  }
+  return targets;
+}
+
+function splitRecords(text: string, delimiter: "\n" | "\0"): string[] {
+  const rows: string[] = text.split(delimiter);
+  /* v8 ignore next */
+  if (rows.at(-1) === "") rows.pop();
+  return rows;
+}
+
+function shuffleRows(rows: string[]): void {
+  for (let index: number = rows.length - 1; index > 0; index--) {
+    const swap: number = crypto.randomInt(index + 1);
+    [rows[index], rows[swap]] = [rows[swap] as string, rows[index] as string];
+  }
+}

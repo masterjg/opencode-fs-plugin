@@ -65,6 +65,25 @@ const UnzipSchema: TObject<{ archive: TString; mode: TOptional<TUnion<[TLiteral<
 type ZipInput = Static<typeof ZipSchema>;
 type UnzipInput = Static<typeof UnzipSchema>;
 
+type FileStats = Awaited<ReturnType<typeof fs.lstat>>;
+type ArchiveTarget = Awaited<ReturnType<typeof resolveArchiveTarget>>;
+type EntryKind = "file" | "directory" | "symlink";
+
+interface Member {
+  name: string;
+  full: string;
+  stats: FileStats;
+}
+
+interface PlannedZipEntry {
+  entry: yauzl.Entry;
+  name: string;
+  kind: EntryKind;
+  target: ArchiveTarget;
+  linkname: string | undefined;
+  mode: number;
+}
+
 export const zipTool: ToolSpec<ZipInput> = {
   name: "zip",
   description:
@@ -77,115 +96,174 @@ export const zipTool: ToolSpec<ZipInput> = {
     const archive: ResolvedTarget = await resolveOutputTarget(ctx.sandbox, input.archive);
     const requestedPaths: string[] = input.paths ?? [];
     if (requestedPaths.length === 0) {
-      if (input.input === undefined && io.stdin === undefined) {
-        throw new FsError("create requires paths, input, or stdin.", "invalid");
-      }
-      const data: Buffer<ArrayBufferLike> = io.stdin === undefined
-        ? Buffer.from(input.input as string, "utf8")
-        : await collect(io.stdin);
-      const name: string | undefined = safeName(input.member ?? "stdin");
-      if (name === undefined) throw new FsError("member must not be empty.", "invalid");
-      await ctx.permission.assert([{ target: archive, boundary: outputBoundary(archive.full) }]);
-      const writer: ZipWriter = new ZipWriter();
-      writer.addBuffer(
-        data,
-        name.split(path.sep).join("/"),
-        {
-          mtime: new Date(),
-          mode: 0o644,
-          compress: (input.level ?? 6) !== 0,
-          compressionLevel: input.level ?? 6,
-        },
+      return createFromStream(
+        ctx,
+        input,
+        io,
+        archive,
       );
-      writer.end();
-      const streamed: Buffer<ArrayBufferLike> = await collect(writer.outputStream as AsyncIterable<Buffer>);
-      await writeOutput(
-        archive.full,
-        streamed,
-        false,
-        0o666,
-        ctx.signal,
-      );
-      return textResult("", { archive: input.archive, members: 1 });
     }
-
-    const members: Array<{ name: string; full: string; stats: Awaited<ReturnType<typeof fs.lstat>> }> = [];
-    for (const requested of requestedPaths) {
-      throwIfAborted(ctx.signal);
-      const target: ResolvedTarget = await ctx.sandbox.resolveExisting(requested, { allowRoot: true });
-      const stats: Stats | BigIntStats = await ctx.sandbox.lstat(target.full, requested);
-      const base: string = path.basename(path.resolve(requested));
-      members.push({
-        name: base,
-        full: target.full,
-        stats,
-      });
-      if (stats.isDirectory()) {
-        await collectMembers(
-          target.full,
-          base,
-          members,
-          ctx.concurrency,
-          ctx.signal,
-        );
-      }
-    }
-    const entries: { target: ResolvedTarget; boundary: string; }[] = await mapLimit(
-      members,
-      ctx.concurrency,
-      async (member: { name: string; full: string; stats: Awaited<ReturnType<typeof fs.lstat>>; }) : Promise<{ target: ResolvedTarget; boundary: string; }> => ({
-        target: await ctx.sandbox.resolveExisting(member.full, { allowRoot: true }),
-        boundary: member.stats.isDirectory() ? member.full : path.dirname(member.full),
-      }),
-      ctx.signal,
+    return createFromPaths(
+      ctx,
+      input,
+      requestedPaths,
+      archive,
     );
-    await ctx.permission.assert([...entries, { target: archive, boundary: outputBoundary(archive.full) }]);
-
-    const writer: ZipWriter = new ZipWriter();
-    for (const member of members) {
-      throwIfAborted(ctx.signal);
-      const name: string = member.name.split(path.sep).join("/");
-      if (member.stats.isDirectory()) {
-        /* v8 ignore next */
-        writer.addEmptyDirectory(name.endsWith("/") ? name : `${name}/`, {
-          mtime: member.stats.mtime,
-          mode: Number(member.stats.mode) & 0o7777,
-        });
-      } else if (member.stats.isSymbolicLink()) {
-        writer.addBuffer(
-          Buffer.from(await fs.readlink(member.full)),
-          name,
-          {
-            mtime: member.stats.mtime,
-            mode: 0o120777,
-            compress: true,
-          },
-        );
-      } else {
-        writer.addFile(
-          member.full,
-          name,
-          {
-            mtime: member.stats.mtime,
-            mode: Number(member.stats.mode) & 0o7777,
-            compress: (input.level ?? 6) !== 0,
-            compressionLevel: input.level ?? 6,
-          },
-        );
-      }
-    }
-    writer.end();
-    const data: Buffer<ArrayBufferLike> = await collect(writer.outputStream as AsyncIterable<Buffer>);
-    await writeOutput(
-      archive.full,
-      data,
-      false,
-      0o666,
-      ctx.signal,
-    );
-    return textResult("", { archive: input.archive, members: members.length });
   },
 };
+
+async function createFromStream(ctx: RunContext, input: ZipInput, io: IO, archive: ResolvedTarget): Promise<ToolResult> {
+  if (input.input === undefined && io.stdin === undefined) {
+    throw new FsError("create requires paths, input, or stdin.", "invalid");
+  }
+  const data: Buffer<ArrayBufferLike> = await streamData(input, io);
+  const name: string | undefined = safeName(input.member ?? "stdin");
+  if (name === undefined) throw new FsError("member must not be empty.", "invalid");
+  await ctx.permission.assert([{ target: archive, boundary: outputBoundary(archive.full) }]);
+  const writer: ZipWriter = new ZipWriter();
+  const level: number = input.level ?? 6;
+  writer.addBuffer(
+    data,
+    name.split(path.sep).join("/"),
+    {
+      mtime: new Date(),
+      mode: 0o644,
+      compress: level !== 0,
+      compressionLevel: level,
+    },
+  );
+  writer.end();
+  const streamed: Buffer<ArrayBufferLike> = await collect(writer.outputStream as AsyncIterable<Buffer>);
+  await writeOutput(
+    archive.full,
+    streamed,
+    false,
+    0o666,
+    ctx.signal,
+  );
+  return textResult("", { archive: input.archive, members: 1 });
+}
+
+async function streamData(input: ZipInput, io: IO): Promise<Buffer<ArrayBufferLike>> {
+  return io.stdin === undefined
+    ? Buffer.from(input.input as string, "utf8")
+    : await collect(io.stdin);
+}
+
+async function createFromPaths(
+  ctx: RunContext,
+  input: ZipInput,
+  requestedPaths: string[],
+  archive: ResolvedTarget,
+): Promise<ToolResult> {
+  const members: Member[] = await collectRequested(ctx, requestedPaths);
+  const entries: { target: ResolvedTarget; boundary: string; }[] = await mapLimit(
+    members,
+    ctx.concurrency,
+    async (member: Member) : Promise<{ target: ResolvedTarget; boundary: string; }> => ({
+      target: await ctx.sandbox.resolveExisting(member.full, { allowRoot: true }),
+      boundary: member.stats.isDirectory() ? member.full : path.dirname(member.full),
+    }),
+    ctx.signal,
+  );
+  await ctx.permission.assert([...entries, { target: archive, boundary: outputBoundary(archive.full) }]);
+
+  const writer: ZipWriter = new ZipWriter();
+  await addMembers(
+    ctx,
+    writer,
+    members,
+    input.level ?? 6,
+  );
+  writer.end();
+  const data: Buffer<ArrayBufferLike> = await collect(writer.outputStream as AsyncIterable<Buffer>);
+  await writeOutput(
+    archive.full,
+    data,
+    false,
+    0o666,
+    ctx.signal,
+  );
+  return textResult("", { archive: input.archive, members: members.length });
+}
+
+async function collectRequested(ctx: RunContext, requestedPaths: string[]): Promise<Member[]> {
+  const members: Member[] = [];
+  for (const requested of requestedPaths) {
+    throwIfAborted(ctx.signal);
+    const target: ResolvedTarget = await ctx.sandbox.resolveExisting(requested, { allowRoot: true });
+    const stats: Stats | BigIntStats = await ctx.sandbox.lstat(target.full, requested);
+    const base: string = path.basename(path.resolve(requested));
+    members.push({
+      name: base,
+      full: target.full,
+      stats,
+    });
+    if (stats.isDirectory()) {
+      await collectMembers(
+        target.full,
+        base,
+        members,
+        ctx.concurrency,
+        ctx.signal,
+      );
+    }
+  }
+  return members;
+}
+
+async function addMembers(ctx: RunContext, writer: ZipWriter, members: Member[], level: number): Promise<void> {
+  for (const member of members) {
+    throwIfAborted(ctx.signal);
+    if (member.stats.isDirectory()) {
+      addDirectory(writer, member);
+    } else if (member.stats.isSymbolicLink()) {
+      await addSymlink(writer, member);
+    } else {
+      addFile(
+        writer,
+        member,
+        level,
+      );
+    }
+  }
+}
+
+function addDirectory(writer: ZipWriter, member: Member): void {
+  const name: string = member.name.split(path.sep).join("/");
+  /* v8 ignore next */
+  writer.addEmptyDirectory(name.endsWith("/") ? name : `${name}/`, {
+    mtime: member.stats.mtime,
+    mode: Number(member.stats.mode) & 0o7777,
+  });
+}
+
+async function addSymlink(writer: ZipWriter, member: Member): Promise<void> {
+  const name: string = member.name.split(path.sep).join("/");
+  writer.addBuffer(
+    Buffer.from(await fs.readlink(member.full)),
+    name,
+    {
+      mtime: member.stats.mtime,
+      mode: 0o120777,
+      compress: true,
+    },
+  );
+}
+
+function addFile(writer: ZipWriter, member: Member, level: number): void {
+  const name: string = member.name.split(path.sep).join("/");
+  writer.addFile(
+    member.full,
+    name,
+    {
+      mtime: member.stats.mtime,
+      mode: Number(member.stats.mode) & 0o7777,
+      compress: level !== 0,
+      compressionLevel: level,
+    },
+  );
+}
 
 export const unzipTool: ToolSpec<UnzipInput> = {
   name: "unzip",
@@ -201,69 +279,24 @@ export const unzipTool: ToolSpec<UnzipInput> = {
       throw fromErrno(error);
     });
     const zip: ZipContents = await openZip(buffer);
-    const names: string[] = [];
     const rootTarget: ResolvedTarget = input.directory === undefined
       ? await resolveOutputTarget(ctx.sandbox, ".")
       : await resolveOutputTarget(ctx.sandbox, input.directory);
     const root: string = rootTarget.full;
     if (input.mode === "list") {
-      for (const entry of zip.entries) {
-        throwIfAborted(ctx.signal);
-        names.push(entry.fileName);
-      }
-      return textResult(names.map((name: string) : string => `${name}\n`).join(""), { archive: input.archive, members: names });
-    }
-    const planned: Array<{
-      entry: yauzl.Entry;
-      name: string;
-      kind: "file" | "directory" | "symlink";
-      target: Awaited<ReturnType<typeof resolveArchiveTarget>>;
-      linkname: string | undefined;
-      mode: number;
-    }> = [];
-    const plannedPaths: Set<string> = new Set<string>();
-    for (const entry of zip.entries) {
-      throwIfAborted(ctx.signal);
-      const name: string | undefined = safeName(entry.fileName);
-      /* v8 ignore next */
-      if (name === undefined) continue;
-      const unixMode: number = entry.externalFileAttributes >>> 16;
-      const hasUnixMode: boolean = unixMode !== 0;
-      const kind: "file" | "directory" | "symlink" = entry.fileName.endsWith("/")
-        ? "directory"
-        : hasUnixMode && (unixMode & 0o170000) === 0o120000
-          ? "symlink"
-          : "file";
-      const mode: number = hasUnixMode ? unixMode & 0o7777 : kind === "directory" ? 0o755 : 0o644;
-      const target: ResolvedTarget = await resolveArchiveTarget(
-        ctx.sandbox,
-        root,
-        path.join(root, name),
-        kind,
+      return listEntries(
+        ctx,
+        input,
+        zip.entries,
       );
-      if (kind !== "directory") {
-        if (input.noOverwrite === true && (plannedPaths.has(target.full) || (await exists(target.full)))) {
-          continue;
-        }
-        if (input.overwrite !== true && (await exists(target.full))) {
-          throw new FsError(`File exists: "${target.full}"`, "exists");
-        }
-      }
-      let linkname: string | undefined;
-      if (kind === "symlink") {
-        linkname = (await collect(await openEntry(zip.file, entry))).toString("utf8");
-        assertSafeLinkTarget(linkname);
-      }
-      plannedPaths.add(target.full);
-      planned.push({
-        entry,
-        name,
-        kind,
-        target,
-        linkname,
-        mode,
-      });
     }
+
+    const planned: PlannedZipEntry[] = await planEntries(
+      ctx,
+      input,
+      zip,
+      root,
+    );
     throwIfAborted(ctx.signal);
     assertArchiveSymlinkPlan(planned);
     await assertArchivePlan(
@@ -272,42 +305,142 @@ export const unzipTool: ToolSpec<UnzipInput> = {
       { target: rootTarget, boundary: root },
     );
     await fs.mkdir(root, { recursive: true });
-    for (const item of planned) {
-      throwIfAborted(ctx.signal);
-      if (item.kind === "directory") {
-        await fs.mkdir(item.target.full, { recursive: true });
-      } else if (item.kind === "symlink") {
-        await fs.mkdir(path.dirname(item.target.full), { recursive: true });
-        await fs.symlink(item.linkname as string, item.target.full);
-      } else {
-        const data: Buffer<ArrayBufferLike> = await collect(await openEntry(zip.file, item.entry));
-        await fs.mkdir(path.dirname(item.target.full), { recursive: true });
-        const mode: number = safeMode(item.mode);
-        await writeOutput(
-          item.target.full,
-          data,
-          false,
-          mode,
-          ctx.signal,
-          mode,
-        );
-      }
-      names.push(item.name);
-    }
-    const directories: { entry: yauzl.Entry; name: string; kind: "file" | "directory" | "symlink"; target: Awaited<ReturnType<typeof resolveArchiveTarget>>; linkname: string | undefined; mode: number; }[] = finalDirectoryPlans(planned);
-    for (const item of directories) {
-      throwIfAborted(ctx.signal);
-      await chmodDirectoryNoFollow(item.target.full, safeDirectoryMode(item.mode));
-    }
+    const names: string[] = await writePlanned(
+      ctx,
+      zip,
+      planned,
+    );
+    await chmodDirectories(ctx, planned);
     zip.file.close();
     return textResult("", { archive: input.archive, members: names });
   },
 };
 
+function listEntries(ctx: RunContext, input: UnzipInput, entries: yauzl.Entry[]): ToolResult {
+  const names: string[] = [];
+  for (const entry of entries) {
+    throwIfAborted(ctx.signal);
+    names.push(entry.fileName);
+  }
+  return textResult(names.map((name: string) : string => `${name}\n`).join(""), { archive: input.archive, members: names });
+}
+
+async function planEntries(
+  ctx: RunContext,
+  input: UnzipInput,
+  zip: ZipContents,
+  root: string,
+): Promise<PlannedZipEntry[]> {
+  const planned: PlannedZipEntry[] = [];
+  const plannedPaths: Set<string> = new Set<string>();
+  for (const entry of zip.entries) {
+    throwIfAborted(ctx.signal);
+    const name: string | undefined = safeName(entry.fileName);
+    /* v8 ignore next */
+    if (name === undefined) continue;
+    const kind: EntryKind = entryKind(entry);
+    const mode: number = entryMode(entry, kind);
+    const target: ArchiveTarget = await resolveArchiveTarget(
+      ctx.sandbox,
+      root,
+      path.join(root, name),
+      kind,
+    );
+    if (kind !== "directory" && await shouldSkip(
+      input,
+      target.full,
+      plannedPaths,
+    )) continue;
+    const linkname: string | undefined = kind === "symlink" ? await readLinkname(zip.file, entry) : undefined;
+    plannedPaths.add(target.full);
+    planned.push({
+      entry,
+      name,
+      kind,
+      target,
+      linkname,
+      mode,
+    });
+  }
+  return planned;
+}
+
+async function readLinkname(file: yauzl.ZipFile, entry: yauzl.Entry): Promise<string> {
+  const linkname: string = (await collect(await openEntry(file, entry))).toString("utf8");
+  assertSafeLinkTarget(linkname);
+  return linkname;
+}
+
+function entryKind(entry: yauzl.Entry): EntryKind {
+  const unixMode: number = entry.externalFileAttributes >>> 16;
+  const hasUnixMode: boolean = unixMode !== 0;
+  return entry.fileName.endsWith("/")
+    ? "directory"
+    : hasUnixMode && (unixMode & 0o170000) === 0o120000
+      ? "symlink"
+      : "file";
+}
+
+function entryMode(entry: yauzl.Entry, kind: EntryKind): number {
+  const unixMode: number = entry.externalFileAttributes >>> 16;
+  return unixMode !== 0 ? unixMode & 0o7777 : kind === "directory" ? 0o755 : 0o644;
+}
+
+async function shouldSkip(input: UnzipInput, full: string, plannedPaths: Set<string>): Promise<boolean> {
+  if (input.noOverwrite === true && (plannedPaths.has(full) || (await exists(full)))) return true;
+  if (input.overwrite !== true && (await exists(full))) {
+    throw new FsError(`File exists: "${full}"`, "exists");
+  }
+  return false;
+}
+
+async function writePlanned(ctx: RunContext, zip: ZipContents, planned: PlannedZipEntry[]): Promise<string[]> {
+  const names: string[] = [];
+  for (const item of planned) {
+    throwIfAborted(ctx.signal);
+    await writePlannedEntry(
+      ctx,
+      zip,
+      item,
+    );
+    names.push(item.name);
+  }
+  return names;
+}
+
+async function writePlannedEntry(ctx: RunContext, zip: ZipContents, item: PlannedZipEntry): Promise<void> {
+  if (item.kind === "directory") {
+    await fs.mkdir(item.target.full, { recursive: true });
+  } else if (item.kind === "symlink") {
+    await fs.mkdir(path.dirname(item.target.full), { recursive: true });
+    await fs.symlink(item.linkname as string, item.target.full);
+  } else {
+    const data: Buffer<ArrayBufferLike> = await collect(await openEntry(zip.file, item.entry));
+    await fs.mkdir(path.dirname(item.target.full), { recursive: true });
+    const mode: number = safeMode(item.mode);
+    await writeOutput(
+      item.target.full,
+      data,
+      false,
+      mode,
+      ctx.signal,
+      mode,
+    );
+  }
+}
+
+async function chmodDirectories(ctx: RunContext, planned: PlannedZipEntry[]): Promise<void> {
+  const directories: PlannedZipEntry[] = finalDirectoryPlans(planned);
+  for (const item of directories) {
+    throwIfAborted(ctx.signal);
+    await chmodDirectoryNoFollow(item.target.full, safeDirectoryMode(item.mode));
+  }
+}
+
 async function collectMembers(
   full: string,
   name: string,
-  members: Array<{ name: string; full: string; stats: Awaited<ReturnType<typeof fs.lstat>> }>,
+  members: Member[],
   concurrency: number,
   signal: AbortSignal,
 ): Promise<void> {

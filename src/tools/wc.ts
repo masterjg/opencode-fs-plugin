@@ -32,6 +32,17 @@ interface Counts {
   maxLine: number;
 }
 
+interface Target {
+  requested: string;
+  full: string;
+  target: ResolvedTarget;
+}
+
+interface NamedCounts {
+  name: string;
+  counts: Counts;
+}
+
 export const wcTool: ToolSpec<Input> = {
   name: "wc",
   description:
@@ -42,58 +53,76 @@ export const wcTool: ToolSpec<Input> = {
   mutates: false,
   async run(ctx: RunContext, input: { paths?: string[]; lines?: boolean; bytes?: boolean; words?: boolean; chars?: boolean; maxLineLength?: boolean; }, io: IO) : Promise<ToolResult> {
     const paths: string[] = input.paths ?? [];
-    const targets: Array<{ requested: string; full: string; target: ResolvedTarget }> = [];
-    for (const requested of paths) {
-      const target: ResolvedTarget = await ctx.sandbox.resolveFollow(requested);
-      targets.push({
-        requested,
-        full: target.full,
-        target,
-      });
-    }
-    if (targets.length > 0) {
-      await ctx.permission.assert(targets.map(({ target }: { requested: string; full: string; target: ResolvedTarget; }) : { target: ResolvedTarget; boundary: string; } => ({ target, boundary: target.full })));
-    }
-
-    const results: Array<{ name: string; counts: Counts }> = [];
-    if (targets.length === 0) {
-      results.push({ name: "", counts: count(await collect(await inputStream([], io.stdin))) });
-    } else {
-      for (const target of targets) {
-        results.push({ name: target.requested, counts: count(await collect(readFiles([target.full]))) });
-      }
-    }
-
-    const total: { lines: number; words: number; bytes: number; chars: number; maxLine: number; } = results.reduce(
-      (sum: { lines: number; words: number; bytes: number; chars: number; maxLine: number; }, result: { name: string; counts: Counts; }) : { lines: number; words: number; bytes: number; chars: number; maxLine: number; } => ({
-        lines: sum.lines + result.counts.lines,
-        words: sum.words + result.counts.words,
-        bytes: sum.bytes + result.counts.bytes,
-        chars: sum.chars + result.counts.chars,
-        maxLine: Math.max(sum.maxLine, result.counts.maxLine),
-      }),
-      {
-        lines: 0,
-        words: 0,
-        bytes: 0,
-        chars: 0,
-        maxLine: 0,
-      },
+    const targets: Target[] = await resolveTargets(ctx, paths);
+    const results: NamedCounts[] = await measureTargets(
+      targets,
+      io,
     );
+    const total: Counts = sumCounts(results);
     if (results.length > 1) results.push({ name: "total", counts: total });
 
-    const any: boolean | undefined = input.lines || input.words || input.bytes || input.chars || input.maxLineLength;
-    const rows: string[] = results.map((result: { name: string; counts: Counts; }) : string => format(
+    const defaults: boolean = !wantsAny(input);
+    const rows: string[] = results.map((result: NamedCounts) : string => format(
       result.counts,
       result.name,
       input,
-      !any,
+      defaults,
     ),
     );
     /* v8 ignore next */
     return textResult(rows.join("\n") + (rows.length > 0 ? "\n" : ""), { total });
   },
 };
+
+async function resolveTargets(ctx: RunContext, paths: string[]): Promise<Target[]> {
+  const targets: Target[] = [];
+  for (const requested of paths) {
+    const target: ResolvedTarget = await ctx.sandbox.resolveFollow(requested);
+    targets.push({
+      requested,
+      full: target.full,
+      target,
+    });
+  }
+  if (targets.length > 0) {
+    await ctx.permission.assert(targets.map(({ target }: Target) : { target: ResolvedTarget; boundary: string; } => ({ target, boundary: target.full })));
+  }
+  return targets;
+}
+
+async function measureTargets(targets: Target[], io: IO): Promise<NamedCounts[]> {
+  if (targets.length === 0) {
+    return [{ name: "", counts: count(await collect(await inputStream([], io.stdin))) }];
+  }
+  const results: NamedCounts[] = [];
+  for (const target of targets) {
+    results.push({ name: target.requested, counts: count(await collect(readFiles([target.full]))) });
+  }
+  return results;
+}
+
+function sumCounts(results: NamedCounts[]): Counts {
+  return results.reduce(
+    (sum: Counts, result: NamedCounts) : Counts => ({
+      lines: sum.lines + result.counts.lines,
+      words: sum.words + result.counts.words,
+      bytes: sum.bytes + result.counts.bytes,
+      chars: sum.chars + result.counts.chars,
+      maxLine: Math.max(sum.maxLine, result.counts.maxLine),
+    }),
+    {
+      lines: 0,
+      words: 0,
+      bytes: 0,
+      chars: 0,
+      maxLine: 0,
+    },
+  );
+}
+
+function wantsAny(input: Input): boolean {
+  return input.lines === true || input.words === true || input.bytes === true || input.chars === true || input.maxLineLength === true;
+}
 
 function count(data: Buffer): Counts {
   const text: string = data.toString("utf8");
@@ -111,12 +140,25 @@ function count(data: Buffer): Counts {
   };
 }
 
+function columns(counts: Counts, input: Input, defaults: boolean): Array<[boolean, number]> {
+  return [
+    [defaults || input.lines === true, counts.lines],
+    [defaults || input.words === true, counts.words],
+    [defaults || input.bytes === true, counts.bytes],
+    [input.chars === true, counts.chars],
+    [input.maxLineLength === true, counts.maxLine],
+  ];
+}
+
 function format(counts: Counts, name: string, input: Input, defaults: boolean): string {
   const values: number[] = [];
-  if (defaults || input.lines === true) values.push(counts.lines);
-  if (defaults || input.words === true) values.push(counts.words);
-  if (defaults || input.bytes === true) values.push(counts.bytes);
-  if (input.chars === true) values.push(counts.chars);
-  if (input.maxLineLength === true) values.push(counts.maxLine);
+  const entries: Array<[boolean, number]> = columns(
+    counts,
+    input,
+    defaults,
+  );
+  for (const [enabled, value] of entries) {
+    if (enabled) values.push(value);
+  }
   return `${values.map((value: number) : string => String(value).padStart(7)).join(" ")}${name === "" ? "" : ` ${name}`}`;
 }

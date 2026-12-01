@@ -44,10 +44,34 @@ export const unameTool: ToolSpec<Input> = {
 
 function values(input: Input, all: boolean): string[] {
   const output: string[] = [];
-  if (all || input.kernel === true) output.push(os.type());
-  if (all || input.nodename === true) output.push(os.hostname());
-  if (all || input.release === true) output.push(os.release());
-  if (all || input.version === true) output.push(os.version());
-  if (all || input.machine === true) output.push(os.machine());
+  appendValue(
+    output,
+    all || input.kernel === true,
+    os.type,
+  );
+  appendValue(
+    output,
+    all || input.nodename === true,
+    os.hostname,
+  );
+  appendValue(
+    output,
+    all || input.release === true,
+    os.release,
+  );
+  appendValue(
+    output,
+    all || input.version === true,
+    os.version,
+  );
+  appendValue(
+    output,
+    all || input.machine === true,
+    os.machine,
+  );
   return output;
+}
+
+function appendValue(output: string[], enabled: boolean, read: () => string): void {
+  if (enabled) output.push(read());
 }

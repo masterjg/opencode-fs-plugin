@@ -25,6 +25,17 @@ const Schema: TObject<{ paths: TOptional<TArray<TString>>; set1: TString; set2: 
 
 type Input = Static<typeof Schema>;
 
+interface Target {
+  requested: string;
+  full: string;
+  target: ResolvedTarget;
+}
+
+interface TranslateOptions {
+  delete: boolean;
+  squeeze: boolean;
+}
+
 export const trTool: ToolSpec<Input> = {
   name: "tr",
   description:
@@ -34,44 +45,69 @@ export const trTool: ToolSpec<Input> = {
   mutates: false,
   async run(ctx: RunContext, input: { paths?: string[]; complement?: boolean; delete?: boolean; set2?: string; squeeze?: boolean; set1: string; }, io: IO) : Promise<ToolResult> {
     const paths: string[] = input.paths ?? [];
-    const targets: Array<{ requested: string; full: string; target: ResolvedTarget }> = [];
-    for (const requested of paths) {
-      const target: ResolvedTarget = await ctx.sandbox.resolveFollow(requested);
-      targets.push({
-        requested,
-        full: target.full,
-        target,
-      });
-    }
-    if (targets.length > 0) {
-      await ctx.permission.assert(targets.map(({ target }: { requested: string; full: string; target: ResolvedTarget; }) : { target: ResolvedTarget; boundary: string; } => ({ target, boundary: target.full })));
-    }
-
+    const targets: Target[] = await resolveTargets(ctx, paths);
     const source: string[] = input.complement === true ? complement(expandSet(input.set1)) : expandSet(input.set1);
     const replacement: string[] = input.set2 === undefined ? [] : expandSet(input.set2);
+    const options: TranslateOptions = {
+      delete: input.delete === true,
+      squeeze: input.squeeze === true,
+    };
     const output: string[] = [];
-    const lineStream: AsyncIterable<{ text: string; newline: boolean; }> = lines(inputStream(targets.map((target: { requested: string; full: string; target: ResolvedTarget; }) : string => target.full), io.stdin));
+    const lineStream: AsyncIterable<{ text: string; newline: boolean; }> = lines(inputStream(targets.map((target: Target) : string => target.full), io.stdin));
     for await (const line of lineStream) {
-      let text: string = "";
-      let previous: string = "";
-      const chars: string[] = [...line.text];
-      for (const char of chars) {
-        if (input.delete === true) {
-          if (source.includes(char)) continue;
-          text += char;
-        } else {
-          const index: number = source.indexOf(char);
-          const mapped: string = index >= 0 && replacement.length > 0 ? replacement[Math.min(index, replacement.length - 1)] as string : char;
-          if (input.squeeze === true && mapped === previous && source.includes(char)) continue;
-          text += mapped;
-          previous = mapped;
-        }
-      }
-      output.push(text);
+      output.push(translateLine(
+        line.text,
+        source,
+        replacement,
+        options,
+      ));
     }
     return textResult(output.map((line: string) : string => `${line}\n`).join(""), { lines: output.length });
   },
 };
+
+async function resolveTargets(ctx: RunContext, paths: string[]): Promise<Target[]> {
+  const targets: Target[] = [];
+  for (const requested of paths) {
+    const target: ResolvedTarget = await ctx.sandbox.resolveFollow(requested);
+    targets.push({
+      requested,
+      full: target.full,
+      target,
+    });
+  }
+  if (targets.length > 0) {
+    await ctx.permission.assert(targets.map(({ target }: Target) : { target: ResolvedTarget; boundary: string; } => ({ target, boundary: target.full })));
+  }
+  return targets;
+}
+
+function translateLine(text: string, source: string[], replacement: string[], options: TranslateOptions): string {
+  let output: string = "";
+  let previous: string = "";
+  const chars: string[] = [...text];
+  for (const char of chars) {
+    if (options.delete) {
+      if (source.includes(char)) continue;
+      output += char;
+      continue;
+    }
+    const mapped: string = mapChar(
+      char,
+      source,
+      replacement,
+    );
+    if (options.squeeze && mapped === previous && source.includes(char)) continue;
+    output += mapped;
+    previous = mapped;
+  }
+  return output;
+}
+
+function mapChar(char: string, source: string[], replacement: string[]): string {
+  const index: number = source.indexOf(char);
+  return index >= 0 && replacement.length > 0 ? replacement[Math.min(index, replacement.length - 1)] as string : char;
+}
 
 /**
  * Expands a tr character set expression.
@@ -81,33 +117,65 @@ export const trTool: ToolSpec<Input> = {
  */
 export function expandSet(value: string): string[] {
   const output: string[] = [];
-  for (let index: number = 0; index < value.length; index++) {
-    const char: string = value[index] as string;
-    if (char === "\\") {
-      const next: string | undefined = value[++index];
-      if (next === undefined) throw new FsError("trailing escape in set.", "invalid");
-      /* v8 ignore next */
-      output.push(next === "n" ? "\n" : next === "t" ? "\t" : next === "r" ? "\r" : next);
-      continue;
-    }
-    if (char === "[" && value[index + 1] === ":") {
-      const end: number = value.indexOf(":]", index + 2);
-      if (end < 0) throw new FsError("unterminated character class.", "invalid");
-      output.push(...characterClass(value.slice(index + 2, end)));
-      index = end + 1;
-      continue;
-    }
-    if (value[index + 1] === "-" && value[index + 2] !== undefined) {
-      const start: number = char.codePointAt(0) as number;
-      const end: number = value.codePointAt(index + 2) as number;
-      if (end < start) throw new FsError("invalid set range.", "invalid");
-      for (let code: number = start; code <= end; code++) output.push(String.fromCodePoint(code));
-      index += 2;
-      continue;
-    }
-    output.push(char);
+  let index: number = 0;
+  while (index < value.length) {
+    index += expandAt(
+      value,
+      index,
+      output,
+    );
   }
   return output;
+}
+
+function expandAt(value: string, index: number, output: string[]): number {
+  const char: string = value[index] as string;
+  if (char === "\\") {
+    return expandEscape(
+      value,
+      index,
+      output,
+    );
+  }
+  if (char === "[" && value[index + 1] === ":") {
+    return expandClass(
+      value,
+      index,
+      output,
+    );
+  }
+  if (value[index + 1] === "-" && value[index + 2] !== undefined) {
+    expandRange(
+      value,
+      index,
+      output,
+    );
+    return 3;
+  }
+  output.push(char);
+  return 1;
+}
+
+function expandEscape(value: string, index: number, output: string[]): number {
+  const next: string | undefined = value[index + 1];
+  if (next === undefined) throw new FsError("trailing escape in set.", "invalid");
+  /* v8 ignore next */
+  output.push(next === "n" ? "\n" : next === "t" ? "\t" : next === "r" ? "\r" : next);
+  return 2;
+}
+
+function expandClass(value: string, index: number, output: string[]): number {
+  const end: number = value.indexOf(":]", index + 2);
+  if (end < 0) throw new FsError("unterminated character class.", "invalid");
+  output.push(...characterClass(value.slice(index + 2, end)));
+  return end + 2 - index;
+}
+
+function expandRange(value: string, index: number, output: string[]): void {
+  const start: number = (value[index] as string).codePointAt(0) as number;
+  const end: number = value.codePointAt(index + 2) as number;
+  if (end < start) throw new FsError("invalid set range.", "invalid");
+  for (let code: number = start; code <= end; code++) output.push(String.fromCodePoint(code));
 }
 
 function characterClass(name: string): string[] {

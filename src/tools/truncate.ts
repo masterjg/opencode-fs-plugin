@@ -28,6 +28,8 @@ const Schema: TObject<{ paths: TArray<TString>; size: TOptional<TString>; refere
 
 type Input = Static<typeof Schema>;
 
+type FileStats = Awaited<ReturnType<typeof fs.lstat>>;
+
 export const truncateTool: ToolSpec<Input> = {
   name: "truncate",
   description:
@@ -37,70 +39,121 @@ export const truncateTool: ToolSpec<Input> = {
   pipeable: false,
   mutates: true,
   async run(ctx: RunContext, input: { reference?: string; noDereference?: boolean; size?: string; noCreate?: boolean; paths: string[]; }) : Promise<ToolResult> {
-    if (input.size === undefined && input.reference === undefined) {
-      throw new FsError("size or reference is required.", "invalid");
-    }
-    let referenceSize: number | undefined;
-    if (input.reference !== undefined) {
-      const reference: ResolvedTarget = await ctx.sandbox.resolveFollow(input.reference);
-      await ctx.permission.assert([{ target: reference, boundary: ctx.sandbox.boundaryFor(reference.full, "file") }]);
-      const stats: Stats | BigIntStats = await ctx.sandbox.lstat(reference.full, input.reference);
-      referenceSize = num(stats.size);
-    }
-
+    assertSizeInput(input);
+    const referenceSize: number = (await referenceSizeOf(ctx, input)) ?? 0;
     const changed: string[] = [];
     for (const requested of input.paths) {
-      const target: ResolvedTarget = input.noDereference === true
-        ? await ctx.sandbox.resolveForCreate(requested)
-        : await ctx.sandbox.resolveForWrite(requested);
-      let stats: Awaited<ReturnType<typeof fs.lstat>> | undefined;
-      try {
-        stats = await ctx.sandbox.lstat(target.full, requested);
-      } catch (error: unknown) {
-        /* v8 ignore next 2 */
-        if (!(error instanceof FsError) || error.code !== "not-found") throw error;
-      }
-      await ctx.permission.assert([{
-        target,
-        boundary: ctx.sandbox.boundaryFor(target.full, stats?.isDirectory() === true ? "directory" : "file"),
-      }]);
-      if (stats === undefined) {
-        /* v8 ignore next */
-        if (input.noCreate === true) continue;
-        /* v8 ignore next 10 */
-        try {
-          const handle: fs.FileHandle = await fs.open(target.full, "a");
-          await handle.close();
-          stats = await ctx.sandbox.lstat(target.full, requested);
-        } catch (openError: unknown) {
-          /* v8 ignore next */
-          throw fromErrno(openError);
-        }
-      }
-
-      /* v8 ignore next 2 */
-      const desired: number = input.size === undefined ? (referenceSize ?? 0) : relativeSize(num(stats.size), input.size);
-      if (desired < 0) throw new FsError(`Size is negative: ${desired}`, "invalid");
-      try {
-        if (input.noDereference === true) {
-          const handle: fs.FileHandle = await fs.open(target.full, constants.O_WRONLY | constants.O_NOFOLLOW);
-          try {
-            await handle.truncate(desired);
-          } finally {
-            await handle.close();
-          }
-        } else {
-          await fs.truncate(target.full, desired);
-        }
-      } catch (error: unknown) {
-        /* v8 ignore next */
-        throw fromErrno(error);
-      }
-      changed.push(requested);
+      if (await truncateOne(
+        ctx,
+        requested,
+        input,
+        referenceSize,
+      )) changed.push(requested);
     }
     return textResult("", { changed });
   },
 };
+
+function assertSizeInput(input: Input): void {
+  if (input.size === undefined && input.reference === undefined) {
+    throw new FsError("size or reference is required.", "invalid");
+  }
+}
+
+async function referenceSizeOf(ctx: RunContext, input: Input): Promise<number | undefined> {
+  if (input.reference === undefined) return undefined;
+  const reference: ResolvedTarget = await ctx.sandbox.resolveFollow(input.reference);
+  await ctx.permission.assert([{ target: reference, boundary: ctx.sandbox.boundaryFor(reference.full, "file") }]);
+  const stats: Stats | BigIntStats = await ctx.sandbox.lstat(reference.full, input.reference);
+  return num(stats.size);
+}
+
+async function truncateOne(
+  ctx: RunContext,
+  requested: string,
+  input: Input,
+  referenceSize: number,
+): Promise<boolean> {
+  const target: ResolvedTarget = input.noDereference === true
+    ? await ctx.sandbox.resolveForCreate(requested)
+    : await ctx.sandbox.resolveForWrite(requested);
+  let stats: FileStats | undefined = await lstatOptional(
+    ctx,
+    target.full,
+    requested,
+  );
+  await ctx.permission.assert([{
+    target,
+    boundary: ctx.sandbox.boundaryFor(target.full, stats?.isDirectory() === true ? "directory" : "file"),
+  }]);
+  if (stats === undefined) {
+    /* v8 ignore next */
+    if (input.noCreate === true) return false;
+    stats = await createTarget(
+      ctx,
+      target.full,
+      requested,
+    );
+  }
+
+  /* v8 ignore next 2 */
+  const desired: number = desiredSize(
+    num(stats.size),
+    input.size,
+    referenceSize,
+  );
+  if (desired < 0) throw new FsError(`Size is negative: ${desired}`, "invalid");
+  await applyTruncate(
+    target.full,
+    desired,
+    input.noDereference === true,
+  );
+  return true;
+}
+
+async function lstatOptional(ctx: RunContext, full: string, requested: string): Promise<FileStats | undefined> {
+  try {
+    return await ctx.sandbox.lstat(full, requested);
+  } catch (error: unknown) {
+    /* v8 ignore next 2 */
+    if (!(error instanceof FsError) || error.code !== "not-found") throw error;
+    return undefined;
+  }
+}
+
+async function createTarget(ctx: RunContext, full: string, requested: string): Promise<FileStats> {
+  /* v8 ignore next 10 */
+  try {
+    const handle: fs.FileHandle = await fs.open(full, "a");
+    await handle.close();
+    return await ctx.sandbox.lstat(full, requested);
+  } catch (openError: unknown) {
+    /* v8 ignore next */
+    throw fromErrno(openError);
+  }
+}
+
+async function applyTruncate(full: string, desired: number, noDereference: boolean): Promise<void> {
+  try {
+    if (noDereference) {
+      const handle: fs.FileHandle = await fs.open(full, constants.O_WRONLY | constants.O_NOFOLLOW);
+      try {
+        await handle.truncate(desired);
+      } finally {
+        await handle.close();
+      }
+    } else {
+      await fs.truncate(full, desired);
+    }
+  } catch (error: unknown) {
+    /* v8 ignore next */
+    throw fromErrno(error);
+  }
+}
+
+function desiredSize(current: number, size: string | undefined, referenceSize: number): number {
+  return size === undefined ? referenceSize : relativeSize(current, size);
+}
 
 function relativeSize(current: number, value: string): number {
   const sign: 0 | 1 | -1 = value.startsWith("+") ? 1 : value.startsWith("-") ? -1 : 0;

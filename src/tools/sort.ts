@@ -41,6 +41,12 @@ const Schema: TObject<{ paths: TOptional<TArray<TString>>; numeric: TOptional<TB
 
 type Input = Static<typeof Schema>;
 
+interface Target {
+  requested: string;
+  full: string;
+  target: ResolvedTarget;
+}
+
 export const sortTool: ToolSpec<Input> = {
   name: "sort",
   description:
@@ -52,41 +58,17 @@ export const sortTool: ToolSpec<Input> = {
   async run(ctx: RunContext, input: { reverse?: boolean; keys?: string[]; paths?: string[]; ignoreCase?: boolean; separator?: string; zeroTerminated?: boolean; numeric?: boolean; generalNumeric?: boolean; humanNumeric?: boolean; version?: boolean; unique?: boolean; dictionary?: boolean; ignoreNonPrinting?: boolean; ignoreLeadingBlanks?: boolean; stable?: boolean; check?: boolean; checkQuiet?: boolean; field?: number; }, io: IO) : Promise<ToolResult> {
     const keys: KeySpec[] | undefined = input.keys === undefined ? undefined : input.keys.map(parseKey);
     const paths: string[] = input.paths ?? [];
-    const targets: Array<{ requested: string; full: string; target: ResolvedTarget }> = [];
-    for (const requested of paths) {
-      const target: ResolvedTarget = await ctx.sandbox.resolveFollow(requested);
-      targets.push({
-        requested,
-        full: target.full,
-        target,
-      });
-    }
-    if (targets.length > 0) {
-      await ctx.permission.assert(targets.map(({ target }: { requested: string; full: string; target: ResolvedTarget; }) : { target: ResolvedTarget; boundary: string; } => ({ target, boundary: target.full })));
-    }
-
-    const stream: AsyncGenerator<Buffer<ArrayBufferLike>, void, unknown> = inputStream(targets.map((target: { requested: string; full: string; target: ResolvedTarget; }) : string => target.full), io.stdin);
+    const targets: Target[] = await resolveTargets(ctx, paths);
+    const stream: AsyncGenerator<Buffer<ArrayBufferLike>, void, unknown> = inputStream(targets.map((target: Target) : string => target.full), io.stdin);
     const separator: "\n" | "\0" = input.zeroTerminated === true ? "\0" : "\n";
-    const rows: string[] = [];
-    const recordsStream: AsyncIterable<string> = records(stream, separator);
-    for await (const record of recordsStream) rows.push(record);
+    const rows: string[] = await readRecords(stream, separator);
 
     if (input.check === true || input.checkQuiet === true) {
-      for (let index: number = 1; index < rows.length; index++) {
-        if (compare(
-          rows[index - 1] as string,
-          rows[index] as string,
-          input,
-          keys,
-        ) > 0) {
-          return textResult(
-            input.checkQuiet === true ? "" : `sort: disorder at line ${index + 1}\n`,
-            { checked: false, line: index + 1 },
-            1,
-          );
-        }
-      }
-      return textResult("", { checked: true });
+      return checkRows(
+        rows,
+        input,
+        keys,
+      );
     }
 
     rows.sort((a: string, b: string) : number => compare(
@@ -103,6 +85,47 @@ export const sortTool: ToolSpec<Input> = {
     );
   },
 };
+
+async function resolveTargets(ctx: RunContext, paths: string[]): Promise<Target[]> {
+  const targets: Target[] = [];
+  for (const requested of paths) {
+    const target: ResolvedTarget = await ctx.sandbox.resolveFollow(requested);
+    targets.push({
+      requested,
+      full: target.full,
+      target,
+    });
+  }
+  if (targets.length > 0) {
+    await ctx.permission.assert(targets.map(({ target }: Target) : { target: ResolvedTarget; boundary: string; } => ({ target, boundary: target.full })));
+  }
+  return targets;
+}
+
+async function readRecords(stream: AsyncIterable<Buffer>, separator: string): Promise<string[]> {
+  const rows: string[] = [];
+  const recordsStream: AsyncIterable<string> = records(stream, separator);
+  for await (const record of recordsStream) rows.push(record);
+  return rows;
+}
+
+function checkRows(rows: string[], input: Input, keys: KeySpec[] | undefined): ToolResult {
+  for (let index: number = 1; index < rows.length; index++) {
+    if (compare(
+      rows[index - 1] as string,
+      rows[index] as string,
+      input,
+      keys,
+    ) > 0) {
+      return textResult(
+        input.checkQuiet === true ? "" : `sort: disorder at line ${index + 1}\n`,
+        { checked: false, line: index + 1 },
+        1,
+      );
+    }
+  }
+  return textResult("", { checked: true });
+}
 
 async function* records(
   stream: AsyncIterable<Buffer>,
@@ -142,30 +165,59 @@ function parseKey(value: string): KeySpec {
 }
 
 function compare(a: string, b: string, input: Input, keys?: KeySpec[]): number {
-  if (keys !== undefined && keys.length > 0) {
-    for (const spec of keys) {
-      const result: number = compareKey(
-        a,
-        b,
-        spec,
-        input,
-      );
-      if (result !== 0) return result;
-    }
-  } else {
+  const result: number = comparePrimary(
+    a,
+    b,
+    input,
+    keys,
+  );
+  if (result !== 0) return result;
+  return compareWholeLine(
+    a,
+    b,
+    input,
+  );
+}
+
+function comparePrimary(a: string, b: string, input: Input, keys?: KeySpec[]): number {
+  if (keys === undefined || keys.length === 0) {
     const result: number = compareValue(
       key(a, input),
       key(b, input),
       input,
     );
-    if (result !== 0) return input.reverse === true ? -result : result;
+    return result === 0 ? 0 : applyReverse(result, input);
   }
+  return compareKeys(
+    a,
+    b,
+    keys,
+    input,
+  );
+}
 
-  if (input.stable !== true) {
-    const result: number = a.localeCompare(b);
-    return result === 0 ? 0 : input.reverse === true ? -result : result;
+function compareKeys(a: string, b: string, keys: KeySpec[], input: Input): number {
+  let result: number = 0;
+  for (const spec of keys) {
+    if (result !== 0) break;
+    result = compareKey(
+      a,
+      b,
+      spec,
+      input,
+    );
   }
-  return 0;
+  return result;
+}
+
+function applyReverse(result: number, input: Input): number {
+  return input.reverse === true ? -result : result;
+}
+
+function compareWholeLine(a: string, b: string, input: Input): number {
+  if (input.stable === true) return 0;
+  const result: number = a.localeCompare(b);
+  return result === 0 ? 0 : applyReverse(result, input);
 }
 
 function compareKey(a: string, b: string, spec: KeySpec, input: Input): number {
@@ -191,41 +243,66 @@ function compareKey(a: string, b: string, spec: KeySpec, input: Input): number {
 }
 
 function keyText(value: string, spec: KeySpec, input: Input): string {
-  const fields: string[] = input.separator === undefined ? value.split(/\s+/) : value.split(input.separator);
-  const joined: string = fields
-    .slice(spec.startField - 1, spec.endField ?? fields.length)
-    .join(input.separator ?? " ");
-  let text: string = joined;
+  let text: string = selectFields(
+    value,
+    spec,
+    input,
+  );
   if (spec.startChar !== undefined) text = text.slice(Math.max(0, spec.startChar - 1));
   if (spec.endChar !== undefined) text = text.slice(0, Math.max(0, spec.endChar));
   if (spec.modifiers.has("b") || input.ignoreLeadingBlanks === true) text = text.trimStart();
   return text;
 }
 
+function selectFields(value: string, spec: KeySpec, input: Input): string {
+  const fields: string[] = input.separator === undefined ? value.split(/\s+/) : value.split(input.separator);
+  return fields
+    .slice(spec.startField - 1, spec.endField ?? fields.length)
+    .join(input.separator ?? " ");
+}
+
+function enabled(spec: KeySpec | undefined, modifier: string, global: boolean): boolean {
+  return spec?.modifiers.has(modifier) === true || global;
+}
+
 function compareValue(left: string, right: string, input: Input, spec?: KeySpec): number {
-  if (spec?.modifiers.has("V") === true || input.version === true) {
+  if (enabled(
+    spec,
+    "V",
+    input.version === true,
+  )) {
     return versionCompare(left, right);
   }
-  if (spec?.modifiers.has("g") === true || input.generalNumeric === true) {
+  if (enabled(
+    spec,
+    "g",
+    input.generalNumeric === true,
+  )) {
     return numeric(left) - numeric(right);
   }
-  if (spec?.modifiers.has("h") === true || input.humanNumeric === true) {
+  if (enabled(
+    spec,
+    "h",
+    input.humanNumeric === true,
+  )) {
     return humanNumeric(left) - humanNumeric(right);
   }
-  if (spec?.modifiers.has("n") === true || input.numeric === true) {
+  if (enabled(
+    spec,
+    "n",
+    input.numeric === true,
+  )) {
     return numeric(left) - numeric(right);
   }
-  const leftText: string = normalizeText(
+  return normalizeText(
     left,
     input,
     spec,
-  );
-  const rightText: string = normalizeText(
+  ).localeCompare(normalizeText(
     right,
     input,
     spec,
-  );
-  return leftText.localeCompare(rightText);
+  ));
 }
 
 function key(value: string, input: Input): string {
@@ -239,18 +316,47 @@ function key(value: string, input: Input): string {
 }
 
 function normalizeText(value: string, input: Input, spec?: KeySpec): string {
-  let text: string = value;
-  if (spec?.modifiers.has("i") === true || input.ignoreNonPrinting === true) {
-    // eslint-disable-next-line no-control-regex -- `sort -i` removes non-printing bytes by definition
-    text = text.replaceAll(/[\x00-\x08\x0b-\x1f\x7f]/g, "");
-  }
-  if (spec?.modifiers.has("d") === true || input.dictionary === true) {
-    text = text.replaceAll(/[^A-Za-z0-9\s]/g, "");
-  }
-  if (spec?.modifiers.has("f") === true || input.ignoreCase === true) {
-    text = text.toLowerCase();
-  }
-  return text;
+  let text: string = stripNonPrinting(
+    value,
+    input,
+    spec,
+  );
+  text = stripDictionary(
+    text,
+    input,
+    spec,
+  );
+  return foldCase(
+    text,
+    input,
+    spec,
+  );
+}
+
+function stripNonPrinting(value: string, input: Input, spec?: KeySpec): string {
+  if (!enabled(
+    spec,
+    "i",
+    input.ignoreNonPrinting === true,
+  )) return value;
+  // eslint-disable-next-line no-control-regex -- `sort -i` removes non-printing bytes by definition
+  return value.replaceAll(/[\x00-\x08\x0b-\x1f\x7f]/g, "");
+}
+
+function stripDictionary(value: string, input: Input, spec?: KeySpec): string {
+  return enabled(
+    spec,
+    "d",
+    input.dictionary === true,
+  ) ? value.replaceAll(/[^A-Za-z0-9\s]/g, "") : value;
+}
+
+function foldCase(value: string, input: Input, spec?: KeySpec): string {
+  return enabled(
+    spec,
+    "f",
+    input.ignoreCase === true,
+  ) ? value.toLowerCase() : value;
 }
 
 function numeric(value: string): number {
@@ -272,19 +378,17 @@ function versionCompare(left: string, right: string): number {
   const rightParts: [] | RegExpMatchArray = right.match(/\d+|\D+/g) ?? [];
   const length: number = Math.max(leftParts.length, rightParts.length);
   for (let index: number = 0; index < length; index++) {
-    const a: string | undefined = leftParts[index];
-    const b: string | undefined = rightParts[index];
-    /* v8 ignore next */
-    if (a === undefined) return -1;
-    /* v8 ignore next */
-    if (b === undefined) return 1;
-    if (/^\d+$/.test(a) && /^\d+$/.test(b)) {
-      const difference: number = Number(a) - Number(b);
-      if (difference !== 0) return difference;
-    } else {
-      const result: number = a.localeCompare(b);
-      if (result !== 0) return result;
-    }
+    const result: number = compareVersionPart(leftParts[index], rightParts[index]);
+    if (result !== 0) return result;
   }
   return 0;
+}
+
+function compareVersionPart(a: string | undefined, b: string | undefined): number {
+  /* v8 ignore next */
+  if (a === undefined) return -1;
+  /* v8 ignore next */
+  if (b === undefined) return 1;
+  if (/^\d+$/.test(a) && /^\d+$/.test(b)) return Number(a) - Number(b);
+  return a.localeCompare(b);
 }
