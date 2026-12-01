@@ -1,8 +1,10 @@
 import { afterEach, describe, expect, it } from "vitest";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
+import type { Dirent } from "node:fs";
 import { FsError } from "../../src/core/errors.js";
 import { Sandbox } from "../../src/core/sandbox.js";
+import type { ResolvedTarget } from "../../src/core/sandbox.js";
 import { makeOutside, makeRoot } from "../helpers.js";
 
 const roots: string[] = [];
@@ -142,5 +144,34 @@ describe("Sandbox", () : void => {
     await fs.symlink(path.join(root, "missing"), link);
     await expect(sb.resolveFollow("broken")).rejects.toMatchObject({ code: "not-found" });
     expect(await sb.exists(link)).toBe(true);
+  });
+
+  it("maps non-missing resolution failures", async () : Promise<void> => {
+    const { root, sb }: { root: string; sb: Sandbox; } = await sandbox();
+    const file: string = path.join(root, "plain.txt");
+    await fs.writeFile(file, "x");
+    const loop: string = path.join(root, "loop");
+    await fs.symlink("loop", loop);
+    await expect(sb.resolveFollow("loop/inner")).rejects.toMatchObject({ code: "access" });
+    await expect(sb.resolveExisting("loop/inner")).rejects.toMatchObject({ code: "access" });
+    await expect(sb.resolveForWrite("loop/inner")).rejects.toMatchObject({ code: "access" });
+    await expect(sb.stat(path.join(root, "loop/inner"))).rejects.toMatchObject({ code: "access" });
+    await expect(sb.exists(path.join(root, "loop/inner"))).rejects.toMatchObject({ code: "access" });
+    await expect(sb.readdir(file)).rejects.toMatchObject({ code: "not-found" });
+  });
+
+  it("maps a dangling and a looping ancestor", async () : Promise<void> => {
+    const { root, sb }: { root: string; sb: Sandbox; } = await sandbox();
+    const dangling: string = path.join(root, "dangling");
+    await fs.symlink(path.join(root, "missing"), dangling);
+    await expect(sb.resolveParent("dangling/x")).rejects.toMatchObject({ code: "not-found" });
+    const loop: string = path.join(root, "loop");
+    await fs.symlink("loop", loop);
+    await expect(sb.resolveForCreate("loop/sub/x")).rejects.toMatchObject({ code: "access" });
+    const absent: string = path.join("/", `fs-plugin-absent-${process.pid}`);
+    const absentSandbox: Sandbox = await Sandbox.create(absent);
+    const target: ResolvedTarget = await absentSandbox.resolveForCreate("a");
+    expect(target.full).toBe(path.join(absent, "a"));
+    expect(target.outside).toBe(true);
   });
 });

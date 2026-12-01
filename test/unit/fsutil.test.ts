@@ -223,6 +223,82 @@ describe("fsutil walk and copy", () : void => {
     await expect(ensureParent(path.join(root, "file/child"))).rejects.toBeInstanceOf(FsError);
     await expect(preserve(path.join(root, "missing"), await fs.lstat(path.join(root, "file")))).rejects.toBeInstanceOf(FsError);
   });
+
+  it("maps copy failures for an existing target, a link loop and a long name", async () : Promise<void> => {
+    const root: string = await setup();
+    const source: string = path.join(root, "src");
+    await fs.mkdir(source);
+    await fs.writeFile(path.join(source, "a"), "a");
+    const blocker: string = path.join(root, "blocker");
+    await fs.writeFile(blocker, "x");
+    await expect(copyTree(
+      source,
+      blocker,
+      {
+        concurrency: 1,
+        recursive: true,
+      },
+    )).rejects.toMatchObject({ code: "exists" });
+
+    const loop: string = path.join(root, "loop");
+    await fs.symlink("loop", loop);
+    await expect(copyTree(
+      path.join(source, "a"),
+      path.join(loop, "x"),
+      { concurrency: 1 },
+    )).rejects.toMatchObject({ code: "access" });
+    await expect(copyTree(
+      path.join(source, "a"),
+      path.join(loop, "x"),
+      {
+        concurrency: 1,
+        update: true,
+      },
+    )).rejects.toMatchObject({ code: "access" });
+
+    const link: string = path.join(root, "src-link");
+    await fs.symlink(path.join(source, "a"), link);
+    await expect(copyTree(
+      link,
+      path.join(root, "x".repeat(300)),
+      {
+        concurrency: 1,
+        dereference: false,
+      },
+    )).rejects.toMatchObject({ code: "io" });
+
+    const unreadable: string = path.join(root, "unreadable.txt");
+    await fs.writeFile(unreadable, "x");
+    await fs.chmod(unreadable, 0o000);
+    try {
+      await expect(copyTree(
+        unreadable,
+        path.join(root, "blocked-copy.txt"),
+        { concurrency: 1 },
+      )).rejects.toMatchObject({ code: "access" });
+    } finally {
+      await fs.chmod(unreadable, 0o600);
+    }
+  });
+
+  it("reports a stat failure for a link loop and skips a dangling entry", async () : Promise<void> => {
+    const root: string = await setup();
+    const looping: string = path.join(root, "looping");
+    await fs.mkdir(looping);
+    await fs.symlink("loop", path.join(looping, "loop"));
+    await expect(walkAll(looping, { followSymlinks: true })).rejects.toMatchObject({ code: "access" });
+
+    const dangling: string = path.join(root, "dangling");
+    await fs.mkdir(dangling);
+    await fs.symlink("missing", path.join(dangling, "gone"));
+    const names: string[] = [];
+    const entries: AsyncIterable<WalkEntry> = walk(dangling, {
+      recursive: true,
+      followSymlinks: true,
+    });
+    for await (const entry of entries) names.push(entry.name);
+    expect(names).toEqual([]);
+  });
 });
 
 describe("fsutil id resolution", () : void => {
@@ -259,6 +335,16 @@ describe("fsutil metadata helpers", () : void => {
     expect(modeString(await fs.lstat(file))).toMatch(/^-/);
     expect(num(5)).toBe(5);
     expect(num(5n)).toBe(5);
+    const unknown: Parameters<typeof typeName>[0] = {
+      isDirectory: () : boolean => false,
+      isSymbolicLink: () : boolean => false,
+      isFile: () : boolean => false,
+      isFIFO: () : boolean => false,
+      isSocket: () : boolean => false,
+      isCharacterDevice: () : boolean => false,
+      isBlockDevice: () : boolean => false,
+    } as unknown as Parameters<typeof typeName>[0];
+    expect(typeName(unknown)).toBe("unknown");
   });
 
   it("detects sockets, fifos and subpaths", async () : Promise<void> => {

@@ -235,10 +235,12 @@ export class RelayControlServer {
     };
     this.session = session;
 
+    // The same handler serves both events: a socket that errors also closes,
+    // and the listener must exist either way to consume the error event.
+    const endSession: () => void = () : void => this.endSession(session);
     socket.on("data", (chunk: NonSharedBuffer) : void => this.onData(session, chunk));
-    /* v8 ignore next 2 -- an errored socket also emits close */
-    socket.on("error", () : void => this.endSession(session));
-    socket.on("close", () : void => this.endSession(session));
+    socket.on("error", endSession);
+    socket.on("close", endSession);
   }
 
   /**
@@ -371,10 +373,9 @@ export class RelayControlServer {
     if (session.decided.has(id)) return;
     session.decided.set(id, true);
     while (session.decided.size > RELAY_CONTROL_DECIDED_HISTORY) {
-      const oldest: IteratorResult<bigint, undefined> = session.decided.keys().next();
-      /* v8 ignore next -- size > cap guarantees one entry */
-      if (oldest.done === true) break;
-      session.decided.delete(oldest.value);
+      // Insertion order guarantees a first key while the map is over its cap.
+      const oldest: bigint = session.decided.keys().next().value as bigint;
+      session.decided.delete(oldest);
     }
     if (session.closed) return;
     session.socket.write(encodeDecisionResponse({

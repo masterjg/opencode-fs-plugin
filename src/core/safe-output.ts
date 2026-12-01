@@ -198,15 +198,12 @@ export async function chmodDirectoryNoFollow(full: string, mode: number): Promis
     if (errnoCode(error) !== "EACCES") throw fromErrno(error);
     try {
       const stats: Stats = await fs.lstat(full);
-      /* v8 ignore next 3 -- final-component swap guard cannot be made deterministic */
       if (!stats.isDirectory()) {
         throw new FsError(`Blocked directory mode: "${full}" is not a directory.`, "archive");
       }
       await fs.chmod(full, mode);
     } catch (fallbackError: unknown) {
-      /* v8 ignore next 2 -- fallback OS errors are environment-dependent */
       if (fallbackError instanceof FsError) throw fallbackError;
-      /* v8 ignore next -- fallback OS errors are environment-dependent */
       throw fromErrno(fallbackError);
     }
   } finally {
@@ -246,7 +243,6 @@ async function lstatIfPresent(full: string): Promise<Awaited<ReturnType<typeof f
   try {
     return await fs.lstat(full);
   } catch (error: unknown) {
-    /* v8 ignore next */
     if (!isMissing(error)) throw fromErrno(error, "access");
     return undefined;
   }

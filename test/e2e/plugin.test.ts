@@ -447,6 +447,22 @@ describe("plugin execution", () : void => {
     expect(result.metadata.ok).toBe(true);
   });
 
+  it("gates an internal target by its sandbox-relative resource", async () : Promise<void> => {
+    const { root, editor, permissionRequests }: Awaited<ReturnType<typeof load>> = await load();
+    const file: string = path.join(root, "resource.txt");
+    await fs.writeFile(file, "x");
+    const stat: { name: string; description: string; input: TSchema; options?: { namespace?: string; permission?: string; }; execute: (input: unknown, context: FakeToolContext) => Promise<unknown>; } | undefined = editor.tools.find((tool: { name: string; description: string; input: TSchema; options?: { namespace?: string; permission?: string; }; execute: (input: unknown, context: FakeToolContext) => Promise<unknown>; }) : boolean => tool.name === "stat");
+    const result: { content: string; metadata: Record<string, unknown>; } = (await stat?.execute({ path: "resource.txt" }, makeToolContext())) as {
+      content: string;
+      metadata: Record<string, unknown>;
+    };
+    expect(result.metadata.ok).toBe(true);
+    expect(permissionRequests).toEqual([expect.objectContaining({
+      action: "fs_stat",
+      resources: ["resource.txt"],
+    })]);
+  });
+
   it("propagates permission denials", async () : Promise<void> => {
     const root: string = await makeRoot();
     roots.push(root);

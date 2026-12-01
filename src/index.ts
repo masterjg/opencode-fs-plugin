@@ -325,7 +325,6 @@ function registerSpecTool(editor: ToolEditor, spec: AnyTool, deps: RegistrationC
               id: context.id,
             },
             action,
-            /* v8 ignore next */
             (full: string) : string => deps.sandbox.resource(full),
             assertPermission,
           );

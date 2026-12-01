@@ -132,7 +132,6 @@ async function checkComponent(current: string): Promise<boolean> {
   try {
     stats = await fs.lstat(current);
   } catch (error: unknown) {
-    /* v8 ignore next -- a non-missing lstat error is an OS access failure */
     if (!isMissing(error)) throw fromErrno(error, "access");
     return true;
   }
@@ -351,7 +350,6 @@ export class JobManager {
       clearTimeout(victim.timer);
       await victim.done;
       clearTimeout(victim.timer);
-      /* v8 ignore next -- retained status-file cleanup is best-effort */
       await fs.rm(victim.statusPath, { force: true }).catch(() : void => {});
     }
   }
@@ -396,7 +394,6 @@ export class JobManager {
       job.error = errorMessage(error);
     } finally {
       job.finishedAt = this.now();
-      /* v8 ignore next 3 -- a status-file write failure must not lose the job result */
       await this.write(job).catch(() : void => {});
       this.armCleanup(job);
     }
@@ -421,7 +418,6 @@ export class JobManager {
     clearTimeout(job.timer);
     job.timer = setTimeout(() : void => {
       this.jobs.delete(job.id);
-      /* v8 ignore next -- status-file cleanup is best-effort */
       void fs.rm(job.statusPath, { force: true }).catch(() : void => {});
     }, this.ttlMs);
     job.timer.unref();

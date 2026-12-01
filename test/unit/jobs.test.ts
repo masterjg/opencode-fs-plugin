@@ -143,6 +143,22 @@ describe("JobManager", () : void => {
     expect(manager.list()).toEqual([]);
   });
 
+  it("reports an inaccessible status directory component", async () : Promise<void> => {
+    const base: string = await makeRoot("fs-jobs-locked-");
+    dirs.push(base);
+    const locked: string = path.join(base, "locked");
+    await fs.mkdir(locked);
+    await fs.chmod(locked, 0o000);
+    const manager: JobManager = new JobManager({ dir: path.join(locked, "jobs") });
+    managers.push(manager);
+    try {
+      await expect(manager.start("cp", async () : Promise<{ content: string; metadata: { ok: boolean; }; }> => ok)).rejects.toMatchObject({ code: "access" });
+      expect(manager.list()).toEqual([]);
+    } finally {
+      await fs.chmod(locked, 0o700);
+    }
+  });
+
   it("aborts a job that exceeds the running TTL", async () : Promise<void> => {
     const dir: string = await makeRoot("fs-jobs-running-ttl-");
     dirs.push(dir);

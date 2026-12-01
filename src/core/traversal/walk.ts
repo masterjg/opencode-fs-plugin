@@ -61,9 +61,7 @@ async function statEntry(
       stats,
     };
   } catch (error: unknown) {
-    /* v8 ignore next 3 */
     if (isMissing(error)) return undefined;
-    /* v8 ignore next */
     throw fromErrno(error, "access");
   }
 }
@@ -84,7 +82,6 @@ async function* walkResolved(
   options: WalkOptions,
 ): AsyncGenerator<WalkEntry> {
   for (const entry of resolved) {
-    /* v8 ignore next */
     if (entry === undefined) continue;
     yield entry;
     if (depth + 1 < maxDepth && entry.stats.isDirectory()) {
@@ -153,11 +150,9 @@ function mergeSubtrees(
   const output: WalkEntry[] = [];
   for (let index: number = 0; index < resolved.length; index++) {
     const entry: WalkEntry | undefined = resolved[index];
-    /* v8 ignore next */
     if (entry === undefined) continue;
     output.push(entry);
     const subtree: WalkEntry[] | undefined = subtrees[index];
-    /* v8 ignore next */
     if (subtree !== undefined) output.push(...subtree);
   }
   return output;

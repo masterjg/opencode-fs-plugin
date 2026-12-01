@@ -47,7 +47,6 @@ async function lstatOptional(node: string): Promise<Awaited<ReturnType<typeof fs
   try {
     return await fs.lstat(node);
   } catch (error: unknown) {
-    /* v8 ignore next */
     if (!isMissing(error)) throw fromErrno(error, "access");
     return undefined;
   }
@@ -63,7 +62,6 @@ async function readLink(node: string): Promise<string> {
   try {
     return await fs.readlink(node);
   } catch (error: unknown) {
-    /* v8 ignore next */
     throw fromErrno(error, "access");
   }
 }
@@ -78,7 +76,6 @@ async function realpath(node: string): Promise<string> {
   try {
     return await fs.realpath(node);
   } catch (error: unknown) {
-    /* v8 ignore next 2 */
     throw fromErrno(error, "access");
   }
 }
@@ -104,7 +101,6 @@ export class Sandbox {
   private constructor(root: string, lexicalRoot: string) {
     this.root = root;
     this.lexicalRoot = lexicalRoot;
-    /* v8 ignore next */
     this.rootSep = root.endsWith(path.sep) ? root : root + path.sep;
   }
 
@@ -218,9 +214,7 @@ export class Sandbox {
     try {
       real = await fs.realpath(abs);
     } catch (error: unknown) {
-      /* v8 ignore next */
       if (isMissing(error)) throw new FsError(`Not found: "${target}"`, "not-found");
-      /* v8 ignore next */
       throw fromErrno(error, "access");
     }
     return {
@@ -300,9 +294,7 @@ export class Sandbox {
     try {
       return await fs.lstat(full);
     } catch (error: unknown) {
-      /* v8 ignore next */
       if (isMissing(error)) throw new FsError(`Not found: "${label}"`, "not-found");
-      /* v8 ignore next */
       throw fromErrno(error, "access");
     }
   }
@@ -317,9 +309,7 @@ export class Sandbox {
     try {
       return await fs.stat(full);
     } catch (error: unknown) {
-      /* v8 ignore next */
       if (isMissing(error)) throw new FsError(`Not found: "${label}"`, "not-found");
-      /* v8 ignore next */
       throw fromErrno(error, "access");
     }
   }
@@ -333,7 +323,6 @@ export class Sandbox {
     try {
       return await fs.readdir(full, { withFileTypes: true });
     } catch (error: unknown) {
-      /* v8 ignore next */
       throw fromErrno(error, "access");
     }
   }
@@ -348,9 +337,7 @@ export class Sandbox {
       await fs.lstat(full);
       return true;
     } catch (error: unknown) {
-      /* v8 ignore next */
       if (isMissing(error)) return false;
-      /* v8 ignore next */
       throw fromErrno(error, "access");
     }
   }
@@ -402,31 +389,22 @@ export class Sandbox {
    */
   private async deepestExistingAncestor(abs: string): Promise<{ real: string; tail: string[] }> {
     let node: string = abs;
+    const root: string = path.parse(node).root;
     const tail: string[] = [];
-    for (;;) {
+    while (node !== root) {
       try {
         await fs.lstat(node);
         break;
       } catch (error: unknown) {
-        /* v8 ignore next */
-        if (isMissing(error)) {
-          const base: string = path.basename(node);
-          const parent: string = path.dirname(node);
-          /* v8 ignore next */
-          if (base === "" || parent === node) break;
-          tail.unshift(base);
-          node = parent;
-          continue;
-        }
-        /* v8 ignore next */
-        throw fromErrno(error, "access");
+        if (!isMissing(error)) throw fromErrno(error, "access");
       }
+      tail.unshift(path.basename(node));
+      node = path.dirname(node);
     }
     let real: string;
     try {
       real = await fs.realpath(node);
     } catch (error: unknown) {
-      /* v8 ignore next 2 */
       throw fromErrno(error, "access");
     }
     return { real, tail };

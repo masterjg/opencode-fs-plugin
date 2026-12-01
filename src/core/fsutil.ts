@@ -108,13 +108,11 @@ async function shouldSkipExisting(
   if (options.update !== true) return false;
   try {
     const destStats: Stats = await limit(() : Promise<Stats> => fs.lstat(dest));
-    /* v8 ignore next */
     if (destStats.mtimeMs >= stats.mtimeMs) {
       options.onSkip?.();
       return true;
     }
   } catch (error: unknown) {
-    /* v8 ignore next 2 */
     if (!isMissing(error)) throw fromErrno(error, "access");
   }
   return false;
@@ -140,7 +138,6 @@ async function copyLink(
   try {
     await limit(() : Promise<void> => fs.symlink(target, dest));
   } catch (error: unknown) {
-    /* v8 ignore next */
     if (!isExists(error)) throw fromErrno(error);
     if (options.noClobber === true) {
       options.onSkip?.();
@@ -213,7 +210,6 @@ async function copyDirectory(
   try {
     await limit(() : Promise<string | undefined> => fs.mkdir(dest, { recursive: true }));
   } catch (error: unknown) {
-    /* v8 ignore next */
     throw fromErrno(error);
   }
   const entries: string[] = await limit(() : Promise<string[]> => fs.readdir(src));
@@ -271,12 +267,10 @@ async function copyFileContent(
     ),
     );
   } catch (error: unknown) {
-    /* v8 ignore next */
     if (options.noClobber === true && isExists(error)) {
       options.onSkip?.();
       return 0;
     }
-    /* v8 ignore next */
     throw fromErrno(error);
   }
   if (options.preserve === true) await limit(() : Promise<void> => preserve(dest, stats));
@@ -402,7 +396,6 @@ async function lstatOptional(
   try {
     return await limit(() : Promise<Stats> => fs.lstat(dest));
   } catch (error: unknown) {
-    /* v8 ignore next */
     if (!isMissing(error)) throw fromErrno(error, "access");
     return undefined;
   }
@@ -461,7 +454,6 @@ export async function preserve(dest: string, stats: Awaited<ReturnType<typeof fs
       stats.mtime,
     );
   } catch (error: unknown) {
-    /* v8 ignore next */
     throw fromErrno(error, "io");
   }
 }
@@ -500,7 +492,6 @@ async function loadIds(file: string): Promise<IdTable | undefined> {
   try {
     text = await fs.readFile(file, "utf8");
   } catch {
-    /* v8 ignore next */
     return undefined;
   }
   const table: IdTable = { byId: new Map(), byName: new Map() };
@@ -596,7 +587,6 @@ export function typeName(stats: Awaited<ReturnType<typeof fs.lstat>>): string {
   for (const [kind, name] of TYPE_NAMES) {
     if (stats[kind]()) return name;
   }
-  /* v8 ignore next */
   return "unknown";
 }
 

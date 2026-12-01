@@ -340,7 +340,6 @@ export async function loadEnvFile(file: string, label: string): Promise<Record<s
   } catch (error: unknown) {
     // The path resolved a moment ago, so this is a concurrent unlink/rename;
     // it cannot be produced deterministically.
-    /* v8 ignore next 3 */
     if (isMissing(error)) {
       throw new FsError(`${label}: env file disappeared while opening.`, "not-found");
     }
@@ -384,7 +383,6 @@ export async function loadEnvFiles(
       try {
         return { ok: true, entries: await loadEnvFile(source.path, label) };
       } catch (error: unknown) {
-        /* v8 ignore next */
         return {
           ok: false,
           error: error instanceof FsError ? error : fromErrno(error, "access"),
