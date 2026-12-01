@@ -101,8 +101,8 @@ need whole-file structure:
 Formatting, blank lines, trailing commas, spacing, and collection layout are
 enforced by the ESLint rules in `eslint.config.js`. Complexity above 7 is
 enforced per function with no suppressions, and `code:suppressions` rejects
-`eslint-disable`, `@ts-ignore` and coverage-ignore comments in source, tests and
-scripts. jscpd measures TypeScript
+`eslint-disable`, `@ts-ignore` and coverage-ignore comments in source, tests,
+scripts and root configs. jscpd measures TypeScript
 duplication at 5.03% of lines (5.87% of tokens) and fails above the configured
 7.5% threshold.
 

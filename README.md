@@ -898,7 +898,7 @@ coverage, and `code:coverage` is the authoritative instrumented run.
 `npm run coverage` enforces 100% statements, branches, functions and lines and
 writes its reports to `tmp/coverage/`. Every branch is exercised
 deterministically; `code:suppressions` rejects `eslint-disable`, `@ts-ignore`
-and coverage-ignore comments in source, tests and scripts.
+and coverage-ignore comments in source, tests, scripts and root configs.
 
 `overrides` pins `glob` and `minimatch` to patched majors and moves the
 OpenTelemetry trace packages that `@opencode/util` pins from the deprecated
