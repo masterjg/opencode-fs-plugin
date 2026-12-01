@@ -1,8 +1,3 @@
-/*
- * SPDX-License-Identifier: EPL-2.0
- * license-wizard managed-header v1 EPL-2.0 short 73897e75828f
- */
-
 import { afterEach, describe, expect, it } from "vitest";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";

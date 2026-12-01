@@ -1,8 +1,3 @@
-/*
- * SPDX-License-Identifier: EPL-2.0
- * license-wizard managed-header v1 EPL-2.0 short 73897e75828f
- */
-
 import { FsError } from "./errors.js";
 
 /** Accept a singular `path` wherever a tool normally takes `paths`.

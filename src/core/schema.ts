@@ -1,8 +1,3 @@
-/*
- * SPDX-License-Identifier: EPL-2.0
- * license-wizard managed-header v1 EPL-2.0 short 73897e75828f
- */
-
 import { Value } from "@sinclair/typebox/value";
 import type { TSchema } from "@sinclair/typebox";
 import { FsError } from "./errors.js";

@@ -1,8 +1,3 @@
-/*
- * SPDX-License-Identifier: EPL-2.0
- * license-wizard managed-header v1 EPL-2.0 short 73897e75828f
- */
-
 import { ZipFile as ZipWriter } from "yazl";
 import * as yauzl from "yauzl";
 import { Type, type Static } from "@sinclair/typebox";

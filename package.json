@@ -93,11 +93,5 @@
     "typescript-eslint": "^8.74.0",
     "vitest": "^5.1.0"
   },
-  "license": "EPL-2.0",
-  "license-wizard": {
-    "licenseId": "EPL-2.0",
-    "headers": {
-      "style": "short"
-    }
-  }
+  "license": "EPL-2.0"
 }

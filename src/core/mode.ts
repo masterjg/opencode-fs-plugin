@@ -1,8 +1,3 @@
-/*
- * SPDX-License-Identifier: EPL-2.0
- * license-wizard managed-header v1 EPL-2.0 short 73897e75828f
- */
-
 import { FsError } from "./errors.js";
 
 const WHO: { readonly u: 448; readonly g: 56; readonly o: 7; readonly a: 511; } = {
