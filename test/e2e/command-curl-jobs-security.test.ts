@@ -891,9 +891,11 @@ describe("job retention cap", () : void => {
     expect(manager.list().length).toBeLessThanOrEqual(4);
     for (const id of pre) expect(() : JobStatus => manager.status(id)).toThrow(/job not found/);
     // Let every retained job write its final status before afterEach removes the
-    // directory; otherwise an in-flight write can recreate a file mid-rm. Use
-    // the current list because an earlier job may already be evicted.
-    const sourceRow: Iterable<JobStatus> = manager.list().filter((job: JobStatus) : boolean => job.state === "running");
+    // directory; otherwise an in-flight write can recreate a file mid-rm. Wait on
+    // every retained row, not only the running ones: a job can flip to finished
+    // while its final status write is still pending. No admission happens after
+    // the starts settle, so this list cannot shrink underneath the waits.
+    const sourceRow: Iterable<JobStatus> = manager.list();
     for (const row of sourceRow) {
       await manager.wait(row.id, 1000);
     }
