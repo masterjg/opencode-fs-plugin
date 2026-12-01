@@ -100,8 +100,10 @@ need whole-file structure:
 
 Formatting, blank lines, trailing commas, spacing, and collection layout are
 enforced by the ESLint rules in `eslint.config.js`. Complexity above 7 is
-enforced per function with no suppressions. jscpd measures TypeScript
-duplication at 5.00% of lines (5.97% of tokens) and fails above the configured
+enforced per function with no suppressions, and `code:suppressions` rejects
+`eslint-disable`, `@ts-ignore` and coverage-ignore comments in source, tests and
+scripts. jscpd measures TypeScript
+duplication at 5.03% of lines (5.87% of tokens) and fails above the configured
 7.5% threshold.
 
 ## Validation and self-review
@@ -115,10 +117,10 @@ npm run code:all
 npm audit --omit=dev --audit-level=high
 ```
 
-`code:all` runs `code:lint`, `code:types`, `code:test`, `code:coverage`,
-`code:dead`, `code:docstrings`, `code:dry`, `code:standards`, `code:build`,
-`code:refurb`, and `code:upgrade`; `code:test` runs the suite without
-coverage, and `code:coverage` is the authoritative instrumented run.
+`code:all` runs `code:lint`, `code:suppressions`, `code:types`, `code:test`,
+`code:coverage`, `code:dead`, `code:docstrings`, `code:dry`, `code:standards`,
+`code:build`, `code:refurb`, and `code:upgrade`; `code:test` runs the suite
+without coverage, and `code:coverage` is the authoritative instrumented run.
 `code:build` is `npm pack --dry-run`, the truthful package check for a
 source-exporting TypeScript package. `code:refurb` runs the Unicorn
 modernization subset and fails on any violation. `code:upgrade` is a

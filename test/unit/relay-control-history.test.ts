@@ -28,7 +28,6 @@ class Client {
       const sourceWaiter: Iterable<FrameWaiter> = this.waiters.splice(0);
       for (const waiter of sourceWaiter) clearTimeout(waiter.timer);
     });
-    /* v8 ignore next -- client-side errors are observed through close */
     socket.on("error", () : void => {});
   }
 

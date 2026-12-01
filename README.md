@@ -888,6 +888,7 @@ Run `npm ci` once, then use the `code:*` gates:
 | `code:lint` | ESLint with typescript-eslint, Unicorn, Node, JSDoc, complexity and formatting rules |
 | `code:refurb` | The Unicorn modernization subset; fails on any nonconforming source |
 | `code:standards` | Explicit type annotations, file/directory budgets and module shape |
+| `code:suppressions` | Rejects `eslint-disable`, `@ts-ignore` and coverage-ignore comments |
 | `code:test` | Vitest without coverage |
 | `code:types` | `tsc --noEmit` |
 | `code:upgrade` | Non-mutating fixable-only check over the same modernization config; also runs last in `code:all` |
@@ -895,10 +896,9 @@ Run `npm ci` once, then use the `code:*` gates:
 `code:all` runs the checks in order; `code:test` runs the suite without
 coverage, and `code:coverage` is the authoritative instrumented run.
 `npm run coverage` enforces 100% statements, branches, functions and lines and
-writes its reports to `tmp/coverage/`.
-A small number of OS-error branches are marked with `/* v8 ignore next */` when
-they cannot be produced deterministically; all tool logic and normal error
-paths are exercised.
+writes its reports to `tmp/coverage/`. Every branch is exercised
+deterministically; `code:suppressions` rejects `eslint-disable`, `@ts-ignore`
+and coverage-ignore comments in source, tests and scripts.
 
 `overrides` pins `glob` and `minimatch` to patched majors and moves the
 OpenTelemetry trace packages that `@opencode/util` pins from the deprecated

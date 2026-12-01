@@ -11,6 +11,7 @@ import { cpTool } from "../../src/tools/cp.js";
 import { curlTool } from "../../src/tools/curl.js";
 import { dfTool } from "../../src/tools/df.js";
 import { findTool } from "../../src/tools/find.js";
+import { findmntTool } from "../../src/tools/findmnt.js";
 import { grepTool } from "../../src/tools/grep.js";
 import { gunzipTool, gzipTool } from "../../src/tools/gzip.js";
 import { idTool } from "../../src/tools/id.js";
@@ -1905,5 +1906,19 @@ describe("s-z tool fault coverage", () : void => {
       sb,
     );
     expect(empty.result.stdout.toString()).toBe("");
+  });
+
+  it("maps a mountinfo read failure", async () : Promise<void> => {
+    const { sb }: { root: string; sb: Sandbox; } = await setup();
+    faults.push({
+      op: "readFile",
+      path: "/proc/self/mountinfo",
+      code: "EIO",
+    });
+    await expect(runSpec(
+      findmntTool,
+      {},
+      sb,
+    )).rejects.toMatchObject({ code: "io" });
   });
 });

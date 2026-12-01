@@ -65,7 +65,6 @@ class Client {
         waiter.reject(new Error("control link closed"));
       }
     });
-    /* v8 ignore next -- client-side errors are observed through close */
     socket.on("error", () : void => {});
   }
 

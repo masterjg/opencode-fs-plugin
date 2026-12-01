@@ -36,7 +36,6 @@ export const findmntTool: ToolSpec<Input> = {
     try {
       text = await fs.readFile("/proc/self/mountinfo", "utf8");
     } catch (error: unknown) {
-      /* v8 ignore next -- /proc/self/mountinfo exists on Linux */
       throw fromErrno(error);
     }
     const mounts: Mount[] = text.split("\n").filter(Boolean).map(parseMount);
