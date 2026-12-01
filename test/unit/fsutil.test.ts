@@ -254,7 +254,8 @@ describe("fsutil metadata helpers", () : void => {
     const root: string = await setup();
     const file: string = path.join(root, "a");
     await fs.writeFile(file, "x");
-    expect(formatDate(new Date())).toMatch(/\w{3} \d{2} \d{2}:\d{2}/);
+    expect(formatDate(new Date())).toMatch(/\w{3} [ \d]\d \d{2}:\d{2}/);
+    expect(formatDate(new Date("2024-01-05T09:07:00"), new Date("2024-01-06T00:00:00"))).toBe("Jan  5 09:07");
     expect(formatDate(new Date("2000-01-01T00:00:00Z"))).toContain("2000");
     expect(typeName(await fs.lstat(file))).toBe("regular file");
     expect(typeName(await fs.lstat(root))).toBe("directory");
