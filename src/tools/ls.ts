@@ -365,10 +365,19 @@ function visibleNames(names: string[], input: Input): string[] {
 async function entryStats(full: string, names: string[]): Promise<Entry[]> {
   const entries: Entry[] = [];
   for (const name of names) {
-    const entry: Entry | undefined = await entryFor(full, name);
-    /* v8 ignore next */
-    if (entry === undefined) continue;
-    entries.push(entry);
+    const target: string = path.join(full, name);
+    let stats: Awaited<ReturnType<typeof fs.lstat>>;
+    try {
+      stats = await fs.lstat(target);
+    } catch {
+      /* v8 ignore next */
+      continue;
+    }
+    entries.push(await entryFor(
+      name,
+      target,
+      stats,
+    ));
   }
   return entries;
 }
@@ -376,19 +385,16 @@ async function entryStats(full: string, names: string[]): Promise<Entry[]> {
 /**
  * Stat one directory entry and resolve its symlink target.
  *
- * @param {string} full - Directory path.
  * @param {string} name - Entry name.
- * @returns {Promise<Entry | undefined>} Entry, or undefined when it vanished.
+ * @param {string} target - Entry path.
+ * @param {Awaited<ReturnType<typeof fs.lstat>>} stats - Entry stats.
+ * @returns {Promise<Entry>} Entry with its symlink target.
  */
-async function entryFor(full: string, name: string): Promise<Entry | undefined> {
-  const target: string = path.join(full, name);
-  let stats: Awaited<ReturnType<typeof fs.lstat>>;
-  try {
-    stats = await fs.lstat(target);
-  } catch {
-    /* v8 ignore next */
-    return undefined;
-  }
+async function entryFor(
+  name: string,
+  target: string,
+  stats: Awaited<ReturnType<typeof fs.lstat>>,
+): Promise<Entry> {
   /* v8 ignore next */
   const link: string | undefined = stats.isSymbolicLink() ? await fs.readlink(target).catch((): undefined => undefined) : undefined;
   return {
