@@ -250,6 +250,13 @@ describe("split, shuf and fold", () : void => {
       stdin("a\0b\0"),
     );
     expect(zero.result.stdout.toString().replaceAll("\0", "").trim().split("").sort()).toEqual(["a", "b"]);
+    const unterminated: RunSpecResult<unknown> = await runSpec(
+      shufTool,
+      {},
+      sb,
+      stdin("a\nb"),
+    );
+    expect(unterminated.result.stdout.toString().trim().split("\n").sort()).toEqual(["a", "b"]);
   });
 
   it("folds lines by width and spaces", async () : Promise<void> => {

@@ -33,6 +33,19 @@ describe("stat parity tokens", () : void => {
     expect(text.split("\n")).toHaveLength(2);
   });
 
+  it("decodes escapes in the format string", async () : Promise<void> => {
+    const { sb }: { root: string; sb: Sandbox; } = await setup();
+    const result: RunSpecResult<unknown> = await runSpec(
+      statTool,
+      {
+        paths: ["a"],
+        format: "x\\ty\\",
+      },
+      sb,
+    );
+    expect(result.result.stdout.toString()).toBe("x\ty\\");
+  });
+
   it("supports terse output", async () : Promise<void> => {
     const { sb }: { root: string; sb: Sandbox; } = await setup();
     const result: RunSpecResult<{ paths?: string[]; path?: string; follow?: boolean; format?: string; terse?: boolean; filesystem?: boolean; }> = await runSpec(

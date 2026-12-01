@@ -152,6 +152,16 @@ describe("remaining option branches", () : void => {
       { stdin: new (class { async *[Symbol.asyncIterator](): AsyncGenerator<Buffer<ArrayBuffer>, void, unknown> { yield Buffer.from("a\\b\n"); } })() },
     );
     expect(result.result.stdout.toString()).toContain("axb");
+    const escapes: RunSpecResult<unknown> = await runSpec(
+      trTool,
+      {
+        set1: "\\n\\t\\r",
+        set2: "x",
+      },
+      sb,
+      { stdin: new (class { async *[Symbol.asyncIterator](): AsyncGenerator<Buffer<ArrayBuffer>, void, unknown> { yield Buffer.from("a\tb\n"); } })() },
+    );
+    expect(escapes.result.stdout.toString()).toBe("axb\n");
     await expect(runSpec(
       trTool,
       { set1: "a-", set2: "x" },

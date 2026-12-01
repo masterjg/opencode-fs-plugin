@@ -46,7 +46,6 @@ export const syncTool: ToolSpec<Input> = {
         handle = await fs.open(full, "r");
         await handle.sync();
       } catch (error: unknown) {
-        /* v8 ignore next -- fsync errors are environment-dependent */
         throw fromErrno(error);
       } finally {
         await handle?.close();

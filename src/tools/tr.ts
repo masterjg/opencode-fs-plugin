@@ -154,7 +154,6 @@ function expandAt(value: string, index: number, output: string[]): number {
 function expandEscape(value: string, index: number, output: string[]): number {
   const next: string | undefined = value[index + 1];
   if (next === undefined) throw new FsError("trailing escape in set.", "invalid");
-  /* v8 ignore next */
   output.push(next === "n" ? "\n" : next === "t" ? "\t" : next === "r" ? "\r" : next);
   return 2;
 }

@@ -288,7 +288,6 @@ async function appendNew(full: string, size: number, options: FollowOptions, sta
     state.offset,
     length,
   );
-  /* v8 ignore next -- the file can shrink between stat and read */
   if (data.length > 0) {
     state.output.push(data);
     state.offset += data.length;
@@ -314,7 +313,6 @@ async function readRange(full: string, start: number, length: number): Promise<B
 
 function delay(ms: number, signal: AbortSignal): Promise<void> {
   return new Promise((resolve: (value: void | PromiseLike<void>) => void) : void => {
-    /* v8 ignore next 4 -- follow checks the signal before calling delay */
     if (signal.aborted) {
       resolve();
       return;
@@ -341,7 +339,6 @@ function tailBuffer(data: Buffer, count: number, input: Input): Buffer {
   const trailing: boolean = text.endsWith("\n");
   const parts: string[] = text.split("\n");
   if (trailing) parts.pop();
-  /* v8 ignore next */
   if (input.fromStart === true) return Buffer.from(parts.slice(count - 1).join("\n") + (trailing ? "\n" : ""), "utf8");
   return Buffer.from(parts.slice(Math.max(0, parts.length - count)).join("\n") + (trailing ? "\n" : ""), "utf8");
 }

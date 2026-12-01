@@ -27,7 +27,6 @@ export const trashTool: ToolSpec<Input> = {
   pipeable: false,
   mutates: true,
   async run(ctx: RunContext, input: { force?: boolean; paths: string[]; }) : Promise<ToolResult> {
-    /* v8 ignore next */
     const dataHome: string = process.env.XDG_DATA_HOME ?? path.join(
       os.homedir(),
       ".local",
@@ -41,7 +40,6 @@ export const trashTool: ToolSpec<Input> = {
       await fs.mkdir(filesDir, { recursive: true });
       await fs.mkdir(infoDir, { recursive: true });
     } catch (error: unknown) {
-      /* v8 ignore next */
       throw fromErrno(error);
     }
 
@@ -53,7 +51,6 @@ export const trashTool: ToolSpec<Input> = {
       const name: string = await uniqueName(filesDir, path.basename(target.full));
       const info: string = path.join(infoDir, `${name}.trashinfo`);
       const body: string = `[Trash Info]\nPath=${encodeURIComponent(target.full)}\nDeletionDate=${new Date().toISOString()}\n`;
-      /* v8 ignore next 3 */
       await fs.writeFile(
         info,
         body,
@@ -64,13 +61,10 @@ export const trashTool: ToolSpec<Input> = {
       try {
         await fs.rename(target.full, path.join(filesDir, name));
       } catch (error: unknown) {
-        /* v8 ignore next */
         if ((error as NodeJS.ErrnoException)?.code === "EXDEV") {
-          /* v8 ignore next */
           await fs.unlink(info).catch(() : undefined => undefined);
           throw new FsError(`Cannot trash across filesystems: "${requested}".`, "cross-device");
         }
-        /* v8 ignore next */
         throw fromErrno(error);
       }
       trashed.push(requested);

@@ -64,8 +64,7 @@ export const wcTool: ToolSpec<Input> = {
       defaults,
     ),
     );
-    /* v8 ignore next */
-    return textResult(rows.join("\n") + (rows.length > 0 ? "\n" : ""), { total });
+    return textResult(`${rows.join("\n")}\n`, { total });
   },
 };
 
@@ -121,9 +120,7 @@ function wantsAny(input: Input): boolean {
 
 function count(data: Buffer): Counts {
   const text: string = data.toString("utf8");
-  /* v8 ignore next 2 */
   const lines: number = text.length === 0 ? 0 : text.split("\n").length - (text.endsWith("\n") ? 1 : 0);
-  /* v8 ignore next */
   const words: number = text.trim().length === 0 ? 0 : text.trim().split(/\s+/).length;
   const maxLine: number = text.split("\n").reduce((max: number, line: string) : number => Math.max(max, [...line].length), 0);
   return {

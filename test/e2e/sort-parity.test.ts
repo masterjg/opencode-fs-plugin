@@ -57,6 +57,12 @@ describe("sort parity flags", () : void => {
 
     const empty: RunSpecResult<unknown> = await run({ version: true }, "\n\n1\n");
     expect(empty.result.stdout.toString()).toBe("\n\n1\n");
+
+    const shorterRight: RunSpecResult<unknown> = await run({ version: true }, "a\na1\n");
+    expect(shorterRight.result.stdout.toString()).toBe("a\na1\n");
+
+    const shorterLeft: RunSpecResult<unknown> = await run({ version: true }, "a1\na\n");
+    expect(shorterLeft.result.stdout.toString()).toBe("a\na1\n");
   });
 
   it("uses a stable sort when requested", async () : Promise<void> => {
@@ -69,6 +75,9 @@ describe("sort parity flags", () : void => {
       stable: true,
     }, "a:2\na:1\n");
     expect(stable.result.stdout.toString()).toBe("a:2\na:1\n");
+
+    const missingField: RunSpecResult<unknown> = await run({ field: 3 }, "a b\nc d\n");
+    expect(missingField.result.stdout.toString()).toBe("a b\nc d\n");
   });
 
   it("supports GNU key ranges and modifiers", async () : Promise<void> => {

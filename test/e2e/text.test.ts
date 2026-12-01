@@ -121,6 +121,16 @@ it("takes heads and tails by lines and bytes", async () : Promise<void> => {
       { stdin: bufferStream("1\n2\n3") },
     );
     expect(stdin.result.stdout.toString()).toBe("2\n3");
+    const fromRaw: RunSpecResult<unknown> = await runSpec(
+      tailTool,
+      {
+        lines: 2,
+        fromStart: true,
+      },
+      sb,
+      { stdin: bufferStream("1\n2\n3") },
+    );
+    expect(fromRaw.result.stdout.toString()).toBe("2\n3");
   });
 
   it("counts lines, words, bytes, chars and max line length", async () : Promise<void> => {
@@ -156,6 +166,28 @@ it("takes heads and tails by lines and bytes", async () : Promise<void> => {
       { stdin: bufferStream("a b") },
     );
     expect(stdin.result.stdout.toString().trim()).toBe("2");
+    const empty: RunSpecResult<unknown> = await runSpec(
+      wcTool,
+      {},
+      sb,
+      { stdin: bufferStream("") },
+    );
+    expect(empty.result.stdout.toString().trim().split(/\s+/)).toEqual([
+      "0",
+      "0",
+      "0",
+    ]);
+    const blank: RunSpecResult<unknown> = await runSpec(
+      wcTool,
+      {},
+      sb,
+      { stdin: bufferStream("  \n") },
+    );
+    expect(blank.result.stdout.toString().trim().split(/\s+/)).toEqual([
+      "1",
+      "0",
+      "3",
+    ]);
   });
 
   it("tees stdin to files and stdout", async () : Promise<void> => {
@@ -417,6 +449,44 @@ describe("sed and grep", () : void => {
     ).rejects.toMatchObject({
       code: "invalid",
     });
+    const escaped: RunSpecResult<unknown> = await runSpec(
+      sedTool,
+      { script: "s/a\\/b/c/" },
+      sb,
+      { stdin: bufferStream("a/b\n") },
+    );
+    expect(escaped.result.stdout.toString()).toBe("c\n");
+    const raw: RunSpecResult<unknown> = await runSpec(
+      sedTool,
+      { script: "s/foo/bar/" },
+      sb,
+      { stdin: bufferStream("foo") },
+    );
+    expect(raw.result.stdout.toString()).toBe("bar");
+    const extended: RunSpecResult<unknown> = await runSpec(
+      sedTool,
+      {
+        script: "s/foo/bar/",
+        extendedRegexp: true,
+      },
+      sb,
+      { stdin: bufferStream("foo\n") },
+    );
+    expect(extended.result.stdout.toString()).toBe("bar\n");
+    await expect(runSpec(
+      sedTool,
+      { script: "s/ab" },
+      sb,
+      { stdin: bufferStream("x") },
+    ),
+    ).rejects.toMatchObject({ code: "invalid" });
+    await expect(runSpec(
+      sedTool,
+      { script: "s/a\\" },
+      sb,
+      { stdin: bufferStream("x") },
+    ),
+    ).rejects.toMatchObject({ code: "invalid" });
   });
 
   it("greps files and stdin with common flags", async () : Promise<void> => {

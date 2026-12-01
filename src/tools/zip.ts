@@ -226,8 +226,7 @@ async function addMembers(ctx: RunContext, writer: ZipWriter, members: Member[],
 
 function addDirectory(writer: ZipWriter, member: Member): void {
   const name: string = member.name.split(path.sep).join("/");
-  /* v8 ignore next */
-  writer.addEmptyDirectory(name.endsWith("/") ? name : `${name}/`, {
+  writer.addEmptyDirectory(`${name}/`, {
     mtime: member.stats.mtime,
     mode: Number(member.stats.mode) & 0o7777,
   });
@@ -269,7 +268,6 @@ export const unzipTool: ToolSpec<UnzipInput> = {
   async run(ctx: RunContext, input: { directory?: string; mode?: "list" | "extract"; overwrite?: boolean; noOverwrite?: boolean; archive: string; }) : Promise<ToolResult> {
     const archive: ResolvedTarget = await ctx.sandbox.resolveFollow(input.archive);
     await ctx.permission.assert([{ target: archive, boundary: outputBoundary(archive.full) }]);
-    /* v8 ignore next */
     const buffer: NonSharedBuffer = await fs.readFile(archive.full).catch((error: unknown) : never => {
       throw fromErrno(error);
     });
@@ -331,7 +329,6 @@ async function planEntries(
   for (const entry of zip.entries) {
     throwIfAborted(ctx.signal);
     const name: string | undefined = safeName(entry.fileName);
-    /* v8 ignore next */
     if (name === undefined) continue;
     const kind: EntryKind = entryKind(entry);
     const mode: number = entryMode(entry, kind);
@@ -467,9 +464,8 @@ async function openZip(buffer: Buffer): Promise<ZipContents> {
       buffer,
       { lazyEntries: true },
       (error: Error | null, file: yauzl.ZipFile) : void => {
-      /* v8 ignore next */
-      if (error || !file) {
-        reject(fromErrno(error ?? new Error("Cannot open zip")));
+      if (error !== null) {
+        reject(fromErrno(error));
         return;
       }
       const entries: yauzl.Entry[] = [];
@@ -478,7 +474,6 @@ async function openZip(buffer: Buffer): Promise<ZipContents> {
         file.readEntry();
       });
       file.on("end", () : void => resolve({ file, entries }));
-      /* v8 ignore next */
       file.on("error", (zipError: Error) : void => reject(fromErrno(zipError)));
       file.readEntry();
     },
@@ -489,20 +484,19 @@ async function openZip(buffer: Buffer): Promise<ZipContents> {
 async function openEntry(file: yauzl.ZipFile, entry: yauzl.Entry): Promise<AsyncIterable<Buffer>> {
   return new Promise((resolve: (value: AsyncIterable<Buffer<ArrayBufferLike>> | PromiseLike<AsyncIterable<Buffer<ArrayBufferLike>>>) => void, reject: (reason?: unknown) => void) : void => {
     file.openReadStream(entry, (error: Error | null, stream: Readable) : void => {
-      /* v8 ignore next */
-      if (error || !stream) reject(fromErrno(error ?? new Error("Cannot open entry")));
-      else resolve(stream as AsyncIterable<Buffer>);
+      if (error !== null) {
+        reject(fromErrno(error));
+        return;
+      }
+      resolve(stream as AsyncIterable<Buffer>);
     });
   });
 }
 
 function safeName(name: string): string | undefined {
-  /* v8 ignore next */
   if (name.includes("\0") || path.isAbsolute(name)) throw new FsError(`Blocked archive path: ${name}`, "archive");
   const parts: string[] = name.split("/").filter((part: string) : boolean => part.length > 0);
-  /* v8 ignore next */
   if (parts.includes("..")) throw new FsError(`Blocked archive path: ${name}`, "archive");
-  /* v8 ignore next */
   return parts.length === 0 ? undefined : parts.join(path.sep);
 }
 

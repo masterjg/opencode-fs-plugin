@@ -311,11 +311,9 @@ async function finalizePack(pack: tar.Pack, useGzip: boolean): Promise<Buffer<Ar
 }
 
 async function readArchive(full: string, useGzip: boolean): Promise<NonSharedBuffer> {
-  /* v8 ignore next 3 */
   const raw: NonSharedBuffer = await fs.readFile(full).catch((error: unknown) : never => {
     throw fromErrno(error);
   });
-  /* v8 ignore next 3 */
   const buffer: NonSharedBuffer = useGzip ? await gunzipAsync(raw).catch((error: unknown) : never => {
     throw fromErrno(error);
   }) : raw;
@@ -467,8 +465,7 @@ async function collectMembers(
       continue;
     }
     const relative: string = path.relative(full, entry.path).split(path.sep).join("/");
-    /* v8 ignore next */
-    const member: string = name === "" ? relative : `${name}/${relative}`;
+    const member: string = `${name}/${relative}`;
     if (excludes !== undefined && excludes(member)) {
       if (entry.stats.isDirectory()) excludedDirs.push(entry.path);
       continue;
@@ -482,7 +479,6 @@ async function collectMembers(
 }
 
 function safeMember(name: string, strip: number): string | undefined {
-  /* v8 ignore next */
   if (name.includes("\0") || path.isAbsolute(name)) throw new FsError(`Blocked archive path: ${name}`, "archive");
   const parts: string[] = name.split("/").filter((part: string) : boolean => part.length > 0);
   if (parts.includes("..")) throw new FsError(`Blocked archive path: ${name}`, "archive");

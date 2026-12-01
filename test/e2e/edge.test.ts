@@ -296,6 +296,24 @@ describe("misc edge cases", () : void => {
       { paths: ["a"], timestamp: "200102030405.06" },
       sb,
     );
+    await runSpec(
+      touchTool,
+      { paths: ["a"], timestamp: "6901010000" },
+      sb,
+    );
+    expect((await fs.stat(path.join(root, "a"))).mtime.getFullYear()).toBe(1969);
+    await runSpec(
+      touchTool,
+      { paths: ["a"], timestamp: "6801010000" },
+      sb,
+    );
+    expect((await fs.stat(path.join(root, "a"))).mtime.getFullYear()).toBe(2068);
+    await runSpec(
+      touchTool,
+      { paths: ["a"], timestamp: "01020304" },
+      sb,
+    );
+    expect((await fs.stat(path.join(root, "a"))).mtime.getFullYear()).toBe(new Date().getFullYear());
     const stat: RunSpecResult<{ paths?: string[]; path?: string; follow?: boolean; format?: string; terse?: boolean; filesystem?: boolean; }> = await runSpec(
       statTool,
       { paths: ["a"], format: "%q" },

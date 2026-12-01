@@ -247,6 +247,79 @@ describe("zip and unzip", () : void => {
       sb,
     );
   });
+
+  it("skips an entry with an empty member name", async () : Promise<void> => {
+    const { root, sb }: { root: string; sb: Sandbox } = await setup();
+    await fs.writeFile(path.join(root, "empty.zip"), emptyNameZip());
+    const result: RunSpecResult<unknown> = await runSpec(
+      unzipTool,
+      {
+        archive: "empty.zip",
+        directory: "out",
+      },
+      sb,
+    );
+    expect(result.result.metadata?.members).toEqual([]);
+    expect(await pathExists(path.join(root, "out"))).toBe(true);
+  });
+
+  it("rejects a zip with a corrupt central directory", async () : Promise<void> => {
+    const { root, sb }: { root: string; sb: Sandbox } = await setup();
+    await fs.writeFile(path.join(root, "a"), "a");
+    await runSpec(
+      zipTool,
+      { archive: "good.zip", paths: ["a"] },
+      sb,
+    );
+    const good: Buffer = await fs.readFile(path.join(root, "good.zip"));
+    const directoryOffset: number = good.readUInt32LE(endOfCentralDirectory(good) + 16);
+    await fs.writeFile(
+      path.join(root, "corrupt.zip"),
+      patched(
+        good,
+        directoryOffset,
+        0,
+      ),
+    );
+    await expect(runSpec(
+      unzipTool,
+      {
+        archive: "corrupt.zip",
+        mode: "list",
+      },
+      sb,
+    )).rejects.toMatchObject({ code: "io" });
+  });
+
+  it("rejects an encrypted zip entry", async () : Promise<void> => {
+    const { root, sb }: { root: string; sb: Sandbox } = await setup();
+    await fs.writeFile(path.join(root, "a"), "a");
+    await runSpec(
+      zipTool,
+      { archive: "plain.zip", paths: ["a"] },
+      sb,
+    );
+    const plain: Buffer = await fs.readFile(path.join(root, "plain.zip"));
+    const directoryFlags: number = plain.readUInt32LE(endOfCentralDirectory(plain) + 16) + 8;
+    const encrypted: Buffer = patched(
+      patched(
+        plain,
+        6,
+        0x01,
+      ),
+      directoryFlags,
+      0x01,
+    );
+    await fs.writeFile(path.join(root, "encrypted.zip"), encrypted);
+    await expect(runSpec(
+      unzipTool,
+      {
+        archive: "encrypted.zip",
+        directory: "out",
+      },
+      sb,
+    )).rejects.toMatchObject({ code: "io" });
+  });
 });
 
 describe("diff", () : void => {
@@ -357,4 +430,80 @@ describe("mktemp and trash", () : void => {
     const info: string[] = await fs.readdir(path.join(root, "data/Trash/info"));
     expect(info).toHaveLength(2);
   });
+
+  it("falls back to the home data directory", async () : Promise<void> => {
+    const { root, sb }: { root: string; sb: Sandbox } = await setup();
+    const previousHome: string | undefined = process.env.HOME;
+    delete process.env.XDG_DATA_HOME;
+    process.env.HOME = root;
+    try {
+      await fs.writeFile(path.join(root, "home.txt"), "x");
+      const result: RunSpecResult<unknown> = await runSpec(
+        trashTool,
+        { paths: ["home.txt"] },
+        sb,
+      );
+      expect(result.result.metadata).toMatchObject({ trashed: ["home.txt"] });
+      expect(await pathExists(path.join(root, ".local/share/Trash/files/home.txt"))).toBe(true);
+      expect(await fs.readdir(path.join(root, ".local/share/Trash/info"))).toHaveLength(1);
+    } finally {
+      if (previousHome === undefined) delete process.env.HOME;
+      else process.env.HOME = previousHome;
+    }
+  });
 });
+
+/**
+ * Copies a buffer and replaces one byte.
+ *
+ * @param {Buffer} buffer
+ * @param {number} offset
+ * @param {number} value
+ * @returns {Buffer}
+ */
+function patched(buffer: Buffer, offset: number, value: number): Buffer {
+  const copy: Buffer = Buffer.from(buffer);
+  copy[offset] = value;
+  return copy;
+}
+
+/**
+ * Finds the end-of-central-directory record offset.
+ *
+ * @param {Buffer} buffer
+ * @returns {number}
+ */
+function endOfCentralDirectory(buffer: Buffer): number {
+  return buffer.lastIndexOf(Buffer.from([
+    0x50,
+    0x4b,
+    0x05,
+    0x06,
+  ]));
+}
+
+/**
+ * Builds a minimal stored ZIP whose only member has an empty name.
+ *
+ * @returns {Buffer}
+ */
+function emptyNameZip(): Buffer {
+  const local: Buffer = Buffer.alloc(30, 0);
+  local.writeUInt32LE(0x04034b50, 0);
+  local.writeUInt16LE(20, 4);
+  const central: Buffer = Buffer.alloc(46, 0);
+  central.writeUInt32LE(0x02014b50, 0);
+  central.writeUInt16LE(20, 4);
+  central.writeUInt16LE(20, 6);
+  const end: Buffer = Buffer.alloc(22, 0);
+  end.writeUInt32LE(0x06054b50, 0);
+  end.writeUInt16LE(1, 8);
+  end.writeUInt16LE(1, 10);
+  end.writeUInt32LE(46, 12);
+  end.writeUInt32LE(30, 16);
+  return Buffer.concat([
+    local,
+    central,
+    end,
+  ]);
+}

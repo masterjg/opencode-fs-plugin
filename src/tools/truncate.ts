@@ -82,7 +82,6 @@ async function truncateOne(
     boundary: ctx.sandbox.boundaryFor(target.full, stats?.isDirectory() === true ? "directory" : "file"),
   }]);
   if (stats === undefined) {
-    /* v8 ignore next */
     if (input.noCreate === true) return false;
     stats = await createTarget(
       ctx,
@@ -91,7 +90,6 @@ async function truncateOne(
     );
   }
 
-  /* v8 ignore next 2 */
   const desired: number = desiredSize(
     num(stats.size),
     input.size,
@@ -110,20 +108,17 @@ async function lstatOptional(ctx: RunContext, full: string, requested: string): 
   try {
     return await ctx.sandbox.lstat(full, requested);
   } catch (error: unknown) {
-    /* v8 ignore next 2 */
     if (!(error instanceof FsError) || error.code !== "not-found") throw error;
     return undefined;
   }
 }
 
 async function createTarget(ctx: RunContext, full: string, requested: string): Promise<FileStats> {
-  /* v8 ignore next 10 */
   try {
     const handle: fs.FileHandle = await fs.open(full, "a");
     await handle.close();
     return await ctx.sandbox.lstat(full, requested);
   } catch (openError: unknown) {
-    /* v8 ignore next */
     throw fromErrno(openError);
   }
 }
@@ -141,7 +136,6 @@ async function applyTruncate(full: string, desired: number, noDereference: boole
       await fs.truncate(full, desired);
     }
   } catch (error: unknown) {
-    /* v8 ignore next */
     throw fromErrno(error);
   }
 }

@@ -59,7 +59,6 @@ async function resolveTargets(ctx: RunContext, paths: string[]): Promise<Target[
 
 function splitRecords(text: string, delimiter: "\n" | "\0"): string[] {
   const rows: string[] = text.split(delimiter);
-  /* v8 ignore next */
   if (rows.at(-1) === "") rows.pop();
   return rows;
 }

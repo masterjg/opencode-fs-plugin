@@ -106,7 +106,6 @@ async function lstatOptional(ctx: RunContext, full: string, requested: string): 
   try {
     return await ctx.sandbox.lstat(full, requested);
   } catch (error: unknown) {
-    /* v8 ignore next */
     if (!(error instanceof FsError) || error.code !== "not-found") throw error;
     return undefined;
   }
@@ -118,7 +117,6 @@ async function createTarget(ctx: RunContext, full: string, requested: string): P
     await handle.close();
     return await ctx.sandbox.lstat(full, requested);
   } catch (openError: unknown) {
-    /* v8 ignore next */
     throw fromErrno(openError);
   }
 }
@@ -139,7 +137,6 @@ async function setTimes(full: string, atime: Date, mtime: Date, noDereference: b
       );
     }
   } catch (error: unknown) {
-    /* v8 ignore next */
     throw fromErrno(error);
   }
 }
@@ -205,8 +202,6 @@ export function parseGnuTimestamp(value: string): Date {
     minute,
     second,
   );
-  /* v8 ignore next */
-  if (Number.isNaN(date.getTime())) throw new FsError(`Invalid timestamp: ${value}`, "invalid");
   return date;
 }
 
@@ -217,7 +212,6 @@ function resolveYear(match: RegExpExecArray): number {
     return Number(century) * 100 + Number(twoDigitYear);
   }
   if (twoDigitYear === undefined) return new Date().getFullYear();
-  /* v8 ignore next 3 */
   return Number(twoDigitYear) >= 69
     ? 1900 + Number(twoDigitYear)
     : 2000 + Number(twoDigitYear);

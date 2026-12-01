@@ -304,7 +304,6 @@ function key(value: string, input: Input): string {
   let text: string = input.ignoreLeadingBlanks === true ? value.trimStart() : value;
   if (input.field !== undefined) {
     const fields: string[] = input.separator === undefined ? text.split(/\s+/) : text.split(input.separator);
-    /* v8 ignore next */
     text = fields[input.field - 1] ?? "";
   }
   return text;
@@ -388,9 +387,7 @@ function versionCompare(left: string, right: string): number {
 }
 
 function compareVersionPart(a: string | undefined, b: string | undefined): number {
-  /* v8 ignore next */
   if (a === undefined) return -1;
-  /* v8 ignore next */
   if (b === undefined) return 1;
   if (/^\d+$/.test(a) && /^\d+$/.test(b)) return Number(a) - Number(b);
   return a.localeCompare(b);

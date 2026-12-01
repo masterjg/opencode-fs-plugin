@@ -68,7 +68,6 @@ export const sedTool: ToolSpec<Input> = {
       return textResult("", { files: paths });
     }
 
-    /* v8 ignore next */
     const stream: AsyncGenerator<Buffer<ArrayBufferLike>, void, unknown> = inputStream(targets.map((target: Target) : string => target.full), io.stdin);
     const source: string = await collectText(stream);
     return textResult(transform(
@@ -103,7 +102,6 @@ async function resolveTargets(ctx: RunContext, paths: string[]): Promise<Target[
 
 async function rewriteInPlace(targets: Target[], substitutions: Substitution[], quiet: boolean): Promise<void> {
   for (const target of targets) {
-    /* v8 ignore next */
     const data: NonSharedBuffer = await fs.readFile(target.full).catch((error: unknown) : never => {
       throw fromErrno(error);
     });
@@ -115,9 +113,7 @@ async function rewriteInPlace(targets: Target[], substitutions: Substitution[], 
     const temp: string = path.join(path.dirname(target.full), `.opencode-sed-${randomBytes(6).toString("hex")}`);
     await writeAll(temp, Buffer.from(transformed, "utf8"));
     const stats: Stats = await fs.stat(target.full);
-    /* v8 ignore next */
     await fs.chmod(temp, stats.mode & 0o7777).catch(() : undefined => undefined);
-    /* v8 ignore next */
     await fs.rename(temp, target.full).catch((error: unknown) : never => {
       throw fromErrno(error);
     });
@@ -137,11 +133,9 @@ export function parseSubstitution(script: string, extended: boolean): Substituti
   }
   const delimiter: string = script[1] as string;
   const parts: string[] = splitParts(script, delimiter);
-  /* v8 ignore next */
   if (parts.length < 2) throw new FsError(`Invalid sed expression: ${script}`, "invalid");
   const flags: string = parts[2] ?? "";
   return {
-    /* v8 ignore next */
     pattern: buildPattern(
       parts[0] as string,
       flags,
@@ -158,9 +152,7 @@ function splitParts(script: string, delimiter: string): string[] {
   let current: string = "";
   for (let index: number = 2; index < script.length; index++) {
     const char: string = script[index] as string;
-    /* v8 ignore next */
     if (char === "\\") {
-      /* v8 ignore next */
       current += char + (script[++index] ?? "");
     } else if (char === delimiter) {
       parts.push(current);
@@ -174,7 +166,6 @@ function splitParts(script: string, delimiter: string): string[] {
 }
 
 function buildPattern(pattern: string, flags: string, extended: boolean): RegExp {
-  /* v8 ignore next */
   return new RegExp(pattern, `${extended ? "" : ""}${flags.includes("i") ? "i" : ""}g`);
 }
 
@@ -185,7 +176,6 @@ function toJsReplacement(value: string): string {
 function transform(text: string, substitutions: Substitution[], quiet: boolean): string {
   const trailing: boolean = text.endsWith("\n");
   const rows: string[] = text.split("\n");
-  /* v8 ignore next */
   if (trailing) rows.pop();
   const output: string[] = [];
   for (const row of rows) {
@@ -207,7 +197,6 @@ function applySubstitution(line: string, substitution: Substitution): string {
 }
 
 function joinOutput(output: string[], trailing: boolean): string {
-  /* v8 ignore next */
   return output.join("\n") + (trailing ? "\n" : "");
 }
 

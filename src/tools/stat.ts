@@ -80,7 +80,6 @@ function statEntry(ctx: RunContext, full: string, requested: string, follow: boo
 }
 
 async function readLink(stats: Stats | BigIntStats, full: string): Promise<string | undefined> {
-  /* v8 ignore next */
   return stats.isSymbolicLink() ? await fs.readlink(full).catch(() : undefined => undefined) : undefined;
 }
 
@@ -116,9 +115,7 @@ async function defaultFormat(
 ): Promise<string> {
   const user: string = await lookupUser(num(stats.uid));
   const group: string = await lookupGroup(num(stats.gid));
-  /* v8 ignore next */
   const name: string = link === undefined ? `'${requested}'` : `'${requested}' -> '${link}'`;
-  /* v8 ignore next */
   const birth: string = stats.birthtimeMs === 0 ? "-" : stats.birthtime.toISOString();
   const lines: string[] = [
     `  File: ${name}`,
@@ -157,7 +154,6 @@ async function formatValues(
 ): Promise<Record<string, string>> {
   return {
     n: requested,
-    /* v8 ignore next */
     N: link === undefined ? `'${requested}'` : `'${requested}' -> '${link}'`,
     s: String(num(stats.size)),
     F: typeName(stats),
@@ -182,7 +178,6 @@ async function formatValues(
     Y: String(Math.floor(num(stats.mtimeMs) / 1000)),
     z: stats.ctime.toISOString(),
     Z: String(Math.floor(num(stats.ctimeMs) / 1000)),
-    /* v8 ignore next -- some filesystems do not expose a birth time */
     w: stats.birthtimeMs === 0 ? "-" : stats.birthtime.toISOString(),
     W: String(Math.floor(num(stats.birthtimeMs) / 1000)),
     t: Math.floor(num(stats.rdev) / 256).toString(16),
@@ -217,7 +212,6 @@ function renderFormat(format: string, values: Record<string, string>): string {
 }
 
 function decodeEscape(escaped: string | undefined): string {
-  /* v8 ignore next */
   return escaped === "n" ? "\n" : escaped === "t" ? "\t" : escaped === "\\" ? "\\" : `\\${escaped ?? ""}`;
 }
 
@@ -251,7 +245,6 @@ async function mountPoint(full: string): Promise<string> {
   let best: string = "/";
   for (const point of mountPoints) {
     if (covers(full, point)) {
-      /* v8 ignore next -- CI may only expose the root mount */
       if (point.length > best.length) best = point;
     }
   }
@@ -260,13 +253,11 @@ async function mountPoint(full: string): Promise<string> {
 
 async function loadMountPoints(): Promise<string[]> {
   const points: string[] = [];
-  /* v8 ignore next -- /proc/self/mountinfo exists on Linux */
   const text: string = await fs.readFile("/proc/self/mountinfo", "utf8").catch(() : string => "");
   const lines: string[] = text.split("\n");
   for (const line of lines) {
     const point: string | undefined = line.split(" ")[4];
     if (point !== undefined) {
-      /* v8 ignore next 2 -- escaped mount points are rare */
       points.push(point.replaceAll(/\\([0-7]{3})/g, (_match: string, octal: string) : string =>
         String.fromCharCode(Number.parseInt(octal, 8))));
     }
@@ -283,7 +274,6 @@ async function formatFilesystem(requested: string, full: string): Promise<string
   try {
     stats = await fs.statfs(full);
   } catch (error: unknown) {
-    /* v8 ignore next */
     throw fromErrno(error, "access");
   }
   return [
