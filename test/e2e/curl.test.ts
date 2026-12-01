@@ -50,90 +50,96 @@ afterEach(async () : Promise<void> => {
   bodies.clear();
 });
 
+type RouteHandler = (request: IncomingMessage, response: ServerResponse) => void;
+
+const DEFAULT_ROUTE: RouteHandler = (_request: IncomingMessage, response: ServerResponse) : void => {
+  response.writeHead(200, { "content-type": "text/plain" });
+  response.end("head\n");
+};
+
+const ROUTES: ReadonlyMap<string, RouteHandler> = new Map<string, RouteHandler>([
+  ["/text", (_request: IncomingMessage, response: ServerResponse) : void => {
+    response.writeHead(200, { "content-type": "text/plain", "x-test": "yes" });
+    response.end("hello world\n");
+  }],
+  ["/json", (_request: IncomingMessage, response: ServerResponse) : void => {
+    response.writeHead(200, { "content-type": "application/json" });
+    response.end(JSON.stringify({ ok: true }));
+  }],
+  ["/binary", (_request: IncomingMessage, response: ServerResponse) : void => {
+    response.writeHead(200, { "content-type": "application/octet-stream" });
+    response.end(Buffer.from([
+      0x00,
+      0x01,
+      0xff,
+      0xfe,
+    ]));
+  }],
+  ["/redirect", (_request: IncomingMessage, response: ServerResponse) : void => {
+    response.writeHead(302, { location: "/text" });
+    response.end();
+  }],
+  ["/redirect-303", (_request: IncomingMessage, response: ServerResponse) : void => {
+    response.writeHead(303, { location: "/text" });
+    response.end();
+  }],
+  ["/loop", (_request: IncomingMessage, response: ServerResponse) : void => {
+    response.writeHead(302, { location: "/loop" });
+    response.end();
+  }],
+  ["/bad-scheme", (_request: IncomingMessage, response: ServerResponse) : void => {
+    response.writeHead(302, { location: "ftp://example.com/file" });
+    response.end();
+  }],
+  ["/notfound", (_request: IncomingMessage, response: ServerResponse) : void => {
+    response.writeHead(404, { "content-type": "text/plain" });
+    response.end("nope\n");
+  }],
+  ["/notfound-empty", (_request: IncomingMessage, response: ServerResponse) : void => {
+    response.writeHead(404);
+    response.end();
+  }],
+  ["/notfound-big", (_request: IncomingMessage, response: ServerResponse) : void => {
+    response.writeHead(404, { "content-type": "text/plain" });
+    response.end("x".repeat(5000));
+  }],
+  ["/broken", (_request: IncomingMessage, response: ServerResponse) : void => {
+    response.writeHead(200, { "content-type": "text/plain", "content-length": "100" });
+    response.flushHeaders();
+    response.write("partial");
+    setTimeout(() : ServerResponse<IncomingMessage> => response.destroy(), 20);
+  }],
+  ["/big", (_request: IncomingMessage, response: ServerResponse) : void => {
+    response.writeHead(200, { "content-type": "text/plain" });
+    response.end("0123456789".repeat(10));
+  }],
+  ["/echo", (request: IncomingMessage, response: ServerResponse) : void => {
+    const chunks: Buffer[] = [];
+    request.on("data", (chunk: Buffer) : number => chunks.push(chunk));
+    request.on("end", () : void => {
+      bodies.set("echo", Buffer.concat(chunks).toString("utf8"));
+      response.writeHead(200, { "content-type": "application/json" });
+      response.end(
+        JSON.stringify({
+          method: request.method,
+          body: bodies.get("echo"),
+          contentType: request.headers["content-type"] ?? null,
+        }),
+      );
+    });
+  }],
+  ["/slow", (_request: IncomingMessage, response: ServerResponse) : void => {
+    setTimeout(() : void => {
+      response.writeHead(200, { "content-type": "text/plain" });
+      response.end("slow\n");
+    }, 400);
+  }],
+]);
+
 function route(request: IncomingMessage, response: ServerResponse): void {
   const url: URL = new URL(request.url ?? "/", "http://127.0.0.1");
-  switch (url.pathname) {
-    case "/text":
-      response.writeHead(200, { "content-type": "text/plain", "x-test": "yes" });
-      response.end("hello world\n");
-      return;
-    case "/json":
-      response.writeHead(200, { "content-type": "application/json" });
-      response.end(JSON.stringify({ ok: true }));
-      return;
-    case "/binary":
-      response.writeHead(200, { "content-type": "application/octet-stream" });
-      response.end(Buffer.from([
-        0x00,
-        0x01,
-        0xff,
-        0xfe,
-      ]));
-      return;
-    case "/redirect":
-      response.writeHead(302, { location: "/text" });
-      response.end();
-      return;
-    case "/redirect-303":
-      response.writeHead(303, { location: "/text" });
-      response.end();
-      return;
-    case "/loop":
-      response.writeHead(302, { location: "/loop" });
-      response.end();
-      return;
-    case "/bad-scheme":
-      response.writeHead(302, { location: "ftp://example.com/file" });
-      response.end();
-      return;
-    case "/notfound":
-      response.writeHead(404, { "content-type": "text/plain" });
-      response.end("nope\n");
-      return;
-    case "/notfound-empty":
-      response.writeHead(404);
-      response.end();
-      return;
-    case "/notfound-big":
-      response.writeHead(404, { "content-type": "text/plain" });
-      response.end("x".repeat(5000));
-      return;
-    case "/broken":
-      response.writeHead(200, { "content-type": "text/plain", "content-length": "100" });
-      response.flushHeaders();
-      response.write("partial");
-      setTimeout(() : ServerResponse<IncomingMessage> => response.destroy(), 20);
-      return;
-    case "/big":
-      response.writeHead(200, { "content-type": "text/plain" });
-      response.end("0123456789".repeat(10));
-      return;
-    case "/echo": {
-      const chunks: Buffer[] = [];
-      request.on("data", (chunk: Buffer) : number => chunks.push(chunk));
-      request.on("end", () : void => {
-        bodies.set("echo", Buffer.concat(chunks).toString("utf8"));
-        response.writeHead(200, { "content-type": "application/json" });
-        response.end(
-          JSON.stringify({
-            method: request.method,
-            body: bodies.get("echo"),
-            contentType: request.headers["content-type"] ?? null,
-          }),
-        );
-      });
-      return;
-    }
-    case "/slow":
-      setTimeout(() : void => {
-        response.writeHead(200, { "content-type": "text/plain" });
-        response.end("slow\n");
-      }, 400);
-      return;
-    default:
-      response.writeHead(200, { "content-type": "text/plain" });
-      response.end("head\n");
-  }
+  const handler: RouteHandler = ROUTES.get(url.pathname) ?? DEFAULT_ROUTE;
+  handler(request, response);
 }
 
 async function setup(): Promise<{ root: string; sb: Sandbox; }> {

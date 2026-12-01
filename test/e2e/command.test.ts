@@ -88,6 +88,10 @@ const HTTP_PORTS: readonly [
   5000,
 ] as const;
 
+function isPrivatePair(a: number, b: number): boolean {
+  return a === 10 || (a === 192 && b === 168) || (a === 172 && b >= 16 && b <= 31);
+}
+
 /** RFC 1918 only: the fixture must never reach a public or loopback address.
  *
  * @param {string} address
@@ -107,7 +111,7 @@ function isPrivateIPv4(address: string): boolean {
     number,
     number,
   ];
-  return a === 10 || (a === 192 && b === 168) || (a === 172 && b >= 16 && b <= 31);
+  return isPrivatePair(a, b);
 }
 
 /** First non-internal RFC 1918 address; undefined when the host has none.

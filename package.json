@@ -41,7 +41,7 @@
     "code:docstrings": "eslint src --no-warn-ignored && node scripts/check-jsdoc-types.mjs",
     "code:dry": "jscpd src test",
     "code:lint": "eslint .",
-    "code:refurb": "eslint src test --config eslint.refurb.config.js --pass-on-unpruned-suppressions",
+    "code:refurb": "eslint src test --config eslint.refurb.config.js",
     "code:standards": "node scripts/check-standards.mjs",
     "code:types": "tsc --noEmit",
     "code:upgrade": "node scripts/check-upgrade.mjs",

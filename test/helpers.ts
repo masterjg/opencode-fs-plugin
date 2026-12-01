@@ -136,6 +136,32 @@ export async function makeOutside(): Promise<{ dir: string; file: string }> {
   return { dir, file };
 }
 
+interface RunDefaults {
+  concurrency: number;
+  signal: AbortSignal;
+  tmpdir: string;
+  commandEnvVars: Readonly<Record<string, string>>;
+  commandEnvFiles: readonly EnvFileSource[];
+  stdin: { stdin: AsyncIterable<Buffer> } | undefined;
+}
+
+/**
+ * Resolves the optional context fields with their test defaults.
+ *
+ * @param {RunSpecOptions} options
+ * @returns {RunDefaults}
+ */
+function runDefaults(options: RunSpecOptions): RunDefaults {
+  return {
+    concurrency: options.concurrency ?? 4,
+    signal: options.signal ?? new AbortController().signal,
+    tmpdir: options.tmpdir ?? os.tmpdir(),
+    commandEnvVars: options.commandEnvVars ?? {},
+    commandEnvFiles: options.commandEnvFiles ?? [],
+    stdin: options.stdin === undefined ? undefined : { stdin: options.stdin },
+  };
+}
+
 export async function runSpec<I>(
   spec: ToolSpec<I>,
   rawInput: unknown,
@@ -172,6 +198,7 @@ export async function runSpec<I>(
     options.commandPaths,
     options.grantNode !== false,
   );
+  const defaults: RunDefaults = runDefaults(options);
   const result: ToolResult = await spec.run(
     {
       sandbox,
@@ -198,15 +225,15 @@ export async function runSpec<I>(
             }
           },
         ),
-      concurrency: options.concurrency ?? 4,
-      signal: options.signal ?? new AbortController().signal,
-      tmpdir: options.tmpdir ?? os.tmpdir(),
+      concurrency: defaults.concurrency,
+      signal: defaults.signal,
+      tmpdir: defaults.tmpdir,
       commandPaths,
-      commandEnvVars: options.commandEnvVars ?? {},
-      commandEnvFiles: options.commandEnvFiles ?? [],
+      commandEnvVars: defaults.commandEnvVars,
+      commandEnvFiles: defaults.commandEnvFiles,
     },
     input,
-    options.stdin === undefined ? {} : { stdin: options.stdin },
+    defaults.stdin ?? {},
   );
   return {
     input,
@@ -216,14 +243,19 @@ export async function runSpec<I>(
   };
 }
 
+type DenialRule = (options: RunSpecOptions, action: string) => boolean;
+
+const DENIAL_RULES: readonly DenialRule[] = [
+  (options: RunSpecOptions) : boolean => options.deny === true,
+  (options: RunSpecOptions, action: string) : boolean => options.denyNetwork === true && action === "fs_command_network",
+  (options: RunSpecOptions, action: string) : boolean => options.denyLegacyNetwork === true && action === "fs_exec_network",
+];
+
 function denied(options: RunSpecOptions, action: string, resources: readonly string[]): boolean {
-  if (options.deny === true) return true;
-  if (options.denyNetwork === true && action === "fs_command_network") return true;
-  if (options.denyLegacyNetwork === true && action === "fs_exec_network") return true;
-  if (action === "fs_command" && options.allowCommands !== undefined) {
-    return resources.some((resource: string) : boolean => !options.allowCommands?.includes(resource));
-  }
-  return false;
+  if (DENIAL_RULES.some((rule: DenialRule) : boolean => rule(options, action))) return true;
+  if (action !== "fs_command" || options.allowCommands === undefined) return false;
+  const allowed: readonly string[] = options.allowCommands;
+  return resources.some((resource: string) : boolean => !allowed.includes(resource));
 }
 
 export async function pathExists(target: string): Promise<boolean> {

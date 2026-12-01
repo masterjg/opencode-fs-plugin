@@ -50,6 +50,16 @@ interface GatedRun {
   error?: unknown;
 }
 
+/**
+ * Reads the tar member list from a gated run.
+ *
+ * @param {GatedRun} run
+ * @returns {unknown}
+ */
+function membersOf(run: GatedRun): unknown {
+  return run.result?.metadata?.members;
+}
+
 async function runGated<I>(
   spec: ToolSpec<I>,
   raw: unknown,
@@ -478,7 +488,7 @@ describe("follow-up hardening", () : void => {
       { mode: "list", archive: "base.tar" },
       sb,
     );
-    expect(baseList.result?.metadata?.members).toEqual(["dir/sub", "dir/sub/file"]);
+    expect(membersOf(baseList)).toEqual(["dir/sub", "dir/sub/file"]);
 
     const nested: GatedRun = await runGated(
       tarTool,
@@ -495,7 +505,7 @@ describe("follow-up hardening", () : void => {
       { mode: "list", archive: "nested.tar" },
       sb,
     );
-    expect(nestedList.result?.metadata?.members).toEqual(["dir/sub", "dir/sub/file"]);
+    expect(membersOf(nestedList)).toEqual(["dir/sub", "dir/sub/file"]);
 
     const absolute: GatedRun = await runGated(
       tarTool,
@@ -513,7 +523,7 @@ describe("follow-up hardening", () : void => {
       { mode: "list", archive: "absolute.tar" },
       sb,
     );
-    expect(absoluteList.result?.metadata?.members).toEqual(["dir/sub", "dir/sub/file"]);
+    expect(membersOf(absoluteList)).toEqual(["dir/sub", "dir/sub/file"]);
 
     const absoluteOutsideBase: GatedRun = await runGated(
       tarTool,
@@ -531,7 +541,7 @@ describe("follow-up hardening", () : void => {
       { mode: "list", archive: "absolute-root.tar" },
       sb,
     );
-    expect(rootList.result?.metadata?.members).toEqual(["dir/sub", "dir/sub/file"]);
+    expect(membersOf(rootList)).toEqual(["dir/sub", "dir/sub/file"]);
 
     const extracted: GatedRun = await runGated(
       tarTool,
