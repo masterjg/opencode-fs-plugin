@@ -27,6 +27,20 @@ const Schema: TObject<{ paths: TOptional<TArray<TString>>; path: TOptional<TStri
 
 type Input = Static<typeof Schema>;
 
+interface CatOptions {
+  readonly number?: boolean;
+  readonly numberNonBlank?: boolean;
+  readonly squeezeBlank?: boolean;
+  readonly showEnds?: boolean;
+  readonly showTabs?: boolean;
+  readonly showNonPrinting?: boolean;
+}
+
+interface Line {
+  readonly text: string;
+  readonly newline: boolean;
+}
+
 export const catTool: ToolSpec<Input> = {
   name: "cat",
   description:
@@ -38,48 +52,19 @@ export const catTool: ToolSpec<Input> = {
     const paths: string[] = pathsFrom(input) ?? [];
     const targets: { requested: string; full: string; }[] = await resolvePaths(ctx, paths);
     const stream: AsyncGenerator<Buffer<ArrayBufferLike>, void, unknown> = inputStream(targets.map((entry: { requested: string; full: string; }) : string => entry.full), io.stdin);
-    if (
-      input.number !== true &&
-      input.numberNonBlank !== true &&
-      input.squeezeBlank !== true &&
-      input.showEnds !== true &&
-      input.showTabs !== true &&
-      input.showNonPrinting !== true
-    ) {
+    if (!hasFormatting(input)) {
       return {
         stdout: await collect(stream),
         exitCode: 0,
         metadata: { paths },
       };
     }
-
-    const output: string[] = [];
-    let number: number = 0;
-    let blank: boolean = false;
-    const lineStream: AsyncIterable<{ text: string; newline: boolean; }> = lines(stream);
-    for await (const line of lineStream) {
-      if (input.squeezeBlank === true && line.text === "") {
-        if (blank) continue;
-        blank = true;
-      } else {
-        blank = false;
-      }
-      let text: string = line.text;
-      if (input.showTabs === true || input.showNonPrinting === true) text = text.replaceAll("\t", "^I");
-      if (input.showNonPrinting === true) text = visible(text);
-      if (input.showEnds === true) text += "$";
-      if ((input.number === true || input.numberNonBlank === true) && (input.numberNonBlank !== true || text.length > 0)) {
-        number++;
-        text = `${String(number).padStart(6)}  ${text}`;
-      }
-      output.push(text + (line.newline ? "\n" : ""));
-    }
-    return textResult(output.join(""), { paths });
+    return textResult(await renderLines(stream, input), { paths });
   },
 };
 
 async function resolvePaths(
-  ctx: Parameters<ToolSpec<Input>["run"]>[0],
+  ctx: RunContext,
   paths: readonly string[],
 ): Promise<Array<{ requested: string; full: string }>> {
   const targets: Array<{ requested: string; full: string; target: ResolvedTarget }> = [];
@@ -93,6 +78,58 @@ async function resolvePaths(
   }
   await ctx.permission.assert(targets.map(({ target }: { requested: string; full: string; target: ResolvedTarget; }) : { target: ResolvedTarget; boundary: string; } => ({ target, boundary: target.full })));
   return targets;
+}
+
+function hasFormatting(options: CatOptions): boolean {
+  return (
+    options.number === true ||
+    options.numberNonBlank === true ||
+    options.squeezeBlank === true ||
+    options.showEnds === true ||
+    options.showTabs === true ||
+    options.showNonPrinting === true
+  );
+}
+
+async function renderLines(stream: AsyncIterable<Buffer<ArrayBufferLike>>, options: CatOptions): Promise<string> {
+  const output: string[] = [];
+  let count: number = 0;
+  let blank: boolean = false;
+  const lineStream: AsyncIterable<Line> = lines(stream);
+  for await (const line of lineStream) {
+    const squeezed: boolean = options.squeezeBlank === true && line.text === "";
+    const repeated: boolean = squeezed && blank;
+    blank = squeezed;
+    if (repeated) continue;
+    let text: string = decorate(line.text, options);
+    if (shouldNumber(text, options)) {
+      count += 1;
+      text = numbered(text, count);
+    }
+    output.push(finishLine(text, line.newline));
+  }
+  return output.join("");
+}
+
+function decorate(text: string, options: CatOptions): string {
+  let result: string = text;
+  if (options.showTabs === true || options.showNonPrinting === true) result = result.replaceAll("\t", "^I");
+  if (options.showNonPrinting === true) result = visible(result);
+  if (options.showEnds === true) result = `${result}$`;
+  return result;
+}
+
+function shouldNumber(text: string, options: CatOptions): boolean {
+  if (options.number !== true && options.numberNonBlank !== true) return false;
+  return options.numberNonBlank !== true || text.length > 0;
+}
+
+function numbered(text: string, count: number): string {
+  return `${String(count).padStart(6)}  ${text}`;
+}
+
+function finishLine(text: string, newline: boolean): string {
+  return text + (newline ? "\n" : "");
 }
 
 function visible(text: string): string {

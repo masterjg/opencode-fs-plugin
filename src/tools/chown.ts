@@ -30,6 +30,33 @@ const Schema: TObject<{ paths: TArray<TString>; user: TOptional<TString>; uid: T
 
 type Input = Static<typeof Schema>;
 
+interface ChownOptions {
+  readonly paths: string[];
+  readonly recursive?: boolean;
+  readonly noDereference?: boolean;
+  readonly user?: string;
+  readonly uid?: number;
+  readonly group?: string;
+  readonly gid?: number;
+}
+
+interface OwnedTarget {
+  readonly requested: string;
+  readonly target: ResolvedTarget;
+}
+
+interface Ownership {
+  readonly uid: number | undefined;
+  readonly gid: number | undefined;
+}
+
+interface ChownEntry {
+  readonly full: string;
+  readonly requested: string;
+  readonly outside: boolean;
+  readonly directory: boolean;
+}
+
 export const chownTool: ToolSpec<Input> = {
   name: "chown",
   description:
@@ -38,93 +65,144 @@ export const chownTool: ToolSpec<Input> = {
   pipeable: false,
   mutates: true,
   async run(ctx: RunContext, input: { recursive?: boolean; noDereference?: boolean; user?: string; uid?: number; group?: string; gid?: number; paths: string[]; }) : Promise<ToolResult> {
-    if (input.user !== undefined && input.uid !== undefined) {
-      throw new FsError("user and uid are mutually exclusive.", "invalid");
-    }
-    if (input.group !== undefined && input.gid !== undefined) {
-      throw new FsError("group and gid are mutually exclusive.", "invalid");
-    }
-    const uid: number | undefined = input.uid ?? (input.user === undefined ? undefined : await resolveUid(input.user));
-    const gid: number | undefined = input.gid ?? (input.group === undefined ? undefined : await resolveGid(input.group));
-    if (uid === undefined && gid === undefined) {
-      throw new FsError("at least one of user or group is required.", "invalid");
-    }
-
-    const targets: Array<{ requested: string; target: ResolvedTarget }> = [];
-    for (const requested of input.paths) {
-      const target: ResolvedTarget = input.noDereference === true
-        ? await ctx.sandbox.resolveForCreate(requested)
-        : await ctx.sandbox.resolveFollow(requested);
-      ctx.sandbox.assertSafeToDelete(target.full);
-      targets.push({ requested, target });
-    }
-    const entries: Array<{ full: string; requested: string; outside: boolean; directory: boolean }> = [];
-    for (const { requested, target } of targets) {
-      const stats: Stats | BigIntStats = await ctx.sandbox.lstat(target.full, requested);
-      entries.push({
-        full: target.full,
-        requested,
-        outside: target.outside,
-        directory: stats.isDirectory(),
-      });
-      if (input.recursive === true && stats.isDirectory()) {
-        const walkEntries: WalkEntry[] = await walkAll(target.full, {
-          recursive: true,
-          includeHidden: true,
-          concurrency: ctx.concurrency,
-          signal: ctx.signal,
-        });
-        for (const entry of walkEntries) {
-          // Traversal symlinks are skipped: their targets were never resolved or gated.
-          if (input.noDereference !== true && entry.stats.isSymbolicLink()) continue;
-          entries.push({
-            full: entry.path,
-            requested: entry.path,
-            outside: target.outside,
-            directory: entry.stats.isDirectory(),
-          });
-        }
-      }
-    }
-    await ctx.permission.assert(entries.map((entry: { full: string; requested: string; outside: boolean; directory: boolean; }) : { target: { full: string; outside: boolean; requested: string; realAncestor: string; }; boundary: string; } => ({
-      target: {
-        full: entry.full,
-        outside: entry.outside,
-        requested: entry.requested,
-        realAncestor: entry.full,
-      },
-      boundary: ctx.sandbox.boundaryFor(entry.full, entry.directory ? "directory" : "file"),
-    })));
-
+    const ownership: Ownership = await resolveOwnership(input);
+    const targets: OwnedTarget[] = await resolveTargets(ctx, input);
+    const entries: ChownEntry[] = await collectEntries(
+      ctx,
+      targets,
+      input,
+    );
+    await ctx.permission.assert(permissionEntries(ctx, entries));
     await mapLimit(
       entries,
       ctx.concurrency,
-      async (entry: { full: string; requested: string; outside: boolean; directory: boolean; }) : Promise<void> => {
-      try {
-        const stats: Stats = await fs.lstat(entry.full);
-        const nextUid: number = uid ?? Number(stats.uid);
-        const nextGid: number = gid ?? Number(stats.gid);
-        if (input.noDereference === true) await fs.lchown(
-          entry.full,
-          nextUid,
-          nextGid,
-        );
-        else await fs.chown(
-          entry.full,
-          nextUid,
-          nextGid,
-        );
-      } catch (error: unknown) {
-        /* v8 ignore next -- chown failures are permission-dependent */
-        throw fromErrno(error);
-      }
-    },
+      (entry: ChownEntry) : Promise<void> => changeOwner(
+        entry,
+        ownership,
+        input.noDereference === true,
+      ),
       ctx.signal,
     );
     return textResult("", {
       changed: entries.length,
-      uid: uid ?? null,
-      gid: gid ?? null,
+      uid: ownership.uid ?? null,
+      gid: ownership.gid ?? null,
     });
   },
 };
+
+async function resolveOwnership(input: ChownOptions): Promise<Ownership> {
+  assertExclusive(
+    input.user,
+    input.uid,
+    "user",
+    "uid",
+  );
+  assertExclusive(
+    input.group,
+    input.gid,
+    "group",
+    "gid",
+  );
+  const uid: number | undefined = await resolveOne(
+    input.uid,
+    input.user,
+    resolveUid,
+  );
+  const gid: number | undefined = await resolveOne(
+    input.gid,
+    input.group,
+    resolveGid,
+  );
+  if (uid === undefined && gid === undefined) {
+    throw new FsError("at least one of user or group is required.", "invalid");
+  }
+  return { uid, gid };
+}
+
+function assertExclusive(named: string | undefined, numeric: number | undefined, namedLabel: string, numericLabel: string): void {
+  if (named !== undefined && numeric !== undefined) {
+    throw new FsError(`${namedLabel} and ${numericLabel} are mutually exclusive.`, "invalid");
+  }
+}
+
+async function resolveOne(numeric: number | undefined, named: string | undefined, resolveName: (value: string) => Promise<number>): Promise<number | undefined> {
+  if (numeric !== undefined) return numeric;
+  return named === undefined ? undefined : await resolveName(named);
+}
+
+async function resolveTargets(ctx: RunContext, input: ChownOptions): Promise<OwnedTarget[]> {
+  const targets: OwnedTarget[] = [];
+  for (const requested of input.paths) {
+    const target: ResolvedTarget = input.noDereference === true
+      ? await ctx.sandbox.resolveForCreate(requested)
+      : await ctx.sandbox.resolveFollow(requested);
+    ctx.sandbox.assertSafeToDelete(target.full);
+    targets.push({ requested, target });
+  }
+  return targets;
+}
+
+async function collectEntries(ctx: RunContext, targets: readonly OwnedTarget[], input: ChownOptions): Promise<ChownEntry[]> {
+  const entries: ChownEntry[] = [];
+  for (const { requested, target } of targets) {
+    const stats: Stats | BigIntStats = await ctx.sandbox.lstat(target.full, requested);
+    entries.push({
+      full: target.full,
+      requested,
+      outside: target.outside,
+      directory: stats.isDirectory(),
+    });
+    if (input.recursive === true && stats.isDirectory()) {
+      const walkEntries: WalkEntry[] = await walkAll(target.full, {
+        recursive: true,
+        includeHidden: true,
+        concurrency: ctx.concurrency,
+        signal: ctx.signal,
+      });
+      // Traversal symlinks are skipped: their targets were never resolved or gated.
+      entries.push(...walkEntries
+        .filter((entry: WalkEntry) : boolean => input.noDereference === true || !entry.stats.isSymbolicLink())
+        .map((entry: WalkEntry) : ChownEntry => ({
+          full: entry.path,
+          requested: entry.path,
+          outside: target.outside,
+          directory: entry.stats.isDirectory(),
+        })));
+    }
+  }
+  return entries;
+}
+
+function permissionEntries(ctx: RunContext, entries: readonly ChownEntry[]): Array<{ target: ResolvedTarget; boundary: string }> {
+  return entries.map((entry: ChownEntry) : { target: ResolvedTarget; boundary: string; } => ({
+    target: {
+      full: entry.full,
+      outside: entry.outside,
+      requested: entry.requested,
+      realAncestor: entry.full,
+    },
+    boundary: ctx.sandbox.boundaryFor(entry.full, entry.directory ? "directory" : "file"),
+  }));
+}
+
+async function changeOwner(entry: ChownEntry, ownership: Ownership, noDereference: boolean): Promise<void> {
+  try {
+    const stats: Stats = await fs.lstat(entry.full);
+    const nextUid: number = ownership.uid ?? Number(stats.uid);
+    const nextGid: number = ownership.gid ?? Number(stats.gid);
+    if (noDereference) await fs.lchown(
+      entry.full,
+      nextUid,
+      nextGid,
+    );
+    else await fs.chown(
+      entry.full,
+      nextUid,
+      nextGid,
+    );
+  } catch (error: unknown) {
+    /* v8 ignore next -- chown failures are permission-dependent */
+    throw fromErrno(error);
+  }
+}

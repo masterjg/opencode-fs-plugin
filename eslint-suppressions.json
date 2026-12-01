@@ -1,45 +1,5 @@
 {
-  "src/tools/ar.ts": {
-    "complexity": {
-      "count": 2
-    }
-  },
-  "src/tools/base64.ts": {
-    "complexity": {
-      "count": 1
-    }
-  },
-  "src/tools/cat.ts": {
-    "complexity": {
-      "count": 1
-    }
-  },
-  "src/tools/chmod.ts": {
-    "complexity": {
-      "count": 1
-    }
-  },
-  "src/tools/chown.ts": {
-    "complexity": {
-      "count": 1
-    }
-  },
-  "src/tools/comm.ts": {
-    "complexity": {
-      "count": 1
-    }
-  },
   "src/tools/command.ts": {
-    "complexity": {
-      "count": 4
-    }
-  },
-  "src/tools/cp.ts": {
-    "complexity": {
-      "count": 1
-    }
-  },
-  "src/tools/cpio.ts": {
     "complexity": {
       "count": 4
     }

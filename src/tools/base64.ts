@@ -29,6 +29,12 @@ const Schema: TObject<{ paths: TOptional<TArray<TString>>; decode: TOptional<TBo
 
 type Input = Static<typeof Schema>;
 
+interface InputTarget {
+  readonly requested: string;
+  readonly full: string;
+  readonly target: ResolvedTarget;
+}
+
 export const base64Tool: ToolSpec<Input> = {
   name: "base64",
   description:
@@ -37,43 +43,51 @@ export const base64Tool: ToolSpec<Input> = {
   pipeable: "source",
   mutates: false,
   async run(ctx: RunContext, input: { paths?: string[]; decode?: boolean; wrap?: number; ignoreGarbage?: boolean; }, io: IO): Promise<ToolResult> {
-    const targets: Array<{ requested: string; full: string; target: ResolvedTarget }> = [];
-    const requestedPaths: string[] = input.paths ?? [];
-    for (const requested of requestedPaths) {
-      const target: ResolvedTarget = await ctx.sandbox.resolveFollow(requested);
-      targets.push({
-        requested,
-        full: target.full,
-        target,
-      });
-    }
-    if (targets.length > 0) {
-      await ctx.permission.assert(targets.map(({ target }: { requested: string; full: string; target: ResolvedTarget; }) : { target: ResolvedTarget; boundary: string; } => ({ target, boundary: target.full })));
-    }
+    const targets: InputTarget[] = await resolveInputs(ctx, input.paths ?? []);
     const data: Buffer<ArrayBufferLike> = await collect(
-      inputStream(targets.map((target: { requested: string; full: string; target: ResolvedTarget; }) : string => target.full), io.stdin),
+      inputStream(targets.map((entry: InputTarget) : string => entry.full), io.stdin),
     );
 
-    if (input.decode !== true) {
-      const wrap: number = input.wrap ?? 76;
-      const encoded: string = data.toString("base64");
-      const body: string = wrap > 0
-        ? encoded.replace(new RegExp(`.{1,${wrap}}`, "g"), "$&\n")
-        : `${encoded}\n`;
-      return textResult(body, { encoded: true, bytes: data.length });
-    }
-
-    const cleaned: string = input.ignoreGarbage === true
-      ? data.toString("latin1").replaceAll(/[^A-Za-z0-9+/=]/g, "")
-      : data.toString("latin1").replaceAll(/\s+/g, "");
-    if (cleaned.length % 4 === 1 || !/^[A-Za-z0-9+/]*={0,2}$/.test(cleaned)) {
-      throw new FsError("Invalid base64 input.", "invalid");
-    }
-    const decoded: Buffer<ArrayBuffer> = Buffer.from(cleaned, "base64");
-    return {
-      stdout: decoded,
-      exitCode: 0,
-      metadata: { encoded: false, bytes: decoded.length },
-    };
+    if (input.decode !== true) return encodeResult(data, input.wrap ?? 76);
+    return decodeResult(data, input.ignoreGarbage === true);
   },
 };
+
+async function resolveInputs(ctx: RunContext, paths: readonly string[]): Promise<InputTarget[]> {
+  const targets: InputTarget[] = [];
+  for (const requested of paths) {
+    const target: ResolvedTarget = await ctx.sandbox.resolveFollow(requested);
+    targets.push({
+      requested,
+      full: target.full,
+      target,
+    });
+  }
+  if (targets.length > 0) {
+    await ctx.permission.assert(targets.map((entry: InputTarget) : { target: ResolvedTarget; boundary: string; } => ({ target: entry.target, boundary: entry.target.full })));
+  }
+  return targets;
+}
+
+function encodeResult(data: Buffer<ArrayBufferLike>, wrap: number): ToolResult {
+  const encoded: string = data.toString("base64");
+  const body: string = wrap > 0
+    ? encoded.replace(new RegExp(`.{1,${wrap}}`, "g"), "$&\n")
+    : `${encoded}\n`;
+  return textResult(body, { encoded: true, bytes: data.length });
+}
+
+function decodeResult(data: Buffer<ArrayBufferLike>, ignoreGarbage: boolean): ToolResult {
+  const cleaned: string = ignoreGarbage
+    ? data.toString("latin1").replaceAll(/[^A-Za-z0-9+/=]/g, "")
+    : data.toString("latin1").replaceAll(/\s+/g, "");
+  if (cleaned.length % 4 === 1 || !/^[A-Za-z0-9+/]*={0,2}$/.test(cleaned)) {
+    throw new FsError("Invalid base64 input.", "invalid");
+  }
+  const decoded: Buffer<ArrayBuffer> = Buffer.from(cleaned, "base64");
+  return {
+    stdout: decoded,
+    exitCode: 0,
+    metadata: { encoded: false, bytes: decoded.length },
+  };
+}

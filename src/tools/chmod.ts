@@ -31,6 +31,21 @@ const Schema: TObject<{ paths: TArray<TString>; mode: TOptional<TString>; refere
 
 type Input = Static<typeof Schema>;
 
+interface ModeTarget {
+  readonly target: ResolvedTarget;
+  readonly directory: boolean;
+}
+
+interface ChmodOptions {
+  readonly mode?: string;
+  readonly reference?: string;
+  readonly recursive?: boolean;
+  readonly noDereference?: boolean;
+  readonly verbose?: boolean;
+  readonly changes?: boolean;
+  readonly silent?: boolean;
+}
+
 export const chmodTool: ToolSpec<Input> = {
   name: "chmod",
   description:
@@ -43,76 +58,119 @@ export const chmodTool: ToolSpec<Input> = {
     if (input.mode === undefined && input.reference === undefined) {
       throw new FsError("mode or reference is required.", "invalid");
     }
-    let referenceMode: number | undefined;
-    if (input.reference !== undefined) {
-      const reference: ResolvedTarget = await ctx.sandbox.resolveFollow(input.reference);
-      await ctx.permission.assert([{ target: reference, boundary: ctx.sandbox.boundaryFor(reference.full, "file") }]);
-      const stats: Stats | BigIntStats = await ctx.sandbox.lstat(reference.full, input.reference);
-      referenceMode = num(stats.mode) & 0o7777;
-    }
-
+    const referenceMode: number | undefined = await referenceModeFor(ctx, input);
     const changed: string[] = [];
     for (const requested of input.paths) {
-      const root: ResolvedTarget = input.noDereference === true
-        ? await ctx.sandbox.resolveForCreate(requested)
-        : await ctx.sandbox.resolveFollow(requested);
-      ctx.sandbox.assertSafeToDelete(root.full);
-      const rootStats: Stats | BigIntStats = await ctx.sandbox.lstat(root.full, requested);
-      const targets: { target: ResolvedTarget; directory: boolean; }[] = [{ target: root, directory: rootStats.isDirectory() }];
-      if (input.recursive === true && rootStats.isDirectory()) {
-        const walkEntries: WalkEntry[] = await walkAll(root.full, {
-          recursive: true,
-          signal: ctx.signal,
-          concurrency: ctx.concurrency,
-        });
-        for (const entry of walkEntries) {
-          // Traversal symlinks are skipped: their targets were never resolved or gated.
-          if (input.noDereference !== true && entry.stats.isSymbolicLink()) continue;
-          targets.push({
-            target: {
-              full: entry.path,
-              outside: root.outside,
-              requested: entry.path,
-              realAncestor: root.realAncestor,
-            },
-            directory: entry.stats.isDirectory(),
-          });
-        }
-      }
-      await ctx.permission.assert(targets.map(({ target, directory }: { target: ResolvedTarget; directory: boolean; }) : { target: ResolvedTarget; boundary: string; } => ({
-        target,
-        boundary: ctx.sandbox.boundaryFor(target.full, directory ? "directory" : "file"),
+      const targets: ModeTarget[] = await modeTargets(
+        ctx,
+        requested,
+        input,
+      );
+      await ctx.permission.assert(targets.map((entry: ModeTarget) : { target: ResolvedTarget; boundary: string; } => ({
+        target: entry.target,
+        boundary: ctx.sandbox.boundaryFor(entry.target.full, entry.directory ? "directory" : "file"),
       })));
-
-      for (const { target } of targets) {
-        const stats: Stats | BigIntStats = input.noDereference === true
-          ? await ctx.sandbox.lstat(target.full, target.requested)
-          : await ctx.sandbox.stat(target.full, target.requested);
-        if (input.noDereference === true && stats.isSymbolicLink()) {
-          throw new FsError(`"${target.requested}" is a symlink; -h is not supported on this platform.`, "unsupported");
-        }
-        const nextMode: number = referenceMode ?? parseMode(
-          input.mode as string,
-          num(stats.mode) & 0o7777,
-          stats.isDirectory(),
-        );
-        if (input.changes === true && (num(stats.mode) & 0o7777) === nextMode) continue;
-        try {
-          await fs.chmod(target.full, nextMode);
-        } catch (error: unknown) {
-          /* v8 ignore next 3 */
-          if (input.silent === true) continue;
-          /* v8 ignore next */
-          throw fromErrno(error);
-        }
-        changed.push(target.requested);
+      for (const entry of targets) {
+        if (await applyMode(
+          ctx,
+          entry.target,
+          input,
+          referenceMode,
+        )) changed.push(entry.target.requested);
       }
     }
-    return textResult(
-      input.verbose === true || input.changes === true
-        ? changed.map((item: string) : string => `mode of '${item}' changed`).join("\n")
-        : "",
-      { changed },
-    );
+    return textResult(reportChanged(changed, input), { changed });
   },
 };
+
+async function referenceModeFor(ctx: RunContext, input: ChmodOptions): Promise<number | undefined> {
+  if (input.reference === undefined) return undefined;
+  const reference: ResolvedTarget = await ctx.sandbox.resolveFollow(input.reference);
+  await ctx.permission.assert([{ target: reference, boundary: ctx.sandbox.boundaryFor(reference.full, "file") }]);
+  const stats: Stats | BigIntStats = await ctx.sandbox.lstat(reference.full, input.reference);
+  return num(stats.mode) & 0o7777;
+}
+
+async function modeTargets(ctx: RunContext, requested: string, input: ChmodOptions): Promise<ModeTarget[]> {
+  const root: ResolvedTarget = input.noDereference === true
+    ? await ctx.sandbox.resolveForCreate(requested)
+    : await ctx.sandbox.resolveFollow(requested);
+  ctx.sandbox.assertSafeToDelete(root.full);
+  const rootStats: Stats | BigIntStats = await ctx.sandbox.lstat(root.full, requested);
+  const targets: ModeTarget[] = [{ target: root, directory: rootStats.isDirectory() }];
+  if (input.recursive === true && rootStats.isDirectory()) {
+    const walkEntries: WalkEntry[] = await walkAll(root.full, {
+      recursive: true,
+      signal: ctx.signal,
+      concurrency: ctx.concurrency,
+    });
+    // Traversal symlinks are skipped: their targets were never resolved or gated.
+    targets.push(...walkEntries
+      .filter((entry: WalkEntry) : boolean => input.noDereference === true || !entry.stats.isSymbolicLink())
+      .map((entry: WalkEntry) : ModeTarget => ({
+        target: {
+          full: entry.path,
+          outside: root.outside,
+          requested: entry.path,
+          realAncestor: root.realAncestor,
+        },
+        directory: entry.stats.isDirectory(),
+      })));
+  }
+  return targets;
+}
+
+async function targetStats(ctx: RunContext, target: ResolvedTarget, noDereference: boolean): Promise<Stats | BigIntStats> {
+  return noDereference
+    ? await ctx.sandbox.lstat(target.full, target.requested)
+    : await ctx.sandbox.stat(target.full, target.requested);
+}
+
+async function applyMode(ctx: RunContext, target: ResolvedTarget, input: ChmodOptions, referenceMode: number | undefined): Promise<boolean> {
+  const noDereference: boolean = input.noDereference === true;
+  const stats: Stats | BigIntStats = await targetStats(
+    ctx,
+    target,
+    noDereference,
+  );
+  if (noDereference && stats.isSymbolicLink()) {
+    throw new FsError(`"${target.requested}" is a symlink; -h is not supported on this platform.`, "unsupported");
+  }
+  const nextMode: number = referenceMode ?? parseMode(
+    input.mode as string,
+    num(stats.mode) & 0o7777,
+    stats.isDirectory(),
+  );
+  const unchanged: boolean = isUnchanged(
+    stats,
+    nextMode,
+    input.changes === true,
+  );
+  if (unchanged) return false;
+  await changeMode(
+    target.full,
+    nextMode,
+    input.silent === true,
+  );
+  return true;
+}
+
+function isUnchanged(stats: Stats | BigIntStats, nextMode: number, changesOnly: boolean): boolean {
+  return changesOnly && (num(stats.mode) & 0o7777) === nextMode;
+}
+
+async function changeMode(full: string, mode: number, silent: boolean): Promise<void> {
+  try {
+    await fs.chmod(full, mode);
+  } catch (error: unknown) {
+    /* v8 ignore next 3 */
+    if (silent) return;
+    /* v8 ignore next */
+    throw fromErrno(error);
+  }
+}
+
+function reportChanged(changed: readonly string[], input: ChmodOptions): string {
+  if (input.verbose !== true && input.changes !== true) return "";
+  return changed.map((item: string) : string => `mode of '${item}' changed`).join("\n");
+}

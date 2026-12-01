@@ -35,6 +35,26 @@ const Schema: TObject<{ sources: TOptional<TArray<TString>>; source: TOptional<T
 
 type Input = Static<typeof Schema>;
 
+interface CpOptions {
+  readonly recursive?: boolean;
+  readonly force?: boolean;
+  readonly archive?: boolean;
+  readonly verbose?: boolean;
+  readonly sources?: string[];
+  readonly source?: string;
+  readonly noClobber?: boolean;
+  readonly update?: boolean;
+  readonly preserve?: boolean;
+  readonly dereference?: boolean;
+  readonly destination: string;
+}
+
+interface CopyFlags {
+  readonly recursive: boolean;
+  readonly dereference: boolean;
+  readonly preserve: boolean;
+}
+
 interface Referent {
   dev: number;
   ino: number;
@@ -50,6 +70,24 @@ interface Source {
   referent: Referent | undefined;
 }
 
+interface CopyJob {
+  readonly source: Source;
+  readonly destination: ResolvedTarget;
+}
+
+interface DestinationPlan {
+  readonly full: string;
+  readonly unfollowed: string;
+  readonly directory: boolean;
+  readonly multiple: boolean;
+  readonly noClobber: boolean;
+}
+
+interface PermissionEntry {
+  readonly target: ResolvedTarget;
+  readonly boundary: string;
+}
+
 export const cpTool: ToolSpec<Input> = {
   name: "cp",
   description:
@@ -59,158 +97,248 @@ export const cpTool: ToolSpec<Input> = {
   pipeable: false,
   mutates: true,
   async run(ctx: RunContext, input: { recursive?: boolean; force?: boolean; archive?: boolean; verbose?: boolean; sources?: string[]; source?: string; noClobber?: boolean; update?: boolean; preserve?: boolean; dereference?: boolean; destination: string; }) : Promise<ToolResult> {
-    const archive: boolean = input.archive === true;
-    const recursive: boolean = archive || input.recursive === true;
-    const dereference: boolean = !archive && input.dereference !== false;
-    const preserve: boolean = archive || input.preserve === true;
-
+    const flags: CopyFlags = copyFlags(input);
     const requestedSources: string[] = sourcesFrom(input);
     if (requestedSources.length === 0) throw new FsError("cp needs sources: [...]", "invalid");
-    const sources: Source[] = [];
-    for (const requested of requestedSources) {
-      const target: ResolvedTarget = dereference
-        ? await ctx.sandbox.resolveFollow(requested)
-        : await ctx.sandbox.resolveExisting(requested);
-      const stats: Stats | BigIntStats = dereference
-        ? await ctx.sandbox.stat(target.full, requested)
-        : await ctx.sandbox.lstat(target.full, requested);
-      /* v8 ignore next */
-      if (stats.isDirectory() && !recursive) {
-        throw new FsError(`"${requested}" is a directory; recursive is required.`, "not-file");
-      }
-      const isSymlink: boolean = !dereference && stats.isSymbolicLink();
-      let referent: Referent | undefined;
-      if (isSymlink) {
-        try {
-          const followed: ResolvedTarget = await ctx.sandbox.resolveFollow(requested);
-          const referentStats: Stats | BigIntStats = await ctx.sandbox.stat(followed.full, requested);
-          referent = { dev: num(referentStats.dev), ino: num(referentStats.ino) };
-        } catch (error: unknown) {
-          /* v8 ignore next */
-          if (!(error instanceof FsError) || error.code !== "not-found") throw error;
-        }
-      }
-      sources.push({
-        requested,
-        full: target.full,
-        isDirectory: stats.isDirectory(),
-        isSymlink,
-        dev: num(stats.dev),
-        ino: num(stats.ino),
-        referent,
-      });
-    }
-
-    const unfollowedTarget: ResolvedTarget = await ctx.sandbox.resolveForCreate(input.destination);
-    const destinationTarget: ResolvedTarget = await ctx.sandbox.resolveForWrite(input.destination);
-    let destIsDirectory: boolean = false;
-    try {
-      destIsDirectory = (await fs.lstat(destinationTarget.full)).isDirectory();
-    } catch (error: unknown) {
-      /* v8 ignore next 2 */
-      if (!isMissing(error)) throw fromErrno(error, "access");
-    }
-    if (sources.length > 1 && !destIsDirectory) {
-      throw new FsError("Multiple sources require an existing directory destination.", "not-directory");
-    }
-
-    const jobs: { source: Source; destination: ResolvedTarget; }[] = await mapLimit(
+    const sources: Source[] = await collectSources(
+      ctx,
+      requestedSources,
+      flags,
+    );
+    const plan: DestinationPlan = await destinationPlan(
+      ctx,
+      input,
+      sources.length,
+    );
+    const jobs: CopyJob[] = await mapLimit(
       sources,
       ctx.concurrency,
-      async (source: Source) : Promise<{ source: Source; destination: ResolvedTarget; }> => {
-        const unfollowed: boolean = input.noClobber === true || source.isSymlink;
-        const candidate: string =
-          destIsDirectory || sources.length > 1
-            ? path.join(destinationTarget.full, path.basename(path.resolve(source.requested)))
-            : unfollowed
-              ? unfollowedTarget.full
-              : destinationTarget.full;
-        const destination: ResolvedTarget = unfollowed
-          ? await ctx.sandbox.resolveForCreate(candidate)
-          : await ctx.sandbox.resolveForWrite(candidate);
-        return { source, destination };
-      },
+      (source: Source) : Promise<CopyJob> => planJob(
+        ctx,
+        source,
+        plan,
+      ),
       ctx.signal,
     );
+    await assertJobsSafe(jobs);
 
-    for (const job of jobs) {
-      if (job.source.full === job.destination.full) {
-        throw new FsError(`"${job.source.requested}" and destination are the same file.`, "invalid");
-      }
-      if (job.source.isDirectory && isSubpath(job.source.full, job.destination.full)) {
-        throw new FsError(`Cannot copy a directory into itself: "${job.source.requested}".`, "invalid");
-      }
-      let destinationStats: Awaited<ReturnType<typeof fs.lstat>> | undefined;
-      try {
-        destinationStats = await fs.lstat(job.destination.full);
-      } catch (error: unknown) {
-        /* v8 ignore next */
-        if (!isMissing(error)) throw fromErrno(error, "access");
-      }
-      if (
-        destinationStats !== undefined &&
-        num(destinationStats.dev) === job.source.dev &&
-        num(destinationStats.ino) === job.source.ino
-      ) {
-        throw new FsError(`"${job.source.requested}" and destination are the same file.`, "invalid");
-      }
-      if (
-        job.source.referent !== undefined &&
-        destinationStats !== undefined &&
-        job.source.referent.dev === num(destinationStats.dev) &&
-        job.source.referent.ino === num(destinationStats.ino)
-      ) {
-        throw new FsError(
-          `"${job.source.requested}" refers to the destination file itself.`,
-          "invalid",
-        );
-      }
-    }
-
-    const entries: Array<{ target: ResolvedTarget; boundary: string }> = [];
-    for (const source of sources) {
-      const target: ResolvedTarget = dereference
-        ? await ctx.sandbox.resolveFollow(source.requested)
-        : await ctx.sandbox.resolveExisting(source.requested);
-      entries.push({
-        target,
-        boundary: source.isDirectory ? target.full : path.dirname(target.full),
-      });
-    }
-    for (const job of jobs) {
-      entries.push({ target: job.destination, boundary: path.dirname(job.destination.full) });
-    }
-    await ctx.permission.assert(entries);
+    await ctx.permission.assert(await permissionEntries(
+      ctx,
+      sources,
+      jobs,
+      flags.dereference,
+    ));
 
     const limiter: <T>(fn: () => Promise<T>) => Promise<T> = createLimiter(ctx.concurrency);
     const copied: number[] = await mapLimit(
       jobs,
       ctx.concurrency,
-      (job: { source: Source; destination: ResolvedTarget; }) : Promise<number> =>
-        copyTree(
-          job.source.full,
-          job.destination.full,
-          {
-            recursive,
-            dereference,
-            preserve,
-            noClobber: input.noClobber === true,
-            update: input.update === true,
-            signal: ctx.signal,
-            concurrency: ctx.concurrency,
-            limiter,
-          },
-        ),
+      (job: CopyJob) : Promise<number> => copyTree(
+        job.source.full,
+        job.destination.full,
+        {
+          recursive: flags.recursive,
+          dereference: flags.dereference,
+          preserve: flags.preserve,
+          noClobber: input.noClobber === true,
+          update: input.update === true,
+          signal: ctx.signal,
+          concurrency: ctx.concurrency,
+          limiter,
+        },
+      ),
       ctx.signal,
     );
     const total: number = copied.reduce((sum: number, value: number) : number => sum + value, 0);
-    const output: string = input.verbose === true
-      ? jobs.map((job: { source: Source; destination: ResolvedTarget; }) : string => `'${job.source.requested}' -> '${job.destination.full}'`).join("\n")
-      : "";
-    return textResult(output, {
+    return textResult(verboseReport(jobs, input), {
       copied: total,
       jobs: jobs.length,
       force: input.force === true,
     });
   },
 };
+
+function copyFlags(input: CpOptions): CopyFlags {
+  const archive: boolean = input.archive === true;
+  return {
+    recursive: archive || input.recursive === true,
+    dereference: !archive && input.dereference !== false,
+    preserve: archive || input.preserve === true,
+  };
+}
+
+async function collectSources(ctx: RunContext, requestedSources: readonly string[], flags: CopyFlags): Promise<Source[]> {
+  const sources: Source[] = [];
+  for (const requested of requestedSources) {
+    sources.push(await sourceFor(
+      ctx,
+      requested,
+      flags,
+    ));
+  }
+  return sources;
+}
+
+async function sourceFor(ctx: RunContext, requested: string, flags: CopyFlags): Promise<Source> {
+  const target: ResolvedTarget = flags.dereference
+    ? await ctx.sandbox.resolveFollow(requested)
+    : await ctx.sandbox.resolveExisting(requested);
+  const stats: Stats | BigIntStats = await sourceStats(
+    ctx,
+    target,
+    requested,
+    flags.dereference,
+  );
+  /* v8 ignore next */
+  if (stats.isDirectory() && !flags.recursive) {
+    throw new FsError(`"${requested}" is a directory; recursive is required.`, "not-file");
+  }
+  const isSymlink: boolean = !flags.dereference && stats.isSymbolicLink();
+  const referent: Referent | undefined = isSymlink
+    ? await symlinkReferent(ctx, requested)
+    : undefined;
+  return {
+    requested,
+    full: target.full,
+    isDirectory: stats.isDirectory(),
+    isSymlink,
+    dev: num(stats.dev),
+    ino: num(stats.ino),
+    referent,
+  };
+}
+
+async function sourceStats(ctx: RunContext, target: ResolvedTarget, requested: string, dereference: boolean): Promise<Stats | BigIntStats> {
+  return dereference
+    ? await ctx.sandbox.stat(target.full, requested)
+    : await ctx.sandbox.lstat(target.full, requested);
+}
+
+async function symlinkReferent(ctx: RunContext, requested: string): Promise<Referent | undefined> {
+  try {
+    const followed: ResolvedTarget = await ctx.sandbox.resolveFollow(requested);
+    const referentStats: Stats | BigIntStats = await ctx.sandbox.stat(followed.full, requested);
+    return { dev: num(referentStats.dev), ino: num(referentStats.ino) };
+  } catch (error: unknown) {
+    /* v8 ignore next */
+    if (!(error instanceof FsError) || error.code !== "not-found") throw error;
+    return undefined;
+  }
+}
+
+async function destinationPlan(ctx: RunContext, input: CpOptions, sourceCount: number): Promise<DestinationPlan> {
+  const unfollowedTarget: ResolvedTarget = await ctx.sandbox.resolveForCreate(input.destination);
+  const destinationTarget: ResolvedTarget = await ctx.sandbox.resolveForWrite(input.destination);
+  const directory: boolean = await destinationIsDirectory(destinationTarget.full);
+  if (sourceCount > 1 && !directory) {
+    throw new FsError("Multiple sources require an existing directory destination.", "not-directory");
+  }
+  return {
+    full: destinationTarget.full,
+    unfollowed: unfollowedTarget.full,
+    directory,
+    multiple: sourceCount > 1,
+    noClobber: input.noClobber === true,
+  };
+}
+
+async function destinationIsDirectory(full: string): Promise<boolean> {
+  try {
+    return (await fs.lstat(full)).isDirectory();
+  } catch (error: unknown) {
+    /* v8 ignore next 2 */
+    if (!isMissing(error)) throw fromErrno(error, "access");
+    return false;
+  }
+}
+
+async function planJob(ctx: RunContext, source: Source, plan: DestinationPlan): Promise<CopyJob> {
+  const unfollowed: boolean = plan.noClobber || source.isSymlink;
+  const candidate: string = plan.directory || plan.multiple
+    ? path.join(plan.full, path.basename(path.resolve(source.requested)))
+    : unfollowed
+      ? plan.unfollowed
+      : plan.full;
+  const destination: ResolvedTarget = unfollowed
+    ? await ctx.sandbox.resolveForCreate(candidate)
+    : await ctx.sandbox.resolveForWrite(candidate);
+  return { source, destination };
+}
+
+async function assertJobsSafe(jobs: readonly CopyJob[]): Promise<void> {
+  for (const job of jobs) {
+    assertNotSelf(job);
+    await assertDistinctInode(job);
+  }
+}
+
+function assertNotSelf(job: CopyJob): void {
+  if (job.source.full === job.destination.full) {
+    throw new FsError(`"${job.source.requested}" and destination are the same file.`, "invalid");
+  }
+  if (job.source.isDirectory && isSubpath(job.source.full, job.destination.full)) {
+    throw new FsError(`Cannot copy a directory into itself: "${job.source.requested}".`, "invalid");
+  }
+}
+
+async function assertDistinctInode(job: CopyJob): Promise<void> {
+  const destinationStats: Awaited<ReturnType<typeof fs.lstat>> | undefined = await existingStats(job.destination.full);
+  const referent: Referent | undefined = job.source.referent;
+  const sameFile: boolean = destinationStats !== undefined && matchesInode(
+    destinationStats,
+    job.source.dev,
+    job.source.ino,
+  );
+  if (sameFile) {
+    throw new FsError(`"${job.source.requested}" and destination are the same file.`, "invalid");
+  }
+  const sameReferent: boolean = referent !== undefined &&
+    destinationStats !== undefined &&
+    matchesInode(
+      destinationStats,
+      referent.dev,
+      referent.ino,
+    );
+  if (sameReferent) {
+    throw new FsError(
+      `"${job.source.requested}" refers to the destination file itself.`,
+      "invalid",
+    );
+  }
+}
+
+function matchesInode(stats: Awaited<ReturnType<typeof fs.lstat>>, dev: number, ino: number): boolean {
+  return num(stats.dev) === dev && num(stats.ino) === ino;
+}
+
+async function existingStats(full: string): Promise<Awaited<ReturnType<typeof fs.lstat>> | undefined> {
+  try {
+    return await fs.lstat(full);
+  } catch (error: unknown) {
+    /* v8 ignore next */
+    if (!isMissing(error)) throw fromErrno(error, "access");
+    return undefined;
+  }
+}
+
+async function permissionEntries(ctx: RunContext, sources: readonly Source[], jobs: readonly CopyJob[], dereference: boolean): Promise<PermissionEntry[]> {
+  const entries: PermissionEntry[] = [];
+  for (const source of sources) {
+    const target: ResolvedTarget = dereference
+      ? await ctx.sandbox.resolveFollow(source.requested)
+      : await ctx.sandbox.resolveExisting(source.requested);
+    entries.push({
+      target,
+      boundary: source.isDirectory ? target.full : path.dirname(target.full),
+    });
+  }
+  for (const job of jobs) {
+    entries.push({ target: job.destination, boundary: path.dirname(job.destination.full) });
+  }
+  return entries;
+}
+
+function verboseReport(jobs: readonly CopyJob[], input: CpOptions): string {
+  if (input.verbose !== true) return "";
+  return jobs.map((job: CopyJob) : string => `'${job.source.requested}' -> '${job.destination.full}'`).join("\n");
+}
