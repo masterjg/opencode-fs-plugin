@@ -39,62 +39,34 @@ async function seedFormats(root: string): Promise<void> {
 
 const FORMATS: readonly string[] = ["empty", "ascii", "utf8", "png", "elf", "gzip", "data", "invalid", "tar"];
 
-defineToolCases("file identification", setup, [
+defineToolCases("binary tool cases", setup, [
   toolCase("detects common formats and text", fileTool, { paths: FORMATS }, {
     before: async ({ root }) : Promise<void> => seedFormats(root),
     check: (result) : void => {
-      const text: string = result.result.stdout.toString();
-      expect(text).toContain("empty: empty");
-      expect(text).toContain("ascii: ASCII text");
-      expect(text).toContain("utf8: UTF-8 Unicode text");
-      expect(text).toContain("png: PNG image data");
-      expect(text).toContain("elf: ELF executable");
-      expect(text).toContain("gzip: gzip compressed data");
-      expect(text).toContain("data: data");
-      expect(text).toContain("invalid: data");
-      expect(text).toContain("tar: POSIX tar archive");
+      const out: string = result.result.stdout.toString();
+      expect(out).toContain("empty: empty");
+      expect(out).toContain("ascii: ASCII text");
+      expect(out).toContain("utf8: UTF-8 Unicode text");
+      expect(out).toContain("png: PNG image data");
+      expect(out).toContain("elf: ELF executable");
+      expect(out).toContain("gzip: gzip compressed data");
+      expect(out).toContain("data: data");
+      expect(out).toContain("invalid: data");
+      expect(out).toContain("tar: POSIX tar archive");
     },
   }),
-  toolCase("prints MIME types", fileTool, { paths: ["png"], mime: true }, {
-    before: async ({ root }) : Promise<void> => seedFormats(root),
-    stdoutEquals: "png: image/png\n",
-  }),
+  toolCase("prints MIME types", fileTool, { paths: ["png"], mime: true }, { before: async ({ root }) : Promise<void> => seedFormats(root), stdoutEquals: "png: image/png\n" }),
   toolCase("rejects a missing path", fileTool, { paths: ["missing"] }, "not-found"),
   toolCase("rejects a directory", fileTool, { paths: ["."] }, "not-file"),
-]);
-
-defineToolCases("base64 encode and decode", setup, [
   toolCase("encodes without wrapping", base64Tool, { wrap: 0 }, { stdin: "hello", stdoutEquals: "aGVsbG8=\n" }),
   toolCase("wraps encoded output", base64Tool, { wrap: 4 }, { stdin: "hello", stdoutEquals: "aGVs\nbG8=\n" }),
   toolCase("decodes", base64Tool, { decode: true }, { stdin: "aGVsbG8=\n", stdoutEquals: "hello" }),
   toolCase("ignores garbage while decoding", base64Tool, { decode: true, ignoreGarbage: true }, { stdin: "aG Vs!bG8=", stdoutEquals: "hello" }),
-  toolCase("decodes binary", base64Tool, { decode: true }, {
-    stdin: Buffer.from([0, 1, 255]).toString("base64"),
-    check: (result) : void => {
-      expect([...result.result.stdout]).toEqual([0, 1, 255]);
-    },
-  }),
+  toolCase("decodes binary", base64Tool, { decode: true }, { stdin: Buffer.from([0, 1, 255]).toString("base64"), check: (result) : void => { expect([...result.result.stdout]).toEqual([0, 1, 255]); } }),
   toolCase("rejects non-base64 characters", base64Tool, { decode: true }, { stdin: "!!!!", error: "invalid" }),
   toolCase("rejects a truncated length", base64Tool, { decode: true }, { stdin: "a", error: "invalid" }),
-]);
-
-defineToolCases("od and strings", setup, [
-  toolCase("dumps hex with offsets", odTool, { paths: ["data"], width: 4 }, {
-    before: async ({ root }) : Promise<void> => {
-      await fs.writeFile(path.join(root, "data"), "hello\n");
-    },
-    check: (result) : void => {
-      const text: string = result.result.stdout.toString();
-      expect(text).toMatch(/00000000: 6865 6c6c\s+hell/);
-      expect(text).toContain("00000004: 6f0a");
-    },
-  }),
-  toolCase("slices the dump", odTool, { paths: ["data"], offset: 1, length: 2 }, {
-    before: async ({ root }) : Promise<void> => {
-      await fs.writeFile(path.join(root, "data"), "hello\n");
-    },
-    stdoutContains: "656c",
-  }),
+  toolCase("dumps hex with offsets", odTool, { paths: ["data"], width: 4 }, { before: async ({ root }) : Promise<void> => { await fs.writeFile(path.join(root, "data"), "hello\n"); }, check: (result) : void => { const out: string = result.result.stdout.toString(); expect(out).toMatch(/00000000: 6865 6c6c\s+hell/); expect(out).toContain("00000004: 6f0a"); } }),
+  toolCase("slices the dump", odTool, { paths: ["data"], offset: 1, length: 2 }, { before: async ({ root }) : Promise<void> => { await fs.writeFile(path.join(root, "data"), "hello\n"); }, stdoutContains: "656c" }),
   toolCase("filters printable runs", stringsTool, {}, { stdin: "abc\0hello world\0xy", stdoutEquals: "hello world\n" }),
   toolCase("honors the minimum run length", stringsTool, { minLength: 2 }, { stdin: "abc\0hello\0", stdoutEquals: "abc\nhello\n" }),
 ]);
