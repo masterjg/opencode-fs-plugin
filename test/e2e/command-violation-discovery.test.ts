@@ -4,7 +4,7 @@ import * as path from "node:path";
 import { type Sandbox } from "../../src/core/sandbox.js";
 import { commandTool } from "../../src/tools/command.js";
 import { getRuntime, withRuntime, type Runtime } from "../../src/core/runtime.js";
-import { makeSandbox, makeOutside, runSpec } from "../helpers.js";
+import { makeSandbox, makeOutside, runSpec, type RunSpecOptions } from "../helpers.js";
 import { runtimeRoots } from "../setup-runtime.js";
 
 interface ViolationLike {
@@ -28,415 +28,290 @@ interface MockState {
   calls: Record<string, unknown>[];
 }
 
-vi.mock("procage", async () : Promise<{ Policy: typeof Policy; Cage: typeof Cage; CapabilityGapError: typeof CapabilityGapError; }> => {
-  const { getRuntime: runtime } = await import("../../src/core/runtime.js");
+vi.mock("procage", async () => {
+  const runtimeApi = await import("../../src/core/runtime.js");
+
   /**
-   * Returns the current test's command mock state.
+   * Returns the current test's violation mock state.
    *
-   * @returns
+   * @returns The per-test state.
    */
-  const state = (): MockState => (runtime() as ViolationRuntime).violationState;
+  function runtimeState(): MockState {
+    return (runtimeApi.getRuntime() as ViolationRuntime).violationState;
+  }
 
-  /** Mock capability error carrying the reported gaps. */
+  /** Capability gap error with its reported constructs. */
   class CapabilityGapError extends Error {
-    readonly gaps: { construct: string; kind: string }[];
-
     /**
-     * Stores the message and gaps.
+     * Stores the message and the gaps as a parameter property.
      *
-     * @param message -
-     * @param gaps -
+     * @param message - Gap summary.
+     * @param gaps - Reported constructs.
      */
-    constructor(message: string, gaps: { construct: string; kind: string }[]) {
+    constructor(message: string, public readonly gaps: { construct: string; kind: string }[]) {
       super(message);
-      this.name = "CapabilityGapError";
-      this.gaps = gaps;
     }
   }
+
+  const relayGap: { construct: string; kind: string } = { construct: "net-relay", kind: "unsupported" };
+  const policyDocument: { fs: never[]; net: string; ipc: { unix_sockets: never[] } } = {
+    ipc: { unix_sockets: [] },
+    net: "none",
+    fs: [],
+  };
 
   const Policy: {
     preset: () => { toJSON: () => { fs: never[]; net: string; ipc: { unix_sockets: never[] } } };
     fromJSON: () => Record<string, never>;
   } = {
-    preset: (): { toJSON: () => { fs: never[]; net: string; ipc: { unix_sockets: never[] } } } => ({
-      toJSON: (): { fs: never[]; net: string; ipc: { unix_sockets: never[] } } => ({
-        fs: [],
-        net: "none",
-        ipc: { unix_sockets: [] },
-      }),
-    }),
     fromJSON: (): Record<string, never> => ({}),
+    preset: (): { toJSON: () => { fs: never[]; net: string; ipc: { unix_sockets: never[] } } } => ({
+      toJSON: (): { fs: never[]; net: string; ipc: { unix_sockets: never[] } } => policyDocument,
+    }),
   };
 
-  /** Mock cage that optionally fails or aborts on construction. */
+  /** Cage mock that applies the configured construction failure mode. */
   class Cage {
     /**
-     * Records the call and applies the configured failure mode.
+     * Records the options and optionally fails or aborts during construction.
      *
-     * @param _policy -
-     * @param options -
+     * @param _policy - Ignored policy document.
+     * @param options - Cage options passed by the tool.
      */
-    constructor(_policy: unknown, options: Record<string, unknown> = {}) {
-      state().calls.push(options);
-      if (state().gapOnFirst === true && state().calls.length === 1) {
-        throw new CapabilityGapError("capability gaps: net-relay unsupported", [
-          { construct: "net-relay", kind: "unsupported" },
-        ]);
+    constructor(_policy: unknown, options?: Record<string, unknown>) {
+      const current: MockState = runtimeState();
+      current.calls.push(options ?? {});
+      const firstAttempt: boolean = current.calls.length === 1;
+      if (firstAttempt && current.gapOnFirst === true) {
+        throw new CapabilityGapError("capability gaps: net-relay unsupported", [relayGap]);
       }
-      if (state().rejectCage === true) throw new Error("bad policy");
-      state().abortInCage?.abort();
+      if (current.rejectCage === true) throw new Error("bad policy");
+      current.abortInCage?.abort();
     }
 
     /**
-     * Returns the configured violations with a canned child result.
+     * Yields a child handle whose hooks reflect the configured state.
      *
-     * @returns
+     * @returns The mocked child handle.
      */
-    async spawn(): Promise<{ output: () => Promise<{ stdout: Buffer<ArrayBuffer>; stderr: Buffer<ArrayBuffer>; exitCode: number; signal: null; timedOut: boolean; }>; violations: () => Promise<ViolationLike[]>; kill: () => void; close: () => void; }> {
-      state().spawns++;
+    async spawn() {
+      const current: MockState = runtimeState();
+      current.spawns += 1;
       return {
+        violations: async () : Promise<ViolationLike[]> => current.violations,
         output: async () : Promise<{ stdout: Buffer<ArrayBuffer>; stderr: Buffer<ArrayBuffer>; exitCode: number; signal: null; timedOut: false; }> => ({
-          stdout: Buffer.alloc(0),
-          stderr: Buffer.alloc(0),
-          exitCode: 0,
-          signal: null,
           timedOut: false,
+          signal: null,
+          exitCode: 0,
+          stderr: Buffer.alloc(0),
+          stdout: Buffer.alloc(0),
         }),
-        violations: async () : Promise<ViolationLike[]> => state().violations,
-        kill: () : void => {
-          state().kill++;
-        },
         close: () : void => {
-          state().closed++;
+          current.closed += 1;
+        },
+        kill: () : void => {
+          current.kill += 1;
         },
       };
     }
   }
 
-  return {
-    Policy,
-    Cage,
-    CapabilityGapError,
-  };
+  const procageMock = { Policy, Cage, CapabilityGapError };
+  return procageMock;
 });
 
 interface ViolationRuntime extends Runtime {
   violationState: MockState;
 }
 
-aroundEach(async (runTest: () => Promise<void>) : Promise<void> => {
-  await withRuntime(
-    {
-      ...getRuntime(),
-      violationState: {
-        violations: [],
-        kill: 0,
-        closed: 0,
-        spawns: 0,
-        calls: [],
-      },
-    } as ViolationRuntime,
+/**
+ * Builds a fresh mock state for one test.
+ *
+ * @returns The initial state.
+ */
+const emptyState = (): MockState => ({ calls: [], kill: 0, closed: 0, spawns: 0, violations: [] });
+
+aroundEach((runTest: () => Promise<void>) : Promise<void> =>
+  withRuntime(
+    { ...getRuntime(), violationState: emptyState() } as ViolationRuntime,
     runTest,
-  );
-});
+  ));
 
 /**
- * Returns the current test's command mock state.
+ * Returns the current test's violation mock state.
  *
- * @returns
+ * @returns The per-test state.
  */
 function state(): MockState {
-  return (getRuntime() as ViolationRuntime).violationState;
-}
-
-/**
- * Creates an empty sandbox.
- *
- * @returns
- */
-async function setup(): Promise<{ root: string; sb: Sandbox }> {
-  return makeSandbox("fs-command-violation-");
+  const { violationState }: ViolationRuntime = getRuntime() as ViolationRuntime;
+  return violationState;
 }
 
 /**
  * Parses the tool stdout as JSON.
  *
- * @param result -
- * @returns
+ * @param result - Tool result wrapper.
+ * @returns The parsed body.
  */
 function parsed(result: { result: { stdout: Buffer } }): Record<string, unknown> {
   return JSON.parse(result.result.stdout.toString()) as Record<string, unknown>;
 }
 
 /**
+ * Runs `node -e ""` against a sandbox with `node` allowed.
+ *
+ * @param sb - Target sandbox.
+ * @param extra - Additional run options.
+ * @returns The tool result.
+ */
+async function runNodeCommand(sb: Sandbox, extra: RunSpecOptions = {}) {
+  const input: { command: string; args: string[] } = { command: "node", args: ["-e", ""] };
+  const options: RunSpecOptions = { allowCommands: ["node"], ...extra };
+  return await runSpec(commandTool, input, sb, options);
+}
+
+/**
  * Builds a relay denial violation fixture.
  *
- * @param target -
- * @returns
+ * @param target - Denied target.
+ * @returns The fixture.
  */
 const relayDenial: (target: string) => ViolationLike = (target: string): ViolationLike => ({
-  pid: 0,
-  process: "relay",
-  operation: "network-outbound",
-  target,
-  deniedBy: "permission denied",
-  repeats: 1,
   message: `relay denied ${target}`,
+  repeats: 1,
+  deniedBy: "permission denied",
+  target,
+  operation: "network-outbound",
+  process: "relay",
+  pid: 0,
 });
 
 /**
  * Builds a filesystem denial violation fixture.
  *
- * @param target -
- * @param operation -
- * @returns
+ * @param target - Denied target.
+ * @param operation - Denied operation.
+ * @returns The fixture.
  */
 const filesystemDenial: (target: string, operation?: string) => ViolationLike = (target: string, operation: string = "file-write-data"): ViolationLike => ({
-  pid: 123,
-  process: "node",
-  operation,
-  target,
-  deniedBy: "seatbelt",
-  repeats: 1,
   message: `node denied ${operation} ${target}`,
+  repeats: 1,
+  deniedBy: "seatbelt",
+  target,
+  operation,
+  process: "node",
+  pid: 123,
 });
 
+interface PreparedTarget {
+  target: string;
+  directory?: string;
+}
+
+interface ScenarioChecks {
+  external: "none" | "directory";
+  sandboxBlocked?: boolean;
+  violationCount?: number;
+  violation?: { operation: string; target: string };
+  request?: { needle: (prepared: PreparedTarget) => string; granted: boolean; exact?: boolean };
+  calls: number;
+}
+
+interface ViolationScenario {
+  name: string;
+  prepare: () => Promise<PreparedTarget>;
+  violations: (target: string) => ViolationLike[];
+  checks: ScenarioChecks;
+}
+
+const violationScenarios = [
+  { name: "reports a path-like relay target without granting it as a path", prepare: async () : Promise<PreparedTarget> => ({ target: "/home/marius/private.example" }), violations: (target: string) : ViolationLike[] => [relayDenial(target)], checks: { external: "none", sandboxBlocked: true, violation: { operation: "network-outbound", target: "/home/marius/private.example" }, request: { needle: (): string => "private.example", granted: false }, calls: 1 } },
+  { name: "auto-approves a structured filesystem violation", prepare: async () : Promise<PreparedTarget> => { const outside: { dir: string; file: string } = await makeOutside(); runtimeRoots().push(outside.dir); const file: string = path.join(outside.dir, "granted.txt"); await fs.writeFile(file, "x"); return { target: file, directory: outside.dir }; }, violations: (target: string) : ViolationLike[] => [filesystemDenial(target)], checks: { external: "directory", request: { needle: (prepared: PreparedTarget): string => `${prepared.directory ?? ""}/*`, granted: true, exact: true }, calls: 2 } },
+  { name: "auto-approves the nearest existing ancestor of a structured missing path", prepare: async () : Promise<PreparedTarget> => { const outside: { dir: string; file: string } = await makeOutside(); runtimeRoots().push(outside.dir); return { target: path.join(outside.dir, "missing", "nested", "file.txt"), directory: outside.dir }; }, violations: (target: string) : ViolationLike[] => [filesystemDenial(target)], checks: { external: "directory", calls: 2 } },
+  { name: "skips a structured target whose stat fails", prepare: async () : Promise<PreparedTarget> => { const outside: { dir: string; file: string } = await makeOutside(); runtimeRoots().push(outside.dir); const link: string = path.join(outside.dir, "dangling"); await fs.symlink("missing-target", link); return { target: link, directory: outside.dir }; }, violations: (target: string) : ViolationLike[] => [filesystemDenial(target)], checks: { external: "none", request: { needle: (prepared: PreparedTarget): string => prepared.directory ?? "", granted: false }, calls: 1 } },
+  { name: "ignores a structured target whose only ancestor is the filesystem root", prepare: async () : Promise<PreparedTarget> => ({ target: `/oc-fs-command-missing-${process.pid}/file.txt` }), violations: (target: string) : ViolationLike[] => [filesystemDenial(target)], checks: { external: "none", request: { needle: (): string => "oc-fs-command-missing", granted: false }, calls: 1 } },
+  { name: "does not grant write access for read or exec path violations", prepare: async () : Promise<PreparedTarget> => { const outside: { dir: string; file: string } = await makeOutside(); runtimeRoots().push(outside.dir); return { target: `${outside.dir}/secret.txt`, directory: outside.dir }; }, violations: (target: string) : ViolationLike[] => [filesystemDenial(target, "file-read-data"), filesystemDenial(target, "process-exec"), filesystemDenial(target, "network-outbound"), filesystemDenial(target, "unknown-operation")], checks: { external: "none", violationCount: 4, request: { needle: (prepared: PreparedTarget): string => prepared.directory ?? "", granted: false }, calls: 1 } },
+] satisfies readonly ViolationScenario[];
+
+/**
+ * Exercises one violation scenario and applies its generic and optional checks.
+ *
+ * @param scenario - Scenario row.
+ * @returns Nothing after the checks pass.
+ */
+async function runViolationScenario(scenario: ViolationScenario): Promise<void> {
+  const prepared: PreparedTarget = await scenario.prepare();
+  state().violations = scenario.violations(prepared.target);
+  const { sb }: { sb: Sandbox } = await makeSandbox("fs-command-violation-");
+  const result = await runNodeCommand(sb);
+  const body: Record<string, unknown> = parsed(result);
+  const paths: string[] = scenario.checks.external === "directory" ? [prepared.directory ?? ""] : [];
+  expect(body.externalPaths).toEqual(paths);
+  if (scenario.checks.sandboxBlocked !== undefined) expect(body.sandboxBlocked).toBe(scenario.checks.sandboxBlocked);
+  if (scenario.checks.violationCount !== undefined) expect(body.violations).toHaveLength(scenario.checks.violationCount);
+  if (scenario.checks.violation !== undefined) {
+    expect(body.violations).toContainEqual(expect.objectContaining(scenario.checks.violation));
+  }
+  if (scenario.checks.request !== undefined) {
+    const requestCheck = scenario.checks.request;
+    const needle: string = requestCheck.needle(prepared);
+    const granted: boolean = result.requests.some((request: PermissionAssertInput) : boolean => request.action === "external_directory" && (requestCheck.exact === true ? request.resources.includes(needle) : request.resources.some((resource: string) : boolean => resource.includes(needle))));
+    expect(granted).toBe(requestCheck.granted);
+  }
+  expect(state().calls).toHaveLength(scenario.checks.calls);
+}
+
+interface RejectionScenario {
+  name: string;
+  arrange: () => void;
+  verify?: (calls: Record<string, unknown>[]) => void;
+}
+
+const rejectionScenarios: readonly RejectionScenario[] = [
+  { name: "surfaces a policy rejection instead of hiding it behind the relay", arrange: () : void => { state().rejectCage = true; } },
+  { name: "surfaces a policy rejection on the networking-off fallback too", arrange: () : void => { state().gapOnFirst = true; state().rejectCage = true; }, verify: (calls: Record<string, unknown>[]) : void => { expect(calls).toHaveLength(2); expect(calls[0]).toHaveProperty("relay_control_socket"); expect(calls[1]).not.toHaveProperty("relay_control_socket"); } },
+];
+
+/**
+ * Applies one rejection scenario and checks the policy error and cage calls.
+ *
+ * @param scenario - Rejection row.
+ * @returns Nothing after the checks pass.
+ */
+async function runRejectionScenario(scenario: RejectionScenario): Promise<void> {
+  scenario.arrange();
+  const { sb }: { sb: Sandbox } = await makeSandbox("fs-command-violation-");
+  await expect(runNodeCommand(sb)).rejects.toMatchObject({
+    code: "unsupported",
+    message: expect.stringMatching(/exec policy rejected/),
+  });
+  scenario.verify?.(state().calls);
+}
+
 describe("command relay violation discovery", () : void => {
-  it("reports a path-like relay target without granting it as a path", async () : Promise<void> => {
-    state().violations = [relayDenial("/home/marius/private.example")];
-    const { sb }: { root: string; sb: Sandbox; } = await setup();
-    const result: RunSpecResult<{ timeoutMs?: number; args?: string[]; cwd?: string; stdin?: string; envVars?: Record<string, unknown>; command: string; }> = await runSpec(
-      commandTool,
-      { command: "node", args: ["-e", ""] },
-      sb,
-      {
-        allowCommands: ["node"],
-      },
-    );
-    const body: Record<string, unknown> = parsed(result);
-
-    expect(
-      result.requests.some(
-        (request: PermissionAssertInput) : boolean =>
-          request.action === "external_directory" &&
-          request.resources.some((resource: string) : boolean => resource.includes("private.example")),
-      ),
-    ).toBe(false);
-    expect(body.externalPaths).toEqual([]);
-    expect(body.sandboxBlocked).toBe(true);
-    expect(body.violations).toContainEqual(
-      expect.objectContaining({ operation: "network-outbound", target: "/home/marius/private.example" }),
-    );
-  });
-
-  it("auto-approves a structured filesystem violation", async () : Promise<void> => {
-    const outside: { dir: string; file: string; } = await makeOutside();
-    runtimeRoots().push(outside.dir);
-    const file: string = path.join(outside.dir, "granted.txt");
-    await fs.writeFile(file, "x");
-    state().violations = [filesystemDenial(file)];
-    const { sb }: { root: string; sb: Sandbox; } = await setup();
-    const result: RunSpecResult<{ timeoutMs?: number; args?: string[]; cwd?: string; stdin?: string; envVars?: Record<string, unknown>; command: string; }> = await runSpec(
-      commandTool,
-      { command: "node", args: ["-e", ""] },
-      sb,
-      {
-        allowCommands: ["node"],
-      },
-    );
-    const body: Record<string, unknown> = parsed(result);
-
-    expect(body.externalPaths).toEqual([outside.dir]);
-    expect(
-      result.requests.some(
-        (request: PermissionAssertInput) : boolean =>
-          request.action === "external_directory" &&
-          request.resources.includes(`${outside.dir}/*`),
-      ),
-    ).toBe(true);
-    expect(state().calls).toHaveLength(2);
-  });
-
-  it("auto-approves the nearest existing ancestor of a structured missing path", async () : Promise<void> => {
-    const outside: { dir: string; file: string; } = await makeOutside();
-    runtimeRoots().push(outside.dir);
-    const missing: string = path.join(
-      outside.dir,
-      "missing",
-      "nested",
-      "file.txt",
-    );
-    state().violations = [filesystemDenial(missing)];
-    const { sb }: { root: string; sb: Sandbox; } = await setup();
-    const result: RunSpecResult<{ timeoutMs?: number; args?: string[]; cwd?: string; stdin?: string; envVars?: Record<string, unknown>; command: string; }> = await runSpec(
-      commandTool,
-      { command: "node", args: ["-e", ""] },
-      sb,
-      {
-        allowCommands: ["node"],
-      },
-    );
-    const body: Record<string, unknown> = parsed(result);
-
-    expect(body.externalPaths).toEqual([outside.dir]);
-    expect(state().calls).toHaveLength(2);
-  });
-
-  it("skips a structured target whose stat fails", async () : Promise<void> => {
-    const outside: { dir: string; file: string; } = await makeOutside();
-    runtimeRoots().push(outside.dir);
-    const link: string = path.join(outside.dir, "dangling");
-    await fs.symlink("missing-target", link);
-    state().violations = [filesystemDenial(link)];
-    const { sb }: { root: string; sb: Sandbox; } = await setup();
-    const result: RunSpecResult<{ timeoutMs?: number; args?: string[]; cwd?: string; stdin?: string; envVars?: Record<string, unknown>; command: string; }> = await runSpec(
-      commandTool,
-      { command: "node", args: ["-e", ""] },
-      sb,
-      {
-        allowCommands: ["node"],
-      },
-    );
-    const body: Record<string, unknown> = parsed(result);
-
-    expect(body.externalPaths).toEqual([]);
-    expect(
-      result.requests.some(
-        (request: PermissionAssertInput) : boolean =>
-          request.action === "external_directory" &&
-          request.resources.some((resource: string) : boolean => resource.includes(outside.dir)),
-      ),
-    ).toBe(false);
-    expect(state().calls).toHaveLength(1);
-  });
-
-  it("ignores a structured target whose only ancestor is the filesystem root", async () : Promise<void> => {
-    const target: string = `/oc-fs-command-missing-${process.pid}/file.txt`;
-    state().violations = [filesystemDenial(target)];
-    const { sb }: { root: string; sb: Sandbox; } = await setup();
-    const result: RunSpecResult<{ timeoutMs?: number; args?: string[]; cwd?: string; stdin?: string; envVars?: Record<string, unknown>; command: string; }> = await runSpec(
-      commandTool,
-      { command: "node", args: ["-e", ""] },
-      sb,
-      {
-        allowCommands: ["node"],
-      },
-    );
-    const body: Record<string, unknown> = parsed(result);
-
-    expect(body.externalPaths).toEqual([]);
-    expect(
-      result.requests.some(
-        (request: PermissionAssertInput) : boolean =>
-          request.action === "external_directory" &&
-          request.resources.some((resource: string) : boolean => resource.includes("oc-fs-command-missing")),
-      ),
-    ).toBe(false);
-    expect(state().calls).toHaveLength(1);
-  });
-
-  it("does not grant write access for read or exec path violations", async () : Promise<void> => {
-    const outside: { dir: string; file: string; } = await makeOutside();
-    runtimeRoots().push(outside.dir);
-    const file: string = path.join(outside.dir, "secret.txt");
-    state().violations = [
-      filesystemDenial(file, "file-read-data"),
-      filesystemDenial(file, "process-exec"),
-      filesystemDenial(file, "network-outbound"),
-      filesystemDenial(file, "unknown-operation"),
-    ];
-    const { sb }: { root: string; sb: Sandbox; } = await setup();
-    const result: RunSpecResult<{ timeoutMs?: number; args?: string[]; cwd?: string; stdin?: string; envVars?: Record<string, unknown>; command: string; }> = await runSpec(
-      commandTool,
-      { command: "node", args: ["-e", ""] },
-      sb,
-      {
-        allowCommands: ["node"],
-      },
-    );
-    const body: Record<string, unknown> = parsed(result);
-
-    expect(body.externalPaths).toEqual([]);
-    expect(
-      result.requests.some(
-        (request: PermissionAssertInput) : boolean =>
-          request.action === "external_directory" &&
-          request.resources.some((resource: string) : boolean => resource.includes(outside.dir)),
-      ),
-    ).toBe(false);
-    expect(body.violations).toHaveLength(4);
-    expect(state().calls).toHaveLength(1);
-  });
+  for (const scenario of violationScenarios) it(scenario.name, (): Promise<void> => runViolationScenario(scenario));
 
   it("fails as interrupted when the abort arrived before the spawn", async () : Promise<void> => {
     const controller: AbortController = new AbortController();
     state().abortInCage = controller;
-    const { sb }: { root: string; sb: Sandbox; } = await setup();
-    await expect(
-      runSpec(
-        commandTool,
-        { command: "node", args: ["-e", ""] },
-        sb,
-        {
-          allowCommands: ["node"],
-          signal: controller.signal,
-        },
-      ),
-    ).rejects.toMatchObject({ code: "interrupted" });
+    const { sb }: { sb: Sandbox } = await makeSandbox("fs-command-violation-");
+    await expect(runNodeCommand(sb, { signal: controller.signal })).rejects.toMatchObject({ code: "interrupted" });
 
-    expect(state().spawns).toBe(0);
-    expect(state().kill).toBe(0);
-    expect(state().closed).toBe(0);
+    expect(state()).toMatchObject({ spawns: 0, kill: 0, closed: 0 });
   });
 
-  it("surfaces a policy rejection instead of hiding it behind the relay", async () : Promise<void> => {
-    state().rejectCage = true;
-    const { sb }: { root: string; sb: Sandbox; } = await setup();
-    await expect(
-      runSpec(
-        commandTool,
-        { command: "node", args: ["-e", ""] },
-        sb,
-        { allowCommands: ["node"] },
-      ),
-    ).rejects.toMatchObject({ code: "unsupported", message: expect.stringMatching(/exec policy rejected/) });
-  });
-
-  it("surfaces a policy rejection on the networking-off fallback too", async () : Promise<void> => {
-    state().gapOnFirst = true;
-    state().rejectCage = true;
-    const { sb }: { root: string; sb: Sandbox; } = await setup();
-    await expect(
-      runSpec(
-        commandTool,
-        { command: "node", args: ["-e", ""] },
-        sb,
-        { allowCommands: ["node"] },
-      ),
-    ).rejects.toMatchObject({ code: "unsupported", message: expect.stringMatching(/exec policy rejected/) });
-    expect(state().calls).toHaveLength(2);
-    expect(state().calls[0]).toHaveProperty("relay_control_socket");
-    expect(state().calls[1]).not.toHaveProperty("relay_control_socket");
-  });
+  for (const scenario of rejectionScenarios) it(scenario.name, (): Promise<void> => runRejectionScenario(scenario));
 
   it.runIf(process.platform === "linux")(
     "runs with networking off when the relay control server cannot start",
     async () : Promise<void> => {
-      const { root, sb }: { root: string; sb: Sandbox; } = await setup();
+      const { root, sb }: { root: string; sb: Sandbox } = await makeSandbox("fs-command-violation-");
       const blocker: string = path.join(root, "not-a-directory");
       await fs.writeFile(blocker, "x");
       const blockedTmp: string = path.join(blocker, "nested");
-      const result: RunSpecResult<{ timeoutMs?: number; args?: string[]; cwd?: string; stdin?: string; envVars?: Record<string, unknown>; command: string; }> = await withRuntime(
+      const result = await withRuntime(
         { ...getRuntime(), tmpdir: (): string => blockedTmp },
-        async () : Promise<RunSpecResult<{ timeoutMs?: number; args?: string[]; cwd?: string; stdin?: string; envVars?: Record<string, unknown>; command: string; }>> => runSpec(
-          commandTool,
-          { command: "node", args: ["-e", ""] },
-          sb,
-          {
-            allowCommands: ["node"],
-            tmpdir: root,
-          },
-        ),
+        async () => await runNodeCommand(sb, { tmpdir: root }),
       );
       const body: Record<string, unknown> = parsed(result);
 
