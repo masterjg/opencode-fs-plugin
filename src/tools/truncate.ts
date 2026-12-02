@@ -33,78 +33,53 @@ const Schema: TObject<{ paths: TArray<TString>; size: TOptional<TString>; refere
 });
 
 export const truncateTool: ToolSpec<Input> = mutationTool("truncate", "Shrink or extend files to a size with Linux `truncate` semantics (`-s`, `-r`, `-c`, `-o`). " + "Sizes accept K, M, G, T, P and E suffixes.", Schema, async (ctx: RunContext, input: Input) : Promise<ToolResult> => {
-  assertSizeInput(input);
-  const referenceSize: number = (await referenceSizeOf(ctx, input)) ?? 0;
-  return textResult("", {
-    changed: await changedPaths(input.paths, (requested: string) : Promise<boolean> => withPreparedTarget(ctx, requested, input, async (target: ResolvedTarget, stats: Stats | BigIntStats) : Promise<void> => {
-      const desired: number = desiredSize(num(stats.size), input.size, referenceSize);
-      if (desired < 0) throw new FsError(`Size is negative: ${String(desired)}`, "invalid");
-      await applyTruncate(target.full, desired, input.noDereference === true);
-    })),
-  });
-});
-
-/**
- * @param input -
- */
-function assertSizeInput(input: Input): void {
   if (input.size === undefined && input.reference === undefined) {
     throw new FsError("size or reference is required.", "invalid");
   }
+  const referenceSize: number = input.reference === undefined ? 0 : num((await referenceStats(ctx, input.reference)).size);
+  const changed: string[] = await changedPaths(input.paths, (requested: string) : Promise<boolean> => withPreparedTarget(ctx, requested, input, async (target: ResolvedTarget, stats: Stats | BigIntStats) : Promise<void> => {
+    const desired: number = resizeTarget(num(stats.size), { size: input.size, referenceSize });
+    if (desired < 0) throw new FsError(`Size is negative: ${String(desired)}`, "invalid");
+    await applyTruncate({ full: target.full, desired, noDereference: input.noDereference === true });
+  }));
+  return textResult("", { changed });
+});
+
+/**
+ * Computes the target size from an absolute or relative request.
+ *
+ * @param current - Current file size.
+ * @param request - Requested size and reference fallback.
+ * @returns The target size in bytes.
+ */
+function resizeTarget(current: number, request: { readonly size: string | undefined; readonly referenceSize: number }): number {
+  const { size, referenceSize } = request;
+  if (size === undefined) return referenceSize;
+  const sign: number = size.startsWith("+") ? 1 : size.startsWith("-") ? -1 : 0;
+  const amount: number = parseSize(sign === 0 ? size : size.slice(1));
+  return sign === 0 ? amount : current + sign * amount;
 }
 
 /**
- * @param ctx -
- * @param input -
- * @returns
+ * Applies a size, optionally refusing to follow a final symlink.
+ *
+ * @param request - Resolved path, target size and no-follow switch.
+ * @returns Resolves once the size is applied.
  */
-async function referenceSizeOf(ctx: RunContext, input: Input): Promise<number | undefined> {
-  if (input.reference === undefined) return undefined;
-  const stats: Stats | BigIntStats = await referenceStats(ctx, input.reference);
-  return num(stats.size);
-}
-
-/**
- * @param full -
- * @param desired -
- * @param noDereference -
- * @returns
- */
-async function applyTruncate(full: string, desired: number, noDereference: boolean): Promise<void> {
+async function applyTruncate(request: { readonly full: string; readonly desired: number; readonly noDereference: boolean }): Promise<void> {
+  const { full, desired, noDereference } = request;
   try {
-    if (noDereference) {
-      const handle: FileHandle = await fs.open(full, constants.O_WRONLY | constants.O_NOFOLLOW);
-      try {
-        await handle.truncate(desired);
-      } finally {
-        await handle.close();
-      }
-    } else {
+    if (!noDereference) {
       await fs.truncate(full, desired);
+      return;
+    }
+    const handle: FileHandle = await fs.open(full, constants.O_WRONLY | constants.O_NOFOLLOW);
+    try {
+      await handle.truncate(desired);
+    } finally {
+      await handle.close();
     }
   } catch (error: unknown) {
     throw fromErrno(error);
   }
-}
-
-/**
- * @param current -
- * @param size -
- * @param referenceSize -
- * @returns
- */
-function desiredSize(current: number, size: string | undefined, referenceSize: number): number {
-  return size === undefined ? referenceSize : relativeSize(current, size);
-}
-
-/**
- * @param current -
- * @param value -
- * @returns
- */
-function relativeSize(current: number, value: string): number {
-  const sign: 0 | 1 | -1 = value.startsWith("+") ? 1 : value.startsWith("-") ? -1 : 0;
-  const body: string = sign === 0 ? value : value.slice(1);
-  const parsed: number = parseSize(body);
-  return sign === 0 ? parsed : current + sign * parsed;
 }

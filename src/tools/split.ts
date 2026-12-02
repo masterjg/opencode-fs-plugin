@@ -35,18 +35,23 @@ const Schema: TObject<{ input: TOptional<TString>; prefix: TOptional<TString>; l
   ),
 });
 
+/** Chunk naming options after defaults are applied. */
+interface SplitOptions {
+  prefix: string;
+  suffixLength: number;
+  numeric: boolean;
+  additional: string;
+}
+
 export const splitTool: ToolSpec<Input> = mutationTool("split", "Split a file into line or byte chunks with alphabetic or numeric suffixes (`-l`, `-b`, `-a`, `-d`).", Schema, async (ctx: RunContext, input: Input, io: IO) : Promise<ToolResult> => {
   if ((input.lines === undefined) === (input.bytes === undefined)) {
     throw new FsError("exactly one of lines or bytes is required.", "invalid");
   }
   const options: SplitOptions = splitOptions(input);
-  const data: Buffer = await readSource(
-    ctx,
-    input.input,
-    io,
-  );
-  const chunks: Buffer[] = await splitChunks(data, input);
-  validateCapacity({ count: chunks.length, suffixLength: options.suffixLength, numeric: options.numeric });
+  const inputPath: string | undefined = input.input === undefined ? undefined : await resolveFollowedPath(ctx, input.input, true);
+  const data: Buffer = await collect(inputStream(inputPath === undefined ? [] : [inputPath], io.stdin));
+  const chunks: Buffer[] = input.lines === undefined ? byteChunks(data, Number(input.bytes)) : await lineChunks(data, input.lines);
+  validateCapacity(chunks.length, options.suffixLength, options.numeric);
 
   const names: string[] = chunkNames(
     chunks.length,
@@ -55,56 +60,34 @@ export const splitTool: ToolSpec<Input> = mutationTool("split", "Split a file in
     options.numeric,
     options.additional,
   );
-  const targets: ResolvedTarget[] = await resolveOutputs(ctx, names);
-  await writeChunks(
-    ctx,
-    chunks,
-    targets,
-  );
+  await writeChunks(ctx, chunks, await resolveOutputs({ ctx, names }));
   return textResult("", { files: names, chunks: chunks.length });
 });
 
-interface SplitOptions { prefix: string; suffixLength: number; additional: string; numeric: boolean; }
-
 /**
- * @param input -
- * @returns
+ * Applies defaults to the split naming options.
+ *
+ * @param input - Validated split input.
+ * @returns Naming options with every default filled in.
  */
 function splitOptions(input: Input): SplitOptions {
   return {
     prefix: input.prefix ?? "x",
     suffixLength: input.suffixLength ?? 2,
-    additional: input.additionalSuffix ?? "",
     numeric: input.numeric === true,
+    additional: input.additionalSuffix ?? "",
   };
 }
 
 /**
- * @param ctx -
- * @param requested -
- * @param io -
- * @returns
+ * Rejects a chunk count that a suffix length cannot name.
+ *
+ * @param count - Number of chunks.
+ * @param suffixLength - Suffix width.
+ * @param numeric - Whether suffixes are numeric.
+ * @returns Resolves when the count fits.
  */
-async function readSource(ctx: RunContext, requested: string | undefined, io: IO): Promise<Buffer> {
-  const inputPath: string | undefined = requested === undefined ? undefined : await resolveFollowedPath(ctx, requested, true);
-  return collect(inputStream(inputPath === undefined ? [] : [inputPath], io.stdin));
-}
-
-/**
- * @param data -
- * @param input -
- * @returns
- */
-async function splitChunks(data: Buffer, input: Input): Promise<Buffer[]> {
-  if (input.lines !== undefined) return await lineChunks(data, input.lines);
-  return byteChunks(data, Number(input.bytes));
-}
-
-/**
- * @param options -
- */
-function validateCapacity(options: { readonly count: number; readonly suffixLength: number; readonly numeric: boolean }): void {
-  const { count, suffixLength, numeric } = options;
+function validateCapacity(count: number, suffixLength: number, numeric: boolean): void {
   const capacity: number = (numeric ? 10 : 26) ** suffixLength;
   if (count > capacity) {
     throw new FsError(
@@ -115,68 +98,63 @@ function validateCapacity(options: { readonly count: number; readonly suffixLeng
 }
 
 /**
- * @param count -
- * @param prefix -
- * @param length -
- * @param numeric -
- * @param additional -
- * @returns
+ * Builds one output name per chunk.
+ *
+ * @param count - Number of chunks.
+ * @param prefix - Output name prefix.
+ * @param length - Suffix width.
+ * @param numeric - Whether suffixes are numeric.
+ * @param additional - Extra suffix for every name.
+ * @returns Output names in chunk order.
  */
 function chunkNames(count: number, prefix: string, length: number, numeric: boolean, additional: string): string[] {
   const names: string[] = [];
-  for (let index: number = 0; index < count; index++) {
-    names.push(`${prefix}${suffix(
-      index,
-      length,
-      numeric,
-    )}${additional}`);
-  }
+  for (let index: number = 0; index < count; index++) names.push(`${prefix}${suffix(index, length, numeric)}${additional}`);
   return names;
 }
 
 /**
- * @param ctx -
- * @param names -
- * @returns
+ * Resolves output names in order and gates every containing directory.
+ *
+ * @param request - Run context and requested output names.
+ * @returns Resolved targets in name order.
  */
-async function resolveOutputs(ctx: RunContext, names: string[]): Promise<ResolvedTarget[]> {
+async function resolveOutputs(request: { readonly ctx: RunContext; readonly names: string[] }): Promise<ResolvedTarget[]> {
+  const { ctx, names } = request;
   const targets: ResolvedTarget[] = [];
   for (const name of names) {
-    targets.push(await resolveOutputTarget(ctx.sandbox, name));
+    const target: ResolvedTarget = await resolveOutputTarget(ctx.sandbox, name);
+    targets.push(target);
   }
-  await ctx.permission.assert(
-    targets.map((target: ResolvedTarget) : { target: ResolvedTarget; boundary: string; } => ({ target, boundary: outputBoundary(target.full) })),
-  );
+  await ctx.permission.assert(targets.map((target: ResolvedTarget) : { target: ResolvedTarget; boundary: string; } => ({ target, boundary: outputBoundary(target.full) })));
   return targets;
 }
 
 /**
- * @param ctx -
- * @param chunks -
- * @param targets -
- * @returns
+ * Writes each chunk to its resolved target.
+ *
+ * @param ctx - Run context.
+ * @param chunks - Chunk bodies.
+ * @param targets - Resolved output targets.
+ * @returns Resolves once every chunk is written.
  */
 async function writeChunks(ctx: RunContext, chunks: Buffer[], targets: ResolvedTarget[]): Promise<void> {
   await mapLimit(
     chunks,
     ctx.concurrency,
     async (chunk: Buffer, index: number) : Promise<void> => {
-      await writeOutput(
-        (targets[index] as { full: string }).full,
-        chunk,
-        false,
-        0o666,
-        ctx.signal,
-      );
+      await writeOutput((targets[index] as { full: string }).full, chunk, false, 0o666, ctx.signal);
     },
     ctx.signal,
   );
 }
 
 /**
- * @param data -
- * @param size -
- * @returns
+ * Splits a buffer into fixed-size byte chunks.
+ *
+ * @param data - Collected source bytes.
+ * @param size - Bytes per chunk.
+ * @returns Chunks in order, with one empty chunk for empty input.
  */
 function byteChunks(data: Buffer, size: number): Buffer[] {
   const chunks: Buffer[] = [];
@@ -185,9 +163,11 @@ function byteChunks(data: Buffer, size: number): Buffer[] {
 }
 
 /**
- * @param data -
- * @param size -
- * @returns
+ * Groups line records into fixed-size chunks.
+ *
+ * @param data - Collected source bytes.
+ * @param size - Lines per chunk.
+ * @returns Chunks in order, with one empty chunk for empty input.
  */
 async function lineChunks(data: Buffer, size: number): Promise<Buffer[]> {
   const chunks: string[] = [];
@@ -206,10 +186,12 @@ async function lineChunks(data: Buffer, size: number): Promise<Buffer[]> {
 }
 
 /**
- * @param index -
- * @param length -
- * @param numeric -
- * @returns
+ * Renders one alphabetic or numeric suffix.
+ *
+ * @param index - Chunk index.
+ * @param length - Suffix width.
+ * @param numeric - Whether the suffix is numeric.
+ * @returns The rendered suffix.
  */
 function suffix(index: number, length: number, numeric: boolean): string {
   if (numeric) return String(index).padStart(length, "0");

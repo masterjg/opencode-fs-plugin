@@ -1,4 +1,4 @@
-import { Type, type Static } from "@sinclair/typebox";
+import { type Static } from "@sinclair/typebox";
 import type { TArray, TBoolean, TObject, TOptional, TString } from "@sinclair/typebox";
 import * as path from "node:path";
 import type { BigIntStats, Stats } from "node:fs";
@@ -31,11 +31,11 @@ const Schema: TObject<{ sources: TOptional<TArray<TString>>; source: TOptional<T
   force: flagField("Overwrite existing destinations (`-f`)."),
   noClobber: flagField("Never overwrite (`-n`)."),
   update: flagField("Move only when the source is newer (`-u`)."),
-  verbose: Type.Optional(Type.Boolean({ description: "Report moved paths (`-v`)." })),
+  verbose: flagField("Report moved paths (`-v`)."),
 });
 
-export const mvTool: ToolSpec<Input> = mutationTool("mv", "Move or rename files and directories with Linux `mv` semantics (`-f`, `-n`, `-u`, `-v`). " + "Cross-device moves fall back to copy-then-remove.", Schema, async (ctx: RunContext, input: Input) : Promise<ToolResult> => {
-  const requestedSources: string[] = sourcesFrom(input);
+export const mvTool: ToolSpec<Input> = mutationTool<Input>("mv", "Move or rename files and directories with Linux `mv` semantics (`-f`, `-n`, `-u`, `-v`). " + "Cross-device moves fall back to copy-then-remove.", Schema, async (ctx: RunContext, input: Input) : Promise<ToolResult> => {
+  const requestedSources: readonly string[] = sourcesFrom(input);
   if (requestedSources.length === 0) throw new FsError("mv needs sources: [...]", "invalid");
   const sources: SourceEntry[] = [];
   for (const requested of requestedSources) {
@@ -43,89 +43,35 @@ export const mvTool: ToolSpec<Input> = mutationTool("mv", "Move or rename files 
     ctx.sandbox.assertSafeToDelete(target.full);
     sources.push({ requested, target, stats, referent: await symlinkReferent(ctx, requested) });
   }
-  const dest: Destination = await resolveDestination(
-    ctx,
-    input.destination,
-    sources.length,
-  );
-  const jobs: Job[] = buildJobs(
-    sources,
-    dest.full,
-    dest.joinInto,
-  );
+  const destTarget: ResolvedTarget = await ctx.sandbox.resolveForCreate(input.destination);
+  const joinInto: boolean = (await destinationDirectory(destTarget.full, sources.length)) || sources.length > 1;
+  const jobs: Job[] = sources.map((source: SourceEntry): Job => ({
+    ...source,
+    destination: joinInto ? joinDestination(destTarget.full, source.requested) : destTarget.full,
+  }));
   await validateJobs(jobs);
   await assertJobAccess(ctx, jobs);
 
   const limiter: Limiter = createLimiter(ctx.concurrency);
-  const run: MoveRun = { ctx, input, limiter };
+  const settings: { readonly input: Input; readonly limiter: Limiter } = { input, limiter };
   const moved: string[] = [];
-  for (const job of jobs) {
-    const movedNow: boolean = await moveOne(run, job);
-    if (movedNow) moved.push(job.requested);
-  }
-
-  const report: string = verboseOutput(
-    jobs,
-    moved,
-    input.verbose === true,
-  );
-  return textResult(report, { moved: moved.length });
+  for (const job of jobs) if (await moveOne({ ctx, job, settings })) moved.push(job.requested);
+  return textResult(verboseOutput(jobs, moved, input.verbose === true), { moved: moved.length });
 });
 
 interface SourceEntry { requested: string; target: ResolvedTarget; stats: Stats | BigIntStats; referent: { dev: number; ino: number } | undefined; }
 
 type Job = SourceEntry & { destination: string; };
 
-interface Destination {
-  full: string;
-  joinInto: boolean;
-}
-
-interface MoveOptions {
-  noClobber?: boolean;
-  update?: boolean;
-}
-
-/** One move together with its context and shared copy limiter. */
-interface MoveRun {
+/** One planned job together with its shared move context. */
+interface MoveStep {
   readonly ctx: RunContext;
-  readonly input: MoveOptions;
-  readonly limiter: Limiter;
+  readonly job: Job;
+  readonly settings: { readonly input: Input; readonly limiter: Limiter };
 }
 
 /**
- * Resolve the destination and decide how jobs join it.
- *
- * @param ctx - Run context.
- * @param destination - Requested destination.
- * @param count - Number of sources.
- * @returns Resolved destination.
- */
-async function resolveDestination(ctx: RunContext, destination: string, count: number): Promise<Destination> {
-  const destTarget: ResolvedTarget = await ctx.sandbox.resolveForCreate(destination);
-  const isDirectory: boolean = await destinationDirectory(destTarget.full, count);
-  return { full: destTarget.full, joinInto: isDirectory || count > 1 };
-}
-
-/**
- * Pair every source with its destination path.
- *
- * @param sources - Resolved sources.
- * @param destFull - Resolved destination path.
- * @param joinInto - Whether the destination is a directory to join.
- * @returns Planned jobs.
- */
-function buildJobs(sources: SourceEntry[], destFull: string, joinInto: boolean): Job[] {
-  return sources.map((source: SourceEntry): Job => ({
-    ...source,
-    destination: joinInto
-      ? joinDestination(destFull, source.requested)
-      : destFull,
-  }));
-}
-
-/**
- * Reject self-moves, moves into a subdirectory and referent collisions.
+ * Rejects self-moves, moves into a subdirectory, and referent collisions.
  *
  * @param jobs - Planned jobs.
  * @returns Resolves once every job is valid.
@@ -143,38 +89,21 @@ async function validateJobs(jobs: Job[]): Promise<void> {
 }
 
 /**
- * Reject a source that resolves to the destination file itself.
+ * Rejects a source that resolves to the destination file itself.
  *
  * @param job - Planned job.
  * @returns Resolves when the paths differ.
  */
 async function assertNotReferent(job: Job): Promise<void> {
   const destinationStats: Stats | BigIntStats | undefined = await optionalLstat(job.destination);
-  if (!isSameFile(job.referent, destinationStats)) return;
-  throw new FsError(
-    `"${job.requested}" refers to the destination file itself.`,
-    "invalid",
-  );
+  const referent: { dev: number; ino: number } | undefined = job.referent;
+  if (referent === undefined || destinationStats === undefined) return;
+  if (!sameInode(destinationStats, referent.dev, referent.ino)) return;
+  throw new FsError(`"${job.requested}" refers to the destination file itself.`, "invalid");
 }
 
 /**
- * Compare a source referent with the destination identity.
- *
- * @param referent - Source referent.
- * @param destinationStats - Destination stats.
- * @returns True when both name the same file.
- */
-function isSameFile(
-  referent: { dev: number; ino: number } | undefined,
-  destinationStats: Stats | BigIntStats | undefined,
-): boolean {
-  return referent !== undefined &&
-    destinationStats !== undefined &&
-    sameInode(destinationStats, referent.dev, referent.ino);
-}
-
-/**
- * Assert read access to every source and write access to every destination.
+ * Gates read access to every source and write access to every destination.
  *
  * @param ctx - Run context.
  * @param jobs - Planned jobs.
@@ -193,49 +122,45 @@ async function assertJobAccess(ctx: RunContext, jobs: Job[]): Promise<void> {
 }
 
 /**
- * Move one job unless the clobber rules skip it.
+ * Moves one job unless the clobber rules skip it.
  *
- * @param run - Move context.
- * @param job - Planned job.
+ * @param step - One planned move step.
  * @returns True when the source was moved.
  */
-async function moveOne(run: MoveRun, job: Job): Promise<boolean> {
+async function moveOne(step: MoveStep): Promise<boolean> {
+  const { job, settings } = step;
   const destinationStats: Stats | BigIntStats | undefined = await optionalLstat(job.destination);
   if (destinationStats !== undefined) {
-    if (run.input.noClobber === true) return false;
-    if (run.input.update === true && destinationStats.mtimeMs >= job.stats.mtimeMs) return false;
+    if (settings.input.noClobber === true) return false;
+    if (settings.input.update === true && destinationStats.mtimeMs >= job.stats.mtimeMs) return false;
   }
   await ensureParent(job.destination);
-  await transfer(run, job);
+  await transfer(step);
   return true;
 }
 
 /**
- * Rename one job, falling back to copy-then-remove across devices.
+ * Renames one step; a cross-device failure falls back to copy-then-remove.
  *
- * @param run - Move context.
- * @param job - Planned job.
+ * @param step - One planned move step.
  * @returns Resolves once the source is gone.
  */
-async function transfer(run: MoveRun, job: Job): Promise<void> {
-  try {
-    await fs.rename(job.target.full, job.destination);
-    return;
-  } catch (error: unknown) {
+async function transfer(step: MoveStep): Promise<void> {
+  await fs.rename(step.job.target.full, step.job.destination).catch(async (error: unknown): Promise<void> => {
     if (errnoCode(error) !== "EXDEV") throw fromErrno(error);
-  }
-  await crossDevice(run, job);
+    await crossDevice(step);
+  });
 }
 
 /**
- * Copy one job and remove the source after a cross-device failure.
+ * Copies one step and removes the source after a cross-device failure.
  *
- * @param run - Move context.
- * @param job - Planned job.
+ * @param step - One planned move step.
  * @returns Resolves once the destination is complete and the source removed.
  */
-async function crossDevice(run: MoveRun, job: Job): Promise<void> {
-  const { ctx, input, limiter } = run;
+async function crossDevice(step: MoveStep): Promise<void> {
+  const { ctx, job } = step;
+  const { input, limiter } = step.settings;
   const destinationStats: Stats | BigIntStats | undefined = await optionalLstat(job.destination);
   if (destinationStats?.isSymbolicLink() === true) {
     throw new FsError(`Refusing to move across devices onto a symbolic link: "${job.destination}".`, "invalid");
@@ -271,7 +196,7 @@ async function crossDevice(run: MoveRun, job: Job): Promise<void> {
 }
 
 /**
- * Render the verbose move report.
+ * Renders the verbose move report.
  *
  * @param jobs - Planned jobs.
  * @param moved - Moved source paths.
