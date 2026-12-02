@@ -9,31 +9,21 @@ import { textResult, type ToolSpec } from "../core/types.js";
 import type { RunContext, ToolResult } from "../core/types.js";
 import type { ResolvedTarget } from "../core/sandbox.js";
 import type { WalkEntry } from "../core/fsutil.js";
-
-const Schema: TObject<{ paths: TArray<TString>; user: TOptional<TString>; uid: TOptional<TInteger>; group: TOptional<TString>; gid: TOptional<TInteger>; recursive: TOptional<TBoolean>; noDereference: TOptional<TBoolean>; }> = Type.Object(
-  {
-    paths: Type.Array(Type.String({ minLength: 1 }), { minItems: 1, description: "Paths to change." }),
-    user: Type.Optional(Type.String({ description: "New owner name or uid." })),
-    uid: Type.Optional(Type.Integer({ minimum: 0, description: "New numeric owner uid." })),
-    group: Type.Optional(Type.String({ description: "New group name or gid." })),
-    gid: Type.Optional(Type.Integer({ minimum: 0, description: "New numeric group gid." })),
-    recursive: Type.Optional(Type.Boolean({ description: "Descend into directories (`-R`)." })),
-    noDereference: Type.Optional(Type.Boolean({ description: "Affect symlinks themselves (`-h`)." })),
-  },
-  { additionalProperties: false },
-);
+import { closedObject, flagField, intField, mutationTool, stringField } from "./cp.js";
 
 type Input = Static<typeof Schema>;
 
-interface ChownOptions {
-  readonly paths: string[];
-  readonly recursive?: boolean;
-  readonly noDereference?: boolean;
-  readonly user?: string;
-  readonly uid?: number;
-  readonly group?: string;
-  readonly gid?: number;
-}
+const noDereferenceField: TOptional<TBoolean> = Type.Optional(Type.Boolean({ description: "Affect symlinks themselves (`-h`)." }));
+
+const Schema: TObject<{ paths: TArray<TString>; user: TOptional<TString>; uid: TOptional<TInteger>; group: TOptional<TString>; gid: TOptional<TInteger>; recursive: TOptional<TBoolean>; noDereference: TOptional<TBoolean>; }> = closedObject({
+  paths: Type.Array(Type.String({ minLength: 1 }), { minItems: 1, description: "Paths to change." }),
+  user: stringField("New owner name or uid."),
+  uid: intField("New numeric owner uid.", 0),
+  group: stringField("New group name or gid."),
+  gid: intField("New numeric group gid.", 0),
+  recursive: flagField("Descend into directories (`-R`)."),
+  noDereference: noDereferenceField,
+});
 
 interface OwnedTarget {
   readonly requested: string;
@@ -45,52 +35,46 @@ interface Ownership {
   readonly gid: number | undefined;
 }
 
-interface ChownEntry {
-  readonly full: string;
-  readonly requested: string;
-  readonly outside: boolean;
-  readonly directory: boolean;
-}
+interface ChownEntry { readonly full: string; readonly requested: string; readonly outside: boolean; readonly directory: boolean; }
 
-export const chownTool: ToolSpec<Input> = {
-  name: "chown",
-  description:
-    "Change file owner and/or group by name or id (`-R`, `-h`). At least one of user or group is required.",
-  schema: Schema,
-  pipeable: false,
-  mutates: true,
-  async run(ctx: RunContext, input: { recursive?: boolean; noDereference?: boolean; user?: string; uid?: number; group?: string; gid?: number; paths: string[]; }) : Promise<ToolResult> {
-    const ownership: Ownership = await resolveOwnership(input);
-    const targets: OwnedTarget[] = await resolveTargets(ctx, input);
-    const entries: ChownEntry[] = await collectEntries(
-      ctx,
-      targets,
-      input,
-    );
-    await ctx.permission.assert(permissionEntries(ctx, entries));
-    await mapLimit(
-      entries,
-      ctx.concurrency,
-      (entry: ChownEntry) : Promise<void> => changeOwner(
-        entry,
-        ownership,
-        input.noDereference === true,
-      ),
-      ctx.signal,
-    );
-    return textResult("", {
-      changed: entries.length,
-      uid: ownership.uid ?? null,
-      gid: ownership.gid ?? null,
-    });
-  },
-};
+export const chownTool: ToolSpec<Input> = mutationTool("chown", "Change file owner and/or group by name or id (`-R`, `-h`). At least one of user or group is required.", Schema, async (ctx: RunContext, input: Input) : Promise<ToolResult> => {
+  const ownership: Ownership = await resolveOwnership(input);
+  const targets: OwnedTarget[] = [];
+  for (const requested of input.paths) {
+    const target: ResolvedTarget = input.noDereference === true
+      ? await ctx.sandbox.resolveForCreate(requested)
+      : await ctx.sandbox.resolveFollow(requested);
+    ctx.sandbox.assertSafeToDelete(target.full);
+    targets.push({ requested, target });
+  }
+  const entries: ChownEntry[] = await collectEntries(
+    ctx,
+    targets,
+    input,
+  );
+  await ctx.permission.assert(permissionEntries(ctx, entries));
+  await mapLimit(
+    entries,
+    ctx.concurrency,
+    (entry: ChownEntry) : Promise<void> => changeOwner(
+      entry,
+      ownership,
+      input.noDereference === true,
+    ),
+    ctx.signal,
+  );
+  return textResult("", {
+    changed: entries.length,
+    uid: ownership.uid ?? null,
+    gid: ownership.gid ?? null,
+  });
+});
 
 /**
  * @param input -
  * @returns
  */
-async function resolveOwnership(input: ChownOptions): Promise<Ownership> {
+async function resolveOwnership(input: Input): Promise<Ownership> {
   assertExclusive(
     input.user,
     input.uid,
@@ -103,16 +87,8 @@ async function resolveOwnership(input: ChownOptions): Promise<Ownership> {
     "group",
     "gid",
   );
-  const uid: number | undefined = await resolveOne(
-    input.uid,
-    input.user,
-    resolveUid,
-  );
-  const gid: number | undefined = await resolveOne(
-    input.gid,
-    input.group,
-    resolveGid,
-  );
+  const uid: number | undefined = await resolveOne(input.uid, input.user, resolveUid);
+  const gid: number | undefined = await resolveOne(input.gid, input.group, resolveGid);
   if (uid === undefined && gid === undefined) {
     throw new FsError("at least one of user or group is required.", "invalid");
   }
@@ -144,28 +120,11 @@ async function resolveOne(numeric: number | undefined, named: string | undefined
 
 /**
  * @param ctx -
- * @param input -
- * @returns
- */
-async function resolveTargets(ctx: RunContext, input: ChownOptions): Promise<OwnedTarget[]> {
-  const targets: OwnedTarget[] = [];
-  for (const requested of input.paths) {
-    const target: ResolvedTarget = input.noDereference === true
-      ? await ctx.sandbox.resolveForCreate(requested)
-      : await ctx.sandbox.resolveFollow(requested);
-    ctx.sandbox.assertSafeToDelete(target.full);
-    targets.push({ requested, target });
-  }
-  return targets;
-}
-
-/**
- * @param ctx -
  * @param targets -
  * @param input -
  * @returns
  */
-async function collectEntries(ctx: RunContext, targets: readonly OwnedTarget[], input: ChownOptions): Promise<ChownEntry[]> {
+async function collectEntries(ctx: RunContext, targets: readonly OwnedTarget[], input: Input): Promise<ChownEntry[]> {
   const entries: ChownEntry[] = [];
   for (const { requested, target } of targets) {
     const stats: Stats | BigIntStats = await ctx.sandbox.lstat(target.full, requested);

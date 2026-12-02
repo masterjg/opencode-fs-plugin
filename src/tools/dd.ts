@@ -1,37 +1,37 @@
 import type { FileReadResult } from "node:fs/promises";
-import { Type, type Static } from "@sinclair/typebox";
+import { type Static } from "@sinclair/typebox";
 import type { TBoolean, TInteger, TObject, TOptional, TString } from "@sinclair/typebox";
 import { fs } from "../core/runtime.js";
-import { FsError, fromErrno } from "../core/errors.js";
+import { FsError } from "../core/errors.js";
+import { syscall } from "../core/fsutil.js";
 import {
   openOutput,
-  outputBoundary,
-  resolveOutputTarget,
   throwIfAborted,
   writeFully,
 } from "../core/safe-output.js";
 import { textResult, type ToolSpec } from "../core/types.js";
 import type { IO, RunContext, ToolResult } from "../core/types.js";
-import type { ResolvedTarget } from "../core/sandbox.js";
-
-const Schema: TObject<{ input: TOptional<TString>; output: TOptional<TString>; blockSize: TOptional<TInteger>; count: TOptional<TInteger>; skip: TOptional<TInteger>; seek: TOptional<TInteger>; status: TOptional<TBoolean>; }> = Type.Object(
-  {
-    input: Type.Optional(Type.String({ description: "Input file. Omit to read stdin (`if=`)." })),
-    output: Type.Optional(Type.String({ description: "Output file. Omit to write stdout (`of=`)." })),
-    blockSize: Type.Optional(Type.Integer({
-      minimum: 1,
-      maximum: 16_777_216,
-      description: "Block size in bytes (`bs=`). Default: 512.",
-    })),
-    count: Type.Optional(Type.Integer({ minimum: 1, description: "Copy at most this many blocks (`count=`)." })),
-    skip: Type.Optional(Type.Integer({ minimum: 0, description: "Skip this many input blocks (`skip=`)." })),
-    seek: Type.Optional(Type.Integer({ minimum: 0, description: "Seek this many output blocks (`seek=`)." })),
-    status: Type.Optional(Type.Boolean({ description: "Print a transfer summary (`status=progress`)." })),
-  },
-  { additionalProperties: false },
-);
+import {
+  closedObject,
+  flagField,
+  intField,
+  mutationTool,
+  resolveFollowedPath,
+  resolveOutputPath,
+  stringField,
+} from "./cp.js";
 
 type Input = Static<typeof Schema>;
+
+const Schema: TObject<{ input: TOptional<TString>; output: TOptional<TString>; blockSize: TOptional<TInteger>; count: TOptional<TInteger>; skip: TOptional<TInteger>; seek: TOptional<TInteger>; status: TOptional<TBoolean>; }> = closedObject({
+  input: stringField("Input file. Omit to read stdin (`if=`)."),
+  output: stringField("Output file. Omit to write stdout (`of=`)."),
+  blockSize: intField("Block size in bytes (`bs=`). Default: 512.", 1, 16_777_216),
+  count: intField("Copy at most this many blocks (`count=`).", 1),
+  skip: intField("Skip this many input blocks (`skip=`).", 0),
+  seek: intField("Seek this many output blocks (`seek=`).", 0),
+  status: flagField("Print a transfer summary (`status=progress`)."),
+});
 
 interface CopyBudget {
   skipBytes: number;
@@ -49,64 +49,56 @@ interface DdPaths {
   outputPath: string | undefined;
 }
 
-export const ddTool: ToolSpec<Input> = {
-  name: "dd",
-  description:
-    "Copy bytes with block size, count, skip and seek (`bs=`, `count=`, `skip=`, `seek=`, `status=`).",
-  schema: Schema,
-  pipeable: "source",
-  mutates: true,
-  async run(ctx: RunContext, input: { input?: string; output?: string; status?: boolean; blockSize?: number; count?: number; skip?: number; seek?: number; }, io: IO) : Promise<ToolResult> {
-    const block: number = input.blockSize ?? 512;
-    const { inputPath, outputPath }: DdPaths = await resolveDdPaths(ctx, input);
-    const source: AsyncIterable<Buffer> = ddSource(
-      inputPath,
-      io,
-      block,
-    );
-    const budget: CopyBudget = copyBudget(
-      input.skip,
-      input.seek,
-      input.count,
-      block,
-    );
-    const { chunks, copied }: CopyResult = await copyBlocks(
-      source,
-      budget,
-      ctx.signal,
-    );
-    const data: Buffer<ArrayBuffer> = Buffer.concat(chunks);
+export const ddTool: ToolSpec<Input> = mutationTool("dd", "Copy bytes with block size, count, skip and seek (`bs=`, `count=`, `skip=`, `seek=`, `status=`).", Schema, async (ctx: RunContext, input: Input, io: IO) : Promise<ToolResult> => {
+  const block: number = input.blockSize ?? 512;
+  const { inputPath, outputPath }: DdPaths = await resolveDdPaths(ctx, input);
+  const source: AsyncIterable<Buffer> = ddSource(
+    inputPath,
+    io,
+    block,
+  );
+  const budget: CopyBudget = copyBudget(
+    input.skip,
+    input.seek,
+    input.count,
+    block,
+  );
+  const { chunks, copied }: CopyResult = await copyBlocks(
+    source,
+    budget,
+    ctx.signal,
+  );
+  const data: Buffer<ArrayBuffer> = Buffer.concat(chunks);
 
-    await emitOutput(
-      outputPath,
-      budget.seekBytes,
-      data,
-      chunks,
-      ctx.signal,
-    );
+  await emitOutput(
+    outputPath,
+    budget.seekBytes,
+    data,
+    chunks,
+    ctx.signal,
+  );
 
-    const records: number = Math.ceil(copied / block);
-    if (input.status === true) {
-      return textResult(
-        `${String(records)}+0 records in\n${String(records)}+0 records out\n${String(copied)} bytes copied\n`,
-        {
-          bytes: copied,
-          records,
-          blockSize: block,
-        },
-      );
-    }
-    return {
-      stdout: outputStdout(outputPath, chunks),
-      exitCode: 0,
-      metadata: {
+  const records: number = Math.ceil(copied / block);
+  if (input.status === true) {
+    return textResult(
+      `${String(records)}+0 records in\n${String(records)}+0 records out\n${String(copied)} bytes copied\n`,
+      {
         bytes: copied,
         records,
         blockSize: block,
       },
-    };
-  },
-};
+    );
+  }
+  return {
+    stdout: outputStdout(outputPath, chunks),
+    exitCode: 0,
+    metadata: {
+      bytes: copied,
+      records,
+      blockSize: block,
+    },
+  };
+});
 
 /**
  * @param ctx -
@@ -119,33 +111,11 @@ async function resolveDdPaths(
 ): Promise<DdPaths> {
   const inputPath: string | undefined = options.input === undefined
     ? undefined
-    : await resolveDdInput(ctx, options.input);
+    : await resolveFollowedPath(ctx, options.input, true);
   const outputPath: string | undefined = options.output === undefined
     ? undefined
-    : await resolveDdOutput(ctx, options.output);
+    : await resolveOutputPath(ctx, options.output);
   return { inputPath, outputPath };
-}
-
-/**
- * @param ctx -
- * @param requested -
- * @returns
- */
-async function resolveDdInput(ctx: RunContext, requested: string): Promise<string> {
-  const target: ResolvedTarget = await ctx.sandbox.resolveFollow(requested);
-  await ctx.permission.assert([{ target, boundary: outputBoundary(target.full) }]);
-  return target.full;
-}
-
-/**
- * @param ctx -
- * @param requested -
- * @returns
- */
-async function resolveDdOutput(ctx: RunContext, requested: string): Promise<string> {
-  const target: ResolvedTarget = await resolveOutputTarget(ctx.sandbox, requested);
-  await ctx.permission.assert([{ target, boundary: outputBoundary(target.full) }]);
-  return target.full;
 }
 
 /**
@@ -288,22 +258,21 @@ function outputStdout(outputPath: string | undefined, chunks: Buffer[]): Buffer<
 async function* fileChunks(full: string, block: number): AsyncGenerator<Buffer> {
   let handle: Awaited<ReturnType<typeof fs.open>> | undefined;
   try {
-    handle = await fs.open(full, "r");
+    const reader: Awaited<ReturnType<typeof fs.open>> = await syscall(() : Promise<Awaited<ReturnType<typeof fs.open>>> => fs.open(full, "r"));
+    handle = reader;
     let position: number = 0;
     for (;;) {
       const buffer: Buffer<ArrayBuffer> = Buffer.alloc(block);
-      const { bytesRead }: FileReadResult<Buffer<ArrayBuffer>> = await handle.read(
+      const { bytesRead }: FileReadResult<Buffer<ArrayBuffer>> = await syscall(() : Promise<FileReadResult<Buffer<ArrayBuffer>>> => reader.read(
         buffer,
         0,
         block,
         position,
-      );
+      ));
       if (bytesRead === 0) break;
       position += bytesRead;
       yield buffer.subarray(0, bytesRead);
     }
-  } catch (error: unknown) {
-    throw fromErrno(error);
   } finally {
     await handle?.close();
   }

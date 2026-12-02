@@ -11,84 +11,60 @@ import { collect, inputStream, lines, singleChunk } from "../core/stream.js";
 import type { ResolvedTarget } from "../core/sandbox.js";
 import { textResult, type ToolSpec } from "../core/types.js";
 import type { IO, RunContext, ToolResult } from "../core/types.js";
-
-const Schema: TObject<{ input: TOptional<TString>; prefix: TOptional<TString>; lines: TOptional<TInteger>; bytes: TOptional<TInteger>; suffixLength: TOptional<TInteger>; numeric: TOptional<TBoolean>; additionalSuffix: TOptional<TString>; }> = Type.Object(
-  {
-    input: Type.Optional(Type.String({ description: "File to split. Omit to read stdin." })),
-    prefix: Type.Optional(Type.String({ description: "Output name prefix. Default: x." })),
-    lines: Type.Optional(Type.Integer({ minimum: 1, description: "Lines per chunk (`-l`)." })),
-    bytes: Type.Optional(Type.Integer({ minimum: 1, description: "Bytes per chunk (`-b`)." })),
-    suffixLength: Type.Optional(Type.Integer({
-      minimum: 1,
-      maximum: 16,
-      description: "Suffix length (`-a`). Default: 2.",
-    })),
-    numeric: Type.Optional(Type.Boolean({ description: "Numeric suffixes (`-d`)." })),
-    additionalSuffix: Type.Optional(Type.String({ description: "Extra suffix appended to every name (`--additional-suffix`)." })),
-  },
-  { additionalProperties: false },
-);
+import {
+  closedObject,
+  intField,
+  mutationTool,
+  resolveFollowedPath,
+  stringField,
+} from "./cp.js";
 
 type Input = Static<typeof Schema>;
 
-export const splitTool: ToolSpec<Input> = {
-  name: "split",
-  description:
-    "Split a file into line or byte chunks with alphabetic or numeric suffixes (`-l`, `-b`, `-a`, `-d`).",
-  schema: Schema,
-  pipeable: false,
-  mutates: true,
-  async run(ctx: RunContext, input: { input?: string; lines?: number; bytes?: number; numeric?: boolean; prefix?: string; suffixLength?: number; additionalSuffix?: string; }, io: IO) : Promise<ToolResult> {
-    if ((input.lines === undefined) === (input.bytes === undefined)) {
-      throw new FsError("exactly one of lines or bytes is required.", "invalid");
-    }
-    const options: SplitOptions = splitOptions(input);
-    const data: Buffer = await readSource(
-      ctx,
-      input.input,
-      io,
-    );
-    const chunks: Buffer[] = await splitChunks(data, input);
-    validateCapacity(
-      chunks.length,
-      options.suffixLength,
-      options.numeric,
-    );
+const Schema: TObject<{ input: TOptional<TString>; prefix: TOptional<TString>; lines: TOptional<TInteger>; bytes: TOptional<TInteger>; suffixLength: TOptional<TInteger>; numeric: TOptional<TBoolean>; additionalSuffix: TOptional<TString>; }> = closedObject({
+  input: stringField("File to split. Omit to read stdin."),
+  prefix: stringField("Output name prefix. Default: x."),
+  lines: intField("Lines per chunk (`-l`).", 1),
+  bytes: intField("Bytes per chunk (`-b`).", 1),
+  suffixLength: intField("Suffix length (`-a`). Default: 2.", 1, 16),
+  numeric: Type.Optional(Type.Boolean({ description: "Numeric suffixes (`-d`)." })),
+  additionalSuffix: Type.Optional(
+    Type.String({
+      description: "Extra suffix appended to every name (`--additional-suffix`).",
+    }),
+  ),
+});
 
-    const names: string[] = chunkNames(
-      chunks.length,
-      options.prefix,
-      options.suffixLength,
-      options.numeric,
-      options.additional,
-    );
-    const targets: ResolvedTarget[] = await resolveOutputs(ctx, names);
-    await writeChunks(
-      ctx,
-      chunks,
-      targets,
-    );
-    return textResult("", { files: names, chunks: chunks.length });
-  },
-};
+export const splitTool: ToolSpec<Input> = mutationTool("split", "Split a file into line or byte chunks with alphabetic or numeric suffixes (`-l`, `-b`, `-a`, `-d`).", Schema, async (ctx: RunContext, input: Input, io: IO) : Promise<ToolResult> => {
+  if ((input.lines === undefined) === (input.bytes === undefined)) {
+    throw new FsError("exactly one of lines or bytes is required.", "invalid");
+  }
+  const options: SplitOptions = splitOptions(input);
+  const data: Buffer = await readSource(
+    ctx,
+    input.input,
+    io,
+  );
+  const chunks: Buffer[] = await splitChunks(data, input);
+  validateCapacity({ count: chunks.length, suffixLength: options.suffixLength, numeric: options.numeric });
 
-/**
- * @param ctx -
- * @param requested -
- * @returns
- */
-async function resolveInput(ctx: RunContext, requested: string): Promise<string> {
-  const target: ResolvedTarget = await ctx.sandbox.resolveFollow(requested);
-  await ctx.permission.assert([{ target, boundary: outputBoundary(target.full) }]);
-  return target.full;
-}
+  const names: string[] = chunkNames(
+    chunks.length,
+    options.prefix,
+    options.suffixLength,
+    options.numeric,
+    options.additional,
+  );
+  const targets: ResolvedTarget[] = await resolveOutputs(ctx, names);
+  await writeChunks(
+    ctx,
+    chunks,
+    targets,
+  );
+  return textResult("", { files: names, chunks: chunks.length });
+});
 
-interface SplitOptions {
-  prefix: string;
-  suffixLength: number;
-  additional: string;
-  numeric: boolean;
-}
+interface SplitOptions { prefix: string; suffixLength: number; additional: string; numeric: boolean; }
 
 /**
  * @param input -
@@ -110,7 +86,7 @@ function splitOptions(input: Input): SplitOptions {
  * @returns
  */
 async function readSource(ctx: RunContext, requested: string | undefined, io: IO): Promise<Buffer> {
-  const inputPath: string | undefined = requested === undefined ? undefined : await resolveInput(ctx, requested);
+  const inputPath: string | undefined = requested === undefined ? undefined : await resolveFollowedPath(ctx, requested, true);
   return collect(inputStream(inputPath === undefined ? [] : [inputPath], io.stdin));
 }
 
@@ -125,11 +101,10 @@ async function splitChunks(data: Buffer, input: Input): Promise<Buffer[]> {
 }
 
 /**
- * @param count -
- * @param suffixLength -
- * @param numeric -
+ * @param options -
  */
-function validateCapacity(count: number, suffixLength: number, numeric: boolean): void {
+function validateCapacity(options: { readonly count: number; readonly suffixLength: number; readonly numeric: boolean }): void {
+  const { count, suffixLength, numeric } = options;
   const capacity: number = (numeric ? 10 : 26) ** suffixLength;
   if (count > capacity) {
     throw new FsError(

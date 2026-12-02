@@ -1,32 +1,22 @@
 import { Type, type Static } from "@sinclair/typebox";
 import type { TBoolean, TObject, TOptional, TString } from "@sinclair/typebox";
 import { fs } from "../core/runtime.js";
-import { fromErrno } from "../core/errors.js";
+import { syscall } from "../core/fsutil.js";
 import { splitLines } from "../core/format.js";
 import { textResult, type ToolSpec } from "../core/types.js";
 import type { RunContext, ToolResult } from "../core/types.js";
-import type { ResolvedTarget } from "../core/sandbox.js";
-
-const Schema: TObject<{ left: TString; right: TString; suppress1: TOptional<TBoolean>; suppress2: TOptional<TBoolean>; suppress3: TOptional<TBoolean>; outputDelimiter: TOptional<TString>; }> = Type.Object(
-  {
-    left: Type.String({ minLength: 1, description: "First sorted file." }),
-    right: Type.String({ minLength: 1, description: "Second sorted file." }),
-    suppress1: Type.Optional(Type.Boolean({ description: "Suppress column 1 (`-1`)." })),
-    suppress2: Type.Optional(Type.Boolean({ description: "Suppress column 2 (`-2`)." })),
-    suppress3: Type.Optional(Type.Boolean({ description: "Suppress column 3 (`-3`)." })),
-    outputDelimiter: Type.Optional(Type.String({ description: "Column separator. Default: tab." })),
-  },
-  { additionalProperties: false },
-);
+import { closedObject, flagField, mutationTool, resolveFollowedPath } from "./cp.js";
 
 type Input = Static<typeof Schema>;
 
-interface CommOptions {
-  readonly suppress1?: boolean;
-  readonly suppress2?: boolean;
-  readonly suppress3?: boolean;
-  readonly outputDelimiter?: string;
-}
+const Schema: TObject<{ left: TString; right: TString; suppress1: TOptional<TBoolean>; suppress2: TOptional<TBoolean>; suppress3: TOptional<TBoolean>; outputDelimiter: TOptional<TString>; }> = closedObject({
+  left: Type.String({ minLength: 1, description: "First sorted file." }),
+  right: Type.String({ minLength: 1, description: "Second sorted file." }),
+  suppress1: flagField("Suppress column 1 (`-1`)."),
+  suppress2: flagField("Suppress column 2 (`-2`)."),
+  suppress3: flagField("Suppress column 3 (`-3`)."),
+  outputDelimiter: Type.Optional(Type.String({ description: "Column separator. Default: tab." })),
+});
 
 interface CommStep {
   readonly lines: string[];
@@ -39,26 +29,15 @@ interface CommRows {
   readonly right: string[];
 }
 
-export const commTool: ToolSpec<Input> = {
-  name: "comm",
-  description: "Compare two sorted files column by column (`-1`, `-2`, `-3`, `--output-delimiter`).",
-  schema: Schema,
-  pipeable: false,
-  mutates: false,
-  async run(ctx: RunContext, input: { suppress1?: boolean; suppress2?: boolean; suppress3?: boolean; outputDelimiter?: string; left: string; right: string; }) : Promise<ToolResult> {
-    const rows: CommRows = await readRows(
-      ctx,
-      input.left,
-      input.right,
-    );
-    const output: string[] = mergeRows(
-      rows.left,
-      rows.right,
-      input,
-    );
-    return textResult(output.length > 0 ? `${output.join("\n")}\n` : "", { lines: output.length });
-  },
-};
+export const commTool: ToolSpec<Input> = mutationTool("comm", "Compare two sorted files column by column (`-1`, `-2`, `-3`, `--output-delimiter`).", Schema, async (ctx: RunContext, input: Input) : Promise<ToolResult> => {
+  const rows: CommRows = await readRows(
+    ctx,
+    input.left,
+    input.right,
+  );
+  const output: string[] = mergeRows(rows, input);
+  return textResult(output.length > 0 ? `${output.join("\n")}\n` : "", { lines: output.length });
+}, false);
 
 /**
  * @param ctx -
@@ -67,33 +46,28 @@ export const commTool: ToolSpec<Input> = {
  * @returns
  */
 async function readRows(ctx: RunContext, left: string, right: string): Promise<CommRows> {
-  const leftFull: string = await resolve(ctx, left);
-  const rightFull: string = await resolve(ctx, right);
-  try {
-    const [leftRows, rightRows]: [string[], string[]] = await Promise.all([
-      fs.readFile(leftFull, "utf8").then((text: string) : string[] => splitLines(text)),
-      fs.readFile(rightFull, "utf8").then((text: string) : string[] => splitLines(text)),
-    ]);
-    return { left: leftRows, right: rightRows };
-  } catch (error: unknown) {
-    throw fromErrno(error);
-  }
+  const leftFull: string = await resolveFollowedPath(ctx, left, false);
+  const rightFull: string = await resolveFollowedPath(ctx, right, false);
+  const [leftRows, rightRows]: [string[], string[]] = await syscall(async () : Promise<[string[], string[]]> => Promise.all([
+    fs.readFile(leftFull, "utf8").then((text: string) : string[] => splitLines(text)),
+    fs.readFile(rightFull, "utf8").then((text: string) : string[] => splitLines(text)),
+  ]));
+  return { left: leftRows, right: rightRows };
 }
 
 /**
- * @param leftRows -
- * @param rightRows -
+ * @param rows -
  * @param options -
  * @returns
  */
-function mergeRows(leftRows: readonly string[], rightRows: readonly string[], options: CommOptions): string[] {
+function mergeRows(rows: CommRows, options: Input): string[] {
   const output: string[] = [];
   let leftIndex: number = 0;
   let rightIndex: number = 0;
-  while (leftIndex < leftRows.length || rightIndex < rightRows.length) {
+  while (leftIndex < rows.left.length || rightIndex < rows.right.length) {
     const step: CommStep = compareRows(
-      leftRows[leftIndex],
-      rightRows[rightIndex],
+      rows.left[leftIndex],
+      rows.right[rightIndex],
       options,
     );
     output.push(...step.lines);
@@ -109,44 +83,32 @@ function mergeRows(leftRows: readonly string[], rightRows: readonly string[], op
  * @param options -
  * @returns
  */
-function compareRows(leftValue: string | undefined, rightValue: string | undefined, options: CommOptions): CommStep {
-  if (leftOnly(leftValue, rightValue)) {
-    return {
-      lines: columnLines(leftValue, options, 1),
-      leftStep: 1,
-      rightStep: 0,
-    };
+function compareRows(leftValue: string | undefined, rightValue: string | undefined, options: Input): CommStep {
+  if (leftValue !== undefined && (rightValue === undefined || leftValue < rightValue)) {
+    return makeStep(leftValue, 1, options, 1, 0);
   }
-  if (rightOnly(leftValue, rightValue)) {
-    return {
-      lines: columnLines(rightValue, options, 2),
-      leftStep: 0,
-      rightStep: 1,
-    };
+  if (rightValue !== undefined && (leftValue === undefined || rightValue < leftValue)) {
+    return makeStep(rightValue, 2, options, 0, 1);
   }
+  return makeStep(String(leftValue), 3, options, 1, 1);
+}
+
+/**
+ * Builds one comparison step.
+ *
+ * @param value - Line value.
+ * @param column - 1 for left-only, 2 for right-only, 3 for common.
+ * @param options - comm options.
+ * @param leftStep - Left index advance.
+ * @param rightStep - Right index advance.
+ * @returns The comparison step.
+ */
+function makeStep(value: string, column: 1 | 2 | 3, options: Input, leftStep: number, rightStep: number): CommStep {
   return {
-    lines: columnLines(String(leftValue), options, 3),
-    leftStep: 1,
-    rightStep: 1,
+    lines: columnLines(value, options, column),
+    leftStep,
+    rightStep,
   };
-}
-
-/**
- * @param leftValue -
- * @param rightValue -
- * @returns
- */
-function leftOnly(leftValue: string | undefined, rightValue: string | undefined): leftValue is string {
-  return leftValue !== undefined && (rightValue === undefined || leftValue < rightValue);
-}
-
-/**
- * @param leftValue -
- * @param rightValue -
- * @returns
- */
-function rightOnly(leftValue: string | undefined, rightValue: string | undefined): rightValue is string {
-  return rightValue !== undefined && (leftValue === undefined || rightValue < leftValue);
 }
 
 /**
@@ -157,7 +119,7 @@ function rightOnly(leftValue: string | undefined, rightValue: string | undefined
  * @param column - 1 for left-only, 2 for right-only, 3 for common.
  * @returns Rendered lines.
  */
-function columnLines(value: string, options: CommOptions, column: 1 | 2 | 3): string[] {
+function columnLines(value: string, options: Input, column: 1 | 2 | 3): string[] {
   if (column === 1) return options.suppress1 === true ? [] : [value];
   if (column === 2) return options.suppress2 === true ? [] : [`${rowPrefix(options, 1)}${value}`];
   return options.suppress3 === true ? [] : [`${rowPrefix(options, 2)}${value}`];
@@ -168,20 +130,9 @@ function columnLines(value: string, options: CommOptions, column: 1 | 2 | 3): st
  * @param columns -
  * @returns
  */
-function rowPrefix(options: CommOptions, columns: 1 | 2): string {
+function rowPrefix(options: Input, columns: 1 | 2): string {
   const delimiter: string = options.outputDelimiter ?? "\t";
   const first: string = options.suppress1 === true ? "" : delimiter;
   if (columns === 1) return first;
   return `${first}${options.suppress2 === true ? "" : delimiter}`;
-}
-
-/**
- * @param ctx -
- * @param requested -
- * @returns
- */
-async function resolve(ctx: RunContext, requested: string): Promise<string> {
-  const target: ResolvedTarget = await ctx.sandbox.resolveFollow(requested);
-  await ctx.permission.assert([{ target, boundary: target.full }]);
-  return target.full;
 }
