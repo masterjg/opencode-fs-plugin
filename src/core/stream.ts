@@ -130,13 +130,3 @@ export async function writeAll(path: string, data: AsyncIterable<Buffer> | Buffe
     await handle?.close();
   }
 }
-
-/**
- * Converts text to a UTF-8 buffer.
- *
- * @param text -
- * @returns
- */
-export function toBuffer(text: string): Buffer {
-  return Buffer.from(text, "utf8");
-}

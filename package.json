@@ -33,7 +33,7 @@
     "code:all": "npm run code:lint && npm run code:types && npm run code:test && npm run code:dead && npm run code:standards && npm run code:build && npm run code:security && npm run code:refurb && npm run code:upgrade && npm run code:dry",
     "code:build": "npm pack --dry-run",
     "code:test": "vitest run --coverage",
-    "code:dead": "knip",
+    "code:dead": "knip && jscpd --dead-code",
     "code:dry": "jscpd",
     "code:lint": "eslint .",
     "code:refurb": "eslint src test eslint.config.js eslint.refurb.config.js knip.config.ts vitest.config.ts --config eslint.refurb.config.js",

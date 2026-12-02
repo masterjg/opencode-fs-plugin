@@ -70,17 +70,6 @@ export function isMissing(error: unknown): boolean {
   return code === "ENOENT" || code === "ENOTDIR";
 }
 
-/**
- * Reports whether an error represents a permission denial.
- *
- * @param error -
- * @returns
- */
-export function isPermission(error: unknown): boolean {
-  const code: string | undefined = errnoCode(error);
-  return code === "EACCES" || code === "EPERM";
-}
-
 /** Stable FsError code for each Node errno the plugin translates. */
 const ERRNO_CODES: ReadonlyMap<string, FsErrorCode> = new Map<string, FsErrorCode>([
   ["ENOENT", "not-found"],

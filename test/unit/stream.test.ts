@@ -7,7 +7,6 @@ import {
   inputStream,
   lines,
   readFiles,
-  toBuffer,
   writeAll,
 } from "../../src/core/stream.js";
 import { bufferStream, makeRoot } from "../helpers.js";
@@ -56,10 +55,10 @@ describe("stream helpers", () : void => {
     const root: string = await makeRoot();
     roots.push(root);
     const file: string = path.join(root, "a");
-    await writeAll(file, toBuffer("one"));
+    await writeAll(file, Buffer.from("one", "utf8"));
     await writeAll(
       file,
-      toBuffer("two"),
+      Buffer.from("two", "utf8"),
       true,
     );
     expect(await fs.readFile(file, "utf8")).toBe("onetwo");
@@ -70,6 +69,6 @@ describe("stream helpers", () : void => {
   it("reports write errors", async () : Promise<void> => {
     const root: string = await makeRoot();
     roots.push(root);
-    await expect(writeAll(root, toBuffer("x"))).rejects.toBeInstanceOf(FsError);
+    await expect(writeAll(root, Buffer.from("x", "utf8"))).rejects.toBeInstanceOf(FsError);
   });
 });

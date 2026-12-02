@@ -8,5 +8,8 @@
   "exitCode": 1,
   "ignoreCase": true,
   "ignoreIdentifiers": true,
-  "ignoreLiterals": true
+  "ignoreLiterals": true,
+  "similarity": 0.75,
+  "noTips": true,
+  "failOnEmpty": true
 }

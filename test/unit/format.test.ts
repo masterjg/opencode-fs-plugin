@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { Type } from "@sinclair/typebox";
-import { FsError, errorMessage, errnoCode, fromErrno, isMissing, isPermission } from "../../src/core/errors.js";
+import { FsError, errorMessage, errnoCode, fromErrno, isMissing } from "../../src/core/errors.js";
 import {
   humanSize,
   isBinary,
@@ -95,8 +95,6 @@ describe("error helpers", () : void => {
     expect(errorMessage(errno)).toBe("nope");
     expect(errorMessage("x")).toBe("x");
     expect(isMissing(errno)).toBe(true);
-    expect(isPermission(Object.assign(new Error("no"), { code: "EACCES" }))).toBe(true);
-    expect(isPermission(Object.assign(new Error("no"), { code: "EPERM" }))).toBe(true);
   });
 
   it("maps errno failures", () : void => {
