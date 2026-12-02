@@ -1,6 +1,6 @@
 import picomatch from "picomatch";
 import { Type, type Static } from "@sinclair/typebox";
-import type { TArray, TBoolean, TInteger, TLiteral, TObject, TOptional, TString, TUnion } from "@sinclair/typebox";
+import type { TArray, TBoolean, TInteger, TOptional, TString } from "@sinclair/typebox";
 import { fs } from "../core/runtime.js";
 import * as path from "node:path";
 import type { BigIntStats, Stats } from "node:fs";
@@ -9,34 +9,31 @@ import { FsError } from "../core/errors.js";
 import { num, walkAll } from "../core/fsutil.js";
 import { textResult, type ToolSpec } from "../core/types.js";
 import { matches, renderMatch, timeValue } from "./find-match.js";
-import type { NewerXY, Patterns } from "./find-match.js";
+import type { NewerXY, Patterns, ScanSettings } from "./find-match.js";
 import { rmTool } from "./rm.js";
 import { trashTool } from "./trash.js";
 import type { RunContext, ToolResult } from "../core/types.js";
 import type { ResolvedTarget } from "../core/sandbox.js";
 import type { WalkEntry } from "../core/fsutil.js";
 
-const Schema: TObject<{ paths: TOptional<TArray<TString>>; path: TOptional<TString>; name: TOptional<TString>; iname: TOptional<TString>; pathPattern: TOptional<TString>; lname: TOptional<TString>; ilname: TOptional<TString>; regex: TOptional<TString>; iregex: TOptional<TString>; type: TOptional<TUnion<[
-  TLiteral<"f">,
-  TLiteral<"d">,
-  TLiteral<"l">,
-  TLiteral<"p">,
-  TLiteral<"s">,
-]>>; size: TOptional<TString>; mtime: TOptional<TString>; mmin: TOptional<TString>; maxDepth: TOptional<TInteger>; minDepth: TOptional<TInteger>; empty: TOptional<TBoolean>; perm: TOptional<TString>; uid: TOptional<TInteger>; gid: TOptional<TInteger>; user: TOptional<TString>; group: TOptional<TString>; links: TOptional<TString>; inum: TOptional<TInteger>; samefile: TOptional<TString>; fstype: TOptional<TString>; newer: TOptional<TString>; newerXY: TOptional<TString>; printf: TOptional<TString>; follow: TOptional<TBoolean>; print0: TOptional<TBoolean>; sort: TOptional<TBoolean>; action: TOptional<TUnion<[
-  TLiteral<"print">,
-  TLiteral<"delete">,
-  TLiteral<"trash">,
-]>>; recursive: TOptional<TBoolean>; }> = Type.Object(
+const FIELDS = {
+  list: (description: string): TOptional<TArray<TString>> => Type.Optional(Type.Array(Type.String({ minLength: 1 }), { description })),
+  bool: (description: string): TOptional<TBoolean> => Type.Optional(Type.Boolean({ description })),
+  string: (description: string): TOptional<TString> => Type.Optional(Type.String({ description })),
+  int: (minimum: number, description: string): TOptional<TInteger> => Type.Optional(Type.Integer({ minimum, description })),
+};
+
+const Schema = Type.Object(
   {
-    paths: Type.Optional(Type.Array(Type.String({ minLength: 1 }), { description: "Starting paths. Default: ['.']." })),
-    path: Type.Optional(Type.String({ minLength: 1, description: "Alias for a single element of `paths`." })),
-    name: Type.Optional(Type.String({ description: "Filename glob (`-name`)." })),
-    iname: Type.Optional(Type.String({ description: "Case-insensitive filename glob (`-iname`)." })),
-    pathPattern: Type.Optional(Type.String({ description: "Path glob (`-path`)." })),
-    lname: Type.Optional(Type.String({ description: "Symlink target glob (`-lname`)." })),
-    ilname: Type.Optional(Type.String({ description: "Case-insensitive symlink target glob (`-ilname`)." })),
-    regex: Type.Optional(Type.String({ description: "Full-path regular expression (`-regex`)." })),
-    iregex: Type.Optional(Type.String({ description: "Case-insensitive full-path regex (`-iregex`)." })),
+    paths: FIELDS.list("Starting paths. Default: ['.']."),
+    path: FIELDS.string("Alias for a single element of `paths`."),
+    name: FIELDS.string("Filename glob (`-name`)."),
+    iname: FIELDS.string("Case-insensitive filename glob (`-iname`)."),
+    pathPattern: FIELDS.string("Path glob (`-path`)."),
+    lname: FIELDS.string("Symlink target glob (`-lname`)."),
+    ilname: FIELDS.string("Case-insensitive symlink target glob (`-ilname`)."),
+    regex: FIELDS.string("Full-path regular expression (`-regex`)."),
+    iregex: FIELDS.string("Case-insensitive full-path regex (`-iregex`)."),
     type: Type.Optional(
       Type.Union([
         Type.Literal("f"),
@@ -48,27 +45,27 @@ const Schema: TObject<{ paths: TOptional<TArray<TString>>; path: TOptional<TStri
         description: "Entry type (`-type`).",
       }),
     ),
-    size: Type.Optional(Type.String({ description: "Size expression, e.g. +10k or -1M (`-size`)." })),
-    mtime: Type.Optional(Type.String({ description: "Modification age in days, e.g. +7 (`-mtime`)." })),
-    mmin: Type.Optional(Type.String({ description: "Modification age in minutes (`-mmin`)." })),
-    maxDepth: Type.Optional(Type.Integer({ minimum: 0, description: "Maximum depth (`-maxdepth`)." })),
-    minDepth: Type.Optional(Type.Integer({ minimum: 0, description: "Minimum depth (`-mindepth`)." })),
-    empty: Type.Optional(Type.Boolean({ description: "Empty files or directories (`-empty`)." })),
-    perm: Type.Optional(Type.String({ description: "Octal permission mode (`-perm`)." })),
-    uid: Type.Optional(Type.Integer({ minimum: 0, description: "Numeric owner uid (`-uid`)." })),
-    gid: Type.Optional(Type.Integer({ minimum: 0, description: "Numeric group gid (`-gid`)." })),
-    user: Type.Optional(Type.String({ description: "Owner name or uid (`-user`)." })),
-    group: Type.Optional(Type.String({ description: "Group name or gid (`-group`)." })),
-    links: Type.Optional(Type.String({ description: "Hard-link count expression, e.g. +1 (`-links`)." })),
-    inum: Type.Optional(Type.Integer({ minimum: 0, description: "Exact inode number (`-inum`)." })),
-    samefile: Type.Optional(Type.String({ description: "Same device and inode as this path (`-samefile`)." })),
-    fstype: Type.Optional(Type.String({ description: "Filesystem type, e.g. ext4, tmpfs, nfs (`-fstype`)." })),
-    newer: Type.Optional(Type.String({ description: "Only entries newer than this file (`-newer`)." })),
-    newerXY: Type.Optional(Type.String({ description: "GNU -newerXY expression as XY:path, e.g. mm:/tmp/ref." })),
-    printf: Type.Optional(Type.String({ description: "Per-match format string (`-printf`)." })),
-    follow: Type.Optional(Type.Boolean({ description: "Follow symlinks (`-L`)." })),
-    print0: Type.Optional(Type.Boolean({ description: "NUL-separated output (`-print0`)." })),
-    sort: Type.Optional(Type.Boolean({ description: "Sort results lexically. Default: true." })),
+    size: FIELDS.string("Size expression, e.g. +10k or -1M (`-size`)."),
+    mtime: FIELDS.string("Modification age in days, e.g. +7 (`-mtime`)."),
+    mmin: FIELDS.string("Modification age in minutes (`-mmin`)."),
+    maxDepth: FIELDS.int(0, "Maximum depth (`-maxdepth`)."),
+    minDepth: FIELDS.int(0, "Minimum depth (`-mindepth`)."),
+    empty: FIELDS.bool("Empty files or directories (`-empty`)."),
+    perm: FIELDS.string("Octal permission mode (`-perm`)."),
+    uid: FIELDS.int(0, "Numeric owner uid (`-uid`)."),
+    gid: FIELDS.int(0, "Numeric group gid (`-gid`)."),
+    user: FIELDS.string("Owner name or uid (`-user`)."),
+    group: FIELDS.string("Group name or gid (`-group`)."),
+    links: FIELDS.string("Hard-link count expression, e.g. +1 (`-links`)."),
+    inum: FIELDS.int(0, "Exact inode number (`-inum`)."),
+    samefile: FIELDS.string("Same device and inode as this path (`-samefile`)."),
+    fstype: FIELDS.string("Filesystem type, e.g. ext4, tmpfs, nfs (`-fstype`)."),
+    newer: FIELDS.string("Only entries newer than this file (`-newer`)."),
+    newerXY: FIELDS.string("GNU -newerXY expression as XY:path, e.g. mm:/tmp/ref."),
+    printf: FIELDS.string("Per-match format string (`-printf`)."),
+    follow: FIELDS.bool("Follow symlinks (`-L`)."),
+    print0: FIELDS.bool("NUL-separated output (`-print0`)."),
+    sort: FIELDS.bool("Sort results lexically. Default: true."),
     action: Type.Optional(
       Type.Union([
         Type.Literal("print"),
@@ -79,9 +76,7 @@ const Schema: TObject<{ paths: TOptional<TArray<TString>>; path: TOptional<TStri
           "What to do with matches. Default `print`. `delete`/`trash` are destructive and assert `fs_rm`/`fs_trash`; the starting directory itself is never removed.",
       }),
     ),
-    recursive: Type.Optional(
-      Type.Boolean({ description: "Delete matched directories recursively (`action: delete` only)." }),
-    ),
+    recursive: FIELDS.bool("Delete matched directories recursively (`action: delete` only)."),
   },
   { additionalProperties: false },
 );
@@ -99,6 +94,10 @@ interface Match {
   isRoot: boolean;
 }
 
+interface Scan extends ScanSettings<Input> {
+  readonly ctx: RunContext;
+}
+
 let userMap: Map<string, number> | undefined;
 let groupMap: Map<string, number> | undefined;
 
@@ -113,40 +112,18 @@ export const findTool: ToolSpec<Input> = {
   schema: Schema,
   pipeable: false,
   mutates: true,
-  async run(ctx: RunContext, input: { recursive?: boolean; sort?: boolean; name?: string; type?: "f" | "d" | "l" | "p" | "s"; empty?: boolean; paths?: string[]; path?: string; user?: string; uid?: number; group?: string; gid?: number; follow?: boolean; maxDepth?: number; iname?: string; pathPattern?: string; lname?: string; ilname?: string; regex?: string; iregex?: string; size?: string; mtime?: string; mmin?: string; minDepth?: number; perm?: string; links?: string; inum?: number; samefile?: string; fstype?: string; newer?: string; newerXY?: string; printf?: string; print0?: boolean; action?: "print" | "delete" | "trash"; }) : Promise<ToolResult> {
+  async run(ctx: RunContext, input: Input) : Promise<ToolResult> {
     const paths: string[] = pathsFrom(input) ?? ["."];
     const action: MatchAction = input.action ?? "print";
     assertActionCombination(input, action);
-    const patterns: Patterns = buildPatterns(input);
-    await resolveReferences(
-      ctx,
-      input,
-      patterns,
-    );
+    const scan: Scan = { ctx, input, patterns: buildPatterns(input) };
+    await resolveReferences(scan);
 
     const found: Match[] = [];
-    for (const requested of paths) {
-      found.push(...await scanRoot(
-        ctx,
-        input,
-        patterns,
-        requested,
-      ));
-    }
+    for (const requested of paths) found.push(...await scanRoot(scan, requested));
 
-    if (action !== "print") {
-      return await applyAction(
-        ctx,
-        found,
-        action,
-        input,
-      );
-    }
-    const results: string[] = await renderResults(
-      found,
-      input,
-      patterns,
-    );
+    if (action !== "print") return await applyAction(scan, found, action);
+    const results: string[] = await renderResults(found, scan);
     return printResults(results, input);
   },
 };
@@ -196,12 +173,11 @@ function buildPatterns(input: Input): Patterns {
 }
 
 /**
- * @param ctx -
- * @param input -
- * @param patterns -
- * @returns
+ * @param scan - Run context, tool input and resolved predicates.
+ * @returns Resolves once reference predicates are filled in.
  */
-async function resolveReferences(ctx: RunContext, input: Input, patterns: Patterns): Promise<void> {
+async function resolveReferences(scan: Scan): Promise<void> {
+  const { ctx, input, patterns } = scan;
   if (input.newer !== undefined) {
     const reference: Stats | BigIntStats = await referenceStats(ctx, input.newer);
     patterns.newer = num(reference.mtimeMs);
@@ -216,18 +192,12 @@ async function resolveReferences(ctx: RunContext, input: Input, patterns: Patter
 }
 
 /**
- * @param ctx -
- * @param input -
- * @param patterns -
- * @param requested -
- * @returns
+ * @param scan - Run context, tool input and resolved predicates.
+ * @param requested - Requested root path.
+ * @returns Matches below the root.
  */
-async function scanRoot(
-  ctx: RunContext,
-  input: Input,
-  patterns: Patterns,
-  requested: string,
-): Promise<Match[]> {
+async function scanRoot(scan: Scan, requested: string): Promise<Match[]> {
+  const { ctx, input } = scan;
   const target: ResolvedTarget = await ctx.sandbox.resolveExisting(requested, { allowRoot: true });
   await ctx.permission.assert([{ target, boundary: target.full }]);
   const rootStats: Stats | BigIntStats = input.follow === true
@@ -242,13 +212,7 @@ async function scanRoot(
       depth: 0,
       isRoot: true,
     };
-    return await matches(
-      target.full,
-      rootStats,
-      input,
-      patterns,
-      0,
-    ) ? [rootMatch] : [];
+    return await matches(target.full, rootStats, scan) ? [rootMatch] : [];
   }
   const walkEntries: WalkEntry[] = await walkAll(target.full, {
     recursive: true,
@@ -258,39 +222,26 @@ async function scanRoot(
     signal: ctx.signal,
     concurrency: ctx.concurrency,
   });
-  return walkedMatches(
-    walkEntries,
-    target.full,
-    input,
-    patterns,
-  );
+  return walkedMatches(walkEntries, target.full, scan);
 }
 
 /**
- * @param walkEntries -
- * @param root -
- * @param input -
- * @param patterns -
- * @returns
+ * @param walkEntries - Walked entries.
+ * @param root - Scan root.
+ * @param scan - Run context, tool input and resolved predicates.
+ * @returns Matching entries.
  */
 async function walkedMatches(
   walkEntries: WalkEntry[],
   root: string,
-  input: Input,
-  patterns: Patterns,
+  scan: Scan,
 ): Promise<Match[]> {
   const found: Match[] = [];
   for (const entry of walkEntries) {
     const relative: string = path.relative(root, entry.path);
     const depth: number = relative.split(path.sep).length;
-    if (input.minDepth !== undefined && depth < input.minDepth) continue;
-    if (await matches(
-      entry.path,
-      entry.stats,
-      input,
-      patterns,
-      depth,
-    )) {
+    if (scan.input.minDepth !== undefined && depth < scan.input.minDepth) continue;
+    if (await matches(entry.path, entry.stats, scan)) {
       found.push({
         requested: entry.path,
         full: entry.path,
@@ -316,18 +267,13 @@ function removalTargets(found: Match[]): Match[] {
 }
 
 /**
- * @param ctx -
- * @param found -
- * @param action -
- * @param input -
- * @returns
+ * @param scan - Run context, tool input and resolved predicates.
+ * @param found - Matched entries.
+ * @param action - Delete or trash action.
+ * @returns Action result.
  */
-async function applyAction(
-  ctx: RunContext,
-  found: Match[],
-  action: MatchAction,
-  input: Input,
-): Promise<ToolResult> {
+async function applyAction(scan: Scan, found: Match[], action: MatchAction): Promise<ToolResult> {
+  const { ctx, input } = scan;
   const unique: Match[] = removalTargets(found);
   if (unique.length === 0) {
     return textResult("", {
@@ -337,27 +283,17 @@ async function applyAction(
     });
   }
   const pathsToChange: string[] = unique.map((match: Match) : string => match.full);
-  if (action === "delete") {
-    const result: ToolResult = await rmTool.run(
+  const result: ToolResult = action === "delete"
+    ? await rmTool.run(
       { ...ctx, permission: ctx.permissionFor("fs_rm") },
-      {
-        paths: pathsToChange,
-        recursive: input.recursive === true,
-        force: true,
-      },
+      { paths: pathsToChange, recursive: input.recursive === true, force: true },
+      {},
+    )
+    : await trashTool.run(
+      { ...ctx, permission: ctx.permissionFor("fs_trash") },
+      { paths: pathsToChange },
       {},
     );
-    return textResult("", {
-      found: found.length,
-      action,
-      ...result.metadata,
-    });
-  }
-  const result: ToolResult = await trashTool.run(
-    { ...ctx, permission: ctx.permissionFor("fs_trash") },
-    { paths: pathsToChange },
-    {},
-  );
   return textResult("", {
     found: found.length,
     action,
@@ -366,26 +302,25 @@ async function applyAction(
 }
 
 /**
- * @param found -
- * @param input -
- * @param patterns -
- * @returns
+ * @param found - Matched entries.
+ * @param scan - Run context, tool input and resolved predicates.
+ * @returns Rendered and optionally sorted output lines.
  */
-async function renderResults(found: Match[], input: Input, patterns: Patterns): Promise<string[]> {
+async function renderResults(found: Match[], scan: Scan): Promise<string[]> {
   const results: string[] = [];
   for (const match of found) {
-    results.push(await renderMatch(
-      match.requested,
-      match.full,
-      match.stats,
-      input,
-      patterns,
-      match.root,
-      match.depth,
-    ),
+    results.push(await renderMatch({
+      display: match.requested,
+      full: match.full,
+      stats: match.stats,
+      root: match.root,
+      depth: match.depth,
+      input: scan.input,
+      patterns: scan.patterns,
+    }),
     );
   }
-  if (input.sort !== false) results.sort((a: string, b: string) : number => a.localeCompare(b));
+  if (scan.input.sort !== false) results.sort((a: string, b: string) : number => a.localeCompare(b));
   return results;
 }
 
@@ -444,7 +379,7 @@ async function parseNewerXY(
 async function resolveId(value: string | undefined, kind: "user" | "group"): Promise<number | null | undefined> {
   if (value === undefined) return undefined;
   if (/^\d+$/.test(value)) return Number(value);
-  const map: Map<string, number> = kind === "user" ? await loadUserMap() : await loadGroupMap();
+  const map: Map<string, number> = await loadNameCache(kind);
   return map.get(value) ?? null;
 }
 
@@ -466,17 +401,16 @@ async function loadNameMap(file: string): Promise<Map<string, number>> {
 }
 
 /**
- * @returns
+ * Loads and caches the passwd or group map.
+ *
+ * @param kind - Which name map to load.
+ * @returns The cached map.
  */
-async function loadUserMap(): Promise<Map<string, number>> {
-  userMap ??= await loadNameMap("/etc/passwd");
-  return userMap;
-}
-
-/**
- * @returns
- */
-async function loadGroupMap(): Promise<Map<string, number>> {
+async function loadNameCache(kind: "user" | "group"): Promise<Map<string, number>> {
+  if (kind === "user") {
+    userMap ??= await loadNameMap("/etc/passwd");
+    return userMap;
+  }
   groupMap ??= await loadNameMap("/etc/group");
   return groupMap;
 }

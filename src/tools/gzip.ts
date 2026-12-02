@@ -16,12 +16,35 @@ import type { ResolvedTarget } from "../core/sandbox.js";
 const gzipAsync: (buffer: InputType, options?: ZlibOptions) => Promise<Buffer> = promisify(gzipBuffer);
 const gunzipAsync: (buffer: InputType, options?: ZlibOptions) => Promise<Buffer> = promisify(gunzipBuffer);
 
+const keepField: TOptional<TBoolean> = Type.Optional(Type.Boolean({ description: "Keep the input file (`-k`)." }));
+const forceField: TOptional<TBoolean> = Type.Optional(Type.Boolean({ description: "Overwrite existing output (`-f`)." }));
+
+/**
+ * Builds the shared path list field for one direction.
+ *
+ * @param verb - Operation verb used in the description.
+ * @returns The optional path array field.
+ */
+function pathsField(verb: string): TOptional<TArray<TString>> {
+  return Type.Optional(Type.Array(Type.String({ minLength: 1 }), { description: `Files to ${verb}. Omit to read stdin.` }));
+}
+
+/**
+ * Builds the shared stdout field for one direction.
+ *
+ * @param verb - Operation verb used in the description.
+ * @returns The optional boolean field.
+ */
+function stdoutField(verb: string): TOptional<TBoolean> {
+  return Type.Optional(Type.Boolean({ description: `Write ${verb} data to stdout (\`-c\`).` }));
+}
+
 const GzipSchema: TObject<{ paths: TOptional<TArray<TString>>; keep: TOptional<TBoolean>; force: TOptional<TBoolean>; stdout: TOptional<TBoolean>; level: TOptional<TInteger>; }> = Type.Object(
   {
-    paths: Type.Optional(Type.Array(Type.String({ minLength: 1 }), { description: "Files to compress. Omit to read stdin." })),
-    keep: Type.Optional(Type.Boolean({ description: "Keep the input file (`-k`)." })),
-    force: Type.Optional(Type.Boolean({ description: "Overwrite existing output (`-f`)." })),
-    stdout: Type.Optional(Type.Boolean({ description: "Write compressed data to stdout (`-c`)." })),
+    paths: pathsField("compress"),
+    keep: keepField,
+    force: forceField,
+    stdout: stdoutField("compressed"),
     level: Type.Optional(Type.Integer({
       minimum: 0,
       maximum: 9,
@@ -33,10 +56,10 @@ const GzipSchema: TObject<{ paths: TOptional<TArray<TString>>; keep: TOptional<T
 
 const GunzipSchema: TObject<{ paths: TOptional<TArray<TString>>; keep: TOptional<TBoolean>; force: TOptional<TBoolean>; stdout: TOptional<TBoolean>; suffix: TOptional<TString>; }> = Type.Object(
   {
-    paths: Type.Optional(Type.Array(Type.String({ minLength: 1 }), { description: "Files to decompress. Omit to read stdin." })),
-    keep: Type.Optional(Type.Boolean({ description: "Keep the input file (`-k`)." })),
-    force: Type.Optional(Type.Boolean({ description: "Overwrite existing output (`-f`)." })),
-    stdout: Type.Optional(Type.Boolean({ description: "Write decompressed data to stdout (`-c`)." })),
+    paths: pathsField("decompress"),
+    keep: keepField,
+    force: forceField,
+    stdout: stdoutField("decompressed"),
     suffix: Type.Optional(Type.String({ description: "Input suffix. Default: .gz." })),
   },
   { additionalProperties: false },
@@ -51,166 +74,63 @@ interface Task {
   destination: ResolvedTarget;
 }
 
-export const gzipTool: ToolSpec<GzipInput> = {
-  name: "gzip",
-  description:
-    "Compress files or stdin with gzip semantics (`-k`, `-f`, `-c`, `-1`..`-9`). " +
-    "File mode writes `<name>.gz` and removes the source unless keep is true.",
-  schema: GzipSchema,
-  pipeable: "filter",
-  mutates: true,
-  async run(ctx: RunContext, input: { force?: boolean; paths?: string[]; stdout?: boolean; keep?: boolean; level?: number; }, io: IO) : Promise<ToolResult> {
-    if (input.paths === undefined || input.paths.length === 0) return await compressStdin(input, io);
-    const paths: string[] = input.paths;
-    const targets: Task[] = await gzipTargets(
-      ctx,
-      paths,
-      input.stdout === true,
-    );
-    await assertTaskPermissions(
-      ctx,
-      targets,
-      input.stdout === true,
-    );
-    const results: Buffer[] = await mapLimit(
-      targets,
-      ctx.concurrency,
-      async (task: Task): Promise<Buffer> => compressOne(
-        ctx,
-        task,
-        input,
-      ),
-      ctx.signal,
-    );
-    return taskResult(
-      input,
-      paths,
-      results,
-    );
-  },
-};
-
-export const gunzipTool: ToolSpec<GunzipInput> = {
-  name: "gunzip",
-  description:
-    "Decompress gzip files or stdin (`-k`, `-f`, `-c`, suffix). File mode strips the suffix and removes the source unless keep is true.",
-  schema: GunzipSchema,
-  pipeable: "filter",
-  mutates: true,
-  async run(ctx: RunContext, input: { force?: boolean; paths?: string[]; stdout?: boolean; keep?: boolean; suffix?: string; }, io: IO) : Promise<ToolResult> {
-    if (input.paths === undefined || input.paths.length === 0) return await decompressStdin(io);
-    const paths: string[] = input.paths;
-    const targets: Task[] = await gunzipTargets(
-      ctx,
-      paths,
-      input.stdout === true,
-      input.suffix ?? ".gz",
-    );
-    await assertTaskPermissions(
-      ctx,
-      targets,
-      input.stdout === true,
-    );
-    const results: Buffer[] = await mapLimit(
-      targets,
-      ctx.concurrency,
-      async (task: Task): Promise<Buffer> => decompressOne(
-        ctx,
-        task,
-        input,
-      ),
-      ctx.signal,
-    );
-    return taskResult(
-      input,
-      paths,
-      results,
-    );
-  },
-};
-
-/**
- * Compress the piped stdin buffer.
- *
- * @param input - Tool input.
- * @param io - IO streams.
- * @returns Compressed stdout.
- */
-async function compressStdin(input: GzipInput, io: IO): Promise<ToolResult> {
-  if (io.stdin === undefined) throw new FsError("no input files and no stdin.", "invalid");
-  const compressed: Buffer = await gzipAsync(await collect(io.stdin), { level: input.level ?? 6 });
-  return {
-    stdout: compressed,
-    exitCode: 0,
-    metadata: { stdin: true },
-  };
+interface TransformMode<I> {
+  readonly transform: (data: Buffer, input: I) => Promise<Buffer>;
+  readonly destination: (requested: string, input: I) => string;
 }
 
 /**
- * Decompress the piped stdin buffer.
+ * Reads one source, transforming and then writing it.
  *
- * @param io - IO streams.
- * @returns Decompressed stdout.
+ * @param ctx - Run context.
+ * @param task - Resolved task.
+ * @param input - Tool input.
+ * @param mode - Direction-specific transform.
+ * @returns Transformed bytes, or an empty buffer in file mode.
  */
-async function decompressStdin(io: IO): Promise<ToolResult> {
-  if (io.stdin === undefined) throw new FsError("no input files and no stdin.", "invalid");
-  const data: Buffer = await gunzipAsync(await collect(io.stdin)).catch((error: unknown): never => {
+async function transformOne<I extends { force?: boolean; keep?: boolean; stdout?: boolean }>(
+  ctx: RunContext,
+  task: Task,
+  input: I,
+  mode: TransformMode<I>,
+): Promise<Buffer> {
+  const data: Buffer = await fs.readFile(task.source.full).catch((error: unknown): never => {
     throw fromErrno(error);
   });
-  return {
-    stdout: data,
-    exitCode: 0,
-    metadata: { stdin: true },
-  };
-}
-
-/**
- * Resolve the source and `.gz` destination of every input path.
- *
- * @param ctx - Run context.
- * @param paths - Requested input paths.
- * @param stdout - Whether output goes to stdout.
- * @returns Resolved tasks.
- */
-async function gzipTargets(ctx: RunContext, paths: string[], stdout: boolean): Promise<Task[]> {
-  const targets: Task[] = [];
-  for (const requested of paths) {
-    const source: ResolvedTarget = await ctx.sandbox.resolveFollow(requested);
-    const destination: ResolvedTarget = stdout
-      ? source
-      : await resolveOutputTarget(ctx.sandbox, `${requested}.gz`);
-    targets.push({
-      requested,
-      source,
-      destination,
-    });
+  const result: Buffer = await mode.transform(data, input);
+  if (input.stdout === true) return result;
+  if (input.force !== true && (await pathExists(task.destination.full))) {
+    throw new FsError(`Output exists: "${task.destination.full}"`, "exists");
   }
-  return targets;
+  await writeOutput(task.destination.full, result, false, 0o666, ctx.signal);
+  if (input.keep !== true) await fs.unlink(task.source.full).catch((): undefined => undefined);
+  return Buffer.alloc(0);
 }
 
 /**
- * Resolve the source and suffix-stripped destination of every input path.
+ * Resolves the source and destination of every input path.
  *
  * @param ctx - Run context.
  * @param paths - Requested input paths.
  * @param stdout - Whether output goes to stdout.
- * @param suffix - Input suffix to strip.
+ * @param input - Tool input.
+ * @param mode - Direction-specific transform.
  * @returns Resolved tasks.
  */
-async function gunzipTargets(
+async function transformTargets<I>(
   ctx: RunContext,
   paths: string[],
   stdout: boolean,
-  suffix: string,
+  input: I,
+  mode: TransformMode<I>,
 ): Promise<Task[]> {
   const targets: Task[] = [];
   for (const requested of paths) {
-    if (!requested.endsWith(suffix)) throw new FsError(`"${requested}" does not end with ${suffix}.`, "invalid");
+    const outputPath: string | undefined = stdout ? undefined : mode.destination(requested, input);
     const source: ResolvedTarget = await ctx.sandbox.resolveFollow(requested);
-    const output: string = requested.slice(0, -suffix.length);
-    const destination: ResolvedTarget = stdout
+    const destination: ResolvedTarget = outputPath === undefined
       ? source
-      : await resolveOutputTarget(ctx.sandbox, output);
+      : await resolveOutputTarget(ctx.sandbox, outputPath);
     targets.push({
       requested,
       source,
@@ -238,85 +158,24 @@ async function assertTaskPermissions(ctx: RunContext, targets: Task[], stdout: b
 }
 
 /**
- * Compress one task, writing or returning its result.
+ * Compresses or decompresses the piped stdin buffer.
  *
- * @param ctx - Run context.
- * @param task - Resolved task.
  * @param input - Tool input.
- * @returns Compressed bytes, or an empty buffer in file mode.
+ * @param io - IO streams.
+ * @param mode - Direction-specific transform.
+ * @returns Transformed stdout.
  */
-async function compressOne(ctx: RunContext, task: Task, input: GzipInput): Promise<Buffer> {
-  const data: Buffer = await fs.readFile(task.source.full).catch((error: unknown): never => {
-    throw fromErrno(error);
-  });
-  const compressed: Buffer = await gzipAsync(data, { level: input.level ?? 6 });
-  return finishTask(ctx, task, compressed, input);
-}
-
-/**
- * Decompress one task, writing or returning its result.
- *
- * @param ctx - Run context.
- * @param task - Resolved task.
- * @param input - Tool input.
- * @returns Decompressed bytes, or an empty buffer in file mode.
- */
-async function decompressOne(ctx: RunContext, task: Task, input: GunzipInput): Promise<Buffer> {
-  const data: Buffer = await fs.readFile(task.source.full).catch((error: unknown): never => {
-    throw fromErrno(error);
-  });
-  const decompressed: Buffer = await gunzipAsync(data).catch((error: unknown): never => {
-    throw fromErrno(error);
-  });
-  return finishTask(ctx, task, decompressed, input);
-}
-
-/**
- * Writes one result unless stdout mode was requested, then removes the source.
- *
- * @param ctx - Run context.
- * @param task - Resolved task.
- * @param data - Result bytes.
- * @param input - Tool input.
- * @returns The result bytes in stdout mode, or an empty buffer.
- */
-async function finishTask(ctx: RunContext, task: Task, data: Buffer, input: { stdout?: boolean; force?: boolean; keep?: boolean }): Promise<Buffer> {
-  if (input.stdout === true) return data;
-  await writeUnique(
-    ctx,
-    task.destination,
-    data,
-    input.force === true,
-  );
-  if (input.keep !== true) await fs.unlink(task.source.full).catch((): undefined => undefined);
-  return Buffer.alloc(0);
-}
-
-/**
- * Write bytes to a fresh destination unless overwriting is forced.
- *
- * @param ctx - Run context.
- * @param destination - Destination target.
- * @param data - Bytes to write.
- * @param force - Whether an existing file may be replaced.
- * @returns Resolves once the output is written.
- */
-async function writeUnique(
-  ctx: RunContext,
-  destination: ResolvedTarget,
-  data: Buffer,
-  force: boolean,
-): Promise<void> {
-  if (!force && (await pathExists(destination.full))) {
-    throw new FsError(`Output exists: "${destination.full}"`, "exists");
-  }
-  await writeOutput(
-    destination.full,
-    data,
-    false,
-    0o666,
-    ctx.signal,
-  );
+async function transformStdin<I>(
+  input: I,
+  io: IO,
+  mode: TransformMode<I>,
+): Promise<ToolResult> {
+  if (io.stdin === undefined) throw new FsError("no input files and no stdin.", "invalid");
+  return {
+    stdout: await mode.transform(await collect(io.stdin), input),
+    exitCode: 0,
+    metadata: { stdin: true },
+  };
 }
 
 /**
@@ -341,3 +200,90 @@ function taskResult(
   }
   return textResult("", { files: paths });
 }
+
+/**
+ * Runs the shared stdin/file transform pipeline.
+ *
+ * @param ctx - Run context.
+ * @param input - Tool input.
+ * @param io - IO streams.
+ * @param mode - Direction-specific transform.
+ * @returns Command result.
+ */
+async function runTransform<I extends { force?: boolean; keep?: boolean; stdout?: boolean; paths?: string[] }>(
+  ctx: RunContext,
+  input: I,
+  io: IO,
+  mode: TransformMode<I>,
+): Promise<ToolResult> {
+  if (input.paths === undefined || input.paths.length === 0) return await transformStdin(input, io, mode);
+  const paths: string[] = input.paths;
+  const targets: Task[] = await transformTargets(
+    ctx,
+    paths,
+    input.stdout === true,
+    input,
+    mode,
+  );
+  await assertTaskPermissions(
+    ctx,
+    targets,
+    input.stdout === true,
+  );
+  const results: Buffer[] = await mapLimit(
+    targets,
+    ctx.concurrency,
+    async (task: Task): Promise<Buffer> => transformOne(ctx, task, input, mode),
+    ctx.signal,
+  );
+  return taskResult(
+    input,
+    paths,
+    results,
+  );
+}
+
+/**
+ * Validates the gunzip suffix and returns the stripped output path.
+ *
+ * @param requested - Requested input path.
+ * @param suffix - Input suffix to strip.
+ * @returns Output path.
+ */
+function stripSuffix(requested: string, suffix: string): string {
+  if (!requested.endsWith(suffix)) throw new FsError(`"${requested}" does not end with ${suffix}.`, "invalid");
+  return requested.slice(0, -suffix.length);
+}
+
+export const gzipTool: ToolSpec<GzipInput> = {
+  name: "gzip",
+  description:
+    "Compress files or stdin with gzip semantics (`-k`, `-f`, `-c`, `-1`..`-9`). " +
+    "File mode writes `<name>.gz` and removes the source unless keep is true.",
+  schema: GzipSchema,
+  pipeable: "filter",
+  mutates: true,
+  async run(ctx: RunContext, input: GzipInput, io: IO) : Promise<ToolResult> {
+    return await runTransform(ctx, input, io, {
+      transform: (data: Buffer, value: GzipInput): Promise<Buffer> => gzipAsync(data, { level: value.level ?? 6 }),
+      destination: (requested: string): string => `${requested}.gz`,
+    });
+  },
+};
+
+export const gunzipTool: ToolSpec<GunzipInput> = {
+  name: "gunzip",
+  description:
+    "Decompress gzip files or stdin (`-k`, `-f`, `-c`, suffix). File mode strips the suffix and removes the source unless keep is true.",
+  schema: GunzipSchema,
+  pipeable: "filter",
+  mutates: true,
+  async run(ctx: RunContext, input: GunzipInput, io: IO) : Promise<ToolResult> {
+    return await runTransform(ctx, input, io, {
+      transform: async (data: Buffer): Promise<Buffer> => await gunzipAsync(data).catch((error: unknown): never => {
+        throw fromErrno(error);
+      }),
+      destination: (requested: string, value: GunzipInput): string => stripSuffix(requested, value.suffix ?? ".gz"),
+    });
+  },
+};

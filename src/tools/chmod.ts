@@ -1,5 +1,5 @@
 import { Type, type Static } from "@sinclair/typebox";
-import type { TArray, TBoolean, TObject, TOptional, TString } from "@sinclair/typebox";
+import type { TArray, TBoolean, TOptional, TString } from "@sinclair/typebox";
 import { fs } from "../core/runtime.js";
 import type { BigIntStats, Stats } from "node:fs";
 import { FsError, fromErrno } from "../core/errors.js";
@@ -10,36 +10,27 @@ import type { RunContext, ToolResult } from "../core/types.js";
 import type { ResolvedTarget } from "../core/sandbox.js";
 import type { WalkEntry } from "../core/fsutil.js";
 
-const Schema: TObject<{ paths: TArray<TString>; mode: TOptional<TString>; reference: TOptional<TString>; recursive: TOptional<TBoolean>; noDereference: TOptional<TBoolean>; verbose: TOptional<TBoolean>; changes: TOptional<TBoolean>; silent: TOptional<TBoolean>; }> = Type.Object(
+const FIELDS = {
+  string: (description: string): TOptional<TString> => Type.Optional(Type.String({ description })),
+  bool: (description: string): TOptional<TBoolean> => Type.Optional(Type.Boolean({ description })),
+  paths: (): TArray<TString> => Type.Array(Type.String({ minLength: 1 }), { minItems: 1 }),
+};
+
+const Schema = Type.Object(
   {
-    paths: Type.Array(Type.String({ minLength: 1 }), { minItems: 1 }),
-    mode: Type.Optional(Type.String({ description: "Octal or symbolic mode, e.g. 755 or u=rwx,go=rx." })),
-    reference: Type.Optional(Type.String({ description: "Use another file's mode (`--reference`)." })),
-    recursive: Type.Optional(Type.Boolean({ description: "Change modes recursively (`-R`)." })),
-    noDereference: Type.Optional(Type.Boolean({ description: "Refuse to follow symlinks (`-h`)." })),
-    verbose: Type.Optional(Type.Boolean({ description: "Report every changed path (`-v`)." })),
-    changes: Type.Optional(Type.Boolean({ description: "Report only actual changes (`-c`)." })),
-    silent: Type.Optional(Type.Boolean({ description: "Suppress most errors (`-f`)." })),
+    paths: FIELDS.paths(),
+    mode: FIELDS.string("Octal or symbolic mode, e.g. 755 or u=rwx,go=rx."),
+    reference: FIELDS.string("Use another file's mode (`--reference`)."),
+    recursive: FIELDS.bool("Change modes recursively (`-R`)."),
+    noDereference: FIELDS.bool("Refuse to follow symlinks (`-h`)."),
+    verbose: FIELDS.bool("Report every changed path (`-v`)."),
+    changes: FIELDS.bool("Report only actual changes (`-c`)."),
+    silent: FIELDS.bool("Suppress most errors (`-f`)."),
   },
   { additionalProperties: false },
 );
 
 type Input = Static<typeof Schema>;
-
-interface ModeTarget {
-  readonly target: ResolvedTarget;
-  readonly directory: boolean;
-}
-
-interface ChmodOptions {
-  readonly mode?: string;
-  readonly reference?: string;
-  readonly recursive?: boolean;
-  readonly noDereference?: boolean;
-  readonly verbose?: boolean;
-  readonly changes?: boolean;
-  readonly silent?: boolean;
-}
 
 export const chmodTool: ToolSpec<Input> = {
   name: "chmod",
@@ -49,11 +40,17 @@ export const chmodTool: ToolSpec<Input> = {
   schema: Schema,
   pipeable: false,
   mutates: true,
-  async run(ctx: RunContext, input: { recursive?: boolean; mode?: string; reference?: string; noDereference?: boolean; verbose?: boolean; changes?: boolean; silent?: boolean; paths: string[]; }) : Promise<ToolResult> {
+  async run(ctx: RunContext, input: Input) : Promise<ToolResult> {
     if (input.mode === undefined && input.reference === undefined) {
       throw new FsError("mode or reference is required.", "invalid");
     }
-    const referenceMode: number | undefined = await referenceModeFor(ctx, input);
+    let referenceMode: number | undefined;
+    if (input.reference !== undefined) {
+      const reference: ResolvedTarget = await ctx.sandbox.resolveFollow(input.reference);
+      await ctx.permission.assert([{ target: reference, boundary: ctx.sandbox.boundaryFor(reference.full, "file") }]);
+      const referenceStats: Stats | BigIntStats = await ctx.sandbox.lstat(reference.full, input.reference);
+      referenceMode = num(referenceStats.mode) & 0o7777;
+    }
     const changed: string[] = [];
     for (const requested of input.paths) {
       const targets: ModeTarget[] = await modeTargets(
@@ -66,29 +63,23 @@ export const chmodTool: ToolSpec<Input> = {
         boundary: ctx.sandbox.boundaryFor(entry.target.full, entry.directory ? "directory" : "file"),
       })));
       for (const entry of targets) {
-        if (await applyMode(
-          ctx,
-          entry.target,
-          input,
-          referenceMode,
-        )) changed.push(entry.target.requested);
+        if (await applyMode({ ctx, target: entry.target, input, referenceMode })) changed.push(entry.target.requested);
       }
     }
     return textResult(reportChanged(changed, input), { changed });
   },
 };
 
-/**
- * @param ctx -
- * @param input -
- * @returns
- */
-async function referenceModeFor(ctx: RunContext, input: ChmodOptions): Promise<number | undefined> {
-  if (input.reference === undefined) return undefined;
-  const reference: ResolvedTarget = await ctx.sandbox.resolveFollow(input.reference);
-  await ctx.permission.assert([{ target: reference, boundary: ctx.sandbox.boundaryFor(reference.full, "file") }]);
-  const stats: Stats | BigIntStats = await ctx.sandbox.lstat(reference.full, input.reference);
-  return num(stats.mode) & 0o7777;
+interface ModeTarget {
+  readonly target: ResolvedTarget;
+  readonly directory: boolean;
+}
+
+interface ModeChange {
+  readonly ctx: RunContext;
+  readonly target: ResolvedTarget;
+  readonly input: Input;
+  readonly referenceMode: number | undefined;
 }
 
 /**
@@ -97,7 +88,7 @@ async function referenceModeFor(ctx: RunContext, input: ChmodOptions): Promise<n
  * @param input -
  * @returns
  */
-async function modeTargets(ctx: RunContext, requested: string, input: ChmodOptions): Promise<ModeTarget[]> {
+async function modeTargets(ctx: RunContext, requested: string, input: Input): Promise<ModeTarget[]> {
   const root: ResolvedTarget = input.noDereference === true
     ? await ctx.sandbox.resolveForCreate(requested)
     : await ctx.sandbox.resolveFollow(requested);
@@ -127,76 +118,55 @@ async function modeTargets(ctx: RunContext, requested: string, input: ChmodOptio
 }
 
 /**
- * @param ctx -
- * @param target -
- * @param noDereference -
- * @returns
+ * Applies one mode change to a resolved target.
+ *
+ * @param change - Mode change fields.
+ * @returns True when the mode was changed.
  */
-async function targetStats(ctx: RunContext, target: ResolvedTarget, noDereference: boolean): Promise<Stats | BigIntStats> {
-  return noDereference
+async function entryStats(change: ModeChange): Promise<Stats | BigIntStats> {
+  const { ctx, target, input } = change;
+  return input.noDereference === true
     ? await ctx.sandbox.lstat(target.full, target.requested)
     : await ctx.sandbox.stat(target.full, target.requested);
 }
 
 /**
- * @param ctx -
- * @param target -
- * @param input -
- * @param referenceMode -
- * @returns
+ * Resolves the target mode from a reference mode or the parsed mode string.
+ *
+ * @param stats - Current entry stats.
+ * @param input - Tool input.
+ * @param referenceMode - Mode taken from the reference file, if any.
+ * @returns The requested mode bits.
  */
-async function applyMode(ctx: RunContext, target: ResolvedTarget, input: ChmodOptions, referenceMode: number | undefined): Promise<boolean> {
-  const noDereference: boolean = input.noDereference === true;
-  const stats: Stats | BigIntStats = await targetStats(
-    ctx,
-    target,
-    noDereference,
-  );
-  if (noDereference && stats.isSymbolicLink()) {
-    throw new FsError(`"${target.requested}" is a symlink; -h is not supported on this platform.`, "unsupported");
-  }
-  const nextMode: number = referenceMode ?? parseMode(
+function nextModeFor(stats: Stats | BigIntStats, input: Input, referenceMode: number | undefined): number {
+  return referenceMode ?? parseMode(
     String(input.mode),
     num(stats.mode) & 0o7777,
     stats.isDirectory(),
   );
-  const unchanged: boolean = isUnchanged(
-    stats,
-    nextMode,
-    input.changes === true,
-  );
-  if (unchanged) return false;
-  await changeMode(
-    target.full,
-    nextMode,
-    input.silent === true,
-  );
-  return true;
 }
 
 /**
- * @param stats -
- * @param nextMode -
- * @param changesOnly -
- * @returns
+ * Applies one mode change to a resolved target.
+ *
+ * @param change - Mode change fields.
+ * @returns True when the mode was changed.
  */
-function isUnchanged(stats: Stats | BigIntStats, nextMode: number, changesOnly: boolean): boolean {
-  return changesOnly && (num(stats.mode) & 0o7777) === nextMode;
-}
-
-/**
- * @param full -
- * @param mode -
- * @param silent -
- * @returns
- */
-async function changeMode(full: string, mode: number, silent: boolean): Promise<void> {
-  try {
-    await fs.chmod(full, mode);
-  } catch (error: unknown) {
-    if (silent) return;
-    throw fromErrno(error);
+async function applyMode(change: ModeChange): Promise<boolean> {
+  const { input, referenceMode, target } = change;
+  const noDereference: boolean = input.noDereference === true;
+  const stats: Stats | BigIntStats = await entryStats(change);
+  if (noDereference && stats.isSymbolicLink()) {
+    throw new FsError(`"${target.requested}" is a symlink; -h is not supported on this platform.`, "unsupported");
   }
+  const nextMode: number = nextModeFor(stats, input, referenceMode);
+  if (input.changes === true && (num(stats.mode) & 0o7777) === nextMode) return false;
+  try {
+    await fs.chmod(target.full, nextMode);
+  } catch (error: unknown) {
+    if (input.silent !== true) throw fromErrno(error);
+  }
+  return true;
 }
 
 /**
@@ -204,7 +174,7 @@ async function changeMode(full: string, mode: number, silent: boolean): Promise<
  * @param input -
  * @returns
  */
-function reportChanged(changed: readonly string[], input: ChmodOptions): string {
+function reportChanged(changed: readonly string[], input: Input): string {
   if (input.verbose !== true && input.changes !== true) return "";
   return changed.map((item: string) : string => `mode of '${item}' changed`).join("\n");
 }

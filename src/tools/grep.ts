@@ -1,6 +1,6 @@
 import picomatch from "picomatch";
 import { Type, type Static } from "@sinclair/typebox";
-import type { TArray, TBoolean, TInteger, TObject, TOptional, TString } from "@sinclair/typebox";
+import type { TArray, TBoolean, TInteger, TOptional, TString } from "@sinclair/typebox";
 import { fs } from "../core/runtime.js";
 import type { BigIntStats, Stats } from "node:fs";
 import { pathsFrom } from "../core/aliases.js";
@@ -13,33 +13,40 @@ import type { IO, RunContext, ToolResult } from "../core/types.js";
 import type { WalkEntry } from "../core/fsutil.js";
 import type { ResolvedTarget } from "../core/sandbox.js";
 
-const Schema: TObject<{ pattern: TString; paths: TOptional<TArray<TString>>; path: TOptional<TString>; recursive: TOptional<TBoolean>; include: TOptional<TArray<TString>>; exclude: TOptional<TArray<TString>>; ignoreCase: TOptional<TBoolean>; invert: TOptional<TBoolean>; lineNumbers: TOptional<TBoolean>; withFilename: TOptional<TBoolean>; noFilename: TOptional<TBoolean>; filesWithMatches: TOptional<TBoolean>; filesWithoutMatch: TOptional<TBoolean>; count: TOptional<TBoolean>; onlyMatching: TOptional<TBoolean>; word: TOptional<TBoolean>; line: TOptional<TBoolean>; fixed: TOptional<TBoolean>; extended: TOptional<TBoolean>; context: TOptional<TInteger>; before: TOptional<TInteger>; after: TOptional<TInteger>; maxCount: TOptional<TInteger>; limit: TOptional<TInteger>; noMessages: TOptional<TBoolean>; }> = Type.Object(
+const FIELDS = {
+  bool: (description: string): TOptional<TBoolean> => Type.Optional(Type.Boolean({ description })),
+  int: (minimum: number, description: string): TOptional<TInteger> => Type.Optional(Type.Integer({ minimum, description })),
+  string: (description: string): TOptional<TString> => Type.Optional(Type.String({ description })),
+  list: (description: string): TOptional<TArray<TString>> => Type.Optional(Type.Array(Type.String({ minLength: 1 }), { description })),
+};
+
+const Schema = Type.Object(
   {
     pattern: Type.String({ description: "Search pattern." }),
-    paths: Type.Optional(Type.Array(Type.String({ minLength: 1 }), { description: "Files or directories. Omit to read stdin." })),
-    path: Type.Optional(Type.String({ minLength: 1, description: "Alias for a single element of `paths`." })),
-    recursive: Type.Optional(Type.Boolean({ description: "Search directories recursively (`-r`)." })),
-    include: Type.Optional(Type.Array(Type.String({ minLength: 1 }), { description: "Only search matching globs (`--include`)." })),
-    exclude: Type.Optional(Type.Array(Type.String({ minLength: 1 }), { description: "Skip matching globs (`--exclude`)." })),
-    ignoreCase: Type.Optional(Type.Boolean({ description: "Case-insensitive search (`-i`)." })),
-    invert: Type.Optional(Type.Boolean({ description: "Select non-matching lines (`-v`)." })),
-    lineNumbers: Type.Optional(Type.Boolean({ description: "Print line numbers (`-n`)." })),
-    withFilename: Type.Optional(Type.Boolean({ description: "Prefix matches with filenames (`-H`)." })),
-    noFilename: Type.Optional(Type.Boolean({ description: "Never print filenames (`-h`)." })),
-    filesWithMatches: Type.Optional(Type.Boolean({ description: "Only print matching filenames (`-l`)." })),
-    filesWithoutMatch: Type.Optional(Type.Boolean({ description: "Only print non-matching filenames (`-L`)." })),
-    count: Type.Optional(Type.Boolean({ description: "Print match counts (`-c`)." })),
-    onlyMatching: Type.Optional(Type.Boolean({ description: "Print only the matching parts (`-o`)." })),
-    word: Type.Optional(Type.Boolean({ description: "Match whole words (`-w`)." })),
-    line: Type.Optional(Type.Boolean({ description: "Match whole lines (`-x`)." })),
-    fixed: Type.Optional(Type.Boolean({ description: "Treat the pattern as literal text (`-F`)." })),
-    extended: Type.Optional(Type.Boolean({ description: "Extended regular expressions (`-E`)." })),
-    context: Type.Optional(Type.Integer({ minimum: 0, description: "Lines of context (`-C`)." })),
-    before: Type.Optional(Type.Integer({ minimum: 0, description: "Lines before (`-B`)." })),
-    after: Type.Optional(Type.Integer({ minimum: 0, description: "Lines after (`-A`)." })),
-    maxCount: Type.Optional(Type.Integer({ minimum: 1, description: "Maximum matches per file (`-m`)." })),
-    limit: Type.Optional(Type.Integer({ minimum: 1, description: "Alias for `maxCount`." })),
-    noMessages: Type.Optional(Type.Boolean({ description: "Suppress error messages (`-s`)." })),
+    paths: FIELDS.list("Files or directories. Omit to read stdin."),
+    path: FIELDS.string("Alias for a single element of `paths`."),
+    recursive: FIELDS.bool("Search directories recursively (`-r`)."),
+    include: FIELDS.list("Only search matching globs (`--include`)."),
+    exclude: FIELDS.list("Skip matching globs (`--exclude`)."),
+    ignoreCase: FIELDS.bool("Case-insensitive search (`-i`)."),
+    invert: FIELDS.bool("Select non-matching lines (`-v`)."),
+    lineNumbers: FIELDS.bool("Print line numbers (`-n`)."),
+    withFilename: FIELDS.bool("Prefix matches with filenames (`-H`)."),
+    noFilename: FIELDS.bool("Never print filenames (`-h`)."),
+    filesWithMatches: FIELDS.bool("Only print matching filenames (`-l`)."),
+    filesWithoutMatch: FIELDS.bool("Only print non-matching filenames (`-L`)."),
+    count: FIELDS.bool("Print match counts (`-c`)."),
+    onlyMatching: FIELDS.bool("Print only the matching parts (`-o`)."),
+    word: FIELDS.bool("Match whole words (`-w`)."),
+    line: FIELDS.bool("Match whole lines (`-x`)."),
+    fixed: FIELDS.bool("Treat the pattern as literal text (`-F`)."),
+    extended: FIELDS.bool("Extended regular expressions (`-E`)."),
+    context: FIELDS.int(0, "Lines of context (`-C`)."),
+    before: FIELDS.int(0, "Lines before (`-B`)."),
+    after: FIELDS.int(0, "Lines after (`-A`)."),
+    maxCount: FIELDS.int(1, "Maximum matches per file (`-m`)."),
+    limit: FIELDS.int(1, "Alias for `maxCount`."),
+    noMessages: FIELDS.bool("Suppress error messages (`-s`)."),
   },
   { additionalProperties: false },
 );
@@ -79,6 +86,18 @@ interface RowContext {
   state: SearchRun;
 }
 
+interface TargetSearch {
+  readonly ctx: RunContext;
+  readonly input: Input;
+  readonly isIncluded: (file: string) => boolean;
+}
+
+interface SearchSource {
+  readonly regex: RegExp;
+  readonly input: Input;
+  readonly showName: boolean;
+}
+
 export const grepTool: ToolSpec<Input> = {
   name: "grep",
   description:
@@ -87,15 +106,13 @@ export const grepTool: ToolSpec<Input> = {
   schema: Schema,
   pipeable: "filter",
   mutates: false,
-  async run(ctx: RunContext, input: { fixed?: boolean; recursive?: boolean; paths?: string[]; path?: string; count?: boolean; ignoreCase?: boolean; exclude?: string[]; context?: number; include?: string[]; invert?: boolean; lineNumbers?: boolean; withFilename?: boolean; noFilename?: boolean; filesWithMatches?: boolean; filesWithoutMatch?: boolean; onlyMatching?: boolean; word?: boolean; line?: boolean; extended?: boolean; before?: number; after?: number; maxCount?: number; limit?: number; noMessages?: boolean; pattern: string; }, io: IO) : Promise<ToolResult> {
+  async run(ctx: RunContext, input: Input, io: IO): Promise<ToolResult> {
     const regex: RegExp = buildRegex(input);
     const isIncluded: (file: string) => boolean = buildFilter(input);
     const paths: string[] = pathsFrom(input) ?? [];
     const targets: Target[] = await resolveTargets(
-      ctx,
+      { ctx, input, isIncluded },
       paths,
-      input,
-      isIncluded,
     );
     if (paths.length > 0 && targets.length === 0) {
       return textResult(
@@ -104,13 +121,9 @@ export const grepTool: ToolSpec<Input> = {
         1,
       );
     }
-    const found: SearchOutput = await gatherOutput(
-      ctx,
-      targets,
-      regex,
-      input,
-      io,
-    );
+    const found: SearchOutput = targets.length === 0
+      ? await searchStdin(regex, input, io)
+      : await searchFiles(ctx, targets, regex, input);
     return textResult(
       found.output.map((line: string): string => `${line}\n`).join(""),
       { matched: found.matchedAny, files: targets.length },
@@ -155,28 +168,13 @@ function buildFilter(input: Input): (file: string) => boolean {
 /**
  * Expand the requested paths into the files to search.
  *
- * @param ctx - Run context.
+ * @param search - Resolved context and name predicate.
  * @param paths - Requested paths.
- * @param input - Tool input.
- * @param isIncluded - Name predicate.
  * @returns Search targets in input order.
  */
-async function resolveTargets(
-  ctx: RunContext,
-  paths: string[],
-  input: Input,
-  isIncluded: (file: string) => boolean,
-): Promise<Target[]> {
+async function resolveTargets(search: TargetSearch, paths: string[]): Promise<Target[]> {
   const targets: Target[] = [];
-  for (const requested of paths) {
-    const found: Target[] = await targetsForPath(
-      ctx,
-      requested,
-      input,
-      isIncluded,
-    );
-    targets.push(...found);
-  }
+  for (const requested of paths) targets.push(...await targetsForPath(search, requested));
   return targets;
 }
 
@@ -228,58 +226,36 @@ async function assertTargetAccess(
 /**
  * Collect the search targets contributed by one requested path.
  *
- * @param ctx - Run context.
+ * @param search - Resolved context and name predicate.
  * @param requested - Requested path.
- * @param input - Tool input.
- * @param isIncluded - Name predicate.
  * @returns Targets for this path.
  */
-async function targetsForPath(
-  ctx: RunContext,
-  requested: string,
-  input: Input,
-  isIncluded: (file: string) => boolean,
-): Promise<Target[]> {
+async function targetsForPath(search: TargetSearch, requested: string): Promise<Target[]> {
   const resolved: { target: ResolvedTarget; stats: Stats | BigIntStats } | undefined = await resolvePathTarget(
-    ctx,
+    search.ctx,
     requested,
-    input,
+    search.input,
   );
   if (resolved === undefined) return [];
   await assertTargetAccess(
-    ctx,
+    search.ctx,
     resolved.target,
     resolved.stats,
   );
-  if (resolved.stats.isDirectory()) {
-    return await directoryTargets(
-      ctx,
-      requested,
-      resolved.target.full,
-      input,
-      isIncluded,
-    );
-  }
-  return isIncluded(resolved.target.full) ? [{ requested, full: resolved.target.full }] : [];
+  if (resolved.stats.isDirectory()) return await directoryTargets(search, requested, resolved.target.full);
+  return search.isIncluded(resolved.target.full) ? [{ requested, full: resolved.target.full }] : [];
 }
 
 /**
  * Walk one directory and return the included regular files.
  *
- * @param ctx - Run context.
+ * @param search - Resolved context and name predicate.
  * @param requested - Requested directory path.
  * @param resolvedFull - Resolved directory path.
- * @param input - Tool input.
- * @param isIncluded - Name predicate.
  * @returns File targets.
  */
-async function directoryTargets(
-  ctx: RunContext,
-  requested: string,
-  resolvedFull: string,
-  input: Input,
-  isIncluded: (file: string) => boolean,
-): Promise<Target[]> {
+async function directoryTargets(search: TargetSearch, requested: string, resolvedFull: string): Promise<Target[]> {
+  const { ctx, input, isIncluded } = search;
   if (input.recursive !== true) throw new FsError(`"${requested}" is a directory; recursive is required.`, "not-file");
   const walkEntries: WalkEntry[] = await walkAll(resolvedFull, {
     recursive: true,
@@ -294,38 +270,6 @@ async function directoryTargets(
     targets.push({ requested: entry.path, full: entry.path });
   }
   return targets;
-}
-
-/**
- * Search stdin or the resolved targets and merge the output.
- *
- * @param ctx - Run context.
- * @param targets - Resolved targets.
- * @param regex - Compiled matcher.
- * @param input - Tool input.
- * @param io - IO streams.
- * @returns Combined output lines and match flag.
- */
-async function gatherOutput(
-  ctx: RunContext,
-  targets: Target[],
-  regex: RegExp,
-  input: Input,
-  io: IO,
-): Promise<SearchOutput> {
-  if (targets.length === 0) {
-    return await searchStdin(
-      regex,
-      input,
-      io,
-    );
-  }
-  return await searchFiles(
-    ctx,
-    targets,
-    regex,
-    input,
-  );
 }
 
 /**
@@ -345,9 +289,7 @@ async function searchStdin(
   const result: { lines: string[]; matched: boolean; } = search(
     "(standard input)",
     data,
-    regex,
-    input,
-    false,
+    { regex, input, showName: false },
   );
   return { output: result.lines, matchedAny: result.matched };
 }
@@ -367,16 +309,11 @@ async function searchFiles(
   regex: RegExp,
   input: Input,
 ): Promise<SearchOutput> {
-  const showName: boolean = showNames(targets.length, input);
+  const source: SearchSource = { regex, input, showName: showNames(targets.length, input) };
   const results: ({ lines: string[]; matched: boolean; } | undefined)[] = await mapLimit(
     targets,
     ctx.concurrency,
-    async (target: Target): Promise<{ lines: string[]; matched: boolean; } | undefined> => readAndSearch(
-      target,
-      regex,
-      input,
-      showName,
-    ),
+    async (target: Target): Promise<{ lines: string[]; matched: boolean; } | undefined> => readAndSearch(target, source),
     ctx.signal,
   );
   const output: string[] = [];
@@ -404,31 +341,21 @@ function showNames(count: number, input: Input): boolean {
  * Read one target and search its content.
  *
  * @param target - Search target.
- * @param regex - Compiled matcher.
- * @param input - Tool input.
- * @param showName - Whether matches are name-prefixed.
+ * @param source - Compiled matcher, input and display settings.
  * @returns Search result, or undefined when suppressed.
  */
 async function readAndSearch(
   target: Target,
-  regex: RegExp,
-  input: Input,
-  showName: boolean,
+  source: SearchSource,
 ): Promise<{ lines: string[]; matched: boolean; } | undefined> {
   let data: Buffer;
   try {
     data = await fs.readFile(target.full);
   } catch (error: unknown) {
-    if (input.noMessages === true) return undefined;
+    if (source.input.noMessages === true) return undefined;
     throw fromErrno(error);
   }
-  return search(
-    target.requested,
-    data,
-    regex,
-    input,
-    showName,
-  );
+  return search(target.requested, data, source);
 }
 
 /**
@@ -436,33 +363,23 @@ async function readAndSearch(
  *
  * @param name - Display name of the input.
  * @param data - Input bytes.
- * @param regex - Compiled matcher.
- * @param input - Tool input.
- * @param showName - Whether matches are name-prefixed.
+ * @param source - Compiled matcher, input and display settings.
  * @returns Output lines and match flag.
  */
 function search(
   name: string,
   data: Buffer,
-  regex: RegExp,
-  input: Input,
-  showName: boolean,
+  source: SearchSource,
 ): { lines: string[]; matched: boolean } {
-  if (data.includes(0)) {
-    return binaryResult(
-      name,
-      data,
-      regex,
-    );
-  }
+  if (data.includes(0)) return binaryResult(name, data, source.regex);
   const rows: string[] = textRows(data);
   const context: RowContext = {
     name,
     rows,
-    regex,
-    input,
-    showName,
-    config: searchConfig(input),
+    regex: source.regex,
+    input: source.input,
+    showName: source.showName,
+    config: searchConfig(source.input),
     state: {
       lines: [],
       matched: false,

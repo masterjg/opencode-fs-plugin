@@ -1,23 +1,23 @@
 import { Type, type Static } from "@sinclair/typebox";
-import type { TArray, TBoolean, TInteger, TObject, TOptional, TString } from "@sinclair/typebox";
+import type { TArray, TBoolean, TInteger, TOptional, TString } from "@sinclair/typebox";
 import { FsError } from "../core/errors.js";
 import { collect, inputStream } from "../core/stream.js";
 import { textResult, type ToolSpec, type ToolResult } from "../core/types.js";
 import type { IO, RunContext } from "../core/types.js";
 import { resolveReadTargets, type InputTarget } from "../core/targets.js";
 
-const Schema: TObject<{ paths: TOptional<TArray<TString>>; decode: TOptional<TBoolean>; wrap: TOptional<TInteger>; ignoreGarbage: TOptional<TBoolean>; }> = Type.Object(
+const FIELDS = {
+  bool: (description: string): TOptional<TBoolean> => Type.Optional(Type.Boolean({ description })),
+  int: (minimum: number, maximum: number, description: string): TOptional<TInteger> => Type.Optional(Type.Integer({ minimum, maximum, description })),
+  list: (description: string): TOptional<TArray<TString>> => Type.Optional(Type.Array(Type.String({ minLength: 1 }), { description })),
+};
+
+const Schema = Type.Object(
   {
-    paths: Type.Optional(Type.Array(Type.String({ minLength: 1 }), { description: "Files to read. Omit to read stdin." })),
-    decode: Type.Optional(Type.Boolean({ description: "Decode base64 instead of encoding (`-d`)." })),
-    wrap: Type.Optional(
-      Type.Integer({
-        minimum: 0,
-        maximum: 4096,
-        description: "Encoded line width; 0 disables wrapping. Default: 76.",
-      }),
-    ),
-    ignoreGarbage: Type.Optional(Type.Boolean({ description: "Drop non-base64 characters while decoding (`-i`)." })),
+    paths: FIELDS.list("Files to read. Omit to read stdin."),
+    decode: FIELDS.bool("Decode base64 instead of encoding (`-d`)."),
+    wrap: FIELDS.int(0, 4096, "Encoded line width; 0 disables wrapping. Default: 76."),
+    ignoreGarbage: FIELDS.bool("Drop non-base64 characters while decoding (`-i`)."),
   },
   { additionalProperties: false },
 );
@@ -31,10 +31,10 @@ export const base64Tool: ToolSpec<Input> = {
   schema: Schema,
   pipeable: "source",
   mutates: false,
-  async run(ctx: RunContext, input: { paths?: string[]; decode?: boolean; wrap?: number; ignoreGarbage?: boolean; }, io: IO): Promise<ToolResult> {
+  async run(ctx: RunContext, input: Input, io: IO): Promise<ToolResult> {
     const targets: InputTarget[] = await resolveReadTargets(ctx, input.paths ?? []);
     const data: Buffer = await collect(
-      inputStream(targets.map((entry: InputTarget) : string => entry.full), io.stdin),
+      inputStream(targets.map((entry: InputTarget): string => entry.full), io.stdin),
     );
 
     if (input.decode !== true) return encodeResult(data, input.wrap ?? 76);
@@ -43,14 +43,11 @@ export const base64Tool: ToolSpec<Input> = {
 };
 
 /**
- * @param ctx -
- * @param paths -
- * @returns
- */
-/**
- * @param data -
- * @param wrap -
- * @returns
+ * Encodes one buffer at the requested line width.
+ *
+ * @param data - Input bytes.
+ * @param wrap - Encoded line width; 0 disables wrapping.
+ * @returns Encoded result.
  */
 function encodeResult(data: Buffer, wrap: number): ToolResult {
   const encoded: string = data.toString("base64");
@@ -61,9 +58,11 @@ function encodeResult(data: Buffer, wrap: number): ToolResult {
 }
 
 /**
- * @param data -
- * @param ignoreGarbage -
- * @returns
+ * Decodes one buffer and validates the base64 alphabet.
+ *
+ * @param data - Input bytes.
+ * @param ignoreGarbage - Whether non-base64 characters are dropped.
+ * @returns Decoded result.
  */
 function decodeResult(data: Buffer, ignoreGarbage: boolean): ToolResult {
   const cleaned: string = ignoreGarbage

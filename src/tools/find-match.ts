@@ -10,13 +10,15 @@ export interface NewerXY {
   value: number;
 }
 
+type Matcher = ((value: string) => boolean) | undefined;
+
 /** Predicates resolved once per run from the tool input. */
 export interface Patterns {
-  nameMatch?: ((value: string) => boolean) | undefined;
-  inameMatch?: ((value: string) => boolean) | undefined;
-  pathMatch?: ((value: string) => boolean) | undefined;
-  lnameMatch?: ((value: string) => boolean) | undefined;
-  ilnameMatch?: ((value: string) => boolean) | undefined;
+  nameMatch?: Matcher;
+  inameMatch?: Matcher;
+  pathMatch?: Matcher;
+  lnameMatch?: Matcher;
+  ilnameMatch?: Matcher;
   regex?: RegExp | undefined;
   iregex?: RegExp | undefined;
   newer?: number | undefined;
@@ -43,20 +45,28 @@ interface FindInput {
 
 type EntryStats = Awaited<ReturnType<typeof fs.lstat>>;
 
-const FS_EXT: readonly (readonly [number, string])[] = [[0xef53, "ext4"], [0x58465342, "xfs"], [0x9123683e, "btrfs"]];
-const FS_NET: readonly (readonly [number, string])[] = [[0x6969, "nfs"], [0xff534d42, "cifs"], [0xfe534d42, "smb2"]];
-const FS_VIRTUAL: readonly (readonly [number, string])[] = [[0x01021994, "tmpfs"], [0x794c7630, "overlay"], [0x65735546, "fuse"]];
-const FS_PROC: readonly (readonly [number, string])[] = [[0x9fa0, "proc"], [0x62656572, "sysfs"], [0x1cd1, "devtmpfs"]];
-const FS_OTHER: readonly (readonly [number, string])[] = [[0x01021997, "9p"], [0x858458f6, "ramfs"], [0x73717368, "squashfs"]];
-const FS_MORE: readonly (readonly [number, string])[] = [[0x2fc12fc1, "zfs"], [0x4d44, "vfat"], [0x2011bab0, "exfat"]];
+/** The per-entry input and resolved predicates shared by one scan. */
+export interface ScanSettings<I extends FindInput = FindInput> {
+  readonly input: I;
+  readonly patterns: Patterns;
+}
+
+/** One rendered match with its display path and scan settings. */
+export interface MatchView<I extends FindInput = FindInput> extends ScanSettings<I> {
+  readonly display: string;
+  readonly full: string;
+  readonly stats: EntryStats;
+  readonly root: string;
+  readonly depth: number;
+}
 
 const FS_TYPES: Map<number, string> = new Map<number, string>([
-  ...FS_EXT,
-  ...FS_NET,
-  ...FS_VIRTUAL,
-  ...FS_PROC,
-  ...FS_OTHER,
-  ...FS_MORE,
+  [0xef53, "ext4"], [0x58465342, "xfs"], [0x9123683e, "btrfs"],
+  [0x6969, "nfs"], [0xff534d42, "cifs"], [0xfe534d42, "smb2"],
+  [0x01021994, "tmpfs"], [0x794c7630, "overlay"], [0x65735546, "fuse"],
+  [0x9fa0, "proc"], [0x62656572, "sysfs"], [0x1cd1, "devtmpfs"],
+  [0x01021997, "9p"], [0x858458f6, "ramfs"], [0x73717368, "squashfs"],
+  [0x2fc12fc1, "zfs"], [0x4d44, "vfat"], [0x2011bab0, "exfat"],
 ]);
 
 const TIME_FIELDS: { readonly a: "atimeMs"; readonly c: "ctimeMs"; readonly m: "mtimeMs"; readonly B: "birthtimeMs"; } = {
@@ -71,37 +81,20 @@ const TIME_FIELDS: { readonly a: "atimeMs"; readonly c: "ctimeMs"; readonly m: "
  * The order matters: later predicates may read the filesystem, so the cheap
  * string checks run first and an earlier rejection skips them.
  *
- * @param full -
- * @param stats -
- * @param input -
- * @param patterns -
- * @param _depth -
- * @returns
+ * @param full - Entry path.
+ * @param stats - Entry stats.
+ * @param settings - Per-entry input and resolved predicates.
+ * @returns True when every predicate passes.
  */
 export async function matches(
   full: string,
   stats: EntryStats,
-  input: FindInput,
-  patterns: Patterns,
-  _depth: number,
+  settings: ScanSettings,
 ): Promise<boolean> {
   const base: string = path.basename(full);
-  if (!stringMatches(
-    full,
-    base,
-    patterns,
-  )) return false;
-  if (!metadataMatches(
-    stats,
-    input,
-    patterns,
-  )) return false;
-  if (!await contentMatches(
-    full,
-    stats,
-    input,
-    patterns,
-  )) return false;
+  if (!stringMatches(full, base, settings.patterns)) return false;
+  if (!metadataMatches(stats, settings)) return false;
+  if (!await contentMatches(full, stats, settings)) return false;
   return true;
 }
 
@@ -125,50 +118,55 @@ function stringMatches(full: string, base: string, patterns: Patterns): boolean 
 }
 
 /**
- * @param stats -
- * @param input -
- * @param patterns -
- * @returns
+ * Applies the metadata-only predicates in their documented order.
+ *
+ * @param stats - Entry stats.
+ * @param settings - Per-entry input and resolved predicates.
+ * @returns True when every metadata predicate passes.
  */
-function metadataMatches(stats: EntryStats, input: FindInput, patterns: Patterns): boolean {
-  if (!typeAndSizeMatches(stats, input)) return false;
-  if (!ageMatchesInput(stats, input)) return false;
-  if (!modeMatches(stats, input)) return false;
-  if (!newerMatches(stats, patterns)) return false;
-  if (!ownerMatches(stats, patterns)) return false;
-  if (!countMatchesInput(stats, input)) return false;
+function metadataMatches(stats: EntryStats, settings: ScanSettings): boolean {
+  if (!scalarMatches(stats, settings.input)) return false;
+  if (!ageMatchesInput(stats, settings.input)) return false;
+  if (!newerMatches(stats, settings.patterns)) return false;
+  if (!ownerMatches(stats, settings.patterns)) return false;
   return true;
 }
 
 /**
+ * Applies the per-entry type, size, mode, link and inode predicates.
+ *
  * @param stats -
  * @param input -
  * @returns
  */
-function modeMatches(stats: EntryStats, input: FindInput): boolean {
-  if (input.perm === undefined) return true;
-  return (num(stats.mode) & 0o7777) === Number.parseInt(input.perm, 8);
+function scalarMatches(stats: EntryStats, input: FindInput): boolean {
+  return typeAndSizeMatch(stats, input) && modeAndCountMatch(stats, input);
 }
 
 /**
- * @param stats -
- * @param input -
- * @returns
+ * Applies the type and size predicates.
+ *
+ * @param stats - Entry stats.
+ * @param input - Tool input.
+ * @returns True when both predicates pass.
  */
-function countMatchesInput(stats: EntryStats, input: FindInput): boolean {
-  if (input.links !== undefined && !countMatches(num(stats.nlink), input.links)) return false;
-  if (input.inum !== undefined && num(stats.ino) !== input.inum) return false;
-  return true;
-}
-
-/**
- * @param stats -
- * @param input -
- * @returns
- */
-function typeAndSizeMatches(stats: EntryStats, input: FindInput): boolean {
+function typeAndSizeMatch(stats: EntryStats, input: FindInput): boolean {
   if (input.type !== undefined && typeOf(stats) !== input.type) return false;
   if (input.size !== undefined && !sizeMatches(stats, input.size)) return false;
+  return true;
+}
+
+/**
+ * Applies the mode, link-count and inode predicates.
+ *
+ * @param stats - Entry stats.
+ * @param input - Tool input.
+ * @returns True when all three predicates pass.
+ */
+function modeAndCountMatch(stats: EntryStats, input: FindInput): boolean {
+  if (input.perm !== undefined && (num(stats.mode) & 0o7777) !== Number.parseInt(input.perm, 8)) return false;
+  if (input.links !== undefined && !expressionMatches(num(stats.nlink), input.links, false)) return false;
+  if (input.inum !== undefined && num(stats.ino) !== input.inum) return false;
   return true;
 }
 
@@ -205,13 +203,13 @@ function compareSigned(sign: 0 | 1 | -1, actual: number, expected: number): bool
  * @returns
  */
 function ageMatchesInput(stats: EntryStats, input: FindInput): boolean {
-  if (input.mtime !== undefined) {
-    const age: number = (Date.now() - num(stats.mtimeMs)) / 86_400_000;
-    if (!ageMatches(age, input.mtime)) return false;
-  }
-  if (input.mmin !== undefined) {
-    const age: number = (Date.now() - num(stats.mtimeMs)) / 60_000;
-    if (!ageMatches(age, input.mmin)) return false;
+  const elapsed: number = Date.now() - num(stats.mtimeMs);
+  const windows: readonly (readonly [string | undefined, number])[] = [
+    [input.mtime, 86_400_000],
+    [input.mmin, 60_000],
+  ];
+  for (const [expression, unit] of windows) {
+    if (expression !== undefined && !expressionMatches(elapsed / unit, expression, true)) return false;
   }
   return true;
 }
@@ -253,29 +251,19 @@ function idMatches(expected: number | null | undefined, actual: number): boolean
 }
 
 /**
- * @param full -
- * @param stats -
- * @param input -
- * @param patterns -
- * @returns
+ * @param full - Entry path.
+ * @param stats - Entry stats.
+ * @param settings - Per-entry input and resolved predicates.
+ * @returns True when the filesystem-reading predicates pass.
  */
 async function contentMatches(
   full: string,
   stats: EntryStats,
-  input: FindInput,
-  patterns: Patterns,
+  settings: ScanSettings,
 ): Promise<boolean> {
-  if (input.empty === true && !await isEmpty(full, stats)) return false;
-  if (!await targetMatches(
-    full,
-    stats,
-    patterns,
-  )) return false;
-  if (!await fsTypeMatches(
-    full,
-    stats,
-    patterns,
-  )) return false;
+  if (settings.input.empty === true && !await isEmpty(full, stats)) return false;
+  if (!await targetMatches(full, stats, settings.patterns)) return false;
+  if (!await fsTypeMatches(full, stats, settings.patterns)) return false;
   return true;
 }
 
@@ -331,55 +319,20 @@ async function fsTypeMatches(full: string, stats: EntryStats, patterns: Patterns
 /**
  * Render one match: the display path, or its `-printf` expansion.
  *
- * @param display -
- * @param full -
- * @param stats -
- * @param input -
- * @param patterns -
- * @param root -
- * @param depth -
- * @returns
+ * @param view - Rendered match fields.
+ * @returns The display path or its `-printf` expansion.
  */
-export async function renderMatch(
-  display: string,
-  full: string,
-  stats: EntryStats,
-  input: FindInput,
-  patterns: Patterns,
-  root: string,
-  depth: number,
-): Promise<string> {
-  if (input.printf === undefined) return display;
-  return printf(
-    display,
-    full,
-    stats,
-    input,
-    patterns,
-    root,
-    depth,
-  );
+export async function renderMatch(view: MatchView): Promise<string> {
+  if (view.input.printf === undefined) return view.display;
+  return printf(view);
 }
 
 /**
- * @param display -
- * @param full -
- * @param stats -
- * @param input -
- * @param patterns -
- * @param root -
- * @param depth -
- * @returns
+ * @param view - Match fields used by the format expansion.
+ * @returns The expanded format string.
  */
-async function printf(
-  display: string,
-  full: string,
-  stats: EntryStats,
-  input: FindInput,
-  patterns: Patterns,
-  root: string,
-  depth: number,
-): Promise<string> {
+async function printf(view: MatchView): Promise<string> {
+  const { display, full, stats, input, patterns, root, depth } = view;
   const link: string = stats.isSymbolicLink() ? await fs.readlink(full).catch(() : string => "") : "";
   const relative: string = path.relative(root, full);
   const values: Record<string, string> = {
@@ -539,25 +492,18 @@ function parseFindSize(value: string): number {
 }
 
 /**
- * @param value -
- * @param expression -
- * @returns
+ * Applies a signed numeric comparison, rounding the actual value when asked.
+ *
+ * @param value - Actual value.
+ * @param expression - Signed comparison expression.
+ * @param whole - Whether an equality test floors the value first.
+ * @returns True when the comparison holds.
  */
-function countMatches(value: number, expression: string): boolean {
-  if (expression.startsWith("+")) return value > Number(expression.slice(1));
-  if (expression.startsWith("-")) return value < Number(expression.slice(1));
-  return value === Number(expression);
-}
-
-/**
- * @param age -
- * @param expression -
- * @returns
- */
-function ageMatches(age: number, expression: string): boolean {
-  if (expression.startsWith("+")) return age > Number(expression.slice(1));
-  if (expression.startsWith("-")) return age < Number(expression.slice(1));
-  return Math.floor(age) === Number(expression);
+function expressionMatches(value: number, expression: string, whole: boolean): boolean {
+  const actual: number = whole ? Math.floor(value) : value;
+  if (expression.startsWith("+")) return actual > Number(expression.slice(1));
+  if (expression.startsWith("-")) return actual < Number(expression.slice(1));
+  return actual === Number(expression);
 }
 
 /**

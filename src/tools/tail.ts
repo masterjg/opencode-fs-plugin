@@ -1,7 +1,7 @@
 import type { FileHandle, FileReadResult } from "node:fs/promises";
 import { timeoutMsField } from "../core/schema-fields.js";
 import { Type, type Static } from "@sinclair/typebox";
-import type { TArray, TBoolean, TInteger, TObject, TOptional, TString } from "@sinclair/typebox";
+import type { TArray, TBoolean, TInteger, TOptional, TString } from "@sinclair/typebox";
 import assert from "node:assert/strict";
 import { fs } from "../core/runtime.js";
 import { collect, inputStream, readFiles } from "../core/stream.js";
@@ -10,26 +10,28 @@ import { FsError } from "../core/errors.js";
 import type { IO, RunContext, ToolResult } from "../core/types.js";
 import type { ResolvedTarget } from "../core/sandbox.js";
 
-const Schema: TObject<{ paths: TOptional<TArray<TString>>; lines: TOptional<TInteger>; bytes: TOptional<TInteger>; fromStart: TOptional<TBoolean>; quiet: TOptional<TBoolean>; verbose: TOptional<TBoolean>; follow: TOptional<TBoolean>; timeoutMs: TOptional<TInteger>; intervalMs: TOptional<TInteger>; maxBytes: TOptional<TInteger>; }> = Type.Object(
+const FIELDS = {
+  int: (minimum: number, description: string, maximum?: number): TOptional<TInteger> => Type.Optional(Type.Integer({
+    minimum,
+    description,
+    ...(maximum === undefined ? {} : { maximum }),
+  })),
+  bool: (description: string): TOptional<TBoolean> => Type.Optional(Type.Boolean({ description })),
+  list: (description: string): TOptional<TArray<TString>> => Type.Optional(Type.Array(Type.String({ minLength: 1 }), { description })),
+};
+
+const Schema = Type.Object(
   {
-    paths: Type.Optional(Type.Array(Type.String({ minLength: 1 }), { description: "Files to read. Omit to read stdin." })),
-    lines: Type.Optional(Type.Integer({ minimum: 1, description: "Number of lines. Default: 10 (`-n`)." })),
-    bytes: Type.Optional(Type.Integer({ minimum: 1, description: "Number of bytes from the end (`-c`)." })),
-    fromStart: Type.Optional(Type.Boolean({ description: "Treat lines as a 1-based starting line (`-n +N`)." })),
-    quiet: Type.Optional(Type.Boolean({ description: "Never print file headers (`-q`)." })),
-    verbose: Type.Optional(Type.Boolean({ description: "Always print file headers (`-v`)." })),
-    follow: Type.Optional(Type.Boolean({ description: "Follow appended data for a bounded interval (`-f`)." })),
+    paths: FIELDS.list("Files to read. Omit to read stdin."),
+    lines: FIELDS.int(1, "Number of lines. Default: 10 (`-n`)."),
+    bytes: FIELDS.int(1, "Number of bytes from the end (`-c`)."),
+    fromStart: FIELDS.bool("Treat lines as a 1-based starting line (`-n +N`)."),
+    quiet: FIELDS.bool("Never print file headers (`-q`)."),
+    verbose: FIELDS.bool("Always print file headers (`-v`)."),
+    follow: FIELDS.bool("Follow appended data for a bounded interval (`-f`)."),
     timeoutMs: timeoutMsField("Follow duration. Default: 10000."),
-    intervalMs: Type.Optional(
-      Type.Integer({
-        minimum: 50,
-        maximum: 10_000,
-        description: "Follow poll interval. Default: 250.",
-      }),
-    ),
-    maxBytes: Type.Optional(
-      Type.Integer({ minimum: 1, description: "Maximum appended bytes to return. Default: 1048576." }),
-    ),
+    intervalMs: FIELDS.int(50, "Follow poll interval. Default: 250.", 10_000),
+    maxBytes: FIELDS.int(1, "Maximum appended bytes to return. Default: 1048576."),
   },
   { additionalProperties: false },
 );
@@ -54,6 +56,20 @@ interface FollowState {
   appended: number;
 }
 
+interface TailView {
+  readonly count: number;
+  readonly input: Input;
+}
+
+interface FollowRun {
+  readonly view: TailView;
+  readonly full: string;
+  readonly options: FollowOptions;
+  readonly state: FollowState;
+  readonly signal: AbortSignal;
+  readonly deadline: number;
+}
+
 export const tailTool: ToolSpec<Input> = {
   name: "tail",
   description:
@@ -62,9 +78,9 @@ export const tailTool: ToolSpec<Input> = {
   schema: Schema,
   pipeable: "filter",
   mutates: false,
-  async run(ctx: RunContext, input: { timeoutMs?: number; paths?: string[]; verbose?: boolean; lines?: number; maxBytes?: number; bytes?: number; follow?: boolean; quiet?: boolean; fromStart?: boolean; intervalMs?: number; }, io: IO) : Promise<ToolResult> {
+  async run(ctx: RunContext, input: Input, io: IO): Promise<ToolResult> {
     assertCountOptions(input);
-    const count: number = input.bytes ?? input.lines ?? 10;
+    const view: TailView = { count: input.bytes ?? input.lines ?? 10, input };
     const paths: string[] = input.paths ?? [];
     const targets: Target[] = await resolveTargets(
       ctx,
@@ -75,60 +91,16 @@ export const tailTool: ToolSpec<Input> = {
       await ctx.permission.assert(targets.map(({ target }: Target) : { target: ResolvedTarget; boundary: string; } => ({ target, boundary: target.full })));
     }
 
-    assertFollowTarget(input, targets);
-    const output: Buffer[] = await collectOutput(
-      ctx,
-      input,
-      targets,
-      count,
-      io,
-    );
+    if (input.follow === true) {
+      if (targets.length !== 1) throw new FsError("follow requires exactly one file.", "invalid");
+      const target: Target | undefined = targets[0];
+      assert(target !== undefined);
+      return textResult(Buffer.concat(await followOutput(ctx, target, view)).toString("utf8"), { paths });
+    }
+    const output: Buffer[] = await readOutput(targets, view, io);
     return textResult(Buffer.concat(output).toString("utf8"), { paths });
   },
 };
-
-/**
- * @param input -
- * @param targets -
- */
-function assertFollowTarget(input: Input, targets: Target[]): void {
-  if (input.follow === true && targets.length !== 1) {
-    throw new FsError("follow requires exactly one file.", "invalid");
-  }
-}
-
-/**
- * @param ctx -
- * @param input -
- * @param targets -
- * @param count -
- * @param io -
- * @returns
- */
-async function collectOutput(
-  ctx: RunContext,
-  input: Input,
-  targets: Target[],
-  count: number,
-  io: IO,
-): Promise<Buffer[]> {
-  if (input.follow === true) {
-    const target: Target | undefined = targets[0];
-    assert(target !== undefined);
-    return followOutput(
-      ctx,
-      target,
-      count,
-      input,
-    );
-  }
-  return readOutput(
-    targets,
-    count,
-    input,
-    io,
-  );
-}
 
 /**
  * @param input -
@@ -164,66 +136,44 @@ async function resolveTargets(ctx: RunContext, paths: string[], follow: boolean)
 }
 
 /**
- * @param ctx -
- * @param target -
- * @param count -
- * @param input -
- * @returns
+ * @param ctx - Run context.
+ * @param target - Resolved follow target.
+ * @param view - Output settings.
+ * @returns Rendered headers and appended data.
  */
-async function followOutput(ctx: RunContext, target: Target, count: number, input: Input): Promise<Buffer[]> {
+async function followOutput(ctx: RunContext, target: Target, view: TailView): Promise<Buffer[]> {
   const output: Buffer[] = [];
-  if (input.quiet !== true && input.verbose === true) {
-    output.push(header(target.requested));
-  }
-  output.push(await follow(
-    target.full,
-    count,
-    input,
-    ctx.signal,
-  ),
-  );
+  const options: FollowOptions = followOptions(view.input);
+  if (view.input.quiet !== true && view.input.verbose === true) output.push(header(target.requested));
+  output.push(await follow({
+    view,
+    full: target.full,
+    options,
+    state: {
+      output: [],
+      offset: 0,
+      appended: 0,
+    },
+    signal: ctx.signal,
+    deadline: Date.now() + options.timeoutMs,
+  }));
   return output;
 }
 
 /**
- * @param targets -
- * @param count -
- * @param input -
- * @param io -
- * @returns
+ * @param targets - Resolved targets.
+ * @param view - Output settings.
+ * @param io - IO streams.
+ * @returns Rendered output chunks.
  */
-async function readOutput(targets: Target[], count: number, input: Input, io: IO): Promise<Buffer[]> {
+async function readOutput(targets: Target[], view: TailView, io: IO): Promise<Buffer[]> {
   if (targets.length === 0) {
-    const data: Buffer = await collect(inputStream([], io.stdin));
-    return [tailBuffer(
-      data,
-      count,
-      input,
-    )];
+    return [tailBuffer(await collect(inputStream([], io.stdin)), view)];
   }
-  return readEach(
-    targets,
-    count,
-    input,
-  );
-}
-
-/**
- * @param targets -
- * @param count -
- * @param input -
- * @returns
- */
-async function readEach(targets: Target[], count: number, input: Input): Promise<Buffer[]> {
   const output: Buffer[] = [];
   for (const target of targets) {
-    if (needsHeader(targets.length, input)) output.push(header(target.requested));
-    const data: Buffer = await collect(readFiles([target.full]));
-    output.push(tailBuffer(
-      data,
-      count,
-      input,
-    ));
+    if (needsHeader(targets.length, view.input)) output.push(header(target.requested));
+    output.push(tailBuffer(await collect(readFiles([target.full])), view));
   }
   return output;
 }
@@ -247,48 +197,14 @@ function needsHeader(count: number, input: Input): boolean {
 }
 
 /**
- * @param full -
- * @param count -
- * @param input -
- * @param signal -
- * @returns
+ * @param run - Follow target, options, state and cancellation.
+ * @returns Collected appended data.
  */
-async function follow(
-  full: string,
-  count: number,
-  input: Input,
-  signal: AbortSignal,
-): Promise<Buffer> {
-  const options: FollowOptions = followOptions(input);
-  const deadline: number = Date.now() + options.timeoutMs;
-  const state: FollowState = {
-    output: [],
-    offset: 0,
-    appended: 0,
-  };
-  if (signal.aborted) return Buffer.alloc(0);
-
-  await readInitial(
-    full,
-    count,
-    input,
-    state,
-  );
-
-  while (shouldContinue(
-    deadline,
-    signal,
-    state,
-    options,
-  )) {
-    await pollOnce(
-      full,
-      options,
-      state,
-      signal,
-    );
-  }
-  return Buffer.concat(state.output);
+async function follow(run: FollowRun): Promise<Buffer> {
+  if (run.signal.aborted) return Buffer.alloc(0);
+  await readInitial(run);
+  while (shouldContinue(run)) await pollOnce(run);
+  return Buffer.concat(run.state.output);
 }
 
 /**
@@ -304,83 +220,57 @@ function followOptions(input: Input): FollowOptions {
 }
 
 /**
- * @param full -
- * @param count -
- * @param input -
- * @param state -
- * @returns
+ * @param run - Follow target, options, state and cancellation.
+ * @returns Resolves once the initial window is collected.
  */
-async function readInitial(full: string, count: number, input: Input, state: FollowState): Promise<void> {
+async function readInitial(run: FollowRun): Promise<void> {
   try {
-    const initial: Buffer = await fs.readFile(full);
-    state.output.push(tailBuffer(
-      initial,
-      count,
-      input,
-    ));
-    state.offset = initial.length;
+    const initial: Buffer = await fs.readFile(run.full);
+    run.state.output.push(tailBuffer(initial, run.view));
+    run.state.offset = initial.length;
   } catch {
     // Follow starts when the file appears.
   }
 }
 
 /**
- * @param deadline -
- * @param signal -
- * @param state -
- * @param options -
- * @returns
+ * @param run - Follow target, options, state and cancellation.
+ * @returns True while the bounded window is open.
  */
-function shouldContinue(deadline: number, signal: AbortSignal, state: FollowState, options: FollowOptions): boolean {
-  return Date.now() < deadline && !signal.aborted && state.appended < options.maxBytes;
+function shouldContinue(run: FollowRun): boolean {
+  return Date.now() < run.deadline && !run.signal.aborted && run.state.appended < run.options.maxBytes;
 }
 
 /**
- * @param full -
- * @param options -
- * @param state -
- * @param signal -
- * @returns
+ * @param run - Follow target, options, state and cancellation.
+ * @returns Resolves after one poll cycle.
  */
-async function pollOnce(full: string, options: FollowOptions, state: FollowState, signal: AbortSignal): Promise<void> {
+async function pollOnce(run: FollowRun): Promise<void> {
   let stats: Awaited<ReturnType<typeof fs.stat>>;
   try {
-    stats = await fs.stat(full);
+    stats = await fs.stat(run.full);
   } catch {
-    state.offset = 0;
-    await delay(options.intervalMs, signal);
+    run.state.offset = 0;
+    await delay(run.options.intervalMs, run.signal);
     return;
   }
-  if (stats.size < state.offset) state.offset = 0;
-  if (stats.size > state.offset) {
-    await appendNew(
-      full,
-      stats.size,
-      options,
-      state,
-    );
-  }
-  await delay(options.intervalMs, signal);
+  if (stats.size < run.state.offset) run.state.offset = 0;
+  if (stats.size > run.state.offset) await appendNew(run, stats.size);
+  await delay(run.options.intervalMs, run.signal);
 }
 
 /**
- * @param full -
- * @param size -
- * @param options -
- * @param state -
- * @returns
+ * @param run - Follow target, options, state and cancellation.
+ * @param size - Current file size.
+ * @returns Resolves once the new bytes are collected.
  */
-async function appendNew(full: string, size: number, options: FollowOptions, state: FollowState): Promise<void> {
-  const length: number = Math.min(size - state.offset, options.maxBytes - state.appended);
-  const data: Buffer = await readRange(
-    full,
-    state.offset,
-    length,
-  );
+async function appendNew(run: FollowRun, size: number): Promise<void> {
+  const length: number = Math.min(size - run.state.offset, run.options.maxBytes - run.state.appended);
+  const data: Buffer = await readRange(run.full, run.state.offset, length);
   if (data.length > 0) {
-    state.output.push(data);
-    state.offset += data.length;
-    state.appended += data.length;
+    run.state.output.push(data);
+    run.state.offset += data.length;
+    run.state.appended += data.length;
   }
 }
 
@@ -435,12 +325,14 @@ function delay(ms: number, signal: AbortSignal): Promise<void> {
 }
 
 /**
- * @param data -
- * @param count -
- * @param input -
- * @returns
+ * Selects the requested trailing lines or bytes.
+ *
+ * @param data - Input bytes.
+ * @param view - Output settings.
+ * @returns Selected bytes.
  */
-function tailBuffer(data: Buffer, count: number, input: Input): Buffer {
+function tailBuffer(data: Buffer, view: TailView): Buffer {
+  const { count, input } = view;
   if (input.bytes !== undefined) return data.subarray(Math.max(0, data.length - count));
   const text: string = data.toString("utf8");
   const trailing: boolean = text.endsWith("\n");

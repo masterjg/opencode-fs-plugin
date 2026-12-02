@@ -1,6 +1,6 @@
 import picomatch from "picomatch";
 import { Type, type Static } from "@sinclair/typebox";
-import type { TArray, TBoolean, TLiteral, TObject, TOptional, TString, TUnion } from "@sinclair/typebox";
+import type { TArray, TBoolean, TOptional, TString } from "@sinclair/typebox";
 import { fs } from "../core/runtime.js";
 import * as path from "node:path";
 import type { BigIntStats, Stats } from "node:fs";
@@ -12,38 +12,35 @@ import { mapLimit } from "../core/parallel.js";
 import { textResult, type ToolSpec } from "../core/types.js";
 import type { RunContext, ToolResult } from "../core/types.js";
 import type { ResolvedTarget } from "../core/sandbox.js";
+import { versionCompare } from "./sort.js";
 
-const Schema: TObject<{ paths: TOptional<TArray<TString>>; path: TOptional<TString>; all: TOptional<TBoolean>; almostAll: TOptional<TBoolean>; long: TOptional<TBoolean>; human: TOptional<TBoolean>; recursive: TOptional<TBoolean>; directory: TOptional<TBoolean>; inode: TOptional<TBoolean>; classify: TOptional<TBoolean>; size: TOptional<TBoolean>; numericIds: TOptional<TBoolean>; noGroup: TOptional<TBoolean>; noOwner: TOptional<TBoolean>; slash: TOptional<TBoolean>; quote: TOptional<TBoolean>; versionSort: TOptional<TBoolean>; extensionSort: TOptional<TBoolean>; fullTime: TOptional<TBoolean>; timeStyle: TOptional<TUnion<[
-  TLiteral<"full-iso">,
-  TLiteral<"long-iso">,
-  TLiteral<"iso">,
-  TLiteral<"locale">,
-]>>; hide: TOptional<TArray<TString>>; ignore: TOptional<TArray<TString>>; groupDirectoriesFirst: TOptional<TBoolean>; sortBy: TOptional<TUnion<[
-  TLiteral<"name">,
-  TLiteral<"size">,
-  TLiteral<"time">,
-  TLiteral<"none">,
-]>>; reverse: TOptional<TBoolean>; onePerLine: TOptional<TBoolean>; }> = Type.Object(
+const FIELDS = {
+  list: (description: string): TOptional<TArray<TString>> => Type.Optional(Type.Array(Type.String({ minLength: 1 }), { description })),
+  bool: (description: string): TOptional<TBoolean> => Type.Optional(Type.Boolean({ description })),
+  string: (description: string): TOptional<TString> => Type.Optional(Type.String({ description })),
+};
+
+const Schema = Type.Object(
   {
-    paths: Type.Optional(Type.Array(Type.String({ minLength: 1 }), { description: "Paths to list. Default: ['.']." })),
-    path: Type.Optional(Type.String({ minLength: 1, description: "Alias for a single element of `paths`." })),
-    all: Type.Optional(Type.Boolean({ description: "Include hidden entries and `.`/`..` (`-a`)." })),
-    almostAll: Type.Optional(Type.Boolean({ description: "Include hidden entries but not `.`/`..` (`-A`)." })),
-    long: Type.Optional(Type.Boolean({ description: "Long listing (`-l`)." })),
-    human: Type.Optional(Type.Boolean({ description: "Human-readable sizes (`-h`)." })),
-    recursive: Type.Optional(Type.Boolean({ description: "List subdirectories recursively (`-R`)." })),
-    directory: Type.Optional(Type.Boolean({ description: "List directories themselves, not their contents (`-d`)." })),
-    inode: Type.Optional(Type.Boolean({ description: "Print inode numbers (`-i`)." })),
-    classify: Type.Optional(Type.Boolean({ description: "Append file type indicators (`-F`)." })),
-    size: Type.Optional(Type.Boolean({ description: "Print allocated block counts (`-s`)." })),
-    numericIds: Type.Optional(Type.Boolean({ description: "Use numeric uid/gid and long format (`-n`)." })),
-    noGroup: Type.Optional(Type.Boolean({ description: "Long format without group (`-g`)." })),
-    noOwner: Type.Optional(Type.Boolean({ description: "Long format without owner (`-o`)." })),
-    slash: Type.Optional(Type.Boolean({ description: "Append `/` to directories (`-p`)." })),
-    quote: Type.Optional(Type.Boolean({ description: "Quote names with C-style escapes (`-Q`)." })),
-    versionSort: Type.Optional(Type.Boolean({ description: "Natural version sort (`-v`)." })),
-    extensionSort: Type.Optional(Type.Boolean({ description: "Sort by extension (`-X`)." })),
-    fullTime: Type.Optional(Type.Boolean({ description: "Full ISO timestamps (`--full-time`)." })),
+    paths: FIELDS.list("Paths to list. Default: ['.']."),
+    path: FIELDS.string("Alias for a single element of `paths`."),
+    all: FIELDS.bool("Include hidden entries and `.`/`..` (`-a`)."),
+    almostAll: FIELDS.bool("Include hidden entries but not `.`/`..` (`-A`)."),
+    long: FIELDS.bool("Long listing (`-l`)."),
+    human: FIELDS.bool("Human-readable sizes (`-h`)."),
+    recursive: FIELDS.bool("List subdirectories recursively (`-R`)."),
+    directory: FIELDS.bool("List directories themselves, not their contents (`-d`)."),
+    inode: FIELDS.bool("Print inode numbers (`-i`)."),
+    classify: FIELDS.bool("Append file type indicators (`-F`)."),
+    size: FIELDS.bool("Print allocated block counts (`-s`)."),
+    numericIds: FIELDS.bool("Use numeric uid/gid and long format (`-n`)."),
+    noGroup: FIELDS.bool("Long format without group (`-g`)."),
+    noOwner: FIELDS.bool("Long format without owner (`-o`)."),
+    slash: FIELDS.bool("Append `/` to directories (`-p`)."),
+    quote: FIELDS.bool("Quote names with C-style escapes (`-Q`)."),
+    versionSort: FIELDS.bool("Natural version sort (`-v`)."),
+    extensionSort: FIELDS.bool("Sort by extension (`-X`)."),
+    fullTime: FIELDS.bool("Full ISO timestamps (`--full-time`)."),
     timeStyle: Type.Optional(
       Type.Union(
         [
@@ -55,9 +52,9 @@ const Schema: TObject<{ paths: TOptional<TArray<TString>>; path: TOptional<TStri
         { description: "Timestamp style (`--time-style`)." },
       ),
     ),
-    hide: Type.Optional(Type.Array(Type.String({ minLength: 1 }), { description: "Hide matching names (`--hide`)." })),
-    ignore: Type.Optional(Type.Array(Type.String({ minLength: 1 }), { description: "Ignore matching names (`--ignore`)." })),
-    groupDirectoriesFirst: Type.Optional(Type.Boolean({ description: "List directories before files (`--group-directories-first`)." })),
+    hide: FIELDS.list("Hide matching names (`--hide`)."),
+    ignore: FIELDS.list("Ignore matching names (`--ignore`)."),
+    groupDirectoriesFirst: FIELDS.bool("List directories before files (`--group-directories-first`)."),
     sortBy: Type.Optional(
       Type.Union([
         Type.Literal("name"),
@@ -68,19 +65,38 @@ const Schema: TObject<{ paths: TOptional<TArray<TString>>; path: TOptional<TStri
         description: "Sort key. Default: name.",
       }),
     ),
-    reverse: Type.Optional(Type.Boolean({ description: "Reverse the sort order (`-r`)." })),
-    onePerLine: Type.Optional(Type.Boolean({ description: "One entry per line (`-1`)." })),
+    reverse: FIELDS.bool("Reverse the sort order (`-r`)."),
+    onePerLine: FIELDS.bool("One entry per line (`-1`)."),
   },
   { additionalProperties: false },
 );
 
 type Input = Static<typeof Schema>;
 
+type FileStats = Awaited<ReturnType<typeof fs.lstat>>;
+
 interface Entry {
   name: string;
   full: string;
-  stats: Awaited<ReturnType<typeof fs.lstat>>;
+  stats: FileStats;
   link?: string;
+}
+
+interface ListingPath {
+  readonly requested: string;
+  readonly full: string;
+  readonly stats: FileStats;
+  readonly depth: number;
+}
+
+interface ListingView {
+  readonly ctx: RunContext;
+  readonly input: Input;
+}
+
+interface ListingDir {
+  readonly requested: string;
+  readonly entries: Entry[];
 }
 
 export const lsTool: ToolSpec<Input> = {
@@ -92,7 +108,7 @@ export const lsTool: ToolSpec<Input> = {
   schema: Schema,
   pipeable: false,
   mutates: false,
-  async run(ctx: RunContext, input: { recursive?: boolean; reverse?: boolean; directory?: boolean; paths?: string[]; path?: string; human?: boolean; all?: boolean; size?: boolean; almostAll?: boolean; long?: boolean; inode?: boolean; classify?: boolean; numericIds?: boolean; noGroup?: boolean; noOwner?: boolean; slash?: boolean; quote?: boolean; versionSort?: boolean; extensionSort?: boolean; fullTime?: boolean; timeStyle?: "iso" | "full-iso" | "long-iso" | "locale"; hide?: string[]; ignore?: string[]; groupDirectoriesFirst?: boolean; sortBy?: "name" | "size" | "time" | "none"; onePerLine?: boolean; }) : Promise<ToolResult> {
+  async run(ctx: RunContext, input: Input) : Promise<ToolResult> {
     const paths: string[] = pathsFrom(input) ?? ["."];
     const blocks: string[] = [];
     for (const requested of paths) {
@@ -100,12 +116,8 @@ export const lsTool: ToolSpec<Input> = {
       await ctx.permission.assert([{ target, boundary: target.full }]);
       const stats: Stats | BigIntStats = await ctx.sandbox.lstat(target.full, requested);
       const entries: string[] = await collect(
-        ctx,
-        requested,
-        target.full,
-        stats,
-        input,
-        0,
+        { ctx, input },
+        { requested, full: target.full, stats, depth: 0 },
       );
       blocks.push(entries.join("\n"));
     }
@@ -114,101 +126,45 @@ export const lsTool: ToolSpec<Input> = {
 };
 
 /**
- * Render one requested path as listing lines.
+ * Renders one requested path as listing lines.
  *
- * @param ctx - Run context.
- * @param requested - Requested path.
- * @param full - Resolved path.
- * @param stats - Path stats.
- * @param input - Tool input.
- * @param depth - Recursion depth.
+ * @param view - Run context and tool input.
+ * @param path - Requested path, resolved path, stats and depth.
  * @returns Listing lines.
  */
-async function collect(
-  ctx: RunContext,
-  requested: string,
-  full: string,
-  stats: Awaited<ReturnType<typeof fs.lstat>>,
-  input: Input,
-  depth: number,
-): Promise<string[]> {
-  if (!stats.isDirectory() || input.directory === true) {
-    return await singleEntry(
-      requested,
-      full,
-      stats,
-      input,
-    );
-  }
-  return await directoryLines(
-    ctx,
-    requested,
-    full,
-    input,
-    depth,
-  );
+async function collect(view: ListingView, path: ListingPath): Promise<string[]> {
+  if (path.stats.isDirectory() && view.input.directory !== true) return await directoryLines(view, path);
+  const link: string | undefined = await symlinkTarget(path);
+  return [
+    await formatEntry({
+      name: path.requested,
+      full: path.full,
+      stats: path.stats,
+      ...(link === undefined ? {} : { link }),
+    }, view.input),
+  ];
 }
 
 /**
  * Reads a symlink target when the entry is a link.
  *
- * @param stats - Entry stats.
- * @param full - Entry path.
+ * @param path - Entry path and stats.
  * @returns Link target, or undefined.
  */
-async function symlinkTarget(stats: Awaited<ReturnType<typeof fs.lstat>>, full: string): Promise<string | undefined> {
-  return stats.isSymbolicLink() ? fs.readlink(full).catch((): undefined => undefined) : undefined;
+async function symlinkTarget(path: Pick<ListingPath, "full" | "stats">): Promise<string | undefined> {
+  return path.stats.isSymbolicLink() ? fs.readlink(path.full).catch((): undefined => undefined) : undefined;
 }
 
 /**
- * Render a single file, symlink or directory entry.
+ * Renders a directory listing, including its recursive children.
  *
- * @param requested - Requested path.
- * @param full - Resolved path.
- * @param stats - Path stats.
- * @param input - Tool input.
- * @returns One rendered entry.
- */
-async function singleEntry(
-  requested: string,
-  full: string,
-  stats: Awaited<ReturnType<typeof fs.lstat>>,
-  input: Input,
-): Promise<string[]> {
-  const link: string | undefined = await symlinkTarget(stats, full);
-  return [
-    await formatEntry({
-      name: requested,
-      full,
-      stats,
-      ...(link === undefined ? {} : { link }),
-    }, input),
-  ];
-}
-
-/**
- * Render a directory listing, including its recursive children.
- *
- * @param ctx - Run context.
- * @param requested - Requested path.
- * @param full - Resolved path.
- * @param input - Tool input.
- * @param depth - Recursion depth.
+ * @param view - Run context and tool input.
+ * @param path - Requested path, resolved path, stats and depth.
  * @returns Listing lines.
  */
-async function directoryLines(
-  ctx: RunContext,
-  requested: string,
-  full: string,
-  input: Input,
-  depth: number,
-): Promise<string[]> {
-  const lines: string[] = headerLines(
-    requested,
-    input,
-    depth,
-  );
-  const entries: Entry[] = await readEntries(full, input);
+async function directoryLines({ ctx, input }: ListingView, path: ListingPath): Promise<string[]> {
+  const lines: string[] = input.recursive === true && path.depth > 0 ? [`${path.requested}:`] : [];
+  const entries: Entry[] = await readEntries(path.full, input);
   if (input.long === true) lines.push(`total ${String(totalBlocks(entries))}`);
   lines.push(...(await formatEntries(
     entries,
@@ -216,28 +172,8 @@ async function directoryLines(
     ctx.concurrency,
   )
                        ));
-  lines.push(...(await recursiveLines(
-    ctx,
-    requested,
-    entries,
-    input,
-    depth,
-  )
-                       ));
+  lines.push(...(await recursiveLines({ ctx, input }, { requested: path.requested, entries }, path.depth)));
   return lines;
-}
-
-/**
- * Build the block header for a recursive listing.
- *
- * @param requested - Requested path.
- * @param input - Tool input.
- * @param depth - Recursion depth.
- * @returns Header lines.
- */
-function headerLines(requested: string, input: Input, depth: number): string[] {
-  if (input.recursive !== true || depth === 0) return [];
-  return [`${requested}:`];
 }
 
 /**
@@ -251,35 +187,23 @@ function totalBlocks(entries: Entry[]): number {
 }
 
 /**
- * Render the recursive subdirectory listings of a directory block.
+ * Renders the recursive subdirectory listings of a directory block.
  *
- * @param ctx - Run context.
- * @param requested - Requested path.
- * @param entries - Directory entries.
- * @param input - Tool input.
- * @param depth - Recursion depth.
+ * @param view - Run context and tool input.
+ * @param dir - Parent path and its entries.
+ * @param depth - Parent recursion depth.
  * @returns Child listing lines.
  */
-async function recursiveLines(
-  ctx: RunContext,
-  requested: string,
-  entries: Entry[],
-  input: Input,
-  depth: number,
-): Promise<string[]> {
-  if (input.recursive !== true) return [];
+async function recursiveLines(view: ListingView, dir: ListingDir, depth: number): Promise<string[]> {
+  if (view.input.recursive !== true) return [];
   const lines: string[] = [];
-  for (const entry of entries) {
+  for (const entry of dir.entries) {
     if (!isRecursible(entry)) continue;
     lines.push("");
-    lines.push(`${requested === "." ? entry.name : `${requested}/${entry.name}`}:`);
+    lines.push(`${dir.requested === "." ? entry.name : `${dir.requested}/${entry.name}`}:`);
     lines.push(...(await collect(
-      ctx,
-      path.join(requested, entry.name),
-      entry.full,
-      entry.stats,
-      input,
-      depth + 1,
+      view,
+      { requested: path.join(dir.requested, entry.name), full: entry.full, stats: entry.stats, depth: depth + 1 },
     )
                        ));
   }
@@ -367,41 +291,26 @@ async function entryStats(full: string, names: string[]): Promise<Entry[]> {
   const entries: Entry[] = [];
   for (const name of names) {
     const target: string = path.join(full, name);
-    let stats: Awaited<ReturnType<typeof fs.lstat>>;
+    let stats: FileStats;
     try {
       stats = await fs.lstat(target);
     } catch {
       continue;
     }
-    entries.push(await entryFor(
-      name,
-      target,
-      stats,
-    ));
+    entries.push(await entryFor({ name, full: target, stats }));
   }
   return entries;
 }
 
 /**
- * Stat one directory entry and resolve its symlink target.
+ * Completes one directory entry with its symlink target.
  *
- * @param name - Entry name.
- * @param target - Entry path.
- * @param stats - Entry stats.
+ * @param entry - Entry without its link target.
  * @returns Entry with its symlink target.
  */
-async function entryFor(
-  name: string,
-  target: string,
-  stats: Awaited<ReturnType<typeof fs.lstat>>,
-): Promise<Entry> {
-  const link: string | undefined = await symlinkTarget(stats, target);
-  return {
-    name,
-    full: target,
-    stats,
-    ...(link === undefined ? {} : { link }),
-  };
+async function entryFor(entry: Entry): Promise<Entry> {
+  const link: string | undefined = await symlinkTarget(entry);
+  return { ...entry, ...(link === undefined ? {} : { link }) };
 }
 
 /**
@@ -436,51 +345,6 @@ function sortEntries(entries: Entry[], input: Input): Entry[] {
 }
 
 /**
- * Compare two names with natural version ordering.
- *
- * @param left - Left name.
- * @param right - Right name.
- * @returns Sort order.
- */
-function versionCompare(left: string, right: string): number {
-  const leftParts: string[] = versionParts(left);
-  const rightParts: string[] = versionParts(right);
-  const length: number = Math.max(leftParts.length, rightParts.length);
-  for (let index: number = 0; index < length; index++) {
-    const result: number = comparePart(leftParts[index], rightParts[index]);
-    if (result !== 0) return result;
-  }
-  return 0;
-}
-
-/**
- * Split a name into its digit and non-digit runs.
- *
- * @param name - Entry name.
- * @returns Version chunks, empty for an empty name.
- */
-function versionParts(name: string): string[] {
-  return Array.from(
-    name.matchAll(/\d+|\D+/g),
-    (match: RegExpExecArray): string => match[0],
-  );
-}
-
-/**
- * Compare one version chunk pair.
- *
- * @param left - Left chunk.
- * @param right - Right chunk.
- * @returns Sort order.
- */
-function comparePart(left: string | undefined, right: string | undefined): number {
-  if (left === undefined) return -1;
-  if (right === undefined) return 1;
-  if (/^\d+$/.test(left) && /^\d+$/.test(right)) return Number(left) - Number(right);
-  return left.localeCompare(right);
-}
-
-/**
  * Format every entry in bounded parallel.
  *
  * @param entries - Listing entries.
@@ -504,11 +368,7 @@ async function formatEntries(entries: Entry[], input: Input, concurrency: number
  * @returns Rendered line.
  */
 async function formatEntry(entry: Entry, input: Input): Promise<string> {
-  const name: string = displayName(
-    entry.name,
-    entry.stats,
-    input,
-  );
+  const name: string = displayName(entry, input);
   if (input.long !== true && input.numericIds !== true && input.noOwner !== true && input.noGroup !== true) {
     const inode: string = input.inode === true ? `${String(num(entry.stats.ino))} ` : "";
     const blocks: string = input.size === true ? `${blockSize(entry.stats, input)} ` : "";
@@ -555,36 +415,14 @@ async function longEntry(entry: Entry, input: Input, name: string): Promise<stri
  */
 async function pushOwner(
   parts: string[],
-  stats: Awaited<ReturnType<typeof fs.lstat>>,
+  stats: FileStats,
   input: Input,
 ): Promise<void> {
-  const columns: string[] = [
-    ...(input.noOwner === true ? [] : [await ownerName(stats, input.numericIds === true)]),
-    ...(input.noGroup === true ? [] : [await groupName(stats, input.numericIds === true)]),
-  ];
-  parts.push(...columns);
-}
-
-/**
- * Resolve the owner column.
- *
- * @param stats - Entry stats.
- * @param numeric - Whether to print the numeric id.
- * @returns Owner column.
- */
-async function ownerName(stats: Awaited<ReturnType<typeof fs.lstat>>, numeric: boolean): Promise<string> {
-  return numeric ? String(num(stats.uid)) : await lookupUser(num(stats.uid));
-}
-
-/**
- * Resolve the group column.
- *
- * @param stats - Entry stats.
- * @param numeric - Whether to print the numeric id.
- * @returns Group column.
- */
-async function groupName(stats: Awaited<ReturnType<typeof fs.lstat>>, numeric: boolean): Promise<string> {
-  return numeric ? String(num(stats.gid)) : await lookupGroup(num(stats.gid));
+  const numeric: boolean = input.numericIds === true;
+  const owner: string = numeric ? String(num(stats.uid)) : await lookupUser(num(stats.uid));
+  const group: string = numeric ? String(num(stats.gid)) : await lookupGroup(num(stats.gid));
+  if (input.noOwner !== true) parts.push(owner);
+  if (input.noGroup !== true) parts.push(group);
 }
 
 /**
@@ -594,7 +432,7 @@ async function groupName(stats: Awaited<ReturnType<typeof fs.lstat>>, numeric: b
  * @param input - Tool input.
  * @returns Block count column.
  */
-function blockSize(stats: Awaited<ReturnType<typeof fs.lstat>>, input: Input): string {
+function blockSize(stats: FileStats, input: Input): string {
   return input.human === true
     ? humanSize(num(stats.blocks) * 512)
     : String(Math.ceil(num(stats.blocks) / 2));
@@ -621,21 +459,16 @@ function formatTime(date: Date, input: Input): string {
 }
 
 /**
- * Render the quoted, classified and slash-decorated display name.
+ * Renders the quoted, classified and slash-decorated display name.
  *
- * @param name - Entry name.
- * @param stats - Entry stats.
+ * @param entry - Listing entry.
  * @param input - Tool input.
  * @returns Display name.
  */
-function displayName(name: string, stats: Awaited<ReturnType<typeof fs.lstat>>, input: Input): string {
-  const quoted: string = input.quote === true ? JSON.stringify(name) : name;
-  const classified: string = classify(
-    quoted,
-    stats,
-    input,
-  );
-  if (input.slash === true && stats.isDirectory() && !classified.endsWith("/")) return `${classified}/`;
+function displayName(entry: Entry, input: Input): string {
+  const quoted: string = input.quote === true ? JSON.stringify(entry.name) : entry.name;
+  const classified: string = classify(quoted, entry.stats, input.classify === true);
+  if (input.slash === true && entry.stats.isDirectory() && !classified.endsWith("/")) return `${classified}/`;
   return classified;
 }
 
@@ -644,11 +477,11 @@ function displayName(name: string, stats: Awaited<ReturnType<typeof fs.lstat>>, 
  *
  * @param name - Entry name.
  * @param stats - Entry stats.
- * @param input - Tool input.
+ * @param enabled - Whether the indicator is requested.
  * @returns Classified name.
  */
-function classify(name: string, stats: Awaited<ReturnType<typeof fs.lstat>>, input: Input): string {
-  if (input.classify !== true) return name;
+function classify(name: string, stats: FileStats, enabled: boolean): string {
+  if (!enabled) return name;
   if (stats.isDirectory()) return `${name}/`;
   if (stats.isSymbolicLink()) return `${name}@`;
   if (stats.isFIFO()) return `${name}|`;

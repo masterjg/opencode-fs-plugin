@@ -1,5 +1,5 @@
 import { Type, type Static } from "@sinclair/typebox";
-import type { TArray, TBoolean, TObject, TOptional, TString } from "@sinclair/typebox";
+import type { TBoolean, TOptional, TString } from "@sinclair/typebox";
 import { fs, getRuntime, type Runtime } from "../core/runtime.js";
 import type { BigIntStats, Stats, StatsFs } from "node:fs";
 import { requiredPaths } from "../core/aliases.js";
@@ -10,14 +10,19 @@ import { textResult, type ToolSpec } from "../core/types.js";
 import type { RunContext, ToolResult } from "../core/types.js";
 import type { ResolvedTarget } from "../core/sandbox.js";
 
-const Schema: TObject<{ paths: TOptional<TArray<TString>>; path: TOptional<TString>; follow: TOptional<TBoolean>; format: TOptional<TString>; terse: TOptional<TBoolean>; filesystem: TOptional<TBoolean>; }> = Type.Object(
+const FIELDS = {
+  string: (description: string): TOptional<TString> => Type.Optional(Type.String({ description })),
+  bool: (description: string): TOptional<TBoolean> => Type.Optional(Type.Boolean({ description })),
+};
+
+const Schema = Type.Object(
   {
     paths: Type.Optional(Type.Array(Type.String({ minLength: 1 }), { minItems: 1 })),
-    path: Type.Optional(Type.String({ minLength: 1, description: "Alias for a single element of `paths`." })),
-    follow: Type.Optional(Type.Boolean({ description: "Follow symlinks (`-L`)." })),
-    format: Type.Optional(Type.String({ description: "printf-style format string (`-c`, `--printf`)." })),
-    terse: Type.Optional(Type.Boolean({ description: "Terse single-line output (`-t`)." })),
-    filesystem: Type.Optional(Type.Boolean({ description: "Show filesystem status (`-f`)." })),
+    path: FIELDS.string("Alias for a single element of `paths`."),
+    follow: FIELDS.bool("Follow symlinks (`-L`)."),
+    format: FIELDS.string("printf-style format string (`-c`, `--printf`)."),
+    terse: FIELDS.bool("Terse single-line output (`-t`)."),
+    filesystem: FIELDS.bool("Show filesystem status (`-f`)."),
   },
   { additionalProperties: false },
 );
@@ -25,6 +30,14 @@ const Schema: TObject<{ paths: TOptional<TArray<TString>>; path: TOptional<TStri
 type Input = Static<typeof Schema>;
 
 type FileStats = Awaited<ReturnType<typeof fs.lstat>>;
+
+interface StatView {
+  readonly input: Input;
+  readonly requested: string;
+  readonly full: string;
+  readonly stats: FileStats;
+  readonly link: string | undefined;
+}
 
 export const statTool: ToolSpec<Input> = {
   name: "stat",
@@ -35,117 +48,59 @@ export const statTool: ToolSpec<Input> = {
   schema: Schema,
   pipeable: false,
   mutates: false,
-  async run(ctx: RunContext, input: { paths?: string[]; path?: string; follow?: boolean; format?: string; terse?: boolean; filesystem?: boolean; }) : Promise<ToolResult> {
+  async run(ctx: RunContext, input: Input) : Promise<ToolResult> {
     const blocks: string[] = [];
     const paths: string[] = requiredPaths(input, "stat");
     for (const requested of paths) {
-      const target: ResolvedTarget = await resolveStatTarget(
-        ctx,
-        requested,
-        input.follow === true,
-      );
+      const target: ResolvedTarget = input.follow === true
+        ? await ctx.sandbox.resolveFollow(requested)
+        : await ctx.sandbox.resolveExisting(requested, { allowRoot: true });
       await ctx.permission.assert([{ target, boundary: target.full }]);
       if (input.filesystem === true) {
         blocks.push(await formatFilesystem(requested, target.full));
         continue;
       }
-      const stats: Stats | BigIntStats = await statEntry(
-        ctx,
-        target.full,
-        requested,
-        input.follow === true,
-      );
-      const link: string | undefined = await readLink(stats, target.full);
-      blocks.push(await formatEntry(
+      const stats: Stats | BigIntStats = input.follow === true
+        ? await ctx.sandbox.stat(target.full, requested)
+        : await ctx.sandbox.lstat(target.full, requested);
+      const link: string | undefined = await readLink({ full: target.full, stats });
+      blocks.push(await formatEntry({
         input,
         requested,
-        target.full,
+        full: target.full,
         stats,
         link,
-      ));
+      }));
     }
     return textResult(blocks.join("\n"), { paths });
   },
 };
 
 /**
- * @param ctx -
- * @param requested -
- * @param follow -
- * @returns
+ * Reads a symlink target when the entry is a link.
+ *
+ * @param path - Entry path and stats.
+ * @returns Link target, or undefined.
  */
-function resolveStatTarget(ctx: RunContext, requested: string, follow: boolean): Promise<ResolvedTarget> {
-  return follow
-    ? ctx.sandbox.resolveFollow(requested)
-    : ctx.sandbox.resolveExisting(requested, { allowRoot: true });
+async function readLink(path: Pick<StatView, "full" | "stats">): Promise<string | undefined> {
+  return path.stats.isSymbolicLink() ? await fs.readlink(path.full).catch(() : undefined => undefined) : undefined;
 }
 
 /**
- * @param ctx -
- * @param full -
- * @param requested -
- * @param follow -
- * @returns
+ * @param view - Requested path, resolved path, stats and link target.
+ * @returns Formatted output.
  */
-function statEntry(ctx: RunContext, full: string, requested: string, follow: boolean): Promise<Stats | BigIntStats> {
-  return follow
-    ? ctx.sandbox.stat(full, requested)
-    : ctx.sandbox.lstat(full, requested);
+async function formatEntry(view: StatView): Promise<string> {
+  if (view.input.format !== undefined) return customFormat(view);
+  return view.input.terse === true ? terseFormat(view) : defaultFormat(view);
 }
 
 /**
- * @param stats -
- * @param full -
- * @returns
+ * @param view - Requested path, stats and link target.
+ * @returns Default multi-line output.
  */
-async function readLink(stats: Stats | BigIntStats, full: string): Promise<string | undefined> {
-  return stats.isSymbolicLink() ? await fs.readlink(full).catch(() : undefined => undefined) : undefined;
-}
-
-/**
- * @param input -
- * @param requested -
- * @param full -
- * @param stats -
- * @param link -
- * @returns
- */
-async function formatEntry(
-  input: Input,
-  requested: string,
-  full: string,
-  stats: FileStats,
-  link: string | undefined,
-): Promise<string> {
-  if (input.format !== undefined) {
-    return customFormat(
-      input.format,
-      requested,
-      full,
-      stats,
-      link,
-    );
-  }
-  return input.terse === true
-    ? terseFormat(requested, stats)
-    : defaultFormat(
-      requested,
-      stats,
-      link,
-    );
-}
-
-/**
- * @param requested -
- * @param stats -
- * @param link -
- * @returns
- */
-async function defaultFormat(
-  requested: string,
-  stats: FileStats,
-  link: string | undefined,
-): Promise<string> {
+async function defaultFormat(view: StatView): Promise<string> {
+  const { requested, stats, link } = view;
   const user: string = await lookupUser(num(stats.uid));
   const group: string = await lookupGroup(num(stats.gid));
   const name: string = link === undefined ? `'${requested}'` : `'${requested}' -> '${link}'`;
@@ -164,42 +119,20 @@ async function defaultFormat(
 }
 
 /**
- * @param format -
- * @param requested -
- * @param full -
- * @param stats -
- * @param link -
- * @returns
+ * @param view - Requested path, resolved path, stats and link target.
+ * @returns Custom-format output.
  */
-async function customFormat(
-  format: string,
-  requested: string,
-  full: string,
-  stats: FileStats,
-  link: string | undefined,
-): Promise<string> {
-  const values: Record<string, string> = await formatValues(
-    full,
-    requested,
-    stats,
-    link,
-  );
-  return renderFormat(format, values);
+async function customFormat(view: StatView): Promise<string> {
+  const values: Record<string, string> = await formatValues(view);
+  return renderFormat(String(view.input.format), values);
 }
 
 /**
- * @param full -
- * @param requested -
- * @param stats -
- * @param link -
- * @returns
+ * @param view - Requested path, resolved path, stats and link target.
+ * @returns Format token values.
  */
-async function formatValues(
-  full: string,
-  requested: string,
-  stats: FileStats,
-  link: string | undefined,
-): Promise<Record<string, string>> {
+async function formatValues(view: StatView): Promise<Record<string, string>> {
+  const { full, requested, stats, link } = view;
   return {
     n: requested,
     N: link === undefined ? `'${requested}'` : `'${requested}' -> '${link}'`,
@@ -295,14 +228,13 @@ function decodeEscape(escaped: string | undefined): string {
 }
 
 /**
- * @param requested -
- * @param stats -
- * @returns
+ * Renders the terse single-line format.
+ *
+ * @param view - Requested path and stats.
+ * @returns One space-separated line.
  */
-function terseFormat(
-  requested: string,
-  stats: FileStats,
-): string {
+function terseFormat(view: StatView): string {
+  const { requested, stats } = view;
   return [
     requested,
     num(stats.size),
