@@ -1,186 +1,187 @@
 import { describe, expect, it } from "vitest";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import { Sandbox } from "../../src/core/sandbox.js";
+import type { Sandbox } from "../../src/core/sandbox.js";
 import { lsTool } from "../../src/tools/ls.js";
-import { makeRoot, runSpec } from "../helpers.js";
-import { runtimeRoots } from "../setup-runtime.js";
+import { makeSandbox, runSpec } from "../helpers.js";
 
-/**
- * Creates a sandbox with the ls parity fixture files.
- *
- * @returns
- */
-async function setup(): Promise<{ root: string; sb: Sandbox; }> {
-  const root: string = await makeRoot("fs-ls-parity-");
-  runtimeRoots().push(root);
-  await fs.mkdir(path.join(root, "dir"));
-  await fs.writeFile(path.join(root, "a.log"), "a");
-  await fs.writeFile(path.join(root, "b.txt"), "b");
-  await fs.writeFile(path.join(root, "v1.10"), "x");
-  await fs.writeFile(path.join(root, "v1.2"), "x");
-  await fs.writeFile(path.join(root, "b1"), "x");
-  await fs.writeFile(path.join(root, "a1"), "x");
-  await fs.symlink("a.log", path.join(root, "link"));
-  return { root, sb: await Sandbox.create(root) };
+/** A single ls invocation with the expectations applied to its output. */
+interface LsRow {
+  /** Identifies the row when a later checker compares against its output. */
+  id: string;
+  flags: Readonly<Record<string, unknown>>;
+  match?: RegExp;
+  contains?: string;
+  excludes?: string;
+  check?: (stdout: string, outputs: Readonly<Record<string, string>>) => void;
 }
 
-describe("ls parity flags", () : void => {
-  it("supports block sizes, numeric ids, owner/group omission and quoting", async () : Promise<void> => {
-    const { sb }: { root: string; sb: Sandbox; } = await setup();
-    const sized: RunSpecResult<{ recursive?: boolean; reverse?: boolean; long?: boolean; directory?: boolean; paths?: string[]; path?: string; human?: boolean; all?: boolean; size?: boolean; almostAll?: boolean; inode?: boolean; classify?: boolean; numericIds?: boolean; noGroup?: boolean; noOwner?: boolean; slash?: boolean; quote?: boolean; versionSort?: boolean; extensionSort?: boolean; fullTime?: boolean; timeStyle?: "iso" | "full-iso" | "long-iso" | "locale"; hide?: string[]; ignore?: string[]; groupDirectoriesFirst?: boolean; sortBy?: "name" | "size" | "time" | "none"; onePerLine?: boolean; }> = await runSpec(
-      lsTool,
-      { size: true },
-      sb,
-    );
-    expect(sized.result.stdout.toString()).toMatch(/^\d+ /m);
+/** A named parity test and the rows it runs in order. */
+interface LsSuite {
+  name: string;
+  files?: Readonly<Record<string, string>>;
+  rows: readonly LsRow[];
+}
 
-    const numeric: RunSpecResult<{ recursive?: boolean; reverse?: boolean; long?: boolean; directory?: boolean; paths?: string[]; path?: string; human?: boolean; all?: boolean; size?: boolean; almostAll?: boolean; inode?: boolean; classify?: boolean; numericIds?: boolean; noGroup?: boolean; noOwner?: boolean; slash?: boolean; quote?: boolean; versionSort?: boolean; extensionSort?: boolean; fullTime?: boolean; timeStyle?: "iso" | "full-iso" | "long-iso" | "locale"; hide?: string[]; ignore?: string[]; groupDirectoriesFirst?: boolean; sortBy?: "name" | "size" | "time" | "none"; onePerLine?: boolean; }> = await runSpec(
-      lsTool,
-      { numericIds: true },
-      sb,
-    );
-    expect(numeric.result.stdout.toString()).toMatch(/^[-dl].*\s\d+\s\d+\s/);
+/**
+ * Counts the whitespace-separated fields of the first non-total line.
+ *
+ * @param value -
+ * @returns
+ */
+const fieldCount = (value: string): number => {
+  const line: string | undefined = value.split("\n").find((entry: string) : boolean => !entry.startsWith("total "));
+  if (line === undefined) throw new Error("expected a non-total line");
+  return line.trim().split(/\s+/).length;
+};
 
-    const long: RunSpecResult<{ recursive?: boolean; reverse?: boolean; long?: boolean; directory?: boolean; paths?: string[]; path?: string; human?: boolean; all?: boolean; size?: boolean; almostAll?: boolean; inode?: boolean; classify?: boolean; numericIds?: boolean; noGroup?: boolean; noOwner?: boolean; slash?: boolean; quote?: boolean; versionSort?: boolean; extensionSort?: boolean; fullTime?: boolean; timeStyle?: "iso" | "full-iso" | "long-iso" | "locale"; hide?: string[]; ignore?: string[]; groupDirectoriesFirst?: boolean; sortBy?: "name" | "size" | "time" | "none"; onePerLine?: boolean; }> = await runSpec(
-      lsTool,
-      { long: true },
-      sb,
-    );
-    const noOwner: RunSpecResult<{ recursive?: boolean; reverse?: boolean; long?: boolean; directory?: boolean; paths?: string[]; path?: string; human?: boolean; all?: boolean; size?: boolean; almostAll?: boolean; inode?: boolean; classify?: boolean; numericIds?: boolean; noGroup?: boolean; noOwner?: boolean; slash?: boolean; quote?: boolean; versionSort?: boolean; extensionSort?: boolean; fullTime?: boolean; timeStyle?: "iso" | "full-iso" | "long-iso" | "locale"; hide?: string[]; ignore?: string[]; groupDirectoriesFirst?: boolean; sortBy?: "name" | "size" | "time" | "none"; onePerLine?: boolean; }> = await runSpec(
-      lsTool,
-      { noOwner: true },
-      sb,
-    );
-    const noGroup: RunSpecResult<{ recursive?: boolean; reverse?: boolean; long?: boolean; directory?: boolean; paths?: string[]; path?: string; human?: boolean; all?: boolean; size?: boolean; almostAll?: boolean; inode?: boolean; classify?: boolean; numericIds?: boolean; noGroup?: boolean; noOwner?: boolean; slash?: boolean; quote?: boolean; versionSort?: boolean; extensionSort?: boolean; fullTime?: boolean; timeStyle?: "iso" | "full-iso" | "long-iso" | "locale"; hide?: string[]; ignore?: string[]; groupDirectoriesFirst?: boolean; sortBy?: "name" | "size" | "time" | "none"; onePerLine?: boolean; }> = await runSpec(
-      lsTool,
-      { noGroup: true },
-      sb,
-    );
-    const longSized: RunSpecResult<{ recursive?: boolean; reverse?: boolean; long?: boolean; directory?: boolean; paths?: string[]; path?: string; human?: boolean; all?: boolean; size?: boolean; almostAll?: boolean; inode?: boolean; classify?: boolean; numericIds?: boolean; noGroup?: boolean; noOwner?: boolean; slash?: boolean; quote?: boolean; versionSort?: boolean; extensionSort?: boolean; fullTime?: boolean; timeStyle?: "iso" | "full-iso" | "long-iso" | "locale"; hide?: string[]; ignore?: string[]; groupDirectoriesFirst?: boolean; sortBy?: "name" | "size" | "time" | "none"; onePerLine?: boolean; }> = await runSpec(
-      lsTool,
+/**
+ * Returns the position of a name among the listing lines.
+ *
+ * @param stdout -
+ * @param name -
+ * @returns
+ */
+function lineIndex(stdout: string, name: string): number {
+  return stdout.trim().split("\n").indexOf(name);
+}
+
+/**
+ * Asserts that an output omits one owner/group field of the long listing.
+ *
+ * @param stdout -
+ * @param outputs -
+ * @returns
+ */
+function fewerFieldsThanLong(stdout: string, outputs: Readonly<Record<string, string>>): void {
+  expect(fieldCount(stdout)).toBeLessThan(fieldCount(outputs.long ?? ""));
+}
+
+/**
+ * Asserts natural version ordering of the fixture names.
+ *
+ * @param stdout -
+ * @returns
+ */
+function versionOrder(stdout: string): void {
+  expect(lineIndex(stdout, "v1.2")).toBeLessThan(lineIndex(stdout, "v1.10"));
+  expect(lineIndex(stdout, "a1")).toBeLessThan(lineIndex(stdout, "b1"));
+}
+
+const OMITTED_FIELDS: readonly ("noOwner" | "noGroup")[] = ["noOwner", "noGroup"];
+
+const omissionRows: readonly LsRow[] = OMITTED_FIELDS.map((flag: "noOwner" | "noGroup") : LsRow => ({
+  id: flag,
+  flags: { [flag]: true },
+  check: fewerFieldsThanLong,
+}));
+
+/**
+ * Creates a sandbox seeded with the ls parity fixture entries.
+ *
+ * @param files - Extra entries keyed by fixture name.
+ * @returns The sandbox.
+ */
+async function setup(files: Readonly<Record<string, string>> = {}): Promise<Sandbox> {
+  const { root, sb } = await makeSandbox("fs-ls-parity-");
+  const entries: Record<string, string> = {
+    "a.log": "a",
+    "b.txt": "b",
+    "v1.10": "x",
+    "v1.2": "x",
+    b1: "x",
+    a1: "x",
+    ...files,
+  };
+  await fs.mkdir(path.join(root, "dir"));
+  await Promise.all(Object.entries(entries).map(async ([name, body]) : Promise<void> => {
+    await fs.writeFile(path.join(root, name), body);
+  }));
+  await fs.symlink("a.log", path.join(root, "link"));
+  return sb;
+}
+
+/**
+ * Registers one named parity test.
+ *
+ * @param name - Test name.
+ * @param rows - Invocations to run in order.
+ * @param files - Extra fixture entries keyed by name.
+ * @returns The suite.
+ */
+function suite(name: string, rows: readonly LsRow[], files?: Readonly<Record<string, string>>): LsSuite {
+  return { name, rows, files };
+}
+
+/**
+ * Registers every parity suite as a test.
+ *
+ * @param suites -
+ * @returns
+ */
+function describeSuites(suites: readonly LsSuite[]): void {
+  describe("ls parity flags", () : void => {
+    suites.forEach((suite: LsSuite) : void => {
+      it(suite.name, async () : Promise<void> => {
+        const sb: Sandbox = await setup(suite.files);
+        const outputs: Record<string, string> = {};
+        for (const row of suite.rows) {
+          const { result } = await runSpec(lsTool, row.flags, sb);
+          const stdout: string = result.stdout.toString();
+          outputs[row.id] = stdout;
+          if (row.match !== undefined) expect(stdout).toMatch(row.match);
+          if (row.contains !== undefined) expect(stdout).toContain(row.contains);
+          if (row.excludes !== undefined) expect(stdout).not.toContain(row.excludes);
+          row.check?.(stdout, outputs);
+        }
+      });
+    });
+  });
+}
+
+const SUITES: readonly LsSuite[] = [
+  suite(
+    "supports block sizes, numeric ids, owner/group omission and quoting",
+    [
+      { id: "sized", flags: { size: true }, match: /^\d+ /m },
+      { id: "numeric", flags: { numericIds: true }, match: /^[-dl].*\s\d+\s\d+\s/ },
+      { id: "long", flags: { long: true } },
+      ...omissionRows,
       {
-        long: true,
-        size: true,
-        human: true,
+        id: "longSized",
+        flags: { long: true, size: true, human: true },
+        match: /\d+(?:\.\d+)?[KMG]? /,
       },
-      sb,
-    );
-    expect(longSized.result.stdout.toString()).toMatch(/\d+(?:\.\d+)?[KMG]? /);
-    /**
-     * Counts the whitespace-separated fields of the first non-total line.
-     *
-     * @param value -
-     * @returns
-     */
-    const fieldCount: (value: string) => number = (value: string): number => {
-      const line: string | undefined = value.split("\n").find((entry: string) : boolean => !entry.startsWith("total "));
-      if (line === undefined) throw new Error("expected a non-total line");
-      return line.trim().split(/\s+/).length;
-    };
-    expect(fieldCount(noOwner.result.stdout.toString())).toBeLessThan(fieldCount(long.result.stdout.toString()));
-    expect(fieldCount(noGroup.result.stdout.toString())).toBeLessThan(fieldCount(long.result.stdout.toString()));
+      { id: "quoted", flags: { quote: true }, contains: '"a.log"' },
+    ],
+  ),
+  suite(
+    "supports slash, version, extension and directory-first sorting",
+    [
+      { id: "slash", flags: { slash: true }, contains: "dir/" },
+      { id: "version", flags: { versionSort: true }, check: versionOrder },
+      { id: "extension", flags: { extensionSort: true }, check: (stdout: string) : void => {
+        expect(lineIndex(stdout, "z.md")).toBeLessThan(lineIndex(stdout, "b.txt"));
+      } },
+      { id: "grouped", flags: { groupDirectoriesFirst: true }, check: (stdout: string) : void => {
+        expect(stdout.split("\n")[0]).toBe("dir");
+      } },
+    ],
+    { "z.md": "z" },
+  ),
+  suite(
+    "supports timestamp styles and hide/ignore filters",
+    [
+      { id: "longIso", flags: { long: true, timeStyle: "long-iso" }, match: /\d{4}-\d{2}-\d{2} \d{2}:\d{2}/ },
+      { id: "full", flags: { long: true, fullTime: true }, match: /\+0000 / },
+      { id: "fullIso", flags: { long: true, timeStyle: "full-iso" }, match: /\+0000 / },
+      { id: "iso", flags: { long: true, timeStyle: "iso" }, match: /\d{2}-\d{2} \d{2}:\d{2}/ },
+      { id: "locale", flags: { long: true, timeStyle: "locale" }, match: /[A-Z][a-z]{2} / },
+      { id: "hidden", flags: { hide: ["*.log"] }, excludes: "a.log" },
+      { id: "emptyPatterns", flags: { hide: [], ignore: [] }, contains: "a.log" },
+      { id: "ignored", flags: { ignore: ["*.txt"] }, excludes: "b.txt" },
+    ],
+  ),
+];
 
-    const quoted: RunSpecResult<{ recursive?: boolean; reverse?: boolean; long?: boolean; directory?: boolean; paths?: string[]; path?: string; human?: boolean; all?: boolean; size?: boolean; almostAll?: boolean; inode?: boolean; classify?: boolean; numericIds?: boolean; noGroup?: boolean; noOwner?: boolean; slash?: boolean; quote?: boolean; versionSort?: boolean; extensionSort?: boolean; fullTime?: boolean; timeStyle?: "iso" | "full-iso" | "long-iso" | "locale"; hide?: string[]; ignore?: string[]; groupDirectoriesFirst?: boolean; sortBy?: "name" | "size" | "time" | "none"; onePerLine?: boolean; }> = await runSpec(
-      lsTool,
-      { quote: true },
-      sb,
-    );
-    expect(quoted.result.stdout.toString()).toContain('"a.log"');
-  });
-
-  it("supports slash, version, extension and directory-first sorting", async () : Promise<void> => {
-    const { root, sb }: { root: string; sb: Sandbox; } = await setup();
-    await fs.writeFile(path.join(root, "z.md"), "z");
-
-    const slash: RunSpecResult<{ recursive?: boolean; reverse?: boolean; long?: boolean; directory?: boolean; paths?: string[]; path?: string; human?: boolean; all?: boolean; size?: boolean; almostAll?: boolean; inode?: boolean; classify?: boolean; numericIds?: boolean; noGroup?: boolean; noOwner?: boolean; slash?: boolean; quote?: boolean; versionSort?: boolean; extensionSort?: boolean; fullTime?: boolean; timeStyle?: "iso" | "full-iso" | "long-iso" | "locale"; hide?: string[]; ignore?: string[]; groupDirectoriesFirst?: boolean; sortBy?: "name" | "size" | "time" | "none"; onePerLine?: boolean; }> = await runSpec(
-      lsTool,
-      { slash: true },
-      sb,
-    );
-    expect(slash.result.stdout.toString()).toContain("dir/");
-
-    const version: RunSpecResult<{ recursive?: boolean; reverse?: boolean; long?: boolean; directory?: boolean; paths?: string[]; path?: string; human?: boolean; all?: boolean; size?: boolean; almostAll?: boolean; inode?: boolean; classify?: boolean; numericIds?: boolean; noGroup?: boolean; noOwner?: boolean; slash?: boolean; quote?: boolean; versionSort?: boolean; extensionSort?: boolean; fullTime?: boolean; timeStyle?: "iso" | "full-iso" | "long-iso" | "locale"; hide?: string[]; ignore?: string[]; groupDirectoriesFirst?: boolean; sortBy?: "name" | "size" | "time" | "none"; onePerLine?: boolean; }> = await runSpec(
-      lsTool,
-      { versionSort: true },
-      sb,
-    );
-    const lines: string[] = version.result.stdout.toString().trim().split("\n");
-    expect(lines.indexOf("v1.2")).toBeLessThan(lines.indexOf("v1.10"));
-    expect(lines.indexOf("a1")).toBeLessThan(lines.indexOf("b1"));
-
-    const extension: RunSpecResult<{ recursive?: boolean; reverse?: boolean; long?: boolean; directory?: boolean; paths?: string[]; path?: string; human?: boolean; all?: boolean; size?: boolean; almostAll?: boolean; inode?: boolean; classify?: boolean; numericIds?: boolean; noGroup?: boolean; noOwner?: boolean; slash?: boolean; quote?: boolean; versionSort?: boolean; extensionSort?: boolean; fullTime?: boolean; timeStyle?: "iso" | "full-iso" | "long-iso" | "locale"; hide?: string[]; ignore?: string[]; groupDirectoriesFirst?: boolean; sortBy?: "name" | "size" | "time" | "none"; onePerLine?: boolean; }> = await runSpec(
-      lsTool,
-      { extensionSort: true },
-      sb,
-    );
-    const extensionLines: string[] = extension.result.stdout.toString().trim().split("\n");
-    expect(extensionLines.indexOf("z.md")).toBeLessThan(extensionLines.indexOf("b.txt"));
-
-    const grouped: RunSpecResult<{ recursive?: boolean; reverse?: boolean; long?: boolean; directory?: boolean; paths?: string[]; path?: string; human?: boolean; all?: boolean; size?: boolean; almostAll?: boolean; inode?: boolean; classify?: boolean; numericIds?: boolean; noGroup?: boolean; noOwner?: boolean; slash?: boolean; quote?: boolean; versionSort?: boolean; extensionSort?: boolean; fullTime?: boolean; timeStyle?: "iso" | "full-iso" | "long-iso" | "locale"; hide?: string[]; ignore?: string[]; groupDirectoriesFirst?: boolean; sortBy?: "name" | "size" | "time" | "none"; onePerLine?: boolean; }> = await runSpec(
-      lsTool,
-      { groupDirectoriesFirst: true },
-      sb,
-    );
-    expect(grouped.result.stdout.toString().split("\n")[0]).toBe("dir");
-  });
-
-  it("supports timestamp styles and hide/ignore filters", async () : Promise<void> => {
-    const { sb }: { root: string; sb: Sandbox; } = await setup();
-    const longIso: RunSpecResult<{ recursive?: boolean; reverse?: boolean; long?: boolean; directory?: boolean; paths?: string[]; path?: string; human?: boolean; all?: boolean; size?: boolean; almostAll?: boolean; inode?: boolean; classify?: boolean; numericIds?: boolean; noGroup?: boolean; noOwner?: boolean; slash?: boolean; quote?: boolean; versionSort?: boolean; extensionSort?: boolean; fullTime?: boolean; timeStyle?: "iso" | "full-iso" | "long-iso" | "locale"; hide?: string[]; ignore?: string[]; groupDirectoriesFirst?: boolean; sortBy?: "name" | "size" | "time" | "none"; onePerLine?: boolean; }> = await runSpec(
-      lsTool,
-      { long: true, timeStyle: "long-iso" },
-      sb,
-    );
-    expect(longIso.result.stdout.toString()).toMatch(/\d{4}-\d{2}-\d{2} \d{2}:\d{2}/);
-
-    const full: RunSpecResult<{ recursive?: boolean; reverse?: boolean; long?: boolean; directory?: boolean; paths?: string[]; path?: string; human?: boolean; all?: boolean; size?: boolean; almostAll?: boolean; inode?: boolean; classify?: boolean; numericIds?: boolean; noGroup?: boolean; noOwner?: boolean; slash?: boolean; quote?: boolean; versionSort?: boolean; extensionSort?: boolean; fullTime?: boolean; timeStyle?: "iso" | "full-iso" | "long-iso" | "locale"; hide?: string[]; ignore?: string[]; groupDirectoriesFirst?: boolean; sortBy?: "name" | "size" | "time" | "none"; onePerLine?: boolean; }> = await runSpec(
-      lsTool,
-      { long: true, fullTime: true },
-      sb,
-    );
-    expect(full.result.stdout.toString()).toMatch(/\+0000 /);
-
-    const fullIso: RunSpecResult<{ recursive?: boolean; reverse?: boolean; long?: boolean; directory?: boolean; paths?: string[]; path?: string; human?: boolean; all?: boolean; size?: boolean; almostAll?: boolean; inode?: boolean; classify?: boolean; numericIds?: boolean; noGroup?: boolean; noOwner?: boolean; slash?: boolean; quote?: boolean; versionSort?: boolean; extensionSort?: boolean; fullTime?: boolean; timeStyle?: "iso" | "full-iso" | "long-iso" | "locale"; hide?: string[]; ignore?: string[]; groupDirectoriesFirst?: boolean; sortBy?: "name" | "size" | "time" | "none"; onePerLine?: boolean; }> = await runSpec(
-      lsTool,
-      { long: true, timeStyle: "full-iso" },
-      sb,
-    );
-    expect(fullIso.result.stdout.toString()).toMatch(/\+0000 /);
-
-    const iso: RunSpecResult<{ recursive?: boolean; reverse?: boolean; long?: boolean; directory?: boolean; paths?: string[]; path?: string; human?: boolean; all?: boolean; size?: boolean; almostAll?: boolean; inode?: boolean; classify?: boolean; numericIds?: boolean; noGroup?: boolean; noOwner?: boolean; slash?: boolean; quote?: boolean; versionSort?: boolean; extensionSort?: boolean; fullTime?: boolean; timeStyle?: "iso" | "full-iso" | "long-iso" | "locale"; hide?: string[]; ignore?: string[]; groupDirectoriesFirst?: boolean; sortBy?: "name" | "size" | "time" | "none"; onePerLine?: boolean; }> = await runSpec(
-      lsTool,
-      { long: true, timeStyle: "iso" },
-      sb,
-    );
-    expect(iso.result.stdout.toString()).toMatch(/\d{2}-\d{2} \d{2}:\d{2}/);
-
-    const locale: RunSpecResult<{ recursive?: boolean; reverse?: boolean; long?: boolean; directory?: boolean; paths?: string[]; path?: string; human?: boolean; all?: boolean; size?: boolean; almostAll?: boolean; inode?: boolean; classify?: boolean; numericIds?: boolean; noGroup?: boolean; noOwner?: boolean; slash?: boolean; quote?: boolean; versionSort?: boolean; extensionSort?: boolean; fullTime?: boolean; timeStyle?: "iso" | "full-iso" | "long-iso" | "locale"; hide?: string[]; ignore?: string[]; groupDirectoriesFirst?: boolean; sortBy?: "name" | "size" | "time" | "none"; onePerLine?: boolean; }> = await runSpec(
-      lsTool,
-      { long: true, timeStyle: "locale" },
-      sb,
-    );
-    expect(locale.result.stdout.toString()).toMatch(/[A-Z][a-z]{2} /);
-
-    const hidden: RunSpecResult<{ recursive?: boolean; reverse?: boolean; long?: boolean; directory?: boolean; paths?: string[]; path?: string; human?: boolean; all?: boolean; size?: boolean; almostAll?: boolean; inode?: boolean; classify?: boolean; numericIds?: boolean; noGroup?: boolean; noOwner?: boolean; slash?: boolean; quote?: boolean; versionSort?: boolean; extensionSort?: boolean; fullTime?: boolean; timeStyle?: "iso" | "full-iso" | "long-iso" | "locale"; hide?: string[]; ignore?: string[]; groupDirectoriesFirst?: boolean; sortBy?: "name" | "size" | "time" | "none"; onePerLine?: boolean; }> = await runSpec(
-      lsTool,
-      { hide: ["*.log"] },
-      sb,
-    );
-    expect(hidden.result.stdout.toString()).not.toContain("a.log");
-
-    const emptyPatterns: RunSpecResult<{ recursive?: boolean; reverse?: boolean; long?: boolean; directory?: boolean; paths?: string[]; path?: string; human?: boolean; all?: boolean; size?: boolean; almostAll?: boolean; inode?: boolean; classify?: boolean; numericIds?: boolean; noGroup?: boolean; noOwner?: boolean; slash?: boolean; quote?: boolean; versionSort?: boolean; extensionSort?: boolean; fullTime?: boolean; timeStyle?: "iso" | "full-iso" | "long-iso" | "locale"; hide?: string[]; ignore?: string[]; groupDirectoriesFirst?: boolean; sortBy?: "name" | "size" | "time" | "none"; onePerLine?: boolean; }> = await runSpec(
-      lsTool,
-      { hide: [], ignore: [] },
-      sb,
-    );
-    expect(emptyPatterns.result.stdout.toString()).toContain("a.log");
-
-    const ignored: RunSpecResult<{ recursive?: boolean; reverse?: boolean; long?: boolean; directory?: boolean; paths?: string[]; path?: string; human?: boolean; all?: boolean; size?: boolean; almostAll?: boolean; inode?: boolean; classify?: boolean; numericIds?: boolean; noGroup?: boolean; noOwner?: boolean; slash?: boolean; quote?: boolean; versionSort?: boolean; extensionSort?: boolean; fullTime?: boolean; timeStyle?: "iso" | "full-iso" | "long-iso" | "locale"; hide?: string[]; ignore?: string[]; groupDirectoriesFirst?: boolean; sortBy?: "name" | "size" | "time" | "none"; onePerLine?: boolean; }> = await runSpec(
-      lsTool,
-      { ignore: ["*.txt"] },
-      sb,
-    );
-    expect(ignored.result.stdout.toString()).not.toContain("b.txt");
-  });
-});
+describeSuites(SUITES);
