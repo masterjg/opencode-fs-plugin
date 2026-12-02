@@ -16,7 +16,7 @@ afterEach(async () : Promise<void> => {
 /**
  * Creates a sandbox with the find parity fixture tree.
  *
- * @returns {Promise<{ root: string; sb: Sandbox; }>}
+ * @returns
  */
 async function setup(): Promise<{ root: string; sb: Sandbox; }> {
   const root: string = await makeRoot("fs-find-parity-");
@@ -37,8 +37,8 @@ async function setup(): Promise<{ root: string; sb: Sandbox; }> {
 /**
  * Splits tool stdout into non-empty lines.
  *
- * @param {Awaited<ReturnType<typeof runSpec>>} result
- * @returns {string[]}
+ * @param result -
+ * @returns
  */
 function lines(result: Awaited<ReturnType<typeof runSpec>>): string[] {
   return result.result.stdout.toString().trim().split("\n").filter(Boolean);

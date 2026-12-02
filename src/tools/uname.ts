@@ -38,9 +38,9 @@ export const unameTool: ToolSpec<Input> = {
 };
 
 /**
- * @param {Input} input
- * @param {boolean} all
- * @returns {string[]}
+ * @param input -
+ * @param all -
+ * @returns
  */
 function values(input: Input, all: boolean): string[] {
   const output: string[] = [];
@@ -73,9 +73,9 @@ function values(input: Input, all: boolean): string[] {
 }
 
 /**
- * @param {string[]} output
- * @param {boolean} enabled
- * @param {() => string} read
+ * @param output -
+ * @param enabled -
+ * @param read -
  */
 function appendValue(output: string[], enabled: boolean, read: () => string): void {
   if (enabled) output.push(read());

@@ -56,9 +56,9 @@ export const diffTool: ToolSpec<Input> = {
 };
 
 /**
- * @param {RunContext} ctx
- * @param {Input} input
- * @returns {Promise<DiffTargets>}
+ * @param ctx -
+ * @param input -
+ * @returns
  */
 async function resolveDiffTargets(ctx: RunContext, input: Input): Promise<DiffTargets> {
   const left: ResolvedTarget = await ctx.sandbox.resolveFollow(input.left);
@@ -84,10 +84,10 @@ async function resolveDiffTargets(ctx: RunContext, input: Input): Promise<DiffTa
 }
 
 /**
- * @param {DiffTargets} targets
- * @param {Input} input
- * @param {RunContext} ctx
- * @returns {Promise<ToolResult>}
+ * @param targets -
+ * @param input -
+ * @param ctx -
+ * @returns
  */
 async function diffDirectories(
   targets: DiffTargets,
@@ -122,9 +122,9 @@ async function diffDirectories(
 }
 
 /**
- * @param {DiffTargets} targets
- * @param {Input} input
- * @returns {Promise<ToolResult>}
+ * @param targets -
+ * @param input -
+ * @returns
  */
 async function diffFileContents(targets: DiffTargets, input: Input): Promise<ToolResult> {
   const leftData: Buffer = await readDiffInput(targets.left.full);
@@ -172,8 +172,8 @@ async function diffFileContents(targets: DiffTargets, input: Input): Promise<Too
  * Read one side of a file comparison, mapping a read error to a filesystem
  * error with the usual `access` code.
  *
- * @param {string} full
- * @returns {Promise<Buffer>}
+ * @param full -
+ * @returns
  */
 async function readDiffInput(full: string): Promise<Buffer> {
   return await fs.readFile(full).catch((error: unknown) : never => {
@@ -182,9 +182,9 @@ async function readDiffInput(full: string): Promise<Buffer> {
 }
 
 /**
- * @param {string} text
- * @param {Input} input
- * @returns {string}
+ * @param text -
+ * @param input -
+ * @returns
  */
 function normalizeText(text: string, input: Input): string {
   const cased: string = input.ignoreCase === true ? text.toLowerCase() : text;
@@ -192,12 +192,12 @@ function normalizeText(text: string, input: Input): string {
 }
 
 /**
- * @param {string} left
- * @param {string} right
- * @param {string} oldText
- * @param {string} newText
- * @param {number} [unified]
- * @returns {string}
+ * @param left -
+ * @param right -
+ * @param oldText -
+ * @param newText -
+ * @param unified -
+ * @returns
  */
 function createPatch(
   left: string,
@@ -224,11 +224,11 @@ type DiffItem =
   | { readonly kind: "file"; readonly left: string; readonly right: string };
 
 /**
- * @param {string} left
- * @param {string} right
- * @param {Input} input
- * @param {RunContext} ctx
- * @returns {Promise<string[]>}
+ * @param left -
+ * @param right -
+ * @param input -
+ * @param ctx -
+ * @returns
  */
 async function diffDirs(
   left: string,
@@ -282,12 +282,12 @@ async function diffDirs(
 }
 
 /**
- * @param {string} left
- * @param {string} right
- * @param {Input} input
- * @param {DiffItem[]} items
- * @param {AbortSignal} signal
- * @returns {Promise<void>}
+ * @param left -
+ * @param right -
+ * @param input -
+ * @param items -
+ * @param signal -
+ * @returns
  */
 async function planDir(
   left: string,
@@ -316,10 +316,10 @@ async function planDir(
 }
 
 /**
- * @param {string[]} directories
- * @param {string[] | undefined} exclude
- * @param {AbortSignal} signal
- * @returns {Promise<Set<string>>}
+ * @param directories -
+ * @param exclude -
+ * @param signal -
+ * @returns
  */
 async function collectNames(
   directories: string[],
@@ -340,22 +340,22 @@ async function collectNames(
 }
 
 /**
- * @param {string} name
- * @param {string[] | undefined} exclude
- * @returns {boolean}
+ * @param name -
+ * @param exclude -
+ * @returns
  */
 function isExcluded(name: string, exclude: string[] | undefined): boolean {
   return exclude?.some((pattern: string) : boolean => name.includes(pattern.replaceAll("*", ""))) === true;
 }
 
 /**
- * @param {string} left
- * @param {string} right
- * @param {string} name
- * @param {Input} input
- * @param {DiffItem[]} items
- * @param {AbortSignal} signal
- * @returns {Promise<void>}
+ * @param left -
+ * @param right -
+ * @param name -
+ * @param input -
+ * @param items -
+ * @param signal -
+ * @returns
  */
 async function planEntry(
   left: string,
@@ -400,9 +400,9 @@ async function planEntry(
  * Recursive diff reads regular children directly. A symlink child is resolved
  * and gated first, so an external link cannot read without permission.
  *
- * @param {RunContext} ctx
- * @param {string} file
- * @returns {Promise<Buffer>}
+ * @param ctx -
+ * @param file -
+ * @returns
  */
 async function readDiffFile(ctx: RunContext, file: string): Promise<Buffer> {
   const stats: Stats = await fs.lstat(file);
@@ -413,8 +413,8 @@ async function readDiffFile(ctx: RunContext, file: string): Promise<Buffer> {
 }
 
 /**
- * @param {string} target
- * @returns {Promise<boolean>}
+ * @param target -
+ * @returns
  */
 async function exists(target: string): Promise<boolean> {
   try {

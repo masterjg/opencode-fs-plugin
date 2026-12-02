@@ -116,13 +116,13 @@ export const lsTool: ToolSpec<Input> = {
 /**
  * Render one requested path as listing lines.
  *
- * @param {RunContext} ctx - Run context.
- * @param {string} requested - Requested path.
- * @param {string} full - Resolved path.
- * @param {Awaited<ReturnType<typeof fs.lstat>>} stats - Path stats.
- * @param {Input} input - Tool input.
- * @param {number} depth - Recursion depth.
- * @returns {Promise<string[]>} Listing lines.
+ * @param ctx - Run context.
+ * @param requested - Requested path.
+ * @param full - Resolved path.
+ * @param stats - Path stats.
+ * @param input - Tool input.
+ * @param depth - Recursion depth.
+ * @returns Listing lines.
  */
 async function collect(
   ctx: RunContext,
@@ -152,11 +152,11 @@ async function collect(
 /**
  * Render a single file, symlink or directory entry.
  *
- * @param {string} requested - Requested path.
- * @param {string} full - Resolved path.
- * @param {Awaited<ReturnType<typeof fs.lstat>>} stats - Path stats.
- * @param {Input} input - Tool input.
- * @returns {Promise<string[]>} One rendered entry.
+ * @param requested - Requested path.
+ * @param full - Resolved path.
+ * @param stats - Path stats.
+ * @param input - Tool input.
+ * @returns One rendered entry.
  */
 async function singleEntry(
   requested: string,
@@ -178,12 +178,12 @@ async function singleEntry(
 /**
  * Render a directory listing, including its recursive children.
  *
- * @param {RunContext} ctx - Run context.
- * @param {string} requested - Requested path.
- * @param {string} full - Resolved path.
- * @param {Input} input - Tool input.
- * @param {number} depth - Recursion depth.
- * @returns {Promise<string[]>} Listing lines.
+ * @param ctx - Run context.
+ * @param requested - Requested path.
+ * @param full - Resolved path.
+ * @param input - Tool input.
+ * @param depth - Recursion depth.
+ * @returns Listing lines.
  */
 async function directoryLines(
   ctx: RunContext,
@@ -219,10 +219,10 @@ async function directoryLines(
 /**
  * Build the block header for a recursive listing.
  *
- * @param {string} requested - Requested path.
- * @param {Input} input - Tool input.
- * @param {number} depth - Recursion depth.
- * @returns {string[]} Header lines.
+ * @param requested - Requested path.
+ * @param input - Tool input.
+ * @param depth - Recursion depth.
+ * @returns Header lines.
  */
 function headerLines(requested: string, input: Input, depth: number): string[] {
   if (input.recursive !== true || depth === 0) return [];
@@ -232,8 +232,8 @@ function headerLines(requested: string, input: Input, depth: number): string[] {
 /**
  * Sum the allocated block counts of a listing.
  *
- * @param {Entry[]} entries - Listing entries.
- * @returns {number} Total blocks.
+ * @param entries - Listing entries.
+ * @returns Total blocks.
  */
 function totalBlocks(entries: Entry[]): number {
   return entries.reduce((sum: number, entry: Entry): number => sum + num(entry.stats.blocks), 0);
@@ -242,12 +242,12 @@ function totalBlocks(entries: Entry[]): number {
 /**
  * Render the recursive subdirectory listings of a directory block.
  *
- * @param {RunContext} ctx - Run context.
- * @param {string} requested - Requested path.
- * @param {Entry[]} entries - Directory entries.
- * @param {Input} input - Tool input.
- * @param {number} depth - Recursion depth.
- * @returns {Promise<string[]>} Child listing lines.
+ * @param ctx - Run context.
+ * @param requested - Requested path.
+ * @param entries - Directory entries.
+ * @param input - Tool input.
+ * @param depth - Recursion depth.
+ * @returns Child listing lines.
  */
 async function recursiveLines(
   ctx: RunContext,
@@ -278,8 +278,8 @@ async function recursiveLines(
 /**
  * Check whether an entry is a subdirectory worth recursing into.
  *
- * @param {Entry} entry - Directory entry.
- * @returns {boolean} True for a real subdirectory.
+ * @param entry - Directory entry.
+ * @returns True for a real subdirectory.
  */
 function isRecursible(entry: Entry): boolean {
   return entry.name !== "." && entry.name !== ".." && entry.stats.isDirectory();
@@ -288,9 +288,9 @@ function isRecursible(entry: Entry): boolean {
 /**
  * Read, filter and sort the entries of a directory.
  *
- * @param {string} full - Directory path.
- * @param {Input} input - Tool input.
- * @returns {Promise<Entry[]>} Sorted entries.
+ * @param full - Directory path.
+ * @param input - Tool input.
+ * @returns Sorted entries.
  */
 async function readEntries(full: string, input: Input): Promise<Entry[]> {
   const names: string[] = filterNames(await readNames(full), input);
@@ -300,8 +300,8 @@ async function readEntries(full: string, input: Input): Promise<Entry[]> {
 /**
  * Read the raw entry names of a directory.
  *
- * @param {string} full - Directory path.
- * @returns {Promise<string[]>} Entry names.
+ * @param full - Directory path.
+ * @returns Entry names.
  */
 async function readNames(full: string): Promise<string[]> {
   try {
@@ -314,9 +314,9 @@ async function readNames(full: string): Promise<string[]> {
 /**
  * Apply the hidden-entry and hide/ignore filters.
  *
- * @param {string[]} names - Raw entry names.
- * @param {Input} input - Tool input.
- * @returns {string[]} Visible names.
+ * @param names - Raw entry names.
+ * @param input - Tool input.
+ * @returns Visible names.
  */
 function filterNames(names: string[], input: Input): string[] {
   const hidden: picomatch.Matcher[] | undefined = input.hide?.map((pattern: string): picomatch.Matcher => picomatch(pattern, { dot: true }));
@@ -329,9 +329,9 @@ function filterNames(names: string[], input: Input): string[] {
 /**
  * Drop the hidden, `.` and `..` names the options exclude.
  *
- * @param {string[]} names - Raw entry names.
- * @param {Input} input - Tool input.
- * @returns {string[]} Names to stat.
+ * @param names - Raw entry names.
+ * @param input - Tool input.
+ * @returns Names to stat.
  */
 function visibleNames(names: string[], input: Input): string[] {
   if (input.all === true) {
@@ -348,9 +348,9 @@ function visibleNames(names: string[], input: Input): string[] {
 /**
  * Stat every name in bounded sequence, skipping vanished entries.
  *
- * @param {string} full - Directory path.
- * @param {string[]} names - Entry names.
- * @returns {Promise<Entry[]>} Entries in input order.
+ * @param full - Directory path.
+ * @param names - Entry names.
+ * @returns Entries in input order.
  */
 async function entryStats(full: string, names: string[]): Promise<Entry[]> {
   const entries: Entry[] = [];
@@ -374,10 +374,10 @@ async function entryStats(full: string, names: string[]): Promise<Entry[]> {
 /**
  * Stat one directory entry and resolve its symlink target.
  *
- * @param {string} name - Entry name.
- * @param {string} target - Entry path.
- * @param {Awaited<ReturnType<typeof fs.lstat>>} stats - Entry stats.
- * @returns {Promise<Entry>} Entry with its symlink target.
+ * @param name - Entry name.
+ * @param target - Entry path.
+ * @param stats - Entry stats.
+ * @returns Entry with its symlink target.
  */
 async function entryFor(
   name: string,
@@ -396,9 +396,9 @@ async function entryFor(
 /**
  * Sort entries by the requested key.
  *
- * @param {Entry[]} entries - Listing entries.
- * @param {Input} input - Tool input.
- * @returns {Entry[]} Sorted entries.
+ * @param entries - Listing entries.
+ * @param input - Tool input.
+ * @returns Sorted entries.
  */
 function sortEntries(entries: Entry[], input: Input): Entry[] {
   const sortBy: "name" | "size" | "time" | "none" = input.sortBy ?? "name";
@@ -427,9 +427,9 @@ function sortEntries(entries: Entry[], input: Input): Entry[] {
 /**
  * Compare two names with natural version ordering.
  *
- * @param {string} left - Left name.
- * @param {string} right - Right name.
- * @returns {number} Sort order.
+ * @param left - Left name.
+ * @param right - Right name.
+ * @returns Sort order.
  */
 function versionCompare(left: string, right: string): number {
   const leftParts: string[] = versionParts(left);
@@ -445,8 +445,8 @@ function versionCompare(left: string, right: string): number {
 /**
  * Split a name into its digit and non-digit runs.
  *
- * @param {string} name - Entry name.
- * @returns {string[]} Version chunks, empty for an empty name.
+ * @param name - Entry name.
+ * @returns Version chunks, empty for an empty name.
  */
 function versionParts(name: string): string[] {
   return Array.from(
@@ -458,9 +458,9 @@ function versionParts(name: string): string[] {
 /**
  * Compare one version chunk pair.
  *
- * @param {string | undefined} left - Left chunk.
- * @param {string | undefined} right - Right chunk.
- * @returns {number} Sort order.
+ * @param left - Left chunk.
+ * @param right - Right chunk.
+ * @returns Sort order.
  */
 function comparePart(left: string | undefined, right: string | undefined): number {
   if (left === undefined) return -1;
@@ -472,10 +472,10 @@ function comparePart(left: string | undefined, right: string | undefined): numbe
 /**
  * Format every entry in bounded parallel.
  *
- * @param {Entry[]} entries - Listing entries.
- * @param {Input} input - Tool input.
- * @param {number} concurrency - Parallel bound.
- * @returns {Promise<string[]>} Rendered lines in input order.
+ * @param entries - Listing entries.
+ * @param input - Tool input.
+ * @param concurrency - Parallel bound.
+ * @returns Rendered lines in input order.
  */
 async function formatEntries(entries: Entry[], input: Input, concurrency: number): Promise<string[]> {
   return mapLimit(
@@ -488,9 +488,9 @@ async function formatEntries(entries: Entry[], input: Input, concurrency: number
 /**
  * Render one entry in short or long form.
  *
- * @param {Entry} entry - Listing entry.
- * @param {Input} input - Tool input.
- * @returns {Promise<string>} Rendered line.
+ * @param entry - Listing entry.
+ * @param input - Tool input.
+ * @returns Rendered line.
  */
 async function formatEntry(entry: Entry, input: Input): Promise<string> {
   const name: string = displayName(
@@ -513,10 +513,10 @@ async function formatEntry(entry: Entry, input: Input): Promise<string> {
 /**
  * Render the long listing form of one entry.
  *
- * @param {Entry} entry - Listing entry.
- * @param {Input} input - Tool input.
- * @param {string} name - Rendered display name.
- * @returns {Promise<string>} Long-format line.
+ * @param entry - Listing entry.
+ * @param input - Tool input.
+ * @param name - Rendered display name.
+ * @returns Long-format line.
  */
 async function longEntry(entry: Entry, input: Input, name: string): Promise<string> {
   const parts: string[] = [];
@@ -537,10 +537,10 @@ async function longEntry(entry: Entry, input: Input, name: string): Promise<stri
 /**
  * Append the owner and group columns.
  *
- * @param {string[]} parts - Long-format columns.
- * @param {Awaited<ReturnType<typeof fs.lstat>>} stats - Entry stats.
- * @param {Input} input - Tool input.
- * @returns {Promise<void>} Resolves once the columns are appended.
+ * @param parts - Long-format columns.
+ * @param stats - Entry stats.
+ * @param input - Tool input.
+ * @returns Resolves once the columns are appended.
  */
 async function pushOwner(
   parts: string[],
@@ -557,9 +557,9 @@ async function pushOwner(
 /**
  * Resolve the owner column.
  *
- * @param {Awaited<ReturnType<typeof fs.lstat>>} stats - Entry stats.
- * @param {boolean} numeric - Whether to print the numeric id.
- * @returns {Promise<string>} Owner column.
+ * @param stats - Entry stats.
+ * @param numeric - Whether to print the numeric id.
+ * @returns Owner column.
  */
 async function ownerName(stats: Awaited<ReturnType<typeof fs.lstat>>, numeric: boolean): Promise<string> {
   return numeric ? String(num(stats.uid)) : await lookupUser(num(stats.uid));
@@ -568,9 +568,9 @@ async function ownerName(stats: Awaited<ReturnType<typeof fs.lstat>>, numeric: b
 /**
  * Resolve the group column.
  *
- * @param {Awaited<ReturnType<typeof fs.lstat>>} stats - Entry stats.
- * @param {boolean} numeric - Whether to print the numeric id.
- * @returns {Promise<string>} Group column.
+ * @param stats - Entry stats.
+ * @param numeric - Whether to print the numeric id.
+ * @returns Group column.
  */
 async function groupName(stats: Awaited<ReturnType<typeof fs.lstat>>, numeric: boolean): Promise<string> {
   return numeric ? String(num(stats.gid)) : await lookupGroup(num(stats.gid));
@@ -579,9 +579,9 @@ async function groupName(stats: Awaited<ReturnType<typeof fs.lstat>>, numeric: b
 /**
  * Render the allocated-block column.
  *
- * @param {Awaited<ReturnType<typeof fs.lstat>>} stats - Entry stats.
- * @param {Input} input - Tool input.
- * @returns {string} Block count column.
+ * @param stats - Entry stats.
+ * @param input - Tool input.
+ * @returns Block count column.
  */
 function blockSize(stats: Awaited<ReturnType<typeof fs.lstat>>, input: Input): string {
   return input.human === true
@@ -592,9 +592,9 @@ function blockSize(stats: Awaited<ReturnType<typeof fs.lstat>>, input: Input): s
 /**
  * Render the timestamp column.
  *
- * @param {Date} date - Modification time.
- * @param {Input} input - Tool input.
- * @returns {string} Timestamp column.
+ * @param date - Modification time.
+ * @param input - Tool input.
+ * @returns Timestamp column.
  */
 function formatTime(date: Date, input: Input): string {
   if (input.fullTime === true || input.timeStyle === "full-iso") {
@@ -612,10 +612,10 @@ function formatTime(date: Date, input: Input): string {
 /**
  * Render the quoted, classified and slash-decorated display name.
  *
- * @param {string} name - Entry name.
- * @param {Awaited<ReturnType<typeof fs.lstat>>} stats - Entry stats.
- * @param {Input} input - Tool input.
- * @returns {string} Display name.
+ * @param name - Entry name.
+ * @param stats - Entry stats.
+ * @param input - Tool input.
+ * @returns Display name.
  */
 function displayName(name: string, stats: Awaited<ReturnType<typeof fs.lstat>>, input: Input): string {
   const quoted: string = input.quote === true ? JSON.stringify(name) : name;
@@ -631,10 +631,10 @@ function displayName(name: string, stats: Awaited<ReturnType<typeof fs.lstat>>, 
 /**
  * Append the `-F` file type indicator.
  *
- * @param {string} name - Entry name.
- * @param {Awaited<ReturnType<typeof fs.lstat>>} stats - Entry stats.
- * @param {Input} input - Tool input.
- * @returns {string} Classified name.
+ * @param name - Entry name.
+ * @param stats - Entry stats.
+ * @param input - Tool input.
+ * @returns Classified name.
  */
 function classify(name: string, stats: Awaited<ReturnType<typeof fs.lstat>>, input: Input): string {
   if (input.classify !== true) return name;

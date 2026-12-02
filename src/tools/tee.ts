@@ -57,9 +57,9 @@ export const teeTool: ToolSpec<Input> = {
 };
 
 /**
- * @param {Input} input
- * @param {IO} io
- * @returns {Promise<Buffer>}
+ * @param input -
+ * @param io -
+ * @returns
  */
 async function teeData(input: Input, io: IO): Promise<Buffer> {
   if (input.content !== undefined) return Buffer.from(input.content, "utf8");
@@ -69,9 +69,9 @@ async function teeData(input: Input, io: IO): Promise<Buffer> {
 }
 
 /**
- * @param {RunContext} ctx
- * @param {string[]} paths
- * @returns {Promise<Target[]>}
+ * @param ctx -
+ * @param paths -
+ * @returns
  */
 async function resolveTargets(ctx: RunContext, paths: string[]): Promise<Target[]> {
   const targets: Target[] = [];
@@ -86,11 +86,11 @@ async function resolveTargets(ctx: RunContext, paths: string[]): Promise<Target[
 }
 
 /**
- * @param {RunContext} ctx
- * @param {Target[]} targets
- * @param {Buffer} data
- * @param {boolean} append
- * @returns {Promise<void>}
+ * @param ctx -
+ * @param targets -
+ * @param data -
+ * @param append -
+ * @returns
  */
 async function writeTargets(
   ctx: RunContext,

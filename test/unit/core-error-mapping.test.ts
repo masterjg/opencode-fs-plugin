@@ -26,8 +26,8 @@ const faults: Fault[] = vi.hoisted(() : Fault[] => []);
 /**
  * Creates an Error carrying a Node errno code.
  *
- * @param {string} code
- * @returns {Error}
+ * @param code -
+ * @returns
  */
 function errnoError(code: string): Error {
   const error: Error & { code?: string } = new Error(code);
@@ -38,9 +38,9 @@ function errnoError(code: string): Error {
 /**
  * Removes and returns the first pending fault that matches one call.
  *
- * @param {string} op
- * @param {readonly unknown[]} args
- * @returns {Fault | undefined}
+ * @param op -
+ * @param args -
+ * @returns
  */
 function takeFault(op: string, args: readonly unknown[]): Fault | undefined {
   const index: number = faults.findIndex((fault: Fault) : boolean => fault.op === op && (fault.path === undefined || matchesArg(fault.path, args)));
@@ -52,9 +52,9 @@ function takeFault(op: string, args: readonly unknown[]): Fault | undefined {
 /**
  * Reports whether any call argument mentions the fault's path fragment.
  *
- * @param {string} fragment
- * @param {readonly unknown[]} args
- * @returns {boolean}
+ * @param fragment -
+ * @param args -
+ * @returns
  */
 function matchesArg(fragment: string, args: readonly unknown[]): boolean {
   return args.some((arg: unknown) : boolean => String(arg).includes(fragment));
@@ -63,9 +63,9 @@ function matchesArg(fragment: string, args: readonly unknown[]): boolean {
 /**
  * Wraps one module function so an injected fault runs before the real call.
  *
- * @param {string} op
- * @param {FsFunction} original
- * @returns {FsFunction}
+ * @param op -
+ * @param original -
+ * @returns
  */
 function withFault(op: string, original: FsFunction): FsFunction {
   return (...args: readonly unknown[]) : unknown => {
@@ -103,7 +103,7 @@ afterEach(async () : Promise<void> => {
 /**
  * Creates a temporary root directory.
  *
- * @returns {Promise<string>}
+ * @returns
  */
 async function setup(): Promise<string> {
   const root: string = await makeRoot();
@@ -114,9 +114,9 @@ async function setup(): Promise<string> {
 /**
  * Writes a fixture file and returns its path.
  *
- * @param {string} file
- * @param {string} data
- * @returns {Promise<string>}
+ * @param file -
+ * @param data -
+ * @returns
  */
 async function writeFile(file: string, data: string): Promise<string> {
   await fs.writeFile(file, data);
@@ -278,7 +278,7 @@ describe("injected filesystem faults", () : void => {
     const dir: string = path.join(await setup(), "jobs");
     const manager: JobManager = new JobManager({ dir });
     try {
-      /** @returns {void} */
+      /** @returns */
       let release: (value: RenderedResult) => void = () : void => {
         return;
       };

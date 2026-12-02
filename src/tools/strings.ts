@@ -63,9 +63,9 @@ export const stringsTool: ToolSpec<Input> = {
 };
 
 /**
- * @param {Buffer} data
- * @param {number} minLength
- * @returns {string}
+ * @param data -
+ * @param minLength -
+ * @returns
  */
 function extract(data: Buffer, minLength: number): string {
   const text: string = data.toString("latin1");

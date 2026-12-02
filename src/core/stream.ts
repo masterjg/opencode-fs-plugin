@@ -6,8 +6,8 @@ import { FsError, fromErrno } from "./errors.js";
 /**
  * Reads files or stdin as an async chunk stream.
  *
- * @param {readonly string[]} paths
- * @returns {AsyncGenerator<Buffer>}
+ * @param paths -
+ * @returns
  */
 export async function* readFiles(paths: readonly string[]): AsyncGenerator<Buffer> {
   for (const file of paths) {
@@ -24,9 +24,9 @@ export async function* readFiles(paths: readonly string[]): AsyncGenerator<Buffe
  * Selects file or stdin input as an async stream.
  * @primary
  *
- * @param {readonly string[]} paths
- * @param {AsyncIterable<Buffer> | undefined} stdin
- * @returns {AsyncGenerator<Buffer>}
+ * @param paths -
+ * @param stdin -
+ * @returns
  */
 export async function* inputStream(
   paths: readonly string[],
@@ -43,8 +43,8 @@ export async function* inputStream(
 /**
  * Wraps one buffer as a single-chunk async iterable.
  *
- * @param {Buffer} data
- * @returns {AsyncIterable<Buffer>}
+ * @param data -
+ * @returns
  */
 export function singleChunk(data: Buffer): AsyncIterable<Buffer> {
   return {
@@ -64,9 +64,9 @@ export function singleChunk(data: Buffer): AsyncIterable<Buffer> {
 /**
  * Collects an async iterable into one buffer.
  *
- * @param {AsyncIterable<Buffer>} stream
- * @param {number} [limit]
- * @returns {Promise<Buffer>}
+ * @param stream -
+ * @param limit -
+ * @returns
  */
 export async function collect(
   stream: AsyncIterable<Buffer>,
@@ -88,8 +88,8 @@ export async function collect(
 /**
  * Splits an async text stream into lines.
  *
- * @param {AsyncIterable<Buffer>} stream
- * @returns {AsyncGenerator<{ text: string; newline: boolean }>}
+ * @param stream -
+ * @returns
  */
 export async function* lines(
   stream: AsyncIterable<Buffer>,
@@ -110,10 +110,10 @@ export async function* lines(
 /**
  * Writes a buffer or async stream to a file.
  *
- * @param {string} path
- * @param {AsyncIterable<Buffer> | Buffer} data
- * @param {boolean} [append]
- * @returns {Promise<void>}
+ * @param path -
+ * @param data -
+ * @param append -
+ * @returns
  */
 export async function writeAll(path: string, data: AsyncIterable<Buffer> | Buffer, append?: boolean): Promise<void> {
   let handle: Awaited<ReturnType<typeof fs.open>> | undefined;
@@ -134,8 +134,8 @@ export async function writeAll(path: string, data: AsyncIterable<Buffer> | Buffe
 /**
  * Converts text to a UTF-8 buffer.
  *
- * @param {string} text
- * @returns {Buffer}
+ * @param text -
+ * @returns
  */
 export function toBuffer(text: string): Buffer {
   return Buffer.from(text, "utf8");

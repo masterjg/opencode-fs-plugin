@@ -70,9 +70,9 @@ export const wcTool: ToolSpec<Input> = {
 };
 
 /**
- * @param {RunContext} ctx
- * @param {string[]} paths
- * @returns {Promise<Target[]>}
+ * @param ctx -
+ * @param paths -
+ * @returns
  */
 async function resolveTargets(ctx: RunContext, paths: string[]): Promise<Target[]> {
   const targets: Target[] = [];
@@ -91,9 +91,9 @@ async function resolveTargets(ctx: RunContext, paths: string[]): Promise<Target[
 }
 
 /**
- * @param {Target[]} targets
- * @param {IO} io
- * @returns {Promise<NamedCounts[]>}
+ * @param targets -
+ * @param io -
+ * @returns
  */
 async function measureTargets(targets: Target[], io: IO): Promise<NamedCounts[]> {
   if (targets.length === 0) {
@@ -107,8 +107,8 @@ async function measureTargets(targets: Target[], io: IO): Promise<NamedCounts[]>
 }
 
 /**
- * @param {NamedCounts[]} results
- * @returns {Counts}
+ * @param results -
+ * @returns
  */
 function sumCounts(results: NamedCounts[]): Counts {
   return results.reduce(
@@ -130,16 +130,16 @@ function sumCounts(results: NamedCounts[]): Counts {
 }
 
 /**
- * @param {Input} input
- * @returns {boolean}
+ * @param input -
+ * @returns
  */
 function wantsAny(input: Input): boolean {
   return input.lines === true || input.words === true || input.bytes === true || input.chars === true || input.maxLineLength === true;
 }
 
 /**
- * @param {Buffer} data
- * @returns {Counts}
+ * @param data -
+ * @returns
  */
 function count(data: Buffer): Counts {
   const text: string = data.toString("utf8");
@@ -156,10 +156,10 @@ function count(data: Buffer): Counts {
 }
 
 /**
- * @param {Counts} counts
- * @param {Input} input
- * @param {boolean} defaults
- * @returns {[boolean, number][]}
+ * @param counts -
+ * @param input -
+ * @param defaults -
+ * @returns
  */
 function columns(counts: Counts, input: Input, defaults: boolean): [boolean, number][] {
   return [
@@ -172,11 +172,11 @@ function columns(counts: Counts, input: Input, defaults: boolean): [boolean, num
 }
 
 /**
- * @param {Counts} counts
- * @param {string} name
- * @param {Input} input
- * @param {boolean} defaults
- * @returns {string}
+ * @param counts -
+ * @param name -
+ * @param input -
+ * @param defaults -
+ * @returns
  */
 function format(counts: Counts, name: string, input: Input, defaults: boolean): string {
   const values: number[] = [];

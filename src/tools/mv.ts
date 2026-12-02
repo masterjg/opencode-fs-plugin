@@ -98,9 +98,9 @@ type Limiter = <T>(fn: () => Promise<T>) => Promise<T>;
 /**
  * Resolve and stat every requested source.
  *
- * @param {RunContext} ctx - Run context.
- * @param {string[]} requestedSources - Requested source paths.
- * @returns {Promise<SourceEntry[]>} Resolved sources.
+ * @param ctx - Run context.
+ * @param requestedSources - Requested source paths.
+ * @returns Resolved sources.
  */
 async function resolveSources(ctx: RunContext, requestedSources: string[]): Promise<SourceEntry[]> {
   const sources: SourceEntry[] = [];
@@ -125,10 +125,10 @@ async function resolveSources(ctx: RunContext, requestedSources: string[]): Prom
 /**
  * Identify the referent of a source symlink.
  *
- * @param {RunContext} ctx - Run context.
- * @param {string} requested - Requested source path.
- * @param {Stats | BigIntStats} stats - Source stats.
- * @returns {Promise<{ dev: number; ino: number } | undefined>} Referent identity, if any.
+ * @param ctx - Run context.
+ * @param requested - Requested source path.
+ * @param stats - Source stats.
+ * @returns Referent identity, if any.
  */
 async function symlinkReferent(
   ctx: RunContext,
@@ -149,10 +149,10 @@ async function symlinkReferent(
 /**
  * Resolve the destination and decide how jobs join it.
  *
- * @param {RunContext} ctx - Run context.
- * @param {string} destination - Requested destination.
- * @param {number} count - Number of sources.
- * @returns {Promise<Destination>} Resolved destination.
+ * @param ctx - Run context.
+ * @param destination - Requested destination.
+ * @param count - Number of sources.
+ * @returns Resolved destination.
  */
 async function resolveDestination(ctx: RunContext, destination: string, count: number): Promise<Destination> {
   const destTarget: ResolvedTarget = await ctx.sandbox.resolveForCreate(destination);
@@ -166,8 +166,8 @@ async function resolveDestination(ctx: RunContext, destination: string, count: n
 /**
  * Check whether the destination is an existing directory.
  *
- * @param {string} full - Destination path.
- * @returns {Promise<boolean>} True for an existing directory.
+ * @param full - Destination path.
+ * @returns True for an existing directory.
  */
 async function destDirectory(full: string): Promise<boolean> {
   try {
@@ -181,10 +181,10 @@ async function destDirectory(full: string): Promise<boolean> {
 /**
  * Pair every source with its destination path.
  *
- * @param {SourceEntry[]} sources - Resolved sources.
- * @param {string} destFull - Resolved destination path.
- * @param {boolean} joinInto - Whether the destination is a directory to join.
- * @returns {Job[]} Planned jobs.
+ * @param sources - Resolved sources.
+ * @param destFull - Resolved destination path.
+ * @param joinInto - Whether the destination is a directory to join.
+ * @returns Planned jobs.
  */
 function buildJobs(sources: SourceEntry[], destFull: string, joinInto: boolean): Job[] {
   return sources.map((source: SourceEntry): Job => ({
@@ -198,8 +198,8 @@ function buildJobs(sources: SourceEntry[], destFull: string, joinInto: boolean):
 /**
  * Reject self-moves, moves into a subdirectory and referent collisions.
  *
- * @param {Job[]} jobs - Planned jobs.
- * @returns {Promise<void>} Resolves once every job is valid.
+ * @param jobs - Planned jobs.
+ * @returns Resolves once every job is valid.
  */
 async function validateJobs(jobs: Job[]): Promise<void> {
   for (const job of jobs) {
@@ -216,8 +216,8 @@ async function validateJobs(jobs: Job[]): Promise<void> {
 /**
  * Reject a source that resolves to the destination file itself.
  *
- * @param {Job} job - Planned job.
- * @returns {Promise<void>} Resolves when the paths differ.
+ * @param job - Planned job.
+ * @returns Resolves when the paths differ.
  */
 async function assertNotReferent(job: Job): Promise<void> {
   const destinationStats: Stats | BigIntStats | undefined = await lstatOptional(job.destination);
@@ -231,9 +231,9 @@ async function assertNotReferent(job: Job): Promise<void> {
 /**
  * Compare a source referent with the destination identity.
  *
- * @param {{ dev: number; ino: number } | undefined} referent - Source referent.
- * @param {Stats | BigIntStats | undefined} destinationStats - Destination stats.
- * @returns {boolean} True when both name the same file.
+ * @param referent - Source referent.
+ * @param destinationStats - Destination stats.
+ * @returns True when both name the same file.
  */
 function isSameFile(
   referent: { dev: number; ino: number } | undefined,
@@ -246,9 +246,9 @@ function isSameFile(
 /**
  * Assert read access to every source and write access to every destination.
  *
- * @param {RunContext} ctx - Run context.
- * @param {Job[]} jobs - Planned jobs.
- * @returns {Promise<void>} Resolves once the gate passes.
+ * @param ctx - Run context.
+ * @param jobs - Planned jobs.
+ * @returns Resolves once the gate passes.
  */
 async function assertJobAccess(ctx: RunContext, jobs: Job[]): Promise<void> {
   const entries: { target: ResolvedTarget; boundary: string; }[] = jobs.map((job: Job): { target: ResolvedTarget; boundary: string; } => ({
@@ -265,11 +265,11 @@ async function assertJobAccess(ctx: RunContext, jobs: Job[]): Promise<void> {
 /**
  * Move one job unless the clobber rules skip it.
  *
- * @param {RunContext} ctx - Run context.
- * @param {Job} job - Planned job.
- * @param {MoveOptions} input - Tool input.
- * @param {Limiter} limiter - Copy concurrency limiter.
- * @returns {Promise<boolean>} True when the source was moved.
+ * @param ctx - Run context.
+ * @param job - Planned job.
+ * @param input - Tool input.
+ * @param limiter - Copy concurrency limiter.
+ * @returns True when the source was moved.
  */
 async function moveOne(
   ctx: RunContext,
@@ -291,9 +291,9 @@ async function moveOne(
 /**
  * Apply the `-n` and `-u` skip rules.
  *
- * @param {Job} job - Planned job.
- * @param {MoveOptions} input - Tool input.
- * @returns {Promise<boolean>} True when the job must be skipped.
+ * @param job - Planned job.
+ * @param input - Tool input.
+ * @returns True when the job must be skipped.
  */
 async function shouldSkip(job: Job, input: MoveOptions): Promise<boolean> {
   if (!(await exists(job.destination))) return false;
@@ -306,11 +306,11 @@ async function shouldSkip(job: Job, input: MoveOptions): Promise<boolean> {
 /**
  * Rename one job, falling back to copy-then-remove across devices.
  *
- * @param {RunContext} ctx - Run context.
- * @param {Job} job - Planned job.
- * @param {MoveOptions} input - Tool input.
- * @param {Limiter} limiter - Copy concurrency limiter.
- * @returns {Promise<void>} Resolves once the source is gone.
+ * @param ctx - Run context.
+ * @param job - Planned job.
+ * @param input - Tool input.
+ * @param limiter - Copy concurrency limiter.
+ * @returns Resolves once the source is gone.
  */
 async function transfer(
   ctx: RunContext,
@@ -335,11 +335,11 @@ async function transfer(
 /**
  * Copy one job and remove the source after a cross-device failure.
  *
- * @param {RunContext} ctx - Run context.
- * @param {Job} job - Planned job.
- * @param {MoveOptions} input - Tool input.
- * @param {Limiter} limiter - Copy concurrency limiter.
- * @returns {Promise<void>} Resolves once the destination is complete and the source removed.
+ * @param ctx - Run context.
+ * @param job - Planned job.
+ * @param input - Tool input.
+ * @param limiter - Copy concurrency limiter.
+ * @returns Resolves once the destination is complete and the source removed.
  */
 async function crossDevice(
   ctx: RunContext,
@@ -388,10 +388,10 @@ async function crossDevice(
 /**
  * Render the verbose move report.
  *
- * @param {Job[]} jobs - Planned jobs.
- * @param {string[]} moved - Moved source paths.
- * @param {boolean} verbose - Whether the report is enabled.
- * @returns {string} Report lines.
+ * @param jobs - Planned jobs.
+ * @param moved - Moved source paths.
+ * @param verbose - Whether the report is enabled.
+ * @returns Report lines.
  */
 function verboseOutput(jobs: Job[], moved: string[], verbose: boolean): string {
   if (!verbose) return "";
@@ -402,16 +402,16 @@ function verboseOutput(jobs: Job[], moved: string[], verbose: boolean): string {
 }
 
 /**
- * @param {string} target
- * @returns {Promise<boolean>}
+ * @param target -
+ * @returns
  */
 async function exists(target: string): Promise<boolean> {
   return (await lstatOptional(target)) !== undefined;
 }
 
 /**
- * @param {string} target
- * @returns {Promise<Awaited<ReturnType<typeof fs.lstat>> | undefined>}
+ * @param target -
+ * @returns
  */
 async function lstatOptional(target: string): Promise<Awaited<ReturnType<typeof fs.lstat>> | undefined> {
   try {

@@ -97,7 +97,7 @@ export class RelayControlServer {
 
   /**
    *
-   * @param {RelayControlOptions} options
+   * @param options -
    */
   constructor(options: RelayControlOptions) {
     this.runId = normalizeRunId(options.runId);
@@ -128,7 +128,7 @@ export class RelayControlServer {
 
   /** Number of decisions currently awaiting a permission result.
    *
-   * @returns {number}
+   * @returns
    */
   get pendingCount(): number {
     return this.session === undefined ? 0 : this.session.active.size;
@@ -136,7 +136,7 @@ export class RelayControlServer {
 
   /** Number of recent completed ids kept to reject a replay.
    *
-   * @returns {number}
+   * @returns
    */
   get decidedCount(): number {
     return this.session === undefined ? 0 : this.session.decided.size;
@@ -144,7 +144,7 @@ export class RelayControlServer {
 
   /** Create the private directory, bind the socket, and begin listening.
    *
-   * @returns {Promise<string>}
+   * @returns
    */
   async start(): Promise<string> {
     if (this.started) {
@@ -162,7 +162,7 @@ export class RelayControlServer {
       this.server = server;
       await new Promise<void>((resolve: (value: void | PromiseLike<void>) => void, reject: (reason?: unknown) => void) : void => {
         /**
-         * @param {Error} error
+         * @param error -
          */
         const onError: (error: Error) => void = (error: Error): void => {
           reject(error);
@@ -198,7 +198,7 @@ export class RelayControlServer {
 
   /** Stop listening, close the control link, and remove the socket directory.
    *
-   * @returns {Promise<void>}
+   * @returns
    */
   async close(): Promise<void> {
     if (!this.started) return;
@@ -218,7 +218,7 @@ export class RelayControlServer {
 
   /**
    *
-   * @param {net.Socket} socket
+   * @param socket -
    */
   private accept(socket: net.Socket): void {
     if (this.connected) {
@@ -252,8 +252,8 @@ export class RelayControlServer {
 
   /**
    *
-   * @param {ControlSession} session
-   * @param {Buffer} chunk
+   * @param session -
+   * @param chunk -
    */
   private onData(session: ControlSession, chunk: Buffer): void {
     try {
@@ -268,8 +268,8 @@ export class RelayControlServer {
 
   /**
    *
-   * @param {ControlSession} session
-   * @param {Buffer} payload
+   * @param session -
+   * @param payload -
    */
   private dispatch(session: ControlSession, payload: Buffer): void {
     const type: number = payload.readUInt8(0);
@@ -286,8 +286,8 @@ export class RelayControlServer {
 
   /**
    *
-   * @param {ControlSession} session
-   * @param {Buffer} payload
+   * @param session -
+   * @param payload -
    */
   private onHello(session: ControlSession, payload: Buffer): void {
     const hello: RelayHello = decodeHello(payload);
@@ -304,8 +304,8 @@ export class RelayControlServer {
 
   /**
    *
-   * @param {ControlSession} session
-   * @param {Buffer} payload
+   * @param session -
+   * @param payload -
    */
   private onRequest(session: ControlSession, payload: Buffer): void {
     if (!session.hello) {
@@ -341,9 +341,9 @@ export class RelayControlServer {
 
   /**
    *
-   * @param {ControlSession} session
-   * @param {RelayDecisionRequest} request
-   * @returns {Promise<void>}
+   * @param session -
+   * @param request -
+   * @returns
    */
   private async evaluate(session: ControlSession, request: RelayDecisionRequest): Promise<void> {
     try {
@@ -366,10 +366,10 @@ export class RelayControlServer {
 
   /**
    *
-   * @param {ControlSession} session
-   * @param {bigint} id
-   * @param {RelayVerdict} verdict
-   * @param {string} reason
+   * @param session -
+   * @param id -
+   * @param verdict -
+   * @param reason -
    */
   private settle(session: ControlSession, id: bigint, verdict: RelayVerdict, reason: string): void {
     const pending: PendingDecision | undefined = session.active.get(id);
@@ -395,7 +395,7 @@ export class RelayControlServer {
 
   /**
    *
-   * @param {ControlSession} session
+   * @param session -
    */
   private endSession(session: ControlSession): void {
     if (session.closed) return;
@@ -410,8 +410,8 @@ export class RelayControlServer {
 }
 
 /**
- * @param {bigint} runId
- * @returns {bigint}
+ * @param runId -
+ * @returns
  */
 function normalizeRunId(runId: bigint): bigint {
   if (runId < 0n || runId > 0xffff_ffff_ffff_ffffn) {
@@ -421,12 +421,12 @@ function normalizeRunId(runId: bigint): bigint {
 }
 
 /**
- * @param {number | undefined} value
- * @param {number} fallback
- * @param {number} min
- * @param {number} max
- * @param {string} name
- * @returns {number}
+ * @param value -
+ * @param fallback -
+ * @param min -
+ * @param max -
+ * @param name -
+ * @returns
  */
 function integerOption(
   value: number | undefined,
@@ -443,8 +443,8 @@ function integerOption(
 }
 
 /**
- * @param {unknown} error
- * @returns {string}
+ * @param error -
+ * @returns
  */
 function denyReason(error: unknown): string {
   const text: string = errorMessage(error).trim();

@@ -36,10 +36,10 @@ export interface PermissionEntry {
 export class PermissionGate {
   /**
    *
-   * @param {PermissionContext} context
-   * @param {string} action
-   * @param {(full: string) => string} sandboxResource
-   * @param {PermissionAssert} assertPermission
+   * @param context -
+   * @param action -
+   * @param sandboxResource -
+   * @param assertPermission -
    */
   constructor(
     private readonly context: PermissionContext,
@@ -54,8 +54,8 @@ export class PermissionGate {
    * exact resources, so "allow always" never widens a specific host or path to
    * every resource of the action.
    *
-   * @param {readonly string[]} resources
-   * @returns {Promise<void>}
+   * @param resources -
+   * @returns
    */
   async assertTrusted(resources: readonly string[]): Promise<void> {
     await this.assertAction(resources.length === 0 ? ["*"] : [...resources]);
@@ -63,8 +63,8 @@ export class PermissionGate {
 
   /**
    *
-   * @param {readonly PermissionEntry[]} entries
-   * @returns {Promise<void>}
+   * @param entries -
+   * @returns
    */
   async assert(entries: readonly PermissionEntry[]): Promise<void> {
     if (entries.length === 0) {
@@ -88,8 +88,8 @@ export class PermissionGate {
    * Assert only the external_directory boundary for targets outside the
    * project, without asserting this gate's action on their paths.
    *
-   * @param {readonly PermissionEntry[]} entries
-   * @returns {Promise<void>}
+   * @param entries -
+   * @returns
    */
   async assertExternal(entries: readonly PermissionEntry[]): Promise<void> {
     const external: PermissionEntry[] = entries.filter((entry: PermissionEntry) : boolean => entry.target.outside);
@@ -117,8 +117,8 @@ export class PermissionGate {
    * stays as narrow as the request. The only wildcard is the explicit `*` the
    * caller asked for (an empty-call default or a supplied wildcard).
    *
-   * @param {string[]} resources
-   * @returns {Promise<void>}
+   * @param resources -
+   * @returns
    */
   private async assertAction(resources: string[]): Promise<void> {
     await this.assertPermission({
@@ -132,7 +132,7 @@ export class PermissionGate {
   /**
    *
    *
-   * @returns {{ sessionID: string; agent: string; source: { type: "tool"; messageID: string; id: string; }; }}
+   * @returns
    */
   private base(): { sessionID: string; agent: string; source: { type: "tool"; messageID: string; id: string; }; } {
     return {
@@ -148,8 +148,8 @@ export class PermissionGate {
 
   /**
    *
-   * @param {string} dir
-   * @returns {Promise<string>}
+   * @param dir -
+   * @returns
    */
   private async projectRootOf(dir: string): Promise<string> {
     let current: string = dir;
@@ -171,16 +171,16 @@ export class PermissionGate {
 }
 
 /**
- * @param {string} value
- * @returns {string}
+ * @param value -
+ * @returns
  */
 function slash(value: string): string {
   return value.split(path.sep).join("/");
 }
 
 /**
- * @param {string[]} values
- * @returns {string[]}
+ * @param values -
+ * @returns
  */
 function unique(values: string[]): string[] {
   return [...new Set(values)];

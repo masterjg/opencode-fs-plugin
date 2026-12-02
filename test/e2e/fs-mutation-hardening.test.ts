@@ -68,7 +68,7 @@ afterEach(async () : Promise<void> => {
 /**
  * Creates a sandbox and a directory outside it.
  *
- * @returns {Promise<{ root: string; outside: string; sb: Sandbox }>}
+ * @returns
  */
 async function setup(): Promise<{ root: string; outside: string; sb: Sandbox }> {
   const root: string = await makeRoot();
@@ -84,8 +84,8 @@ async function setup(): Promise<{ root: string; outside: string; sb: Sandbox }> 
 /**
  * Builds a per-process unique fixture name.
  *
- * @param {string} label
- * @returns {string}
+ * @param label -
+ * @returns
  */
 function unique(label: string): string {
   return `${label}-${process.pid}-${Math.random().toString(36).slice(2)}`;
@@ -501,8 +501,8 @@ describe("cp destination hardening", () : void => {
 /**
  * Builds a branching synthetic tree and returns its entry count.
  *
- * @param {string} root
- * @returns {Promise<number>}
+ * @param root -
+ * @returns
  */
 async function makeSyntheticTree(root: string): Promise<number> {
   const branches: number = 8;

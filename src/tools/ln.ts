@@ -74,8 +74,8 @@ export const lnTool: ToolSpec<Input> = {
 /**
  * Check whether the destination is an existing directory.
  *
- * @param {string} full - Destination path.
- * @returns {Promise<boolean>} True for an existing directory.
+ * @param full - Destination path.
+ * @returns True for an existing directory.
  */
 async function isDirectory(full: string): Promise<boolean> {
   try {
@@ -89,12 +89,12 @@ async function isDirectory(full: string): Promise<boolean> {
 /**
  * Create one link and return its path.
  *
- * @param {RunContext} ctx - Run context.
- * @param {string} requested - Requested source path.
- * @param {string} destFull - Resolved destination path.
- * @param {boolean} joinInto - Whether the destination is a directory to join.
- * @param {LinkOptions} input - Tool input.
- * @returns {Promise<string>} Created link path.
+ * @param ctx - Run context.
+ * @param requested - Requested source path.
+ * @param destFull - Resolved destination path.
+ * @param joinInto - Whether the destination is a directory to join.
+ * @param input - Tool input.
+ * @returns Created link path.
  */
 async function createLink(
   ctx: RunContext,
@@ -135,11 +135,11 @@ async function createLink(
 /**
  * Build the symbolic target text for one source.
  *
- * @param {RunContext} ctx - Run context.
- * @param {string} requested - Requested source path.
- * @param {string} linkFull - Resolved link path.
- * @param {LinkOptions} input - Tool input.
- * @returns {LinkSource} Symbolic target text without extra permission entries.
+ * @param ctx - Run context.
+ * @param requested - Requested source path.
+ * @param linkFull - Resolved link path.
+ * @param input - Tool input.
+ * @returns Symbolic target text without extra permission entries.
  */
 function symbolicSource(
   ctx: RunContext,
@@ -156,10 +156,10 @@ function symbolicSource(
 /**
  * Resolve a hard-link source and its permission entry.
  *
- * @param {RunContext} ctx - Run context.
- * @param {string} requested - Requested source path.
- * @param {boolean} noDereference - Whether a symlink is linked itself.
- * @returns {Promise<LinkSource>} Source path and permission entry.
+ * @param ctx - Run context.
+ * @param requested - Requested source path.
+ * @param noDereference - Whether a symlink is linked itself.
+ * @returns Source path and permission entry.
  */
 async function hardLinkSource(
   ctx: RunContext,
@@ -178,8 +178,8 @@ async function hardLinkSource(
 /**
  * Remove an existing link target when forcing.
  *
- * @param {string} full - Link path.
- * @returns {Promise<void>} Resolves once the path is gone or was already missing.
+ * @param full - Link path.
+ * @returns Resolves once the path is gone or was already missing.
  */
 async function removeExisting(full: string): Promise<void> {
   try {
@@ -192,10 +192,10 @@ async function removeExisting(full: string): Promise<void> {
 /**
  * Create the symbolic or hard link.
  *
- * @param {string} linkFull - Resolved link path.
- * @param {string} text - Link target text.
- * @param {boolean} symbolic - Whether to create a symbolic link.
- * @returns {Promise<void>} Resolves once the link exists.
+ * @param linkFull - Resolved link path.
+ * @param text - Link target text.
+ * @param symbolic - Whether to create a symbolic link.
+ * @returns Resolves once the link exists.
  */
 async function makeLink(
   linkFull: string,

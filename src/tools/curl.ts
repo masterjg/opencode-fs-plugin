@@ -116,7 +116,7 @@ class PermissionDenied extends Error {
   /**
    * Constructor.
    *
-   * @param {unknown} original
+   * @param original -
    */
   constructor(readonly original: unknown) {
     super(errorMessage(original));
@@ -132,12 +132,12 @@ class PermissionDenied extends Error {
  * instead of being stripped or forwarded. An HTTPS to HTTP downgrade is always
  * refused. The input object is never mutated.
  *
- * @param {Record<string, string>} headers
- * @param {URL} from
- * @param {URL} to
- * @param {string} method
- * @param {boolean} hasBody
- * @returns {Record<string, string>}
+ * @param headers -
+ * @param from -
+ * @param to -
+ * @param method -
+ * @param hasBody -
+ * @returns
  */
 export function headersForRedirect(
   headers: Record<string, string>,
@@ -166,10 +166,10 @@ export function headersForRedirect(
 }
 
 /**
- * @param {URL} from
- * @param {URL} to
- * @param {boolean} hasBody
- * @param {string} method
+ * @param from -
+ * @param to -
+ * @param hasBody -
+ * @param method -
  */
 function assertCrossOriginRedirect(from: URL, to: URL, hasBody: boolean, method: string): void {
   // Checks run in the original refusal order: downgrade, credentials, body,
@@ -193,8 +193,8 @@ function assertCrossOriginRedirect(from: URL, to: URL, hasBody: boolean, method:
 }
 
 /**
- * @param {boolean} blocked
- * @param {string} message
+ * @param blocked -
+ * @param message -
  */
 function rejectIf(blocked: boolean, message: string): void {
   if (blocked) throw new FsError(message, "unsupported");
@@ -307,8 +307,8 @@ interface Metadata {
 }
 
 /**
- * @param {Input} input
- * @returns {Method}
+ * @param input -
+ * @returns
  */
 function resolveMethod(input: Input): Method {
   if (input.body !== undefined && input.json !== undefined) {
@@ -320,8 +320,8 @@ function resolveMethod(input: Input): Method {
 }
 
 /**
- * @param {Method} method
- * @param {boolean} body
+ * @param method -
+ * @param body -
  */
 function assertMethodAcceptsBody(method: Method, body: boolean): void {
   if (body && (method === "GET" || method === "HEAD")) {
@@ -333,9 +333,9 @@ function assertMethodAcceptsBody(method: Method, body: boolean): void {
  * Resolves the request body. A JSON body is serialized and, unless the caller
  * already set one, declares its own content type.
  *
- * @param {Input} input
- * @param {Record<string, string>} headers
- * @returns {string | undefined}
+ * @param input -
+ * @param headers -
+ * @returns
  */
 function applyJsonBody(input: Input, headers: Record<string, string>): string | undefined {
   if (input.json === undefined) return input.body;
@@ -350,10 +350,10 @@ function applyJsonBody(input: Input, headers: Record<string, string>): string | 
  * reports. A permission denial is rethrown unchanged so the host propagates it
  * instead of rendering `io`.
  *
- * @param {AbortController} controller
- * @param {() => boolean} isTimedOut
- * @param {number} timeoutMs
- * @returns {(error: unknown) => FsError}
+ * @param controller -
+ * @param isTimedOut -
+ * @param timeoutMs -
+ * @returns
  */
 function createErrorMapper(
   controller: AbortController,
@@ -374,13 +374,13 @@ function createErrorMapper(
 }
 
 /**
- * @param {Input} input
- * @param {Method} method
- * @param {Record<string, string>} headers
- * @param {string | undefined} body
- * @param {AbortController} controller
- * @param {(error: unknown) => FsError} mapError
- * @returns {RequestOptions}
+ * @param input -
+ * @param method -
+ * @param headers -
+ * @param body -
+ * @param controller -
+ * @param mapError -
+ * @returns
  */
 function requestOptions(
   input: Input,
@@ -402,12 +402,12 @@ function requestOptions(
 }
 
 /**
- * @param {Response} response
- * @param {number} status
- * @param {string} finalUrl
- * @param {Input} input
- * @param {(error: unknown) => FsError} mapError
- * @returns {Promise<void>}
+ * @param response -
+ * @param status -
+ * @param finalUrl -
+ * @param input -
+ * @param mapError -
+ * @returns
  */
 async function assertHttpStatus(
   response: Response,
@@ -433,14 +433,14 @@ async function assertHttpStatus(
 }
 
 /**
- * @param {RunContext} ctx
- * @param {string} output
- * @param {Input} input
- * @param {Response} response
- * @param {Checksum | undefined} checksum
- * @param {Metadata} metadata
- * @param {(error: unknown) => FsError} mapError
- * @returns {Promise<ToolResult>}
+ * @param ctx -
+ * @param output -
+ * @param input -
+ * @param response -
+ * @param checksum -
+ * @param metadata -
+ * @param mapError -
+ * @returns
  */
 async function downloadResult(
   ctx: RunContext,
@@ -476,12 +476,12 @@ async function downloadResult(
 }
 
 /**
- * @param {Response} response
- * @param {number | undefined} maxBytes
- * @param {Checksum | undefined} checksum
- * @param {Metadata} metadata
- * @param {(error: unknown) => FsError} mapError
- * @returns {Promise<ToolResult>}
+ * @param response -
+ * @param maxBytes -
+ * @param checksum -
+ * @param metadata -
+ * @param mapError -
+ * @returns
  */
 async function collectedResult(
   response: Response,
@@ -519,10 +519,10 @@ interface RequestOptions {
 }
 
 /**
- * @param {Parameters<ToolSpec<Input>["run"]>[0]} ctx
- * @param {URL} url
- * @param {RequestOptions} options
- * @returns {Promise<{ response: Response; finalUrl: string }>}
+ * @param ctx -
+ * @param url -
+ * @param options -
+ * @returns
  */
 async function request(
   ctx: Parameters<ToolSpec<Input>["run"]>[0],
@@ -589,8 +589,8 @@ async function request(
 }
 
 /**
- * @param {Response} response
- * @returns {null | string}
+ * @param response -
+ * @returns
  */
 function redirectLocation(response: Response): string | null {
   const location: string | null = response.headers.get("location");
@@ -599,10 +599,10 @@ function redirectLocation(response: Response): string | null {
 }
 
 /**
- * @param {Response} response
- * @param {number} redirects
- * @param {number} maxRedirects
- * @returns {Promise<void>}
+ * @param response -
+ * @param redirects -
+ * @param maxRedirects -
+ * @returns
  */
 async function assertRedirectBudget(
   response: Response,
@@ -615,10 +615,10 @@ async function assertRedirectBudget(
 }
 
 /**
- * @param {string} location
- * @param {URL} current
- * @param {(error: unknown) => FsError} mapError
- * @returns {URL}
+ * @param location -
+ * @param current -
+ * @param mapError -
+ * @returns
  */
 function nextRedirectUrl(
   location: string,
@@ -633,10 +633,10 @@ function nextRedirectUrl(
 }
 
 /**
- * @param {number} status
- * @param {string} method
- * @param {string | undefined} body
- * @returns {{ method: string; body: string | undefined }}
+ * @param status -
+ * @param method -
+ * @param body -
+ * @returns
  */
 function redirectRewrite(
   status: number,
@@ -659,11 +659,11 @@ interface Downloaded extends Collected {
 }
 
 /**
- * @param {Response} response
- * @param {number | undefined} maxBytes
- * @param {Checksum | undefined} checksum
- * @param {(error: unknown) => FsError} mapError
- * @returns {Promise<Collected>}
+ * @param response -
+ * @param maxBytes -
+ * @param checksum -
+ * @param mapError -
+ * @returns
  */
 async function collectBody(
   response: Response,
@@ -687,12 +687,12 @@ async function collectBody(
 }
 
 /**
- * @param {string} full
- * @param {Response} response
- * @param {number | undefined} maxBytes
- * @param {Checksum | undefined} checksum
- * @param {(error: unknown) => FsError} mapError
- * @returns {Promise<Downloaded>}
+ * @param full -
+ * @param response -
+ * @param maxBytes -
+ * @param checksum -
+ * @param mapError -
+ * @returns
  */
 async function download(
   full: string,
@@ -750,9 +750,9 @@ interface WriteHandle {
  * buffer in one call; keep going until the chunk is complete and fail on a
  * zero-progress write rather than silently truncating the download.
  *
- * @param {WriteHandle} handle
- * @param {Buffer} chunk
- * @returns {Promise<void>}
+ * @param handle -
+ * @param chunk -
+ * @returns
  */
 export async function writeChunkFully(handle: WriteHandle, chunk: Buffer): Promise<void> {
   let offset: number = 0;
@@ -770,8 +770,8 @@ export async function writeChunkFully(handle: WriteHandle, chunk: Buffer): Promi
 }
 
 /**
- * @param {Checksum | undefined} checksum
- * @returns {Hashers}
+ * @param checksum -
+ * @returns
  */
 function makeHashers(checksum: Checksum | undefined): Hashers {
   const sha256: crypto.Hash = crypto.createHash("sha256");
@@ -799,9 +799,9 @@ function makeHashers(checksum: Checksum | undefined): Hashers {
 }
 
 /**
- * @param {Response} response
- * @param {(error: unknown) => FsError} mapError
- * @returns {AsyncGenerator<Buffer>}
+ * @param response -
+ * @param mapError -
+ * @returns
  */
 async function* bodyChunks(
   response: Response,
@@ -819,10 +819,10 @@ async function* bodyChunks(
 }
 
 /**
- * @param {Response} response
- * @param {number} limit
- * @param {(error: unknown) => FsError} mapError
- * @returns {Promise<string>}
+ * @param response -
+ * @param limit -
+ * @param mapError -
+ * @returns
  */
 async function readSnippet(
   response: Response,
@@ -841,8 +841,8 @@ async function readSnippet(
 }
 
 /**
- * @param {string} value
- * @returns {URL}
+ * @param value -
+ * @returns
  */
 function parseUrl(value: string): URL {
   let url: URL;
@@ -858,8 +858,8 @@ function parseUrl(value: string): URL {
 }
 
 /**
- * @param {string} value
- * @returns {Checksum}
+ * @param value -
+ * @returns
  */
 function parseChecksum(value: string): Checksum {
   const match: RegExpExecArray | null = /^(?:(md5|sha1|sha256|sha512):)?([0-9a-fA-F]+)$/.exec(value.trim());

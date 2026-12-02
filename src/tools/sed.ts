@@ -79,8 +79,8 @@ export const sedTool: ToolSpec<Input> = {
 };
 
 /**
- * @param {Input} input
- * @returns {string[]}
+ * @param input -
+ * @returns
  */
 function collectScripts(input: Input): string[] {
   return [input.script, ...expressionsFrom(input)].filter(
@@ -89,9 +89,9 @@ function collectScripts(input: Input): string[] {
 }
 
 /**
- * @param {RunContext} ctx
- * @param {string[]} paths
- * @returns {Promise<Target[]>}
+ * @param ctx -
+ * @param paths -
+ * @returns
  */
 async function resolveTargets(ctx: RunContext, paths: string[]): Promise<Target[]> {
   const targets: Target[] = [];
@@ -110,10 +110,10 @@ async function resolveTargets(ctx: RunContext, paths: string[]): Promise<Target[
 }
 
 /**
- * @param {Target[]} targets
- * @param {Substitution[]} substitutions
- * @param {boolean} quiet
- * @returns {Promise<void>}
+ * @param targets -
+ * @param substitutions -
+ * @param quiet -
+ * @returns
  */
 async function rewriteInPlace(targets: Target[], substitutions: Substitution[], quiet: boolean): Promise<void> {
   for (const target of targets) {
@@ -138,9 +138,9 @@ async function rewriteInPlace(targets: Target[], substitutions: Substitution[], 
 /**
  * Parses one sed substitution expression.
  *
- * @param {string} script
- * @param {boolean} extended
- * @returns {Substitution}
+ * @param script -
+ * @param extended -
+ * @returns
  */
 function parseSubstitution(script: string, extended: boolean): Substitution {
   if (!script.startsWith("s") || script.length < 4) {
@@ -163,9 +163,9 @@ function parseSubstitution(script: string, extended: boolean): Substitution {
 }
 
 /**
- * @param {string} script
- * @param {string} delimiter
- * @returns {string[]}
+ * @param script -
+ * @param delimiter -
+ * @returns
  */
 function splitParts(script: string, delimiter: string): string[] {
   const parts: string[] = [];
@@ -186,28 +186,28 @@ function splitParts(script: string, delimiter: string): string[] {
 }
 
 /**
- * @param {string} pattern
- * @param {string} flags
- * @param {boolean} extended
- * @returns {RegExp}
+ * @param pattern -
+ * @param flags -
+ * @param extended -
+ * @returns
  */
 function buildPattern(pattern: string, flags: string, extended: boolean): RegExp {
   return new RegExp(pattern, `${extended ? "" : ""}${flags.includes("i") ? "i" : ""}g`);
 }
 
 /**
- * @param {string} value
- * @returns {string}
+ * @param value -
+ * @returns
  */
 function toJsReplacement(value: string): string {
   return value.replaceAll("&", "$&").replaceAll(/\\(\d)/g, "$$$1");
 }
 
 /**
- * @param {string} text
- * @param {Substitution[]} substitutions
- * @param {boolean} quiet
- * @returns {string}
+ * @param text -
+ * @param substitutions -
+ * @param quiet -
+ * @returns
  */
 function transform(text: string, substitutions: Substitution[], quiet: boolean): string {
   const trailing: boolean = text.endsWith("\n");
@@ -227,9 +227,9 @@ function transform(text: string, substitutions: Substitution[], quiet: boolean):
 }
 
 /**
- * @param {string} line
- * @param {Substitution} substitution
- * @returns {string}
+ * @param line -
+ * @param substitution -
+ * @returns
  */
 function applySubstitution(line: string, substitution: Substitution): string {
   return substitution.global
@@ -238,17 +238,17 @@ function applySubstitution(line: string, substitution: Substitution): string {
 }
 
 /**
- * @param {string[]} output
- * @param {boolean} trailing
- * @returns {string}
+ * @param output -
+ * @param trailing -
+ * @returns
  */
 function joinOutput(output: string[], trailing: boolean): string {
   return output.join("\n") + (trailing ? "\n" : "");
 }
 
 /**
- * @param {AsyncIterable<Buffer>} stream
- * @returns {Promise<string>}
+ * @param stream -
+ * @returns
  */
 async function collectText(stream: AsyncIterable<Buffer>): Promise<string> {
   let text: string = "";

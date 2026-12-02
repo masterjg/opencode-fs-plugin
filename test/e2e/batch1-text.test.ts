@@ -22,7 +22,7 @@ afterEach(async () : Promise<void> => {
 /**
  * Creates an empty sandbox.
  *
- * @returns {Promise<{ root: string; sb: Sandbox; }>}
+ * @returns
  */
 async function setup(): Promise<{ root: string; sb: Sandbox; }> {
   const root: string = await makeRoot("fs-batch1-text-");
@@ -33,8 +33,8 @@ async function setup(): Promise<{ root: string; sb: Sandbox; }> {
 /**
  * Wraps text as a tool stdin stream.
  *
- * @param {string} text
- * @returns {{ stdin: AsyncGenerator<Buffer<ArrayBuffer>, void, unknown>; }}
+ * @param text -
+ * @returns
  */
 const stdin: (text: string) => { stdin: AsyncGenerator<Buffer<ArrayBuffer>, void, unknown>; } = (text: string): { stdin: AsyncGenerator<Buffer<ArrayBuffer>, void, unknown>; } => ({
   stdin: (async function* (): AsyncGenerator<Buffer<ArrayBuffer>, void, unknown> {

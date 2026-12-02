@@ -51,8 +51,8 @@ export const dateTool: ToolSpec<Input> = {
 };
 
 /**
- * @param {string | undefined} value
- * @returns {Date}
+ * @param value -
+ * @returns
  */
 function parseDate(value: string | undefined): Date {
   if (value === undefined) return new Date();
@@ -66,8 +66,8 @@ function parseDate(value: string | undefined): Date {
 /**
  * Formats a date as a local ISO string.
  *
- * @param {Date} date
- * @returns {string}
+ * @param date -
+ * @returns
  */
 export function localIso(date: Date): string {
   const offset: number = -date.getTimezoneOffset();

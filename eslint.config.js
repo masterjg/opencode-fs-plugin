@@ -2,6 +2,7 @@ import js from "@eslint/js";
 import jsdoc from "eslint-plugin-jsdoc";
 import n from "eslint-plugin-n";
 import unicorn from "eslint-plugin-unicorn";
+import tsdoc from "eslint-plugin-tsdoc";
 import tseslint from "typescript-eslint";
 import { defineConfig } from "eslint/config";
 import { dirname } from "node:path";
@@ -55,9 +56,9 @@ export default defineConfig([
     rules: {
       "jsdoc/check-alignment": "error",
       "jsdoc/check-indentation": "error",
-      "jsdoc/check-param-names": "error",
+      "jsdoc/check-param-names": "off",
       "jsdoc/check-tag-names": ["error", { definedTags: ["primary", "public"] }],
-      "jsdoc/check-types": "error",
+      "jsdoc/check-types": "off",
       "jsdoc/require-jsdoc": [
         "error",
         {
@@ -82,10 +83,17 @@ export default defineConfig([
         "error",
         { checkDestructured: false, checkDestructuredRoots: false },
       ],
-      "jsdoc/require-param-type": "error",
+      "jsdoc/require-param-type": "off",
       "jsdoc/require-returns": "error",
-      "jsdoc/require-returns-type": "error",
-      "jsdoc/valid-types": "error",
+      "jsdoc/require-returns-type": "off",
+      "jsdoc/valid-types": "off",
+    },
+  },
+  {
+    files: ["src/**/*.ts", "test/**/*.ts", "scripts/**/*.mjs", "*.config.js", "*.config.ts"],
+    plugins: { tsdoc },
+    rules: {
+      "tsdoc/syntax": "error",
     },
   },
   {

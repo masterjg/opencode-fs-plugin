@@ -79,9 +79,9 @@ export const chmodTool: ToolSpec<Input> = {
 };
 
 /**
- * @param {RunContext} ctx
- * @param {ChmodOptions} input
- * @returns {Promise<number | undefined>}
+ * @param ctx -
+ * @param input -
+ * @returns
  */
 async function referenceModeFor(ctx: RunContext, input: ChmodOptions): Promise<number | undefined> {
   if (input.reference === undefined) return undefined;
@@ -92,10 +92,10 @@ async function referenceModeFor(ctx: RunContext, input: ChmodOptions): Promise<n
 }
 
 /**
- * @param {RunContext} ctx
- * @param {string} requested
- * @param {ChmodOptions} input
- * @returns {Promise<ModeTarget[]>}
+ * @param ctx -
+ * @param requested -
+ * @param input -
+ * @returns
  */
 async function modeTargets(ctx: RunContext, requested: string, input: ChmodOptions): Promise<ModeTarget[]> {
   const root: ResolvedTarget = input.noDereference === true
@@ -127,10 +127,10 @@ async function modeTargets(ctx: RunContext, requested: string, input: ChmodOptio
 }
 
 /**
- * @param {RunContext} ctx
- * @param {ResolvedTarget} target
- * @param {boolean} noDereference
- * @returns {Promise<Stats | BigIntStats>}
+ * @param ctx -
+ * @param target -
+ * @param noDereference -
+ * @returns
  */
 async function targetStats(ctx: RunContext, target: ResolvedTarget, noDereference: boolean): Promise<Stats | BigIntStats> {
   return noDereference
@@ -139,11 +139,11 @@ async function targetStats(ctx: RunContext, target: ResolvedTarget, noDereferenc
 }
 
 /**
- * @param {RunContext} ctx
- * @param {ResolvedTarget} target
- * @param {ChmodOptions} input
- * @param {number | undefined} referenceMode
- * @returns {Promise<boolean>}
+ * @param ctx -
+ * @param target -
+ * @param input -
+ * @param referenceMode -
+ * @returns
  */
 async function applyMode(ctx: RunContext, target: ResolvedTarget, input: ChmodOptions, referenceMode: number | undefined): Promise<boolean> {
   const noDereference: boolean = input.noDereference === true;
@@ -175,20 +175,20 @@ async function applyMode(ctx: RunContext, target: ResolvedTarget, input: ChmodOp
 }
 
 /**
- * @param {BigIntStats | Stats} stats
- * @param {number} nextMode
- * @param {boolean} changesOnly
- * @returns {boolean}
+ * @param stats -
+ * @param nextMode -
+ * @param changesOnly -
+ * @returns
  */
 function isUnchanged(stats: Stats | BigIntStats, nextMode: number, changesOnly: boolean): boolean {
   return changesOnly && (num(stats.mode) & 0o7777) === nextMode;
 }
 
 /**
- * @param {string} full
- * @param {number} mode
- * @param {boolean} silent
- * @returns {Promise<void>}
+ * @param full -
+ * @param mode -
+ * @param silent -
+ * @returns
  */
 async function changeMode(full: string, mode: number, silent: boolean): Promise<void> {
   try {
@@ -200,9 +200,9 @@ async function changeMode(full: string, mode: number, silent: boolean): Promise<
 }
 
 /**
- * @param {readonly string[]} changed
- * @param {ChmodOptions} input
- * @returns {string}
+ * @param changed -
+ * @param input -
+ * @returns
  */
 function reportChanged(changed: readonly string[], input: ChmodOptions): string {
   if (input.verbose !== true && input.changes !== true) return "";

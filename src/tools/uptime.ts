@@ -34,8 +34,8 @@ export const uptimeTool: ToolSpec<Input> = {
 /**
  * Formats an uptime duration in human units.
  *
- * @param {number} seconds
- * @returns {string}
+ * @param seconds -
+ * @returns
  */
 export function pretty(seconds: number): string {
   const days: number = Math.floor(seconds / 86_400);

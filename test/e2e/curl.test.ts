@@ -50,9 +50,9 @@ type RouteHandler = (request: IncomingMessage, response: ServerResponse) => void
 /**
  * Serves the default plain-text response.
  *
- * @param {IncomingMessage} _request
- * @param {ServerResponse} response
- * @returns {void}
+ * @param _request -
+ * @param response -
+ * @returns
  */
 const DEFAULT_ROUTE: RouteHandler = (_request: IncomingMessage, response: ServerResponse) : void => {
   response.writeHead(200, { "content-type": "text/plain" });
@@ -141,9 +141,9 @@ const ROUTES: ReadonlyMap<string, RouteHandler> = new Map<string, RouteHandler>(
 /**
  * Dispatches a request to its route handler.
  *
- * @param {IncomingMessage} request
- * @param {ServerResponse} response
- * @returns {void}
+ * @param request -
+ * @param response -
+ * @returns
  */
 function route(request: IncomingMessage, response: ServerResponse): void {
   const url: URL = new URL(request.url ?? "/", "http://127.0.0.1");
@@ -154,7 +154,7 @@ function route(request: IncomingMessage, response: ServerResponse): void {
 /**
  * Creates an empty sandbox.
  *
- * @returns {Promise<{ root: string; sb: Sandbox; }>}
+ * @returns
  */
 async function setup(): Promise<{ root: string; sb: Sandbox; }> {
   const root: string = await makeRoot("fs-curl-");
@@ -165,8 +165,8 @@ async function setup(): Promise<{ root: string; sb: Sandbox; }> {
 /**
  * Runs the curl tool in a fresh sandbox.
  *
- * @param {Record<string, unknown>} input
- * @returns {Promise<{ root: string } & Awaited<ReturnType<typeof runSpec>>>}
+ * @param input -
+ * @returns
  */
 async function run(
   input: Record<string, unknown>,

@@ -84,9 +84,9 @@ interface RowFilters {
 /**
  * Apply the pid, owner and command filters.
  *
- * @param {ProcessInfo[]} rows - Process table.
- * @param {RowFilters} filters - Active filters.
- * @returns {ProcessInfo[]} Matching rows.
+ * @param rows - Process table.
+ * @param filters - Active filters.
+ * @returns Matching rows.
  */
 function selectRows(rows: ProcessInfo[], filters: RowFilters): ProcessInfo[] {
   return rows
@@ -98,9 +98,9 @@ function selectRows(rows: ProcessInfo[], filters: RowFilters): ProcessInfo[] {
 /**
  * Sort rows by the requested key.
  *
- * @param {ProcessInfo[]} rows - Process rows.
- * @param {"start" | "pid" | "rss"} sortBy - Sort key.
- * @returns {ProcessInfo[]} Sorted rows.
+ * @param rows - Process rows.
+ * @param sortBy - Sort key.
+ * @returns Sorted rows.
  */
 function sortRows(rows: ProcessInfo[], sortBy: "start" | "pid" | "rss"): ProcessInfo[] {
   return rows.sort((a: ProcessInfo, b: ProcessInfo): number =>
@@ -114,8 +114,8 @@ function sortRows(rows: ProcessInfo[], sortBy: "start" | "pid" | "rss"): Process
 /**
  * Attach the resolved user name to every row.
  *
- * @param {ProcessInfo[]} rows - Process rows.
- * @returns {Promise<ProcessRow[]>} Rows with owner names.
+ * @param rows - Process rows.
+ * @returns Rows with owner names.
  */
 async function withOwners(rows: ProcessInfo[]): Promise<ProcessRow[]> {
   return await Promise.all(
@@ -126,8 +126,8 @@ async function withOwners(rows: ProcessInfo[]): Promise<ProcessRow[]> {
 /**
  * Render the JSON report.
  *
- * @param {ProcessRow[]} rows - Process rows.
- * @returns {ToolResult} Command result.
+ * @param rows - Process rows.
+ * @returns Command result.
  */
 function jsonResult(rows: ProcessRow[]): ToolResult {
   return textResult(`${JSON.stringify(
@@ -140,9 +140,9 @@ function jsonResult(rows: ProcessRow[]): ToolResult {
 /**
  * Render the table report.
  *
- * @param {ProcessRow[]} rows - Process rows.
- * @param {boolean} noHeader - Whether the header row is omitted.
- * @returns {ToolResult} Command result.
+ * @param rows - Process rows.
+ * @param noHeader - Whether the header row is omitted.
+ * @returns Command result.
  */
 function tableResult(rows: ProcessRow[], noHeader: boolean): ToolResult {
   const table: string[] = rows.map((row: ProcessRow): string => [
@@ -166,8 +166,8 @@ function tableResult(rows: ProcessRow[], noHeader: boolean): ToolResult {
 }
 
 /**
- * @param {string} pattern
- * @returns {RegExp}
+ * @param pattern -
+ * @returns
  */
 function compile(pattern: string): RegExp {
   try {

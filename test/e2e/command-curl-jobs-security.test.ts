@@ -57,7 +57,7 @@ afterEach(async () : Promise<void> => {
 /**
  * Creates an empty sandbox.
  *
- * @returns {Promise<{ root: string; sb: Sandbox }>}
+ * @returns
  */
 async function setup(): Promise<{ root: string; sb: Sandbox }> {
   const root: string = await makeRoot("fs-security-");
@@ -72,8 +72,8 @@ interface HttpFixture {
 /**
  * Starts an HTTP fixture server on a loopback port.
  *
- * @param {(request: IncomingMessage, response: ServerResponse) => void} handler
- * @returns {Promise<HttpFixture>}
+ * @param handler -
+ * @returns
  */
 async function listen(
   handler: (request: IncomingMessage, response: ServerResponse) => void,
@@ -149,8 +149,8 @@ describe("command cwd symlink boundary", () : void => {
     /**
      * Records requests and rejects external directory access.
      *
-     * @param {PermissionAssertInput} request
-     * @returns {Promise<void>}
+     * @param request -
+     * @returns
      */
     const assert: (request: PermissionAssertInput) => Promise<void> = async (request: PermissionAssertInput): Promise<void> => {
       requests.push(request);
@@ -595,8 +595,8 @@ describe("curl permission propagation", () : void => {
   /**
    * Loads the plugin and returns its curl tool.
    *
-   * @param {string} root
-   * @returns {Promise<{ harness: ReturnType<typeof makePluginHarness>; tool: ReturnType<typeof makePluginHarness>["editor"]["tools"][number]; }>}
+   * @param root -
+   * @returns
    */
   const loadCurl: (root: string) => Promise<{ harness: ReturnType<typeof makePluginHarness>; tool: ReturnType<typeof makePluginHarness>["editor"]["tools"][number]; }> = async (
     root: string,
@@ -682,8 +682,8 @@ describe("relay resource validation", () : void => {
   /**
    * Round-trips a resource through the decision request codec.
    *
-   * @param {string} resource
-   * @returns {string}
+   * @param resource -
+   * @returns
    */
   const decoded: (resource: string) => string = (resource: string): string => {
     const frame: Buffer<ArrayBufferLike> = encodeDecisionRequest({
@@ -813,9 +813,9 @@ describe("job retention cap", () : void => {
   /**
    * Creates a tracked job manager.
    *
-   * @param {string} dir
-   * @param {{ limit?: number; retainedLimit?: number; maxResultBytes?: number }} [extra]
-   * @returns {JobManager}
+   * @param dir -
+   * @param extra -
+   * @returns
    */
   const makeManager: (dir: string, extra?: { limit?: number; retainedLimit?: number; maxResultBytes?: number; }) => JobManager = (
     dir: string,
@@ -833,8 +833,8 @@ describe("job retention cap", () : void => {
   /**
    * Completes one job and returns its id.
    *
-   * @param {JobManager} manager
-   * @returns {Promise<string>}
+   * @param manager -
+   * @returns
    */
   const completed: (manager: JobManager) => Promise<string> = async (manager: JobManager): Promise<string> => {
     const job: JobStatus = await manager.start("stat", async () : Promise<RenderedResult> => ok);
@@ -910,7 +910,7 @@ describe("job retention cap", () : void => {
     /**
      * Records the current retained and running counts.
      *
-     * @returns {void}
+     * @returns
      */
     const snapshot: () => void = (): void => {
       const rows: JobStatus[] = manager.list();
@@ -920,7 +920,7 @@ describe("job retention cap", () : void => {
     /**
      * Snapshots and returns an immediate result.
      *
-     * @returns {Promise<RenderedResult>}
+     * @returns
      */
     const run: () => Promise<RenderedResult> = async (): Promise<RenderedResult> => {
       snapshot();
@@ -963,7 +963,7 @@ describe("job retention cap", () : void => {
     /**
      * Returns a result that the test releases later.
      *
-     * @returns {Promise<RenderedResult>}
+     * @returns
      */
     const run: () => Promise<RenderedResult> = (): Promise<RenderedResult> =>
       new Promise<RenderedResult>((resolve: (value: RenderedResult | PromiseLike<RenderedResult>) => void) : void => {
@@ -993,7 +993,7 @@ describe("job ownership", () : void => {
   /**
    * Loads the plugin and returns its mkdir and job tools.
    *
-   * @returns {Promise<{ mkdir: ReturnType<typeof makePluginHarness>["editor"]["tools"][number]; job: ReturnType<typeof makePluginHarness>["editor"]["tools"][number]; }>}
+   * @returns
    */
   const loadJobPlugin: () => Promise<{ mkdir: ReturnType<typeof makePluginHarness>["editor"]["tools"][number]; job: ReturnType<typeof makePluginHarness>["editor"]["tools"][number]; }> = async (): Promise<{
     mkdir: ReturnType<typeof makePluginHarness>["editor"]["tools"][number];
@@ -1013,8 +1013,8 @@ describe("job ownership", () : void => {
   /**
    * Builds a tool context for another session.
    *
-   * @param {string} sessionID
-   * @returns {{ sessionID: string; agent: string; messageID: string; id: string; signal: AbortSignal; }}
+   * @param sessionID -
+   * @returns
    */
   const session: (sessionID: string) => { sessionID: string; agent: string; messageID: string; id: string; signal: AbortSignal; } = (sessionID: string): { sessionID: string; agent: string; messageID: string; id: string; signal: AbortSignal; } => ({ ...makeToolContext(), sessionID });
 

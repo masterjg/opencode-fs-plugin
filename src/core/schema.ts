@@ -14,10 +14,10 @@ const DEFAULT_LABEL: string = "input";
  * Validates input against a TypeBox schema.
  * @primary
  *
- * @param {ValidatedSchema<T>} schema
- * @param {unknown} input
- * @param {string} [label]
- * @returns {T}
+ * @param schema -
+ * @param input -
+ * @param label -
+ * @returns
  */
 export function parseSchema<T>(schema: ValidatedSchema<T>, input: unknown, label: string = DEFAULT_LABEL): T {
   if (!Value.Check(schema, input)) {

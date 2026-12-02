@@ -24,7 +24,7 @@ class Client {
   /**
    * Wraps a connected socket.
    *
-   * @param {net.Socket} socket
+   * @param socket -
    */
   private constructor(readonly socket: net.Socket) {
     socket.on("data", (chunk: NonSharedBuffer) : void => this.onData(chunk));
@@ -41,8 +41,8 @@ class Client {
   /**
    * Connects a client to a control socket.
    *
-   * @param {string} socketPath
-   * @returns {Promise<Client>}
+   * @param socketPath -
+   * @returns
    */
   static async connect(socketPath: string): Promise<Client> {
     const socket: net.Socket = net.createConnection(socketPath);
@@ -54,8 +54,8 @@ class Client {
   /**
    * Writes raw bytes to the socket.
    *
-   * @param {Buffer} frame
-   * @returns {void}
+   * @param frame -
+   * @returns
    */
   send(frame: Buffer): void {
     this.socket.write(frame);
@@ -64,8 +64,8 @@ class Client {
   /**
    * Waits for the next frame from the server.
    *
-   * @param {number} [timeoutMs]
-   * @returns {Promise<Buffer>}
+   * @param timeoutMs -
+   * @returns
    */
   async next(timeoutMs: number = 2000): Promise<Buffer> {
     const frame: Buffer<ArrayBufferLike> | undefined = this.frames.shift();
@@ -86,8 +86,8 @@ class Client {
   /**
    * Waits for the server to close the control link.
    *
-   * @param {number} [timeoutMs]
-   * @returns {Promise<void>}
+   * @param timeoutMs -
+   * @returns
    */
   async expectClose(timeoutMs: number = 1000): Promise<void> {
     if (this.closed) return;
@@ -101,7 +101,7 @@ class Client {
   /**
    * Destroys the underlying socket.
    *
-   * @returns {void}
+   * @returns
    */
   destroy(): void {
     this.socket.destroy();
@@ -110,8 +110,8 @@ class Client {
   /**
    * Buffers incoming bytes and dispatches complete frames.
    *
-   * @param {Buffer} chunk
-   * @returns {void}
+   * @param chunk -
+   * @returns
    */
   private onData(chunk: Buffer): void {
     this.buffer = Buffer.concat([this.buffer, chunk]);
@@ -134,8 +134,8 @@ class Client {
 /**
  * Builds a client HELLO payload.
  *
- * @param {bigint} [runId]
- * @returns {Buffer}
+ * @param runId -
+ * @returns
  */
 function helloPayload(runId: bigint = 7n): Buffer {
   const payload: Buffer<ArrayBuffer> = Buffer.alloc(14);
@@ -149,8 +149,8 @@ function helloPayload(runId: bigint = 7n): Buffer {
 /**
  * Builds an encoded decision request.
  *
- * @param {bigint} id
- * @returns {Buffer}
+ * @param id -
+ * @returns
  */
 function request(id: bigint): Buffer {
   return encodeDecisionRequest({
@@ -176,7 +176,7 @@ afterEach(async () : Promise<void> => {
 /**
  * Starts a server in a fresh directory and connects a handshaken client.
  *
- * @returns {Promise<{ server: RelayControlServer; client: Client }>}
+ * @returns
  */
 async function setup(): Promise<{ server: RelayControlServer; client: Client }> {
   const baseDir: string = await makeRoot("relay-history-");
@@ -197,10 +197,10 @@ async function setup(): Promise<{ server: RelayControlServer; client: Client }> 
 
 /** Sends ids 1..count in bounded batches, reading one decision each.
  *
- * @param {RelayControlServer} server
- * @param {Client} client
- * @param {number} count
- * @returns {Promise<void>}
+ * @param server -
+ * @param client -
+ * @param count -
+ * @returns
  */
 async function decideMany(server: RelayControlServer, client: Client, count: number): Promise<void> {
   const batch: number = 32;

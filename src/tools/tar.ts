@@ -120,9 +120,9 @@ export const tarTool: ToolSpec<Input> = {
 };
 
 /**
- * @param {RunContext} ctx
- * @param {Input} input
- * @returns {Promise<ArchivePlan>}
+ * @param ctx -
+ * @param input -
+ * @returns
  */
 async function prepareArchive(ctx: RunContext, input: Input): Promise<ArchivePlan> {
   const archive: ResolvedTarget = input.mode === "create"
@@ -141,11 +141,11 @@ async function prepareArchive(ctx: RunContext, input: Input): Promise<ArchivePla
 }
 
 /**
- * @param {RunContext} ctx
- * @param {Input} input
- * @param {IO} io
- * @param {ArchivePlan} plan
- * @returns {Promise<ToolResult>}
+ * @param ctx -
+ * @param input -
+ * @param io -
+ * @param plan -
+ * @returns
  */
 async function createArchive(ctx: RunContext, input: Input, io: IO, plan: ArchivePlan): Promise<ToolResult> {
   if (input.paths === undefined || input.paths.length === 0) {
@@ -164,11 +164,11 @@ async function createArchive(ctx: RunContext, input: Input, io: IO, plan: Archiv
 }
 
 /**
- * @param {RunContext} ctx
- * @param {Input} input
- * @param {IO} io
- * @param {ArchivePlan} plan
- * @returns {Promise<ToolResult>}
+ * @param ctx -
+ * @param input -
+ * @param io -
+ * @param plan -
+ * @returns
  */
 async function createFromStream(ctx: RunContext, input: Input, io: IO, plan: ArchivePlan): Promise<ToolResult> {
   if (input.input === undefined && io.stdin === undefined) {
@@ -197,9 +197,9 @@ async function createFromStream(ctx: RunContext, input: Input, io: IO, plan: Arc
 }
 
 /**
- * @param {Input} input
- * @param {IO} io
- * @returns {Promise<Buffer>}
+ * @param input -
+ * @param io -
+ * @returns
  */
 async function streamData(input: Input, io: IO): Promise<Buffer> {
   return io.stdin === undefined
@@ -208,9 +208,9 @@ async function streamData(input: Input, io: IO): Promise<Buffer> {
 }
 
 /**
- * @param {string} name
- * @param {number} size
- * @returns {tar.Header}
+ * @param name -
+ * @param size -
+ * @returns
  */
 function streamHeader(name: string, size: number): tar.Header {
   return {
@@ -230,10 +230,10 @@ function streamHeader(name: string, size: number): tar.Header {
 }
 
 /**
- * @param {RunContext} ctx
- * @param {Input} input
- * @param {ArchivePlan} plan
- * @returns {Promise<ToolResult>}
+ * @param ctx -
+ * @param input -
+ * @param plan -
+ * @returns
  */
 async function createFromPaths(ctx: RunContext, input: Input, plan: ArchivePlan): Promise<ToolResult> {
   const createBase: string = input.directory === undefined
@@ -273,11 +273,11 @@ async function createFromPaths(ctx: RunContext, input: Input, plan: ArchivePlan)
 }
 
 /**
- * @param {RunContext} ctx
- * @param {string[]} requestedPaths
- * @param {string} createBase
- * @param {picomatch.Matcher | undefined} excludes
- * @returns {Promise<Member[]>}
+ * @param ctx -
+ * @param requestedPaths -
+ * @param createBase -
+ * @param excludes -
+ * @returns
  */
 async function collectRequested(
   ctx: RunContext,
@@ -317,9 +317,9 @@ async function collectRequested(
 }
 
 /**
- * @param {tar.Pack} pack
- * @param {Member[]} members
- * @returns {Promise<string[]>}
+ * @param pack -
+ * @param members -
+ * @returns
  */
 async function appendMembers(pack: tar.Pack, members: Member[]): Promise<string[]> {
   const names: string[] = [];
@@ -336,8 +336,8 @@ async function appendMembers(pack: tar.Pack, members: Member[]): Promise<string[
 }
 
 /**
- * @param {Member} member
- * @returns {Promise<tar.Header>}
+ * @param member -
+ * @returns
  */
 async function memberHeader(member: Member): Promise<tar.Header> {
   return {
@@ -357,9 +357,9 @@ async function memberHeader(member: Member): Promise<tar.Header> {
 }
 
 /**
- * @param {tar.Pack} pack
- * @param {boolean} useGzip
- * @returns {Promise<Buffer>}
+ * @param pack -
+ * @param useGzip -
+ * @returns
  */
 async function finalizePack(pack: tar.Pack, useGzip: boolean): Promise<Buffer> {
   const buffer: Buffer = await collect(pack as AsyncIterable<Buffer>);
@@ -367,9 +367,9 @@ async function finalizePack(pack: tar.Pack, useGzip: boolean): Promise<Buffer> {
 }
 
 /**
- * @param {string} full
- * @param {boolean} useGzip
- * @returns {Promise<Buffer>}
+ * @param full -
+ * @param useGzip -
+ * @returns
  */
 async function readArchive(full: string, useGzip: boolean): Promise<Buffer> {
   const raw: Buffer = await fs.readFile(full).catch((error: unknown) : never => {
@@ -382,10 +382,10 @@ async function readArchive(full: string, useGzip: boolean): Promise<Buffer> {
 }
 
 /**
- * @param {RunContext} ctx
- * @param {Input} input
- * @param {Buffer} buffer
- * @returns {Promise<ToolResult>}
+ * @param ctx -
+ * @param input -
+ * @param buffer -
+ * @returns
  */
 async function listArchive(ctx: RunContext, input: Input, buffer: Buffer): Promise<ToolResult> {
   const names: string[] = [];
@@ -400,10 +400,10 @@ async function listArchive(ctx: RunContext, input: Input, buffer: Buffer): Promi
 }
 
 /**
- * @param {RunContext} ctx
- * @param {Input} input
- * @param {Buffer} buffer
- * @returns {Promise<ToolResult>}
+ * @param ctx -
+ * @param input -
+ * @param buffer -
+ * @returns
  */
 async function extractArchive(ctx: RunContext, input: Input, buffer: Buffer): Promise<ToolResult> {
   const destTarget: ResolvedTarget = input.directory === undefined
@@ -430,11 +430,11 @@ async function extractArchive(ctx: RunContext, input: Input, buffer: Buffer): Pr
 }
 
 /**
- * @param {RunContext} ctx
- * @param {Buffer} buffer
- * @param {Input} input
- * @param {string} destRoot
- * @returns {Promise<PlannedEntry[]>}
+ * @param ctx -
+ * @param buffer -
+ * @param input -
+ * @param destRoot -
+ * @returns
  */
 async function planEntries(
   ctx: RunContext,
@@ -470,8 +470,8 @@ async function planEntries(
 }
 
 /**
- * @param {tar.Header} header
- * @returns {"directory" | "file" | "symlink"}
+ * @param header -
+ * @returns
  */
 function entryKind(header: tar.Header): "file" | "directory" | "symlink" {
   return header.type === "directory"
@@ -482,9 +482,9 @@ function entryKind(header: tar.Header): "file" | "directory" | "symlink" {
 }
 
 /**
- * @param {RunContext} ctx
- * @param {string} destRoot
- * @returns {Promise<void>}
+ * @param ctx -
+ * @param destRoot -
+ * @returns
  */
 async function ensureDirectory(ctx: RunContext, destRoot: string): Promise<void> {
   await ctx.sandbox.lstat(destRoot).catch(async () : Promise<void> => {
@@ -493,9 +493,9 @@ async function ensureDirectory(ctx: RunContext, destRoot: string): Promise<void>
 }
 
 /**
- * @param {RunContext} ctx
- * @param {PlannedEntry[]} planned
- * @returns {Promise<string[]>}
+ * @param ctx -
+ * @param planned -
+ * @returns
  */
 async function writePlanned(ctx: RunContext, planned: PlannedEntry[]): Promise<string[]> {
   const names: string[] = [];
@@ -508,9 +508,9 @@ async function writePlanned(ctx: RunContext, planned: PlannedEntry[]): Promise<s
 }
 
 /**
- * @param {RunContext} ctx
- * @param {PlannedEntry} item
- * @returns {Promise<void>}
+ * @param ctx -
+ * @param item -
+ * @returns
  */
 async function writePlannedEntry(ctx: RunContext, item: PlannedEntry): Promise<void> {
   if (item.kind === "directory") {
@@ -533,9 +533,9 @@ async function writePlannedEntry(ctx: RunContext, item: PlannedEntry): Promise<v
 }
 
 /**
- * @param {RunContext} ctx
- * @param {PlannedEntry[]} planned
- * @returns {Promise<void>}
+ * @param ctx -
+ * @param planned -
+ * @returns
  */
 async function chmodDirectories(ctx: RunContext, planned: PlannedEntry[]): Promise<void> {
   const directories: PlannedEntry[] = finalDirectoryPlans(planned);
@@ -549,13 +549,13 @@ async function chmodDirectories(ctx: RunContext, planned: PlannedEntry[]): Promi
 }
 
 /**
- * @param {string} full
- * @param {string} name
- * @param {Member[]} members
- * @param {((value: string) => boolean) | undefined} excludes
- * @param {number} concurrency
- * @param {AbortSignal} signal
- * @returns {Promise<void>}
+ * @param full -
+ * @param name -
+ * @param members -
+ * @param excludes -
+ * @param concurrency -
+ * @param signal -
+ * @returns
  */
 async function collectMembers(
   full: string,
@@ -592,9 +592,9 @@ async function collectMembers(
 }
 
 /**
- * @param {string} name
- * @param {number} strip
- * @returns {string | undefined}
+ * @param name -
+ * @param strip -
+ * @returns
  */
 function safeMember(name: string, strip: number): string | undefined {
   if (name.includes("\0") || path.isAbsolute(name)) throw new FsError(`Blocked archive path: ${name}`, "archive");

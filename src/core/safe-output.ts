@@ -11,7 +11,7 @@ import type { ResolvedTarget, Sandbox } from "./sandbox.js";
  * getter; only the setter overload reports the previous mask, so set a
  * placeholder and restore it in the same synchronous turn.
  *
- * @returns {number}
+ * @returns
  */
 function captureUmask(): number {
   const current: number = process.umask(0o022);
@@ -26,9 +26,9 @@ const PROCESS_UMASK: number = captureUmask();
  * symlinks (including a dangling link's would-be target) are followed so the
  * permission gate sees the real destination, not only the link path.
  *
- * @param {Sandbox} sandbox
- * @param {string} target
- * @returns {Promise<ResolvedTarget>}
+ * @param sandbox -
+ * @param target -
+ * @returns
  */
 export async function resolveOutputTarget(sandbox: Sandbox, target: string): Promise<ResolvedTarget> {
   return sandbox.resolveForWrite(target);
@@ -36,8 +36,8 @@ export async function resolveOutputTarget(sandbox: Sandbox, target: string): Pro
 
 /** Permission boundary for a file output is its containing directory.
  *
- * @param {string} full
- * @returns {string}
+ * @param full -
+ * @returns
  */
 export function outputBoundary(full: string): string {
   return path.dirname(full);
@@ -48,10 +48,10 @@ export function outputBoundary(full: string): string {
  * resolves and gates the canonical target first; `O_NOFOLLOW` closes the gap
  * where the final component is swapped for a link after that check.
  *
- * @param {string} full
- * @param {boolean} [append]
- * @param {number} [mode]
- * @returns {Promise<fs.FileHandle>}
+ * @param full -
+ * @param append -
+ * @param mode -
+ * @returns
  */
 export async function openOutput(
   full: string,
@@ -75,7 +75,7 @@ export async function openOutput(
 /**
  * Throws an interrupted FsError when the signal aborted.
  *
- * @param {AbortSignal} [signal]
+ * @param signal -
  */
 export function throwIfAborted(signal?: AbortSignal): void {
   if (signal?.aborted === true) throw new FsError("Operation interrupted.", "interrupted");
@@ -85,11 +85,11 @@ export function throwIfAborted(signal?: AbortSignal): void {
  * Write every byte of a buffer, retrying partial writes. A zero-progress write
  * is a hard I/O error, never a silent truncation.
  *
- * @param {fs.FileHandle} handle
- * @param {Buffer} data
- * @param {number} [position]
- * @param {AbortSignal} [signal]
- * @returns {Promise<void>}
+ * @param handle -
+ * @param data -
+ * @param position -
+ * @param signal -
+ * @returns
  */
 export async function writeFully(
   handle: fs.FileHandle,
@@ -119,10 +119,10 @@ export async function writeFully(
 /**
  * Writes a buffer or a stream of buffers to an open handle.
  *
- * @param {fs.FileHandle} handle
- * @param {Buffer | AsyncIterable<Buffer>} data
- * @param {AbortSignal} [signal]
- * @returns {Promise<void>}
+ * @param handle -
+ * @param data -
+ * @param signal -
+ * @returns
  */
 async function writeData(
   handle: fs.FileHandle,
@@ -151,13 +151,13 @@ async function writeData(
 /** Write a buffer or stream to an already-resolved output path.
  * @primary
  *
- * @param {string} full
- * @param {Buffer | AsyncIterable<Buffer>} data
- * @param {boolean} [append]
- * @param {number} [mode]
- * @param {AbortSignal} [signal]
- * @param {number} [finalMode]
- * @returns {Promise<void>}
+ * @param full -
+ * @param data -
+ * @param append -
+ * @param mode -
+ * @param signal -
+ * @param finalMode -
+ * @returns
  */
 export async function writeOutput(
   full: string,
@@ -196,9 +196,9 @@ export async function writeOutput(
  * retains the final-component swap race; ordinary readable directories stay
  * on the handle path.
  *
- * @param {string} full
- * @param {number} mode
- * @returns {Promise<void>}
+ * @param full -
+ * @param mode -
+ * @returns
  */
 export async function chmodDirectoryNoFollow(full: string, mode: number): Promise<void> {
   let handle: fs.FileHandle | undefined;
@@ -230,9 +230,9 @@ export type ArchiveEntryKind = "file" | "directory" | "symlink";
 
 /** File bits safe to apply: strip suid/sgid/sticky, then respect umask.
  *
- * @param {number} mode
- * @param {number} [umask]
- * @returns {number}
+ * @param mode -
+ * @param umask -
+ * @returns
  */
 export function safeMode(mode: number, umask: number = PROCESS_UMASK): number {
   return (mode & 0o777) & ~umask;
@@ -240,9 +240,9 @@ export function safeMode(mode: number, umask: number = PROCESS_UMASK): number {
 
 /** Directory bits: strip suid/sgid, preserve sticky, then respect umask.
  *
- * @param {number} mode
- * @param {number} [umask]
- * @returns {number}
+ * @param mode -
+ * @param umask -
+ * @returns
  */
 export function safeDirectoryMode(mode: number, umask: number = PROCESS_UMASK): number {
   return (mode & 0o1000) | ((mode & 0o777) & ~umask);
@@ -251,8 +251,8 @@ export function safeDirectoryMode(mode: number, umask: number = PROCESS_UMASK): 
 /**
  * lstat that reports a missing path as `undefined`.
  *
- * @param {string} full
- * @returns {Promise<Awaited<ReturnType<typeof fs.lstat>> | undefined>}
+ * @param full -
+ * @returns
  */
 async function lstatIfPresent(full: string): Promise<Awaited<ReturnType<typeof fs.lstat>> | undefined> {
   try {
@@ -267,9 +267,9 @@ async function lstatIfPresent(full: string): Promise<Awaited<ReturnType<typeof f
  * Rejects an archive target that already exists as a link, or any existing
  * target for a link member.
  *
- * @param {string} destination
- * @param {ArchiveEntryKind} kind
- * @param {Awaited<ReturnType<typeof fs.lstat>> | undefined} stats
+ * @param destination -
+ * @param kind -
+ * @param stats -
  */
 function assertArchiveTargetKind(
   destination: string,
@@ -291,11 +291,11 @@ function assertArchiveTargetKind(
  * through the later bulk `external_directory` gate; one that stays inside the
  * sandbox but escapes the extraction root is refused here.
  *
- * @param {Sandbox} sandbox
- * @param {string} root
- * @param {string} destination
- * @param {ArchiveEntryKind} kind
- * @returns {Promise<ResolvedTarget>}
+ * @param sandbox -
+ * @param root -
+ * @param destination -
+ * @param kind -
+ * @returns
  */
 export async function resolveArchiveTarget(
   sandbox: Sandbox,
@@ -322,10 +322,10 @@ export interface ArchivePlan {
 
 /** Assert one bulk permission request for all planned extraction targets.
  *
- * @param {PermissionGate} gate
- * @param {readonly ArchivePlan[]} plans
- * @param {{ target: ResolvedTarget; boundary: string }} root
- * @returns {Promise<void>}
+ * @param gate -
+ * @param plans -
+ * @param root -
+ * @returns
  */
 export async function assertArchivePlan(
   gate: PermissionGate,
@@ -344,8 +344,8 @@ export async function assertArchivePlan(
  * Directory plans to apply modes for: canonical target deduplicated with the
  * last archive entry winning, deepest path first.
  *
- * @param {readonly T[]} plans
- * @returns {T[]}
+ * @param plans -
+ * @returns
  */
 export function finalDirectoryPlans<T extends { target: ResolvedTarget; kind: ArchiveEntryKind }>(
   plans: readonly T[],
@@ -362,8 +362,8 @@ export function finalDirectoryPlans<T extends { target: ResolvedTarget; kind: Ar
 /**
  * Collects the canonical targets of every symlink member.
  *
- * @param {readonly ArchivePlan[]} plans
- * @returns {Set<string>}
+ * @param plans -
+ * @returns
  */
 function symlinkTargets(plans: readonly ArchivePlan[]): Set<string> {
   return new Set(
@@ -374,9 +374,9 @@ function symlinkTargets(plans: readonly ArchivePlan[]): Set<string> {
 /**
  * Rejects one member that collides with, or lives beneath, a link member.
  *
- * @param {ArchivePlan} plan
- * @param {ReadonlySet<string>} links
- * @param {Set<string>} seenLinks
+ * @param plan -
+ * @param links -
+ * @param seenLinks -
  */
 function assertSymlinkMember(
   plan: ArchivePlan,
@@ -402,7 +402,7 @@ function assertSymlinkMember(
  * symlink. Such descendants would otherwise be written through the newly
  * created link during extraction.
  *
- * @param {readonly ArchivePlan[]} plans
+ * @param plans -
  */
 export function assertArchiveSymlinkPlan(plans: readonly ArchivePlan[]): void {
   const links: Set<string> = symlinkTargets(plans);
@@ -422,11 +422,11 @@ export function assertArchiveSymlinkPlan(plans: readonly ArchivePlan[]): void {
  * relative layout; absolute sources are named relative to the base first, then
  * the project root; unsafe or external sources fall back to the basename.
  *
- * @param {string} requested
- * @param {string} full
- * @param {string} base
- * @param {string} root
- * @returns {string}
+ * @param requested -
+ * @param full -
+ * @param base -
+ * @param root -
+ * @returns
  */
 export function archiveSourceName(requested: string, full: string, base: string, root: string): string {
   if (!path.isAbsolute(requested)) {
@@ -444,9 +444,9 @@ export function archiveSourceName(requested: string, full: string, base: string,
 }
 
 /**
- * @param {string} parent
- * @param {string} child
- * @returns {string | undefined}
+ * @param parent -
+ * @param child -
+ * @returns
  */
 function relativeMember(parent: string, child: string): string | undefined {
   if (!isWithinRoot(parent, child)) return undefined;
@@ -456,7 +456,7 @@ function relativeMember(parent: string, child: string): string | undefined {
 
 /** Reject archived symlink targets that are absolute, empty, or traversing.
  *
- * @param {string} linkname
+ * @param linkname -
  */
 export function assertSafeLinkTarget(linkname: string): void {
   if (linkname.length === 0 || linkname.includes("\0")) {
@@ -470,9 +470,9 @@ export function assertSafeLinkTarget(linkname: string): void {
 /**
  * Reports whether a path is inside a root.
  *
- * @param {string} root
- * @param {string} target
- * @returns {boolean}
+ * @param root -
+ * @param target -
+ * @returns
  */
 function isWithinRoot(root: string, target: string): boolean {
   const rel: string = path.relative(root, target);

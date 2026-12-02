@@ -121,10 +121,10 @@ export const cpioTool: ToolSpec<Input> = {
 };
 
 /**
- * @param {RunContext} ctx
- * @param {Input} input
- * @param {IO} io
- * @returns {Promise<Entry[]>}
+ * @param ctx -
+ * @param input -
+ * @param io -
+ * @returns
  */
 async function collectEntries(ctx: RunContext, input: Input, io: IO): Promise<Entry[]> {
   if (input.paths === undefined || input.paths.length === 0) {
@@ -151,9 +151,9 @@ async function collectEntries(ctx: RunContext, input: Input, io: IO): Promise<En
 }
 
 /**
- * @param {Input} input
- * @param {IO} io
- * @returns {Promise<Entry>}
+ * @param input -
+ * @param io -
+ * @returns
  */
 async function stdinEntry(input: Input, io: IO): Promise<Entry> {
   if (input.input === undefined && io.stdin === undefined) {
@@ -173,9 +173,9 @@ async function stdinEntry(input: Input, io: IO): Promise<Entry> {
 }
 
 /**
- * @param {RunContext} ctx
- * @param {string | undefined} directory
- * @returns {Promise<string>}
+ * @param ctx -
+ * @param directory -
+ * @returns
  */
 async function sourceBase(ctx: RunContext, directory: string | undefined): Promise<string> {
   return directory === undefined
@@ -184,10 +184,10 @@ async function sourceBase(ctx: RunContext, directory: string | undefined): Promi
 }
 
 /**
- * @param {RunContext} ctx
- * @param {string} requested
- * @param {string} base
- * @returns {Promise<CollectedEntry>}
+ * @param ctx -
+ * @param requested -
+ * @param base -
+ * @returns
  */
 async function collectEntry(ctx: RunContext, requested: string, base: string): Promise<CollectedEntry> {
   throwIfAborted(ctx.signal);
@@ -215,10 +215,10 @@ async function collectEntry(ctx: RunContext, requested: string, base: string): P
 }
 
 /**
- * @param {RunContext} ctx
- * @param {ResolvedTarget} target
- * @param {string} name
- * @returns {Promise<Entry[]>}
+ * @param ctx -
+ * @param target -
+ * @param name -
+ * @returns
  */
 async function directoryChildren(ctx: RunContext, target: ResolvedTarget, name: string): Promise<Entry[]> {
   const walkEntries: WalkEntry[] = await walkAll(target.full, {
@@ -240,8 +240,8 @@ async function directoryChildren(ctx: RunContext, target: ResolvedTarget, name: 
 }
 
 /**
- * @param {string} full
- * @returns {Promise<Buffer>}
+ * @param full -
+ * @returns
  */
 async function readArchive(full: string): Promise<Buffer> {
   try {
@@ -252,9 +252,9 @@ async function readArchive(full: string): Promise<Buffer> {
 }
 
 /**
- * @param {readonly Entry[]} entries
- * @param {(readonly string[]) | undefined} members
- * @returns {Entry[]}
+ * @param entries -
+ * @param members -
+ * @returns
  */
 function selectEntries(entries: readonly Entry[], members: (readonly string[]) | undefined): Entry[] {
   if (members === undefined) return [...entries];
@@ -263,10 +263,10 @@ function selectEntries(entries: readonly Entry[], members: (readonly string[]) |
 }
 
 /**
- * @param {RunContext} ctx
- * @param {readonly Entry[]} selected
- * @param {string | undefined} directory
- * @returns {Promise<void>}
+ * @param ctx -
+ * @param selected -
+ * @param directory -
+ * @returns
  */
 async function extractEntries(ctx: RunContext, selected: readonly Entry[], directory: string | undefined): Promise<void> {
   const root: ResolvedTarget = directory === undefined
@@ -295,10 +295,10 @@ async function extractEntries(ctx: RunContext, selected: readonly Entry[], direc
 }
 
 /**
- * @param {RunContext} ctx
- * @param {Entry} entry
- * @param {ResolvedTarget} root
- * @returns {Promise<ExtractPlan>}
+ * @param ctx -
+ * @param entry -
+ * @param root -
+ * @returns
  */
 async function planEntry(ctx: RunContext, entry: Entry, root: ResolvedTarget): Promise<ExtractPlan> {
   throwIfAborted(ctx.signal);
@@ -320,8 +320,8 @@ async function planEntry(ctx: RunContext, entry: Entry, root: ResolvedTarget): P
 }
 
 /**
- * @param {number} mode
- * @returns {"directory" | "file" | "symlink"}
+ * @param mode -
+ * @returns
  */
 function entryKind(mode: number): "file" | "directory" | "symlink" {
   if ((mode & 0o170000) === 0o040000) return "directory";
@@ -330,9 +330,9 @@ function entryKind(mode: number): "file" | "directory" | "symlink" {
 }
 
 /**
- * @param {RunContext} ctx
- * @param {ExtractPlan} item
- * @returns {Promise<void>}
+ * @param ctx -
+ * @param item -
+ * @returns
  */
 async function writePlanned(ctx: RunContext, item: ExtractPlan): Promise<void> {
   throwIfAborted(ctx.signal);
@@ -348,8 +348,8 @@ async function writePlanned(ctx: RunContext, item: ExtractPlan): Promise<void> {
 }
 
 /**
- * @param {string} full
- * @returns {Promise<void>}
+ * @param full -
+ * @returns
  */
 async function makeDirectory(full: string): Promise<void> {
   try {
@@ -360,9 +360,9 @@ async function makeDirectory(full: string): Promise<void> {
 }
 
 /**
- * @param {string} full
- * @param {string} linkname
- * @returns {Promise<void>}
+ * @param full -
+ * @param linkname -
+ * @returns
  */
 async function writeSymlink(full: string, linkname: string): Promise<void> {
   try {
@@ -374,9 +374,9 @@ async function writeSymlink(full: string, linkname: string): Promise<void> {
 }
 
 /**
- * @param {RunContext} ctx
- * @param {ExtractPlan} item
- * @returns {Promise<void>}
+ * @param ctx -
+ * @param item -
+ * @returns
  */
 async function writeMember(ctx: RunContext, item: ExtractPlan): Promise<void> {
   try {
@@ -396,9 +396,9 @@ async function writeMember(ctx: RunContext, item: ExtractPlan): Promise<void> {
 }
 
 /**
- * @param {RunContext} ctx
- * @param {ExtractPlan} item
- * @returns {Promise<void>}
+ * @param ctx -
+ * @param item -
+ * @returns
  */
 async function chmodPlanned(ctx: RunContext, item: ExtractPlan): Promise<void> {
   throwIfAborted(ctx.signal);
@@ -409,10 +409,10 @@ async function chmodPlanned(ctx: RunContext, item: ExtractPlan): Promise<void> {
 }
 
 /**
- * @param {string} full
- * @param {string} name
- * @param {Awaited<ReturnType<typeof fs.lstat>>} stats
- * @returns {Promise<Entry>}
+ * @param full -
+ * @param name -
+ * @param stats -
+ * @returns
  */
 async function entryFor(
   full: string,
@@ -435,8 +435,8 @@ async function entryFor(
 }
 
 /**
- * @param {string} name
- * @returns {string}
+ * @param name -
+ * @returns
  */
 function safeName(name: string): string {
   const normalized: string = name.replaceAll("\\", "/").replace(/^\/+/, "");

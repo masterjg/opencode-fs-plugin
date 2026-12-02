@@ -23,7 +23,7 @@ afterEach(async () : Promise<void> => {
 /**
  * Creates a tracked temporary directory.
  *
- * @returns {Promise<string>}
+ * @returns
  */
 async function makeDir(): Promise<string> {
   const dir: string = await fs.mkdtemp(path.join(os.tmpdir(), "fs-env-file-"));
@@ -34,9 +34,9 @@ async function makeDir(): Promise<string> {
 /**
  * Builds an env-file source descriptor.
  *
- * @param {string} file
- * @param {number} index
- * @returns {EnvFileSource}
+ * @param file -
+ * @param index -
+ * @returns
  */
 function source(file: string, index: number): EnvFileSource {
   return { path: file, index };
@@ -44,9 +44,9 @@ function source(file: string, index: number): EnvFileSource {
 
 /** A reader that yields at most `chunkSize` bytes per call.
  *
- * @param {Buffer} data
- * @param {number} [chunkSize]
- * @returns {EnvFileReader}
+ * @param data -
+ * @param chunkSize -
+ * @returns
  */
 function fakeReader(data: Buffer, chunkSize: number = data.length): EnvFileReader {
   return {
@@ -62,8 +62,8 @@ function fakeReader(data: Buffer, chunkSize: number = data.length): EnvFileReade
 /**
  * Runs an action and returns the message of the error it throws.
  *
- * @param {() => unknown} action
- * @returns {string}
+ * @param action -
+ * @returns
  */
 function messageOf(action: () => unknown): string {
   try {

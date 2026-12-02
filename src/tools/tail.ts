@@ -92,8 +92,8 @@ export const tailTool: ToolSpec<Input> = {
 };
 
 /**
- * @param {Input} input
- * @param {Target[]} targets
+ * @param input -
+ * @param targets -
  */
 function assertFollowTarget(input: Input, targets: Target[]): void {
   if (input.follow === true && targets.length !== 1) {
@@ -102,12 +102,12 @@ function assertFollowTarget(input: Input, targets: Target[]): void {
 }
 
 /**
- * @param {RunContext} ctx
- * @param {Input} input
- * @param {Target[]} targets
- * @param {number} count
- * @param {IO} io
- * @returns {Promise<Buffer[]>}
+ * @param ctx -
+ * @param input -
+ * @param targets -
+ * @param count -
+ * @param io -
+ * @returns
  */
 async function collectOutput(
   ctx: RunContext,
@@ -135,7 +135,7 @@ async function collectOutput(
 }
 
 /**
- * @param {Input} input
+ * @param input -
  */
 function assertCountOptions(input: Input): void {
   if (input.lines !== undefined && input.bytes !== undefined) {
@@ -144,10 +144,10 @@ function assertCountOptions(input: Input): void {
 }
 
 /**
- * @param {RunContext} ctx
- * @param {string[]} paths
- * @param {boolean} follow
- * @returns {Promise<Target[]>}
+ * @param ctx -
+ * @param paths -
+ * @param follow -
+ * @returns
  */
 async function resolveTargets(ctx: RunContext, paths: string[], follow: boolean): Promise<Target[]> {
   const targets: Target[] = [];
@@ -168,11 +168,11 @@ async function resolveTargets(ctx: RunContext, paths: string[], follow: boolean)
 }
 
 /**
- * @param {RunContext} ctx
- * @param {Target} target
- * @param {number} count
- * @param {Input} input
- * @returns {Promise<Buffer[]>}
+ * @param ctx -
+ * @param target -
+ * @param count -
+ * @param input -
+ * @returns
  */
 async function followOutput(ctx: RunContext, target: Target, count: number, input: Input): Promise<Buffer[]> {
   const output: Buffer[] = [];
@@ -190,11 +190,11 @@ async function followOutput(ctx: RunContext, target: Target, count: number, inpu
 }
 
 /**
- * @param {Target[]} targets
- * @param {number} count
- * @param {Input} input
- * @param {IO} io
- * @returns {Promise<Buffer[]>}
+ * @param targets -
+ * @param count -
+ * @param input -
+ * @param io -
+ * @returns
  */
 async function readOutput(targets: Target[], count: number, input: Input, io: IO): Promise<Buffer[]> {
   if (targets.length === 0) {
@@ -213,10 +213,10 @@ async function readOutput(targets: Target[], count: number, input: Input, io: IO
 }
 
 /**
- * @param {Target[]} targets
- * @param {number} count
- * @param {Input} input
- * @returns {Promise<Buffer[]>}
+ * @param targets -
+ * @param count -
+ * @param input -
+ * @returns
  */
 async function readEach(targets: Target[], count: number, input: Input): Promise<Buffer[]> {
   const output: Buffer[] = [];
@@ -233,17 +233,17 @@ async function readEach(targets: Target[], count: number, input: Input): Promise
 }
 
 /**
- * @param {string} requested
- * @returns {Buffer}
+ * @param requested -
+ * @returns
  */
 function header(requested: string): Buffer {
   return Buffer.from(`==> ${requested} <==\n`);
 }
 
 /**
- * @param {number} count
- * @param {Input} input
- * @returns {boolean}
+ * @param count -
+ * @param input -
+ * @returns
  */
 function needsHeader(count: number, input: Input): boolean {
   if (input.quiet === true) return false;
@@ -251,11 +251,11 @@ function needsHeader(count: number, input: Input): boolean {
 }
 
 /**
- * @param {string} full
- * @param {number} count
- * @param {Input} input
- * @param {AbortSignal} signal
- * @returns {Promise<Buffer>}
+ * @param full -
+ * @param count -
+ * @param input -
+ * @param signal -
+ * @returns
  */
 async function follow(
   full: string,
@@ -296,8 +296,8 @@ async function follow(
 }
 
 /**
- * @param {Input} input
- * @returns {FollowOptions}
+ * @param input -
+ * @returns
  */
 function followOptions(input: Input): FollowOptions {
   return {
@@ -308,11 +308,11 @@ function followOptions(input: Input): FollowOptions {
 }
 
 /**
- * @param {string} full
- * @param {number} count
- * @param {Input} input
- * @param {FollowState} state
- * @returns {Promise<void>}
+ * @param full -
+ * @param count -
+ * @param input -
+ * @param state -
+ * @returns
  */
 async function readInitial(full: string, count: number, input: Input, state: FollowState): Promise<void> {
   try {
@@ -329,22 +329,22 @@ async function readInitial(full: string, count: number, input: Input, state: Fol
 }
 
 /**
- * @param {number} deadline
- * @param {AbortSignal} signal
- * @param {FollowState} state
- * @param {FollowOptions} options
- * @returns {boolean}
+ * @param deadline -
+ * @param signal -
+ * @param state -
+ * @param options -
+ * @returns
  */
 function shouldContinue(deadline: number, signal: AbortSignal, state: FollowState, options: FollowOptions): boolean {
   return Date.now() < deadline && !signal.aborted && state.appended < options.maxBytes;
 }
 
 /**
- * @param {string} full
- * @param {FollowOptions} options
- * @param {FollowState} state
- * @param {AbortSignal} signal
- * @returns {Promise<void>}
+ * @param full -
+ * @param options -
+ * @param state -
+ * @param signal -
+ * @returns
  */
 async function pollOnce(full: string, options: FollowOptions, state: FollowState, signal: AbortSignal): Promise<void> {
   let stats: Awaited<ReturnType<typeof fs.stat>>;
@@ -368,11 +368,11 @@ async function pollOnce(full: string, options: FollowOptions, state: FollowState
 }
 
 /**
- * @param {string} full
- * @param {number} size
- * @param {FollowOptions} options
- * @param {FollowState} state
- * @returns {Promise<void>}
+ * @param full -
+ * @param size -
+ * @param options -
+ * @param state -
+ * @returns
  */
 async function appendNew(full: string, size: number, options: FollowOptions, state: FollowState): Promise<void> {
   const length: number = Math.min(size - state.offset, options.maxBytes - state.appended);
@@ -389,10 +389,10 @@ async function appendNew(full: string, size: number, options: FollowOptions, sta
 }
 
 /**
- * @param {string} full
- * @param {number} start
- * @param {number} length
- * @returns {Promise<Buffer>}
+ * @param full -
+ * @param start -
+ * @param length -
+ * @returns
  */
 async function readRange(full: string, start: number, length: number): Promise<Buffer> {
   const handle: fs.FileHandle = await fs.open(full, "r");
@@ -411,9 +411,9 @@ async function readRange(full: string, start: number, length: number): Promise<B
 }
 
 /**
- * @param {number} ms
- * @param {AbortSignal} signal
- * @returns {Promise<void>}
+ * @param ms -
+ * @param signal -
+ * @returns
  */
 function delay(ms: number, signal: AbortSignal): Promise<void> {
   return new Promise((resolve: (value: void | PromiseLike<void>) => void) : void => {
@@ -439,10 +439,10 @@ function delay(ms: number, signal: AbortSignal): Promise<void> {
 }
 
 /**
- * @param {Buffer} data
- * @param {number} count
- * @param {Input} input
- * @returns {Buffer}
+ * @param data -
+ * @param count -
+ * @param input -
+ * @returns
  */
 function tailBuffer(data: Buffer, count: number, input: Input): Buffer {
   if (input.bytes !== undefined) return data.subarray(Math.max(0, data.length - count));

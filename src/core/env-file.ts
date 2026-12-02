@@ -42,10 +42,10 @@ export interface EnvFileReader {
  * pseudo-file that reports a zero size, cannot make the read unbounded. One
  * extra byte distinguishes "exactly at the cap" from "over it".
  *
- * @param {EnvFileReader} handle
- * @param {number} maxBytes
- * @param {string} label
- * @returns {Promise<Buffer>}
+ * @param handle -
+ * @param maxBytes -
+ * @param label -
+ * @returns
  */
 export async function readEnvFileBytes(
   handle: EnvFileReader,
@@ -71,10 +71,10 @@ export async function readEnvFileBytes(
 }
 
 /**
- * @param {string} label
- * @param {number} line
- * @param {string} detail
- * @returns {FsError}
+ * @param label -
+ * @param line -
+ * @param detail -
+ * @returns
  */
 function invalidLine(label: string, line: number, detail: string): FsError {
   return new FsError(`${label}: line ${String(line)}: ${detail}`, "invalid");
@@ -82,9 +82,9 @@ function invalidLine(label: string, line: number, detail: string): FsError {
 
 /** A quoted value may be followed only by whitespace and an optional comment.
  *
- * @param {string} label
- * @param {number} line
- * @param {string} tail
+ * @param label -
+ * @param line -
+ * @param tail -
  */
 function assertTrailing(label: string, line: number, tail: string): void {
   const rest: string = tail.trimStart();
@@ -98,10 +98,10 @@ function assertTrailing(label: string, line: number, tail: string): void {
 }
 
 /**
- * @param {string} label
- * @param {number} line
- * @param {string} raw
- * @returns {string}
+ * @param label -
+ * @param line -
+ * @param raw -
+ * @returns
  */
 function parseSingleQuoted(label: string, line: number, raw: string): string {
   const close: number = raw.indexOf("'", 1);
@@ -119,10 +119,10 @@ function parseSingleQuoted(label: string, line: number, raw: string): string {
 }
 
 /**
- * @param {string} label
- * @param {number} line
- * @param {string} raw
- * @returns {string}
+ * @param label -
+ * @param line -
+ * @param raw -
+ * @returns
  */
 function parseDoubleQuoted(label: string, line: number, raw: string): string {
   let value: string = "";
@@ -164,8 +164,8 @@ function parseDoubleQuoted(label: string, line: number, raw: string): string {
  * An unquoted value ends at `#` when the `#` starts the value or follows
  * whitespace; otherwise `#` is literal. Surrounding whitespace is trimmed.
  *
- * @param {string} raw
- * @returns {string}
+ * @param raw -
+ * @returns
  */
 function parseUnquoted(raw: string): string {
   let end: number = raw.length;
@@ -180,10 +180,10 @@ function parseUnquoted(raw: string): string {
 }
 
 /**
- * @param {string} label
- * @param {number} line
- * @param {string} raw
- * @returns {string}
+ * @param label -
+ * @param line -
+ * @param raw -
+ * @returns
  */
 function parseValue(label: string, line: number, raw: string): string {
   if (raw.startsWith("'")) return parseSingleQuoted(
@@ -202,10 +202,10 @@ function parseValue(label: string, line: number, raw: string): string {
 /**
  * Removes an optional leading `export` keyword from a `.env` line.
  *
- * @param {string} body
- * @param {string} label
- * @param {number} line
- * @returns {string}
+ * @param body -
+ * @param label -
+ * @param line -
+ * @returns
  */
 function stripExport(body: string, label: string, line: number): string {
   // Accept the common `export KEY=VALUE` form; it is still plain text, not a
@@ -229,10 +229,10 @@ function stripExport(body: string, label: string, line: number): string {
  * Malformed input fails with a line number but never echoes the line, the
  * key when invalid, or the value: a configured file may hold credentials.
  *
- * @param {string} label
- * @param {number} line
- * @param {string} text
- * @returns {[string, string] | undefined}
+ * @param label -
+ * @param line -
+ * @param text -
+ * @returns
  */
 function parseLine(label: string, line: number, text: string): [string, string] | undefined {
   const trimmed: string = text.trimStart();
@@ -278,9 +278,9 @@ function parseLine(label: string, line: number, text: string): [string, string] 
  * applies the same name/value rules as `commandEnvVars`, including refusing
  * `PATH` and `TMPDIR`.
  *
- * @param {string} text
- * @param {string} label
- * @returns {Record<string, string>}
+ * @param text -
+ * @param label -
+ * @returns
  */
 export function parseEnvFile(text: string, label: string): Record<string, string> {
   const entries: Map<string, string> = new Map<string, string>();
@@ -300,9 +300,9 @@ export function parseEnvFile(text: string, label: string): Record<string, string
 /**
  * Validate an opened env file and decode its bounded content as UTF-8.
  *
- * @param {FileHandle} handle
- * @param {string} label
- * @returns {Promise<string>}
+ * @param handle -
+ * @param label -
+ * @returns
  */
 async function readEnvText(handle: FileHandle, label: string): Promise<string> {
   const stats: Stats = await handle.stat();
@@ -340,9 +340,9 @@ async function readEnvText(handle: FileHandle, label: string): Promise<string> {
  * adds no read rule for it to the procage policy. This host-side read is not
  * bounded by the command timeout and is not cancelled by an abort.
  *
- * @param {string} file
- * @param {string} label
- * @returns {Promise<Record<string, string>>}
+ * @param file -
+ * @param label -
+ * @returns
  */
 export async function loadEnvFile(file: string, label: string): Promise<Record<string, string>> {
   let real: string;
@@ -389,10 +389,10 @@ type EnvFileResult =
  * stops scheduling new reads.
  * @primary
  *
- * @param {readonly EnvFileSource[]} files
- * @param {number} concurrency
- * @param {AbortSignal} [signal]
- * @returns {Promise<Record<string, string>>}
+ * @param files -
+ * @param concurrency -
+ * @param signal -
+ * @returns
  */
 export async function loadEnvFiles(
   files: readonly EnvFileSource[],

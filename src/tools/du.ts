@@ -70,10 +70,10 @@ export const duTool: ToolSpec<Input> = {
 };
 
 /**
- * @param {RunContext} ctx
- * @param {Input} input
- * @param {string} requested
- * @returns {Promise<Measured>}
+ * @param ctx -
+ * @param input -
+ * @param requested -
+ * @returns
  */
 async function measureRoot(ctx: RunContext, input: Input, requested: string): Promise<Measured> {
   const target: ResolvedTarget = await ctx.sandbox.resolveExisting(requested, { allowRoot: true });
@@ -114,11 +114,11 @@ async function measureRoot(ctx: RunContext, input: Input, requested: string): Pr
 }
 
 /**
- * @param {RunContext} ctx
- * @param {boolean} follow
- * @param {string} full
- * @param {string} requested
- * @returns {Promise<Stats | BigIntStats>}
+ * @param ctx -
+ * @param follow -
+ * @param full -
+ * @param requested -
+ * @returns
  */
 async function rootStatsFor(
   ctx: RunContext,
@@ -132,12 +132,12 @@ async function rootStatsFor(
 }
 
 /**
- * @param {RunContext} ctx
- * @param {Input} input
- * @param {string} root
- * @param {number} rootDev
- * @param {Set<string>} seen
- * @returns {Promise<WalkUsage>}
+ * @param ctx -
+ * @param input -
+ * @param root -
+ * @param rootDev -
+ * @param seen -
+ * @returns
  */
 async function walkUsage(
   ctx: RunContext,
@@ -168,12 +168,12 @@ async function walkUsage(
 }
 
 /**
- * @param {Input} input
- * @param {string} requested
- * @param {BigIntStats | Stats} rootStats
- * @param {Row[]} local
- * @param {number} total
- * @returns {Row[]}
+ * @param input -
+ * @param requested -
+ * @param rootStats -
+ * @param local -
+ * @param total -
+ * @returns
  */
 function rootRows(
   input: Input,
@@ -188,9 +188,9 @@ function rootRows(
 }
 
 /**
- * @param {Awaited<ReturnType<typeof fs.lstat>>} stats
- * @param {Set<string>} seen
- * @returns {number}
+ * @param stats -
+ * @param seen -
+ * @returns
  */
 function usage(stats: Awaited<ReturnType<typeof fs.lstat>>, seen: Set<string>): number {
   if (!stats.isDirectory() && num(stats.nlink) > 1) {

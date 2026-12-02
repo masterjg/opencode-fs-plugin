@@ -26,7 +26,7 @@ interface Deferred<T> {
 /**
  * Creates a promise with externally accessible settle functions.
  *
- * @returns {Deferred<T>}
+ * @returns
  */
 function deferred<T>(): Deferred<T> {
   let resolve!: (value: T) => void;
@@ -60,7 +60,7 @@ class Client {
   /**
    * Wraps a connected socket.
    *
-   * @param {net.Socket} socket
+   * @param socket -
    */
   private constructor(readonly socket: net.Socket) {
     this.closePromise = new Promise<void>((resolve: (value: void | PromiseLike<void>) => void) : void => {
@@ -84,8 +84,8 @@ class Client {
   /**
    * Connects a client to a control socket.
    *
-   * @param {string} socketPath
-   * @returns {Promise<Client>}
+   * @param socketPath -
+   * @returns
    */
   static async connect(socketPath: string): Promise<Client> {
     const socket: net.Socket = net.createConnection(socketPath);
@@ -97,7 +97,7 @@ class Client {
   /**
    * Counts buffered frames that no waiter consumed yet.
    *
-   * @returns {number}
+   * @returns
    */
   get pendingFrames(): number {
     return this.frames.length;
@@ -106,8 +106,8 @@ class Client {
   /**
    * Writes raw bytes to the socket.
    *
-   * @param {Buffer} frame
-   * @returns {void}
+   * @param frame -
+   * @returns
    */
   send(frame: Buffer): void {
     this.socket.write(frame);
@@ -116,8 +116,8 @@ class Client {
   /**
    * Writes one length-prefixed frame payload.
    *
-   * @param {Buffer} payload
-   * @returns {void}
+   * @param payload -
+   * @returns
    */
   sendPayload(payload: Buffer): void {
     this.send(encodeFrame(payload));
@@ -126,8 +126,8 @@ class Client {
   /**
    * Waits for the next frame from the server.
    *
-   * @param {number} [timeoutMs]
-   * @returns {Promise<Buffer>}
+   * @param timeoutMs -
+   * @returns
    */
   async next(timeoutMs: number = 1000): Promise<Buffer> {
     const frame: Buffer<ArrayBufferLike> | undefined = this.frames.shift();
@@ -149,8 +149,8 @@ class Client {
   /**
    * Waits for the server to close the control link.
    *
-   * @param {number} [timeoutMs]
-   * @returns {Promise<void>}
+   * @param timeoutMs -
+   * @returns
    */
   async expectClose(timeoutMs: number = 1000): Promise<void> {
     if (this.closed) return;
@@ -165,7 +165,7 @@ class Client {
   /**
    * Destroys the underlying socket.
    *
-   * @returns {void}
+   * @returns
    */
   destroy(): void {
     this.socket.destroy();
@@ -174,8 +174,8 @@ class Client {
   /**
    * Buffers incoming bytes and dispatches complete frames.
    *
-   * @param {Buffer} chunk
-   * @returns {void}
+   * @param chunk -
+   * @returns
    */
   private onData(chunk: Buffer): void {
     this.buffer = Buffer.concat([this.buffer, chunk]);
@@ -198,10 +198,10 @@ class Client {
 /**
  * Builds a client HELLO payload.
  *
- * @param {bigint} [runId]
- * @param {number} [pid]
- * @param {number} [version]
- * @returns {Buffer}
+ * @param runId -
+ * @param pid -
+ * @param version -
+ * @returns
  */
 function helloPayload(runId: bigint = 7n, pid: number = 4242, version: number = 1): Buffer {
   const payload: Buffer<ArrayBuffer> = Buffer.alloc(14);
@@ -215,11 +215,11 @@ function helloPayload(runId: bigint = 7n, pid: number = 4242, version: number = 
 /**
  * Builds an encoded decision request.
  *
- * @param {bigint} id
- * @param {string} resource
- * @param {number} [port]
- * @param {1 | 2} [proto]
- * @returns {Buffer}
+ * @param id -
+ * @param resource -
+ * @param port -
+ * @param proto -
+ * @returns
  */
 function request(id: bigint, resource: string, port: number = 443, proto: 1 | 2 = 1): Buffer {
   return encodeDecisionRequest({
@@ -233,8 +233,8 @@ function request(id: bigint, resource: string, port: number = 443, proto: 1 | 2 
 /**
  * Decodes a HELLO ACK payload.
  *
- * @param {Buffer} payload
- * @returns {{ type: number; version: number; protocol: number; maxInflight: number; runId: bigint; }}
+ * @param payload -
+ * @returns
  */
 function parseAck(payload: Buffer): { type: number; version: number; protocol: number; maxInflight: number; runId: bigint; } {
   return {
@@ -249,8 +249,8 @@ function parseAck(payload: Buffer): { type: number; version: number; protocol: n
 /**
  * Decodes a decision payload.
  *
- * @param {Buffer} payload
- * @returns {{ type: number; id: bigint; verdict: number; reason: string; }}
+ * @param payload -
+ * @returns
  */
 function parseDecision(payload: Buffer): { type: number; id: bigint; verdict: number; reason: string; } {
   const reasonLength: number = payload.readUInt16BE(10);
@@ -265,8 +265,8 @@ function parseDecision(payload: Buffer): { type: number; id: bigint; verdict: nu
 /**
  * Reads and decodes the next decision frame.
  *
- * @param {Client} client
- * @returns {Promise<ReturnType<typeof parseDecision>>}
+ * @param client -
+ * @returns
  */
 async function decision(client: Client): Promise<ReturnType<typeof parseDecision>> {
   return parseDecision(await client.next());
@@ -275,8 +275,8 @@ async function decision(client: Client): Promise<ReturnType<typeof parseDecision
 /**
  * Waits for a fixed number of milliseconds.
  *
- * @param {number} ms
- * @returns {Promise<void>}
+ * @param ms -
+ * @returns
  */
 function delay(ms: number): Promise<void> {
   return new Promise((resolve: (value: void | PromiseLike<void>) => void) : NodeJS.Timeout => setTimeout(resolve, ms));
@@ -285,9 +285,9 @@ function delay(ms: number): Promise<void> {
 /**
  * Polls a predicate until it holds or the timeout expires.
  *
- * @param {() => boolean} check
- * @param {number} [timeoutMs]
- * @returns {Promise<void>}
+ * @param check -
+ * @param timeoutMs -
+ * @returns
  */
 async function eventually(check: () => boolean, timeoutMs: number = 1000): Promise<void> {
   const deadline: number = Date.now() + timeoutMs;
@@ -312,8 +312,8 @@ afterEach(async () : Promise<void> => {
 /**
  * Starts a relay control server in a fresh temporary base directory.
  *
- * @param {Partial<RelayControlOptions> & Pick<RelayControlOptions, "assertNetwork">} [options]
- * @returns {Promise<RelayControlServer>}
+ * @param options -
+ * @returns
  */
 async function makeServer(
   options: Partial<RelayControlOptions> & Pick<RelayControlOptions, "assertNetwork"> = { assertNetwork: async () : Promise<void> => { return; } },
@@ -334,8 +334,8 @@ async function makeServer(
 /**
  * Connects a client to a running server and tracks it for cleanup.
  *
- * @param {RelayControlServer} server
- * @returns {Promise<Client>}
+ * @param server -
+ * @returns
  */
 async function connect(server: RelayControlServer): Promise<Client> {
   const client: Client = await Client.connect(server.socketPath);
@@ -346,10 +346,10 @@ async function connect(server: RelayControlServer): Promise<Client> {
 /**
  * Sends HELLO and returns the decoded ACK.
  *
- * @param {Client} client
- * @param {bigint} [runId]
- * @param {number} [pid]
- * @returns {Promise<ReturnType<typeof parseAck>>}
+ * @param client -
+ * @param runId -
+ * @param pid -
+ * @returns
  */
 async function handshake(client: Client, runId: bigint = 7n, pid: number = 4242): Promise<ReturnType<typeof parseAck>> {
   client.sendPayload(helloPayload(runId, pid));

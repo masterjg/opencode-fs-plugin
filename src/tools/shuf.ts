@@ -42,9 +42,9 @@ export const shufTool: ToolSpec<Input> = {
 };
 
 /**
- * @param {RunContext} ctx
- * @param {string[]} paths
- * @returns {Promise<Target[]>}
+ * @param ctx -
+ * @param paths -
+ * @returns
  */
 async function resolveTargets(ctx: RunContext, paths: string[]): Promise<Target[]> {
   const targets: Target[] = [];
@@ -63,9 +63,9 @@ async function resolveTargets(ctx: RunContext, paths: string[]): Promise<Target[
 }
 
 /**
- * @param {string} text
- * @param {"\0" | "\n"} delimiter
- * @returns {string[]}
+ * @param text -
+ * @param delimiter -
+ * @returns
  */
 function splitRecords(text: string, delimiter: "\n" | "\0"): string[] {
   const rows: string[] = text.split(delimiter);
@@ -74,7 +74,7 @@ function splitRecords(text: string, delimiter: "\n" | "\0"): string[] {
 }
 
 /**
- * @param {string[]} rows
+ * @param rows -
  */
 function shuffleRows(rows: string[]): void {
   for (let index: number = rows.length - 1; index > 0; index--) {

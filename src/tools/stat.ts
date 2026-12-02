@@ -68,10 +68,10 @@ export const statTool: ToolSpec<Input> = {
 };
 
 /**
- * @param {RunContext} ctx
- * @param {string} requested
- * @param {boolean} follow
- * @returns {Promise<ResolvedTarget>}
+ * @param ctx -
+ * @param requested -
+ * @param follow -
+ * @returns
  */
 function resolveStatTarget(ctx: RunContext, requested: string, follow: boolean): Promise<ResolvedTarget> {
   return follow
@@ -80,11 +80,11 @@ function resolveStatTarget(ctx: RunContext, requested: string, follow: boolean):
 }
 
 /**
- * @param {RunContext} ctx
- * @param {string} full
- * @param {string} requested
- * @param {boolean} follow
- * @returns {Promise<Stats | BigIntStats>}
+ * @param ctx -
+ * @param full -
+ * @param requested -
+ * @param follow -
+ * @returns
  */
 function statEntry(ctx: RunContext, full: string, requested: string, follow: boolean): Promise<Stats | BigIntStats> {
   return follow
@@ -93,21 +93,21 @@ function statEntry(ctx: RunContext, full: string, requested: string, follow: boo
 }
 
 /**
- * @param {BigIntStats | Stats} stats
- * @param {string} full
- * @returns {Promise<string | undefined>}
+ * @param stats -
+ * @param full -
+ * @returns
  */
 async function readLink(stats: Stats | BigIntStats, full: string): Promise<string | undefined> {
   return stats.isSymbolicLink() ? await fs.readlink(full).catch(() : undefined => undefined) : undefined;
 }
 
 /**
- * @param {Input} input
- * @param {string} requested
- * @param {string} full
- * @param {FileStats} stats
- * @param {string | undefined} link
- * @returns {Promise<string>}
+ * @param input -
+ * @param requested -
+ * @param full -
+ * @param stats -
+ * @param link -
+ * @returns
  */
 async function formatEntry(
   input: Input,
@@ -135,10 +135,10 @@ async function formatEntry(
 }
 
 /**
- * @param {string} requested
- * @param {FileStats} stats
- * @param {string | undefined} link
- * @returns {Promise<string>}
+ * @param requested -
+ * @param stats -
+ * @param link -
+ * @returns
  */
 async function defaultFormat(
   requested: string,
@@ -163,12 +163,12 @@ async function defaultFormat(
 }
 
 /**
- * @param {string} format
- * @param {string} requested
- * @param {string} full
- * @param {FileStats} stats
- * @param {string | undefined} link
- * @returns {Promise<string>}
+ * @param format -
+ * @param requested -
+ * @param full -
+ * @param stats -
+ * @param link -
+ * @returns
  */
 async function customFormat(
   format: string,
@@ -187,11 +187,11 @@ async function customFormat(
 }
 
 /**
- * @param {string} full
- * @param {string} requested
- * @param {FileStats} stats
- * @param {string | undefined} link
- * @returns {Promise<Record<string, string>>}
+ * @param full -
+ * @param requested -
+ * @param stats -
+ * @param link -
+ * @returns
  */
 async function formatValues(
   full: string,
@@ -235,9 +235,9 @@ async function formatValues(
 }
 
 /**
- * @param {string} format
- * @param {Record<string, string>} values
- * @returns {string}
+ * @param format -
+ * @param values -
+ * @returns
  */
 function renderFormat(format: string, values: Record<string, string>): string {
   let output: string = "";
@@ -264,17 +264,17 @@ function renderFormat(format: string, values: Record<string, string>): string {
 }
 
 /**
- * @param {string | undefined} escaped
- * @returns {string}
+ * @param escaped -
+ * @returns
  */
 function decodeEscape(escaped: string | undefined): string {
   return escaped === "n" ? "\n" : escaped === "t" ? "\t" : escaped === "\\" ? "\\" : `\\${escaped ?? ""}`;
 }
 
 /**
- * @param {string} requested
- * @param {FileStats} stats
- * @returns {string}
+ * @param requested -
+ * @param stats -
+ * @returns
  */
 function terseFormat(
   requested: string,
@@ -302,8 +302,8 @@ function terseFormat(
 let mountPoints: string[] | undefined;
 
 /**
- * @param {string} full
- * @returns {Promise<string>}
+ * @param full -
+ * @returns
  */
 async function mountPoint(full: string): Promise<string> {
   mountPoints ??= await loadMountPoints();
@@ -317,7 +317,7 @@ async function mountPoint(full: string): Promise<string> {
 }
 
 /**
- * @returns {Promise<string[]>}
+ * @returns
  */
 async function loadMountPoints(): Promise<string[]> {
   const points: string[] = [];
@@ -334,18 +334,18 @@ async function loadMountPoints(): Promise<string[]> {
 }
 
 /**
- * @param {string} full
- * @param {string} point
- * @returns {boolean}
+ * @param full -
+ * @param point -
+ * @returns
  */
 function covers(full: string, point: string): boolean {
   return full === point || full.startsWith(point === "/" ? "/" : `${point}/`);
 }
 
 /**
- * @param {string} requested
- * @param {string} full
- * @returns {Promise<string>}
+ * @param requested -
+ * @param full -
+ * @returns
  */
 async function formatFilesystem(requested: string, full: string): Promise<string> {
   let stats: StatsFs;

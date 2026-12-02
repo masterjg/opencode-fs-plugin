@@ -56,8 +56,8 @@ const faults: Fault[] = vi.hoisted(() : Fault[] => []);
 /**
  * Creates an Error carrying a Node errno code.
  *
- * @param {string} code
- * @returns {Error}
+ * @param code -
+ * @returns
  */
 function errnoError(code: string): Error {
   const error: Error & { code?: string } = new Error(code);
@@ -68,9 +68,9 @@ function errnoError(code: string): Error {
 /**
  * Removes and returns the next pending fault that matches one call.
  *
- * @param {string} op
- * @param {readonly unknown[]} args
- * @returns {Fault | undefined}
+ * @param op -
+ * @param args -
+ * @returns
  */
 function takeFault(op: string, args: readonly unknown[]): Fault | undefined {
   const index: number = faults.findIndex((fault: Fault) : boolean => fault.op === op && (fault.path === undefined || matchesArg(fault.path, args)));
@@ -87,9 +87,9 @@ function takeFault(op: string, args: readonly unknown[]): Fault | undefined {
 /**
  * Reports whether any call argument mentions the fault's path fragment.
  *
- * @param {string} fragment
- * @param {readonly unknown[]} args
- * @returns {boolean}
+ * @param fragment -
+ * @param args -
+ * @returns
  */
 function matchesArg(fragment: string, args: readonly unknown[]): boolean {
   return args.some((arg: unknown) : boolean => String(arg).includes(fragment));
@@ -98,9 +98,9 @@ function matchesArg(fragment: string, args: readonly unknown[]): boolean {
 /**
  * Wraps one module function so an injected fault runs before the real call.
  *
- * @param {string} op
- * @param {FsFunction} original
- * @returns {FsFunction}
+ * @param op -
+ * @param original -
+ * @returns
  */
 function withFault(op: string, original: FsFunction): FsFunction {
   return (...args: readonly unknown[]) : unknown => {
@@ -146,8 +146,8 @@ let fetchResponses: StubResponse[] = [];
 /**
  * Builds an iterable body that yields the given buffers.
  *
- * @param {readonly Buffer[]} chunks
- * @returns {AsyncIterable<Uint8Array>}
+ * @param chunks -
+ * @returns
  */
 function bodyOf(chunks: readonly Buffer[]): AsyncIterable<Uint8Array> {
   const iterable: AsyncIterable<Uint8Array> = {
@@ -161,8 +161,8 @@ function bodyOf(chunks: readonly Buffer[]): AsyncIterable<Uint8Array> {
 /**
  * Builds a body whose `cancel` rejects, exercising the ignored cleanup.
  *
- * @param {readonly Buffer[]} chunks
- * @returns {StubBody}
+ * @param chunks -
+ * @returns
  */
 function cancelableBody(chunks: readonly Buffer[]): StubBody {
   const iterable: StubBody = {
@@ -179,10 +179,10 @@ function cancelableBody(chunks: readonly Buffer[]): StubBody {
 /**
  * Queues one stubbed fetch response.
  *
- * @param {number} status
- * @param {Headers} headers
- * @param {AsyncIterable<Uint8Array> | null} body
- * @returns {void}
+ * @param status -
+ * @param headers -
+ * @param body -
+ * @returns
  */
 function queueResponse(status: number, headers: Headers, body: AsyncIterable<Uint8Array> | null): void {
   fetchResponses.push({
@@ -215,7 +215,7 @@ afterEach(async () : Promise<void> => {
 /**
  * Creates an empty sandbox.
  *
- * @returns {Promise<{ root: string; sb: Sandbox }>}
+ * @returns
  */
 async function setup(): Promise<{ root: string; sb: Sandbox }> {
   const root: string = await makeRoot("fs-tool-fault-");

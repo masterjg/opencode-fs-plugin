@@ -50,9 +50,9 @@ interface NumberedText {
 /**
  * Resolve the requested paths and assert access for all of them.
  *
- * @param {RunContext} ctx - Run context.
- * @param {string[]} paths - Requested paths.
- * @returns {Promise<Target[]>} Resolved targets.
+ * @param ctx - Run context.
+ * @param paths - Requested paths.
+ * @returns Resolved targets.
  */
 async function resolveTargets(ctx: RunContext, paths: string[]): Promise<Target[]> {
   const targets: Target[] = [];
@@ -73,9 +73,9 @@ async function resolveTargets(ctx: RunContext, paths: string[]): Promise<Target[
 /**
  * Number the rows of the collected buffer.
  *
- * @param {Buffer} data - Input bytes.
- * @param {{ all?: boolean; width?: number; start?: number; separator?: string }} input - Tool input.
- * @returns {Promise<NumberedText>} Numbered text and row count.
+ * @param data - Input bytes.
+ * @param input - Tool input.
+ * @returns Numbered text and row count.
  */
 async function numberLines(
   data: Buffer,
@@ -104,13 +104,13 @@ async function numberLines(
 /**
  * Assemble one numbered output row.
  *
- * @param {string} text - Row text.
- * @param {boolean} newline - Whether the row ended with a newline.
- * @param {number} value - Current line number.
- * @param {number} width - Gutter width.
- * @param {string} separator - Number separator.
- * @param {boolean} numbered - Whether this row is numbered.
- * @returns {string} Output row.
+ * @param text - Row text.
+ * @param newline - Whether the row ended with a newline.
+ * @param value - Current line number.
+ * @param width - Gutter width.
+ * @param separator - Number separator.
+ * @param numbered - Whether this row is numbered.
+ * @returns Output row.
  */
 function numberedRow(
   text: string,
@@ -131,11 +131,11 @@ function numberedRow(
 /**
  * Render the line-number gutter.
  *
- * @param {number} value - Current line number.
- * @param {number} width - Gutter width.
- * @param {string} separator - Number separator.
- * @param {boolean} numbered - Whether this row is numbered.
- * @returns {string} Gutter text.
+ * @param value - Current line number.
+ * @param width - Gutter width.
+ * @param separator - Number separator.
+ * @param numbered - Whether this row is numbered.
+ * @returns Gutter text.
  */
 function linePrefix(value: number, width: number, separator: string, numbered: boolean): string {
   return numbered

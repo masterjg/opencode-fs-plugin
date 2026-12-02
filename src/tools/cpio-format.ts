@@ -25,8 +25,8 @@ interface MemberSpan {
  * Serialize members as a newc cpio archive, trailer included.
  * @primary
  *
- * @param {readonly Entry[]} entries
- * @returns {Buffer}
+ * @param entries -
+ * @returns
  */
 export function encode(entries: readonly Entry[]): Buffer {
   const chunks: Buffer[] = [];
@@ -88,8 +88,8 @@ export function encode(entries: readonly Entry[]): Buffer {
  * Parse a newc archive, retrying the legacy octal field layout when the first
  * pass fails.
  *
- * @param {Buffer} data
- * @returns {Entry[]}
+ * @param data -
+ * @returns
  */
 export function decode(data: Buffer): Entry[] {
   let firstError: unknown;
@@ -106,9 +106,9 @@ export function decode(data: Buffer): Entry[] {
 }
 
 /**
- * @param {Buffer} data
- * @param {boolean} legacyNamePadding
- * @returns {Entry[]}
+ * @param data -
+ * @param legacyNamePadding -
+ * @returns
  */
 function decodeWithPadding(data: Buffer, legacyNamePadding: boolean): Entry[] {
   const entries: Entry[] = [];
@@ -146,11 +146,11 @@ type CpioFields = readonly [
 ];
 
 /**
- * @param {Buffer} data
- * @param {number} offset
- * @param {boolean} legacyNamePadding
- * @param {16 | 8} [preferred]
- * @returns {DecodedMember}
+ * @param data -
+ * @param offset -
+ * @param legacyNamePadding -
+ * @param preferred -
+ * @returns
  */
 function decodeMember(data: Buffer, offset: number, legacyNamePadding: boolean, preferred?: 8 | 16): DecodedMember {
   assertHeaderStart(data, offset);
@@ -200,8 +200,8 @@ function decodeMember(data: Buffer, offset: number, legacyNamePadding: boolean, 
 }
 
 /**
- * @param {Buffer} data
- * @param {number} offset
+ * @param data -
+ * @param offset -
  */
 function assertHeaderStart(data: Buffer, offset: number): void {
   if (offset + 110 > data.length) throw new FsError("Truncated cpio header.", "archive");
@@ -211,10 +211,10 @@ function assertHeaderStart(data: Buffer, offset: number): void {
 }
 
 /**
- * @param {Buffer} data
- * @param {number} end
- * @param {16 | 8} radix
- * @returns {DecodedMember}
+ * @param data -
+ * @param end -
+ * @param radix -
+ * @returns
  */
 function trailerMember(data: Buffer, end: number, radix: 8 | 16): DecodedMember {
   if (data.subarray(end).some((byte: number) : boolean => byte !== 0)) {
@@ -228,10 +228,10 @@ function trailerMember(data: Buffer, end: number, radix: 8 | 16): DecodedMember 
 }
 
 /**
- * @param {number} length
- * @param {number} offset
- * @param {number} next
- * @returns {number}
+ * @param length -
+ * @param offset -
+ * @param next -
+ * @returns
  */
 function nextMemberOffset(length: number, offset: number, next: number): number {
   if (next > length || next <= offset) throw new FsError("Truncated cpio member.", "archive");
@@ -239,10 +239,10 @@ function nextMemberOffset(length: number, offset: number, next: number): number 
 }
 
 /**
- * @param {Buffer} data
- * @param {number} offset
- * @param {number} nameSize
- * @returns {string}
+ * @param data -
+ * @param offset -
+ * @param nameSize -
+ * @returns
  */
 function memberName(data: Buffer, offset: number, nameSize: number): string {
   const nameStart: number = offset + 110;
@@ -253,12 +253,12 @@ function memberName(data: Buffer, offset: number, nameSize: number): string {
 }
 
 /**
- * @param {Buffer} data
- * @param {number} offset
- * @param {number} nameSize
- * @param {number} size
- * @param {boolean} legacyNamePadding
- * @returns {MemberSpan}
+ * @param data -
+ * @param offset -
+ * @param nameSize -
+ * @param size -
+ * @param legacyNamePadding -
+ * @returns
  */
 function memberSpan(data: Buffer, offset: number, nameSize: number, size: number, legacyNamePadding: boolean): MemberSpan {
   const nameStart: number = offset + 110;
@@ -272,12 +272,12 @@ function memberSpan(data: Buffer, offset: number, nameSize: number, size: number
 }
 
 /**
- * @param {string} name
- * @param {CpioFields} fields
- * @param {Buffer} data
- * @param {MemberSpan} span
- * @param {number} size
- * @returns {Entry}
+ * @param name -
+ * @param fields -
+ * @param data -
+ * @param span -
+ * @param size -
+ * @returns
  */
 function entryFrom(name: string, fields: CpioFields, data: Buffer, span: MemberSpan, size: number): Entry {
   return {
@@ -295,10 +295,10 @@ function entryFrom(name: string, fields: CpioFields, data: Buffer, span: MemberS
  * by earlier releases of this plugin used octal, so a header whose hexadecimal
  * mode has no file-type bits is parsed as legacy octal instead.
  *
- * @param {Buffer} data
- * @param {number} offset
- * @param {8 | 16} [preferred]
- * @returns {{ fields: CpioFields; radix: 8 | 16 }}
+ * @param data -
+ * @param offset -
+ * @param preferred -
+ * @returns
  */
 function decodeFields(
   data: Buffer,
@@ -307,8 +307,8 @@ function decodeFields(
 ): { fields: CpioFields; radix: 8 | 16 } {
   const radix: 8 | 16 = preferred ?? detectRadix(data, offset);
   /**
-   * @param {number} index
-   * @returns {number}
+   * @param index -
+   * @returns
    */
   const parse: (index: number) => number = (index: number): number => parseField(
     rawField(
@@ -337,9 +337,9 @@ function decodeFields(
 }
 
 /**
- * @param {Buffer} data
- * @param {number} offset
- * @returns {16 | 8}
+ * @param data -
+ * @param offset -
+ * @returns
  */
 function detectRadix(data: Buffer, offset: number): 8 | 16 {
   const modeText: string = rawField(
@@ -358,9 +358,9 @@ function detectRadix(data: Buffer, offset: number): 8 | 16 {
 }
 
 /**
- * @param {Buffer} data
- * @param {number} offset
- * @returns {16 | 8}
+ * @param data -
+ * @param offset -
+ * @returns
  */
 function zeroModeRadix(data: Buffer, offset: number): 8 | 16 {
   const nameText: string = rawField(
@@ -384,20 +384,20 @@ function zeroModeRadix(data: Buffer, offset: number): 8 | 16 {
 }
 
 /**
- * @param {Buffer} data
- * @param {number} offset
- * @param {number} index
- * @returns {string}
+ * @param data -
+ * @param offset -
+ * @param index -
+ * @returns
  */
 function rawField(data: Buffer, offset: number, index: number): string {
   return data.subarray(offset + 6 + index * 8, offset + 14 + index * 8).toString("ascii");
 }
 
 /**
- * @param {Buffer} data
- * @param {number} offset
- * @param {number} size
- * @returns {boolean}
+ * @param data -
+ * @param offset -
+ * @param size -
+ * @returns
  */
 function nameFits(data: Buffer, offset: number, size: number): boolean {
   const start: number = offset + 110;
@@ -405,9 +405,9 @@ function nameFits(data: Buffer, offset: number, size: number): boolean {
 }
 
 /**
- * @param {string} text
- * @param {16 | 8} radix
- * @returns {number}
+ * @param text -
+ * @param radix -
+ * @returns
  */
 function parseField(text: string, radix: 8 | 16): number {
   const valid: boolean = radix === 16 ? /^[0-9a-fA-F]{8}$/.test(text) : /^[0-7]{8}$/.test(text);
@@ -417,8 +417,8 @@ function parseField(text: string, radix: 8 | 16): number {
 
 /** Encode one newc numeric field, rejecting values the format cannot hold.
  *
- * @param {number} value
- * @returns {string}
+ * @param value -
+ * @returns
  */
 export function hexField(value: number): string {
   if (!Number.isInteger(value) || value < 0 || value > 0xffffffff) {
@@ -428,16 +428,16 @@ export function hexField(value: number): string {
 }
 
 /**
- * @param {number} value
- * @returns {number}
+ * @param value -
+ * @returns
  */
 function align4(value: number): number {
   return (4 - (value % 4)) % 4;
 }
 
 /**
- * @param {number} value
- * @returns {Buffer}
+ * @param value -
+ * @returns
  */
 function pad4(value: number): Buffer {
   return Buffer.alloc(align4(value), 0);

@@ -40,8 +40,8 @@ const CRITICAL_PATHS: Set<string> = new Set<string>([
 /**
  * lstat that reports a missing path as `undefined`.
  *
- * @param {string} node
- * @returns {Promise<Awaited<ReturnType<typeof fs.lstat>> | undefined>}
+ * @param node -
+ * @returns
  */
 async function lstatOptional(node: string): Promise<Awaited<ReturnType<typeof fs.lstat>> | undefined> {
   try {
@@ -55,8 +55,8 @@ async function lstatOptional(node: string): Promise<Awaited<ReturnType<typeof fs
 /**
  * Reads a symbolic link target, mapping an OS failure to a stable code.
  *
- * @param {string} node
- * @returns {Promise<string>}
+ * @param node -
+ * @returns
  */
 async function readLink(node: string): Promise<string> {
   try {
@@ -69,8 +69,8 @@ async function readLink(node: string): Promise<string> {
 /**
  * Canonicalizes a path, mapping an OS failure to a stable code.
  *
- * @param {string} node
- * @returns {Promise<string>}
+ * @param node -
+ * @returns
  */
 async function realpath(node: string): Promise<string> {
   try {
@@ -95,8 +95,8 @@ export class Sandbox {
 
   /**
    *
-   * @param {string} root
-   * @param {string} lexicalRoot
+   * @param root -
+   * @param lexicalRoot -
    */
   private constructor(root: string, lexicalRoot: string) {
     this.root = root;
@@ -106,8 +106,8 @@ export class Sandbox {
 
   /**
    *
-   * @param {string} rawRoot
-   * @returns {Promise<Sandbox>}
+   * @param rawRoot -
+   * @returns
    */
   static async create(rawRoot: string): Promise<Sandbox> {
     if (typeof rawRoot !== "string" || rawRoot.length === 0) {
@@ -125,8 +125,8 @@ export class Sandbox {
 
   /**
    *
-   * @param {string} candidate
-   * @returns {boolean}
+   * @param candidate -
+   * @returns
    */
   isWithin(candidate: string): boolean {
     return candidate === this.root || candidate.startsWith(this.rootSep);
@@ -134,8 +134,8 @@ export class Sandbox {
 
   /** Convert an absolute path to the permission resource form.
    *
-   * @param {string} full
-   * @returns {string}
+   * @param full -
+   * @returns
    */
   resource(full: string): string {
     const rel: string = path.relative(this.lexicalRoot, full);
@@ -148,8 +148,8 @@ export class Sandbox {
    * can replace it (for example `ln -f`) instead of silently touching its
    * target.
    *
-   * @param {string} target
-   * @returns {Promise<ResolvedTarget>}
+   * @param target -
+   * @returns
    */
   async resolveForCreate(target: string): Promise<ResolvedTarget> {
     this.assertTarget(target);
@@ -181,9 +181,9 @@ export class Sandbox {
    * Resolve an existing target without following its final component. Used by
    * deletion, rename, lstat-style metadata, and symlink operations.
    *
-   * @param {string} target
-   * @param {ResolveOptions} [options]
-   * @returns {Promise<ResolvedTarget>}
+   * @param target -
+   * @param options -
+   * @returns
    */
   async resolveExisting(target: string, options: ResolveOptions = {}): Promise<ResolvedTarget> {
     this.assertTarget(target);
@@ -204,8 +204,8 @@ export class Sandbox {
 
   /** Resolve an existing target, following a final symlink.
    *
-   * @param {string} target
-   * @returns {Promise<ResolvedTarget>}
+   * @param target -
+   * @returns
    */
   async resolveFollow(target: string): Promise<ResolvedTarget> {
     this.assertTarget(target);
@@ -230,8 +230,8 @@ export class Sandbox {
    * symlinks and chains are followed; a dangling link resolves to the path its
    * target would create, so callers can gate that location before writing.
    *
-   * @param {string} target
-   * @returns {Promise<ResolvedTarget>}
+   * @param target -
+   * @returns
    */
   async resolveForWrite(target: string): Promise<ResolvedTarget> {
     this.assertTarget(target);
@@ -251,9 +251,9 @@ export class Sandbox {
   /**
    * Report the canonical location of an existing path.
    *
-   * @param {string} node
-   * @param {string} target
-   * @returns {Promise<ResolvedTarget>}
+   * @param node -
+   * @param target -
+   * @returns
    */
   private async canonicalTarget(node: string, target: string): Promise<ResolvedTarget> {
     const real: string = await realpath(node);
@@ -267,8 +267,8 @@ export class Sandbox {
 
   /** Resolve the parent of a target that may be created or replaced.
    *
-   * @param {string} target
-   * @returns {Promise<ResolvedTarget>}
+   * @param target -
+   * @returns
    */
   async resolveParent(target: string): Promise<ResolvedTarget> {
     this.assertTarget(target);
@@ -286,9 +286,9 @@ export class Sandbox {
 
   /**
    *
-   * @param {string} full
-   * @param {string} [label]
-   * @returns {Promise<Awaited<ReturnType<typeof fs.lstat>>>}
+   * @param full -
+   * @param label -
+   * @returns
    */
   async lstat(full: string, label: string = full): Promise<Awaited<ReturnType<typeof fs.lstat>>> {
     try {
@@ -301,9 +301,9 @@ export class Sandbox {
 
   /**
    *
-   * @param {string} full
-   * @param {string} [label]
-   * @returns {Promise<Awaited<ReturnType<typeof fs.stat>>>}
+   * @param full -
+   * @param label -
+   * @returns
    */
   async stat(full: string, label: string = full): Promise<Awaited<ReturnType<typeof fs.stat>>> {
     try {
@@ -316,8 +316,8 @@ export class Sandbox {
 
   /**
    *
-   * @param {string} full
-   * @returns {Promise<Dirent[]>}
+   * @param full -
+   * @returns
    */
   async readdir(full: string): Promise<Dirent[]> {
     try {
@@ -329,8 +329,8 @@ export class Sandbox {
 
   /**
    *
-   * @param {string} full
-   * @returns {Promise<boolean>}
+   * @param full -
+   * @returns
    */
   async exists(full: string): Promise<boolean> {
     try {
@@ -344,7 +344,7 @@ export class Sandbox {
 
   /** Refuse destructive operations on the root, its ancestors, and core paths.
    *
-   * @param {string} full
+   * @param full -
    */
   assertSafeToDelete(full: string): void {
     const resolved: string = path.resolve(full);
@@ -361,9 +361,9 @@ export class Sandbox {
 
   /** Boundary directory used for the external_directory permission.
    *
-   * @param {string} full
-   * @param {"file" | "directory"} kind
-   * @returns {string}
+   * @param full -
+   * @param kind -
+   * @returns
    */
   boundaryFor(full: string, kind: "file" | "directory"): string {
     return kind === "directory" ? full : path.dirname(full);
@@ -371,7 +371,7 @@ export class Sandbox {
 
   /**
    *
-   * @param {string} target
+   * @param target -
    */
   private assertTarget(target: string): void {
     if (typeof target !== "string" || target.length === 0) {
@@ -384,8 +384,8 @@ export class Sandbox {
 
   /**
    *
-   * @param {string} abs
-   * @returns {Promise<{ real: string; tail: string[] }>}
+   * @param abs -
+   * @returns
    */
   private async deepestExistingAncestor(abs: string): Promise<{ real: string; tail: string[] }> {
     let node: string = abs;

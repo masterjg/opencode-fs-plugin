@@ -36,7 +36,7 @@ afterEach(async () : Promise<void> => {
 /**
  * Creates a temporary root directory.
  *
- * @returns {Promise<string>}
+ * @returns
  */
 async function setup(): Promise<string> {
   const root: string = await makeRoot();
@@ -372,9 +372,9 @@ describe("fsutil metadata helpers", () : void => {
 /**
  * Collects the entry names produced by a recursive walk.
  *
- * @param {string} root
- * @param {AbortSignal} [signal]
- * @returns {Promise<string[]>}
+ * @param root -
+ * @param signal -
+ * @returns
  */
 async function collectWalk(root: string, signal?: AbortSignal): Promise<string[]> {
   const names: string[] = [];

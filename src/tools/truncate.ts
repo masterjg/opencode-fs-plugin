@@ -50,7 +50,7 @@ export const truncateTool: ToolSpec<Input> = {
 };
 
 /**
- * @param {Input} input
+ * @param input -
  */
 function assertSizeInput(input: Input): void {
   if (input.size === undefined && input.reference === undefined) {
@@ -59,9 +59,9 @@ function assertSizeInput(input: Input): void {
 }
 
 /**
- * @param {RunContext} ctx
- * @param {Input} input
- * @returns {Promise<number | undefined>}
+ * @param ctx -
+ * @param input -
+ * @returns
  */
 async function referenceSizeOf(ctx: RunContext, input: Input): Promise<number | undefined> {
   if (input.reference === undefined) return undefined;
@@ -72,11 +72,11 @@ async function referenceSizeOf(ctx: RunContext, input: Input): Promise<number | 
 }
 
 /**
- * @param {RunContext} ctx
- * @param {string} requested
- * @param {Input} input
- * @param {number} referenceSize
- * @returns {Promise<boolean>}
+ * @param ctx -
+ * @param requested -
+ * @param input -
+ * @param referenceSize -
+ * @returns
  */
 async function truncateOne(
   ctx: RunContext,
@@ -120,10 +120,10 @@ async function truncateOne(
 }
 
 /**
- * @param {RunContext} ctx
- * @param {string} full
- * @param {string} requested
- * @returns {Promise<FileStats | undefined>}
+ * @param ctx -
+ * @param full -
+ * @param requested -
+ * @returns
  */
 async function lstatOptional(ctx: RunContext, full: string, requested: string): Promise<FileStats | undefined> {
   try {
@@ -135,10 +135,10 @@ async function lstatOptional(ctx: RunContext, full: string, requested: string): 
 }
 
 /**
- * @param {RunContext} ctx
- * @param {string} full
- * @param {string} requested
- * @returns {Promise<FileStats>}
+ * @param ctx -
+ * @param full -
+ * @param requested -
+ * @returns
  */
 async function createTarget(ctx: RunContext, full: string, requested: string): Promise<FileStats> {
   try {
@@ -151,10 +151,10 @@ async function createTarget(ctx: RunContext, full: string, requested: string): P
 }
 
 /**
- * @param {string} full
- * @param {number} desired
- * @param {boolean} noDereference
- * @returns {Promise<void>}
+ * @param full -
+ * @param desired -
+ * @param noDereference -
+ * @returns
  */
 async function applyTruncate(full: string, desired: number, noDereference: boolean): Promise<void> {
   try {
@@ -174,19 +174,19 @@ async function applyTruncate(full: string, desired: number, noDereference: boole
 }
 
 /**
- * @param {number} current
- * @param {string | undefined} size
- * @param {number} referenceSize
- * @returns {number}
+ * @param current -
+ * @param size -
+ * @param referenceSize -
+ * @returns
  */
 function desiredSize(current: number, size: string | undefined, referenceSize: number): number {
   return size === undefined ? referenceSize : relativeSize(current, size);
 }
 
 /**
- * @param {number} current
- * @param {string} value
- * @returns {number}
+ * @param current -
+ * @param value -
+ * @returns
  */
 function relativeSize(current: number, value: string): number {
   const sign: 0 | 1 | -1 = value.startsWith("+") ? 1 : value.startsWith("-") ? -1 : 0;

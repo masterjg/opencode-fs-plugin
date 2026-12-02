@@ -108,9 +108,9 @@ export const ddTool: ToolSpec<Input> = {
 };
 
 /**
- * @param {RunContext} ctx
- * @param {{ input?: string; output?: string }} options
- * @returns {Promise<DdPaths>}
+ * @param ctx -
+ * @param options -
+ * @returns
  */
 async function resolveDdPaths(
   ctx: RunContext,
@@ -126,9 +126,9 @@ async function resolveDdPaths(
 }
 
 /**
- * @param {RunContext} ctx
- * @param {string} requested
- * @returns {Promise<string>}
+ * @param ctx -
+ * @param requested -
+ * @returns
  */
 async function resolveDdInput(ctx: RunContext, requested: string): Promise<string> {
   const target: ResolvedTarget = await ctx.sandbox.resolveFollow(requested);
@@ -137,9 +137,9 @@ async function resolveDdInput(ctx: RunContext, requested: string): Promise<strin
 }
 
 /**
- * @param {RunContext} ctx
- * @param {string} requested
- * @returns {Promise<string>}
+ * @param ctx -
+ * @param requested -
+ * @returns
  */
 async function resolveDdOutput(ctx: RunContext, requested: string): Promise<string> {
   const target: ResolvedTarget = await resolveOutputTarget(ctx.sandbox, requested);
@@ -148,10 +148,10 @@ async function resolveDdOutput(ctx: RunContext, requested: string): Promise<stri
 }
 
 /**
- * @param {string | undefined} inputPath
- * @param {IO} io
- * @param {number} block
- * @returns {AsyncIterable<Buffer>}
+ * @param inputPath -
+ * @param io -
+ * @param block -
+ * @returns
  */
 function ddSource(
   inputPath: string | undefined,
@@ -164,11 +164,11 @@ function ddSource(
 }
 
 /**
- * @param {number | undefined} skip
- * @param {number | undefined} seek
- * @param {number | undefined} count
- * @param {number} block
- * @returns {CopyBudget}
+ * @param skip -
+ * @param seek -
+ * @param count -
+ * @param block -
+ * @returns
  */
 function copyBudget(
   skip: number | undefined,
@@ -184,10 +184,10 @@ function copyBudget(
 }
 
 /**
- * @param {AsyncIterable<Buffer>} source
- * @param {CopyBudget} budget
- * @param {AbortSignal} signal
- * @returns {Promise<CopyResult>}
+ * @param source -
+ * @param budget -
+ * @param signal -
+ * @returns
  */
 async function copyBlocks(
   source: AsyncIterable<Buffer>,
@@ -216,12 +216,12 @@ async function copyBlocks(
 }
 
 /**
- * @param {string | undefined} outputPath
- * @param {number} seekBytes
- * @param {Buffer<ArrayBuffer>} data
- * @param {Buffer[]} chunks
- * @param {AbortSignal} signal
- * @returns {Promise<void>}
+ * @param outputPath -
+ * @param seekBytes -
+ * @param data -
+ * @param chunks -
+ * @param signal -
+ * @returns
  */
 async function emitOutput(
   outputPath: string | undefined,
@@ -243,11 +243,11 @@ async function emitOutput(
 }
 
 /**
- * @param {string} outputPath
- * @param {Buffer<ArrayBuffer>} data
- * @param {number} seekBytes
- * @param {AbortSignal} signal
- * @returns {Promise<void>}
+ * @param outputPath -
+ * @param data -
+ * @param seekBytes -
+ * @param signal -
+ * @returns
  */
 async function writeDdOutput(
   outputPath: string,
@@ -271,18 +271,18 @@ async function writeDdOutput(
 }
 
 /**
- * @param {string | undefined} outputPath
- * @param {Buffer[]} chunks
- * @returns {Buffer<ArrayBuffer>}
+ * @param outputPath -
+ * @param chunks -
+ * @returns
  */
 function outputStdout(outputPath: string | undefined, chunks: Buffer[]): Buffer<ArrayBuffer> {
   return outputPath === undefined ? Buffer.concat(chunks) : Buffer.alloc(0);
 }
 
 /**
- * @param {string} full
- * @param {number} block
- * @returns {AsyncGenerator<Buffer>}
+ * @param full -
+ * @param block -
+ * @returns
  */
 async function* fileChunks(full: string, block: number): AsyncGenerator<Buffer> {
   let handle: Awaited<ReturnType<typeof fs.open>> | undefined;

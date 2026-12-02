@@ -73,9 +73,9 @@ export const splitTool: ToolSpec<Input> = {
 };
 
 /**
- * @param {RunContext} ctx
- * @param {string} requested
- * @returns {Promise<string>}
+ * @param ctx -
+ * @param requested -
+ * @returns
  */
 async function resolveInput(ctx: RunContext, requested: string): Promise<string> {
   const target: ResolvedTarget = await ctx.sandbox.resolveFollow(requested);
@@ -91,8 +91,8 @@ interface SplitOptions {
 }
 
 /**
- * @param {Input} input
- * @returns {SplitOptions}
+ * @param input -
+ * @returns
  */
 function splitOptions(input: Input): SplitOptions {
   return {
@@ -104,10 +104,10 @@ function splitOptions(input: Input): SplitOptions {
 }
 
 /**
- * @param {RunContext} ctx
- * @param {string | undefined} requested
- * @param {IO} io
- * @returns {Promise<Buffer>}
+ * @param ctx -
+ * @param requested -
+ * @param io -
+ * @returns
  */
 async function readSource(ctx: RunContext, requested: string | undefined, io: IO): Promise<Buffer> {
   const inputPath: string | undefined = requested === undefined ? undefined : await resolveInput(ctx, requested);
@@ -115,9 +115,9 @@ async function readSource(ctx: RunContext, requested: string | undefined, io: IO
 }
 
 /**
- * @param {Buffer} data
- * @param {Input} input
- * @returns {Promise<Buffer[]>}
+ * @param data -
+ * @param input -
+ * @returns
  */
 async function splitChunks(data: Buffer, input: Input): Promise<Buffer[]> {
   if (input.lines !== undefined) return await lineChunks(data, input.lines);
@@ -125,9 +125,9 @@ async function splitChunks(data: Buffer, input: Input): Promise<Buffer[]> {
 }
 
 /**
- * @param {number} count
- * @param {number} suffixLength
- * @param {boolean} numeric
+ * @param count -
+ * @param suffixLength -
+ * @param numeric -
  */
 function validateCapacity(count: number, suffixLength: number, numeric: boolean): void {
   const capacity: number = (numeric ? 10 : 26) ** suffixLength;
@@ -140,12 +140,12 @@ function validateCapacity(count: number, suffixLength: number, numeric: boolean)
 }
 
 /**
- * @param {number} count
- * @param {string} prefix
- * @param {number} length
- * @param {boolean} numeric
- * @param {string} additional
- * @returns {string[]}
+ * @param count -
+ * @param prefix -
+ * @param length -
+ * @param numeric -
+ * @param additional -
+ * @returns
  */
 function chunkNames(count: number, prefix: string, length: number, numeric: boolean, additional: string): string[] {
   const names: string[] = [];
@@ -160,9 +160,9 @@ function chunkNames(count: number, prefix: string, length: number, numeric: bool
 }
 
 /**
- * @param {RunContext} ctx
- * @param {string[]} names
- * @returns {Promise<ResolvedTarget[]>}
+ * @param ctx -
+ * @param names -
+ * @returns
  */
 async function resolveOutputs(ctx: RunContext, names: string[]): Promise<ResolvedTarget[]> {
   const targets: ResolvedTarget[] = [];
@@ -176,10 +176,10 @@ async function resolveOutputs(ctx: RunContext, names: string[]): Promise<Resolve
 }
 
 /**
- * @param {RunContext} ctx
- * @param {Buffer[]} chunks
- * @param {ResolvedTarget[]} targets
- * @returns {Promise<void>}
+ * @param ctx -
+ * @param chunks -
+ * @param targets -
+ * @returns
  */
 async function writeChunks(ctx: RunContext, chunks: Buffer[], targets: ResolvedTarget[]): Promise<void> {
   await mapLimit(
@@ -199,9 +199,9 @@ async function writeChunks(ctx: RunContext, chunks: Buffer[], targets: ResolvedT
 }
 
 /**
- * @param {Buffer} data
- * @param {number} size
- * @returns {Buffer[]}
+ * @param data -
+ * @param size -
+ * @returns
  */
 function byteChunks(data: Buffer, size: number): Buffer[] {
   const chunks: Buffer[] = [];
@@ -210,9 +210,9 @@ function byteChunks(data: Buffer, size: number): Buffer[] {
 }
 
 /**
- * @param {Buffer} data
- * @param {number} size
- * @returns {Promise<Buffer[]>}
+ * @param data -
+ * @param size -
+ * @returns
  */
 async function lineChunks(data: Buffer, size: number): Promise<Buffer[]> {
   const chunks: string[] = [];
@@ -231,10 +231,10 @@ async function lineChunks(data: Buffer, size: number): Promise<Buffer[]> {
 }
 
 /**
- * @param {number} index
- * @param {number} length
- * @param {boolean} numeric
- * @returns {string}
+ * @param index -
+ * @param length -
+ * @param numeric -
+ * @returns
  */
 function suffix(index: number, length: number, numeric: boolean): string {
   if (numeric) return String(index).padStart(length, "0");

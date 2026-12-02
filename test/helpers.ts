@@ -11,9 +11,9 @@ import type { ToolResult, ToolSpec } from "../src/core/types.js";
 /**
  * Returns whether `child` is `parent` or lives below it.
  *
- * @param {string} child
- * @param {string} parent
- * @returns {boolean}
+ * @param child -
+ * @param parent -
+ * @returns
  */
 function isInside(child: string, parent: string): boolean {
   const relative: string = path.relative(parent, child);
@@ -23,9 +23,9 @@ function isInside(child: string, parent: string): boolean {
 /**
  * Reports whether a path resolves to the running Node binary.
  *
- * @param {string} candidate
- * @param {string} binary
- * @returns {Promise<boolean>}
+ * @param candidate -
+ * @param binary -
+ * @returns
  */
 async function isNodeBinary(candidate: string, binary: string): Promise<boolean> {
   try {
@@ -45,7 +45,7 @@ async function isNodeBinary(candidate: string, binary: string): Promise<boolean>
  * `bin/node` resolves to the running binary reproduces the prefix the runtime
  * `commandPaths` option grants, so tests use the same Node as the plugin.
  *
- * @returns {Promise<readonly string[]>} Absolute prefixes, empty when unknown.
+ * @returns Absolute prefixes, empty when unknown.
  */
 async function nodeCommandPaths(): Promise<readonly string[]> {
   const binary: string = await fs.realpath(process.execPath);
@@ -70,10 +70,10 @@ const NODE_COMMAND_PATHS: readonly string[] = await nodeCommandPaths();
 /**
  * Resolves the trusted command roots for a test context.
  *
- * @param {string} root
- * @param {undefined | readonly string[]} configured
- * @param {boolean} grantNode
- * @returns {readonly string[]}
+ * @param root -
+ * @param configured -
+ * @param grantNode -
+ * @returns
  */
 function commandPathsFor(root: string, configured: readonly string[] | undefined, grantNode: boolean): readonly string[] {
   const declared: readonly string[] = configured ?? [];
@@ -123,8 +123,8 @@ export interface RunSpecResult<I> {
 /**
  * Creates an empty temporary directory under the OS temp root.
  *
- * @param {string} [prefix]
- * @returns {Promise<string>}
+ * @param prefix -
+ * @returns
  */
 export async function makeRoot(prefix: string = "fs-plugin-test-"): Promise<string> {
   return fs.mkdtemp(path.join(os.tmpdir(), prefix));
@@ -133,7 +133,7 @@ export async function makeRoot(prefix: string = "fs-plugin-test-"): Promise<stri
 /**
  * Creates a temporary directory containing a secret file outside the sandbox.
  *
- * @returns {Promise<{ dir: string; file: string }>}
+ * @returns
  */
 export async function makeOutside(): Promise<{ dir: string; file: string }> {
   const dir: string = await makeRoot("fs-plugin-outside-");
@@ -154,8 +154,8 @@ interface RunDefaults {
 /**
  * Resolves the optional context fields with their test defaults.
  *
- * @param {RunSpecOptions} options
- * @returns {RunDefaults}
+ * @param options -
+ * @returns
  */
 function runDefaults(options: RunSpecOptions): RunDefaults {
   return {
@@ -171,11 +171,11 @@ function runDefaults(options: RunSpecOptions): RunDefaults {
 /**
  * Runs a tool spec against a sandbox with a recorded permission gate.
  *
- * @param {ToolSpec<I>} spec
- * @param {unknown} rawInput
- * @param {Sandbox} sandbox
- * @param {RunSpecOptions} [options]
- * @returns {Promise<RunSpecResult<I>>}
+ * @param spec -
+ * @param rawInput -
+ * @param sandbox -
+ * @param options -
+ * @returns
  */
 export async function runSpec<I>(
   spec: ToolSpec<I>,
@@ -269,10 +269,10 @@ const DENIAL_RULES: readonly DenialRule[] = [
 /**
  * Applies the configured denial rules to a permission request.
  *
- * @param {RunSpecOptions} options
- * @param {string} action
- * @param {readonly string[]} resources
- * @returns {boolean}
+ * @param options -
+ * @param action -
+ * @param resources -
+ * @returns
  */
 function denied(options: RunSpecOptions, action: string, resources: readonly string[]): boolean {
   if (DENIAL_RULES.some((rule: DenialRule) : boolean => rule(options, action))) return true;
@@ -284,8 +284,8 @@ function denied(options: RunSpecOptions, action: string, resources: readonly str
 /**
  * Reports whether a path exists without following symlinks.
  *
- * @param {string} target
- * @returns {Promise<boolean>}
+ * @param target -
+ * @returns
  */
 export async function pathExists(target: string): Promise<boolean> {
   try {
@@ -331,9 +331,9 @@ export interface FakePluginContext {
 /**
  * Builds a fake plugin context, editor, and permission log for a sandbox root.
  *
- * @param {string} root
- * @param {Record<string, unknown>} [options]
- * @returns {{ context: FakePluginContext; editor: FakeEditor; permissionRequests: PermissionAssertInput[]; }}
+ * @param root -
+ * @param options -
+ * @returns
  */
 export function makePluginHarness(root: string, options: Record<string, unknown> = {}): {
   context: FakePluginContext;
@@ -390,8 +390,8 @@ export function makePluginHarness(root: string, options: Record<string, unknown>
 /**
  * Yields one buffer for the provided string or buffer.
  *
- * @param {string | Buffer} data
- * @returns {AsyncGenerator<Buffer>}
+ * @param data -
+ * @returns
  */
 export async function* bufferStream(data: string | Buffer): AsyncGenerator<Buffer> {
   yield typeof data === "string" ? Buffer.from(data, "utf8") : data;
@@ -400,7 +400,7 @@ export async function* bufferStream(data: string | Buffer): AsyncGenerator<Buffe
 /**
  * Builds a fake tool execution context.
  *
- * @returns {FakeToolContext}
+ * @returns
  */
 export function makeToolContext(): FakeToolContext {
   return {

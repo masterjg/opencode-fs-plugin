@@ -67,10 +67,10 @@ export const readlinkTool: ToolSpec<Input> = {
 /**
  * Resolve the requested path with the mode-specific sandbox resolver.
  *
- * @param {RunContext} ctx - Run context.
- * @param {string} requested - Requested path.
- * @param {"canonical" | "raw" | "existing" | "missing"} mode - Readlink mode.
- * @returns {Promise<ResolvedTarget>} Resolved target.
+ * @param ctx - Run context.
+ * @param requested - Requested path.
+ * @param mode - Readlink mode.
+ * @returns Resolved target.
  */
 async function resolveRequested(
   ctx: RunContext,
@@ -85,11 +85,11 @@ async function resolveRequested(
 /**
  * Render one path in the requested readlink mode.
  *
- * @param {RunContext} ctx - Run context.
- * @param {string} requested - Requested path.
- * @param {string} full - Resolved path.
- * @param {string} mode - Readlink mode.
- * @returns {Promise<string>} Rendered path.
+ * @param ctx - Run context.
+ * @param requested - Requested path.
+ * @param full - Resolved path.
+ * @param mode - Readlink mode.
+ * @returns Rendered path.
  */
 async function resolveLink(
   ctx: RunContext,
@@ -112,9 +112,9 @@ async function resolveLink(
 /**
  * Print the raw symlink target.
  *
- * @param {string} requested - Requested path.
- * @param {string} full - Resolved path.
- * @returns {Promise<string>} Link target.
+ * @param requested - Requested path.
+ * @param full - Resolved path.
+ * @returns Link target.
  */
 async function rawLink(requested: string, full: string): Promise<string> {
   try {
@@ -130,9 +130,9 @@ async function rawLink(requested: string, full: string): Promise<string> {
 /**
  * Print the canonical path of an existing target.
  *
- * @param {string} requested - Requested path.
- * @param {string} full - Resolved path.
- * @returns {Promise<string>} Canonical path.
+ * @param requested - Requested path.
+ * @param full - Resolved path.
+ * @returns Canonical path.
  */
 async function existingLink(requested: string, full: string): Promise<string> {
   try {
@@ -146,10 +146,10 @@ async function existingLink(requested: string, full: string): Promise<string> {
 /**
  * Print the canonical path, resolving a dangling tail manually.
  *
- * @param {RunContext} ctx - Run context.
- * @param {string} requested - Requested path.
- * @param {string} full - Resolved path.
- * @returns {Promise<string>} Canonical path.
+ * @param ctx - Run context.
+ * @param requested - Requested path.
+ * @param full - Resolved path.
+ * @returns Canonical path.
  */
 async function canonicalLink(ctx: RunContext, requested: string, full: string): Promise<string> {
   try {
@@ -164,9 +164,9 @@ async function canonicalLink(ctx: RunContext, requested: string, full: string): 
 /**
  * Follow a canonical path tail until the first missing component.
  *
- * @param {string} start - Path to resolve.
- * @param {string} requested - Requested path, for error messages.
- * @returns {Promise<string>} Resolved path.
+ * @param start - Path to resolve.
+ * @param requested - Requested path, for error messages.
+ * @returns Resolved path.
  */
 async function resolveDangling(start: string, requested: string): Promise<string> {
   let current: string = start;

@@ -18,7 +18,7 @@ afterEach(async () : Promise<void> => {
 /**
  * Creates an empty sandbox.
  *
- * @returns {Promise<{ root: string; sb: Sandbox; }>}
+ * @returns
  */
 async function setup(): Promise<{ root: string; sb: Sandbox; }> {
   const root: string = await makeRoot("fs-batch1-binary-");
@@ -29,8 +29,8 @@ async function setup(): Promise<{ root: string; sb: Sandbox; }> {
 /**
  * Wraps fixture data as a tool stdin stream.
  *
- * @param {Buffer | string} data
- * @returns {{ stdin: AsyncGenerator<Buffer<ArrayBufferLike>, void, unknown>; }}
+ * @param data -
+ * @returns
  */
 const stdin: (data: Buffer | string) => { stdin: AsyncGenerator<Buffer<ArrayBufferLike>, void, unknown>; } = (data: Buffer | string): { stdin: AsyncGenerator<Buffer<ArrayBufferLike>, void, unknown>; } => ({
   stdin: (async function* (): AsyncGenerator<Buffer<ArrayBufferLike>, void, unknown> {

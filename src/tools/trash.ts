@@ -74,9 +74,9 @@ export const trashTool: ToolSpec<Input> = {
 };
 
 /**
- * @param {string} dir
- * @param {string} base
- * @returns {Promise<string>}
+ * @param dir -
+ * @param base -
+ * @returns
  */
 async function uniqueName(dir: string, base: string): Promise<string> {
   let candidate: string = base;

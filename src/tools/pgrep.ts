@@ -68,9 +68,9 @@ interface MatchOptions {
 /**
  * Compile the process pattern.
  *
- * @param {string} pattern - Requested pattern.
- * @param {boolean} ignoreCase - Whether matching is case-insensitive.
- * @returns {RegExp} Compiled matcher.
+ * @param pattern - Requested pattern.
+ * @param ignoreCase - Whether matching is case-insensitive.
+ * @returns Compiled matcher.
  */
 function compilePattern(pattern: string, ignoreCase: boolean): RegExp {
   try {
@@ -83,9 +83,9 @@ function compilePattern(pattern: string, ignoreCase: boolean): RegExp {
 /**
  * Filter the process table and apply the newest/oldest selection.
  *
- * @param {ProcessInfo[]} rows - Process table.
- * @param {MatchOptions} options - Filter options.
- * @returns {ProcessInfo[]} Selected processes.
+ * @param rows - Process table.
+ * @param options - Filter options.
+ * @returns Selected processes.
  */
 function selectMatches(rows: ProcessInfo[], options: MatchOptions): ProcessInfo[] {
   const found: ProcessInfo[] = rows
@@ -99,9 +99,9 @@ function selectMatches(rows: ProcessInfo[], options: MatchOptions): ProcessInfo[
 /**
  * Render the matched pids.
  *
- * @param {ProcessInfo[]} matches - Selected processes.
- * @param {string} delimiter - Separator between pids.
- * @returns {string} Rendered pid list.
+ * @param matches - Selected processes.
+ * @param delimiter - Separator between pids.
+ * @returns Rendered pid list.
  */
 function matchText(matches: ProcessInfo[], delimiter: string): string {
   if (matches.length === 0) return "";

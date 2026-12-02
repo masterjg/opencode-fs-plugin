@@ -62,24 +62,17 @@ interface StandardsChecker {
   validateConfig: (raw: unknown) => Config;
 }
 
-interface JSDocChecker {
-  checkJSDocSource: (sourceFile: ts.SourceFile) => string[];
-}
-
 const standardsModuleUrl: string = new URL("../../scripts/check-standards.mjs", import.meta.url).href;
-const jsdocModuleUrl: string = new URL("../../scripts/check-jsdoc-types.mjs", import.meta.url).href;
 const standardsChecker: StandardsChecker = await import(standardsModuleUrl);
-const jsdocChecker: JSDocChecker = await import(jsdocModuleUrl);
 const analyze: (sourceFile: ts.SourceFile, relative: string, settings: Config) => Analysis = standardsChecker.analyzeSource;
 const annotations: (file: string, text: string) => string[] = standardsChecker.collectAnnotationProblems;
 const validate: (raw: unknown) => Config = standardsChecker.validateConfig;
-const checkJSDoc: (sourceFile: ts.SourceFile) => string[] = jsdocChecker.checkJSDocSource;
 
 /**
  * Parses fixture text as a TypeScript source file.
  *
- * @param {string} text
- * @returns {ts.SourceFile}
+ * @param text -
+ * @returns
  */
 function parse(text: string): ts.SourceFile {
   return ts.createSourceFile(
@@ -312,124 +305,5 @@ describe("standards checker", () : void => {
         directories: {},
       }),
     ).toThrow("budgets.src.maxLines must be a positive integer");
-  });
-
-  it("checks JSDoc names, optional/rest shape and return types", () : void => {
-    const source: ts.SourceFile = parse(`
-      /**
-       * @param {string} missing
-       * @returns {number}
-       */
-      function first(value: string): string { return value; }
-
-      /**
-       * @param {number} [count]
-       * @param {...string} values
-       * @returns {string}
-       */
-      function second(count?: number, ...values: string[]): string {
-        return String(count) + values.join("");
-      }
-    `);
-    const problems: string[] = checkJSDoc(source);
-    expect(problems.some((problem: string) : boolean => problem.includes("missing does not name a parameter"))).toBe(true);
-    expect(problems.some((problem: string) : boolean => problem.includes("@returns"))).toBe(true);
-    expect(problems.some((problem: string) : boolean => problem.includes("second"))).toBe(false);
-  });
-
-  it("rejects missing tags, optional/rest notation and destructured mismatches", () : void => {
-    const source: ts.SourceFile = parse(`
-      /** @returns {void} */
-      function missing(value: string): void {}
-
-      /** @param {string} value @returns {void} */
-      function optional(value?: string): void {}
-
-      /** @param {string} values @returns {void} */
-      function rest(...values: string[]): void {}
-
-      /** @param {number} name @returns {void} */
-      function destructured({ name }: { name: number }): void {}
-
-      /** @param {string} name @returns {void} */
-      function wrong({ name }: { name: number }): void {}
-
-      /** @param {number} options.name @returns {void} */
-      function nested(options: { name: number }): void {}
-
-      /**
-       * @param {string} [profile.name]
-       * @returns {void}
-       */
-      function optionalNested(profile: { name?: string }): void {}
-
-      /** @param {string} value */
-      function noReturn(value: string): string { return value; }
-    `);
-    const problems: string[] = checkJSDoc(source);
-    expect(problems.some((problem: string) : boolean => problem.includes("missing @param value"))).toBe(true);
-    expect(problems.some((problem: string) : boolean => problem.includes("value must use [name]"))).toBe(true);
-    expect(problems.some((problem: string) : boolean => problem.includes("values must use a rest type"))).toBe(true);
-    expect(problems.some((problem: string) : boolean => problem.includes("@param name: JSDoc {string}"))).toBe(true);
-    expect(problems.some((problem: string) : boolean => problem.includes("destructured"))).toBe(false);
-    expect(problems.some((problem: string) : boolean => problem.includes("nested"))).toBe(false);
-    expect(problems.some((problem: string) : boolean => problem.includes("profile"))).toBe(false);
-    expect(problems.filter((problem: string) : boolean => problem.includes("missing @returns"))).toHaveLength(1);
-  });
-
-  it("resolves named interface and type-alias properties", () : void => {
-    const source: ts.SourceFile = parse(`
-      interface Profile { name: string; }
-      type Alias = { name: string };
-      type Pair = [string, number];
-
-      /**
-       * @param {string} profile.name
-       * @returns {void}
-       */
-      function named(profile: Profile): void {}
-
-      /**
-       * @param {string} alias.name
-       * @returns {void}
-       */
-      function aliased(alias: Alias): void {}
-
-      /**
-       * @param {string} pair.0
-       * @returns {void}
-       */
-      function tuple(pair: Pair): void {}
-
-      /**
-       * @param {string} missing.name
-       * @returns {void}
-       */
-      function unresolved(missing: Missing): void {}
-    `);
-    const problems: string[] = checkJSDoc(source);
-    expect(problems.some((problem: string) : boolean => problem.includes("named"))).toBe(false);
-    expect(problems.some((problem: string) : boolean => problem.includes("aliased"))).toBe(false);
-    expect(problems.some((problem: string) : boolean => problem.includes("tuple"))).toBe(false);
-    expect(problems.some((problem: string) : boolean => problem.includes("resolvable"))).toBe(true);
-  });
-
-  it("requires JSDoc on exported defaults, arrows and public property arrows", () : void => {
-    const source: ts.SourceFile = parse(`
-      export default function (): void {}
-      export const exportedArrow = (): void => {};
-      export class Widget {
-        run = (): void => {};
-        private hidden = (): void => {};
-        method(): void {}
-      }
-    `);
-    const problems: string[] = checkJSDoc(source);
-    expect(problems.filter((problem: string) : boolean => problem.includes("missing JSDoc"))).toHaveLength(5);
-    const documented: ts.SourceFile = parse(`
-      /** Default entry point. */
-      export default function (): void {}
-    `);
-    expect(checkJSDoc(documented).some((problem: string) : boolean => problem.includes("missing JSDoc"))).toBe(false);
   });
 });

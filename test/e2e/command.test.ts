@@ -36,7 +36,7 @@ afterEach(async () : Promise<void> => {
 /**
  * Creates an empty sandbox.
  *
- * @returns {Promise<{ root: string; sb: Sandbox }>}
+ * @returns
  */
 async function setup(): Promise<{ root: string; sb: Sandbox }> {
   const root: string = await makeRoot("fs-command-");
@@ -47,8 +47,8 @@ async function setup(): Promise<{ root: string; sb: Sandbox }> {
 /**
  * Parses the tool stdout as JSON.
  *
- * @param {{ result: { stdout: Buffer } }} result
- * @returns {Record<string, unknown>}
+ * @param result -
+ * @returns
  */
 function parsed(result: { result: { stdout: Buffer } }): Record<string, unknown> {
   return JSON.parse(result.result.stdout.toString()) as Record<string, unknown>;
@@ -56,10 +56,10 @@ function parsed(result: { result: { stdout: Buffer } }): Record<string, unknown>
 
 /** A tiny Node executable so a test never needs a shell shebang.
  *
- * @param {string} dir
- * @param {string} name
- * @param {string} body
- * @returns {Promise<string>}
+ * @param dir -
+ * @param name -
+ * @param body -
+ * @returns
  */
 async function writeProbe(dir: string, name: string, body: string): Promise<string> {
   await fs.mkdir(dir, { recursive: true });
@@ -76,8 +76,8 @@ async function writeProbe(dir: string, name: string, body: string): Promise<stri
 /**
  * Creates a real temporary command directory.
  *
- * @param {string} prefix
- * @returns {Promise<string>}
+ * @param prefix -
+ * @returns
  */
 async function makeCommandPath(prefix: string): Promise<string> {
   const dir: string = await makeRoot(prefix);
@@ -103,9 +103,9 @@ const HTTP_PORTS: readonly [
 /**
  * Reports whether two leading octets form an RFC 1918 address.
  *
- * @param {number} a
- * @param {number} b
- * @returns {boolean}
+ * @param a -
+ * @param b -
+ * @returns
  */
 function isPrivatePair(a: number, b: number): boolean {
   return a === 10 || (a === 192 && b === 168) || (a === 172 && b >= 16 && b <= 31);
@@ -113,8 +113,8 @@ function isPrivatePair(a: number, b: number): boolean {
 
 /** RFC 1918 only: the fixture must never reach a public or loopback address.
  *
- * @param {string} address
- * @returns {boolean}
+ * @param address -
+ * @returns
  */
 function isPrivateIPv4(address: string): boolean {
   const octets: number[] = address.split(".").map(Number);
@@ -135,7 +135,7 @@ function isPrivateIPv4(address: string): boolean {
 
 /** First non-internal RFC 1918 address; undefined when the host has none.
  *
- * @returns {string | undefined}
+ * @returns
  */
 function privateIPv4(): string | undefined {
   const sourceInfos: Iterable<os.NetworkInterfaceInfo[] | undefined> = Object.values(os.networkInterfaces());
@@ -161,8 +161,8 @@ interface LocalFixture {
 
 /** A LAN-only HTTP fixture; no route leaves the local network.
  *
- * @param {string} address
- * @returns {Promise<LocalFixture>}
+ * @param address -
+ * @returns
  */
 async function startLocalFixture(address: string): Promise<LocalFixture> {
   let connections: number = 0;
@@ -189,8 +189,8 @@ async function startLocalFixture(address: string): Promise<LocalFixture> {
         /**
          * Rejects the listen promise on a server error.
          *
-         * @param {Error} error
-         * @returns {void}
+         * @param error -
+         * @returns
          */
         const onError: (error: Error) => void = (error: Error): void => reject(error);
         server.once("error", onError);
@@ -621,7 +621,7 @@ describe("command", () : void => {
     /**
      * Aborts the controller before yielding stdin content.
      *
-     * @returns {AsyncGenerator<Buffer>}
+     * @returns
      */
     const stdin: () => AsyncGenerator<Buffer> = async function* (): AsyncGenerator<Buffer> {
       controller.abort();
@@ -1541,9 +1541,9 @@ describe("command env files", () : void => {
   /**
    * Builds an env-file source descriptor.
    *
-   * @param {string} file
-   * @param {number} [index]
-   * @returns {EnvFileSource}
+   * @param file -
+   * @param index -
+   * @returns
    */
   const source: (file: string, index?: number) => EnvFileSource = (file: string, index: number = 0): EnvFileSource => {
     return { path: file, index };
@@ -1552,10 +1552,10 @@ describe("command env files", () : void => {
   /**
    * Writes an env file and returns its path.
    *
-   * @param {string} root
-   * @param {string} name
-   * @param {string} content
-   * @returns {Promise<string>}
+   * @param root -
+   * @param name -
+   * @param content -
+   * @returns
    */
   const writeEnvFile: (root: string, name: string, content: string) => Promise<string> = async (root: string, name: string, content: string): Promise<string> => {
     const file: string = path.join(root, name);
@@ -1567,8 +1567,8 @@ describe("command env files", () : void => {
   /**
    * Builds a script body that writes a marker file.
    *
-   * @param {string} marker
-   * @returns {string}
+   * @param marker -
+   * @returns
    */
   const markerScript: (marker: string) => string = (marker: string): string => {
     return `require("node:fs").writeFileSync(${JSON.stringify(marker)}, "ran")`;
@@ -1944,8 +1944,8 @@ describe("command sandbox helpers", () : void => {
   /**
    * Builds an exec outcome with defaults.
    *
-   * @param {Partial<ExecOutcome>} [overrides]
-   * @returns {ExecOutcome}
+   * @param overrides -
+   * @returns
    */
   const outcome: (overrides?: Partial<ExecOutcome>) => ExecOutcome = (overrides: Partial<ExecOutcome> = {}): ExecOutcome => ({
     stdout: Buffer.alloc(0),
@@ -1961,8 +1961,8 @@ describe("command sandbox helpers", () : void => {
   /**
    * Builds a violation fixture.
    *
-   * @param {string} target
-   * @returns {{ pid: number; process: string; operation: string; target: string; deniedBy: string; repeats: number; message: string; }}
+   * @param target -
+   * @returns
    */
   const violation: (target: string) => { pid: number; process: string; operation: string; target: string; deniedBy: string; repeats: number; message: string; } = (target: string): { pid: number; process: string; operation: string; target: string; deniedBy: string; repeats: number; message: string; } => ({
     pid: 1,
@@ -1979,8 +1979,8 @@ describe("command sandbox helpers", () : void => {
     /**
      * Builds a file-write violation fixture.
      *
-     * @param {string} target
-     * @returns {{ operation: string; pid: number; process: string; target: string; deniedBy: string; repeats: number; message: string; }}
+     * @param target -
+     * @returns
      */
     const write: (target: string) => { operation: string; pid: number; process: string; target: string; deniedBy: string; repeats: number; message: string; } = (target: string): { operation: string; pid: number; process: string; target: string; deniedBy: string; repeats: number; message: string; } => ({ ...violation(target), operation: "file-write-data" });
     const found: string[] = discoverExternalPaths(
@@ -2093,9 +2093,9 @@ describe("command sandbox helpers", () : void => {
     /**
      * Builds a capability gap fixture.
      *
-     * @param {string} construct
-     * @param {string} kind
-     * @returns {never}
+     * @param construct -
+     * @param kind -
+     * @returns
      */
     const gap: (construct: string, kind: string) => never = (construct: string, kind: string): never =>
       ({

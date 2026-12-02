@@ -54,9 +54,9 @@ interface Target {
 /**
  * Resolve the requested paths and assert access for all of them.
  *
- * @param {RunContext} ctx - Run context.
- * @param {string[]} paths - Requested paths.
- * @returns {Promise<Target[]>} Resolved targets.
+ * @param ctx - Run context.
+ * @param paths - Requested paths.
+ * @returns Resolved targets.
  */
 async function resolveTargets(ctx: RunContext, paths: string[]): Promise<Target[]> {
   const targets: Target[] = [];
@@ -77,10 +77,10 @@ async function resolveTargets(ctx: RunContext, paths: string[]): Promise<Target[
 /**
  * Render the hex dump rows of one slice.
  *
- * @param {Buffer} slice - Bytes to dump.
- * @param {number} offset - Byte offset of the slice.
- * @param {number} width - Bytes per row.
- * @returns {string[]} Dump rows.
+ * @param slice - Bytes to dump.
+ * @param offset - Byte offset of the slice.
+ * @param width - Bytes per row.
+ * @returns Dump rows.
  */
 function dumpLines(slice: Buffer, offset: number, width: number): string[] {
   const lines: string[] = [];
@@ -95,8 +95,8 @@ function dumpLines(slice: Buffer, offset: number, width: number): string[] {
 /**
  * Render the two-byte hex groups of one row.
  *
- * @param {Buffer} row - Row bytes.
- * @returns {string} Space-separated hex groups.
+ * @param row - Row bytes.
+ * @returns Space-separated hex groups.
  */
 function hexGroups(row: Buffer): string {
   const groups: string[] = [];
@@ -109,8 +109,8 @@ function hexGroups(row: Buffer): string {
 /**
  * Render the printable ASCII column of one row.
  *
- * @param {Buffer} row - Row bytes.
- * @returns {string} ASCII column.
+ * @param row - Row bytes.
+ * @returns ASCII column.
  */
 function asciiColumn(row: Buffer): string {
   return [...row].map((byte: number): string => (byte >= 0x20 && byte <= 0x7e ? String.fromCharCode(byte) : ".")).join("");

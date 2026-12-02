@@ -59,9 +59,9 @@ export const catTool: ToolSpec<Input> = {
 };
 
 /**
- * @param {RunContext} ctx
- * @param {readonly string[]} paths
- * @returns {Promise<{ requested: string; full: string }[]>}
+ * @param ctx -
+ * @param paths -
+ * @returns
  */
 async function resolvePaths(
   ctx: RunContext,
@@ -81,8 +81,8 @@ async function resolvePaths(
 }
 
 /**
- * @param {CatOptions} options
- * @returns {boolean}
+ * @param options -
+ * @returns
  */
 function hasFormatting(options: CatOptions): boolean {
   return (
@@ -96,9 +96,9 @@ function hasFormatting(options: CatOptions): boolean {
 }
 
 /**
- * @param {AsyncIterable<Buffer>} stream
- * @param {CatOptions} options
- * @returns {Promise<string>}
+ * @param stream -
+ * @param options -
+ * @returns
  */
 async function renderLines(stream: AsyncIterable<Buffer>, options: CatOptions): Promise<string> {
   const output: string[] = [];
@@ -121,9 +121,9 @@ async function renderLines(stream: AsyncIterable<Buffer>, options: CatOptions): 
 }
 
 /**
- * @param {string} text
- * @param {CatOptions} options
- * @returns {string}
+ * @param text -
+ * @param options -
+ * @returns
  */
 function decorate(text: string, options: CatOptions): string {
   let result: string = text;
@@ -134,9 +134,9 @@ function decorate(text: string, options: CatOptions): string {
 }
 
 /**
- * @param {string} text
- * @param {CatOptions} options
- * @returns {boolean}
+ * @param text -
+ * @param options -
+ * @returns
  */
 function shouldNumber(text: string, options: CatOptions): boolean {
   if (options.number !== true && options.numberNonBlank !== true) return false;
@@ -144,34 +144,34 @@ function shouldNumber(text: string, options: CatOptions): boolean {
 }
 
 /**
- * @param {string} text
- * @param {number} count
- * @returns {string}
+ * @param text -
+ * @param count -
+ * @returns
  */
 function numbered(text: string, count: number): string {
   return `${String(count).padStart(6)}  ${text}`;
 }
 
 /**
- * @param {string} text
- * @param {boolean} newline
- * @returns {string}
+ * @param text -
+ * @param newline -
+ * @returns
  */
 function finishLine(text: string, newline: boolean): string {
   return text + (newline ? "\n" : "");
 }
 
 /**
- * @param {number} code
- * @returns {boolean}
+ * @param code -
+ * @returns
  */
 function isNonPrinting(code: number): boolean {
   return code <= 0x08 || (code >= 0x0b && code <= 0x1f) || code === 0x7f;
 }
 
 /**
- * @param {string} text
- * @returns {string}
+ * @param text -
+ * @returns
  */
 function visible(text: string): string {
   let result: string = "";

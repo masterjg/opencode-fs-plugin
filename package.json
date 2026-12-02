@@ -30,11 +30,10 @@
     "INSTALL.md"
   ],
   "scripts": {
-    "code:all": "npm run code:lint && npm run code:types && npm run code:test && npm run code:dead && npm run code:docstrings && npm run code:dry && npm run code:standards && npm run code:build && npm run code:refurb && npm run code:upgrade",
+    "code:all": "npm run code:lint && npm run code:types && npm run code:test && npm run code:dead && npm run code:dry && npm run code:standards && npm run code:build && npm run code:refurb && npm run code:upgrade",
     "code:build": "npm pack --dry-run",
     "code:test": "vitest run --coverage",
     "code:dead": "knip",
-    "code:docstrings": "eslint src --no-warn-ignored && node scripts/check-jsdoc-types.mjs",
     "code:dry": "jscpd src test vitest.config.ts knip.config.ts",
     "code:lint": "eslint .",
     "code:refurb": "eslint src test eslint.config.js eslint.refurb.config.js knip.config.ts vitest.config.ts --config eslint.refurb.config.js",
@@ -78,6 +77,7 @@
     "eslint": "^10.16.0",
     "eslint-plugin-jsdoc": "^65.6.0",
     "eslint-plugin-n": "^18.6.0",
+    "eslint-plugin-tsdoc": "^0.5.4",
     "eslint-plugin-unicorn": "^80.0.0",
     "jscpd": "^5.4.3",
     "knip": "^6.49.0",

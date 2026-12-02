@@ -17,7 +17,7 @@ afterEach(async () : Promise<void> => {
 /**
  * Creates a sandbox rooted at a fresh temporary directory.
  *
- * @returns {Promise<{ root: string; sb: Sandbox }>}
+ * @returns
  */
 async function sandbox(): Promise<{ root: string; sb: Sandbox }> {
   const root: string = await makeRoot();

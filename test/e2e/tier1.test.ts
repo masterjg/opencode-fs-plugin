@@ -28,7 +28,7 @@ afterEach(async () : Promise<void> => {
 /**
  * Creates a sandbox and a directory outside it.
  *
- * @returns {Promise<{ root: string; sb: Sandbox; outside: string }>}
+ * @returns
  */
 async function setup(): Promise<{ root: string; sb: Sandbox; outside: string }> {
   const root: string = await makeRoot();

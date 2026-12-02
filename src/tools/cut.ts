@@ -63,8 +63,8 @@ export const cutTool: ToolSpec<Input> = {
  * Picks the selection mode and its field list. The order follows the tool's
  * documented precedence: fields, then characters, then bytes.
  *
- * @param {Input} input
- * @returns {{ mode: CutMode; spec: string }}
+ * @param input -
+ * @returns
  */
 function selectMode(input: Input): { mode: CutMode; spec: string } {
   if (input.fields !== undefined) return { mode: "fields", spec: input.fields };
@@ -74,9 +74,9 @@ function selectMode(input: Input): { mode: CutMode; spec: string } {
 }
 
 /**
- * @param {RunContext} ctx
- * @param {string[]} paths
- * @returns {Promise<CutTarget[]>}
+ * @param ctx -
+ * @param paths -
+ * @returns
  */
 async function resolveTargets(ctx: RunContext, paths: string[]): Promise<CutTarget[]> {
   const targets: CutTarget[] = [];
@@ -92,9 +92,9 @@ async function resolveTargets(ctx: RunContext, paths: string[]): Promise<CutTarg
 }
 
 /**
- * @param {RunContext} ctx
- * @param {CutTarget[]} targets
- * @returns {Promise<void>}
+ * @param ctx -
+ * @param targets -
+ * @returns
  */
 async function assertCutTargets(ctx: RunContext, targets: CutTarget[]): Promise<void> {
   if (targets.length === 0) return;
@@ -102,11 +102,11 @@ async function assertCutTargets(ctx: RunContext, targets: CutTarget[]): Promise<
 }
 
 /**
- * @param {string} text
- * @param {CutMode} mode
- * @param {Input} input
- * @param {{ start: number; end: number }[]} ranges
- * @returns {string}
+ * @param text -
+ * @param mode -
+ * @param input -
+ * @param ranges -
+ * @returns
  */
 function cutLine(
   text: string,
@@ -127,10 +127,10 @@ function cutLine(
 }
 
 /**
- * @param {string} text
- * @param {Input} input
- * @param {{ start: number; end: number }[]} ranges
- * @returns {string}
+ * @param text -
+ * @param input -
+ * @param ranges -
+ * @returns
  */
 function cutFieldLine(
   text: string,
@@ -148,9 +148,9 @@ function cutFieldLine(
 }
 
 /**
- * @param {string} text
- * @param {CutMode} mode
- * @returns {string[]}
+ * @param text -
+ * @param mode -
+ * @returns
  */
 function unitsOf(text: string, mode: CutMode): string[] {
   return mode === "chars" ? codePoints(text) : [...Buffer.from(text, "utf8")].map((byte: number) : string => String.fromCharCode(byte));
@@ -159,8 +159,8 @@ function unitsOf(text: string, mode: CutMode): string[] {
 /**
  * Parses cut-style field or character ranges.
  *
- * @param {string} value
- * @returns {Array<{ start: number; end: number }>}
+ * @param value -
+ * @returns
  */
 function parseRanges(value: string): { start: number; end: number }[] {
   const ranges: { start: number; end: number }[] = [];
@@ -179,9 +179,9 @@ function parseRanges(value: string): { start: number; end: number }[] {
 }
 
 /**
- * @param {number} start
- * @param {string | undefined} endText
- * @returns {number}
+ * @param start -
+ * @param endText -
+ * @returns
  */
 function rangeEnd(start: number, endText: string | undefined): number {
   if (endText === undefined) return start;
@@ -190,10 +190,10 @@ function rangeEnd(start: number, endText: string | undefined): number {
 }
 
 /**
- * @param {T[]} items
- * @param {{ start: number; end: number }[]} ranges
- * @param {boolean} complement
- * @returns {T[]}
+ * @param items -
+ * @param ranges -
+ * @param complement -
+ * @returns
  */
 function select<T>(items: T[], ranges: { start: number; end: number }[], complement: boolean): T[] {
   const output: T[] = [];

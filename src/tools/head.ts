@@ -64,8 +64,8 @@ export const headTool: ToolSpec<Input> = {
 /**
  * Reject the mutually exclusive head options.
  *
- * @param {{ lines?: number; bytes?: number; skip?: number }} input - Tool input.
- * @returns {void}
+ * @param input - Tool input.
+ * @returns
  */
 function assertCountOptions(input: { lines?: number; bytes?: number; skip?: number }): void {
   if (input.lines !== undefined && input.bytes !== undefined) {
@@ -79,9 +79,9 @@ function assertCountOptions(input: { lines?: number; bytes?: number; skip?: numb
 /**
  * Resolve the requested paths and assert read access for all of them.
  *
- * @param {RunContext} ctx - Run context.
- * @param {string[]} paths - Requested paths.
- * @returns {Promise<Target[]>} Resolved targets.
+ * @param ctx - Run context.
+ * @param paths - Requested paths.
+ * @returns Resolved targets.
  */
 async function resolveTargets(ctx: RunContext, paths: string[]): Promise<Target[]> {
   const targets: Target[] = [];
@@ -102,11 +102,11 @@ async function resolveTargets(ctx: RunContext, paths: string[]): Promise<Target[
 /**
  * Read the truncated stdin buffer.
  *
- * @param {{ bytes?: number }} input - Tool input.
- * @param {IO} io - IO streams.
- * @param {number} count - Byte or line count.
- * @param {number} skip - Lines to skip.
- * @returns {Promise<Buffer>} Selected bytes.
+ * @param input - Tool input.
+ * @param io - IO streams.
+ * @param count - Byte or line count.
+ * @param skip - Lines to skip.
+ * @returns Selected bytes.
  */
 async function readStdin(
   input: { bytes?: number },
@@ -126,11 +126,11 @@ async function readStdin(
 /**
  * Read every target, with optional `==> name <==` headers.
  *
- * @param {Target[]} targets - Resolved targets.
- * @param {{ bytes?: number; quiet?: boolean; verbose?: boolean }} input - Tool input.
- * @param {number} count - Byte or line count.
- * @param {number} skip - Lines to skip.
- * @returns {Promise<Buffer[]>} Blocks in input order.
+ * @param targets - Resolved targets.
+ * @param input - Tool input.
+ * @param count - Byte or line count.
+ * @param skip - Lines to skip.
+ * @returns Blocks in input order.
  */
 async function readTargets(
   targets: Target[],
@@ -154,9 +154,9 @@ async function readTargets(
 /**
  * Decide whether a file header is printed.
  *
- * @param {number} count - Number of targets.
- * @param {{ quiet?: boolean; verbose?: boolean }} input - Tool input.
- * @returns {boolean} True when a header is printed.
+ * @param count - Number of targets.
+ * @param input - Tool input.
+ * @returns True when a header is printed.
  */
 function needsHeader(count: number, input: { quiet?: boolean; verbose?: boolean }): boolean {
   if (input.quiet === true) return false;
@@ -166,11 +166,11 @@ function needsHeader(count: number, input: { quiet?: boolean; verbose?: boolean 
 /**
  * Read the truncated content of one target.
  *
- * @param {Target} target - Resolved target.
- * @param {{ bytes?: number }} input - Tool input.
- * @param {number} count - Byte or line count.
- * @param {number} skip - Lines to skip.
- * @returns {Promise<Buffer>} Selected bytes.
+ * @param target - Resolved target.
+ * @param input - Tool input.
+ * @param count - Byte or line count.
+ * @param skip - Lines to skip.
+ * @returns Selected bytes.
  */
 async function readOne(
   target: Target,
@@ -188,10 +188,10 @@ async function readOne(
 }
 
 /**
- * @param {AsyncIterable<Buffer>} stream
- * @param {number} count
- * @param {number} [skip]
- * @returns {Promise<Buffer>}
+ * @param stream -
+ * @param count -
+ * @param skip -
+ * @returns
  */
 async function takeLines(stream: AsyncIterable<Buffer>, count: number, skip?: number): Promise<Buffer> {
   const output: string[] = [];

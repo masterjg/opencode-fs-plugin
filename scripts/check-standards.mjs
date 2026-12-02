@@ -12,15 +12,15 @@ const reportOnly = process.argv.includes("--report");
 const ioLimit = Math.max(1, os.availableParallelism());
 
 /**
- * @param {readonly string[]} roots
- * @returns {Promise<string[]>}
+ * @param roots -
+ * @returns
  */
 async function collectTypeScriptFiles(roots) {
   const directories = [...roots];
   const files = [];
   await new Promise((resolve, reject) => {
     let active = 0;
-    /** @returns {void} */
+    /** @returns */
     const pump = () => {
       while (active < ioLimit && directories.length > 0) {
         const directory = directories.shift();
@@ -47,13 +47,13 @@ async function collectTypeScriptFiles(roots) {
 }
 
 /**
- * @param {readonly string[]} files
- * @returns {Promise<Array<{ file: string, text: string }>>}
+ * @param files -
+ * @returns
  */
 async function readTypeScriptFiles(files) {
   const results = new Array(files.length);
   let next = 0;
-  /** @returns {Promise<void>} */
+  /** @returns */
   const worker = async () => {
     for (;;) {
       const index = next++;
@@ -66,9 +66,9 @@ async function readTypeScriptFiles(files) {
 }
 
 /**
- * @param {unknown} value
- * @param {string} label
- * @returns {number}
+ * @param value -
+ * @param label -
+ * @returns
  */
 function positiveInteger(value, label) {
   if (!Number.isInteger(value) || Number(value) <= 0) {
@@ -78,24 +78,24 @@ function positiveInteger(value, label) {
 }
 
 /**
- * @param {unknown} value
- * @returns {boolean}
+ * @param value -
+ * @returns
  */
 function isObject(value) {
   return typeof value === "object" && value !== null;
 }
 
 /**
- * @param {unknown} value
- * @returns {boolean}
+ * @param value -
+ * @returns
  */
 function isRootObject(value) {
   return isObject(value) && !Array.isArray(value);
 }
 
 /**
- * @param {unknown} budgets
- * @returns {void}
+ * @param budgets -
+ * @returns
  */
 function assertBudgets(budgets) {
   if (!isObject(budgets)) throw new Error("standards config: budgets is required");
@@ -105,9 +105,9 @@ function assertBudgets(budgets) {
 }
 
 /**
- * @param {unknown} budget
- * @param {string} scope
- * @returns {void}
+ * @param budget -
+ * @param scope -
+ * @returns
  */
 function assertBudget(budget, scope) {
   if (!isObject(budget)) throw new Error(`standards config: budgets.${scope} is required`);
@@ -117,8 +117,8 @@ function assertBudget(budget, scope) {
 }
 
 /**
- * @param {unknown} directories
- * @returns {void}
+ * @param directories -
+ * @returns
  */
 function assertDirectories(directories) {
   if (!isObject(directories)) throw new Error("standards config: directories is required");
@@ -128,23 +128,23 @@ function assertDirectories(directories) {
 }
 
 /**
- * @param {unknown} raw
+ * @param raw -
  * @public
- * @returns {{ budgets: Record<string, object>, directories: Record<string, number> }}
+ * @returns
  */
 export function validateConfig(raw) {
   if (!isRootObject(raw)) {
     throw new Error("standards config: root must be an object");
   }
-  const config = /** @type {Record<string, unknown>} */ (raw);
+  const config = (raw);
   assertBudgets(config.budgets);
   assertDirectories(config.directories);
-  return /** @type {{ budgets: Record<string, object>, directories: Record<string, number> }} */ (config);
+  return (config);
 }
 
 /**
- * @param {ts.Node} node
- * @returns {boolean}
+ * @param node -
+ * @returns
  */
 function isExported(node) {
   return (
@@ -157,8 +157,8 @@ function isExported(node) {
 }
 
 /**
- * @param {ts.Node} node
- * @returns {boolean}
+ * @param node -
+ * @returns
  */
 function isTypeOnly(node) {
   return (
@@ -171,7 +171,6 @@ function isTypeOnly(node) {
   );
 }
 
-/** @type {Array<(node: ts.Node) => boolean>} */
 const CONTROL_FLOW_PREDICATES = [
   ts.isIfStatement,
   ts.isForStatement,
@@ -184,7 +183,6 @@ const CONTROL_FLOW_PREDICATES = [
   ts.isConditionalExpression,
 ];
 
-/** @type {number[]} */
 const LOGICAL_OPERATOR_TOKENS = [
   ts.SyntaxKind.AmpersandAmpersandToken,
   ts.SyntaxKind.BarBarToken,
@@ -192,24 +190,24 @@ const LOGICAL_OPERATOR_TOKENS = [
 ];
 
 /**
- * @param {ts.Node} node
- * @returns {boolean}
+ * @param node -
+ * @returns
  */
 function isControlFlowNode(node) {
   return CONTROL_FLOW_PREDICATES.some((predicate) => predicate(node));
 }
 
 /**
- * @param {ts.Node} node
- * @returns {boolean}
+ * @param node -
+ * @returns
  */
 function isLogicalOperatorNode(node) {
   return ts.isBinaryExpression(node) && LOGICAL_OPERATOR_TOKENS.includes(node.operatorToken.kind);
 }
 
 /**
- * @param {ts.Node} node
- * @returns {boolean}
+ * @param node -
+ * @returns
  */
 function addsComplexity(node) {
   if (isLogicalOperatorNode(node)) return true;
@@ -217,14 +215,14 @@ function addsComplexity(node) {
 }
 
 /**
- * @param {ts.Node} node
- * @returns {number}
+ * @param node -
+ * @returns
  */
 function complexity(node) {
   let value = 1;
   /**
-   * @param {ts.Node} child
-   * @returns {void}
+   * @param child -
+   * @returns
    */
   const visit = (child) => {
     if (child !== node && ts.isFunctionLike(child)) return;
@@ -236,15 +234,14 @@ function complexity(node) {
 }
 
 /**
- * @param {ts.BindingName} name
- * @returns {number}
+ * @param name -
+ * @returns
  */
 function bindingCount(name) {
   if (ts.isIdentifier(name)) return 1;
   return name.elements.reduce((count, element) => count + (ts.isOmittedExpression(element) ? 0 : bindingCount(element.name)), 0);
 }
 
-/** @type {Array<(node: ts.Node) => boolean>} */
 const COUNTED_DECLARATION_PREDICATES = [
   ts.isFunctionDeclaration,
   ts.isClassDeclaration,
@@ -255,16 +252,16 @@ const COUNTED_DECLARATION_PREDICATES = [
 ];
 
 /**
- * @param {ts.Node} node
- * @returns {boolean}
+ * @param node -
+ * @returns
  */
 function isCountedDeclaration(node) {
   return COUNTED_DECLARATION_PREDICATES.some((predicate) => predicate(node));
 }
 
 /**
- * @param {ts.ExportDeclaration} statement
- * @returns {number}
+ * @param statement -
+ * @returns
  */
 function exportDeclarationCount(statement) {
   if (statement.exportClause && ts.isNamedExports(statement.exportClause)) {
@@ -274,8 +271,8 @@ function exportDeclarationCount(statement) {
 }
 
 /**
- * @param {ts.VariableStatement} statement
- * @returns {number}
+ * @param statement -
+ * @returns
  */
 function bindingDeclarationsCount(statement) {
   let count = 0;
@@ -284,8 +281,8 @@ function bindingDeclarationsCount(statement) {
 }
 
 /**
- * @param {ts.Statement} statement
- * @returns {number}
+ * @param statement -
+ * @returns
  */
 function statementExportCount(statement) {
   if (ts.isExportDeclaration(statement)) return exportDeclarationCount(statement);
@@ -296,8 +293,8 @@ function statementExportCount(statement) {
 }
 
 /**
- * @param {ts.SourceFile} sourceFile
- * @returns {number}
+ * @param sourceFile -
+ * @returns
  */
 function exportCount(sourceFile) {
   let count = 0;
@@ -308,32 +305,28 @@ function exportCount(sourceFile) {
 }
 
 /**
- * @param {ts.Node} node
- * @returns {boolean}
+ * @param node -
+ * @returns
  */
 function hasPrimaryTag(node) {
   return ts.getJSDocTags(node).some((tag) => tag.tagName.text === "primary");
 }
 
 /**
- * @param {ts.Node} node
- * @returns {boolean}
+ * @param node -
+ * @returns
  */
 function hasDefaultModifier(node) {
   return node.modifiers?.some((modifier) => modifier.kind === ts.SyntaxKind.DefaultKeyword) === true;
 }
 
 /**
- * @typedef {{ kind: string, primary: boolean, directExport: boolean }} DeclarationInfo
- */
-
-/**
- * @param {string} name
- * @param {string} kind
- * @param {ts.Node} node
- * @param {boolean} directExport
- * @param {Map<string, DeclarationInfo>} declarations
- * @returns {void}
+ * @param name -
+ * @param kind -
+ * @param node -
+ * @param directExport -
+ * @param declarations -
+ * @returns
  */
 function recordDeclaration(name, kind, node, directExport, declarations) {
   const primary = kind === "class" || kind === "tool" || hasPrimaryTag(node);
@@ -341,9 +334,9 @@ function recordDeclaration(name, kind, node, directExport, declarations) {
 }
 
 /**
- * @param {ts.VariableDeclaration} declaration
- * @param {ts.SourceFile} sourceFile
- * @returns {string}
+ * @param declaration -
+ * @param sourceFile -
+ * @returns
  */
 function variableKind(declaration, sourceFile) {
   const type = declaration.type?.getText(sourceFile) ?? "";
@@ -358,11 +351,11 @@ function variableKind(declaration, sourceFile) {
 }
 
 /**
- * @param {ts.VariableStatement} statement
- * @param {ts.SourceFile} sourceFile
- * @param {Map<string, DeclarationInfo>} declarations
- * @param {boolean} directExport
- * @returns {void}
+ * @param statement -
+ * @param sourceFile -
+ * @param declarations -
+ * @param directExport -
+ * @returns
  */
 function recordVariableDeclarations(statement, sourceFile, declarations, directExport) {
   for (const declaration of statement.declarationList.declarations) {
@@ -372,10 +365,10 @@ function recordVariableDeclarations(statement, sourceFile, declarations, directE
 }
 
 /**
- * @param {ts.Statement} statement
- * @param {ts.SourceFile} sourceFile
- * @param {Map<string, DeclarationInfo>} declarations
- * @returns {void}
+ * @param statement -
+ * @param sourceFile -
+ * @param declarations -
+ * @returns
  */
 function recordStatementDeclarations(statement, sourceFile, declarations) {
   const directExport = isExported(statement);
@@ -391,8 +384,8 @@ function recordStatementDeclarations(statement, sourceFile, declarations) {
 }
 
 /**
- * @param {ts.SourceFile} sourceFile
- * @returns {Map<string, DeclarationInfo>}
+ * @param sourceFile -
+ * @returns
  */
 function collectDeclarations(sourceFile) {
   const declarations = new Map();
@@ -403,16 +396,16 @@ function collectDeclarations(sourceFile) {
 }
 
 /**
- * @param {{ candidates: number, primary: number }} totals
- * @returns {void}
+ * @param totals -
+ * @returns
  */
 function addCandidate(totals) {
   totals.candidates++;
 }
 
 /**
- * @param {{ candidates: number, primary: number }} totals
- * @returns {void}
+ * @param totals -
+ * @returns
  */
 function addPrimary(totals) {
   totals.candidates++;
@@ -420,50 +413,50 @@ function addPrimary(totals) {
 }
 
 /**
- * @param {DeclarationInfo} declaration
- * @param {Set<string>} countedDirect
- * @param {string} localName
- * @returns {boolean}
+ * @param declaration -
+ * @param countedDirect -
+ * @param localName -
+ * @returns
  */
 function shouldCountReexport(declaration, countedDirect, localName) {
   return declaration.kind !== "other" && !declaration.directExport && !countedDirect.has(localName);
 }
 
 /**
- * @param {ts.ExportSpecifier} element
- * @returns {string}
+ * @param element -
+ * @returns
  */
 function exportLocalName(element) {
   return element.propertyName?.text ?? element.name.text;
 }
 
 /**
- * @param {ts.ExportDeclaration} statement
- * @param {Map<string, DeclarationInfo>} declarations
- * @param {string} localName
- * @returns {DeclarationInfo | undefined}
+ * @param statement -
+ * @param declarations -
+ * @param localName -
+ * @returns
  */
 function reexportDeclaration(statement, declarations, localName) {
   return statement.moduleSpecifier === undefined ? declarations.get(localName) : undefined;
 }
 
 /**
- * @param {DeclarationInfo} declaration
- * @param {string} exportedName
- * @returns {boolean}
+ * @param declaration -
+ * @param exportedName -
+ * @returns
  */
 function isPrimaryReexport(declaration, exportedName) {
   return declaration.primary || exportedName === "default";
 }
 
 /**
- * @param {ts.ExportSpecifier} element
- * @param {ts.ExportDeclaration} statement
- * @param {Map<string, DeclarationInfo>} declarations
- * @param {Set<string>} countedDirect
- * @param {{ candidates: number, primary: number }} totals
- * @param {boolean} tagged
- * @returns {void}
+ * @param element -
+ * @param statement -
+ * @param declarations -
+ * @param countedDirect -
+ * @param totals -
+ * @param tagged -
+ * @returns
  */
 function countExportElement(element, statement, declarations, countedDirect, totals, tagged) {
   if (element.isTypeOnly) return;
@@ -480,11 +473,11 @@ function countExportElement(element, statement, declarations, countedDirect, tot
 }
 
 /**
- * @param {ts.ExportDeclaration} statement
- * @param {Map<string, DeclarationInfo>} declarations
- * @param {Set<string>} countedDirect
- * @param {{ candidates: number, primary: number }} totals
- * @returns {void}
+ * @param statement -
+ * @param declarations -
+ * @param countedDirect -
+ * @param totals -
+ * @returns
  */
 function countExportDeclaration(statement, declarations, countedDirect, totals) {
   if (statement.isTypeOnly) return;
@@ -499,10 +492,10 @@ function countExportDeclaration(statement, declarations, countedDirect, totals) 
 }
 
 /**
- * @param {ts.FunctionDeclaration | ts.ClassDeclaration} statement
- * @param {Set<string>} countedDirect
- * @param {{ candidates: number, primary: number }} totals
- * @returns {void}
+ * @param statement -
+ * @param countedDirect -
+ * @param totals -
+ * @returns
  */
 function countFunctionOrClassExport(statement, countedDirect, totals) {
   addCandidate(totals);
@@ -511,11 +504,11 @@ function countFunctionOrClassExport(statement, countedDirect, totals) {
 }
 
 /**
- * @param {ts.VariableStatement} statement
- * @param {Map<string, DeclarationInfo>} declarations
- * @param {Set<string>} countedDirect
- * @param {{ candidates: number, primary: number }} totals
- * @returns {void}
+ * @param statement -
+ * @param declarations -
+ * @param countedDirect -
+ * @param totals -
+ * @returns
  */
 function countVariableExport(statement, declarations, countedDirect, totals) {
   for (const declaration of statement.declarationList.declarations) {
@@ -529,11 +522,11 @@ function countVariableExport(statement, declarations, countedDirect, totals) {
 }
 
 /**
- * @param {ts.Statement} statement
- * @param {Map<string, DeclarationInfo>} declarations
- * @param {Set<string>} countedDirect
- * @param {{ candidates: number, primary: number }} totals
- * @returns {void}
+ * @param statement -
+ * @param declarations -
+ * @param countedDirect -
+ * @param totals -
+ * @returns
  */
 function countDirectExport(statement, declarations, countedDirect, totals) {
   if (ts.isFunctionDeclaration(statement) || ts.isClassDeclaration(statement)) {
@@ -545,11 +538,11 @@ function countDirectExport(statement, declarations, countedDirect, totals) {
 }
 
 /**
- * @param {ts.Statement} statement
- * @param {Map<string, DeclarationInfo>} declarations
- * @param {Set<string>} countedDirect
- * @param {{ candidates: number, primary: number }} totals
- * @returns {void}
+ * @param statement -
+ * @param declarations -
+ * @param countedDirect -
+ * @param totals -
+ * @returns
  */
 function countStatementExport(statement, declarations, countedDirect, totals) {
   if (ts.isExportAssignment(statement)) {
@@ -565,8 +558,8 @@ function countStatementExport(statement, declarations, countedDirect, totals) {
 }
 
 /**
- * @param {ts.SourceFile} sourceFile
- * @returns {{ candidates: number, primary: number }}
+ * @param sourceFile -
+ * @returns
  */
 function primaryInfo(sourceFile) {
   const declarations = collectDeclarations(sourceFile);
@@ -579,8 +572,8 @@ function primaryInfo(sourceFile) {
 }
 
 /**
- * @param {ts.Node} node
- * @returns {ts.NodeArray<ts.Node> | ts.Node[] | undefined}
+ * @param node -
+ * @returns
  */
 function listItems(node) {
   if (ts.isCallExpression(node) || ts.isNewExpression(node)) return node.arguments ?? [];
@@ -591,8 +584,8 @@ function listItems(node) {
 }
 
 /**
- * @param {ts.Node} node
- * @returns {string}
+ * @param node -
+ * @returns
  */
 function closingToken(node) {
   if (ts.isCallExpression(node) || ts.isNewExpression(node)) return ")";
@@ -601,9 +594,9 @@ function closingToken(node) {
 }
 
 /**
- * @param {ts.SourceFile} sourceFile
- * @param {ts.Node} node
- * @returns {string}
+ * @param sourceFile -
+ * @param node -
+ * @returns
  */
 function baseIndent(sourceFile, node) {
   const nodeLine = sourceFile.getLineAndCharacterOfPosition(node.getStart()).line;
@@ -612,10 +605,10 @@ function baseIndent(sourceFile, node) {
 }
 
 /**
- * @param {ts.SourceFile} sourceFile
- * @param {string} relative
- * @param {ts.Node[]} items
- * @returns {string | undefined}
+ * @param sourceFile -
+ * @param relative -
+ * @param items -
+ * @returns
  */
 function onePerLineProblem(sourceFile, relative, items) {
   for (let index = 1; index < items.length; index++) {
@@ -627,11 +620,11 @@ function onePerLineProblem(sourceFile, relative, items) {
 }
 
 /**
- * @param {ts.SourceFile} sourceFile
- * @param {string} relative
- * @param {ts.Node[]} items
- * @param {string} itemIndent
- * @returns {string | undefined}
+ * @param sourceFile -
+ * @param relative -
+ * @param items -
+ * @param itemIndent -
+ * @returns
  */
 function itemIndentProblem(sourceFile, relative, items, itemIndent) {
   for (const item of items) {
@@ -646,11 +639,11 @@ function itemIndentProblem(sourceFile, relative, items, itemIndent) {
 }
 
 /**
- * @param {ts.SourceFile} sourceFile
- * @param {string} relative
- * @param {ts.Node} node
- * @param {string} indentation
- * @returns {string | undefined}
+ * @param sourceFile -
+ * @param relative -
+ * @param node -
+ * @param indentation -
+ * @returns
  */
 function closingIndentProblem(sourceFile, relative, node, indentation) {
   const close = sourceFile.text.lastIndexOf(closingToken(node), node.getEnd());
@@ -663,11 +656,11 @@ function closingIndentProblem(sourceFile, relative, node, indentation) {
 }
 
 /**
- * @param {ts.SourceFile} sourceFile
- * @param {string} relative
- * @param {ts.Node} node
- * @param {ts.Node[]} items
- * @returns {string[]}
+ * @param sourceFile -
+ * @param relative -
+ * @param node -
+ * @param items -
+ * @returns
  */
 function listLayoutProblems(sourceFile, relative, node, items) {
   const indentation = baseIndent(sourceFile, node);
@@ -682,15 +675,15 @@ function listLayoutProblems(sourceFile, relative, node, items) {
 }
 
 /**
- * @param {ts.SourceFile} sourceFile
- * @param {string} relative
- * @returns {string[]}
+ * @param sourceFile -
+ * @param relative -
+ * @returns
  */
 function layoutProblems(sourceFile, relative) {
   const problems = [];
   /**
-   * @param {ts.Node} node
-   * @returns {void}
+   * @param node -
+   * @returns
    */
   const visit = (node) => {
     const items = listItems(node);
@@ -704,8 +697,8 @@ function layoutProblems(sourceFile, relative) {
 }
 
 /**
- * @param {string} specifier
- * @returns {number}
+ * @param specifier -
+ * @returns
  */
 function importGroup(specifier) {
   if (specifier.startsWith("node:")) return 1;
@@ -714,9 +707,9 @@ function importGroup(specifier) {
 }
 
 /**
- * @param {ts.SourceFile} sourceFile
- * @param {string} relative
- * @returns {string[]}
+ * @param sourceFile -
+ * @param relative -
+ * @returns
  */
 function importProblems(sourceFile, relative) {
   const problems = [];
@@ -739,7 +732,6 @@ function importProblems(sourceFile, relative) {
   return problems;
 }
 
-/** @type {Array<(node: ts.Node) => boolean>} */
 const NAMED_FUNCTION_PREDICATES = [
   (node) => ts.isFunctionDeclaration(node) && node.name !== undefined,
   ts.isMethodDeclaration,
@@ -751,17 +743,17 @@ const NAMED_FUNCTION_PREDICATES = [
 ];
 
 /**
- * @param {ts.Node} node
- * @returns {boolean}
+ * @param node -
+ * @returns
  */
 function isNamedFunction(node) {
   return NAMED_FUNCTION_PREDICATES.some((predicate) => predicate(node));
 }
 
 /**
- * @param {ts.Node} node
- * @param {{ functions: number, namedFunctions: number, complexity: number }} totals
- * @returns {void}
+ * @param node -
+ * @param totals -
+ * @returns
  */
 function collectFunctionMetrics(node, totals) {
   if (!ts.isFunctionLike(node) || isTypeOnly(node)) return;
@@ -771,14 +763,14 @@ function collectFunctionMetrics(node, totals) {
 }
 
 /**
- * @param {ts.SourceFile} sourceFile
- * @returns {{ functions: number, namedFunctions: number, complexity: number, nestedDeclarations: number }}
+ * @param sourceFile -
+ * @returns
  */
 function functionMetrics(sourceFile) {
   const totals = { functions: 0, namedFunctions: 0, complexity: 0, nestedDeclarations: 0 };
   /**
-   * @param {ts.Node} node
-   * @returns {void}
+   * @param node -
+   * @returns
    */
   const visit = (node) => {
     collectFunctionMetrics(node, totals);
@@ -790,10 +782,10 @@ function functionMetrics(sourceFile) {
 }
 
 /**
- * @param {string} relative
- * @param {{ lines: number, namedFunctions: number, complexity: number, exports: number }} metrics
- * @param {{ maxLines: number, maxFunctions: number, maxComplexity: number, maxExports: number }} budget
- * @returns {string[]}
+ * @param relative -
+ * @param metrics -
+ * @param budget -
+ * @returns
  */
 function sizeProblems(relative, metrics, budget) {
   const problems = [];
@@ -805,10 +797,10 @@ function sizeProblems(relative, metrics, budget) {
 }
 
 /**
- * @param {string} relative
- * @param {string} scope
- * @param {{ candidates: number, primary: number }} state
- * @returns {string[]}
+ * @param relative -
+ * @param scope -
+ * @param state -
+ * @returns
  */
 function primaryProblems(relative, scope, state) {
   if (scope !== "src" || state.candidates === 0) return [];
@@ -821,11 +813,11 @@ function primaryProblems(relative, scope, state) {
 /**
  * Analyze one parsed source file for structural standards.
  *
- * @param {ts.SourceFile} sourceFile
- * @param {string} relative
- * @param {{ budgets: Record<string, object>, directories: Record<string, number> }} config
+ * @param sourceFile -
+ * @param relative -
+ * @param config -
  * @public
- * @returns {{ metrics: object, problems: string[] }}
+ * @returns
  */
 export function analyzeSource(sourceFile, relative, config) {
   const scope = relative.startsWith("test/") ? "test" : "src";
@@ -850,9 +842,9 @@ export function analyzeSource(sourceFile, relative, config) {
 }
 
 /**
- * @param {ts.SourceFile} sourceFile
- * @param {ts.Node} node
- * @returns {string}
+ * @param sourceFile -
+ * @param node -
+ * @returns
  */
 function sourceLocation(sourceFile, node) {
   const line = sourceFile.getLineAndCharacterOfPosition(node.getStart()).line + 1;
@@ -860,9 +852,9 @@ function sourceLocation(sourceFile, node) {
 }
 
 /**
- * @param {ts.SignatureDeclaration} node
- * @param {string} where
- * @returns {string | undefined}
+ * @param node -
+ * @param where -
+ * @returns
  */
 function returnTypeProblem(node, where) {
   if (node.type) return undefined;
@@ -871,9 +863,9 @@ function returnTypeProblem(node, where) {
 }
 
 /**
- * @param {ts.SourceFile} sourceFile
- * @param {ts.Node} node
- * @returns {string[]}
+ * @param sourceFile -
+ * @param node -
+ * @returns
  */
 function parameterProblems(sourceFile, node) {
   if (!ts.isFunctionLike(node)) return [];
@@ -888,9 +880,9 @@ function parameterProblems(sourceFile, node) {
 }
 
 /**
- * @param {ts.SourceFile} sourceFile
- * @param {ts.Node} node
- * @returns {string[]}
+ * @param sourceFile -
+ * @param node -
+ * @returns
  */
 function fieldProblems(sourceFile, node) {
   const where = sourceLocation(sourceFile, node);
@@ -903,8 +895,8 @@ function fieldProblems(sourceFile, node) {
 }
 
 /**
- * @param {ts.Node} node
- * @returns {ts.Node}
+ * @param node -
+ * @returns
  */
 function unwrapParentheses(node) {
   let source = node;
@@ -913,8 +905,8 @@ function unwrapParentheses(node) {
 }
 
 /**
- * @param {ts.Node} source
- * @returns {boolean}
+ * @param source -
+ * @returns
  */
 function isTypedLoopSource(source) {
   if (ts.isIdentifier(source)) return true;
@@ -925,8 +917,8 @@ function isTypedLoopSource(source) {
 }
 
 /**
- * @param {ts.Node} source
- * @returns {ts.Node | undefined}
+ * @param source -
+ * @returns
  */
 function asAssertion(source) {
   if (ts.isAsExpression(source) || ts.isTypeAssertionExpression(source)) return source;
@@ -934,9 +926,9 @@ function asAssertion(source) {
 }
 
 /**
- * @param {ts.SourceFile} sourceFile
- * @param {ts.Node} expression
- * @returns {boolean}
+ * @param sourceFile -
+ * @param expression -
+ * @returns
  */
 function isUnknownAssertion(sourceFile, expression) {
   const inner = unwrapParentheses(expression);
@@ -944,9 +936,9 @@ function isUnknownAssertion(sourceFile, expression) {
 }
 
 /**
- * @param {ts.SourceFile} sourceFile
- * @param {ts.Node} source
- * @returns {boolean}
+ * @param sourceFile -
+ * @param source -
+ * @returns
  */
 function isNarrowIterableAssertion(sourceFile, source) {
   const asserted = asAssertion(source);
@@ -957,10 +949,10 @@ function isNarrowIterableAssertion(sourceFile, source) {
 }
 
 /**
- * @param {ts.SourceFile} sourceFile
- * @param {ts.Node} node
- * @param {ts.Node} expression
- * @returns {string[]}
+ * @param sourceFile -
+ * @param node -
+ * @param expression -
+ * @returns
  */
 function loopSourceProblems(sourceFile, node, expression) {
   const source = unwrapParentheses(expression);
@@ -969,9 +961,9 @@ function loopSourceProblems(sourceFile, node, expression) {
 }
 
 /**
- * @param {ts.SourceFile} sourceFile
- * @param {ts.Node} node
- * @returns {string[]}
+ * @param sourceFile -
+ * @param node -
+ * @returns
  */
 function bindingProblems(sourceFile, node) {
   if (!ts.isVariableDeclaration(node) || node.type) return [];
@@ -983,9 +975,9 @@ function bindingProblems(sourceFile, node) {
 }
 
 /**
- * @param {ts.SourceFile} sourceFile
- * @param {ts.Node} node
- * @returns {string[]}
+ * @param sourceFile -
+ * @param node -
+ * @returns
  */
 function annotationProblems(sourceFile, node) {
   return [
@@ -996,17 +988,17 @@ function annotationProblems(sourceFile, node) {
 }
 
 /**
- * @param {string} file
- * @param {string} text
+ * @param file -
+ * @param text -
  * @public
- * @returns {string[]}
+ * @returns
  */
 export function collectAnnotationProblems(file, text) {
   const sourceFile = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true);
   const problems = [];
   /**
-   * @param {ts.Node} node
-   * @returns {void}
+   * @param node -
+   * @returns
    */
   const visit = (node) => {
     problems.push(...annotationProblems(sourceFile, node));
@@ -1017,8 +1009,8 @@ export function collectAnnotationProblems(file, text) {
 }
 
 /**
- * @param {string[]} files
- * @returns {void}
+ * @param files -
+ * @returns
  */
 function assertSourceFiles(files) {
   if (!files.some((file) => file.startsWith(path.join(repoRoot, "src") + path.sep))) {
@@ -1027,9 +1019,9 @@ function assertSourceFiles(files) {
 }
 
 /**
- * @param {Array<{ file: string, text: string }>} entries
- * @param {{ budgets: Record<string, object>, directories: Record<string, number> }} config
- * @returns {{ problems: string[], metrics: object[] }}
+ * @param entries -
+ * @param config -
+ * @returns
  */
 function analyzeEntries(entries, config) {
   const problems = [];
@@ -1045,8 +1037,8 @@ function analyzeEntries(entries, config) {
 }
 
 /**
- * @param {object[]} metrics
- * @returns {Map<string, number>}
+ * @param metrics -
+ * @returns
  */
 function countDirectories(metrics) {
   const directories = new Map();
@@ -1058,9 +1050,9 @@ function countDirectories(metrics) {
 }
 
 /**
- * @param {Map<string, number>} directories
- * @param {{ directories: Record<string, number> }} config
- * @returns {string[]}
+ * @param directories -
+ * @param config -
+ * @returns
  */
 function directoryProblems(directories, config) {
   const problems = [];
@@ -1072,8 +1064,8 @@ function directoryProblems(directories, config) {
 }
 
 /**
- * @param {string[]} problems
- * @returns {void}
+ * @param problems -
+ * @returns
  */
 function report(problems) {
   if (problems.length === 0) {
@@ -1085,7 +1077,7 @@ function report(problems) {
   process.exitCode = 1;
 }
 
-/** @returns {Promise<void>} */
+/** @returns */
 async function main() {
   const rawConfig = JSON.parse(await readFile(configPath, "utf8"));
   const config = validateConfig(rawConfig);

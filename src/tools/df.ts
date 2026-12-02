@@ -44,8 +44,8 @@ export const dfTool: ToolSpec<Input> = {
 };
 
 /**
- * @param {Input} input
- * @returns {string}
+ * @param input -
+ * @returns
  */
 function headerRow(input: Input): string {
   const typeHeader: "" | "Type " = input.printType === true ? "Type " : "";
@@ -54,9 +54,9 @@ function headerRow(input: Input): string {
 }
 
 /**
- * @param {RunContext} ctx
- * @param {string} requested
- * @returns {Promise<StatsFs>}
+ * @param ctx -
+ * @param requested -
+ * @returns
  */
 async function statfsFor(ctx: RunContext, requested: string): Promise<StatsFs> {
   const target: ResolvedTarget = await ctx.sandbox.resolveExisting(requested, { allowRoot: true });
@@ -69,10 +69,10 @@ async function statfsFor(ctx: RunContext, requested: string): Promise<StatsFs> {
 }
 
 /**
- * @param {string} requested
- * @param {StatsFs} stats
- * @param {Input} input
- * @returns {string}
+ * @param requested -
+ * @param stats -
+ * @param input -
+ * @returns
  */
 function formatRow(requested: string, stats: StatsFs, input: Input): string {
   const type: string = input.printType === true ? `${stats.type.toString(16)} ` : "";
@@ -90,10 +90,10 @@ function formatRow(requested: string, stats: StatsFs, input: Input): string {
 }
 
 /**
- * @param {string} requested
- * @param {StatsFs} stats
- * @param {string} type
- * @returns {string}
+ * @param requested -
+ * @param stats -
+ * @param type -
+ * @returns
  */
 function inodeRow(requested: string, stats: StatsFs, type: string): string {
   const used: number = stats.files - stats.ffree;
@@ -102,11 +102,11 @@ function inodeRow(requested: string, stats: StatsFs, type: string): string {
 }
 
 /**
- * @param {string} requested
- * @param {StatsFs} stats
- * @param {string} type
- * @param {boolean} human
- * @returns {string}
+ * @param requested -
+ * @param stats -
+ * @param type -
+ * @param human -
+ * @returns
  */
 function spaceRow(requested: string, stats: StatsFs, type: string, human: boolean): string {
   const total: number = stats.blocks * stats.bsize;
@@ -118,9 +118,9 @@ function spaceRow(requested: string, stats: StatsFs, type: string, human: boolea
 }
 
 /**
- * @param {number} bytes
- * @param {boolean} human
- * @returns {string}
+ * @param bytes -
+ * @param human -
+ * @returns
  */
 function size(bytes: number, human: boolean): string {
   if (human) return humanSize(bytes);

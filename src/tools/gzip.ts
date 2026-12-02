@@ -131,9 +131,9 @@ export const gunzipTool: ToolSpec<GunzipInput> = {
 /**
  * Compress the piped stdin buffer.
  *
- * @param {GzipInput} input - Tool input.
- * @param {IO} io - IO streams.
- * @returns {Promise<ToolResult>} Compressed stdout.
+ * @param input - Tool input.
+ * @param io - IO streams.
+ * @returns Compressed stdout.
  */
 async function compressStdin(input: GzipInput, io: IO): Promise<ToolResult> {
   if (io.stdin === undefined) throw new FsError("no input files and no stdin.", "invalid");
@@ -148,8 +148,8 @@ async function compressStdin(input: GzipInput, io: IO): Promise<ToolResult> {
 /**
  * Decompress the piped stdin buffer.
  *
- * @param {IO} io - IO streams.
- * @returns {Promise<ToolResult>} Decompressed stdout.
+ * @param io - IO streams.
+ * @returns Decompressed stdout.
  */
 async function decompressStdin(io: IO): Promise<ToolResult> {
   if (io.stdin === undefined) throw new FsError("no input files and no stdin.", "invalid");
@@ -166,10 +166,10 @@ async function decompressStdin(io: IO): Promise<ToolResult> {
 /**
  * Resolve the source and `.gz` destination of every input path.
  *
- * @param {RunContext} ctx - Run context.
- * @param {string[]} paths - Requested input paths.
- * @param {boolean} stdout - Whether output goes to stdout.
- * @returns {Promise<Task[]>} Resolved tasks.
+ * @param ctx - Run context.
+ * @param paths - Requested input paths.
+ * @param stdout - Whether output goes to stdout.
+ * @returns Resolved tasks.
  */
 async function gzipTargets(ctx: RunContext, paths: string[], stdout: boolean): Promise<Task[]> {
   const targets: Task[] = [];
@@ -190,11 +190,11 @@ async function gzipTargets(ctx: RunContext, paths: string[], stdout: boolean): P
 /**
  * Resolve the source and suffix-stripped destination of every input path.
  *
- * @param {RunContext} ctx - Run context.
- * @param {string[]} paths - Requested input paths.
- * @param {boolean} stdout - Whether output goes to stdout.
- * @param {string} suffix - Input suffix to strip.
- * @returns {Promise<Task[]>} Resolved tasks.
+ * @param ctx - Run context.
+ * @param paths - Requested input paths.
+ * @param stdout - Whether output goes to stdout.
+ * @param suffix - Input suffix to strip.
+ * @returns Resolved tasks.
  */
 async function gunzipTargets(
   ctx: RunContext,
@@ -222,10 +222,10 @@ async function gunzipTargets(
 /**
  * Assert read and write access for every task.
  *
- * @param {RunContext} ctx - Run context.
- * @param {Task[]} targets - Resolved tasks.
- * @param {boolean} stdout - Whether output goes to stdout.
- * @returns {Promise<void>} Resolves once the permission gate passes.
+ * @param ctx - Run context.
+ * @param targets - Resolved tasks.
+ * @param stdout - Whether output goes to stdout.
+ * @returns Resolves once the permission gate passes.
  */
 async function assertTaskPermissions(ctx: RunContext, targets: Task[], stdout: boolean): Promise<void> {
   await ctx.permission.assert(
@@ -239,10 +239,10 @@ async function assertTaskPermissions(ctx: RunContext, targets: Task[], stdout: b
 /**
  * Compress one task, writing or returning its result.
  *
- * @param {RunContext} ctx - Run context.
- * @param {Task} task - Resolved task.
- * @param {GzipInput} input - Tool input.
- * @returns {Promise<Buffer>} Compressed bytes, or an empty buffer in file mode.
+ * @param ctx - Run context.
+ * @param task - Resolved task.
+ * @param input - Tool input.
+ * @returns Compressed bytes, or an empty buffer in file mode.
  */
 async function compressOne(ctx: RunContext, task: Task, input: GzipInput): Promise<Buffer> {
   const data: Buffer = await fs.readFile(task.source.full).catch((error: unknown): never => {
@@ -263,10 +263,10 @@ async function compressOne(ctx: RunContext, task: Task, input: GzipInput): Promi
 /**
  * Decompress one task, writing or returning its result.
  *
- * @param {RunContext} ctx - Run context.
- * @param {Task} task - Resolved task.
- * @param {GunzipInput} input - Tool input.
- * @returns {Promise<Buffer>} Decompressed bytes, or an empty buffer in file mode.
+ * @param ctx - Run context.
+ * @param task - Resolved task.
+ * @param input - Tool input.
+ * @returns Decompressed bytes, or an empty buffer in file mode.
  */
 async function decompressOne(ctx: RunContext, task: Task, input: GunzipInput): Promise<Buffer> {
   const data: Buffer = await fs.readFile(task.source.full).catch((error: unknown): never => {
@@ -289,11 +289,11 @@ async function decompressOne(ctx: RunContext, task: Task, input: GunzipInput): P
 /**
  * Write bytes to a fresh destination unless overwriting is forced.
  *
- * @param {RunContext} ctx - Run context.
- * @param {ResolvedTarget} destination - Destination target.
- * @param {Buffer} data - Bytes to write.
- * @param {boolean} force - Whether an existing file may be replaced.
- * @returns {Promise<void>} Resolves once the output is written.
+ * @param ctx - Run context.
+ * @param destination - Destination target.
+ * @param data - Bytes to write.
+ * @param force - Whether an existing file may be replaced.
+ * @returns Resolves once the output is written.
  */
 async function writeUnique(
   ctx: RunContext,
@@ -316,10 +316,10 @@ async function writeUnique(
 /**
  * Shape the command result for stdout or file mode.
  *
- * @param {{ stdout?: boolean }} input - Tool input.
- * @param {string[]} paths - Requested input paths.
- * @param {Buffer[]} results - Per-task results.
- * @returns {ToolResult} Command result.
+ * @param input - Tool input.
+ * @param paths - Requested input paths.
+ * @param results - Per-task results.
+ * @returns Command result.
  */
 function taskResult(
   input: { stdout?: boolean },
@@ -337,8 +337,8 @@ function taskResult(
 }
 
 /**
- * @param {string} target
- * @returns {Promise<boolean>}
+ * @param target -
+ * @returns
  */
 async function exists(target: string): Promise<boolean> {
   try {

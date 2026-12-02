@@ -71,8 +71,8 @@ const TRUNCATION_MARKER: string = "\n[truncated]";
 const LOCAL_OWNER: string = "local";
 
 /**
- * @param {JobRecord} job
- * @returns {JobStatus}
+ * @param job -
+ * @returns
  */
 function snapshot(job: JobRecord): JobStatus {
   return {
@@ -98,7 +98,7 @@ interface JobLimits {
 /**
  * Default job status directory: per-process under the system temp dir.
  *
- * @returns {string}
+ * @returns
  */
 function defaultJobDir(): string {
   return path.join(
@@ -112,8 +112,8 @@ function defaultJobDir(): string {
 /**
  * Resolves the configured limits against their defaults.
  *
- * @param {JobManagerOptions} options
- * @returns {JobLimits}
+ * @param options -
+ * @returns
  */
 function resolveJobLimits(options: JobManagerOptions): JobLimits {
   return {
@@ -128,8 +128,8 @@ function resolveJobLimits(options: JobManagerOptions): JobLimits {
 /**
  * Rejects a job directory component that is a symlink or not a directory.
  *
- * @param {string} current
- * @returns {Promise<boolean>} true when the component does not exist yet
+ * @param current -
+ * @returns true when the component does not exist yet
  */
 async function checkComponent(current: string): Promise<boolean> {
   let stats: Awaited<ReturnType<typeof fs.lstat>>;
@@ -164,7 +164,7 @@ export class JobManager {
 
   /**
    *
-   * @param {JobManagerOptions} [options]
+   * @param options -
    */
   constructor(options: JobManagerOptions = {}) {
     const limits: JobLimits = resolveJobLimits(options);
@@ -178,10 +178,10 @@ export class JobManager {
 
   /**
    *
-   * @param {string} tool
-   * @param {(signal: AbortSignal) => Promise<RenderedResult>} run
-   * @param {string} [owner]
-   * @returns {Promise<JobStatus>}
+   * @param tool -
+   * @param run -
+   * @param owner -
+   * @returns
    */
   async start(
     tool: string,
@@ -203,9 +203,9 @@ export class JobManager {
 
   /**
    *
-   * @param {string} id
-   * @param {string} [owner]
-   * @returns {JobStatus}
+   * @param id -
+   * @param owner -
+   * @returns
    */
   status(id: string, owner: string = LOCAL_OWNER): JobStatus {
     return snapshot(this.require(id, owner));
@@ -213,8 +213,8 @@ export class JobManager {
 
   /**
    *
-   * @param {string} [owner]
-   * @returns {JobStatus[]}
+   * @param owner -
+   * @returns
    */
   list(owner: string = LOCAL_OWNER): JobStatus[] {
     return [...this.jobs.values()]
@@ -225,10 +225,10 @@ export class JobManager {
 
   /**
    *
-   * @param {string} id
-   * @param {number} timeoutMs
-   * @param {string} [owner]
-   * @returns {Promise<JobWait>}
+   * @param id -
+   * @param timeoutMs -
+   * @param owner -
+   * @returns
    */
   async wait(id: string, timeoutMs: number, owner: string = LOCAL_OWNER): Promise<JobWait> {
     const job: JobRecord = this.require(id, owner);
@@ -259,9 +259,9 @@ export class JobManager {
 
   /**
    *
-   * @param {string} id
-   * @param {string} [owner]
-   * @returns {JobStatus}
+   * @param id -
+   * @param owner -
+   * @returns
    */
   cancel(id: string, owner: string = LOCAL_OWNER): JobStatus {
     const job: JobRecord = this.require(id, owner);
@@ -286,9 +286,9 @@ export class JobManager {
    * insertion run under one admission lock, so two concurrent starts cannot
    * both observe free capacity and then both insert.
    *
-   * @param {string} tool
-   * @param {string} owner
-   * @returns {Promise<JobRecord>}
+   * @param tool -
+   * @param owner -
+   * @returns
    */
   private async admit(tool: string, owner: string): Promise<JobRecord> {
     if (owner.length === 0) throw new FsError("job owner is required.", "invalid");
@@ -316,8 +316,8 @@ export class JobManager {
 
   /**
    *
-   * @param {() => Promise<T>} task
-   * @returns {Promise<T>}
+   * @param task -
+   * @returns
    */
   private async withAdmission<T>(task: () => Promise<T>): Promise<T> {
     const previous: Promise<void> = this.admission;
@@ -338,7 +338,7 @@ export class JobManager {
    * Running jobs are never evicted; if only running jobs remain, the caller
    * fails with `busy` rather than growing the retained window.
    *
-   * @returns {Promise<void>}
+   * @returns
    */
   private async ensureCapacity(): Promise<void> {
     while (this.jobs.size >= this.retainedLimit) {
@@ -362,7 +362,7 @@ export class JobManager {
   /**
    *
    *
-   * @returns {JobRecord | undefined}
+   * @returns
    */
   private oldestFinished(): JobRecord | undefined {
     let oldest: JobRecord | undefined;
@@ -378,9 +378,9 @@ export class JobManager {
 
   /**
    *
-   * @param {JobRecord} job
-   * @param {(signal: AbortSignal) => Promise<RenderedResult>} run
-   * @returns {Promise<void>}
+   * @param job -
+   * @param run -
+   * @returns
    */
   private async execute(
     job: JobRecord,
@@ -406,7 +406,7 @@ export class JobManager {
 
   /**
    *
-   * @param {JobRecord} job
+   * @param job -
    */
   private armRunningDeadline(job: JobRecord): void {
     job.timer = setTimeout(() : void => {
@@ -417,7 +417,7 @@ export class JobManager {
 
   /**
    *
-   * @param {JobRecord} job
+   * @param job -
    */
   private armCleanup(job: JobRecord): void {
     clearTimeout(job.timer);
@@ -430,8 +430,8 @@ export class JobManager {
 
   /**
    *
-   * @param {JobRecord} job
-   * @returns {Promise<void>}
+   * @param job -
+   * @returns
    */
   private async write(job: JobRecord): Promise<void> {
     await this.ensureDir();
@@ -468,7 +468,7 @@ export class JobManager {
    * component fails before a chmod or write. A resolve/check-to-syscall race
    * remains possible, so this is a guardrail, not a kernel boundary.
    *
-   * @returns {Promise<void>}
+   * @returns
    */
   private async ensureDir(): Promise<void> {
     const absolute: string = path.resolve(this.dir);
@@ -486,9 +486,9 @@ export class JobManager {
    * Validate every existing component of `absolute` below `root` and report
    * whether any component is missing.
    *
-   * @param {string} root
-   * @param {string} absolute
-   * @returns {Promise<boolean>}
+   * @param root -
+   * @param absolute -
+   * @returns
    */
   private async missingComponents(root: string, absolute: string): Promise<boolean> {
     let current: string = root;
@@ -504,8 +504,8 @@ export class JobManager {
 
   /**
    *
-   * @param {RenderedResult} result
-   * @returns {RenderedResult}
+   * @param result -
+   * @returns
    */
   private boundResult(result: RenderedResult): RenderedResult {
     const bytes: number = Buffer.byteLength(result.content, "utf8");
@@ -524,9 +524,9 @@ export class JobManager {
 
   /**
    *
-   * @param {string} id
-   * @param {string} [owner]
-   * @returns {JobRecord}
+   * @param id -
+   * @param owner -
+   * @returns
    */
   private require(id: string, owner: string = LOCAL_OWNER): JobRecord {
     const job: JobRecord | undefined = this.jobs.get(id);
@@ -541,7 +541,7 @@ export class JobManager {
   /**
    *
    *
-   * @returns {number}
+   * @returns
    */
   private runningCount(): number {
     let count: number = 0;
@@ -552,9 +552,9 @@ export class JobManager {
 }
 
 /**
- * @param {string} text
- * @param {number} maxBytes
- * @returns {string}
+ * @param text -
+ * @param maxBytes -
+ * @returns
  */
 function truncateUtf8(text: string, maxBytes: number): string {
   const bytes: Buffer<ArrayBuffer> = Buffer.from(text, "utf8");

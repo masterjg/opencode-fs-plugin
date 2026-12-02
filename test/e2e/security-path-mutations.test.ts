@@ -48,7 +48,7 @@ vi.mock("node:fs/promises", async (importOriginal: <T = unknown>() => Promise<T>
 /**
  * Captures the current chown call count.
  *
- * @returns {number}
+ * @returns
  */
 function chownMark(): number {
   return chownState.calls.length;
@@ -57,8 +57,8 @@ function chownMark(): number {
 /**
  * Returns the chown calls recorded since a mark.
  *
- * @param {number} mark
- * @returns {ChownCall[]}
+ * @param mark -
+ * @returns
  */
 function chownCallsSince(mark: number): ChownCall[] {
   return chownState.calls.slice(mark);
@@ -81,11 +81,11 @@ interface GatedRun {
 /**
  * Runs a tool spec with a recording permission gate.
  *
- * @param {ToolSpec<I>} spec
- * @param {unknown} raw
- * @param {Sandbox} sandbox
- * @param {(request: PermissionAssertInput) => boolean} [deny]
- * @returns {Promise<GatedRun>}
+ * @param spec -
+ * @param raw -
+ * @param sandbox -
+ * @param deny -
+ * @returns
  */
 async function runGated<I>(
   spec: ToolSpec<I>,
@@ -102,8 +102,8 @@ async function runGated<I>(
   /**
    * Records requests and rejects when the deny predicate matches.
    *
-   * @param {PermissionAssertInput} request
-   * @returns {Promise<void>}
+   * @param request -
+   * @returns
    */
   const assertPermission: (request: PermissionAssertInput) => Promise<void> = async (request: PermissionAssertInput): Promise<void> => {
     requests.push(request);
@@ -112,8 +112,8 @@ async function runGated<I>(
   /**
    * Builds a permission gate for one action.
    *
-   * @param {string} action
-   * @returns {PermissionGate}
+   * @param action -
+   * @returns
    */
   const gateFor: (action: string) => PermissionGate = (action: string): PermissionGate =>
     new PermissionGate(
@@ -149,17 +149,17 @@ async function runGated<I>(
 /**
  * Denies external directory access.
  *
- * @param {PermissionAssertInput} request
- * @returns {boolean}
+ * @param request -
+ * @returns
  */
 const denyExternal: (request: PermissionAssertInput) => boolean = (request: PermissionAssertInput): boolean => request.action === "external_directory";
 
 /**
  * Asserts that the run failed on an external directory denial.
  *
- * @param {GatedRun} run
- * @param {string} boundaryDirectory
- * @returns {void}
+ * @param run -
+ * @param boundaryDirectory -
+ * @returns
  */
 function expectDenied(run: GatedRun, boundaryDirectory: string): void {
   expect(run.error).toBeInstanceOf(Error);
@@ -174,9 +174,9 @@ function expectDenied(run: GatedRun, boundaryDirectory: string): void {
 /**
  * Lists the requested resources for one action.
  *
- * @param {GatedRun} run
- * @param {string} action
- * @returns {string[]}
+ * @param run -
+ * @param action -
+ * @returns
  */
 function resourceList(run: GatedRun, action: string): string[] {
   return run.requests.filter((request: PermissionAssertInput) : boolean => request.action === action).flatMap((request: PermissionAssertInput) : string[] => request.resources);
@@ -185,7 +185,7 @@ function resourceList(run: GatedRun, action: string): string[] {
 /**
  * Creates a sandbox and an outside tree with a fixture file.
  *
- * @returns {Promise<{ root: string; outside: string; external: string; tree: string; sb: Sandbox; }>}
+ * @returns
  */
 async function setup(): Promise<{ root: string; outside: string; external: string; tree: string; sb: Sandbox; }> {
   const root: string = await makeRoot("fs-sec-root-");

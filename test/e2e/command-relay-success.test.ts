@@ -48,8 +48,8 @@ vi.mock("procage", async () : Promise<{ Policy: typeof Policy; Cage: typeof Cage
     /**
      * Stores the cage options for the test.
      *
-     * @param {unknown} _policy
-     * @param {Record<string, unknown>} options
+     * @param _policy -
+     * @param options -
      */
     constructor(_policy: unknown, options: Record<string, unknown>) {
       state.options = options;
@@ -58,9 +58,9 @@ vi.mock("procage", async () : Promise<{ Policy: typeof Policy; Cage: typeof Cage
     /**
      * Performs the relay handshake and returns a canned child result.
      *
-     * @param {string[]} _command
-     * @param {{ env?: Record<string, string> }} options
-     * @returns {Promise<{ output: () => Promise<{ stdout: Buffer<ArrayBuffer>; stderr: Buffer<ArrayBuffer>; exitCode: number; signal: null; timedOut: boolean; }>; violations: () => Promise<never[]>; kill: () => void; close: () => void; }>}
+     * @param _command -
+     * @param options -
+     * @returns
      */
     async spawn(_command: string[], options: { env?: Record<string, string> }): Promise<{ output: () => Promise<{ stdout: Buffer<ArrayBuffer>; stderr: Buffer<ArrayBuffer>; exitCode: number; signal: null; timedOut: boolean; }>; violations: () => Promise<never[]>; kill: () => void; close: () => void; }> {
       state.spawnEnv = options.env;
@@ -87,7 +87,7 @@ vi.mock("procage", async () : Promise<{ Policy: typeof Policy; Cage: typeof Cage
       /**
        * Reads the next control frame.
        *
-       * @returns {Promise<Buffer>}
+       * @returns
        */
       const next: () => Promise<Buffer> = async (): Promise<Buffer> => {
         const frame: Buffer<ArrayBufferLike> | undefined = frames.shift();
@@ -175,10 +175,10 @@ afterEach(async () : Promise<void> => {
 /**
  * Runs the command tool against a fresh sandbox.
  *
- * @param {boolean} [denyNetwork]
- * @param {boolean} [denyLegacyNetwork]
- * @param {boolean} [grantNode]
- * @returns {Promise<{ result: Awaited<ReturnType<typeof runSpec>>; body: Record<string, unknown> }>}
+ * @param denyNetwork -
+ * @param denyLegacyNetwork -
+ * @param grantNode -
+ * @returns
  */
 async function run(
   denyNetwork: boolean = false,

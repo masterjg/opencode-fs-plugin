@@ -27,9 +27,9 @@ export interface WalkOptions {
 /**
  * Walks a directory tree as an async entry stream.
  *
- * @param {string} root
- * @param {WalkOptions} [options]
- * @returns {AsyncGenerator<WalkEntry>}
+ * @param root -
+ * @param options -
+ * @returns
  */
 export async function* walk(root: string, options: WalkOptions = {}): AsyncGenerator<WalkEntry> {
   const maxDepth: number = options.maxDepth ?? (options.recursive === false ? 0 : Infinity);
@@ -46,9 +46,9 @@ export async function* walk(root: string, options: WalkOptions = {}): AsyncGener
  * concurrently. Syscalls share one limit, and results keep depth-first order.
  * @primary
  *
- * @param {string} root
- * @param {WalkOptions} [options]
- * @returns {Promise<WalkEntry[]>}
+ * @param root -
+ * @param options -
+ * @returns
  */
 export async function walkAll(root: string, options: WalkOptions = {}): Promise<WalkEntry[]> {
   const maxDepth: number = options.maxDepth ?? (options.recursive === false ? 0 : Infinity);
@@ -81,10 +81,10 @@ export interface CopyOptions {
 /**
  * Stats the copy source, following symlinks unless dereferencing is disabled.
  *
- * @param {string} src
- * @param {CopyOptions} options
- * @param {CopyLimiter} limit
- * @returns {Promise<Stats>}
+ * @param src -
+ * @param options -
+ * @param limit -
+ * @returns
  */
 async function sourceStats(src: string, options: CopyOptions, limit: CopyLimiter): Promise<Stats> {
   return limit(() : Promise<Stats> => (options.dereference === false ? fs.lstat(src) : fs.stat(src)));
@@ -93,11 +93,11 @@ async function sourceStats(src: string, options: CopyOptions, limit: CopyLimiter
 /**
  * Reports whether an `update` copy must leave an existing destination alone.
  *
- * @param {string} dest
- * @param {Stats} stats
- * @param {CopyOptions} options
- * @param {CopyLimiter} limit
- * @returns {Promise<boolean>}
+ * @param dest -
+ * @param stats -
+ * @param options -
+ * @param limit -
+ * @returns
  */
 async function shouldSkipExisting(
   dest: string,
@@ -121,11 +121,11 @@ async function shouldSkipExisting(
 /**
  * Copies one symbolic link, replacing a destination unless noClobber is set.
  *
- * @param {string} src
- * @param {string} dest
- * @param {CopyOptions} options
- * @param {CopyLimiter} limit
- * @returns {Promise<number>}
+ * @param src -
+ * @param dest -
+ * @param options -
+ * @param limit -
+ * @returns
  */
 async function copyLink(
   src: string,
@@ -152,11 +152,11 @@ async function copyLink(
 /**
  * Copies the entries of one directory with bounded parallel workers.
  *
- * @param {string} src
- * @param {string} dest
- * @param {readonly string[]} entries
- * @param {CopyOptions} options
- * @returns {Promise<number>}
+ * @param src -
+ * @param dest -
+ * @param entries -
+ * @param options -
+ * @returns
  */
 async function copyEntries(
   src: string,
@@ -186,12 +186,12 @@ async function copyEntries(
 /**
  * Copies one directory subtree.
  *
- * @param {string} src
- * @param {string} dest
- * @param {Stats} stats
- * @param {CopyOptions} options
- * @param {CopyLimiter} limit
- * @returns {Promise<number>}
+ * @param src -
+ * @param dest -
+ * @param stats -
+ * @param options -
+ * @param limit -
+ * @returns
  */
 async function copyDirectory(
   src: string,
@@ -226,9 +226,9 @@ async function copyDirectory(
 /**
  * Rejects a copy whose destination is the source file itself.
  *
- * @param {string} src
- * @param {Stats} stats
- * @param {Stats | BigIntStats | undefined} existing
+ * @param src -
+ * @param stats -
+ * @param existing -
  */
 function assertDistinctFiles(
   src: string,
@@ -245,12 +245,12 @@ function assertDistinctFiles(
  * Copies file content, reporting a noClobber race as a skip, then applies
  * preserved metadata.
  *
- * @param {string} src
- * @param {string} dest
- * @param {Stats} stats
- * @param {CopyOptions} options
- * @param {CopyLimiter} limit
- * @returns {Promise<number>}
+ * @param src -
+ * @param dest -
+ * @param stats -
+ * @param options -
+ * @param limit -
+ * @returns
  */
 async function copyFileContent(
   src: string,
@@ -280,9 +280,9 @@ async function copyFileContent(
 /**
  * Reports whether a noClobber copy must leave an existing destination alone.
  *
- * @param {CopyOptions} options
- * @param {Stats | BigIntStats | undefined} existing
- * @returns {boolean}
+ * @param options -
+ * @param existing -
+ * @returns
  */
 function skipNoClobber(options: CopyOptions, existing: Stats | BigIntStats | undefined): boolean {
   if (options.noClobber !== true || existing === undefined) return false;
@@ -293,12 +293,12 @@ function skipNoClobber(options: CopyOptions, existing: Stats | BigIntStats | und
 /**
  * Copies one regular file.
  *
- * @param {string} src
- * @param {string} dest
- * @param {Stats} stats
- * @param {CopyOptions} options
- * @param {CopyLimiter} limit
- * @returns {Promise<number>}
+ * @param src -
+ * @param dest -
+ * @param stats -
+ * @param options -
+ * @param limit -
+ * @returns
  */
 async function copyFile(
   src: string,
@@ -333,9 +333,9 @@ async function copyFile(
 /**
  * Reports whether the source is a link copied as a link.
  *
- * @param {Stats} stats
- * @param {CopyOptions} options
- * @returns {boolean}
+ * @param stats -
+ * @param options -
+ * @returns
  */
 function isLinkCopy(stats: Stats, options: CopyOptions): boolean {
   return stats.isSymbolicLink() && options.dereference === false;
@@ -344,10 +344,10 @@ function isLinkCopy(stats: Stats, options: CopyOptions): boolean {
 /**
  * Copies a directory tree and returns the entry count.
  *
- * @param {string} src
- * @param {string} dest
- * @param {CopyOptions} options
- * @returns {Promise<number>}
+ * @param src -
+ * @param dest -
+ * @param options -
+ * @returns
  */
 export async function copyTree(src: string, dest: string, options: CopyOptions): Promise<number> {
   assertNotAborted(options.signal);
@@ -390,9 +390,9 @@ export async function copyTree(src: string, dest: string, options: CopyOptions):
 }
 
 /**
- * @param {string} dest
- * @param {CopyLimiter} limit
- * @returns {Promise<Awaited<ReturnType<typeof fs.lstat>> | undefined>}
+ * @param dest -
+ * @param limit -
+ * @returns
  */
 async function lstatOptional(
   dest: string,
@@ -407,8 +407,8 @@ async function lstatOptional(
 }
 
 /**
- * @param {() => Promise<T>} fn
- * @returns {Promise<T>}
+ * @param fn -
+ * @returns
  */
 function immediate<T>(fn: () => Promise<T>): Promise<T> {
   return fn();
@@ -417,8 +417,8 @@ function immediate<T>(fn: () => Promise<T>): Promise<T> {
 /**
  * Creates the parent directory of a destination path.
  *
- * @param {string} dest
- * @returns {Promise<void>}
+ * @param dest -
+ * @returns
  */
 export async function ensureParent(dest: string): Promise<void> {
   try {
@@ -431,8 +431,8 @@ export async function ensureParent(dest: string): Promise<void> {
 /**
  * Converts a number or bigint to a number.
  *
- * @param {number | bigint} value
- * @returns {number}
+ * @param value -
+ * @returns
  */
 export function num(value: number | bigint): number {
   return typeof value === "bigint" ? Number(value) : value;
@@ -441,9 +441,9 @@ export function num(value: number | bigint): number {
 /**
  * Applies source ownership and mode metadata to a path.
  *
- * @param {string} dest
- * @param {Awaited<ReturnType<typeof fs.stat>>} stats
- * @returns {Promise<void>}
+ * @param dest -
+ * @param stats -
+ * @returns
  */
 export async function preserve(dest: string, stats: Awaited<ReturnType<typeof fs.stat>>): Promise<void> {
   let current: Awaited<ReturnType<typeof fs.lstat>>;
@@ -470,8 +470,8 @@ export async function preserve(dest: string, stats: Awaited<ReturnType<typeof fs
 /**
  * Looks up a user name for a uid.
  *
- * @param {number} uid
- * @returns {Promise<string>}
+ * @param uid -
+ * @returns
  */
 export async function lookupUser(uid: number): Promise<string> {
   return (await lookupId("/etc/passwd", uid)) ?? String(uid);
@@ -480,8 +480,8 @@ export async function lookupUser(uid: number): Promise<string> {
 /**
  * Looks up a group name for a gid.
  *
- * @param {number} gid
- * @returns {Promise<string>}
+ * @param gid -
+ * @returns
  */
 export async function lookupGroup(gid: number): Promise<string> {
   return (await lookupId("/etc/group", gid)) ?? String(gid);
@@ -495,8 +495,8 @@ interface IdTable {
 const idTables: Map<string, IdTable> = new Map<string, IdTable>();
 
 /**
- * @param {string} file
- * @returns {Promise<IdTable | undefined>}
+ * @param file -
+ * @returns
  */
 async function loadIds(file: string): Promise<IdTable | undefined> {
   const cached: IdTable | undefined = idTables.get(file);
@@ -523,9 +523,9 @@ async function loadIds(file: string): Promise<IdTable | undefined> {
 }
 
 /**
- * @param {string} file
- * @param {number} id
- * @returns {Promise<string | undefined>}
+ * @param file -
+ * @param id -
+ * @returns
  */
 async function lookupId(file: string, id: number): Promise<string | undefined> {
   return (await loadIds(file))?.byId.get(id);
@@ -534,8 +534,8 @@ async function lookupId(file: string, id: number): Promise<string | undefined> {
 /**
  * Resolves a user name or numeric uid.
  *
- * @param {string} value
- * @returns {Promise<number>}
+ * @param value -
+ * @returns
  */
 export async function resolveUid(value: string): Promise<number> {
   if (/^\d+$/.test(value)) return Number(value);
@@ -547,8 +547,8 @@ export async function resolveUid(value: string): Promise<number> {
 /**
  * Resolves a group name or numeric gid.
  *
- * @param {string} value
- * @returns {Promise<number>}
+ * @param value -
+ * @returns
  */
 export async function resolveGid(value: string): Promise<number> {
   if (/^\d+$/.test(value)) return Number(value);
@@ -560,9 +560,9 @@ export async function resolveGid(value: string): Promise<number> {
 /**
  * Formats a timestamp in ls-style date form.
  *
- * @param {Date} date
- * @param {Date} [now]
- * @returns {string}
+ * @param date -
+ * @param now -
+ * @returns
  */
 export function formatDate(date: Date, now: Date = new Date()): string {
   const month: string = date.toLocaleString("en-US", { month: "short" });
@@ -598,8 +598,8 @@ const TYPE_NAMES: readonly (readonly [StatKind, string])[] = [
 /**
  * Returns the ls-style type name for file stats.
  *
- * @param {Awaited<ReturnType<typeof fs.lstat>>} stats
- * @returns {string}
+ * @param stats -
+ * @returns
  */
 export function typeName(stats: Awaited<ReturnType<typeof fs.lstat>>): string {
   for (const [kind, name] of TYPE_NAMES) {
@@ -611,8 +611,8 @@ export function typeName(stats: Awaited<ReturnType<typeof fs.lstat>>): string {
 /**
  * Returns the ls-style permission string.
  *
- * @param {Awaited<ReturnType<typeof fs.lstat>>} stats
- * @returns {string}
+ * @param stats -
+ * @returns
  */
 export function modeString(stats: Awaited<ReturnType<typeof fs.lstat>>): string {
   return formatMode(num(stats.mode));
@@ -621,9 +621,9 @@ export function modeString(stats: Awaited<ReturnType<typeof fs.lstat>>): string 
 /**
  * Reports whether a path stays within a parent.
  *
- * @param {string} parent
- * @param {string} child
- * @returns {boolean}
+ * @param parent -
+ * @param child -
+ * @returns
  */
 export function isSubpath(parent: string, child: string): boolean {
   const rel: string = path.relative(parent, child);
@@ -633,8 +633,8 @@ export function isSubpath(parent: string, child: string): boolean {
 /**
  * Reports whether an error is EEXIST.
  *
- * @param {unknown} error
- * @returns {boolean}
+ * @param error -
+ * @returns
  */
 export function isExists(error: unknown): boolean {
   return (error as NodeJS.ErrnoException | undefined)?.code === "EEXIST";

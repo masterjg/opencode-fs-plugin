@@ -68,8 +68,8 @@ const HOST_LABEL: RegExp = /^[A-Za-z0-9_](?:[A-Za-z0-9_-]*[A-Za-z0-9_])?$/;
 const PORT_TEXT: RegExp = /^\d{1,5}$/;
 
 /**
- * @param {string} value
- * @returns {boolean}
+ * @param value -
+ * @returns
  */
 function isPort(value: string): boolean {
   if (!PORT_TEXT.test(value)) return false;
@@ -78,8 +78,8 @@ function isPort(value: string): boolean {
 }
 
 /**
- * @param {string} host
- * @returns {boolean}
+ * @param host -
+ * @returns
  */
 function isHostName(host: string): boolean {
   const trimmed: string = host.endsWith(".") ? host.slice(0, -1) : host;
@@ -90,8 +90,8 @@ function isHostName(host: string): boolean {
 /**
  * Validates a bracketed IPv6 literal with an optional port.
  *
- * @param {string} resource
- * @returns {boolean}
+ * @param resource -
+ * @returns
  */
 function isBracketedResource(resource: string): boolean {
   const end: number = resource.indexOf("]");
@@ -106,8 +106,8 @@ function isBracketedResource(resource: string): boolean {
 /**
  * Validates a bare host name or IP literal with an optional port.
  *
- * @param {string} resource
- * @returns {boolean}
+ * @param resource -
+ * @returns
  */
 function isHostResource(resource: string): boolean {
   const firstColon: number = resource.indexOf(":");
@@ -123,8 +123,8 @@ function isHostResource(resource: string): boolean {
  * metacharacters, malformed brackets, invalid ports and other URI syntax are
  * rejected before they can reach a wildcard-aware permission layer.
  *
- * @param {string} resource
- * @returns {boolean}
+ * @param resource -
+ * @returns
  */
 function isRelayResource(resource: string): boolean {
   if (resource.startsWith("[")) return isBracketedResource(resource);
@@ -134,8 +134,8 @@ function isRelayResource(resource: string): boolean {
 
 /** Wrap one payload in the length prefix.
  *
- * @param {Buffer} payload
- * @returns {Buffer}
+ * @param payload -
+ * @returns
  */
 export function encodeFrame(payload: Buffer): Buffer {
   if (payload.length === 0 || payload.length > RELAY_MAX_FRAME) {
@@ -149,8 +149,8 @@ export function encodeFrame(payload: Buffer): Buffer {
 
 /** Read and validate the length prefix from a complete 4-byte header.
  *
- * @param {Buffer} header
- * @returns {number}
+ * @param header -
+ * @returns
  */
 export function readFrameLength(header: Buffer): number {
   if (header.length < 4) {
@@ -172,8 +172,8 @@ export class RelayFrameReader {
 
   /**
    *
-   * @param {Buffer} chunk
-   * @returns {Buffer[]}
+   * @param chunk -
+   * @returns
    */
   push(chunk: Buffer): Buffer[] {
     this.buffer = this.buffer.length === 0 ? chunk : Buffer.concat([this.buffer, chunk]);
@@ -192,8 +192,8 @@ export class RelayFrameReader {
 /**
  * Decodes a relay hello frame.
  *
- * @param {Buffer} payload
- * @returns {RelayHello}
+ * @param payload -
+ * @returns
  */
 export function decodeHello(payload: Buffer): RelayHello {
   assertType(
@@ -218,9 +218,9 @@ export function decodeHello(payload: Buffer): RelayHello {
 /**
  * Encodes a relay hello acknowledgement.
  *
- * @param {bigint} runId
- * @param {number} maxInflight
- * @returns {Buffer}
+ * @param runId -
+ * @param maxInflight -
+ * @returns
  */
 export function encodeHelloAck(runId: bigint, maxInflight: number): Buffer {
   const payload: Buffer<ArrayBuffer> = Buffer.allocUnsafe(18);
@@ -243,8 +243,8 @@ interface DecisionLayout {
 /**
  * Validates the DECIDE_REQ header and returns its field layout.
  *
- * @param {Buffer} payload
- * @returns {DecisionLayout}
+ * @param payload -
+ * @returns
  */
 function decodeDecisionHeader(payload: Buffer): DecisionLayout {
   if (payload.length < 14) {
@@ -272,8 +272,8 @@ function decodeDecisionHeader(payload: Buffer): DecisionLayout {
 /**
  * True when a resource contains whitespace or a control character.
  *
- * @param {string} resource
- * @returns {boolean}
+ * @param resource -
+ * @returns
  */
 function hasForbiddenResourceChar(resource: string): boolean {
   for (let index: number = 0; index < resource.length; index++) {
@@ -286,9 +286,9 @@ function hasForbiddenResourceChar(resource: string): boolean {
 /**
  * Decodes and validates the DECIDE_REQ resource.
  *
- * @param {Buffer} payload
- * @param {DecisionLayout} layout
- * @returns {string}
+ * @param payload -
+ * @param layout -
+ * @returns
  */
 function decodeDecisionResource(payload: Buffer, layout: DecisionLayout): string {
   let resource: string;
@@ -309,9 +309,9 @@ function decodeDecisionResource(payload: Buffer, layout: DecisionLayout): string
 /**
  * Decodes the DECIDE_REQ destination port.
  *
- * @param {Buffer} payload
- * @param {DecisionLayout} layout
- * @returns {number}
+ * @param payload -
+ * @param layout -
+ * @returns
  */
 function decodeDecisionPort(payload: Buffer, layout: DecisionLayout): number {
   const port: number = payload.readUInt16BE(layout.portOffset);
@@ -324,9 +324,9 @@ function decodeDecisionPort(payload: Buffer, layout: DecisionLayout): number {
 /**
  * Decodes the DECIDE_REQ transport protocol.
  *
- * @param {Buffer} payload
- * @param {DecisionLayout} layout
- * @returns {RelayProto}
+ * @param payload -
+ * @param layout -
+ * @returns
  */
 function decodeDecisionProto(payload: Buffer, layout: DecisionLayout): RelayProto {
   const proto: number = payload.readUInt8(layout.protoOffset);
@@ -339,8 +339,8 @@ function decodeDecisionProto(payload: Buffer, layout: DecisionLayout): RelayProt
 /**
  * Decodes a relay permission decision request.
  *
- * @param {Buffer} payload
- * @returns {RelayDecisionRequest}
+ * @param payload -
+ * @returns
  */
 export function decodeDecisionRequest(payload: Buffer): RelayDecisionRequest {
   assertType(
@@ -360,8 +360,8 @@ export function decodeDecisionRequest(payload: Buffer): RelayDecisionRequest {
 /**
  * Encodes a relay permission decision request.
  *
- * @param {RelayDecisionRequest} request
- * @returns {Buffer}
+ * @param request -
+ * @returns
  */
 export function encodeDecisionRequest(request: RelayDecisionRequest): Buffer {
   const resource: Buffer<ArrayBuffer> = Buffer.from(request.resource, "utf8");
@@ -381,8 +381,8 @@ export function encodeDecisionRequest(request: RelayDecisionRequest): Buffer {
 /**
  * Encodes a relay permission decision response.
  *
- * @param {RelayDecisionResponse} response
- * @returns {Buffer}
+ * @param response -
+ * @returns
  */
 export function encodeDecisionResponse(response: RelayDecisionResponse): Buffer {
   const reason: Buffer = truncateUtf8(response.reason, RELAY_MAX_REASON_BYTES);
@@ -396,9 +396,9 @@ export function encodeDecisionResponse(response: RelayDecisionResponse): Buffer 
 }
 
 /**
- * @param {Buffer} payload
- * @param {number} expected
- * @param {string} name
+ * @param payload -
+ * @param expected -
+ * @param name -
  */
 function assertType(payload: Buffer, expected: number, name: string): void {
   if (payload.length === 0 || payload.readUInt8(0) !== expected) {
@@ -408,9 +408,9 @@ function assertType(payload: Buffer, expected: number, name: string): void {
 
 /** Truncate on a UTF-8 character boundary, never in the middle of a code point.
  *
- * @param {string} text
- * @param {number} maxBytes
- * @returns {Buffer}
+ * @param text -
+ * @param maxBytes -
+ * @returns
  */
 function truncateUtf8(text: string, maxBytes: number): Buffer {
   const bytes: Buffer<ArrayBuffer> = Buffer.from(text, "utf8");

@@ -24,7 +24,7 @@ afterEach(async () : Promise<void> => {
 /**
  * Sets up the plugin in a fresh sandbox and returns its harness.
  *
- * @returns {Promise<{ root: string } & ReturnType<typeof makePluginHarness>>}
+ * @returns
  */
 async function load(): Promise<{ root: string } & ReturnType<typeof makePluginHarness>> {
   const root: string = await makeRoot("fs-jobs-plugin-");
@@ -38,9 +38,9 @@ async function load(): Promise<{ root: string } & ReturnType<typeof makePluginHa
 /**
  * Finds a registered tool by name.
  *
- * @param {FakeEditor} editor
- * @param {string} name
- * @returns {FakeEditor["tools"][number]}
+ * @param editor -
+ * @param name -
+ * @returns
  */
 function tool(editor: FakeEditor, name: string): FakeEditor["tools"][number] {
   const found: { name: string; description: string; input: TSchema; options?: { namespace?: string; permission?: string; }; execute: (input: unknown, context: FakeToolContext) => Promise<unknown>; } | undefined = editor.tools.find((item: { name: string; description: string; input: TSchema; options?: { namespace?: string; permission?: string; }; execute: (input: unknown, context: FakeToolContext) => Promise<unknown>; }) : boolean => item.name === name);
@@ -51,10 +51,10 @@ function tool(editor: FakeEditor, name: string): FakeEditor["tools"][number] {
 /**
  * Starts a tool in the background and parses its JSON payload.
  *
- * @param {FakeEditor} editor
- * @param {string} name
- * @param {Record<string, unknown>} input
- * @returns {Promise<{ result: { content: string; metadata: Record<string, unknown>; }; payload: Record<string, unknown>; }>}
+ * @param editor -
+ * @param name -
+ * @param input -
+ * @returns
  */
 async function start(editor: FakeEditor, name: string, input: Record<string, unknown>): Promise<{ result: { content: string; metadata: Record<string, unknown>; }; payload: Record<string, unknown>; }> {
   const result: { content: string; metadata: Record<string, unknown>; } = (await tool(editor, name).execute({ ...input, background: true }, makeToolContext())) as {

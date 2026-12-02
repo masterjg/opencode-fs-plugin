@@ -4,7 +4,7 @@ import { FsError } from "./errors.js";
 /**
  * Returns the configured or hardware concurrency limit.
  *
- * @returns {number}
+ * @returns
  */
 export function autoConcurrency(): number {
   const raw: string | undefined = process.env.OPENCODE_FS_CONCURRENCY;
@@ -18,8 +18,8 @@ export function autoConcurrency(): number {
 /**
  * Validates an explicit concurrency limit.
  *
- * @param {number | undefined} value
- * @returns {number}
+ * @param value -
+ * @returns
  */
 export function clampConcurrency(value: number | undefined): number {
   if (value === undefined) return autoConcurrency();
@@ -34,11 +34,11 @@ export function clampConcurrency(value: number | undefined): number {
  * work as soon as the signal aborts or a task fails.
  * @primary
  *
- * @param {readonly T[]} items
- * @param {number} limit
- * @param {(item: T, index: number) => Promise<R>} mapper
- * @param {AbortSignal} [signal]
- * @returns {Promise<R[]>}
+ * @param items -
+ * @param limit -
+ * @param mapper -
+ * @param signal -
+ * @returns
  */
 export async function mapLimit<T, R>(
   items: readonly T[],
@@ -56,7 +56,7 @@ export async function mapLimit<T, R>(
   let failed: Error | undefined;
 
   /**
-   * @returns {number | undefined}
+   * @returns
    */
   const takeNext: () => number | undefined = (): number | undefined => {
     if (failed !== undefined) return undefined;
@@ -69,7 +69,7 @@ export async function mapLimit<T, R>(
   };
 
   /**
-   * @returns {Promise<void>}
+   * @returns
    */
   const worker: () => Promise<void> = async (): Promise<void> => {
     for (;;) {
@@ -94,8 +94,8 @@ export async function mapLimit<T, R>(
  * Bounds concurrent async work without holding a slot across nested calls.
  * Useful when a traversal recurses while only its syscalls need limiting.
  *
- * @param {number} limit
- * @returns {<T>(fn: () => Promise<T>) => Promise<T>}
+ * @param limit -
+ * @returns
  */
 export function createLimiter(limit: number): <T>(fn: () => Promise<T>) => Promise<T> {
   if (!Number.isInteger(limit) || limit < 1) {
@@ -126,11 +126,11 @@ export function createLimiter(limit: number): <T>(fn: () => Promise<T>) => Promi
 /**
  * Runs an async mapper with bounded concurrency.
  *
- * @param {readonly T[]} items
- * @param {number} limit
- * @param {(item: T, index: number) => Promise<void>} mapper
- * @param {AbortSignal} [signal]
- * @returns {Promise<void>}
+ * @param items -
+ * @param limit -
+ * @param mapper -
+ * @param signal -
+ * @returns
  */
 export async function forEachLimit<T>(
   items: readonly T[],

@@ -40,7 +40,7 @@ afterEach(async () : Promise<void> => {
 /**
  * Creates an empty sandbox.
  *
- * @returns {Promise<{ root: string; sb: Sandbox; }>}
+ * @returns
  */
 async function setup(): Promise<{ root: string; sb: Sandbox; }> {
   const root: string = await makeRoot("fs-batch1-branches-");
@@ -51,8 +51,8 @@ async function setup(): Promise<{ root: string; sb: Sandbox; }> {
 /**
  * Wraps text as a tool stdin stream.
  *
- * @param {string} text
- * @returns {{ stdin: AsyncGenerator<Buffer<ArrayBuffer>, void, unknown>; }}
+ * @param text -
+ * @returns
  */
 const stdin: (text: string) => { stdin: AsyncGenerator<Buffer<ArrayBuffer>, void, unknown>; } = (text: string): { stdin: AsyncGenerator<Buffer<ArrayBuffer>, void, unknown>; } => ({
   stdin: (async function* (): AsyncGenerator<Buffer<ArrayBuffer>, void, unknown> {
@@ -63,7 +63,7 @@ const stdin: (text: string) => { stdin: AsyncGenerator<Buffer<ArrayBuffer>, void
 /**
  * Starts a long-lived child process that the test can inspect.
  *
- * @returns {ChildProcess}
+ * @returns
  */
 function sleeper(): ChildProcess {
   const child: ChildProcess = spawn(
@@ -78,10 +78,10 @@ function sleeper(): ChildProcess {
 /**
  * Builds one fixed-width `ar` member header.
  *
- * @param {string} name
- * @param {number} size
- * @param {{ mtime?: string; uid?: string; gid?: string; mode?: string }} [fields]
- * @returns {string}
+ * @param name -
+ * @param size -
+ * @param fields -
+ * @returns
  */
 function arHeader(name: string, size: number, fields: { mtime?: string; uid?: string; gid?: string; mode?: string } = {}): string {
   return [
@@ -98,10 +98,10 @@ function arHeader(name: string, size: number, fields: { mtime?: string; uid?: st
 /**
  * Builds one newc-format cpio member entry.
  *
- * @param {string} name
- * @param {number} [size]
- * @param {number} [mode]
- * @returns {Buffer}
+ * @param name -
+ * @param size -
+ * @param mode -
+ * @returns
  */
 function cpioEntry(name: string, size: number = 0, mode: number = 0o100644): Buffer {
   const fields: string = [

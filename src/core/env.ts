@@ -12,9 +12,9 @@ const DEFAULT_ENV_LABEL: string = "commandEnvVars";
 /**
  * Rejects a raw environment value that is not a plain object.
  *
- * @param {unknown} raw
- * @param {string} label
- * @returns {Record<string, unknown>}
+ * @param raw -
+ * @param label -
+ * @returns
  */
 function assertEnvMap(raw: unknown, label: string): Record<string, unknown> {
   if (typeof raw !== "object" || raw === null || Array.isArray(raw)) {
@@ -29,10 +29,10 @@ function assertEnvMap(raw: unknown, label: string): Record<string, unknown> {
 /**
  * Validates one environment entry and returns its value.
  *
- * @param {string} name
- * @param {unknown} value
- * @param {string} label
- * @returns {string}
+ * @param name -
+ * @param value -
+ * @param label -
+ * @returns
  */
 function assertEnvEntry(name: string, value: unknown, label: string): string {
   if (!ENV_NAME.test(name)) {
@@ -65,9 +65,9 @@ function assertEnvEntry(name: string, value: unknown, label: string): string {
  * the variable to the empty string; they do not unset or remove it.
  * @primary
  *
- * @param {unknown} raw
- * @param {string} [label]
- * @returns {Record<string, string>}
+ * @param raw -
+ * @param label -
+ * @returns
  */
 export function resolveCommandEnvVars(
   raw: unknown,

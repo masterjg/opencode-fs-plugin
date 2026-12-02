@@ -20,9 +20,9 @@ const PERM: { readonly r: 292; readonly w: 146; readonly x: 73; readonly X: 73; 
 /**
  * Builds the permission mask for the `who` part of a symbolic clause.
  *
- * @param {string} who
- * @param {number} umask
- * @returns {number}
+ * @param who -
+ * @param umask -
+ * @returns
  */
 function whoMaskFor(who: string, umask: number): number {
   if (who.length === 0) return ~umask & 0o777;
@@ -34,10 +34,10 @@ function whoMaskFor(who: string, umask: number): number {
 /**
  * Applies the conditional execute bit of `X`.
  *
- * @param {number} whoMask
- * @param {number} current
- * @param {boolean} isDirectory
- * @returns {number}
+ * @param whoMask -
+ * @param current -
+ * @param isDirectory -
+ * @returns
  */
 function executeBit(whoMask: number, current: number, isDirectory: boolean): number {
   return isDirectory || (current & 0o111) !== 0 ? PERM.X & whoMask : 0;
@@ -46,8 +46,8 @@ function executeBit(whoMask: number, current: number, isDirectory: boolean): num
 /**
  * Applies the setuid/setgid bits of `s`.
  *
- * @param {string} who
- * @returns {number}
+ * @param who -
+ * @returns
  */
 function setidBits(who: string): number {
   const user: number = who === "" || who.includes("u") ? 0o4000 : 0;
@@ -58,8 +58,8 @@ function setidBits(who: string): number {
 /**
  * Applies the sticky bit of `t`.
  *
- * @param {string} who
- * @returns {number}
+ * @param who -
+ * @returns
  */
 function stickyBit(who: string): number {
   return who === "" || who.includes("o") || who.includes("a") ? 0o1000 : 0;
@@ -68,13 +68,13 @@ function stickyBit(who: string): number {
 /**
  * Maps one permission character to its bits.
  *
- * @param {string} ch
- * @param {string} who
- * @param {number} whoMask
- * @param {number} current
- * @param {boolean} isDirectory
- * @param {string} mode
- * @returns {number}
+ * @param ch -
+ * @param who -
+ * @param whoMask -
+ * @param current -
+ * @param isDirectory -
+ * @param mode -
+ * @returns
  */
 function permissionCharBits(
   ch: string,
@@ -100,13 +100,13 @@ function permissionCharBits(
 /**
  * Maps a permission string to its bits.
  *
- * @param {string} permissions
- * @param {string} who
- * @param {number} whoMask
- * @param {number} current
- * @param {boolean} isDirectory
- * @param {string} mode
- * @returns {number}
+ * @param permissions -
+ * @param who -
+ * @param whoMask -
+ * @param current -
+ * @param isDirectory -
+ * @param mode -
+ * @returns
  */
 function permissionBits(
   permissions: string,
@@ -133,11 +133,11 @@ function permissionBits(
 /**
  * Applies one clause operator to the accumulated mode.
  *
- * @param {number} result
- * @param {string} op
- * @param {number} whoMask
- * @param {number} bits
- * @returns {number}
+ * @param result -
+ * @param op -
+ * @param whoMask -
+ * @param bits -
+ * @returns
  */
 function applyOperator(result: number, op: string, whoMask: number, bits: number): number {
   if (op === "+") return result | bits;
@@ -148,12 +148,12 @@ function applyOperator(result: number, op: string, whoMask: number, bits: number
 /**
  * Applies one comma-separated symbolic clause.
  *
- * @param {string} clause
- * @param {number} result
- * @param {boolean} isDirectory
- * @param {number} umask
- * @param {string} mode
- * @returns {number}
+ * @param clause -
+ * @param result -
+ * @param isDirectory -
+ * @param umask -
+ * @param mode -
+ * @returns
  */
 function applyClause(
   clause: string,
@@ -189,11 +189,11 @@ function applyClause(
  * Parses an octal or symbolic chmod mode.
  * @primary
  *
- * @param {string} mode
- * @param {number} base
- * @param {boolean} isDirectory
- * @param {number} [umask]
- * @returns {number}
+ * @param mode -
+ * @param base -
+ * @param isDirectory -
+ * @param umask -
+ * @returns
  */
 export function parseMode(
   mode: string,
@@ -225,8 +225,8 @@ export function parseMode(
 /**
  * Formats a mode as a symbolic rwx string.
  *
- * @param {number} mode
- * @returns {string}
+ * @param mode -
+ * @returns
  */
 export function formatMode(mode: number): string {
   return `${fileType(mode)}${triplet(
@@ -250,19 +250,19 @@ export function formatMode(mode: number): string {
 /**
  * Formats a mode as a four-digit octal string.
  *
- * @param {number} mode
- * @returns {string}
+ * @param mode -
+ * @returns
  */
 export function formatOctalMode(mode: number): string {
   return (mode & 0o7777).toString(8).padStart(4, "0");
 }
 
 /**
- * @param {number} mode
- * @param {number} shift
- * @param {number} special
- * @param {string} specialChar
- * @returns {string}
+ * @param mode -
+ * @param shift -
+ * @param special -
+ * @param specialChar -
+ * @returns
  */
 function triplet(mode: number, shift: number, special: number, specialChar: string): string {
   const bits: number = (mode >> shift) & 0o7;
@@ -274,8 +274,8 @@ function triplet(mode: number, shift: number, special: number, specialChar: stri
 }
 
 /**
- * @param {number} mode
- * @returns {string}
+ * @param mode -
+ * @returns
  */
 function fileType(mode: number): string {
   switch (mode & 0o170000) {

@@ -14,7 +14,7 @@ type StatReader = (full: string, follow: boolean) => Promise<Stats>;
 /**
  * Throws the interrupted domain error when the signal has aborted.
  *
- * @param {AbortSignal | undefined} signal
+ * @param signal -
  */
 export function assertNotAborted(signal: AbortSignal | undefined): void {
   if (signal?.aborted) throw new FsError("Operation interrupted.", "interrupted");
@@ -23,9 +23,9 @@ export function assertNotAborted(signal: AbortSignal | undefined): void {
 /**
  * Reads a directory and drops hidden entries unless they are included.
  *
- * @param {DirReader} read
- * @param {WalkOptions} options
- * @returns {Promise<Dirent[]>}
+ * @param read -
+ * @param options -
+ * @returns
  */
 async function readVisibleEntries(read: DirReader, options: WalkOptions): Promise<Dirent[]> {
   let entries: Dirent[];
@@ -40,11 +40,11 @@ async function readVisibleEntries(read: DirReader, options: WalkOptions): Promis
 /**
  * Stats one directory entry, dropping it when it disappeared.
  *
- * @param {string} current
- * @param {Dirent} dirent
- * @param {WalkOptions} options
- * @param {StatReader} stat
- * @returns {Promise<WalkEntry | undefined>}
+ * @param current -
+ * @param dirent -
+ * @param options -
+ * @param stat -
+ * @returns
  */
 async function statEntry(
   current: string,
@@ -69,11 +69,11 @@ async function statEntry(
 /**
  * Emits resolved entries depth-first, recursing into subdirectories.
  *
- * @param {readonly (WalkEntry | undefined)[]} resolved
- * @param {number} depth
- * @param {number} maxDepth
- * @param {WalkOptions} options
- * @returns {AsyncGenerator<WalkEntry>}
+ * @param resolved -
+ * @param depth -
+ * @param maxDepth -
+ * @param options -
+ * @returns
  */
 async function* walkResolved(
   resolved: readonly (WalkEntry | undefined)[],
@@ -99,11 +99,11 @@ async function* walkResolved(
  * Streams the entries of one directory and its subdirectories.
  * @primary
  *
- * @param {string} current
- * @param {number} depth
- * @param {number} maxDepth
- * @param {WalkOptions} options
- * @returns {AsyncGenerator<WalkEntry>}
+ * @param current -
+ * @param depth -
+ * @param maxDepth -
+ * @param options -
+ * @returns
  */
 export async function* walkAt(
   current: string,
@@ -117,9 +117,9 @@ export async function* walkAt(
     options,
   );
   /**
-   * @param {string} full
-   * @param {boolean} follow
-   * @returns {Promise<Stats>}
+   * @param full -
+   * @param follow -
+   * @returns
    */
   const stat: StatReader = (full: string, follow: boolean): Promise<Stats> => (follow ? fs.stat(full) : fs.lstat(full));
   const resolved: (WalkEntry | undefined)[] = await mapLimit(
@@ -144,9 +144,9 @@ export async function* walkAt(
 /**
  * Interleaves resolved entries with their subtrees, keeping depth-first order.
  *
- * @param {readonly (WalkEntry | undefined)[]} resolved
- * @param {readonly (WalkEntry[] | undefined)[]} subtrees
- * @returns {WalkEntry[]}
+ * @param resolved -
+ * @param subtrees -
+ * @returns
  */
 function mergeSubtrees(
   resolved: readonly (WalkEntry | undefined)[],
@@ -166,12 +166,12 @@ function mergeSubtrees(
 /**
  * Collects the entries of one directory and its subdirectories.
  *
- * @param {string} current
- * @param {number} depth
- * @param {number} maxDepth
- * @param {WalkOptions} options
- * @param {<T>(fn: () => Promise<T>) => Promise<T>} gate
- * @returns {Promise<WalkEntry[]>}
+ * @param current -
+ * @param depth -
+ * @param maxDepth -
+ * @param options -
+ * @param gate -
+ * @returns
  */
 export async function walkDir(
   current: string,
@@ -186,9 +186,9 @@ export async function walkDir(
     options,
   );
   /**
-   * @param {string} full
-   * @param {boolean} follow
-   * @returns {Promise<Stats>}
+   * @param full -
+   * @param follow -
+   * @returns
    */
   const stat: StatReader = (full: string, follow: boolean): Promise<Stats> => gate(() : Promise<Stats> => (follow ? fs.stat(full) : fs.lstat(full)));
   const resolved: (WalkEntry | undefined)[] = await Promise.all(

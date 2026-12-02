@@ -87,8 +87,8 @@ export const chownTool: ToolSpec<Input> = {
 };
 
 /**
- * @param {ChownOptions} input
- * @returns {Promise<Ownership>}
+ * @param input -
+ * @returns
  */
 async function resolveOwnership(input: ChownOptions): Promise<Ownership> {
   assertExclusive(
@@ -120,10 +120,10 @@ async function resolveOwnership(input: ChownOptions): Promise<Ownership> {
 }
 
 /**
- * @param {string | undefined} named
- * @param {number | undefined} numeric
- * @param {string} namedLabel
- * @param {string} numericLabel
+ * @param named -
+ * @param numeric -
+ * @param namedLabel -
+ * @param numericLabel -
  */
 function assertExclusive(named: string | undefined, numeric: number | undefined, namedLabel: string, numericLabel: string): void {
   if (named !== undefined && numeric !== undefined) {
@@ -132,10 +132,10 @@ function assertExclusive(named: string | undefined, numeric: number | undefined,
 }
 
 /**
- * @param {number | undefined} numeric
- * @param {string | undefined} named
- * @param {(value: string) => Promise<number>} resolveName
- * @returns {Promise<number | undefined>}
+ * @param numeric -
+ * @param named -
+ * @param resolveName -
+ * @returns
  */
 async function resolveOne(numeric: number | undefined, named: string | undefined, resolveName: (value: string) => Promise<number>): Promise<number | undefined> {
   if (numeric !== undefined) return numeric;
@@ -143,9 +143,9 @@ async function resolveOne(numeric: number | undefined, named: string | undefined
 }
 
 /**
- * @param {RunContext} ctx
- * @param {ChownOptions} input
- * @returns {Promise<OwnedTarget[]>}
+ * @param ctx -
+ * @param input -
+ * @returns
  */
 async function resolveTargets(ctx: RunContext, input: ChownOptions): Promise<OwnedTarget[]> {
   const targets: OwnedTarget[] = [];
@@ -160,10 +160,10 @@ async function resolveTargets(ctx: RunContext, input: ChownOptions): Promise<Own
 }
 
 /**
- * @param {RunContext} ctx
- * @param {readonly OwnedTarget[]} targets
- * @param {ChownOptions} input
- * @returns {Promise<ChownEntry[]>}
+ * @param ctx -
+ * @param targets -
+ * @param input -
+ * @returns
  */
 async function collectEntries(ctx: RunContext, targets: readonly OwnedTarget[], input: ChownOptions): Promise<ChownEntry[]> {
   const entries: ChownEntry[] = [];
@@ -197,9 +197,9 @@ async function collectEntries(ctx: RunContext, targets: readonly OwnedTarget[], 
 }
 
 /**
- * @param {RunContext} ctx
- * @param {readonly ChownEntry[]} entries
- * @returns {{ target: ResolvedTarget; boundary: string }[]}
+ * @param ctx -
+ * @param entries -
+ * @returns
  */
 function permissionEntries(ctx: RunContext, entries: readonly ChownEntry[]): { target: ResolvedTarget; boundary: string }[] {
   return entries.map((entry: ChownEntry) : { target: ResolvedTarget; boundary: string; } => ({
@@ -214,10 +214,10 @@ function permissionEntries(ctx: RunContext, entries: readonly ChownEntry[]): { t
 }
 
 /**
- * @param {ChownEntry} entry
- * @param {Ownership} ownership
- * @param {boolean} noDereference
- * @returns {Promise<void>}
+ * @param entry -
+ * @param ownership -
+ * @param noDereference -
+ * @returns
  */
 async function changeOwner(entry: ChownEntry, ownership: Ownership, noDereference: boolean): Promise<void> {
   try {

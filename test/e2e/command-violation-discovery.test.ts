@@ -42,8 +42,8 @@ vi.mock("procage", async () : Promise<{ Policy: typeof Policy; Cage: typeof Cage
     /**
      * Stores the message and gaps.
      *
-     * @param {string} message
-     * @param {{ construct: string; kind: string }[]} gaps
+     * @param message -
+     * @param gaps -
      */
     constructor(message: string, gaps: { construct: string; kind: string }[]) {
       super(message);
@@ -71,8 +71,8 @@ vi.mock("procage", async () : Promise<{ Policy: typeof Policy; Cage: typeof Cage
     /**
      * Records the call and applies the configured failure mode.
      *
-     * @param {unknown} _policy
-     * @param {Record<string, unknown>} [options]
+     * @param _policy -
+     * @param options -
      */
     constructor(_policy: unknown, options: Record<string, unknown> = {}) {
       state.calls.push(options);
@@ -88,7 +88,7 @@ vi.mock("procage", async () : Promise<{ Policy: typeof Policy; Cage: typeof Cage
     /**
      * Returns the configured violations with a canned child result.
      *
-     * @returns {Promise<{ output: () => Promise<{ stdout: Buffer<ArrayBuffer>; stderr: Buffer<ArrayBuffer>; exitCode: number; signal: null; timedOut: boolean; }>; violations: () => Promise<ViolationLike[]>; kill: () => void; close: () => void; }>}
+     * @returns
      */
     async spawn(): Promise<{ output: () => Promise<{ stdout: Buffer<ArrayBuffer>; stderr: Buffer<ArrayBuffer>; exitCode: number; signal: null; timedOut: boolean; }>; violations: () => Promise<ViolationLike[]>; kill: () => void; close: () => void; }> {
       state.spawns++;
@@ -139,7 +139,7 @@ afterEach(async () : Promise<void> => {
 /**
  * Creates an empty sandbox.
  *
- * @returns {Promise<{ root: string; sb: Sandbox }>}
+ * @returns
  */
 async function setup(): Promise<{ root: string; sb: Sandbox }> {
   const root: string = await makeRoot("fs-command-violation-");
@@ -150,8 +150,8 @@ async function setup(): Promise<{ root: string; sb: Sandbox }> {
 /**
  * Parses the tool stdout as JSON.
  *
- * @param {{ result: { stdout: Buffer } }} result
- * @returns {Record<string, unknown>}
+ * @param result -
+ * @returns
  */
 function parsed(result: { result: { stdout: Buffer } }): Record<string, unknown> {
   return JSON.parse(result.result.stdout.toString()) as Record<string, unknown>;
@@ -160,8 +160,8 @@ function parsed(result: { result: { stdout: Buffer } }): Record<string, unknown>
 /**
  * Builds a relay denial violation fixture.
  *
- * @param {string} target
- * @returns {ViolationLike}
+ * @param target -
+ * @returns
  */
 const relayDenial: (target: string) => ViolationLike = (target: string): ViolationLike => ({
   pid: 0,
@@ -176,9 +176,9 @@ const relayDenial: (target: string) => ViolationLike = (target: string): Violati
 /**
  * Builds a filesystem denial violation fixture.
  *
- * @param {string} target
- * @param {string} [operation]
- * @returns {ViolationLike}
+ * @param target -
+ * @param operation -
+ * @returns
  */
 const filesystemDenial: (target: string, operation?: string) => ViolationLike = (target: string, operation: string = "file-write-data"): ViolationLike => ({
   pid: 123,

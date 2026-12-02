@@ -21,10 +21,10 @@ import {
 /**
  * Builds a client HELLO payload.
  *
- * @param {bigint} [runId]
- * @param {number} [pid]
- * @param {number} [version]
- * @returns {Buffer}
+ * @param runId -
+ * @param pid -
+ * @param version -
+ * @returns
  */
 function helloPayload(runId: bigint = 7n, pid: number = 4242, version: number = RELAY_MESSAGE_VERSION): Buffer {
   const payload: Buffer<ArrayBuffer> = Buffer.alloc(14);
@@ -38,8 +38,8 @@ function helloPayload(runId: bigint = 7n, pid: number = 4242, version: number = 
 /**
  * Decodes a HELLO ACK frame.
  *
- * @param {Buffer} frame
- * @returns {{ type: number; version: number; protocol: number; maxInflight: number; runId: bigint; }}
+ * @param frame -
+ * @returns
  */
 function parseHelloAck(frame: Buffer): { type: number; version: number; protocol: number; maxInflight: number; runId: bigint; } {
   const payload: Buffer<ArrayBufferLike> = frame.subarray(4);
@@ -56,8 +56,8 @@ function parseHelloAck(frame: Buffer): { type: number; version: number; protocol
 /**
  * Decodes a decision frame.
  *
- * @param {Buffer} frame
- * @returns {{ type: number; id: bigint; verdict: number; reason: string; }}
+ * @param frame -
+ * @returns
  */
 function parseDecision(frame: Buffer): { type: number; id: bigint; verdict: number; reason: string; } {
   const payload: Buffer<ArrayBufferLike> = frame.subarray(4);

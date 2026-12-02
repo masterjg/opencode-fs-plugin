@@ -58,15 +58,15 @@ export const findmntTool: ToolSpec<Input> = {
 /**
  * Parses one mountinfo line.
  *
- * @param {string} line
- * @returns {Mount}
+ * @param line -
+ * @returns
  */
 export function parseMount(line: string): Mount {
   const fields: string[] = line.split(" ");
   const separator: number = fields.indexOf("-");
   /**
-   * @param {string} value
-   * @returns {string}
+   * @param value -
+   * @returns
    */
   const decode: (value: string) => string = (value: string): string =>
     value.replaceAll(/\\([0-7]{3})/g, (_match: string, octal: string) : string =>

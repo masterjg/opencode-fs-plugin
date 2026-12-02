@@ -67,12 +67,12 @@ interface RmdirOptions {
 /**
  * Remove one requested directory and its emptied parents.
  *
- * @param {RunContext} ctx - Run context.
- * @param {string} requested - Requested path.
- * @param {RmdirOptions} input - Tool input.
- * @param {string[]} removed - Removed paths.
- * @param {string[]} warnings - Report lines.
- * @returns {Promise<void>} Resolves once the path is handled.
+ * @param ctx - Run context.
+ * @param requested - Requested path.
+ * @param input - Tool input.
+ * @param removed - Removed paths.
+ * @param warnings - Report lines.
+ * @returns Resolves once the path is handled.
  */
 async function removeOne(
   ctx: RunContext,
@@ -103,9 +103,9 @@ async function removeOne(
 /**
  * Resolve and validate a directory removal target.
  *
- * @param {RunContext} ctx - Run context.
- * @param {string} requested - Requested path.
- * @returns {Promise<ResolvedTarget>} Resolved directory target.
+ * @param ctx - Run context.
+ * @param requested - Requested path.
+ * @returns Resolved directory target.
  */
 async function resolveDirectory(ctx: RunContext, requested: string): Promise<ResolvedTarget> {
   const target: ResolvedTarget = await ctx.sandbox.resolveExisting(requested);
@@ -131,12 +131,12 @@ async function resolveDirectory(ctx: RunContext, requested: string): Promise<Res
 /**
  * Remove one empty directory, honouring the non-empty option.
  *
- * @param {ResolvedTarget} target - Resolved directory target.
- * @param {string} requested - Requested path.
- * @param {RmdirOptions} input - Tool input.
- * @param {string[]} removed - Removed paths.
- * @param {string[]} warnings - Report lines.
- * @returns {Promise<boolean>} True when the directory was removed.
+ * @param target - Resolved directory target.
+ * @param requested - Requested path.
+ * @param input - Tool input.
+ * @param removed - Removed paths.
+ * @param warnings - Report lines.
+ * @returns True when the directory was removed.
  */
 async function removeDirectory(
   target: ResolvedTarget,
@@ -161,12 +161,12 @@ async function removeDirectory(
 }
 
 /**
- * @param {Parameters<ToolSpec<Input>["run"]>[0]} ctx
- * @param {string} start
- * @param {string[]} removed
- * @param {string[]} warnings
- * @param {boolean} verbose
- * @returns {Promise<void>}
+ * @param ctx -
+ * @param start -
+ * @param removed -
+ * @param warnings -
+ * @param verbose -
+ * @returns
  */
 async function removeParents(
   ctx: Parameters<ToolSpec<Input>["run"]>[0],
@@ -199,8 +199,8 @@ async function removeParents(
 }
 
 /**
- * @param {unknown} error
- * @returns {boolean}
+ * @param error -
+ * @returns
  */
 function isNonEmpty(error: unknown): boolean {
   const code: string | undefined = (error as NodeJS.ErrnoException | undefined)?.code;

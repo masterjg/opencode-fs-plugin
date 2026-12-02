@@ -82,9 +82,9 @@ export const hashTool: ToolSpec<Input> = {
 };
 
 /**
- * @param {string} algorithm
- * @param {string} file
- * @returns {Promise<string>}
+ * @param algorithm -
+ * @param file -
+ * @returns
  */
 async function hashFile(algorithm: string, file: string): Promise<string> {
   const hash: Hash = createHash(algorithm);
@@ -94,9 +94,9 @@ async function hashFile(algorithm: string, file: string): Promise<string> {
 }
 
 /**
- * @param {string} algorithm
- * @param {AsyncIterable<Buffer>} stream
- * @returns {Promise<string>}
+ * @param algorithm -
+ * @param stream -
+ * @returns
  */
 async function hashStream(algorithm: string, stream: AsyncIterable<Buffer>): Promise<string> {
   const hash: Hash = createHash(algorithm);

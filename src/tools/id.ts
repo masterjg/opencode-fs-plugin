@@ -67,11 +67,11 @@ interface IdState {
 /**
  * Print only the requested id class.
  *
- * @param {"user" | "group" | "groups"} only - Requested class.
- * @param {number} uid - User id.
- * @param {number} gid - Group id.
- * @param {Array<{ gid: number; name: string }>} groups - Group memberships.
- * @returns {ToolResult} Command result.
+ * @param only - Requested class.
+ * @param uid - User id.
+ * @param gid - Group id.
+ * @param groups - Group memberships.
+ * @returns Command result.
  */
 function onlyResult(
   only: "user" | "group" | "groups",
@@ -87,8 +87,8 @@ function onlyResult(
 /**
  * Print the full uid, gid and group line.
  *
- * @param {IdState} state - Resolved identity.
- * @returns {Promise<ToolResult>} Command result.
+ * @param state - Resolved identity.
+ * @returns Command result.
  */
 async function fullResult(state: IdState): Promise<ToolResult> {
   const group: string = await lookupGroup(state.gid);
@@ -104,9 +104,9 @@ async function fullResult(state: IdState): Promise<ToolResult> {
 }
 
 /**
- * @param {string} user
- * @param {number} primary
- * @returns {Promise<{ gid: number; name: string }[]>}
+ * @param user -
+ * @param primary -
+ * @returns
  */
 async function groupsFor(
   user: string,

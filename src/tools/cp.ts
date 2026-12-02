@@ -154,8 +154,8 @@ export const cpTool: ToolSpec<Input> = {
 };
 
 /**
- * @param {CpOptions} input
- * @returns {CopyFlags}
+ * @param input -
+ * @returns
  */
 function copyFlags(input: CpOptions): CopyFlags {
   const archive: boolean = input.archive === true;
@@ -167,10 +167,10 @@ function copyFlags(input: CpOptions): CopyFlags {
 }
 
 /**
- * @param {RunContext} ctx
- * @param {readonly string[]} requestedSources
- * @param {CopyFlags} flags
- * @returns {Promise<Source[]>}
+ * @param ctx -
+ * @param requestedSources -
+ * @param flags -
+ * @returns
  */
 async function collectSources(ctx: RunContext, requestedSources: readonly string[], flags: CopyFlags): Promise<Source[]> {
   const sources: Source[] = [];
@@ -185,10 +185,10 @@ async function collectSources(ctx: RunContext, requestedSources: readonly string
 }
 
 /**
- * @param {RunContext} ctx
- * @param {string} requested
- * @param {CopyFlags} flags
- * @returns {Promise<Source>}
+ * @param ctx -
+ * @param requested -
+ * @param flags -
+ * @returns
  */
 async function sourceFor(ctx: RunContext, requested: string, flags: CopyFlags): Promise<Source> {
   const target: ResolvedTarget = flags.dereference
@@ -219,11 +219,11 @@ async function sourceFor(ctx: RunContext, requested: string, flags: CopyFlags): 
 }
 
 /**
- * @param {RunContext} ctx
- * @param {ResolvedTarget} target
- * @param {string} requested
- * @param {boolean} dereference
- * @returns {Promise<Stats | BigIntStats>}
+ * @param ctx -
+ * @param target -
+ * @param requested -
+ * @param dereference -
+ * @returns
  */
 async function sourceStats(ctx: RunContext, target: ResolvedTarget, requested: string, dereference: boolean): Promise<Stats | BigIntStats> {
   return dereference
@@ -232,9 +232,9 @@ async function sourceStats(ctx: RunContext, target: ResolvedTarget, requested: s
 }
 
 /**
- * @param {RunContext} ctx
- * @param {string} requested
- * @returns {Promise<Referent | undefined>}
+ * @param ctx -
+ * @param requested -
+ * @returns
  */
 async function symlinkReferent(ctx: RunContext, requested: string): Promise<Referent | undefined> {
   try {
@@ -248,10 +248,10 @@ async function symlinkReferent(ctx: RunContext, requested: string): Promise<Refe
 }
 
 /**
- * @param {RunContext} ctx
- * @param {CpOptions} input
- * @param {number} sourceCount
- * @returns {Promise<DestinationPlan>}
+ * @param ctx -
+ * @param input -
+ * @param sourceCount -
+ * @returns
  */
 async function destinationPlan(ctx: RunContext, input: CpOptions, sourceCount: number): Promise<DestinationPlan> {
   const unfollowedTarget: ResolvedTarget = await ctx.sandbox.resolveForCreate(input.destination);
@@ -270,8 +270,8 @@ async function destinationPlan(ctx: RunContext, input: CpOptions, sourceCount: n
 }
 
 /**
- * @param {string} full
- * @returns {Promise<boolean>}
+ * @param full -
+ * @returns
  */
 async function destinationIsDirectory(full: string): Promise<boolean> {
   try {
@@ -283,10 +283,10 @@ async function destinationIsDirectory(full: string): Promise<boolean> {
 }
 
 /**
- * @param {RunContext} ctx
- * @param {Source} source
- * @param {DestinationPlan} plan
- * @returns {Promise<CopyJob>}
+ * @param ctx -
+ * @param source -
+ * @param plan -
+ * @returns
  */
 async function planJob(ctx: RunContext, source: Source, plan: DestinationPlan): Promise<CopyJob> {
   const unfollowed: boolean = plan.noClobber || source.isSymlink;
@@ -302,8 +302,8 @@ async function planJob(ctx: RunContext, source: Source, plan: DestinationPlan): 
 }
 
 /**
- * @param {readonly CopyJob[]} jobs
- * @returns {Promise<void>}
+ * @param jobs -
+ * @returns
  */
 async function assertJobsSafe(jobs: readonly CopyJob[]): Promise<void> {
   for (const job of jobs) {
@@ -313,7 +313,7 @@ async function assertJobsSafe(jobs: readonly CopyJob[]): Promise<void> {
 }
 
 /**
- * @param {CopyJob} job
+ * @param job -
  */
 function assertNotSelf(job: CopyJob): void {
   if (job.source.full === job.destination.full) {
@@ -325,8 +325,8 @@ function assertNotSelf(job: CopyJob): void {
 }
 
 /**
- * @param {CopyJob} job
- * @returns {Promise<void>}
+ * @param job -
+ * @returns
  */
 async function assertDistinctInode(job: CopyJob): Promise<void> {
   const destinationStats: Awaited<ReturnType<typeof fs.lstat>> | undefined = await existingStats(job.destination.full);
@@ -355,18 +355,18 @@ async function assertDistinctInode(job: CopyJob): Promise<void> {
 }
 
 /**
- * @param {Awaited<ReturnType<typeof fs.lstat>>} stats
- * @param {number} dev
- * @param {number} ino
- * @returns {boolean}
+ * @param stats -
+ * @param dev -
+ * @param ino -
+ * @returns
  */
 function matchesInode(stats: Awaited<ReturnType<typeof fs.lstat>>, dev: number, ino: number): boolean {
   return num(stats.dev) === dev && num(stats.ino) === ino;
 }
 
 /**
- * @param {string} full
- * @returns {Promise<Awaited<ReturnType<typeof fs.lstat>> | undefined>}
+ * @param full -
+ * @returns
  */
 async function existingStats(full: string): Promise<Awaited<ReturnType<typeof fs.lstat>> | undefined> {
   try {
@@ -378,11 +378,11 @@ async function existingStats(full: string): Promise<Awaited<ReturnType<typeof fs
 }
 
 /**
- * @param {RunContext} ctx
- * @param {readonly Source[]} sources
- * @param {readonly CopyJob[]} jobs
- * @param {boolean} dereference
- * @returns {Promise<PermissionEntry[]>}
+ * @param ctx -
+ * @param sources -
+ * @param jobs -
+ * @param dereference -
+ * @returns
  */
 async function permissionEntries(ctx: RunContext, sources: readonly Source[], jobs: readonly CopyJob[], dereference: boolean): Promise<PermissionEntry[]> {
   const entries: PermissionEntry[] = [];
@@ -402,9 +402,9 @@ async function permissionEntries(ctx: RunContext, sources: readonly Source[], jo
 }
 
 /**
- * @param {readonly CopyJob[]} jobs
- * @param {CpOptions} input
- * @returns {string}
+ * @param jobs -
+ * @param input -
+ * @returns
  */
 function verboseReport(jobs: readonly CopyJob[], input: CpOptions): string {
   if (input.verbose !== true) return "";

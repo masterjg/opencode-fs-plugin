@@ -152,10 +152,10 @@ interface StageOutcome {
 /**
  * Run one pipe stage and report its outcome.
  *
- * @param {RunContext} ctx - Run context.
- * @param {Static<typeof Stage>} stage - Stage definition.
- * @param {Buffer | undefined} data - Input bytes of this stage.
- * @returns {Promise<StageOutcome>} Stage stdout and summary.
+ * @param ctx - Run context.
+ * @param stage - Stage definition.
+ * @param data - Input bytes of this stage.
+ * @returns Stage stdout and summary.
  */
 async function runStage(
   ctx: RunContext,
@@ -183,11 +183,11 @@ async function runStage(
 /**
  * Parse the stage arguments and run the tool.
  *
- * @param {RunContext} ctx - Run context.
- * @param {Static<typeof Stage>} stage - Stage definition.
- * @param {AnyTool} tool - Stage tool.
- * @param {Buffer | undefined} data - Input bytes of this stage.
- * @returns {Promise<ToolResult>} Stage result.
+ * @param ctx - Run context.
+ * @param stage - Stage definition.
+ * @param tool - Stage tool.
+ * @param data - Input bytes of this stage.
+ * @returns Stage result.
  */
 async function runTool(
   ctx: RunContext,
@@ -212,10 +212,10 @@ async function runTool(
 /**
  * Summarize one completed stage.
  *
- * @param {string} name - Stage tool name.
- * @param {Buffer | undefined} data - Input bytes of this stage.
- * @param {ToolResult} result - Stage result.
- * @returns {StageOutcome} Stage stdout and summary.
+ * @param name - Stage tool name.
+ * @param data - Input bytes of this stage.
+ * @param result - Stage result.
+ * @returns Stage stdout and summary.
  */
 function stageOutcome(name: string, data: Buffer | undefined, result: ToolResult): StageOutcome {
   const stdout: Buffer = Buffer.isBuffer(result.stdout) ? result.stdout : Buffer.alloc(0);
@@ -233,11 +233,11 @@ function stageOutcome(name: string, data: Buffer | undefined, result: ToolResult
 /**
  * Write the pipeline result through the final tee.
  *
- * @param {RunContext} ctx - Run context.
- * @param {string} output - Requested output path.
- * @param {Buffer} stdout - Final pipeline bytes.
- * @param {boolean} append - Whether to append instead of overwriting.
- * @returns {Promise<void>} Resolves once the output is written.
+ * @param ctx - Run context.
+ * @param output - Requested output path.
+ * @param stdout - Final pipeline bytes.
+ * @param append - Whether to append instead of overwriting.
+ * @returns Resolves once the output is written.
  */
 async function writeFinal(
   ctx: RunContext,

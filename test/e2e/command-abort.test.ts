@@ -37,7 +37,7 @@ vi.mock("../../src/core/relay-control.js", () : { RelayControlServer: typeof Rel
     /**
      * Optionally aborts or throws during startup.
      *
-     * @returns {Promise<string>}
+     * @returns
      */
     async start(): Promise<string> {
       if (state.startAborts) state.controller?.abort();
@@ -48,7 +48,7 @@ vi.mock("../../src/core/relay-control.js", () : { RelayControlServer: typeof Rel
     /**
      * Records the close call.
      *
-     * @returns {Promise<void>}
+     * @returns
      */
     async close(): Promise<void> {
       state.closed++;
@@ -86,7 +86,7 @@ vi.mock("procage", () : { Policy: typeof Policy; Cage: typeof Cage; CapabilityGa
     /**
      * Optionally aborts or throws during spawn and returns a canned result.
      *
-     * @returns {Promise<{ output: () => Promise<{ stdout: Buffer<ArrayBuffer>; stderr: Buffer<ArrayBuffer>; exitCode: number; signal: null; timedOut: boolean; }>; violations: () => Promise<never[]>; kill: () => void; close: () => void; }>}
+     * @returns
      */
     async spawn(): Promise<{ output: () => Promise<{ stdout: Buffer<ArrayBuffer>; stderr: Buffer<ArrayBuffer>; exitCode: number; signal: null; timedOut: boolean; }>; violations: () => Promise<never[]>; kill: () => void; close: () => void; }> {
       state.spawns++;
@@ -146,7 +146,7 @@ afterEach(async () : Promise<void> => {
 /**
  * Creates a sandbox and registers its abort controller.
  *
- * @returns {Promise<{ sb: Sandbox; controller: AbortController }>}
+ * @returns
  */
 async function setup(): Promise<{ sb: Sandbox; controller: AbortController }> {
   const root: string = await makeRoot("fs-command-abort-");

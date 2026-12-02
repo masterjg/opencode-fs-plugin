@@ -44,7 +44,7 @@ vi.mock("node:net", () : { createServer: (onConnection: (socket: FakeNodeSocket)
     /**
      * Ignores the no-delay request.
      *
-     * @returns {this}
+     * @returns
      */
     setNoDelay(): this {
       return this;
@@ -53,7 +53,7 @@ vi.mock("node:net", () : { createServer: (onConnection: (socket: FakeNodeSocket)
     /**
      * Ignores listeners.
      *
-     * @returns {this}
+     * @returns
      */
     on(): this {
       return this;
@@ -62,7 +62,7 @@ vi.mock("node:net", () : { createServer: (onConnection: (socket: FakeNodeSocket)
     /**
      * Reports a successful write without doing any I/O.
      *
-     * @returns {boolean}
+     * @returns
      */
     write(): boolean {
       return true;
@@ -71,7 +71,7 @@ vi.mock("node:net", () : { createServer: (onConnection: (socket: FakeNodeSocket)
     /**
      * Ends the fake socket.
      *
-     * @returns {this}
+     * @returns
      */
     end(): this {
       return this;
@@ -80,7 +80,7 @@ vi.mock("node:net", () : { createServer: (onConnection: (socket: FakeNodeSocket)
     /**
      * Records that the socket was destroyed.
      *
-     * @returns {this}
+     * @returns
      */
     destroy(): this {
       this.destroyed++;
@@ -96,7 +96,7 @@ vi.mock("node:net", () : { createServer: (onConnection: (socket: FakeNodeSocket)
     /**
      * Stores the connection callback.
      *
-     * @param {(socket: FakeNodeSocket) => void} onConnection
+     * @param onConnection -
      */
     constructor(onConnection: (socket: FakeNodeSocket) => void) {
       this.onConnection = onConnection;
@@ -105,9 +105,9 @@ vi.mock("node:net", () : { createServer: (onConnection: (socket: FakeNodeSocket)
     /**
      * Registers an error listener.
      *
-     * @param {string} event
-     * @param {(error: Error) => void} listener
-     * @returns {this}
+     * @param event -
+     * @param listener -
+     * @returns
      */
     on(event: string, listener: (error: Error) => void): this {
       if (event === "error") this.errorListeners.push(listener);
@@ -117,9 +117,9 @@ vi.mock("node:net", () : { createServer: (onConnection: (socket: FakeNodeSocket)
     /**
      * Registers a one-time error listener.
      *
-     * @param {string} event
-     * @param {(error: Error) => void} listener
-     * @returns {this}
+     * @param event -
+     * @param listener -
+     * @returns
      */
     once(event: string, listener: (error: Error) => void): this {
       if (event === "error") this.errorListeners.push(listener);
@@ -129,7 +129,7 @@ vi.mock("node:net", () : { createServer: (onConnection: (socket: FakeNodeSocket)
     /**
      * Ignores listener removal.
      *
-     * @returns {this}
+     * @returns
      */
     off(): this {
       return this;
@@ -140,9 +140,9 @@ vi.mock("node:net", () : { createServer: (onConnection: (socket: FakeNodeSocket)
     /**
      * Emits an asynchronous listen error or accepts a connection.
      *
-     * @param {string} _path
-     * @param {() => void} [callback]
-     * @returns {this}
+     * @param _path -
+     * @param callback -
+     * @returns
      */
     listen(_path: string, callback?: () => void): this {
       if (state.acceptOnListen) {
@@ -161,8 +161,8 @@ vi.mock("node:net", () : { createServer: (onConnection: (socket: FakeNodeSocket)
     /**
      * Records the close and invokes the callback.
      *
-     * @param {() => void} [callback]
-     * @returns {this}
+     * @param callback -
+     * @returns
      */
     close(callback?: () => void): this {
       state.closed++;

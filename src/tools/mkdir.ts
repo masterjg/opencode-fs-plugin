@@ -78,12 +78,12 @@ interface PathState {
 /**
  * Create one requested directory.
  *
- * @param {RunContext} ctx - Run context.
- * @param {string} requested - Requested path.
- * @param {MkdirOptions} input - Tool input.
- * @param {number | undefined} mode - Parsed permission mode.
- * @param {string[]} summaries - Collected verbose lines.
- * @returns {Promise<boolean>} True when a directory was created.
+ * @param ctx - Run context.
+ * @param requested - Requested path.
+ * @param input - Tool input.
+ * @param mode - Parsed permission mode.
+ * @param summaries - Collected verbose lines.
+ * @returns True when a directory was created.
  */
 async function createOne(
   ctx: RunContext,
@@ -123,10 +123,10 @@ async function createOne(
 /**
  * Handle a destination that already exists as a directory.
  *
- * @param {string} requested - Requested path.
- * @param {MkdirOptions} input - Tool input.
- * @param {string[]} summaries - Collected verbose lines.
- * @returns {boolean} Always false; nothing was created.
+ * @param requested - Requested path.
+ * @param input - Tool input.
+ * @param summaries - Collected verbose lines.
+ * @returns Always false; nothing was created.
  */
 function existingDirectory(requested: string, input: MkdirOptions, summaries: string[]): boolean {
   if (input.parents !== true) throw new FsError(`Already exists: "${requested}"`, "exists");
@@ -137,8 +137,8 @@ function existingDirectory(requested: string, input: MkdirOptions, summaries: st
 /**
  * Inspect one path without failing on a missing target.
  *
- * @param {string} full - Resolved path.
- * @returns {Promise<PathState>} Existence and directory flag.
+ * @param full - Resolved path.
+ * @returns Existence and directory flag.
  */
 async function pathState(full: string): Promise<PathState> {
   try {
@@ -152,10 +152,10 @@ async function pathState(full: string): Promise<PathState> {
 /**
  * Create the directory, mapping OS errors.
  *
- * @param {string} full - Resolved path.
- * @param {boolean} recursive - Whether to create missing parents.
- * @param {number | undefined} mode - Parsed permission mode.
- * @returns {Promise<void>} Resolves once the directory exists.
+ * @param full - Resolved path.
+ * @param recursive - Whether to create missing parents.
+ * @param mode - Parsed permission mode.
+ * @returns Resolves once the directory exists.
  */
 async function makeDirectory(full: string, recursive: boolean, mode: number | undefined): Promise<void> {
   try {

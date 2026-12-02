@@ -23,7 +23,7 @@ afterEach(async () : Promise<void> => {
 /**
  * Creates an empty sandbox.
  *
- * @returns {Promise<{ root: string; sb: Sandbox }>}
+ * @returns
  */
 async function setup(): Promise<{ root: string; sb: Sandbox }> {
   const root: string = await makeRoot();
@@ -461,10 +461,10 @@ describe("mktemp and trash", () : void => {
 /**
  * Copies a buffer and replaces one byte.
  *
- * @param {Buffer} buffer
- * @param {number} offset
- * @param {number} value
- * @returns {Buffer}
+ * @param buffer -
+ * @param offset -
+ * @param value -
+ * @returns
  */
 function patched(buffer: Buffer, offset: number, value: number): Buffer {
   const copy: Buffer = Buffer.from(buffer);
@@ -475,8 +475,8 @@ function patched(buffer: Buffer, offset: number, value: number): Buffer {
 /**
  * Finds the end-of-central-directory record offset.
  *
- * @param {Buffer} buffer
- * @returns {number}
+ * @param buffer -
+ * @returns
  */
 function endOfCentralDirectory(buffer: Buffer): number {
   return buffer.lastIndexOf(Buffer.from([
@@ -490,7 +490,7 @@ function endOfCentralDirectory(buffer: Buffer): number {
 /**
  * Builds a minimal stored ZIP whose only member has an empty name.
  *
- * @returns {Buffer}
+ * @returns
  */
 function emptyNameZip(): Buffer {
   const local: Buffer = Buffer.alloc(30, 0);

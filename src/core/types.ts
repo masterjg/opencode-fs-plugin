@@ -61,10 +61,10 @@ export interface ToolSpec<I> {
  * Builds a successful tool result from text.
  * @primary
  *
- * @param {string} text
- * @param {Record<string, unknown>} [metadata]
- * @param {0 | 1 | 2} [exitCode]
- * @returns {ToolResult}
+ * @param text -
+ * @param metadata -
+ * @param exitCode -
+ * @returns
  */
 export function textResult(
   text: string,

@@ -29,9 +29,9 @@ export { resolveCommandEnvVars } from "../core/env.js";
  * while a naive `startsWith(root + path.sep)` becomes `startsWith("//")` and
  * reports a false negative.
  *
- * @param {string} root
- * @param {string} candidate
- * @returns {boolean}
+ * @param root -
+ * @param candidate -
+ * @returns
  */
 function isWithinRoot(root: string, candidate: string): boolean {
   if (candidate === root) return true;
@@ -48,9 +48,9 @@ function isWithinRoot(root: string, candidate: string): boolean {
  * Rejects entries that are not non-empty strings without NUL bytes. The
  * option name is part of the message, so diagnostics still name the option.
  *
- * @param {unknown} value
- * @param {string} option
- * @returns {string}
+ * @param value -
+ * @param option -
+ * @returns
  */
 function envEntryString(value: unknown, option: string): string {
   if (typeof value !== "string" || value.length === 0) {
@@ -66,11 +66,11 @@ function envEntryString(value: unknown, option: string): string {
  * Canonical command root validation: it must be an existing directory, must
  * not be the filesystem root, and must not be the project root or inside it.
  *
- * @param {string} real
- * @param {string} entry
- * @param {string} root
- * @param {string} projectRoot
- * @returns {Promise<void>}
+ * @param real -
+ * @param entry -
+ * @param root -
+ * @param projectRoot -
+ * @returns
  */
 async function assertCommandPathRoot(
   real: string,
@@ -112,10 +112,10 @@ type CommandPathResult =
  * rejected because the workspace baseline is writable, while `commandPaths`
  * grants only read+exec.
  *
- * @param {unknown} raw
- * @param {string} projectRoot
- * @param {number} concurrency
- * @returns {Promise<string[]>}
+ * @param raw -
+ * @param projectRoot -
+ * @param concurrency -
+ * @returns
  */
 export async function resolveCommandPaths(
   raw: unknown,
@@ -191,9 +191,9 @@ export async function resolveCommandPaths(
  * file applies without a plugin reload. Identical resolved paths are read once;
  * the entry keeps the first configured index for diagnostics.
  *
- * @param {unknown} raw
- * @param {string} projectRoot
- * @returns {EnvFileSource[]}
+ * @param raw -
+ * @param projectRoot -
+ * @returns
  */
 export function resolveCommandEnvFiles(raw: unknown, projectRoot: string): EnvFileSource[] {
   if (raw === undefined) return [];

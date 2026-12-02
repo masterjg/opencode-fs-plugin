@@ -63,9 +63,9 @@ export const trTool: ToolSpec<Input> = {
 };
 
 /**
- * @param {RunContext} ctx
- * @param {string[]} paths
- * @returns {Promise<Target[]>}
+ * @param ctx -
+ * @param paths -
+ * @returns
  */
 async function resolveTargets(ctx: RunContext, paths: string[]): Promise<Target[]> {
   const targets: Target[] = [];
@@ -84,11 +84,11 @@ async function resolveTargets(ctx: RunContext, paths: string[]): Promise<Target[
 }
 
 /**
- * @param {string} text
- * @param {string[]} source
- * @param {string[]} replacement
- * @param {TranslateOptions} options
- * @returns {string}
+ * @param text -
+ * @param source -
+ * @param replacement -
+ * @param options -
+ * @returns
  */
 function translateLine(text: string, source: string[], replacement: string[], options: TranslateOptions): string {
   let output: string = "";
@@ -113,10 +113,10 @@ function translateLine(text: string, source: string[], replacement: string[], op
 }
 
 /**
- * @param {string} char
- * @param {string[]} source
- * @param {string[]} replacement
- * @returns {string}
+ * @param char -
+ * @param source -
+ * @param replacement -
+ * @returns
  */
 function mapChar(char: string, source: string[], replacement: string[]): string {
   const index: number = source.indexOf(char);
@@ -128,8 +128,8 @@ function mapChar(char: string, source: string[], replacement: string[]): string 
 /**
  * Expands a tr character set expression.
  *
- * @param {string} value
- * @returns {string[]}
+ * @param value -
+ * @returns
  */
 function expandSet(value: string): string[] {
   const output: string[] = [];
@@ -145,10 +145,10 @@ function expandSet(value: string): string[] {
 }
 
 /**
- * @param {string} value
- * @param {number} index
- * @param {string[]} output
- * @returns {number}
+ * @param value -
+ * @param index -
+ * @param output -
+ * @returns
  */
 function expandAt(value: string, index: number, output: string[]): number {
   const char: string = value.charAt(index);
@@ -179,10 +179,10 @@ function expandAt(value: string, index: number, output: string[]): number {
 }
 
 /**
- * @param {string} value
- * @param {number} index
- * @param {string[]} output
- * @returns {number}
+ * @param value -
+ * @param index -
+ * @param output -
+ * @returns
  */
 function expandEscape(value: string, index: number, output: string[]): number {
   const next: string | undefined = value[index + 1];
@@ -192,10 +192,10 @@ function expandEscape(value: string, index: number, output: string[]): number {
 }
 
 /**
- * @param {string} value
- * @param {number} index
- * @param {string[]} output
- * @returns {number}
+ * @param value -
+ * @param index -
+ * @param output -
+ * @returns
  */
 function expandClass(value: string, index: number, output: string[]): number {
   const end: number = value.indexOf(":]", index + 2);
@@ -205,9 +205,9 @@ function expandClass(value: string, index: number, output: string[]): number {
 }
 
 /**
- * @param {string} value
- * @param {number} index
- * @param {string[]} output
+ * @param value -
+ * @param index -
+ * @param output -
  */
 function expandRange(value: string, index: number, output: string[]): void {
   const start: number = Number(value.codePointAt(index));
@@ -217,8 +217,8 @@ function expandRange(value: string, index: number, output: string[]): void {
 }
 
 /**
- * @param {string} name
- * @returns {string[]}
+ * @param name -
+ * @returns
  */
 function characterClass(name: string): string[] {
   const ranges: Record<string, [number, number]> = {
@@ -239,8 +239,8 @@ function characterClass(name: string): string[] {
 }
 
 /**
- * @param {string[]} set
- * @returns {string[]}
+ * @param set -
+ * @returns
  */
 function complement(set: string[]): string[] {
   const output: string[] = [];

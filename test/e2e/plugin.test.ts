@@ -14,8 +14,8 @@ afterEach(async () : Promise<void> => {
 /**
  * Sets up the plugin against a fresh sandbox and returns its harness.
  *
- * @param {Record<string, unknown>} [options]
- * @returns {Promise<{ root: string } & ReturnType<typeof makePluginHarness>>}
+ * @param options -
+ * @returns
  */
 async function load(
   options: Record<string, unknown> = {},
@@ -30,8 +30,8 @@ async function load(
 /**
  * Creates a real temporary command directory.
  *
- * @param {string} prefix
- * @returns {Promise<string>}
+ * @param prefix -
+ * @returns
  */
 async function makeCommandPath(prefix: string): Promise<string> {
   const dir: string = await makeRoot(prefix);
@@ -42,10 +42,10 @@ async function makeCommandPath(prefix: string): Promise<string> {
 /**
  * Writes an executable Node probe script into a command directory.
  *
- * @param {string} dir
- * @param {string} name
- * @param {string} body
- * @returns {Promise<void>}
+ * @param dir -
+ * @param name -
+ * @param body -
+ * @returns
  */
 async function writeProbe(dir: string, name: string, body: string): Promise<void> {
   await fs.mkdir(dir, { recursive: true });

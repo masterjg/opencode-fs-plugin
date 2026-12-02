@@ -67,14 +67,12 @@ need whole-file structure:
   iterable is a typed identifier or a narrow `Iterable<T>`/`AsyncIterable<T>`
   assertion. An `as unknown as` bridge is rejected for a loop source; declare a
   typed local when a wider expression needs narrowing.
-- JSDoc with `@param {Type}` and `@returns {Type}` is required on every named
-  function, class, method, and assigned arrow/function expression in `src`,
-  `test` and `scripts`; anonymous callbacks are exempt. `npm run
-  code:docstrings` compares each real parameter, including optional, rest,
-  destructured, nested and named-interface/alias property names, rejects
-  missing/non-existent tags and missing documentation, and checks the return
-  type for `src` and `test`. The `.mjs` scripts are checked by ESLint's JSDoc
-  rules. JSDoc alignment and indentation are linted.
+- TSDoc is required on every named function, class, method, and assigned
+  arrow/function expression in `src`, `test` and `scripts`; anonymous callbacks
+  are exempt. Tags use the TSDoc form (`@param name - description`, `@returns
+  description`) with no `{Type}` annotations, because TypeScript carries the
+  types. ESLint enforces `tsdoc/syntax` plus JSDoc presence, parameter names,
+  alignment and indentation; there is no separate JSDoc type checker.
 - Per-file budgets: 950 lines (test 2800), 30 named functions (test 30), summed
   function complexity 180 (test 210), 25 exports (test 12), 1 primary export
   (2 for `src/tools` only where a compressor/decompressor pair shares a
@@ -123,7 +121,7 @@ npm audit --omit=dev --audit-level=high
 ```
 
 `code:all` runs `code:lint`, `code:types`, `code:test`, `code:dead`,
-`code:docstrings`, `code:dry`, `code:standards`, `code:build`,
+`code:dry`, `code:standards`, `code:build`,
 `code:refurb`, and `code:upgrade`; `code:test` is the single test gate and runs
 with the 100% coverage thresholds.
 `code:build` is `npm pack --dry-run`, the truthful package check for a

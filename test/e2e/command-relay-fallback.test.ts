@@ -38,8 +38,8 @@ vi.mock("procage", async () : Promise<{ Policy: typeof Policy; Cage: typeof Cage
     /**
      * Stores the message and gaps.
      *
-     * @param {string} message
-     * @param {{ construct: string; kind: string }[]} gaps
+     * @param message -
+     * @param gaps -
      */
     constructor(message: string, gaps: { construct: string; kind: string }[]) {
       super(message);
@@ -70,8 +70,8 @@ vi.mock("procage", async () : Promise<{ Policy: typeof Policy; Cage: typeof Cage
     /**
      * Records the call and throws a capability gap on the first attempt.
      *
-     * @param {unknown} _policy
-     * @param {CageCall} [options]
+     * @param _policy -
+     * @param options -
      */
     constructor(_policy: unknown, options: CageCall = {}) {
       state.calls.push(options);
@@ -88,7 +88,7 @@ vi.mock("procage", async () : Promise<{ Policy: typeof Policy; Cage: typeof Cage
     /**
      * Returns a canned fallback child result.
      *
-     * @returns {Promise<{ output: () => Promise<{ stdout: Buffer<ArrayBuffer>; stderr: Buffer<ArrayBuffer>; exitCode: number; signal: null; timedOut: boolean; }>; violations: () => Promise<never[]>; kill: () => void; close: () => void; }>}
+     * @returns
      */
     async spawn(): Promise<{ output: () => Promise<{ stdout: Buffer<ArrayBuffer>; stderr: Buffer<ArrayBuffer>; exitCode: number; signal: null; timedOut: boolean; }>; violations: () => Promise<never[]>; kill: () => void; close: () => void; }> {
       state.spawns++;

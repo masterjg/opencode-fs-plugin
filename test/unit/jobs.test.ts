@@ -18,7 +18,7 @@ afterEach(async () : Promise<void> => {
 /**
  * Creates a job manager and its status directory.
  *
- * @returns {Promise<{ dir: string; manager: JobManager; }>}
+ * @returns
  */
 async function setup(): Promise<{ dir: string; manager: JobManager; }> {
   const dir: string = await makeRoot("fs-jobs-test-");
@@ -33,7 +33,7 @@ const ok: { content: string; metadata: { ok: boolean; }; } = { content: "ok", me
 describe("JobManager", () : void => {
   it("starts a running job and writes its status file", async () : Promise<void> => {
     const { dir, manager }: { dir: string; manager: JobManager; } = await setup();
-    /** @returns {void} */
+    /** @returns */
     let release: (value: typeof ok) => void = (): void => {
       return;
     };
@@ -101,7 +101,7 @@ describe("JobManager", () : void => {
 
   it("returns a timeout before the job finishes and can be waited again", async () : Promise<void> => {
     const { manager }: { dir: string; manager: JobManager; } = await setup();
-    /** @returns {void} */
+    /** @returns */
     let release: (value: typeof ok) => void = (): void => {
       return;
     };
@@ -124,7 +124,7 @@ describe("JobManager", () : void => {
     dirs.push(dir);
     const manager: JobManager = new JobManager({ dir, limit: 1 });
     managers.push(manager);
-    /** @returns {void} */
+    /** @returns */
     let release: (value: typeof ok) => void = (): void => {
       return;
     };
@@ -216,7 +216,7 @@ describe("JobManager", () : void => {
       ttlMs: 60_000,
     });
     managers.push(manager);
-    /** @returns {void} */
+    /** @returns */
     let release: (value: typeof ok) => void = (): void => {
       return;
     };

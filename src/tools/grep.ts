@@ -122,8 +122,8 @@ export const grepTool: ToolSpec<Input> = {
 /**
  * Compile the search pattern with the requested word, line and flag options.
  *
- * @param {Input} input - Tool input.
- * @returns {RegExp} Compiled matcher.
+ * @param input - Tool input.
+ * @returns Compiled matcher.
  */
 function buildRegex(input: Input): RegExp {
   let pattern: string = input.fixed === true ? input.pattern.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") : input.pattern;
@@ -139,8 +139,8 @@ function buildRegex(input: Input): RegExp {
 /**
  * Build the include/exclude name filter.
  *
- * @param {Input} input - Tool input.
- * @returns {(file: string) => boolean} Name predicate.
+ * @param input - Tool input.
+ * @returns Name predicate.
  */
 function buildFilter(input: Input): (file: string) => boolean {
   const include: picomatch.Matcher | undefined = input.include?.length ? picomatch(input.include, { dot: true, basename: true }) : undefined;
@@ -155,11 +155,11 @@ function buildFilter(input: Input): (file: string) => boolean {
 /**
  * Expand the requested paths into the files to search.
  *
- * @param {RunContext} ctx - Run context.
- * @param {string[]} paths - Requested paths.
- * @param {Input} input - Tool input.
- * @param {(file: string) => boolean} isIncluded - Name predicate.
- * @returns {Promise<Target[]>} Search targets in input order.
+ * @param ctx - Run context.
+ * @param paths - Requested paths.
+ * @param input - Tool input.
+ * @param isIncluded - Name predicate.
+ * @returns Search targets in input order.
  */
 async function resolveTargets(
   ctx: RunContext,
@@ -183,10 +183,10 @@ async function resolveTargets(
 /**
  * Resolve and permission-check one requested path.
  *
- * @param {RunContext} ctx - Run context.
- * @param {string} requested - Requested path.
- * @param {Input} input - Tool input.
- * @returns {Promise<{ target: ResolvedTarget; stats: Stats | BigIntStats } | undefined>} Resolved target, or undefined when suppressed.
+ * @param ctx - Run context.
+ * @param requested - Requested path.
+ * @param input - Tool input.
+ * @returns Resolved target, or undefined when suppressed.
  */
 async function resolvePathTarget(
   ctx: RunContext,
@@ -207,10 +207,10 @@ async function resolvePathTarget(
 /**
  * Assert read access for one resolved target.
  *
- * @param {RunContext} ctx - Run context.
- * @param {ResolvedTarget} target - Resolved target.
- * @param {Stats | BigIntStats} stats - Target stats.
- * @returns {Promise<void>} Resolves once the permission gate passes.
+ * @param ctx - Run context.
+ * @param target - Resolved target.
+ * @param stats - Target stats.
+ * @returns Resolves once the permission gate passes.
  */
 async function assertTargetAccess(
   ctx: RunContext,
@@ -228,11 +228,11 @@ async function assertTargetAccess(
 /**
  * Collect the search targets contributed by one requested path.
  *
- * @param {RunContext} ctx - Run context.
- * @param {string} requested - Requested path.
- * @param {Input} input - Tool input.
- * @param {(file: string) => boolean} isIncluded - Name predicate.
- * @returns {Promise<Target[]>} Targets for this path.
+ * @param ctx - Run context.
+ * @param requested - Requested path.
+ * @param input - Tool input.
+ * @param isIncluded - Name predicate.
+ * @returns Targets for this path.
  */
 async function targetsForPath(
   ctx: RunContext,
@@ -266,12 +266,12 @@ async function targetsForPath(
 /**
  * Walk one directory and return the included regular files.
  *
- * @param {RunContext} ctx - Run context.
- * @param {string} requested - Requested directory path.
- * @param {string} resolvedFull - Resolved directory path.
- * @param {Input} input - Tool input.
- * @param {(file: string) => boolean} isIncluded - Name predicate.
- * @returns {Promise<Target[]>} File targets.
+ * @param ctx - Run context.
+ * @param requested - Requested directory path.
+ * @param resolvedFull - Resolved directory path.
+ * @param input - Tool input.
+ * @param isIncluded - Name predicate.
+ * @returns File targets.
  */
 async function directoryTargets(
   ctx: RunContext,
@@ -299,12 +299,12 @@ async function directoryTargets(
 /**
  * Search stdin or the resolved targets and merge the output.
  *
- * @param {RunContext} ctx - Run context.
- * @param {Target[]} targets - Resolved targets.
- * @param {RegExp} regex - Compiled matcher.
- * @param {Input} input - Tool input.
- * @param {IO} io - IO streams.
- * @returns {Promise<SearchOutput>} Combined output lines and match flag.
+ * @param ctx - Run context.
+ * @param targets - Resolved targets.
+ * @param regex - Compiled matcher.
+ * @param input - Tool input.
+ * @param io - IO streams.
+ * @returns Combined output lines and match flag.
  */
 async function gatherOutput(
   ctx: RunContext,
@@ -331,10 +331,10 @@ async function gatherOutput(
 /**
  * Search the piped stdin buffer.
  *
- * @param {RegExp} regex - Compiled matcher.
- * @param {Input} input - Tool input.
- * @param {IO} io - IO streams.
- * @returns {Promise<SearchOutput>} Output lines and match flag.
+ * @param regex - Compiled matcher.
+ * @param input - Tool input.
+ * @param io - IO streams.
+ * @returns Output lines and match flag.
  */
 async function searchStdin(
   regex: RegExp,
@@ -355,11 +355,11 @@ async function searchStdin(
 /**
  * Read and search every target in bounded parallel.
  *
- * @param {RunContext} ctx - Run context.
- * @param {Target[]} targets - Resolved targets.
- * @param {RegExp} regex - Compiled matcher.
- * @param {Input} input - Tool input.
- * @returns {Promise<SearchOutput>} Output lines and match flag.
+ * @param ctx - Run context.
+ * @param targets - Resolved targets.
+ * @param regex - Compiled matcher.
+ * @param input - Tool input.
+ * @returns Output lines and match flag.
  */
 async function searchFiles(
   ctx: RunContext,
@@ -392,9 +392,9 @@ async function searchFiles(
 /**
  * Decide whether matches are prefixed with their file name.
  *
- * @param {number} count - Number of search targets.
- * @param {Input} input - Tool input.
- * @returns {boolean} True when file names are shown.
+ * @param count - Number of search targets.
+ * @param input - Tool input.
+ * @returns True when file names are shown.
  */
 function showNames(count: number, input: Input): boolean {
   return input.noFilename !== true && (input.withFilename === true || count > 1 || input.recursive === true);
@@ -403,11 +403,11 @@ function showNames(count: number, input: Input): boolean {
 /**
  * Read one target and search its content.
  *
- * @param {Target} target - Search target.
- * @param {RegExp} regex - Compiled matcher.
- * @param {Input} input - Tool input.
- * @param {boolean} showName - Whether matches are name-prefixed.
- * @returns {Promise<{ lines: string[]; matched: boolean; } | undefined>} Search result, or undefined when suppressed.
+ * @param target - Search target.
+ * @param regex - Compiled matcher.
+ * @param input - Tool input.
+ * @param showName - Whether matches are name-prefixed.
+ * @returns Search result, or undefined when suppressed.
  */
 async function readAndSearch(
   target: Target,
@@ -434,12 +434,12 @@ async function readAndSearch(
 /**
  * Search one buffer with grep output semantics.
  *
- * @param {string} name - Display name of the input.
- * @param {Buffer} data - Input bytes.
- * @param {RegExp} regex - Compiled matcher.
- * @param {Input} input - Tool input.
- * @param {boolean} showName - Whether matches are name-prefixed.
- * @returns {{ lines: string[]; matched: boolean }} Output lines and match flag.
+ * @param name - Display name of the input.
+ * @param data - Input bytes.
+ * @param regex - Compiled matcher.
+ * @param input - Tool input.
+ * @param showName - Whether matches are name-prefixed.
+ * @returns Output lines and match flag.
  */
 function search(
   name: string,
@@ -478,10 +478,10 @@ function search(
 /**
  * Report a binary file match without scanning its rows.
  *
- * @param {string} name - Display name of the input.
- * @param {Buffer} data - Input bytes.
- * @param {RegExp} regex - Compiled matcher.
- * @returns {{ lines: string[]; matched: boolean }} Output lines and match flag.
+ * @param name - Display name of the input.
+ * @param data - Input bytes.
+ * @param regex - Compiled matcher.
+ * @returns Output lines and match flag.
  */
 function binaryResult(name: string, data: Buffer, regex: RegExp): { lines: string[]; matched: boolean } {
   const text: string = data.toString("utf8");
@@ -491,8 +491,8 @@ function binaryResult(name: string, data: Buffer, regex: RegExp): { lines: strin
 /**
  * Split a buffer into rows, dropping the trailing empty separator.
  *
- * @param {Buffer} data - Input bytes.
- * @returns {string[]} Rows.
+ * @param data - Input bytes.
+ * @returns Rows.
  */
 function textRows(data: Buffer): string[] {
   const rows: string[] = data.toString("utf8").split("\n");
@@ -503,8 +503,8 @@ function textRows(data: Buffer): string[] {
 /**
  * Derive the match-window limits from the tool input.
  *
- * @param {Input} input - Tool input.
- * @returns {SearchConfig} Effective limits.
+ * @param input - Tool input.
+ * @returns Effective limits.
  */
 function searchConfig(input: Input): SearchConfig {
   return {
@@ -517,8 +517,8 @@ function searchConfig(input: Input): SearchConfig {
 /**
  * Walk the rows and apply the requested output mode.
  *
- * @param {RowContext} context - Row context.
- * @returns {SearchRun} Accumulated state.
+ * @param context - Row context.
+ * @returns Accumulated state.
  */
 function collectRows(context: RowContext): SearchRun {
   for (let index: number = 0; index < context.rows.length; index++) {
@@ -530,9 +530,9 @@ function collectRows(context: RowContext): SearchRun {
 /**
  * Test one row and emit or summarize it.
  *
- * @param {number} index - Row index.
- * @param {RowContext} context - Row context.
- * @returns {boolean} True when the scan must stop.
+ * @param index - Row index.
+ * @param context - Row context.
+ * @returns True when the scan must stop.
  */
 function runRow(index: number, context: RowContext): boolean {
   if (!markHit(context, index)) return false;
@@ -544,9 +544,9 @@ function runRow(index: number, context: RowContext): boolean {
 /**
  * Test one row against the matcher and update the match counters.
  *
- * @param {RowContext} context - Row context.
- * @param {number} index - Row index.
- * @returns {boolean} True when the row is selected.
+ * @param context - Row context.
+ * @param index - Row index.
+ * @returns True when the row is selected.
  */
 function markHit(context: RowContext, index: number): boolean {
   const row: string = String(context.rows[index]);
@@ -561,8 +561,8 @@ function markHit(context: RowContext, index: number): boolean {
 /**
  * Check whether the input only wants per-file summaries.
  *
- * @param {Input} input - Tool input.
- * @returns {boolean} True for `-l`, `-L` or `-c`.
+ * @param input - Tool input.
+ * @returns True for `-l`, `-L` or `-c`.
  */
 function isSummaryRequested(input: Input): boolean {
   return input.filesWithMatches === true || input.filesWithoutMatch === true || input.count === true;
@@ -571,8 +571,8 @@ function isSummaryRequested(input: Input): boolean {
 /**
  * Record a summary-mode hit and check the per-file limit.
  *
- * @param {RowContext} context - Row context.
- * @returns {boolean} True when the scan must stop.
+ * @param context - Row context.
+ * @returns True when the scan must stop.
  */
 function summarizeRow(context: RowContext): boolean {
   if (context.input.filesWithMatches === true && !context.state.lines.includes(context.name)) {
@@ -584,9 +584,9 @@ function summarizeRow(context: RowContext): boolean {
 /**
  * Emit one selected row in the requested format.
  *
- * @param {number} index - Row index.
- * @param {RowContext} context - Row context.
- * @returns {void}
+ * @param index - Row index.
+ * @param context - Row context.
+ * @returns
  */
 function emitRow(index: number, context: RowContext): void {
   if (context.input.onlyMatching === true) {
@@ -599,9 +599,9 @@ function emitRow(index: number, context: RowContext): void {
 /**
  * Emit only the matching parts of one row.
  *
- * @param {number} index - Row index.
- * @param {RowContext} context - Row context.
- * @returns {void}
+ * @param index - Row index.
+ * @param context - Row context.
+ * @returns
  */
 function emitMatches(index: number, context: RowContext): void {
   const row: string = String(context.rows[index]);
@@ -615,9 +615,9 @@ function emitMatches(index: number, context: RowContext): void {
 /**
  * Emit one row together with its before/after context window.
  *
- * @param {number} index - Row index.
- * @param {RowContext} context - Row context.
- * @returns {void}
+ * @param index - Row index.
+ * @param context - Row context.
+ * @returns
  */
 function emitContext(index: number, context: RowContext): void {
   const start: number = Math.max(0, index - context.config.before);
@@ -636,10 +636,10 @@ function emitContext(index: number, context: RowContext): void {
 /**
  * Format one context row with the matching separator and prefix.
  *
- * @param {number} current - Context row index.
- * @param {number} index - Matching row index.
- * @param {RowContext} context - Row context.
- * @returns {string} Formatted line.
+ * @param current - Context row index.
+ * @param index - Matching row index.
+ * @param context - Row context.
+ * @returns Formatted line.
  */
 function contextLine(current: number, index: number, context: RowContext): string {
   const separator: "-" | ":" = current === index ? ":" : "-";
@@ -651,8 +651,8 @@ function contextLine(current: number, index: number, context: RowContext): strin
 /**
  * Append the trailing count and non-matching-file lines.
  *
- * @param {RowContext} context - Row context.
- * @returns {void}
+ * @param context - Row context.
+ * @returns
  */
 function finishSearch(context: RowContext): void {
   const maxCount: number | undefined = context.config.maxCount;
@@ -665,9 +665,9 @@ function finishSearch(context: RowContext): void {
 /**
  * Check the per-file match limit.
  *
- * @param {number | undefined} maxCount - Configured limit.
- * @param {number} count - Matches seen so far.
- * @returns {boolean} True when the limit is reached.
+ * @param maxCount - Configured limit.
+ * @param count - Matches seen so far.
+ * @returns True when the limit is reached.
  */
 function reachedLimit(maxCount: number | undefined, count: number): boolean {
   return maxCount !== undefined && count >= maxCount;

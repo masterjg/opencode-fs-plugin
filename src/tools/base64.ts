@@ -49,9 +49,9 @@ export const base64Tool: ToolSpec<Input> = {
 };
 
 /**
- * @param {RunContext} ctx
- * @param {readonly string[]} paths
- * @returns {Promise<InputTarget[]>}
+ * @param ctx -
+ * @param paths -
+ * @returns
  */
 async function resolveInputs(ctx: RunContext, paths: readonly string[]): Promise<InputTarget[]> {
   const targets: InputTarget[] = [];
@@ -70,9 +70,9 @@ async function resolveInputs(ctx: RunContext, paths: readonly string[]): Promise
 }
 
 /**
- * @param {Buffer} data
- * @param {number} wrap
- * @returns {ToolResult}
+ * @param data -
+ * @param wrap -
+ * @returns
  */
 function encodeResult(data: Buffer, wrap: number): ToolResult {
   const encoded: string = data.toString("base64");
@@ -83,9 +83,9 @@ function encodeResult(data: Buffer, wrap: number): ToolResult {
 }
 
 /**
- * @param {Buffer} data
- * @param {boolean} ignoreGarbage
- * @returns {ToolResult}
+ * @param data -
+ * @param ignoreGarbage -
+ * @returns
  */
 function decodeResult(data: Buffer, ignoreGarbage: boolean): ToolResult {
   const cleaned: string = ignoreGarbage

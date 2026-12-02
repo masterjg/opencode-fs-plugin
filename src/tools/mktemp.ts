@@ -49,8 +49,8 @@ export const mktempTool: ToolSpec<Input> = {
 /**
  * Validate and return the trailing `X` run of a template.
  *
- * @param {string} template - Requested template.
- * @returns {string} The trailing `X` run.
+ * @param template - Requested template.
+ * @returns The trailing `X` run.
  */
 function templateTail(template: string): string {
   const tail: string = /X+$/.exec(template)?.[0] ?? "";
@@ -61,9 +61,9 @@ function templateTail(template: string): string {
 /**
  * Resolve the base directory and assert permission for new entries.
  *
- * @param {RunContext} ctx - Run context.
- * @param {string | undefined} tmpdir - Requested base directory.
- * @returns {Promise<string>} Resolved base directory.
+ * @param ctx - Run context.
+ * @param tmpdir - Requested base directory.
+ * @returns Resolved base directory.
  */
 async function resolveBaseDir(ctx: RunContext, tmpdir: string | undefined): Promise<string> {
   const userTarget: ResolvedTarget | undefined = tmpdir === undefined
@@ -85,10 +85,10 @@ async function resolveBaseDir(ctx: RunContext, tmpdir: string | undefined): Prom
 /**
  * Assert permission for a user-selected base directory.
  *
- * @param {RunContext} ctx - Run context.
- * @param {ResolvedTarget} userTarget - Resolved base target.
- * @param {string} dir - Base directory path.
- * @returns {Promise<void>} Resolves once the gate passes.
+ * @param ctx - Run context.
+ * @param userTarget - Resolved base target.
+ * @param dir - Base directory path.
+ * @returns Resolves once the gate passes.
  */
 async function assertUnderTarget(ctx: RunContext, userTarget: ResolvedTarget, dir: string): Promise<void> {
   const relative: string = ctx.sandbox.resource(dir);
@@ -104,8 +104,8 @@ async function assertUnderTarget(ctx: RunContext, userTarget: ResolvedTarget, di
 /**
  * Create the base directory, mapping OS errors.
  *
- * @param {string} dir - Base directory path.
- * @returns {Promise<void>} Resolves once the directory exists.
+ * @param dir - Base directory path.
+ * @returns Resolves once the directory exists.
  */
 async function ensureBaseDir(dir: string): Promise<void> {
   try {
@@ -118,11 +118,11 @@ async function ensureBaseDir(dir: string): Promise<void> {
 /**
  * Create a unique file or directory inside the base directory.
  *
- * @param {string} dir - Base directory path.
- * @param {string} prefix - Template prefix before the random run.
- * @param {string} tail - Trailing `X` run that fixes the random width.
- * @param {{ directory?: boolean; suffix?: string }} input - Tool input.
- * @returns {Promise<string>} Created path.
+ * @param dir - Base directory path.
+ * @param prefix - Template prefix before the random run.
+ * @param tail - Trailing `X` run that fixes the random width.
+ * @param input - Tool input.
+ * @returns Created path.
  */
 async function createUnique(
   dir: string,
@@ -146,9 +146,9 @@ async function createUnique(
 /**
  * Exclusively create one candidate path.
  *
- * @param {string} candidate - Candidate path.
- * @param {boolean} directory - Whether to create a directory.
- * @returns {Promise<void>} Resolves once the path exists.
+ * @param candidate - Candidate path.
+ * @param directory - Whether to create a directory.
+ * @returns Resolves once the path exists.
  */
 async function createAt(candidate: string, directory: boolean): Promise<void> {
   if (directory) {
@@ -164,8 +164,8 @@ async function createAt(candidate: string, directory: boolean): Promise<void> {
 }
 
 /**
- * @param {string} value
- * @param {string} label
+ * @param value -
+ * @param label -
  */
 function assertComponent(value: string, label: string): void {
   if (
@@ -180,8 +180,8 @@ function assertComponent(value: string, label: string): void {
 }
 
 /**
- * @param {number} length
- * @returns {string}
+ * @param length -
+ * @returns
  */
 function randomToken(length: number): string {
   return randomBytes(Math.ceil(length / 2)).toString("hex").slice(0, length);

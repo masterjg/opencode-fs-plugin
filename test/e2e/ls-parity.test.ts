@@ -15,7 +15,7 @@ afterEach(async () : Promise<void> => {
 /**
  * Creates a sandbox with the ls parity fixture files.
  *
- * @returns {Promise<{ root: string; sb: Sandbox; }>}
+ * @returns
  */
 async function setup(): Promise<{ root: string; sb: Sandbox; }> {
   const root: string = await makeRoot("fs-ls-parity-");
@@ -76,8 +76,8 @@ describe("ls parity flags", () : void => {
     /**
      * Counts the whitespace-separated fields of the first non-total line.
      *
-     * @param {string} value
-     * @returns {number}
+     * @param value -
+     * @returns
      */
     const fieldCount: (value: string) => number = (value: string): number => {
       const line: string | undefined = value.split("\n").find((entry: string) : boolean => !entry.startsWith("total "));

@@ -151,8 +151,8 @@ const TOOLS: readonly AnyTool[] = [
 ];
 
 /**
- * @param {TSchema} schema
- * @returns {TSchema}
+ * @param schema -
+ * @returns
  */
 function withBackground(schema: TSchema): TSchema {
   return Type.Composite(
@@ -192,8 +192,8 @@ const JOB_SCHEMA: TObject<{ id: TOptional<TString>; wait: TOptional<TBoolean>; c
  * Background jobs are session-scoped. The host must supply a non-empty session
  * id; never fall back to the direct-call test owner in production.
  *
- * @param {{ sessionID: string }} context
- * @returns {string}
+ * @param context -
+ * @returns
  */
 function sessionOwner(context: { sessionID: string }): string {
   if (typeof context.sessionID !== "string" || context.sessionID.length === 0) {
@@ -225,8 +225,8 @@ interface JobInput {
 /**
  * Resolves the sandbox root from the plugin context.
  *
- * @param {Plugin.Context} ctx
- * @returns {string}
+ * @param ctx -
+ * @returns
  */
 function sandboxRoot(ctx: Plugin.Context): string {
   const rawRoot: string =
@@ -242,8 +242,8 @@ function sandboxRoot(ctx: Plugin.Context): string {
 /**
  * Creates the job manager configured by the plugin options.
  *
- * @param {Plugin.Context} ctx
- * @returns {JobManager}
+ * @param ctx -
+ * @returns
  */
 function jobManager(ctx: Plugin.Context): JobManager {
   return new JobManager(
@@ -254,11 +254,11 @@ function jobManager(ctx: Plugin.Context): JobManager {
 /**
  * Runs one tool call as a background job and renders its handle.
  *
- * @param {JobManager} jobs
- * @param {string} tool
- * @param {(signal: AbortSignal) => Promise<RenderedResult>} run
- * @param {ToolContext} context
- * @returns {Promise<RenderedResult>}
+ * @param jobs -
+ * @param tool -
+ * @param run -
+ * @param context -
+ * @returns
  */
 async function runBackgroundSpec(
   jobs: JobManager,
@@ -295,9 +295,9 @@ async function runBackgroundSpec(
 /**
  * Registers one fs tool and its background-capable execute hook.
  *
- * @param {ToolEditor} editor
- * @param {AnyTool} spec
- * @param {RegistrationContext} deps
+ * @param editor -
+ * @param spec -
+ * @param deps -
  */
 function registerSpecTool(editor: ToolEditor, spec: AnyTool, deps: RegistrationContext): void {
   const schema: TSchema = withBackground(spec.schema);
@@ -314,8 +314,8 @@ function registerSpecTool(editor: ToolEditor, spec: AnyTool, deps: RegistrationC
           `${spec.name} input`,
         );
         /**
-         * @param {PermissionAssertInput} request
-         * @returns {Promise<void>}
+         * @param request -
+         * @returns
          */
         const assertPermission: PermissionAssert = async (
           request: PermissionAssertInput,
@@ -325,8 +325,8 @@ function registerSpecTool(editor: ToolEditor, spec: AnyTool, deps: RegistrationC
           );
         };
         /**
-         * @param {string} action
-         * @returns {PermissionGate}
+         * @param action -
+         * @returns
          */
         const permissionFor: (action: string) => PermissionGate = (action: string): PermissionGate =>
           new PermissionGate(
@@ -341,8 +341,8 @@ function registerSpecTool(editor: ToolEditor, spec: AnyTool, deps: RegistrationC
             assertPermission,
           );
         /**
-         * @param {AbortSignal} signal
-         * @returns {Promise<RenderedResult>}
+         * @param signal -
+         * @returns
          */
         const runSpec: (signal: AbortSignal) => Promise<RenderedResult> = async (signal: AbortSignal): Promise<RenderedResult> => {
           const result: ToolResult = await spec.run(
@@ -386,10 +386,10 @@ function registerSpecTool(editor: ToolEditor, spec: AnyTool, deps: RegistrationC
 /**
  * Lists jobs, rejecting a list request combined with id, wait, or cancel.
  *
- * @param {JobManager} jobs
- * @param {JobInput} parsed
- * @param {string} owner
- * @returns {RenderedResult}
+ * @param jobs -
+ * @param parsed -
+ * @param owner -
+ * @returns
  */
 function jobListResult(jobs: JobManager, parsed: JobInput, owner: string): RenderedResult {
   if (parsed.id !== undefined || parsed.wait === true || parsed.cancel === true) {
@@ -408,11 +408,11 @@ function jobListResult(jobs: JobManager, parsed: JobInput, owner: string): Rende
 /**
  * Cancels one job and renders its status.
  *
- * @param {JobManager} jobs
- * @param {string} id
- * @param {boolean | undefined} wait
- * @param {string} owner
- * @returns {RenderedResult}
+ * @param jobs -
+ * @param id -
+ * @param wait -
+ * @param owner -
+ * @returns
  */
 function jobCancelResult(
   jobs: JobManager,
@@ -441,11 +441,11 @@ function jobCancelResult(
 /**
  * Waits for one job and renders its result or current status.
  *
- * @param {JobManager} jobs
- * @param {string} id
- * @param {number | undefined} timeoutMs
- * @param {string} owner
- * @returns {Promise<RenderedResult>}
+ * @param jobs -
+ * @param id -
+ * @param timeoutMs -
+ * @param owner -
+ * @returns
  */
 async function jobWaitResult(
   jobs: JobManager,
@@ -487,10 +487,10 @@ async function jobWaitResult(
 /**
  * Renders one job's current status.
  *
- * @param {JobManager} jobs
- * @param {string} id
- * @param {string} owner
- * @returns {RenderedResult}
+ * @param jobs -
+ * @param id -
+ * @param owner -
+ * @returns
  */
 function jobStatusResult(jobs: JobManager, id: string, owner: string): RenderedResult {
   const status: JobStatus = jobs.status(id, owner);
@@ -511,10 +511,10 @@ function jobStatusResult(jobs: JobManager, id: string, owner: string): RenderedR
 /**
  * Dispatches one parsed `fs.job` request.
  *
- * @param {JobManager} jobs
- * @param {unknown} input
- * @param {ToolContext} context
- * @returns {Promise<RenderedResult>}
+ * @param jobs -
+ * @param input -
+ * @param context -
+ * @returns
  */
 async function runJobTool(jobs: JobManager, input: unknown, context: ToolContext): Promise<RenderedResult> {
   const owner: string = sessionOwner(context);
@@ -553,8 +553,8 @@ async function runJobTool(jobs: JobManager, input: unknown, context: ToolContext
 /**
  * Registers the `fs.job` tool.
  *
- * @param {ToolEditor} editor
- * @param {JobManager} jobs
+ * @param editor -
+ * @param jobs -
  */
 function registerJobTool(editor: ToolEditor, jobs: JobManager): void {
   editor.add({

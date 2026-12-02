@@ -26,8 +26,8 @@ export class FsError extends Error {
 
   /**
    *
-   * @param {string} message
-   * @param {FsErrorCode} code
+   * @param message -
+   * @param code -
    */
   constructor(message: string, code: FsErrorCode) {
     super(message);
@@ -39,8 +39,8 @@ export class FsError extends Error {
 /**
  * Returns the Node errno code carried by an error.
  *
- * @param {unknown} error
- * @returns {string | undefined}
+ * @param error -
+ * @returns
  */
 export function errnoCode(error: unknown): string | undefined {
   if (typeof error !== "object" || error === null) return undefined;
@@ -51,8 +51,8 @@ export function errnoCode(error: unknown): string | undefined {
 /**
  * Returns a printable message for an unknown thrown value.
  *
- * @param {unknown} error
- * @returns {string}
+ * @param error -
+ * @returns
  */
 export function errorMessage(error: unknown): string {
   if (error instanceof Error && error.message) return error.message;
@@ -62,8 +62,8 @@ export function errorMessage(error: unknown): string {
 /**
  * Reports whether an error represents a missing path.
  *
- * @param {unknown} error
- * @returns {boolean}
+ * @param error -
+ * @returns
  */
 export function isMissing(error: unknown): boolean {
   const code: string | undefined = errnoCode(error);
@@ -73,8 +73,8 @@ export function isMissing(error: unknown): boolean {
 /**
  * Reports whether an error represents a permission denial.
  *
- * @param {unknown} error
- * @returns {boolean}
+ * @param error -
+ * @returns
  */
 export function isPermission(error: unknown): boolean {
   const code: string | undefined = errnoCode(error);
@@ -97,9 +97,9 @@ const ERRNO_CODES: ReadonlyMap<string, FsErrorCode> = new Map<string, FsErrorCod
 /**
  * Converts a Node error into a stable FsError code.
  *
- * @param {unknown} error
- * @param {FsErrorCode} [fallback]
- * @returns {FsError}
+ * @param error -
+ * @param fallback -
+ * @returns
  */
 export function fromErrno(error: unknown, fallback: FsErrorCode = "io"): FsError {
   const code: string | undefined = errnoCode(error);

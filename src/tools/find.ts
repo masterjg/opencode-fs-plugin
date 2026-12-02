@@ -152,8 +152,8 @@ export const findTool: ToolSpec<Input> = {
 };
 
 /**
- * @param {Input} input
- * @param {MatchAction} action
+ * @param input -
+ * @param action -
  */
 function assertActionCombination(input: Input, action: MatchAction): void {
   if (action !== "print" && (input.printf !== undefined || input.print0 === true)) {
@@ -165,9 +165,9 @@ function assertActionCombination(input: Input, action: MatchAction): void {
 }
 
 /**
- * @param {string | undefined} pattern
- * @param {picomatch.PicomatchOptions} options
- * @returns {((value: string) => boolean) | undefined}
+ * @param pattern -
+ * @param options -
+ * @returns
  */
 function globFor(
   pattern: string | undefined,
@@ -177,8 +177,8 @@ function globFor(
 }
 
 /**
- * @param {Input} input
- * @returns {Patterns}
+ * @param input -
+ * @returns
  */
 function buildPatterns(input: Input): Patterns {
   return {
@@ -196,10 +196,10 @@ function buildPatterns(input: Input): Patterns {
 }
 
 /**
- * @param {RunContext} ctx
- * @param {Input} input
- * @param {Patterns} patterns
- * @returns {Promise<void>}
+ * @param ctx -
+ * @param input -
+ * @param patterns -
+ * @returns
  */
 async function resolveReferences(ctx: RunContext, input: Input, patterns: Patterns): Promise<void> {
   if (input.newer !== undefined) {
@@ -216,11 +216,11 @@ async function resolveReferences(ctx: RunContext, input: Input, patterns: Patter
 }
 
 /**
- * @param {RunContext} ctx
- * @param {Input} input
- * @param {Patterns} patterns
- * @param {string} requested
- * @returns {Promise<Match[]>}
+ * @param ctx -
+ * @param input -
+ * @param patterns -
+ * @param requested -
+ * @returns
  */
 async function scanRoot(
   ctx: RunContext,
@@ -267,11 +267,11 @@ async function scanRoot(
 }
 
 /**
- * @param {WalkEntry[]} walkEntries
- * @param {string} root
- * @param {Input} input
- * @param {Patterns} patterns
- * @returns {Promise<Match[]>}
+ * @param walkEntries -
+ * @param root -
+ * @param input -
+ * @param patterns -
+ * @returns
  */
 async function walkedMatches(
   walkEntries: WalkEntry[],
@@ -305,8 +305,8 @@ async function walkedMatches(
 }
 
 /**
- * @param {Match[]} found
- * @returns {Match[]}
+ * @param found -
+ * @returns
  */
 function removalTargets(found: Match[]): Match[] {
   const targets: Match[] = found
@@ -316,11 +316,11 @@ function removalTargets(found: Match[]): Match[] {
 }
 
 /**
- * @param {RunContext} ctx
- * @param {Match[]} found
- * @param {MatchAction} action
- * @param {Input} input
- * @returns {Promise<ToolResult>}
+ * @param ctx -
+ * @param found -
+ * @param action -
+ * @param input -
+ * @returns
  */
 async function applyAction(
   ctx: RunContext,
@@ -366,10 +366,10 @@ async function applyAction(
 }
 
 /**
- * @param {Match[]} found
- * @param {Input} input
- * @param {Patterns} patterns
- * @returns {Promise<string[]>}
+ * @param found -
+ * @param input -
+ * @param patterns -
+ * @returns
  */
 async function renderResults(found: Match[], input: Input, patterns: Patterns): Promise<string[]> {
   const results: string[] = [];
@@ -390,9 +390,9 @@ async function renderResults(found: Match[], input: Input, patterns: Patterns): 
 }
 
 /**
- * @param {string[]} results
- * @param {Input} input
- * @returns {ToolResult}
+ * @param results -
+ * @param input -
+ * @returns
  */
 function printResults(results: string[], input: Input): ToolResult {
   if (input.printf !== undefined) {
@@ -404,9 +404,9 @@ function printResults(results: string[], input: Input): ToolResult {
 }
 
 /**
- * @param {Parameters<ToolSpec<Input>["run"]>[0]} ctx
- * @param {string} reference
- * @returns {Promise<Awaited<ReturnType<typeof fs.lstat>>>}
+ * @param ctx -
+ * @param reference -
+ * @returns
  */
 async function referenceStats(
   ctx: Parameters<ToolSpec<Input>["run"]>[0],
@@ -418,9 +418,9 @@ async function referenceStats(
 }
 
 /**
- * @param {Parameters<ToolSpec<Input>["run"]>[0]} ctx
- * @param {string} expression
- * @returns {Promise<NewerXY>}
+ * @param ctx -
+ * @param expression -
+ * @returns
  */
 async function parseNewerXY(
   ctx: Parameters<ToolSpec<Input>["run"]>[0],
@@ -437,9 +437,9 @@ async function parseNewerXY(
 }
 
 /**
- * @param {string | undefined} value
- * @param {"group" | "user"} kind
- * @returns {Promise<number | null | undefined>}
+ * @param value -
+ * @param kind -
+ * @returns
  */
 async function resolveId(value: string | undefined, kind: "user" | "group"): Promise<number | null | undefined> {
   if (value === undefined) return undefined;
@@ -449,7 +449,7 @@ async function resolveId(value: string | undefined, kind: "user" | "group"): Pro
 }
 
 /**
- * @returns {Promise<Map<string, number>>}
+ * @returns
  */
 async function loadUserMap(): Promise<Map<string, number>> {
   if (userMap !== undefined) return userMap;
@@ -465,7 +465,7 @@ async function loadUserMap(): Promise<Map<string, number>> {
 }
 
 /**
- * @returns {Promise<Map<string, number>>}
+ * @returns
  */
 async function loadGroupMap(): Promise<Map<string, number>> {
   if (groupMap !== undefined) return groupMap;

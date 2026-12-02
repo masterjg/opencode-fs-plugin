@@ -56,8 +56,8 @@ export const fileTool: ToolSpec<Input> = {
 };
 
 /**
- * @param {string} full
- * @returns {Promise<Buffer>}
+ * @param full -
+ * @returns
  */
 async function readSample(full: string): Promise<Buffer> {
   let handle: Awaited<ReturnType<typeof fs.open>> | undefined;

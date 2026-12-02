@@ -17,7 +17,7 @@ afterEach(async () : Promise<void> => {
 /**
  * Creates a sandbox with the archive fixture file.
  *
- * @returns {Promise<{ root: string; sb: Sandbox; }>}
+ * @returns
  */
 async function setup(): Promise<{ root: string; sb: Sandbox; }> {
   const root: string = await makeRoot("fs-archive-parity-");

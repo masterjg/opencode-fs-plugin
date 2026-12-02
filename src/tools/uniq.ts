@@ -71,9 +71,9 @@ export const uniqTool: ToolSpec<Input> = {
 };
 
 /**
- * @param {string} value
- * @param {Input} input
- * @returns {string}
+ * @param value -
+ * @param input -
+ * @returns
  */
 function compareKey(value: string, input: Input): string {
   let text: string = value;

@@ -16,7 +16,7 @@ afterEach(async () : Promise<void> => {
 /**
  * Creates a sandbox with the find action fixture tree.
  *
- * @returns {Promise<{ root: string; dir: string; sb: Sandbox }>}
+ * @returns
  */
 async function setup(): Promise<{ root: string; dir: string; sb: Sandbox }> {
   const root: string = await makeRoot("fs-find-actions-");

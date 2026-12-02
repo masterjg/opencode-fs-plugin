@@ -112,9 +112,9 @@ export const arTool: ToolSpec<Input> = {
 };
 
 /**
- * @param {RunContext} ctx
- * @param {(readonly string[]) | undefined} paths
- * @returns {Promise<Member[]>}
+ * @param ctx -
+ * @param paths -
+ * @returns
  */
 async function createMembers(
   ctx: RunContext,
@@ -132,9 +132,9 @@ async function createMembers(
 }
 
 /**
- * @param {RunContext} ctx
- * @param {string} requested
- * @returns {Promise<Member>}
+ * @param ctx -
+ * @param requested -
+ * @returns
  */
 async function memberFor(ctx: RunContext, requested: string): Promise<Member> {
   const target: ResolvedTarget = await ctx.sandbox.resolveFollow(requested);
@@ -158,8 +158,8 @@ async function memberFor(ctx: RunContext, requested: string): Promise<Member> {
 }
 
 /**
- * @param {string} full
- * @returns {Promise<Buffer>}
+ * @param full -
+ * @returns
  */
 async function readArchive(full: string): Promise<Buffer> {
   try {
@@ -170,9 +170,9 @@ async function readArchive(full: string): Promise<Buffer> {
 }
 
 /**
- * @param {readonly Member[]} all
- * @param {(readonly string[]) | undefined} members
- * @returns {Member[]}
+ * @param all -
+ * @param members -
+ * @returns
  */
 function selectMembers(all: readonly Member[], members: (readonly string[]) | undefined): Member[] {
   if (members === undefined) return [...all];
@@ -181,10 +181,10 @@ function selectMembers(all: readonly Member[], members: (readonly string[]) | un
 }
 
 /**
- * @param {RunContext} ctx
- * @param {readonly Member[]} members
- * @param {string | undefined} directory
- * @returns {Promise<void>}
+ * @param ctx -
+ * @param members -
+ * @param directory -
+ * @returns
  */
 async function extractMembers(
   ctx: RunContext,
@@ -215,9 +215,9 @@ async function extractMembers(
 }
 
 /**
- * @param {RunContext} ctx
- * @param {string | undefined} directory
- * @returns {Promise<ResolvedTarget>}
+ * @param ctx -
+ * @param directory -
+ * @returns
  */
 async function extractionRoot(ctx: RunContext, directory: string | undefined): Promise<ResolvedTarget> {
   return directory === undefined
@@ -226,10 +226,10 @@ async function extractionRoot(ctx: RunContext, directory: string | undefined): P
 }
 
 /**
- * @param {RunContext} ctx
- * @param {Member} member
- * @param {ResolvedTarget} root
- * @returns {Promise<PlannedMember>}
+ * @param ctx -
+ * @param member -
+ * @param root -
+ * @returns
  */
 async function planMember(ctx: RunContext, member: Member, root: ResolvedTarget): Promise<PlannedMember> {
   throwIfAborted(ctx.signal);
@@ -247,9 +247,9 @@ async function planMember(ctx: RunContext, member: Member, root: ResolvedTarget)
 }
 
 /**
- * @param {RunContext} ctx
- * @param {PlannedMember} item
- * @returns {Promise<void>}
+ * @param ctx -
+ * @param item -
+ * @returns
  */
 async function writeMember(ctx: RunContext, item: PlannedMember): Promise<void> {
   try {
@@ -269,8 +269,8 @@ async function writeMember(ctx: RunContext, item: PlannedMember): Promise<void> 
 }
 
 /**
- * @param {readonly Member[]} members
- * @returns {Buffer}
+ * @param members -
+ * @returns
  */
 function encode(members: readonly Member[]): Buffer {
   const chunks: Buffer[] = [Buffer.from(MAGIC, "ascii")];
@@ -291,8 +291,8 @@ function encode(members: readonly Member[]): Buffer {
 }
 
 /**
- * @param {Buffer} data
- * @returns {Member[]}
+ * @param data -
+ * @returns
  */
 function decode(data: Buffer): Member[] {
   if (data.subarray(0, MAGIC.length).toString("ascii") !== MAGIC) {
@@ -309,9 +309,9 @@ function decode(data: Buffer): Member[] {
 }
 
 /**
- * @param {Buffer} data
- * @param {number} offset
- * @returns {DecodedMember}
+ * @param data -
+ * @param offset -
+ * @returns
  */
 function readMember(data: Buffer, offset: number): DecodedMember {
   const header: string = data.subarray(offset, offset + 60).toString("ascii");
@@ -335,11 +335,11 @@ function readMember(data: Buffer, offset: number): DecodedMember {
 }
 
 /**
- * @param {string} header
- * @param {string} name
- * @param {Buffer} data
- * @param {MemberSpan} span
- * @returns {Member}
+ * @param header -
+ * @param name -
+ * @param data -
+ * @param span -
+ * @returns
  */
 function memberFrom(header: string, name: string, data: Buffer, span: MemberSpan): Member {
   return {
@@ -365,10 +365,10 @@ function memberFrom(header: string, name: string, data: Buffer, span: MemberSpan
 }
 
 /**
- * @param {string} field
- * @param {string} label
- * @param {boolean} [blankDefault]
- * @returns {number}
+ * @param field -
+ * @param label -
+ * @param blankDefault -
+ * @returns
  */
 function decimalField(field: string, label: string, blankDefault?: boolean): number {
   const text: string = field.trim();
@@ -381,8 +381,8 @@ function decimalField(field: string, label: string, blankDefault?: boolean): num
 }
 
 /**
- * @param {string} field
- * @returns {number}
+ * @param field -
+ * @returns
  */
 function octalField(field: string): number {
   const text: string = field.trim();
@@ -392,8 +392,8 @@ function octalField(field: string): number {
 }
 
 /**
- * @param {string} name
- * @returns {string}
+ * @param name -
+ * @returns
  */
 function safeName(name: string): string {
   const normalized: string = name.replaceAll("\\", "/").replace(/^\/+/, "");

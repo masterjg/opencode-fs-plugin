@@ -48,19 +48,19 @@ interface GatedRun {
 /**
  * Reads the tar member list from a gated run.
  *
- * @param {GatedRun} run
- * @returns {unknown}
+ * @param run -
+ * @returns
  */
 function membersOf(run: GatedRun): unknown {
   return run.result?.metadata?.members;
 }
 
-/** @param {ToolSpec<I>} spec
- * @param {unknown} raw
- * @param {Sandbox} sandbox
- * @param {(request: PermissionAssertInput) => boolean} [deny]
- * @param {{ signal?: AbortSignal }} [options]
- * @returns {Promise<GatedRun>} */
+/** @param spec -
+ * @param raw -
+ * @param sandbox -
+ * @param deny -
+ * @param options -
+ * @returns */
 async function runGated<I>(
   spec: ToolSpec<I>,
   raw: unknown,
@@ -77,8 +77,8 @@ async function runGated<I>(
   /**
    * Records requests and rejects when the deny predicate matches.
    *
-   * @param {PermissionAssertInput} request
-   * @returns {Promise<void>}
+   * @param request -
+   * @returns
    */
   const assertPermission: (request: PermissionAssertInput) => Promise<void> = async (request: PermissionAssertInput): Promise<void> => {
     requests.push(request);
@@ -87,8 +87,8 @@ async function runGated<I>(
   /**
    * Builds a permission gate for one action.
    *
-   * @param {string} action
-   * @returns {PermissionGate}
+   * @param action -
+   * @returns
    */
   const gateFor: (action: string) => PermissionGate = (action: string): PermissionGate =>
     new PermissionGate(
@@ -124,13 +124,13 @@ async function runGated<I>(
 /**
  * Denies external directory access.
  *
- * @param {PermissionAssertInput} request
- * @returns {boolean}
+ * @param request -
+ * @returns
  */
 const denyExternal: (request: PermissionAssertInput) => boolean = (request: PermissionAssertInput): boolean => request.action === "external_directory";
 
-/** @param {GatedRun} run
- * @returns {void} */
+/** @param run -
+ * @returns */
 function expectDenied(run: GatedRun): void {
   expect(run.error).toBeInstanceOf(Error);
   expect((run.error as Error).message).toBe("permission denied by test");
@@ -139,14 +139,14 @@ function expectDenied(run: GatedRun): void {
   );
 }
 
-/** @param {GatedRun} run
- * @param {string} action
- * @returns {string[]} */
+/** @param run -
+ * @param action -
+ * @returns */
 function resources(run: GatedRun, action: string): string[] {
   return run.requests.filter((request: PermissionAssertInput) : boolean => request.action === action).flatMap((request: PermissionAssertInput) : string[] => request.resources);
 }
 
-/** @returns {Promise<{ root: string; outside: string; outsideFile: string; sb: Sandbox; }>} */
+/** @returns */
 async function setup(): Promise<{ root: string; outside: string; outsideFile: string; sb: Sandbox; }> {
   const root: string = await makeRoot("fs-sec-archive-");
   const outside: string = await makeRoot("fs-sec-archive-out-");
@@ -2087,12 +2087,12 @@ describe("archive extraction escapes", () : void => {
   });
 });
 
-/** @param {string} root
- * @param {string} outside
- * @param {Sandbox} sb
- * @param {unknown} extract
- * @param {ToolSpec<I>} spec
- * @returns {Promise<GatedRun>} */
+/** @param root -
+ * @param outside -
+ * @param sb -
+ * @param extract -
+ * @param spec -
+ * @returns */
 async function setupRootLink<I>(
   root: string,
   outside: string,
@@ -2532,8 +2532,8 @@ const LEGACY_EMPTY_CPIO: Buffer<ArrayBuffer> = Buffer.from(
   "hex",
 );
 
-/** @param {string} prefix
- * @returns {Promise<Buffer>} */
+/** @param prefix -
+ * @returns */
 async function tarSymlinkChildArchive(prefix: string): Promise<Buffer> {
   const base: string = prefix === "" ? "" : `${prefix}/`;
   const pack: tar.Pack = tar.pack();
@@ -2556,8 +2556,8 @@ async function tarSymlinkChildArchive(prefix: string): Promise<Buffer> {
   return collect(pack as AsyncIterable<Buffer>);
 }
 
-/** @param {string} prefix
- * @returns {Promise<Buffer>} */
+/** @param prefix -
+ * @returns */
 async function zipSymlinkChildArchive(prefix: string): Promise<Buffer> {
   const base: string = prefix === "" ? "" : `${prefix}/`;
   const writer: ZipWriter = new ZipWriter();
@@ -2575,8 +2575,8 @@ async function zipSymlinkChildArchive(prefix: string): Promise<Buffer> {
   return collect(writer.outputStream as AsyncIterable<Buffer>);
 }
 
-/** @param {string} prefix
- * @returns {Buffer} */
+/** @param prefix -
+ * @returns */
 function cpioSymlinkChildArchive(prefix: string): Buffer {
   const base: string = prefix === "" ? "" : `${prefix}/`;
   return Buffer.concat([
@@ -2590,8 +2590,8 @@ function cpioSymlinkChildArchive(prefix: string): Buffer {
   ]);
 }
 
-/** @param {number[]} modes
- * @returns {Promise<Buffer>} */
+/** @param modes -
+ * @returns */
 async function tarModeArchive(modes: number[]): Promise<Buffer> {
   const chunks: Buffer[] = [];
   const sourceIndex: Iterable<[number, number]> = modes.entries();
@@ -2664,7 +2664,7 @@ async function tarModeArchive(modes: number[]): Promise<Buffer> {
   return Buffer.concat(chunks);
 }
 
-/** @returns {Promise<Buffer>} */
+/** @returns */
 async function zipDosModeArchive(): Promise<Buffer> {
   const writer: ZipWriter = new ZipWriter();
   writer.addBuffer(
@@ -2677,7 +2677,7 @@ async function zipDosModeArchive(): Promise<Buffer> {
   return collect(writer.outputStream as AsyncIterable<Buffer>);
 }
 
-/** @returns {Promise<Buffer>} */
+/** @returns */
 async function zipDuplicateArchive(): Promise<Buffer> {
   const writer: ZipWriter = new ZipWriter();
   writer.addBuffer(
@@ -2694,9 +2694,9 @@ async function zipDuplicateArchive(): Promise<Buffer> {
   return collect(writer.outputStream as AsyncIterable<Buffer>);
 }
 
-/** @param {string} name
- * @param {Buffer} data
- * @returns {Buffer} */
+/** @param name -
+ * @param data -
+ * @returns */
 function arArchive(name: string, data: Buffer): Buffer {
   const chunks: Buffer<ArrayBufferLike>[] = [
     Buffer.from("!<arch>\n", "ascii"),
@@ -2707,10 +2707,10 @@ function arArchive(name: string, data: Buffer): Buffer {
   return Buffer.concat(chunks);
 }
 
-/** @param {string} name
- * @param {string} size
- * @param {{ mode?: string }} [fields]
- * @returns {string} */
+/** @param name -
+ * @param size -
+ * @param fields -
+ * @returns */
 function arHeader(
   name: string,
   size: string,
@@ -2727,10 +2727,10 @@ function arHeader(
   ].join("");
 }
 
-/** @param {string} name
- * @param {Buffer} data
- * @param {number} [mode]
- * @returns {Buffer} */
+/** @param name -
+ * @param data -
+ * @param mode -
+ * @returns */
 function newcEntry(name: string, data: Buffer, mode: number = 0o100644): Buffer {
   const nameBuffer: Buffer<ArrayBuffer> = Buffer.from(`${name}\0`, "utf8");
   const fields: number[] = [
@@ -2758,7 +2758,7 @@ function newcEntry(name: string, data: Buffer, mode: number = 0o100644): Buffer 
   ]);
 }
 
-/** @returns {Buffer} */
+/** @returns */
 function newcTrailer(): Buffer {
   const name: Buffer<ArrayBuffer> = Buffer.from("TRAILER!!!\0", "utf8");
   const fields: number[] = [
@@ -2783,14 +2783,14 @@ function newcTrailer(): Buffer {
   ]);
 }
 
-/** @param {number} value
- * @returns {Buffer} */
+/** @param value -
+ * @returns */
 function pad4(value: number): Buffer {
   return Buffer.alloc((4 - (value % 4)) % 4);
 }
 
-/** @param {string} text
- * @returns {Promise<Buffer>} */
+/** @param text -
+ * @returns */
 async function gzipped(text: string): Promise<Buffer> {
   const { promisify }: typeof NodeUtil = await import("node:util");
   const { gzip }: typeof NodeZlib = await import("node:zlib");

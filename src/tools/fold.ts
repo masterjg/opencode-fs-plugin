@@ -61,10 +61,10 @@ export const foldTool: ToolSpec<Input> = {
 /**
  * Wraps text at a column width.
  *
- * @param {string} text
- * @param {number} width
- * @param {boolean} spaces
- * @returns {string[]}
+ * @param text -
+ * @param width -
+ * @param spaces -
+ * @returns
  */
 export function wrap(text: string, width: number, spaces: boolean): string[] {
   if (text.length === 0) return [""];

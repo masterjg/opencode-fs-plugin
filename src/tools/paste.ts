@@ -47,9 +47,9 @@ interface Target {
 /**
  * Resolve the requested paths and assert access for all of them.
  *
- * @param {RunContext} ctx - Run context.
- * @param {string[]} paths - Requested paths.
- * @returns {Promise<Target[]>} Resolved targets.
+ * @param ctx - Run context.
+ * @param paths - Requested paths.
+ * @returns Resolved targets.
  */
 async function resolveTargets(ctx: RunContext, paths: string[]): Promise<Target[]> {
   const targets: Target[] = [];
@@ -70,10 +70,10 @@ async function resolveTargets(ctx: RunContext, paths: string[]): Promise<Target[
 /**
  * Read the input tables from stdin or the resolved targets.
  *
- * @param {RunContext} ctx - Run context.
- * @param {Target[]} targets - Resolved targets.
- * @param {IO} io - IO streams.
- * @returns {Promise<string[][]>} Split tables in input order.
+ * @param ctx - Run context.
+ * @param targets - Resolved targets.
+ * @param io - IO streams.
+ * @returns Split tables in input order.
  */
 async function readTables(ctx: RunContext, targets: Target[], io: IO): Promise<string[][]> {
   if (targets.length === 0) return [splitLines(await collect(inputStream([], io.stdin)))];
@@ -88,9 +88,9 @@ async function readTables(ctx: RunContext, targets: Target[], io: IO): Promise<s
 /**
  * Join each table separately, one row per input line.
  *
- * @param {string[][]} tables - Input tables.
- * @param {string} delimiters - Delimiter cycle.
- * @returns {string[]} Output rows.
+ * @param tables - Input tables.
+ * @param delimiters - Delimiter cycle.
+ * @returns Output rows.
  */
 function serialRows(tables: string[][], delimiters: string): string[] {
   const rows: string[] = [];
@@ -108,9 +108,9 @@ function serialRows(tables: string[][], delimiters: string): string[] {
 /**
  * Merge the tables row by row into one output block.
  *
- * @param {string[][]} tables - Input tables.
- * @param {string} delimiters - Delimiter cycle.
- * @returns {string[]} Output rows.
+ * @param tables - Input tables.
+ * @param delimiters - Delimiter cycle.
+ * @returns Output rows.
  */
 function columnRows(tables: string[][], delimiters: string): string[] {
   const height: number = Math.max(0, ...tables.map((table: string[]): number => table.length));
@@ -123,8 +123,8 @@ function columnRows(tables: string[][], delimiters: string): string[] {
 }
 
 /**
- * @param {Buffer} data
- * @returns {string[]}
+ * @param data -
+ * @returns
  */
 function splitLines(data: Buffer): string[] {
   const rows: string[] = data.toString("utf8").split("\n");
@@ -133,9 +133,9 @@ function splitLines(data: Buffer): string[] {
 }
 
 /**
- * @param {string} delimiters
- * @param {number} index
- * @returns {string}
+ * @param delimiters -
+ * @param index -
+ * @returns
  */
 function delimiterAt(delimiters: string, index: number): string {
   return delimiters.charAt(index % delimiters.length);

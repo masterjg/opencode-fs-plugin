@@ -17,9 +17,9 @@ export interface ProcessInfo {
 /** Read `/proc` with bounded parallelism; vanished processes are skipped.
  * @primary
  *
- * @param {number} concurrency
- * @param {AbortSignal} [signal]
- * @returns {Promise<ProcessInfo[]>}
+ * @param concurrency -
+ * @param signal -
+ * @returns
  */
 export async function listProcesses(concurrency: number, signal?: AbortSignal): Promise<ProcessInfo[]> {
   const entries: string[] = await fs.readdir("/proc");
@@ -36,8 +36,8 @@ export async function listProcesses(concurrency: number, signal?: AbortSignal): 
 /**
  * Reads one process from /proc.
  *
- * @param {number} pid
- * @returns {Promise<ProcessInfo | undefined>}
+ * @param pid -
+ * @returns
  */
 export async function readProcess(pid: number): Promise<ProcessInfo | undefined> {
   const base: string = `/proc/${String(pid)}`;
@@ -62,11 +62,11 @@ export async function readProcess(pid: number): Promise<ProcessInfo | undefined>
 /**
  * Parses a /proc stat line into process metadata.
  *
- * @param {number} pid
- * @param {string} text
- * @param {Buffer | undefined} cmdline
- * @param {number} uid
- * @returns {ProcessInfo | undefined}
+ * @param pid -
+ * @param text -
+ * @param cmdline -
+ * @param uid -
+ * @returns
  */
 export function parseStat(
   pid: number,

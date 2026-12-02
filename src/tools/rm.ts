@@ -61,12 +61,12 @@ interface RmOptions {
 /**
  * Remove one requested path unless the force rules skip it.
  *
- * @param {RunContext} ctx - Run context.
- * @param {string} requested - Requested path.
- * @param {RmOptions} input - Tool input.
- * @param {string[]} removed - Removed paths.
- * @param {string[]} warnings - Verbose report lines.
- * @returns {Promise<void>} Resolves once the path is handled.
+ * @param ctx - Run context.
+ * @param requested - Requested path.
+ * @param input - Tool input.
+ * @param removed - Removed paths.
+ * @param warnings - Verbose report lines.
+ * @returns Resolves once the path is handled.
  */
 async function removeOne(
   ctx: RunContext,
@@ -109,10 +109,10 @@ async function removeOne(
 /**
  * Resolve a path, treating a missing target as a no-op under `-f`.
  *
- * @param {RunContext} ctx - Run context.
- * @param {string} requested - Requested path.
- * @param {boolean} force - Whether missing paths are ignored.
- * @returns {Promise<ResolvedTarget | undefined>} Resolved target, if it exists.
+ * @param ctx - Run context.
+ * @param requested - Requested path.
+ * @param force - Whether missing paths are ignored.
+ * @returns Resolved target, if it exists.
  */
 async function resolveRemoval(
   ctx: RunContext,
@@ -130,10 +130,10 @@ async function resolveRemoval(
 /**
  * Pick the permission boundary for a removal target.
  *
- * @param {RunContext} ctx - Run context.
- * @param {ResolvedTarget} target - Removal target.
- * @param {Stats | BigIntStats} stats - Target stats.
- * @returns {string} Permission boundary.
+ * @param ctx - Run context.
+ * @param target - Removal target.
+ * @param stats - Target stats.
+ * @returns Permission boundary.
  */
 function entryBoundary(ctx: RunContext, target: ResolvedTarget, stats: Stats | BigIntStats): string {
   if (stats.isDirectory() && !stats.isSymbolicLink()) return target.full;
@@ -143,13 +143,13 @@ function entryBoundary(ctx: RunContext, target: ResolvedTarget, stats: Stats | B
 /**
  * Remove one entry, reporting whether it is gone.
  *
- * @param {string} full - Resolved path.
- * @param {string} requested - Requested path.
- * @param {Stats | BigIntStats} stats - Entry stats.
- * @param {RmOptions} input - Tool input.
- * @param {string[]} removed - Removed paths.
- * @param {string[]} warnings - Verbose report lines.
- * @returns {Promise<void>} Resolves once the entry is gone.
+ * @param full - Resolved path.
+ * @param requested - Requested path.
+ * @param stats - Entry stats.
+ * @param input - Tool input.
+ * @param removed - Removed paths.
+ * @param warnings - Verbose report lines.
+ * @returns Resolves once the entry is gone.
  */
 async function removeEntry(
   full: string,
@@ -178,11 +178,11 @@ async function removeEntry(
 /**
  * Unlink or remove the entry with the requested directory mode.
  *
- * @param {string} full - Resolved path.
- * @param {string} requested - Requested path.
- * @param {Stats | BigIntStats} stats - Entry stats.
- * @param {RmOptions} input - Tool input.
- * @returns {Promise<void>} Resolves once the entry is gone.
+ * @param full - Resolved path.
+ * @param requested - Requested path.
+ * @param stats - Entry stats.
+ * @param input - Tool input.
+ * @returns Resolves once the entry is gone.
  */
 async function performRemoval(
   full: string,

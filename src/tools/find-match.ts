@@ -77,12 +77,12 @@ const TIME_FIELDS: { readonly a: "atimeMs"; readonly c: "ctimeMs"; readonly m: "
  * string checks run first and an earlier rejection skips them.
  * @primary
  *
- * @param {string} full
- * @param {EntryStats} stats
- * @param {FindInput} input
- * @param {Patterns} patterns
- * @param {number} _depth
- * @returns {Promise<boolean>}
+ * @param full -
+ * @param stats -
+ * @param input -
+ * @param patterns -
+ * @param _depth -
+ * @returns
  */
 export async function matches(
   full: string,
@@ -112,10 +112,10 @@ export async function matches(
 }
 
 /**
- * @param {string} full
- * @param {string} base
- * @param {Patterns} patterns
- * @returns {boolean}
+ * @param full -
+ * @param base -
+ * @param patterns -
+ * @returns
  */
 function stringMatches(full: string, base: string, patterns: Patterns): boolean {
   const baseChecks: boolean[] = [
@@ -131,10 +131,10 @@ function stringMatches(full: string, base: string, patterns: Patterns): boolean 
 }
 
 /**
- * @param {EntryStats} stats
- * @param {FindInput} input
- * @param {Patterns} patterns
- * @returns {boolean}
+ * @param stats -
+ * @param input -
+ * @param patterns -
+ * @returns
  */
 function metadataMatches(stats: EntryStats, input: FindInput, patterns: Patterns): boolean {
   if (!typeAndSizeMatches(stats, input)) return false;
@@ -147,9 +147,9 @@ function metadataMatches(stats: EntryStats, input: FindInput, patterns: Patterns
 }
 
 /**
- * @param {EntryStats} stats
- * @param {FindInput} input
- * @returns {boolean}
+ * @param stats -
+ * @param input -
+ * @returns
  */
 function modeMatches(stats: EntryStats, input: FindInput): boolean {
   if (input.perm === undefined) return true;
@@ -157,9 +157,9 @@ function modeMatches(stats: EntryStats, input: FindInput): boolean {
 }
 
 /**
- * @param {EntryStats} stats
- * @param {FindInput} input
- * @returns {boolean}
+ * @param stats -
+ * @param input -
+ * @returns
  */
 function countMatchesInput(stats: EntryStats, input: FindInput): boolean {
   if (input.links !== undefined && !countMatches(num(stats.nlink), input.links)) return false;
@@ -168,9 +168,9 @@ function countMatchesInput(stats: EntryStats, input: FindInput): boolean {
 }
 
 /**
- * @param {EntryStats} stats
- * @param {FindInput} input
- * @returns {boolean}
+ * @param stats -
+ * @param input -
+ * @returns
  */
 function typeAndSizeMatches(stats: EntryStats, input: FindInput): boolean {
   if (input.type !== undefined && typeOf(stats) !== input.type) return false;
@@ -179,9 +179,9 @@ function typeAndSizeMatches(stats: EntryStats, input: FindInput): boolean {
 }
 
 /**
- * @param {EntryStats} stats
- * @param {string} expression
- * @returns {boolean}
+ * @param stats -
+ * @param expression -
+ * @returns
  */
 function sizeMatches(stats: EntryStats, expression: string): boolean {
   const sign: 0 | 1 | -1 = expression.startsWith("+") ? 1 : expression.startsWith("-") ? -1 : 0;
@@ -194,10 +194,10 @@ function sizeMatches(stats: EntryStats, expression: string): boolean {
 }
 
 /**
- * @param {-1 | 0 | 1} sign
- * @param {number} actual
- * @param {number} expected
- * @returns {boolean}
+ * @param sign -
+ * @param actual -
+ * @param expected -
+ * @returns
  */
 function compareSigned(sign: 0 | 1 | -1, actual: number, expected: number): boolean {
   if (sign === 1) return actual > expected;
@@ -206,9 +206,9 @@ function compareSigned(sign: 0 | 1 | -1, actual: number, expected: number): bool
 }
 
 /**
- * @param {EntryStats} stats
- * @param {FindInput} input
- * @returns {boolean}
+ * @param stats -
+ * @param input -
+ * @returns
  */
 function ageMatchesInput(stats: EntryStats, input: FindInput): boolean {
   if (input.mtime !== undefined) {
@@ -223,9 +223,9 @@ function ageMatchesInput(stats: EntryStats, input: FindInput): boolean {
 }
 
 /**
- * @param {EntryStats} stats
- * @param {Patterns} patterns
- * @returns {boolean}
+ * @param stats -
+ * @param patterns -
+ * @returns
  */
 function newerMatches(stats: EntryStats, patterns: Patterns): boolean {
   if (patterns.newer !== undefined && num(stats.mtimeMs) <= patterns.newer) return false;
@@ -234,9 +234,9 @@ function newerMatches(stats: EntryStats, patterns: Patterns): boolean {
 }
 
 /**
- * @param {EntryStats} stats
- * @param {Patterns} patterns
- * @returns {boolean}
+ * @param stats -
+ * @param patterns -
+ * @returns
  */
 function ownerMatches(stats: EntryStats, patterns: Patterns): boolean {
   if (patterns.samefile !== undefined) {
@@ -248,9 +248,9 @@ function ownerMatches(stats: EntryStats, patterns: Patterns): boolean {
 }
 
 /**
- * @param {null | number | undefined} expected
- * @param {number} actual
- * @returns {boolean}
+ * @param expected -
+ * @param actual -
+ * @returns
  */
 function idMatches(expected: number | null | undefined, actual: number): boolean {
   if (expected === undefined) return true;
@@ -259,11 +259,11 @@ function idMatches(expected: number | null | undefined, actual: number): boolean
 }
 
 /**
- * @param {string} full
- * @param {EntryStats} stats
- * @param {FindInput} input
- * @param {Patterns} patterns
- * @returns {Promise<boolean>}
+ * @param full -
+ * @param stats -
+ * @param input -
+ * @param patterns -
+ * @returns
  */
 async function contentMatches(
   full: string,
@@ -286,9 +286,9 @@ async function contentMatches(
 }
 
 /**
- * @param {string} full
- * @param {EntryStats} stats
- * @returns {Promise<boolean>}
+ * @param full -
+ * @param stats -
+ * @returns
  */
 async function isEmpty(full: string, stats: EntryStats): Promise<boolean> {
   if (stats.isDirectory()) return (await fs.readdir(full)).length === 0;
@@ -296,10 +296,10 @@ async function isEmpty(full: string, stats: EntryStats): Promise<boolean> {
 }
 
 /**
- * @param {string} full
- * @param {EntryStats} stats
- * @param {Patterns} patterns
- * @returns {Promise<boolean>}
+ * @param full -
+ * @param stats -
+ * @param patterns -
+ * @returns
  */
 async function targetMatches(full: string, stats: EntryStats, patterns: Patterns): Promise<boolean> {
   if (!hasTargetPattern(patterns)) return true;
@@ -311,18 +311,18 @@ async function targetMatches(full: string, stats: EntryStats, patterns: Patterns
 }
 
 /**
- * @param {Patterns} patterns
- * @returns {boolean}
+ * @param patterns -
+ * @returns
  */
 function hasTargetPattern(patterns: Patterns): boolean {
   return patterns.lnameMatch !== undefined || patterns.ilnameMatch !== undefined;
 }
 
 /**
- * @param {string} full
- * @param {EntryStats} stats
- * @param {Patterns} patterns
- * @returns {Promise<boolean>}
+ * @param full -
+ * @param stats -
+ * @param patterns -
+ * @returns
  */
 async function fsTypeMatches(full: string, stats: EntryStats, patterns: Patterns): Promise<boolean> {
   if (patterns.fstype === undefined) return true;
@@ -337,14 +337,14 @@ async function fsTypeMatches(full: string, stats: EntryStats, patterns: Patterns
 /**
  * Render one match: the display path, or its `-printf` expansion.
  *
- * @param {string} display
- * @param {string} full
- * @param {EntryStats} stats
- * @param {FindInput} input
- * @param {Patterns} patterns
- * @param {string} root
- * @param {number} depth
- * @returns {Promise<string>}
+ * @param display -
+ * @param full -
+ * @param stats -
+ * @param input -
+ * @param patterns -
+ * @param root -
+ * @param depth -
+ * @returns
  */
 export async function renderMatch(
   display: string,
@@ -368,14 +368,14 @@ export async function renderMatch(
 }
 
 /**
- * @param {string} display
- * @param {string} full
- * @param {EntryStats} stats
- * @param {FindInput} input
- * @param {Patterns} patterns
- * @param {string} root
- * @param {number} depth
- * @returns {Promise<string>}
+ * @param display -
+ * @param full -
+ * @param stats -
+ * @param input -
+ * @param patterns -
+ * @param root -
+ * @param depth -
+ * @returns
  */
 async function printf(
   display: string,
@@ -446,11 +446,11 @@ async function printf(
 }
 
 /**
- * @param {string} format
- * @param {number} index
- * @param {EntryStats} stats
- * @param {Record<string, string>} values
- * @returns {{ text: string; index: number }}
+ * @param format -
+ * @param index -
+ * @param stats -
+ * @param values -
+ * @returns
  */
 function formatDirective(
   format: string,
@@ -469,16 +469,16 @@ function formatDirective(
 }
 
 /**
- * @param {string} field
- * @returns {"A" | "C" | "T" | undefined}
+ * @param field -
+ * @returns
  */
 function timeField(field: string): "A" | "C" | "T" | undefined {
   return field === "A" || field === "C" || field === "T" ? field : undefined;
 }
 
 /**
- * @param {string | undefined} escaped
- * @returns {string}
+ * @param escaped -
+ * @returns
  */
 function escapeChar(escaped: string | undefined): string {
   if (escaped === "n") return "\n";
@@ -489,9 +489,9 @@ function escapeChar(escaped: string | undefined): string {
 }
 
 /**
- * @param {EntryStats} stats
- * @param {"A" | "C" | "T"} field
- * @returns {string}
+ * @param stats -
+ * @param field -
+ * @returns
  */
 function epochSeconds(stats: EntryStats, field: "A" | "C" | "T"): string {
   const value: number | bigint = field === "A" ? stats.atimeMs : field === "C" ? stats.ctimeMs : stats.mtimeMs;
@@ -501,9 +501,9 @@ function epochSeconds(stats: EntryStats, field: "A" | "C" | "T"): string {
 /**
  * Numeric timestamp for one of the four GNU time fields.
  *
- * @param {EntryStats} stats
- * @param {"a" | "c" | "m" | "B"} field
- * @returns {number}
+ * @param stats -
+ * @param field -
+ * @returns
  */
 export function timeValue(stats: EntryStats, field: "a" | "c" | "m" | "B"): number {
   const key: (typeof TIME_FIELDS)[typeof field] = TIME_FIELDS[field];
@@ -512,8 +512,8 @@ export function timeValue(stats: EntryStats, field: "a" | "c" | "m" | "B"): numb
 }
 
 /**
- * @param {EntryStats} stats
- * @returns {string}
+ * @param stats -
+ * @returns
  */
 function typeOf(stats: EntryStats): string {
   if (stats.isDirectory()) return "d";
@@ -524,8 +524,8 @@ function typeOf(stats: EntryStats): string {
 }
 
 /**
- * @param {string} value
- * @returns {number}
+ * @param value -
+ * @returns
  */
 function parseFindSize(value: string): number {
   const match: RegExpExecArray | null = /^(\d+(?:\.\d+)?)([cwbkMGTPE]?)$/.exec(value);
@@ -545,9 +545,9 @@ function parseFindSize(value: string): number {
 }
 
 /**
- * @param {number} value
- * @param {string} expression
- * @returns {boolean}
+ * @param value -
+ * @param expression -
+ * @returns
  */
 function countMatches(value: number, expression: string): boolean {
   if (expression.startsWith("+")) return value > Number(expression.slice(1));
@@ -556,9 +556,9 @@ function countMatches(value: number, expression: string): boolean {
 }
 
 /**
- * @param {number} age
- * @param {string} expression
- * @returns {boolean}
+ * @param age -
+ * @param expression -
+ * @returns
  */
 function ageMatches(age: number, expression: string): boolean {
   if (expression.startsWith("+")) return age > Number(expression.slice(1));
@@ -567,10 +567,10 @@ function ageMatches(age: number, expression: string): boolean {
 }
 
 /**
- * @param {string} full
- * @param {EntryStats} stats
- * @param {Map<string, string>} cache
- * @returns {Promise<string>}
+ * @param full -
+ * @param stats -
+ * @param cache -
+ * @returns
  */
 async function filesystemType(
   full: string,

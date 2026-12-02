@@ -14,9 +14,9 @@ afterEach(async () : Promise<void> => {
 /**
  * Runs the sort tool against a fresh sandbox with text stdin.
  *
- * @param {Record<string, unknown>} input
- * @param {string} text
- * @returns {Promise<Awaited<ReturnType<typeof runSpec>>>}
+ * @param input -
+ * @param text -
+ * @returns
  */
 async function run(
   input: Record<string, unknown>,

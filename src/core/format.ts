@@ -11,8 +11,8 @@ const BINARY_PROBE: number = 8192;
 /**
  * Detects binary content in a buffer.
  *
- * @param {Buffer} buffer
- * @returns {boolean}
+ * @param buffer -
+ * @returns
  */
 export function isBinary(buffer: Buffer): boolean {
   const length: number = Math.min(buffer.length, BINARY_PROBE);
@@ -26,8 +26,8 @@ export function isBinary(buffer: Buffer): boolean {
  * Renders a tool result as text content and metadata.
  * @primary
  *
- * @param {ToolResult} result
- * @returns {RenderedResult}
+ * @param result -
+ * @returns
  */
 export function renderResult(result: ToolResult): RenderedResult {
   const exitCode: 0 | 1 | 2 = result.exitCode ?? 0;
@@ -57,9 +57,9 @@ export function renderResult(result: ToolResult): RenderedResult {
 /**
  * Renders an FsError in the tool response shape.
  *
- * @param {FsError} error
- * @param {boolean} blocked
- * @returns {RenderedResult}
+ * @param error -
+ * @param blocked -
+ * @returns
  */
 export function renderError(error: FsError, blocked: boolean): RenderedResult {
   return {
@@ -76,8 +76,8 @@ export function renderError(error: FsError, blocked: boolean): RenderedResult {
 /**
  * Formats a byte count with human-readable units.
  *
- * @param {number} bytes
- * @returns {string}
+ * @param bytes -
+ * @returns
  */
 export function humanSize(bytes: number): string {
   const units: string[] = [
@@ -102,8 +102,8 @@ export function humanSize(bytes: number): string {
 
 /** Splits a string into Unicode code points.
  *
- * @param {string} text
- * @returns {string[]}
+ * @param text -
+ * @returns
  */
 export function codePoints(text: string): string[] {
   const chars: string[] = [];
@@ -117,8 +117,8 @@ export function codePoints(text: string): string[] {
 
 /** Counts the Unicode code points in a string.
  *
- * @param {string} text
- * @returns {number}
+ * @param text -
+ * @returns
  */
 export function codePointLength(text: string): number {
   let count: number = 0;
@@ -128,8 +128,8 @@ export function codePointLength(text: string): number {
 
 /** Reads the optional unit suffix from a parsed size.
  *
- * @param {RegExpExecArray} match
- * @returns {string}
+ * @param match -
+ * @returns
  */
 function sizeSuffix(match: RegExpExecArray): string {
   return String(match[3]).toUpperCase();
@@ -138,8 +138,8 @@ function sizeSuffix(match: RegExpExecArray): string {
 /**
  * Parses a size expression with an optional unit suffix.
  *
- * @param {string} value
- * @returns {number}
+ * @param value -
+ * @returns
  */
 export function parseSize(value: string): number {
   if (typeof value !== "string" || value.length === 0) {
@@ -158,8 +158,8 @@ export function parseSize(value: string): number {
 /**
  * Splits text into lines without a trailing empty line.
  *
- * @param {string} input
- * @returns {string[]}
+ * @param input -
+ * @returns
  */
 export function splitLines(input: string): string[] {
   if (input.length === 0) return [];
@@ -171,8 +171,8 @@ export function splitLines(input: string): string[] {
 /**
  * Ensures text ends with exactly one newline.
  *
- * @param {string} text
- * @returns {string}
+ * @param text -
+ * @returns
  */
 export function withTrailingNewline(text: string): string {
   return text.endsWith("\n") ? text : `${text}\n`;

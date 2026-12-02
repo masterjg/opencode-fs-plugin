@@ -122,8 +122,8 @@ const MAGIC: readonly { readonly bytes: readonly number[]; readonly type: FileTy
 /**
  * Matches the fixed magic-byte table.
  *
- * @param {Buffer} data
- * @returns {FileType | undefined}
+ * @param data -
+ * @returns
  */
 function matchMagic(data: Buffer): FileType | undefined {
   for (const entry of MAGIC) {
@@ -137,8 +137,8 @@ function matchMagic(data: Buffer): FileType | undefined {
 /**
  * Matches the POSIX tar header magic at offset 257.
  *
- * @param {Buffer} data
- * @returns {FileType | undefined}
+ * @param data -
+ * @returns
  */
 function matchTar(data: Buffer): FileType | undefined {
   return data.length >= 262 && data.subarray(257, 262).toString("latin1") === "ustar"
@@ -149,8 +149,8 @@ function matchTar(data: Buffer): FileType | undefined {
 /**
  * Classifies NUL-free, valid UTF-8 content as ASCII or UTF-8 text.
  *
- * @param {Buffer} data
- * @returns {FileType}
+ * @param data -
+ * @returns
  */
 function matchText(data: Buffer): FileType {
   if (data.includes(0)) return { description: "data", mime: "application/octet-stream" };
@@ -166,8 +166,8 @@ function matchText(data: Buffer): FileType {
  * Detects a file type from magic bytes.
  * @primary
  *
- * @param {Buffer} data
- * @returns {FileType}
+ * @param data -
+ * @returns
  */
 export function detectFileType(data: Buffer): FileType {
   if (data.length === 0) return { description: "empty", mime: "inode/x-empty" };

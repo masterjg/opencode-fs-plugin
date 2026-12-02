@@ -52,9 +52,9 @@ interface MountTarget {
 /**
  * Resolve the requested paths and assert access for all of them.
  *
- * @param {RunContext} ctx - Run context.
- * @param {string[]} paths - Requested paths.
- * @returns {Promise<MountTarget[]>} Resolved targets.
+ * @param ctx - Run context.
+ * @param paths - Requested paths.
+ * @returns Resolved targets.
  */
 async function resolveTargets(ctx: RunContext, paths: string[]): Promise<MountTarget[]> {
   const targets: MountTarget[] = [];
@@ -73,10 +73,10 @@ async function resolveTargets(ctx: RunContext, paths: string[]): Promise<MountTa
 /**
  * Render one mount-point report line.
  *
- * @param {string} requested - Requested path.
- * @param {boolean} mounted - Whether the path is a mount point.
- * @param {boolean} quiet - Whether output is suppressed.
- * @returns {string | undefined} Report line, or undefined when quiet.
+ * @param requested - Requested path.
+ * @param mounted - Whether the path is a mount point.
+ * @param quiet - Whether output is suppressed.
+ * @returns Report line, or undefined when quiet.
  */
 function reportLine(requested: string, mounted: boolean, quiet: boolean): string | undefined {
   if (quiet) return undefined;
@@ -86,9 +86,9 @@ function reportLine(requested: string, mounted: boolean, quiet: boolean): string
 /**
  * Shape the command result and exit code.
  *
- * @param {string[]} lines - Report lines.
- * @param {boolean} allMounted - Whether every path is a mount point.
- * @returns {ToolResult} Command result.
+ * @param lines - Report lines.
+ * @param allMounted - Whether every path is a mount point.
+ * @returns Command result.
  */
 function mountResult(lines: string[], allMounted: boolean): ToolResult {
   return textResult(
@@ -99,8 +99,8 @@ function mountResult(lines: string[], allMounted: boolean): ToolResult {
 }
 
 /**
- * @param {string} full
- * @returns {Promise<boolean>}
+ * @param full -
+ * @returns
  */
 async function isMountPoint(full: string): Promise<boolean> {
   if (full === path.parse(full).root) return true;
