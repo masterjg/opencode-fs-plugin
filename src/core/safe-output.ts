@@ -1,4 +1,5 @@
-import * as fs from "node:fs/promises";
+import type { FileHandle } from "node:fs/promises";
+import { fs } from "./runtime.js";
 import * as path from "node:path";
 import { constants } from "node:fs";
 import type { Stats } from "node:fs";
@@ -57,7 +58,7 @@ export async function openOutput(
   full: string,
   append?: boolean,
   mode?: number,
-): Promise<fs.FileHandle> {
+): Promise<FileHandle> {
   const flags: number = append
     ? constants.O_WRONLY | constants.O_APPEND | constants.O_CREAT | constants.O_NOFOLLOW
     : constants.O_WRONLY | constants.O_CREAT | constants.O_TRUNC | constants.O_NOFOLLOW;
@@ -92,7 +93,7 @@ export function throwIfAborted(signal?: AbortSignal): void {
  * @returns
  */
 export async function writeFully(
-  handle: fs.FileHandle,
+  handle: FileHandle,
   data: Buffer,
   position?: number,
   signal?: AbortSignal,
@@ -125,7 +126,7 @@ export async function writeFully(
  * @returns
  */
 async function writeData(
-  handle: fs.FileHandle,
+  handle: FileHandle,
   data: Buffer | AsyncIterable<Buffer>,
   signal?: AbortSignal,
 ): Promise<void> {
@@ -167,7 +168,7 @@ export async function writeOutput(
   finalMode?: number,
 ): Promise<void> {
   throwIfAborted(signal);
-  let handle: fs.FileHandle | undefined;
+  let handle: FileHandle | undefined;
   try {
     handle = await openOutput(
       full,
@@ -200,7 +201,7 @@ export async function writeOutput(
  * @returns
  */
 export async function chmodDirectoryNoFollow(full: string, mode: number): Promise<void> {
-  let handle: fs.FileHandle | undefined;
+  let handle: FileHandle | undefined;
   try {
     handle = await fs.open(
       full,

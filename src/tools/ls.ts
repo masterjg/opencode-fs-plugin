@@ -1,7 +1,7 @@
 import picomatch from "picomatch";
 import { Type, type Static } from "@sinclair/typebox";
 import type { TArray, TBoolean, TLiteral, TObject, TOptional, TString, TUnion } from "@sinclair/typebox";
-import * as fs from "node:fs/promises";
+import { fs } from "../core/runtime.js";
 import * as path from "node:path";
 import type { BigIntStats, Stats } from "node:fs";
 import { pathsFrom } from "../core/aliases.js";

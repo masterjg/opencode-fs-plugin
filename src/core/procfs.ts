@@ -1,4 +1,4 @@
-import * as fs from "node:fs/promises";
+import { fs } from "./runtime.js";
 import type { Stats } from "node:fs";
 import { mapLimit } from "./parallel.js";
 

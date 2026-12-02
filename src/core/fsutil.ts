@@ -1,4 +1,4 @@
-import * as fs from "node:fs/promises";
+import { fs } from "./runtime.js";
 import * as path from "node:path";
 import { constants } from "node:fs";
 import type { Stats } from "node:fs";

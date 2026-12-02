@@ -2,7 +2,7 @@ import { Type, type Static } from "@sinclair/typebox";
 import type { TLiteral } from "@sinclair/typebox";
 import type { TBoolean, TInteger, TObject, TOptional, TRecord, TString, TUnion, TUnknown } from "@sinclair/typebox";
 import * as crypto from "node:crypto";
-import * as fs from "node:fs/promises";
+import { fs, getRuntime } from "../core/runtime.js";
 import * as path from "node:path";
 import { errorMessage, FsError, fromErrno } from "../core/errors.js";
 import { textResult, type ToolSpec } from "../core/types.js";
@@ -541,7 +541,7 @@ async function request(
     } catch (error: unknown) {
       throw new PermissionDenied(error);
     }
-    const response: Response = await fetch(current, {
+    const response: Response = await getRuntime().fetch(current, {
       method,
       headers,
       redirect: "manual",

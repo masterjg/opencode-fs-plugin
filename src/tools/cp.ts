@@ -1,6 +1,6 @@
 import { Type, type Static } from "@sinclair/typebox";
 import type { TArray, TBoolean, TObject, TOptional, TString } from "@sinclair/typebox";
-import * as fs from "node:fs/promises";
+import { fs } from "../core/runtime.js";
 import * as path from "node:path";
 import type { BigIntStats, Stats } from "node:fs";
 import { sourcesFrom } from "../core/aliases.js";

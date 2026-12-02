@@ -1,4 +1,4 @@
-import * as fs from "node:fs/promises";
+import { fs } from "../core/runtime.js";
 import * as path from "node:path";
 import type { StatsFs } from "node:fs";
 import { FsError } from "../core/errors.js";

@@ -1,6 +1,7 @@
+import type { FileHandle } from "node:fs/promises";
 import { Type, type Static } from "@sinclair/typebox";
 import type { TBoolean, TObject, TOptional, TString } from "@sinclair/typebox";
-import * as fs from "node:fs/promises";
+import { fs } from "../core/runtime.js";
 import * as path from "node:path";
 import { randomBytes } from "node:crypto";
 import { FsError, errnoCode, fromErrno } from "../core/errors.js";
@@ -155,7 +156,7 @@ async function createAt(candidate: string, directory: boolean): Promise<void> {
     await fs.mkdir(candidate, { mode: 0o700 });
     return;
   }
-  const handle: fs.FileHandle = await fs.open(
+  const handle: FileHandle = await fs.open(
     candidate,
     "wx",
     0o600,

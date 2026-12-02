@@ -1,6 +1,6 @@
 import type * as Procage from "procage";
 import type { CageOptions, Gap, Relaxation, Violation } from "procage";
-import * as fs from "node:fs/promises";
+import { fs, getRuntime } from "../core/runtime.js";
 import { constants as fsConstants } from "node:fs";
 import { randomBytes } from "node:crypto";
 import * as path from "node:path";
@@ -670,7 +670,7 @@ async function createCage(ctx: RunContext, input: CagedInput): Promise<CageInsta
 function buildChildEnv(ctx: RunContext, input: CagedInput): Record<string, string> {
   const envEntries: [string, string][] = [["TMPDIR", input.tempDir]];
   for (const name of EXEC_PROXY_ENV) {
-    const value: string | undefined = process.env[name];
+    const value: string | undefined = getRuntime().env[name];
     if (value !== undefined) envEntries.push([name, value]);
   }
   // Configured command roots are prepended to the existing PATH. Add nothing
@@ -678,7 +678,7 @@ function buildChildEnv(ctx: RunContext, input: CagedInput): Record<string, strin
   if (input.commandPaths.length > 0) {
     envEntries.push([
       "PATH",
-      [...input.commandPaths, process.env.PATH ?? ""]
+      [...input.commandPaths, getRuntime().env.PATH ?? ""]
         .filter((entry: string) : boolean => entry.length > 0)
         .join(path.delimiter),
     ]);
@@ -909,7 +909,7 @@ export async function resolveExecutable(
 ): Promise<{ path: string; real: string }> {
   const directories: string[] = [
     ...commandPaths,
-    ...(process.env.PATH ?? "").split(path.delimiter).filter(Boolean),
+    ...(getRuntime().env.PATH ?? "").split(path.delimiter).filter(Boolean),
   ];
   for (const directory of directories) {
     const candidate: string = path.join(directory, command);

@@ -1,4 +1,4 @@
-import * as fs from "node:fs/promises";
+import { fs } from "../runtime.js";
 import * as path from "node:path";
 import type { Dirent, Stats } from "node:fs";
 import { FsError, fromErrno, isMissing } from "../errors.js";

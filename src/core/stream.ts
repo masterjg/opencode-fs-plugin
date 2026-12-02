@@ -1,4 +1,4 @@
-import * as fs from "node:fs/promises";
+import { fs } from "./runtime.js";
 import { createReadStream } from "node:fs";
 import type { ReadStream } from "node:fs";
 import { FsError, fromErrno } from "./errors.js";

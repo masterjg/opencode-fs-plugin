@@ -1,6 +1,6 @@
 import { Type, type Static } from "@sinclair/typebox";
 import type { TArray, TBoolean, TObject, TOptional, TString } from "@sinclair/typebox";
-import * as fs from "node:fs/promises";
+import { fs, getRuntime, type Runtime } from "../core/runtime.js";
 import type { BigIntStats, Stats, StatsFs } from "node:fs";
 import { requiredPaths } from "../core/aliases.js";
 import { fromErrno } from "../core/errors.js";
@@ -300,14 +300,20 @@ function terseFormat(
   ].join(" ");
 }
 
-let mountPoints: string[] | undefined;
+const mountPointCache: WeakMap<Runtime, Promise<string[]>> = new WeakMap<Runtime, Promise<string[]>>();
 
 /**
  * @param full -
  * @returns
  */
 async function mountPoint(full: string): Promise<string> {
-  mountPoints ??= await loadMountPoints();
+  const runtime: Runtime = getRuntime();
+  let pending: Promise<string[]> | undefined = mountPointCache.get(runtime);
+  if (pending === undefined) {
+    pending = loadMountPoints();
+    mountPointCache.set(runtime, pending);
+  }
+  const mountPoints: string[] = await pending;
   let best: string = "/";
   for (const point of mountPoints) {
     if (covers(full, point)) {

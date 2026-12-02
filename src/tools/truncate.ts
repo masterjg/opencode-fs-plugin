@@ -1,6 +1,7 @@
+import type { FileHandle } from "node:fs/promises";
 import { Type, type Static } from "@sinclair/typebox";
 import type { TArray, TBoolean, TObject, TOptional, TString } from "@sinclair/typebox";
-import * as fs from "node:fs/promises";
+import { fs } from "../core/runtime.js";
 import { constants } from "node:fs";
 import type { BigIntStats, Stats } from "node:fs";
 import { FsError, fromErrno } from "../core/errors.js";
@@ -142,7 +143,7 @@ async function lstatOptional(ctx: RunContext, full: string, requested: string): 
  */
 async function createTarget(ctx: RunContext, full: string, requested: string): Promise<FileStats> {
   try {
-    const handle: fs.FileHandle = await fs.open(full, "a");
+    const handle: FileHandle = await fs.open(full, "a");
     await handle.close();
     return await ctx.sandbox.lstat(full, requested);
   } catch (openError: unknown) {
@@ -159,7 +160,7 @@ async function createTarget(ctx: RunContext, full: string, requested: string): P
 async function applyTruncate(full: string, desired: number, noDereference: boolean): Promise<void> {
   try {
     if (noDereference) {
-      const handle: fs.FileHandle = await fs.open(full, constants.O_WRONLY | constants.O_NOFOLLOW);
+      const handle: FileHandle = await fs.open(full, constants.O_WRONLY | constants.O_NOFOLLOW);
       try {
         await handle.truncate(desired);
       } finally {

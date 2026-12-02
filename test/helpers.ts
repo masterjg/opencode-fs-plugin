@@ -4,9 +4,10 @@ import * as os from "node:os";
 import * as path from "node:path";
 import type { EnvFileSource } from "../src/core/env-file.js";
 import { PermissionGate, type PermissionAssertInput } from "../src/core/permissions.js";
+import { withRuntime, type Runtime } from "../src/core/runtime.js";
 import { parseSchema } from "../src/core/schema.js";
 import { type Sandbox } from "../src/core/sandbox.js";
-import type { ToolResult, ToolSpec } from "../src/core/types.js";
+import type { RunContext, ToolResult, ToolSpec } from "../src/core/types.js";
 
 /**
  * Returns whether `child` is `parent` or lives below it.
@@ -110,6 +111,8 @@ export interface RunSpecOptions {
   commandEnvVars?: Readonly<Record<string, string>>;
   /** Resolved env-file sources, as produced by the plugin option resolver. */
   commandEnvFiles?: readonly EnvFileSource[];
+  /** Runtime override for filesystem, environment, fetch and clock access. */
+  runtime?: Runtime;
 }
 
 export interface RunSpecResult<I> {
@@ -214,42 +217,45 @@ export async function runSpec<I>(
     options.grantNode !== false,
   );
   const defaults: RunDefaults = runDefaults(options);
-  const result: ToolResult = await spec.run(
-    {
-      sandbox,
-      permission: gate,
-      permissionFor: (action: string) : PermissionGate =>
-        new PermissionGate(
-          {
-            sessionID: "ses_test",
-            agent: "worker",
-            messageID: "msg_test",
-            id: "call_test",
-          },
-          action,
-          (full: string) : string => sandbox.resource(full),
-          async (request: PermissionAssertInput) : Promise<void> => {
-            requests.push(request);
-            if (denied(
-              options,
-              request.action,
-              request.resources,
-            )
-                ) {
-              throw new Error("permission denied by test");
-            }
-          },
-        ),
-      concurrency: defaults.concurrency,
-      signal: defaults.signal,
-      tmpdir: defaults.tmpdir,
-      commandPaths,
-      commandEnvVars: defaults.commandEnvVars,
-      commandEnvFiles: defaults.commandEnvFiles,
-    },
-    input,
-    defaults.stdin ?? {},
-  );
+  const context: RunContext = {
+    sandbox,
+    permission: gate,
+    permissionFor: (action: string) : PermissionGate =>
+      new PermissionGate(
+        {
+          sessionID: "ses_test",
+          agent: "worker",
+          messageID: "msg_test",
+          id: "call_test",
+        },
+        action,
+        (full: string) : string => sandbox.resource(full),
+        async (request: PermissionAssertInput) : Promise<void> => {
+          requests.push(request);
+          if (denied(
+            options,
+            request.action,
+            request.resources,
+          )
+              ) {
+            throw new Error("permission denied by test");
+          }
+        },
+      ),
+    concurrency: defaults.concurrency,
+    signal: defaults.signal,
+    tmpdir: defaults.tmpdir,
+    commandPaths,
+    commandEnvVars: defaults.commandEnvVars,
+    commandEnvFiles: defaults.commandEnvFiles,
+  };
+  /**
+   * Invokes the tool in the selected runtime.
+   *
+   * @returns
+   */
+  const invoke = (): Promise<ToolResult> => spec.run(context, input, defaults.stdin ?? {});
+  const result: ToolResult = options.runtime === undefined ? await invoke() : await withRuntime(options.runtime, invoke);
   return {
     input,
     result,

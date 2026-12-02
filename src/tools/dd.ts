@@ -1,6 +1,7 @@
+import type { FileReadResult } from "node:fs/promises";
 import { Type, type Static } from "@sinclair/typebox";
 import type { TBoolean, TInteger, TObject, TOptional, TString } from "@sinclair/typebox";
-import * as fs from "node:fs/promises";
+import { fs } from "../core/runtime.js";
 import { FsError, fromErrno } from "../core/errors.js";
 import {
   openOutput,
@@ -291,7 +292,7 @@ async function* fileChunks(full: string, block: number): AsyncGenerator<Buffer> 
     let position: number = 0;
     for (;;) {
       const buffer: Buffer<ArrayBuffer> = Buffer.alloc(block);
-      const { bytesRead }: fs.FileReadResult<Buffer<ArrayBuffer>> = await handle.read(
+      const { bytesRead }: FileReadResult<Buffer<ArrayBuffer>> = await handle.read(
         buffer,
         0,
         block,

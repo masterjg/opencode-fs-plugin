@@ -1,4 +1,4 @@
-import * as fs from "node:fs/promises";
+import { fs } from "./runtime.js";
 import * as path from "node:path";
 import type { ResolvedTarget } from "./sandbox.js";
 

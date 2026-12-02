@@ -1,6 +1,6 @@
 import { Type, type Static } from "@sinclair/typebox";
 import type { TLiteral, TObject, TOptional, TUnion } from "@sinclair/typebox";
-import * as fs from "node:fs/promises";
+import { fs } from "../core/runtime.js";
 import * as os from "node:os";
 import { lookupGroup, lookupUser } from "../core/fsutil.js";
 import { textResult, type ToolSpec } from "../core/types.js";

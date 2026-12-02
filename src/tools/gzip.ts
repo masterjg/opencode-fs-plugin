@@ -1,6 +1,6 @@
 import { Type, type Static } from "@sinclair/typebox";
 import type { TArray, TBoolean, TInteger, TObject, TOptional, TString } from "@sinclair/typebox";
-import * as fs from "node:fs/promises";
+import { fs } from "../core/runtime.js";
 import { gzip as gzipBuffer, gunzip as gunzipBuffer } from "node:zlib";
 import { promisify } from "node:util";
 import type { InputType, ZlibOptions } from "node:zlib";

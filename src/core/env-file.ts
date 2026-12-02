@@ -1,5 +1,5 @@
 import { constants as fsConstants } from "node:fs";
-import * as fs from "node:fs/promises";
+import { fs } from "./runtime.js";
 import type { FileHandle } from "node:fs/promises";
 import { TextDecoder } from "node:util";
 import type { Stats } from "node:fs";

@@ -1,6 +1,7 @@
+import type { FileReadResult } from "node:fs/promises";
 import { Type, type Static } from "@sinclair/typebox";
 import type { TArray, TBoolean, TObject, TOptional, TString } from "@sinclair/typebox";
-import * as fs from "node:fs/promises";
+import { fs } from "../core/runtime.js";
 import { fromErrno } from "../core/errors.js";
 import { detectFileType } from "../core/magic.js";
 import { mapLimit } from "../core/parallel.js";
@@ -64,7 +65,7 @@ async function readSample(full: string): Promise<Buffer> {
   try {
     handle = await fs.open(full, "r");
     const buffer: Buffer<ArrayBuffer> = Buffer.alloc(1024);
-    const { bytesRead }: fs.FileReadResult<Buffer<ArrayBuffer>> = await handle.read(
+    const { bytesRead }: FileReadResult<Buffer<ArrayBuffer>> = await handle.read(
       buffer,
       0,
       buffer.length,

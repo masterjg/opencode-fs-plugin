@@ -2,7 +2,7 @@ import { ZipFile as ZipWriter } from "yazl";
 import * as yauzl from "yauzl";
 import { Type, type Static } from "@sinclair/typebox";
 import type { TArray, TBoolean, TInteger, TLiteral, TObject, TOptional, TString, TUnion } from "@sinclair/typebox";
-import * as fs from "node:fs/promises";
+import { fs } from "../core/runtime.js";
 import * as path from "node:path";
 import type { Readable } from "node:stream";
 import type { BigIntStats, Stats } from "node:fs";

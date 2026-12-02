@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import * as fs from "node:fs/promises";
+import { fs } from "./runtime.js";
 import * as net from "node:net";
 import * as os from "node:os";
 import * as path from "node:path";

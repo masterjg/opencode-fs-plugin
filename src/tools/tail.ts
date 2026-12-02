@@ -1,7 +1,8 @@
+import type { FileHandle, FileReadResult } from "node:fs/promises";
 import { Type, type Static } from "@sinclair/typebox";
 import type { TArray, TBoolean, TInteger, TObject, TOptional, TString } from "@sinclair/typebox";
 import assert from "node:assert/strict";
-import * as fs from "node:fs/promises";
+import { fs } from "../core/runtime.js";
 import { collect, inputStream, readFiles } from "../core/stream.js";
 import { textResult, type ToolSpec } from "../core/types.js";
 import { FsError } from "../core/errors.js";
@@ -395,10 +396,10 @@ async function appendNew(full: string, size: number, options: FollowOptions, sta
  * @returns
  */
 async function readRange(full: string, start: number, length: number): Promise<Buffer> {
-  const handle: fs.FileHandle = await fs.open(full, "r");
+  const handle: FileHandle = await fs.open(full, "r");
   try {
     const buffer: Buffer<ArrayBuffer> = Buffer.alloc(Math.max(0, length));
-    const { bytesRead }: fs.FileReadResult<Buffer<ArrayBuffer>> = await handle.read(
+    const { bytesRead }: FileReadResult<Buffer<ArrayBuffer>> = await handle.read(
       buffer,
       0,
       buffer.length,

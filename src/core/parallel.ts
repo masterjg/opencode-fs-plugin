@@ -1,5 +1,6 @@
 import * as os from "node:os";
 import { FsError } from "./errors.js";
+import { getRuntime } from "./runtime.js";
 
 /**
  * Returns the configured or hardware concurrency limit.
@@ -7,7 +8,7 @@ import { FsError } from "./errors.js";
  * @returns
  */
 export function autoConcurrency(): number {
-  const raw: string | undefined = process.env.OPENCODE_FS_CONCURRENCY;
+  const raw: string | undefined = getRuntime().env.OPENCODE_FS_CONCURRENCY;
   if (raw !== undefined) {
     const parsed: number = Number(raw);
     if (Number.isInteger(parsed) && parsed > 0) return parsed;

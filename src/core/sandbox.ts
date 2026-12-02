@@ -1,5 +1,5 @@
 import type { Dirent } from "node:fs";
-import * as fs from "node:fs/promises";
+import { fs } from "./runtime.js";
 import * as path from "node:path";
 import { FsError, fromErrno, isMissing } from "./errors.js";
 
