@@ -1,5 +1,6 @@
 import { Type, type Static } from "@sinclair/typebox";
 import type { TArray, TBoolean, TObject, TOptional, TString } from "@sinclair/typebox";
+import { symlinkReferent } from "../core/fsutil.js";
 import { fs } from "../core/runtime.js";
 import * as path from "node:path";
 import type { BigIntStats, Stats } from "node:fs";
@@ -229,22 +230,6 @@ async function sourceStats(ctx: RunContext, target: ResolvedTarget, requested: s
   return dereference
     ? await ctx.sandbox.stat(target.full, requested)
     : await ctx.sandbox.lstat(target.full, requested);
-}
-
-/**
- * @param ctx -
- * @param requested -
- * @returns
- */
-async function symlinkReferent(ctx: RunContext, requested: string): Promise<Referent | undefined> {
-  try {
-    const followed: ResolvedTarget = await ctx.sandbox.resolveFollow(requested);
-    const referentStats: Stats | BigIntStats = await ctx.sandbox.stat(followed.full, requested);
-    return { dev: num(referentStats.dev), ino: num(referentStats.ino) };
-  } catch (error: unknown) {
-    if (!(error instanceof FsError) || error.code !== "not-found") throw error;
-    return undefined;
-  }
 }
 
 /**

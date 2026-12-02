@@ -2,6 +2,7 @@ import { Type, type Static } from "@sinclair/typebox";
 import type { TLiteral } from "@sinclair/typebox";
 import type { TBoolean, TInteger, TObject, TOptional, TRecord, TString, TUnion, TUnknown } from "@sinclair/typebox";
 import * as crypto from "node:crypto";
+import { timeoutMsField } from "../core/schema-fields.js";
 import { fs, getRuntime } from "../core/runtime.js";
 import * as path from "node:path";
 import { errorMessage, FsError, fromErrno } from "../core/errors.js";
@@ -57,13 +58,7 @@ const Schema: TObject<{ url: TString; method: TOptional<TUnion<TLiteral<"GET" | 
     maxBytes: Type.Optional(
       Type.Integer({ minimum: 1, description: "Maximum response body bytes. Default: unlimited." }),
     ),
-    timeoutMs: Type.Optional(
-      Type.Integer({
-        minimum: 100,
-        maximum: 600_000,
-        description: "Total request timeout. Default: 30000.",
-      }),
-    ),
+    timeoutMs: timeoutMsField("Total request timeout. Default: 30000."),
     failOnError: Type.Optional(
       Type.Boolean({ description: "Treat HTTP 4xx/5xx as an error. Default: true." }),
     ),

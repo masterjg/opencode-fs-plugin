@@ -4,7 +4,7 @@ import { FsError } from "../core/errors.js";
 import { inputStream } from "../core/stream.js";
 import { textResult, type ToolSpec } from "../core/types.js";
 import type { IO, RunContext, ToolResult } from "../core/types.js";
-import type { ResolvedTarget } from "../core/sandbox.js";
+import { resolveReadTargets as resolveTargets, type InputTarget as Target } from "../core/targets.js";
 
 const Schema: TObject<{ paths: TOptional<TArray<TString>>; numeric: TOptional<TBoolean>; generalNumeric: TOptional<TBoolean>; humanNumeric: TOptional<TBoolean>; version: TOptional<TBoolean>; reverse: TOptional<TBoolean>; unique: TOptional<TBoolean>; ignoreCase: TOptional<TBoolean>; dictionary: TOptional<TBoolean>; ignoreNonPrinting: TOptional<TBoolean>; ignoreLeadingBlanks: TOptional<TBoolean>; stable: TOptional<TBoolean>; check: TOptional<TBoolean>; checkQuiet: TOptional<TBoolean>; zeroTerminated: TOptional<TBoolean>; keys: TOptional<TArray<TString>>; field: TOptional<TInteger>; separator: TOptional<TString>; }> = Type.Object(
   {
@@ -35,12 +35,6 @@ const Schema: TObject<{ paths: TOptional<TArray<TString>>; numeric: TOptional<TB
 );
 
 type Input = Static<typeof Schema>;
-
-interface Target {
-  requested: string;
-  full: string;
-  target: ResolvedTarget;
-}
 
 export const sortTool: ToolSpec<Input> = {
   name: "sort",
@@ -80,27 +74,6 @@ export const sortTool: ToolSpec<Input> = {
     );
   },
 };
-
-/**
- * @param ctx -
- * @param paths -
- * @returns
- */
-async function resolveTargets(ctx: RunContext, paths: string[]): Promise<Target[]> {
-  const targets: Target[] = [];
-  for (const requested of paths) {
-    const target: ResolvedTarget = await ctx.sandbox.resolveFollow(requested);
-    targets.push({
-      requested,
-      full: target.full,
-      target,
-    });
-  }
-  if (targets.length > 0) {
-    await ctx.permission.assert(targets.map(({ target }: Target) : { target: ResolvedTarget; boundary: string; } => ({ target, boundary: target.full })));
-  }
-  return targets;
-}
 
 /**
  * @param stream -

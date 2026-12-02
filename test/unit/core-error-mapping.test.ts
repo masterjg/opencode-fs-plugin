@@ -121,6 +121,7 @@ aroundEach(async (runTest: () => Promise<void>) : Promise<void> => {
     randomBytes: (size: number): Buffer => Buffer.alloc(size),
     tmpdir: (): string => os.tmpdir(),
     homedir: (): string => os.homedir(),
+    umask: (): number => 0o022,
     faults: [],
     roots: [],
   };

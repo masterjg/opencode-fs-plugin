@@ -100,6 +100,11 @@ tests. Use `test/setup-runtime.ts` instead:
 command and procage suites do. Tests that need the real default runtime can
 capture `getRuntime()` at module scope, outside the per-test hook.
 
+Repetitive tool-invocation tests use the case tables in `test/cases.ts`
+(`defineToolCases` and `toolCase`) and the shared permission-gated runner in
+`test/gated.ts`. Keep each case on one line and register one table per suite;
+multiple small tables reproduce the same `it` boundary shape that jscpd flags.
+
 ## Validation and self-review
 
 CI (`.github/workflows/ci.yml`) runs Node 22, 24 and 26 on Ubuntu and is the

@@ -1,14 +1,13 @@
 import { describe, expect, it } from "vitest";
 import * as os from "node:os";
-import { Sandbox } from "../../src/core/sandbox.js";
+import { type Sandbox } from "../../src/core/sandbox.js";
 import { dateTool } from "../../src/tools/date.js";
 import { findmntTool } from "../../src/tools/findmnt.js";
 import { idTool } from "../../src/tools/id.js";
 import { mountpointTool } from "../../src/tools/mountpoint.js";
 import { unameTool } from "../../src/tools/uname.js";
 import { uptimeTool } from "../../src/tools/uptime.js";
-import { makeRoot, runSpec } from "../helpers.js";
-import { runtimeRoots } from "../setup-runtime.js";
+import { makeSandbox, runSpec } from "../helpers.js";
 
 /**
  * Creates an empty sandbox.
@@ -16,9 +15,7 @@ import { runtimeRoots } from "../setup-runtime.js";
  * @returns
  */
 async function setup(): Promise<{ root: string; sb: Sandbox; }> {
-  const root: string = await makeRoot("fs-batch1-system-");
-  runtimeRoots().push(root);
-  return { root, sb: await Sandbox.create(root) };
+  return makeSandbox("fs-batch1-system-");
 }
 
 describe("id, uname and uptime", () : void => {

@@ -16,7 +16,23 @@ export interface Runtime {
   readonly randomBytes: (size: number) => Buffer;
   readonly tmpdir: () => string;
   readonly homedir: () => string;
+  readonly umask: () => number;
 }
+
+/**
+ * Captures the process umask once. Node has no non-deprecated getter; only the
+ * setter overload reports the previous mask, so set a placeholder and restore
+ * it in the same synchronous turn.
+ *
+ * @returns The captured process umask.
+ */
+function captureUmask(): number {
+  const current: number = process.umask(0o022);
+  process.umask(current);
+  return current;
+}
+
+const PROCESS_UMASK: number = captureUmask();
 
 const defaultRuntime: Runtime = {
   fs: fsPromises,
@@ -30,6 +46,7 @@ const defaultRuntime: Runtime = {
   randomBytes: (size: number): Buffer => nodeRandomBytes(size),
   tmpdir: (): string => os.tmpdir(),
   homedir: (): string => os.homedir(),
+  umask: (): number => PROCESS_UMASK,
 };
 
 const storage: AsyncLocalStorage<Runtime> = new AsyncLocalStorage<Runtime>();

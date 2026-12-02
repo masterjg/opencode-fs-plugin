@@ -4,11 +4,10 @@ import * as fs from "node:fs/promises";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import * as path from "node:path";
 import type { FsError } from "../../src/core/errors.js";
-import { Sandbox } from "../../src/core/sandbox.js";
+import { type Sandbox } from "../../src/core/sandbox.js";
 import { curlTool } from "../../src/tools/curl.js";
 import { pipeTool } from "../../src/tools/pipe.js";
-import { makeRoot, runSpec } from "../helpers.js";
-import { runtimeRoots } from "../setup-runtime.js";
+import { makeSandbox, runSpec } from "../helpers.js";
 
 let server: Server;
 let base: string;
@@ -147,9 +146,7 @@ function route(request: IncomingMessage, response: ServerResponse): void {
  * @returns
  */
 async function setup(): Promise<{ root: string; sb: Sandbox; }> {
-  const root: string = await makeRoot("fs-curl-");
-  runtimeRoots().push(root);
-  return { root, sb: await Sandbox.create(root) };
+  return makeSandbox("fs-curl-");
 }
 
 /**

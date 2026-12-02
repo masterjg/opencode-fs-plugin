@@ -1,7 +1,9 @@
 import * as tar from "tar-stream";
+import { archiveModeField } from "../core/schema-fields.js";
 import picomatch from "picomatch";
 import { Type, type Static } from "@sinclair/typebox";
 import type { TArray, TBoolean, TInteger, TLiteral, TObject, TOptional, TString, TUnion } from "@sinclair/typebox";
+import { readToolInput, safeMemberPath } from "../core/archive-util.js";
 import { fs } from "../core/runtime.js";
 import * as path from "node:path";
 import { gzip as gzipBuffer, gunzip as gunzipBuffer } from "node:zlib";
@@ -37,17 +39,11 @@ const gunzipAsync: (buffer: InputType, options?: ZlibOptions) => Promise<Buffer>
 
 const Schema: TObject<{ mode: TUnion<[
   TLiteral<"create">,
-  TLiteral<"extract">,
   TLiteral<"list">,
+  TLiteral<"extract">,
 ]>; archive: TString; paths: TOptional<TArray<TString>>; directory: TOptional<TString>; gzip: TOptional<TBoolean>; stripComponents: TOptional<TInteger>; exclude: TOptional<TArray<TString>>; verbose: TOptional<TBoolean>; input: TOptional<TString>; member: TOptional<TString>; }> = Type.Object(
   {
-    mode: Type.Union([
-      Type.Literal("create"),
-      Type.Literal("extract"),
-      Type.Literal("list"),
-    ], {
-      description: "Tar operation (`-c`, `-x`, `-t`).",
-    }),
+    mode: archiveModeField("Tar operation (`-c`, `-x`, `-t`)."),
     archive: Type.String({ minLength: 1, description: "Archive path (`-f`)." }),
     paths: Type.Optional(Type.Array(Type.String({ minLength: 1 }), { description: "Members to create, or paths to list/extract." })),
     directory: Type.Optional(Type.String({ description: "Working directory (`-C`)." })),
@@ -174,8 +170,8 @@ async function createFromStream(ctx: RunContext, input: Input, io: IO, plan: Arc
   if (input.input === undefined && io.stdin === undefined) {
     throw new FsError("create requires paths, input, or stdin.", "invalid");
   }
-  const data: Buffer = await streamData(input, io);
-  const name: string | undefined = safeMember(input.member ?? "stdin", 0);
+  const data: Buffer = await readToolInput(input, io);
+  const name: string | undefined = safeMemberPath(input.member ?? "stdin", 0);
   if (name === undefined) throw new FsError("member must not be empty.", "invalid");
   await ctx.permission.assert([{ target: plan.archive, boundary: outputBoundary(plan.archive.full) }]);
   const pack: tar.Pack = tar.pack();
@@ -194,17 +190,6 @@ async function createFromStream(ctx: RunContext, input: Input, io: IO, plan: Arc
     archive: input.archive,
     members: [header.name],
   });
-}
-
-/**
- * @param input -
- * @param io -
- * @returns
- */
-async function streamData(input: Input, io: IO): Promise<Buffer> {
-  return io.stdin === undefined
-    ? Buffer.from(String(input.input), "utf8")
-    : await collect(io.stdin);
 }
 
 /**
@@ -447,7 +432,7 @@ async function planEntries(
   extract.end(buffer);
   for await (const entry of extract) {
     throwIfAborted(ctx.signal);
-    const name: string | undefined = safeMember(entry.header.name, input.stripComponents ?? 0);
+    const name: string | undefined = safeMemberPath(entry.header.name, input.stripComponents ?? 0);
     const data: Buffer = await collect(entry as AsyncIterable<Buffer>);
     if (name === undefined) continue;
     const kind: "file" | "directory" | "symlink" = entryKind(entry.header);
@@ -589,17 +574,4 @@ async function collectMembers(
       stats: entry.stats,
     });
   }
-}
-
-/**
- * @param name -
- * @param strip -
- * @returns
- */
-function safeMember(name: string, strip: number): string | undefined {
-  if (name.includes("\0") || path.isAbsolute(name)) throw new FsError(`Blocked archive path: ${name}`, "archive");
-  const parts: string[] = name.split("/").filter((part: string) : boolean => part.length > 0);
-  if (parts.includes("..")) throw new FsError(`Blocked archive path: ${name}`, "archive");
-  const stripped: string[] = parts.slice(strip);
-  return stripped.length === 0 ? undefined : stripped.join(path.sep);
 }

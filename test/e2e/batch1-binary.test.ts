@@ -1,225 +1,100 @@
-import { describe, expect, it } from "vitest";
+import { expect } from "vitest";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import { Sandbox } from "../../src/core/sandbox.js";
+import { type Sandbox } from "../../src/core/sandbox.js";
 import { base64Tool } from "../../src/tools/base64.js";
 import { fileTool } from "../../src/tools/file.js";
 import { odTool } from "../../src/tools/od.js";
 import { stringsTool } from "../../src/tools/strings.js";
-import { makeRoot, runSpec } from "../helpers.js";
-import { runtimeRoots } from "../setup-runtime.js";
+import { defineToolCases, toolCase } from "../cases.js";
+import { makeSandbox } from "../helpers.js";
 
 /**
  * Creates an empty sandbox.
  *
  * @returns
  */
-async function setup(): Promise<{ root: string; sb: Sandbox; }> {
-  const root: string = await makeRoot("fs-batch1-binary-");
-  runtimeRoots().push(root);
-  return { root, sb: await Sandbox.create(root) };
+async function setup(): Promise<{ root: string; sb: Sandbox }> {
+  return makeSandbox("fs-batch1-binary-");
 }
 
 /**
- * Wraps fixture data as a tool stdin stream.
+ * Writes the file-identification fixtures.
  *
- * @param data -
- * @returns
+ * @param root - Sandbox root.
  */
-const stdin: (data: Buffer | string) => { stdin: AsyncGenerator<Buffer<ArrayBufferLike>, void, unknown>; } = (data: Buffer | string): { stdin: AsyncGenerator<Buffer<ArrayBufferLike>, void, unknown>; } => ({
-  stdin: (async function* (): AsyncGenerator<Buffer<ArrayBufferLike>, void, unknown> {
-    yield typeof data === "string" ? Buffer.from(data) : data;
-  })(),
-});
+async function seedFormats(root: string): Promise<void> {
+  await fs.writeFile(path.join(root, "empty"), "");
+  await fs.writeFile(path.join(root, "ascii"), "hello\n");
+  await fs.writeFile(path.join(root, "utf8"), "héllo\n");
+  await fs.writeFile(path.join(root, "png"), Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d]));
+  await fs.writeFile(path.join(root, "elf"), Buffer.from([0x7f, 0x45, 0x4c, 0x46, 2]));
+  await fs.writeFile(path.join(root, "gzip"), Buffer.from([0x1f, 0x8b, 8]));
+  await fs.writeFile(path.join(root, "data"), Buffer.from([0, 1, 2, 0xff]));
+  await fs.writeFile(path.join(root, "invalid"), Buffer.from([0xff, 0xfe]));
+  const tar: Buffer = Buffer.alloc(300);
+  tar.write("ustar", 257, "latin1");
+  await fs.writeFile(path.join(root, "tar"), tar);
+}
 
-describe("file identification", () : void => {
-  it("detects common formats and text", async () : Promise<void> => {
-    const { root, sb }: { root: string; sb: Sandbox; } = await setup();
-    await fs.writeFile(path.join(root, "empty"), "");
-    await fs.writeFile(path.join(root, "ascii"), "hello\n");
-    await fs.writeFile(path.join(root, "utf8"), "héllo\n");
-    await fs.writeFile(path.join(root, "png"), Buffer.from([
-      0x89,
-      0x50,
-      0x4e,
-      0x47,
-      0x0d,
-    ]));
-    await fs.writeFile(path.join(root, "elf"), Buffer.from([
-      0x7f,
-      0x45,
-      0x4c,
-      0x46,
-      2,
-    ]));
-    await fs.writeFile(path.join(root, "gzip"), Buffer.from([
-      0x1f,
-      0x8b,
-      8,
-    ]));
-    await fs.writeFile(path.join(root, "data"), Buffer.from([
-      0,
-      1,
-      2,
-      0xff,
-    ]));
-    await fs.writeFile(path.join(root, "invalid"), Buffer.from([0xff, 0xfe]));
-    const tar: Buffer<ArrayBuffer> = Buffer.alloc(300);
-    tar.write(
-      "ustar",
-      257,
-      "latin1",
-    );
-    await fs.writeFile(path.join(root, "tar"), tar);
+const FORMATS: readonly string[] = ["empty", "ascii", "utf8", "png", "elf", "gzip", "data", "invalid", "tar"];
 
-    const result: RunSpecResult<{ mime?: boolean; paths: string[]; }> = await runSpec(
-      fileTool,
-      {
-        paths: [
-          "empty",
-          "ascii",
-          "utf8",
-          "png",
-          "elf",
-          "gzip",
-          "data",
-          "invalid",
-          "tar",
-        ],
-      },
-      sb,
-    );
-    const text: string = result.result.stdout.toString();
-    expect(text).toContain("empty: empty");
-    expect(text).toContain("ascii: ASCII text");
-    expect(text).toContain("utf8: UTF-8 Unicode text");
-    expect(text).toContain("png: PNG image data");
-    expect(text).toContain("elf: ELF executable");
-    expect(text).toContain("gzip: gzip compressed data");
-    expect(text).toContain("data: data");
-    expect(text).toContain("invalid: data");
-    expect(text).toContain("tar: POSIX tar archive");
+defineToolCases("file identification", setup, [
+  toolCase("detects common formats and text", fileTool, { paths: FORMATS }, {
+    before: async ({ root }) : Promise<void> => seedFormats(root),
+    check: (result) : void => {
+      const text: string = result.result.stdout.toString();
+      expect(text).toContain("empty: empty");
+      expect(text).toContain("ascii: ASCII text");
+      expect(text).toContain("utf8: UTF-8 Unicode text");
+      expect(text).toContain("png: PNG image data");
+      expect(text).toContain("elf: ELF executable");
+      expect(text).toContain("gzip: gzip compressed data");
+      expect(text).toContain("data: data");
+      expect(text).toContain("invalid: data");
+      expect(text).toContain("tar: POSIX tar archive");
+    },
+  }),
+  toolCase("prints MIME types", fileTool, { paths: ["png"], mime: true }, {
+    before: async ({ root }) : Promise<void> => seedFormats(root),
+    stdoutEquals: "png: image/png\n",
+  }),
+  toolCase("rejects a missing path", fileTool, { paths: ["missing"] }, "not-found"),
+  toolCase("rejects a directory", fileTool, { paths: ["."] }, "not-file"),
+]);
 
-    const mime: RunSpecResult<{ mime?: boolean; paths: string[]; }> = await runSpec(
-      fileTool,
-      { paths: ["png"], mime: true },
-      sb,
-    );
-    expect(mime.result.stdout.toString()).toBe("png: image/png\n");
-    await expect(runSpec(
-      fileTool,
-      { paths: ["missing"] },
-      sb,
-    ),
-    ).rejects.toMatchObject({ code: "not-found" });
-    await expect(runSpec(
-      fileTool,
-      { paths: ["."] },
-      sb,
-    ),
-    ).rejects.toMatchObject({ code: "not-file" });
-  });
-});
+defineToolCases("base64 encode and decode", setup, [
+  toolCase("encodes without wrapping", base64Tool, { wrap: 0 }, { stdin: "hello", stdoutEquals: "aGVsbG8=\n" }),
+  toolCase("wraps encoded output", base64Tool, { wrap: 4 }, { stdin: "hello", stdoutEquals: "aGVs\nbG8=\n" }),
+  toolCase("decodes", base64Tool, { decode: true }, { stdin: "aGVsbG8=\n", stdoutEquals: "hello" }),
+  toolCase("ignores garbage while decoding", base64Tool, { decode: true, ignoreGarbage: true }, { stdin: "aG Vs!bG8=", stdoutEquals: "hello" }),
+  toolCase("decodes binary", base64Tool, { decode: true }, {
+    stdin: Buffer.from([0, 1, 255]).toString("base64"),
+    check: (result) : void => {
+      expect([...result.result.stdout]).toEqual([0, 1, 255]);
+    },
+  }),
+  toolCase("rejects non-base64 characters", base64Tool, { decode: true }, { stdin: "!!!!", error: "invalid" }),
+  toolCase("rejects a truncated length", base64Tool, { decode: true }, { stdin: "a", error: "invalid" }),
+]);
 
-describe("base64 encode and decode", () : void => {
-  it("wraps, decodes, ignores garbage and rejects invalid input", async () : Promise<void> => {
-    const { sb }: { root: string; sb: Sandbox; } = await setup();
-    const plain: RunSpecResult<{ paths?: string[]; decode?: boolean; wrap?: number; ignoreGarbage?: boolean; }> = await runSpec(
-      base64Tool,
-      { wrap: 0 },
-      sb,
-      stdin("hello"),
-    );
-    expect(plain.result.stdout.toString()).toBe("aGVsbG8=\n");
-    const wrapped: RunSpecResult<{ paths?: string[]; decode?: boolean; wrap?: number; ignoreGarbage?: boolean; }> = await runSpec(
-      base64Tool,
-      { wrap: 4 },
-      sb,
-      stdin("hello"),
-    );
-    expect(wrapped.result.stdout.toString()).toBe("aGVs\nbG8=\n");
-    const decoded: RunSpecResult<{ paths?: string[]; decode?: boolean; wrap?: number; ignoreGarbage?: boolean; }> = await runSpec(
-      base64Tool,
-      { decode: true },
-      sb,
-      stdin("aGVsbG8=\n"),
-    );
-    expect(decoded.result.stdout.toString()).toBe("hello");
-    const garbage: RunSpecResult<{ paths?: string[]; decode?: boolean; wrap?: number; ignoreGarbage?: boolean; }> = await runSpec(
-      base64Tool,
-      { decode: true, ignoreGarbage: true },
-      sb,
-      stdin("aG Vs!bG8="),
-    );
-    expect(garbage.result.stdout.toString()).toBe("hello");
-    const binary: RunSpecResult<{ paths?: string[]; decode?: boolean; wrap?: number; ignoreGarbage?: boolean; }> = await runSpec(
-      base64Tool,
-      { decode: true },
-      sb,
-      stdin(Buffer.from([
-        0,
-        1,
-        255,
-      ]).toString("base64")),
-    );
-    expect([...binary.result.stdout]).toEqual([
-      0,
-      1,
-      255,
-    ]);
-    await expect(runSpec(
-      base64Tool,
-      { decode: true },
-      sb,
-      stdin("!!!!"),
-    ),
-    ).rejects.toMatchObject({ code: "invalid" });
-    await expect(runSpec(
-      base64Tool,
-      { decode: true },
-      sb,
-      stdin("a"),
-    ),
-    ).rejects.toMatchObject({ code: "invalid" });
-  });
-});
-
-describe("od and strings", () : void => {
-  it("dumps hex with offsets and filters printable runs", async () : Promise<void> => {
-    const { root, sb }: { root: string; sb: Sandbox; } = await setup();
-    await fs.writeFile(path.join(root, "data"), "hello\n");
-    const dump: RunSpecResult<{ length?: number; paths?: string[]; width?: number; offset?: number; }> = await runSpec(
-      odTool,
-      { paths: ["data"], width: 4 },
-      sb,
-    );
-    const text: string = dump.result.stdout.toString();
-    expect(text).toMatch(/00000000: 6865 6c6c\s+hell/);
-    expect(text).toContain("00000004: 6f0a");
-    const sliced: RunSpecResult<{ length?: number; paths?: string[]; width?: number; offset?: number; }> = await runSpec(
-      odTool,
-      {
-        paths: ["data"],
-        offset: 1,
-        length: 2,
-      },
-      sb,
-    );
-    expect(sliced.result.stdout.toString()).toContain("656c");
-
-    const strings: RunSpecResult<{ minLength?: number; paths?: string[]; }> = await runSpec(
-      stringsTool,
-      {},
-      sb,
-      stdin(Buffer.from("abc\0hello world\0xy")),
-    );
-    expect(strings.result.stdout.toString()).toBe("hello world\n");
-    const short: RunSpecResult<{ minLength?: number; paths?: string[]; }> = await runSpec(
-      stringsTool,
-      { minLength: 2 },
-      sb,
-      stdin("abc\0hello\0"),
-    );
-    expect(short.result.stdout.toString()).toBe("abc\nhello\n");
-  });
-});
+defineToolCases("od and strings", setup, [
+  toolCase("dumps hex with offsets", odTool, { paths: ["data"], width: 4 }, {
+    before: async ({ root }) : Promise<void> => {
+      await fs.writeFile(path.join(root, "data"), "hello\n");
+    },
+    check: (result) : void => {
+      const text: string = result.result.stdout.toString();
+      expect(text).toMatch(/00000000: 6865 6c6c\s+hell/);
+      expect(text).toContain("00000004: 6f0a");
+    },
+  }),
+  toolCase("slices the dump", odTool, { paths: ["data"], offset: 1, length: 2 }, {
+    before: async ({ root }) : Promise<void> => {
+      await fs.writeFile(path.join(root, "data"), "hello\n");
+    },
+    stdoutContains: "656c",
+  }),
+  toolCase("filters printable runs", stringsTool, {}, { stdin: "abc\0hello world\0xy", stdoutEquals: "hello world\n" }),
+  toolCase("honors the minimum run length", stringsTool, { minLength: 2 }, { stdin: "abc\0hello\0", stdoutEquals: "abc\nhello\n" }),
+]);

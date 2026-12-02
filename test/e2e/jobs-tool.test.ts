@@ -2,13 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import * as path from "node:path";
 import { JobManager } from "../../src/core/jobs.js";
 import plugin from "../../src/index.js";
-import {
-  makePluginHarness,
-  makeRoot,
-  makeToolContext,
-  pathExists,
-  type FakeEditor,
-} from "../helpers.js";
+import { makePluginHarness, makeRoot, makeToolContext, pathExists, type FakeEditor } from "../helpers.js";
 import { runtimeCleanups, runtimeRoots } from "../setup-runtime.js";
 
 /**

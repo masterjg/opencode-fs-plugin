@@ -1,7 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { expect } from "vitest";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import { Sandbox } from "../../src/core/sandbox.js";
 import { base64Tool } from "../../src/tools/base64.js";
 import { chownTool } from "../../src/tools/chown.js";
 import { cpioTool } from "../../src/tools/cpio.js";
@@ -20,246 +19,78 @@ import { splitTool } from "../../src/tools/split.js";
 import { stringsTool } from "../../src/tools/strings.js";
 import { syncTool } from "../../src/tools/sync.js";
 import { tacTool } from "../../src/tools/tac.js";
-import { makeRoot, runSpec } from "../helpers.js";
-import { runtimeRoots } from "../setup-runtime.js";
+import { type CaseContext, defineToolCases, toolCase } from "../cases.js";
+import { makeSandbox, runSpec } from "../helpers.js";
 
 /**
- * Creates an empty sandbox.
+ * Creates an empty sandbox for one case.
  *
- * @returns
+ * @returns The fixture context.
  */
-async function setup(): Promise<{ root: string; sb: Sandbox; }> {
-  const root: string = await makeRoot("fs-batch1-cov-");
-  runtimeRoots().push(root);
-  return { root, sb: await Sandbox.create(root) };
+async function setup(): Promise<CaseContext> {
+  return makeSandbox("fs-batch1-cov-");
 }
 
 /**
- * Wraps text as a tool stdin stream.
+ * Writes one fixture file below the sandbox root.
  *
- * @param text -
- * @returns
+ * @param root - Sandbox root.
+ * @param name - Relative file name.
+ * @param content - File content.
+ * @returns Nothing.
  */
-const stdin: (text: string) => { stdin: AsyncGenerator<Buffer<ArrayBuffer>, void, unknown>; } = (text: string): { stdin: AsyncGenerator<Buffer<ArrayBuffer>, void, unknown>; } => ({
-  stdin: (async function* (): AsyncGenerator<Buffer<ArrayBuffer>, void, unknown> {
-    yield Buffer.from(text);
-  })(),
-});
+async function writeFixture(root: string, name: string, content: string | Buffer): Promise<void> {
+  await fs.writeFile(path.join(root, name), content);
+}
 
-describe("path inputs for filters", () : void => {
-  it("reads files for tac, rev, nl, fold, shuf and strings", async () : Promise<void> => {
-    const { root, sb }: { root: string; sb: Sandbox; } = await setup();
-    await fs.writeFile(path.join(root, "a"), "aa\nbb\n");
-    await fs.writeFile(path.join(root, "bin"), Buffer.from("hello\0world"));
-    expect((await runSpec(
-      tacTool,
-      { paths: ["a"] },
-      sb,
-    )
-                  ).result.stdout.toString()).toBe("bb\naa\n");
-    expect((await runSpec(
-      revTool,
-      { paths: ["a"] },
-      sb,
-    )
-                  ).result.stdout.toString()).toBe("aa\nbb\n");
-    expect((await runSpec(
-      nlTool,
-      { paths: ["a"], width: 2 },
-      sb,
-    )
-                  ).result.stdout.toString()).toContain(" 1\taa");
-    expect((await runSpec(
-      foldTool,
-      { paths: ["a"], width: 1 },
-      sb,
-    )
-                  ).result.stdout.toString()).toBe("a\na\nb\nb\n");
-    const shuffled: RunSpecResult<{ paths?: string[]; headCount?: number; zeroTerminated?: boolean; }> = await runSpec(
-      shufTool,
-      { paths: ["a"] },
-      sb,
-    );
-    expect(shuffled.result.stdout.toString().trim().split("\n").sort()).toEqual(["aa", "bb"]);
-    const strings: RunSpecResult<{ minLength?: number; paths?: string[]; }> = await runSpec(
-      stringsTool,
-      { paths: ["bin"] },
-      sb,
-    );
-    expect(strings.result.stdout.toString()).toBe("hello\nworld\n");
-  });
+/**
+ * Writes the two files the paste cases read.
+ *
+ * @param context - Fixture context.
+ * @returns Nothing.
+ */
+async function pasteFixture({ root }: CaseContext): Promise<void> {
+  await writeFixture(root, "a", "a\n");
+  await writeFixture(root, "b", "b\n");
+}
 
-  it("encodes and decodes base64 files with the default wrap", async () : Promise<void> => {
-    const { root, sb }: { root: string; sb: Sandbox; } = await setup();
-    await fs.writeFile(path.join(root, "long"), "x".repeat(80));
-    const encoded: RunSpecResult<{ paths?: string[]; decode?: boolean; wrap?: number; ignoreGarbage?: boolean; }> = await runSpec(
-      base64Tool,
-      { paths: ["long"] },
-      sb,
-    );
-    expect(encoded.result.stdout.toString().split("\n").filter(Boolean)).toHaveLength(2);
-    await fs.writeFile(path.join(root, "b64"), "aGVsbG8=");
-    const decoded: RunSpecResult<{ paths?: string[]; decode?: boolean; wrap?: number; ignoreGarbage?: boolean; }> = await runSpec(
-      base64Tool,
-      { paths: ["b64"], decode: true },
-      sb,
-    );
-    expect(decoded.result.stdout.toString()).toBe("hello");
-  });
+/**
+ * Creates the archive the verbose cpio extraction case reads.
+ *
+ * @param context - Fixture context.
+ * @returns Nothing.
+ */
+async function cpioArchive({ root, sb }: CaseContext): Promise<void> {
+  await writeFixture(root, "seed", "x");
+  await runSpec(cpioTool, { mode: "create", archive: "a.cpio", input: "x", member: "m" }, sb);
+}
 
-  it("handles empty od output and default paste delimiters", async () : Promise<void> => {
-    const { root, sb }: { root: string; sb: Sandbox; } = await setup();
-    await fs.writeFile(path.join(root, "empty"), "");
-    const dump: RunSpecResult<{ length?: number; paths?: string[]; width?: number; offset?: number; }> = await runSpec(
-      odTool,
-      { paths: ["empty"] },
-      sb,
-    );
-    expect(dump.result.stdout.toString()).toBe("");
-    await fs.writeFile(path.join(root, "a"), "a\n");
-    await fs.writeFile(path.join(root, "b"), "b\n");
-    const pasted: RunSpecResult<{ paths?: string[]; delimiters?: string; serial?: boolean; }> = await runSpec(
-      pasteTool,
-      { paths: ["a", "b"] },
-      sb,
-    );
-    expect(pasted.result.stdout.toString()).toBe("a\tb\n");
-    const serial: RunSpecResult<{ paths?: string[]; delimiters?: string; serial?: boolean; }> = await runSpec(
-      pasteTool,
-      { paths: ["a", "b"], serial: true },
-      sb,
-    );
-    expect(serial.result.stdout.toString()).toBe("a\nb\n");
-  });
-});
+defineToolCases("path inputs for filters", setup, [
+  toolCase("reads files for tac, rev, nl, fold, shuf and strings: tac", tacTool, { paths: ["a"] }, { before: ({ root }) => writeFixture(root, "a", "aa\nbb\n"), stdoutEquals: "bb\naa\n" }),
+  toolCase("reads files for tac, rev, nl, fold, shuf and strings: rev", revTool, { paths: ["a"] }, { before: ({ root }) => writeFixture(root, "a", "aa\nbb\n"), stdoutEquals: "aa\nbb\n" }),
+  toolCase("reads files for tac, rev, nl, fold, shuf and strings: nl", nlTool, { paths: ["a"], width: 2 }, { before: ({ root }) => writeFixture(root, "a", "aa\nbb\n"), stdoutContains: " 1\taa" }),
+  toolCase("reads files for tac, rev, nl, fold, shuf and strings: fold", foldTool, { paths: ["a"], width: 1 }, { before: ({ root }) => writeFixture(root, "a", "aa\nbb\n"), stdoutEquals: "a\na\nb\nb\n" }),
+  toolCase("reads files for tac, rev, nl, fold, shuf and strings: shuf", shufTool, { paths: ["a"] }, { before: ({ root }) => writeFixture(root, "a", "aa\nbb\n"), check: (result) => expect(result.result.stdout.toString().trim().split("\n").sort()).toEqual(["aa", "bb"]) }),
+  toolCase("reads files for tac, rev, nl, fold, shuf and strings: strings", stringsTool, { paths: ["bin"] }, { before: ({ root }) => writeFixture(root, "bin", Buffer.from("hello\0world")), stdoutEquals: "hello\nworld\n" }),
+  toolCase("encodes and decodes base64 files with the default wrap: encode", base64Tool, { paths: ["long"] }, { before: ({ root }) => writeFixture(root, "long", "x".repeat(80)), check: (result) => expect(result.result.stdout.toString().split("\n").filter(Boolean)).toHaveLength(2) }),
+  toolCase("encodes and decodes base64 files with the default wrap: decode", base64Tool, { paths: ["b64"], decode: true }, { before: ({ root }) => writeFixture(root, "b64", "aGVsbG8="), stdoutEquals: "hello" }),
+  toolCase("handles empty od output and default paste delimiters: od empty", odTool, { paths: ["empty"] }, { before: ({ root }) => writeFixture(root, "empty", ""), stdoutEquals: "" }),
+  toolCase("handles empty od output and default paste delimiters: paste columns", pasteTool, { paths: ["a", "b"] }, { before: pasteFixture, stdoutEquals: "a\tb\n" }),
+  toolCase("handles empty od output and default paste delimiters: paste serial", pasteTool, { paths: ["a", "b"], serial: true }, { before: pasteFixture, stdoutEquals: "a\nb\n" }),
+]);
 
-describe("option and error branches", () : void => {
-  it("covers date styles, ps misses and chown non-directories", async () : Promise<void> => {
-    const { root, sb }: { root: string; sb: Sandbox; } = await setup();
-    const utcDate: RunSpecResult<{ value?: string; utc?: boolean; format?: "date" | "iso" | "unix" | "rfc"; }> = await runSpec(
-      dateTool,
-      {
-        value: "@0",
-        utc: true,
-        format: "date",
-      },
-      sb,
-    );
-    expect(utcDate.result.stdout.toString()).toContain("1970");
-    const localDate: RunSpecResult<{ value?: string; utc?: boolean; format?: "date" | "iso" | "unix" | "rfc"; }> = await runSpec(
-      dateTool,
-      { value: "@0", format: "date" },
-      sb,
-    );
-    expect(localDate.result.stdout.toString().length).toBeGreaterThan(0);
-    const missing: RunSpecResult<{ user?: string; command?: string; format?: "json" | "table"; noHeader?: boolean; limit?: number; pids?: number[]; sortBy?: "start" | "pid" | "rss"; }> = await runSpec(
-      psTool,
-      { command: "definitely-not-running-xyz" },
-      sb,
-    );
-    expect(missing.result.metadata.processes).toBe(0);
-
-    await fs.writeFile(path.join(root, "file"), "x");
-    const rec: RunSpecResult<{ recursive?: boolean; noDereference?: boolean; user?: string; uid?: number; group?: string; gid?: number; paths: string[]; }> = await runSpec(
-      chownTool,
-      {
-        paths: ["file"],
-        uid: process.getuid?.() ?? 0,
-        recursive: true,
-      },
-      sb,
-    );
-    expect(rec.result.metadata.changed).toBe(1);
-  });
-
-  it("covers mount, split and dd edge paths", async () : Promise<void> => {
-    const { root, sb }: { root: string; sb: Sandbox; } = await setup();
-    const mounted: RunSpecResult<{ quiet?: boolean; paths: string[]; }> = await runSpec(
-      mountpointTool,
-      { paths: ["/"], quiet: true },
-      sb,
-    );
-    expect(mounted.result.exitCode).toBe(0);
-    const fstype: RunSpecResult<{ paths?: string[]; fsType?: string; noHeader?: boolean; }> = await runSpec(
-      findmntTool,
-      { paths: ["/tmp"], noHeader: true },
-      sb,
-    );
-    expect(fstype.result.metadata.mounts).toBeGreaterThanOrEqual(0);
-
-    await fs.writeFile(path.join(root, "data"), "a\nb\n");
-    const defaultPrefix: RunSpecResult<{ numeric?: boolean; input?: string; bytes?: number; lines?: number; prefix?: string; suffixLength?: number; additionalSuffix?: string; }> = await runSpec(
-      splitTool,
-      { input: "data", lines: 1 },
-      sb,
-    );
-    expect(defaultPrefix.result.metadata.files).toEqual(["xaa", "xab"]);
-    const piped: RunSpecResult<{ numeric?: boolean; input?: string; bytes?: number; lines?: number; prefix?: string; suffixLength?: number; additionalSuffix?: string; }> = await runSpec(
-      splitTool,
-      { prefix: "p", lines: 1 },
-      sb,
-      stdin("1\n2\n"),
-    );
-    expect(piped.result.metadata.chunks).toBe(2);
-
-    const seek: RunSpecResult<{ input?: string; output?: string; blockSize?: number; count?: number; skip?: number; seek?: number; status?: boolean; }> = await runSpec(
-      ddTool,
-      {
-        input: "data",
-        blockSize: 2,
-        seek: 1,
-        count: 1,
-      },
-      sb,
-    );
-    expect(seek.result.stdout.subarray(0, 2)).toEqual(Buffer.alloc(2));
-    const beyond: RunSpecResult<{ input?: string; output?: string; blockSize?: number; count?: number; skip?: number; seek?: number; status?: boolean; }> = await runSpec(
-      ddTool,
-      {
-        input: "data",
-        blockSize: 4,
-        skip: 10,
-      },
-      sb,
-    );
-    expect(beyond.result.metadata.bytes).toBe(0);
-    await expect(runSpec(
-      ddTool,
-      { input: "missing" },
-      sb,
-    ),
-    ).rejects.toMatchObject({ code: "not-found" });
-  });
-
-  it("covers default sync and verbose cpio extraction", async () : Promise<void> => {
-    const { root, sb }: { root: string; sb: Sandbox; } = await setup();
-    await fs.writeFile(path.join(root, "seed"), "x");
-    const synced: RunSpecResult<{ paths?: string[]; }> = await runSpec(
-      syncTool,
-      {},
-      sb,
-    );
-    expect(synced.result.metadata.synced).toBe(1);
-    await runSpec(
-      cpioTool,
-      {
-        mode: "create",
-        archive: "a.cpio",
-        input: "x",
-        member: "m",
-      },
-      sb,
-    );
-    const verbose: RunSpecResult<{ directory?: string; paths?: string[]; members?: string[]; verbose?: boolean; input?: string; member?: string; mode: "list" | "create" | "extract"; archive: string; }> = await runSpec(
-      cpioTool,
-      {
-        mode: "extract",
-        archive: "a.cpio",
-        directory: "out",
-        verbose: true,
-      },
-      sb,
-    );
-    expect(verbose.result.stdout.toString()).toBe("m\n");
-  });
-});
+defineToolCases("option and error branches", setup, [
+  toolCase("covers date styles, ps misses and chown non-directories: utc date", dateTool, { value: "@0", utc: true, format: "date" }, { stdoutContains: "1970" }),
+  toolCase("covers date styles, ps misses and chown non-directories: local date", dateTool, { value: "@0", format: "date" }, { check: (result) => expect(result.result.stdout.toString().length).toBeGreaterThan(0) }),
+  toolCase("covers date styles, ps misses and chown non-directories: ps miss", psTool, { command: "definitely-not-running-xyz" }, { metadata: { processes: 0 } }),
+  toolCase("covers date styles, ps misses and chown non-directories: chown recursive", chownTool, { paths: ["file"], uid: process.getuid?.() ?? 0, recursive: true }, { before: ({ root }) => writeFixture(root, "file", "x"), metadata: { changed: 1 } }),
+  toolCase("covers mount, split and dd edge paths: mountpoint", mountpointTool, { paths: ["/"], quiet: true }, { exitCode: 0 }),
+  toolCase("covers mount, split and dd edge paths: findmnt", findmntTool, { paths: ["/tmp"], noHeader: true }, { check: (result) => expect(result.result.metadata.mounts).toBeGreaterThanOrEqual(0) }),
+  toolCase("covers mount, split and dd edge paths: split default prefix", splitTool, { input: "data", lines: 1 }, { before: ({ root }) => writeFixture(root, "data", "a\nb\n"), metadata: { files: ["xaa", "xab"] } }),
+  toolCase("covers mount, split and dd edge paths: split stdin", splitTool, { prefix: "p", lines: 1 }, { stdin: "1\n2\n", metadata: { chunks: 2 } }),
+  toolCase("covers mount, split and dd edge paths: dd seek", ddTool, { input: "data", blockSize: 2, seek: 1, count: 1 }, { before: ({ root }) => writeFixture(root, "data", "a\nb\n"), check: (result) => expect(result.result.stdout.subarray(0, 2)).toEqual(Buffer.alloc(2)) }),
+  toolCase("covers mount, split and dd edge paths: dd past end", ddTool, { input: "data", blockSize: 4, skip: 10 }, { before: ({ root }) => writeFixture(root, "data", "a\nb\n"), metadata: { bytes: 0 } }),
+  toolCase("covers mount, split and dd edge paths: dd missing input", ddTool, { input: "missing" }, "not-found"),
+  toolCase("covers default sync and verbose cpio extraction: sync", syncTool, {}, { before: ({ root }) => writeFixture(root, "seed", "x"), metadata: { synced: 1 } }),
+  toolCase("covers default sync and verbose cpio extraction: cpio verbose extract", cpioTool, { mode: "extract", archive: "a.cpio", directory: "out", verbose: true }, { before: cpioArchive, stdoutEquals: "m\n" }),
+]);

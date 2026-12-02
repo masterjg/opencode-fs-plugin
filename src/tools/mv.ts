@@ -1,5 +1,6 @@
 import { Type, type Static } from "@sinclair/typebox";
 import type { TArray, TBoolean, TObject, TOptional, TString } from "@sinclair/typebox";
+import { symlinkReferent } from "../core/fsutil.js";
 import { fs } from "../core/runtime.js";
 import * as path from "node:path";
 import type { BigIntStats, Stats } from "node:fs";
@@ -112,38 +113,10 @@ async function resolveSources(ctx: RunContext, requestedSources: string[]): Prom
       requested,
       target,
       stats,
-      referent: await symlinkReferent(
-        ctx,
-        requested,
-        stats,
-      ),
+      referent: await symlinkReferent(ctx, requested),
     });
   }
   return sources;
-}
-
-/**
- * Identify the referent of a source symlink.
- *
- * @param ctx - Run context.
- * @param requested - Requested source path.
- * @param stats - Source stats.
- * @returns Referent identity, if any.
- */
-async function symlinkReferent(
-  ctx: RunContext,
-  requested: string,
-  stats: Stats | BigIntStats,
-): Promise<{ dev: number; ino: number } | undefined> {
-  if (!stats.isSymbolicLink()) return undefined;
-  try {
-    const followed: ResolvedTarget = await ctx.sandbox.resolveFollow(requested);
-    const referentStats: Stats | BigIntStats = await ctx.sandbox.stat(followed.full, requested);
-    return { dev: num(referentStats.dev), ino: num(referentStats.ino) };
-  } catch (error: unknown) {
-    if (!(error instanceof FsError) || error.code !== "not-found") throw error;
-    return undefined;
-  }
 }
 
 /**

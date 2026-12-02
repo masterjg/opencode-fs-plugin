@@ -3,7 +3,7 @@ import type { TArray, TBoolean, TInteger, TObject, TOptional, TString } from "@s
 import { collect, inputStream, lines, singleChunk } from "../core/stream.js";
 import { textResult, type ToolSpec } from "../core/types.js";
 import type { IO, RunContext, ToolResult } from "../core/types.js";
-import type { ResolvedTarget } from "../core/sandbox.js";
+import { resolveReadTargets as resolveTargets, type InputTarget as Target } from "../core/targets.js";
 
 const Schema: TObject<{ paths: TOptional<TArray<TString>>; all: TOptional<TBoolean>; start: TOptional<TInteger>; width: TOptional<TInteger>; separator: TOptional<TString>; }> = Type.Object(
   {
@@ -36,38 +36,9 @@ export const nlTool: ToolSpec<Input> = {
   },
 };
 
-interface Target {
-  requested: string;
-  full: string;
-  target: ResolvedTarget;
-}
-
 interface NumberedText {
   text: string;
   count: number;
-}
-
-/**
- * Resolve the requested paths and assert access for all of them.
- *
- * @param ctx - Run context.
- * @param paths - Requested paths.
- * @returns Resolved targets.
- */
-async function resolveTargets(ctx: RunContext, paths: string[]): Promise<Target[]> {
-  const targets: Target[] = [];
-  for (const requested of paths) {
-    const target: ResolvedTarget = await ctx.sandbox.resolveFollow(requested);
-    targets.push({
-      requested,
-      full: target.full,
-      target,
-    });
-  }
-  if (targets.length > 0) {
-    await ctx.permission.assert(targets.map(({ target }: Target): { target: ResolvedTarget; boundary: string; } => ({ target, boundary: target.full })));
-  }
-  return targets;
 }
 
 /**

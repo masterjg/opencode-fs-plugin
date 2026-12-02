@@ -1,4 +1,5 @@
 import { Type, type Static } from "@sinclair/typebox";
+import { timeoutMsField } from "../core/schema-fields.js";
 import type { TArray, TInteger, TObject, TOptional, TRecord, TString, TUnknown } from "@sinclair/typebox";
 import { fs } from "../core/runtime.js";
 import * as path from "node:path";
@@ -218,13 +219,7 @@ const Schema: TObject<{ command: TString; args: TOptional<TArray<TString>>; cwd:
     args: Type.Optional(Type.Array(Type.String(), { description: "Arguments passed verbatim to the executable." })),
     cwd: Type.Optional(Type.String({ minLength: 1, description: "Working directory inside the project. Default: project root." })),
     stdin: Type.Optional(Type.String({ description: "Text for stdin when the tool is not used in a pipe." })),
-    timeoutMs: Type.Optional(
-      Type.Integer({
-        minimum: 100,
-        maximum: 600_000,
-        description: "Timeout in milliseconds. Default: 120000.",
-      }),
-    ),
+    timeoutMs: timeoutMsField("Timeout in milliseconds. Default: 120000."),
     envVars: Type.Optional(
       // The key pattern admits every string and values stay opaque, so TypeBox
       // cannot surface a malformed-key path or a bad-value detail; the shared

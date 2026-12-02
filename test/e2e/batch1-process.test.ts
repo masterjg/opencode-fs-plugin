@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { spawn, type ChildProcess } from "node:child_process";
-import { Sandbox } from "../../src/core/sandbox.js";
+import { type Sandbox } from "../../src/core/sandbox.js";
 import { killTool } from "../../src/tools/kill.js";
 import { pgrepTool } from "../../src/tools/pgrep.js";
 import { psTool } from "../../src/tools/ps.js";
-import { makeRoot, runSpec } from "../helpers.js";
-import { runtimeCleanups, runtimeRoots } from "../setup-runtime.js";
+import { makeSandbox, runSpec } from "../helpers.js";
+import { runtimeCleanups } from "../setup-runtime.js";
 
 /**
  * Creates an empty sandbox.
@@ -13,9 +13,7 @@ import { runtimeCleanups, runtimeRoots } from "../setup-runtime.js";
  * @returns
  */
 async function setup(): Promise<{ root: string; sb: Sandbox; }> {
-  const root: string = await makeRoot("fs-batch1-process-");
-  runtimeRoots().push(root);
-  return { root, sb: await Sandbox.create(root) };
+  return makeSandbox("fs-batch1-process-");
 }
 
 /**

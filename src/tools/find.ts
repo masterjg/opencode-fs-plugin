@@ -449,18 +449,27 @@ async function resolveId(value: string | undefined, kind: "user" | "group"): Pro
 }
 
 /**
+ * Loads a passwd/group style name-to-id map.
+ *
+ * @param file - Source file.
+ * @returns The parsed map.
+ */
+async function loadNameMap(file: string): Promise<Map<string, number>> {
+  const map = new Map<string, number>();
+  const text: string = await fs.readFile(file, "utf8").catch(() : string => "");
+  for (const line of text.split("\n")) {
+    const fields: string[] = line.split(":");
+    const nameField: string | undefined = fields[0];
+    if (fields.length > 2 && nameField !== undefined) map.set(nameField, Number(fields[2]));
+  }
+  return map;
+}
+
+/**
  * @returns
  */
 async function loadUserMap(): Promise<Map<string, number>> {
-  if (userMap !== undefined) return userMap;
-  userMap = new Map();
-  const text: string = await fs.readFile("/etc/passwd", "utf8").catch(() : string => "");
-  const lines: string[] = text.split("\n");
-  for (const line of lines) {
-    const fields: string[] = line.split(":");
-    const nameField: string | undefined = fields[0];
-    if (fields.length > 2 && nameField !== undefined) userMap.set(nameField, Number(fields[2]));
-  }
+  userMap ??= await loadNameMap("/etc/passwd");
   return userMap;
 }
 
@@ -468,14 +477,6 @@ async function loadUserMap(): Promise<Map<string, number>> {
  * @returns
  */
 async function loadGroupMap(): Promise<Map<string, number>> {
-  if (groupMap !== undefined) return groupMap;
-  groupMap = new Map();
-  const text: string = await fs.readFile("/etc/group", "utf8").catch(() : string => "");
-  const lines: string[] = text.split("\n");
-  for (const line of lines) {
-    const fields: string[] = line.split(":");
-    const nameField: string | undefined = fields[0];
-    if (fields.length > 2 && nameField !== undefined) groupMap.set(nameField, Number(fields[2]));
-  }
+  groupMap ??= await loadNameMap("/etc/group");
   return groupMap;
 }

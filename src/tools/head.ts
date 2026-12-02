@@ -4,7 +4,7 @@ import { collect, inputStream, lines, readFiles } from "../core/stream.js";
 import { FsError } from "../core/errors.js";
 import { textResult, type ToolSpec } from "../core/types.js";
 import type { IO, RunContext, ToolResult } from "../core/types.js";
-import type { ResolvedTarget } from "../core/sandbox.js";
+import { resolveReadTargets as resolveTargets, type InputTarget as Target } from "../core/targets.js";
 
 const Schema: TObject<{ paths: TOptional<TArray<TString>>; lines: TOptional<TInteger>; skip: TOptional<TInteger>; bytes: TOptional<TInteger>; quiet: TOptional<TBoolean>; verbose: TOptional<TBoolean>; }> = Type.Object(
   {
@@ -21,12 +21,6 @@ const Schema: TObject<{ paths: TOptional<TArray<TString>>; lines: TOptional<TInt
 );
 
 type Input = Static<typeof Schema>;
-
-interface Target {
-  requested: string;
-  full: string;
-  target: ResolvedTarget;
-}
 
 export const headTool: ToolSpec<Input> = {
   name: "head",
@@ -74,29 +68,6 @@ function assertCountOptions(input: { lines?: number; bytes?: number; skip?: numb
   if (input.skip !== undefined && input.bytes !== undefined) {
     throw new FsError("head skip applies to lines, not bytes.", "invalid");
   }
-}
-
-/**
- * Resolve the requested paths and assert read access for all of them.
- *
- * @param ctx - Run context.
- * @param paths - Requested paths.
- * @returns Resolved targets.
- */
-async function resolveTargets(ctx: RunContext, paths: string[]): Promise<Target[]> {
-  const targets: Target[] = [];
-  for (const requested of paths) {
-    const target: ResolvedTarget = await ctx.sandbox.resolveFollow(requested);
-    targets.push({
-      requested,
-      full: target.full,
-      target,
-    });
-  }
-  if (targets.length > 0) {
-    await ctx.permission.assert(targets.map(({ target }: Target): { target: ResolvedTarget; boundary: string; } => ({ target, boundary: target.full })));
-  }
-  return targets;
 }
 
 /**

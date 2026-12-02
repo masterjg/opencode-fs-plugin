@@ -5,7 +5,7 @@ import { codePoints } from "../core/format.js";
 import { inputStream, lines } from "../core/stream.js";
 import { textResult, type ToolSpec } from "../core/types.js";
 import type { IO, RunContext, ToolResult } from "../core/types.js";
-import type { ResolvedTarget } from "../core/sandbox.js";
+import { resolveReadTargets as resolveTargets, type InputTarget as CutTarget } from "../core/targets.js";
 
 const Schema: TObject<{ paths: TOptional<TArray<TString>>; fields: TOptional<TString>; characters: TOptional<TString>; bytes: TOptional<TString>; delimiter: TOptional<TString>; outputDelimiter: TOptional<TString>; complement: TOptional<TBoolean>; onlyDelimited: TOptional<TBoolean>; }> = Type.Object(
   {
@@ -25,12 +25,6 @@ type Input = Static<typeof Schema>;
 
 type CutMode = "fields" | "chars" | "bytes";
 
-interface CutTarget {
-  requested: string;
-  full: string;
-  target: ResolvedTarget;
-}
-
 export const cutTool: ToolSpec<Input> = {
   name: "cut",
   description:
@@ -43,7 +37,6 @@ export const cutTool: ToolSpec<Input> = {
     const { mode, spec }: { mode: CutMode; spec: string } = selectMode(input);
     const ranges: { start: number; end: number; }[] = parseRanges(spec);
     const targets: CutTarget[] = await resolveTargets(ctx, input.paths ?? []);
-    await assertCutTargets(ctx, targets);
 
     const output: string[] = [];
     const lineStream: AsyncIterable<{ text: string; newline: boolean; }> = lines(inputStream(targets.map((target: CutTarget) : string => target.full), io.stdin));
@@ -71,34 +64,6 @@ function selectMode(input: Input): { mode: CutMode; spec: string } {
   if (input.characters !== undefined) return { mode: "chars", spec: input.characters };
   if (input.bytes !== undefined) return { mode: "bytes", spec: input.bytes };
   throw new FsError("cut requires fields, characters, or bytes.", "invalid");
-}
-
-/**
- * @param ctx -
- * @param paths -
- * @returns
- */
-async function resolveTargets(ctx: RunContext, paths: string[]): Promise<CutTarget[]> {
-  const targets: CutTarget[] = [];
-  for (const requested of paths) {
-    const target: ResolvedTarget = await ctx.sandbox.resolveFollow(requested);
-    targets.push({
-      requested,
-      full: target.full,
-      target,
-    });
-  }
-  return targets;
-}
-
-/**
- * @param ctx -
- * @param targets -
- * @returns
- */
-async function assertCutTargets(ctx: RunContext, targets: CutTarget[]): Promise<void> {
-  if (targets.length === 0) return;
-  await ctx.permission.assert(targets.map(({ target }: CutTarget) : { target: ResolvedTarget; boundary: string; } => ({ target, boundary: target.full })));
 }
 
 /**

@@ -220,18 +220,40 @@ async function formatValues(
     o: String(num(stats.blksize)),
     m: await mountPoint(full),
     r: num(stats.rdev).toString(16),
-    x: stats.atime.toISOString(),
-    X: String(Math.floor(num(stats.atimeMs) / 1000)),
-    y: stats.mtime.toISOString(),
-    Y: String(Math.floor(num(stats.mtimeMs) / 1000)),
-    z: stats.ctime.toISOString(),
-    Z: String(Math.floor(num(stats.ctimeMs) / 1000)),
-    w: stats.birthtimeMs === 0 ? "-" : stats.birthtime.toISOString(),
-    W: String(Math.floor(num(stats.birthtimeMs) / 1000)),
+    ...timeValues("x", "X", stats.atime, num(stats.atimeMs)),
+    ...timeValues("y", "Y", stats.mtime, num(stats.mtimeMs)),
+    ...timeValues("z", "Z", stats.ctime, num(stats.ctimeMs)),
+    ...birthValues(stats),
     t: Math.floor(num(stats.rdev) / 256).toString(16),
     T: (num(stats.rdev) % 256).toString(16),
     C: "?",
     L: full,
+  };
+}
+
+/**
+ * Builds one ISO/epoch-seconds time key pair.
+ *
+ * @param isoKey - ISO key.
+ * @param secKey - Epoch-seconds key.
+ * @param date - Timestamp.
+ * @param ms - Milliseconds since the epoch.
+ * @returns The two time keys.
+ */
+function timeValues(isoKey: string, secKey: string, date: Date, ms: number): Record<string, string> {
+  return { [isoKey]: date.toISOString(), [secKey]: String(Math.floor(ms / 1000)) };
+}
+
+/**
+ * Builds the birth-time keys, where an unavailable time renders as a dash.
+ *
+ * @param stats - File stats.
+ * @returns The two birth-time keys.
+ */
+function birthValues(stats: FileStats): Record<string, string> {
+  return {
+    w: stats.birthtimeMs === 0 ? "-" : stats.birthtime.toISOString(),
+    W: String(Math.floor(num(stats.birthtimeMs) / 1000)),
   };
 }
 

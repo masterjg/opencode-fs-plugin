@@ -4,7 +4,7 @@ import { codePoints } from "../core/format.js";
 import { collect, inputStream, lines, singleChunk } from "../core/stream.js";
 import { textResult, type ToolSpec } from "../core/types.js";
 import type { IO, RunContext, ToolResult } from "../core/types.js";
-import type { ResolvedTarget } from "../core/sandbox.js";
+import { resolveReadTargets as resolveTargets, type InputTarget } from "../core/targets.js";
 
 const Schema: TObject<{ paths: TOptional<TArray<TString>>; }> = Type.Object(
   {
@@ -22,20 +22,8 @@ export const revTool: ToolSpec<Input> = {
   pipeable: "source",
   mutates: false,
   async run(ctx: RunContext, input: { paths?: string[]; }, io: IO) : Promise<ToolResult> {
-    const targets: { requested: string; full: string; target: ResolvedTarget }[] = [];
-    const requestedPaths: string[] = input.paths ?? [];
-    for (const requested of requestedPaths) {
-      const target: ResolvedTarget = await ctx.sandbox.resolveFollow(requested);
-      targets.push({
-        requested,
-        full: target.full,
-        target,
-      });
-    }
-    if (targets.length > 0) {
-      await ctx.permission.assert(targets.map(({ target }: { requested: string; full: string; target: ResolvedTarget; }) : { target: ResolvedTarget; boundary: string; } => ({ target, boundary: target.full })));
-    }
-    const data: Buffer = await collect(inputStream(targets.map((target: { requested: string; full: string; target: ResolvedTarget; }) : string => target.full), io.stdin));
+    const targets: InputTarget[] = await resolveTargets(ctx, input.paths ?? []);
+    const data: Buffer = await collect(inputStream(targets.map((target: InputTarget) : string => target.full), io.stdin));
     const output: string[] = [];
     const lineStream: AsyncIterable<{ text: string; newline: boolean; }> = lines(singleChunk(data));
     for await (const line of lineStream) {

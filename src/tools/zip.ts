@@ -1,7 +1,9 @@
+import { pathExists } from "../core/fsutil.js";
 import { ZipFile as ZipWriter } from "yazl";
 import * as yauzl from "yauzl";
 import { Type, type Static } from "@sinclair/typebox";
 import type { TArray, TBoolean, TInteger, TLiteral, TObject, TOptional, TString, TUnion } from "@sinclair/typebox";
+import { readToolInput, safeMemberPath } from "../core/archive-util.js";
 import { fs } from "../core/runtime.js";
 import * as path from "node:path";
 import type { Readable } from "node:stream";
@@ -118,8 +120,8 @@ async function createFromStream(ctx: RunContext, input: ZipInput, io: IO, archiv
   if (input.input === undefined && io.stdin === undefined) {
     throw new FsError("create requires paths, input, or stdin.", "invalid");
   }
-  const data: Buffer = await streamData(input, io);
-  const name: string | undefined = safeName(input.member ?? "stdin");
+  const data: Buffer = await readToolInput(input, io);
+  const name: string | undefined = safeMemberPath(input.member ?? "stdin");
   if (name === undefined) throw new FsError("member must not be empty.", "invalid");
   await ctx.permission.assert([{ target: archive, boundary: outputBoundary(archive.full) }]);
   const writer: ZipWriter = new ZipWriter();
@@ -144,17 +146,6 @@ async function createFromStream(ctx: RunContext, input: ZipInput, io: IO, archiv
     ctx.signal,
   );
   return textResult("", { archive: input.archive, members: 1 });
-}
-
-/**
- * @param input -
- * @param io -
- * @returns
- */
-async function streamData(input: ZipInput, io: IO): Promise<Buffer> {
-  return io.stdin === undefined
-    ? Buffer.from(String(input.input), "utf8")
-    : await collect(io.stdin);
 }
 
 /**
@@ -386,7 +377,7 @@ async function planEntries(
   const plannedPaths: Set<string> = new Set<string>();
   for (const entry of zip.entries) {
     throwIfAborted(ctx.signal);
-    const name: string | undefined = safeName(entry.fileName);
+    const name: string | undefined = safeMemberPath(entry.fileName);
     if (name === undefined) continue;
     const kind: EntryKind = entryKind(entry);
     const mode: number = entryMode(entry, kind);
@@ -457,8 +448,8 @@ function entryMode(entry: yauzl.Entry, kind: EntryKind): number {
  * @returns
  */
 async function shouldSkip(input: UnzipInput, full: string, plannedPaths: Set<string>): Promise<boolean> {
-  if (input.noOverwrite === true && (plannedPaths.has(full) || (await exists(full)))) return true;
-  if (input.overwrite !== true && (await exists(full))) {
+  if (input.noOverwrite === true && (plannedPaths.has(full) || (await pathExists(full)))) return true;
+  if (input.overwrite !== true && (await pathExists(full))) {
     throw new FsError(`File exists: "${full}"`, "exists");
   }
   return false;
@@ -603,28 +594,4 @@ async function openEntry(file: yauzl.ZipFile, entry: yauzl.Entry): Promise<Async
       resolve(stream as AsyncIterable<Buffer>);
     });
   });
-}
-
-/**
- * @param name -
- * @returns
- */
-function safeName(name: string): string | undefined {
-  if (name.includes("\0") || path.isAbsolute(name)) throw new FsError(`Blocked archive path: ${name}`, "archive");
-  const parts: string[] = name.split("/").filter((part: string) : boolean => part.length > 0);
-  if (parts.includes("..")) throw new FsError(`Blocked archive path: ${name}`, "archive");
-  return parts.length === 0 ? undefined : parts.join(path.sep);
-}
-
-/**
- * @param target -
- * @returns
- */
-async function exists(target: string): Promise<boolean> {
-  try {
-    await fs.lstat(target);
-    return true;
-  } catch {
-    return false;
-  }
 }

@@ -12,6 +12,7 @@ describe("default runtime", () : void => {
     expect(defaults.randomBytes(4)).toHaveLength(4);
     expect(defaults.tmpdir()).toBe(os.tmpdir());
     expect(defaults.homedir()).toBe(os.homedir());
+    expect(defaults.umask()).toBeGreaterThanOrEqual(0);
     expect(defaults.now()).toBeGreaterThan(0);
     const response: Response = await defaults.fetch("data:text/plain,ok");
     expect(await response.text()).toBe("ok");

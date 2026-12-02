@@ -3,6 +3,7 @@ import { Plugin } from "@opencode/plugin";
 import type { ToolContext, ToolEditor } from "@opencode/plugin/promise/tool";
 import type { TBoolean, TInteger, TObject, TOptional, TString } from "@sinclair/typebox";
 import { FsError } from "./core/errors.js";
+import { timeoutMsField } from "./core/schema-fields.js";
 import { renderError, renderResult, type RenderedResult } from "./core/format.js";
 import { JobManager } from "./core/jobs.js";
 import {
@@ -83,71 +84,30 @@ import type { JobStatus, JobWait } from "./core/jobs.js";
 
 type AnyTool = ToolSpec<never>;
 
+const ARCHIVE_TOOLS: readonly AnyTool[] = [arTool, cpioTool, gunzipTool, gzipTool, tarTool, unzipTool, zipTool];
+const TEXT_TOOLS: readonly AnyTool[] = [base64Tool, catTool, commTool, cutTool, ddTool, diffTool, foldTool, grepTool];
+const FORMAT_TOOLS: readonly AnyTool[] = [headTool, nlTool, odTool, pasteTool, revTool, sedTool];
+const RECORD_TOOLS: readonly AnyTool[] = [shufTool, sortTool, splitTool, stringsTool, tacTool, tailTool];
+const FILTER_TOOLS: readonly AnyTool[] = [trTool, uniqTool, wcTool, teeTool, truncateTool, touchTool];
+const FILE_TOOLS: readonly AnyTool[] = [chmodTool, chownTool, cpTool, fileTool, hashTool, lnTool];
+const DIR_TOOLS: readonly AnyTool[] = [lsTool, mkdirTool, mktempTool, mountpointTool, mvTool, readlinkTool];
+const REMOVE_TOOLS: readonly AnyTool[] = [rmTool, rmdirTool, statTool, syncTool, trashTool];
+const SYSTEM_TOOLS: readonly AnyTool[] = [dateTool, dfTool, duTool, findTool, findmntTool, idTool];
+const PROCESS_TOOLS: readonly AnyTool[] = [killTool, pgrepTool, psTool, unameTool, uptimeTool];
+const ACTION_TOOLS: readonly AnyTool[] = [commandTool, curlTool, pipeTool];
+
 const TOOLS: readonly AnyTool[] = [
-  arTool,
-  base64Tool,
-  catTool,
-  chmodTool,
-  chownTool,
-  commTool,
-  commandTool,
-  cpTool,
-  cpioTool,
-  curlTool,
-  cutTool,
-  dateTool,
-  ddTool,
-  dfTool,
-  diffTool,
-  duTool,
-  fileTool,
-  findTool,
-  findmntTool,
-  foldTool,
-  grepTool,
-  gunzipTool,
-  gzipTool,
-  hashTool,
-  headTool,
-  idTool,
-  killTool,
-  lnTool,
-  lsTool,
-  mkdirTool,
-  mktempTool,
-  mountpointTool,
-  mvTool,
-  nlTool,
-  odTool,
-  pasteTool,
-  pgrepTool,
-  pipeTool,
-  psTool,
-  readlinkTool,
-  revTool,
-  rmTool,
-  rmdirTool,
-  sedTool,
-  shufTool,
-  sortTool,
-  splitTool,
-  statTool,
-  stringsTool,
-  syncTool,
-  tacTool,
-  tailTool,
-  tarTool,
-  teeTool,
-  touchTool,
-  trTool,
-  trashTool,
-  truncateTool,
-  unameTool,
-  uniqTool,
-  unzipTool,
-  uptimeTool,
-  wcTool,
-  zipTool,
+  ...ARCHIVE_TOOLS,
+  ...TEXT_TOOLS,
+  ...FORMAT_TOOLS,
+  ...RECORD_TOOLS,
+  ...FILTER_TOOLS,
+  ...FILE_TOOLS,
+  ...DIR_TOOLS,
+  ...REMOVE_TOOLS,
+  ...SYSTEM_TOOLS,
+  ...PROCESS_TOOLS,
+  ...ACTION_TOOLS,
 ];
 
 /**
@@ -177,13 +137,7 @@ const JOB_SCHEMA: TObject<{ id: TOptional<TString>; wait: TOptional<TBoolean>; c
     wait: Type.Optional(Type.Boolean({ description: "Wait for the job to finish." })),
     cancel: Type.Optional(Type.Boolean({ description: "Abort a running job." })),
     list: Type.Optional(Type.Boolean({ description: "List all jobs, newest first." })),
-    timeoutMs: Type.Optional(
-      Type.Integer({
-        minimum: 1,
-        maximum: 600000,
-        description: "Maximum wait in milliseconds. Default 600000.",
-      }),
-    ),
+    timeoutMs: timeoutMsField("Maximum wait in milliseconds. Default 600000.", 1),
   },
   { additionalProperties: false },
 );

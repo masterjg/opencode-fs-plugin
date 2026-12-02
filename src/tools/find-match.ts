@@ -43,25 +43,20 @@ interface FindInput {
 
 type EntryStats = Awaited<ReturnType<typeof fs.lstat>>;
 
+const FS_EXT: readonly (readonly [number, string])[] = [[0xef53, "ext4"], [0x58465342, "xfs"], [0x9123683e, "btrfs"]];
+const FS_NET: readonly (readonly [number, string])[] = [[0x6969, "nfs"], [0xff534d42, "cifs"], [0xfe534d42, "smb2"]];
+const FS_VIRTUAL: readonly (readonly [number, string])[] = [[0x01021994, "tmpfs"], [0x794c7630, "overlay"], [0x65735546, "fuse"]];
+const FS_PROC: readonly (readonly [number, string])[] = [[0x9fa0, "proc"], [0x62656572, "sysfs"], [0x1cd1, "devtmpfs"]];
+const FS_OTHER: readonly (readonly [number, string])[] = [[0x01021997, "9p"], [0x858458f6, "ramfs"], [0x73717368, "squashfs"]];
+const FS_MORE: readonly (readonly [number, string])[] = [[0x2fc12fc1, "zfs"], [0x4d44, "vfat"], [0x2011bab0, "exfat"]];
+
 const FS_TYPES: Map<number, string> = new Map<number, string>([
-  [0xef53, "ext4"],
-  [0x01021994, "tmpfs"],
-  [0x794c7630, "overlay"],
-  [0x58465342, "xfs"],
-  [0x9123683e, "btrfs"],
-  [0x6969, "nfs"],
-  [0xff534d42, "cifs"],
-  [0xfe534d42, "smb2"],
-  [0x65735546, "fuse"],
-  [0x01021997, "9p"],
-  [0x858458f6, "ramfs"],
-  [0x9fa0, "proc"],
-  [0x62656572, "sysfs"],
-  [0x1cd1, "devtmpfs"],
-  [0x73717368, "squashfs"],
-  [0x2fc12fc1, "zfs"],
-  [0x4d44, "vfat"],
-  [0x2011bab0, "exfat"],
+  ...FS_EXT,
+  ...FS_NET,
+  ...FS_VIRTUAL,
+  ...FS_PROC,
+  ...FS_OTHER,
+  ...FS_MORE,
 ]);
 
 const TIME_FIELDS: { readonly a: "atimeMs"; readonly c: "ctimeMs"; readonly m: "mtimeMs"; readonly B: "birthtimeMs"; } = {

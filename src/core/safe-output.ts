@@ -1,26 +1,11 @@
 import type { FileHandle } from "node:fs/promises";
-import { fs } from "./runtime.js";
+import { fs, getRuntime } from "./runtime.js";
 import * as path from "node:path";
 import { constants } from "node:fs";
 import type { Stats } from "node:fs";
 import { FsError, errnoCode, fromErrno, isMissing } from "./errors.js";
 import type { PermissionGate } from "./permissions.js";
 import type { ResolvedTarget, Sandbox } from "./sandbox.js";
-
-/**
- * Captures the process umask once at startup. Node has no non-deprecated
- * getter; only the setter overload reports the previous mask, so set a
- * placeholder and restore it in the same synchronous turn.
- *
- * @returns
- */
-function captureUmask(): number {
-  const current: number = process.umask(0o022);
-  process.umask(current);
-  return current;
-}
-
-const PROCESS_UMASK: number = captureUmask();
 
 /**
  * Resolve the path a following write actually reaches. Existing final
@@ -234,7 +219,7 @@ export type ArchiveEntryKind = "file" | "directory" | "symlink";
  * @param umask -
  * @returns
  */
-export function safeMode(mode: number, umask: number = PROCESS_UMASK): number {
+export function safeMode(mode: number, umask: number = getRuntime().umask()): number {
   return (mode & 0o777) & ~umask;
 }
 
@@ -244,7 +229,7 @@ export function safeMode(mode: number, umask: number = PROCESS_UMASK): number {
  * @param umask -
  * @returns
  */
-export function safeDirectoryMode(mode: number, umask: number = PROCESS_UMASK): number {
+export function safeDirectoryMode(mode: number, umask: number = getRuntime().umask()): number {
   return (mode & 0o1000) | ((mode & 0o777) & ~umask);
 }
 

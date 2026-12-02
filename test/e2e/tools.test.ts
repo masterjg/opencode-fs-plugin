@@ -2,11 +2,11 @@ import { describe, expect, it } from "vitest";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
 import { FsError } from "../../src/core/errors.js";
-import { Sandbox } from "../../src/core/sandbox.js";
+import { type Sandbox } from "../../src/core/sandbox.js";
 import { mkdirTool } from "../../src/tools/mkdir.js";
 import { rmdirTool } from "../../src/tools/rmdir.js";
 import { rmTool } from "../../src/tools/rm.js";
-import { makeRoot, pathExists, runSpec } from "../helpers.js";
+import { makeSandbox, makeRoot, pathExists, runSpec } from "../helpers.js";
 import { runtimeRoots } from "../setup-runtime.js";
 
 /**
@@ -15,9 +15,7 @@ import { runtimeRoots } from "../setup-runtime.js";
  * @returns
  */
 async function setup(): Promise<{ root: string; sb: Sandbox }> {
-  const root: string = await makeRoot();
-  runtimeRoots().push(root);
-  return { root, sb: await Sandbox.create(root) };
+  return makeSandbox();
 }
 
 describe("mkdir", () : void => {

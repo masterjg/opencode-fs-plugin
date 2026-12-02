@@ -6,8 +6,9 @@ import type { EnvFileSource } from "../src/core/env-file.js";
 import { PermissionGate, type PermissionAssertInput } from "../src/core/permissions.js";
 import { withRuntime, type Runtime } from "../src/core/runtime.js";
 import { parseSchema } from "../src/core/schema.js";
-import { type Sandbox } from "../src/core/sandbox.js";
+import { Sandbox } from "../src/core/sandbox.js";
 import type { RunContext, ToolResult, ToolSpec } from "../src/core/types.js";
+import { runtimeRoots } from "./setup-runtime.js";
 
 /**
  * Returns whether `child` is `parent` or lives below it.
@@ -131,6 +132,18 @@ export interface RunSpecResult<I> {
  */
 export async function makeRoot(prefix: string = "fs-plugin-test-"): Promise<string> {
   return fs.mkdtemp(path.join(os.tmpdir(), prefix));
+}
+
+/**
+ * Creates a sandbox with a temporary root registered for teardown.
+ *
+ * @param prefix - Temporary directory prefix.
+ * @returns The sandbox and its root.
+ */
+export async function makeSandbox(prefix: string = "fs-plugin-test-"): Promise<{ root: string; sb: Sandbox }> {
+  const root: string = await makeRoot(prefix);
+  runtimeRoots().push(root);
+  return { root, sb: await Sandbox.create(root) };
 }
 
 /**

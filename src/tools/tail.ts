@@ -1,4 +1,5 @@
 import type { FileHandle, FileReadResult } from "node:fs/promises";
+import { timeoutMsField } from "../core/schema-fields.js";
 import { Type, type Static } from "@sinclair/typebox";
 import type { TArray, TBoolean, TInteger, TObject, TOptional, TString } from "@sinclair/typebox";
 import assert from "node:assert/strict";
@@ -18,13 +19,7 @@ const Schema: TObject<{ paths: TOptional<TArray<TString>>; lines: TOptional<TInt
     quiet: Type.Optional(Type.Boolean({ description: "Never print file headers (`-q`)." })),
     verbose: Type.Optional(Type.Boolean({ description: "Always print file headers (`-v`)." })),
     follow: Type.Optional(Type.Boolean({ description: "Follow appended data for a bounded interval (`-f`)." })),
-    timeoutMs: Type.Optional(
-      Type.Integer({
-        minimum: 100,
-        maximum: 600_000,
-        description: "Follow duration. Default: 10000.",
-      }),
-    ),
+    timeoutMs: timeoutMsField("Follow duration. Default: 10000."),
     intervalMs: Type.Optional(
       Type.Integer({
         minimum: 50,

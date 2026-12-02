@@ -88,6 +88,26 @@ async function realpath(node: string): Promise<string> {
  * Outside targets are not rejected here; callers gate them with the
  * external_directory permission, exactly like OpenCode's built-ins.
  */
+/**
+ * Runs one stats syscall and maps a missing target to a stable code.
+ *
+ * @param call - Stats call.
+ * @param full - Canonical path.
+ * @param label - Original requested path.
+ * @returns Stats.
+ */
+async function readStats<T>(call: (target: string) => Promise<T>, full: string, label: string): Promise<T> {
+  try {
+    return await call(full);
+  } catch (error: unknown) {
+    if (isMissing(error)) throw new FsError(`Not found: "${label}"`, "not-found");
+    throw fromErrno(error, "access");
+  }
+}
+
+/**
+ *
+ */
 export class Sandbox {
   readonly root: string;
   readonly lexicalRoot: string;
@@ -291,12 +311,7 @@ export class Sandbox {
    * @returns
    */
   async lstat(full: string, label: string = full): Promise<Awaited<ReturnType<typeof fs.lstat>>> {
-    try {
-      return await fs.lstat(full);
-    } catch (error: unknown) {
-      if (isMissing(error)) throw new FsError(`Not found: "${label}"`, "not-found");
-      throw fromErrno(error, "access");
-    }
+    return readStats(fs.lstat, full, label);
   }
 
   /**
@@ -306,12 +321,7 @@ export class Sandbox {
    * @returns
    */
   async stat(full: string, label: string = full): Promise<Awaited<ReturnType<typeof fs.stat>>> {
-    try {
-      return await fs.stat(full);
-    } catch (error: unknown) {
-      if (isMissing(error)) throw new FsError(`Not found: "${label}"`, "not-found");
-      throw fromErrno(error, "access");
-    }
+    return readStats(fs.stat, full, label);
   }
 
   /**

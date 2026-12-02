@@ -1,6 +1,6 @@
-import type { FileHandle } from "node:fs/promises";
 import { Type, type Static } from "@sinclair/typebox";
 import type { TArray, TBoolean, TObject, TOptional, TString } from "@sinclair/typebox";
+import { createFileTarget, sandboxLstatOptional, referenceStats } from "../core/fsutil.js";
 import { fs } from "../core/runtime.js";
 import type { BigIntStats, Stats } from "node:fs";
 import { FsError, fromErrno } from "../core/errors.js";
@@ -67,7 +67,7 @@ async function touchOne(ctx: RunContext, requested: string, input: Input, base: 
     requested,
     input.noDereference === true,
   );
-  let stats: FileStats | undefined = await lstatOptional(
+  let stats: FileStats | undefined = await sandboxLstatOptional(
     ctx,
     target.full,
     requested,
@@ -82,7 +82,7 @@ async function touchOne(ctx: RunContext, requested: string, input: Input, base: 
   }]);
   if (stats === undefined) {
     if (input.noCreate === true) return false;
-    stats = await createTarget(
+    stats = await createFileTarget(
       ctx,
       target.full,
       requested,
@@ -123,37 +123,6 @@ function boundaryFor(ctx: RunContext, full: string, stats: FileStats | undefined
 }
 
 /**
- * @param ctx -
- * @param full -
- * @param requested -
- * @returns
- */
-async function lstatOptional(ctx: RunContext, full: string, requested: string): Promise<FileStats | undefined> {
-  try {
-    return await ctx.sandbox.lstat(full, requested);
-  } catch (error: unknown) {
-    if (!(error instanceof FsError) || error.code !== "not-found") throw error;
-    return undefined;
-  }
-}
-
-/**
- * @param ctx -
- * @param full -
- * @param requested -
- * @returns
- */
-async function createTarget(ctx: RunContext, full: string, requested: string): Promise<FileStats> {
-  try {
-    const handle: FileHandle = await fs.open(full, "a");
-    await handle.close();
-    return await ctx.sandbox.lstat(full, requested);
-  } catch (openError: unknown) {
-    throw fromErrno(openError);
-  }
-}
-
-/**
  * @param full -
  * @param atime -
  * @param mtime -
@@ -190,9 +159,7 @@ async function resolveTimes(
   input: Input,
 ): Promise<Times> {
   if (input.reference !== undefined) {
-    const target: ResolvedTarget = await ctx.sandbox.resolveFollow(input.reference);
-    await ctx.permission.assert([{ target, boundary: ctx.sandbox.boundaryFor(target.full, "file") }]);
-    const stats: Stats | BigIntStats = await ctx.sandbox.lstat(target.full, input.reference);
+    const stats: Stats | BigIntStats = await referenceStats(ctx, input.reference);
     return { atime: stats.atime, mtime: stats.mtime };
   }
   if (input.date !== undefined) {

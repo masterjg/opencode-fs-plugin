@@ -9,7 +9,7 @@ import { FsError, fromErrno } from "../core/errors.js";
 import { inputStream, writeAll } from "../core/stream.js";
 import { textResult, type ToolSpec } from "../core/types.js";
 import type { IO, RunContext, ToolResult } from "../core/types.js";
-import type { ResolvedTarget } from "../core/sandbox.js";
+import { resolveReadTargets as resolveTargets, type InputTarget as Target } from "../core/targets.js";
 
 const Schema: TObject<{ script: TOptional<TString>; expression: TOptional<TString>; expressions: TOptional<TArray<TString>>; paths: TOptional<TArray<TString>>; path: TOptional<TString>; inPlace: TOptional<TBoolean>; extendedRegexp: TOptional<TBoolean>; quiet: TOptional<TBoolean>; }> = Type.Object(
   {
@@ -32,12 +32,6 @@ interface Substitution {
   replacement: string;
   global: boolean;
   print: boolean;
-}
-
-interface Target {
-  requested: string;
-  full: string;
-  target: ResolvedTarget;
 }
 
 export const sedTool: ToolSpec<Input> = {
@@ -86,27 +80,6 @@ function collectScripts(input: Input): string[] {
   return [input.script, ...expressionsFrom(input)].filter(
     (value: string | undefined): value is string => value !== undefined,
   );
-}
-
-/**
- * @param ctx -
- * @param paths -
- * @returns
- */
-async function resolveTargets(ctx: RunContext, paths: string[]): Promise<Target[]> {
-  const targets: Target[] = [];
-  for (const requested of paths) {
-    const target: ResolvedTarget = await ctx.sandbox.resolveFollow(requested);
-    targets.push({
-      requested,
-      full: target.full,
-      target,
-    });
-  }
-  if (targets.length > 0) {
-    await ctx.permission.assert(targets.map(({ target }: Target) : { target: ResolvedTarget; boundary: string; } => ({ target, boundary: target.full })));
-  }
-  return targets;
 }
 
 /**

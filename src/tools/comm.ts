@@ -112,20 +112,20 @@ function mergeRows(leftRows: readonly string[], rightRows: readonly string[], op
 function compareRows(leftValue: string | undefined, rightValue: string | undefined, options: CommOptions): CommStep {
   if (leftOnly(leftValue, rightValue)) {
     return {
-      lines: leftLines(leftValue, options),
+      lines: columnLines(leftValue, options, 1),
       leftStep: 1,
       rightStep: 0,
     };
   }
   if (rightOnly(leftValue, rightValue)) {
     return {
-      lines: rightLines(rightValue, options),
+      lines: columnLines(rightValue, options, 2),
       leftStep: 0,
       rightStep: 1,
     };
   }
   return {
-    lines: commonLines(leftValue, options),
+    lines: columnLines(leftValue, options, 3),
     leftStep: 1,
     rightStep: 1,
   };
@@ -150,33 +150,18 @@ function rightOnly(leftValue: string | undefined, rightValue: string | undefined
 }
 
 /**
- * @param value -
- * @param options -
- * @returns
+ * Renders one comm column for a value.
+ *
+ * @param value - Line value.
+ * @param options - comm options.
+ * @param column - 1 for left-only, 2 for right-only, 3 for common.
+ * @returns Rendered lines.
  */
-function leftLines(value: string | undefined, options: CommOptions): string[] {
-  if (value === undefined || options.suppress1 === true) return [];
-  return [value];
-}
-
-/**
- * @param value -
- * @param options -
- * @returns
- */
-function rightLines(value: string | undefined, options: CommOptions): string[] {
-  if (value === undefined || options.suppress2 === true) return [];
-  return [`${rowPrefix(options, 1)}${value}`];
-}
-
-/**
- * @param value -
- * @param options -
- * @returns
- */
-function commonLines(value: string | undefined, options: CommOptions): string[] {
-  if (value === undefined || options.suppress3 === true) return [];
-  return [`${rowPrefix(options, 2)}${value}`];
+function columnLines(value: string | undefined, options: CommOptions, column: 1 | 2 | 3): string[] {
+  if (value === undefined) return [];
+  if (column === 1) return options.suppress1 === true ? [] : [value];
+  if (column === 2) return options.suppress2 === true ? [] : [`${rowPrefix(options, 1)}${value}`];
+  return options.suppress3 === true ? [] : [`${rowPrefix(options, 2)}${value}`];
 }
 
 /**

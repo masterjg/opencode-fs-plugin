@@ -7,6 +7,7 @@ import { FsError, fromErrno, isMissing } from "./errors.js";
 import { formatMode } from "./mode.js";
 import { createLimiter } from "./parallel.js";
 import { assertNotAborted, walkDir } from "./traversal/walk.js";
+import type { RunContext } from "./types.js";
 
 export interface WalkEntry {
   readonly path: string;
@@ -520,10 +521,7 @@ async function lookupId(file: string, id: number): Promise<string | undefined> {
  * @returns
  */
 export async function resolveUid(value: string): Promise<number> {
-  if (/^\d+$/.test(value)) return Number(value);
-  const id: number | undefined = (await loadIds("/etc/passwd"))?.byName.get(value);
-  if (id === undefined) throw new FsError(`Unknown user: "${value}".`, "invalid");
-  return id;
+  return resolveId(value, "/etc/passwd", "user");
 }
 
 /**
@@ -533,9 +531,21 @@ export async function resolveUid(value: string): Promise<number> {
  * @returns
  */
 export async function resolveGid(value: string): Promise<number> {
+  return resolveId(value, "/etc/group", "group");
+}
+
+/**
+ * Resolves a numeric id or a name from a passwd/group file.
+ *
+ * @param value - Numeric id or name.
+ * @param file - Source file.
+ * @param label - Kind label for errors.
+ * @returns The numeric id.
+ */
+async function resolveId(value: string, file: string, label: string): Promise<number> {
   if (/^\d+$/.test(value)) return Number(value);
-  const id: number | undefined = (await loadIds("/etc/group"))?.byName.get(value);
-  if (id === undefined) throw new FsError(`Unknown group: "${value}".`, "invalid");
+  const id: number | undefined = (await loadIds(file))?.byName.get(value);
+  if (id === undefined) throw new FsError(`Unknown ${label}: "${value}".`, "invalid");
   return id;
 }
 
@@ -620,4 +630,104 @@ export function isSubpath(parent: string, child: string): boolean {
  */
 export function isExists(error: unknown): boolean {
   return (error as NodeJS.ErrnoException | undefined)?.code === "EEXIST";
+}
+
+/**
+ * Reports whether a path exists without following a final symlink.
+ *
+ * @param target - Path to test.
+ * @returns Whether the path exists.
+ */
+export async function pathExists(target: string): Promise<boolean> {
+  try {
+    await fs.lstat(target);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Issues one more syscall.
+ *
+ * @param run - Callback.
+ * @returns Its result.
+ */
+async function runOptional<T>(run: () => Promise<T>): Promise<T | undefined> {
+  try {
+    return await run();
+  } catch (error: unknown) {
+    if (!(error instanceof FsError) || error.code !== "not-found") throw error;
+    return undefined;
+  }
+}
+
+/**
+ * Resolves an existing path and asserts the file boundary for it.
+ *
+ * @param ctx - Run context.
+ * @param requested - Requested reference path.
+ * @returns The resolved target.
+ */
+async function resolveReadableTarget(ctx: RunContext, requested: string): Promise<Awaited<ReturnType<RunContext["sandbox"]["resolveFollow"]>>> {
+  const target: Awaited<ReturnType<RunContext["sandbox"]["resolveFollow"]>> = await ctx.sandbox.resolveFollow(requested);
+  await ctx.permission.assert([{ target, boundary: ctx.sandbox.boundaryFor(target.full, "file") }]);
+  return target;
+}
+
+/**
+ * Reads the stats of an explicitly requested reference path.
+ *
+ * @param ctx - Run context.
+ * @param reference - Reference path.
+ * @returns Reference stats.
+ */
+export async function referenceStats(ctx: RunContext, reference: string): Promise<Awaited<ReturnType<typeof fs.lstat>>> {
+  const target: Awaited<ReturnType<RunContext["sandbox"]["resolveFollow"]>> = await resolveReadableTarget(ctx, reference);
+  return ctx.sandbox.lstat(target.full, reference);
+}
+
+/**
+ * Reports the followed inode of a symlink, or undefined when it is missing.
+ *
+ * @param ctx - Run context.
+ * @param requested - Requested symlink path.
+ * @returns Device and inode numbers.
+ */
+export async function symlinkReferent(ctx: RunContext, requested: string): Promise<{ dev: number; ino: number } | undefined> {
+  const stats: Awaited<ReturnType<typeof fs.stat>> | undefined = await runOptional(async () : Promise<Awaited<ReturnType<typeof fs.stat>>> => {
+    const followed: Awaited<ReturnType<RunContext["sandbox"]["resolveFollow"]>> = await ctx.sandbox.resolveFollow(requested);
+    return ctx.sandbox.stat(followed.full, requested);
+  });
+  return stats === undefined ? undefined : { dev: Number(stats.dev), ino: Number(stats.ino) };
+}
+
+/**
+ * Returns existing stats or undefined when the target is missing.
+ *
+ * @param ctx - Run context.
+ * @param full - Canonical path.
+ * @param requested - Original requested path.
+ * @returns Stats or undefined.
+ */
+export async function sandboxLstatOptional(ctx: RunContext, full: string, requested: string): Promise<Awaited<ReturnType<typeof fs.lstat>> | undefined> {
+  return runOptional(async () : Promise<Awaited<ReturnType<typeof fs.lstat>>> => ctx.sandbox.lstat(full, requested));
+}
+
+/**
+ * Creates a file when missing and returns its stats.
+ *
+ * @param ctx - Run context.
+ * @param full - Canonical path.
+ * @param requested - Original requested path.
+ * @returns Target stats.
+ */
+export async function createFileTarget(ctx: RunContext, full: string, requested: string): Promise<Awaited<ReturnType<typeof fs.lstat>>> {
+  try {
+    const handle: Awaited<ReturnType<typeof fs.open>> = await fs.open(full, "a");
+    await handle.close();
+    return await ctx.sandbox.lstat(full, requested);
+  } catch (error: unknown) {
+    throw fromErrno(error);
+  }
 }

@@ -150,6 +150,17 @@ async function collect(
 }
 
 /**
+ * Reads a symlink target when the entry is a link.
+ *
+ * @param stats - Entry stats.
+ * @param full - Entry path.
+ * @returns Link target, or undefined.
+ */
+async function symlinkTarget(stats: Awaited<ReturnType<typeof fs.lstat>>, full: string): Promise<string | undefined> {
+  return stats.isSymbolicLink() ? fs.readlink(full).catch((): undefined => undefined) : undefined;
+}
+
+/**
  * Render a single file, symlink or directory entry.
  *
  * @param requested - Requested path.
@@ -164,7 +175,7 @@ async function singleEntry(
   stats: Awaited<ReturnType<typeof fs.lstat>>,
   input: Input,
 ): Promise<string[]> {
-  const link: string | undefined = stats.isSymbolicLink() ? await fs.readlink(full).catch((): undefined => undefined) : undefined;
+  const link: string | undefined = await symlinkTarget(stats, full);
   return [
     await formatEntry({
       name: requested,
@@ -384,7 +395,7 @@ async function entryFor(
   target: string,
   stats: Awaited<ReturnType<typeof fs.lstat>>,
 ): Promise<Entry> {
-  const link: string | undefined = stats.isSymbolicLink() ? await fs.readlink(target).catch((): undefined => undefined) : undefined;
+  const link: string | undefined = await symlinkTarget(stats, target);
   return {
     name,
     full: target,

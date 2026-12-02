@@ -1,10 +1,9 @@
 import { describe, expect, it } from "vitest";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import { Sandbox } from "../../src/core/sandbox.js";
+import { type Sandbox } from "../../src/core/sandbox.js";
 import { tailTool } from "../../src/tools/tail.js";
-import { makeRoot, runSpec } from "../helpers.js";
-import { runtimeRoots } from "../setup-runtime.js";
+import { makeSandbox, runSpec } from "../helpers.js";
 
 /**
  * Creates an empty sandbox.
@@ -12,9 +11,7 @@ import { runtimeRoots } from "../setup-runtime.js";
  * @returns
  */
 async function setup(): Promise<{ root: string; sb: Sandbox; }> {
-  const root: string = await makeRoot("fs-tail-parity-");
-  runtimeRoots().push(root);
-  return { root, sb: await Sandbox.create(root) };
+  return makeSandbox("fs-tail-parity-");
 }
 
 describe("bounded tail follow", () : void => {

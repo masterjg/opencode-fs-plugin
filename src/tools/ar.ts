@@ -1,5 +1,7 @@
 import { Type, type Static } from "@sinclair/typebox";
+import { archiveModeField } from "../core/schema-fields.js";
 import type { TArray, TLiteral, TObject, TOptional, TString, TUnion } from "@sinclair/typebox";
+import { readArchiveFile, safeMemberName, selectNamed } from "../core/archive-util.js";
 import { fs } from "../core/runtime.js";
 import * as path from "node:path";
 import type { BigIntStats, Stats } from "node:fs";
@@ -25,13 +27,7 @@ const Schema: TObject<{ mode: TUnion<[
   TLiteral<"extract">,
 ]>; archive: TString; paths: TOptional<TArray<TString>>; directory: TOptional<TString>; members: TOptional<TArray<TString>>; }> = Type.Object(
   {
-    mode: Type.Union([
-      Type.Literal("create"),
-      Type.Literal("list"),
-      Type.Literal("extract"),
-    ], {
-      description: "Operation.",
-    }),
+    mode: archiveModeField("Operation."),
     archive: Type.String({ minLength: 1, description: "Archive path." }),
     paths: Type.Optional(Type.Array(Type.String({ minLength: 1 }), { description: "Files to archive (create)." })),
     directory: Type.Optional(Type.String({ description: "Extraction directory. Default: current." })),
@@ -95,8 +91,8 @@ export const arTool: ToolSpec<Input> = {
       return textResult("", { archive: input.archive, members: members.map((member: Member) : string => member.name) });
     }
 
-    const all: Member[] = decode(await readArchive(archive.full));
-    const selected: Member[] = selectMembers(all, input.members);
+    const all: Member[] = decode(await readArchiveFile(archive.full));
+    const selected: Member[] = selectNamed(all, input.members);
 
     if (input.mode === "list") {
       return textResult(`${selected.map((member: Member) : string => member.name).join("\n")}\n`, { members: selected.length });
@@ -158,29 +154,6 @@ async function memberFor(ctx: RunContext, requested: string): Promise<Member> {
 }
 
 /**
- * @param full -
- * @returns
- */
-async function readArchive(full: string): Promise<Buffer> {
-  try {
-    return await fs.readFile(full);
-  } catch (error: unknown) {
-    throw fromErrno(error);
-  }
-}
-
-/**
- * @param all -
- * @param members -
- * @returns
- */
-function selectMembers(all: readonly Member[], members: (readonly string[]) | undefined): Member[] {
-  if (members === undefined) return [...all];
-  const wanted: Set<string> = new Set<string>(members);
-  return all.filter((member: Member) : boolean => wanted.has(member.name));
-}
-
-/**
  * @param ctx -
  * @param members -
  * @param directory -
@@ -236,7 +209,7 @@ async function planMember(ctx: RunContext, member: Member, root: ResolvedTarget)
   const target: ResolvedTarget = await resolveArchiveTarget(
     ctx.sandbox,
     root.full,
-    path.join(root.full, safeName(member.name)),
+    path.join(root.full, safeMemberName(member.name)),
     "file",
   );
   return {
@@ -389,17 +362,4 @@ function octalField(field: string): number {
   if (text === "") return 0o644;
   if (!/^[0-7]+$/.test(text)) throw new FsError("Invalid ar mode field.", "archive");
   return Number.parseInt(text, 8);
-}
-
-/**
- * @param name -
- * @returns
- */
-function safeName(name: string): string {
-  const normalized: string = name.replaceAll("\\", "/").replace(/^\/+/, "");
-  const parts: string[] = normalized.split("/").filter((part: string) : boolean => part !== "" && part !== ".");
-  if (parts.length === 0 || parts.includes("..")) {
-    throw new FsError(`Unsafe archive member: "${name}".`, "archive");
-  }
-  return parts.join("/");
 }

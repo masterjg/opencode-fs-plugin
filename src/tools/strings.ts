@@ -4,7 +4,7 @@ import { mapLimit } from "../core/parallel.js";
 import { collect, inputStream } from "../core/stream.js";
 import { textResult, type ToolSpec } from "../core/types.js";
 import type { IO, RunContext, ToolResult } from "../core/types.js";
-import type { ResolvedTarget } from "../core/sandbox.js";
+import { resolveReadTargets as resolveTargets, type InputTarget } from "../core/targets.js";
 
 const Schema: TObject<{ paths: TOptional<TArray<TString>>; minLength: TOptional<TInteger>; }> = Type.Object(
   {
@@ -30,19 +30,7 @@ export const stringsTool: ToolSpec<Input> = {
   pipeable: "source",
   mutates: false,
   async run(ctx: RunContext, input: { minLength?: number; paths?: string[]; }, io: IO) : Promise<ToolResult> {
-    const targets: { requested: string; full: string; target: ResolvedTarget }[] = [];
-    const requestedPaths: string[] = input.paths ?? [];
-    for (const requested of requestedPaths) {
-      const target: ResolvedTarget = await ctx.sandbox.resolveFollow(requested);
-      targets.push({
-        requested,
-        full: target.full,
-        target,
-      });
-    }
-    if (targets.length > 0) {
-      await ctx.permission.assert(targets.map(({ target }: { requested: string; full: string; target: ResolvedTarget; }) : { target: ResolvedTarget; boundary: string; } => ({ target, boundary: target.full })));
-    }
+    const targets: InputTarget[] = await resolveTargets(ctx, input.paths ?? []);
     const minLength: number = input.minLength ?? 4;
 
     if (targets.length === 0) {
@@ -53,7 +41,7 @@ export const stringsTool: ToolSpec<Input> = {
     const chunks: string[] = await mapLimit(
       targets,
       ctx.concurrency,
-      async ({ full }: { requested: string; full: string; target: ResolvedTarget; }) : Promise<string> => {
+      async ({ full }: InputTarget) : Promise<string> => {
       return extract(await collect(inputStream([full], undefined)), minLength);
     },
       ctx.signal,

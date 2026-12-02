@@ -1,3 +1,4 @@
+import { pathExists } from "../core/fsutil.js";
 import { Type, type Static } from "@sinclair/typebox";
 import type { TArray, TBoolean, TInteger, TObject, TOptional, TString } from "@sinclair/typebox";
 import { fs } from "../core/runtime.js";
@@ -249,15 +250,7 @@ async function compressOne(ctx: RunContext, task: Task, input: GzipInput): Promi
     throw fromErrno(error);
   });
   const compressed: Buffer = await gzipAsync(data, { level: input.level ?? 6 });
-  if (input.stdout === true) return compressed;
-  await writeUnique(
-    ctx,
-    task.destination,
-    compressed,
-    input.force === true,
-  );
-  if (input.keep !== true) await fs.unlink(task.source.full).catch((): undefined => undefined);
-  return Buffer.alloc(0);
+  return finishTask(ctx, task, compressed, input);
 }
 
 /**
@@ -275,11 +268,24 @@ async function decompressOne(ctx: RunContext, task: Task, input: GunzipInput): P
   const decompressed: Buffer = await gunzipAsync(data).catch((error: unknown): never => {
     throw fromErrno(error);
   });
-  if (input.stdout === true) return decompressed;
+  return finishTask(ctx, task, decompressed, input);
+}
+
+/**
+ * Writes one result unless stdout mode was requested, then removes the source.
+ *
+ * @param ctx - Run context.
+ * @param task - Resolved task.
+ * @param data - Result bytes.
+ * @param input - Tool input.
+ * @returns The result bytes in stdout mode, or an empty buffer.
+ */
+async function finishTask(ctx: RunContext, task: Task, data: Buffer, input: { stdout?: boolean; force?: boolean; keep?: boolean }): Promise<Buffer> {
+  if (input.stdout === true) return data;
   await writeUnique(
     ctx,
     task.destination,
-    decompressed,
+    data,
     input.force === true,
   );
   if (input.keep !== true) await fs.unlink(task.source.full).catch((): undefined => undefined);
@@ -301,7 +307,7 @@ async function writeUnique(
   data: Buffer,
   force: boolean,
 ): Promise<void> {
-  if (!force && (await exists(destination.full))) {
+  if (!force && (await pathExists(destination.full))) {
     throw new FsError(`Output exists: "${destination.full}"`, "exists");
   }
   await writeOutput(
@@ -334,17 +340,4 @@ function taskResult(
     };
   }
   return textResult("", { files: paths });
-}
-
-/**
- * @param target -
- * @returns
- */
-async function exists(target: string): Promise<boolean> {
-  try {
-    await fs.lstat(target);
-    return true;
-  } catch {
-    return false;
-  }
 }

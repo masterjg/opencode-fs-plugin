@@ -25,6 +25,7 @@ aroundEach(async (runTest: () => Promise<void>) : Promise<void> => {
     randomBytes: (size: number): Buffer => nodeRandomBytes(size),
     tmpdir: (): string => os.tmpdir(),
     homedir: (): string => os.homedir(),
+    umask: (): number => 0o022,
     roots: [],
     cleanups: [],
   };

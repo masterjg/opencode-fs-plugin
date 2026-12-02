@@ -5,7 +5,7 @@ import type { Dirent } from "node:fs";
 import { FsError } from "../../src/core/errors.js";
 import { Sandbox } from "../../src/core/sandbox.js";
 import type { ResolvedTarget } from "../../src/core/sandbox.js";
-import { makeOutside, makeRoot } from "../helpers.js";
+import { makeSandbox, makeOutside, makeRoot } from "../helpers.js";
 import { runtimeRoots } from "../setup-runtime.js";
 
 /**
@@ -14,9 +14,7 @@ import { runtimeRoots } from "../setup-runtime.js";
  * @returns
  */
 async function sandbox(): Promise<{ root: string; sb: Sandbox }> {
-  const root: string = await makeRoot();
-  runtimeRoots().push(root);
-  return { root, sb: await Sandbox.create(root) };
+  return makeSandbox();
 }
 
 describe("Sandbox", () : void => {

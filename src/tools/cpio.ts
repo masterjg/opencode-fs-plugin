@@ -1,5 +1,7 @@
 import { Type, type Static } from "@sinclair/typebox";
+import { archiveModeField } from "../core/schema-fields.js";
 import type { TArray, TBoolean, TLiteral, TObject, TOptional, TString, TUnion } from "@sinclair/typebox";
+import { readArchiveFile, safeMemberName, selectNamed } from "../core/archive-util.js";
 import { fs } from "../core/runtime.js";
 import * as path from "node:path";
 import type { BigIntStats, Stats } from "node:fs";
@@ -36,13 +38,7 @@ const Schema: TObject<{ mode: TUnion<[
   TLiteral<"extract">,
 ]>; archive: TString; paths: TOptional<TArray<TString>>; directory: TOptional<TString>; members: TOptional<TArray<TString>>; input: TOptional<TString>; member: TOptional<TString>; verbose: TOptional<TBoolean>; }> = Type.Object(
   {
-    mode: Type.Union([
-      Type.Literal("create"),
-      Type.Literal("list"),
-      Type.Literal("extract"),
-    ], {
-      description: "Operation (`-o`, `-t`, `-i`).",
-    }),
+    mode: archiveModeField("Operation (`-o`, `-t`, `-i`)."),
     archive: Type.String({ minLength: 1, description: "Archive path (`-F`)." }),
     paths: Type.Optional(Type.Array(Type.String({ minLength: 1 }), { description: "Members to create." })),
     directory: Type.Optional(Type.String({ description: "Base directory for member names or extraction." })),
@@ -102,8 +98,8 @@ export const cpioTool: ToolSpec<Input> = {
       });
     }
 
-    const entries: Entry[] = decode(await readArchive(archive.full));
-    const selected: Entry[] = selectEntries(entries, input.members);
+    const entries: Entry[] = decode(await readArchiveFile(archive.full));
+    const selected: Entry[] = selectNamed(entries, input.members);
 
     if (input.mode === "list") {
       return textResult(`${selected.map((entry: Entry) : string => entry.name).join("\n")}\n`, { members: selected.length });
@@ -163,7 +159,7 @@ async function stdinEntry(input: Input, io: IO): Promise<Entry> {
     ? Buffer.from(String(input.input), "utf8")
     : await collect(io.stdin);
   return {
-    name: safeName(input.member ?? "stdin"),
+    name: safeMemberName(input.member ?? "stdin"),
     mode: 0o100644,
     uid: 0,
     gid: 0,
@@ -240,29 +236,6 @@ async function directoryChildren(ctx: RunContext, target: ResolvedTarget, name: 
 }
 
 /**
- * @param full -
- * @returns
- */
-async function readArchive(full: string): Promise<Buffer> {
-  try {
-    return await fs.readFile(full);
-  } catch (error: unknown) {
-    throw fromErrno(error);
-  }
-}
-
-/**
- * @param entries -
- * @param members -
- * @returns
- */
-function selectEntries(entries: readonly Entry[], members: (readonly string[]) | undefined): Entry[] {
-  if (members === undefined) return [...entries];
-  const wanted: Set<string> = new Set<string>(members);
-  return entries.filter((entry: Entry) : boolean => wanted.has(entry.name));
-}
-
-/**
  * @param ctx -
  * @param selected -
  * @param directory -
@@ -302,7 +275,7 @@ async function extractEntries(ctx: RunContext, selected: readonly Entry[], direc
  */
 async function planEntry(ctx: RunContext, entry: Entry, root: ResolvedTarget): Promise<ExtractPlan> {
   throwIfAborted(ctx.signal);
-  const name: string = safeName(entry.name);
+  const name: string = safeMemberName(entry.name);
   const kind: "file" | "directory" | "symlink" = entryKind(entry.mode);
   if (kind === "symlink") assertSafeLinkTarget(entry.data.toString("utf8"));
   const target: ResolvedTarget = await resolveArchiveTarget(
@@ -432,17 +405,4 @@ async function entryFor(
     mtime: Math.floor(num(stats.mtimeMs) / 1000),
     data,
   };
-}
-
-/**
- * @param name -
- * @returns
- */
-function safeName(name: string): string {
-  const normalized: string = name.replaceAll("\\", "/").replace(/^\/+/, "");
-  const parts: string[] = normalized.split("/").filter((part: string) : boolean => part !== "" && part !== ".");
-  if (parts.length === 0 || parts.includes("..")) {
-    throw new FsError(`Unsafe archive member: "${name}".`, "archive");
-  }
-  return parts.join("/");
 }

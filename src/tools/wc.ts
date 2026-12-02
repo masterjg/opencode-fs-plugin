@@ -4,7 +4,7 @@ import { codePointLength } from "../core/format.js";
 import { collect, inputStream, readFiles } from "../core/stream.js";
 import { textResult, type ToolSpec } from "../core/types.js";
 import type { IO, RunContext, ToolResult } from "../core/types.js";
-import type { ResolvedTarget } from "../core/sandbox.js";
+import { resolveReadTargets as resolveTargets, type InputTarget as Target } from "../core/targets.js";
 
 const Schema: TObject<{ paths: TOptional<TArray<TString>>; lines: TOptional<TBoolean>; words: TOptional<TBoolean>; bytes: TOptional<TBoolean>; chars: TOptional<TBoolean>; maxLineLength: TOptional<TBoolean>; }> = Type.Object(
   {
@@ -26,12 +26,6 @@ interface Counts {
   bytes: number;
   chars: number;
   maxLine: number;
-}
-
-interface Target {
-  requested: string;
-  full: string;
-  target: ResolvedTarget;
 }
 
 interface NamedCounts {
@@ -68,27 +62,6 @@ export const wcTool: ToolSpec<Input> = {
     return textResult(`${rows.join("\n")}\n`, { total });
   },
 };
-
-/**
- * @param ctx -
- * @param paths -
- * @returns
- */
-async function resolveTargets(ctx: RunContext, paths: string[]): Promise<Target[]> {
-  const targets: Target[] = [];
-  for (const requested of paths) {
-    const target: ResolvedTarget = await ctx.sandbox.resolveFollow(requested);
-    targets.push({
-      requested,
-      full: target.full,
-      target,
-    });
-  }
-  if (targets.length > 0) {
-    await ctx.permission.assert(targets.map(({ target }: Target) : { target: ResolvedTarget; boundary: string; } => ({ target, boundary: target.full })));
-  }
-  return targets;
-}
 
 /**
  * @param targets -

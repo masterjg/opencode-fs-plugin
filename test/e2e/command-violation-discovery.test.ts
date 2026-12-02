@@ -1,10 +1,10 @@
 import { aroundEach, describe, expect, it, vi } from "vitest";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import { Sandbox } from "../../src/core/sandbox.js";
+import { type Sandbox } from "../../src/core/sandbox.js";
 import { commandTool } from "../../src/tools/command.js";
 import { getRuntime, withRuntime, type Runtime } from "../../src/core/runtime.js";
-import { makeOutside, makeRoot, runSpec } from "../helpers.js";
+import { makeSandbox, makeOutside, runSpec } from "../helpers.js";
 import { runtimeRoots } from "../setup-runtime.js";
 
 interface ViolationLike {
@@ -155,9 +155,7 @@ function state(): MockState {
  * @returns
  */
 async function setup(): Promise<{ root: string; sb: Sandbox }> {
-  const root: string = await makeRoot("fs-command-violation-");
-  runtimeRoots().push(root);
-  return { root, sb: await Sandbox.create(root) };
+  return makeSandbox("fs-command-violation-");
 }
 
 /**

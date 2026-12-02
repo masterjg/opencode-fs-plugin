@@ -1,3 +1,4 @@
+import { pathExists } from "../core/fsutil.js";
 import { createTwoFilesPatch } from "diff";
 import { Type, type Static } from "@sinclair/typebox";
 import type { TArray, TBoolean, TInteger, TObject, TOptional, TString } from "@sinclair/typebox";
@@ -367,8 +368,8 @@ async function planEntry(
 ): Promise<void> {
   const leftPath: string = path.join(left, name);
   const rightPath: string = path.join(right, name);
-  const leftExists: boolean = await exists(leftPath);
-  const rightExists: boolean = await exists(rightPath);
+  const leftExists: boolean = await pathExists(leftPath);
+  const rightExists: boolean = await pathExists(rightPath);
   if (!leftExists || !rightExists) {
     items.push({ kind: "text", text: `Only in ${leftExists ? left : right}: ${name}\n` });
     return;
@@ -410,17 +411,4 @@ async function readDiffFile(ctx: RunContext, file: string): Promise<Buffer> {
   const target: ResolvedTarget = await ctx.sandbox.resolveFollow(file);
   await ctx.permission.assert([{ target, boundary: outputBoundary(target.full) }]);
   return fs.readFile(target.full);
-}
-
-/**
- * @param target -
- * @returns
- */
-async function exists(target: string): Promise<boolean> {
-  try {
-    await fs.lstat(target);
-    return true;
-  } catch {
-    return false;
-  }
 }

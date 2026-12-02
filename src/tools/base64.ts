@@ -4,7 +4,7 @@ import { FsError } from "../core/errors.js";
 import { collect, inputStream } from "../core/stream.js";
 import { textResult, type ToolSpec, type ToolResult } from "../core/types.js";
 import type { IO, RunContext } from "../core/types.js";
-import type { ResolvedTarget } from "../core/sandbox.js";
+import { resolveReadTargets, type InputTarget } from "../core/targets.js";
 
 const Schema: TObject<{ paths: TOptional<TArray<TString>>; decode: TOptional<TBoolean>; wrap: TOptional<TInteger>; ignoreGarbage: TOptional<TBoolean>; }> = Type.Object(
   {
@@ -24,12 +24,6 @@ const Schema: TObject<{ paths: TOptional<TArray<TString>>; decode: TOptional<TBo
 
 type Input = Static<typeof Schema>;
 
-interface InputTarget {
-  readonly requested: string;
-  readonly full: string;
-  readonly target: ResolvedTarget;
-}
-
 export const base64Tool: ToolSpec<Input> = {
   name: "base64",
   description:
@@ -38,7 +32,7 @@ export const base64Tool: ToolSpec<Input> = {
   pipeable: "source",
   mutates: false,
   async run(ctx: RunContext, input: { paths?: string[]; decode?: boolean; wrap?: number; ignoreGarbage?: boolean; }, io: IO): Promise<ToolResult> {
-    const targets: InputTarget[] = await resolveInputs(ctx, input.paths ?? []);
+    const targets: InputTarget[] = await resolveReadTargets(ctx, input.paths ?? []);
     const data: Buffer = await collect(
       inputStream(targets.map((entry: InputTarget) : string => entry.full), io.stdin),
     );
@@ -53,22 +47,6 @@ export const base64Tool: ToolSpec<Input> = {
  * @param paths -
  * @returns
  */
-async function resolveInputs(ctx: RunContext, paths: readonly string[]): Promise<InputTarget[]> {
-  const targets: InputTarget[] = [];
-  for (const requested of paths) {
-    const target: ResolvedTarget = await ctx.sandbox.resolveFollow(requested);
-    targets.push({
-      requested,
-      full: target.full,
-      target,
-    });
-  }
-  if (targets.length > 0) {
-    await ctx.permission.assert(targets.map((entry: InputTarget) : { target: ResolvedTarget; boundary: string; } => ({ target: entry.target, boundary: entry.target.full })));
-  }
-  return targets;
-}
-
 /**
  * @param data -
  * @param wrap -
