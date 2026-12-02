@@ -5,12 +5,14 @@ import unicorn from "eslint-plugin-unicorn";
 import tsdoc from "eslint-plugin-tsdoc";
 import tseslint from "typescript-eslint";
 import { defineConfig } from "eslint/config";
+import { UNICORN_RULES } from "./eslint.unicorn.js";
 import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const configDir = dirname(fileURLToPath(import.meta.url));
 const TS_FILES = ["src/**/*.ts", "test/**/*.ts", "*.config.js", "*.config.ts", ".config/*.ts"];
 const PROJECT = { parserOptions: { project: ["./tsconfig.json"], tsconfigRootDir: configDir } };
+const PADDING = [["always", "import", "*"], ["any", "import", "import"], ["always", "*", "function"], ["always", "function", "*"], ["always", "*", "class"], ["always", "class", "*"]];
 
 /**
  * ESLint configuration for the plugin.
@@ -77,32 +79,10 @@ export default defineConfig([
       "no-unused-private-class-members": "error",
       "object-curly-spacing": ["error", "always"],
       "padded-blocks": ["error", "never"],
-      "padding-line-between-statements": ["error",
-        { blankLine: "always", prev: "import", next: "*" },
-        { blankLine: "any", prev: "import", next: "import" },
-        { blankLine: "always", prev: "*", next: "function" },
-        { blankLine: "always", prev: "function", next: "*" },
-        { blankLine: "always", prev: "*", next: "class" },
-        { blankLine: "always", prev: "class", next: "*" },
-      ],
+      "padding-line-between-statements": ["error", ...PADDING.map(([blankLine, prev, next]) => ({ blankLine, prev, next }))],
       "space-before-blocks": "error",
       "space-infix-ops": "error",
-      "unicorn/prefer-array-flat-map": "error",
-      "unicorn/prefer-at": "error",
-      "unicorn/prefer-date-now": "error",
-      "unicorn/prefer-default-parameters": "error",
-      "unicorn/prefer-includes": "error",
-      "unicorn/prefer-logical-operator-over-ternary": "error",
-      "unicorn/prefer-math-trunc": "error",
-      "unicorn/prefer-negative-index": "error",
-      "unicorn/prefer-node-protocol": "error",
-      "unicorn/prefer-number-properties": "error",
-      "unicorn/prefer-optional-catch-binding": "error",
-      "unicorn/prefer-spread": "error",
-      "unicorn/prefer-string-replace-all": "error",
-      "unicorn/prefer-string-repeat": "error",
-      "unicorn/prefer-type-error": "error",
-      "unicorn/prefer-object-from-entries": "error",
+      ...Object.fromEntries(UNICORN_RULES.map((rule) => [`unicorn/${rule}`, "error"])),
     },
   },
   {
