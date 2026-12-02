@@ -3,19 +3,16 @@ import assert from "node:assert/strict";
 
 import { pathsFrom } from "../core/aliases.js";
 import { FsError } from "../core/errors.js";
+import { mapLimit } from "../core/parallel.js";
 import { outputBoundary, resolveOutputTarget, writeOutput } from "../core/safe-output.js";
 import { collect } from "../core/stream.js";
 import { boolField, closedObject, defineTool, pathsField, textField } from "../core/text-tool.js";
 import type { IO, RunContext } from "../core/types.js";
 import type { ResolvedTarget } from "../core/sandbox.js";
 
-const Schema = closedObject({
-  append: boolField("Append instead of overwriting (`-a`)."), content: textField("Text to write when no stdin is available."), path: textField("Alias for a single element of `paths`.", 1), paths: pathsField("Files to write. Empty means pass through only."),
-});
-
 interface OutputTarget {
-  requested: string;
-  target: ResolvedTarget;
+  readonly requested: string;
+  readonly target: ResolvedTarget;
 }
 
 interface TeeResult {
@@ -24,6 +21,10 @@ interface TeeResult {
   metadata: { files: string[]; append: boolean };
 }
 
+const Schema = closedObject({
+  append: boolField("Append instead of overwriting (`-a`)."), content: textField("Text to write when no stdin is available."), path: textField("Alias for a single element of `paths`.", 1), paths: pathsField("Files to write. Empty means pass through only."),
+});
+
 export const teeTool = defineTool("filter", "tee", "Copy stdin to one or more files and stdout with Linux `tee` semantics (`-a`). Use `content` when calling it outside a pipe.", Schema, async (ctx, input, io): Promise<TeeResult> => {
   const paths: string[] = pathsFrom(input) ?? [];
   if (paths.length === 0 && input.content === undefined && io.stdin === undefined) {
@@ -31,7 +32,7 @@ export const teeTool = defineTool("filter", "tee", "Copy stdin to one or more fi
   }
   const data: Buffer = await teeData(input, io);
   const targets: OutputTarget[] = await resolveTargets(ctx, paths);
-  await writeTargets(ctx, targets, data, input.append === true);
+  await writeTargets(ctx, targets, data, { append: input.append === true });
   return {
     stdout: data,
     exitCode: 0,
@@ -60,12 +61,15 @@ async function teeData(input: Static<typeof Schema>, io: IO): Promise<Buffer> {
  * @param paths - Requested output paths.
  * @returns Resolved output targets.
  */
-async function resolveTargets(ctx: RunContext, paths: string[]): Promise<OutputTarget[]> {
-  const targets: OutputTarget[] = [];
-  for (const requested of paths) {
-    const target: ResolvedTarget = await resolveOutputTarget(ctx.sandbox, requested);
-    targets.push({ requested, target });
-  }
+async function resolveTargets(ctx: RunContext, paths: readonly string[]): Promise<OutputTarget[]> {
+  /**
+   * Resolves one requested output path.
+   *
+   * @param requested - Requested output path.
+   * @returns The resolved output target.
+   */
+  const resolveOne = async (requested: string): Promise<OutputTarget> => ({ requested, target: await resolveOutputTarget(ctx.sandbox, requested) });
+  const targets: OutputTarget[] = await mapLimit(paths, ctx.concurrency, resolveOne, ctx.signal);
   await ctx.permission.assert(
     targets.map(({ target }: OutputTarget): { target: ResolvedTarget; boundary: string } => ({ target, boundary: outputBoundary(target.full) })),
   );
@@ -78,11 +82,11 @@ async function resolveTargets(ctx: RunContext, paths: string[]): Promise<OutputT
  * @param ctx - Run context.
  * @param targets - Resolved output targets.
  * @param data - Bytes to write.
- * @param append - Whether to append instead of overwrite.
+ * @param options - Write options.
  * @returns Nothing when every write succeeds.
  */
-async function writeTargets(ctx: RunContext, targets: OutputTarget[], data: Buffer, append: boolean): Promise<void> {
+async function writeTargets(ctx: RunContext, targets: OutputTarget[], data: Buffer, options: { append: boolean }): Promise<void> {
   for (const target of targets) {
-    await writeOutput(target.target.full, data, append, 0o666, ctx.signal);
+    await writeOutput(target.target.full, data, options.append, 0o666, ctx.signal);
   }
 }

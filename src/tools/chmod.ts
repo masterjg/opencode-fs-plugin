@@ -5,10 +5,17 @@ import { FsError, fromErrno } from "../core/errors.js";
 import { num, walkAll } from "../core/fsutil.js";
 import { parseMode } from "../core/mode.js";
 import { textResult, type ToolSpec } from "../core/types.js";
-import { boolField, closedObject, textField } from "../core/text-tool.js";
+import { boolField, textField } from "../core/text-tool.js";
 import type { RunContext, ToolResult } from "../core/types.js";
 import type { ResolvedTarget } from "../core/sandbox.js";
 import type { WalkEntry } from "../core/fsutil.js";
+
+const Schema = Type.Object({
+  paths: Type.Array(Type.String({ minLength: 1 }), { minItems: 1 }), mode: textField("Octal or symbolic mode, e.g. 755 or u=rwx,go=rx."), reference: textField("Use another file's mode (`--reference`)."),
+  recursive: boolField("Change modes recursively (`-R`)."), noDereference: boolField("Refuse to follow symlinks (`-h`)."), verbose: boolField("Report every changed path (`-v`)."), changes: boolField("Report only actual changes (`-c`)."), silent: boolField("Suppress most errors (`-f`)."),
+}, { additionalProperties: false });
+
+type Input = Static<typeof Schema>;
 
 interface ModeTarget {
   readonly target: ResolvedTarget;
@@ -21,13 +28,6 @@ interface ModeChange {
   readonly input: Input;
   readonly referenceMode: number | undefined;
 }
-
-const Schema = closedObject({
-  paths: Type.Array(Type.String({ minLength: 1 }), { minItems: 1 }), mode: textField("Octal or symbolic mode, e.g. 755 or u=rwx,go=rx."), reference: textField("Use another file's mode (`--reference`)."),
-  recursive: Type.Optional(Type.Boolean({ description: "Change modes recursively (`-R`)." })), noDereference: boolField("Refuse to follow symlinks (`-h`)."), verbose: Type.Optional(Type.Boolean({ description: "Report every changed path (`-v`)." })), changes: boolField("Report only actual changes (`-c`)."), silent: Type.Optional(Type.Boolean({ description: "Suppress most errors (`-f`)." })),
-});
-
-type Input = Static<typeof Schema>;
 
 /**
  * Reads the mode bits of the `--reference` file, if one was requested.
@@ -99,9 +99,14 @@ async function entryStats(change: ModeChange): Promise<Stats | BigIntStats> {
  * @param silent - Whether errors are suppressed.
  * @returns Resolves once the call settles.
  */
-async function chmodQuietly(full: string, mode: number, silent: boolean): Promise<void> {
-  try { await fs.chmod(full, mode); } catch (error: unknown) { if (!silent) throw fromErrno(error); }
-}
+const chmodQuietly = async (full: string, mode: number, silent: boolean): Promise<void> => {
+  try {
+    await fs.chmod(full, mode);
+  } catch (error: unknown) {
+    if (silent) return;
+    throw fromErrno(error);
+  }
+};
 
 /**
  * Renders the per-path change report.
@@ -122,7 +127,7 @@ function reportChanged(changed: readonly string[], input: Input): string {
  * @param input - Parsed chmod input.
  * @returns The list of changed paths.
  */
-const runChmod = async (ctx: RunContext, input: Input): Promise<ToolResult> => {
+const runChmod: ToolSpec<Input>["run"] = async (ctx: RunContext, input: Input): Promise<ToolResult> => {
   if (input.mode === undefined && input.reference === undefined) throw new FsError("mode or reference is required.", "invalid");
   const referenceMode: number | undefined = await referenceModeFor(ctx, input);
   const changed: string[] = [];
@@ -134,4 +139,4 @@ const runChmod = async (ctx: RunContext, input: Input): Promise<ToolResult> => {
   return textResult(reportChanged(changed, input), { changed });
 };
 
-export const chmodTool: ToolSpec<Input> = { schema: Schema, name: "chmod", description: "Change file modes with Linux `chmod` semantics (`-R`, `--reference`, `-v`, `-c`, `-f`). Supports octal and symbolic modes.", mutates: true, pipeable: false, run: runChmod };
+export const chmodTool = { run: runChmod, schema: Schema, name: "chmod", description: "Change file modes with Linux `chmod` semantics (`-R`, `--reference`, `-v`, `-c`, `-f`). Supports octal and symbolic modes.", mutates: true, pipeable: false } satisfies ToolSpec<Input>;

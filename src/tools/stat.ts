@@ -5,17 +5,16 @@ import { requiredPaths } from "../core/aliases.js";
 import { fromErrno } from "../core/errors.js";
 import { lookupGroup, lookupUser, modeString, num, typeName } from "../core/fsutil.js";
 import { formatOctalMode } from "../core/mode.js";
+import { closedObject } from "../core/text-tool.js";
 import { textResult, type ToolSpec } from "../core/types.js";
 import type { RunContext, ToolResult } from "../core/types.js";
 import type { ResolvedTarget } from "../core/sandbox.js";
 
-const Schema = Type.Object({ paths: Type.Optional(Type.Array(Type.String({ minLength: 1 }), { minItems: 1 })), path: Type.Optional(Type.String({ description: "Alias for a single element of `paths`." })), follow: Type.Optional(Type.Boolean({ description: "Follow symlinks (`-L`)." })), format: Type.Optional(Type.String({ description: "printf-style format string (`-c`, `--printf`)." })), terse: Type.Optional(Type.Boolean({ description: "Terse single-line output (`-t`)." })), filesystem: Type.Optional(Type.Boolean({ description: "Show filesystem status (`-f`)." })) }, { additionalProperties: false });
+const Schema = closedObject({ paths: Type.Optional(Type.Array(Type.String({ minLength: 1 }), { minItems: 1 })), path: Type.Optional(Type.String({ description: "Alias for a single element of `paths`." })), follow: Type.Optional(Type.Boolean({ description: "Follow symlinks (`-L`)." })), format: Type.Optional(Type.String({ description: "printf-style format string (`-c`, `--printf`)." })), terse: Type.Optional(Type.Boolean({ description: "Terse single-line output (`-t`)." })), filesystem: Type.Optional(Type.Boolean({ description: "Show filesystem status (`-f`)." })) });
 
 type Input = Static<typeof Schema>;
 
 type FileStats = Awaited<ReturnType<typeof fs.lstat>>;
-
-export const statTool: ToolSpec<Input> = { name: "stat", description: "Display file or filesystem status with Linux `stat` semantics (`-L`, `-c`, `-t`, `-f`). Supports common and extended tokens for path, size, type, mode, owner, times, birth time, device, inode, mount point, filesystem type and SELinux context.", schema: Schema, pipeable: false, mutates: false, run };
 
 interface StatView { readonly input: Input; readonly requested: string; readonly full: string; readonly stats: FileStats; readonly link: string | undefined; }
 
@@ -26,7 +25,7 @@ interface StatView { readonly input: Input; readonly requested: string; readonly
  * @param input - Tool input.
  * @returns Joined status blocks.
  */
-async function run(ctx: RunContext, input: Input): Promise<ToolResult> {
+const run = async ({ ctx, input }: { ctx: RunContext; input: Input }): Promise<ToolResult> => {
   const blocks: string[] = [];
   const paths: string[] = requiredPaths(input, "stat");
   for (const requested of paths) {
@@ -38,7 +37,9 @@ async function run(ctx: RunContext, input: Input): Promise<ToolResult> {
     blocks.push(await formatEntry({ input, requested, full: target.full, stats, link }));
   }
   return textResult(blocks.join("\n"), { paths });
-}
+};
+
+export const statTool = { schema: Schema, name: "stat", description: "Display file or filesystem status with Linux `stat` semantics (`-L`, `-c`, `-t`, `-f`). Supports common and extended tokens for path, size, type, mode, owner, times, birth time, device, inode, mount point, filesystem type and SELinux context.", pipeable: false, mutates: false, run: async (ctx: RunContext, input: Input): Promise<ToolResult> => await run({ ctx, input }) } satisfies ToolSpec<Input>;
 
 /**
  * Reads a symlink target when the entry is a link.

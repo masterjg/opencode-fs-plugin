@@ -1,47 +1,23 @@
-import { Type, type Static } from "@sinclair/typebox";
-import type { TArray, TBoolean, TInteger, TObject, TOptional, TString } from "@sinclair/typebox";
-import { inputStream, lines } from "../core/stream.js";
+import { type Static } from "@sinclair/typebox";
+import { boolField, closedObject, intField, pathsField, readInputLines } from "../core/text-tool.js";
 import { textResult, type ToolSpec } from "../core/types.js";
 import type { IO, RunContext, ToolResult } from "../core/types.js";
-import type { ResolvedTarget } from "../core/sandbox.js";
 
-const Schema: TObject<{ paths: TOptional<TArray<TString>>; count: TOptional<TBoolean>; repeated: TOptional<TBoolean>; uniqueOnly: TOptional<TBoolean>; ignoreCase: TOptional<TBoolean>; skipFields: TOptional<TInteger>; skipChars: TOptional<TInteger>; }> = Type.Object(
-  {
-    paths: Type.Optional(Type.Array(Type.String({ minLength: 1 }), { description: "Files to read. Omit to read stdin." })),
-    count: Type.Optional(Type.Boolean({ description: "Prefix each line with its count (`-c`)." })),
-    repeated: Type.Optional(Type.Boolean({ description: "Only print repeated lines (`-d`)." })),
-    uniqueOnly: Type.Optional(Type.Boolean({ description: "Only print unique lines (`-u`)." })),
-    ignoreCase: Type.Optional(Type.Boolean({ description: "Fold case (`-i`)." })),
-    skipFields: Type.Optional(Type.Integer({ minimum: 0, description: "Skip fields when comparing (`-f`)." })),
-    skipChars: Type.Optional(Type.Integer({ minimum: 0, description: "Skip characters when comparing (`-s`)." })),
-  },
-  { additionalProperties: false },
-);
+const Schema = closedObject({
+  paths: pathsField("Files to read. Omit to read stdin."),
+  count: boolField("Prefix each line with its count (`-c`)."),
+  repeated: boolField("Only print repeated lines (`-d`)."),
+  uniqueOnly: boolField("Only print unique lines (`-u`)."),
+  ignoreCase: boolField("Fold case (`-i`)."),
+  skipFields: intField("Skip fields when comparing (`-f`).", 0),
+  skipChars: intField("Skip characters when comparing (`-s`).", 0),
+});
 
 type Input = Static<typeof Schema>;
 
-export const uniqTool: ToolSpec<Input> = {
-  name: "uniq",
-  description:
-    "Filter adjacent duplicate lines with Linux `uniq` semantics (`-c`, `-d`, `-u`, `-i`, `-f`, `-s`).",
-  schema: Schema,
-  pipeable: "filter",
-  mutates: false,
-  async run(ctx: RunContext, input: { paths?: string[]; count?: boolean; ignoreCase?: boolean; repeated?: boolean; uniqueOnly?: boolean; skipFields?: number; skipChars?: number; }, io: IO) : Promise<ToolResult> {
-    const paths: string[] = input.paths ?? [];
-    const targets: { requested: string; full: string; target: ResolvedTarget }[] = [];
-    for (const requested of paths) {
-      const target: ResolvedTarget = await ctx.sandbox.resolveFollow(requested);
-      targets.push({
-        requested,
-        full: target.full,
-        target,
-      });
-    }
-    if (targets.length > 0) {
-      await ctx.permission.assert(targets.map(({ target }: { requested: string; full: string; target: ResolvedTarget; }) : { target: ResolvedTarget; boundary: string; } => ({ target, boundary: target.full })));
-    }
-
+export const uniqTool = {
+  async run(ctx: RunContext, input: Input, io: IO): Promise<ToolResult> {
+    const { stream } = await readInputLines(ctx, input.paths ?? [], io.stdin);
     const output: string[] = [];
     let previous: string | undefined;
     let count: number = 0;
@@ -53,8 +29,7 @@ export const uniqTool: ToolSpec<Input> = {
       if (input.uniqueOnly === true && count > 1) return;
       output.push(`${input.count === true ? `${String(count).padStart(7)} ` : ""}${first}`);
     };
-    const lineStream: AsyncIterable<{ text: string; newline: boolean; }> = lines(inputStream(targets.map((target: { requested: string; full: string; target: ResolvedTarget; }) : string => target.full), io.stdin));
-    for await (const line of lineStream) {
+    for await (const line of stream) {
       const comparable: string = compareKey(line.text, input);
       if (comparable === previous) {
         count++;
@@ -68,7 +43,12 @@ export const uniqTool: ToolSpec<Input> = {
     flush();
     return textResult(output.map((line: string) : string => `${line}\n`).join(""), { lines: output.length });
   },
-};
+  name: "uniq",
+  schema: Schema,
+  description: "Filter adjacent duplicate lines with Linux `uniq` semantics (`-c`, `-d`, `-u`, `-i`, `-f`, `-s`).",
+  pipeable: "filter",
+  mutates: false,
+} satisfies ToolSpec<Input>;
 
 /**
  * @param value -

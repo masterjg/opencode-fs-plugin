@@ -5,16 +5,13 @@ import assert from "node:assert/strict";
 import { setTimeout as sleep } from "node:timers/promises";
 import { fs } from "../core/runtime.js";
 import { collect, inputStream, readFiles } from "../core/stream.js";
+import { closedObject } from "../core/text-tool.js";
 import { textResult, type ToolSpec } from "../core/types.js";
 import { FsError } from "../core/errors.js";
 import type { IO, RunContext, ToolResult } from "../core/types.js";
 import type { ResolvedTarget } from "../core/sandbox.js";
 
-const Schema = Type.Object({ paths: Type.Optional(Type.Array(Type.String({ minLength: 1 }), { description: "Files to read. Omit to read stdin." })), lines: Type.Optional(Type.Integer({ minimum: 1, description: "Number of lines. Default: 10 (`-n`)." })), bytes: Type.Optional(Type.Integer({ minimum: 1, description: "Number of bytes from the end (`-c`)." })), fromStart: Type.Optional(Type.Boolean({ description: "Treat lines as a 1-based starting line (`-n +N`)." })), quiet: Type.Optional(Type.Boolean({ description: "Never print file headers (`-q`)." })), verbose: Type.Optional(Type.Boolean({ description: "Always print file headers (`-v`)." })), follow: Type.Optional(Type.Boolean({ description: "Follow appended data for a bounded interval (`-f`)." })), timeoutMs: timeoutMsField("Follow duration. Default: 10000."), intervalMs: Type.Optional(Type.Integer({ minimum: 50, maximum: 10_000, description: "Follow poll interval. Default: 250." })), maxBytes: Type.Optional(Type.Integer({ minimum: 1, description: "Maximum appended bytes to return. Default: 1048576." })) }, { additionalProperties: false });
-
-export const tailTool: ToolSpec<Input> = { name: "tail", description: "Output the last part of files or stdin with Linux `tail` semantics (`-n`, `-n +N`, `-c`, `-q`, `-v`). Bounded follow mode (`-f`) requires one file and a timeout.", schema: Schema, pipeable: "filter", mutates: false, run };
-
-type Input = Static<typeof Schema>;
+const Schema = closedObject({ paths: Type.Optional(Type.Array(Type.String({ minLength: 1 }), { description: "Files to read. Omit to read stdin." })), lines: Type.Optional(Type.Integer({ minimum: 1, description: "Number of lines. Default: 10 (`-n`)." })), bytes: Type.Optional(Type.Integer({ minimum: 1, description: "Number of bytes from the end (`-c`)." })), fromStart: Type.Optional(Type.Boolean({ description: "Treat lines as a 1-based starting line (`-n +N`)." })), quiet: Type.Optional(Type.Boolean({ description: "Never print file headers (`-q`)." })), verbose: Type.Optional(Type.Boolean({ description: "Always print file headers (`-v`)." })), follow: Type.Optional(Type.Boolean({ description: "Follow appended data for a bounded interval (`-f`)." })), timeoutMs: timeoutMsField("Follow duration. Default: 10000."), intervalMs: Type.Optional(Type.Integer({ minimum: 50, maximum: 10_000, description: "Follow poll interval. Default: 250." })), maxBytes: Type.Optional(Type.Integer({ minimum: 1, description: "Maximum appended bytes to return. Default: 1048576." })) });
 
 /**
  * Outputs the trailing part of files or stdin.
@@ -24,7 +21,7 @@ type Input = Static<typeof Schema>;
  * @param io - IO streams.
  * @returns Selected text.
  */
-async function run(ctx: RunContext, input: Input, io: IO): Promise<ToolResult> {
+const run = async (ctx: RunContext, input: Input, io: IO): Promise<ToolResult> => {
   assertCountOptions(input);
   const view: TailView = { count: input.bytes ?? input.lines ?? 10, input };
   const paths: string[] = input.paths ?? [];
@@ -37,9 +34,9 @@ async function run(ctx: RunContext, input: Input, io: IO): Promise<ToolResult> {
     return textResult(Buffer.concat(await followOutput(ctx, target, view)).toString("utf8"), { paths });
   }
   return textResult(Buffer.concat(await readOutput(targets, view, io)).toString("utf8"), { paths });
-}
+};
 
-interface FollowOptions { timeoutMs: number; intervalMs: number; maxBytes: number; }
+interface FollowOptions { readonly timeoutMs: number; readonly intervalMs: number; readonly maxBytes: number; }
 
 interface Target { requested: string; full: string; target: ResolvedTarget; }
 
@@ -66,13 +63,13 @@ function assertCountOptions(input: Input): void {
  * @param follow - Whether a missing path may be created.
  * @returns Resolved target.
  */
-async function resolveTarget(ctx: RunContext, requested: string, follow: boolean): Promise<Target> {
+const resolveTarget = async (ctx: RunContext, requested: string, follow: boolean): Promise<Target> => {
   const target: ResolvedTarget = await ctx.sandbox.resolveFollow(requested).catch(async (error: unknown): Promise<ResolvedTarget> => {
     if (follow && error instanceof FsError && error.code === "not-found") return await ctx.sandbox.resolveForCreate(requested);
     throw error;
   });
   return { requested, full: target.full, target };
-}
+};
 
 /**
  * Renders the follow-mode headers and appended data.
@@ -243,3 +240,7 @@ function tailBuffer(data: Buffer, view: TailView): Buffer {
   const slice: string[] = input.fromStart === true ? parts.slice(count - 1) : parts.slice(Math.max(0, parts.length - count));
   return Buffer.from(slice.join("\n") + (trailing ? "\n" : ""), "utf8");
 }
+
+type Input = Static<typeof Schema>;
+
+export const tailTool = { name: "tail", description: "Output the last part of files or stdin with Linux `tail` semantics (`-n`, `-n +N`, `-c`, `-q`, `-v`). Bounded follow mode (`-f`) requires one file and a timeout.", schema: Schema, pipeable: "filter", mutates: false, run } satisfies ToolSpec<Input>;
