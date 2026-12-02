@@ -881,7 +881,7 @@ Run `npm ci` once, then use the `code:*` gates:
 |---|---|
 | `code:all` | Runs the gate pipeline below in order, including `code:security` and `code:upgrade` |
 | `code:build` | `npm pack --dry-run`; the package exports TypeScript source and has no compiled artifact |
-| `code:dead` | Knip plus jscpd production dead code (test-only exports included) |
+| `code:dead` | Knip plus jscpd production dead code at zero confidence (test-only exports included) |
 | `code:dry` | jscpd clone gate: four lines / 20 tokens, comments and imports ignored, identifiers/literals/case normalized, whole-function similarity at 0.75; fails on any clone |
 | `code:lint` | ESLint with typescript-eslint, Unicorn, Node, TSDoc/JSDoc, complexity and formatting rules |
 | `code:refurb` | The Unicorn modernization subset; fails on any nonconforming source |

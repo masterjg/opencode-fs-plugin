@@ -5,7 +5,6 @@ import {
   autoConcurrency,
   clampConcurrency,
   createLimiter,
-  forEachLimit,
   mapLimit,
 } from "../../src/core/parallel.js";
 
@@ -151,25 +150,5 @@ describe("parallel helpers", () : void => {
       throw new Error("boom");
     })).rejects.toThrow("boom");
     await expect(limit(async () : Promise<number> => 1)).resolves.toBe(1);
-  });
-
-  it("runs forEachLimit", async () : Promise<void> => {
-    const seen: number[] = [];
-    await forEachLimit(
-      [
-        1,
-        2,
-        3,
-      ],
-      2,
-      async (value: number) : Promise<void> => {
-      seen.push(value);
-    },
-    );
-    expect(seen.sort()).toEqual([
-      1,
-      2,
-      3,
-    ]);
   });
 });

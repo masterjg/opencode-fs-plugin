@@ -12,10 +12,10 @@ import {
 import {
   RELAY_HELLO,
   RELAY_HELLO_ACK,
-  encodeDecisionRequest,
   encodeFrame,
 } from "../../src/core/relay-protocol.js";
 import { makeRoot, pathExists } from "../helpers.js";
+import { encodeDecisionRequest } from "../relay-fixtures.js";
 
 interface Deferred<T> {
   readonly promise: Promise<T>;

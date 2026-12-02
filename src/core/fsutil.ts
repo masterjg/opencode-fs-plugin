@@ -6,7 +6,7 @@ import type { BigIntStats } from "node:fs";
 import { FsError, fromErrno, isMissing } from "./errors.js";
 import { formatMode } from "./mode.js";
 import { createLimiter } from "./parallel.js";
-import { assertNotAborted, walkAt, walkDir } from "./traversal/walk.js";
+import { assertNotAborted, walkDir } from "./traversal/walk.js";
 
 export interface WalkEntry {
   readonly path: string;
@@ -22,23 +22,6 @@ export interface WalkOptions {
   readonly signal?: AbortSignal;
   /** Parallel entry stats per directory. Default: 1 (sequential). */
   readonly concurrency?: number;
-}
-
-/**
- * Walks a directory tree as an async entry stream.
- *
- * @param root -
- * @param options -
- * @returns
- */
-export async function* walk(root: string, options: WalkOptions = {}): AsyncGenerator<WalkEntry> {
-  const maxDepth: number = options.maxDepth ?? (options.recursive === false ? 0 : Infinity);
-  yield* walkAt(
-    root,
-    0,
-    maxDepth,
-    options,
-  );
 }
 
 /**

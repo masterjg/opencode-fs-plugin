@@ -11,5 +11,6 @@
   "ignoreLiterals": true,
   "similarity": 0.75,
   "noTips": true,
-  "failOnEmpty": true
+  "failOnEmpty": true,
+  "minConfidence": 0
 }

@@ -167,13 +167,3 @@ export function splitLines(input: string): string[] {
   if (lines.at(-1) === "") lines.pop();
   return lines;
 }
-
-/**
- * Ensures text ends with exactly one newline.
- *
- * @param text -
- * @returns
- */
-export function withTrailingNewline(text: string): string {
-  return text.endsWith("\n") ? text : `${text}\n`;
-}

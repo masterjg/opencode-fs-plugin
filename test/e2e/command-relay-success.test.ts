@@ -4,9 +4,10 @@ import * as net from "node:net";
 import * as path from "node:path";
 import { once } from "node:events";
 import { Sandbox } from "../../src/core/sandbox.js";
-import { RELAY_HELLO, encodeDecisionRequest, encodeFrame } from "../../src/core/relay-protocol.js";
+import { RELAY_HELLO, encodeFrame } from "../../src/core/relay-protocol.js";
 import { commandTool } from "../../src/tools/command.js";
 import { makeRoot, runSpec } from "../helpers.js";
+import { encodeDecisionRequest } from "../relay-fixtures.js";
 
 interface MockState {
   options?: Record<string, unknown>;

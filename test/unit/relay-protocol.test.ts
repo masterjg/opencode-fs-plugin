@@ -11,12 +11,12 @@ import {
   RelayProtocolError,
   decodeDecisionRequest,
   decodeHello,
-  encodeDecisionRequest,
   encodeDecisionResponse,
   encodeFrame,
   encodeHelloAck,
   readFrameLength,
 } from "../../src/core/relay-protocol.js";
+import { encodeDecisionRequest } from "../relay-fixtures.js";
 
 /**
  * Builds a client HELLO payload.

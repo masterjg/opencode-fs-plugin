@@ -3,7 +3,6 @@ import * as path from "node:path";
 import type { Dirent, Stats } from "node:fs";
 import { FsError, fromErrno, isMissing } from "../errors.js";
 import type { WalkEntry, WalkOptions } from "../fsutil.js";
-import { mapLimit } from "../parallel.js";
 
 /** Reads a directory's entries for a walk. */
 type DirReader = () => Promise<Dirent[]>;
@@ -67,81 +66,6 @@ async function statEntry(
 }
 
 /**
- * Emits resolved entries depth-first, recursing into subdirectories.
- *
- * @param resolved -
- * @param depth -
- * @param maxDepth -
- * @param options -
- * @returns
- */
-async function* walkResolved(
-  resolved: readonly (WalkEntry | undefined)[],
-  depth: number,
-  maxDepth: number,
-  options: WalkOptions,
-): AsyncGenerator<WalkEntry> {
-  for (const entry of resolved) {
-    if (entry === undefined) continue;
-    yield entry;
-    if (depth + 1 < maxDepth && entry.stats.isDirectory()) {
-      yield* walkAt(
-        entry.path,
-        depth + 1,
-        maxDepth,
-        options,
-      );
-    }
-  }
-}
-
-/**
- * Streams the entries of one directory and its subdirectories.
- * @primary
- *
- * @param current -
- * @param depth -
- * @param maxDepth -
- * @param options -
- * @returns
- */
-export async function* walkAt(
-  current: string,
-  depth: number,
-  maxDepth: number,
-  options: WalkOptions,
-): AsyncGenerator<WalkEntry> {
-  assertNotAborted(options.signal);
-  const visible: Dirent[] = await readVisibleEntries(
-    () : Promise<Dirent[]> => fs.readdir(current, { withFileTypes: true }),
-    options,
-  );
-  /**
-   * @param full -
-   * @param follow -
-   * @returns
-   */
-  const stat: StatReader = (full: string, follow: boolean): Promise<Stats> => (follow ? fs.stat(full) : fs.lstat(full));
-  const resolved: (WalkEntry | undefined)[] = await mapLimit(
-    visible,
-    Math.max(1, options.concurrency ?? 1),
-    (dirent: Dirent): Promise<WalkEntry | undefined> => statEntry(
-      current,
-      dirent,
-      options,
-      stat,
-    ),
-    options.signal,
-  );
-  yield* walkResolved(
-    resolved,
-    depth,
-    maxDepth,
-    options,
-  );
-}
-
-/**
  * Interleaves resolved entries with their subtrees, keeping depth-first order.
  *
  * @param resolved -
@@ -165,6 +89,7 @@ function mergeSubtrees(
 
 /**
  * Collects the entries of one directory and its subdirectories.
+ * @primary
  *
  * @param current -
  * @param depth -

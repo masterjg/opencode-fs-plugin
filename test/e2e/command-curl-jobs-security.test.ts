@@ -18,7 +18,6 @@ import {
   RELAY_HELLO,
   RelayProtocolError,
   decodeDecisionRequest,
-  encodeDecisionRequest,
   encodeFrame,
 } from "../../src/core/relay-protocol.js";
 import { RelayControlServer } from "../../src/core/relay-control.js";
@@ -35,6 +34,7 @@ import {
   pathExists,
   runSpec,
 } from "../helpers.js";
+import { encodeDecisionRequest } from "../relay-fixtures.js";
 
 const roots: string[] = [];
 const servers: Server[] = [];

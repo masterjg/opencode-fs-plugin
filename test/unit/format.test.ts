@@ -8,7 +8,6 @@ import {
   renderError,
   renderResult,
   splitLines,
-  withTrailingNewline,
 } from "../../src/core/format.js";
 import { parseSchema } from "../../src/core/schema.js";
 
@@ -77,12 +76,10 @@ describe("format helpers", () : void => {
     expect(() : number => parseSize("nope")).toThrow(FsError);
   });
 
-  it("splits lines and adds newlines", () : void => {
+  it("splits lines", () : void => {
     expect(splitLines("")).toEqual([]);
     expect(splitLines("a\nb\n")).toEqual(["a", "b"]);
     expect(splitLines("a\nb")).toEqual(["a", "b"]);
-    expect(withTrailingNewline("a")).toBe("a\n");
-    expect(withTrailingNewline("a\n")).toBe("a\n");
   });
 });
 

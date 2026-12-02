@@ -1,5 +1,6 @@
 import { Type, type Static } from "@sinclair/typebox";
 import type { TArray, TBoolean, TObject, TOptional, TString } from "@sinclair/typebox";
+import { splitLines } from "../core/format.js";
 import { mapLimit } from "../core/parallel.js";
 import { collect, inputStream } from "../core/stream.js";
 import { textResult, type ToolSpec } from "../core/types.js";
@@ -76,11 +77,17 @@ async function resolveTargets(ctx: RunContext, paths: string[]): Promise<Target[
  * @returns Split tables in input order.
  */
 async function readTables(ctx: RunContext, targets: Target[], io: IO): Promise<string[][]> {
-  if (targets.length === 0) return [splitLines(await collect(inputStream([], io.stdin)))];
+  if (targets.length === 0) {
+    const data: Buffer = await collect(inputStream([], io.stdin));
+    return [splitLines(data.toString("utf8"))];
+  }
   return await mapLimit(
     targets.map((target: Target): string => target.full),
     ctx.concurrency,
-    async (full: string): Promise<string[]> => splitLines(await collect(inputStream([full], undefined))),
+    async (full: string): Promise<string[]> => {
+      const data: Buffer = await collect(inputStream([full], undefined));
+      return splitLines(data.toString("utf8"));
+    },
     ctx.signal,
   );
 }
@@ -119,16 +126,6 @@ function columnRows(tables: string[][], delimiters: string): string[] {
     const fields: string[] = tables.map((table: string[]): string => table[index] ?? "");
     rows.push(fields.map((field: string, column: number): string => `${field}${column === fields.length - 1 ? "" : delimiterAt(delimiters, column)}`).join(""));
   }
-  return rows;
-}
-
-/**
- * @param data -
- * @returns
- */
-function splitLines(data: Buffer): string[] {
-  const rows: string[] = data.toString("utf8").split("\n");
-  if (rows.at(-1) === "") rows.pop();
   return rows;
 }
 

@@ -2,6 +2,7 @@ import { Type, type Static } from "@sinclair/typebox";
 import type { TBoolean, TObject, TOptional, TString } from "@sinclair/typebox";
 import * as fs from "node:fs/promises";
 import { fromErrno } from "../core/errors.js";
+import { splitLines } from "../core/format.js";
 import { textResult, type ToolSpec } from "../core/types.js";
 import type { RunContext, ToolResult } from "../core/types.js";
 import type { ResolvedTarget } from "../core/sandbox.js";
@@ -199,14 +200,4 @@ async function resolve(ctx: RunContext, requested: string): Promise<string> {
   const target: ResolvedTarget = await ctx.sandbox.resolveFollow(requested);
   await ctx.permission.assert([{ target, boundary: target.full }]);
   return target.full;
-}
-
-/**
- * @param text -
- * @returns
- */
-function splitLines(text: string): string[] {
-  const rows: string[] = text.split("\n");
-  if (rows.at(-1) === "") rows.pop();
-  return rows;
 }

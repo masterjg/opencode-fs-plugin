@@ -6,8 +6,9 @@ import {
   RELAY_CONTROL_DECIDED_HISTORY,
   RelayControlServer,
 } from "../../src/core/relay-control.js";
-import { RELAY_HELLO, encodeDecisionRequest, encodeFrame } from "../../src/core/relay-protocol.js";
+import { RELAY_HELLO, encodeFrame } from "../../src/core/relay-protocol.js";
 import { makeRoot } from "../helpers.js";
+import { encodeDecisionRequest } from "../relay-fixtures.js";
 
 interface FrameWaiter {
   resolve(frame: Buffer): void;

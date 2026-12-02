@@ -122,26 +122,3 @@ export function createLimiter(limit: number): <T>(fn: () => Promise<T>) => Promi
     }
   };
 }
-
-/**
- * Runs an async mapper with bounded concurrency.
- *
- * @param items -
- * @param limit -
- * @param mapper -
- * @param signal -
- * @returns
- */
-export async function forEachLimit<T>(
-  items: readonly T[],
-  limit: number,
-  mapper: (item: T, index: number) => Promise<void>,
-  signal?: AbortSignal,
-): Promise<void> {
-  await mapLimit(
-    items,
-    limit,
-    mapper,
-    signal,
-  );
-}

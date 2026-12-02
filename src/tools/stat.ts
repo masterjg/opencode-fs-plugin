@@ -5,6 +5,7 @@ import type { BigIntStats, Stats, StatsFs } from "node:fs";
 import { requiredPaths } from "../core/aliases.js";
 import { fromErrno } from "../core/errors.js";
 import { lookupGroup, lookupUser, modeString, num, typeName } from "../core/fsutil.js";
+import { formatOctalMode } from "../core/mode.js";
 import { textResult, type ToolSpec } from "../core/types.js";
 import type { RunContext, ToolResult } from "../core/types.js";
 import type { ResolvedTarget } from "../core/sandbox.js";
@@ -153,7 +154,7 @@ async function defaultFormat(
     `  File: ${name}`,
     `  Size: ${String(num(stats.size))}\tBlocks: ${String(num(stats.blocks))}\tIO Block: ${String(num(stats.blksize))}  ${typeName(stats)}`,
     `Device: ${String(num(stats.dev))}\tInode: ${String(num(stats.ino))}\tLinks: ${String(num(stats.nlink))}`,
-    `Access: (${(num(stats.mode) & 0o7777).toString(8).padStart(4, "0")}/${modeString(stats)})  Uid: (${String(num(stats.uid))}/${user})   Gid: (${String(num(stats.gid))}/${group})`,
+    `Access: (${formatOctalMode(num(stats.mode))}/${modeString(stats)})  Uid: (${String(num(stats.uid))}/${user})   Gid: (${String(num(stats.gid))}/${group})`,
     `Access: ${stats.atime.toISOString()}`,
     `Modify: ${stats.mtime.toISOString()}`,
     `Change: ${stats.ctime.toISOString()}`,
