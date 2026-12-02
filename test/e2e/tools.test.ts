@@ -37,6 +37,7 @@ defineToolCases("directory tool cases", setup, [
   toolCase("rm removes empty directories with dir", rmTool, { paths: ["dir"], dir: true }, { before: async ({ root }) : Promise<void> => { await fs.mkdir(path.join(root, "dir")); }, exists: [{ path: "dir", value: false }] }),
   toolCase("rm removes directory trees recursively", rmTool, { paths: ["tree"], recursive: true }, { before: async ({ root }) : Promise<void> => { await fs.mkdir(path.join(root, "tree/nested"), { recursive: true }); await fs.writeFile(path.join(root, "tree/nested/file"), "x"); }, exists: [{ path: "tree", value: false }] }),
   toolCase("rm ignores missing paths with force", rmTool, { paths: ["missing"], force: true }, { metadata: { removed: [] } }),
+  toolCase("rm suppresses verbose output", rmTool, { paths: ["file"], verbose: false }, { before: async ({ root }) : Promise<void> => { await fs.writeFile(path.join(root, "file"), "x"); }, stdoutEquals: "", exists: [{ path: "file", value: false }] }),
   toolCase("rm reports missing paths without force", rmTool, { paths: ["missing"] }, "not-found"),
   toolCase("rm blocks the sandbox root even with force", rmTool, { paths: ["."], recursive: true, force: true }, "outside"),
 ]);

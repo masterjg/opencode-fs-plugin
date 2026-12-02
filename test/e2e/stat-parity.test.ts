@@ -18,6 +18,7 @@ describe("stat parity tokens", () : void => {
   const rows: Row[] = [
     { kind: "tokens", name: "formats mount point, raw mode, device and birth-time tokens", format: "%n|%m|%r|%f|%w|%W|%C|%L" },
     { kind: "escape", name: "decodes escapes in the format string", format: "x\\ty\\", expected: "x\ty\\" },
+    { kind: "escape", name: "keeps unknown escapes literal", format: "x\\qy", expected: "x\\qy" },
     { kind: "terse", name: "supports terse output", fields: 15 },
   ];
   it.each(rows)("$name", async (row: Row) : Promise<void> => {
