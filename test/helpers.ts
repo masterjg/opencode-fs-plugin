@@ -185,6 +185,27 @@ function runDefaults(options: RunSpecOptions): RunDefaults {
 }
 
 /**
+ * Builds a permission gate bound to one sandbox.
+ *
+ * @param sandbox - Target sandbox.
+ * @param action - Permission action.
+ * @param assertPermission - Request recorder.
+ * @returns The gate.
+ */
+export function permissionGate(
+  sandbox: Sandbox,
+  action: string,
+  assertPermission: (request: PermissionAssertInput) => Promise<void>,
+): PermissionGate {
+  return new PermissionGate(
+    { sessionID: "ses_test", agent: "worker", messageID: "msg_test", id: "call_test" },
+    action,
+    (full: string) : string => sandbox.resource(full),
+    assertPermission,
+  );
+}
+
+/**
  * Runs a tool spec against a sandbox with a recorded permission gate.
  *
  * @param spec -
@@ -205,25 +226,17 @@ export async function runSpec<I>(
     `${spec.name} input`,
   );
   const requests: PermissionAssertInput[] = [];
-  const gate: PermissionGate = new PermissionGate(
-    {
-      sessionID: "ses_test",
-      agent: "worker",
-      messageID: "msg_test",
-      id: "call_test",
-    },
-    `fs_${spec.name}`,
-    (full: string) : string => sandbox.resource(full),
-    async (request: PermissionAssertInput) : Promise<void> => {
-      requests.push(request);
-      if (denied(
-        options,
-        request.action,
-        request.resources,
-      )
-          ) throw new Error("permission denied by test");
-    },
-  );
+  /**
+   * Records requests and rejects denied ones.
+   *
+   * @param request - Permission request.
+   * @returns Resolves when allowed.
+   */
+  const assertPermission: (request: PermissionAssertInput) => Promise<void> = async (request: PermissionAssertInput): Promise<void> => {
+    requests.push(request);
+    if (denied(options, request.action, request.resources)) throw new Error("permission denied by test");
+  };
+  const gate: PermissionGate = permissionGate(sandbox, `fs_${spec.name}`, assertPermission);
   const commandPaths: readonly string[] = commandPathsFor(
     sandbox.root,
     options.commandPaths,
@@ -233,28 +246,7 @@ export async function runSpec<I>(
   const context: RunContext = {
     sandbox,
     permission: gate,
-    permissionFor: (action: string) : PermissionGate =>
-      new PermissionGate(
-        {
-          sessionID: "ses_test",
-          agent: "worker",
-          messageID: "msg_test",
-          id: "call_test",
-        },
-        action,
-        (full: string) : string => sandbox.resource(full),
-        async (request: PermissionAssertInput) : Promise<void> => {
-          requests.push(request);
-          if (denied(
-            options,
-            request.action,
-            request.resources,
-          )
-              ) {
-            throw new Error("permission denied by test");
-          }
-        },
-      ),
+    permissionFor: (action: string) : PermissionGate => permissionGate(sandbox, action, assertPermission),
     concurrency: defaults.concurrency,
     signal: defaults.signal,
     tmpdir: defaults.tmpdir,

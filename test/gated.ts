@@ -1,8 +1,9 @@
-import { PermissionGate, type PermissionAssertInput } from "../src/core/permissions.js";
+import { type PermissionAssertInput } from "../src/core/permissions.js";
 import { getRuntime } from "../src/core/runtime.js";
 import { parseSchema } from "../src/core/schema.js";
 import type { Sandbox } from "../src/core/sandbox.js";
 import type { ToolResult, ToolSpec } from "../src/core/types.js";
+import { permissionGate } from "./helpers.js";
 
 /** One gated tool run with its recorded permission requests. */
 export interface GatedRun {
@@ -28,14 +29,10 @@ export async function runGated<I>(
   deny?: (request: PermissionAssertInput) => boolean,
   options: { signal?: AbortSignal } = {},
 ): Promise<GatedRun> {
-  const input: I = parseSchema<I>(
-    spec.schema,
-    raw,
-    `${spec.name} input`,
-  );
+  const input: I = parseSchema<I>(spec.schema, raw, `${spec.name} input`);
   const requests: PermissionAssertInput[] = [];
   /**
-   * Records requests and rejects when the deny predicate matches.
+   * Records requests and rejects matching ones.
    *
    * @param request - Permission request.
    * @returns Resolves when allowed.
@@ -44,30 +41,12 @@ export async function runGated<I>(
     requests.push(request);
     if (deny?.(request) === true) throw new Error("permission denied by test");
   };
-  /**
-   * Builds a permission gate for one action.
-   *
-   * @param action - Permission action.
-   * @returns The gate.
-   */
-  const gateFor: (action: string) => PermissionGate = (action: string): PermissionGate =>
-    new PermissionGate(
-      {
-        sessionID: "ses_test",
-        agent: "worker",
-        messageID: "msg_test",
-        id: "call_test",
-      },
-      action,
-      (full: string) : string => sandbox.resource(full),
-      assertPermission,
-    );
   try {
     const result: ToolResult = await spec.run(
       {
         sandbox,
-        permission: gateFor(`fs_${spec.name}`),
-        permissionFor: gateFor,
+        permission: permissionGate(sandbox, `fs_${spec.name}`, assertPermission),
+        permissionFor: (action: string) => permissionGate(sandbox, action, assertPermission),
         concurrency: 4,
         signal: options.signal ?? new AbortController().signal,
         tmpdir: getRuntime().tmpdir(),
