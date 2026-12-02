@@ -63,9 +63,7 @@ function envEntryString(value: unknown, option: string): string {
   return value;
 }
 
-/**
- * Canonical command root validation: it must be an existing directory, must
- * not be the filesystem root, and must not be the project root or inside it.
+/** Rejects a root that is not a directory, is `/`, or is inside the project.
  *
  * @param real -
  * @param entry -
@@ -102,16 +100,20 @@ type CommandPathResult =
   | { readonly ok: false; readonly error: FsError };
 
 /**
- * Validate the plugin `commandPaths` option and return canonical directory
- * roots in configured order. This is config-level only: there is no per-call
- * executable path option.
+ * Validates one array-valued plugin option and returns its entries in order.
  *
- * Each entry must be a nonempty absolute directory that exists. Entries are
- * canonicalized (so a configuration symlink is trusted at its real target),
- * deduplicated after canonicalization, and must not be the filesystem root or
- * the project root, or a descendant of the project root. Those roots are
- * rejected because the workspace baseline is writable, while `commandPaths`
- * grants only read+exec.
+ * @param raw -
+ * @param message -
+ * @returns
+ */
+function optionEntries(raw: unknown, message: string): readonly unknown[] {
+  if (raw === undefined) return [];
+  if (!Array.isArray(raw)) throw new FsError(message, "invalid");
+  return raw;
+}
+
+/**
+ * Validates `commandPaths` into canonical, deduplicated directory roots.
  *
  * @param raw -
  * @param projectRoot -
@@ -123,18 +125,14 @@ export async function resolveCommandPaths(
   projectRoot: string,
   concurrency: number,
 ): Promise<string[]> {
-  if (raw === undefined) return [];
-  if (!Array.isArray(raw)) {
-    throw new FsError("commandPaths must be an array of absolute directory paths.", "invalid");
-  }
-
-  const root: string = path.parse(projectRoot).root;
-  // Entries are independent, so resolve them in bounded parallel. Each mapper
-  // returns a result instead of throwing: errors are then thrown in configured
-  // order, so the first configured entry's error always wins regardless of
-  // which realpath/stat finished first.
-  const results: CommandPathResult[] = await mapLimit(
+  const entries: readonly unknown[] = optionEntries(
     raw,
+    "commandPaths must be an array of absolute directory paths.",
+  );
+  const root: string = path.parse(projectRoot).root;
+  // Resolve in parallel but report the first configured error deterministically.
+  const results: CommandPathResult[] = await mapLimit(
+    entries,
     concurrency,
     async (entry: unknown): Promise<CommandPathResult> => {
       try {
@@ -175,35 +173,21 @@ export async function resolveCommandPaths(
 }
 
 /**
- * Validate the plugin `commandEnvFiles` option and return `EnvFileSource`
- * entries in configured order. Each entry carries the absolute resolved path
- * plus its original zero-based index in the option array; the index is retained
- * across deduplication so diagnostics still name the configured position.
- *
- * Entries must be non-empty strings without NUL bytes. An absolute path is
- * used as given; a relative path resolves against the project (sandbox) root,
- * so a project-local config behaves the same regardless of the server's
- * working directory. OpenCode substitutes `{env:NAME}` before plugin setup, so
- * this option receives the expanded text; an unset variable becomes the empty
- * string, which then fails the non-empty-string check. The plugin performs no
- * substitution of its own and expands no `~`. Existence, readability, and
- * content are
- * checked on every `fs.command` call, not at setup, so a rotated or recreated
- * file applies without a plugin reload. Identical resolved paths are read once;
- * the entry keeps the first configured index for diagnostics.
+ * Validates `commandEnvFiles` into resolved sources, keeping the first index.
+ * Content is read per call, not at setup, so rotation needs no reload.
  *
  * @param raw -
  * @param projectRoot -
  * @returns
  */
 export function resolveCommandEnvFiles(raw: unknown, projectRoot: string): EnvFileSource[] {
-  if (raw === undefined) return [];
-  if (!Array.isArray(raw)) {
-    throw new FsError("commandEnvFiles must be an array of .env file paths.", "invalid");
-  }
+  const entries: readonly unknown[] = optionEntries(
+    raw,
+    "commandEnvFiles must be an array of .env file paths.",
+  );
   const seen: Set<string> = new Set<string>();
   const files: EnvFileSource[] = [];
-  const indexed: Iterable<[number, unknown]> = raw.entries();
+  const indexed: Iterable<[number, unknown]> = entries.entries();
   for (const [index, entry] of indexed) {
     const full: string = path.resolve(projectRoot, envEntryString(entry, "commandEnvFiles"));
     if (seen.has(full)) continue;
@@ -249,9 +233,9 @@ export const commandTool: ToolSpec<Input> = {
     "are searched before PATH; they are not per-call arguments. On Linux tier T1 every network flow is named " +
     "to the transparent relay, which asks fs_command_network for its exact resource; elsewhere networking is disabled.",
   schema: Schema,
-  pipeable: "filter",
   mutates: true,
-  async run(ctx: RunContext, input: { timeoutMs?: number; args?: string[]; cwd?: string; stdin?: string; envVars?: Record<string, unknown>; command: string; }, io: IO) : Promise<ToolResult> {
+  pipeable: "filter",
+  async run(ctx: RunContext, input: Input, io: IO) : Promise<ToolResult> {
     return await executeCommand(
       ctx,
       input,

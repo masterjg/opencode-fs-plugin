@@ -1,7 +1,6 @@
 import { Type, type TSchema } from "@sinclair/typebox";
 import { Plugin } from "@opencode/plugin";
 import type { ToolContext, ToolEditor } from "@opencode/plugin/promise/tool";
-import type { TBoolean, TInteger, TObject, TOptional, TString } from "@sinclair/typebox";
 import { FsError } from "./core/errors.js";
 import { timeoutMsField } from "./core/schema-fields.js";
 import { renderError, renderResult, type RenderedResult } from "./core/format.js";
@@ -84,30 +83,18 @@ import type { JobStatus, JobWait } from "./core/jobs.js";
 
 type AnyTool = ToolSpec<never>;
 
-const ARCHIVE_TOOLS: readonly AnyTool[] = [arTool, cpioTool, gunzipTool, gzipTool, tarTool, unzipTool, zipTool];
-const TEXT_TOOLS: readonly AnyTool[] = [base64Tool, catTool, commTool, cutTool, ddTool, diffTool, foldTool, grepTool];
-const FORMAT_TOOLS: readonly AnyTool[] = [headTool, nlTool, odTool, pasteTool, revTool, sedTool];
-const RECORD_TOOLS: readonly AnyTool[] = [shufTool, sortTool, splitTool, stringsTool, tacTool, tailTool];
-const FILTER_TOOLS: readonly AnyTool[] = [trTool, uniqTool, wcTool, teeTool, truncateTool, touchTool];
-const FILE_TOOLS: readonly AnyTool[] = [chmodTool, chownTool, cpTool, fileTool, hashTool, lnTool];
-const DIR_TOOLS: readonly AnyTool[] = [lsTool, mkdirTool, mktempTool, mountpointTool, mvTool, readlinkTool];
-const REMOVE_TOOLS: readonly AnyTool[] = [rmTool, rmdirTool, statTool, syncTool, trashTool];
-const SYSTEM_TOOLS: readonly AnyTool[] = [dateTool, dfTool, duTool, findTool, findmntTool, idTool];
-const PROCESS_TOOLS: readonly AnyTool[] = [killTool, pgrepTool, psTool, unameTool, uptimeTool];
-const ACTION_TOOLS: readonly AnyTool[] = [commandTool, curlTool, pipeTool];
-
 const TOOLS: readonly AnyTool[] = [
-  ...ARCHIVE_TOOLS,
-  ...TEXT_TOOLS,
-  ...FORMAT_TOOLS,
-  ...RECORD_TOOLS,
-  ...FILTER_TOOLS,
-  ...FILE_TOOLS,
-  ...DIR_TOOLS,
-  ...REMOVE_TOOLS,
-  ...SYSTEM_TOOLS,
-  ...PROCESS_TOOLS,
-  ...ACTION_TOOLS,
+  arTool, cpioTool, gunzipTool, gzipTool, tarTool, unzipTool, zipTool,
+  base64Tool, catTool, commTool, cutTool, ddTool, diffTool, foldTool, grepTool,
+  headTool, nlTool, odTool, pasteTool, revTool, sedTool,
+  shufTool, sortTool, splitTool, stringsTool, tacTool, tailTool,
+  trTool, uniqTool, wcTool, teeTool, truncateTool, touchTool,
+  chmodTool, chownTool, cpTool, fileTool, hashTool, lnTool,
+  lsTool, mkdirTool, mktempTool, mountpointTool, mvTool, readlinkTool,
+  rmTool, rmdirTool, statTool, syncTool, trashTool,
+  dateTool, dfTool, duTool, findTool, findmntTool, idTool,
+  killTool, pgrepTool, psTool, unameTool, uptimeTool,
+  commandTool, curlTool, pipeTool,
 ];
 
 /**
@@ -131,13 +118,23 @@ function withBackground(schema: TSchema): TSchema {
   );
 }
 
-const JOB_SCHEMA: TObject<{ id: TOptional<TString>; wait: TOptional<TBoolean>; cancel: TOptional<TBoolean>; list: TOptional<TBoolean>; timeoutMs: TOptional<TInteger>; }> = Type.Object(
+/**
+ * Marks one schema field optional.
+ *
+ * @param schema -
+ * @returns
+ */
+function optionalField(schema: TSchema): TSchema {
+  return Type.Optional(schema);
+}
+
+const JOB_SCHEMA: TSchema = Type.Object(
   {
-    id: Type.Optional(Type.String({ description: "Background job id." })),
-    wait: Type.Optional(Type.Boolean({ description: "Wait for the job to finish." })),
-    cancel: Type.Optional(Type.Boolean({ description: "Abort a running job." })),
-    list: Type.Optional(Type.Boolean({ description: "List all jobs, newest first." })),
+    id: optionalField(Type.String({ description: "Background job id." })),
+    wait: optionalField(Type.Boolean({ description: "Wait for the job to finish." })),
     timeoutMs: timeoutMsField("Maximum wait in milliseconds. Default 600000.", 1),
+    cancel: optionalField(Type.Boolean({ description: "Abort a running job." })),
+    list: optionalField(Type.Boolean({ description: "List all jobs, newest first." })),
   },
   { additionalProperties: false },
 );
@@ -206,6 +203,51 @@ function jobManager(ctx: Plugin.Context): JobManager {
 }
 
 /**
+ * Renders one JSON content body with its metadata.
+ *
+ * @param value -
+ * @param metadata -
+ * @returns
+ */
+function jsonResult(value: object, metadata: Record<string, unknown>): RenderedResult {
+  return {
+    content: JSON.stringify(value, null, 2),
+    metadata,
+  };
+}
+
+/**
+ * Renders one job status, with optional extra fields in content and metadata.
+ *
+ * @param status -
+ * @param ok -
+ * @param extra -
+ * @returns
+ */
+function statusResult(status: JobStatus, ok: boolean, extra: Record<string, unknown> = {}): RenderedResult {
+  return jsonResult(
+    { ...status, ...extra },
+    {
+      ok,
+      jobId: status.id,
+      state: status.state,
+      ...extra,
+    },
+  );
+}
+
+/**
+ * Maps a domain failure to its rendered error; other errors propagate.
+ *
+ * @param error -
+ * @returns
+ */
+function toolError(error: unknown): RenderedResult {
+  if (error instanceof FsError) return renderError(error, error.code === "outside");
+  throw error;
+}
+
+/**
  * Runs one tool call as a background job and renders its handle.
  *
  * @param jobs -
@@ -226,24 +268,20 @@ async function runBackgroundSpec(
     run,
     owner,
   );
-  return {
-    content: JSON.stringify(
-      {
-        jobId: job.id,
-        tool: job.tool,
-        state: job.state,
-        statusPath: job.statusPath,
-      },
-      null,
-      2,
-    ),
-    metadata: {
+  return jsonResult(
+    {
+      jobId: job.id,
+      tool: job.tool,
+      state: job.state,
+      statusPath: job.statusPath,
+    },
+    {
       ok: true,
       background: true,
       jobId: job.id,
       statusPath: job.statusPath,
     },
-  };
+  );
 }
 
 /**
@@ -278,18 +316,19 @@ function registerSpecTool(editor: ToolEditor, spec: AnyTool, deps: RegistrationC
             request,
           );
         };
+        const identity: { sessionID: string; agent: string; messageID: string; id: string } = {
+          sessionID: context.sessionID,
+          agent: context.agent,
+          messageID: context.messageID,
+          id: context.id,
+        };
         /**
          * @param action -
          * @returns
          */
         const permissionFor: (action: string) => PermissionGate = (action: string): PermissionGate =>
           new PermissionGate(
-            {
-              sessionID: context.sessionID,
-              agent: context.agent,
-              messageID: context.messageID,
-              id: context.id,
-            },
+            identity,
             action,
             (full: string) : string => deps.sandbox.resource(full),
             assertPermission,
@@ -331,10 +370,7 @@ function registerSpecTool(editor: ToolEditor, spec: AnyTool, deps: RegistrationC
 
         return await runSpec(context.signal);
       } catch (error: unknown) {
-        if (error instanceof FsError) {
-          return renderError(error, error.code === "outside");
-        }
-        throw error;
+        return toolError(error);
       }
     },
   });
@@ -352,67 +388,20 @@ function jobListResult(jobs: JobManager, parsed: JobInput, owner: string): Rende
   if (parsed.id !== undefined || parsed.wait === true || parsed.cancel === true) {
     throw new FsError("list cannot be combined with id, wait, or cancel.", "invalid");
   }
-  return {
-    content: JSON.stringify(
-      { jobs: jobs.list(owner) },
-      null,
-      2,
-    ),
-    metadata: { ok: true },
-  };
-}
-
-/**
- * Cancels one job and renders its status.
- *
- * @param jobs -
- * @param id -
- * @param wait -
- * @param owner -
- * @returns
- */
-function jobCancelResult(
-  jobs: JobManager,
-  id: string,
-  wait: boolean | undefined,
-  owner: string,
-): RenderedResult {
-  if (wait === true) {
-    throw new FsError("cancel and wait are mutually exclusive.", "invalid");
-  }
-  const status: JobStatus = jobs.cancel(id, owner);
-  return {
-    content: JSON.stringify(
-      status,
-      null,
-      2,
-    ),
-    metadata: {
-      ok: true,
-      jobId: status.id,
-      state: status.state,
-    },
-  };
+  return jsonResult({ jobs: jobs.list(owner) }, { ok: true });
 }
 
 /**
  * Waits for one job and renders its result or current status.
  *
- * @param jobs -
- * @param id -
- * @param timeoutMs -
- * @param owner -
+ * @param request -
  * @returns
  */
-async function jobWaitResult(
-  jobs: JobManager,
-  id: string,
-  timeoutMs: number | undefined,
-  owner: string,
-): Promise<RenderedResult> {
+async function jobWaitResult(request: { jobs: JobManager; id: string; timeoutMs: number | undefined; owner: string }): Promise<RenderedResult> {
+  const { jobs, id, timeoutMs = 600000, owner }: typeof request = request;
   const waited: JobWait = await jobs.wait(
     id,
-    timeoutMs ?? 600000,
+    timeoutMs,
     owner,
   );
   if (waited.result) {
@@ -426,54 +415,17 @@ async function jobWaitResult(
       },
     };
   }
-  return {
-    content: JSON.stringify(
-      { ...waited.status, timedOut: waited.timedOut },
-      null,
-      2,
-    ),
-    metadata: {
-      ok: false,
-      jobId: waited.status.id,
-      state: waited.status.state,
-      timedOut: waited.timedOut,
-    },
-  };
-}
-
-/**
- * Renders one job's current status.
- *
- * @param jobs -
- * @param id -
- * @param owner -
- * @returns
- */
-function jobStatusResult(jobs: JobManager, id: string, owner: string): RenderedResult {
-  const status: JobStatus = jobs.status(id, owner);
-  return {
-    content: JSON.stringify(
-      status,
-      null,
-      2,
-    ),
-    metadata: {
-      ok: true,
-      jobId: status.id,
-      state: status.state,
-    },
-  };
+  return statusResult(waited.status, false, { timedOut: waited.timedOut });
 }
 
 /**
  * Dispatches one parsed `fs.job` request.
  *
- * @param jobs -
- * @param input -
- * @param context -
+ * @param request -
  * @returns
  */
-async function runJobTool(jobs: JobManager, input: unknown, context: ToolContext): Promise<RenderedResult> {
+async function runJobTool(request: { jobs: JobManager; input: unknown; context: ToolContext }): Promise<RenderedResult> {
+  const { jobs, input, context }: typeof request = request;
   const owner: string = sessionOwner(context);
   const parsed: JobInput = parseSchema<JobInput>(
     JOB_SCHEMA,
@@ -486,25 +438,21 @@ async function runJobTool(jobs: JobManager, input: unknown, context: ToolContext
     owner,
   );
   if (!parsed.id) throw new FsError("job requires id or list.", "invalid");
-  if (parsed.cancel === true) return jobCancelResult(
-    jobs,
-    parsed.id,
-    parsed.wait,
-    owner,
-  );
-  if (parsed.wait === true) {
-    return await jobWaitResult(
-      jobs,
-      parsed.id,
-      parsed.timeoutMs,
-      owner,
-    );
+  if (parsed.cancel === true) {
+    if (parsed.wait === true) {
+      throw new FsError("cancel and wait are mutually exclusive.", "invalid");
+    }
+    return statusResult(jobs.cancel(parsed.id, owner), true);
   }
-  return jobStatusResult(
-    jobs,
-    parsed.id,
-    owner,
-  );
+  if (parsed.wait === true) {
+    return await jobWaitResult({
+      jobs,
+      id: parsed.id,
+      timeoutMs: parsed.timeoutMs,
+      owner,
+    });
+  }
+  return statusResult(jobs.status(parsed.id, owner), true);
 }
 
 /**
@@ -522,16 +470,13 @@ function registerJobTool(editor: ToolEditor, jobs: JobManager): void {
     options: { namespace: "fs", permission: "fs_job" },
     execute: async (input: unknown, context: ToolContext) : Promise<RenderedResult> => {
       try {
-        return await runJobTool(
+        return await runJobTool({
           jobs,
           input,
           context,
-        );
+        });
       } catch (error: unknown) {
-        if (error instanceof FsError) {
-          return renderError(error, error.code === "outside");
-        }
-        throw error;
+        return toolError(error);
       }
     },
   });

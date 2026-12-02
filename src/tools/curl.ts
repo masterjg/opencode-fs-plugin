@@ -11,21 +11,7 @@ import type { RunContext, ToolResult } from "../core/types.js";
 import type { ResolvedTarget } from "../core/sandbox.js";
 import type { PermissionGate } from "../core/permissions.js";
 
-const METHODS: readonly [
-  "GET",
-  "POST",
-  "PUT",
-  "PATCH",
-  "DELETE",
-  "HEAD",
-] = [
-  "GET",
-  "POST",
-  "PUT",
-  "PATCH",
-  "DELETE",
-  "HEAD",
-] as const;
+const METHODS = ["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD"] as const;
 
 const Schema: TObject<{ url: TString; method: TOptional<TUnion<TLiteral<"GET" | "POST" | "PUT" | "PATCH" | "DELETE" | "HEAD">[]>>; headers: TOptional<TRecord<TString, TString>>; body: TOptional<TString>; json: TOptional<TUnknown>; output: TOptional<TString>; checksum: TOptional<TString>; maxBytes: TOptional<TInteger>; timeoutMs: TOptional<TInteger>; failOnError: TOptional<TBoolean>; followRedirects: TOptional<TBoolean>; maxRedirects: TOptional<TInteger>; }> = Type.Object(
   {
@@ -82,6 +68,8 @@ type Method = "GET" | "POST" | "PUT" | "PATCH" | "DELETE" | "HEAD";
 
 type Algorithm = "md5" | "sha1" | "sha256" | "sha512";
 
+type ErrorMapper = (error: unknown) => FsError;
+
 interface Checksum {
   algorithm: Algorithm;
   digest: string;
@@ -102,6 +90,9 @@ const SAFE_CROSS_ORIGIN_HEADERS: ReadonlySet<string> = new Set([
   "user-agent",
 ]);
 
+/** Response bytes inspected in an HTTP error message. */
+const SNIPPET_BYTES: number = 4096;
+
 /**
  * A permission assertion failed. It is wrapped so the outer fetch/stream error
  * mapper can rethrow the original denial instead of turning it into an
@@ -120,12 +111,9 @@ class PermissionDenied extends Error {
 }
 
 /**
- * Decide whether a redirect hop may run, and with which headers. Same-origin
- * hops keep the caller's request unchanged. A cross-origin hop is fail-closed:
- * only a bodyless GET/HEAD with caller headers from the safe set is allowed.
- * Credentials, custom headers, unsafe methods and request bodies are refused
- * instead of being stripped or forwarded. An HTTPS to HTTP downgrade is always
- * refused. The input object is never mutated.
+ * Same-origin hops keep the request headers. A cross-origin hop is fail-closed:
+ * only a bodyless GET/HEAD with caller headers from the safe set is allowed,
+ * and an HTTPS to HTTP downgrade is always refused.
  *
  * @param headers -
  * @param from -
@@ -142,12 +130,8 @@ export function headersForRedirect(
   hasBody: boolean,
 ): Record<string, string> {
   if (from.origin === to.origin) return headers;
-  assertCrossOriginRedirect(
-    from,
-    to,
-    hasBody,
-    method,
-  );
+  const refusal: string | undefined = crossOriginRefusal(from, to, method, hasBody);
+  if (refusal !== undefined) throw new FsError(refusal, "unsupported");
   const unsafe: string[] = Object.keys(headers).filter(
     (name: string) : boolean => !SAFE_CROSS_ORIGIN_HEADERS.has(name.toLowerCase()),
   );
@@ -161,38 +145,45 @@ export function headersForRedirect(
 }
 
 /**
+ * Returns the first cross-origin refusal: downgrade, credentials, body, method.
+ *
  * @param from -
  * @param to -
- * @param hasBody -
  * @param method -
+ * @param hasBody -
+ * @returns
  */
-function assertCrossOriginRedirect(from: URL, to: URL, hasBody: boolean, method: string): void {
-  // Checks run in the original refusal order: downgrade, credentials, body,
-  // method. Each one is fail-closed, and the first that applies is reported.
-  rejectIf(
-    from.protocol === "https:" && to.protocol === "http:",
-    `Refusing an HTTPS to HTTP redirect to "${String(to)}".`,
-  );
-  rejectIf(
-    to.username.length > 0 || to.password.length > 0,
-    `Refusing a cross-origin redirect to a URL with embedded credentials: "${to.origin}".`,
-  );
-  rejectIf(
-    hasBody,
-    `Refusing a cross-origin redirect that would resend a request body to "${to.origin}".`,
-  );
-  rejectIf(
-    method !== "GET" && method !== "HEAD",
-    `Refusing a cross-origin redirect for a ${method} request to "${to.origin}".`,
-  );
+function crossOriginRefusal(from: URL, to: URL, method: string, hasBody: boolean): string | undefined {
+  if (isDowngrade(from, to)) {
+    return `Refusing an HTTPS to HTTP redirect to "${String(to)}".`;
+  }
+  if (hasCredentials(to)) {
+    return `Refusing a cross-origin redirect to a URL with embedded credentials: "${to.origin}".`;
+  }
+  if (hasBody) {
+    return `Refusing a cross-origin redirect that would resend a request body to "${to.origin}".`;
+  }
+  if (method !== "GET" && method !== "HEAD") {
+    return `Refusing a cross-origin redirect for a ${method} request to "${to.origin}".`;
+  }
+  return undefined;
 }
 
 /**
- * @param blocked -
- * @param message -
+ * @param from -
+ * @param to -
+ * @returns
  */
-function rejectIf(blocked: boolean, message: string): void {
-  if (blocked) throw new FsError(message, "unsupported");
+function isDowngrade(from: URL, to: URL): boolean {
+  return from.protocol === "https:" && to.protocol === "http:";
+}
+
+/**
+ * @param to -
+ * @returns
+ */
+function hasCredentials(to: URL): boolean {
+  return to.username.length > 0 || to.password.length > 0;
 }
 
 export const curlTool: ToolSpec<Input> = {
@@ -202,13 +193,11 @@ export const curlTool: ToolSpec<Input> = {
     "Uses structured options, not curl CLI flags. Supports methods, headers, a text or JSON " +
     "body, redirects, timeouts, `maxBytes`, and `checksum` verification. Usable as a `pipe` source.",
   schema: Schema,
-  pipeable: "source",
   mutates: true,
-  async run(ctx: RunContext, input: { output?: string; checksum?: string; timeoutMs?: number; method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE" | "HEAD"; headers?: Record<string, string>; body?: string; json?: unknown; maxBytes?: number; failOnError?: boolean; followRedirects?: boolean; maxRedirects?: number; url: string; }) : Promise<ToolResult> {
+  pipeable: "source",
+  async run(ctx: RunContext, input: Input) : Promise<ToolResult> {
     const url: URL = parseUrl(input.url);
-    const method: Method = resolveMethod(input);
-    const headers: Record<string, string> = { ...input.headers };
-    const body: string | undefined = applyJsonBody(input, headers);
+    const { method, headers, body }: PreparedRequest = prepareRequest(input);
 
     const timeoutMs: number = input.timeoutMs ?? 30_000;
     const controller: AbortController = new AbortController();
@@ -224,38 +213,34 @@ export const curlTool: ToolSpec<Input> = {
       forwardAbort,
       { once: true },
     );
-    const mapError: (error: unknown) => FsError = createErrorMapper(
+    const mapError: ErrorMapper = errorMapper({
       controller,
-      (): boolean => timedOut,
+      isTimedOut: (): boolean => timedOut,
       timeoutMs,
-    );
+    });
 
     try {
       if (ctx.signal.aborted) throw new FsError("HTTP request aborted.", "interrupted");
-
-      const { response, finalUrl }: { response: Response; finalUrl: string; } = await request(
+      const options: RequestOptions = requestOptions({
+        input,
+        method,
+        headers,
+        body,
+        controller,
+        mapError,
+      });
+      const { response, finalUrl }: { response: Response; finalUrl: string; } = await request({
         ctx,
         url,
-        requestOptions(
-          input,
-          method,
-          headers,
-          body,
-          controller,
-          mapError,
-        ),
-      );
-
-      const status: number = response.status;
-      await assertHttpStatus(
+        options,
+      });
+      await assertHttpStatus({
         response,
-        status,
         finalUrl,
         input,
         mapError,
-      );
+      });
 
-      const checksum: Checksum | undefined = input.checksum === undefined ? undefined : parseChecksum(input.checksum);
       const metadata: Metadata = {
         url: finalUrl,
         status: response.status,
@@ -264,25 +249,13 @@ export const curlTool: ToolSpec<Input> = {
         method,
         output: input.output ?? null,
       };
-
-      if (input.output !== undefined) {
-        return await downloadResult(
-          ctx,
-          input.output,
-          input,
-          response,
-          checksum,
-          metadata,
-          mapError,
-        );
-      }
-      return await collectedResult(
+      return await deliver({
+        ctx,
         response,
-        input.maxBytes,
-        checksum,
+        input,
         metadata,
         mapError,
-      );
+      });
     } catch (error: unknown) {
       throw mapError(error);
     } finally {
@@ -301,66 +274,83 @@ interface Metadata {
   output: string | null;
 }
 
+interface PreparedRequest {
+  method: Method;
+  headers: Record<string, string>;
+  body: string | undefined;
+}
+
 /**
+ * Resolves the method, headers and body. `body` and `json` are exclusive, GET
+ * and HEAD reject a body, and a JSON body declares its own content type.
+ *
  * @param input -
  * @returns
  */
-function resolveMethod(input: Input): Method {
+function prepareRequest(input: Input): PreparedRequest {
+  const method: Method = requestMethod(input);
+  const headers: Record<string, string> = { ...input.headers };
+  if (input.json === undefined) return { method, headers, body: input.body };
+  const body: string = JSON.stringify(input.json);
+  const hasContentType: boolean = Object.keys(headers).some((key: string) : boolean => key.toLowerCase() === "content-type");
+  if (!hasContentType) headers["content-type"] = "application/json";
+  return { method, headers, body };
+}
+
+/**
+ * Resolves the method and rejects a body on a bodyless method.
+ *
+ * @param input -
+ * @returns
+ */
+function requestMethod(input: Input): Method {
   if (input.body !== undefined && input.json !== undefined) {
     throw new FsError("body and json are mutually exclusive.", "invalid");
   }
   const method: Method = input.method ?? "GET";
-  assertMethodAcceptsBody(method, input.body !== undefined || input.json !== undefined);
+  assertMethodAcceptsBody(method, hasRequestBody(input));
   return method;
 }
 
 /**
- * @param method -
- * @param body -
+ * @param input -
+ * @returns
  */
-function assertMethodAcceptsBody(method: Method, body: boolean): void {
-  if (body && (method === "GET" || method === "HEAD")) {
+function hasRequestBody(input: Input): boolean {
+  return input.body !== undefined || input.json !== undefined;
+}
+
+/**
+ * @param method -
+ * @param hasBody -
+ */
+function assertMethodAcceptsBody(method: Method, hasBody: boolean): void {
+  if (hasBody && (method === "GET" || method === "HEAD")) {
     throw new FsError(`${method} does not accept a request body.`, "invalid");
   }
 }
 
-/**
- * Resolves the request body. A JSON body is serialized and, unless the caller
- * already set one, declares its own content type.
- *
- * @param input -
- * @param headers -
- * @returns
- */
-function applyJsonBody(input: Input, headers: Record<string, string>): string | undefined {
-  if (input.json === undefined) return input.body;
-  const body: string = JSON.stringify(input.json);
-  const hasContentType: boolean = Object.keys(headers).some((key: string) : boolean => key.toLowerCase() === "content-type");
-  if (!hasContentType) headers["content-type"] = "application/json";
-  return body;
+/** One timeout-aware error mapper configuration. */
+interface ErrorMapperConfig {
+  readonly controller: AbortController;
+  readonly isTimedOut: () => boolean;
+  readonly timeoutMs: number;
 }
 
 /**
- * Maps transport, timeout and permission failures to the error the tool
- * reports. A permission denial is rethrown unchanged so the host propagates it
- * instead of rendering `io`.
+ * Maps transport, timeout and permission failures to the tool error. A
+ * permission denial is rethrown unchanged so the host propagates it.
  *
- * @param controller -
- * @param isTimedOut -
- * @param timeoutMs -
+ * @param config -
  * @returns
  */
-function createErrorMapper(
-  controller: AbortController,
-  isTimedOut: () => boolean,
-  timeoutMs: number,
-): (error: unknown) => FsError {
+function errorMapper(config: ErrorMapperConfig): ErrorMapper {
   return (error: unknown): FsError => {
     if (error instanceof PermissionDenied) throw error.original;
     if (error instanceof FsError) return error;
-    if (controller.signal.aborted) {
+    if (config.controller.signal.aborted) {
       return new FsError(
-        isTimedOut() ? `HTTP request timed out after ${String(timeoutMs)} ms.` : "HTTP request aborted.",
+        config.isTimedOut() ? `HTTP request timed out after ${String(config.timeoutMs)} ms.` : "HTTP request aborted.",
         "interrupted",
       );
     }
@@ -369,56 +359,16 @@ function createErrorMapper(
 }
 
 /**
- * @param input -
- * @param method -
- * @param headers -
- * @param body -
- * @param controller -
- * @param mapError -
+ * @param check -
  * @returns
  */
-function requestOptions(
-  input: Input,
-  method: Method,
-  headers: Record<string, string>,
-  body: string | undefined,
-  controller: AbortController,
-  mapError: (error: unknown) => FsError,
-): RequestOptions {
-  return {
-    method,
-    headers,
-    ...(body === undefined ? {} : { body }),
-    followRedirects: input.followRedirects !== false,
-    maxRedirects: input.maxRedirects ?? 10,
-    signal: controller.signal,
-    mapError,
-  };
-}
-
-/**
- * @param response -
- * @param status -
- * @param finalUrl -
- * @param input -
- * @param mapError -
- * @returns
- */
-async function assertHttpStatus(
-  response: Response,
-  status: number,
-  finalUrl: string,
-  input: Input,
-  mapError: (error: unknown) => FsError,
-): Promise<void> {
+async function assertHttpStatus(check: { response: Response; finalUrl: string; input: Input; mapError: ErrorMapper }): Promise<void> {
+  const { response, finalUrl, input, mapError }: typeof check = check;
+  const status: number = response.status;
   const manualRedirect: boolean =
     input.followRedirects === false && status >= 300 && status < 400;
   if (response.ok || manualRedirect || input.failOnError === false) return;
-  const snippet: string = await readSnippet(
-    response,
-    4096,
-    mapError,
-  );
+  const snippet: string = await readSnippet({ response, mapError, maxBytes: undefined });
   const base: string = [
     `HTTP ${String(status)}`,
     response.statusText,
@@ -428,39 +378,41 @@ async function assertHttpStatus(
 }
 
 /**
- * @param ctx -
- * @param output -
- * @param input -
- * @param response -
- * @param checksum -
- * @param metadata -
- * @param mapError -
+ * Delivers the response as a downloaded file or as the collected body.
+ *
+ * @param delivery -
  * @returns
  */
-async function downloadResult(
-  ctx: RunContext,
-  output: string,
-  input: Input,
-  response: Response,
-  checksum: Checksum | undefined,
-  metadata: Metadata,
-  mapError: (error: unknown) => FsError,
-): Promise<ToolResult> {
-  const target: ResolvedTarget = await ctx.sandbox.resolveForCreate(output);
+async function deliver(delivery: { ctx: RunContext; response: Response; input: Input; metadata: Metadata; mapError: ErrorMapper }): Promise<ToolResult> {
+  const { ctx, response, input, metadata, mapError }: typeof delivery = delivery;
+  const checksum: Checksum | undefined = input.checksum === undefined ? undefined : parseChecksum(input.checksum);
+  const reader: BodyReader = { response, mapError, maxBytes: input.maxBytes };
+  if (input.output === undefined) {
+    const collected: Collected = await collectBody(reader, checksum);
+    return {
+      stdout: collected.body,
+      exitCode: 0,
+      metadata: {
+        ...metadata,
+        bytes: collected.body.length,
+        sha256: collected.sha256,
+        checksum: collected.checksum,
+      },
+    };
+  }
+  const target: ResolvedTarget = await ctx.sandbox.resolveForCreate(input.output);
   try {
     await ctx.permission.assert([{ target, boundary: path.dirname(target.full) }]);
   } catch (error: unknown) {
     throw new PermissionDenied(error);
   }
-  const downloaded: Downloaded = await download(
-    target.full,
-    response,
-    input.maxBytes,
+  const downloaded: Downloaded = await download({
+    full: target.full,
+    reader,
     checksum,
-    mapError,
-  );
+  });
   return textResult(
-    `Downloaded ${String(downloaded.bytes)} bytes to ${output}\n`,
+    `Downloaded ${String(downloaded.bytes)} bytes to ${input.output}\n`,
     {
       ...metadata,
       bytes: downloaded.bytes,
@@ -470,60 +422,33 @@ async function downloadResult(
   );
 }
 
+interface RequestOptions { method: string; headers: Record<string, string>; body?: string; followRedirects: boolean; maxRedirects: number; signal: AbortSignal; mapError: ErrorMapper }
+
+/** One prepared request and its abort/error state. */
+interface RequestSetup { readonly input: Input; readonly method: Method; readonly headers: Record<string, string>; readonly body: string | undefined; readonly controller: AbortController; readonly mapError: ErrorMapper }
+
 /**
- * @param response -
- * @param maxBytes -
- * @param checksum -
- * @param metadata -
- * @param mapError -
+ * @param setup -
  * @returns
  */
-async function collectedResult(
-  response: Response,
-  maxBytes: number | undefined,
-  checksum: Checksum | undefined,
-  metadata: Metadata,
-  mapError: (error: unknown) => FsError,
-): Promise<ToolResult> {
-  const collected: Collected = await collectBody(
-    response,
-    maxBytes,
-    checksum,
-    mapError,
-  );
+function requestOptions(setup: RequestSetup): RequestOptions {
   return {
-    stdout: collected.body,
-    exitCode: 0,
-    metadata: {
-      ...metadata,
-      bytes: collected.body.length,
-      sha256: collected.sha256,
-      checksum: collected.checksum,
-    },
+    method: setup.method,
+    headers: setup.headers,
+    ...(setup.body === undefined ? {} : { body: setup.body }),
+    followRedirects: setup.input.followRedirects !== false,
+    maxRedirects: setup.input.maxRedirects ?? 10,
+    signal: setup.controller.signal,
+    mapError: setup.mapError,
   };
 }
 
-interface RequestOptions {
-  method: string;
-  headers: Record<string, string>;
-  body?: string;
-  followRedirects: boolean;
-  maxRedirects: number;
-  signal: AbortSignal;
-  mapError: (error: unknown) => FsError;
-}
-
 /**
- * @param ctx -
- * @param url -
- * @param options -
+ * @param job -
  * @returns
  */
-async function request(
-  ctx: Parameters<ToolSpec<Input>["run"]>[0],
-  url: URL,
-  options: RequestOptions,
-): Promise<{ response: Response; finalUrl: string }> {
+async function request(job: { ctx: Parameters<ToolSpec<Input>["run"]>[0]; url: URL; options: RequestOptions }): Promise<{ response: Response; finalUrl: string }> {
+  const { ctx, url, options }: typeof job = job;
   const gate: PermissionGate = ctx.permissionFor("webfetch");
   let current: URL = url;
   let method: string = options.method;
@@ -547,40 +472,97 @@ async function request(
     });
 
     if (!options.followRedirects) return { response, finalUrl: current.toString() };
-    const location: string | null = redirectLocation(response);
-    if (location === null) return { response, finalUrl: current.toString() };
-    await assertRedirectBudget(
+    const step: RedirectState | null = await redirectStep({
       response,
+      current,
       redirects,
-      options.maxRedirects,
-    );
-
-    const next: URL = nextRedirectUrl(
-      location,
-      current,
-      options.mapError,
-    );
-    // A 303 always turns into a bodyless GET before the redirect policy is
-    // evaluated, so a safe resulting GET may cross origins; 301/302 keep their
-    // existing POST rewrite after the policy, and 307/308 keep method/body.
-    if (response.status === 303) {
-      method = "GET";
-      body = undefined;
-    }
-    headers = headersForRedirect(
-      headers,
-      current,
-      next,
-      method,
-      body !== undefined,
-    );
-    current = next;
-    ({ method, body } = redirectRewrite(
-      response.status,
+      options,
       method,
       body,
-    ));
+      headers,
+    });
+    if (step === null) return { response, finalUrl: current.toString() };
+    ({ method, body, headers } = step);
+    current = step.next;
   }
+}
+
+/** The current hop and request state considered by one redirect decision. */
+interface RedirectStep {
+  readonly response: Response;
+  readonly current: URL;
+  readonly redirects: number;
+  readonly options: RequestOptions;
+  readonly method: string;
+  readonly body: string | undefined;
+  readonly headers: Record<string, string>;
+}
+
+/** The rewritten request state for the next hop. */
+interface RedirectState {
+  next: URL;
+  method: string;
+  body: string | undefined;
+  headers: Record<string, string>;
+}
+
+/**
+ * Applies one redirect hop, or returns null when the response is final.
+ *
+ * @param step -
+ * @returns
+ */
+async function redirectStep(step: RedirectStep): Promise<RedirectState | null> {
+  const {
+    response,
+    current,
+    redirects,
+    options,
+    method: initialMethod,
+    body: initialBody,
+    headers: initialHeaders,
+  }: RedirectStep = step;
+  const location: string | null = redirectLocation(response);
+  if (location === null) return null;
+  await response.body?.cancel().catch(() : undefined => undefined);
+  if (redirects >= options.maxRedirects) {
+    throw new FsError(`Too many redirects (max ${String(options.maxRedirects)}).`, "io");
+  }
+  const next: URL = nextRedirectUrl(location, current, options.mapError);
+  // A 303 becomes a bodyless GET before the policy; 301/302 rewrite POST after.
+  let method: string = initialMethod;
+  let body: string | undefined = initialBody;
+  if (response.status === 303) {
+    method = "GET";
+    body = undefined;
+  }
+  const headers: Record<string, string> = headersForRedirect(
+    initialHeaders,
+    current,
+    next,
+    method,
+    body !== undefined,
+  );
+  ({ method, body } = rewriteAfterPolicy(response.status, method, body));
+  return {
+    next,
+    method,
+    body,
+    headers,
+  };
+}
+
+/**
+ * Rewrites a POST to a bodyless GET for 301/302 after the redirect policy.
+ *
+ * @param status -
+ * @param method -
+ * @param body -
+ * @returns
+ */
+function rewriteAfterPolicy(status: number, method: string, body: string | undefined): { method: string; body: string | undefined } {
+  if ((status === 301 || status === 302) && method === "POST") return { method: "GET", body: undefined };
+  return { method, body };
 }
 
 /**
@@ -594,22 +576,6 @@ function redirectLocation(response: Response): string | null {
 }
 
 /**
- * @param response -
- * @param redirects -
- * @param maxRedirects -
- * @returns
- */
-async function assertRedirectBudget(
-  response: Response,
-  redirects: number,
-  maxRedirects: number,
-): Promise<void> {
-  await response.body?.cancel().catch(() : undefined => undefined);
-  if (redirects < maxRedirects) return;
-  throw new FsError(`Too many redirects (max ${String(maxRedirects)}).`, "io");
-}
-
-/**
  * @param location -
  * @param current -
  * @param mapError -
@@ -618,29 +584,13 @@ async function assertRedirectBudget(
 function nextRedirectUrl(
   location: string,
   current: URL,
-  mapError: (error: unknown) => FsError,
+  mapError: ErrorMapper,
 ): URL {
   try {
     return parseUrl(new URL(location, current).toString());
   } catch (error: unknown) {
     throw mapError(error);
   }
-}
-
-/**
- * @param status -
- * @param method -
- * @param body -
- * @returns
- */
-function redirectRewrite(
-  status: number,
-  method: string,
-  body: string | undefined,
-): { method: string; body: string | undefined } {
-  if (status === 303) return { method: "GET", body: undefined };
-  if ((status === 301 || status === 302) && method === "POST") return { method: "GET", body: undefined };
-  return { method, body };
 }
 
 interface Collected {
@@ -653,69 +603,72 @@ interface Downloaded extends Collected {
   bytes: number;
 }
 
+/** A response body read with its error mapper and optional byte cap. */
+interface BodyReader { readonly response: Response; readonly mapError: ErrorMapper; readonly maxBytes: number | undefined }
+
 /**
- * @param response -
- * @param maxBytes -
+ * Streams the body through one sink, enforcing the optional byte cap.
+ *
+ * @param reader -
+ * @param sink -
+ * @returns
+ */
+async function consumeBody(reader: BodyReader, sink: (chunk: Buffer) => void | Promise<void>): Promise<number> {
+  let total: number = 0;
+  const chunkStream: AsyncIterable<Buffer> = bodyChunks(reader.response, reader.mapError);
+  for await (const chunk of chunkStream) {
+    total += chunk.length;
+    if (reader.maxBytes !== undefined && total > reader.maxBytes) {
+      throw new FsError(`Response exceeded maxBytes (${String(reader.maxBytes)}).`, "invalid");
+    }
+    await sink(chunk);
+  }
+  return total;
+}
+
+/**
+ * @param reader -
  * @param checksum -
- * @param mapError -
  * @returns
  */
 async function collectBody(
-  response: Response,
-  maxBytes: number | undefined,
+  reader: BodyReader,
   checksum: Checksum | undefined,
-  mapError: (error: unknown) => FsError,
 ): Promise<Collected> {
   const chunks: Buffer[] = [];
-  let total: number = 0;
-  const hashers: { update: (chunk: Buffer) => void; digests: () => { sha256: string; checksum: string | undefined; }; } = makeHashers(checksum);
-  const chunkStream: AsyncIterable<Buffer> = bodyChunks(response, mapError);
-  for await (const chunk of chunkStream) {
-    total += chunk.length;
-    if (maxBytes !== undefined && total > maxBytes) {
-      throw new FsError(`Response exceeded maxBytes (${String(maxBytes)}).`, "invalid");
-    }
+  const hashers: Hashers = makeHashers(checksum);
+  await consumeBody(reader, (chunk: Buffer) : void => {
     hashers.update(chunk);
     chunks.push(chunk);
-  }
+  });
   return { body: Buffer.concat(chunks), ...hashers.digests() };
 }
 
 /**
- * @param full -
- * @param response -
- * @param maxBytes -
- * @param checksum -
- * @param mapError -
+ * @param plan -
  * @returns
  */
-async function download(
-  full: string,
-  response: Response,
-  maxBytes: number | undefined,
-  checksum: Checksum | undefined,
-  mapError: (error: unknown) => FsError,
-): Promise<Downloaded> {
+async function download(plan: { full: string; reader: BodyReader; checksum: Checksum | undefined }): Promise<Downloaded> {
+  const {
+    full,
+    reader,
+    checksum,
+  }: typeof plan = plan;
   const directory: string = path.dirname(full);
   const temp: string = path.join(
     directory,
     `.${path.basename(full)}.${crypto.randomBytes(6).toString("hex")}.part`,
   );
   let handle: Awaited<ReturnType<typeof fs.open>> | undefined;
-  let bytes: number = 0;
-  const hashers: { update: (chunk: Buffer) => void; digests: () => { sha256: string; checksum: string | undefined; }; } = makeHashers(checksum);
   try {
-    handle = await fs.open(temp, "wx");
-    const chunkStream: AsyncIterable<Buffer> = bodyChunks(response, mapError);
-  for await (const chunk of chunkStream) {
-      bytes += chunk.length;
-      if (maxBytes !== undefined && bytes > maxBytes) {
-        throw new FsError(`Response exceeded maxBytes (${String(maxBytes)}).`, "invalid");
-      }
+    const file: Awaited<ReturnType<typeof fs.open>> = await fs.open(temp, "wx");
+    handle = file;
+    const hashers: Hashers = makeHashers(checksum);
+    const bytes: number = await consumeBody(reader, async (chunk: Buffer) : Promise<void> => {
       hashers.update(chunk);
-      await writeChunkFully(handle, chunk);
-    }
-    await handle.close();
+      await writeChunkFully(file, chunk);
+    });
+    await file.close();
     handle = undefined;
     const digests: { sha256: string; checksum: string | undefined; } = hashers.digests();
     await fs.rename(temp, full);
@@ -733,17 +686,11 @@ async function download(
 }
 
 interface WriteHandle {
-  write(
-    buffer: Buffer,
-    offset: number,
-    length: number,
-  ): Promise<{ bytesWritten: number }>;
+  write(buffer: Buffer, offset: number, length: number): Promise<{ bytesWritten: number }>;
 }
 
 /**
- * Write every byte of a chunk. `FileHandle.write` may write less than the whole
- * buffer in one call; keep going until the chunk is complete and fail on a
- * zero-progress write rather than silently truncating the download.
+ * Writes every byte of a chunk; a zero-progress write fails instead of truncating.
  *
  * @param handle -
  * @param chunk -
@@ -800,7 +747,7 @@ function makeHashers(checksum: Checksum | undefined): Hashers {
  */
 async function* bodyChunks(
   response: Response,
-  mapError: (error: unknown) => FsError,
+  mapError: ErrorMapper,
 ): AsyncGenerator<Buffer> {
   if (response.body === null) return;
   const body: AsyncIterable<Uint8Array> = response.body;
@@ -814,25 +761,19 @@ async function* bodyChunks(
 }
 
 /**
- * @param response -
- * @param limit -
- * @param mapError -
+ * @param reader -
  * @returns
  */
-async function readSnippet(
-  response: Response,
-  limit: number,
-  mapError: (error: unknown) => FsError,
-): Promise<string> {
+async function readSnippet(reader: BodyReader): Promise<string> {
   const chunks: Buffer[] = [];
   let total: number = 0;
-  const chunkStream: AsyncIterable<Buffer> = bodyChunks(response, mapError);
+  const chunkStream: AsyncIterable<Buffer> = bodyChunks(reader.response, reader.mapError);
   for await (const chunk of chunkStream) {
     chunks.push(chunk);
     total += chunk.length;
-    if (total >= limit) break;
+    if (total >= SNIPPET_BYTES) break;
   }
-  return Buffer.concat(chunks).subarray(0, limit).toString("utf8").trim();
+  return Buffer.concat(chunks).subarray(0, SNIPPET_BYTES).toString("utf8").trim();
 }
 
 /**
