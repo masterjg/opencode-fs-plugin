@@ -14,11 +14,8 @@ type Matcher = ((value: string) => boolean) | undefined;
 
 /** Predicates resolved once per run from the tool input. */
 export interface Patterns {
-  nameMatch?: Matcher;
-  inameMatch?: Matcher;
-  pathMatch?: Matcher;
-  lnameMatch?: Matcher;
-  ilnameMatch?: Matcher;
+  nameMatch?: Matcher; inameMatch?: Matcher; pathMatch?: Matcher;
+  lnameMatch?: Matcher; ilnameMatch?: Matcher;
   regex?: RegExp | undefined;
   iregex?: RegExp | undefined;
   newer?: number | undefined;
@@ -52,36 +49,40 @@ export interface ScanSettings<I extends FindInput = FindInput> {
 }
 
 /** One rendered match with its display path and scan settings. */
-export interface MatchView<I extends FindInput = FindInput> extends ScanSettings<I> {
-  readonly display: string;
-  readonly full: string;
-  readonly stats: EntryStats;
-  readonly root: string;
-  readonly depth: number;
-}
+export type MatchView<I extends FindInput = FindInput> = ScanSettings<I> & Readonly<{
+  display: string;
+  full: string;
+}> & Readonly<{
+  stats: EntryStats;
+  root: string;
+  depth: number;
+}>;
 
-const FS_TYPES: Map<number, string> = new Map<number, string>([
-  [0xef53, "ext4"], [0x58465342, "xfs"], [0x9123683e, "btrfs"],
-  [0x6969, "nfs"], [0xff534d42, "cifs"], [0xfe534d42, "smb2"],
-  [0x01021994, "tmpfs"], [0x794c7630, "overlay"], [0x65735546, "fuse"],
-  [0x9fa0, "proc"], [0x62656572, "sysfs"], [0x1cd1, "devtmpfs"],
-  [0x01021997, "9p"], [0x858458f6, "ramfs"], [0x73717368, "squashfs"],
-  [0x2fc12fc1, "zfs"], [0x4d44, "vfat"], [0x2011bab0, "exfat"],
-]);
+const FS_TYPES = new Map<number, string>(
+  "ef53=ext4,58465342=xfs,9123683e=btrfs,6969=nfs,ff534d42=cifs,fe534d42=smb2,01021994=tmpfs,794c7630=overlay,65735546=fuse,9fa0=proc,62656572=sysfs,1cd1=devtmpfs,01021997=9p,858458f6=ramfs,73717368=squashfs,2fc12fc1=zfs,4d44=vfat,2011bab0=exfat".split(",").map(
+    (entry: string): [number, string] => {
+      const at: number = entry.indexOf("=");
+      return [Number.parseInt(entry.slice(0, at), 16), entry.slice(at + 1)];
+    },
+  ),
+);
 
-const TIME_FIELDS: { readonly a: "atimeMs"; readonly c: "ctimeMs"; readonly m: "mtimeMs"; readonly B: "birthtimeMs"; } = {
-  a: "atimeMs",
-  c: "ctimeMs",
-  m: "mtimeMs",
-  B: "birthtimeMs",
-} as const;
+const TIME_FIELDS: { readonly a: "atimeMs"; readonly c: "ctimeMs"; readonly m: "mtimeMs"; readonly B: "birthtimeMs"; } = { a: "atimeMs", c: "ctimeMs", m: "mtimeMs", B: "birthtimeMs" } as const;
+
+const SIZE_UNITS: Record<string, number> = { c: 1, w: 2, b: 512, k: 1024, M: 1024 ** 2, G: 1024 ** 3, T: 1024 ** 4, P: 1024 ** 5, E: 1024 ** 6 };
+
+const SCALAR_CHECKS: readonly ((stats: EntryStats, input: FindInput) => boolean)[] = [
+  (stats, input): boolean => input.type === undefined || typeOf(stats) === input.type,
+  (stats, input): boolean => input.size === undefined || sizeMatches(stats, input.size),
+  (stats, input): boolean => input.perm === undefined || (num(stats.mode) & 0o7777) === Number.parseInt(input.perm, 8),
+  (stats, input): boolean => input.links === undefined || expressionMatches(num(stats.nlink), input.links, false),
+  (stats, input): boolean => input.inum === undefined || num(stats.ino) === input.inum,
+];
 
 /**
- * Report whether one entry passes every predicate, in the documented order.
- * The order matters: later predicates may read the filesystem, so the cheap
- * string checks run first and an earlier rejection skips them.
+ * Tests one entry against the string, metadata and content predicate groups.
  *
- * @param full - Entry path.
+ * @param full - Absolute entry path.
  * @param stats - Entry stats.
  * @param settings - Per-entry input and resolved predicates.
  * @returns True when every predicate passes.
@@ -99,10 +100,12 @@ export async function matches(
 }
 
 /**
- * @param full -
- * @param base -
- * @param patterns -
- * @returns
+ * Matches the name, path and regex predicates against the basename and path.
+ *
+ * @param full - Absolute entry path used by the path and regex predicates.
+ * @param base - Basename used by the name and iname predicates.
+ * @param patterns - Compiled matchers.
+ * @returns True when every string predicate accepts the entry.
  */
 function stringMatches(full: string, base: string, patterns: Patterns): boolean {
   const baseChecks: boolean[] = [
@@ -118,78 +121,49 @@ function stringMatches(full: string, base: string, patterns: Patterns): boolean 
 }
 
 /**
- * Applies the metadata-only predicates in their documented order.
+ * Runs the cheap scalar, age, newer and owner predicate groups in order.
  *
  * @param stats - Entry stats.
  * @param settings - Per-entry input and resolved predicates.
  * @returns True when every metadata predicate passes.
  */
 function metadataMatches(stats: EntryStats, settings: ScanSettings): boolean {
-  if (!scalarMatches(stats, settings.input)) return false;
-  if (!ageMatchesInput(stats, settings.input)) return false;
-  if (!newerMatches(stats, settings.patterns)) return false;
-  if (!ownerMatches(stats, settings.patterns)) return false;
-  return true;
+  return scalarMatches(stats, settings.input)
+    && ageMatchesInput(stats, settings.input)
+    && newerMatches(stats, settings.patterns)
+    && ownerMatches(stats, settings.patterns);
 }
 
 /**
- * Applies the per-entry type, size, mode, link and inode predicates.
- *
- * @param stats -
- * @param input -
- * @returns
- */
-function scalarMatches(stats: EntryStats, input: FindInput): boolean {
-  return typeAndSizeMatch(stats, input) && modeAndCountMatch(stats, input);
-}
-
-/**
- * Applies the type and size predicates.
+ * Runs every type, size, mode, link and inode check against one entry.
  *
  * @param stats - Entry stats.
  * @param input - Tool input.
- * @returns True when both predicates pass.
+ * @returns True when every configured scalar check passes.
  */
-function typeAndSizeMatch(stats: EntryStats, input: FindInput): boolean {
-  if (input.type !== undefined && typeOf(stats) !== input.type) return false;
-  if (input.size !== undefined && !sizeMatches(stats, input.size)) return false;
-  return true;
-}
+const scalarMatches = (stats: EntryStats, input: FindInput): boolean =>
+  SCALAR_CHECKS.every((check: (entryStats: EntryStats, entryInput: FindInput) => boolean): boolean => check(stats, input));
 
 /**
- * Applies the mode, link-count and inode predicates.
+ * Compares the entry size against a GNU `-size` expression.
  *
  * @param stats - Entry stats.
- * @param input - Tool input.
- * @returns True when all three predicates pass.
- */
-function modeAndCountMatch(stats: EntryStats, input: FindInput): boolean {
-  if (input.perm !== undefined && (num(stats.mode) & 0o7777) !== Number.parseInt(input.perm, 8)) return false;
-  if (input.links !== undefined && !expressionMatches(num(stats.nlink), input.links, false)) return false;
-  if (input.inum !== undefined && num(stats.ino) !== input.inum) return false;
-  return true;
-}
-
-/**
- * @param stats -
- * @param expression -
- * @returns
+ * @param expression - Signed size expression such as `+10k`.
+ * @returns True when the size comparison holds.
  */
 function sizeMatches(stats: EntryStats, expression: string): boolean {
   const sign: 0 | 1 | -1 = expression.startsWith("+") ? 1 : expression.startsWith("-") ? -1 : 0;
   const body: string = sign === 0 ? expression : expression.slice(1);
-  return compareSigned(
-    sign,
-    num(stats.size),
-    parseFindSize(body),
-  );
+  return compareSigned(sign, num(stats.size), parseFindSize(body));
 }
 
 /**
- * @param sign -
- * @param actual -
- * @param expected -
- * @returns
+ * Applies a tri-state signed comparison.
+ *
+ * @param sign - 1 for `+`, -1 for `-`, 0 for equality.
+ * @param actual - Measured value.
+ * @param expected - Parsed threshold.
+ * @returns True when the signed comparison holds.
  */
 function compareSigned(sign: 0 | 1 | -1, actual: number, expected: number): boolean {
   if (sign === 1) return actual > expected;
@@ -198,9 +172,11 @@ function compareSigned(sign: 0 | 1 | -1, actual: number, expected: number): bool
 }
 
 /**
- * @param stats -
- * @param input -
- * @returns
+ * Checks the modification age against `-mtime` and `-mmin`.
+ *
+ * @param stats - Entry stats.
+ * @param input - Tool input.
+ * @returns True when both age predicates pass.
  */
 function ageMatchesInput(stats: EntryStats, input: FindInput): boolean {
   const elapsed: number = Date.now() - num(stats.mtimeMs);
@@ -215,20 +191,24 @@ function ageMatchesInput(stats: EntryStats, input: FindInput): boolean {
 }
 
 /**
- * @param stats -
- * @param patterns -
- * @returns
+ * Checks the `-newer` and `-newerXY` reference-time predicates.
+ *
+ * @param stats - Entry stats.
+ * @param patterns - Resolved predicates.
+ * @returns True when the entry is newer than every reference.
  */
-function newerMatches(stats: EntryStats, patterns: Patterns): boolean {
-  if (patterns.newer !== undefined && num(stats.mtimeMs) <= patterns.newer) return false;
-  if (patterns.newerXY !== undefined && timeValue(stats, patterns.newerXY.x) <= patterns.newerXY.value) return false;
+function newerMatches(stats: EntryStats, { newer, newerXY }: Patterns): boolean {
+  if (newer !== undefined && num(stats.mtimeMs) <= newer) return false;
+  if (newerXY !== undefined && timeValue(stats, newerXY.x) <= newerXY.value) return false;
   return true;
 }
 
 /**
- * @param stats -
- * @param patterns -
- * @returns
+ * Checks the same-file, uid and gid ownership predicates.
+ *
+ * @param stats - Entry stats.
+ * @param patterns - Resolved predicates.
+ * @returns True when the identity predicates accept the entry.
  */
 function ownerMatches(stats: EntryStats, patterns: Patterns): boolean {
   if (patterns.samefile !== undefined) {
@@ -240,9 +220,11 @@ function ownerMatches(stats: EntryStats, patterns: Patterns): boolean {
 }
 
 /**
- * @param expected -
- * @param actual -
- * @returns
+ * Compares a numeric id predicate where null means "no such name".
+ *
+ * @param expected - Requested id, null for an unknown name, or undefined.
+ * @param actual - Entry id.
+ * @returns True when the id predicate is absent or equal.
  */
 function idMatches(expected: number | null | undefined, actual: number): boolean {
   if (expected === undefined) return true;
@@ -251,26 +233,26 @@ function idMatches(expected: number | null | undefined, actual: number): boolean
 }
 
 /**
- * @param full - Entry path.
+ * Runs the filesystem-reading predicates: emptiness, link target and fstype.
+ *
+ * @param full - Absolute entry path.
  * @param stats - Entry stats.
  * @param settings - Per-entry input and resolved predicates.
- * @returns True when the filesystem-reading predicates pass.
+ * @returns True when the content predicates pass.
  */
-async function contentMatches(
-  full: string,
-  stats: EntryStats,
-  settings: ScanSettings,
-): Promise<boolean> {
-  if (settings.input.empty === true && !await isEmpty(full, stats)) return false;
-  if (!await targetMatches(full, stats, settings.patterns)) return false;
-  if (!await fsTypeMatches(full, stats, settings.patterns)) return false;
-  return true;
+async function contentMatches(full: string, stats: EntryStats, { input, patterns }: ScanSettings): Promise<boolean> {
+  if (input.empty === true && !await isEmpty(full, stats)) return false;
+  if (!await targetMatches(full, stats, [patterns.lnameMatch, patterns.ilnameMatch])) return false;
+  if (patterns.fstype === undefined) return true;
+  return await fsTypeMatches(full, stats, patterns.fstype, patterns.fstypeCache);
 }
 
 /**
- * @param full -
- * @param stats -
- * @returns
+ * Reports whether a directory has no children or a non-directory has no bytes.
+ *
+ * @param full - Absolute entry path.
+ * @param stats - Entry stats.
+ * @returns True when the entry is empty.
  */
 async function isEmpty(full: string, stats: EntryStats): Promise<boolean> {
   if (stats.isDirectory()) return (await fs.readdir(full)).length === 0;
@@ -278,46 +260,36 @@ async function isEmpty(full: string, stats: EntryStats): Promise<boolean> {
 }
 
 /**
- * @param full -
- * @param stats -
- * @param patterns -
- * @returns
+ * Checks a symlink target against the lname and ilname globs.
+ *
+ * @param full - Absolute entry path.
+ * @param stats - Entry stats.
+ * @param matchers - Symlink-target glob matchers.
+ * @returns True when no target predicate is set or the target matches.
  */
-async function targetMatches(full: string, stats: EntryStats, patterns: Patterns): Promise<boolean> {
-  if (!hasTargetPattern(patterns)) return true;
+async function targetMatches(full: string, stats: EntryStats, matchers: readonly Matcher[]): Promise<boolean> {
+  if (matchers.every((matcher: Matcher): boolean => matcher === undefined)) return true;
   if (!stats.isSymbolicLink()) return false;
-  const target: string = await fs.readlink(full).catch(() : string => "");
-  if (patterns.lnameMatch !== undefined && !patterns.lnameMatch(target)) return false;
-  if (patterns.ilnameMatch !== undefined && !patterns.ilnameMatch(target)) return false;
-  return true;
+  const target: string = await fs.readlink(full).catch((): string => "");
+  return matchers.every((matcher: Matcher): boolean => matcher === undefined || matcher(target));
 }
 
 /**
- * @param patterns -
- * @returns
+ * Checks the device filesystem type against `-fstype`.
+ *
+ * @param full - Absolute entry path.
+ * @param stats - Entry stats.
+ * @param fstype - Requested filesystem name.
+ * @param cache - Per-run device-to-name cache.
+ * @returns True when the device resolves to the requested name.
  */
-function hasTargetPattern(patterns: Patterns): boolean {
-  return patterns.lnameMatch !== undefined || patterns.ilnameMatch !== undefined;
+async function fsTypeMatches(full: string, stats: EntryStats, fstype: string, cache: Map<string, string>): Promise<boolean> {
+  const type: string = await filesystemType(full, cache, num(stats.dev));
+  return type === fstype;
 }
 
 /**
- * @param full -
- * @param stats -
- * @param patterns -
- * @returns
- */
-async function fsTypeMatches(full: string, stats: EntryStats, patterns: Patterns): Promise<boolean> {
-  if (patterns.fstype === undefined) return true;
-  const type: string = await filesystemType(
-    full,
-    stats,
-    patterns.fstypeCache,
-  );
-  return type === patterns.fstype;
-}
-
-/**
- * Render one match: the display path, or its `-printf` expansion.
+ * Renders one match: the display path, or its `-printf` expansion.
  *
  * @param view - Rendered match fields.
  * @returns The display path or its `-printf` expansion.
@@ -328,76 +300,54 @@ export async function renderMatch(view: MatchView): Promise<string> {
 }
 
 /**
+ * Expands a `-printf` format string against one match.
+ *
  * @param view - Match fields used by the format expansion.
  * @returns The expanded format string.
  */
-async function printf(view: MatchView): Promise<string> {
-  const { display, full, stats, input, patterns, root, depth } = view;
-  const link: string = stats.isSymbolicLink() ? await fs.readlink(full).catch(() : string => "") : "";
+async function printf({ display, full, root, depth, stats, input, patterns }: MatchView): Promise<string> {
+  const link: string = stats.isSymbolicLink() ? await fs.readlink(full).catch((): string => "") : "";
   const relative: string = path.relative(root, full);
   const values: Record<string, string> = {
-    p: display,
-    f: path.basename(display),
-    h: path.dirname(display),
-    P: relative,
-    s: String(num(stats.size)),
-    m: (num(stats.mode) & 0o7777).toString(8),
-    M: modeString(stats),
-    u: String(num(stats.uid)),
-    U: await lookupUser(num(stats.uid)),
-    g: String(num(stats.gid)),
-    G: await lookupGroup(num(stats.gid)),
-    y: typeOf(stats),
-    Y: typeName(stats),
-    i: String(num(stats.ino)),
-    n: String(num(stats.nlink)),
-    d: String(depth),
-    l: link,
-    b: String(num(stats.blocks)),
-    k: String(Math.ceil(num(stats.blocks) / 2)),
-    D: String(num(stats.dev)),
-    F: await filesystemType(
-      full,
-      stats,
-      patterns.fstypeCache,
-    ),
-    a: stats.atime.toISOString(),
-    A: stats.atime.toISOString(),
-    c: stats.ctime.toISOString(),
-    C: stats.ctime.toISOString(),
-    t: stats.mtime.toISOString(),
-    T: stats.mtime.toISOString(),
+    p: display, f: path.basename(display), h: path.dirname(display), P: relative, s: String(num(stats.size)),
+    m: (num(stats.mode) & 0o7777).toString(8), M: modeString(stats), y: typeOf(stats), Y: typeName(stats),
+    i: String(num(stats.ino)), n: String(num(stats.nlink)), d: String(depth), l: link,
+    b: String(num(stats.blocks)), k: String(Math.ceil(num(stats.blocks) / 2)), D: String(num(stats.dev)),
+    F: await filesystemType(full, patterns.fstypeCache, num(stats.dev)),
+    a: stats.atime.toISOString(), A: stats.atime.toISOString(), c: stats.ctime.toISOString(),
+    C: stats.ctime.toISOString(), t: stats.mtime.toISOString(), T: stats.mtime.toISOString(),
+    u: String(num(stats.uid)), U: await lookupUser(num(stats.uid)), g: String(num(stats.gid)), G: await lookupGroup(num(stats.gid)),
   };
   const format: string = String(input.printf);
   let output: string = "";
-  for (let index: number = 0; index < format.length; index++) {
+  let index: number = 0;
+  while (index < format.length) {
     const char: string = format.charAt(index);
     if (char === "\\") {
       output += escapeChar(format[++index]);
+      index += 1;
       continue;
     }
     if (char !== "%") {
       output += char;
+      index += 1;
       continue;
     }
-    const rendered: { text: string; index: number } = formatDirective(
-      format,
-      index,
-      stats,
-      values,
-    );
+    const rendered: { text: string; index: number } = formatDirective(format, index, stats, values);
     output += rendered.text;
-    index = rendered.index;
+    index = rendered.index + 1;
   }
   return output;
 }
 
 /**
- * @param format -
- * @param index -
- * @param stats -
- * @param values -
- * @returns
+ * Expands one `%` directive starting at `index`.
+ *
+ * @param format - Whole format string.
+ * @param index - Index of the `%` character.
+ * @param stats - Entry stats.
+ * @param values - Pre-rendered single-character tokens.
+ * @returns The replacement text and the last consumed index.
  */
 function formatDirective(
   format: string,
@@ -416,16 +366,20 @@ function formatDirective(
 }
 
 /**
- * @param field -
- * @returns
+ * Narrows a directive character to a supported time field.
+ *
+ * @param field - Directive character.
+ * @returns The time field, or undefined when unsupported.
  */
 function timeField(field: string): "A" | "C" | "T" | undefined {
   return field === "A" || field === "C" || field === "T" ? field : undefined;
 }
 
 /**
- * @param escaped -
- * @returns
+ * Expands one backslash escape in a `-printf` format.
+ *
+ * @param escaped - Character following the backslash.
+ * @returns The decoded character or the literal escape.
  */
 function escapeChar(escaped: string | undefined): string {
   if (escaped === "n") return "\n";
@@ -436,9 +390,11 @@ function escapeChar(escaped: string | undefined): string {
 }
 
 /**
- * @param stats -
- * @param field -
- * @returns
+ * Renders a time field as whole epoch seconds.
+ *
+ * @param stats - Entry stats.
+ * @param field - Time field letter.
+ * @returns The epoch-seconds token.
  */
 function epochSeconds(stats: EntryStats, field: "A" | "C" | "T"): string {
   const value: number | bigint = field === "A" ? stats.atimeMs : field === "C" ? stats.ctimeMs : stats.mtimeMs;
@@ -446,11 +402,11 @@ function epochSeconds(stats: EntryStats, field: "A" | "C" | "T"): string {
 }
 
 /**
- * Numeric timestamp for one of the four GNU time fields.
+ * Reads one of the four GNU time fields as a numeric timestamp.
  *
- * @param stats -
- * @param field -
- * @returns
+ * @param stats - Entry stats.
+ * @param field - Lowercase or uppercase time letter.
+ * @returns Milliseconds for the requested field.
  */
 export function timeValue(stats: EntryStats, field: "a" | "c" | "m" | "B"): number {
   const key: (typeof TIME_FIELDS)[typeof field] = TIME_FIELDS[field];
@@ -459,8 +415,10 @@ export function timeValue(stats: EntryStats, field: "a" | "c" | "m" | "B"): numb
 }
 
 /**
- * @param stats -
- * @returns
+ * Maps entry stats to a single GNU type letter.
+ *
+ * @param stats - Entry stats.
+ * @returns `d`, `l`, `p`, `s` or `f` for a regular file.
  */
 function typeOf(stats: EntryStats): string {
   if (stats.isDirectory()) return "d";
@@ -471,28 +429,20 @@ function typeOf(stats: EntryStats): string {
 }
 
 /**
- * @param value -
- * @returns
+ * Parses a GNU `-size` number with its optional unit suffix.
+ *
+ * @param value - Unsigned size body.
+ * @returns The size in bytes, rounded up.
  */
 function parseFindSize(value: string): number {
   const match: RegExpExecArray | null = /^(\d+(?:\.\d+)?)([cwbkMGTPE]?)$/.exec(value);
   if (match === null) throw new FsError(`Invalid size: ${value}`, "invalid");
-  const units: Record<string, number> = {
-    c: 1,
-    w: 2,
-    b: 512,
-    k: 1024,
-    M: 1024 ** 2,
-    G: 1024 ** 3,
-    T: 1024 ** 4,
-    P: 1024 ** 5,
-    E: 1024 ** 6,
-  };
-  return Math.ceil(Number(match[1]) * (units[String(match[2])] ?? 1));
+  const unit: string = String(match[2]);
+  return Math.ceil(Number(match[1]) * (SIZE_UNITS[unit] ?? 1));
 }
 
 /**
- * Applies a signed numeric comparison, rounding the actual value when asked.
+ * Applies a signed numeric comparison, flooring on equality when asked.
  *
  * @param value - Actual value.
  * @param expression - Signed comparison expression.
@@ -507,17 +457,19 @@ function expressionMatches(value: number, expression: string, whole: boolean): b
 }
 
 /**
- * @param full -
- * @param stats -
- * @param cache -
- * @returns
+ * Resolves and caches the filesystem type name for a device.
+ *
+ * @param full - Path used for the `statfs` probe.
+ * @param cache - Per-run device-to-name cache.
+ * @param device - Device number used as the cache key.
+ * @returns The known name, a hex fallback, or `unknown`.
  */
 async function filesystemType(
   full: string,
-  stats: EntryStats,
   cache: Map<string, string>,
+  device: number,
 ): Promise<string> {
-  const key: string = String(stats.dev);
+  const key: string = String(device);
   const cached: string | undefined = cache.get(key);
   if (cached !== undefined) return cached;
   let name: string = "unknown";
