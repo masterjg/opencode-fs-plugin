@@ -15,329 +15,181 @@ import {
   encodeFrame,
   encodeHelloAck,
   readFrameLength,
+  type RelayDecisionRequest,
 } from "../../src/core/relay-protocol.js";
 import { encodeDecisionRequest } from "../relay-fixtures.js";
+
+/** One named relay protocol test. */
+interface RelayCase {
+  readonly name: string;
+  readonly run: () => void;
+}
 
 /**
  * Builds a client HELLO payload.
  *
- * @param runId -
- * @param pid -
- * @param version -
- * @returns
+ * @param args - optional run identifier, client process identifier and version.
+ * @returns the 14-byte HELLO payload.
  */
-function helloPayload(runId: bigint = 7n, pid: number = 4242, version: number = RELAY_MESSAGE_VERSION): Buffer {
-  const payload: Buffer<ArrayBuffer> = Buffer.alloc(14);
-  payload.writeUInt8(RELAY_HELLO, 0);
-  payload.writeUInt8(version, 1);
-  payload.writeBigUInt64BE(runId, 2);
-  payload.writeUInt32BE(pid, 10);
+function helloPayload(...args: readonly [bigint?, number?, number?]): Buffer {
+  const [runId = 7n, pid = 4242, version = RELAY_MESSAGE_VERSION] = args;
+  const run: Buffer<ArrayBuffer> = Buffer.alloc(8);
+  run.writeBigUInt64BE(runId);
+  const processId: Buffer<ArrayBuffer> = Buffer.alloc(4);
+  processId.writeUInt32BE(pid);
+  return Buffer.concat([Buffer.from([RELAY_HELLO, version]), run, processId]);
+}
+
+/**
+ * Reads a frame payload and checks its length prefix.
+ *
+ * @param frame - complete frame.
+ * @returns the payload after the length prefix.
+ */
+function payloadOf(frame: Buffer): Buffer {
+  const payload: Buffer = frame.subarray(4);
+  expect(frame.readUInt32BE(0)).toBe(payload.length);
   return payload;
 }
 
 /**
- * Decodes a HELLO ACK frame.
+ * Decodes the fields of a HELLO ACK frame.
  *
- * @param frame -
- * @returns
+ * @param frame - complete HELLO ACK frame.
+ * @returns type, envelope version, protocol version, inflight bound and run id.
  */
-function parseHelloAck(frame: Buffer): { type: number; version: number; protocol: number; maxInflight: number; runId: bigint; } {
-  const payload: Buffer<ArrayBufferLike> = frame.subarray(4);
-  expect(frame.readUInt32BE(0)).toBe(payload.length);
-  return {
-    type: payload.readUInt8(0),
-    version: payload.readUInt8(1),
-    protocol: payload.readUInt32BE(2),
-    maxInflight: payload.readUInt32BE(6),
-    runId: payload.readBigUInt64BE(10),
-  };
+function ackFields(frame: Buffer): [number, number, number, number, bigint] {
+  const payload: Buffer = payloadOf(frame);
+  return [payload.readUInt8(0), payload.readUInt8(1), payload.readUInt32BE(2), payload.readUInt32BE(6), payload.readBigUInt64BE(10)];
 }
 
 /**
- * Decodes a decision frame.
+ * Decodes the fields of a DECIDE_RESP frame.
  *
- * @param frame -
- * @returns
+ * @param frame - complete decision response frame.
+ * @returns type, id, verdict and reason.
  */
-function parseDecision(frame: Buffer): { type: number; id: bigint; verdict: number; reason: string; } {
-  const payload: Buffer<ArrayBufferLike> = frame.subarray(4);
-  expect(frame.readUInt32BE(0)).toBe(payload.length);
-  const reasonLength: number = payload.readUInt16BE(10);
-  return {
-    type: payload.readUInt8(0),
-    id: payload.readBigUInt64BE(1),
-    verdict: payload.readUInt8(9),
-    reason: payload.subarray(12, 12 + reasonLength).toString("utf8"),
-  };
+function decisionFields(frame: Buffer): [number, bigint, number, string] {
+  const payload: Buffer = payloadOf(frame);
+  const end: number = 12 + payload.readUInt16BE(10);
+  return [payload.readUInt8(0), payload.readBigUInt64BE(1), payload.readUInt8(9), payload.subarray(12, end).toString("utf8")];
 }
 
-describe("relay protocol", () : void => {
-  it("wraps and validates frame lengths", () : void => {
-    const frame: Buffer<ArrayBufferLike> = encodeFrame(Buffer.from([
-      1,
-      2,
-      3,
-    ]));
+/**
+ * Asserts that a relay operation throws a protocol error.
+ *
+ * @param run - operation expected to fail.
+ * @param message - optional expected message pattern.
+ */
+function expectRelayFailure(run: () => unknown, message?: RegExp): void {
+  let error: unknown;
+  try {
+    run();
+  } catch (caught: unknown) {
+    error = caught;
+  }
+  expect(error).toBeInstanceOf(RelayProtocolError);
+  if (message !== undefined) {
+    expect(String(error)).toMatch(message);
+  }
+}
+
+/**
+ * Builds one relay test row.
+ *
+ * @param name - test name.
+ * @param run - test body.
+ * @returns the case row.
+ */
+function relayCase(name: string, run: () => void): RelayCase {
+  return { name, run };
+}
+
+const RELAY_CASES: readonly RelayCase[] = [
+  relayCase("wraps and validates frame lengths", () : void => {
+    const frame: Buffer = encodeFrame(Buffer.from([1, 2, 3]));
     expect(frame.readUInt32BE(0)).toBe(3);
-    expect(frame.subarray(4)).toEqual(Buffer.from([
-      1,
-      2,
-      3,
-    ]));
-    expect(readFrameLength(frame.subarray(0, 4))).toBe(3);
-    expect(readFrameLength(Buffer.from([
-      0,
-      0,
-      0x10,
-      0x00,
-    ]))).toBe(RELAY_MAX_FRAME);
-
-    expect(() : Buffer<ArrayBufferLike> => encodeFrame(Buffer.alloc(0))).toThrow(RelayProtocolError);
-    expect(() : Buffer<ArrayBufferLike> => encodeFrame(Buffer.alloc(RELAY_MAX_FRAME + 1))).toThrow(RelayProtocolError);
-    expect(() : number => readFrameLength(Buffer.alloc(3))).toThrow(RelayProtocolError);
-    expect(() : number => readFrameLength(Buffer.from([
-      0,
-      0,
-      0,
-      0,
-    ]))).toThrow(RelayProtocolError);
-    expect(() : number => readFrameLength(Buffer.from([
-      0,
-      0,
-      0x10,
-      0x01,
-    ]))).toThrow(RelayProtocolError);
-  });
-
-  it("decodes HELLO and encodes HELLO_ACK", () : void => {
-    expect(decodeHello(helloPayload(9n, 123))).toEqual({
-      version: 1,
-      runId: 9n,
-      pid: 123,
-    });
-    const ack: { type: number; version: number; protocol: number; maxInflight: number; runId: bigint; } = parseHelloAck(encodeHelloAck(9n, 8));
-    expect(ack).toEqual({
-      type: RELAY_HELLO_ACK,
-      version: RELAY_MESSAGE_VERSION,
-      protocol: RELAY_PROTOCOL_VERSION,
-      maxInflight: 8,
-      runId: 9n,
-    });
-  });
-
-  it("rejects malformed HELLO payloads", () : void => {
-    expect(() : RelayHello => decodeHello(Buffer.alloc(0))).toThrow(RelayProtocolError);
-    expect(() : RelayHello => decodeHello(Buffer.from([
-      2,
-      1,
-      0,
-    ]))).toThrow(RelayProtocolError);
-    expect(() : RelayHello => decodeHello(helloPayload().subarray(0, 13))).toThrow(RelayProtocolError);
-    expect(() : RelayHello => decodeHello(Buffer.concat([helloPayload(), Buffer.from([0])]))).toThrow(RelayProtocolError);
-    expect(() : RelayHello => decodeHello(helloPayload(
-      7n,
-      1,
-      2,
-    ))).toThrow(RelayProtocolError);
-  });
-
-  it("round-trips DECIDE_REQ", () : void => {
-    const request: { id: bigint; resource: string; port: number; proto: 1; } = {
-      id: 0xffff_ffff_ffff_ffffn,
-      resource: "example.com",
-      port: 443,
-      proto: 1 as const,
-    };
-    const frame: Buffer<ArrayBufferLike> = encodeDecisionRequest(request);
-    const payload: Buffer<ArrayBufferLike> = frame.subarray(4);
+    expect(frame.subarray(4)).toEqual(Buffer.from([1, 2, 3]));
+    const headers: [Buffer, number][] = [[frame.subarray(0, 4), 3], [Buffer.from([0, 0, 0x10, 0x00]), RELAY_MAX_FRAME]];
+    for (const [header, expectedLength] of headers) expect(readFrameLength(header)).toBe(expectedLength);
+    const rejects: (() => unknown)[] = [() : Buffer => encodeFrame(Buffer.alloc(0)), () : Buffer => encodeFrame(Buffer.alloc(RELAY_MAX_FRAME + 1)), () : number => readFrameLength(Buffer.alloc(3)), () : number => readFrameLength(Buffer.from([0, 0, 0, 0])), () : number => readFrameLength(Buffer.from([0, 0, 0x10, 0x01]))];
+    for (const run of rejects) expectRelayFailure(run);
+  }),
+  relayCase("decodes HELLO and encodes HELLO_ACK", () : void => {
+    const hello: { version: number; runId: bigint; pid: number; } = decodeHello(helloPayload(9n, 123));
+    expect(hello).toEqual({ version: 1, runId: 9n, pid: 123 });
+    expect(ackFields(encodeHelloAck(9n, 8))).toEqual([RELAY_HELLO_ACK, RELAY_MESSAGE_VERSION, RELAY_PROTOCOL_VERSION, 8, 9n]);
+  }),
+  relayCase("rejects malformed HELLO payloads", () : void => {
+    const payloads: Buffer[] = [Buffer.alloc(0), Buffer.from([2, 1, 0]), helloPayload().subarray(0, 13), Buffer.concat([helloPayload(), Buffer.from([0])]), helloPayload(7n, 1, 2)];
+    for (const payload of payloads) expectRelayFailure(() : { version: number; runId: bigint; pid: number; } => decodeHello(payload));
+  }),
+  relayCase("round-trips DECIDE_REQ", () : void => {
+    const request: RelayDecisionRequest = { id: 0xffff_ffff_ffff_ffffn, resource: "example.com", port: 443, proto: 1 };
+    const payload: Buffer = encodeDecisionRequest(request).subarray(4);
     expect(payload.readUInt8(0)).toBe(RELAY_DECIDE_REQUEST);
     expect(decodeDecisionRequest(payload)).toEqual(request);
-
-    const udp: RelayDecisionRequest = decodeDecisionRequest(encodeDecisionRequest({
-      id: 1n,
-      resource: "::1",
-      port: 53,
-      proto: 2,
-    }).subarray(4));
-    expect(udp).toEqual({
-      id: 1n,
-      resource: "::1",
-      port: 53,
-      proto: 2,
-    });
-    expect(() : Buffer<ArrayBufferLike> =>
-      encodeDecisionRequest({
-        id: 1n,
-        resource: "",
-        port: 443,
-        proto: 1,
-      }),
-    ).toThrow(RelayProtocolError);
-    expect(() : Buffer<ArrayBufferLike> =>
-      encodeDecisionRequest({
-        id: 1n,
-        resource: "a".repeat(RELAY_MAX_RESOURCE + 1),
-        port: 443,
-        proto: 1,
-      }),
-    ).toThrow(RelayProtocolError);
-  });
-
-  it("accepts a resource at the relay's bound and rejects one past it", () : void => {
-    const longest: string = "a".repeat(RELAY_MAX_RESOURCE);
-    const frame: Buffer<ArrayBufferLike> = encodeDecisionRequest({
-      id: 1n,
-      resource: longest,
-      port: 443,
-      proto: 1,
-    }).subarray(4);
+    const udpFrame: Buffer = encodeDecisionRequest({ id: 1n, resource: "::1", port: 53, proto: 2 });
+    const udp: RelayDecisionRequest = decodeDecisionRequest(udpFrame.subarray(4));
+    expect([udp.id, udp.resource, udp.port, udp.proto]).toEqual([1n, "::1", 53, 2]);
+    const unencodable: RelayDecisionRequest[] = [{ id: 1n, resource: "", port: 443, proto: 1 }, { id: 1n, resource: "a".repeat(RELAY_MAX_RESOURCE + 1), port: 443, proto: 1 }];
+    unencodable.forEach((bad: RelayDecisionRequest) : void => expectRelayFailure(() : Buffer => encodeDecisionRequest(bad)));
+  }),
+  relayCase("accepts a resource at the relay's bound and rejects one past it", () : void => {
+    const bound: number = RELAY_MAX_RESOURCE;
+    const longest: string = "a".repeat(bound);
+    const frame: Buffer = encodeDecisionRequest({ id: 1n, resource: longest, port: 443, proto: 1 }).subarray(4);
     expect(decodeDecisionRequest(frame).resource).toBe(longest);
-
-    const oversized: Buffer<ArrayBuffer> = Buffer.from(frame);
-    oversized.writeUInt16BE(RELAY_MAX_RESOURCE + 1, 9);
-    expect(() : RelayDecisionRequest => decodeDecisionRequest(oversized)).toThrow(/resource length out of range/);
-
-    const empty: Buffer<ArrayBuffer> = Buffer.from(frame);
-    empty.writeUInt16BE(0, 9);
-    expect(() : RelayDecisionRequest => decodeDecisionRequest(empty)).toThrow(/resource length out of range/);
-  });
-
-  it("rejects malformed DECIDE_REQ payloads", () : void => {
-    const valid: Buffer<ArrayBufferLike> = encodeDecisionRequest({
-      id: 5n,
-      resource: "example.com",
-      port: 443,
-      proto: 1,
-    }).subarray(4);
-
-    expect(() : RelayDecisionRequest => decodeDecisionRequest(Buffer.alloc(0))).toThrow(RelayProtocolError);
-    expect(() : RelayDecisionRequest => decodeDecisionRequest(Buffer.from([2, 0]))).toThrow(RelayProtocolError);
-    expect(() : RelayDecisionRequest => decodeDecisionRequest(valid.subarray(0, 10))).toThrow(RelayProtocolError);
-
-    const longResource: Buffer<ArrayBuffer> = Buffer.from(valid);
+    const lengths: number[] = [RELAY_MAX_RESOURCE + 1, 0];
+    for (const length of lengths) {
+      const payload: Buffer = Buffer.from(frame);
+      payload.writeUInt16BE(length, 9);
+      expectRelayFailure(() : RelayDecisionRequest => decodeDecisionRequest(payload), /resource length out of range/);
+    }
+  }),
+  relayCase("rejects malformed DECIDE_REQ payloads", () : void => {
+    const valid: Buffer = encodeDecisionRequest({ id: 5n, resource: "example.com", port: 443, proto: 1 }).subarray(4);
+    const longResource: Buffer = Buffer.from(valid);
     longResource.writeUInt16BE(99, 9);
-    expect(() : RelayDecisionRequest => decodeDecisionRequest(longResource)).toThrow(RelayProtocolError);
-
-    expect(() : RelayDecisionRequest => decodeDecisionRequest(Buffer.concat([valid, Buffer.from([0])]))).toThrow(RelayProtocolError);
-
-    const empty: Buffer<ArrayBuffer> = Buffer.alloc(14);
-    empty.writeUInt8(RELAY_DECIDE_REQUEST, 0);
-    expect(() : RelayDecisionRequest => decodeDecisionRequest(empty)).toThrow(RelayProtocolError);
-
-    const forbidden: Buffer<ArrayBufferLike> = encodeDecisionRequest({
-      id: 1n,
-      resource: "bad host",
-      port: 443,
-      proto: 1,
-    }).subarray(4);
-    expect(() : RelayDecisionRequest => decodeDecisionRequest(forbidden)).toThrow(RelayProtocolError);
-
-    const invalidUtf8: Buffer<ArrayBuffer> = Buffer.alloc(15);
+    const typeOnly: Buffer = Buffer.alloc(14);
+    typeOnly.writeUInt8(RELAY_DECIDE_REQUEST, 0);
+    const forbidden: Buffer = encodeDecisionRequest({ id: 1n, resource: "bad host", port: 443, proto: 1 }).subarray(4);
+    const invalidUtf8: Buffer = Buffer.alloc(15);
     invalidUtf8.writeUInt8(RELAY_DECIDE_REQUEST, 0);
     invalidUtf8.writeUInt16BE(1, 9);
     invalidUtf8.writeUInt8(0xff, 11);
     invalidUtf8.writeUInt16BE(443, 12);
     invalidUtf8.writeUInt8(1, 14);
-    expect(() : RelayDecisionRequest => decodeDecisionRequest(invalidUtf8)).toThrow(RelayProtocolError);
-
-    const zeroPort: Buffer<ArrayBufferLike> = encodeDecisionRequest({
-      id: 1n,
-      resource: "a",
-      port: 1,
-      proto: 1,
-    }).subarray(4);
+    const short: Buffer = encodeDecisionRequest({ id: 1n, resource: "a", port: 1, proto: 1 }).subarray(4);
+    const zeroPort: Buffer = Buffer.from(short);
     zeroPort.writeUInt16BE(0, 12);
-    expect(() : RelayDecisionRequest => decodeDecisionRequest(zeroPort)).toThrow(RelayProtocolError);
-
-    const badProto: Buffer<ArrayBufferLike> = encodeDecisionRequest({
-      id: 1n,
-      resource: "a",
-      port: 1,
-      proto: 1,
-    }).subarray(4);
+    const badProto: Buffer = Buffer.from(short);
     badProto.writeUInt8(3, 14);
-    expect(() : RelayDecisionRequest => decodeDecisionRequest(badProto)).toThrow(RelayProtocolError);
-  });
-
-  it("encodes DECIDE_RESP and truncates long reasons on character boundaries", () : void => {
-    expect(parseDecision(encodeDecisionResponse({
-      id: 3n,
-      verdict: 1,
-      reason: "allowed",
-    }))).toEqual({
-      type: 2,
-      id: 3n,
-      verdict: 1,
-      reason: "allowed",
-    });
-    expect(parseDecision(encodeDecisionResponse({
-      id: 4n,
-      verdict: 0,
-      reason: "",
-    })).reason).toBe("");
-
-    const ascii: { type: number; id: bigint; verdict: number; reason: string; } = parseDecision(encodeDecisionResponse({
-      id: 5n,
-      verdict: 0,
-      reason: "x".repeat(4096),
-    }));
-    expect(ascii.reason).toHaveLength(512);
-
-    const euro: { type: number; id: bigint; verdict: number; reason: string; } = parseDecision(encodeDecisionResponse({
-      id: 6n,
-      verdict: 0,
-      reason: "€".repeat(1024),
-    }));
-    expect(Buffer.byteLength(euro.reason, "utf8")).toBeLessThanOrEqual(512);
-    expect(euro.reason).toBe("€".repeat(170));
-  });
-
-  it("assembles partial and coalesced frames", () : void => {
-    const first: Buffer<ArrayBufferLike> = encodeFrame(Buffer.from([
-      RELAY_DECIDE_REQUEST,
-      1,
-      2,
-      3,
-    ]));
-    const second: Buffer<ArrayBufferLike> = encodeFrame(Buffer.from([
-      RELAY_DECIDE_REQUEST,
-      4,
-      5,
-    ]));
+    const malformed: Buffer[] = [Buffer.alloc(0), Buffer.from([2, 0]), valid.subarray(0, 10), longResource, Buffer.concat([valid, Buffer.from([0])]), typeOnly, forbidden, invalidUtf8, zeroPort, badProto];
+    for (const payload of malformed) expectRelayFailure(() : RelayDecisionRequest => decodeDecisionRequest(payload));
+  }),
+  relayCase("encodes DECIDE_RESP and truncates long reasons on character boundaries", () : void => {
+    const allowed: Buffer = encodeDecisionResponse({ id: 3n, verdict: 1, reason: "allowed" });
+    expect(decisionFields(allowed)).toEqual([2, 3n, 1, "allowed"]);
+    const empty: Buffer = encodeDecisionResponse({ id: 4n, verdict: 0, reason: "" });
+    expect(decisionFields(empty)[3]).toBe("");
+    const ascii: string = decisionFields(encodeDecisionResponse({ id: 5n, verdict: 0, reason: "x".repeat(4096) }))[3];
+    expect(ascii).toHaveLength(512);
+    const euro: string = decisionFields(encodeDecisionResponse({ id: 6n, verdict: 0, reason: "€".repeat(1024) }))[3];
+    expect(Buffer.byteLength(euro, "utf8")).toBeLessThanOrEqual(512);
+    expect(euro).toBe("€".repeat(170));
+  }),
+  relayCase("assembles partial and coalesced frames", () : void => {
+    const first: Buffer = encodeFrame(Buffer.from([RELAY_DECIDE_REQUEST, 1, 2, 3]));
+    const second: Buffer = encodeFrame(Buffer.from([RELAY_DECIDE_REQUEST, 4, 5]));
     const reader: RelayFrameReader = new RelayFrameReader();
+    const chunks: [Buffer, Buffer[]][] = [[first.subarray(0, 2), []], [first.subarray(2, 4), []], [first.subarray(4, 5), []], [first.subarray(5), [Buffer.from([RELAY_DECIDE_REQUEST, 1, 2, 3])]], [Buffer.concat([second, second]), [Buffer.from([RELAY_DECIDE_REQUEST, 4, 5]), Buffer.from([RELAY_DECIDE_REQUEST, 4, 5])]]];
+    for (const [chunk, frames] of chunks) expect(reader.push(chunk)).toEqual(frames);
+    const invalidHeaders: Buffer[] = [Buffer.from([0, 0, 0, 0]), Buffer.from([0, 0, 0x10, 0x01])];
+    for (const header of invalidHeaders) expectRelayFailure(() : Buffer[] => reader.push(header));
+  }),
+];
 
-    expect(reader.push(first.subarray(0, 2))).toEqual([]);
-    expect(reader.push(first.subarray(2, 4))).toEqual([]);
-    expect(reader.push(first.subarray(4, 5))).toEqual([]);
-    expect(reader.push(first.subarray(5))).toEqual([Buffer.from([
-      RELAY_DECIDE_REQUEST,
-      1,
-      2,
-      3,
-    ])]);
-    expect(reader.push(Buffer.concat([second, second]))).toEqual([
-      Buffer.from([
-        RELAY_DECIDE_REQUEST,
-        4,
-        5,
-      ]),
-      Buffer.from([
-        RELAY_DECIDE_REQUEST,
-        4,
-        5,
-      ]),
-    ]);
-    expect(() : Buffer<ArrayBufferLike>[] => reader.push(Buffer.from([
-      0,
-      0,
-      0,
-      0,
-    ]))).toThrow(RelayProtocolError);
-    expect(() : Buffer<ArrayBufferLike>[] => reader.push(Buffer.from([
-      0,
-      0,
-      0x10,
-      0x01,
-    ]))).toThrow(RelayProtocolError);
-  });
+describe("relay protocol", () : void => {
+  RELAY_CASES.forEach((item: RelayCase) : void => it(item.name, item.run));
 });
