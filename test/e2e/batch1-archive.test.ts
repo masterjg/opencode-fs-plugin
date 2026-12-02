@@ -1,215 +1,60 @@
-import { describe, expect, it } from "vitest";
+import { expect } from "vitest";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import { Sandbox } from "../../src/core/sandbox.js";
 import { arTool } from "../../src/tools/ar.js";
 import { cpioTool } from "../../src/tools/cpio.js";
-import { makeRoot, runSpec } from "../helpers.js";
-import { runtimeRoots } from "../setup-runtime.js";
+import { type CaseContext, defineToolCases, toolCase } from "../cases.js";
+import { makeSandbox, runSpec } from "../helpers.js";
 
-/**
- * Creates an empty sandbox.
- *
- * @returns
- */
-async function setup(): Promise<{ root: string; sb: Sandbox; }> {
-  const root: string = await makeRoot("fs-batch1-archive-");
-  runtimeRoots().push(root);
-  return { root, sb: await Sandbox.create(root) };
+/** Seeds a tree with a nested file and a symlink, then archives it. @returns Nothing. */
+async function treeArchive({ root, sb }: CaseContext): Promise<void> {
+  const base = path.join(root, "tree");
+  await fs.mkdir(path.join(base, "sub"), { recursive: true });
+  await Promise.all([
+    fs.writeFile(path.join(base, "a"), "a\n"),
+    fs.writeFile(path.join(base, "sub/b"), "b\n"),
+    fs.symlink("a", path.join(base, "link")),
+  ]);
+  const request = { paths: ["tree"], archive: "tree.cpio", mode: "create" };
+  await runSpec(cpioTool, request, sb);
 }
 
-describe("cpio", () : void => {
-  it("creates, lists and extracts trees", async () : Promise<void> => {
-    const { root, sb }: { root: string; sb: Sandbox; } = await setup();
-    await fs.mkdir(path.join(root, "tree/sub"), { recursive: true });
-    await fs.writeFile(path.join(root, "tree/a"), "a\n");
-    await fs.writeFile(path.join(root, "tree/sub/b"), "b\n");
-    await fs.symlink("a", path.join(root, "tree/link"));
+defineToolCases("archive tools", () : Promise<CaseContext> => makeSandbox("fs-batch1-archive-"), [
+  toolCase("cpio creates, lists and extracts trees: create", cpioTool, { archive: "tree.cpio", mode: "create", paths: ["tree"], verbose: true }, { before: treeArchive, stdoutContains: "tree/a" }),
+  toolCase("cpio creates, lists and extracts trees: list", cpioTool, { archive: "tree.cpio", mode: "list" }, { before: treeArchive, stdoutContains: "tree/sub/b" }),
+  toolCase("cpio creates, lists and extracts trees: extract", cpioTool, { archive: "tree.cpio", mode: "extract", directory: "out" }, {
+    before: treeArchive,
+    file: { path: "out/tree/a", content: "a\n" },
+    check: async (result, { root }) : Promise<void> => {
+      expect(result.result.metadata.extracted).toBeGreaterThan(0);
+      expect((await fs.lstat(path.join(root, "out/tree/link"))).isSymbolicLink()).toBe(true);
+    },
+  }),
+  toolCase("cpio creates, lists and extracts trees: filtered list", cpioTool, { archive: "tree.cpio", mode: "list", members: ["tree/a"] }, { before: treeArchive, stdoutEquals: "tree/a\n" }),
+  toolCase("cpio accepts stream input and rejects unsafe or corrupt archives: create from input", cpioTool, { archive: "stream.cpio", mode: "create", input: "hello", member: "hello.txt", verbose: true }, { stdoutContains: "hello.txt" }),
+  toolCase("cpio accepts stream input and rejects unsafe or corrupt archives: list stream", cpioTool, { archive: "stream.cpio", mode: "list" }, { before: ({ sb }) => runSpec(cpioTool, { archive: "stream.cpio", mode: "create", input: "hello", member: "hello.txt" }, sb), stdoutEquals: "hello.txt\n" }),
+  toolCase("cpio accepts stream input and rejects unsafe or corrupt archives: missing source", cpioTool, { archive: "bad.cpio", mode: "create" }, "invalid"),
+  toolCase("cpio accepts stream input and rejects unsafe or corrupt archives: unsafe member", cpioTool, { archive: "bad.cpio", mode: "create", input: "x", member: "../evil" }, "archive"),
+  toolCase("ar creates, lists and extracts members: create", arTool, { archive: "lib.a", mode: "create", paths: ["a.txt", "b.txt"] }, { before: memberArchive, metadata: { members: ["a.txt", "b.txt"] } }),
+  toolCase("ar creates, lists and extracts members: list", arTool, { archive: "lib.a", mode: "list" }, { before: memberArchive, stdoutEquals: "a.txt\nb.txt\n" }),
+  toolCase("ar creates, lists and extracts members: extract", arTool, { archive: "lib.a", mode: "extract", directory: "out" }, { before: memberArchive, metadata: { extracted: 2 }, file: { path: "out/a.txt", content: "alpha\n" } }),
+  toolCase("ar creates, lists and extracts members: filtered list", arTool, { archive: "lib.a", mode: "list", members: ["b.txt"] }, { before: memberArchive, stdoutEquals: "b.txt\n" }),
+  toolCase("ar creates, lists and extracts members: filtered extract", arTool, { archive: "lib.a", mode: "extract", directory: "one", members: ["a.txt"] }, { before: memberArchive, metadata: { extracted: 1 } }),
+  toolCase("ar rejects long names, directories and corrupt archives: long name", arTool, { archive: "bad.a", mode: "create", paths: ["this-name-is-way-too-long-for-ar.txt"] }, { before: ({ root }) => fs.writeFile(path.join(root, "this-name-is-way-too-long-for-ar.txt"), "x"), error: "invalid" }),
+  toolCase("ar rejects long names, directories and corrupt archives: directory", arTool, { archive: "bad.a", mode: "create", paths: ["dir"] }, { before: async ({ root }) : Promise<void> => { await fs.mkdir(path.join(root, "dir")); }, error: "not-file" }),
+  toolCase("ar rejects long names, directories and corrupt archives: missing paths", arTool, { archive: "bad.a", mode: "create" }, "invalid"),
+  toolCase("ar rejects long names, directories and corrupt archives: plain text", arTool, { archive: "plain", mode: "list" }, { before: ({ root }) => fs.writeFile(path.join(root, "plain"), "not an ar"), error: "archive" }),
+  toolCase("ar rejects long names, directories and corrupt archives: corrupt header", arTool, { archive: "corrupt", mode: "list" }, { before: ({ root }) => fs.writeFile(path.join(root, "corrupt"), `!<arch>\n${"x".repeat(60)}`), error: "archive" }),
+]);
 
-    const created: RunSpecResult<{ directory?: string; paths?: string[]; members?: string[]; verbose?: boolean; input?: string; member?: string; mode: "list" | "create" | "extract"; archive: string; }> = await runSpec(
-      cpioTool,
-      {
-        mode: "create",
-        archive: "tree.cpio",
-        paths: ["tree"],
-        directory: root,
-        verbose: true,
-      },
-      sb,
-    );
-    expect(created.result.stdout.toString()).toContain("tree/a");
-
-    const listed: RunSpecResult<{ directory?: string; paths?: string[]; members?: string[]; verbose?: boolean; input?: string; member?: string; mode: "list" | "create" | "extract"; archive: string; }> = await runSpec(
-      cpioTool,
-      { mode: "list", archive: "tree.cpio" },
-      sb,
-    );
-    expect(listed.result.stdout.toString()).toContain("tree/sub/b");
-
-    const extracted: RunSpecResult<{ directory?: string; paths?: string[]; members?: string[]; verbose?: boolean; input?: string; member?: string; mode: "list" | "create" | "extract"; archive: string; }> = await runSpec(
-      cpioTool,
-      {
-        mode: "extract",
-        archive: "tree.cpio",
-        directory: "out",
-      },
-      sb,
-    );
-    expect(extracted.result.metadata.extracted).toBeGreaterThan(0);
-    expect(await fs.readFile(path.join(root, "out/tree/a"), "utf8")).toBe("a\n");
-    expect((await fs.lstat(path.join(root, "out/tree/link"))).isSymbolicLink()).toBe(true);
-
-    const filtered: RunSpecResult<{ directory?: string; paths?: string[]; members?: string[]; verbose?: boolean; input?: string; member?: string; mode: "list" | "create" | "extract"; archive: string; }> = await runSpec(
-      cpioTool,
-      {
-        mode: "list",
-        archive: "tree.cpio",
-        members: ["tree/a"],
-      },
-      sb,
-    );
-    expect(filtered.result.stdout.toString()).toBe("tree/a\n");
-  });
-
-  it("accepts stream input and rejects unsafe or corrupt archives", async () : Promise<void> => {
-    const { sb }: { root: string; sb: Sandbox; } = await setup();
-    const stream: RunSpecResult<{ directory?: string; paths?: string[]; members?: string[]; verbose?: boolean; input?: string; member?: string; mode: "list" | "create" | "extract"; archive: string; }> = await runSpec(
-      cpioTool,
-      {
-        mode: "create",
-        archive: "stream.cpio",
-        input: "hello",
-        member: "hello.txt",
-        verbose: true,
-      },
-      sb,
-    );
-    expect(stream.result.stdout.toString()).toContain("hello.txt");
-    const list: RunSpecResult<{ directory?: string; paths?: string[]; members?: string[]; verbose?: boolean; input?: string; member?: string; mode: "list" | "create" | "extract"; archive: string; }> = await runSpec(
-      cpioTool,
-      { mode: "list", archive: "stream.cpio" },
-      sb,
-    );
-    expect(list.result.stdout.toString()).toBe("hello.txt\n");
-
-    await expect(runSpec(
-      cpioTool,
-      { mode: "create", archive: "bad.cpio" },
-      sb,
-    ),
-    ).rejects.toMatchObject({ code: "invalid" });
-    await expect(runSpec(
-      cpioTool,
-      {
-        mode: "create",
-        archive: "bad.cpio",
-        input: "x",
-        member: "../evil",
-      },
-      sb,
-    ),
-    ).rejects.toMatchObject({ code: "archive" });
-  });
-});
-
-describe("ar", () : void => {
-  it("creates, lists and extracts members", async () : Promise<void> => {
-    const { root, sb }: { root: string; sb: Sandbox; } = await setup();
-    await fs.writeFile(path.join(root, "a.txt"), "alpha\n");
-    await fs.writeFile(path.join(root, "b.txt"), "beta\n");
-    await runSpec(
-      arTool,
-      {
-        mode: "create",
-        archive: "lib.a",
-        paths: ["a.txt", "b.txt"],
-      },
-      sb,
-    );
-    const list: RunSpecResult<{ directory?: string; paths?: string[]; members?: string[]; mode: "list" | "create" | "extract"; archive: string; }> = await runSpec(
-      arTool,
-      { mode: "list", archive: "lib.a" },
-      sb,
-    );
-    expect(list.result.stdout.toString()).toBe("a.txt\nb.txt\n");
-    const extracted: RunSpecResult<{ directory?: string; paths?: string[]; members?: string[]; mode: "list" | "create" | "extract"; archive: string; }> = await runSpec(
-      arTool,
-      {
-        mode: "extract",
-        archive: "lib.a",
-        directory: "out",
-      },
-      sb,
-    );
-    expect(extracted.result.metadata.extracted).toBe(2);
-    expect(await fs.readFile(path.join(root, "out/a.txt"), "utf8")).toBe("alpha\n");
-    const filtered: RunSpecResult<{ directory?: string; paths?: string[]; members?: string[]; mode: "list" | "create" | "extract"; archive: string; }> = await runSpec(
-      arTool,
-      {
-        mode: "list",
-        archive: "lib.a",
-        members: ["b.txt"],
-      },
-      sb,
-    );
-    expect(filtered.result.stdout.toString()).toBe("b.txt\n");
-    const filteredExtract: RunSpecResult<{ directory?: string; paths?: string[]; members?: string[]; mode: "list" | "create" | "extract"; archive: string; }> = await runSpec(
-      arTool,
-      {
-        mode: "extract",
-        archive: "lib.a",
-        directory: "one",
-        members: ["a.txt"],
-      },
-      sb,
-    );
-    expect(filteredExtract.result.metadata.extracted).toBe(1);
-  });
-
-  it("rejects long names, directories and corrupt archives", async () : Promise<void> => {
-    const { root, sb }: { root: string; sb: Sandbox; } = await setup();
-    await fs.writeFile(path.join(root, "this-name-is-way-too-long-for-ar.txt"), "x");
-    await expect(runSpec(
-      arTool,
-      {
-        mode: "create",
-        archive: "bad.a",
-        paths: ["this-name-is-way-too-long-for-ar.txt"],
-      },
-      sb,
-    ),
-    ).rejects.toMatchObject({ code: "invalid" });
-    await fs.mkdir(path.join(root, "dir"));
-    await expect(runSpec(
-      arTool,
-      {
-        mode: "create",
-        archive: "bad.a",
-        paths: ["dir"],
-      },
-      sb,
-    ),
-    ).rejects.toMatchObject({ code: "not-file" });
-    await expect(runSpec(
-      arTool,
-      { mode: "create", archive: "bad.a" },
-      sb,
-    ),
-    ).rejects.toMatchObject({ code: "invalid" });
-
-    await fs.writeFile(path.join(root, "plain"), "not an ar");
-    await expect(runSpec(
-      arTool,
-      { mode: "list", archive: "plain" },
-      sb,
-    ),
-    ).rejects.toMatchObject({ code: "archive" });
-    await fs.writeFile(path.join(root, "corrupt"), `!<arch>\n${"x".repeat(60)}`);
-    await expect(runSpec(
-      arTool,
-      { mode: "list", archive: "corrupt" },
-      sb,
-    ),
-    ).rejects.toMatchObject({ code: "archive" });
-  });
-});
+/**
+ * Seeds two ar members and archives them.
+ *
+ * @param context - Fixture context.
+ * @returns Nothing.
+ */
+async function memberArchive(context: CaseContext): Promise<void> {
+  const { root, sb } = context;
+  await Promise.all([fs.writeFile(path.join(root, "a.txt"), "alpha\n"), fs.writeFile(path.join(root, "b.txt"), "beta\n")]);
+  await runSpec(arTool, { mode: "create", archive: "lib.a", paths: ["a.txt", "b.txt"] }, sb);
+}
