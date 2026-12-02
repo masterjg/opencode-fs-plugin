@@ -19,7 +19,6 @@ import { RelayControlServer } from "../../src/core/relay-control.js";
 import { getRuntime, withRuntime } from "../../src/core/runtime.js";
 import type { Sandbox } from "../../src/core/sandbox.js";
 import { parseSchema } from "../../src/core/schema.js";
-import type { ToolResult } from "../../src/core/types.js";
 import { commandTool } from "../../src/tools/command.js";
 import { curlTool, headersForRedirect, writeChunkFully } from "../../src/tools/curl.js";
 import plugin from "../../src/index.js";
