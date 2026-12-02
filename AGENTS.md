@@ -107,11 +107,15 @@ ESLint with type information, `tsc`, knip, standards, docstring type checks,
 jscpd, and the refurb gate. Complexity above 7 is
 enforced per function with no suppressions. jscpd scans the tree, excluding
 `.gitignore` entries, and compares every TypeScript and JavaScript file at four
-lines and 20 tokens with `mode: "weak"` and import statements stripped, then
-fails on any clone (`exitCode: 1`). That mirrors the eToro `arid` gate; jscpd
-cannot ignore function signatures, so `ignoreIdentifiers` stays off. The tree
-has an existing clone backlog, so `code:dry` is red until it is removed. Fix
-the clones instead of lowering the floor.
+lines and 20 tokens with `mode: "weak"`, import statements stripped, and
+identifiers, literals and case normalized. `ignoreIdentifiers: true` is
+consistent renaming, `ignoreLiterals` makes every string and number equal, and
+`ignoreCase` compares tokens case-insensitively. It fails on any clone
+(`exitCode: 1`). This goes beyond the eToro `arid` gate, which only ignores
+comments, docstrings, imports and signatures: the normalization reports renamed
+and structurally similar code, so the current tree shows 5379 clones and 80.82%
+duplicated lines. `code:dry` is red until the code is factored into shared
+helpers; fix the clones instead of lowering the floor.
 
 ## Validation and self-review
 

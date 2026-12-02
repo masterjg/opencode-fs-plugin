@@ -5,5 +5,8 @@
   "minTokens": 20,
   "ignorePattern": ["(?ms)^\\s*import\\b.*?;"],
   "reporters": ["console"],
-  "exitCode": 1
+  "exitCode": 1,
+  "ignoreCase": true,
+  "ignoreIdentifiers": true,
+  "ignoreLiterals": true
 }
