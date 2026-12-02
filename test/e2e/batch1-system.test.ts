@@ -1,186 +1,89 @@
 import { describe, expect, it } from "vitest";
 import * as os from "node:os";
-import { type Sandbox } from "../../src/core/sandbox.js";
+import type { Sandbox } from "../../src/core/sandbox.js";
+import type { ToolSpec } from "../../src/core/types.js";
 import { dateTool } from "../../src/tools/date.js";
 import { findmntTool } from "../../src/tools/findmnt.js";
 import { idTool } from "../../src/tools/id.js";
 import { mountpointTool } from "../../src/tools/mountpoint.js";
 import { unameTool } from "../../src/tools/uname.js";
 import { uptimeTool } from "../../src/tools/uptime.js";
-import { makeSandbox, runSpec } from "../helpers.js";
+import { makeSandbox, runSpec, type RunSpecResult } from "../helpers.js";
 
-/**
- * Creates an empty sandbox.
- *
- * @returns
- */
-async function setup(): Promise<{ root: string; sb: Sandbox; }> {
-  return makeSandbox("fs-batch1-system-");
+/** Describe and test titles for each probe key. */
+const TITLES = {
+  identity: ["id, uname and uptime", "prints identity fields"],
+  system: ["id, uname and uptime", "prints uname and uptime fields"],
+  date: ["date", "formats parsed dates"],
+  mounts: ["findmnt and mountpoint", "lists mounts with filters"],
+  mountpoint: ["findmnt and mountpoint", "detects mount points and quiet failures"],
+} as const satisfies Record<string, readonly [string, string]>;
+
+type ProbeKey = keyof typeof TITLES;
+
+/** One asserted tool invocation, tagged with its owning probe key. */
+interface Probe {
+  /** Test that the invocation belongs to. */
+  readonly key: ProbeKey;
+  /** Runs the tool and applies its assertions. */
+  readonly run: (sb: Sandbox) => Promise<void>;
 }
 
-describe("id, uname and uptime", () : void => {
-  it("prints identity fields", async () : Promise<void> => {
-    const { sb }: { root: string; sb: Sandbox; } = await setup();
-    const full: RunSpecResult<{ only?: "user" | "group" | "groups"; }> = await runSpec(
-      idTool,
-      {},
-      sb,
-    );
-    expect(full.result.stdout.toString()).toContain(`uid=${process.getuid?.() ?? 0}`);
-    const user: RunSpecResult<{ only?: "user" | "group" | "groups"; }> = await runSpec(
-      idTool,
-      { only: "user" },
-      sb,
-    );
-    expect(user.result.stdout.toString().trim()).toBe(String(process.getuid?.() ?? 0));
-    const group: RunSpecResult<{ only?: "user" | "group" | "groups"; }> = await runSpec(
-      idTool,
-      { only: "group" },
-      sb,
-    );
-    expect(group.result.stdout.toString().trim()).toBe(String(process.getgid?.() ?? 0));
-    const groups: RunSpecResult<{ only?: "user" | "group" | "groups"; }> = await runSpec(
-      idTool,
-      { only: "groups" },
-      sb,
-    );
-    expect(groups.result.stdout.toString().trim().split(" ").length).toBeGreaterThan(0);
-  });
+/**
+ * Builds one probe row from an expected success or an expected error code.
+ *
+ * @param key - Owning test key.
+ * @param spec - Tool under test.
+ * @param input - Raw tool input, or a factory resolved with the test sandbox.
+ * @param expectation - Assertions for a successful run, or the expected error code.
+ * @returns The probe row.
+ */
+function probe<I>(key: ProbeKey, spec: ToolSpec<I>, input: unknown, expectation: ((result: RunSpecResult<I>) => void) | string): Probe {
+  return {
+    key,
+    run: async (sb: Sandbox) : Promise<void> => {
+      const raw: unknown = typeof input === "function" ? (input as (sandbox: Sandbox) => unknown)(sb) : input;
+      const pending: Promise<RunSpecResult<I>> = runSpec(spec, raw, sb);
+      if (typeof expectation === "string") {
+        await expect(pending).rejects.toMatchObject({ code: expectation });
+        return;
+      }
+      expectation(await pending);
+    },
+  };
+}
 
-  it("prints uname and uptime fields", async () : Promise<void> => {
-    const { sb }: { root: string; sb: Sandbox; } = await setup();
-    const all: RunSpecResult<{ version?: boolean; kernel?: boolean; nodename?: boolean; release?: boolean; machine?: boolean; }> = await runSpec(
-      unameTool,
-      {},
-      sb,
-    );
-    expect(all.result.stdout.toString()).toContain(os.hostname());
-    const kernel: RunSpecResult<{ version?: boolean; kernel?: boolean; nodename?: boolean; release?: boolean; machine?: boolean; }> = await runSpec(
-      unameTool,
-      { kernel: true },
-      sb,
-    );
-    expect(kernel.result.stdout.toString().trim()).toBe(os.type());
-    const machine: RunSpecResult<{ version?: boolean; kernel?: boolean; nodename?: boolean; release?: boolean; machine?: boolean; }> = await runSpec(
-      unameTool,
-      { machine: true },
-      sb,
-    );
-    expect(machine.result.stdout.toString().trim()).toBe(os.machine());
+const ROWS: readonly Probe[] = [
+  probe("identity", idTool, {}, (r) => expect(r.result.stdout.toString()).toContain(`uid=${process.getuid?.() ?? 0}`)),
+  probe("identity", idTool, { only: "user" }, (r) => expect(r.result.stdout.toString().trim()).toBe(String(process.getuid?.() ?? 0))),
+  probe("identity", idTool, { only: "group" }, (r) => expect(r.result.stdout.toString().trim()).toBe(String(process.getgid?.() ?? 0))),
+  probe("identity", idTool, { only: "groups" }, (r) => expect(r.result.stdout.toString().trim().split(" ").length).toBeGreaterThan(0)),
+  probe("system", unameTool, {}, (r) => expect(r.result.stdout.toString()).toContain(os.hostname())),
+  probe("system", unameTool, { kernel: true }, (r) => expect(r.result.stdout.toString().trim()).toBe(os.type())),
+  probe("system", unameTool, { machine: true }, (r) => expect(r.result.stdout.toString().trim()).toBe(os.machine())),
+  probe("system", uptimeTool, {}, (r) => expect(r.result.stdout.toString()).toMatch(/^\d+\.\d{2} seconds/)),
+  probe("system", uptimeTool, { pretty: true, loadAverage: true }, (r) => expect(r.result.stdout.toString()).toMatch(/^up .*load average: /)),
+  probe("date", dateTool, { value: "@0", utc: true }, (r) => expect(r.result.stdout.toString()).toBe("1970-01-01T00:00:00.000Z\n")),
+  probe("date", dateTool, { value: "@0", format: "unix" }, (r) => expect(r.result.stdout.toString()).toBe("0\n")),
+  probe("date", dateTool, { value: "@0", format: "rfc" }, (r) => expect(r.result.stdout.toString()).toContain("Thu, 01 Jan 1970")),
+  probe("date", dateTool, { value: "@0", format: "date" }, (r) => expect(r.result.stdout.toString().length).toBeGreaterThan(0)),
+  probe("date", dateTool, { value: "2020-01-02T03:04:05Z" }, (r) => expect(r.result.stdout.toString()).toMatch(/^2020-01-0[12]T/)),
+  probe("date", dateTool, { value: "not-a-date" }, "invalid"),
+  probe("mounts", findmntTool, { noHeader: true }, (r) => expect(r.result.metadata.mounts).toBeGreaterThan(0)),
+  probe("mounts", findmntTool, { paths: ["/"], noHeader: true }, (r) => expect(r.result.stdout.toString()).toContain("/")),
+  probe("mounts", findmntTool, { fsType: "proc", noHeader: true }, (r) => expect(r.result.metadata.mounts).toBeGreaterThan(0)),
+  probe("mounts", findmntTool, { fsType: "definitely-not-a-fs", noHeader: true }, (r) => expect(r.result.stdout.toString()).toBe("")),
+  probe("mountpoint", mountpointTool, { paths: ["/"] }, (r) => expect(r.result.stdout.toString()).toContain("/ is a mountpoint")),
+  probe("mountpoint", mountpointTool, (sb: Sandbox) => ({ paths: [sb.root] }), (r) => { expect(r.result.stdout.toString()).toContain("is not a mountpoint"); expect(r.result.exitCode).toBe(1); }),
+  probe("mountpoint", mountpointTool, (sb: Sandbox) => ({ paths: [sb.root], quiet: true }), (r) => { expect(r.result.stdout.toString()).toBe(""); expect(r.result.exitCode).toBe(1); }),
+  probe("mountpoint", mountpointTool, { paths: ["missing"] }, "not-found"),
+];
 
-    const seconds: RunSpecResult<{ pretty?: boolean; loadAverage?: boolean; }> = await runSpec(
-      uptimeTool,
-      {},
-      sb,
-    );
-    expect(seconds.result.stdout.toString()).toMatch(/^\d+\.\d{2} seconds/);
-    const pretty: RunSpecResult<{ pretty?: boolean; loadAverage?: boolean; }> = await runSpec(
-      uptimeTool,
-      { pretty: true, loadAverage: true },
-      sb,
-    );
-    expect(pretty.result.stdout.toString()).toMatch(/^up .*load average: /);
+for (const [key, [group, test]] of Object.entries(TITLES)) {
+  describe(group, () : void => {
+    it(test, async () : Promise<void> => {
+      const { sb }: { root: string; sb: Sandbox } = await makeSandbox("fs-batch1-system-");
+      for (const row of ROWS) if (row.key === key) await row.run(sb);
+    });
   });
-});
-
-describe("date", () : void => {
-  it("formats parsed dates", async () : Promise<void> => {
-    const { sb }: { root: string; sb: Sandbox; } = await setup();
-    const iso: RunSpecResult<{ value?: string; utc?: boolean; format?: "date" | "iso" | "unix" | "rfc"; }> = await runSpec(
-      dateTool,
-      { value: "@0", utc: true },
-      sb,
-    );
-    expect(iso.result.stdout.toString()).toBe("1970-01-01T00:00:00.000Z\n");
-    const unix: RunSpecResult<{ value?: string; utc?: boolean; format?: "date" | "iso" | "unix" | "rfc"; }> = await runSpec(
-      dateTool,
-      { value: "@0", format: "unix" },
-      sb,
-    );
-    expect(unix.result.stdout.toString()).toBe("0\n");
-    const rfc: RunSpecResult<{ value?: string; utc?: boolean; format?: "date" | "iso" | "unix" | "rfc"; }> = await runSpec(
-      dateTool,
-      { value: "@0", format: "rfc" },
-      sb,
-    );
-    expect(rfc.result.stdout.toString()).toContain("Thu, 01 Jan 1970");
-    const date: RunSpecResult<{ value?: string; utc?: boolean; format?: "date" | "iso" | "unix" | "rfc"; }> = await runSpec(
-      dateTool,
-      { value: "@0", format: "date" },
-      sb,
-    );
-    expect(date.result.stdout.toString().length).toBeGreaterThan(0);
-    const local: RunSpecResult<{ value?: string; utc?: boolean; format?: "date" | "iso" | "unix" | "rfc"; }> = await runSpec(
-      dateTool,
-      { value: "2020-01-02T03:04:05Z" },
-      sb,
-    );
-    expect(local.result.stdout.toString()).toMatch(/^2020-01-0[12]T/);
-    await expect(runSpec(
-      dateTool,
-      { value: "not-a-date" },
-      sb,
-    ),
-    ).rejects.toMatchObject({ code: "invalid" });
-  });
-});
-
-describe("findmnt and mountpoint", () : void => {
-  it("lists mounts with filters", async () : Promise<void> => {
-    const { sb }: { root: string; sb: Sandbox; } = await setup();
-    const all: RunSpecResult<{ paths?: string[]; fsType?: string; noHeader?: boolean; }> = await runSpec(
-      findmntTool,
-      { noHeader: true },
-      sb,
-    );
-    expect(all.result.metadata.mounts).toBeGreaterThan(0);
-    const rootOnly: RunSpecResult<{ paths?: string[]; fsType?: string; noHeader?: boolean; }> = await runSpec(
-      findmntTool,
-      { paths: ["/"], noHeader: true },
-      sb,
-    );
-    expect(rootOnly.result.stdout.toString()).toContain("/");
-    const proc: RunSpecResult<{ paths?: string[]; fsType?: string; noHeader?: boolean; }> = await runSpec(
-      findmntTool,
-      { fsType: "proc", noHeader: true },
-      sb,
-    );
-    expect(proc.result.metadata.mounts).toBeGreaterThan(0);
-    const none: RunSpecResult<{ paths?: string[]; fsType?: string; noHeader?: boolean; }> = await runSpec(
-      findmntTool,
-      { fsType: "definitely-not-a-fs", noHeader: true },
-      sb,
-    );
-    expect(none.result.stdout.toString()).toBe("");
-  });
-
-  it("detects mount points and quiet failures", async () : Promise<void> => {
-    const { root, sb }: { root: string; sb: Sandbox; } = await setup();
-    const mounted: RunSpecResult<{ quiet?: boolean; paths: string[]; }> = await runSpec(
-      mountpointTool,
-      { paths: ["/"] },
-      sb,
-    );
-    expect(mounted.result.stdout.toString()).toContain("/ is a mountpoint");
-    const plain: RunSpecResult<{ quiet?: boolean; paths: string[]; }> = await runSpec(
-      mountpointTool,
-      { paths: [root] },
-      sb,
-    );
-    expect(plain.result.stdout.toString()).toContain("is not a mountpoint");
-    expect(plain.result.exitCode).toBe(1);
-    const quiet: RunSpecResult<{ quiet?: boolean; paths: string[]; }> = await runSpec(
-      mountpointTool,
-      { paths: [root], quiet: true },
-      sb,
-    );
-    expect(quiet.result.stdout.toString()).toBe("");
-    expect(quiet.result.exitCode).toBe(1);
-    await expect(runSpec(
-      mountpointTool,
-      { paths: ["missing"] },
-      sb,
-    ),
-    ).rejects.toMatchObject({ code: "not-found" });
-  });
-});
+}

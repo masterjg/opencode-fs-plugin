@@ -2,161 +2,57 @@ import { describe, expect, it } from "vitest";
 import { FsError } from "../../src/core/errors.js";
 import { formatMode, formatOctalMode, parseMode } from "../../src/core/mode.js";
 
+type ParseRow = readonly [input: string, base: number, execute: boolean, expected: number];
+type ParseGroup = readonly [name: string, rows: readonly ParseRow[]];
+
+const PARSE: readonly ParseGroup[] = [
+  ["parses octal modes", [["755", 0o777, false, 0o755], ["2755", 0o777, false, 0o2755]]],
+  ["parses symbolic additions and removals", [["u+x,g-w,o=r", 0o644, false, 0o744], ["a+x", 0o644, false, 0o755], ["u=rwx,go=rx", 0o600, false, 0o755]]],
+  ["handles conditional execute", [["a+X", 0o644, true, 0o755], ["a+X", 0o644, false, 0o644]]],
+  ["handles setuid and setgid", [["u+s,g+s,+t", 0o755, false, 0o7755], ["o+s", 0o755, false, 0o755]]],
+  ["handles sticky bits", [["a+t", 0o755, false, 0o1755], ["o+t", 0o755, false, 0o1755]]],
+  ["ignores non-applicable bits", [["u+t", 0o755, false, 0o755], ["+s", 0o755, false, 0o6755]]],
+];
+
 describe("mode parsing", () : void => {
-  it("parses octal modes", () : void => {
-    expect(parseMode(
-      "755",
-      0o777,
-      false,
-    ),
-    ).toBe(0o755);
-    expect(parseMode(
-      "2755",
-      0o777,
-      false,
-    ),
-    ).toBe(0o2755);
-  });
-
-  it("parses symbolic additions and removals", () : void => {
-    expect(parseMode(
-      "u+x,g-w,o=r",
-      0o644,
-      false,
-    ),
-    ).toBe(0o744);
-    expect(parseMode(
-      "a+x",
-      0o644,
-      false,
-    ),
-    ).toBe(0o755);
-    expect(parseMode(
-      "u=rwx,go=rx",
-      0o600,
-      false,
-    ),
-    ).toBe(0o755);
-  });
-
-  it("handles conditional execute and special bits", () : void => {
-    expect(parseMode(
-      "a+X",
-      0o644,
-      true,
-    ),
-    ).toBe(0o755);
-    expect(parseMode(
-      "a+X",
-      0o644,
-      false,
-    ),
-    ).toBe(0o644);
-    expect(parseMode(
-      "u+s,g+s,+t",
-      0o755,
-      false,
-    ),
-    ).toBe(0o7755);
-    expect(parseMode(
-      "o+s",
-      0o755,
-      false,
-    ),
-    ).toBe(0o755);
-    expect(parseMode(
-      "a+t",
-      0o755,
-      false,
-    ),
-    ).toBe(0o1755);
-    expect(parseMode(
-      "o+t",
-      0o755,
-      false,
-    ),
-    ).toBe(0o1755);
-    expect(parseMode(
-      "u+t",
-      0o755,
-      false,
-    ),
-    ).toBe(0o755);
-    expect(parseMode(
-      "+s",
-      0o755,
-      false,
-    ),
-    ).toBe(0o6755);
-  });
+  for (const [name, rows] of PARSE) {
+    it(name, () : void => {
+      for (const [input, base, execute, expected] of rows) expect(parseMode(input, base, execute)).toBe(expected);
+    });
+  }
 
   it("applies the umask when who is omitted", () : void => {
-    expect(parseMode(
-      "+x",
-      0o644,
-      false,
-      0o022,
-    ),
-    ).toBe(0o755);
-    expect(parseMode(
-      "a-w",
-      0o666,
-      false,
-    ),
-    ).toBe(0o444);
+    expect(parseMode("+x", 0o644, false, 0o022)).toBe(0o755);
+    expect(parseMode("a-w", 0o666, false)).toBe(0o444);
   });
 
+  const FORMATS: readonly (readonly [number, string])[] = [
+    [0o100644, "-rw-r--r--"], [0o40755, "drwxr-xr-x"], [0o120777, "lrwxrwxrwx"],
+    [0o010644, "prw-r--r--"], [0o140644, "srw-r--r--"], [0o060644, "brw-r--r--"],
+    [0o020644, "crw-r--r--"], [0o104755, "-rwsr-xr-x"], [0o104644, "-rwSr--r--"],
+    [0o101777, "-rwxrwxrwt"], [0o101776, "-rwxrwxrwT"],
+  ];
+
   it("formats modes", () : void => {
-    expect(formatMode(0o100644)).toBe("-rw-r--r--");
-    expect(formatMode(0o40755)).toBe("drwxr-xr-x");
-    expect(formatMode(0o120777)).toBe("lrwxrwxrwx");
-    expect(formatMode(0o010644)).toBe("prw-r--r--");
-    expect(formatMode(0o140644)).toBe("srw-r--r--");
-    expect(formatMode(0o060644)).toBe("brw-r--r--");
-    expect(formatMode(0o020644)).toBe("crw-r--r--");
-    expect(formatMode(0o104755)).toBe("-rwsr-xr-x");
-    expect(formatMode(0o104644)).toBe("-rwSr--r--");
-    expect(formatMode(0o101777)).toBe("-rwxrwxrwt");
-    expect(formatMode(0o101776)).toBe("-rwxrwxrwT");
+    for (const [mode, expected] of FORMATS) expect(formatMode(mode)).toBe(expected);
     expect(formatOctalMode(0o644)).toBe("0644");
   });
 
+  const INVALID: readonly (readonly [string, boolean])[] = [
+    ["", true], ["u+q", true], ["u", true],
+    ["u+", false], ["u=rwx,", true], ["9999", true],
+  ];
+
   it("rejects invalid modes", () : void => {
-    expect(() : number => parseMode(
-      "",
-      0o644,
-      false,
-    ),
-    ).toThrow(FsError);
-    expect(() : number => parseMode(
-      "u+q",
-      0o644,
-      false,
-    ),
-    ).toThrow(FsError);
-    expect(() : number => parseMode(
-      "u",
-      0o644,
-      false,
-    ),
-    ).toThrow(FsError);
-    expect(() : number => parseMode(
-      "u+",
-      0o644,
-      false,
-    ),
-    ).not.toThrow();
-    expect(() : number => parseMode(
-      "u=rwx,",
-      0o644,
-      false,
-    ),
-    ).toThrow(FsError);
-    expect(() : number => parseMode(
-      "9999",
-      0o644,
-      false,
-    ),
-    ).toThrow(FsError);
+    for (const [input, throws] of INVALID) {
+      /**
+       * Parses one invalid case.
+       *
+       * @returns Nothing.
+       */
+      const run: () => number = () : number => parseMode(input, 0o644, false);
+      if (throws) expect(run).toThrow(FsError);
+      else expect(run).not.toThrow();
+    }
   });
 });
