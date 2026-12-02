@@ -17,20 +17,16 @@ import {
 } from "./relay-protocol.js";
 import type { RelayHello } from "./relay-protocol.js";
 
-export const RELAY_CONTROL_MAX_INFLIGHT: number = 64 as const;
+export const RELAY_CONTROL_MAX_INFLIGHT: number = 64;
 /**
  * Completed decision ids retained to reject a replay. procage allocates ids
  * monotonically and never reuses one, so only a recent duplicate can be a
  * protocol error; older ids are forgotten to keep a long run's memory
  * bounded. The Rust client keeps its own bounded late-answer queue.
  */
-export const RELAY_CONTROL_DECIDED_HISTORY: number = 1024 as const;
-/**
- * Permission prompts are interactive, so the default is generous. The caller
- * can lower it; every timeout resolves to a deny.
- */
-const RELAY_CONTROL_REQUEST_TIMEOUT_MS: number = 60_000 as const;
-const RELAY_CONTROL_HANDSHAKE_TIMEOUT_MS: number = 5_000 as const;
+export const RELAY_CONTROL_DECIDED_HISTORY: number = 1024;
+/** Prompts are interactive, so the default timeout is generous; it is a deny. */
+const TIMEOUT_MS: { readonly request: number; readonly handshake: number } = { request: 60_000, handshake: 5_000 };
 
 const DIR_PREFIX: string = "opencode-relay-";
 const SOCKET_NAME: string = "control.sock";
@@ -56,12 +52,14 @@ interface PendingDecision {
 }
 
 interface ControlSession {
-  readonly socket: net.Socket;
-  readonly reader: RelayFrameReader;
-  readonly handshakeTimer: NodeJS.Timeout;
+  /** In-flight decisions by request id, each carrying its own timeout timer. */
   readonly active: Map<bigint, PendingDecision>;
   /** Recent completed ids, oldest first, bounded by the history cap. */
   readonly decided: Map<bigint, true>;
+  readonly socket: net.Socket;
+  readonly reader: RelayFrameReader;
+  /** Closes the link when HELLO never arrives in time. */
+  readonly handshakeTimer: NodeJS.Timeout;
   hello: boolean;
   closed: boolean;
 }
@@ -100,45 +98,25 @@ export class RelayControlServer {
    */
   constructor(options: RelayControlOptions) {
     this.runId = normalizeRunId(options.runId);
-    this.maxInflight = integerOption(
-      options.maxInflight,
-      RELAY_CONTROL_MAX_INFLIGHT,
-      1,
-      0xffffffff,
-      "maxInflight",
-    );
-    this.requestTimeoutMs = integerOption(
-      options.requestTimeoutMs,
-      RELAY_CONTROL_REQUEST_TIMEOUT_MS,
-      1,
-      MAX_TIMER_MS,
-      "requestTimeoutMs",
-    );
-    this.handshakeTimeoutMs = integerOption(
-      options.handshakeTimeoutMs,
-      RELAY_CONTROL_HANDSHAKE_TIMEOUT_MS,
-      1,
-      MAX_TIMER_MS,
-      "handshakeTimeoutMs",
-    );
+    this.maxInflight = integerOption(options.maxInflight, RELAY_CONTROL_MAX_INFLIGHT, 0xffffffff, "maxInflight");
+    this.requestTimeoutMs = integerOption(options.requestTimeoutMs, TIMEOUT_MS.request, MAX_TIMER_MS, "requestTimeoutMs");
+    this.handshakeTimeoutMs = integerOption(options.handshakeTimeoutMs, TIMEOUT_MS.handshake, MAX_TIMER_MS, "handshakeTimeoutMs");
     this.assertNetwork = options.assertNetwork;
     this.baseDir = options.baseDir ?? getRuntime().tmpdir();
   }
 
-  /** Number of decisions currently awaiting a permission result.
-   *
-   * @returns
-   */
+  /** @returns Number of decisions currently awaiting a permission result. */
   get pendingCount(): number {
-    return this.session === undefined ? 0 : this.session.active.size;
+    return this.session?.active.size ?? 0;
   }
 
-  /** Number of recent completed ids kept to reject a replay.
-   *
-   * @returns
+  /**
+   * @returns Recent completed ids kept for replay rejection. The map stays
+   * capped at RELAY_CONTROL_DECIDED_HISTORY entries.
    */
   get decidedCount(): number {
-    return this.session === undefined ? 0 : this.session.decided.size;
+    const decided: Map<bigint, true> | undefined = this.session?.decided;
+    return decided?.size ?? 0;
   }
 
   /** Create the private directory, bind the socket, and begin listening.
@@ -307,9 +285,7 @@ export class RelayControlServer {
    * @param payload -
    */
   private onRequest(session: ControlSession, payload: Buffer): void {
-    if (!session.hello) {
-      throw new RelayProtocolError("DECIDE_REQ before HELLO");
-    }
+    if (!session.hello) throw new RelayProtocolError("DECIDE_REQ before HELLO");
     const request: RelayDecisionRequest = decodeDecisionRequest(payload);
     if (session.active.has(request.id)) {
       throw new RelayProtocolError(`duplicate in-flight decision id: ${String(request.id)}`);
@@ -420,23 +396,16 @@ function normalizeRunId(runId: bigint): bigint {
 }
 
 /**
- * @param value -
- * @param fallback -
- * @param min -
- * @param max -
- * @param name -
- * @returns
+ * @param value - Caller-supplied option value.
+ * @param fallback - Default used when the option is absent.
+ * @param max - Largest accepted value; the minimum is always one.
+ * @param name - Option name used in the error.
+ * @returns The validated integer.
  */
-function integerOption(
-  value: number | undefined,
-  fallback: number,
-  min: number,
-  max: number,
-  name: string,
-): number {
+function integerOption(value: number | undefined, fallback: number, max: number, name: string): number {
   if (value === undefined) return fallback;
-  if (!Number.isInteger(value) || value < min || value > max) {
-    throw new FsError(`relay control ${name} must be an integer between ${String(min)} and ${String(max)}.`, "invalid");
+  if (!Number.isInteger(value) || value < 1 || value > max) {
+    throw new FsError(`relay control ${name} must be an integer between 1 and ${String(max)}.`, "invalid");
   }
   return value;
 }

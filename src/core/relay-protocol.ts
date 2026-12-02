@@ -16,30 +16,27 @@ import { RelayProtocolError } from "./relay-errors.js";
  * Node sees: a DNS QNAME, TLS SNI, HTTP Host, QUIC SNI, or an IP literal.
  */
 
-export const RELAY_DECIDE_REQUEST: number = 1 as const;
-const RELAY_DECIDE_RESPONSE: number = 2 as const;
-export const RELAY_HELLO: number = 3 as const;
-export const RELAY_HELLO_ACK: number = 4 as const;
-
-/** Envelope version carried by HELLO and HELLO_ACK. */
-export const RELAY_MESSAGE_VERSION: number = 1 as const;
-/** Semantic protocol version announced by HELLO_ACK. */
-export const RELAY_PROTOCOL_VERSION: number = 1 as const;
-export const RELAY_MAX_FRAME: number = 4096 as const;
 /**
- * The relay never names a resource longer than this: a DNS name is at most
- * 253 bytes and an IP literal is far shorter. procage enforces the same bound
- * before it asks; the server rejects an oversized request instead of
- * answering a resource no permission rule can cover.
+ * Frame tags, protocol versions, payload bounds, and transport numbers.
+ *
+ * The resource bound is 255: a DNS name is at most 253 bytes and an IP literal
+ * is far shorter. procage enforces the same bound before it asks, and the
+ * server rejects an oversized resource that no permission rule could cover.
  */
-export const RELAY_MAX_RESOURCE: number = 255 as const;
-/** Reasons are diagnostic only and are truncated before they reach the wire. */
-const RELAY_MAX_REASON_BYTES: number = 512 as const;
+const WIRE = {
+  frame: { request: 1, response: 2, hello: 3, ack: 4 },
+  version: { message: 1, protocol: 1 },
+  bound: { frame: 4096, resource: 255, reason: 512 },
+  proto: { tcp: 1, udp: 2 },
+} as const;
 
-const RELAY_PROTO_TCP: number = 1 as const;
-const RELAY_PROTO_UDP: number = 2 as const;
+export const {
+  frame: { request: RELAY_DECIDE_REQUEST, hello: RELAY_HELLO, ack: RELAY_HELLO_ACK },
+  version: { message: RELAY_MESSAGE_VERSION, protocol: RELAY_PROTOCOL_VERSION },
+  bound: { frame: RELAY_MAX_FRAME, resource: RELAY_MAX_RESOURCE },
+} = WIRE;
 
-type RelayProto = typeof RELAY_PROTO_TCP  ;
+type RelayProto = (typeof WIRE.proto)[keyof typeof WIRE.proto];
 export type RelayVerdict = 0 | 1;
 
 export interface RelayHello {
@@ -66,10 +63,11 @@ export { RelayProtocolError } from "./relay-errors.js";
 const UTF8: InstanceType<typeof TextDecoder> = new TextDecoder("utf-8", { fatal: true });
 const HOST_LABEL: RegExp = /^[A-Za-z0-9_](?:[A-Za-z0-9_-]*[A-Za-z0-9_])?$/;
 const PORT_TEXT: RegExp = /^\d{1,5}$/;
+const HELLO_ACK_HEAD: Buffer = Buffer.from([WIRE.frame.ack, WIRE.version.message, 0, 0, 0, WIRE.version.protocol]);
 
 /**
- * @param value -
- * @returns
+ * @param value - Decimal port text.
+ * @returns True when the text parses to a usable port number.
  */
 function isPort(value: string): boolean {
   if (!PORT_TEXT.test(value)) return false;
@@ -78,8 +76,8 @@ function isPort(value: string): boolean {
 }
 
 /**
- * @param host -
- * @returns
+ * @param host - Host name that may carry one trailing root dot.
+ * @returns True when every dot-separated label is valid.
  */
 function isHostName(host: string): boolean {
   const trimmed: string = host.endsWith(".") ? host.slice(0, -1) : host;
@@ -88,10 +86,10 @@ function isHostName(host: string): boolean {
 }
 
 /**
- * Validates a bracketed IPv6 literal with an optional port.
+ * Validates a bracketed IPv6 literal, optionally followed by a port.
  *
- * @param resource -
- * @returns
+ * @param resource - Raw bracketed resource.
+ * @returns True for a valid bracketed form.
  */
 function isBracketedResource(resource: string): boolean {
   const end: number = resource.indexOf("]");
@@ -104,10 +102,10 @@ function isBracketedResource(resource: string): boolean {
 }
 
 /**
- * Validates a bare host name or IP literal with an optional port.
+ * Validates a bare host name or IP literal, optionally followed by a port.
  *
- * @param resource -
- * @returns
+ * @param resource - Raw host resource.
+ * @returns True for a valid bare form.
  */
 function isHostResource(resource: string): boolean {
   const firstColon: number = resource.indexOf(":");
@@ -123,8 +121,8 @@ function isHostResource(resource: string): boolean {
  * metacharacters, malformed brackets, invalid ports and other URI syntax are
  * rejected before they can reach a wildcard-aware permission layer.
  *
- * @param resource -
- * @returns
+ * @param resource - Resource string from a DECIDE_REQ payload.
+ * @returns True when the resource is safe to hand to the permission layer.
  */
 function isRelayResource(resource: string): boolean {
   if (resource.startsWith("[")) return isBracketedResource(resource);
@@ -132,34 +130,44 @@ function isRelayResource(resource: string): boolean {
   return isHostResource(resource);
 }
 
-/** Wrap one payload in the length prefix.
+/**
+ * Rejects a payload length outside the frame bound.
  *
- * @param payload -
- * @returns
+ * @param length - Payload length in bytes.
+ * @returns Nothing; an out-of-range length throws.
+ */
+function assertFrameLength(length: number): void {
+  if (length === 0 || length > RELAY_MAX_FRAME) {
+    throw new RelayProtocolError(`relay frame length out of range: ${String(length)}`);
+  }
+}
+
+/**
+ * Wrap one payload in the length prefix.
+ *
+ * @param payload - Payload bytes.
+ * @returns The framed payload.
  */
 export function encodeFrame(payload: Buffer): Buffer {
-  if (payload.length === 0 || payload.length > RELAY_MAX_FRAME) {
-    throw new RelayProtocolError(`relay frame length out of range: ${String(payload.length)}`);
-  }
+  assertFrameLength(payload.length);
   const frame: Buffer<ArrayBuffer> = Buffer.allocUnsafe(4 + payload.length);
   frame.writeUInt32BE(payload.length, 0);
   payload.copy(frame, 4);
   return frame;
 }
 
-/** Read and validate the length prefix from a complete 4-byte header.
+/**
+ * Read and validate the length prefix from a complete 4-byte header.
  *
- * @param header -
- * @returns
+ * @param header - First four bytes of a frame.
+ * @returns The payload length that follows.
  */
 export function readFrameLength(header: Buffer): number {
   if (header.length < 4) {
     throw new RelayProtocolError("relay frame header is incomplete");
   }
   const length: number = header.readUInt32BE(0);
-  if (length === 0 || length > RELAY_MAX_FRAME) {
-    throw new RelayProtocolError(`relay frame length out of range: ${String(length)}`);
-  }
+  assertFrameLength(length);
   return length;
 }
 
@@ -171,9 +179,8 @@ export class RelayFrameReader {
   private buffer: Buffer = Buffer.alloc(0);
 
   /**
-   *
-   * @param chunk -
-   * @returns
+   * @param chunk - Bytes just read from the socket.
+   * @returns Every frame that is now complete, in arrival order.
    */
   push(chunk: Buffer): Buffer[] {
     this.buffer = this.buffer.length === 0 ? chunk : Buffer.concat([this.buffer, chunk]);
@@ -190,17 +197,16 @@ export class RelayFrameReader {
 }
 
 /**
- * Decodes a relay hello frame.
+ * Decodes the fixed-size HELLO frame that opens a control connection. The
+ * version byte must match the envelope version this build speaks.
  *
- * @param payload -
- * @returns
+ * @param payload - Complete HELLO payload.
+ * @returns The announced version, run id, and pid.
  */
 export function decodeHello(payload: Buffer): RelayHello {
-  assertType(
-    payload,
-    RELAY_HELLO,
-    "HELLO",
-  );
+  if (payload.length === 0 || payload.readUInt8(0) !== RELAY_HELLO) {
+    throw new RelayProtocolError("HELLO payload has an unexpected message type");
+  }
   if (payload.length !== 14) {
     throw new RelayProtocolError(`HELLO payload length is ${String(payload.length)}, expected 14`);
   }
@@ -218,15 +224,13 @@ export function decodeHello(payload: Buffer): RelayHello {
 /**
  * Encodes a relay hello acknowledgement.
  *
- * @param runId -
- * @param maxInflight -
- * @returns
+ * @param runId - Run id echoed from HELLO.
+ * @param maxInflight - Concurrent decisions the client may have in flight.
+ * @returns The framed HELLO_ACK payload.
  */
 export function encodeHelloAck(runId: bigint, maxInflight: number): Buffer {
   const payload: Buffer<ArrayBuffer> = Buffer.allocUnsafe(18);
-  payload.writeUInt8(RELAY_HELLO_ACK, 0);
-  payload.writeUInt8(RELAY_MESSAGE_VERSION, 1);
-  payload.writeUInt32BE(RELAY_PROTOCOL_VERSION, 2);
+  HELLO_ACK_HEAD.copy(payload, 0);
   payload.writeUInt32BE(maxInflight, 6);
   payload.writeBigUInt64BE(runId, 10);
   return encodeFrame(payload);
@@ -243,8 +247,8 @@ interface DecisionLayout {
 /**
  * Validates the DECIDE_REQ header and returns its field layout.
  *
- * @param payload -
- * @returns
+ * @param payload - DECIDE_REQ payload.
+ * @returns Offsets of the id, resource, port, and protocol fields.
  */
 function decodeDecisionHeader(payload: Buffer): DecisionLayout {
   if (payload.length < 14) {
@@ -272,8 +276,8 @@ function decodeDecisionHeader(payload: Buffer): DecisionLayout {
 /**
  * True when a resource contains whitespace or a control character.
  *
- * @param resource -
- * @returns
+ * @param resource - Decoded resource string.
+ * @returns True when any character is whitespace or a control code.
  */
 function hasForbiddenResourceChar(resource: string): boolean {
   for (let index: number = 0; index < resource.length; index++) {
@@ -286,9 +290,9 @@ function hasForbiddenResourceChar(resource: string): boolean {
 /**
  * Decodes and validates the DECIDE_REQ resource.
  *
- * @param payload -
- * @param layout -
- * @returns
+ * @param payload - DECIDE_REQ payload.
+ * @param layout - Validated field offsets.
+ * @returns The validated resource string.
  */
 function decodeDecisionResource(payload: Buffer, layout: DecisionLayout): string {
   let resource: string;
@@ -307,66 +311,47 @@ function decodeDecisionResource(payload: Buffer, layout: DecisionLayout): string
 }
 
 /**
- * Decodes the DECIDE_REQ destination port.
+ * Decodes a relay permission decision request.
  *
- * @param payload -
- * @param layout -
- * @returns
+ * @remarks
+ * The header is validated before any resource text is decoded, so a malformed
+ * length can never make the reader see a frame it cannot parse.
+ *
+ * @param payload - Complete DECIDE_REQ payload.
+ * @returns The validated id, resource, port, and transport protocol.
  */
-function decodeDecisionPort(payload: Buffer, layout: DecisionLayout): number {
+export function decodeDecisionRequest(payload: Buffer): RelayDecisionRequest {
+  const type: number = payload.length === 0 ? -1 : payload.readUInt8(0);
+  if (type !== RELAY_DECIDE_REQUEST) {
+    throw new RelayProtocolError("DECIDE_REQ payload has an unexpected message type");
+  }
+  const layout: DecisionLayout = decodeDecisionHeader(payload);
   const port: number = payload.readUInt16BE(layout.portOffset);
   if (port === 0) {
     throw new RelayProtocolError("DECIDE_REQ port is zero");
   }
-  return port;
-}
-
-/**
- * Decodes the DECIDE_REQ transport protocol.
- *
- * @param payload -
- * @param layout -
- * @returns
- */
-function decodeDecisionProto(payload: Buffer, layout: DecisionLayout): RelayProto {
   const proto: number = payload.readUInt8(layout.protoOffset);
-  if (proto !== RELAY_PROTO_TCP && proto !== RELAY_PROTO_UDP) {
+  if (proto !== WIRE.proto.tcp && proto !== WIRE.proto.udp) {
     throw new RelayProtocolError(`unsupported DECIDE_REQ protocol: ${String(proto)}`);
   }
-  return proto;
-}
-
-/**
- * Decodes a relay permission decision request.
- *
- * @param payload -
- * @returns
- */
-export function decodeDecisionRequest(payload: Buffer): RelayDecisionRequest {
-  assertType(
-    payload,
-    RELAY_DECIDE_REQUEST,
-    "DECIDE_REQ",
-  );
-  const layout: DecisionLayout = decodeDecisionHeader(payload);
   return {
     id: layout.id,
     resource: decodeDecisionResource(payload, layout),
-    port: decodeDecisionPort(payload, layout),
-    proto: decodeDecisionProto(payload, layout),
+    port,
+    proto,
   };
 }
 
 /**
  * Encodes a relay permission decision response.
  *
- * @param response -
- * @returns
+ * @param response - Decision id, verdict, and diagnostic reason.
+ * @returns The framed DECIDE_RESP payload.
  */
 export function encodeDecisionResponse(response: RelayDecisionResponse): Buffer {
-  const reason: Buffer = truncateUtf8(response.reason, RELAY_MAX_REASON_BYTES);
+  const reason: Buffer = truncateUtf8(response.reason, WIRE.bound.reason);
   const payload: Buffer<ArrayBuffer> = Buffer.allocUnsafe(12 + reason.length);
-  payload.writeUInt8(RELAY_DECIDE_RESPONSE, 0);
+  payload.writeUInt8(WIRE.frame.response, 0);
   payload.writeBigUInt64BE(response.id, 1);
   payload.writeUInt8(response.verdict, 9);
   payload.writeUInt16BE(reason.length, 10);
@@ -375,21 +360,11 @@ export function encodeDecisionResponse(response: RelayDecisionResponse): Buffer 
 }
 
 /**
- * @param payload -
- * @param expected -
- * @param name -
- */
-function assertType(payload: Buffer, expected: number, name: string): void {
-  if (payload.length === 0 || payload.readUInt8(0) !== expected) {
-    throw new RelayProtocolError(`${name} payload has an unexpected message type`);
-  }
-}
-
-/** Truncate on a UTF-8 character boundary, never in the middle of a code point.
+ * Truncate on a UTF-8 character boundary, never in the middle of a code point.
  *
- * @param text -
- * @param maxBytes -
- * @returns
+ * @param text - Diagnostic reason text.
+ * @param maxBytes - Maximum bytes to keep.
+ * @returns The truncated UTF-8 bytes.
  */
 function truncateUtf8(text: string, maxBytes: number): Buffer {
   const bytes: Buffer<ArrayBuffer> = Buffer.from(text, "utf8");
