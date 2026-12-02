@@ -102,17 +102,18 @@ enforced by the ESLint rules in `eslint.config.js`. typescript-eslint runs
 `strictTypeChecked` and `stylisticTypeChecked` over `src` with type information;
 `test` and `scripts` use the same rules without type-aware checks, preserving
 fast test iteration. Root config files (`eslint.config.js`,
-`eslint.refurb.config.js`, `knip.config.ts`, `vitest.config.ts`) are included in
-ESLint with type information, `tsc`, knip, standards, jscpd and the refurb
-gate. Complexity above 7 is enforced per function with no suppressions. jscpd scans the tree, excluding
-`.gitignore` entries, and compares every TypeScript and JavaScript file at four
-lines and 20 tokens with `mode: "weak"`, import statements stripped, and
+`eslint.refurb.config.js`, `vitest.config.ts`) are included in ESLint with type
+information, `tsc`, knip, standards, jscpd and the refurb gate. The knip
+configuration lives in `.config/knip.json`. Complexity above 7 is enforced per
+function with no suppressions. jscpd scans the tree, excluding `.gitignore`
+entries, and compares every TypeScript and JavaScript file at four lines and 20
+tokens with `mode: "weak"`, import statements stripped, and
 identifiers, literals and case normalized. `ignoreIdentifiers: true` is
 consistent renaming, `ignoreLiterals` makes every string and number equal, and
 `ignoreCase` compares tokens case-insensitively. It fails on any clone
 (`exitCode: 1`). This goes beyond the eToro `arid` gate, which only ignores
 comments, docstrings, imports and signatures: the normalization reports renamed
-and structurally similar code, so the current tree shows 5387 clones and 80.99%
+and structurally similar code, so the current tree shows 5387 clones and 81.03%
 duplicated lines. `similarity: 0.75` adds whole-function near-miss pairs on top
 of the token clones; `minNodes` stays at the default 20. `code:dry` is red until
 the code is factored into shared helpers; fix the clones instead of lowering the
@@ -138,10 +139,10 @@ gates.
 source-exporting TypeScript package. `code:security` is
 `npm audit --omit=dev --audit-level=info`, the production dependency audit at
 every severity; dev-only advisories are checked on demand. `code:dead` runs
-knip and `jscpd --dead-code` at `minConfidence: 0`: knip checks entry exports as
-well, so mark intentional external entry points with the `@public` JSDoc tag,
-and jscpd fails on any production-dead export, including one only tests
-reference.
+knip with `.config/knip.json` and `jscpd --dead-code` at `minConfidence: 0`:
+knip checks entry exports as well, so mark intentional external entry points
+with the `@public` JSDoc tag, and jscpd fails on any production-dead export,
+including one only tests reference.
 `code:refurb` runs the Unicorn modernization subset and fails on any violation.
 `code:upgrade` is a non-mutating fixable-only check over the same config: it
 fails when a source still has an auto-fixable modernization change without
