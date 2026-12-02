@@ -22,8 +22,4 @@ export default defineConfig({
   treatConfigHintsAsErrors: true,
   treatTagHintsAsErrors: true,
   includeEntryExports: true,
-  includeSubpathExports: true,
-  ignoreIssues: {
-    "package.json": ["subpaths"],
-  },
 });

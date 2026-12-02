@@ -881,7 +881,7 @@ Run `npm ci` once, then use the `code:*` gates:
 |---|---|
 | `code:all` | Runs the gate pipeline below in order, including `code:upgrade` |
 | `code:build` | `npm pack --dry-run`; the package exports TypeScript source and has no compiled artifact |
-| `code:dead` | Knip: unused files, exports, entry exports, subpaths and dependencies |
+| `code:dead` | Knip: unused files, exports, entry exports and dependencies |
 | `code:docstrings` | JSDoc rules plus `@param`/`@returns` type comparison against TypeScript |
 | `code:dry` | jscpd TypeScript duplication above the calibrated threshold |
 | `code:lint` | ESLint with typescript-eslint, Unicorn, Node, JSDoc, complexity and formatting rules |
