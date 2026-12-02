@@ -107,6 +107,8 @@ knip checks entry exports as well, so mark intentional external entry points
 with the `@public` JSDoc tag, and jscpd fails on any production-dead export,
 including one only tests reference.
 `code:refurb` runs the Unicorn modernization subset and fails on any violation.
+`code:standards` and `code:upgrade` are reserved placeholders: they print a
+notice and exit 1, and are not part of `code:all`.
 
 The test harness derives the install prefix that owns `process.execPath` and
 adds it as a command root, so the same Node the plugin runs can load its runtime

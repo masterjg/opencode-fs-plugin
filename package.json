@@ -38,7 +38,9 @@
     "code:lint": "eslint .",
     "code:refurb": "eslint src test .config/vitest.ts eslint.config.js eslint.refurb.config.js --config eslint.refurb.config.js",
     "code:security": "npm audit --omit=dev --audit-level=info",
-    "code:types": "tsc --noEmit"
+    "code:standards": "echo \"code:standards is a placeholder; no standards checker yet\" && exit 1",
+    "code:types": "tsc --noEmit",
+    "code:upgrade": "echo \"code:upgrade is a placeholder; no upgrade checker yet\" && exit 1"
   },
   "dependencies": {
     "@sinclair/typebox": "^0.34.52",
