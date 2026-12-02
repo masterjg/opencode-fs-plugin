@@ -28,7 +28,7 @@ async function setup(): Promise<{ root: string; sb: Sandbox }> {
   return sandbox;
 }
 
-defineToolCases("singular path aliases", setup, [
+defineToolCases("alias cases", setup, [
   toolCase("stat accepts path", statTool, { path: "a.txt" }, { stdoutContains: "a.txt", metadata: { paths: ["a.txt"] } }),
   toolCase("stat rejects an empty path list", statTool, {}, "invalid"),
   toolCase("ls accepts path", lsTool, { path: "a.txt" }, { stdoutContains: "a.txt" }),
@@ -36,45 +36,21 @@ defineToolCases("singular path aliases", setup, [
   toolCase("find accepts path", findTool, { path: ".", name: "a.txt" }, { stdoutContains: "a.txt" }),
   toolCase("tee accepts path with content", teeTool, { path: "new.txt", content: "new\n" }, { file: { path: "new.txt", content: "new\n" } }),
   toolCase("tee accepts content without paths", teeTool, { content: "pass\n" }, { stdoutEquals: "pass\n", metadata: { files: [] } }),
-]);
-
-defineToolCases("hash aliases", setup, [
-  toolCase("accepts paths", hashTool, { paths: ["a.txt"] }, { stdoutMatches: /[0-9a-f]{64}/ }),
-  toolCase("accepts path", hashTool, { path: "a.txt" }, { stdoutMatches: /[0-9a-f]{64}/ }),
-  toolCase("accepts files", hashTool, { files: ["a.txt"] }, { stdoutMatches: /[0-9a-f]{64}/ }),
-  toolCase("reads stdin when no files are given", hashTool, {}, { stdin: "hello\n", stdoutContains: "  -" }),
-]);
-
-defineToolCases("mkdir paths alias", setup, [
-  toolCase("creates every paths entry", mkdirTool, { paths: ["d1", "d2"] }, {
-    metadata: { created: true, paths: ["d1", "d2"] },
-    exists: [{ path: "d1", value: true }, { path: "d2", value: true }],
-  }),
-  toolCase("rejects path combined with paths", mkdirTool, { path: "d1", paths: ["d2"] }, "invalid"),
-  toolCase("rejects an empty mkdir request", mkdirTool, {}, "invalid"),
-]);
-
-defineToolCases("source aliases", setup, [
+  toolCase("hash accepts paths", hashTool, { paths: ["a.txt"] }, { stdoutMatches: /[0-9a-f]{64}/ }),
+  toolCase("hash accepts path", hashTool, { path: "a.txt" }, { stdoutMatches: /[0-9a-f]{64}/ }),
+  toolCase("hash accepts files", hashTool, { files: ["a.txt"] }, { stdoutMatches: /[0-9a-f]{64}/ }),
+  toolCase("hash reads stdin when no files are given", hashTool, {}, { stdin: "hello\n", stdoutContains: "  -" }),
+  toolCase("mkdir creates every paths entry", mkdirTool, { paths: ["d1", "d2"] }, { metadata: { created: true, paths: ["d1", "d2"] }, exists: [{ path: "d1", value: true }, { path: "d2", value: true }] }),
+  toolCase("mkdir rejects path combined with paths", mkdirTool, { path: "d1", paths: ["d2"] }, "invalid"),
+  toolCase("mkdir rejects an empty request", mkdirTool, {}, "invalid"),
   toolCase("cp accepts source", cpTool, { source: "a.txt", destination: "b.txt" }, { file: { path: "b.txt", content: "hello\n" } }),
   toolCase("cp rejects an empty source list", cpTool, { destination: "b.txt" }, "invalid"),
-  toolCase("mv accepts source", mvTool, { source: "c.txt", destination: "d.txt" }, {
-    before: async ({ root }) : Promise<void> => {
-      await fs.writeFile(path.join(root, "c.txt"), "move\n");
-    },
-    exists: [{ path: "c.txt", value: false }],
-    file: { path: "d.txt", content: "move\n" },
-  }),
+  toolCase("mv accepts source", mvTool, { source: "c.txt", destination: "d.txt" }, { before: async ({ root }) : Promise<void> => { await fs.writeFile(path.join(root, "c.txt"), "move\n"); }, exists: [{ path: "c.txt", value: false }], file: { path: "d.txt", content: "move\n" } }),
   toolCase("mv rejects an empty source list", mvTool, { destination: "d.txt" }, "invalid"),
   toolCase("ln accepts source", lnTool, { source: "a.txt", destination: "link", symbolic: true }, { link: { path: "link", target: "a.txt" } }),
   toolCase("ln rejects an empty source list", lnTool, { destination: "link" }, "invalid"),
-]);
-
-defineToolCases("sed expression alias", setup, [
-  toolCase("accepts expression without script", sedTool, { expression: "s/hello/bye/", path: "a.txt" }, { stdoutEquals: "bye\n" }),
-  toolCase("rejects a request with no script or expression", sedTool, { paths: ["a.txt"] }, "invalid"),
-]);
-
-defineToolCases("grep limit alias", setup, [
-  toolCase("limits matches with limit", grepTool, { pattern: ".+", path: "g.txt", limit: 1 }, { stdoutTrimEquals: "one" }),
-  toolCase("stops filesWithMatches at limit", grepTool, { pattern: ".+", path: "g.txt", limit: 1, filesWithMatches: true }, { stdoutContains: "g.txt" }),
+  toolCase("sed accepts expression without script", sedTool, { expression: "s/hello/bye/", path: "a.txt" }, { stdoutEquals: "bye\n" }),
+  toolCase("sed rejects a request with no script or expression", sedTool, { paths: ["a.txt"] }, "invalid"),
+  toolCase("grep limits matches with limit", grepTool, { pattern: ".+", path: "g.txt", limit: 1 }, { stdoutTrimEquals: "one" }),
+  toolCase("grep stops filesWithMatches at limit", grepTool, { pattern: ".+", path: "g.txt", limit: 1, filesWithMatches: true }, { stdoutContains: "g.txt" }),
 ]);
