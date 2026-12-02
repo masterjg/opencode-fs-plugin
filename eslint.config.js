@@ -41,7 +41,7 @@ export default defineConfig([
     ...tseslint.configs.disableTypeChecked,
   },
   {
-    files: ["*.js", "*.mjs", "*.ts"],
+    files: ["*.js", "*.mjs", "*.ts", ".config/*.ts"],
     languageOptions: {
       parserOptions: {
         project: ["./tsconfig.json"],
@@ -50,7 +50,7 @@ export default defineConfig([
     },
   },
   {
-    files: ["src/**/*.ts", "test/**/*.ts", "scripts/**/*.mjs", "*.config.js", "*.config.ts"],
+    files: ["src/**/*.ts", "test/**/*.ts", "scripts/**/*.mjs", "*.config.js", "*.config.ts", ".config/*.ts"],
     plugins: { jsdoc },
     settings: { jsdoc: { mode: "typescript" } },
     rules: {
@@ -89,7 +89,7 @@ export default defineConfig([
     },
   },
   {
-    files: ["src/**/*.ts", "test/**/*.ts", "scripts/**/*.mjs", "*.config.js", "*.config.ts"],
+    files: ["src/**/*.ts", "test/**/*.ts", "scripts/**/*.mjs", "*.config.js", "*.config.ts", ".config/*.ts"],
     plugins: { tsdoc },
     rules: {
       "tsdoc/syntax": "error",

@@ -102,9 +102,9 @@ enforced by the ESLint rules in `eslint.config.js`. typescript-eslint runs
 `strictTypeChecked` and `stylisticTypeChecked` over `src` with type information;
 `test` and `scripts` use the same rules without type-aware checks, preserving
 fast test iteration. Root config files (`eslint.config.js`,
-`eslint.refurb.config.js`, `vitest.config.ts`) are included in ESLint with type
-information, `tsc`, knip, standards, jscpd and the refurb gate. The knip
-configuration lives in `.config/knip.json`. Complexity above 7 is enforced per
+`eslint.refurb.config.js`, `.config/vitest.config.ts`) are included in ESLint
+with type information, `tsc`, knip, standards, jscpd and the refurb gate. The
+knip configuration lives in `.config/knip.json`. Complexity above 7 is enforced per
 function with no suppressions. jscpd scans the tree, excluding `.gitignore`
 entries, and compares every TypeScript and JavaScript file at four lines and 20
 tokens with `mode: "weak"`, import statements stripped, and

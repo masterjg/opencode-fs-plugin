@@ -3,14 +3,14 @@
     "test/**/*.test.ts",
     "scripts/*.mjs",
     "*.config.js",
-    "*.config.ts"
+    ".config/*.ts"
   ],
   "project": [
     "src/**/*.ts",
     "test/**/*.ts",
     "scripts/**/*.mjs",
     "*.config.js",
-    "*.config.ts"
+    ".config/*.ts"
   ],
   "treatConfigHintsAsErrors": true,
   "treatTagHintsAsErrors": true,

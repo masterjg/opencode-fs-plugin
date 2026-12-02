@@ -13,7 +13,7 @@ export default defineConfig([
     ignores: ["tmp/**", "node_modules/**", ".npm-cache/**"],
   },
   {
-    files: ["src/**/*.ts", "test/**/*.ts", "*.config.js", "*.config.ts"],
+    files: ["src/**/*.ts", "test/**/*.ts", "*.config.js", "*.config.ts", ".config/*.ts"],
     linterOptions: { reportUnusedDisableDirectives: "off" },
     languageOptions: {
       parser: tseslint.parser,

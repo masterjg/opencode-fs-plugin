@@ -32,11 +32,11 @@
   "scripts": {
     "code:all": "npm run code:lint && npm run code:types && npm run code:test && npm run code:dead && npm run code:standards && npm run code:build && npm run code:security && npm run code:refurb && npm run code:upgrade && npm run code:dry",
     "code:build": "npm pack --dry-run",
-    "code:test": "vitest run --coverage",
+    "code:test": "vitest run --coverage --config .config/vitest.config.ts",
     "code:dead": "knip --config .config/knip.json && jscpd --dead-code",
     "code:dry": "jscpd",
     "code:lint": "eslint .",
-    "code:refurb": "eslint src test eslint.config.js eslint.refurb.config.js vitest.config.ts --config eslint.refurb.config.js",
+    "code:refurb": "eslint src test .config/vitest.config.ts eslint.config.js eslint.refurb.config.js --config eslint.refurb.config.js",
     "code:security": "npm audit --omit=dev --audit-level=info",
     "code:standards": "node scripts/check-standards.mjs",
     "code:types": "tsc --noEmit",

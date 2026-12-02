@@ -23,7 +23,7 @@
   },
   "include": [
     "src/**/*.ts",
-    "vitest.config.ts",
+    ".config/vitest.config.ts",
     "eslint.config.js",
     "eslint.refurb.config.js"
   ],
