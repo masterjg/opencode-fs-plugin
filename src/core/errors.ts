@@ -1,20 +1,7 @@
 export type FsErrorCode =
-  | "empty"
-  | "invalid"
-  | "unsupported"
-  | "not-found"
-  | "not-directory"
-  | "not-file"
-  | "not-empty"
-  | "outside"
-  | "access"
-  | "exists"
-  | "cross-device"
-  | "archive"
-  | "checksum"
-  | "interrupted"
-  | "busy"
-  | "io";
+  | "empty" | "invalid" | "unsupported" | "not-found" | "not-directory"
+  | "not-file" | "not-empty" | "outside" | "access" | "exists"
+  | "cross-device" | "archive" | "checksum" | "interrupted" | "busy" | "io";
 
 /**
  * A domain failure that the model should see and can recover from. Permission
@@ -65,23 +52,13 @@ export function errorMessage(error: unknown): string {
  * @param error -
  * @returns
  */
-export function isMissing(error: unknown): boolean {
+export const isMissing = (error: unknown): boolean => {
   const code: string | undefined = errnoCode(error);
   return code === "ENOENT" || code === "ENOTDIR";
-}
+};
 
 /** Stable FsError code for each Node errno the plugin translates. */
-const ERRNO_CODES: ReadonlyMap<string, FsErrorCode> = new Map<string, FsErrorCode>([
-  ["ENOENT", "not-found"],
-  ["ENOTDIR", "not-found"],
-  ["ESRCH", "not-found"],
-  ["EACCES", "access"],
-  ["EPERM", "access"],
-  ["EEXIST", "exists"],
-  ["ENOTEMPTY", "not-empty"],
-  ["EXDEV", "cross-device"],
-  ["EISDIR", "not-file"],
-]);
+const ERRNO_CODES: ReadonlyMap<string, FsErrorCode> = new Map<string, FsErrorCode>([["ENOENT", "not-found"], ["ENOTDIR", "not-found"], ["ESRCH", "not-found"], ["EACCES", "access"], ["EPERM", "access"], ["EEXIST", "exists"], ["ENOTEMPTY", "not-empty"], ["EXDEV", "cross-device"], ["EISDIR", "not-file"]]);
 
 /**
  * Converts a Node error into a stable FsError code.

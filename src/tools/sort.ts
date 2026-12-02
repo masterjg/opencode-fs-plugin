@@ -9,6 +9,26 @@ const Schema = Type.Object({ paths: Type.Optional(Type.Array(Type.String({ minLe
 
 type Input = Static<typeof Schema>;
 
+/**
+ * Sorts or checks stdin/files.
+ *
+ * @param ctx - Run context.
+ * @param input - Tool input.
+ * @param io - IO streams.
+ * @returns Sorted text or the check result.
+ */
+const run: (ctx: RunContext, input: Input, io: IO) => Promise<ToolResult> = async (ctx, input, io): Promise<ToolResult> => {
+  const keys: KeySpec[] | undefined = input.keys === undefined ? undefined : input.keys.map(parseKey);
+  const paths: string[] = input.paths ?? [];
+  const targets: Target[] = await resolveTargets(ctx, paths);
+  const separator: "\n" | "\0" = input.zeroTerminated === true ? "\0" : "\n";
+  const rows: string[] = await readRecords(inputStream(targets.map((target: Target): string => target.full), io.stdin), separator);
+  if (input.check === true || input.checkQuiet === true) return checkRows(rows, input, keys);
+  rows.sort((a: string, b: string): number => compare(a, b, input, keys));
+  const result: string[] = input.unique === true ? [...new Set(rows)] : rows;
+  return textResult(result.map((record: string): string => `${record}${separator}`).join(""), { lines: result.length });
+};
+
 export const sortTool: ToolSpec<Input> = { name: "sort", description: "Sort records with Linux `sort` semantics (`-n`, `-g`, `-h`, `-V`, `-r`, `-u`, `-f`, `-d`, `-i`, `-b`, `-s`, `-c`, `-C`, `-z`, `-k` key ranges, `-t`).", schema: Schema, pipeable: "filter", mutates: false, run };
 
 interface KeySpec { startField: number; startChar?: number; endField?: number; endChar?: number; modifiers: Set<string> }
@@ -21,26 +41,6 @@ const VALUE_MODES: readonly (readonly [string, InputFlag, (a: string, b: string)
 const NORMALIZE_STAGES: readonly (readonly [string, InputFlag, TextTransform])[] = [["i", (input: Input): boolean => input.ignoreNonPrinting === true, (text: string): string => text.replaceAll(NON_PRINTING, "")], ["d", (input: Input): boolean => input.dictionary === true, (text: string): string => text.replaceAll(/[^A-Za-z0-9\s]/g, "")], ["f", (input: Input): boolean => input.ignoreCase === true, (text: string): string => text.toLowerCase()]];
 
 /**
- * Sorts or checks stdin/files.
- *
- * @param ctx - Run context.
- * @param input - Tool input.
- * @param io - IO streams.
- * @returns Sorted text or the check result.
- */
-async function run(ctx: RunContext, input: Input, io: IO): Promise<ToolResult> {
-  const keys: KeySpec[] | undefined = input.keys === undefined ? undefined : input.keys.map(parseKey);
-  const paths: string[] = input.paths ?? [];
-  const targets: Target[] = await resolveTargets(ctx, paths);
-  const separator: "\n" | "\0" = input.zeroTerminated === true ? "\0" : "\n";
-  const rows: string[] = await readRecords(inputStream(targets.map((target: Target): string => target.full), io.stdin), separator);
-  if (input.check === true || input.checkQuiet === true) return checkRows(rows, input, keys);
-  rows.sort((a: string, b: string): number => compare(a, b, input, keys));
-  const result: string[] = input.unique === true ? [...new Set(rows)] : rows;
-  return textResult(result.map((record: string): string => `${record}${separator}`).join(""), { lines: result.length });
-}
-
-/**
  * Collects every record from the input stream.
  *
  * @param stream - Input byte stream.
@@ -49,7 +49,13 @@ async function run(ctx: RunContext, input: Input, io: IO): Promise<ToolResult> {
  */
 async function readRecords(stream: AsyncIterable<Buffer>, separator: string): Promise<string[]> {
   const rows: string[] = [];
-  for await (const record of records(stream, separator)) rows.push(record);
+  let buffer: string = "";
+  for await (const chunk of stream) {
+    const parts: string[] = (buffer + chunk.toString("utf8")).split(separator);
+    buffer = parts.pop() ?? "";
+    rows.push(...parts);
+  }
+  if (buffer.length > 0) rows.push(buffer);
   return rows;
 }
 
@@ -69,33 +75,20 @@ function checkRows(rows: string[], input: Input, keys: KeySpec[] | undefined): T
 }
 
 /**
- * Yields records split on the configured separator.
- *
- * @param stream - Input byte stream.
- * @param separator - Record separator.
- * @returns Record generator.
- */
-async function* records(stream: AsyncIterable<Buffer>, separator: string): AsyncGenerator<string> {
-  let buffer: string = "";
-  for await (const chunk of stream) { const parts: string[] = (buffer + chunk.toString("utf8")).split(separator); buffer = parts.pop() ?? ""; yield* parts; }
-  if (buffer.length > 0) yield buffer;
-}
-
-/**
  * Parses one GNU `-k` key expression.
  *
  * @param value - Key text.
  * @returns Parsed key.
  */
 function parseKey(value: string): KeySpec {
-  const match: RegExpExecArray | null = /^(\d+)(?:\.(\d+))?(?:,(\d+)(?:\.(\d+))?)?([bdfghiMnrV]*)$/.exec(value);
-  if (match === null) throw new FsError(`invalid sort key: ${value}`, "invalid");
+  const [, startField, startChar, endField, endChar, modifiers] = /^(\d+)(?:\.(\d+))?(?:,(\d+)(?:\.(\d+))?)?([bdfghiMnrV]*)$/.exec(value) ?? [];
+  if (startField === undefined) throw new FsError(`invalid sort key: ${value}`, "invalid");
   return {
-    startField: Number(match[1]),
-    ...(match[2] === undefined ? {} : { startChar: Number(match[2]) }),
-    ...(match[3] === undefined ? {} : { endField: Number(match[3]) }),
-    ...(match[4] === undefined ? {} : { endChar: Number(match[4]) }),
-    modifiers: new Set(String(match[5]).split("")),
+    startField: Number(startField),
+    ...(startChar === undefined ? {} : { startChar: Number(startChar) }),
+    ...(endField === undefined ? {} : { endField: Number(endField) }),
+    ...(endChar === undefined ? {} : { endChar: Number(endChar) }),
+    modifiers: new Set(String(modifiers).split("")),
   };
 }
 
@@ -108,7 +101,7 @@ function parseKey(value: string): KeySpec {
  * @param keys - Parsed sort keys.
  * @returns Sort order.
  */
-function compare(a: string, b: string, input: Input, keys?: KeySpec[]): number {
+function compare(a: string, b: string, input: Input, keys: KeySpec[] | undefined): number {
   if (keys === undefined || keys.length === 0) {
     const result: number = compareValue(key(a, input), key(b, input), input);
     return result === 0 ? compareWholeLine(a, b, input) : applyReverse(result, input);
@@ -130,7 +123,10 @@ function compareKeys(a: string, b: string, keys: KeySpec[], input: Input): numbe
   let result: number = 0;
   for (const spec of keys) {
     if (result !== 0) break;
-    result = compareKey(a, b, spec, input);
+    const value: number = compareValue(keyText(a, spec, input), keyText(b, spec, input), input, spec);
+    if (value === 0) continue;
+    const reverse: boolean = spec.modifiers.has("r") ? !(input.reverse === true) : input.reverse === true;
+    result = reverse ? -value : value;
   }
   return result;
 }
@@ -161,22 +157,6 @@ function compareWholeLine(a: string, b: string, input: Input): number {
 }
 
 /**
- * Compares one key range, honouring per-key modifiers.
- *
- * @param a - Left record.
- * @param b - Right record.
- * @param spec - Key range.
- * @param input - Tool input.
- * @returns Sort order.
- */
-function compareKey(a: string, b: string, spec: KeySpec, input: Input): number {
-  const result: number = compareValue(keyText(a, spec, input), keyText(b, spec, input), input, spec);
-  if (result === 0) return 0;
-  const reverse: boolean = spec.modifiers.has("r") ? !(input.reverse === true) : input.reverse === true;
-  return reverse ? -result : result;
-}
-
-/**
  * Extracts and normalizes the text covered by one key range.
  *
  * @param value - Record text.
@@ -185,24 +165,12 @@ function compareKey(a: string, b: string, spec: KeySpec, input: Input): number {
  * @returns Key text.
  */
 function keyText(value: string, spec: KeySpec, input: Input): string {
-  let text: string = selectFields(value, spec, input);
+  const fields: string[] = splitFields(value, input.separator);
+  let text: string = fields.slice(spec.startField - 1, spec.endField ?? fields.length).join(input.separator ?? " ");
   if (spec.startChar !== undefined) text = text.slice(Math.max(0, spec.startChar - 1));
   if (spec.endChar !== undefined) text = text.slice(0, Math.max(0, spec.endChar));
   if (spec.modifiers.has("b") || input.ignoreLeadingBlanks === true) text = text.trimStart();
   return text;
-}
-
-/**
- * Selects the field range covered by one key.
- *
- * @param value - Record text.
- * @param spec - Key range.
- * @param input - Tool input.
- * @returns Selected field text.
- */
-function selectFields(value: string, spec: KeySpec, input: Input): string {
-  const fields: string[] = splitFields(value, input.separator);
-  return fields.slice(spec.startField - 1, spec.endField ?? fields.length).join(input.separator ?? " ");
 }
 
 /**
@@ -217,18 +185,6 @@ function splitFields(value: string, separator: string | undefined): string[] {
 }
 
 /**
- * Checks whether a modifier applies globally or on the key.
- *
- * @param spec - Key range, if any.
- * @param modifier - Modifier letter.
- * @param global - Global flag value.
- * @returns Whether the modifier is active.
- */
-function enabled(spec: KeySpec | undefined, modifier: string, global: boolean): boolean {
-  return spec?.modifiers.has(modifier) === true || global;
-}
-
-/**
  * Compares two values with the first active value mode, else normalized text.
  *
  * @param left - Left value.
@@ -238,7 +194,7 @@ function enabled(spec: KeySpec | undefined, modifier: string, global: boolean): 
  * @returns Sort order.
  */
 function compareValue(left: string, right: string, input: Input, spec?: KeySpec): number {
-  const mode: (readonly [string, InputFlag, (a: string, b: string) => number]) | undefined = VALUE_MODES.find(([modifier, flag]: readonly [string, InputFlag, (a: string, b: string) => number]): boolean => enabled(spec, modifier, flag(input)));
+  const mode: (readonly [string, InputFlag, (a: string, b: string) => number]) | undefined = VALUE_MODES.find(([modifier, flag]: readonly [string, InputFlag, (a: string, b: string) => number]): boolean => spec?.modifiers.has(modifier) === true || flag(input));
   if (mode !== undefined) return mode[2](left, right);
   return normalizeText(left, input, spec).localeCompare(normalizeText(right, input, spec));
 }
@@ -266,7 +222,7 @@ function key(value: string, input: Input): string {
  */
 function normalizeText(value: string, input: Input, spec?: KeySpec): string {
   let text: string = value;
-  for (const [modifier, flag, apply] of NORMALIZE_STAGES) if (enabled(spec, modifier, flag(input))) text = apply(text);
+  for (const [modifier, flag, apply] of NORMALIZE_STAGES) if (spec?.modifiers.has(modifier) === true || flag(input)) text = apply(text);
   return text;
 }
 
