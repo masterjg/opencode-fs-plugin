@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { runtimeRoots } from "../setup-runtime.js";
+import { runtimeCleanups, runtimeRoots } from "../setup-runtime.js";
 import * as fs from "node:fs/promises";
 import * as net from "node:net";
 import * as os from "node:os";
@@ -13,6 +13,21 @@ import {
   type EnvFileReader,
   type EnvFileSource,
 } from "../../src/core/env-file.js";
+
+/** A successful parse case: input text and its expected map. */
+type OkCase = readonly [input: string, expected: Record<string, string>];
+
+/** A failing parse case: input text, message pattern, and optional hidden text. */
+type BadCase = readonly [input: string, pattern: RegExp, hidden?: string];
+
+/** Parser assertions for one test case. */
+interface ParserExpectation {
+  maps?: readonly OkCase[];
+  errors?: readonly BadCase[];
+}
+
+/** A named test body, synchronous or asynchronous. */
+type TestRow = readonly [name: string, run: () => void | Promise<void>];
 
 /**
  * Creates a tracked temporary directory.
@@ -68,350 +83,186 @@ function messageOf(action: () => unknown): string {
   throw new Error("expected the action to throw");
 }
 
-describe("env file parser", () : void => {
-  it("accepts an empty file, blank lines, and comments", () : void => {
-    expect(parseEnvFile("", "test.env")).toEqual({});
-    expect(parseEnvFile("\n   \n\t\n# comment\n   # indented\n", "test.env")).toEqual({});
-  });
+/**
+ * Asserts the parser results described by one table row.
+ *
+ * @param expectation -
+ * @returns
+ */
+function expectParser(expectation: ParserExpectation): void {
+  for (const [input, expected] of expectation.maps ?? []) expect(parseEnvFile(input, "test.env")).toEqual(expected);
+  for (const [input, pattern, hidden] of expectation.errors ?? []) {
+    const message: string = messageOf(() : Record<string, string> => parseEnvFile(input, "test.env"));
+    expect(message).toMatch(pattern);
+    if (hidden !== undefined) expect(message).not.toContain(hidden);
+  }
+}
 
-  it("accepts LF and CRLF line endings", () : void => {
-    expect(parseEnvFile("A=one\r\nB=two\r\nC=three\n", "test.env")).toEqual({
-      A: "one",
-      B: "two",
-      C: "three",
-    });
-  });
+/**
+ * Asserts that each line is rejected as an invalid name without echoing it.
+ *
+ * @param lines -
+ * @returns
+ */
+function expectInvalidNames(lines: readonly string[]): void {
+  for (const line of lines) {
+    const message: string = messageOf(() : Record<string, string> => parseEnvFile(line, "test.env"));
+    expect(message).toMatch(/line 1: invalid environment variable name\./);
+    expect(message).not.toContain("BAD");
+    expect(message).not.toContain("1BAD");
+  }
+}
 
-  it("accepts an export prefix as plain text", () : void => {
-    expect(parseEnvFile("export A=one\nexport   B=two\nexported=three\n", "test.env")).toEqual({
-      A: "one",
-      B: "two",
-      exported: "three",
-    });
-  });
+/**
+ * Writes tracked temporary files and returns their paths in order.
+ *
+ * @param entries -
+ * @returns
+ */
+async function tempFiles(entries: readonly (readonly [string, string | Buffer, number?])[]): Promise<string[]> {
+  const dir: string = await makeDir();
+  const files: string[] = [];
+  for (const [name, content, mode] of entries) {
+    const file: string = path.join(dir, name);
+    await fs.writeFile(file, content, { mode });
+    files.push(file);
+  }
+  return files;
+}
 
-  it("rejects export without a key and value", () : void => {
-    expect(messageOf(() : Record<string, string> => parseEnvFile("export", "test.env"))).toMatch(
-      /test\.env: line 1: expected KEY=VALUE after export\./,
-    );
-    expect(messageOf(() : Record<string, string> => parseEnvFile("export # comment", "test.env"))).toMatch(
-      /expected KEY=VALUE after export/,
-    );
-  });
-
-  it("trims whitespace around the key and unquoted value", () : void => {
-    expect(parseEnvFile("  A  =   one  \nB\t=\ttwo\t\n", "test.env")).toEqual({
-      A: "one",
-      B: "two",
-    });
-  });
-
-  it("accepts empty values in every form", () : void => {
-    expect(parseEnvFile("A=\nB=''\nC=\"\"\nD= # comment\n", "test.env")).toEqual({
-      A: "",
-      B: "",
-      C: "",
-      D: "",
-    });
-  });
-
-  it("keeps a literal hash without preceding whitespace and cuts a comment after it", () : void => {
-    expect(
-      parseEnvFile("A=one # comment\nB=two#literal\nC=#comment\nD= x y \n", "test.env"),
-    ).toEqual({
-      A: "one",
-      B: "two#literal",
-      C: "",
-      D: "x y",
-    });
-  });
-
-  it("treats single-quoted values literally and allows a trailing comment", () : void => {
-    expect(parseEnvFile("A='one # two $HOME \\n'\nB='x' # comment\n", "test.env")).toEqual({
-      A: "one # two $HOME \\n",
-      B: "x",
-    });
-  });
-
-  it("decodes only the documented double-quote escapes and expands nothing", () : void => {
-    const text: string = String.raw`A="line\nnext\t\rcr\"q\"\\$HOME # literal"` + "\n";
-    expect(parseEnvFile(text, "test.env")).toEqual({
-      A: 'line\nnext\t\rcr"q"\\$HOME # literal',
-    });
-  });
-
-  it("keeps equals signs inside a value", () : void => {
-    expect(parseEnvFile("A=a=b=c\n", "test.env")).toEqual({ A: "a=b=c" });
-  });
-
-  it("lets a later duplicate key win", () : void => {
-    expect(parseEnvFile("A=first\nA=second\n", "test.env")).toEqual({ A: "second" });
-  });
-
-  it("rejects a line without equals", () : void => {
-    expect(messageOf(() : Record<string, string> => parseEnvFile("A=one\nBROKEN\n", "test.env"))).toMatch(
-      /test\.env: line 2: expected KEY=VALUE\./,
-    );
-  });
-
-  it("rejects invalid names without echoing the line", () : void => {
-    const sourceLine: Iterable<string> = [
-      "=x",
-      "1BAD=x",
-      "BAD-NAME=x",
-      "A.B=x",
-      "BAD NAME=x",
-    ];
-    for (const line of sourceLine) {
-      const message: string = messageOf(() : Record<string, string> => parseEnvFile(line, "test.env"));
-      expect(message).toMatch(/line 1: invalid environment variable name\./);
-      expect(message).not.toContain("BAD");
-      expect(message).not.toContain("1BAD");
-    }
-  });
-
-  it("rejects unterminated and malformed quoted values", () : void => {
-    expect(messageOf(() : Record<string, string> => parseEnvFile("A='x", "test.env"))).toMatch(
-      /unterminated single-quoted value/,
-    );
-    expect(messageOf(() : Record<string, string> => parseEnvFile('A="x', "test.env"))).toMatch(
-      /unterminated double-quoted value/,
-    );
-    expect(messageOf(() : Record<string, string> => parseEnvFile("A='x' y", "test.env"))).toMatch(
-      /unexpected characters after a quoted value/,
-    );
-    expect(messageOf(() : Record<string, string> => parseEnvFile('A="x" y', "test.env"))).toMatch(
-      /unexpected characters after a quoted value/,
-    );
-  });
-
-  it("rejects unsupported escapes without echoing them", () : void => {
-    const secret: string = "q7secret";
-    const message: string = messageOf(() : Record<string, string> => parseEnvFile(`A="\\${secret}"`, "test.env"));
-    expect(message).toMatch(/unsupported escape sequence/);
-    expect(message).not.toContain(secret);
-    expect(messageOf(() : Record<string, string> => parseEnvFile('A="x\\', "test.env"))).toMatch(
-      /unsupported escape sequence/,
-    );
-  });
-
-  it("rejects NUL bytes without echoing the value", () : void => {
-    const secret: string = "s3cret";
-    const message: string = messageOf(() : Record<string, string> => parseEnvFile(`A=${secret}\0rest`, "test.env"));
-    expect(message).toMatch(/line 1: A must not contain NUL bytes\./);
-    expect(message).not.toContain(secret);
-  });
-
-  it("refuses PATH and TMPDIR through the shared environment validator", () : void => {
-    expect(messageOf(() : Record<string, string> => parseEnvFile("PATH=/tmp/bin\n", "test.env"))).toMatch(
-      /cannot set PATH/,
-    );
-    expect(messageOf(() : Record<string, string> => parseEnvFile("TMPDIR=/tmp\n", "test.env"))).toMatch(
-      /cannot set TMPDIR/,
-    );
-  });
-});
-
-describe("bounded env file read", () : void => {
-  it("accepts exactly the cap, reads in chunks, and stops at EOF", async () : Promise<void> => {
-    const data: Buffer<ArrayBuffer> = Buffer.alloc(MAX_ENV_FILE_BYTES, 0x41);
-    const bytes: Buffer<ArrayBufferLike> = await readEnvFileBytes(
-      fakeReader(data, 8192),
-      MAX_ENV_FILE_BYTES,
-      "label",
-    );
-    expect(bytes.length).toBe(MAX_ENV_FILE_BYTES);
-    const empty: Buffer<ArrayBufferLike> = await readEnvFileBytes(
-      fakeReader(Buffer.alloc(0)),
-      MAX_ENV_FILE_BYTES,
-      "label",
-    );
-    expect(empty.length).toBe(0);
-  });
-
-  it("rejects a reader that yields one byte over the cap", async () : Promise<void> => {
-    const data: Buffer<ArrayBuffer> = Buffer.alloc(MAX_ENV_FILE_BYTES + 1, 0x41);
-    await expect(
-      readEnvFileBytes(
-        fakeReader(data, 8192),
-        MAX_ENV_FILE_BYTES,
-        "label",
-      ),
-    ).rejects.toMatchObject({ code: "invalid" });
-    await expect(
-      readEnvFileBytes(
-        fakeReader(data, 8192),
-        MAX_ENV_FILE_BYTES,
-        "label",
-      ),
-    ).rejects.toThrow(`exceeds ${MAX_ENV_FILE_BYTES} bytes`);
-  });
-});
-
-describe("env file loading", () : void => {
-  it("reads a regular file and strips a BOM", async () : Promise<void> => {
-    const dir: string = await makeDir();
-    const file: string = path.join(dir, ".env");
-    await fs.writeFile(file, "\uFEFFA=one\r\nB=two\r\n");
-    expect(await loadEnvFile(file, "label")).toEqual({ A: "one", B: "two" });
-  });
-
-  it("follows a configuration symlink at its real target", async () : Promise<void> => {
-    const dir: string = await makeDir();
-    const target: string = path.join(dir, "real.env");
-    const link: string = path.join(dir, ".env");
-    await fs.writeFile(target, "A=linked\n");
+/**
+ * Creates a symlink fixture and returns its path.
+ *
+ * @param kind -
+ * @param linkName -
+ * @param content -
+ * @returns
+ */
+async function symlinkFixture(kind: "target" | "dangling" | "loop", linkName: string, content: string = ""): Promise<string> {
+  const dir: string = await makeDir();
+  const link: string = path.join(dir, linkName);
+  if (kind === "loop") {
+    const peer: string = path.join(dir, "b.env");
+    await fs.symlink(peer, link);
+    await fs.symlink(link, peer);
+  } else {
+    const target: string = path.join(dir, kind === "target" ? "real.env" : "absent.env");
+    if (kind === "target") await fs.writeFile(target, content);
     await fs.symlink(target, link);
-    expect(await loadEnvFile(link, "label")).toEqual({ A: "linked" });
-  });
+  }
+  return link;
+}
 
-  it("reports a missing file and a dangling symlink as not found", async () : Promise<void> => {
-    const dir: string = await makeDir();
-    const missing: string = path.join(dir, "missing.env");
-    await expect(loadEnvFile(missing, "label")).rejects.toMatchObject({ code: "not-found" });
-    const dangling: string = path.join(dir, "dangling.env");
-    await fs.symlink(path.join(dir, "absent.env"), dangling);
-    await expect(loadEnvFile(dangling, "label")).rejects.toMatchObject({ code: "not-found" });
+/**
+ * Creates a socket file and registers its server cleanup.
+ *
+ * @returns
+ */
+async function socketFile(): Promise<string> {
+  const file: string = path.join(await makeDir(), "env.sock");
+  const server: net.Server = net.createServer();
+  await new Promise<void>((resolve: () => void, reject: (reason?: unknown) => void) : void => {
+    server.once("error", reject);
+    server.listen(file, resolve);
   });
+  runtimeCleanups().push((): Promise<void> => new Promise<void>((resolve: () => void) : void => {
+    server.close(() : void => resolve());
+  }));
+  return file;
+}
 
-  it("reports a symlink loop as an access failure", async () : Promise<void> => {
-    const dir: string = await makeDir();
-    const first: string = path.join(dir, "a.env");
-    const second: string = path.join(dir, "b.env");
-    await fs.symlink(second, first);
-    await fs.symlink(first, second);
-    await expect(loadEnvFile(first, "label")).rejects.toMatchObject({ code: "access" });
-  });
+/**
+ * Asserts that loading a file fails with a stable error code.
+ * Covers not-found, not-file, access, invalid, and interrupted codes.
+ *
+ * @param file -
+ * @param code -
+ * @returns
+ */
+function expectLoadError(file: string, code: string): Promise<void> {
+  return expect(loadEnvFile(file, "label")).rejects.toMatchObject({ code });
+}
 
-  it("refuses directories and devices instead of hanging", async () : Promise<void> => {
-    const dir: string = await makeDir();
-    await expect(loadEnvFile(dir, "label")).rejects.toMatchObject({ code: "not-file" });
-    await expect(loadEnvFile("/dev/null", "label")).rejects.toMatchObject({ code: "not-file" });
-  });
+/**
+ * Runs an async action and returns the thrown error, if any.
+ *
+ * @param action -
+ * @returns
+ */
+async function capture(action: () => Promise<unknown>): Promise<Error | undefined> {
+  try {
+    await action();
+  } catch (error: unknown) {
+    return error as Error;
+  }
+  return undefined;
+}
 
-  it("refuses a socket file without hanging", async () : Promise<void> => {
-    const dir: string = await makeDir();
-    const socketPath: string = path.join(dir, "env.sock");
-    const server: net.Server = net.createServer();
-    await new Promise<void>((resolve: (value: void | PromiseLike<void>) => void, reject: (reason?: unknown) => void) : void => {
-      server.once("error", reject);
-      server.listen(socketPath, resolve);
-    });
-    try {
-      await expect(loadEnvFile(socketPath, "label")).rejects.toMatchObject({ code: "access" });
-    } finally {
-      await new Promise<void>((resolve: (value: void | PromiseLike<void>) => void) : net.Server => server.close(() : void => resolve()));
-    }
-  });
+/**
+ * Asserts that a merge failure names only the first configured file.
+ *
+ * @param message -
+ * @returns
+ */
+function expectFirstFileError(message: string): void {
+  expect(message).toContain('commandEnvFiles[0] ("');
+  expect(message).toContain("first.env");
+  expect(message).not.toContain("second.env");
+}
 
-  it("reports an unreadable file as an access failure", async () : Promise<void> => {
-    if (process.getuid?.() === 0) return;
-    const dir: string = await makeDir();
-    const file: string = path.join(dir, ".env");
-    await fs.writeFile(
-      file,
-      "A=one\n",
-      { mode: 0o000 },
-    );
-    await expect(loadEnvFile(file, "label")).rejects.toMatchObject({ code: "access" });
-  });
+/**
+ * Registers named test rows in the current suite.
+ *
+ * @param rows -
+ * @returns
+ */
+function register(rows: readonly TestRow[]): void {
+  for (const [name, run] of rows) it(name, run);
+}
 
-  it("accepts a file exactly at the cap and rejects one byte over", async () : Promise<void> => {
-    const dir: string = await makeDir();
-    const exact: string = path.join(dir, "exact.env");
-    await fs.writeFile(exact, `A=${"x".repeat(MAX_ENV_FILE_BYTES - 2)}`);
-    const entries: Record<string, string> = await loadEnvFile(exact, "label");
-    expect(entries.A).toHaveLength(MAX_ENV_FILE_BYTES - 2);
+const GROUPS: Record<string, readonly TestRow[]> = {
+  "env file parser": [
+  ["accepts an empty file, blank lines, and comments", () : void => expectParser({ maps: [["", {}], ["\n   \n\t\n# comment\n   # indented\n", {}]] })],
+  ["accepts LF and CRLF line endings", () : void => expectParser({ maps: [["A=one\r\nB=two\r\nC=three\n", { A: "one", B: "two", C: "three" }]] })],
+  ["accepts an export prefix as plain text", () : void => expectParser({ maps: [["export A=one\nexport   B=two\nexported=three\n", { A: "one", B: "two", exported: "three" }]] })],
+  ["rejects export without a key and value", () : void => expectParser({ errors: [["export", /test\.env: line 1: expected KEY=VALUE after export\./], ["export # comment", /expected KEY=VALUE after export/]] })],
+  ["trims whitespace around the key and unquoted value", () : void => expectParser({ maps: [["  A  =   one  \nB\t=\ttwo\t\n", { A: "one", B: "two" }]] })],
+  ["accepts empty values in every form", () : void => expectParser({ maps: [["A=\nB=''\nC=\"\"\nD= # comment\n", { A: "", B: "", C: "", D: "" }]] })],
+  ["keeps a literal hash without preceding whitespace and cuts a comment after it", () : void => expectParser({ maps: [["A=one # comment\nB=two#literal\nC=#comment\nD= x y \n", { A: "one", B: "two#literal", C: "", D: "x y" }]] })],
+  ["treats single-quoted values literally and allows a trailing comment", () : void => expectParser({ maps: [["A='one # two $HOME \\n'\nB='x' # comment\n", { A: "one # two $HOME \\n", B: "x" }]] })],
+  ["decodes only the documented double-quote escapes and expands nothing", () : void => expectParser({ maps: [[String.raw`A="line\nnext\t\rcr\"q\"\\$HOME # literal"` + "\n", { A: 'line\nnext\t\rcr"q"\\$HOME # literal' }]] })],
+  ["keeps equals signs inside a value", () : void => expectParser({ maps: [["A=a=b=c\n", { A: "a=b=c" }]] })],
+  ["lets a later duplicate key win", () : void => expectParser({ maps: [["A=first\nA=second\n", { A: "second" }]] })],
+  ["rejects a line without equals", () : void => expectParser({ errors: [["A=one\nBROKEN\n", /test\.env: line 2: expected KEY=VALUE\./]] })],
+  ["rejects invalid names without echoing the line", () : void => expectInvalidNames(["=x", "1BAD=x", "BAD-NAME=x", "A.B=x", "BAD NAME=x"])],
+  ["rejects unterminated and malformed quoted values", () : void => expectParser({ errors: [["A='x", /unterminated single-quoted value/], ['A="x', /unterminated double-quoted value/], ["A='x' y", /unexpected characters after a quoted value/], ['A="x" y', /unexpected characters after a quoted value/]] })],
+  ["rejects unsupported escapes without echoing them", () : void => expectParser({ errors: [['A="\\q7secret"', /unsupported escape sequence/, "q7secret"], ['A="x\\', /unsupported escape sequence/]] })],
+  ["rejects NUL bytes without echoing the value", () : void => expectParser({ errors: [["A=s3cret\0rest", /line 1: A must not contain NUL bytes\./, "s3cret"]] })],
+  ["refuses PATH and TMPDIR through the shared environment validator", () : void => expectParser({ errors: [["PATH=/tmp/bin\n", /cannot set PATH/], ["TMPDIR=/tmp\n", /cannot set TMPDIR/]] })],
+  ],
+  "bounded env file read": [
+  ["accepts exactly the cap, reads in chunks, and stops at EOF", async () : Promise<void> => { expect((await readEnvFileBytes(fakeReader(Buffer.alloc(MAX_ENV_FILE_BYTES, 0x41), 8192), MAX_ENV_FILE_BYTES, "label")).length).toBe(MAX_ENV_FILE_BYTES); expect((await readEnvFileBytes(fakeReader(Buffer.alloc(0)), MAX_ENV_FILE_BYTES, "label")).length).toBe(0); }],
+  ["rejects a reader that yields one byte over the cap", async () : Promise<void> => { const data: Buffer<ArrayBuffer> = Buffer.alloc(MAX_ENV_FILE_BYTES + 1, 0x41); const invalid: Error | undefined = await capture(() : Promise<Buffer<ArrayBufferLike>> => readEnvFileBytes(fakeReader(data, 8192), MAX_ENV_FILE_BYTES, "label")); const oversized: Error | undefined = await capture(() : Promise<Buffer<ArrayBufferLike>> => readEnvFileBytes(fakeReader(data, 8192), MAX_ENV_FILE_BYTES, "label")); expect(invalid).toMatchObject({ code: "invalid" }); expect(oversized?.message).toContain(`exceeds ${MAX_ENV_FILE_BYTES} bytes`); }],
+  ],
+  "env file loading": [
+  ["reads a regular file and strips a BOM", async () : Promise<void> => { const [file] = await tempFiles([[".env", "\uFEFFA=one\r\nB=two\r\n"]]); expect(await loadEnvFile(file, "label")).toEqual({ A: "one", B: "two" }); }],
+  ["follows a configuration symlink at its real target", async () : Promise<void> => { expect(await loadEnvFile(await symlinkFixture("target", ".env", "A=linked\n"), "label")).toEqual({ A: "linked" }); }],
+  ["reports a missing file and a dangling symlink as not found", async () : Promise<void> => { const dir: string = await makeDir(); await expectLoadError(path.join(dir, "missing.env"), "not-found"); await expectLoadError(await symlinkFixture("dangling", "dangling.env"), "not-found"); }],
+  ["reports a symlink loop as an access failure", async () : Promise<void> => { await expectLoadError(await symlinkFixture("loop", "a.env"), "access"); }],
+  ["refuses directories and devices instead of hanging", async () : Promise<void> => { await expectLoadError(await makeDir(), "not-file"); await expectLoadError("/dev/null", "not-file"); }],
+  ["refuses a socket file without hanging", async () : Promise<void> => { await expectLoadError(await socketFile(), "access"); }],
+  ["reports an unreadable file as an access failure", async () : Promise<void> => { if (process.getuid?.() === 0) return; const [file] = await tempFiles([[".env", "A=one\n", 0o000]]); await expectLoadError(file, "access"); }],
+  ["accepts a file exactly at the cap and rejects one byte over", async () : Promise<void> => { const [exact, over] = await tempFiles([["exact.env", `A=${"x".repeat(MAX_ENV_FILE_BYTES - 2)}`], ["over.env", `A=${"x".repeat(MAX_ENV_FILE_BYTES - 1)}`]]); expect((await loadEnvFile(exact, "label")).A).toHaveLength(MAX_ENV_FILE_BYTES - 2); const error: Error | undefined = await capture(() : Promise<Record<string, string>> => loadEnvFile(over, "label")); expect(error?.message).toContain(`exceeds ${MAX_ENV_FILE_BYTES} bytes`); }],
+  ["rejects invalid UTF-8", async () : Promise<void> => { const [file] = await tempFiles([["binary.env", Buffer.from([0x41, 0x3d, 0xff, 0xfe, 0x0a])]]); await expectLoadError(file, "invalid"); }],
+  ["keeps the label and line in a parse error", async () : Promise<void> => { const [file] = await tempFiles([[".env", "A=one\nBROKEN\n"]]); const error: Error | undefined = await capture(() : Promise<Record<string, string>> => loadEnvFile(file, "custom-label")); expect(error?.message).toMatch(/custom-label: line 2: expected KEY=VALUE/); }],
+  ],
+  "env file merge": [
+  ["returns no entries for no files", async () : Promise<void> => { expect(await loadEnvFiles([], 4)).toEqual({}); }],
+  ["merges files in configured order with later files winning", async () : Promise<void> => { const [first, second] = await tempFiles([["first.env", "A=one\nB=first\nKEEP=yes\n"], ["second.env", "B=second\nC=three\n"]]); expect(await loadEnvFiles([source(first, 0), source(second, 1)], 2)).toEqual({ A: "one", B: "second", C: "three", KEEP: "yes" }); }],
+  ["reports the first configured file's error", async () : Promise<void> => { const dir: string = await makeDir(); const error: Error | undefined = await capture(() : Promise<Record<string, string>> => loadEnvFiles([source(path.join(dir, "first.env"), 0), source(path.join(dir, "second.env"), 1)], 2)); expectFirstFileError(error?.message ?? ""); }],
+  ["keeps an original configured index in the error label", async () : Promise<void> => { const dir: string = await makeDir(); await expect(loadEnvFiles([source(path.join(dir, "missing.env"), 2)], 2)).rejects.toThrow(/^commandEnvFiles\[2\] \(/); }],
+  ["stops on an already aborted signal", async () : Promise<void> => { const [file] = await tempFiles([[".env", "A=one\n"]]); await expect(loadEnvFiles([source(file, 0)], 4, AbortSignal.abort())).rejects.toMatchObject({ code: "interrupted" }); }],
+  ],
+};
 
-    const over: string = path.join(dir, "over.env");
-    await fs.writeFile(over, `A=${"x".repeat(MAX_ENV_FILE_BYTES - 1)}`);
-    let message: string = "";
-    try {
-      await loadEnvFile(over, "label");
-    } catch (error: unknown) {
-      message = (error as Error).message;
-    }
-    expect(message).toContain(`exceeds ${MAX_ENV_FILE_BYTES} bytes`);
-  });
-
-  it("rejects invalid UTF-8", async () : Promise<void> => {
-    const dir: string = await makeDir();
-    const binary: string = path.join(dir, "binary.env");
-    await fs.writeFile(binary, Buffer.from([
-      0x41,
-      0x3d,
-      0xff,
-      0xfe,
-      0x0a,
-    ]));
-    await expect(loadEnvFile(binary, "label")).rejects.toMatchObject({ code: "invalid" });
-  });
-
-  it("keeps the label and line in a parse error", async () : Promise<void> => {
-    const dir: string = await makeDir();
-    const file: string = path.join(dir, ".env");
-    await fs.writeFile(file, "A=one\nBROKEN\n");
-    await expect(loadEnvFile(file, "custom-label")).rejects.toThrow(
-      /custom-label: line 2: expected KEY=VALUE/,
-    );
-  });
-});
-
-describe("env file merge", () : void => {
-  it("returns no entries for no files", async () : Promise<void> => {
-    expect(await loadEnvFiles([], 4)).toEqual({});
-  });
-
-  it("merges files in configured order with later files winning", async () : Promise<void> => {
-    const dir: string = await makeDir();
-    const first: string = path.join(dir, "first.env");
-    const second: string = path.join(dir, "second.env");
-    await fs.writeFile(first, "A=one\nB=first\nKEEP=yes\n");
-    await fs.writeFile(second, "B=second\nC=three\n");
-    expect(await loadEnvFiles([source(first, 0), source(second, 1)], 2)).toEqual({
-      A: "one",
-      B: "second",
-      C: "three",
-      KEEP: "yes",
-    });
-  });
-
-  it("reports the first configured file's error", async () : Promise<void> => {
-    const dir: string = await makeDir();
-    const missingFirst: string = path.join(dir, "first.env");
-    const missingSecond: string = path.join(dir, "second.env");
-    let message: string = "";
-    try {
-      await loadEnvFiles([source(missingFirst, 0), source(missingSecond, 1)], 2);
-    } catch (error: unknown) {
-      message = (error as Error).message;
-    }
-    expect(message).toContain('commandEnvFiles[0] ("');
-    expect(message).toContain("first.env");
-    expect(message).not.toContain("second.env");
-  });
-
-  it("keeps an original configured index in the error label", async () : Promise<void> => {
-    const dir: string = await makeDir();
-    const missing: string = path.join(dir, "missing.env");
-    await expect(
-      loadEnvFiles([source(missing, 2)], 2),
-    ).rejects.toThrow(/^commandEnvFiles\[2\] \(/);
-  });
-
-  it("stops on an already aborted signal", async () : Promise<void> => {
-    const dir: string = await makeDir();
-    const file: string = path.join(dir, ".env");
-    await fs.writeFile(file, "A=one\n");
-    const controller: AbortController = new AbortController();
-    controller.abort();
-    await expect(loadEnvFiles(
-      [source(file, 0)],
-      4,
-      controller.signal,
-    ),
-    ).rejects.toMatchObject({
-      code: "interrupted",
-    });
-  });
-});
+for (const [group, rows] of Object.entries(GROUPS)) describe(group, () : void => register(rows));
