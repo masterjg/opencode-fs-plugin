@@ -12,6 +12,7 @@ import {
   type PermissionAssertInput,
 } from "./core/permissions.js";
 import { clampConcurrency } from "./core/parallel.js";
+import { getRuntime, withRuntime } from "./core/runtime.js";
 import { Sandbox } from "./core/sandbox.js";
 import { parseSchema } from "./core/schema.js";
 import type { ToolSpec } from "./core/types.js";
@@ -345,20 +346,23 @@ function registerSpecTool(editor: ToolEditor, spec: AnyTool, deps: RegistrationC
          * @returns
          */
         const runSpec: (signal: AbortSignal) => Promise<RenderedResult> = async (signal: AbortSignal): Promise<RenderedResult> => {
-          const result: ToolResult = await spec.run(
-            {
-              sandbox: deps.sandbox,
-              permission: permissionFor(`fs_${spec.name}`),
-              permissionFor,
-              concurrency: deps.concurrency,
-              signal,
-              tmpdir: os.tmpdir(),
-              commandPaths: deps.commandPaths,
-              commandEnvVars: deps.commandEnvVars,
-              commandEnvFiles: deps.commandEnvFiles,
-            },
-            parsed as never,
-            {},
+          const result: ToolResult = await withRuntime(
+            getRuntime(),
+            () : Promise<ToolResult> => spec.run(
+              {
+                sandbox: deps.sandbox,
+                permission: permissionFor(`fs_${spec.name}`),
+                permissionFor,
+                concurrency: deps.concurrency,
+                signal,
+                tmpdir: os.tmpdir(),
+                commandPaths: deps.commandPaths,
+                commandEnvVars: deps.commandEnvVars,
+                commandEnvFiles: deps.commandEnvFiles,
+              },
+              parsed as never,
+              {},
+            ),
           );
           return renderResult(result);
         };

@@ -1,9 +1,10 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { aroundEach, describe, expect, it, vi } from "vitest";
 import { execFile } from "node:child_process";
 import * as fs from "node:fs/promises";
 import * as net from "node:net";
 import * as os from "node:os";
 import * as path from "node:path";
+import { getRuntime, withRuntime, type Runtime } from "../../src/core/runtime.js";
 import { Sandbox } from "../../src/core/sandbox.js";
 import { chmodTool } from "../../src/tools/chmod.js";
 import { resolveCommandPaths } from "../../src/tools/command.js";
@@ -51,8 +52,6 @@ interface Fault {
 type FsModule = typeof fs;
 type FsFunction = (...args: readonly unknown[]) => unknown;
 
-const faults: Fault[] = vi.hoisted(() : Fault[] => []);
-
 /**
  * Creates an Error carrying a Node errno code.
  *
@@ -73,6 +72,8 @@ function errnoError(code: string): Error {
  * @returns
  */
 function takeFault(op: string, args: readonly unknown[]): Fault | undefined {
+  const faults: Fault[] | undefined = (getRuntime() as Partial<FaultRuntime>).faults;
+  if (faults === undefined) return undefined;
   const index: number = faults.findIndex((fault: Fault) : boolean => fault.op === op && (fault.path === undefined || matchesArg(fault.path, args)));
   if (index < 0) return undefined;
   const fault: Fault = faults[index] as Fault;
@@ -82,6 +83,15 @@ function takeFault(op: string, args: readonly unknown[]): Fault | undefined {
   }
   faults.splice(index, 1);
   return fault;
+}
+
+/**
+ * Queues one fault for the current test runtime.
+ *
+ * @param fault -
+ */
+function addFault(fault: Fault): void {
+  (getRuntime() as FaultRuntime).faults.push(fault);
 }
 
 /**
@@ -140,8 +150,11 @@ interface StubResponse {
   body: AsyncIterable<Uint8Array> | null;
 }
 
-const realFetch: typeof fetch = globalThis.fetch;
-let fetchResponses: StubResponse[] = [];
+interface FaultRuntime extends Runtime {
+  faults: Fault[];
+  fetchResponses: StubResponse[];
+  roots: string[];
+}
 
 /**
  * Builds an iterable body that yields the given buffers.
@@ -185,7 +198,7 @@ function cancelableBody(chunks: readonly Buffer[]): StubBody {
  * @returns
  */
 function queueResponse(status: number, headers: Headers, body: AsyncIterable<Uint8Array> | null): void {
-  fetchResponses.push({
+  (getRuntime() as FaultRuntime).fetchResponses.push({
     status,
     statusText: status === 200 ? "OK" : "Found",
     ok: status >= 200 && status < 300,
@@ -194,22 +207,29 @@ function queueResponse(status: number, headers: Headers, body: AsyncIterable<Uin
   });
 }
 
-beforeEach(() : void => {
-  fetchResponses = [];
-  globalThis.fetch = (async () : Promise<Response> => {
-    const next: StubResponse | undefined = fetchResponses.shift();
-    if (next === undefined) throw new Error("unexpected fetch");
-    return next as unknown as Response;
-  }) as typeof fetch;
-});
-
-const roots: string[] = [];
-
-afterEach(async () : Promise<void> => {
-  globalThis.fetch = realFetch;
-  faults.length = 0;
-  const sourceRoot: Iterable<string> = roots.splice(0);
-  for (const root of sourceRoot) await fs.rm(root, { recursive: true, force: true });
+aroundEach(async (runTest: () => Promise<void>) : Promise<void> => {
+  const runtime: FaultRuntime = {
+    fs,
+    env: { ...process.env },
+    fetch: async () : Promise<Response> => {
+      const next: StubResponse | undefined = runtime.fetchResponses.shift();
+      if (next === undefined) throw new Error("unexpected fetch");
+      return next as unknown as Response;
+    },
+    now: (): number => Date.now(),
+    setTimeout: (callback: () => void, ms?: number): NodeJS.Timeout => globalThis.setTimeout(callback, ms),
+    clearTimeout: (handle: NodeJS.Timeout | undefined): void => {
+      globalThis.clearTimeout(handle);
+    },
+    faults: [],
+    fetchResponses: [],
+    roots: [],
+  };
+  try {
+    await withRuntime(runtime, runTest);
+  } finally {
+    await Promise.all(runtime.roots.map((root: string) : Promise<void> => fs.rm(root, { recursive: true, force: true })));
+  }
 });
 
 /**
@@ -219,7 +239,7 @@ afterEach(async () : Promise<void> => {
  */
 async function setup(): Promise<{ root: string; sb: Sandbox }> {
   const root: string = await makeRoot("fs-tool-fault-");
-  roots.push(root);
+  (getRuntime() as FaultRuntime).roots.push(root);
   return { root, sb: await Sandbox.create(root) };
 }
 
@@ -229,7 +249,7 @@ describe("injected tool faults", () : void => {
     const file: string = path.join(root, "mode.txt");
     await fs.writeFile(file, "x");
 
-    faults.push({
+    addFault({
       op: "chmod",
       path: file,
       code: "EPERM",
@@ -243,7 +263,7 @@ describe("injected tool faults", () : void => {
       sb,
     )).rejects.toMatchObject({ code: "access" });
 
-    faults.push({
+    addFault({
       op: "chmod",
       path: file,
       code: "EPERM",
@@ -266,7 +286,7 @@ describe("injected tool faults", () : void => {
     await fs.writeFile(source, "x");
     const destination: string = path.join(root, "missing.txt");
 
-    faults.push({
+    addFault({
       op: "lstat",
       path: destination,
       code: "EACCES",
@@ -286,7 +306,7 @@ describe("injected tool faults", () : void => {
     await fs.writeFile(source, "source");
     await fs.writeFile(destination, "target");
 
-    faults.push({
+    addFault({
       op: "lstat",
       path: destination,
       code: "EACCES",
@@ -335,12 +355,12 @@ describe("injected tool faults", () : void => {
         throw errnoError("EIO");
       },
     };
-    faults.push({
+    addFault({
       op: "open",
       path: ".part",
       value: handle,
     });
-    faults.push({
+    addFault({
       op: "rm",
       path: ".part",
       code: "EACCES",
@@ -363,7 +383,7 @@ describe("injected tool faults", () : void => {
       new Headers(),
       bodyOf([Buffer.from("data")]),
     );
-    faults.push({
+    addFault({
       op: "rename",
       path: ".part",
       code: "EXDEV",
@@ -381,7 +401,7 @@ describe("injected tool faults", () : void => {
 
   it("maps a statfs failure to an access error", async () : Promise<void> => {
     const { root, sb }: { root: string; sb: Sandbox; } = await setup();
-    faults.push({
+    addFault({
       op: "statfs",
       path: root,
       code: "EACCES",
@@ -404,7 +424,7 @@ describe("injected tool faults", () : void => {
       files: 0,
       ffree: 0,
     };
-    faults.push({
+    addFault({
       op: "statfs",
       path: root,
       value: stats,
@@ -416,7 +436,7 @@ describe("injected tool faults", () : void => {
     );
     expect(space.result.stdout.toString()).toContain("0%");
 
-    faults.push({
+    addFault({
       op: "statfs",
       path: root,
       value: stats,
@@ -436,7 +456,7 @@ describe("injected tool faults", () : void => {
     const { root, sb }: { root: string; sb: Sandbox; } = await setup();
     await fs.writeFile(path.join(root, "a"), "a");
 
-    faults.push({
+    addFault({
       op: "readFile",
       path: "/etc/passwd",
       code: "EACCES",
@@ -451,7 +471,7 @@ describe("injected tool faults", () : void => {
     );
     expect(user.result.metadata?.found).toBe(0);
 
-    faults.push({
+    addFault({
       op: "readFile",
       path: "/etc/group",
       code: "EACCES",
@@ -470,7 +490,7 @@ describe("injected tool faults", () : void => {
   it("renders an unknown filesystem type by its numeric magic", async () : Promise<void> => {
     const { root, sb }: { root: string; sb: Sandbox; } = await setup();
     await fs.writeFile(path.join(root, "a"), "a");
-    faults.push({
+    addFault({
       op: "statfs",
       path: root,
       value: {
@@ -498,7 +518,7 @@ describe("injected tool faults", () : void => {
     const { root, sb }: { root: string; sb: Sandbox; } = await setup();
     const link: string = path.join(root, "link");
     await fs.symlink("target", link);
-    faults.push({
+    addFault({
       op: "readlink",
       path: link,
       code: "EACCES",
@@ -518,7 +538,7 @@ describe("injected tool faults", () : void => {
     const { root, sb }: { root: string; sb: Sandbox; } = await setup();
     const link: string = path.join(root, "link");
     await fs.symlink("target", link);
-    faults.push({
+    addFault({
       op: "readlink",
       path: link,
       code: "EACCES",
@@ -536,7 +556,7 @@ describe("injected tool faults", () : void => {
 
   it("maps a raw command path stat failure", async () : Promise<void> => {
     const { root }: { root: string; sb: Sandbox; } = await setup();
-    faults.push({
+    addFault({
       op: "stat",
       path: root,
       code: "EACCES",
@@ -602,7 +622,7 @@ describe("tool branch coverage", () : void => {
     const { root, sb }: { root: string; sb: Sandbox; } = await setup();
     await fs.writeFile(path.join(root, "a.txt"), "hit\n");
     await fs.writeFile(path.join(root, "b.txt"), "hit\n");
-    faults.push({
+    addFault({
       op: "readFile",
       path: "a.txt",
       code: "EACCES",
@@ -618,7 +638,7 @@ describe("tool branch coverage", () : void => {
     );
     expect(silent.result.exitCode).toBe(0);
     expect(silent.result.stdout.toString()).toBe("b.txt:hit\n");
-    faults.push({
+    addFault({
       op: "readFile",
       path: "a.txt",
       code: "EACCES",
@@ -716,7 +736,7 @@ describe("tool branch coverage", () : void => {
   it("ignores a failing source unlink after gzip and gunzip", async () : Promise<void> => {
     const { root, sb }: { root: string; sb: Sandbox; } = await setup();
     await fs.writeFile(path.join(root, "one.txt"), "payload");
-    faults.push({
+    addFault({
       op: "unlink",
       path: "one.txt",
       code: "EACCES",
@@ -740,7 +760,7 @@ describe("tool branch coverage", () : void => {
       sb,
     );
     await fs.rm(path.join(root, "two.txt"));
-    faults.push({
+    addFault({
       op: "unlink",
       path: "two.txt.gz",
       code: "EACCES",
@@ -788,7 +808,7 @@ describe("tool branch coverage", () : void => {
       sb,
     );
     expect(stdout.result.stdout.toString()).toBe("hello");
-    faults.push({
+    addFault({
       op: "readFile",
       path: "src.txt.gz",
       code: "EACCES",
@@ -802,7 +822,7 @@ describe("tool branch coverage", () : void => {
 
   it("falls back to numeric ids and an unreadable group table", async () : Promise<void> => {
     const { sb }: { root: string; sb: Sandbox; } = await setup();
-    faults.push({
+    addFault({
       op: "readFile",
       path: "/etc/group",
       code: "EACCES",
@@ -833,7 +853,7 @@ describe("tool branch coverage", () : void => {
   it("maps ln destination stat and unlink failures", async () : Promise<void> => {
     const { root, sb }: { root: string; sb: Sandbox; } = await setup();
     await fs.writeFile(path.join(root, "a.txt"), "x");
-    faults.push({
+    addFault({
       op: "lstat",
       path: "dest",
       code: "EACCES",
@@ -849,7 +869,7 @@ describe("tool branch coverage", () : void => {
     )).rejects.toMatchObject({ code: "access" });
 
     await fs.writeFile(path.join(root, "taken"), "x");
-    faults.push({
+    addFault({
       op: "unlink",
       path: "taken",
       code: "EACCES",
@@ -865,7 +885,7 @@ describe("tool branch coverage", () : void => {
       sb,
     )).rejects.toMatchObject({ code: "access" });
 
-    faults.push({
+    addFault({
       op: "unlink",
       path: "taken",
       code: "ENOENT",
@@ -896,7 +916,7 @@ describe("tool branch coverage", () : void => {
     );
     expect(linked.result.stdout.toString()).toContain("link -> target.txt");
 
-    faults.push({
+    addFault({
       op: "readlink",
       path: "link",
       code: "EACCES",
@@ -920,7 +940,7 @@ describe("tool branch coverage", () : void => {
         "inner",
       ),
     );
-    faults.push({
+    addFault({
       op: "readlink",
       path: path.join("dir", "inner"),
       code: "EACCES",
@@ -939,7 +959,7 @@ describe("tool branch coverage", () : void => {
   it("maps a directory read failure and skips vanished entries", async () : Promise<void> => {
     const { root, sb }: { root: string; sb: Sandbox; } = await setup();
     await fs.mkdir(path.join(root, "blocked"));
-    faults.push({
+    addFault({
       op: "readdir",
       path: "blocked",
       code: "EACCES",
@@ -967,7 +987,7 @@ describe("tool branch coverage", () : void => {
       ),
       "x",
     );
-    faults.push({
+    addFault({
       op: "lstat",
       path: path.join("mixed", "gone"),
       code: "ENOENT",
@@ -993,7 +1013,7 @@ describe("tool branch coverage", () : void => {
         "x",
       );
     }
-    faults.push({
+    addFault({
       op: "readdir",
       path: root,
       value: ["a", "a1"],
@@ -1007,7 +1027,7 @@ describe("tool branch coverage", () : void => {
       sb,
     );
     expect(shorter.result.stdout.toString()).toContain("a1");
-    faults.push({
+    addFault({
       op: "readdir",
       path: root,
       value: ["a1", "a"],
@@ -1021,7 +1041,7 @@ describe("tool branch coverage", () : void => {
       sb,
     );
     expect(longer.result.stdout.toString()).toContain("a1");
-    faults.push({
+    addFault({
       op: "readdir",
       path: root,
       value: ["a1", "a01"],
@@ -1107,7 +1127,7 @@ describe("tool branch coverage", () : void => {
 
   it("maps mkdir, mktemp and mountpoint failures", async () : Promise<void> => {
     const { root, sb }: { root: string; sb: Sandbox; } = await setup();
-    faults.push({
+    addFault({
       op: "lstat",
       path: "newdir",
       code: "EACCES",
@@ -1118,7 +1138,7 @@ describe("tool branch coverage", () : void => {
       sb,
     )).rejects.toMatchObject({ code: "access" });
 
-    faults.push({
+    addFault({
       op: "mkdir",
       path: "tmpl",
       code: "EACCES",
@@ -1133,7 +1153,7 @@ describe("tool branch coverage", () : void => {
     )).rejects.toMatchObject({ code: "access" });
 
     await fs.writeFile(path.join(root, "mount.txt"), "x");
-    faults.push({
+    addFault({
       op: "stat",
       path: "mount.txt",
       code: "EACCES",
@@ -1158,7 +1178,7 @@ describe("tool branch coverage", () : void => {
     )).rejects.toMatchObject({ code: "access" });
 
     await fs.writeFile(path.join(root, "src.txt"), "x");
-    faults.push({
+    addFault({
       op: "lstat",
       path: "dest.txt",
       code: "EACCES",
@@ -1173,7 +1193,7 @@ describe("tool branch coverage", () : void => {
     )).rejects.toMatchObject({ code: "access" });
 
     await fs.writeFile(path.join(root, "target.txt"), "x");
-    faults.push({
+    addFault({
       op: "lstat",
       path: "target.txt",
       code: "EACCES",
@@ -1203,7 +1223,7 @@ describe("tool branch coverage", () : void => {
   it("maps raw and existing readlink failures", async () : Promise<void> => {
     const { root, sb }: { root: string; sb: Sandbox; } = await setup();
     await fs.writeFile(path.join(root, "plain.txt"), "x");
-    faults.push({
+    addFault({
       op: "readlink",
       path: "plain.txt",
       code: "EACCES",
@@ -1229,7 +1249,7 @@ describe("tool branch coverage", () : void => {
   it("resolves a canonical file and rejects a 40-link chain", async () : Promise<void> => {
     const { root, sb }: { root: string; sb: Sandbox; } = await setup();
     await fs.writeFile(path.join(root, "regular.txt"), "x");
-    faults.push({
+    addFault({
       op: "realpath",
       path: "regular.txt",
       code: "ENOENT",
@@ -1262,7 +1282,7 @@ describe("tool branch coverage", () : void => {
   it("maps forced and failing rm unlinks", async () : Promise<void> => {
     const { root, sb }: { root: string; sb: Sandbox; } = await setup();
     await fs.writeFile(path.join(root, "gone.txt"), "x");
-    faults.push({
+    addFault({
       op: "unlink",
       path: "gone.txt",
       code: "ENOENT",
@@ -1278,7 +1298,7 @@ describe("tool branch coverage", () : void => {
     expect(forced.result.metadata?.removed).toEqual([]);
 
     await fs.writeFile(path.join(root, "locked.txt"), "x");
-    faults.push({
+    addFault({
       op: "unlink",
       path: "locked.txt",
       code: "EACCES",
@@ -1313,7 +1333,7 @@ describe("tool branch coverage", () : void => {
     expect(await pathExists(path.join(root, "p"))).toBe(false);
 
     await fs.mkdir(path.join(root, "full"));
-    faults.push({
+    addFault({
       op: "rmdir",
       path: "full",
       code: "ENOTDIR",
@@ -1328,7 +1348,7 @@ describe("tool branch coverage", () : void => {
     );
     expect(notDirectory.result.stdout.toString()).toContain("ignoring non-empty directory 'full'");
 
-    faults.push({
+    addFault({
       op: "rmdir",
       path: "full",
       code: "EEXIST",
@@ -1343,7 +1363,7 @@ describe("tool branch coverage", () : void => {
     );
     expect(existing.result.metadata?.removed).toEqual([]);
 
-    faults.push({
+    addFault({
       op: "rmdir",
       path: "full",
       code: "EACCES",
@@ -1394,7 +1414,7 @@ describe("tool branch coverage", () : void => {
       ),
       { recursive: true },
     );
-    faults.push({
+    addFault({
       op: "rmdir",
       path: "outer",
       code: "EACCES",
@@ -1417,7 +1437,7 @@ describe("s-z tool fault coverage", () : void => {
     const file: string = path.join(root, "edit.txt");
     await fs.writeFile(file, "foo\n");
 
-    faults.push({
+    addFault({
       op: "readFile",
       path: "edit.txt",
       code: "EACCES",
@@ -1432,7 +1452,7 @@ describe("s-z tool fault coverage", () : void => {
       sb,
     )).rejects.toMatchObject({ code: "access" });
 
-    faults.push({
+    addFault({
       op: "chmod",
       path: "opencode-sed-",
       code: "EPERM",
@@ -1449,7 +1469,7 @@ describe("s-z tool fault coverage", () : void => {
     expect(tolerated.result.metadata?.files).toEqual(["edit.txt"]);
     expect(await fs.readFile(file, "utf8")).toBe("bar\n");
 
-    faults.push({
+    addFault({
       op: "rename",
       path: "opencode-sed-",
       code: "EACCES",
@@ -1468,7 +1488,7 @@ describe("s-z tool fault coverage", () : void => {
   it("maps a sync open failure", async () : Promise<void> => {
     const { root, sb }: { root: string; sb: Sandbox; } = await setup();
     await fs.writeFile(path.join(root, "sync.txt"), "x");
-    faults.push({
+    addFault({
       op: "open",
       path: "sync.txt",
       code: "EACCES",
@@ -1484,7 +1504,7 @@ describe("s-z tool fault coverage", () : void => {
     const { root, sb }: { root: string; sb: Sandbox; } = await setup();
     await fs.writeFile(path.join(root, "touch.txt"), "x");
 
-    faults.push({
+    addFault({
       op: "lstat",
       path: "touch.txt",
       code: "EACCES",
@@ -1496,7 +1516,7 @@ describe("s-z tool fault coverage", () : void => {
       sb,
     )).rejects.toMatchObject({ code: "access" });
 
-    faults.push({
+    addFault({
       op: "open",
       path: "added.txt",
       code: "EACCES",
@@ -1507,7 +1527,7 @@ describe("s-z tool fault coverage", () : void => {
       sb,
     )).rejects.toMatchObject({ code: "access" });
 
-    faults.push({
+    addFault({
       op: "utimes",
       path: "touch.txt",
       code: "EPERM",
@@ -1523,7 +1543,7 @@ describe("s-z tool fault coverage", () : void => {
     const { root, sb }: { root: string; sb: Sandbox; } = await setup();
     await fs.writeFile(path.join(root, "cut.txt"), "abcdef");
 
-    faults.push({
+    addFault({
       op: "lstat",
       path: "cut.txt",
       code: "EACCES",
@@ -1538,7 +1558,7 @@ describe("s-z tool fault coverage", () : void => {
       sb,
     )).rejects.toMatchObject({ code: "access" });
 
-    faults.push({
+    addFault({
       op: "open",
       path: "fresh.txt",
       code: "EACCES",
@@ -1552,7 +1572,7 @@ describe("s-z tool fault coverage", () : void => {
       sb,
     )).rejects.toMatchObject({ code: "access" });
 
-    faults.push({
+    addFault({
       op: "truncate",
       path: "cut.txt",
       code: "EACCES",
@@ -1569,11 +1589,11 @@ describe("s-z tool fault coverage", () : void => {
 
   it("maps trash directory, info and rename failures", async () : Promise<void> => {
     const { root, sb }: { root: string; sb: Sandbox; } = await setup();
-    const previousDataHome: string | undefined = process.env.XDG_DATA_HOME;
-    process.env.XDG_DATA_HOME = path.join(root, "data");
+    const previousDataHome: string | undefined = (getRuntime() as FaultRuntime).env.XDG_DATA_HOME;
+    (getRuntime() as FaultRuntime).env.XDG_DATA_HOME = path.join(root, "data");
     try {
       await fs.writeFile(path.join(root, "a.txt"), "a");
-      faults.push({
+      addFault({
         op: "mkdir",
         path: "Trash/files",
         code: "EACCES",
@@ -1584,7 +1604,7 @@ describe("s-z tool fault coverage", () : void => {
         sb,
       )).rejects.toMatchObject({ code: "access" });
 
-      faults.push({
+      addFault({
         op: "writeFile",
         path: ".trashinfo",
         code: "EACCES",
@@ -1595,12 +1615,12 @@ describe("s-z tool fault coverage", () : void => {
         sb,
       )).rejects.toMatchObject({ code: "access" });
 
-      faults.push({
+      addFault({
         op: "rename",
         path: "a.txt",
         code: "EXDEV",
       });
-      faults.push({
+      addFault({
         op: "unlink",
         path: ".trashinfo",
         code: "EACCES",
@@ -1611,7 +1631,7 @@ describe("s-z tool fault coverage", () : void => {
         sb,
       )).rejects.toMatchObject({ code: "cross-device" });
 
-      faults.push({
+      addFault({
         op: "rename",
         path: "a.txt",
         code: "EACCES",
@@ -1622,15 +1642,15 @@ describe("s-z tool fault coverage", () : void => {
         sb,
       )).rejects.toMatchObject({ code: "access" });
     } finally {
-      if (previousDataHome === undefined) delete process.env.XDG_DATA_HOME;
-      else process.env.XDG_DATA_HOME = previousDataHome;
+      if (previousDataHome === undefined) delete (getRuntime() as FaultRuntime).env.XDG_DATA_HOME;
+      else (getRuntime() as FaultRuntime).env.XDG_DATA_HOME = previousDataHome;
     }
   });
 
   it("falls back to the root mount when mountinfo is unreadable", async () : Promise<void> => {
     const { root, sb }: { root: string; sb: Sandbox; } = await setup();
     await fs.writeFile(path.join(root, "mount.txt"), "x");
-    faults.push({
+    addFault({
       op: "readFile",
       path: "/proc/self/mountinfo",
       code: "EACCES",
@@ -1679,7 +1699,7 @@ describe("s-z tool fault coverage", () : void => {
     expect(names.result.stdout.toString()).toContain("'link' -> 'a.txt'");
     expect(names.result.stdout.toString()).toContain("'a.txt'");
 
-    faults.push({
+    addFault({
       op: "readlink",
       path: "link",
       code: "EACCES",
@@ -1722,7 +1742,7 @@ describe("s-z tool fault coverage", () : void => {
       isCharacterDevice: () : boolean => false,
       isBlockDevice: () : boolean => false,
     };
-    faults.push({
+    addFault({
       op: "lstat",
       path: "birth.txt",
       value: fake,
@@ -1737,7 +1757,7 @@ describe("s-z tool fault coverage", () : void => {
       sb,
     );
     expect(formatted.result.stdout.toString()).toBe("-");
-    faults.push({
+    addFault({
       op: "lstat",
       path: "birth.txt",
       value: fake,
@@ -1754,7 +1774,7 @@ describe("s-z tool fault coverage", () : void => {
   it("maps a statfs failure to an access error", async () : Promise<void> => {
     const { root, sb }: { root: string; sb: Sandbox; } = await setup();
     await fs.writeFile(path.join(root, "space.txt"), "x");
-    faults.push({
+    addFault({
       op: "statfs",
       path: "space.txt",
       code: "EACCES",
@@ -1772,7 +1792,7 @@ describe("s-z tool fault coverage", () : void => {
   it("maps tar archive read and gzip failures", async () : Promise<void> => {
     const { root, sb }: { root: string; sb: Sandbox; } = await setup();
     await fs.writeFile(path.join(root, "broken.tar"), "x");
-    faults.push({
+    addFault({
       op: "readFile",
       path: "broken.tar",
       code: "EACCES",
@@ -1839,7 +1859,7 @@ describe("s-z tool fault coverage", () : void => {
   it("maps an unreadable zip archive", async () : Promise<void> => {
     const { root, sb }: { root: string; sb: Sandbox; } = await setup();
     await fs.writeFile(path.join(root, "broken.zip"), "x");
-    faults.push({
+    addFault({
       op: "readFile",
       path: "broken.zip",
       code: "EACCES",
@@ -1864,7 +1884,7 @@ describe("s-z tool fault coverage", () : void => {
         reject(errnoError("ENOENT"));
       },
     };
-    faults.push({
+    addFault({
       op: "stat",
       path: "abort.log",
       value: aborting,
@@ -1892,12 +1912,12 @@ describe("s-z tool fault coverage", () : void => {
         return;
       },
     };
-    faults.push({
+    addFault({
       op: "stat",
       path: "empty.log",
       value: { size: 4 },
     });
-    faults.push({
+    addFault({
       op: "open",
       path: "empty.log",
       value: emptyHandle,
@@ -1917,7 +1937,7 @@ describe("s-z tool fault coverage", () : void => {
 
   it("maps a mountinfo read failure", async () : Promise<void> => {
     const { sb }: { root: string; sb: Sandbox; } = await setup();
-    faults.push({
+    addFault({
       op: "readFile",
       path: "/proc/self/mountinfo",
       code: "EIO",

@@ -1,6 +1,7 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { aroundEach, describe, expect, it, vi } from "vitest";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
+import { getRuntime, withRuntime, type Runtime } from "../../src/core/runtime.js";
 import { loadEnvFile, loadEnvFiles } from "../../src/core/env-file.js";
 import type { RenderedResult } from "../../src/core/format.js";
 import { copyTree } from "../../src/core/fsutil.js";
@@ -21,7 +22,10 @@ interface Fault {
 type FsModule = typeof fs;
 type FsFunction = (...args: readonly unknown[]) => unknown;
 
-const faults: Fault[] = vi.hoisted(() : Fault[] => []);
+interface FaultRuntime extends Runtime {
+  faults: Fault[];
+  roots: string[];
+}
 
 /**
  * Creates an Error carrying a Node errno code.
@@ -43,10 +47,21 @@ function errnoError(code: string): Error {
  * @returns
  */
 function takeFault(op: string, args: readonly unknown[]): Fault | undefined {
+  const faults: Fault[] | undefined = (getRuntime() as Partial<FaultRuntime>).faults;
+  if (faults === undefined) return undefined;
   const index: number = faults.findIndex((fault: Fault) : boolean => fault.op === op && (fault.path === undefined || matchesArg(fault.path, args)));
   if (index < 0) return undefined;
   const [fault]: Fault[] = faults.splice(index, 1);
   return fault;
+}
+
+/**
+ * Queues one fault for the current test runtime.
+ *
+ * @param faults -
+ */
+function addFault(...faults: Fault[]): void {
+  (getRuntime() as FaultRuntime).faults.push(...faults);
 }
 
 /**
@@ -92,12 +107,25 @@ vi.mock("node:fs/promises", async (importOriginal: <T = unknown>() => Promise<T>
 });
 
 const ok: RenderedResult = { content: "ok", metadata: { ok: true } };
-const roots: string[] = [];
 
-afterEach(async () : Promise<void> => {
-  faults.length = 0;
-  const sourceRoot: Iterable<string> = roots.splice(0);
-  for (const root of sourceRoot) await fs.rm(root, { recursive: true, force: true });
+aroundEach(async (runTest: () => Promise<void>) : Promise<void> => {
+  const runtime: FaultRuntime = {
+    fs,
+    env: { ...process.env },
+    fetch: (...args: Parameters<typeof globalThis.fetch>): ReturnType<typeof globalThis.fetch> => globalThis.fetch(...args),
+    now: (): number => Date.now(),
+    setTimeout: (callback: () => void, ms?: number): NodeJS.Timeout => globalThis.setTimeout(callback, ms),
+    clearTimeout: (handle: NodeJS.Timeout | undefined): void => {
+      globalThis.clearTimeout(handle);
+    },
+    faults: [],
+    roots: [],
+  };
+  try {
+    await withRuntime(runtime, runTest);
+  } finally {
+    await Promise.all(runtime.roots.map((root: string) : Promise<void> => fs.rm(root, { recursive: true, force: true })));
+  }
 });
 
 /**
@@ -107,7 +135,7 @@ afterEach(async () : Promise<void> => {
  */
 async function setup(): Promise<string> {
   const root: string = await makeRoot();
-  roots.push(root);
+  (getRuntime() as FaultRuntime).roots.push(root);
   return root;
 }
 
@@ -127,7 +155,7 @@ describe("injected filesystem faults", () : void => {
   it("reports an env file that vanishes after resolution", async () : Promise<void> => {
     const root: string = await setup();
     const file: string = await writeFile(path.join(root, ".env"), "A=1\n");
-    faults.push({
+    addFault({
       op: "open",
       path: file,
       code: "ENOENT",
@@ -150,7 +178,7 @@ describe("injected filesystem faults", () : void => {
         return;
       },
     };
-    faults.push({
+    addFault({
       op: "open",
       path: file,
       value: handle,
@@ -163,7 +191,7 @@ describe("injected filesystem faults", () : void => {
     const source: string = await writeFile(path.join(root, "source.txt"), "s");
     const destination: string = path.join(root, "destination.txt");
     let skipped: number = 0;
-    faults.push({
+    addFault({
       op: "copyFile",
       path: destination,
       code: "EEXIST",
@@ -186,7 +214,7 @@ describe("injected filesystem faults", () : void => {
     const root: string = await setup();
     const source: string = await writeFile(path.join(root, "source.txt"), "s");
     const destination: string = path.join(root, "destination.txt");
-    faults.push({
+    addFault({
       op: "chmod",
       path: destination,
       code: "EPERM",
@@ -202,7 +230,7 @@ describe("injected filesystem faults", () : void => {
   });
 
   it("falls back to numeric ids when the id tables are unreadable", async () : Promise<void> => {
-    faults.push({
+    addFault({
       op: "readFile",
       path: "/etc/passwd",
       code: "EACCES",
@@ -210,7 +238,7 @@ describe("injected filesystem faults", () : void => {
     vi.resetModules();
     const fresh: { lookupUser(uid: number): Promise<string>; resolveUid(value: string): Promise<number>; } = await import("../../src/core/fsutil.js");
     expect(await fresh.lookupUser(0)).toBe("0");
-    faults.push({
+    addFault({
       op: "readFile",
       path: "/etc/passwd",
       code: "EACCES",
@@ -221,7 +249,7 @@ describe("injected filesystem faults", () : void => {
   it("refuses the chmod fallback when the target is not a directory", async () : Promise<void> => {
     const root: string = await setup();
     const file: string = await writeFile(path.join(root, "plain.txt"), "x");
-    faults.push({
+    addFault({
       op: "open",
       path: file,
       code: "EACCES",
@@ -233,7 +261,7 @@ describe("injected filesystem faults", () : void => {
     const root: string = await setup();
     const dir: string = path.join(root, "sub");
     await fs.mkdir(dir);
-    faults.push(
+    addFault(
       {
         op: "open",
         path: dir,
@@ -254,7 +282,7 @@ describe("injected filesystem faults", () : void => {
     const file: string = await writeFile(path.join(root, "target.txt"), "x");
     const link: string = path.join(root, "link");
     await fs.symlink(file, link);
-    faults.push({
+    addFault({
       op: "readlink",
       path: link,
       code: "EACCES",
@@ -266,7 +294,7 @@ describe("injected filesystem faults", () : void => {
     const root: string = await setup();
     const sandbox: Sandbox = await Sandbox.create(root);
     const file: string = await writeFile(path.join(root, "plain.txt"), "x");
-    faults.push({
+    addFault({
       op: "realpath",
       path: file,
       code: "EACCES",
@@ -288,7 +316,7 @@ describe("injected filesystem faults", () : void => {
           release = resolve;
         }),
       );
-      faults.push({
+      addFault({
         op: "writeFile",
         path: dir,
         code: "EACCES",
@@ -312,7 +340,7 @@ describe("injected filesystem faults", () : void => {
     try {
       const first: JobStatus = await manager.start("cp", async () : Promise<RenderedResult> => ok);
       await manager.wait(first.id, 1000);
-      faults.push({
+      addFault({
         op: "rm",
         path: first.statusPath,
         code: "EACCES",
@@ -334,7 +362,7 @@ describe("injected filesystem faults", () : void => {
     try {
       const job: JobStatus = await manager.start("stat", async () : Promise<RenderedResult> => ok);
       await manager.wait(job.id, 1000);
-      faults.push({
+      addFault({
         op: "rm",
         path: job.statusPath,
         code: "EACCES",
