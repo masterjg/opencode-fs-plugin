@@ -3,11 +3,17 @@ import * as path from "node:path";
 import { constants } from "node:fs";
 import type { Stats } from "node:fs";
 import type { BigIntStats } from "node:fs";
-import { FsError, fromErrno, isMissing } from "./errors.js";
+import { FsError, fromErrno, isMissing, type FsErrorCode } from "./errors.js";
 import { formatMode } from "./mode.js";
 import { createLimiter } from "./parallel.js";
 import { assertNotAborted, walkDir } from "./traversal/walk.js";
 import type { RunContext } from "./types.js";
+
+/** Stats for a path in the runtime filesystem. */
+type FileStats = Awaited<ReturnType<typeof fs.lstat>>;
+
+/** Target resolved by a followed sandbox lookup. */
+type FollowedTarget = Awaited<ReturnType<RunContext["sandbox"]["resolveFollow"]>>;
 
 export interface WalkEntry {
   readonly path: string;
@@ -23,6 +29,37 @@ export interface WalkOptions {
   readonly signal?: AbortSignal;
   /** Parallel entry stats per directory. Default: 1 (sequential). */
   readonly concurrency?: number;
+}
+
+/**
+ * Runs one filesystem syscall and maps a failure to a stable error code.
+ *
+ * @param run - Syscall to run.
+ * @param fallback - Code for an unmapped errno.
+ * @returns The syscall result.
+ */
+export async function syscall<T>(run: () => Promise<T>, fallback: FsErrorCode = "io"): Promise<T> {
+  try {
+    return await run();
+  } catch (error: unknown) {
+    throw fromErrno(error, fallback);
+  }
+}
+
+/**
+ * Stats a path without following a final symlink, or returns `undefined` when
+ * it is missing.
+ *
+ * @param target - Path to inspect.
+ * @returns Stats or `undefined`.
+ */
+export async function optionalLstat(target: string): Promise<FileStats | undefined> {
+  try {
+    return await fs.lstat(target);
+  } catch (error: unknown) {
+    if (!isMissing(error)) throw fromErrno(error, "access");
+    return undefined;
+  }
 }
 
 /**
@@ -47,12 +84,20 @@ export async function walkAll(root: string, options: WalkOptions = {}): Promise<
 
 type CopyLimiter = <T>(fn: () => Promise<T>) => Promise<T>;
 
-export interface CopyOptions {
+/** Traversal switches shared by every copy operation. */
+interface CopySwitches {
   readonly recursive?: boolean;
   readonly dereference?: boolean;
   readonly preserve?: boolean;
+}
+
+/** Destination switches shared by every copy operation. */
+interface CopyReplace {
   readonly noClobber?: boolean;
   readonly update?: boolean;
+}
+
+export interface CopyOptions extends CopySwitches, CopyReplace {
   readonly signal?: AbortSignal;
   readonly concurrency: number;
   /** Shared syscall limiter for nested trees; never held across recursion. */
@@ -82,52 +127,38 @@ async function sourceStats(src: string, options: CopyOptions, limit: CopyLimiter
  * @param limit -
  * @returns
  */
-async function shouldSkipExisting(
-  dest: string,
-  stats: Stats,
-  options: CopyOptions,
-  limit: CopyLimiter,
-): Promise<boolean> {
+async function shouldSkipExisting(dest: string, stats: Stats, options: CopyOptions, limit: CopyLimiter): Promise<boolean> {
   if (options.update !== true) return false;
-  try {
-    const destStats: Stats = await limit(() : Promise<Stats> => fs.lstat(dest));
-    if (destStats.mtimeMs >= stats.mtimeMs) {
-      options.onSkip?.();
-      return true;
-    }
-  } catch (error: unknown) {
-    if (!isMissing(error)) throw fromErrno(error, "access");
+  const destStats: FileStats | undefined = await lstatOptional(dest, limit);
+  if (destStats !== undefined && destStats.mtimeMs >= stats.mtimeMs) {
+    options.onSkip?.();
+    return true;
   }
   return false;
 }
 
+/** One symbolic-link copy request. */
+type LinkJob = Readonly<{ src: string; dest: string; options: CopyOptions; limit: CopyLimiter }>;
+
 /**
  * Copies one symbolic link, replacing a destination unless noClobber is set.
  *
- * @param src -
- * @param dest -
- * @param options -
- * @param limit -
+ * @param job -
  * @returns
  */
-async function copyLink(
-  src: string,
-  dest: string,
-  options: CopyOptions,
-  limit: CopyLimiter,
-): Promise<number> {
-  const target: string = await limit(() : Promise<string> => fs.readlink(src));
-  await limit(() : Promise<void> => ensureParent(dest));
+async function copyLink(job: LinkJob): Promise<number> {
+  const target: string = await job.limit(() : Promise<string> => fs.readlink(job.src));
+  await job.limit(() : Promise<void> => ensureParent(job.dest));
   try {
-    await limit(() : Promise<void> => fs.symlink(target, dest));
+    await job.limit(() : Promise<void> => fs.symlink(target, job.dest));
   } catch (error: unknown) {
     if (!isExists(error)) throw fromErrno(error);
-    if (options.noClobber === true) {
-      options.onSkip?.();
+    if (job.options.noClobber === true) {
+      job.options.onSkip?.();
       return 0;
     }
-    await limit(() : Promise<void> => fs.unlink(dest));
-    await limit(() : Promise<void> => fs.symlink(target, dest));
+    await job.limit(() : Promise<void> => fs.unlink(job.dest));
+    await job.limit(() : Promise<void> => fs.symlink(target, job.dest));
   }
   return 1;
 }
@@ -141,12 +172,7 @@ async function copyLink(
  * @param options -
  * @returns
  */
-async function copyEntries(
-  src: string,
-  dest: string,
-  entries: readonly string[],
-  options: CopyOptions,
-): Promise<number> {
+async function copyEntries(src: string, dest: string, entries: readonly string[], options: CopyOptions): Promise<number> {
   const parallelism: number = Math.max(1, options.concurrency);
   let index: number = 0;
   const workers: Promise<number>[] = Array.from({ length: Math.min(parallelism, entries.length) }, async () : Promise<number> => {
@@ -176,26 +202,14 @@ async function copyEntries(
  * @param limit -
  * @returns
  */
-async function copyDirectory(
-  src: string,
-  dest: string,
-  stats: Stats,
-  options: CopyOptions,
-  limit: CopyLimiter,
-): Promise<number> {
+async function copyDirectory(src: string, dest: string, stats: Stats, options: CopyOptions, limit: CopyLimiter): Promise<number> {
   if (options.recursive !== true) {
     throw new FsError(`"${src}" is a directory; recursive is required.`, "not-file");
   }
   const existing: Stats | BigIntStats | undefined = await lstatOptional(dest, limit);
-  if (existing?.isSymbolicLink() === true) {
-    throw new FsError(`Refusing to write through symbolic link: "${dest}".`, "invalid");
-  }
-  try {
-    await limit(() : Promise<string | undefined> => fs.mkdir(dest, { recursive: true }));
-  } catch (error: unknown) {
-    throw fromErrno(error);
-  }
-  const entries: string[] = await limit(() : Promise<string[]> => fs.readdir(src));
+  assertNotSymlink(dest, existing);
+  await limit(() : Promise<string | undefined> => syscall(() : Promise<string | undefined> => fs.mkdir(dest, { recursive: true })));
+  const entries: string[] = await limit(() : Promise<string[]> => syscall(() : Promise<string[]> => fs.readdir(src)));
   const copied: number = await copyEntries(
     src,
     dest,
@@ -207,56 +221,61 @@ async function copyDirectory(
 }
 
 /**
+ * Rejects a destination that is already a symbolic link.
+ *
+ * @param dest -
+ * @param existing -
+ */
+function assertNotSymlink(dest: string, existing: Stats | BigIntStats | undefined): void {
+  if (existing?.isSymbolicLink() === true) {
+    throw new FsError(`Refusing to write through symbolic link: "${dest}".`, "invalid");
+  }
+}
+
+/**
  * Rejects a copy whose destination is the source file itself.
  *
  * @param src -
  * @param stats -
  * @param existing -
  */
-function assertDistinctFiles(
-  src: string,
-  stats: Stats,
-  existing: Stats | BigIntStats | undefined,
-): void {
+function assertDistinctFiles(src: string, stats: Stats, existing: Stats | BigIntStats | undefined): void {
   if (existing === undefined) return;
   if (num(existing.dev) === num(stats.dev) && num(existing.ino) === num(stats.ino)) {
     throw new FsError(`"${src}" and destination are the same file.`, "invalid");
   }
 }
 
+/** Shared options and limiter for a single copy step. */
+type CopyRun = Readonly<{ options: CopyOptions; limit: CopyLimiter }>;
+
+/** One regular-file copy request. */
+type FileJob = CopyRun & Readonly<{ dest: string; stats: Stats }>;
+
 /**
  * Copies file content, reporting a noClobber race as a skip, then applies
  * preserved metadata.
  *
  * @param src -
- * @param dest -
- * @param stats -
- * @param options -
- * @param limit -
+ * @param job -
  * @returns
  */
-async function copyFileContent(
-  src: string,
-  dest: string,
-  stats: Stats,
-  options: CopyOptions,
-  limit: CopyLimiter,
-): Promise<number> {
+async function copyFileContent(src: string, job: FileJob): Promise<number> {
   try {
-    await limit(() : Promise<void> => fs.copyFile(
+    await job.limit(() : Promise<void> => fs.copyFile(
       src,
-      dest,
-      options.noClobber === true ? constants.COPYFILE_EXCL : 0,
+      job.dest,
+      job.options.noClobber === true ? constants.COPYFILE_EXCL : 0,
     ),
     );
   } catch (error: unknown) {
-    if (options.noClobber === true && isExists(error)) {
-      options.onSkip?.();
+    if (job.options.noClobber === true && isExists(error)) {
+      job.options.onSkip?.();
       return 0;
     }
     throw fromErrno(error);
   }
-  if (options.preserve === true) await limit(() : Promise<void> => preserve(dest, stats));
+  if (job.options.preserve === true) await job.limit(() : Promise<void> => preserve(job.dest, job.stats));
   return 1;
 }
 
@@ -278,39 +297,24 @@ function skipNoClobber(options: CopyOptions, existing: Stats | BigIntStats | und
  *
  * @param src -
  * @param dest -
- * @param stats -
- * @param options -
- * @param limit -
+ * @param run -
  * @returns
  */
-async function copyFile(
-  src: string,
-  dest: string,
-  stats: Stats,
-  options: CopyOptions,
-  limit: CopyLimiter,
-): Promise<number> {
-  if (!stats.isFile()) {
+async function copyFile(src: string, dest: string, run: CopyRun & Readonly<{ stats: Stats }>): Promise<number> {
+  if (!run.stats.isFile()) {
     throw new FsError(`"${src}" is not a regular file or directory.`, "unsupported");
   }
-  const existing: Stats | BigIntStats | undefined = await lstatOptional(dest, limit);
-  if (skipNoClobber(options, existing)) return 0;
-  if (existing?.isSymbolicLink() === true) {
-    throw new FsError(`Refusing to write through symbolic link: "${dest}".`, "invalid");
-  }
-  assertDistinctFiles(
-    src,
-    stats,
-    existing,
-  );
-  await limit(() : Promise<void> => ensureParent(dest));
-  return copyFileContent(
-    src,
+  const existing: Stats | BigIntStats | undefined = await lstatOptional(dest, run.limit);
+  if (skipNoClobber(run.options, existing)) return 0;
+  assertNotSymlink(dest, existing);
+  assertDistinctFiles(src, run.stats, existing);
+  await run.limit(() : Promise<void> => ensureParent(dest));
+  return copyFileContent(src, {
     dest,
-    stats,
-    options,
-    limit,
-  );
+    stats: run.stats,
+    options: run.options,
+    limit: run.limit,
+  });
 }
 
 /**
@@ -347,12 +351,12 @@ export async function copyTree(src: string, dest: string, options: CopyOptions):
     limit,
   )) return 0;
   if (isLinkCopy(stats, options)) {
-    return copyLink(
+    return copyLink({
       src,
       dest,
       options,
       limit,
-    );
+    });
   }
   if (stats.isDirectory()) {
     return copyDirectory(
@@ -363,13 +367,7 @@ export async function copyTree(src: string, dest: string, options: CopyOptions):
       limit,
     );
   }
-  return copyFile(
-    src,
-    dest,
-    stats,
-    options,
-    limit,
-  );
+  return copyFile(src, dest, { stats, options, limit });
 }
 
 /**
@@ -377,16 +375,8 @@ export async function copyTree(src: string, dest: string, options: CopyOptions):
  * @param limit -
  * @returns
  */
-async function lstatOptional(
-  dest: string,
-  limit: CopyLimiter,
-): Promise<Awaited<ReturnType<typeof fs.lstat>> | undefined> {
-  try {
-    return await limit(() : Promise<Stats> => fs.lstat(dest));
-  } catch (error: unknown) {
-    if (!isMissing(error)) throw fromErrno(error, "access");
-    return undefined;
-  }
+async function lstatOptional(dest: string, limit: CopyLimiter): Promise<FileStats | undefined> {
+  return limit(() : Promise<FileStats | undefined> => optionalLstat(dest));
 }
 
 /**
@@ -404,11 +394,7 @@ function immediate<T>(fn: () => Promise<T>): Promise<T> {
  * @returns
  */
 export async function ensureParent(dest: string): Promise<void> {
-  try {
-    await fs.mkdir(path.dirname(dest), { recursive: true });
-  } catch (error: unknown) {
-    throw fromErrno(error);
-  }
+  await syscall(() : Promise<string | undefined> => fs.mkdir(path.dirname(dest), { recursive: true }));
 }
 
 /**
@@ -429,25 +415,18 @@ export function num(value: number | bigint): number {
  * @returns
  */
 export async function preserve(dest: string, stats: Awaited<ReturnType<typeof fs.stat>>): Promise<void> {
-  let current: Awaited<ReturnType<typeof fs.lstat>>;
-  try {
-    current = await fs.lstat(dest);
-  } catch (error: unknown) {
-    throw fromErrno(error, "io");
-  }
+  const current: FileStats = await syscall(() : Promise<FileStats> => fs.lstat(dest), "io");
   if (current.isSymbolicLink()) {
     throw new FsError(`Refusing to preserve metadata through symbolic link: "${dest}".`, "invalid");
   }
-  try {
+  await syscall(async () : Promise<void> => {
     await fs.chmod(dest, num(stats.mode) & 0o7777);
     await fs.utimes(
       dest,
       stats.atime,
       stats.mtime,
     );
-  } catch (error: unknown) {
-    throw fromErrno(error, "io");
-  }
+  }, "io");
 }
 
 /**
@@ -457,7 +436,18 @@ export async function preserve(dest: string, stats: Awaited<ReturnType<typeof fs
  * @returns
  */
 export async function lookupUser(uid: number): Promise<string> {
-  return (await lookupId("/etc/passwd", uid)) ?? String(uid);
+  return lookupName("/etc/passwd", uid);
+}
+
+/**
+ * Returns the name for an id, falling back to its numeric text.
+ *
+ * @param file -
+ * @param id -
+ * @returns
+ */
+async function lookupName(file: string, id: number): Promise<string> {
+  return (await lookupId(file, id)) ?? String(id);
 }
 
 /**
@@ -467,7 +457,8 @@ export async function lookupUser(uid: number): Promise<string> {
  * @returns
  */
 export async function lookupGroup(gid: number): Promise<string> {
-  return (await lookupId("/etc/group", gid)) ?? String(gid);
+  const name: string = await lookupName("/etc/group", gid);
+  return name;
 }
 
 interface IdTable {
@@ -525,16 +516,6 @@ export async function resolveUid(value: string): Promise<number> {
 }
 
 /**
- * Resolves a group name or numeric gid.
- *
- * @param value -
- * @returns
- */
-export async function resolveGid(value: string): Promise<number> {
-  return resolveId(value, "/etc/group", "group");
-}
-
-/**
  * Resolves a numeric id or a name from a passwd/group file.
  *
  * @param value - Numeric id or name.
@@ -547,6 +528,17 @@ async function resolveId(value: string, file: string, label: string): Promise<nu
   const id: number | undefined = (await loadIds(file))?.byName.get(value);
   if (id === undefined) throw new FsError(`Unknown ${label}: "${value}".`, "invalid");
   return id;
+}
+
+/**
+ * Resolves a group name or numeric gid.
+ *
+ * @param value -
+ * @returns
+ */
+export async function resolveGid(value: string): Promise<number> {
+  const gid: number = await resolveId(value, "/etc/group", "group");
+  return gid;
 }
 
 /**
@@ -669,8 +661,8 @@ async function runOptional<T>(run: () => Promise<T>): Promise<T | undefined> {
  * @param requested - Requested reference path.
  * @returns The resolved target.
  */
-async function resolveReadableTarget(ctx: RunContext, requested: string): Promise<Awaited<ReturnType<RunContext["sandbox"]["resolveFollow"]>>> {
-  const target: Awaited<ReturnType<RunContext["sandbox"]["resolveFollow"]>> = await ctx.sandbox.resolveFollow(requested);
+async function resolveReadableTarget(ctx: RunContext, requested: string): Promise<FollowedTarget> {
+  const target: FollowedTarget = await ctx.sandbox.resolveFollow(requested);
   await ctx.permission.assert([{ target, boundary: ctx.sandbox.boundaryFor(target.full, "file") }]);
   return target;
 }
@@ -682,8 +674,8 @@ async function resolveReadableTarget(ctx: RunContext, requested: string): Promis
  * @param reference - Reference path.
  * @returns Reference stats.
  */
-export async function referenceStats(ctx: RunContext, reference: string): Promise<Awaited<ReturnType<typeof fs.lstat>>> {
-  const target: Awaited<ReturnType<RunContext["sandbox"]["resolveFollow"]>> = await resolveReadableTarget(ctx, reference);
+export async function referenceStats(ctx: RunContext, reference: string): Promise<FileStats> {
+  const target: FollowedTarget = await resolveReadableTarget(ctx, reference);
   return ctx.sandbox.lstat(target.full, reference);
 }
 
@@ -696,7 +688,7 @@ export async function referenceStats(ctx: RunContext, reference: string): Promis
  */
 export async function symlinkReferent(ctx: RunContext, requested: string): Promise<{ dev: number; ino: number } | undefined> {
   const stats: Awaited<ReturnType<typeof fs.stat>> | undefined = await runOptional(async () : Promise<Awaited<ReturnType<typeof fs.stat>>> => {
-    const followed: Awaited<ReturnType<RunContext["sandbox"]["resolveFollow"]>> = await ctx.sandbox.resolveFollow(requested);
+    const followed: FollowedTarget = await ctx.sandbox.resolveFollow(requested);
     return ctx.sandbox.stat(followed.full, requested);
   });
   return stats === undefined ? undefined : { dev: Number(stats.dev), ino: Number(stats.ino) };
@@ -710,8 +702,8 @@ export async function symlinkReferent(ctx: RunContext, requested: string): Promi
  * @param requested - Original requested path.
  * @returns Stats or undefined.
  */
-export async function sandboxLstatOptional(ctx: RunContext, full: string, requested: string): Promise<Awaited<ReturnType<typeof fs.lstat>> | undefined> {
-  return runOptional(async () : Promise<Awaited<ReturnType<typeof fs.lstat>>> => ctx.sandbox.lstat(full, requested));
+export function sandboxLstatOptional(ctx: RunContext, full: string, requested: string): Promise<FileStats | undefined> {
+  return runOptional(async () : Promise<FileStats> => ctx.sandbox.lstat(full, requested));
 }
 
 /**
@@ -722,7 +714,7 @@ export async function sandboxLstatOptional(ctx: RunContext, full: string, reques
  * @param requested - Original requested path.
  * @returns Target stats.
  */
-export async function createFileTarget(ctx: RunContext, full: string, requested: string): Promise<Awaited<ReturnType<typeof fs.lstat>>> {
+export async function createFileTarget(ctx: RunContext, full: string, requested: string): Promise<FileStats> {
   try {
     const handle: Awaited<ReturnType<typeof fs.open>> = await fs.open(full, "a");
     await handle.close();

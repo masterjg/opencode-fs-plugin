@@ -2,6 +2,7 @@ import type { Dirent } from "node:fs";
 import { fs } from "./runtime.js";
 import * as path from "node:path";
 import { FsError, fromErrno, isMissing } from "./errors.js";
+import { optionalLstat, syscall } from "./fsutil.js";
 
 export interface ResolvedTarget {
   /** Absolute path to operate on. */
@@ -19,75 +20,10 @@ export interface ResolveOptions {
   allowRoot?: boolean;
 }
 
-const CRITICAL_PATHS: Set<string> = new Set<string>([
-  "/",
-  "/bin",
-  "/boot",
-  "/dev",
-  "/etc",
-  "/home",
-  "/lib",
-  "/lib64",
-  "/proc",
-  "/root",
-  "/run",
-  "/sbin",
-  "/sys",
-  "/usr",
-  "/var",
-]);
+const CRITICAL_PATHS: ReadonlySet<string> = new Set(
+  "/ /bin /boot /dev /etc /home /lib /lib64 /proc /root /run /sbin /sys /usr /var".split(" "),
+);
 
-/**
- * lstat that reports a missing path as `undefined`.
- *
- * @param node -
- * @returns
- */
-async function lstatOptional(node: string): Promise<Awaited<ReturnType<typeof fs.lstat>> | undefined> {
-  try {
-    return await fs.lstat(node);
-  } catch (error: unknown) {
-    if (!isMissing(error)) throw fromErrno(error, "access");
-    return undefined;
-  }
-}
-
-/**
- * Reads a symbolic link target, mapping an OS failure to a stable code.
- *
- * @param node -
- * @returns
- */
-async function readLink(node: string): Promise<string> {
-  try {
-    return await fs.readlink(node);
-  } catch (error: unknown) {
-    throw fromErrno(error, "access");
-  }
-}
-
-/**
- * Canonicalizes a path, mapping an OS failure to a stable code.
- *
- * @param node -
- * @returns
- */
-async function realpath(node: string): Promise<string> {
-  try {
-    return await fs.realpath(node);
-  } catch (error: unknown) {
-    throw fromErrno(error, "access");
-  }
-}
-
-/**
- * An asynchronous, symlink-aware filesystem sandbox.
- *
- * The root is canonicalized once. Every public resolver follows symlinks for
- * *traversed* components and reports whether the real target escapes the root.
- * Outside targets are not rejected here; callers gate them with the
- * external_directory permission, exactly like OpenCode's built-ins.
- */
 /**
  * Runs one stats syscall and maps a missing target to a stable code.
  *
@@ -106,7 +42,12 @@ async function readStats<T>(call: (target: string) => Promise<T>, full: string, 
 }
 
 /**
+ * An asynchronous, symlink-aware filesystem sandbox.
  *
+ * The root is canonicalized once. Every public resolver follows symlinks for
+ * *traversed* components and reports whether the real target escapes the root.
+ * Outside targets are not rejected here; callers gate them with the
+ * external_directory permission, exactly like OpenCode's built-ins.
  */
 export class Sandbox {
   readonly root: string;
@@ -171,30 +112,29 @@ export class Sandbox {
    * @param target -
    * @returns
    */
-  async resolveForCreate(target: string): Promise<ResolvedTarget> {
+  resolveForCreate(target: string): Promise<ResolvedTarget> {
+    return this.createTarget(target, this.root, true);
+  }
+
+  /**
+   * Builds the target for a path that may be created.
+   *
+   * @param target - Requested path.
+   * @param base - Directory the path resolves under.
+   * @param allowRoot - Keep the base itself as a valid target.
+   * @returns Resolved target.
+   */
+  private async createTarget(target: string, base: string, allowRoot: boolean): Promise<ResolvedTarget> {
     this.assertTarget(target);
-    const abs: string = path.resolve(this.root, target);
-    if (abs === this.root) {
-      return {
-        full: this.root,
-        outside: false,
-        requested: target,
-        realAncestor: this.root,
-      };
-    }
-    const parentAbs: string = path.dirname(abs);
-    const { real, tail }: { real: string; tail: string[]; } = await this.deepestExistingAncestor(parentAbs);
+    const abs: string = path.resolve(base, target);
+    if (allowRoot && abs === base) return this.resolved(base, target, base, false);
+    const { real, tail }: { real: string; tail: string[]; } = await this.deepestExistingAncestor(path.dirname(abs));
     const full: string = path.join(
       real,
       ...tail,
       path.basename(abs),
     );
-    return {
-      full,
-      outside: !this.isWithin(real),
-      requested: target,
-      realAncestor: real,
-    };
+    return this.resolved(full, target, real);
   }
 
   /**
@@ -206,20 +146,13 @@ export class Sandbox {
    * @returns
    */
   async resolveExisting(target: string, options: ResolveOptions = {}): Promise<ResolvedTarget> {
-    this.assertTarget(target);
-    const abs: string = path.resolve(this.root, target);
+    const abs: string = this.absolute(target);
     if (!options.allowRoot && abs === this.root) {
       throw new FsError(`Blocked: the sandbox root itself (${this.root}) is a hard stop.`, "outside");
     }
     await this.lstat(abs, target);
-    const parentAbs: string = path.dirname(abs);
-    const { real: parentReal, tail }: { real: string; tail: string[]; } = await this.deepestExistingAncestor(parentAbs);
-    return {
-      full: abs,
-      outside: tail.length > 0 || !this.isWithin(parentReal),
-      requested: target,
-      realAncestor: parentReal,
-    };
+    const { real: parentReal, tail }: { real: string; tail: string[]; } = await this.deepestExistingAncestor(path.dirname(abs));
+    return this.resolved(abs, target, parentReal, tail.length > 0 || !this.isWithin(parentReal));
   }
 
   /** Resolve an existing target, following a final symlink.
@@ -228,21 +161,8 @@ export class Sandbox {
    * @returns
    */
   async resolveFollow(target: string): Promise<ResolvedTarget> {
-    this.assertTarget(target);
-    const abs: string = path.resolve(this.root, target);
-    let real: string;
-    try {
-      real = await fs.realpath(abs);
-    } catch (error: unknown) {
-      if (isMissing(error)) throw new FsError(`Not found: "${target}"`, "not-found");
-      throw fromErrno(error, "access");
-    }
-    return {
-      full: real,
-      outside: !this.isWithin(real),
-      requested: target,
-      realAncestor: real,
-    };
+    const real: string = await readStats<string>(fs.realpath, this.absolute(target), target);
+    return this.resolved(real, target, real);
   }
 
   /**
@@ -254,17 +174,16 @@ export class Sandbox {
    * @returns
    */
   async resolveForWrite(target: string): Promise<ResolvedTarget> {
-    this.assertTarget(target);
-    let node: string = path.resolve(this.root, target);
+    let node: string = this.absolute(target);
     for (let hops: number = 0; ; hops++) {
-      const stats: Awaited<ReturnType<typeof fs.lstat>> | undefined = await lstatOptional(node);
+      const stats: Awaited<ReturnType<typeof fs.lstat>> | undefined = await optionalLstat(node);
       if (stats === undefined) {
         const created: ResolvedTarget = await this.resolveForCreate(node);
         return { ...created, requested: target };
       }
       if (!stats.isSymbolicLink()) return this.canonicalTarget(node, target);
       if (hops >= 40) throw new FsError(`Too many symbolic links: "${target}".`, "io");
-      node = path.resolve(path.dirname(node), await readLink(node));
+      node = path.resolve(path.dirname(node), await syscall(() : Promise<string> => fs.readlink(node), "access"));
     }
   }
 
@@ -276,13 +195,9 @@ export class Sandbox {
    * @returns
    */
   private async canonicalTarget(node: string, target: string): Promise<ResolvedTarget> {
-    const real: string = await realpath(node);
-    return {
-      full: real,
-      outside: !this.isWithin(real),
-      requested: target,
-      realAncestor: real,
-    };
+    const real: string = await syscall(() : Promise<string> => fs.realpath(node), "access");
+    const resolved: ResolvedTarget = this.resolved(real, target, real);
+    return resolved;
   }
 
   /** Resolve the parent of a target that may be created or replaced.
@@ -291,17 +206,9 @@ export class Sandbox {
    * @returns
    */
   async resolveParent(target: string): Promise<ResolvedTarget> {
-    this.assertTarget(target);
-    const abs: string = path.resolve(this.root, target);
-    const parentAbs: string = path.dirname(abs);
-    const { real, tail }: { real: string; tail: string[]; } = await this.deepestExistingAncestor(parentAbs);
+    const { real, tail }: { real: string; tail: string[]; } = await this.deepestExistingAncestor(path.dirname(this.absolute(target)));
     const parent: string = tail.length > 0 ? path.join(real, ...tail) : real;
-    return {
-      full: parent,
-      outside: !this.isWithin(real),
-      requested: target,
-      realAncestor: real,
-    };
+    return this.resolved(parent, target, real);
   }
 
   /**
@@ -310,8 +217,17 @@ export class Sandbox {
    * @param label -
    * @returns
    */
-  async lstat(full: string, label: string = full): Promise<Awaited<ReturnType<typeof fs.lstat>>> {
+  lstat(full: string, label: string = full): Promise<Awaited<ReturnType<typeof fs.lstat>>> {
     return readStats(fs.lstat, full, label);
+  }
+
+  /**
+   *
+   * @param full -
+   * @returns
+   */
+  async readdir(full: string): Promise<Dirent[]> {
+    return syscall(() : Promise<Dirent[]> => fs.readdir(full, { withFileTypes: true }), "access");
   }
 
   /**
@@ -321,20 +237,7 @@ export class Sandbox {
    * @returns
    */
   async stat(full: string, label: string = full): Promise<Awaited<ReturnType<typeof fs.stat>>> {
-    return readStats(fs.stat, full, label);
-  }
-
-  /**
-   *
-   * @param full -
-   * @returns
-   */
-  async readdir(full: string): Promise<Dirent[]> {
-    try {
-      return await fs.readdir(full, { withFileTypes: true });
-    } catch (error: unknown) {
-      throw fromErrno(error, "access");
-    }
+    return readStats((target: string) : Promise<Awaited<ReturnType<typeof fs.stat>>> => fs.stat(target), full, label);
   }
 
   /**
@@ -343,13 +246,7 @@ export class Sandbox {
    * @returns
    */
   async exists(full: string): Promise<boolean> {
-    try {
-      await fs.lstat(full);
-      return true;
-    } catch (error: unknown) {
-      if (isMissing(error)) return false;
-      throw fromErrno(error, "access");
-    }
+    return (await optionalLstat(full)) !== undefined;
   }
 
   /** Refuse destructive operations on the root, its ancestors, and core paths.
@@ -380,6 +277,35 @@ export class Sandbox {
   }
 
   /**
+   * Builds a resolved target, deriving containment when it is not supplied.
+   *
+   * @param full - Canonical path.
+   * @param target - Path as requested.
+   * @param realAncestor - Real path of the deepest existing ancestor.
+   * @param outside - Explicit escape flag.
+   * @returns Resolved target.
+   */
+  private resolved(full: string, target: string, realAncestor: string, outside: boolean = !this.isWithin(realAncestor)): ResolvedTarget {
+    return {
+      full,
+      outside,
+      requested: target,
+      realAncestor,
+    };
+  }
+
+  /**
+   * Validates a target and returns its absolute sandbox path.
+   *
+   * @param target - Requested path.
+   * @returns Absolute path.
+   */
+  private absolute(target: string): string {
+    this.assertTarget(target);
+    return path.resolve(this.root, target);
+  }
+
+  /**
    *
    * @param target -
    */
@@ -402,21 +328,11 @@ export class Sandbox {
     const root: string = path.parse(node).root;
     const tail: string[] = [];
     while (node !== root) {
-      try {
-        await fs.lstat(node);
-        break;
-      } catch (error: unknown) {
-        if (!isMissing(error)) throw fromErrno(error, "access");
-      }
+      if (await optionalLstat(node) !== undefined) break;
       tail.unshift(path.basename(node));
       node = path.dirname(node);
     }
-    let real: string;
-    try {
-      real = await fs.realpath(node);
-    } catch (error: unknown) {
-      throw fromErrno(error, "access");
-    }
+    const real: string = await syscall(() : Promise<string> => fs.realpath(node), "access");
     return { real, tail };
   }
 }

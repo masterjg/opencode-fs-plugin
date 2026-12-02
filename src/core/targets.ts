@@ -12,6 +12,16 @@ export interface InputTarget {
 }
 
 /**
+ * Maps a resolved input to its permission entry.
+ *
+ * @param input - Resolved input target.
+ * @returns Permission entry for the full input path.
+ */
+function permissionEntry({ target }: InputTarget): { target: ResolvedTarget; boundary: string } {
+  return { target, boundary: target.full };
+}
+
+/**
  * Resolves every requested input path and asserts read access for all of them.
  *
  * Resolution runs in bounded parallel and preserves request order so tools can
@@ -21,30 +31,17 @@ export interface InputTarget {
  * @param paths - Requested paths.
  * @returns Resolved targets.
  */
-export async function resolveReadTargets(
-  ctx: RunContext,
-  paths: readonly string[],
-): Promise<InputTarget[]> {
+export async function resolveReadTargets(ctx: RunContext, paths: readonly string[]): Promise<InputTarget[]> {
   const targets: InputTarget[] = await mapLimit(
     paths,
     ctx.concurrency,
     async (requested: string) : Promise<InputTarget> => {
       const target: ResolvedTarget = await ctx.sandbox.resolveFollow(requested);
-      return {
-        requested,
-        full: target.full,
-        target,
-      };
+      const full: string = target.full;
+      return { requested, full, target };
     },
     ctx.signal,
   );
-  if (targets.length > 0) {
-    await ctx.permission.assert(
-      targets.map(({ target }: InputTarget) : { target: ResolvedTarget; boundary: string; } => ({
-        target,
-        boundary: target.full,
-      })),
-    );
-  }
+  if (targets.length > 0) await ctx.permission.assert(targets.map(permissionEntry));
   return targets;
 }

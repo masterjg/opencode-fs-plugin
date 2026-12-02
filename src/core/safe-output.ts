@@ -3,7 +3,8 @@ import { fs, getRuntime } from "./runtime.js";
 import * as path from "node:path";
 import { constants } from "node:fs";
 import type { Stats } from "node:fs";
-import { FsError, errnoCode, fromErrno, isMissing } from "./errors.js";
+import { FsError, errnoCode, fromErrno } from "./errors.js";
+import { isSubpath, optionalLstat, syscall } from "./fsutil.js";
 import type { PermissionGate } from "./permissions.js";
 import type { ResolvedTarget, Sandbox } from "./sandbox.js";
 
@@ -39,23 +40,15 @@ export function outputBoundary(full: string): string {
  * @param mode -
  * @returns
  */
-export async function openOutput(
-  full: string,
-  append?: boolean,
-  mode?: number,
-): Promise<FileHandle> {
+export async function openOutput(full: string, append?: boolean, mode?: number): Promise<FileHandle> {
   const flags: number = append
     ? constants.O_WRONLY | constants.O_APPEND | constants.O_CREAT | constants.O_NOFOLLOW
     : constants.O_WRONLY | constants.O_CREAT | constants.O_TRUNC | constants.O_NOFOLLOW;
-  try {
-    return await fs.open(
-      full,
-      flags,
-      mode,
-    );
-  } catch (error: unknown) {
-    throw fromErrno(error);
-  }
+  return syscall(() : Promise<FileHandle> => fs.open(
+    full,
+    flags,
+    mode,
+  ));
 }
 
 /**
@@ -167,8 +160,7 @@ export async function writeOutput(
     );
     if (finalMode !== undefined) await handle.chmod(finalMode);
   } catch (error: unknown) {
-    if (error instanceof FsError) throw error;
-    throw fromErrno(error);
+    rethrow(error);
   } finally {
     await handle?.close();
   }
@@ -203,12 +195,21 @@ export async function chmodDirectoryNoFollow(full: string, mode: number): Promis
       }
       await fs.chmod(full, mode);
     } catch (fallbackError: unknown) {
-      if (fallbackError instanceof FsError) throw fallbackError;
-      throw fromErrno(fallbackError);
+      rethrow(fallbackError);
     }
   } finally {
     await handle?.close();
   }
+}
+
+/**
+ * Rethrows a domain failure unchanged, mapping any other error to a stable code.
+ *
+ * @param error -
+ */
+function rethrow(error: unknown): never {
+  if (error instanceof FsError) throw error;
+  throw fromErrno(error);
 }
 
 export type ArchiveEntryKind = "file" | "directory" | "symlink";
@@ -231,21 +232,6 @@ export function safeMode(mode: number, umask: number = getRuntime().umask()): nu
  */
 export function safeDirectoryMode(mode: number, umask: number = getRuntime().umask()): number {
   return (mode & 0o1000) | ((mode & 0o777) & ~umask);
-}
-
-/**
- * lstat that reports a missing path as `undefined`.
- *
- * @param full -
- * @returns
- */
-async function lstatIfPresent(full: string): Promise<Awaited<ReturnType<typeof fs.lstat>> | undefined> {
-  try {
-    return await fs.lstat(full);
-  } catch (error: unknown) {
-    if (!isMissing(error)) throw fromErrno(error, "access");
-    return undefined;
-  }
 }
 
 /**
@@ -292,9 +278,9 @@ export async function resolveArchiveTarget(
   assertArchiveTargetKind(
     destination,
     kind,
-    await lstatIfPresent(target.full),
+    await optionalLstat(target.full),
   );
-  if (!isWithinRoot(root, target.full) && !target.outside) {
+  if (!isSubpath(root, target.full) && !target.outside) {
     throw new FsError(`Blocked archive path: "${destination}" escapes the extraction root.`, "archive");
   }
   return target;
@@ -434,7 +420,7 @@ export function archiveSourceName(requested: string, full: string, base: string,
  * @returns
  */
 function relativeMember(parent: string, child: string): string | undefined {
-  if (!isWithinRoot(parent, child)) return undefined;
+  if (!isSubpath(parent, child)) return undefined;
   const relative: string = path.relative(parent, child);
   return relative === "" ? undefined : relative;
 }
@@ -450,16 +436,4 @@ export function assertSafeLinkTarget(linkname: string): void {
   if (path.isAbsolute(linkname) || linkname.split("/").includes("..")) {
     throw new FsError(`Blocked symlink target: ${linkname}`, "archive");
   }
-}
-
-/**
- * Reports whether a path is inside a root.
- *
- * @param root -
- * @param target -
- * @returns
- */
-function isWithinRoot(root: string, target: string): boolean {
-  const rel: string = path.relative(root, target);
-  return rel === "" || (!rel.startsWith("..") && !path.isAbsolute(rel));
 }
