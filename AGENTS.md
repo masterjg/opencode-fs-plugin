@@ -117,21 +117,22 @@ floor, not proof. Reproduce it locally before declaring complete:
 ```bash
 npm ci
 npm run code:all
-npm audit --omit=dev --audit-level=high
 ```
 
 `code:all` runs `code:lint`, `code:types`, `code:test`, `code:dead`,
-`code:dry`, `code:standards`, `code:build`,
+`code:dry`, `code:standards`, `code:build`, `code:security`,
 `code:refurb`, and `code:upgrade`; `code:test` is the single test gate and runs
 with the 100% coverage thresholds.
 `code:build` is `npm pack --dry-run`, the truthful package check for a
-source-exporting TypeScript package. `code:dead` checks entry exports as well;
-mark intentional external entry points with the `@public` JSDoc tag. `code:refurb`
-runs the Unicorn
-modernization subset and fails on any violation. `code:upgrade` is a
-non-mutating fixable-only check over the same config: it fails when a source
-still has an auto-fixable modernization change without writing it. Both gates
-remain in `code:all` even though `code:refurb` is a superset.
+source-exporting TypeScript package. `code:security` is
+`npm audit --omit=dev --audit-level=high`, the production dependency audit;
+dev-only advisories are checked on demand. `code:dead` checks entry exports as
+well; mark intentional external entry points with the `@public` JSDoc tag.
+`code:refurb` runs the Unicorn modernization subset and fails on any violation.
+`code:upgrade` is a non-mutating fixable-only check over the same config: it
+fails when a source still has an auto-fixable modernization change without
+writing it. Both gates remain in `code:all` even though `code:refurb` is a
+superset.
 
 The test harness derives the install prefix that owns `process.execPath` and
 adds it as a command root, so the same Node the plugin runs can load its runtime

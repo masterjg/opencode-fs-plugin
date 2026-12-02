@@ -879,12 +879,13 @@ Run `npm ci` once, then use the `code:*` gates:
 
 | Script | Purpose |
 |---|---|
-| `code:all` | Runs the gate pipeline below in order, including `code:upgrade` |
+| `code:all` | Runs the gate pipeline below in order, including `code:security` and `code:upgrade` |
 | `code:build` | `npm pack --dry-run`; the package exports TypeScript source and has no compiled artifact |
 | `code:dead` | Knip: unused files, exports, entry exports and dependencies |
 | `code:dry` | jscpd TypeScript duplication above the calibrated threshold |
 | `code:lint` | ESLint with typescript-eslint, Unicorn, Node, TSDoc/JSDoc, complexity and formatting rules |
 | `code:refurb` | The Unicorn modernization subset; fails on any nonconforming source |
+| `code:security` | Production dependency audit: `npm audit --omit=dev --audit-level=high` |
 | `code:standards` | Explicit type annotations, file/directory budgets and module shape |
 | `code:test` | Vitest with the 100% statement, branch, function and line thresholds |
 | `code:types` | `tsc --noEmit` |
