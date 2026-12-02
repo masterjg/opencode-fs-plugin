@@ -8,7 +8,7 @@ import { walkAll } from "../core/fsutil.js";
 import { mapLimit } from "../core/parallel.js";
 import { collect, inputStream } from "../core/stream.js";
 import { textResult, type ToolSpec } from "../core/types.js";
-import { boolField, closedObject, intField, pathsField, textField } from "../core/text-tool.js";
+import { anyTrue, boolField, closedObject, intField, pathsField, textField } from "../core/text-tool.js";
 import type { IO, RunContext, ToolResult } from "../core/types.js";
 import type { WalkEntry } from "../core/fsutil.js";
 import type { ResolvedTarget } from "../core/sandbox.js";
@@ -41,30 +41,20 @@ interface SearchSource {
   readonly showName: boolean;
 }
 
-const Schema = closedObject({
-  pattern: Type.String({ description: "Search pattern." }), paths: pathsField("Files or directories. Omit to read stdin."), path: textField("Alias for a single element of `paths`."), recursive: Type.Optional(Type.Boolean({ description: "Search directories recursively (`-r`)." })),
-  include: pathsField("Only search matching globs (`--include`)."), exclude: pathsField("Skip matching globs (`--exclude`)."), ignoreCase: Type.Optional(Type.Boolean({ description: "Case-insensitive search (`-i`)." })), invert: boolField("Select non-matching lines (`-v`)."),
-  lineNumbers: Type.Optional(Type.Boolean({ description: "Print line numbers (`-n`)." })), withFilename: boolField("Prefix matches with filenames (`-H`)."), noFilename: Type.Optional(Type.Boolean({ description: "Never print filenames (`-h`)." })), filesWithMatches: boolField("Only print matching filenames (`-l`)."),
-  filesWithoutMatch: Type.Optional(Type.Boolean({ description: "Only print non-matching filenames (`-L`)." })), count: boolField("Print match counts (`-c`)."), onlyMatching: Type.Optional(Type.Boolean({ description: "Print only the matching parts (`-o`)." })), word: boolField("Match whole words (`-w`)."),
-  line: Type.Optional(Type.Boolean({ description: "Match whole lines (`-x`)." })), fixed: boolField("Treat the pattern as literal text (`-F`)."), extended: Type.Optional(Type.Boolean({ description: "Extended regular expressions (`-E`)." })), context: Type.Optional(Type.Integer({ minimum: 0, description: "Lines of context (`-C`)." })),
-  before: intField("Lines before (`-B`).", 0), after: Type.Optional(Type.Integer({ minimum: 0, description: "Lines after (`-A`)." })), maxCount: intField("Maximum matches per file (`-m`).", 1), limit: Type.Optional(Type.Integer({ minimum: 1, description: "Alias for `maxCount`." })), noMessages: boolField("Suppress error messages (`-s`)."),
-});
-
 type Input = Static<typeof Schema>;
 
-/**
- * Compile the search pattern with the requested word, line and flag options.
- *
- * @param input - Tool input.
- * @returns Compiled matcher.
- */
-const buildRegex = (input: Input): RegExp => {
-  let pattern: string = input.fixed === true ? input.pattern.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") : input.pattern;
-  if (input.word === true) pattern = `\\b(?:${pattern})\\b`;
-  if (input.line === true) pattern = `^(?:${pattern})$`;
-  const flags: string = `${input.ignoreCase === true ? "i" : ""}${input.onlyMatching === true ? "g" : ""}`;
-  try { return new RegExp(pattern, flags); } catch (error: unknown) { throw new FsError(`Invalid pattern: ${(error as Error).message}`, "invalid"); }
+const SUMMARY_FLAGS: readonly (keyof Input)[] = ["filesWithMatches", "filesWithoutMatch", "count"];
+
+const searchFields = {
+  pattern: Type.String({ description: "Search pattern." }), paths: pathsField("Files or directories. Omit to read stdin."), path: textField("Alias for a single element of `paths`."), recursive: boolField("Search directories recursively (`-r`)."),
+  include: pathsField("Only search matching globs (`--include`)."), exclude: pathsField("Skip matching globs (`--exclude`)."), ignoreCase: boolField("Case-insensitive search (`-i`)."), invert: boolField("Select non-matching lines (`-v`)."),
+  lineNumbers: boolField("Print line numbers (`-n`)."), withFilename: boolField("Prefix matches with filenames (`-H`)."), noFilename: boolField("Never print filenames (`-h`)."), filesWithMatches: boolField("Only print matching filenames (`-l`)."),
+  filesWithoutMatch: boolField("Only print non-matching filenames (`-L`)."), count: boolField("Print match counts (`-c`)."), onlyMatching: boolField("Print only the matching parts (`-o`)."), word: boolField("Match whole words (`-w`)."),
+  line: boolField("Match whole lines (`-x`)."), fixed: boolField("Treat the pattern as literal text (`-F`)."), extended: boolField("Extended regular expressions (`-E`)."), context: intField("Lines of context (`-C`).", 0),
+  before: intField("Lines before (`-B`).", 0), after: Type.Optional(Type.Integer({ minimum: 0, description: "Lines after (`-A`)." })), maxCount: intField("Maximum matches per file (`-m`).", 1), limit: Type.Optional(Type.Integer({ minimum: 1, description: "Alias for `maxCount`." })), noMessages: boolField("Suppress error messages (`-s`)."),
 };
+
+const Schema = closedObject(searchFields);
 
 /**
  * Build the include/exclude name filter.
@@ -72,11 +62,11 @@ const buildRegex = (input: Input): RegExp => {
  * @param input - Tool input.
  * @returns Name predicate.
  */
-const buildFilter = (input: Input): (file: string) => boolean => {
+function buildFilter(input: Input): (file: string) => boolean {
   const include: picomatch.Matcher | undefined = input.include?.length ? picomatch(input.include, { dot: true, basename: true }) : undefined;
   const exclude: picomatch.Matcher | undefined = input.exclude?.length ? picomatch(input.exclude, { dot: true, basename: true }) : undefined;
   return (file: string): boolean => (include === undefined || include(file)) && exclude?.(file) !== true;
-};
+}
 
 /**
  * Expand the requested paths into the files to search.
@@ -201,37 +191,19 @@ const searchFiles = async (ctx: RunContext, targets: Target[], regex: RegExp, in
  * @returns Output lines and match flag.
  */
 const search = (name: string, data: Buffer, source: SearchSource): SearchResult => {
-  if (data.includes(0)) return binaryResult(name, data, source.regex);
-  const context: RowContext = { name, rows: textRows(data), regex: source.regex, input: source.input, showName: source.showName, config: searchConfig(source.input), state: { lines: [], matched: false, count: 0, lastPrinted: -1 } };
-  const state: SearchRun = collectRows(context);
-  finishSearch(context);
-  const { lines, matched } = state;
-  return { lines, matched };
-};
-
-/**
- * Report a binary file match without scanning its rows.
- *
- * @param name - Display name of the input.
- * @param data - Input bytes.
- * @param regex - Compiled matcher.
- * @returns Output lines and match flag.
- */
-const binaryResult = (name: string, data: Buffer, regex: RegExp): SearchResult => {
-  const matched: boolean = regex.test(data.toString("utf8"));
-  return { lines: matched ? [`Binary file ${name} matches`] : [], matched };
-};
-
-/**
- * Split a buffer into rows, dropping the trailing empty separator.
- *
- * @param data - Input bytes.
- * @returns Rows.
- */
-const textRows = (data: Buffer): string[] => {
+  if (data.includes(0)) {
+    const matched: boolean = source.regex.test(data.toString("utf8"));
+    return { lines: matched ? [`Binary file ${name} matches`] : [], matched };
+  }
   const rows: string[] = data.toString("utf8").split("\n");
   if (rows.at(-1) === "") rows.pop();
-  return rows;
+  const context: RowContext = {
+    name, rows, regex: source.regex, input: source.input, showName: source.showName,
+    config: windowConfig(source.input), state: { lines: [], matched: false, count: 0, lastPrinted: -1 },
+  };
+  for (let index: number = 0; index < rows.length; index++) if (runRow(index, context)) break;
+  finishSearch(context);
+  return { lines: context.state.lines, matched: context.state.matched };
 };
 
 /**
@@ -240,68 +212,35 @@ const textRows = (data: Buffer): string[] => {
  * @param input - Tool input.
  * @returns Effective limits.
  */
-const searchConfig = (input: Input): SearchConfig => ({ maxCount: input.maxCount ?? input.limit, before: input.before ?? input.context ?? 0, after: input.after ?? input.context ?? 0 });
+const windowConfig = (input: Input): SearchConfig => ({ maxCount: input.maxCount ?? input.limit, before: input.before ?? input.context ?? 0, after: input.after ?? input.context ?? 0 });
 
 /**
- * Walk the rows and apply the requested output mode.
- *
- * @param context - Row context.
- * @returns Accumulated state.
- */
-const collectRows = (context: RowContext): SearchRun => {
-  for (let index: number = 0; index < context.rows.length; index++) if (runRow(index, context)) break;
-  return context.state;
-};
-
-/**
- * Test one row and emit or summarize it.
+ * Test one row, update the counters, and apply the requested output mode.
  *
  * @param index - Row index.
  * @param context - Row context.
  * @returns True when the scan must stop.
  */
 const runRow = (index: number, context: RowContext): boolean => {
-  if (!markHit(context, index)) return false;
-  if (isSummaryRequested(context.input)) return summarizeRow(context);
-  if (context.input.onlyMatching === true) emitMatches(String(context.rows[index]), context, index);
-  else emitContext(index, context);
-  return reachedLimit(context.config.maxCount, context.state.count);
-};
-
-/**
- * Test one row against the matcher and update the match counters.
- *
- * @param context - Row context.
- * @param index - Row index.
- * @returns True when the row is selected.
- */
-const markHit = (context: RowContext, index: number): boolean => {
   const row: string = String(context.rows[index]);
   context.regex.lastIndex = 0;
   if (!(context.input.invert === true ? !context.regex.test(row) : context.regex.test(row))) return false;
   context.state.matched = true;
   context.state.count++;
-  return true;
+  if (anyTrue(context.input, SUMMARY_FLAGS)) recordSummary(context);
+  else if (context.input.onlyMatching === true) emitMatches(row, context, index);
+  else emitContext(index, context);
+  return context.config.maxCount !== undefined && context.state.count >= context.config.maxCount;
 };
 
 /**
- * Check whether the input only wants per-file summaries.
- *
- * @param input - Tool input.
- * @returns True for `-l`, `-L` or `-c`.
- */
-const isSummaryRequested = (input: Input): boolean => input.filesWithMatches === true || input.filesWithoutMatch === true || input.count === true;
-
-/**
- * Record a summary-mode hit and check the per-file limit.
+ * Record one `-l` file-level summary hit.
  *
  * @param context - Row context.
- * @returns True when the scan must stop.
+ * @returns
  */
-const summarizeRow = (context: RowContext): boolean => {
+const recordSummary = (context: RowContext): void => {
   if (context.input.filesWithMatches === true && !context.state.lines.includes(context.name)) context.state.lines.push(context.name);
-  const limited: boolean = reachedLimit(context.config.maxCount, context.state.count);
-  return limited;
 };
 
 /**
@@ -362,23 +301,12 @@ const finishSearch = (context: RowContext): void => {
 };
 
 /**
- * Check the per-file match limit.
- *
- * @param maxCount - Configured limit.
- * @param count - Matches seen so far.
- * @returns True when the limit is reached.
- */
-const reachedLimit = (maxCount: number | undefined, count: number): boolean => maxCount !== undefined && count >= maxCount;
-
-/**
  * Search files or stdin and render the grep output.
  *
- * @param ctx - Run context.
- * @param input - Parsed grep input.
- * @param io - IO streams.
+ * @param request - Run context, parsed grep input and IO streams.
  * @returns The grep result.
  */
-const runGrep = async (ctx: RunContext, input: Input, io: IO): Promise<ToolResult> => {
+async function searchRequest({ ctx, input, io }: { ctx: RunContext; input: Input; io: IO }): Promise<ToolResult> {
   const regex: RegExp = buildRegex(input);
   const isIncluded: (file: string) => boolean = buildFilter(input);
   const paths: string[] = pathsFrom(input) ?? [];
@@ -386,6 +314,28 @@ const runGrep = async (ctx: RunContext, input: Input, io: IO): Promise<ToolResul
   if (paths.length > 0 && targets.length === 0) return textResult("", { matched: false, files: 0 }, 1);
   const found: SearchOutput = targets.length === 0 ? await searchStdin({ regex, input, io }) : await searchFiles(ctx, targets, regex, input);
   return textResult(found.output.map((line: string): string => `${line}\n`).join(""), { matched: found.matchedAny, files: targets.length }, found.matchedAny ? 0 : 1);
-};
+}
 
-export const grepTool: ToolSpec<Input> = { schema: Schema, name: "grep", description: "Search file contents with Linux `grep` semantics (`-i`, `-v`, `-n`, `-H`, `-h`, `-l`, `-L`, `-c`, `-o`, `-w`, `-x`, `-F`, `-r`, `-A/-B/-C`, `--include`, `--exclude`).", mutates: false, pipeable: "filter", run: runGrep };
+/**
+ * Wrap a pattern construction failure as an invalid-input error.
+ *
+ * @param error - Original failure.
+ * @returns The invalid-pattern error.
+ */
+const patternError = (error: unknown): FsError => new FsError(`Invalid pattern: ${(error as Error).message}`, "invalid");
+
+/**
+ * Compile the search pattern with the requested word, line and flag options.
+ *
+ * @param input - Tool input.
+ * @returns Compiled matcher.
+ */
+function buildRegex(input: Input): RegExp {
+  let pattern: string = input.fixed === true ? input.pattern.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") : input.pattern;
+  if (input.word === true) pattern = `\\b(?:${pattern})\\b`;
+  if (input.line === true) pattern = `^(?:${pattern})$`;
+  const flags: string = `${input.ignoreCase === true ? "i" : ""}${input.onlyMatching === true ? "g" : ""}`;
+  try { return new RegExp(pattern, flags); } catch (error: unknown) { const failure: FsError = patternError(error); throw failure; }
+}
+
+export const grepTool: ToolSpec<Input> = { schema: Schema, name: "grep", description: "Search file contents with Linux `grep` semantics (`-i`, `-v`, `-n`, `-H`, `-h`, `-l`, `-L`, `-c`, `-o`, `-w`, `-x`, `-F`, `-r`, `-A/-B/-C`, `--include`, `--exclude`).", mutates: false, pipeable: "filter", run: (ctx: RunContext, input: Input, io: IO): Promise<ToolResult> => searchRequest({ ctx, input, io }) };

@@ -18,36 +18,44 @@ type FileStats = Awaited<ReturnType<typeof fs.lstat>>;
 type SortKey = "name" | "size" | "time" | "none";
 
 interface Entry { name: string; full: string; stats: FileStats; link?: string }
-interface ListingPath { readonly requested: string; readonly full: string; readonly stats: FileStats; readonly depth: number }
+type ListingPath = Readonly<{ requested: string; full: string; stats: FileStats; depth: number }>;
 interface ListingView { readonly ctx: RunContext; readonly input: Input }
 interface ListingDir { readonly requested: string; readonly entries: Entry[] }
 
-const Schema = closedObject({
-  paths: pathsField("Paths to list. Default: ['.']."), path: textField("Alias for a single element of `paths`."),
-  all: Type.Optional(Type.Boolean({ description: "Include hidden entries and `.`/`..` (`-a`)." })), almostAll: boolField("Include hidden entries but not `.`/`..` (`-A`)."),
-  long: Type.Optional(Type.Boolean({ description: "Long listing (`-l`)." })), human: boolField("Human-readable sizes (`-h`)."),
-  recursive: Type.Optional(Type.Boolean({ description: "List subdirectories recursively (`-R`)." })), directory: boolField("List directories themselves, not their contents (`-d`)."),
-  inode: Type.Optional(Type.Boolean({ description: "Print inode numbers (`-i`)." })), classify: boolField("Append file type indicators (`-F`)."),
-  size: Type.Optional(Type.Boolean({ description: "Print allocated block counts (`-s`)." })), numericIds: boolField("Use numeric uid/gid and long format (`-n`)."),
-  noGroup: Type.Optional(Type.Boolean({ description: "Long format without group (`-g`)." })), noOwner: boolField("Long format without owner (`-o`)."),
-  slash: Type.Optional(Type.Boolean({ description: "Append `/` to directories (`-p`)." })), quote: boolField("Quote names with C-style escapes (`-Q`)."),
-  versionSort: Type.Optional(Type.Boolean({ description: "Natural version sort (`-v`)." })), extensionSort: boolField("Sort by extension (`-X`)."),
-  fullTime: Type.Optional(Type.Boolean({ description: "Full ISO timestamps (`--full-time`)." })),
-  timeStyle: Type.Optional(Type.Union([Type.Literal("full-iso"), Type.Literal("long-iso"), Type.Literal("iso"), Type.Literal("locale")], { description: "Timestamp style (`--time-style`)." })),
-  hide: pathsField("Hide matching names (`--hide`)."), ignore: pathsField("Ignore matching names (`--ignore`)."), groupDirectoriesFirst: boolField("List directories before files (`--group-directories-first`)."),
-  sortBy: Type.Optional(Type.Union([Type.Literal("name"), Type.Literal("size"), Type.Literal("time"), Type.Literal("none")], { description: "Sort key. Default: name." })),
-  reverse: Type.Optional(Type.Boolean({ description: "Reverse the sort order (`-r`)." })), onePerLine: boolField("One entry per line (`-1`)."),
-});
-
 type Input = Static<typeof Schema>;
 
+const SORT_KEYS = Type.Union([Type.Literal("name"), Type.Literal("size"), Type.Literal("time"), Type.Literal("none")], { description: "Sort key. Default: name." });
+
+const lsFields = {
+  paths: pathsField("Paths to list. Default: ['.']."), path: textField("Alias for a single element of `paths`."),
+  all: boolField("Include hidden entries and `.`/`..` (`-a`)."), almostAll: boolField("Include hidden entries but not `.`/`..` (`-A`)."),
+  long: boolField("Long listing (`-l`)."), human: boolField("Human-readable sizes (`-h`)."),
+  recursive: boolField("List subdirectories recursively (`-R`)."), directory: boolField("List directories themselves, not their contents (`-d`)."),
+  inode: boolField("Print inode numbers (`-i`)."), classify: boolField("Append file type indicators (`-F`)."),
+  size: boolField("Print allocated block counts (`-s`)."), numericIds: boolField("Use numeric uid/gid and long format (`-n`)."),
+  noGroup: boolField("Long format without group (`-g`)."), noOwner: boolField("Long format without owner (`-o`)."),
+  slash: boolField("Append `/` to directories (`-p`)."), quote: boolField("Quote names with C-style escapes (`-Q`)."),
+  versionSort: boolField("Natural version sort (`-v`)."), extensionSort: boolField("Sort by extension (`-X`)."),
+  fullTime: boolField("Full ISO timestamps (`--full-time`)."),
+  timeStyle: Type.Optional(Type.Union([Type.Literal("full-iso"), Type.Literal("long-iso"), Type.Literal("iso"), Type.Literal("locale")], { description: "Timestamp style (`--time-style`)." })),
+  hide: pathsField("Hide matching names (`--hide`)."), ignore: pathsField("Ignore matching names (`--ignore`)."), groupDirectoriesFirst: boolField("List directories before files (`--group-directories-first`)."),
+  sortBy: Type.Optional(SORT_KEYS),
+  reverse: Type.Optional(Type.Boolean({ description: "Reverse the sort order (`-r`)." })), onePerLine: boolField("One entry per line (`-1`)."),
+};
+
+const Schema = closedObject({ ...lsFields });
+
 /**
- * Reads a symlink target when the entry is a link.
+ * Adds a symlink target to an entry when the entry is a link.
  *
- * @param path - Entry path and stats.
- * @returns Link target, or undefined.
+ * @param entry - Listing entry.
+ * @returns Entry carrying its symlink target, when any.
  */
-const symlinkTarget = async (path: Pick<ListingPath, "full" | "stats">): Promise<string | undefined> => (path.stats.isSymbolicLink() ? fs.readlink(path.full).catch((): undefined => undefined) : undefined);
+const withLink = async (entry: Entry): Promise<Entry> => {
+  if (!entry.stats.isSymbolicLink()) return entry;
+  const link: string | undefined = await fs.readlink(entry.full).catch((): undefined => undefined);
+  return link === undefined ? entry : { ...entry, link };
+};
 
 /**
  * Reads the raw entry names of a directory.
@@ -74,17 +82,6 @@ const filterNames = (names: string[], input: Input): string[] => {
 };
 
 /**
- * Completes one directory entry with its symlink target.
- *
- * @param entry - Entry without its link target.
- * @returns Entry with its symlink target.
- */
-const entryFor = async (entry: Entry): Promise<Entry> => {
-  const link: string | undefined = await symlinkTarget(entry);
-  return { ...entry, ...(link === undefined ? {} : { link }) };
-};
-
-/**
  * Stat every name in bounded sequence, skipping vanished entries.
  *
  * @param full - Directory path.
@@ -97,7 +94,7 @@ const entryStats = async (full: string, names: string[]): Promise<Entry[]> => {
     const target: string = path.join(full, name);
     let stats: FileStats;
     try { stats = await fs.lstat(target); } catch { continue; }
-    entries.push(await entryFor({ name, full: target, stats }));
+    entries.push(await withLink({ name, full: target, stats }));
   }
   return entries;
 };
@@ -193,7 +190,7 @@ const recursiveLines = async (view: ListingView, dir: ListingDir, depth: number)
   for (const entry of dir.entries) {
     if (!isRecursible(entry)) continue;
     lines.push("", `${dir.requested === "." ? entry.name : `${dir.requested}/${entry.name}`}:`);
-    lines.push(...await collect(view, { requested: path.join(dir.requested, entry.name), full: entry.full, stats: entry.stats, depth: depth + 1 }));
+    lines.push(...await collect({ view, path: { requested: path.join(dir.requested, entry.name), full: entry.full, stats: entry.stats, depth: depth + 1 } }));
   }
   return lines;
 };
@@ -217,14 +214,12 @@ const directoryLines = async ({ ctx, input }: ListingView, path: ListingPath): P
 /**
  * Renders one requested path as listing lines.
  *
- * @param view - Run context and tool input.
- * @param path - Requested path, resolved path, stats and depth.
+ * @param job - Run context, tool input, and the requested path.
  * @returns Listing lines.
  */
-const collect = async (view: ListingView, path: ListingPath): Promise<string[]> => {
-  if (path.stats.isDirectory() && view.input.directory !== true) return await directoryLines(view, path);
-  const link: string | undefined = await symlinkTarget(path);
-  return [await formatEntry({ name: path.requested, full: path.full, stats: path.stats, ...(link === undefined ? {} : { link }) }, view.input)];
+const collect = async (job: { view: ListingView; path: ListingPath }): Promise<string[]> => {
+  if (job.path.stats.isDirectory() && job.view.input.directory !== true) return await directoryLines(job.view, job.path);
+  return [await formatEntry(await withLink({ name: job.path.requested, full: job.path.full, stats: job.path.stats }), job.view.input)];
 };
 
 /**
@@ -326,20 +321,21 @@ const displayName = (entry: Entry, input: Input): string => {
 /**
  * Lists every requested path with ls output semantics.
  *
- * @param ctx - Run context.
- * @param input - Parsed ls input.
+ * @param request - Run context and parsed ls input.
  * @returns The ls result.
  */
-const runLs = async (ctx: RunContext, input: Input): Promise<ToolResult> => {
+async function listRequest({ ctx, input }: { ctx: RunContext; input: Input }): Promise<ToolResult> {
   const paths: string[] = pathsFrom(input) ?? ["."];
   const blocks: string[] = [];
   for (const requested of paths) {
     const target: ResolvedTarget = await ctx.sandbox.resolveExisting(requested, { allowRoot: true });
     await ctx.permission.assert([{ target, boundary: target.full }]);
     const stats: Stats | BigIntStats = await ctx.sandbox.lstat(target.full, requested);
-    blocks.push((await collect({ ctx, input }, { requested, full: target.full, stats, depth: 0 })).join("\n"));
+    blocks.push((await collect({ view: { ctx, input }, path: { requested, full: target.full, stats, depth: 0 } })).join("\n"));
   }
   return textResult(blocks.filter((block: string): boolean => block.length > 0).join("\n\n"), { paths });
-};
+}
 
-export const lsTool: ToolSpec<Input> = { schema: Schema, name: "ls", mutates: false, description: "List files and directories with Linux `ls` semantics (`-a`, `-A`, `-l`, `-h`, `-R`, `-d`, `-i`, `-F`, `-t`, `-S`, `-r`, `-1`, `-s`, `-n`, `-g`, `-o`, `-p`, `-Q`, `-v`, `-X`, `--time-style`, `--hide`, `--ignore`, `--group-directories-first`).", pipeable: false, run: runLs };
+const LS_DESCRIPTION = "List files and directories with Linux `ls` semantics (`-a`, `-A`, `-l`, `-h`, `-R`, `-d`, `-i`, `-F`, `-t`, `-S`, `-r`, `-1`, `-s`, `-n`, `-g`, `-o`, `-p`, `-Q`, `-v`, `-X`, `--time-style`, `--hide`, `--ignore`, `--group-directories-first`).";
+
+export const lsTool: ToolSpec<Input> = { schema: Schema, name: "ls", mutates: false, description: LS_DESCRIPTION, pipeable: false, run: (ctx: RunContext, input: Input): Promise<ToolResult> => listRequest({ ctx, input }) };
