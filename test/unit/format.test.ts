@@ -1,90 +1,81 @@
 import { describe, expect, it } from "vitest";
 import { Type } from "@sinclair/typebox";
 import { FsError, errorMessage, errnoCode, fromErrno, isMissing } from "../../src/core/errors.js";
-import { humanSize, isBinary, parseSize, renderError, renderResult, splitLines } from "../../src/core/format.js";
+import { humanSize, isBinary, parseSize, renderError, renderResult, splitLines, type RenderedResult } from "../../src/core/format.js";
 import { parseSchema } from "../../src/core/schema.js";
 
 const BINARY: Buffer = Buffer.from([1, 0, 2]);
 
-describe("format helpers", () : void => {
-  it("detects binary content", () : void => {
-    expect(isBinary(Buffer.from("hello"))).toBe(false);
-    expect(isBinary(BINARY)).toBe(true);
-  });
+const ERRNO_CODES: string = "ENOENT:not-found ENOTDIR:not-found EACCES:access EPERM:access EEXIST:exists ENOTEMPTY:not-empty EXDEV:cross-device EISDIR:not-file EIO:io";
 
-  it("renders text, empty, binary and stderr results", () : void => {
-    expect(renderResult({ stdout: Buffer.alloc(0) })).toEqual({ content: "", metadata: { ok: true, exitCode: 0 } });
+const schema: TObject<{ name: TString }> = Type.Object({ name: Type.String() }, { additionalProperties: false });
+
+type Row = readonly [string, () => void];
+
+const FORMAT_ROWS: readonly Row[] = [
+  ["detects binary content", () : void => { expect([isBinary(Buffer.from("hello")), isBinary(BINARY)]).toEqual([false, true]); }],
+  ["renders text, empty, binary and stderr results", () : void => {
+    const empty: RenderedResult = renderResult({ stdout: Buffer.alloc(0) });
     const text: RenderedResult = renderResult({ stdout: Buffer.from("hello\n"), stderr: "warn" });
-    expect(text.content).toContain("hello");
-    expect(text.content).toContain("[stderr]\nwarn");
+    const bare: RenderedResult = renderResult({ stdout: Buffer.from("hello"), stderr: "warn" });
+    expect(empty).toEqual({ content: "", metadata: { ok: true, exitCode: 0 } });
+    expect([text.content.includes("hello"), text.content.includes("[stderr]\nwarn"), bare.content.includes("hello\n[stderr]\nwarn")]).toEqual([true, true, true]);
     expect(text.metadata).toMatchObject({ ok: true, exitCode: 0, stderr: "warn" });
-    const noNewline: RenderedResult = renderResult({ stdout: Buffer.from("hello"), stderr: "warn" });
-    expect(noNewline.content).toContain("hello\n[stderr]\nwarn");
     expect(renderResult({ stdout: BINARY }).metadata.encoding).toBe("base64");
     const full: RenderedResult = renderResult({ stdout: Buffer.from("abcdef") });
-    expect(full.content).toBe("abcdef");
-    expect(full.metadata.bytes).toBe(6);
+    expect([full.content, full.metadata.bytes]).toEqual(["abcdef", 6]);
     const failed: RenderedResult = renderResult({ stdout: Buffer.from("x"), exitCode: 1 });
     expect(failed.metadata).toMatchObject({ ok: false, exitCode: 1 });
-  });
-
-  it("renders errors", () : void => {
+  }],
+  ["renders errors", () : void => {
     const blocked: RenderedResult = renderError(new FsError("no", "outside"), true);
-    expect(blocked.content).toBe("BLOCKED: no");
-    expect(blocked.metadata).toMatchObject({ blocked: true, code: "outside" });
     const failed: RenderedResult = renderError(new FsError("bad", "io"), false);
-    expect(failed.content).toBe("ERROR: bad");
-  });
-
-  it("formats and parses sizes", () : void => {
-    expect(humanSize(0)).toBe("0");
-    expect(humanSize(1024)).toBe("1.0K");
-    expect(humanSize(10 * 1024)).toBe("10K");
-    expect(humanSize(-1024)).toBe("-1.0K");
-    expect(parseSize("10")).toBe(10);
-    expect(parseSize("1K")).toBe(1024);
-    expect(parseSize("1.5M")).toBe(1572864);
-    expect(parseSize("-2G")).toBe(-2147483648);
+    expect([blocked.content, failed.content]).toEqual(["BLOCKED: no", "ERROR: bad"]);
+    expect(blocked.metadata).toMatchObject({ blocked: true, code: "outside" });
+  }],
+  ["formats and parses sizes", () : void => {
+    expect([humanSize(0), humanSize(1024), humanSize(10 * 1024), humanSize(-1024)]).toEqual(["0", "1.0K", "10K", "-1.0K"]);
+    expect([parseSize("10"), parseSize("1K"), parseSize("1.5M"), parseSize("-2G")]).toEqual([10, 1024, 1572864, -2147483648]);
     for (const input of ["", "nope"]) expect(() : number => parseSize(input)).toThrow(FsError);
-  });
+  }],
+  ["splits lines", () : void => {
+    expect([splitLines(""), splitLines("a\nb\n"), splitLines("a\nb")]).toEqual([[], ["a", "b"], ["a", "b"]]);
+  }],
+];
 
-  it("splits lines", () : void => {
-    expect(splitLines("")).toEqual([]);
-    expect(splitLines("a\nb\n")).toEqual(["a", "b"]);
-    expect(splitLines("a\nb")).toEqual(["a", "b"]);
-  });
-});
-
-describe("error helpers", () : void => {
-  it("reads errno codes and messages", () : void => {
+const ERROR_ROWS: Row[] = [
+  ["reads errno codes and messages", () : void => {
     const errno: Error & { code: string } = Object.assign(new Error("nope"), { code: "ENOENT" });
-    expect(errnoCode(errno)).toBe("ENOENT");
-    expect(errnoCode(null)).toBeUndefined();
-    expect(errnoCode({})).toBeUndefined();
-    expect(errorMessage(errno)).toBe("nope");
-    expect(errorMessage("x")).toBe("x");
-    expect(isMissing(errno)).toBe(true);
-  });
+    expect([errnoCode(errno), errnoCode(null), errnoCode({})]).toEqual(["ENOENT", undefined, undefined]);
+    expect([errorMessage(errno), errorMessage("x"), isMissing(errno)]).toEqual(["nope", "x", true]);
+  }],
+  ["maps errno failures", () : void => {
+    for (const entry of ERRNO_CODES.split(" ")) {
+      const [errno, code] = entry.split(":");
+      expect(fromErrno(Object.assign(new Error(errno), { code: errno })).code).toBe(code);
+    }
+  }],
+];
 
-  it("maps errno failures", () : void => {
-    const cases: readonly (readonly [string, string])[] = [
-      ["ENOENT", "not-found"], ["ENOTDIR", "not-found"], ["EACCES", "access"], ["EPERM", "access"],
-      ["EEXIST", "exists"], ["ENOTEMPTY", "not-empty"], ["EXDEV", "cross-device"], ["EISDIR", "not-file"], ["EIO", "io"],
-    ];
-    for (const [errno, code] of cases) expect(fromErrno(Object.assign(new Error(errno), { code: errno })).code).toBe(code);
-  });
-});
-
-describe("schema parsing", () : void => {
-  const schema: TObject<{ name: TString }> = Type.Object({ name: Type.String() }, { additionalProperties: false });
-
-  it("accepts valid input", () : void => {
-    expect(parseSchema(schema, { name: "x" })).toEqual({ name: "x" });
-  });
-
-  it("rejects invalid input with a useful label", () : void => {
-    expect(() : unknown => parseSchema(schema, { name: 1 }, "tool input")).toThrow(/Invalid tool input/);
+const SCHEMA_ROWS: readonly (readonly [string, () => void])[] = [
+  ["accepts valid input", () : void => { expect(parseSchema(schema, { name: "x" })).toEqual({ name: "x" }); }],
+  ["rejects invalid input with a useful label", () : void => {
+    /**
+     * Parses an invalid name.
+     *
+     * @returns The parse result.
+     */
+    const bad: () => unknown = () : unknown => parseSchema(schema, { name: 1 }, "tool input");
+    expect(bad).toThrow(/Invalid tool input/);
     expect(() : unknown => parseSchema(schema, {}, "tool input")).toThrow(FsError);
     expect(() : unknown => parseSchema(schema, { name: "x", extra: true }, "tool input")).toThrow(/Unexpected property/);
-  });
-});
+  }],
+];
+
+const SUITES: readonly (readonly [string, readonly Row[]])[] = [
+  ["format helpers", FORMAT_ROWS],
+  ["error helpers", ERROR_ROWS],
+  ["schema parsing", SCHEMA_ROWS],
+];
+
+SUITES.forEach(([title, rows]) : void => describe(title, () : void => rows.forEach(([name, body]) : void => { it(name, body); })));
