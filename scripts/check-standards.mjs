@@ -6,6 +6,7 @@ import ts from "typescript";
 
 const repoRoot = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const sourceRoots = ["src", "test"].map((name) => path.join(repoRoot, name));
+const sourceFiles = [path.join(repoRoot, "vitest.config.ts")];
 const configPath = path.join(repoRoot, "scripts", "standards.config.json");
 const reportOnly = process.argv.includes("--report");
 const ioLimit = Math.max(1, os.availableParallelism());
@@ -1086,6 +1087,7 @@ async function main() {
   const rawConfig = JSON.parse(await readFile(configPath, "utf8"));
   const config = validateConfig(rawConfig);
   const files = await collectTypeScriptFiles(sourceRoots);
+  files.push(...sourceFiles);
   assertSourceFiles(files);
   const entries = await readTypeScriptFiles(files);
   const { problems, metrics } = analyzeEntries(entries, config);

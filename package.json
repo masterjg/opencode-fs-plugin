@@ -35,7 +35,7 @@
     "code:test": "vitest run --coverage",
     "code:dead": "knip",
     "code:docstrings": "eslint src --no-warn-ignored && node scripts/check-jsdoc-types.mjs",
-    "code:dry": "jscpd src test",
+    "code:dry": "jscpd src test vitest.config.ts",
     "code:lint": "eslint .",
     "code:refurb": "eslint src test eslint.config.js eslint.refurb.config.js vitest.config.ts --config eslint.refurb.config.js",
     "code:standards": "node scripts/check-standards.mjs",
