@@ -17,5 +17,4 @@ export default defineConfig({
     "*.config.js",
     "*.config.ts",
   ],
-  ignoreExportsUsedInFile: false,
 });
