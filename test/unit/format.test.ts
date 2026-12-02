@@ -1,58 +1,31 @@
 import { describe, expect, it } from "vitest";
 import { Type } from "@sinclair/typebox";
 import { FsError, errorMessage, errnoCode, fromErrno, isMissing } from "../../src/core/errors.js";
-import {
-  humanSize,
-  isBinary,
-  parseSize,
-  renderError,
-  renderResult,
-  splitLines,
-} from "../../src/core/format.js";
+import { humanSize, isBinary, parseSize, renderError, renderResult, splitLines } from "../../src/core/format.js";
 import { parseSchema } from "../../src/core/schema.js";
+
+const BINARY: Buffer = Buffer.from([1, 0, 2]);
 
 describe("format helpers", () : void => {
   it("detects binary content", () : void => {
     expect(isBinary(Buffer.from("hello"))).toBe(false);
-    expect(isBinary(Buffer.from([
-      1,
-      0,
-      2,
-    ]))).toBe(true);
+    expect(isBinary(BINARY)).toBe(true);
   });
 
   it("renders text, empty, binary and stderr results", () : void => {
-    expect(renderResult({ stdout: Buffer.alloc(0) })).toEqual({
-      content: "",
-      metadata: { ok: true, exitCode: 0 },
-    });
-
+    expect(renderResult({ stdout: Buffer.alloc(0) })).toEqual({ content: "", metadata: { ok: true, exitCode: 0 } });
     const text: RenderedResult = renderResult({ stdout: Buffer.from("hello\n"), stderr: "warn" });
     expect(text.content).toContain("hello");
     expect(text.content).toContain("[stderr]\nwarn");
-    expect(text.metadata).toMatchObject({
-      ok: true,
-      exitCode: 0,
-      stderr: "warn",
-    });
-
-    const textWithoutNewline: RenderedResult = renderResult({ stdout: Buffer.from("hello"), stderr: "warn" });
-    expect(textWithoutNewline.content).toContain("hello\n[stderr]\nwarn");
-
-    const binary: RenderedResult = renderResult({ stdout: Buffer.from([
-      1,
-      0,
-      2,
-    ]) });
-    expect(binary.metadata.encoding).toBe("base64");
-
+    expect(text.metadata).toMatchObject({ ok: true, exitCode: 0, stderr: "warn" });
+    const noNewline: RenderedResult = renderResult({ stdout: Buffer.from("hello"), stderr: "warn" });
+    expect(noNewline.content).toContain("hello\n[stderr]\nwarn");
+    expect(renderResult({ stdout: BINARY }).metadata.encoding).toBe("base64");
     const full: RenderedResult = renderResult({ stdout: Buffer.from("abcdef") });
     expect(full.content).toBe("abcdef");
     expect(full.metadata.bytes).toBe(6);
-
     const failed: RenderedResult = renderResult({ stdout: Buffer.from("x"), exitCode: 1 });
-    expect(failed.metadata.ok).toBe(false);
-    expect(failed.metadata.exitCode).toBe(1);
+    expect(failed.metadata).toMatchObject({ ok: false, exitCode: 1 });
   });
 
   it("renders errors", () : void => {
@@ -72,8 +45,7 @@ describe("format helpers", () : void => {
     expect(parseSize("1K")).toBe(1024);
     expect(parseSize("1.5M")).toBe(1572864);
     expect(parseSize("-2G")).toBe(-2147483648);
-    expect(() : number => parseSize("")).toThrow(FsError);
-    expect(() : number => parseSize("nope")).toThrow(FsError);
+    for (const input of ["", "nope"]) expect(() : number => parseSize(input)).toThrow(FsError);
   });
 
   it("splits lines", () : void => {
@@ -85,7 +57,7 @@ describe("format helpers", () : void => {
 
 describe("error helpers", () : void => {
   it("reads errno codes and messages", () : void => {
-    const errno: Error & { code: string; } = Object.assign(new Error("nope"), { code: "ENOENT" });
+    const errno: Error & { code: string } = Object.assign(new Error("nope"), { code: "ENOENT" });
     expect(errnoCode(errno)).toBe("ENOENT");
     expect(errnoCode(null)).toBeUndefined();
     expect(errnoCode({})).toBeUndefined();
@@ -95,49 +67,24 @@ describe("error helpers", () : void => {
   });
 
   it("maps errno failures", () : void => {
-    const cases: [string, string][] = [
-      ["ENOENT", "not-found"],
-      ["ENOTDIR", "not-found"],
-      ["EACCES", "access"],
-      ["EPERM", "access"],
-      ["EPERM", "access"],
-      ["EEXIST", "exists"],
-      ["ENOTEMPTY", "not-empty"],
-      ["EXDEV", "cross-device"],
-      ["EISDIR", "not-file"],
-      ["EIO", "io"],
+    const cases: readonly (readonly [string, string])[] = [
+      ["ENOENT", "not-found"], ["ENOTDIR", "not-found"], ["EACCES", "access"], ["EPERM", "access"],
+      ["EEXIST", "exists"], ["ENOTEMPTY", "not-empty"], ["EXDEV", "cross-device"], ["EISDIR", "not-file"], ["EIO", "io"],
     ];
-    for (const [errno, code] of cases) {
-      expect(fromErrno(Object.assign(new Error(errno), { code: errno })).code).toBe(code);
-    }
+    for (const [errno, code] of cases) expect(fromErrno(Object.assign(new Error(errno), { code: errno })).code).toBe(code);
   });
 });
 
 describe("schema parsing", () : void => {
-  const schema: TObject<{ name: TString; }> = Type.Object({ name: Type.String() }, { additionalProperties: false });
+  const schema: TObject<{ name: TString }> = Type.Object({ name: Type.String() }, { additionalProperties: false });
 
   it("accepts valid input", () : void => {
     expect(parseSchema(schema, { name: "x" })).toEqual({ name: "x" });
   });
 
   it("rejects invalid input with a useful label", () : void => {
-    expect(() : unknown => parseSchema(
-      schema,
-      { name: 1 },
-      "tool input",
-    ),
-    ).toThrow(/Invalid tool input/);
-    expect(() : unknown => parseSchema(
-      schema,
-      {},
-      "tool input",
-    ),
-    ).toThrow(FsError);
-    expect(() : unknown => parseSchema(
-      schema,
-      { name: "x", extra: true },
-      "tool input",
-    ),
-    ).toThrow(/Unexpected property/);
+    expect(() : unknown => parseSchema(schema, { name: 1 }, "tool input")).toThrow(/Invalid tool input/);
+    expect(() : unknown => parseSchema(schema, {}, "tool input")).toThrow(FsError);
+    expect(() : unknown => parseSchema(schema, { name: "x", extra: true }, "tool input")).toThrow(/Unexpected property/);
   });
 });
