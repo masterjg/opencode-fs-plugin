@@ -104,16 +104,13 @@ vi.mock("node:net", async () : Promise<{ createServer: (onConnection: (socket: F
     }
 
     /**
-     * Registers a one-time error listener.
+     * Registers a one-time error listener, as a bound alias of on().
      *
-     * @param event -
-     * @param listener -
-     * @returns
+     * @param event - Event name.
+     * @param listener - Error listener.
+     * @returns This server.
      */
-    once(event: string, listener: (error: Error) => void): this {
-      if (event === "error") this.errorListeners.push(listener);
-      return this;
-    }
+    readonly once: (event: string, listener: (error: Error) => void) => this = (event: string, listener: (error: Error) => void) : this => this.on(event, listener);
 
     /**
      * Ignores listener removal.
@@ -184,23 +181,17 @@ aroundEach(async (runTest: () => Promise<void>) : Promise<void> => {
 });
 
 /**
- * Returns the current test's fake relay state.
+ * Network assertion that allows every resource.
  *
- * @returns
+ * @returns Nothing.
  */
-function state(): FakeState {
-  return (getRuntime() as RelayStartRuntime).startState;
-}
+const noopAssertNetwork: (resource: string) => Promise<void> = async () : Promise<void> => { return; };
 
 describe("relay control start error", () : void => {
   it("rejects and removes its directory when listen emits an asynchronous error", async () : Promise<void> => {
-    const baseDir: string = await makeRoot("relay-start-error-");
-    runtimeRoots().push(baseDir);
-    const server: RelayControlServer = new RelayControlServer({
-      runId: 1n,
-      assertNetwork: async () : Promise<void> => { return; },
-      baseDir,
-    });
+    state().listenError = new Error("listen failed");
+    const baseDir: string = await freshRoot();
+    const server: RelayControlServer = new RelayControlServer({ runId: 1n, assertNetwork: noopAssertNetwork, baseDir });
 
     await expect(server.start()).rejects.toMatchObject({
       code: "io",
@@ -214,17 +205,13 @@ describe("relay control start error", () : void => {
     await server.close();
   });
 
+  const requestTimeoutMs: number = 60_000;
+
   it("ends an accepted session and cleans up when the socket chmod fails", async () : Promise<void> => {
-    const baseDir: string = await makeRoot("relay-start-error-");
-    runtimeRoots().push(baseDir);
     state().acceptOnListen = true;
     state().failSocketChmod = true;
-    const server: RelayControlServer = new RelayControlServer({
-      runId: 1n,
-      assertNetwork: async () : Promise<void> => { return; },
-      requestTimeoutMs: 60_000,
-      baseDir,
-    });
+    const baseDir: string = await freshRoot();
+    const server: RelayControlServer = new RelayControlServer({ runId: 1n, assertNetwork: noopAssertNetwork, baseDir, requestTimeoutMs });
 
     const base: Runtime = getRuntime();
     const faultFs: typeof fs = new Proxy(base.fs, {
@@ -254,3 +241,19 @@ describe("relay control start error", () : void => {
     expect(await fs.readdir(baseDir)).toEqual([]);
   });
 });
+
+/**
+ * Returns the current test's fake relay state.
+ *
+ * @returns
+ */
+function state(): FakeState {
+  return (getRuntime() as RelayStartRuntime).startState;
+}
+
+/**
+ * Creates a temporary root that the runtime removes after the test.
+ *
+ * @returns The temporary directory.
+ */
+async function freshRoot(): Promise<string> { const baseDir: string = await makeRoot("relay-start-error-"); runtimeRoots().push(baseDir); return baseDir; }
