@@ -6,21 +6,12 @@ import type { EnvFileSource } from "../src/core/env-file.js";
 import { PermissionGate, type PermissionAssertInput } from "../src/core/permissions.js";
 import { withRuntime, type Runtime } from "../src/core/runtime.js";
 import { parseSchema } from "../src/core/schema.js";
+import { isSubpath, pathExists } from "../src/core/fsutil.js";
+
+export { pathExists };
 import { Sandbox } from "../src/core/sandbox.js";
 import type { RunContext, ToolResult, ToolSpec } from "../src/core/types.js";
 import { runtimeRoots } from "./setup-runtime.js";
-
-/**
- * Returns whether `child` is `parent` or lives below it.
- *
- * @param child -
- * @param parent -
- * @returns
- */
-function isInside(child: string, parent: string): boolean {
-  const relative: string = path.relative(parent, child);
-  return relative === "" || (!relative.startsWith("..") && !path.isAbsolute(relative));
-}
 
 /**
  * Reports whether a path resolves to the running Node binary.
@@ -82,7 +73,7 @@ function commandPathsFor(root: string, configured: readonly string[] | undefined
   if (!grantNode) return declared;
   return [
     ...declared,
-    ...NODE_COMMAND_PATHS.filter((prefix: string) : boolean => !isInside(prefix, root)),
+    ...NODE_COMMAND_PATHS.filter((prefix: string) : boolean => !isSubpath(root, prefix)),
   ];
 }
 
@@ -185,6 +176,36 @@ function runDefaults(options: RunSpecOptions): RunDefaults {
 }
 
 /**
+ * Parses input and builds a recording permission gate for one run.
+ *
+ * @param spec - Tool under test.
+ * @param raw - Raw tool input.
+ * @param sandbox - Target sandbox.
+ * @param deny - Optional request rejection predicate.
+ * @returns Parsed input, request log and gate factory.
+ */
+export function prepareRun<I>(
+  spec: ToolSpec<I>,
+  raw: unknown,
+  sandbox: Sandbox,
+  deny?: (request: PermissionAssertInput) => boolean,
+): { input: I; requests: PermissionAssertInput[]; gateFor: (action: string) => PermissionGate } {
+  const input: I = parseSchema<I>(spec.schema, raw, `${spec.name} input`);
+  const requests: PermissionAssertInput[] = [];
+  /**
+   * Records requests and rejects denied ones.
+   *
+   * @param request - Permission request.
+   * @returns Resolves when allowed.
+   */
+  const assertPermission: (request: PermissionAssertInput) => Promise<void> = async (request: PermissionAssertInput): Promise<void> => {
+    requests.push(request);
+    if (deny?.(request) === true) throw new Error("permission denied by test");
+  };
+  return { input, requests, gateFor: (action: string): PermissionGate => permissionGate(sandbox, action, assertPermission) };
+}
+
+/**
  * Builds a permission gate bound to one sandbox.
  *
  * @param sandbox - Target sandbox.
@@ -220,23 +241,13 @@ export async function runSpec<I>(
   sandbox: Sandbox,
   options: RunSpecOptions = {},
 ): Promise<RunSpecResult<I>> {
-  const input: I = parseSchema<I>(
-    spec.schema,
+  const { input, requests, gateFor }: { input: I; requests: PermissionAssertInput[]; gateFor: (action: string) => PermissionGate } = prepareRun(
+    spec,
     rawInput,
-    `${spec.name} input`,
+    sandbox,
+    (request: PermissionAssertInput) : boolean => denied(options, request.action, request.resources),
   );
-  const requests: PermissionAssertInput[] = [];
-  /**
-   * Records requests and rejects denied ones.
-   *
-   * @param request - Permission request.
-   * @returns Resolves when allowed.
-   */
-  const assertPermission: (request: PermissionAssertInput) => Promise<void> = async (request: PermissionAssertInput): Promise<void> => {
-    requests.push(request);
-    if (denied(options, request.action, request.resources)) throw new Error("permission denied by test");
-  };
-  const gate: PermissionGate = permissionGate(sandbox, `fs_${spec.name}`, assertPermission);
+  const gate: PermissionGate = gateFor(`fs_${spec.name}`);
   const commandPaths: readonly string[] = commandPathsFor(
     sandbox.root,
     options.commandPaths,
@@ -246,7 +257,7 @@ export async function runSpec<I>(
   const context: RunContext = {
     sandbox,
     permission: gate,
-    permissionFor: (action: string) : PermissionGate => permissionGate(sandbox, action, assertPermission),
+    permissionFor: gateFor,
     concurrency: defaults.concurrency,
     signal: defaults.signal,
     tmpdir: defaults.tmpdir,
@@ -290,21 +301,6 @@ function denied(options: RunSpecOptions, action: string, resources: readonly str
   if (action !== "fs_command" || options.allowCommands === undefined) return false;
   const allowed: readonly string[] = options.allowCommands;
   return resources.some((resource: string) : boolean => !allowed.includes(resource));
-}
-
-/**
- * Reports whether a path exists without following symlinks.
- *
- * @param target -
- * @returns
- */
-export async function pathExists(target: string): Promise<boolean> {
-  try {
-    await fs.lstat(target);
-    return true;
-  } catch {
-    return false;
-  }
 }
 
 export interface FakeEditor {

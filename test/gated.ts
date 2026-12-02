@@ -1,9 +1,8 @@
-import { type PermissionAssertInput } from "../src/core/permissions.js";
+import type { PermissionAssertInput, PermissionGate } from "../src/core/permissions.js";
 import { getRuntime } from "../src/core/runtime.js";
-import { parseSchema } from "../src/core/schema.js";
 import type { Sandbox } from "../src/core/sandbox.js";
 import type { ToolResult, ToolSpec } from "../src/core/types.js";
-import { permissionGate } from "./helpers.js";
+import { prepareRun } from "./helpers.js";
 
 /** One gated tool run with its recorded permission requests. */
 export interface GatedRun {
@@ -29,24 +28,13 @@ export async function runGated<I>(
   deny?: (request: PermissionAssertInput) => boolean,
   options: { signal?: AbortSignal } = {},
 ): Promise<GatedRun> {
-  const input: I = parseSchema<I>(spec.schema, raw, `${spec.name} input`);
-  const requests: PermissionAssertInput[] = [];
-  /**
-   * Records requests and rejects matching ones.
-   *
-   * @param request - Permission request.
-   * @returns Resolves when allowed.
-   */
-  const assertPermission: (request: PermissionAssertInput) => Promise<void> = async (request: PermissionAssertInput): Promise<void> => {
-    requests.push(request);
-    if (deny?.(request) === true) throw new Error("permission denied by test");
-  };
+  const { input, requests, gateFor }: { input: I; requests: PermissionAssertInput[]; gateFor: (action: string) => PermissionGate } = prepareRun(spec, raw, sandbox, deny);
   try {
     const result: ToolResult = await spec.run(
       {
         sandbox,
-        permission: permissionGate(sandbox, `fs_${spec.name}`, assertPermission),
-        permissionFor: (action: string) => permissionGate(sandbox, action, assertPermission),
+        permission: gateFor(`fs_${spec.name}`),
+        permissionFor: gateFor,
         concurrency: 4,
         signal: options.signal ?? new AbortController().signal,
         tmpdir: getRuntime().tmpdir(),
