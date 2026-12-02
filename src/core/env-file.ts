@@ -42,9 +42,9 @@ export interface EnvFileReader {
  * pseudo-file that reports a zero size, cannot make the read unbounded. One
  * extra byte distinguishes "exactly at the cap" from "over it".
  *
- * @param handle -
- * @param maxBytes -
- * @param label -
+ * @param handle - Reader positioned at the start of the file.
+ * @param maxBytes - Largest allowed configured size.
+ * @param label - File name used in the cap error.
  * @returns
  */
 export async function readEnvFileBytes(
@@ -71,10 +71,12 @@ export async function readEnvFileBytes(
 }
 
 /**
- * @param label -
- * @param line -
- * @param detail -
- * @returns
+ * Builds a line-numbered invalid-value error without echoing the input.
+ *
+ * @param label - Source name prefixed to the message.
+ * @param line - Offending line position.
+ * @param detail - Non-sensitive reason text.
+ * @returns The error to throw.
  */
 function invalidLine(label: string, line: number, detail: string): FsError {
   return new FsError(`${label}: line ${String(line)}: ${detail}`, "invalid");
@@ -82,90 +84,68 @@ function invalidLine(label: string, line: number, detail: string): FsError {
 
 /** A quoted value may be followed only by whitespace and an optional comment.
  *
- * @param label -
- * @param line -
- * @param tail -
+ * @param at - Source label and line of the quoted value.
+ * @param tail - Characters after the closing quote.
+ * @returns Nothing; throws on non-comment trailing text.
  */
-function assertTrailing(label: string, line: number, tail: string): void {
+const assertTrailing = (at: { readonly label: string; readonly line: number }, tail: string): void => {
   const rest: string = tail.trimStart();
-  if (rest.length > 0 && !rest.startsWith("#")) {
-    throw invalidLine(
-      label,
-      line,
-      "unexpected characters after a quoted value.",
-    );
-  }
-}
+  if (rest.length > 0 && !rest.startsWith("#")) throw invalidLine(at.label, at.line, "unexpected characters after a quoted value.");
+};
 
 /**
- * @param label -
- * @param line -
- * @param raw -
- * @returns
+ * Reads a single-quoted value up to the next single quote.
+ *
+ * @param label - Name of the configured source.
+ * @param line - Line holding the single-quoted value.
+ * @param raw - Value text beginning with the opening quote.
+ * @returns The unquoted value.
  */
 function parseSingleQuoted(label: string, line: number, raw: string): string {
   const close: number = raw.indexOf("'", 1);
-  if (close < 0) throw invalidLine(
-    label,
-    line,
-    "unterminated single-quoted value.",
-  );
-  assertTrailing(
-    label,
-    line,
-    raw.slice(close + 1),
-  );
+  if (close < 0) throw invalidLine(label, line, "unterminated single-quoted value.");
+  assertTrailing({ label, line }, raw.slice(close + 1));
   return raw.slice(1, close);
 }
 
 /**
- * @param label -
- * @param line -
- * @param raw -
- * @returns
+ * Reads a double-quoted value, applying the supported escape sequences.
+ *
+ * @param label - Description shown when decoding fails.
+ * @param line - Position of the double-quoted line.
+ * @param raw - Value text beginning with the opening quote.
+ * @returns The unescaped value.
  */
-function parseDoubleQuoted(label: string, line: number, raw: string): string {
+const parseDoubleQuoted = (label: string, line: number, raw: string): string => {
+  let rest: string = raw.slice(1);
   let value: string = "";
-  for (let index: number = 1; index < raw.length; index++) {
-    const char: string = raw.charAt(index);
+  while (rest.length > 0) {
+    const char: string = rest.charAt(0);
     if (char === '"') {
-      assertTrailing(
-        label,
-        line,
-        raw.slice(index + 1),
-      );
+      assertTrailing({ label, line }, rest.slice(1));
       return value;
     }
     if (char !== "\\") {
       value += char;
+      rest = rest.slice(1);
       continue;
     }
-    const escape: string | undefined = raw[index + 1];
-    const mapped: string | undefined = escape === undefined ? undefined : DOUBLE_QUOTE_ESCAPES[escape];
+    const escape: string = rest.charAt(1);
+    const mapped: string | undefined = escape === "" ? undefined : DOUBLE_QUOTE_ESCAPES[escape];
     // The escape itself is never echoed: it may be part of a secret value.
-    if (mapped === undefined) {
-      throw invalidLine(
-        label,
-        line,
-        "unsupported escape sequence in a double-quoted value.",
-      );
-    }
+    if (mapped === undefined) throw invalidLine(label, line, "unsupported escape sequence in a double-quoted value.");
     value += mapped;
-    index++;
+    rest = rest.slice(2);
   }
-  throw invalidLine(
-    label,
-    line,
-    "unterminated double-quoted value.",
-  );
-}
+  throw invalidLine(label, line, "unterminated double-quoted value.");
+};
 
 /**
  * An unquoted value ends at `#` when the `#` starts the value or follows
  * whitespace; otherwise `#` is literal. Surrounding whitespace is trimmed.
  *
- * @param raw -
- * @returns
+ * @param raw - Unquoted value text.
+ * @returns The trimmed value before any comment.
  */
 function parseUnquoted(raw: string): string {
   let end: number = raw.length;
@@ -180,32 +160,26 @@ function parseUnquoted(raw: string): string {
 }
 
 /**
- * @param label -
- * @param line -
- * @param raw -
- * @returns
+ * Dispatches a value to its single-quoted, double-quoted, or bare parser.
+ *
+ * @param label - Origin identifier for errors.
+ * @param line - Source line offset of this value.
+ * @param raw - Value text after the equals sign.
+ * @returns The parsed value.
  */
 function parseValue(label: string, line: number, raw: string): string {
-  if (raw.startsWith("'")) return parseSingleQuoted(
-    label,
-    line,
-    raw,
-  );
-  if (raw.startsWith('"')) return parseDoubleQuoted(
-    label,
-    line,
-    raw,
-  );
+  if (raw.startsWith("'")) return parseSingleQuoted(label, line, raw);
+  if (raw.startsWith('"')) return parseDoubleQuoted(label, line, raw);
   return parseUnquoted(raw);
 }
 
 /**
  * Removes an optional leading `export` keyword from a `.env` line.
  *
- * @param body -
- * @param label -
- * @param line -
- * @returns
+ * @param body - Trimmed line body.
+ * @param label - Configuration file description.
+ * @param line - One-based line index for errors.
+ * @returns The body without an `export` prefix.
  */
 function stripExport(body: string, label: string, line: number): string {
   // Accept the common `export KEY=VALUE` form; it is still plain text, not a
@@ -214,13 +188,7 @@ function stripExport(body: string, label: string, line: number): string {
     return body;
   }
   const rest: string = body.slice(6).trimStart();
-  if (rest.length === 0 || rest.startsWith("#")) {
-    throw invalidLine(
-      label,
-      line,
-      "expected KEY=VALUE after export.",
-    );
-  }
+  if (rest.length === 0 || rest.startsWith("#")) throw invalidLine(label, line, "expected KEY=VALUE after export.");
   return rest;
 }
 
@@ -229,45 +197,21 @@ function stripExport(body: string, label: string, line: number): string {
  * Malformed input fails with a line number but never echoes the line, the
  * key when invalid, or the value: a configured file may hold credentials.
  *
- * @param label -
- * @param line -
- * @param text -
- * @returns
+ * @param label - Label used by the shared env validator.
+ * @param line - Physical line being parsed.
+ * @param text - Untrimmed source line.
+ * @returns The key/value pair, or undefined for a blank or comment line.
  */
 function parseLine(label: string, line: number, text: string): [string, string] | undefined {
   const trimmed: string = text.trimStart();
   if (trimmed.length === 0 || trimmed.startsWith("#")) return undefined;
-  const body: string = stripExport(
-    trimmed,
-    label,
-    line,
-  );
+  const body: string = stripExport(trimmed, label, line);
   const equals: number = body.indexOf("=");
-  if (equals < 0) throw invalidLine(
-    label,
-    line,
-    "expected KEY=VALUE.",
-  );
+  if (equals < 0) throw invalidLine(label, line, "expected KEY=VALUE.");
   const name: string = body.slice(0, equals).trim();
-  if (!ENV_NAME.test(name)) {
-    throw invalidLine(
-      label,
-      line,
-      "invalid environment variable name.",
-    );
-  }
-  const value: string = parseValue(
-    label,
-    line,
-    body.slice(equals + 1).trimStart(),
-  );
-  if (value.includes("\0")) {
-    throw invalidLine(
-      label,
-      line,
-      `${name} must not contain NUL bytes.`,
-    );
-  }
+  if (!ENV_NAME.test(name)) throw invalidLine(label, line, "invalid environment variable name.");
+  const value: string = parseValue(label, line, body.slice(equals + 1).trimStart());
+  if (value.includes("\0")) throw invalidLine(label, line, `${name} must not contain NUL bytes.`);
   return [name, value];
 }
 
@@ -278,20 +222,16 @@ function parseLine(label: string, line: number, text: string): [string, string] 
  * applies the same name/value rules as `commandEnvVars`, including refusing
  * `PATH` and `TMPDIR`.
  *
- * @param text -
- * @param label -
- * @returns
+ * @param text - Whole `.env` file text.
+ * @param label - Name of the file being parsed.
+ * @returns The validated environment entries.
  */
 export function parseEnvFile(text: string, label: string): Record<string, string> {
   const entries: Map<string, string> = new Map<string, string>();
   const indexed: Iterable<[number, string]> = text.split("\n").entries();
   for (const [index, raw] of indexed) {
     const line: string = raw.endsWith("\r") ? raw.slice(0, -1) : raw;
-    const parsed: [string, string] | undefined = parseLine(
-      label,
-      index + 1,
-      line,
-    );
+    const parsed: [string, string] | undefined = parseLine(label, index + 1, line);
     if (parsed !== undefined) entries.set(parsed[0], parsed[1]);
   }
   return resolveCommandEnvVars(Object.fromEntries(entries), label);
@@ -300,26 +240,15 @@ export function parseEnvFile(text: string, label: string): Record<string, string
 /**
  * Validate an opened env file and decode its bounded content as UTF-8.
  *
- * @param handle -
- * @param label -
- * @returns
+ * @param handle - Open env-file handle.
+ * @param label - Display name for decode errors.
+ * @returns The decoded file text.
  */
 async function readEnvText(handle: FileHandle, label: string): Promise<string> {
   const stats: Stats = await handle.stat();
-  if (!stats.isFile()) {
-    throw new FsError(`${label}: env file is not a regular file.`, "not-file");
-  }
-  if (stats.size > MAX_ENV_FILE_BYTES) {
-    throw new FsError(
-      `${label}: env file exceeds ${String(MAX_ENV_FILE_BYTES)} bytes.`,
-      "invalid",
-    );
-  }
-  const data: Buffer = await readEnvFileBytes(
-    handle,
-    MAX_ENV_FILE_BYTES,
-    label,
-  );
+  if (!stats.isFile()) throw new FsError(`${label}: env file is not a regular file.`, "not-file");
+  if (stats.size > MAX_ENV_FILE_BYTES) throw new FsError(`${label}: env file exceeds ${String(MAX_ENV_FILE_BYTES)} bytes.`, "invalid");
+  const data: Buffer = await readEnvFileBytes(handle, MAX_ENV_FILE_BYTES, label);
   try {
     // Fatal decoding rejects arbitrary binary instead of silently replacing
     // bytes, and the decoder drops a leading UTF-8 BOM.
@@ -340,36 +269,21 @@ async function readEnvText(handle: FileHandle, label: string): Promise<string> {
  * adds no read rule for it to the procage policy. This host-side read is not
  * bounded by the command timeout and is not cancelled by an abort.
  *
- * @param file -
- * @param label -
- * @returns
+ * @param file - Configured env-file path.
+ * @param label - Source name for open and parse failures.
+ * @returns The parsed environment entries.
  */
 export async function loadEnvFile(file: string, label: string): Promise<Record<string, string>> {
-  let real: string;
-  try {
-    real = await fs.realpath(file);
-  } catch (error: unknown) {
-    if (isMissing(error)) {
-      throw new FsError(`${label}: env file not found.`, "not-found");
-    }
+  const real: string = await fs.realpath(file).catch((error: unknown): never => {
+    if (isMissing(error)) throw new FsError(`${label}: env file not found.`, "not-found");
     throw new FsError(`${label}: cannot resolve env file: ${errorMessage(error)}`, "access");
-  }
-
-  let handle: FileHandle;
-  try {
-    handle = await fs.open(
-      real,
-      fsConstants.O_RDONLY | fsConstants.O_NOFOLLOW | fsConstants.O_NONBLOCK,
-    );
-  } catch (error: unknown) {
+  });
+  const handle: FileHandle = await fs.open(real, fsConstants.O_RDONLY | fsConstants.O_NOFOLLOW | fsConstants.O_NONBLOCK).catch((error: unknown): never => {
     // The path resolved a moment ago, so this is a concurrent unlink/rename;
     // it cannot be produced deterministically.
-    if (isMissing(error)) {
-      throw new FsError(`${label}: env file disappeared while opening.`, "not-found");
-    }
+    if (isMissing(error)) throw new FsError(`${label}: env file disappeared while opening.`, "not-found");
     throw new FsError(`${label}: cannot open env file: ${errorMessage(error)}`, "access");
-  }
-
+  });
   try {
     return parseEnvFile(await readEnvText(handle, label), label);
   } finally {
@@ -388,10 +302,10 @@ type EnvFileResult =
  * file failed first, and each label keeps the original option index. An abort
  * stops scheduling new reads.
  *
- * @param files -
- * @param concurrency -
- * @param signal -
- * @returns
+ * @param files - Configured sources in merge order.
+ * @param concurrency - Maximum simultaneous reads.
+ * @param signal - Optional cancellation for pending reads.
+ * @returns The merged entries, or the first configured error.
  */
 export async function loadEnvFiles(
   files: readonly EnvFileSource[],

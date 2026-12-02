@@ -2,20 +2,8 @@ import { FsError } from "./errors.js";
 
 /** Default umask for symbolic mode evaluation. */
 const DEFAULT_UMASK: number = 0o022;
-
-const WHO: { readonly u: 448; readonly g: 56; readonly o: 7; readonly a: 511; } = {
-  u: 0o700,
-  g: 0o070,
-  o: 0o007,
-  a: 0o777,
-} as const;
-
-const PERM: { readonly r: 292; readonly w: 146; readonly x: 73; readonly X: 73; } = {
-  r: 0o444,
-  w: 0o222,
-  x: 0o111,
-  X: 0o111,
-} as const;
+const WHO: { readonly u: 448; readonly g: 56; readonly o: 7; readonly a: 511; } = { u: 0o700, g: 0o070, o: 0o007, a: 0o777 } as const;
+const PERM: { readonly r: 292; readonly w: 146; readonly x: 73; readonly X: 73; } = { r: 0o444, w: 0o222, x: 0o111, X: 0o111 } as const;
 
 /**
  * Builds the permission mask for the `who` part of a symbolic clause.
@@ -68,67 +56,38 @@ function stickyBit(who: string): number {
 /**
  * Maps one permission character to its bits.
  *
- * @param ch -
- * @param who -
- * @param whoMask -
- * @param current -
- * @param isDirectory -
- * @param mode -
- * @returns
+ * @param ch - One permission character from the clause.
+ * @param who - Clause `who` letters.
+ * @param whoMask - Permission mask for those letters.
+ * @param current - Mode accumulated so far.
+ * @param isDirectory - Whether `X` applies unconditionally.
+ * @param mode - Original mode text for the error.
+ * @returns The bits contributed by this character.
  */
-function permissionCharBits(
-  ch: string,
-  who: string,
-  whoMask: number,
-  current: number,
-  isDirectory: boolean,
-  mode: string,
-): number {
-  if (ch === "X") {
-    return executeBit(
-      whoMask,
-      current,
-      isDirectory,
-    );
-  }
+function permissionCharBits(ch: string, who: string, whoMask: number, current: number, isDirectory: boolean, mode: string): number {
+  if (ch === "X") return executeBit(whoMask, current, isDirectory);
   if (ch === "s") return setidBits(who);
   if (ch === "t") return stickyBit(who);
   if (ch in PERM) return PERM[ch as keyof typeof PERM] & whoMask;
   throw new FsError(`Invalid mode: ${mode}`, "invalid");
 }
 
+/** Inputs for one symbolic permission clause. */
+interface ClauseBits {
+  permissions: string; who: string; whoMask: number; current: number; isDirectory: boolean; mode: string;
+}
+
 /**
  * Maps a permission string to its bits.
  *
- * @param permissions -
- * @param who -
- * @param whoMask -
- * @param current -
- * @param isDirectory -
- * @param mode -
- * @returns
+ * @param clause - Clause letters, masks, and current mode.
+ * @returns The combined permission bits.
  */
-function permissionBits(
-  permissions: string,
-  who: string,
-  whoMask: number,
-  current: number,
-  isDirectory: boolean,
-  mode: string,
-): number {
+const permissionBits = ({ permissions, who, whoMask, current, isDirectory, mode }: ClauseBits): number => {
   let bits: number = 0;
-  for (const ch of permissions) {
-    bits |= permissionCharBits(
-      ch,
-      who,
-      whoMask,
-      current,
-      isDirectory,
-      mode,
-    );
-  }
+  for (const ch of permissions) bits |= permissionCharBits(ch, who, whoMask, current, isDirectory, mode);
   return bits;
-}
+};
 
 /**
  * Applies one clause operator to the accumulated mode.
@@ -169,14 +128,7 @@ function applyClause(
   const permissions: string = String(match[3]);
   if (permissions.length === 0 && op !== "=") return result;
   const whoMask: number = whoMaskFor(who, umask);
-  const bits: number = permissionBits(
-    permissions,
-    who,
-    whoMask,
-    result,
-    isDirectory,
-    mode,
-  );
+  const bits: number = permissionBits({ permissions, who, whoMask, current: result, isDirectory, mode });
   return applyOperator(
     result,
     op,
@@ -228,22 +180,7 @@ export function parseMode(
  * @returns
  */
 export function formatMode(mode: number): string {
-  return `${fileType(mode)}${triplet(
-    mode,
-    6,
-    0o4000,
-    "s",
-  )}${triplet(
-    mode,
-    3,
-    0o2000,
-    "s",
-  )}${triplet(
-    mode,
-    0,
-    0o1000,
-    "t",
-  )}`;
+  return `${fileType(mode)}${triplet(mode, 6, 0o4000, "s")}${triplet(mode, 3, 0o2000, "s")}${triplet(mode, 0, 0o1000, "t")}`;
 }
 
 /**
@@ -272,25 +209,14 @@ function triplet(mode: number, shift: number, special: number, specialChar: stri
   }`;
 }
 
+const TYPE_CHARS: Readonly<Record<number, string>> = { 0o040000: "d", 0o120000: "l", 0o010000: "p", 0o140000: "s", 0o060000: "b", 0o020000: "c" };
+
 /**
- * @param mode -
- * @returns
+ * Maps the file-type bits to the `ls -l` style character.
+ *
+ * @param mode - Mode bits.
+ * @returns The type character, or `-` for a regular file.
  */
 function fileType(mode: number): string {
-  switch (mode & 0o170000) {
-    case 0o040000:
-      return "d";
-    case 0o120000:
-      return "l";
-    case 0o010000:
-      return "p";
-    case 0o140000:
-      return "s";
-    case 0o060000:
-      return "b";
-    case 0o020000:
-      return "c";
-    default:
-      return "-";
-  }
+  return TYPE_CHARS[mode & 0o170000] ?? "-";
 }

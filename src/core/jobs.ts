@@ -7,19 +7,12 @@ import type { RenderedResult } from "./format.js";
 type JobState = "running" | "completed" | "failed" | "cancelled";
 
 export interface JobStatus {
-  readonly id: string;
-  readonly tool: string;
-  readonly state: JobState;
-  readonly startedAt: number;
-  readonly finishedAt?: number;
-  readonly error?: string;
-  readonly statusPath: string;
+  readonly id: string; readonly tool: string; readonly state: JobState; readonly startedAt: number;
+  readonly finishedAt?: number; readonly error?: string; readonly statusPath: string;
 }
 
 export interface JobWait {
-  readonly status: JobStatus;
-  readonly timedOut: boolean;
-  readonly result?: RenderedResult;
+  readonly status: JobStatus; readonly timedOut: boolean; readonly result?: RenderedResult;
 }
 
 export interface JobManagerOptions {
@@ -75,23 +68,15 @@ const LOCAL_OWNER: string = "local";
  */
 function snapshot(job: JobRecord): JobStatus {
   return {
-    id: job.id,
-    tool: job.tool,
-    state: job.state,
-    startedAt: job.startedAt,
-    ...(job.finishedAt === undefined ? {} : { finishedAt: job.finishedAt }),
-    ...(job.error === undefined ? {} : { error: job.error }),
-    statusPath: job.statusPath,
+    id: job.id, tool: job.tool, state: job.state, startedAt: job.startedAt, statusPath: job.statusPath,
+    ...(job.finishedAt === undefined ? {} : { finishedAt: job.finishedAt }), ...(job.error === undefined ? {} : { error: job.error }),
   };
 }
 
 /** Limits and clock a `JobManager` runs with. */
 interface JobLimits {
-  readonly limit: number;
-  readonly ttlMs: number;
-  readonly retainedLimit: number;
-  readonly maxResultBytes: number;
-  readonly now: () => number;
+  readonly limit: number; readonly ttlMs: number; readonly retainedLimit: number;
+  readonly maxResultBytes: number; readonly now: () => number;
 }
 
 /**
@@ -100,12 +85,7 @@ interface JobLimits {
  * @returns
  */
 function defaultJobDir(): string {
-  return path.join(
-    getRuntime().tmpdir(),
-    "opencode",
-    "fs-jobs",
-    String(process.pid),
-  );
+  return path.join(getRuntime().tmpdir(), "opencode", "fs-jobs", String(process.pid));
 }
 
 /**
@@ -114,15 +94,7 @@ function defaultJobDir(): string {
  * @param options -
  * @returns
  */
-function resolveJobLimits(options: JobManagerOptions): JobLimits {
-  return {
-    limit: options.limit ?? DEFAULT_LIMIT,
-    ttlMs: options.ttlMs ?? DEFAULT_TTL_MS,
-    retainedLimit: options.retainedLimit ?? DEFAULT_MAX_RETAINED_JOBS,
-    maxResultBytes: options.maxResultBytes ?? DEFAULT_MAX_RESULT_BYTES,
-    now: options.now ?? Date.now,
-  };
-}
+const resolveJobLimits = (options: JobManagerOptions): JobLimits => ({ limit: options.limit ?? DEFAULT_LIMIT, ttlMs: options.ttlMs ?? DEFAULT_TTL_MS, retainedLimit: options.retainedLimit ?? DEFAULT_MAX_RETAINED_JOBS, maxResultBytes: options.maxResultBytes ?? DEFAULT_MAX_RESULT_BYTES, now: options.now ?? Date.now });
 
 /**
  * Rejects a job directory component that is a symlink or not a directory.
@@ -153,11 +125,8 @@ async function checkComponent(current: string): Promise<boolean> {
 export class JobManager {
   private readonly jobs: Map<string, JobRecord> = new Map<string, JobRecord>();
   private readonly dir: string;
-  private readonly limit: number;
-  private readonly ttlMs: number;
-  private readonly retainedLimit: number;
-  private readonly maxResultBytes: number;
-  private readonly now: () => number;
+  private readonly limit: number; private readonly ttlMs: number; private readonly retainedLimit: number;
+  private readonly maxResultBytes: number; private readonly now: () => number;
   /** Serializes admission so concurrent starts cannot overrun either cap. */
   private admission: Promise<void> = Promise.resolve();
 
@@ -168,11 +137,19 @@ export class JobManager {
   constructor(options: JobManagerOptions = {}) {
     const limits: JobLimits = resolveJobLimits(options);
     this.dir = options.dir ?? defaultJobDir();
-    this.limit = limits.limit;
-    this.ttlMs = limits.ttlMs;
-    this.retainedLimit = limits.retainedLimit;
-    this.maxResultBytes = limits.maxResultBytes;
-    this.now = limits.now;
+    this.limit = limits.limit; this.ttlMs = limits.ttlMs; this.retainedLimit = limits.retainedLimit;
+    this.maxResultBytes = limits.maxResultBytes; this.now = limits.now;
+  }
+
+  /**
+   * Builds a wait result for a job.
+   *
+   * @param job - Job record.
+   * @param timedOut - Whether the wait timed out.
+   * @returns The wait outcome with the rendered result when present.
+   */
+  private waitResult(job: JobRecord, timedOut: boolean): JobWait {
+    return { status: snapshot(job), timedOut, ...(job.result ? { result: job.result } : {}) };
   }
 
   /**
@@ -235,11 +212,7 @@ export class JobManager {
       // State flips before the final status write in `execute`; await the
       // completion promise so a caller never observes a stale "running" file.
       await job.done;
-      return {
-        status: snapshot(job),
-        timedOut: false,
-        ...(job.result ? { result: job.result } : {}),
-      };
+      return this.waitResult(job, false);
     }
     await new Promise<void>((resolve: (value: void | PromiseLike<void>) => void) : void => {
       const timer: NodeJS.Timeout = setTimeout(resolve, timeoutMs);
@@ -248,12 +221,7 @@ export class JobManager {
         resolve();
       });
     });
-    const status: JobStatus = snapshot(job);
-    return {
-      status,
-      timedOut: status.state === "running",
-      ...(job.result ? { result: job.result } : {}),
-    };
+    return this.waitResult(job, snapshot(job).state === "running");
   }
 
   /**
@@ -440,12 +408,8 @@ export class JobManager {
     // Keep sensitive runtime data (raw errors, absolute status path) out of the
     // on-disk file; the owner still gets the rich snapshot from fs.job.
     const payload: { hasResult?: boolean; finishedAt?: number; id: string; tool: string; state: JobState; startedAt: number; } = {
-      id: job.id,
-      tool: job.tool,
-      state: job.state,
-      startedAt: job.startedAt,
-      ...(job.finishedAt === undefined ? {} : { finishedAt: job.finishedAt }),
-      ...(job.result ? { hasResult: true } : {}),
+      id: job.id, tool: job.tool, state: job.state, startedAt: job.startedAt,
+      ...(job.finishedAt === undefined ? {} : { finishedAt: job.finishedAt }), ...(job.result ? { hasResult: true } : {}),
     };
     await fs.writeFile(
       temp,

@@ -43,26 +43,14 @@ import type { RunContext } from "../core/types.js";
 import type { PermissionGate } from "../core/permissions.js";
 import type { ResolvedTarget } from "../core/sandbox.js";
 
-const Stage: TObject<{ tool: TString; args: TOptional<TRecord<TString, TUnknown>>; }> = Type.Object(
-  {
-    tool: Type.String({ minLength: 1, description: "Pipe stage tool name, e.g. cat, grep, sort." }),
-    args: Type.Optional(Type.Record(Type.String(), Type.Unknown())),
-  },
-  { additionalProperties: false },
-);
+const Stage: TObject<{ tool: TString; args: TOptional<TRecord<TString, TUnknown>>; }> = Type.Object({ tool: Type.String({ minLength: 1, description: "Pipe stage tool name, e.g. cat, grep, sort." }), args: Type.Optional(Type.Record(Type.String(), Type.Unknown())) }, { additionalProperties: false });
 
-const Schema: TObject<{ stages: TArray<TObject<{ tool: TString; args: TOptional<TRecord<TString, TUnknown>>; }>>; input: TOptional<TString>; output: TOptional<TString>; append: TOptional<TBoolean>; }> = Type.Object(
-  {
-    stages: Type.Array(Stage, { minItems: 1, maxItems: 50 }),
-    input: Type.Optional(Type.String({ description: "Initial stdin text when the first stage reads from stdin." })),
-    output: Type.Optional(Type.String({ description: "Write final stdout to this file, like `> file`." })),
-    append: Type.Optional(Type.Boolean({ description: "Append to output instead of overwriting, like `>> file`." })),
-  },
-  { additionalProperties: false },
-);
-
-type Input = Static<typeof Schema>;
+const Schema: TObject<{ stages: TArray<TObject<{ tool: TString; args: TOptional<TRecord<TString, TUnknown>>; }>>; input: TOptional<TString>; output: TOptional<TString>; append: TOptional<TBoolean>; }> = Type.Object({ stages: Type.Array(Stage, { minItems: 1, maxItems: 50 }), input: Type.Optional(Type.String({ description: "Initial stdin text when the first stage reads from stdin." })), output: Type.Optional(Type.String({ description: "Write final stdout to this file, like `> file`." })), append: Type.Optional(Type.Boolean({ description: "Append to output instead of overwriting, like `>> file`." })) }, { additionalProperties: false });
 type AnyTool = ToolSpec<never>;
+
+interface StageSummary { tool: string; bytesIn: number; bytesOut: number; exitCode: number; }
+
+interface StageOutcome { stdout: Buffer; summary: StageSummary; }
 
 const REGISTRY: ReadonlyMap<string, AnyTool> = new Map(
   [
@@ -98,116 +86,58 @@ const REGISTRY: ReadonlyMap<string, AnyTool> = new Map(
   ].map((tool: ToolSpec<{ paths?: string[]; decode?: boolean; wrap?: number; ignoreGarbage?: boolean; }> | ToolSpec<{ number?: boolean; paths?: string[]; path?: string; numberNonBlank?: boolean; squeezeBlank?: boolean; showEnds?: boolean; showTabs?: boolean; showNonPrinting?: boolean; }> | ToolSpec<{ timeoutMs?: number; args?: string[]; cwd?: string; stdin?: string; envVars?: Record<string, unknown>; command: string; }> | ToolSpec<{ directory?: string; input?: string; paths?: string[]; members?: string[]; member?: string; verbose?: boolean; archive: string; mode: "list" | "create" | "extract"; }> | ToolSpec<{ output?: string; checksum?: string; timeoutMs?: number; method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE" | "HEAD"; headers?: Record<string, string>; body?: string; json?: unknown; maxBytes?: number; failOnError?: boolean; followRedirects?: boolean; maxRedirects?: number; url: string; }> | ToolSpec<{ paths?: string[]; outputDelimiter?: string; bytes?: string; fields?: string; characters?: string; delimiter?: string; complement?: boolean; onlyDelimited?: boolean; }> | ToolSpec<{ input?: string; output?: string; status?: boolean; blockSize?: number; count?: number; skip?: number; seek?: number; }> | ToolSpec<{ paths?: string[]; width?: number; spaces?: boolean; }> | ToolSpec<{ fixed?: boolean; recursive?: boolean; paths?: string[]; path?: string; count?: boolean; ignoreCase?: boolean; exclude?: string[]; context?: number; include?: string[]; invert?: boolean; lineNumbers?: boolean; withFilename?: boolean; noFilename?: boolean; filesWithMatches?: boolean; filesWithoutMatch?: boolean; onlyMatching?: boolean; word?: boolean; line?: boolean; extended?: boolean; before?: number; after?: number; maxCount?: number; limit?: number; noMessages?: boolean; pattern: string; }> | ToolSpec<{ force?: boolean; paths?: string[]; stdout?: boolean; keep?: boolean; level?: number; }> | ToolSpec<{ force?: boolean; paths?: string[]; stdout?: boolean; keep?: boolean; suffix?: string; }> | ToolSpec<{ paths?: string[]; path?: string; algorithm?: "sha256" | "md5" | "sha1" | "sha512"; files?: string[]; tag?: boolean; }> | ToolSpec<{ paths?: string[]; verbose?: boolean; lines?: number; bytes?: number; skip?: number; quiet?: boolean; }> | ToolSpec<{ paths?: string[]; all?: boolean; width?: number; start?: number; separator?: string; }> | ToolSpec<{ length?: number; paths?: string[]; width?: number; offset?: number; }> | ToolSpec<{ paths?: string[]; delimiters?: string; serial?: boolean; }> | ToolSpec<{ paths?: string[]; path?: string; quiet?: boolean; script?: string; expression?: string; expressions?: string[]; inPlace?: boolean; extendedRegexp?: boolean; }> | ToolSpec<{ paths?: string[]; headCount?: number; zeroTerminated?: boolean; }> | ToolSpec<{ reverse?: boolean; keys?: string[]; paths?: string[]; ignoreCase?: boolean; separator?: string; zeroTerminated?: boolean; numeric?: boolean; generalNumeric?: boolean; humanNumeric?: boolean; version?: boolean; unique?: boolean; dictionary?: boolean; ignoreNonPrinting?: boolean; ignoreLeadingBlanks?: boolean; stable?: boolean; check?: boolean; checkQuiet?: boolean; field?: number; }> | ToolSpec<{ minLength?: number; paths?: string[]; }> | ToolSpec<{ timeoutMs?: number; paths?: string[]; verbose?: boolean; lines?: number; maxBytes?: number; bytes?: number; follow?: boolean; quiet?: boolean; fromStart?: boolean; intervalMs?: number; }> | ToolSpec<{ directory?: string; input?: string; paths?: string[]; member?: string; verbose?: boolean; exclude?: string[]; gzip?: boolean; stripComponents?: number; archive: string; mode: "list" | "create" | "extract"; }> | ToolSpec<{ content?: string; paths?: string[]; path?: string; append?: boolean; }> | ToolSpec<{ paths?: string[]; complement?: boolean; delete?: boolean; set2?: string; squeeze?: boolean; set1: string; }> | ToolSpec<{ paths?: string[]; count?: boolean; ignoreCase?: boolean; repeated?: boolean; uniqueOnly?: boolean; skipFields?: number; skipChars?: number; }> | ToolSpec<{ paths?: string[]; lines?: boolean; bytes?: boolean; words?: boolean; chars?: boolean; maxLineLength?: boolean; }> | ToolSpec<{ input?: string; paths?: string[]; member?: string; level?: number; archive: string; }>) : [string, ToolSpec<{ paths?: string[]; decode?: boolean; wrap?: number; ignoreGarbage?: boolean; }> | ToolSpec<{ number?: boolean; paths?: string[]; path?: string; numberNonBlank?: boolean; squeezeBlank?: boolean; showEnds?: boolean; showTabs?: boolean; showNonPrinting?: boolean; }> | ToolSpec<{ timeoutMs?: number; args?: string[]; cwd?: string; stdin?: string; envVars?: Record<string, unknown>; command: string; }> | ToolSpec<{ directory?: string; input?: string; paths?: string[]; members?: string[]; member?: string; verbose?: boolean; archive: string; mode: "list" | "create" | "extract"; }> | ToolSpec<{ output?: string; checksum?: string; timeoutMs?: number; method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE" | "HEAD"; headers?: Record<string, string>; body?: string; json?: unknown; maxBytes?: number; failOnError?: boolean; followRedirects?: boolean; maxRedirects?: number; url: string; }> | ToolSpec<{ paths?: string[]; outputDelimiter?: string; bytes?: string; fields?: string; characters?: string; delimiter?: string; complement?: boolean; onlyDelimited?: boolean; }> | ToolSpec<{ input?: string; output?: string; status?: boolean; blockSize?: number; count?: number; skip?: number; seek?: number; }> | ToolSpec<{ paths?: string[]; width?: number; spaces?: boolean; }> | ToolSpec<{ fixed?: boolean; recursive?: boolean; paths?: string[]; path?: string; count?: boolean; ignoreCase?: boolean; exclude?: string[]; context?: number; include?: string[]; invert?: boolean; lineNumbers?: boolean; withFilename?: boolean; noFilename?: boolean; filesWithMatches?: boolean; filesWithoutMatch?: boolean; onlyMatching?: boolean; word?: boolean; line?: boolean; extended?: boolean; before?: number; after?: number; maxCount?: number; limit?: number; noMessages?: boolean; pattern: string; }> | ToolSpec<{ force?: boolean; paths?: string[]; stdout?: boolean; keep?: boolean; level?: number; }> | ToolSpec<{ force?: boolean; paths?: string[]; stdout?: boolean; keep?: boolean; suffix?: string; }> | ToolSpec<{ paths?: string[]; path?: string; algorithm?: "sha256" | "md5" | "sha1" | "sha512"; files?: string[]; tag?: boolean; }> | ToolSpec<{ paths?: string[]; verbose?: boolean; lines?: number; bytes?: number; skip?: number; quiet?: boolean; }> | ToolSpec<{ paths?: string[]; all?: boolean; width?: number; start?: number; separator?: string; }> | ToolSpec<{ length?: number; paths?: string[]; width?: number; offset?: number; }> | ToolSpec<{ paths?: string[]; delimiters?: string; serial?: boolean; }> | ToolSpec<{ paths?: string[]; path?: string; quiet?: boolean; script?: string; expression?: string; expressions?: string[]; inPlace?: boolean; extendedRegexp?: boolean; }> | ToolSpec<{ paths?: string[]; headCount?: number; zeroTerminated?: boolean; }> | ToolSpec<{ reverse?: boolean; keys?: string[]; paths?: string[]; ignoreCase?: boolean; separator?: string; zeroTerminated?: boolean; numeric?: boolean; generalNumeric?: boolean; humanNumeric?: boolean; version?: boolean; unique?: boolean; dictionary?: boolean; ignoreNonPrinting?: boolean; ignoreLeadingBlanks?: boolean; stable?: boolean; check?: boolean; checkQuiet?: boolean; field?: number; }> | ToolSpec<{ minLength?: number; paths?: string[]; }> | ToolSpec<{ timeoutMs?: number; paths?: string[]; verbose?: boolean; lines?: number; maxBytes?: number; bytes?: number; follow?: boolean; quiet?: boolean; fromStart?: boolean; intervalMs?: number; }> | ToolSpec<{ directory?: string; input?: string; paths?: string[]; member?: string; verbose?: boolean; exclude?: string[]; gzip?: boolean; stripComponents?: number; archive: string; mode: "list" | "create" | "extract"; }> | ToolSpec<{ content?: string; paths?: string[]; path?: string; append?: boolean; }> | ToolSpec<{ paths?: string[]; complement?: boolean; delete?: boolean; set2?: string; squeeze?: boolean; set1: string; }> | ToolSpec<{ paths?: string[]; count?: boolean; ignoreCase?: boolean; repeated?: boolean; uniqueOnly?: boolean; skipFields?: number; skipChars?: number; }> | ToolSpec<{ paths?: string[]; lines?: boolean; bytes?: boolean; words?: boolean; chars?: boolean; maxLineLength?: boolean; }> | ToolSpec<{ input?: string; paths?: string[]; member?: string; level?: number; archive: string; }>] => [tool.name, tool]),
 );
 
-export const pipeTool: ToolSpec<Input> = {
-  name: "pipe",
-  description:
-    "Compose fs tools into a Linux-style pipeline. Stages run sequentially; stdin/stdout are buffers; " +
-    "only pipeable tools are allowed. `output` and `append` act as a final tee.",
-  schema: Schema,
-  pipeable: false,
-  mutates: true,
+export const pipeTool: ToolSpec<Static<typeof Schema>> = {
+  schema: Schema, name: "pipe",
+  description: "Compose fs tools into a Linux-style pipeline. Stages run sequentially; stdin/stdout are buffers; " + "only pipeable tools are allowed. `output` and `append` act as a final tee.",
+  pipeable: false, mutates: true,
   async run(ctx: RunContext, input: { input?: string; output?: string; append?: boolean; stages: { args?: Record<string, unknown>; tool: string; }[]; }): Promise<ToolResult> {
     let data: Buffer | undefined = input.input === undefined ? undefined : Buffer.from(input.input, "utf8");
     const stages: StageSummary[] = [];
     for (const raw of input.stages) {
-      const stage: Static<typeof Stage> = raw;
-      const outcome: StageOutcome = await runStage(
-        ctx,
-        stage,
-        data,
-      );
+      const outcome: StageOutcome = await runStage(ctx, raw, data);
       stages.push(outcome.summary);
       data = outcome.stdout;
     }
-
     // A stage always yields a Buffer; a non-Buffer result is normalized to an
     // empty Buffer so the pipeline still reports an empty output.
     assert(data !== undefined);
     const stdout: Buffer = data;
-    if (input.output !== undefined) {
-      await writeFinal(
-        ctx,
-        input.output,
-        stdout,
-        input.append === true,
-      );
-    }
-
+    if (input.output !== undefined) await writeFinal(ctx, input.output, stdout, input.append === true);
     return textResult(stdout.toString("utf8"), { stages, output: input.output ?? null });
   },
 };
 
-interface StageSummary {
-  tool: string;
-  bytesIn: number;
-  bytesOut: number;
-  exitCode: number;
-}
-
-interface StageOutcome {
-  stdout: Buffer;
-  summary: StageSummary;
-}
-
 /**
  * Run one pipe stage and report its outcome.
  *
- * @param ctx - Run context.
- * @param stage - Stage definition.
- * @param data - Input bytes of this stage.
- * @returns Stage stdout and summary.
+ * @param ctx - Shared run context for the stage.
+ * @param stage - Requested tool name and arguments.
+ * @param data - Bytes produced by the previous stage.
+ * @returns The stage's stdout and summary.
  */
-async function runStage(
-  ctx: RunContext,
-  stage: Static<typeof Stage>,
-  data: Buffer | undefined,
-): Promise<StageOutcome> {
+async function runStage(ctx: RunContext, stage: Static<typeof Stage>, data: Buffer | undefined): Promise<StageOutcome> {
   throwIfAborted(ctx.signal);
   const tool: AnyTool | undefined = REGISTRY.get(stage.tool);
-  if (tool === undefined) {
-    throw new FsError(`Unknown pipe stage: ${stage.tool}`, "unsupported");
-  }
-  const result: ToolResult = await runTool(
-    ctx,
-    stage,
-    tool,
-    data,
-  );
-  return stageOutcome(
-    stage.tool,
-    data,
-    result,
-  );
+  if (tool === undefined) throw new FsError(`Unknown pipe stage: ${stage.tool}`, "unsupported");
+  const result: ToolResult = await runTool(ctx, stage, tool, data);
+  return stageOutcome(stage.tool, data, result);
 }
 
 /**
  * Parse the stage arguments and run the tool.
  *
- * @param ctx - Run context.
- * @param stage - Stage definition.
- * @param tool - Stage tool.
- * @param data - Input bytes of this stage.
- * @returns Stage result.
+ * @param ctx - Context whose permission gate is replaced.
+ * @param stage - Raw stage fields from the pipe call.
+ * @param tool - Registered tool implementation.
+ * @param data - Piped stdin for this stage.
+ * @returns The tool's result.
  */
-async function runTool(
-  ctx: RunContext,
-  stage: Static<typeof Stage>,
-  tool: AnyTool,
-  data: Buffer | undefined,
-): Promise<ToolResult> {
-  const parsed: unknown = parseSchema(
-    tool.schema,
-    stage.args ?? {},
-    `${stage.tool} arguments`,
-  );
+const runTool = async (ctx: RunContext, stage: Static<typeof Stage>, tool: AnyTool, data: Buffer | undefined): Promise<ToolResult> => {
+  const parsed: unknown = parseSchema(tool.schema, stage.args ?? {}, `${stage.tool} arguments`);
   const gate: PermissionGate = ctx.permissionFor(`fs_${tool.name}`);
   const stdin: { stdin?: AsyncIterable<Buffer> } = data === undefined ? {} : { stdin: singleChunk(data) };
-  return await tool.run(
-    { ...ctx, permission: gate },
-    parsed as never,
-    { ...stdin, piped: true },
-  );
-}
+  return await tool.run({ ...ctx, permission: gate }, parsed as never, { ...stdin, piped: true });
+};
 
 /**
  * Summarize one completed stage.
@@ -219,40 +149,21 @@ async function runTool(
  */
 function stageOutcome(name: string, data: Buffer | undefined, result: ToolResult): StageOutcome {
   const stdout: Buffer = Buffer.isBuffer(result.stdout) ? result.stdout : Buffer.alloc(0);
-  return {
-    stdout,
-    summary: {
-      tool: name,
-      bytesIn: data?.length ?? 0,
-      bytesOut: stdout.length,
-      exitCode: result.exitCode ?? 0,
-    },
-  };
+  return { stdout, summary: { tool: name, bytesIn: data?.length ?? 0, bytesOut: stdout.length, exitCode: result.exitCode ?? 0 } };
 }
 
 /**
  * Write the pipeline result through the final tee.
  *
- * @param ctx - Run context.
- * @param output - Requested output path.
- * @param stdout - Final pipeline bytes.
- * @param append - Whether to append instead of overwriting.
- * @returns Resolves once the output is written.
+ * @param ctx - Context supplying the sandbox and output gate.
+ * @param output - Caller-supplied tee path.
+ * @param stdout - Complete pipeline output.
+ * @param append - True for `>>` semantics.
+ * @returns Resolves after the tee write.
  */
-async function writeFinal(
-  ctx: RunContext,
-  output: string,
-  stdout: Buffer,
-  append: boolean,
-): Promise<void> {
+const writeFinal = async (ctx: RunContext, output: string, stdout: Buffer, append: boolean): Promise<void> => {
   const target: ResolvedTarget = await resolveOutputTarget(ctx.sandbox, output);
   const gate: PermissionGate = ctx.permissionFor("fs_tee");
   await gate.assert([{ target, boundary: outputBoundary(target.full) }]);
-  await writeOutput(
-    target.full,
-    stdout,
-    append,
-    0o666,
-    ctx.signal,
-  );
-}
+  await writeOutput(target.full, stdout, append, 0o666, ctx.signal);
+};
