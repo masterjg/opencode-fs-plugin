@@ -37,7 +37,7 @@
     "code:dry": "jscpd src test vitest.config.ts knip.config.ts",
     "code:lint": "eslint .",
     "code:refurb": "eslint src test eslint.config.js eslint.refurb.config.js knip.config.ts vitest.config.ts --config eslint.refurb.config.js",
-    "code:security": "npm audit --omit=dev --audit-level=high",
+    "code:security": "npm audit --omit=dev --audit-level=info",
     "code:standards": "node scripts/check-standards.mjs",
     "code:types": "tsc --noEmit",
     "code:upgrade": "node scripts/check-upgrade.mjs"

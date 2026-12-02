@@ -125,9 +125,10 @@ npm run code:all
 with the 100% coverage thresholds.
 `code:build` is `npm pack --dry-run`, the truthful package check for a
 source-exporting TypeScript package. `code:security` is
-`npm audit --omit=dev --audit-level=high`, the production dependency audit;
-dev-only advisories are checked on demand. `code:dead` checks entry exports as
-well; mark intentional external entry points with the `@public` JSDoc tag.
+`npm audit --omit=dev --audit-level=info`, the production dependency audit at
+every severity; dev-only advisories are checked on demand. `code:dead` checks
+entry exports as well; mark intentional external entry points with the
+`@public` JSDoc tag.
 `code:refurb` runs the Unicorn modernization subset and fails on any violation.
 `code:upgrade` is a non-mutating fixable-only check over the same config: it
 fails when a source still has an auto-fixable modernization change without

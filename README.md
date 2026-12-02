@@ -885,7 +885,7 @@ Run `npm ci` once, then use the `code:*` gates:
 | `code:dry` | jscpd TypeScript duplication above the calibrated threshold |
 | `code:lint` | ESLint with typescript-eslint, Unicorn, Node, TSDoc/JSDoc, complexity and formatting rules |
 | `code:refurb` | The Unicorn modernization subset; fails on any nonconforming source |
-| `code:security` | Production dependency audit: `npm audit --omit=dev --audit-level=high` |
+| `code:security` | Production dependency audit at every severity: `npm audit --omit=dev --audit-level=info` |
 | `code:standards` | Explicit type annotations, file/directory budgets and module shape |
 | `code:test` | Vitest with the 100% statement, branch, function and line thresholds |
 | `code:types` | `tsc --noEmit` |
