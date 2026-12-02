@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
-import { fs } from "./runtime.js";
+import { fs, getRuntime } from "./runtime.js";
 import * as net from "node:net";
-import * as os from "node:os";
 import * as path from "node:path";
 import { FsError, errorMessage } from "./errors.js";
 import {
@@ -123,7 +122,7 @@ export class RelayControlServer {
       "handshakeTimeoutMs",
     );
     this.assertNetwork = options.assertNetwork;
-    this.baseDir = options.baseDir ?? os.tmpdir();
+    this.baseDir = options.baseDir ?? getRuntime().tmpdir();
   }
 
   /** Number of decisions currently awaiting a permission result.

@@ -2,7 +2,6 @@ import { Type, type TSchema } from "@sinclair/typebox";
 import { Plugin } from "@opencode/plugin";
 import type { ToolContext, ToolEditor } from "@opencode/plugin/promise/tool";
 import type { TBoolean, TInteger, TObject, TOptional, TString } from "@sinclair/typebox";
-import * as os from "node:os";
 import { FsError } from "./core/errors.js";
 import { renderError, renderResult, type RenderedResult } from "./core/format.js";
 import { JobManager } from "./core/jobs.js";
@@ -355,7 +354,7 @@ function registerSpecTool(editor: ToolEditor, spec: AnyTool, deps: RegistrationC
                 permissionFor,
                 concurrency: deps.concurrency,
                 signal,
-                tmpdir: os.tmpdir(),
+                tmpdir: getRuntime().tmpdir(),
                 commandPaths: deps.commandPaths,
                 commandEnvVars: deps.commandEnvVars,
                 commandEnvFiles: deps.commandEnvFiles,

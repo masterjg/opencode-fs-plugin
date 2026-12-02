@@ -1,9 +1,8 @@
 import type { FileHandle } from "node:fs/promises";
 import { Type, type Static } from "@sinclair/typebox";
 import type { TBoolean, TObject, TOptional, TString } from "@sinclair/typebox";
-import { fs } from "../core/runtime.js";
+import { fs, getRuntime } from "../core/runtime.js";
 import * as path from "node:path";
-import { randomBytes } from "node:crypto";
 import { FsError, errnoCode, fromErrno } from "../core/errors.js";
 import { textResult, type ToolSpec } from "../core/types.js";
 import type { RunContext, ToolResult } from "../core/types.js";
@@ -185,5 +184,5 @@ function assertComponent(value: string, label: string): void {
  * @returns
  */
 function randomToken(length: number): string {
-  return randomBytes(Math.ceil(length / 2)).toString("hex").slice(0, length);
+  return getRuntime().randomBytes(Math.ceil(length / 2)).toString("hex").slice(0, length);
 }

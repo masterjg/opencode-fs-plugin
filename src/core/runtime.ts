@@ -1,5 +1,7 @@
 import { AsyncLocalStorage } from "node:async_hooks";
+import { randomBytes as nodeRandomBytes } from "node:crypto";
 import * as fsPromises from "node:fs/promises";
+import * as os from "node:os";
 
 /**
  * Replaceable process dependencies used by the plugin and its tests.
@@ -11,6 +13,9 @@ export interface Runtime {
   readonly now: () => number;
   readonly setTimeout: (callback: () => void, ms?: number) => NodeJS.Timeout;
   readonly clearTimeout: (handle: NodeJS.Timeout | undefined) => void;
+  readonly randomBytes: (size: number) => Buffer;
+  readonly tmpdir: () => string;
+  readonly homedir: () => string;
 }
 
 const defaultRuntime: Runtime = {
@@ -22,6 +27,9 @@ const defaultRuntime: Runtime = {
   clearTimeout: (handle: NodeJS.Timeout | undefined): void => {
     globalThis.clearTimeout(handle);
   },
+  randomBytes: (size: number): Buffer => nodeRandomBytes(size),
+  tmpdir: (): string => os.tmpdir(),
+  homedir: (): string => os.homedir(),
 };
 
 const storage: AsyncLocalStorage<Runtime> = new AsyncLocalStorage<Runtime>();

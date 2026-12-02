@@ -1,7 +1,6 @@
 import { Type, type Static } from "@sinclair/typebox";
 import type { TArray, TBoolean, TObject, TOptional, TString } from "@sinclair/typebox";
 import { fs, getRuntime } from "../core/runtime.js";
-import * as os from "node:os";
 import * as path from "node:path";
 import { FsError, errnoCode, fromErrno } from "../core/errors.js";
 import { textResult, type ToolSpec } from "../core/types.js";
@@ -27,8 +26,9 @@ export const trashTool: ToolSpec<Input> = {
   pipeable: false,
   mutates: true,
   async run(ctx: RunContext, input: { force?: boolean; paths: string[]; }) : Promise<ToolResult> {
-    const dataHome: string = getRuntime().env.XDG_DATA_HOME ?? path.join(
-      os.homedir(),
+    const environment: NodeJS.ProcessEnv = getRuntime().env;
+    const dataHome: string = environment.XDG_DATA_HOME ?? path.join(
+      environment.HOME ?? getRuntime().homedir(),
       ".local",
       "share",
     );

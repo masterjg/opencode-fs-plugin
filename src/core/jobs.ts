@@ -1,6 +1,5 @@
 import { randomBytes, randomUUID } from "node:crypto";
-import { fs } from "./runtime.js";
-import * as os from "node:os";
+import { fs, getRuntime } from "./runtime.js";
 import * as path from "node:path";
 import { FsError, errorMessage, fromErrno, isMissing } from "./errors.js";
 import type { RenderedResult } from "./format.js";
@@ -102,7 +101,7 @@ interface JobLimits {
  */
 function defaultJobDir(): string {
   return path.join(
-    os.tmpdir(),
+    getRuntime().tmpdir(),
     "opencode",
     "fs-jobs",
     String(process.pid),
