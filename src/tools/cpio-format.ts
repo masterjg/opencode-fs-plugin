@@ -1,14 +1,8 @@
+import type { ArchiveMember } from "../core/archive-util.js";
 import { FsError } from "../core/errors.js";
 
 /** One newc cpio archive member. */
-export interface Entry {
-  readonly name: string;
-  readonly mode: number;
-  readonly uid: number;
-  readonly gid: number;
-  readonly mtime: number;
-  readonly data: Buffer;
-}
+export type Entry = ArchiveMember;
 
 interface DecodedMember {
   readonly entry: Entry | undefined;
@@ -32,24 +26,22 @@ export function encode(entries: readonly Entry[]): Buffer {
   let inode: number = 1;
   for (const entry of entries) {
     const name: Buffer<ArrayBuffer> = Buffer.from(`${entry.name}\0`, "utf8");
-    const header: string = [
-      "070701",
-      hexField(inode++),
-      hexField(entry.mode),
-      hexField(entry.uid),
-      hexField(entry.gid),
-      hexField(1),
-      hexField(entry.mtime),
-      hexField(entry.data.length),
-      hexField(0),
-      hexField(0),
-      hexField(0),
-      hexField(0),
-      hexField(name.length),
-      hexField(0),
-    ].join("");
     chunks.push(
-      Buffer.from(header, "ascii"),
+      encodeHeader([
+        inode++,
+        entry.mode,
+        entry.uid,
+        entry.gid,
+        1,
+        entry.mtime,
+        entry.data.length,
+        0,
+        0,
+        0,
+        0,
+        name.length,
+        0,
+      ]),
       name,
       pad4(110 + name.length),
       entry.data,
@@ -58,29 +50,38 @@ export function encode(entries: readonly Entry[]): Buffer {
   }
   const trailer: Buffer<ArrayBuffer> = Buffer.from("TRAILER!!!\0", "utf8");
   chunks.push(
-    Buffer.from(
-      [
-        "070701",
-        hexField(0),
-        hexField(0),
-        hexField(0),
-        hexField(0),
-        hexField(1),
-        hexField(Math.floor(Date.now() / 1000)),
-        hexField(0),
-        hexField(0),
-        hexField(0),
-        hexField(0),
-        hexField(0),
-        hexField(trailer.length),
-        hexField(0),
-      ].join(""),
-      "ascii",
-    ),
+    encodeHeader([
+      0,
+      0,
+      0,
+      0,
+      1,
+      Math.floor(Date.now() / 1000),
+      0,
+      0,
+      0,
+      0,
+      0,
+      trailer.length,
+      0,
+    ]),
     trailer,
     pad4(110 + trailer.length),
   );
   return Buffer.concat(chunks);
+}
+
+/**
+ * Encodes one newc header from thirteen numeric fields.
+ *
+ * @param fields - Numeric header fields in newc order.
+ * @returns The 110-byte ASCII header.
+ */
+function encodeHeader(fields: readonly number[]): Buffer {
+  return Buffer.from([
+    "070701",
+    ...fields.map((value: number) : string => hexField(value)),
+  ].join(""), "ascii");
 }
 
 /**
@@ -128,21 +129,7 @@ function decodeWithPadding(data: Buffer, legacyNamePadding: boolean): Entry[] {
   }
 }
 
-type CpioFields = readonly [
-  number,
-  number,
-  number,
-  number,
-  number,
-  number,
-  number,
-  number,
-  number,
-  number,
-  number,
-  number,
-  number,
-];
+type CpioFields = readonly [number, number, number, number, number, number, number, number, number, number, number, number, number];
 
 /**
  * @param data -
@@ -244,10 +231,8 @@ function nextMemberOffset(length: number, offset: number, next: number): number 
  * @returns
  */
 function memberName(data: Buffer, offset: number, nameSize: number): string {
+  if (!nameFits(data, offset, nameSize)) throw new FsError("Truncated cpio name.", "archive");
   const nameStart: number = offset + 110;
-  if (nameSize < 1 || nameStart + nameSize > data.length || data[nameStart + nameSize - 1] !== 0) {
-    throw new FsError("Truncated cpio name.", "archive");
-  }
   return data.subarray(nameStart, nameStart + nameSize - 1).toString("utf8");
 }
 
@@ -317,21 +302,10 @@ function decodeFields(
     ),
     radix,
   );
-  const fields: CpioFields = [
-    parse(0),
-    parse(1),
-    parse(2),
-    parse(3),
-    parse(4),
-    parse(5),
-    parse(6),
-    parse(7),
-    parse(8),
-    parse(9),
-    parse(10),
-    parse(11),
-    parse(12),
-  ];
+  const fields: CpioFields = Array.from(
+    { length: 13 },
+    (_value: unknown, index: number) : number => parse(index),
+  ) as unknown as CpioFields;
   return { fields, radix };
 }
 
@@ -341,11 +315,7 @@ function decodeFields(
  * @returns
  */
 function detectRadix(data: Buffer, offset: number): 8 | 16 {
-  const modeText: string = rawField(
-    data,
-    offset,
-    1,
-  );
+  const modeText: string = rawField(data, offset, 1);
   const hexMode: number = parseField(modeText, 16);
   if ((hexMode & 0xf000) !== 0) return 16;
   const octalMode: number = parseField(modeText, 8);
@@ -362,23 +332,11 @@ function detectRadix(data: Buffer, offset: number): 8 | 16 {
  * @returns
  */
 function zeroModeRadix(data: Buffer, offset: number): 8 | 16 {
-  const nameText: string = rawField(
-    data,
-    offset,
-    11,
-  );
+  const nameText: string = rawField(data, offset, 11);
   const hexName: number = parseField(nameText, 16);
-  if (nameFits(
-    data,
-    offset,
-    hexName,
-  )) return 16;
+  if (nameFits(data, offset, hexName)) return 16;
   const octalName: number | undefined = /^[0-7]{8}$/.test(nameText) ? Number.parseInt(nameText, 8) : undefined;
-  if (octalName !== undefined && nameFits(
-    data,
-    offset,
-    octalName,
-  )) return 8;
+  if (octalName !== undefined && nameFits(data, offset, octalName)) return 8;
   throw new FsError("Truncated cpio name.", "archive");
 }
 

@@ -1,51 +1,50 @@
 import { Type, type Static } from "@sinclair/typebox";
 import { archiveModeField } from "../core/schema-fields.js";
-import type { TArray, TBoolean, TLiteral, TObject, TOptional, TString, TUnion } from "@sinclair/typebox";
-import { readArchiveFile, safeMemberName, selectNamed } from "../core/archive-util.js";
+import {
+  archiveKindFromMode,
+  archiveListField,
+  archiveName,
+  archivePathField,
+  archiveTextField,
+  archiveVerboseField,
+  extractionRoot,
+  materializeArchiveEntry,
+  planArchiveTarget,
+  readArchiveFile,
+  requireToolInput,
+  runArchiveExtraction,
+  safeMemberName,
+  selectNamed,
+  walkArchiveMembers,
+  writeArchiveOutput,
+  type SourceMember,
+} from "../core/archive-util.js";
 import { fs } from "../core/runtime.js";
-import * as path from "node:path";
 import type { BigIntStats, Stats } from "node:fs";
-import { FsError, fromErrno } from "../core/errors.js";
-import { num, walkAll } from "../core/fsutil.js";
-import { mapLimit } from "../core/parallel.js";
+import { num } from "../core/fsutil.js";
 import {
   archiveSourceName,
-  assertArchivePlan,
-  assertArchiveSymlinkPlan,
-  assertSafeLinkTarget,
-  chmodDirectoryNoFollow,
-  finalDirectoryPlans,
   outputBoundary,
-  resolveArchiveTarget,
   resolveOutputTarget,
-  safeDirectoryMode,
-  safeMode,
   throwIfAborted,
-  writeOutput,
 } from "../core/safe-output.js";
-import { collect } from "../core/stream.js";
 import { textResult, type ToolSpec } from "../core/types.js";
 import type { IO, RunContext, ToolResult } from "../core/types.js";
 import type { ResolvedTarget } from "../core/sandbox.js";
-import type { WalkEntry } from "../core/fsutil.js";
 import { decode, encode, type Entry } from "./cpio-format.js";
 
 export { hexField } from "./cpio-format.js";
 
-const Schema: TObject<{ mode: TUnion<[
-  TLiteral<"create">,
-  TLiteral<"list">,
-  TLiteral<"extract">,
-]>; archive: TString; paths: TOptional<TArray<TString>>; directory: TOptional<TString>; members: TOptional<TArray<TString>>; input: TOptional<TString>; member: TOptional<TString>; verbose: TOptional<TBoolean>; }> = Type.Object(
+const Schema = Type.Object(
   {
     mode: archiveModeField("Operation (`-o`, `-t`, `-i`)."),
-    archive: Type.String({ minLength: 1, description: "Archive path (`-F`)." }),
-    paths: Type.Optional(Type.Array(Type.String({ minLength: 1 }), { description: "Members to create." })),
-    directory: Type.Optional(Type.String({ description: "Base directory for member names or extraction." })),
-    members: Type.Optional(Type.Array(Type.String({ minLength: 1 }), { description: "Only these members." })),
-    input: Type.Optional(Type.String({ description: "Text data to archive when paths are omitted." })),
-    member: Type.Optional(Type.String({ description: "Archive member name for stream input." })),
-    verbose: Type.Optional(Type.Boolean({ description: "List processed members (`-v`)." })),
+    archive: archivePathField("Archive path (`-F`)."),
+    paths: archiveListField("Members to create."),
+    directory: archiveTextField("Base directory for member names or extraction."),
+    members: archiveListField("Only these members."),
+    input: archiveTextField("Text data to archive when paths are omitted."),
+    member: archiveTextField("Archive member name for stream input."),
+    verbose: archiveVerboseField("List processed members (`-v`)."),
   },
   { additionalProperties: false },
 );
@@ -85,13 +84,7 @@ export const cpioTool: ToolSpec<Input> = {
         io,
       );
       throwIfAborted(ctx.signal);
-      await writeOutput(
-        archive.full,
-        encode(entries),
-        false,
-        0o666,
-        ctx.signal,
-      );
+      await writeArchiveOutput(ctx, archive.full, encode(entries));
       return textResult(input.verbose === true ? `${entries.map((entry: Entry) : string => entry.name).join("\n")}\n` : "", {
         archive: input.archive,
         members: entries.length,
@@ -152,12 +145,7 @@ async function collectEntries(ctx: RunContext, input: Input, io: IO): Promise<En
  * @returns
  */
 async function stdinEntry(input: Input, io: IO): Promise<Entry> {
-  if (input.input === undefined && io.stdin === undefined) {
-    throw new FsError("create requires paths, input, or stdin.", "invalid");
-  }
-  const data: Buffer = io.stdin === undefined
-    ? Buffer.from(String(input.input), "utf8")
-    : await collect(io.stdin);
+  const data: Buffer = await requireToolInput(input, io);
   return {
     name: safeMemberName(input.member ?? "stdin"),
     mode: 0o100644,
@@ -217,20 +205,14 @@ async function collectEntry(ctx: RunContext, requested: string, base: string): P
  * @returns
  */
 async function directoryChildren(ctx: RunContext, target: ResolvedTarget, name: string): Promise<Entry[]> {
-  const walkEntries: WalkEntry[] = await walkAll(target.full, {
-    recursive: true,
-    includeHidden: true,
+  const children: SourceMember[] = await walkArchiveMembers(target.full, name, {
     concurrency: ctx.concurrency,
     signal: ctx.signal,
   });
   const entries: Entry[] = [];
-  for (const child of walkEntries) {
+  for (const child of children) {
     throwIfAborted(ctx.signal);
-    entries.push(await entryFor(
-      child.path,
-      path.join(name, path.relative(target.full, child.path)),
-      child.stats,
-    ));
+    entries.push(await entryFor(child.full, child.name, child.stats));
   }
   return entries;
 }
@@ -242,29 +224,15 @@ async function directoryChildren(ctx: RunContext, target: ResolvedTarget, name: 
  * @returns
  */
 async function extractEntries(ctx: RunContext, selected: readonly Entry[], directory: string | undefined): Promise<void> {
-  const root: ResolvedTarget = directory === undefined
-    ? await resolveOutputTarget(ctx.sandbox, ".")
-    : await resolveOutputTarget(ctx.sandbox, directory);
-  const plan: ExtractPlan[] = await mapLimit(
-    selected,
-    ctx.concurrency,
-    (entry: Entry) : Promise<ExtractPlan> => planEntry(
-      ctx,
-      entry,
-      root,
-    ),
-    ctx.signal,
-  );
-  throwIfAborted(ctx.signal);
-  assertArchiveSymlinkPlan(plan);
-  await assertArchivePlan(
-    ctx.permission,
-    plan,
-    { target: root, boundary: root.full },
-  );
-  for (const item of plan) await writePlanned(ctx, item);
-  const directories: ExtractPlan[] = finalDirectoryPlans(plan);
-  for (const item of directories) await chmodPlanned(ctx, item);
+  const root: ResolvedTarget = await extractionRoot(ctx, directory);
+  await runArchiveExtraction(ctx, {
+    sources: selected,
+    root,
+    plan: (entry: Entry) : Promise<ExtractPlan> => planEntry(ctx, entry, root),
+    write: (item: ExtractPlan) : Promise<void> => writePlanned(ctx, item),
+    nameOf: (item: ExtractPlan) : string => item.name,
+    modeOf: (item: ExtractPlan) : number => item.entry.mode,
+  });
 }
 
 /**
@@ -274,15 +242,14 @@ async function extractEntries(ctx: RunContext, selected: readonly Entry[], direc
  * @returns
  */
 async function planEntry(ctx: RunContext, entry: Entry, root: ResolvedTarget): Promise<ExtractPlan> {
-  throwIfAborted(ctx.signal);
   const name: string = safeMemberName(entry.name);
-  const kind: "file" | "directory" | "symlink" = entryKind(entry.mode);
-  if (kind === "symlink") assertSafeLinkTarget(entry.data.toString("utf8"));
-  const target: ResolvedTarget = await resolveArchiveTarget(
-    ctx.sandbox,
+  const kind: "file" | "directory" | "symlink" = archiveKindFromMode(entry.mode);
+  const target: ResolvedTarget = await planArchiveTarget(
+    ctx,
     root.full,
-    path.join(root.full, name),
+    name,
     kind,
+    entry.data.toString("utf8"),
   );
   return {
     entry,
@@ -293,92 +260,19 @@ async function planEntry(ctx: RunContext, entry: Entry, root: ResolvedTarget): P
 }
 
 /**
- * @param mode -
- * @returns
- */
-function entryKind(mode: number): "file" | "directory" | "symlink" {
-  if ((mode & 0o170000) === 0o040000) return "directory";
-  if ((mode & 0o170000) === 0o120000) return "symlink";
-  return "file";
-}
-
-/**
  * @param ctx -
  * @param item -
  * @returns
  */
 async function writePlanned(ctx: RunContext, item: ExtractPlan): Promise<void> {
   throwIfAborted(ctx.signal);
-  if (item.kind === "directory") {
-    await makeDirectory(item.target.full);
-    return;
-  }
-  if (item.kind === "symlink") {
-    await writeSymlink(item.target.full, item.entry.data.toString("utf8"));
-    return;
-  }
-  await writeMember(ctx, item);
-}
-
-/**
- * @param full -
- * @returns
- */
-async function makeDirectory(full: string): Promise<void> {
-  try {
-    await fs.mkdir(full, { recursive: true });
-  } catch (error: unknown) {
-    throw fromErrno(error);
-  }
-}
-
-/**
- * @param full -
- * @param linkname -
- * @returns
- */
-async function writeSymlink(full: string, linkname: string): Promise<void> {
-  try {
-    await fs.mkdir(path.dirname(full), { recursive: true });
-    await fs.symlink(linkname, full);
-  } catch (error: unknown) {
-    throw fromErrno(error);
-  }
-}
-
-/**
- * @param ctx -
- * @param item -
- * @returns
- */
-async function writeMember(ctx: RunContext, item: ExtractPlan): Promise<void> {
-  try {
-    await fs.mkdir(path.dirname(item.target.full), { recursive: true });
-  } catch (error: unknown) {
-    throw fromErrno(error);
-  }
-  const mode: number = safeMode(item.entry.mode);
-  await writeOutput(
-    item.target.full,
-    item.entry.data,
-    false,
-    mode,
-    ctx.signal,
-    mode,
-  );
-}
-
-/**
- * @param ctx -
- * @param item -
- * @returns
- */
-async function chmodPlanned(ctx: RunContext, item: ExtractPlan): Promise<void> {
-  throwIfAborted(ctx.signal);
-  await chmodDirectoryNoFollow(
-    item.target.full,
-    safeDirectoryMode(item.entry.mode),
-  );
+  await materializeArchiveEntry(ctx, {
+    target: item.target,
+    kind: item.kind,
+    mode: item.entry.mode,
+    data: item.entry.data,
+    linkname: item.kind === "symlink" ? item.entry.data.toString("utf8") : undefined,
+  });
 }
 
 /**
@@ -398,7 +292,7 @@ async function entryFor(
       ? await fs.readFile(full)
       : Buffer.alloc(0);
   return {
-    name: name.split(path.sep).join("/"),
+    name: archiveName(name),
     mode: Number(stats.mode),
     uid: Number(stats.uid),
     gid: Number(stats.gid),

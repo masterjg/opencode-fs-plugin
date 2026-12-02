@@ -1,51 +1,47 @@
 import { Type, type Static } from "@sinclair/typebox";
 import { archiveModeField } from "../core/schema-fields.js";
-import type { TArray, TLiteral, TObject, TOptional, TString, TUnion } from "@sinclair/typebox";
-import { readArchiveFile, safeMemberName, selectNamed } from "../core/archive-util.js";
+import {
+  archivePathField,
+  archiveListField,
+  archiveTextField,
+  extractionRoot,
+  planArchiveTarget,
+  readArchiveFile,
+  runArchiveExtraction,
+  safeMemberName,
+  selectNamed,
+  writeArchiveFile,
+  writeArchiveOutput,
+  type ArchiveMember,
+} from "../core/archive-util.js";
 import { fs } from "../core/runtime.js";
 import * as path from "node:path";
 import type { BigIntStats, Stats } from "node:fs";
 import { FsError, fromErrno } from "../core/errors.js";
 import { num } from "../core/fsutil.js";
-import { mapLimit } from "../core/parallel.js";
 import {
-  assertArchivePlan,
   outputBoundary,
-  resolveArchiveTarget,
   resolveOutputTarget,
-  safeMode,
   throwIfAborted,
-  writeOutput,
 } from "../core/safe-output.js";
 import { textResult, type ToolSpec } from "../core/types.js";
 import type { RunContext, ToolResult } from "../core/types.js";
 import type { ResolvedTarget } from "../core/sandbox.js";
 
-const Schema: TObject<{ mode: TUnion<[
-  TLiteral<"create">,
-  TLiteral<"list">,
-  TLiteral<"extract">,
-]>; archive: TString; paths: TOptional<TArray<TString>>; directory: TOptional<TString>; members: TOptional<TArray<TString>>; }> = Type.Object(
+const Schema = Type.Object(
   {
     mode: archiveModeField("Operation."),
-    archive: Type.String({ minLength: 1, description: "Archive path." }),
-    paths: Type.Optional(Type.Array(Type.String({ minLength: 1 }), { description: "Files to archive (create)." })),
-    directory: Type.Optional(Type.String({ description: "Extraction directory. Default: current." })),
-    members: Type.Optional(Type.Array(Type.String({ minLength: 1 }), { description: "Only these members." })),
+    archive: archivePathField("Archive path."),
+    paths: archiveListField("Files to archive (create)."),
+    directory: archiveTextField("Extraction directory. Default: current."),
+    members: archiveListField("Only these members."),
   },
   { additionalProperties: false },
 );
 
 type Input = Static<typeof Schema>;
 
-interface Member {
-  readonly name: string;
-  readonly mode: number;
-  readonly mtime: number;
-  readonly uid: number;
-  readonly gid: number;
-  readonly data: Buffer;
-}
+type Member = ArchiveMember;
 
 interface PlannedMember {
   readonly member: Member;
@@ -81,13 +77,7 @@ export const arTool: ToolSpec<Input> = {
     if (input.mode === "create") {
       const members: Member[] = await createMembers(ctx, input.paths);
       throwIfAborted(ctx.signal);
-      await writeOutput(
-        archive.full,
-        encode(members),
-        false,
-        0o666,
-        ctx.signal,
-      );
+      await writeArchiveOutput(ctx, archive.full, encode(members));
       return textResult("", { archive: input.archive, members: members.map((member: Member) : string => member.name) });
     }
 
@@ -165,37 +155,14 @@ async function extractMembers(
   directory: string | undefined,
 ): Promise<void> {
   const root: ResolvedTarget = await extractionRoot(ctx, directory);
-  const planned: PlannedMember[] = await mapLimit(
-    members,
-    ctx.concurrency,
-    (member: Member) : Promise<PlannedMember> => planMember(
-      ctx,
-      member,
-      root,
-    ),
-    ctx.signal,
-  );
-  throwIfAborted(ctx.signal);
-  await assertArchivePlan(
-    ctx.permission,
-    planned,
-    { target: root, boundary: root.full },
-  );
-  for (const item of planned) {
-    throwIfAborted(ctx.signal);
-    await writeMember(ctx, item);
-  }
-}
-
-/**
- * @param ctx -
- * @param directory -
- * @returns
- */
-async function extractionRoot(ctx: RunContext, directory: string | undefined): Promise<ResolvedTarget> {
-  return directory === undefined
-    ? await resolveOutputTarget(ctx.sandbox, ".")
-    : await resolveOutputTarget(ctx.sandbox, directory);
+  await runArchiveExtraction(ctx, {
+    sources: members,
+    root,
+    plan: (member: Member) : Promise<PlannedMember> => planMember(ctx, member, root),
+    write: (item: PlannedMember) : Promise<void> => writeMember(ctx, item),
+    nameOf: (item: PlannedMember) : string => item.member.name,
+    modeOf: (item: PlannedMember) : number => item.member.mode,
+  });
 }
 
 /**
@@ -205,16 +172,9 @@ async function extractionRoot(ctx: RunContext, directory: string | undefined): P
  * @returns
  */
 async function planMember(ctx: RunContext, member: Member, root: ResolvedTarget): Promise<PlannedMember> {
-  throwIfAborted(ctx.signal);
-  const target: ResolvedTarget = await resolveArchiveTarget(
-    ctx.sandbox,
-    root.full,
-    path.join(root.full, safeMemberName(member.name)),
-    "file",
-  );
   return {
     member,
-    target,
+    target: await planArchiveTarget(ctx, root.full, safeMemberName(member.name), "file"),
     kind: "file",
   };
 }
@@ -225,20 +185,7 @@ async function planMember(ctx: RunContext, member: Member, root: ResolvedTarget)
  * @returns
  */
 async function writeMember(ctx: RunContext, item: PlannedMember): Promise<void> {
-  try {
-    await fs.mkdir(path.dirname(item.target.full), { recursive: true });
-  } catch (error: unknown) {
-    throw fromErrno(error);
-  }
-  const mode: number = safeMode(item.member.mode);
-  await writeOutput(
-    item.target.full,
-    item.member.data,
-    false,
-    mode,
-    ctx.signal,
-    mode,
-  );
+  await writeArchiveFile(ctx, item.target.full, item.member.data, item.member.mode);
 }
 
 /**
@@ -315,24 +262,15 @@ function readMember(data: Buffer, offset: number): DecodedMember {
  * @returns
  */
 function memberFrom(header: string, name: string, data: Buffer, span: MemberSpan): Member {
+  const mtime: number = decimalField(header.slice(16, 28), "mtime", true);
+  const uid: number = decimalField(header.slice(28, 34), "uid", true);
+  const gid: number = decimalField(header.slice(34, 40), "gid", true);
   return {
     name,
-    mtime: decimalField(
-      header.slice(16, 28),
-      "mtime",
-      true,
-    ),
-    uid: decimalField(
-      header.slice(28, 34),
-      "uid",
-      true,
-    ),
-    gid: decimalField(
-      header.slice(34, 40),
-      "gid",
-      true,
-    ),
     mode: octalField(header.slice(40, 48)),
+    uid,
+    gid,
+    mtime,
     data: data.subarray(span.dataStart, span.dataStart + span.size),
   };
 }

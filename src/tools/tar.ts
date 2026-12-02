@@ -2,8 +2,24 @@ import * as tar from "tar-stream";
 import { archiveModeField } from "../core/schema-fields.js";
 import picomatch from "picomatch";
 import { Type, type Static } from "@sinclair/typebox";
-import type { TArray, TBoolean, TInteger, TLiteral, TObject, TOptional, TString, TUnion } from "@sinclair/typebox";
-import { readToolInput, safeMemberPath } from "../core/archive-util.js";
+import {
+  archiveListField,
+  archiveName,
+  archivePathField,
+  archiveResult,
+  archiveTextField,
+  archiveVerboseField,
+  assertArchiveSourcePermissions,
+  extractionRoot,
+  materializeArchiveEntry,
+  planArchiveTarget,
+  requireToolInput,
+  runArchiveExtraction,
+  safeMemberPath,
+  walkArchiveMembers,
+  writeArchiveOutput,
+  type SourceMember,
+} from "../core/archive-util.js";
 import { fs } from "../core/runtime.js";
 import * as path from "node:path";
 import { gzip as gzipBuffer, gunzip as gunzipBuffer } from "node:zlib";
@@ -11,61 +27,39 @@ import { promisify } from "node:util";
 import type { InputType, ZlibOptions } from "node:zlib";
 import type { BigIntStats, Stats } from "node:fs";
 import { FsError, fromErrno } from "../core/errors.js";
-import { walkAll } from "../core/fsutil.js";
-import { mapLimit } from "../core/parallel.js";
 import {
   archiveSourceName,
-  assertArchivePlan,
-  assertArchiveSymlinkPlan,
-  assertSafeLinkTarget,
-  chmodDirectoryNoFollow,
-  finalDirectoryPlans,
   outputBoundary,
-  resolveArchiveTarget,
   resolveOutputTarget,
-  safeDirectoryMode,
-  safeMode,
   throwIfAborted,
-  writeOutput,
 } from "../core/safe-output.js";
 import type { ResolvedTarget } from "../core/sandbox.js";
 import { collect } from "../core/stream.js";
 import { textResult, type ToolSpec } from "../core/types.js";
 import type { IO, RunContext, ToolResult } from "../core/types.js";
-import type { WalkEntry } from "../core/fsutil.js";
 
 const gzipAsync: (buffer: InputType, options?: ZlibOptions) => Promise<Buffer> = promisify(gzipBuffer);
 const gunzipAsync: (buffer: InputType, options?: ZlibOptions) => Promise<Buffer> = promisify(gunzipBuffer);
 
-const Schema: TObject<{ mode: TUnion<[
-  TLiteral<"create">,
-  TLiteral<"list">,
-  TLiteral<"extract">,
-]>; archive: TString; paths: TOptional<TArray<TString>>; directory: TOptional<TString>; gzip: TOptional<TBoolean>; stripComponents: TOptional<TInteger>; exclude: TOptional<TArray<TString>>; verbose: TOptional<TBoolean>; input: TOptional<TString>; member: TOptional<TString>; }> = Type.Object(
+const Schema = Type.Object(
   {
     mode: archiveModeField("Tar operation (`-c`, `-x`, `-t`)."),
-    archive: Type.String({ minLength: 1, description: "Archive path (`-f`)." }),
-    paths: Type.Optional(Type.Array(Type.String({ minLength: 1 }), { description: "Members to create, or paths to list/extract." })),
-    directory: Type.Optional(Type.String({ description: "Working directory (`-C`)." })),
+    archive: archivePathField("Archive path (`-f`)."),
+    paths: archiveListField("Members to create, or paths to list/extract."),
+    directory: archiveTextField("Working directory (`-C`)."),
     gzip: Type.Optional(Type.Boolean({ description: "Use gzip compression (`-z`). Inferred from .gz/.tgz." })),
     stripComponents: Type.Optional(Type.Integer({ minimum: 0, description: "Strip leading path components (`--strip-components`)." })),
     exclude: Type.Optional(Type.Array(Type.String({ minLength: 1 }), { description: "Exclude globs." })),
-    verbose: Type.Optional(Type.Boolean({ description: "List processed members (`-v`)." })),
-    input: Type.Optional(Type.String({ description: "Text data to archive when paths are omitted." })),
-    member: Type.Optional(Type.String({ description: "Archive member name for stream input." })),
+    verbose: archiveVerboseField("List processed members (`-v`)."),
+    input: archiveTextField("Text data to archive when paths are omitted."),
+    member: archiveTextField("Archive member name for stream input."),
   },
   { additionalProperties: false },
 );
 
 type Input = Static<typeof Schema>;
 
-type FileStats = Awaited<ReturnType<typeof fs.lstat>>;
-
-interface Member {
-  name: string;
-  full: string;
-  stats: FileStats;
-}
+type Member = SourceMember;
 
 interface PlannedEntry {
   header: tar.Header;
@@ -167,25 +161,14 @@ async function createArchive(ctx: RunContext, input: Input, io: IO, plan: Archiv
  * @returns
  */
 async function createFromStream(ctx: RunContext, input: Input, io: IO, plan: ArchivePlan): Promise<ToolResult> {
-  if (input.input === undefined && io.stdin === undefined) {
-    throw new FsError("create requires paths, input, or stdin.", "invalid");
-  }
-  const data: Buffer = await readToolInput(input, io);
+  const data: Buffer = await requireToolInput(input, io);
   const name: string | undefined = safeMemberPath(input.member ?? "stdin", 0);
   if (name === undefined) throw new FsError("member must not be empty.", "invalid");
   await ctx.permission.assert([{ target: plan.archive, boundary: outputBoundary(plan.archive.full) }]);
   const pack: tar.Pack = tar.pack();
   const header: tar.Header = streamHeader(name, data.length);
   pack.entry(header, data);
-  pack.finalize();
-  const buffer: Buffer = await finalizePack(pack, plan.useGzip);
-  await writeOutput(
-    plan.archive.full,
-    buffer,
-    false,
-    0o666,
-    ctx.signal,
-  );
+  await finalizedArchive(ctx, plan, pack);
   return textResult(input.verbose === true ? `${header.name}\n` : "", {
     archive: input.archive,
     members: [header.name],
@@ -198,8 +181,8 @@ async function createFromStream(ctx: RunContext, input: Input, io: IO, plan: Arc
  * @returns
  */
 function streamHeader(name: string, size: number): tar.Header {
-  return {
-    name: name.split(path.sep).join("/"),
+  return tarHeader({
+    name: archiveName(name),
     size,
     mode: 0o644,
     mtime: new Date(),
@@ -207,6 +190,25 @@ function streamHeader(name: string, size: number): tar.Header {
     linkname: "",
     uid: 0,
     gid: 0,
+  });
+}
+
+/**
+ * @param fields -
+ * @returns
+ */
+function tarHeader(fields: {
+  readonly name: string;
+  readonly size: number;
+  readonly mode: number;
+  readonly mtime: Date;
+  readonly type: "file" | "directory" | "symlink";
+  readonly linkname: string;
+  readonly uid: number;
+  readonly gid: number;
+}): tar.Header {
+  return {
+    ...fields,
     uname: "",
     gname: "",
     devmajor: 0,
@@ -230,31 +232,11 @@ async function createFromPaths(ctx: RunContext, input: Input, plan: ArchivePlan)
     createBase,
     plan.excludes,
   );
-  const entries: { target: ResolvedTarget; boundary: string; }[] = await mapLimit(
-    members,
-    ctx.concurrency,
-    async (member: Member) : Promise<{ target: ResolvedTarget; boundary: string; }> => ({
-      target: await ctx.sandbox.resolveExisting(member.full, { allowRoot: true }),
-      boundary: member.stats.isDirectory() ? member.full : path.dirname(member.full),
-    }),
-    ctx.signal,
-  );
-  await ctx.permission.assert([...entries, { target: plan.archive, boundary: outputBoundary(plan.archive.full) }]);
+  await assertArchiveSourcePermissions(ctx, members, plan.archive);
   const pack: tar.Pack = tar.pack();
   const names: string[] = await appendMembers(pack, members);
-  pack.finalize();
-  const buffer: Buffer = await finalizePack(pack, plan.useGzip);
-  await writeOutput(
-    plan.archive.full,
-    buffer,
-    false,
-    0o666,
-    ctx.signal,
-  );
-  return textResult(input.verbose === true ? names.map((name: string) : string => `${name}\n`).join("") : "", {
-    archive: input.archive,
-    members: names,
-  });
+  await finalizedArchive(ctx, plan, pack);
+  return archiveResult(input.archive, names, input.verbose === true);
 }
 
 /**
@@ -271,6 +253,7 @@ async function collectRequested(
   excludes: picomatch.Matcher | undefined,
 ): Promise<Member[]> {
   const members: Member[] = [];
+  const excludedDirs: string[] = [];
   for (const requested of requestedPaths) {
     throwIfAborted(ctx.signal);
     const source: string = path.isAbsolute(requested) ? requested : path.join(createBase, requested);
@@ -288,17 +271,35 @@ async function collectRequested(
       stats,
     });
     if (stats.isDirectory()) {
-      await collectMembers(
-        target.full,
-        name,
-        members,
-        excludes,
-        ctx.concurrency,
-        ctx.signal,
-      );
+      members.push(...await walkArchiveMembers(target.full, name, {
+        concurrency: ctx.concurrency,
+        signal: ctx.signal,
+        include: (entry, member) : boolean => keepMember(entry.path, member, entry.stats.isDirectory(), excludes, excludedDirs),
+      }));
     }
   }
   return members;
+}
+
+/**
+ * @param full -
+ * @param member -
+ * @param directory -
+ * @param excludes -
+ * @param excludedDirs -
+ * @returns
+ */
+function keepMember(
+  full: string,
+  member: string,
+  directory: boolean,
+  excludes: picomatch.Matcher | undefined,
+  excludedDirs: string[],
+): boolean {
+  if (excludedDirs.some((dir: string) : boolean => full === dir || full.startsWith(dir + path.sep))) return false;
+  if (excludes?.(member) !== true) return true;
+  if (directory) excludedDirs.push(full);
+  return false;
 }
 
 /**
@@ -325,8 +326,8 @@ async function appendMembers(pack: tar.Pack, members: Member[]): Promise<string[
  * @returns
  */
 async function memberHeader(member: Member): Promise<tar.Header> {
-  return {
-    name: member.name.split(path.sep).join("/"),
+  return tarHeader({
+    name: archiveName(member.name),
     size: member.stats.isFile() ? Number(member.stats.size) : 0,
     mode: Number(member.stats.mode) & 0o7777,
     mtime: member.stats.mtime,
@@ -334,11 +335,7 @@ async function memberHeader(member: Member): Promise<tar.Header> {
     linkname: member.stats.isSymbolicLink() ? await fs.readlink(member.full) : "",
     uid: Number(member.stats.uid),
     gid: Number(member.stats.gid),
-    uname: "",
-    gname: "",
-    devmajor: 0,
-    devminor: 0,
-  };
+  });
 }
 
 /**
@@ -349,6 +346,17 @@ async function memberHeader(member: Member): Promise<tar.Header> {
 async function finalizePack(pack: tar.Pack, useGzip: boolean): Promise<Buffer> {
   const buffer: Buffer = await collect(pack as AsyncIterable<Buffer>);
   return useGzip ? gzipAsync(buffer) : buffer;
+}
+
+/**
+ * @param ctx -
+ * @param plan -
+ * @param pack -
+ * @returns
+ */
+async function finalizedArchive(ctx: RunContext, plan: ArchivePlan, pack: tar.Pack): Promise<void> {
+  pack.finalize();
+  await writeArchiveOutput(ctx, plan.archive.full, await finalizePack(pack, plan.useGzip));
 }
 
 /**
@@ -381,7 +389,7 @@ async function listArchive(ctx: RunContext, input: Input, buffer: Buffer): Promi
     names.push(entry.header.name);
     await collect(entry as AsyncIterable<Buffer>);
   }
-  return textResult(names.map((name: string) : string => `${name}\n`).join(""), { archive: input.archive, members: names });
+  return archiveResult(input.archive, names, true);
 }
 
 /**
@@ -391,9 +399,7 @@ async function listArchive(ctx: RunContext, input: Input, buffer: Buffer): Promi
  * @returns
  */
 async function extractArchive(ctx: RunContext, input: Input, buffer: Buffer): Promise<ToolResult> {
-  const destTarget: ResolvedTarget = input.directory === undefined
-    ? await resolveOutputTarget(ctx.sandbox, ".")
-    : await resolveOutputTarget(ctx.sandbox, input.directory);
+  const destTarget: ResolvedTarget = await extractionRoot(ctx, input.directory);
   const destRoot: string = destTarget.full;
   const planned: PlannedEntry[] = await planEntries(
     ctx,
@@ -401,17 +407,24 @@ async function extractArchive(ctx: RunContext, input: Input, buffer: Buffer): Pr
     input,
     destRoot,
   );
-  throwIfAborted(ctx.signal);
-  assertArchiveSymlinkPlan(planned);
-  await assertArchivePlan(
-    ctx.permission,
-    planned,
-    { target: destTarget, boundary: destRoot },
-  );
-  await ensureDirectory(ctx, destRoot);
-  const names: string[] = await writePlanned(ctx, planned);
-  await chmodDirectories(ctx, planned);
-  return textResult("", { archive: input.archive, members: names });
+  const names: string[] = await runArchiveExtraction(ctx, {
+    sources: planned,
+    root: destTarget,
+    plan: (item: PlannedEntry) : Promise<PlannedEntry> => Promise.resolve(item),
+    write: async (item: PlannedEntry) : Promise<void> => {
+      await materializeArchiveEntry(ctx, {
+        target: item.target,
+        kind: item.kind,
+        mode: item.header.mode,
+        data: item.data,
+        linkname: item.header.linkname,
+      });
+    },
+    nameOf: (item: PlannedEntry) : string => item.name,
+    modeOf: (item: PlannedEntry) : number => item.header.mode,
+    prepare: async () : Promise<void> => ensureDirectory(ctx, destRoot),
+  });
+  return archiveResult(input.archive, names);
 }
 
 /**
@@ -436,12 +449,12 @@ async function planEntries(
     const data: Buffer = await collect(entry as AsyncIterable<Buffer>);
     if (name === undefined) continue;
     const kind: "file" | "directory" | "symlink" = entryKind(entry.header);
-    if (kind === "symlink") assertSafeLinkTarget(entry.header.linkname);
-    const target: ResolvedTarget = await resolveArchiveTarget(
-      ctx.sandbox,
+    const target: ResolvedTarget = await planArchiveTarget(
+      ctx,
       destRoot,
-      path.join(destRoot, name),
+      name,
       kind,
+      entry.header.linkname,
     );
     planned.push({
       header: entry.header,
@@ -475,103 +488,4 @@ async function ensureDirectory(ctx: RunContext, destRoot: string): Promise<void>
   await ctx.sandbox.lstat(destRoot).catch(async () : Promise<void> => {
     await fs.mkdir(destRoot, { recursive: true });
   });
-}
-
-/**
- * @param ctx -
- * @param planned -
- * @returns
- */
-async function writePlanned(ctx: RunContext, planned: PlannedEntry[]): Promise<string[]> {
-  const names: string[] = [];
-  for (const item of planned) {
-    throwIfAborted(ctx.signal);
-    await writePlannedEntry(ctx, item);
-    names.push(item.name);
-  }
-  return names;
-}
-
-/**
- * @param ctx -
- * @param item -
- * @returns
- */
-async function writePlannedEntry(ctx: RunContext, item: PlannedEntry): Promise<void> {
-  if (item.kind === "directory") {
-    await fs.mkdir(item.target.full, { recursive: true });
-  } else if (item.kind === "symlink") {
-    await fs.mkdir(path.dirname(item.target.full), { recursive: true });
-    await fs.symlink(item.header.linkname, item.target.full);
-  } else {
-    await fs.mkdir(path.dirname(item.target.full), { recursive: true });
-    const mode: number = safeMode(item.header.mode);
-    await writeOutput(
-      item.target.full,
-      item.data,
-      false,
-      mode,
-      ctx.signal,
-      mode,
-    );
-  }
-}
-
-/**
- * @param ctx -
- * @param planned -
- * @returns
- */
-async function chmodDirectories(ctx: RunContext, planned: PlannedEntry[]): Promise<void> {
-  const directories: PlannedEntry[] = finalDirectoryPlans(planned);
-  for (const item of directories) {
-    throwIfAborted(ctx.signal);
-    await chmodDirectoryNoFollow(
-      item.target.full,
-      safeDirectoryMode(item.header.mode),
-    );
-  }
-}
-
-/**
- * @param full -
- * @param name -
- * @param members -
- * @param excludes -
- * @param concurrency -
- * @param signal -
- * @returns
- */
-async function collectMembers(
-  full: string,
-  name: string,
-  members: Member[],
-  excludes: ((value: string) => boolean) | undefined,
-  concurrency: number,
-  signal: AbortSignal,
-): Promise<void> {
-  throwIfAborted(signal);
-  const walked: WalkEntry[] = await walkAll(full, {
-    recursive: true,
-    includeHidden: true,
-    concurrency,
-    signal,
-  });
-  const excludedDirs: string[] = [];
-  for (const entry of walked) {
-    if (excludedDirs.some((dir: string) : boolean => entry.path === dir || entry.path.startsWith(dir + path.sep))) {
-      continue;
-    }
-    const relative: string = path.relative(full, entry.path).split(path.sep).join("/");
-    const member: string = `${name}/${relative}`;
-    if (excludes?.(member) === true) {
-      if (entry.stats.isDirectory()) excludedDirs.push(entry.path);
-      continue;
-    }
-    members.push({
-      name: member,
-      full: entry.path,
-      stats: entry.stats,
-    });
-  }
 }
