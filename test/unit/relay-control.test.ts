@@ -27,20 +27,16 @@ interface Deferred<T> {
 /**
  * Creates a promise with externally accessible settle functions.
  *
- * @returns
+ * @returns The promise together with its settle handles.
  */
 function deferred<T>(): Deferred<T> {
   let resolve!: (value: T) => void;
   let reject!: (error: unknown) => void;
-  const promise: Promise<T> = new Promise<T>((res: (value: T | PromiseLike<T>) => void, rej: (reason?: unknown) => void) : void => {
+  const promise: Promise<T> = new Promise<T>((res, rej): void => {
     resolve = res;
     reject = rej;
   });
-  return {
-    promise,
-    resolve,
-    reject,
-  };
+  return { promise, resolve, reject };
 }
 
 interface FrameWaiter {
@@ -61,7 +57,7 @@ class Client {
   /**
    * Wraps a connected socket.
    *
-   * @param socket -
+   * @param socket - Connected client socket.
    */
   private constructor(readonly socket: net.Socket) {
     this.closePromise = new Promise<void>((resolve: (value: void | PromiseLike<void>) => void) : void => {
@@ -85,8 +81,8 @@ class Client {
   /**
    * Connects a client to a control socket.
    *
-   * @param socketPath -
-   * @returns
+   * @param socketPath - Unix socket the server listens on.
+   * @returns The connected client.
    */
   static async connect(socketPath: string): Promise<Client> {
     const socket: net.Socket = net.createConnection(socketPath);
@@ -96,9 +92,21 @@ class Client {
   }
 
   /**
+   * Dials a running server and registers the client for teardown.
+   *
+   * @param server - Server to dial.
+   * @returns The connected, cleanup-tracked client.
+   */
+  static async dial(server: RelayControlServer): Promise<Client> {
+    const client: Client = await Client.connect(server.socketPath);
+    runtimeCleanups().push(client.destroy.bind(client));
+    return client;
+  }
+
+  /**
    * Counts buffered frames that no waiter consumed yet.
    *
-   * @returns
+   * @returns Number of unread frames.
    */
   get pendingFrames(): number {
     return this.frames.length;
@@ -107,8 +115,7 @@ class Client {
   /**
    * Writes raw bytes to the socket.
    *
-   * @param frame -
-   * @returns
+   * @param frame - Bytes to write.
    */
   send(frame: Buffer): void {
     this.socket.write(frame);
@@ -117,8 +124,7 @@ class Client {
   /**
    * Writes one length-prefixed frame payload.
    *
-   * @param payload -
-   * @returns
+   * @param payload - Frame body without its length prefix.
    */
   sendPayload(payload: Buffer): void {
     this.send(encodeFrame(payload));
@@ -127,31 +133,40 @@ class Client {
   /**
    * Waits for the next frame from the server.
    *
-   * @param timeoutMs -
-   * @returns
+   * @param timeoutMs - How long to wait before failing.
+   * @returns The next control frame.
    */
   async next(timeoutMs: number = 1000): Promise<Buffer> {
-    const frame: Buffer<ArrayBufferLike> | undefined = this.frames.shift();
-    if (frame !== undefined) return frame;
+    const buffered: Buffer | undefined = this.frames.shift();
+    if (buffered !== undefined) return buffered;
     if (this.closed) throw new Error("control link closed");
-    return await new Promise<Buffer>((resolve: (value: Buffer<ArrayBufferLike> | PromiseLike<Buffer<ArrayBufferLike>>) => void, reject: (reason?: unknown) => void) : void => {
-      const waiter: { resolve: (value: Buffer<ArrayBufferLike> | PromiseLike<Buffer<ArrayBufferLike>>) => void; reject: (reason?: unknown) => void; timer: NodeJS.Timeout; } = {
-        resolve,
-        reject,
-        timer: setTimeout(() : void => {
-          this.waiters = this.waiters.filter((entry: FrameWaiter) : boolean => entry !== waiter);
-          reject(new Error("timed out waiting for a control frame"));
-        }, timeoutMs),
-      };
-      this.waiters.push(waiter);
-    });
+    return await this.waitFrame(timeoutMs);
+  }
+
+  /**
+   * Queues a one-shot frame waiter that fails after the timeout.
+   *
+   * @param timeoutMs - How long the waiter stays armed.
+   * @returns The frame delivered to the waiter.
+   */
+  private waitFrame(timeoutMs: number): Promise<Buffer> {
+    const pending: Deferred<Buffer> = deferred<Buffer>();
+    const waiter: FrameWaiter = {
+      resolve: pending.resolve,
+      reject: pending.reject,
+      timer: setTimeout(() : void => {
+        this.waiters = this.waiters.filter((entry: FrameWaiter) : boolean => entry !== waiter);
+        pending.reject(new Error("timed out waiting for a control frame"));
+      }, timeoutMs),
+    };
+    this.waiters.push(waiter);
+    return pending.promise;
   }
 
   /**
    * Waits for the server to close the control link.
    *
-   * @param timeoutMs -
-   * @returns
+   * @param timeoutMs - How long to wait for the close.
    */
   async expectClose(timeoutMs: number = 1000): Promise<void> {
     if (this.closed) return;
@@ -165,8 +180,6 @@ class Client {
 
   /**
    * Destroys the underlying socket.
-   *
-   * @returns
    */
   destroy(): void {
     this.socket.destroy();
@@ -175,8 +188,7 @@ class Client {
   /**
    * Buffers incoming bytes and dispatches complete frames.
    *
-   * @param chunk -
-   * @returns
+   * @param chunk - Bytes read from the socket.
    */
   private onData(chunk: Buffer): void {
     this.buffer = Buffer.concat([this.buffer, chunk]);
@@ -199,15 +211,15 @@ class Client {
 /**
  * Builds a client HELLO payload.
  *
- * @param runId -
- * @param pid -
- * @param version -
- * @returns
+ * @param runId - Run identifier the client claims.
+ * @param pid - Client process id.
+ * @param version - Wire version byte.
+ * @returns The unencoded HELLO payload.
  */
 function helloPayload(runId: bigint = 7n, pid: number = 4242, version: number = 1): Buffer {
   const payload: Buffer<ArrayBuffer> = Buffer.alloc(14);
-  payload.writeUInt8(RELAY_HELLO, 0);
-  payload.writeUInt8(version, 1);
+  payload[0] = RELAY_HELLO;
+  payload[1] = version;
   payload.writeBigUInt64BE(runId, 2);
   payload.writeUInt32BE(pid, 10);
   return payload;
@@ -216,42 +228,36 @@ function helloPayload(runId: bigint = 7n, pid: number = 4242, version: number = 
 /**
  * Builds an encoded decision request.
  *
- * @param id -
- * @param resource -
- * @param port -
- * @param proto -
- * @returns
+ * @param id - Decision id.
+ * @param resource - Permission resource name.
+ * @param port - Destination port.
+ * @param proto - Transport protocol selector.
+ * @returns The length-prefixed request frame.
  */
 function request(id: bigint, resource: string, port: number = 443, proto: 1 | 2 = 1): Buffer {
-  return encodeDecisionRequest({
-    id,
-    resource,
-    port,
-    proto,
-  });
+  return encodeDecisionRequest({ id, resource, port, proto });
 }
 
 /**
  * Decodes a HELLO ACK payload.
  *
- * @param payload -
- * @returns
+ * @param payload - Frame body without its length prefix.
+ * @returns The decoded acknowledgement fields.
  */
 function parseAck(payload: Buffer): { type: number; version: number; protocol: number; maxInflight: number; runId: bigint; } {
-  return {
-    type: payload.readUInt8(0),
-    version: payload.readUInt8(1),
-    protocol: payload.readUInt32BE(2),
-    maxInflight: payload.readUInt32BE(6),
-    runId: payload.readBigUInt64BE(10),
-  };
+  const type: number = payload.readUInt8(0);
+  const version: number = payload.readUInt8(1);
+  const protocol: number = payload.readUInt32BE(2);
+  const maxInflight: number = payload.readUInt32BE(6);
+  const runId: bigint = payload.readBigUInt64BE(10);
+  return { type, version, protocol, maxInflight, runId };
 }
 
 /**
  * Decodes a decision payload.
  *
- * @param payload -
- * @returns
+ * @param payload - Frame body without its length prefix.
+ * @returns The decoded verdict fields.
  */
 function parseDecision(payload: Buffer): { type: number; id: bigint; verdict: number; reason: string; } {
   const reasonLength: number = payload.readUInt16BE(10);
@@ -266,8 +272,8 @@ function parseDecision(payload: Buffer): { type: number; id: bigint; verdict: nu
 /**
  * Reads and decodes the next decision frame.
  *
- * @param client -
- * @returns
+ * @param client - Client the frame is read from.
+ * @returns The decoded verdict fields.
  */
 async function decision(client: Client): Promise<ReturnType<typeof parseDecision>> {
   return parseDecision(await client.next());
@@ -276,8 +282,8 @@ async function decision(client: Client): Promise<ReturnType<typeof parseDecision
 /**
  * Waits for a fixed number of milliseconds.
  *
- * @param ms -
- * @returns
+ * @param ms - Delay in milliseconds.
+ * @returns A promise settled after the delay.
  */
 function delay(ms: number): Promise<void> {
   return new Promise((resolve: (value: void | PromiseLike<void>) => void) : NodeJS.Timeout => setTimeout(resolve, ms));
@@ -286,9 +292,8 @@ function delay(ms: number): Promise<void> {
 /**
  * Polls a predicate until it holds or the timeout expires.
  *
- * @param check -
- * @param timeoutMs -
- * @returns
+ * @param check - Predicate that must become true.
+ * @param timeoutMs - Longest time to keep polling.
  */
 async function eventually(check: () => boolean, timeoutMs: number = 1000): Promise<void> {
   const deadline: number = Date.now() + timeoutMs;
@@ -300,8 +305,6 @@ async function eventually(check: () => boolean, timeoutMs: number = 1000): Promi
 
 /**
  * Network assertion that allows every resource.
- *
- * @returns
  */
 async function allowNetwork(): Promise<void> {
   return;
@@ -314,7 +317,7 @@ const DEFAULT_OPTIONS: ServerOptions = { assertNetwork: allowNetwork };
 /**
  * Creates a temporary base directory tracked for teardown.
  *
- * @returns
+ * @returns The fresh directory path.
  */
 async function tempRoot(): Promise<string> {
   const root: string = await makeRoot("relay-control-");
@@ -325,17 +328,13 @@ async function tempRoot(): Promise<string> {
 /**
  * Starts a relay control server in a fresh temporary base directory.
  *
- * @param options -
- * @returns
+ * @param options - Server overrides on top of the defaults.
+ * @returns The started server.
  */
 async function makeServer(options: ServerOptions = DEFAULT_OPTIONS): Promise<RelayControlServer> {
   const baseDir: string = await tempRoot();
-  const server: RelayControlServer = new RelayControlServer({
-    runId: 7n,
-    assertNetwork: allowNetwork,
-    baseDir,
-    ...options,
-  });
+  const config: RelayControlOptions = { runId: 7n, assertNetwork: allowNetwork, baseDir, ...options };
+  const server: RelayControlServer = new RelayControlServer(config);
   runtimeCleanups().push(async () : Promise<void> => server.close());
   await server.start();
   return server;
@@ -344,32 +343,21 @@ async function makeServer(options: ServerOptions = DEFAULT_OPTIONS): Promise<Rel
 /**
  * Creates an unmanaged server with the default allow-all assertion.
  *
- * @param runId -
- * @returns
+ * @param runId - Run identifier to advertise.
+ * @returns An unstarted server.
  */
 function manualServer(runId: bigint = 1n): RelayControlServer {
-  return new RelayControlServer({ runId, assertNetwork: allowNetwork });
-}
-
-/**
- * Connects a client to a running server and tracks it for cleanup.
- *
- * @param server -
- * @returns
- */
-async function connect(server: RelayControlServer): Promise<Client> {
-  const client: Client = await Client.connect(server.socketPath);
-  runtimeCleanups().push(() : void => client.destroy());
-  return client;
+  const config: RelayControlOptions = { runId, assertNetwork: allowNetwork };
+  return new RelayControlServer(config);
 }
 
 /**
  * Sends HELLO and returns the decoded ACK.
  *
- * @param client -
- * @param runId -
- * @param pid -
- * @returns
+ * @param client - Client that performs the handshake.
+ * @param runId - Run identifier the client claims.
+ * @param pid - Client process id.
+ * @returns The decoded acknowledgement fields.
  */
 async function handshake(client: Client, runId: bigint = 7n, pid: number = 4242): Promise<ReturnType<typeof parseAck>> {
   client.sendPayload(helloPayload(runId, pid));
@@ -379,44 +367,40 @@ async function handshake(client: Client, runId: bigint = 7n, pid: number = 4242)
 /**
  * Starts a server, connects a client, and completes the HELLO handshake.
  *
- * @param options -
- * @returns
+ * @param options - Server overrides on top of the defaults.
+ * @returns The running server and its handshaken client.
  */
 async function session(
   options: ServerOptions = DEFAULT_OPTIONS,
 ): Promise<{ server: RelayControlServer; client: Client; }> {
   const server: RelayControlServer = await makeServer(options);
-  const client: Client = await connect(server);
+  const client: Client = await Client.dial(server);
   await handshake(client);
-  return {
-    server,
-    client,
-  };
+  return { server, client };
 }
 
 /**
  * Starts a session whose permission gate stays pending until released.
  *
- * @returns
+ * @returns The pending gate, server, and handshaken client.
  */
 async function gatedSession(): Promise<{ gate: Deferred<void>; server: RelayControlServer; client: Client; }> {
   const gate: Deferred<void> = deferred();
-  const { server, client } = await session({ assertNetwork: (): Promise<void> => gate.promise });
-  return {
-    gate,
-    server,
-    client,
-  };
+  const opts: ServerOptions = { assertNetwork: (): Promise<void> => gate.promise };
+  const { server, client } = await session(opts);
+  return { gate, server, client };
 }
+
+type NetworkAssert = (resource: string) => Promise<void>;
 
 /**
  * Builds an assertNetwork that records resources and gates each one.
  *
- * @param gates -
- * @param seen -
- * @returns
+ * @param gates - Map the gates are published into.
+ * @param seen - Record of resources in assertion order.
+ * @returns An assertion that blocks until its resource gate settles.
  */
-function gatedNetwork(gates: Map<string, Deferred<void>>, seen: string[] = []): (resource: string) => Promise<void> {
+function gatedNetwork(gates: Map<string, Deferred<void>>, seen: string[] = []): NetworkAssert {
   return (resource: string) : Promise<void> => {
     seen.push(resource);
     const gate: Deferred<void> = deferred();
@@ -428,54 +412,22 @@ function gatedNetwork(gates: Map<string, Deferred<void>>, seen: string[] = []): 
 /**
  * Asserts the next decision frame.
  *
- * @param client -
- * @param id -
- * @param verdict -
- * @param reason -
- * @returns
+ * @param client - Client the frame is read from.
+ * @param id - Expected decision id.
+ * @param verdict - Expected verdict byte.
+ * @param reason - Expected reason text.
  */
 async function expectDecision(client: Client, id: bigint, verdict: number, reason: string): Promise<void> {
-  expect(await decision(client)).toEqual({
-    type: 2,
-    id,
-    verdict,
-    reason,
-  });
-}
-
-/**
- * Sends one decision request and asserts its ruling.
- *
- * @param client -
- * @param id -
- * @param resource -
- * @param verdict -
- * @param reason -
- * @param port -
- * @param proto -
- * @returns
- */
-async function ruling(
-  client: Client,
-  id: bigint,
-  resource: string,
-  verdict: number,
-  reason: string,
-  port: number = 443,
-  proto: 1 | 2 = 1,
-): Promise<void> {
-  client.send(request(id, resource, port, proto));
-  await expectDecision(client, id, verdict, reason);
+  expect(await decision(client)).toEqual({ type: 2, id, verdict, reason });
 }
 
 /**
  * Sends one request and waits until the server holds it pending.
  *
- * @param client -
- * @param server -
- * @param id -
- * @param resource -
- * @returns
+ * @param client - Client that sends the request.
+ * @param server - Server expected to hold the decision.
+ * @param id - Decision id.
+ * @param resource - Permission resource name.
  */
 async function sendPending(client: Client, server: RelayControlServer, id: bigint, resource: string): Promise<void> {
   client.send(request(id, resource));
@@ -485,9 +437,8 @@ async function sendPending(client: Client, server: RelayControlServer, id: bigin
 /**
  * Resolves a pending gate and asserts the server drained it.
  *
- * @param gate -
- * @param server -
- * @returns
+ * @param gate - Gate to release.
+ * @param server - Server expected to drain the decision.
  */
 async function settle(gate: Deferred<void>, server: RelayControlServer): Promise<void> {
   gate.resolve();
@@ -501,12 +452,11 @@ async function settle(gate: Deferred<void>, server: RelayControlServer): Promise
  * @param frames - One buffered frame per connection.
  * @param shake - Whether to complete the HELLO handshake first.
  * @param payload - Whether the frame is an unprefixed payload.
- * @returns
  */
 async function closesOn(frames: readonly Buffer[], shake: boolean, payload: boolean): Promise<void> {
   for (const frame of frames) {
     const server: RelayControlServer = await makeServer();
-    const client: Client = await connect(server);
+    const client: Client = await Client.dial(server);
     if (shake) await handshake(client);
     if (payload) client.sendPayload(frame);
     else client.send(frame);
@@ -517,9 +467,9 @@ async function closesOn(frames: readonly Buffer[], shake: boolean, payload: bool
 /**
  * Returns the gate registered for a resource.
  *
- * @param gates -
- * @param resource -
- * @returns
+ * @param gates - Map the gates were published into.
+ * @param resource - Resource whose gate is wanted.
+ * @returns The registered gate.
  */
 function gateFor(gates: Map<string, Deferred<void>>, resource: string): Deferred<void> {
   const gate: Deferred<void> | undefined = gates.get(resource);
@@ -530,9 +480,8 @@ function gateFor(gates: Map<string, Deferred<void>>, resource: string): Deferred
 /**
  * Asserts the permission bits of a file status.
  *
- * @param stats -
- * @param mode -
- * @returns
+ * @param stats - Status to inspect.
+ * @param mode - Expected permission bits.
  */
 function expectMode(stats: Stats, mode: number): void {
   expect(stats.mode & 0o777).toBe(mode);
@@ -541,20 +490,15 @@ function expectMode(stats: Stats, mode: number): void {
 /**
  * Starts a server whose listen path is expected to fail.
  *
- * @param baseDir -
- * @returns
+ * @param baseDir - Base directory handed to the server.
  */
 async function expectStartFailure(baseDir: string): Promise<void> {
-  const server: RelayControlServer = new RelayControlServer({
-    runId: 1n,
-    assertNetwork: allowNetwork,
-    baseDir,
-  });
-  await expect(server.start()).rejects.toThrow(/failed to start/);
+  const config: RelayControlOptions = { runId: 1n, assertNetwork: allowNetwork, baseDir };
+  await expect(new RelayControlServer(config).start()).rejects.toThrow(/failed to start/);
 }
 
-const CASES: Record<string, () => Promise<void>> = {
-  "creates a private per-run socket directory and removes it": async () : Promise<void> => {
+const CASES: readonly (readonly [string, () => Promise<void>])[] = [
+  ["creates a private per-run socket directory and removes it", async () : Promise<void> => {
     const server: RelayControlServer = await makeServer();
     const socketPath: string = server.socketPath;
     const dir: string = path.dirname(socketPath);
@@ -570,30 +514,28 @@ const CASES: Record<string, () => Promise<void>> = {
     await server.close();
     expect(server.socketPath).toBe("");
     expect(server.pendingCount).toBe(0);
-    expect(await pathExists(socketPath)).toBe(false);
-    expect(await pathExists(dir)).toBe(false);
+    expect(await Promise.all([pathExists(socketPath), pathExists(dir)])).toEqual([false, false]);
     await server.close();
-  },
-  "uses os.tmpdir and the default inflight limit": async () : Promise<void> => {
+  }],
+  ["uses os.tmpdir and the default inflight limit", async function usesTmpdir() : Promise<void> {
     const server: RelayControlServer = manualServer();
-    runtimeCleanups().push(async () : Promise<void> => server.close());
     const socketPath: string = await server.start();
+    runtimeCleanups().push((): Promise<void> => server.close());
     expect(path.resolve(path.dirname(path.dirname(socketPath)))).toBe(path.resolve(os.tmpdir()));
 
-    const client: Client = await connect(server);
-    expect((await handshake(client, 1n)).maxInflight).toBe(RELAY_CONTROL_MAX_INFLIGHT);
-  },
-  "rejects a second start and allows close before start": async () : Promise<void> => {
+    const ack: ReturnType<typeof parseAck> = await handshake(await Client.dial(server), 1n);
+    expect(ack.maxInflight).toBe(RELAY_CONTROL_MAX_INFLIGHT);
+  }],
+  ["rejects a second start and allows close before start", async () : Promise<void> => {
     const server: RelayControlServer = await makeServer();
     await expect(server.start()).rejects.toMatchObject({ code: "exists" });
 
     const idle: RelayControlServer = manualServer();
-    expect(idle.pendingCount).toBe(0);
-    expect(idle.decidedCount).toBe(0);
+    const before: readonly number[] = [idle.pendingCount, idle.decidedCount];
     await idle.close();
-    expect(idle.socketPath).toBe("");
-  },
-  "validates run ids and numeric options": async () : Promise<void> => {
+    expect({ before, socketPath: idle.socketPath }).toEqual({ before: [0, 0], socketPath: "" });
+  }],
+  ["validates run ids and numeric options", async function validatesNumbers() : Promise<void> {
     const base: { assertNetwork: () => Promise<void>; } = { assertNetwork: allowNetwork };
     for (const runId of [-1n, 1n << 64n]) {
       expect(() : RelayControlServer => new RelayControlServer({ ...base, runId })).toThrow(/unsigned 64-bit/);
@@ -601,81 +543,47 @@ const CASES: Record<string, () => Promise<void>> = {
     for (const maxInflight of [1.5, 0, 0x1_0000_0000]) {
       expect(() : RelayControlServer => new RelayControlServer({ ...base, runId: 1n, maxInflight })).toThrow(/maxInflight/);
     }
-  },
-  "cleans up when the directory cannot be created": async () : Promise<void> => {
+  }],
+  ["cleans up when the directory cannot be created", async () : Promise<void> => {
     await expectStartFailure(path.join(await tempRoot(), "missing"));
-  },
-  "cleans up when the socket path is unusable": async () : Promise<void> => {
+  }],
+  ["cleans up when the socket path is unusable", async function unusableSocketPath() : Promise<void> {
     const baseDir: string = path.join(await tempRoot(), "x".repeat(120));
     await fs.mkdir(baseDir);
     await expectStartFailure(baseDir);
     expect(await fs.readdir(baseDir)).toEqual([]);
-  },
-  "acknowledges a matching HELLO": async () : Promise<void> => {
+  }],
+  ["acknowledges a matching HELLO", async () : Promise<void> => {
     const server: RelayControlServer = await makeServer({ maxInflight: 3 });
-    const client: Client = await connect(server);
-    expect(await handshake(
-      client,
-      7n,
-      4242,
-    ),
-    ).toEqual({
-      type: RELAY_HELLO_ACK,
-      version: 1,
-      protocol: 1,
-      maxInflight: 3,
-      runId: 7n,
-    });
-  },
-  "closes a connection that never sends HELLO": async () : Promise<void> => {
+    const ack: ReturnType<typeof parseAck> = await handshake(await Client.dial(server), 7n, 4242);
+    expect(ack).toEqual({ type: RELAY_HELLO_ACK, version: 1, protocol: 1, maxInflight: 3, runId: 7n });
+  }],
+  ["closes a connection that never sends HELLO", async function neverSendsHello() : Promise<void> {
     const server: RelayControlServer = await makeServer({ handshakeTimeoutMs: 20 });
-    const client: Client = await connect(server);
-    await client.expectClose(500);
-  },
-  "closes on a bad HELLO version, run id, or length": async () : Promise<void> => {
-    const badHellos: Buffer[] = [
-      helloPayload(
-        7n,
-        1,
-        2,
-      ),
-      helloPayload(8n),
-      Buffer.concat([helloPayload(), Buffer.from([0])]),
-    ];
+    await (await Client.dial(server)).expectClose(500);
+  }],
+  ["closes on a bad HELLO version, run id, or length", async () : Promise<void> => {
+    const badHellos: Buffer[] = [helloPayload(7n, 1, 2), helloPayload(8n), Buffer.concat([helloPayload(), Buffer.from([0])])];
     await closesOn(badHellos, false, true);
-  },
-  "closes on a duplicate HELLO": async () : Promise<void> => {
+  }],
+  ["closes on a duplicate HELLO", async function duplicateHello() : Promise<void> {
     await closesOn([helloPayload()], true, true);
-  },
-  "rejects DECIDE_REQ before HELLO": async () : Promise<void> => {
+  }],
+  ["rejects DECIDE_REQ before HELLO", async () : Promise<void> => {
     await closesOn([request(1n, "example.com")], false, false);
-  },
-  "closes on malformed frames": async () : Promise<void> => {
-    const frames: Buffer<ArrayBufferLike>[] = [
-      Buffer.from([
-        0,
-        0,
-        0,
-        0,
-      ]),
-      Buffer.from([
-        0,
-        0,
-        0x10,
-        0x01,
-      ]),
+  }],
+  ["closes on malformed frames", async function malformedFrames() : Promise<void> {
+    const frames: Buffer[] = [
+      Buffer.from([0, 0, 0, 0]),
+      Buffer.from([0, 0, 0x10, 0x01]),
       encodeFrame(Buffer.from([9])),
-      encodeFrame(Buffer.from([
-        1,
-        0,
-        0,
-      ])),
+      encodeFrame(Buffer.from([1, 0, 0])),
     ];
     await closesOn(frames, true, false);
-  },
-  "allows and denies decisions using only the resource": async () : Promise<void> => {
+  }],
+  ["allows and denies decisions using only the resource", async () : Promise<void> => {
     const seen: string[] = [];
-    const { server, client } = await session({
+    const opened: { server: RelayControlServer; client: Client; } = await session({
       assertNetwork: async (resource: string) : Promise<void> => {
         seen.push(resource);
         if (resource === "blocked.test") throw new Error("blocked by policy");
@@ -693,7 +601,8 @@ const CASES: Record<string, () => Promise<void>> = {
       [5n, "registry.npmjs.org", 1, "allowed", 53, 2],
     ];
     for (const [id, resource, verdict, reason, port, proto] of rulings) {
-      await ruling(client, id, resource, verdict, reason, port, proto);
+      opened.client.send(request(id, resource, port, proto));
+      await expectDecision(opened.client, id, verdict, reason);
     }
 
     expect(seen).toEqual([
@@ -703,16 +612,16 @@ const CASES: Record<string, () => Promise<void>> = {
       "2001:db8::1",
       "registry.npmjs.org",
     ]);
-    expect(server.pendingCount).toBe(0);
-    expect(server.decidedCount).toBe(5);
-  },
-  "handles concurrent out-of-order decisions": async () : Promise<void> => {
+    expect(opened.server.pendingCount).toStrictEqual(0);
+    expect(opened.server.decidedCount).toBe(5);
+  }],
+  ["handles concurrent out-of-order decisions", async function outOfOrder() : Promise<void> {
     const gates: Map<string, Deferred<void>> = new Map<string, Deferred<void>>();
     const { server, client } = await session({ assertNetwork: gatedNetwork(gates) });
 
     client.send(Buffer.concat([request(10n, "a.test"), request(20n, "b.test")]));
     await eventually(() : boolean => gates.size === 2);
-    expect(server.pendingCount).toBe(2);
+    expect(server.pendingCount).toStrictEqual(2);
 
     gateFor(gates, "b.test").resolve();
     await expectDecision(client, 20n, 1, "allowed");
@@ -720,8 +629,8 @@ const CASES: Record<string, () => Promise<void>> = {
     gateFor(gates, "a.test").reject(new Error("nope"));
     await expectDecision(client, 10n, 0, "nope");
     expect(server.pendingCount).toBe(0);
-  },
-  "bounds in-flight decisions": async () : Promise<void> => {
+  }],
+  ["bounds in-flight decisions", async () : Promise<void> => {
     const gates: Map<string, Deferred<void>> = new Map<string, Deferred<void>>();
     const seen: string[] = [];
     const { server, client } = await session({ maxInflight: 1, assertNetwork: gatedNetwork(gates, seen) });
@@ -731,10 +640,11 @@ const CASES: Record<string, () => Promise<void>> = {
     await expectDecision(client, 2n, 0, "inflight limit");
     expect(seen).toEqual(["first.test"]);
 
-    gateFor(gates, "first.test").resolve();
+    const firstGate: Deferred<void> = gateFor(gates, "first.test");
+    firstGate.resolve();
     await expectDecision(client, 1n, 1, "allowed");
-  },
-  "denies on timeout and ignores a late permission result": async () : Promise<void> => {
+  }],
+  ["denies on timeout and ignores a late permission result", async function latePermission() : Promise<void> {
     const slow: Deferred<void> = deferred();
     const { server, client } = await session({
       requestTimeoutMs: 20,
@@ -746,16 +656,17 @@ const CASES: Record<string, () => Promise<void>> = {
 
     slow.resolve();
     await delay(10);
-    expect(client.pendingFrames).toBe(0);
+    expect(client.pendingFrames).toStrictEqual(0);
     expect(server.pendingCount).toBe(0);
 
     client.send(request(2n, "fast.test"));
     await expectDecision(client, 2n, 1, "allowed");
-  },
-  "rejects duplicate in-flight and stale decision ids": async () : Promise<void> => {
+  }],
+  ["rejects duplicate in-flight and stale decision ids", async () : Promise<void> => {
     const { gate, server, client } = await gatedSession();
     await sendPending(client, server, 1n, "first.test");
-    client.send(request(1n, "first.test"));
+    const duplicate: Buffer = request(1n, "first.test");
+    client.send(duplicate);
     await client.expectClose();
     await settle(gate, server);
 
@@ -764,19 +675,19 @@ const CASES: Record<string, () => Promise<void>> = {
     await expectDecision(stale.client, 9n, 1, "allowed");
     stale.client.send(request(9n, "once.test"));
     await stale.client.expectClose();
-  },
-  "denies pending decisions when the control link is lost": async () : Promise<void> => {
-    const { gate, server, client } = await gatedSession();
-    await sendPending(client, server, 1n, "pending.test");
+  }],
+  ["denies pending decisions when the control link is lost", async function lostLink() : Promise<void> {
+    const run: { gate: Deferred<void>; server: RelayControlServer; client: Client; } = await gatedSession();
+    await sendPending(run.client, run.server, 1n, "pending.test");
 
-    client.destroy();
-    await client.expectClose();
-    await eventually(() : boolean => server.pendingCount === 0);
-    await settle(gate, server);
-  },
-  "accepts only one control connection for the run": async () : Promise<void> => {
+    run.client.destroy();
+    await run.client.expectClose();
+    await eventually(() : boolean => run.server.pendingCount === 0);
+    await settle(run.gate, run.server);
+  }],
+  ["accepts only one control connection for the run", async () : Promise<void> => {
     const { server, client: first } = await session();
-    const second: Client = await connect(server);
+    const second: Client = await Client.dial(server);
     await second.expectClose();
 
     first.send(request(1n, "still.test"));
@@ -786,24 +697,23 @@ const CASES: Record<string, () => Promise<void>> = {
     await first.expectClose();
     await delay(5);
 
-    const late: Client = await connect(server);
-    await late.expectClose();
-  },
-  "closes cleanly with a pending decision": async () : Promise<void> => {
+    await (await Client.dial(server)).expectClose();
+  }],
+  ["closes cleanly with a pending decision", async function closesCleanly() : Promise<void> {
     const { gate, server, client } = await gatedSession();
-    await sendPending(client, server, 1n, "pending.test");
     const socketPath: string = server.socketPath;
+    await sendPending(client, server, 1n, "pending.test");
 
     await server.close();
     await client.expectClose();
     await settle(gate, server);
     expect(await pathExists(socketPath)).toBe(false);
     await server.close();
-  },
-  "handles frames split across socket chunks": async () : Promise<void> => {
+  }],
+  ["handles frames split across socket chunks", async () : Promise<void> => {
     const { client } = await session();
-    const frame: Buffer<ArrayBufferLike> = request(9n, "partial.test");
-    const chunks: Buffer<ArrayBufferLike>[] = [
+    const frame: Buffer = request(9n, "partial.test");
+    const chunks: Buffer[] = [
       frame.subarray(0, 1),
       frame.subarray(1, 4),
       frame.subarray(4, -1),
@@ -817,11 +727,14 @@ const CASES: Record<string, () => Promise<void>> = {
     client.send(chunks.at(-1) ?? frame);
 
     await expectDecision(client, 9n, 1, "allowed");
-  },
-};
+  }],
+];
 
-describe("RelayControlServer", () : void => {
-  for (const [name, run] of Object.entries(CASES)) {
-    it(name, run);
-  }
-});
+/**
+ * Registers every relay control case with the enclosing suite.
+ */
+function registerCases(): void {
+  for (const entry of CASES) it(...entry);
+}
+
+describe("RelayControlServer", registerCases);
