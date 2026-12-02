@@ -171,7 +171,7 @@ async function copyEntries(
     for (;;) {
       const current: number = index++;
       if (current >= entries.length) break;
-      const name: string = entries[current] as string;
+      const name: string = String(entries[current]);
       copied += await copyTree(
         path.join(src, name),
         path.join(dest, name),
@@ -389,6 +389,11 @@ export async function copyTree(src: string, dest: string, options: CopyOptions):
   );
 }
 
+/**
+ * @param {string} dest
+ * @param {CopyLimiter} limit
+ * @returns {Promise<Awaited<ReturnType<typeof fs.lstat>> | undefined>}
+ */
 async function lstatOptional(
   dest: string,
   limit: CopyLimiter,
@@ -401,6 +406,10 @@ async function lstatOptional(
   }
 }
 
+/**
+ * @param {() => Promise<T>} fn
+ * @returns {Promise<T>}
+ */
 function immediate<T>(fn: () => Promise<T>): Promise<T> {
   return fn();
 }
@@ -485,6 +494,10 @@ interface IdTable {
 
 const idTables: Map<string, IdTable> = new Map<string, IdTable>();
 
+/**
+ * @param {string} file
+ * @returns {Promise<IdTable | undefined>}
+ */
 async function loadIds(file: string): Promise<IdTable | undefined> {
   const cached: IdTable | undefined = idTables.get(file);
   if (cached !== undefined) return cached;
@@ -500,7 +513,7 @@ async function loadIds(file: string): Promise<IdTable | undefined> {
     const fields: string[] = line.split(":");
     if (fields.length >= 3) {
       const id: number = Number(fields[2]);
-      const name: string = fields[0] as string;
+      const name: string = String(fields[0]);
       table.byId.set(id, name);
       table.byName.set(name, id);
     }
@@ -509,6 +522,11 @@ async function loadIds(file: string): Promise<IdTable | undefined> {
   return table;
 }
 
+/**
+ * @param {string} file
+ * @param {number} id
+ * @returns {Promise<string | undefined>}
+ */
 async function lookupId(file: string, id: number): Promise<string | undefined> {
   return (await loadIds(file))?.byId.get(id);
 }
@@ -567,7 +585,7 @@ type StatKind =
   | "isCharacterDevice"
   | "isBlockDevice";
 
-const TYPE_NAMES: ReadonlyArray<readonly [StatKind, string]> = [
+const TYPE_NAMES: readonly (readonly [StatKind, string])[] = [
   ["isDirectory", "directory"],
   ["isSymbolicLink", "symbolic link"],
   ["isFile", "regular file"],

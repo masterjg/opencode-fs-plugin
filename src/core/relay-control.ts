@@ -1,3 +1,4 @@
+import assert from "node:assert/strict";
 import * as fs from "node:fs/promises";
 import * as net from "node:net";
 import * as os from "node:os";
@@ -89,7 +90,7 @@ export class RelayControlServer {
   private readonly handshakeTimeoutMs: number;
   private readonly baseDir: string;
   private dir: string = "";
-  private server!: net.Server;
+  private server: net.Server | undefined;
   private session: ControlSession | undefined;
   private connected: boolean = false;
   private started: boolean = false;
@@ -156,10 +157,13 @@ export class RelayControlServer {
       dir = await fs.mkdtemp(path.join(this.baseDir, DIR_PREFIX));
       await fs.chmod(dir, 0o700);
       const socketPath: string = path.join(dir, SOCKET_NAME);
-      const server: net.Server = net.createServer((socket: net.Socket) : void => this.accept(socket));
-      server.on("error", () : void => {});
+      const server: net.Server = net.createServer((socket: net.Socket) : void => { this.accept(socket); });
+      server.on("error", () : void => { return; });
       this.server = server;
       await new Promise<void>((resolve: (value: void | PromiseLike<void>) => void, reject: (reason?: unknown) => void) : void => {
+        /**
+         * @param {Error} error
+         */
         const onError: (error: Error) => void = (error: Error): void => {
           reject(error);
         };
@@ -178,10 +182,10 @@ export class RelayControlServer {
       // its socket: end it first, then close the listener and remove the dir.
       if (this.session !== undefined) this.endSession(this.session);
       this.connected = false;
-      const server: net.Server | undefined = this.server as net.Server | undefined;
+      const server: net.Server | undefined = this.server;
       if (server !== undefined) {
         await new Promise<void>((resolve: (value: void | PromiseLike<void>) => void) : void => {
-          server.close(() : void => resolve());
+          server.close(() : void => { resolve(); });
         });
       }
       this.started = false;
@@ -201,8 +205,10 @@ export class RelayControlServer {
     this.started = false;
     const session: ControlSession | undefined = this.session;
     if (session !== undefined) this.endSession(session);
+    const server: net.Server | undefined = this.server;
+    assert(server !== undefined);
     await new Promise<void>((resolve: (value: void | PromiseLike<void>) => void) : void => {
-      this.server.close(() : void => resolve());
+      server.close(() : void => { resolve(); });
     });
     const dir: string = this.dir;
     this.dir = "";
@@ -222,7 +228,7 @@ export class RelayControlServer {
     this.connected = true;
     socket.setNoDelay(true);
 
-    const handshakeTimer: NodeJS.Timeout = setTimeout(() : void => this.endSession(session), this.handshakeTimeoutMs);
+    const handshakeTimer: NodeJS.Timeout = setTimeout(() : void => { this.endSession(session); }, this.handshakeTimeoutMs);
     handshakeTimer.unref();
     const session: ControlSession = {
       socket,
@@ -237,8 +243,9 @@ export class RelayControlServer {
 
     // The same handler serves both events: a socket that errors also closes,
     // and the listener must exist either way to consume the error event.
-    const endSession: () => void = () : void => this.endSession(session);
-    socket.on("data", (chunk: NonSharedBuffer) : void => this.onData(session, chunk));
+    /** endSession. */
+    const endSession: () => void = () : void => { this.endSession(session); };
+    socket.on("data", (chunk: Buffer) : void => { this.onData(session, chunk); });
     socket.on("error", endSession);
     socket.on("close", endSession);
   }
@@ -250,7 +257,7 @@ export class RelayControlServer {
    */
   private onData(session: ControlSession, chunk: Buffer): void {
     try {
-      const frames: Buffer<ArrayBufferLike>[] = session.reader.push(chunk);
+      const frames: Buffer[] = session.reader.push(chunk);
       for (const payload of frames) {
         this.dispatch(session, payload);
       }
@@ -274,7 +281,7 @@ export class RelayControlServer {
       this.onRequest(session, payload);
       return;
     }
-    throw new RelayProtocolError(`unexpected relay message type: ${type}`);
+    throw new RelayProtocolError(`unexpected relay message type: ${String(type)}`);
   }
 
   /**
@@ -306,10 +313,10 @@ export class RelayControlServer {
     }
     const request: RelayDecisionRequest = decodeDecisionRequest(payload);
     if (session.active.has(request.id)) {
-      throw new RelayProtocolError(`duplicate in-flight decision id: ${request.id}`);
+      throw new RelayProtocolError(`duplicate in-flight decision id: ${String(request.id)}`);
     }
     if (session.decided.has(request.id)) {
-      throw new RelayProtocolError(`stale decision id: ${request.id}`);
+      throw new RelayProtocolError(`stale decision id: ${String(request.id)}`);
     }
     if (session.active.size >= this.maxInflight) {
       this.settle(
@@ -321,12 +328,12 @@ export class RelayControlServer {
       return;
     }
 
-    const timer: NodeJS.Timeout = setTimeout(() : void => this.settle(
+    const timer: NodeJS.Timeout = setTimeout(() : void => { this.settle(
       session,
       request.id,
       0,
       "decision timeout",
-    ), this.requestTimeoutMs);
+    ); }, this.requestTimeoutMs);
     timer.unref();
     session.active.set(request.id, { timer });
     void this.evaluate(session, request);
@@ -374,8 +381,9 @@ export class RelayControlServer {
     session.decided.set(id, true);
     while (session.decided.size > RELAY_CONTROL_DECIDED_HISTORY) {
       // Insertion order guarantees a first key while the map is over its cap.
-      const oldest: bigint = session.decided.keys().next().value as bigint;
-      session.decided.delete(oldest);
+      const next: IteratorResult<bigint> = session.decided.keys().next();
+      assert(next.done !== true);
+      session.decided.delete(next.value);
     }
     if (session.closed) return;
     session.socket.write(encodeDecisionResponse({
@@ -401,6 +409,10 @@ export class RelayControlServer {
   }
 }
 
+/**
+ * @param {bigint} runId
+ * @returns {bigint}
+ */
 function normalizeRunId(runId: bigint): bigint {
   if (runId < 0n || runId > 0xffff_ffff_ffff_ffffn) {
     throw new FsError("relay control runId must be an unsigned 64-bit integer.", "invalid");
@@ -408,6 +420,14 @@ function normalizeRunId(runId: bigint): bigint {
   return runId;
 }
 
+/**
+ * @param {number | undefined} value
+ * @param {number} fallback
+ * @param {number} min
+ * @param {number} max
+ * @param {string} name
+ * @returns {number}
+ */
 function integerOption(
   value: number | undefined,
   fallback: number,
@@ -417,11 +437,15 @@ function integerOption(
 ): number {
   if (value === undefined) return fallback;
   if (!Number.isInteger(value) || value < min || value > max) {
-    throw new FsError(`relay control ${name} must be an integer between ${min} and ${max}.`, "invalid");
+    throw new FsError(`relay control ${name} must be an integer between ${String(min)} and ${String(max)}.`, "invalid");
   }
   return value;
 }
 
+/**
+ * @param {unknown} error
+ * @returns {string}
+ */
 function denyReason(error: unknown): string {
   const text: string = errorMessage(error).trim();
   return text.length === 0 ? "permission denied" : text;

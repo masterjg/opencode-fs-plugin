@@ -15,7 +15,7 @@ interface CageCall {
 interface MockState {
   calls: CageCall[];
   socketExisted: boolean[];
-  docs: Array<{ net?: unknown; ipc?: { unix_sockets?: unknown[] } }>;
+  docs: { net?: unknown; ipc?: { unix_sockets?: unknown[] } }[];
   spawns: number;
   closed: number;
 }
@@ -31,32 +31,48 @@ const state: MockState = vi.hoisted<MockState>(() : { calls: never[]; socketExis
 vi.mock("procage", async () : Promise<{ Policy: typeof Policy; Cage: typeof Cage; CapabilityGapError: typeof CapabilityGapError; }> => {
   const { existsSync: socketExists }: typeof NodeFs = await import("node:fs");
 
+  /** Mock capability error carrying the reported gaps. */
   class CapabilityGapError extends Error {
-    readonly gaps: Array<{ construct: string; kind: string }>;
+    readonly gaps: { construct: string; kind: string }[];
 
-    constructor(message: string, gaps: Array<{ construct: string; kind: string }>) {
+    /**
+     * Stores the message and gaps.
+     *
+     * @param {string} message
+     * @param {{ construct: string; kind: string }[]} gaps
+     */
+    constructor(message: string, gaps: { construct: string; kind: string }[]) {
       super(message);
       this.name = "CapabilityGapError";
       this.gaps = gaps;
     }
   }
 
-  class Policy {
-    static preset(): { toJSON: () => { fs: never[]; net: string; ipc: { unix_sockets: never[]; }; }; } {
-      return { toJSON: () : { fs: never[]; net: string; ipc: { unix_sockets: never[]; }; } => ({
+  const Policy: {
+    preset: () => { toJSON: () => { fs: never[]; net: string; ipc: { unix_sockets: never[] } } };
+    fromJSON: (doc: { net?: unknown; ipc?: { unix_sockets?: unknown[] } }) => Record<string, never>;
+  } = {
+    preset: (): { toJSON: () => { fs: never[]; net: string; ipc: { unix_sockets: never[] } } } => ({
+      toJSON: (): { fs: never[]; net: string; ipc: { unix_sockets: never[] } } => ({
         fs: [],
         net: "none",
         ipc: { unix_sockets: [] },
-      }) };
-    }
-
-    static fromJSON(doc: { net?: unknown; ipc?: { unix_sockets?: unknown[] } }): Record<string, never> {
+      }),
+    }),
+    fromJSON: (doc: { net?: unknown; ipc?: { unix_sockets?: unknown[] } }): Record<string, never> => {
       state.docs.push(doc);
       return {};
-    }
-  }
+    },
+  };
 
+  /** Mock cage that fails its first construction with a capability gap. */
   class Cage {
+    /**
+     * Records the call and throws a capability gap on the first attempt.
+     *
+     * @param {unknown} _policy
+     * @param {CageCall} [options]
+     */
     constructor(_policy: unknown, options: CageCall = {}) {
       state.calls.push(options);
       state.socketExisted.push(
@@ -69,6 +85,11 @@ vi.mock("procage", async () : Promise<{ Policy: typeof Policy; Cage: typeof Cage
       }
     }
 
+    /**
+     * Returns a canned fallback child result.
+     *
+     * @returns {Promise<{ output: () => Promise<{ stdout: Buffer<ArrayBuffer>; stderr: Buffer<ArrayBuffer>; exitCode: number; signal: null; timedOut: boolean; }>; violations: () => Promise<never[]>; kill: () => void; close: () => void; }>}
+     */
     async spawn(): Promise<{ output: () => Promise<{ stdout: Buffer<ArrayBuffer>; stderr: Buffer<ArrayBuffer>; exitCode: number; signal: null; timedOut: boolean; }>; violations: () => Promise<never[]>; kill: () => void; close: () => void; }> {
       state.spawns++;
       return {
@@ -80,7 +101,9 @@ vi.mock("procage", async () : Promise<{ Policy: typeof Policy; Cage: typeof Cage
           timedOut: false,
         }),
         violations: async () : Promise<never[]> => [],
-        kill: () : void => {},
+        kill: () : void => {
+          return;
+        },
         close: () : void => {
           state.closed++;
         },
@@ -115,7 +138,7 @@ describe("command relay fallback", () : void => {
     const root: string = await makeRoot("fs-command-relay-fallback-");
     roots.push(root);
     const sb: Sandbox = await Sandbox.create(root);
-    const result: RunSpecResult<{ timeoutMs?: number; args?: string[]; cwd?: string; stdin?: string; envVars?: { [x: string]: unknown; }; command: string; }> = await runSpec(
+    const result: RunSpecResult<{ timeoutMs?: number; args?: string[]; cwd?: string; stdin?: string; envVars?: Record<string, unknown>; command: string; }> = await runSpec(
       commandTool,
       { command: "node", args: ["-e", "process.stdout.write('ignored')"] },
       sb,
@@ -132,7 +155,8 @@ describe("command relay fallback", () : void => {
     expect(body.networkReason).toMatch(/net-relay/);
 
     expect(state.calls).toHaveLength(2);
-    const first: CageCall = state.calls[0]!;
+    const first: CageCall | undefined = state.calls[0];
+    if (first === undefined) throw new Error("missing first cage call");
     expect(first.relay_control_socket).toEqual(expect.any(String));
     expect(first.relay_run_id).toEqual(expect.stringMatching(/^\d+$/));
     expect(state.socketExisted[0]).toBe(true);

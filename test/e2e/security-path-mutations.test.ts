@@ -13,14 +13,14 @@ import { touchTool } from "../../src/tools/touch.js";
 import { truncateTool } from "../../src/tools/truncate.js";
 import { makeRoot, pathExists } from "../helpers.js";
 
-type ChownCall = { op: "chown" | "lchown"; path: string; uid: number; gid: number };
+interface ChownCall { op: "chown" | "lchown"; path: string; uid: number; gid: number }
 
 const chownState: { calls: ChownCall[]; } = vi.hoisted(() : { calls: ChownCall[]; } => ({ calls: [] as ChownCall[] }));
 
 // A denied owner change must never reach the syscall. Recording every real
 // chown/lchown keeps the denial assertions meaningful on non-root runs, where
 // the target uid/gid snapshot already equals the process uid/gid.
-vi.mock("node:fs/promises", async (importOriginal: <T = unknown>() => Promise<T>) : Promise<{ chown: (path: PathLike, uid: number, gid: number) => Promise<void>; lchown: (path: PathLike, uid: number, gid: number) => Promise<void>; access(path: PathLike, mode?: number): Promise<void>; copyFile(src: PathLike, dest: PathLike, mode?: number): Promise<void>; open(path: PathLike, flags?: string | number, mode?: Mode): Promise<fs.FileHandle>; rename(oldPath: PathLike, newPath: PathLike): Promise<void>; truncate(path: PathLike, len?: number): Promise<void>; rmdir(path: PathLike, options?: RmDirOptions): Promise<void>; rm(path: PathLike, options?: RmOptions): Promise<void>; mkdir(path: PathLike, options: MakeDirectoryOptions & { recursive: true; }): Promise<string | undefined>; mkdir(path: PathLike, options?: Mode | (MakeDirectoryOptions & { recursive?: false | undefined; }) | null): Promise<void>; mkdir(path: PathLike, options?: Mode | MakeDirectoryOptions | null): Promise<string | undefined>; readdir(path: PathLike, options?: (ObjectEncodingOptions & { withFileTypes?: false | undefined; recursive?: boolean | undefined; }) | BufferEncoding | null): Promise<string[]>; readdir(path: PathLike, options: { encoding: "buffer"; withFileTypes?: false | undefined; recursive?: boolean | undefined; } | "buffer"): Promise<NonSharedBuffer[]>; readdir(path: PathLike, options?: (ObjectEncodingOptions & { withFileTypes?: false | undefined; recursive?: boolean | undefined; }) | BufferEncoding | null): Promise<string[] | NonSharedBuffer[]>; readdir(path: PathLike, options: ObjectEncodingOptions & { withFileTypes: true; recursive?: boolean | undefined; }): Promise<Dirent[]>; readdir(path: PathLike, options: { encoding: "buffer"; withFileTypes: true; recursive?: boolean | undefined; }): Promise<Dirent<NonSharedBuffer>[]>; readlink(path: PathLike, options?: ObjectEncodingOptions | BufferEncoding | null): Promise<string>; readlink(path: PathLike, options: BufferEncodingOption): Promise<NonSharedBuffer>; readlink(path: PathLike, options?: ObjectEncodingOptions | string | null): Promise<string | NonSharedBuffer>; symlink(target: PathLike, path: PathLike, type?: string | null): Promise<void>; lstat(path: PathLike, opts?: StatOptions & { bigint?: false | undefined; }): Promise<Stats>; lstat(path: PathLike, opts: StatOptions & { bigint: true; }): Promise<BigIntStats>; lstat(path: PathLike, opts?: StatOptions): Promise<Stats | BigIntStats>; stat(path: PathLike, opts?: StatOptions & { bigint?: false | undefined; }): Promise<Stats>; stat(path: PathLike, opts: StatOptions & { bigint: true; }): Promise<BigIntStats>; stat(path: PathLike, opts?: StatOptions): Promise<Stats | BigIntStats>; statfs(path: PathLike, opts?: StatFsOptions & { bigint?: false | undefined; }): Promise<StatsFs>; statfs(path: PathLike, opts: StatFsOptions & { bigint: true; }): Promise<BigIntStatsFs>; statfs(path: PathLike, opts?: StatFsOptions): Promise<StatsFs | BigIntStatsFs>; link(existingPath: PathLike, newPath: PathLike): Promise<void>; unlink(path: PathLike): Promise<void>; chmod(path: PathLike, mode: Mode): Promise<void>; lchmod(path: PathLike, mode: Mode): Promise<void>; lutimes(path: PathLike, atime: TimeLike, mtime: TimeLike): Promise<void>; utimes(path: PathLike, atime: TimeLike, mtime: TimeLike): Promise<void>; realpath(path: PathLike, options?: ObjectEncodingOptions | BufferEncoding | null): Promise<string>; realpath(path: PathLike, options: BufferEncodingOption): Promise<NonSharedBuffer>; realpath(path: PathLike, options?: ObjectEncodingOptions | BufferEncoding | null): Promise<string | NonSharedBuffer>; mkdtemp(prefix: string, options?: ObjectEncodingOptions | BufferEncoding | null): Promise<string>; mkdtemp(prefix: string, options: BufferEncodingOption): Promise<NonSharedBuffer>; mkdtemp(prefix: string, options?: ObjectEncodingOptions | BufferEncoding | null): Promise<string | NonSharedBuffer>; mkdtempDisposable(prefix: PathLike, options?: EncodingOption): Promise<fs.DisposableTempDir>; writeFile(file: PathLike | fs.FileHandle, data: string | NodeJS.ArrayBufferView | Iterable<string | NodeJS.ArrayBufferView> | AsyncIterable<string | NodeJS.ArrayBufferView>, options?: (ObjectEncodingOptions & { mode?: Mode | undefined; flag?: OpenMode | undefined; flush?: boolean | undefined; } & EventEmitter.Abortable) | BufferEncoding | null): Promise<void>; appendFile(path: PathLike | fs.FileHandle, data: string | NodeJS.ArrayBufferView | Iterable<string | NodeJS.ArrayBufferView> | AsyncIterable<string | NodeJS.ArrayBufferView>, options?: (ObjectEncodingOptions & fs.FlagAndOpenMode & { flush?: boolean | undefined; }) | BufferEncoding | null): Promise<void>; readFile<T extends NodeJS.ArrayBufferView>(path: PathLike | fs.FileHandle, options: ReadFileOptionsWithBuffer<T>): Promise<BufferView<T>>; readFile(path: PathLike | fs.FileHandle, options?: ReadFileOptionsWithBufferEncoding | null): Promise<NonSharedBuffer>; readFile(path: PathLike | fs.FileHandle, options: ReadFileOptionsWithStringEncoding | BufferEncoding): Promise<string>; readFile(path: PathLike | fs.FileHandle, options: ReadFileOptions | BufferEncoding | null): Promise<string | NonSharedBuffer>; opendir(path: PathLike, options?: OpenDirOptions): Promise<Dir>; watch(filename: PathLike, options?: fs.WatchOptionsWithStringEncoding | BufferEncoding): NodeJS.AsyncIterator<fs.FileChangeInfo<string>>; watch(filename: PathLike, options: fs.WatchOptionsWithBufferEncoding | "buffer"): NodeJS.AsyncIterator<fs.FileChangeInfo<NonSharedBuffer>>; watch(filename: PathLike, options: fs.WatchOptions | BufferEncoding | "buffer"): NodeJS.AsyncIterator<fs.FileChangeInfo<string | NonSharedBuffer>>; cp(source: string | URL, destination: string | URL, opts?: CopyOptions): Promise<void>; glob(pattern: string | readonly string[]): NodeJS.AsyncIterator<string>; glob(pattern: string | readonly string[], options: GlobOptionsWithFileTypes): NodeJS.AsyncIterator<Dirent>; glob(pattern: string | readonly string[], options: GlobOptionsWithoutFileTypes): NodeJS.AsyncIterator<string>; glob(pattern: string | readonly string[], options: GlobOptions): NodeJS.AsyncIterator<Dirent | string>; constants: typeof constants; }> => {
+vi.mock("node:fs/promises", async (importOriginal: <T = unknown>() => Promise<T>) : Promise<typeof NodeFs> => {
   const actual: typeof NodeFs = await importOriginal<typeof NodeFs>();
   return {
     ...actual,
@@ -45,10 +45,21 @@ vi.mock("node:fs/promises", async (importOriginal: <T = unknown>() => Promise<T>
   };
 });
 
+/**
+ * Captures the current chown call count.
+ *
+ * @returns {number}
+ */
 function chownMark(): number {
   return chownState.calls.length;
 }
 
+/**
+ * Returns the chown calls recorded since a mark.
+ *
+ * @param {number} mark
+ * @returns {ChownCall[]}
+ */
 function chownCallsSince(mark: number): ChownCall[] {
   return chownState.calls.slice(mark);
 }
@@ -67,6 +78,15 @@ interface GatedRun {
   error?: unknown;
 }
 
+/**
+ * Runs a tool spec with a recording permission gate.
+ *
+ * @param {ToolSpec<I>} spec
+ * @param {unknown} raw
+ * @param {Sandbox} sandbox
+ * @param {(request: PermissionAssertInput) => boolean} [deny]
+ * @returns {Promise<GatedRun>}
+ */
 async function runGated<I>(
   spec: ToolSpec<I>,
   raw: unknown,
@@ -79,10 +99,22 @@ async function runGated<I>(
     `${spec.name} input`,
   );
   const requests: PermissionAssertInput[] = [];
+  /**
+   * Records requests and rejects when the deny predicate matches.
+   *
+   * @param {PermissionAssertInput} request
+   * @returns {Promise<void>}
+   */
   const assertPermission: (request: PermissionAssertInput) => Promise<void> = async (request: PermissionAssertInput): Promise<void> => {
     requests.push(request);
     if (deny?.(request) === true) throw new Error("permission denied by test");
   };
+  /**
+   * Builds a permission gate for one action.
+   *
+   * @param {string} action
+   * @returns {PermissionGate}
+   */
   const gateFor: (action: string) => PermissionGate = (action: string): PermissionGate =>
     new PermissionGate(
       {
@@ -114,8 +146,21 @@ async function runGated<I>(
   }
 }
 
+/**
+ * Denies external directory access.
+ *
+ * @param {PermissionAssertInput} request
+ * @returns {boolean}
+ */
 const denyExternal: (request: PermissionAssertInput) => boolean = (request: PermissionAssertInput): boolean => request.action === "external_directory";
 
+/**
+ * Asserts that the run failed on an external directory denial.
+ *
+ * @param {GatedRun} run
+ * @param {string} boundaryDirectory
+ * @returns {void}
+ */
 function expectDenied(run: GatedRun, boundaryDirectory: string): void {
   expect(run.error).toBeInstanceOf(Error);
   expect((run.error as Error).message).toBe("permission denied by test");
@@ -126,10 +171,22 @@ function expectDenied(run: GatedRun, boundaryDirectory: string): void {
   });
 }
 
+/**
+ * Lists the requested resources for one action.
+ *
+ * @param {GatedRun} run
+ * @param {string} action
+ * @returns {string[]}
+ */
 function resourceList(run: GatedRun, action: string): string[] {
   return run.requests.filter((request: PermissionAssertInput) : boolean => request.action === action).flatMap((request: PermissionAssertInput) : string[] => request.resources);
 }
 
+/**
+ * Creates a sandbox and an outside tree with a fixture file.
+ *
+ * @returns {Promise<{ root: string; outside: string; external: string; tree: string; sb: Sandbox; }>}
+ */
 async function setup(): Promise<{ root: string; outside: string; external: string; tree: string; sb: Sandbox; }> {
   const root: string = await makeRoot("fs-sec-root-");
   const outside: string = await makeRoot("fs-sec-outside-");

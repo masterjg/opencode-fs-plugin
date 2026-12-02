@@ -86,6 +86,10 @@ export const chownTool: ToolSpec<Input> = {
   },
 };
 
+/**
+ * @param {ChownOptions} input
+ * @returns {Promise<Ownership>}
+ */
 async function resolveOwnership(input: ChownOptions): Promise<Ownership> {
   assertExclusive(
     input.user,
@@ -115,17 +119,34 @@ async function resolveOwnership(input: ChownOptions): Promise<Ownership> {
   return { uid, gid };
 }
 
+/**
+ * @param {string | undefined} named
+ * @param {number | undefined} numeric
+ * @param {string} namedLabel
+ * @param {string} numericLabel
+ */
 function assertExclusive(named: string | undefined, numeric: number | undefined, namedLabel: string, numericLabel: string): void {
   if (named !== undefined && numeric !== undefined) {
     throw new FsError(`${namedLabel} and ${numericLabel} are mutually exclusive.`, "invalid");
   }
 }
 
+/**
+ * @param {number | undefined} numeric
+ * @param {string | undefined} named
+ * @param {(value: string) => Promise<number>} resolveName
+ * @returns {Promise<number | undefined>}
+ */
 async function resolveOne(numeric: number | undefined, named: string | undefined, resolveName: (value: string) => Promise<number>): Promise<number | undefined> {
   if (numeric !== undefined) return numeric;
   return named === undefined ? undefined : await resolveName(named);
 }
 
+/**
+ * @param {RunContext} ctx
+ * @param {ChownOptions} input
+ * @returns {Promise<OwnedTarget[]>}
+ */
 async function resolveTargets(ctx: RunContext, input: ChownOptions): Promise<OwnedTarget[]> {
   const targets: OwnedTarget[] = [];
   for (const requested of input.paths) {
@@ -138,6 +159,12 @@ async function resolveTargets(ctx: RunContext, input: ChownOptions): Promise<Own
   return targets;
 }
 
+/**
+ * @param {RunContext} ctx
+ * @param {readonly OwnedTarget[]} targets
+ * @param {ChownOptions} input
+ * @returns {Promise<ChownEntry[]>}
+ */
 async function collectEntries(ctx: RunContext, targets: readonly OwnedTarget[], input: ChownOptions): Promise<ChownEntry[]> {
   const entries: ChownEntry[] = [];
   for (const { requested, target } of targets) {
@@ -169,7 +196,12 @@ async function collectEntries(ctx: RunContext, targets: readonly OwnedTarget[], 
   return entries;
 }
 
-function permissionEntries(ctx: RunContext, entries: readonly ChownEntry[]): Array<{ target: ResolvedTarget; boundary: string }> {
+/**
+ * @param {RunContext} ctx
+ * @param {readonly ChownEntry[]} entries
+ * @returns {{ target: ResolvedTarget; boundary: string }[]}
+ */
+function permissionEntries(ctx: RunContext, entries: readonly ChownEntry[]): { target: ResolvedTarget; boundary: string }[] {
   return entries.map((entry: ChownEntry) : { target: ResolvedTarget; boundary: string; } => ({
     target: {
       full: entry.full,
@@ -181,11 +213,17 @@ function permissionEntries(ctx: RunContext, entries: readonly ChownEntry[]): Arr
   }));
 }
 
+/**
+ * @param {ChownEntry} entry
+ * @param {Ownership} ownership
+ * @param {boolean} noDereference
+ * @returns {Promise<void>}
+ */
 async function changeOwner(entry: ChownEntry, ownership: Ownership, noDereference: boolean): Promise<void> {
   try {
     const stats: Stats = await fs.lstat(entry.full);
-    const nextUid: number = ownership.uid ?? Number(stats.uid);
-    const nextGid: number = ownership.gid ?? Number(stats.gid);
+    const nextUid: number = ownership.uid ?? stats.uid;
+    const nextGid: number = ownership.gid ?? stats.gid;
     if (noDereference) await fs.lchown(
       entry.full,
       nextUid,

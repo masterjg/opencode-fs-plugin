@@ -120,7 +120,7 @@ async function readStdin(
       count,
       skip,
     )
-    : await collect(await inputStream([], io.stdin), input.bytes);
+    : await collect(inputStream([], io.stdin), input.bytes);
 }
 
 /**
@@ -187,13 +187,19 @@ async function readOne(
     : await collect(readFiles([target.full]), input.bytes);
 }
 
-async function takeLines(stream: AsyncIterable<Buffer>, count: number, skip: number = 0): Promise<Buffer> {
+/**
+ * @param {AsyncIterable<Buffer>} stream
+ * @param {number} count
+ * @param {number} [skip]
+ * @returns {Promise<Buffer>}
+ */
+async function takeLines(stream: AsyncIterable<Buffer>, count: number, skip?: number): Promise<Buffer> {
   const output: string[] = [];
   let seen: number = 0;
   let taken: number = 0;
   const lineStream: AsyncIterable<{ text: string; newline: boolean; }> = lines(stream);
   for await (const line of lineStream) {
-    if (seen++ < skip) continue;
+    if (skip !== undefined && seen++ < skip) continue;
     output.push(line.text + (line.newline ? "\n" : ""));
     taken++;
     if (taken >= count) break;

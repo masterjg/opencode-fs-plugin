@@ -15,6 +15,11 @@ afterEach(async () : Promise<void> => {
   for (const root of sourceRoot) await fs.rm(root, { recursive: true, force: true });
 });
 
+/**
+ * Creates an empty sandbox.
+ *
+ * @returns {Promise<{ root: string; sb: Sandbox }>}
+ */
 async function setup(): Promise<{ root: string; sb: Sandbox }> {
   const root: string = await makeRoot();
   roots.push(root);

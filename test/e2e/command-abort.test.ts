@@ -32,13 +32,24 @@ const state: AbortState = vi.hoisted<AbortState>(() : { startAborts: false; star
 }));
 
 vi.mock("../../src/core/relay-control.js", () : { RelayControlServer: typeof RelayControlServer; } => {
+  /** Mock relay control server driven by the test state. */
   class RelayControlServer {
+    /**
+     * Optionally aborts or throws during startup.
+     *
+     * @returns {Promise<string>}
+     */
     async start(): Promise<string> {
       if (state.startAborts) state.controller?.abort();
       if (state.startThrows) throw new Error("relay start failed");
       return "/tmp/fake-relay.sock";
     }
 
+    /**
+     * Records the close call.
+     *
+     * @returns {Promise<void>}
+     */
     async close(): Promise<void> {
       state.closed++;
     }
@@ -48,27 +59,35 @@ vi.mock("../../src/core/relay-control.js", () : { RelayControlServer: typeof Rel
 });
 
 vi.mock("procage", () : { Policy: typeof Policy; Cage: typeof Cage; CapabilityGapError: typeof CapabilityGapError; } => {
+  /** Mock capability error. */
   class CapabilityGapError extends Error {}
 
-  class Policy {
-    static preset(): { toJSON: () => { fs: never[]; net: string; ipc: { unix_sockets: never[]; }; }; } {
-      return { toJSON: () : { fs: never[]; net: string; ipc: { unix_sockets: never[]; }; } => ({
+  const Policy: {
+    preset: () => { toJSON: () => { fs: never[]; net: string; ipc: { unix_sockets: never[] } } };
+    fromJSON: () => Record<string, never>;
+  } = {
+    preset: (): { toJSON: () => { fs: never[]; net: string; ipc: { unix_sockets: never[] } } } => ({
+      toJSON: (): { fs: never[]; net: string; ipc: { unix_sockets: never[] } } => ({
         fs: [],
         net: "none",
         ipc: { unix_sockets: [] },
-      }) };
-    }
+      }),
+    }),
+    fromJSON: (): Record<string, never> => ({}),
+  };
 
-    static fromJSON(): Record<string, never> {
-      return {};
-    }
-  }
-
+  /** Mock cage that can abort or throw at each stage. */
   class Cage {
+    /** Records the cage construction. */
     constructor() {
       state.cages++;
     }
 
+    /**
+     * Optionally aborts or throws during spawn and returns a canned result.
+     *
+     * @returns {Promise<{ output: () => Promise<{ stdout: Buffer<ArrayBuffer>; stderr: Buffer<ArrayBuffer>; exitCode: number; signal: null; timedOut: boolean; }>; violations: () => Promise<never[]>; kill: () => void; close: () => void; }>}
+     */
     async spawn(): Promise<{ output: () => Promise<{ stdout: Buffer<ArrayBuffer>; stderr: Buffer<ArrayBuffer>; exitCode: number; signal: null; timedOut: boolean; }>; violations: () => Promise<never[]>; kill: () => void; close: () => void; }> {
       state.spawns++;
       if (state.spawnAborts) state.controller?.abort();
@@ -89,7 +108,9 @@ vi.mock("procage", () : { Policy: typeof Policy; Cage: typeof Cage; CapabilityGa
         kill: () : void => {
           state.kills++;
         },
-        close: () : void => {},
+        close: () : void => {
+          return;
+        },
       };
     }
   }
@@ -122,6 +143,11 @@ afterEach(async () : Promise<void> => {
   for (const root of sourceRoot) await fs.rm(root, { recursive: true, force: true });
 });
 
+/**
+ * Creates a sandbox and registers its abort controller.
+ *
+ * @returns {Promise<{ sb: Sandbox; controller: AbortController }>}
+ */
 async function setup(): Promise<{ sb: Sandbox; controller: AbortController }> {
   const root: string = await makeRoot("fs-command-abort-");
   roots.push(root);
@@ -174,7 +200,7 @@ describe("command abort edges", () : void => {
   it("falls back to networking off when relay start fails without an abort", async () : Promise<void> => {
     const { sb, controller }: { sb: Sandbox; controller: AbortController; } = await setup();
     state.startThrows = true;
-    const result: RunSpecResult<{ timeoutMs?: number; args?: string[]; cwd?: string; stdin?: string; envVars?: { [x: string]: unknown; }; command: string; }> = await runSpec(
+    const result: RunSpecResult<{ timeoutMs?: number; args?: string[]; cwd?: string; stdin?: string; envVars?: Record<string, unknown>; command: string; }> = await runSpec(
       commandTool,
       { command: "node", args: ["-e", ""] },
       sb,
@@ -192,7 +218,7 @@ describe("command abort edges", () : void => {
   it("kills a child when the abort arrives during spawn", async () : Promise<void> => {
     const { sb, controller }: { sb: Sandbox; controller: AbortController; } = await setup();
     state.spawnAborts = true;
-    const result: RunSpecResult<{ timeoutMs?: number; args?: string[]; cwd?: string; stdin?: string; envVars?: { [x: string]: unknown; }; command: string; }> = await runSpec(
+    const result: RunSpecResult<{ timeoutMs?: number; args?: string[]; cwd?: string; stdin?: string; envVars?: Record<string, unknown>; command: string; }> = await runSpec(
       commandTool,
       { command: "node", args: ["-e", ""] },
       sb,
@@ -229,7 +255,7 @@ describe("command abort edges", () : void => {
     const { sb, controller }: { sb: Sandbox; controller: AbortController } = await setup();
     state.outputAborts = true;
     state.outputThrows = true;
-    const result: RunSpecResult<{ timeoutMs?: number; args?: string[]; cwd?: string; stdin?: string; envVars?: { [x: string]: unknown; }; command: string; }> = await runSpec(
+    const result: RunSpecResult<{ timeoutMs?: number; args?: string[]; cwd?: string; stdin?: string; envVars?: Record<string, unknown>; command: string; }> = await runSpec(
       commandTool,
       { command: "node", args: ["-e", ""] },
       sb,

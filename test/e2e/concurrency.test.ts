@@ -16,6 +16,11 @@ afterEach(async () : Promise<void> => {
   for (const root of sourceRoot) await fs.rm(root, { recursive: true, force: true });
 });
 
+/**
+ * Creates a sandbox with parallel traversal fixtures.
+ *
+ * @returns {Promise<{ root: string; sb: Sandbox; }>}
+ */
 async function setup(): Promise<{ root: string; sb: Sandbox; }> {
   const root: string = await makeRoot("fs-concurrency-");
   roots.push(root);

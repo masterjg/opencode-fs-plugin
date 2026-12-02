@@ -13,10 +13,32 @@ export default tseslint.config(
     ignores: ["tmp/**", "node_modules/**", ".npm-cache/**"],
   },
   js.configs.recommended,
-  ...tseslint.configs.recommended,
+  ...tseslint.configs.strictTypeChecked,
+  ...tseslint.configs.stylisticTypeChecked,
   n.configs["flat/recommended-module"],
   {
     files: ["src/**/*.ts"],
+    languageOptions: {
+      parserOptions: {
+        project: ["./tsconfig.json"],
+        tsconfigRootDir: configDir,
+      },
+    },
+  },
+  {
+    files: ["test/**/*.ts"],
+    ...tseslint.configs.disableTypeChecked,
+  },
+  {
+    files: ["scripts/**/*.mjs"],
+    ...tseslint.configs.disableTypeChecked,
+  },
+  {
+    files: ["*.js", "*.mjs", "*.ts"],
+    ...tseslint.configs.disableTypeChecked,
+  },
+  {
+    files: ["src/**/*.ts", "test/**/*.ts", "scripts/**/*.mjs"],
     plugins: { jsdoc },
     settings: { jsdoc: { mode: "typescript" } },
     rules: {
@@ -37,11 +59,11 @@ export default tseslint.config(
             MethodDefinition: false,
           },
           contexts: [
-            "ExportNamedDeclaration > FunctionDeclaration",
-            "ExportNamedDeclaration > ClassDeclaration",
-            "ExportNamedDeclaration > VariableDeclaration > VariableDeclarator > ArrowFunctionExpression",
-            "ExportNamedDeclaration > VariableDeclaration > VariableDeclarator > FunctionExpression",
-            "ExportNamedDeclaration > ClassDeclaration > ClassBody > MethodDefinition",
+            "FunctionDeclaration",
+            "ClassDeclaration",
+            "MethodDefinition",
+            "VariableDeclaration > VariableDeclarator > ArrowFunctionExpression",
+            "VariableDeclaration > VariableDeclarator > FunctionExpression",
           ],
         },
       ],
@@ -67,10 +89,13 @@ export default tseslint.config(
       "arrow-spacing": "error",
       "comma-dangle": ["error", "always-multiline"],
       complexity: ["error", { max: 7 }],
+      // Explicit annotations are a project standard (check-standards.mjs).
+      "@typescript-eslint/no-inferrable-types": "off",
       "eol-last": ["error", "always"],
       "keyword-spacing": "error",
       "no-multiple-empty-lines": ["error", { max: 1, maxEOF: 0 }],
       "no-trailing-spaces": "error",
+      "no-unused-private-class-members": "error",
       "object-curly-spacing": ["error", "always"],
       "padded-blocks": ["error", "never"],
       "padding-line-between-statements": [
@@ -135,12 +160,6 @@ export default tseslint.config(
     files: ["src/**/*.ts"],
     rules: {
       "n/no-sync": "error",
-    },
-    languageOptions: {
-      parserOptions: {
-        projectService: true,
-        tsconfigRootDir: configDir,
-      },
     },
   },
 );

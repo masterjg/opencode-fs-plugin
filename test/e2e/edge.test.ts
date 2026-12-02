@@ -41,6 +41,11 @@ afterEach(async () : Promise<void> => {
   else process.env.XDG_DATA_HOME = originalDataHome;
 });
 
+/**
+ * Creates an empty sandbox.
+ *
+ * @returns {Promise<{ root: string; sb: Sandbox }>}
+ */
 async function setup(): Promise<{ root: string; sb: Sandbox }> {
   const root: string = await makeRoot();
   roots.push(root);
@@ -493,7 +498,7 @@ describe("tool errno coverage", () : void => {
       sb,
     )).rejects.toMatchObject({ code: "exists" });
 
-    const entries: Array<{ name: string; mode: number; uid: number; gid: number; mtime: number; data: Buffer }> = [{
+    const entries: { name: string; mode: number; uid: number; gid: number; mtime: number; data: Buffer }[] = [{
       name: "link",
       mode: 0o120777,
       uid: 0,

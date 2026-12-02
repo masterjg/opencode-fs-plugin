@@ -55,6 +55,11 @@ export const diffTool: ToolSpec<Input> = {
   },
 };
 
+/**
+ * @param {RunContext} ctx
+ * @param {Input} input
+ * @returns {Promise<DiffTargets>}
+ */
 async function resolveDiffTargets(ctx: RunContext, input: Input): Promise<DiffTargets> {
   const left: ResolvedTarget = await ctx.sandbox.resolveFollow(input.left);
   const right: ResolvedTarget = await ctx.sandbox.resolveFollow(input.right);
@@ -78,6 +83,12 @@ async function resolveDiffTargets(ctx: RunContext, input: Input): Promise<DiffTa
   };
 }
 
+/**
+ * @param {DiffTargets} targets
+ * @param {Input} input
+ * @param {RunContext} ctx
+ * @returns {Promise<ToolResult>}
+ */
 async function diffDirectories(
   targets: DiffTargets,
   input: Input,
@@ -110,9 +121,14 @@ async function diffDirectories(
   );
 }
 
+/**
+ * @param {DiffTargets} targets
+ * @param {Input} input
+ * @returns {Promise<ToolResult>}
+ */
 async function diffFileContents(targets: DiffTargets, input: Input): Promise<ToolResult> {
-  const leftData: NonSharedBuffer = await readDiffInput(targets.left.full);
-  const rightData: NonSharedBuffer = await readDiffInput(targets.right.full);
+  const leftData: Buffer = await readDiffInput(targets.left.full);
+  const rightData: Buffer = await readDiffInput(targets.right.full);
   if (leftData.equals(rightData)) return textResult(
     "",
     { differences: false },
@@ -157,25 +173,38 @@ async function diffFileContents(targets: DiffTargets, input: Input): Promise<Too
  * error with the usual `access` code.
  *
  * @param {string} full
- * @returns {Promise<NonSharedBuffer>}
+ * @returns {Promise<Buffer>}
  */
-async function readDiffInput(full: string): Promise<NonSharedBuffer> {
+async function readDiffInput(full: string): Promise<Buffer> {
   return await fs.readFile(full).catch((error: unknown) : never => {
     throw fromErrno(error);
   });
 }
 
+/**
+ * @param {string} text
+ * @param {Input} input
+ * @returns {string}
+ */
 function normalizeText(text: string, input: Input): string {
   const cased: string = input.ignoreCase === true ? text.toLowerCase() : text;
   return input.ignoreWhitespace === true ? cased.replaceAll(/\s+/g, "") : cased;
 }
 
+/**
+ * @param {string} left
+ * @param {string} right
+ * @param {string} oldText
+ * @param {string} newText
+ * @param {number} [unified]
+ * @returns {string}
+ */
 function createPatch(
   left: string,
   right: string,
   oldText: string,
   newText: string,
-  unified: number = 3,
+  unified?: number,
 ): string {
   return createTwoFilesPatch(
     left,
@@ -185,7 +214,7 @@ function createPatch(
     "",
     "",
     {
-      context: unified,
+      context: Number(unified),
     },
   );
 }
@@ -194,6 +223,13 @@ type DiffItem =
   | { readonly kind: "text"; readonly text: string }
   | { readonly kind: "file"; readonly left: string; readonly right: string };
 
+/**
+ * @param {string} left
+ * @param {string} right
+ * @param {Input} input
+ * @param {RunContext} ctx
+ * @returns {Promise<string[]>}
+ */
 async function diffDirs(
   left: string,
   right: string,
@@ -214,7 +250,7 @@ async function diffDirs(
     files,
     Math.max(1, ctx.concurrency),
     async (item: { readonly kind: "file"; readonly left: string; readonly right: string; }) : Promise<string | undefined> => {
-    const [leftData, rightData]: [Buffer<ArrayBufferLike>, Buffer<ArrayBufferLike>] = await Promise.all([
+    const [leftData, rightData]: [Buffer, Buffer] = await Promise.all([
       readDiffFile(ctx, item.left),
       readDiffFile(ctx, item.right),
     ]);
@@ -245,6 +281,14 @@ async function diffDirs(
   return output;
 }
 
+/**
+ * @param {string} left
+ * @param {string} right
+ * @param {Input} input
+ * @param {DiffItem[]} items
+ * @param {AbortSignal} signal
+ * @returns {Promise<void>}
+ */
 async function planDir(
   left: string,
   right: string,
@@ -271,6 +315,12 @@ async function planDir(
   }
 }
 
+/**
+ * @param {string[]} directories
+ * @param {string[] | undefined} exclude
+ * @param {AbortSignal} signal
+ * @returns {Promise<Set<string>>}
+ */
 async function collectNames(
   directories: string[],
   exclude: string[] | undefined,
@@ -289,10 +339,24 @@ async function collectNames(
   return names;
 }
 
+/**
+ * @param {string} name
+ * @param {string[] | undefined} exclude
+ * @returns {boolean}
+ */
 function isExcluded(name: string, exclude: string[] | undefined): boolean {
   return exclude?.some((pattern: string) : boolean => name.includes(pattern.replaceAll("*", ""))) === true;
 }
 
+/**
+ * @param {string} left
+ * @param {string} right
+ * @param {string} name
+ * @param {Input} input
+ * @param {DiffItem[]} items
+ * @param {AbortSignal} signal
+ * @returns {Promise<void>}
+ */
 async function planEntry(
   left: string,
   right: string,
@@ -348,6 +412,10 @@ async function readDiffFile(ctx: RunContext, file: string): Promise<Buffer> {
   return fs.readFile(target.full);
 }
 
+/**
+ * @param {string} target
+ * @returns {Promise<boolean>}
+ */
 async function exists(target: string): Promise<boolean> {
   try {
     await fs.lstat(target);

@@ -111,9 +111,14 @@ export const arTool: ToolSpec<Input> = {
   },
 };
 
+/**
+ * @param {RunContext} ctx
+ * @param {(readonly string[]) | undefined} paths
+ * @returns {Promise<Member[]>}
+ */
 async function createMembers(
   ctx: RunContext,
-  paths: readonly string[] | undefined,
+  paths: (readonly string[]) | undefined,
 ): Promise<Member[]> {
   if (paths === undefined || paths.length === 0) {
     throw new FsError("create requires paths.", "invalid");
@@ -126,6 +131,11 @@ async function createMembers(
   return members;
 }
 
+/**
+ * @param {RunContext} ctx
+ * @param {string} requested
+ * @returns {Promise<Member>}
+ */
 async function memberFor(ctx: RunContext, requested: string): Promise<Member> {
   const target: ResolvedTarget = await ctx.sandbox.resolveFollow(requested);
   await ctx.permission.assert([{ target, boundary: outputBoundary(target.full) }]);
@@ -147,6 +157,10 @@ async function memberFor(ctx: RunContext, requested: string): Promise<Member> {
   };
 }
 
+/**
+ * @param {string} full
+ * @returns {Promise<Buffer>}
+ */
 async function readArchive(full: string): Promise<Buffer> {
   try {
     return await fs.readFile(full);
@@ -155,12 +169,23 @@ async function readArchive(full: string): Promise<Buffer> {
   }
 }
 
-function selectMembers(all: readonly Member[], members: readonly string[] | undefined): Member[] {
+/**
+ * @param {readonly Member[]} all
+ * @param {(readonly string[]) | undefined} members
+ * @returns {Member[]}
+ */
+function selectMembers(all: readonly Member[], members: (readonly string[]) | undefined): Member[] {
   if (members === undefined) return [...all];
-  const wanted: Set<string> = new Set(members);
+  const wanted: Set<string> = new Set<string>(members);
   return all.filter((member: Member) : boolean => wanted.has(member.name));
 }
 
+/**
+ * @param {RunContext} ctx
+ * @param {readonly Member[]} members
+ * @param {string | undefined} directory
+ * @returns {Promise<void>}
+ */
 async function extractMembers(
   ctx: RunContext,
   members: readonly Member[],
@@ -189,12 +214,23 @@ async function extractMembers(
   }
 }
 
+/**
+ * @param {RunContext} ctx
+ * @param {string | undefined} directory
+ * @returns {Promise<ResolvedTarget>}
+ */
 async function extractionRoot(ctx: RunContext, directory: string | undefined): Promise<ResolvedTarget> {
   return directory === undefined
     ? await resolveOutputTarget(ctx.sandbox, ".")
     : await resolveOutputTarget(ctx.sandbox, directory);
 }
 
+/**
+ * @param {RunContext} ctx
+ * @param {Member} member
+ * @param {ResolvedTarget} root
+ * @returns {Promise<PlannedMember>}
+ */
 async function planMember(ctx: RunContext, member: Member, root: ResolvedTarget): Promise<PlannedMember> {
   throwIfAborted(ctx.signal);
   const target: ResolvedTarget = await resolveArchiveTarget(
@@ -210,6 +246,11 @@ async function planMember(ctx: RunContext, member: Member, root: ResolvedTarget)
   };
 }
 
+/**
+ * @param {RunContext} ctx
+ * @param {PlannedMember} item
+ * @returns {Promise<void>}
+ */
 async function writeMember(ctx: RunContext, item: PlannedMember): Promise<void> {
   try {
     await fs.mkdir(path.dirname(item.target.full), { recursive: true });
@@ -227,6 +268,10 @@ async function writeMember(ctx: RunContext, item: PlannedMember): Promise<void> 
   );
 }
 
+/**
+ * @param {readonly Member[]} members
+ * @returns {Buffer}
+ */
 function encode(members: readonly Member[]): Buffer {
   const chunks: Buffer[] = [Buffer.from(MAGIC, "ascii")];
   for (const member of members) {
@@ -245,6 +290,10 @@ function encode(members: readonly Member[]): Buffer {
   return Buffer.concat(chunks);
 }
 
+/**
+ * @param {Buffer} data
+ * @returns {Member[]}
+ */
 function decode(data: Buffer): Member[] {
   if (data.subarray(0, MAGIC.length).toString("ascii") !== MAGIC) {
     throw new FsError("Not an ar archive.", "archive");
@@ -259,6 +308,11 @@ function decode(data: Buffer): Member[] {
   return members;
 }
 
+/**
+ * @param {Buffer} data
+ * @param {number} offset
+ * @returns {DecodedMember}
+ */
 function readMember(data: Buffer, offset: number): DecodedMember {
   const header: string = data.subarray(offset, offset + 60).toString("ascii");
   if (header.slice(58, 60) !== "`\n") throw new FsError("Corrupt ar header.", "archive");
@@ -280,6 +334,13 @@ function readMember(data: Buffer, offset: number): DecodedMember {
   return { member, next };
 }
 
+/**
+ * @param {string} header
+ * @param {string} name
+ * @param {Buffer} data
+ * @param {MemberSpan} span
+ * @returns {Member}
+ */
 function memberFrom(header: string, name: string, data: Buffer, span: MemberSpan): Member {
   return {
     name,
@@ -303,7 +364,13 @@ function memberFrom(header: string, name: string, data: Buffer, span: MemberSpan
   };
 }
 
-function decimalField(field: string, label: string, blankDefault: boolean = false): number {
+/**
+ * @param {string} field
+ * @param {string} label
+ * @param {boolean} [blankDefault]
+ * @returns {number}
+ */
+function decimalField(field: string, label: string, blankDefault?: boolean): number {
   const text: string = field.trim();
   if (text === "") {
     if (blankDefault) return 0;
@@ -313,6 +380,10 @@ function decimalField(field: string, label: string, blankDefault: boolean = fals
   return Number(text);
 }
 
+/**
+ * @param {string} field
+ * @returns {number}
+ */
 function octalField(field: string): number {
   const text: string = field.trim();
   if (text === "") return 0o644;
@@ -320,6 +391,10 @@ function octalField(field: string): number {
   return Number.parseInt(text, 8);
 }
 
+/**
+ * @param {string} name
+ * @returns {string}
+ */
 function safeName(name: string): string {
   const normalized: string = name.replaceAll("\\", "/").replace(/^\/+/, "");
   const parts: string[] = normalized.split("/").filter((part: string) : boolean => part !== "" && part !== ".");

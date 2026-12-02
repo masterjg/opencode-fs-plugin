@@ -18,6 +18,14 @@ import {
   readFrameLength,
 } from "../../src/core/relay-protocol.js";
 
+/**
+ * Builds a client HELLO payload.
+ *
+ * @param {bigint} [runId]
+ * @param {number} [pid]
+ * @param {number} [version]
+ * @returns {Buffer}
+ */
 function helloPayload(runId: bigint = 7n, pid: number = 4242, version: number = RELAY_MESSAGE_VERSION): Buffer {
   const payload: Buffer<ArrayBuffer> = Buffer.alloc(14);
   payload.writeUInt8(RELAY_HELLO, 0);
@@ -27,6 +35,12 @@ function helloPayload(runId: bigint = 7n, pid: number = 4242, version: number = 
   return payload;
 }
 
+/**
+ * Decodes a HELLO ACK frame.
+ *
+ * @param {Buffer} frame
+ * @returns {{ type: number; version: number; protocol: number; maxInflight: number; runId: bigint; }}
+ */
 function parseHelloAck(frame: Buffer): { type: number; version: number; protocol: number; maxInflight: number; runId: bigint; } {
   const payload: Buffer<ArrayBufferLike> = frame.subarray(4);
   expect(frame.readUInt32BE(0)).toBe(payload.length);
@@ -39,6 +53,12 @@ function parseHelloAck(frame: Buffer): { type: number; version: number; protocol
   };
 }
 
+/**
+ * Decodes a decision frame.
+ *
+ * @param {Buffer} frame
+ * @returns {{ type: number; id: bigint; verdict: number; reason: string; }}
+ */
 function parseDecision(frame: Buffer): { type: number; id: bigint; verdict: number; reason: string; } {
   const payload: Buffer<ArrayBufferLike> = frame.subarray(4);
   expect(frame.readUInt32BE(0)).toBe(payload.length);

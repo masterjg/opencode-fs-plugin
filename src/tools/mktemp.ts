@@ -163,6 +163,10 @@ async function createAt(candidate: string, directory: boolean): Promise<void> {
   await handle.close();
 }
 
+/**
+ * @param {string} value
+ * @param {string} label
+ */
 function assertComponent(value: string, label: string): void {
   if (
     value === "." ||
@@ -175,6 +179,10 @@ function assertComponent(value: string, label: string): void {
   }
 }
 
+/**
+ * @param {number} length
+ * @returns {string}
+ */
 function randomToken(length: number): string {
   return randomBytes(Math.ceil(length / 2)).toString("hex").slice(0, length);
 }

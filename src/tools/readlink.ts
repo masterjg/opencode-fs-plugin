@@ -2,7 +2,7 @@ import { Type, type Static } from "@sinclair/typebox";
 import type { TArray, TBoolean, TLiteral, TObject, TOptional, TString, TUnion } from "@sinclair/typebox";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import { FsError, fromErrno, isMissing } from "../core/errors.js";
+import { FsError, errnoCode, fromErrno, isMissing } from "../core/errors.js";
 import { textResult, type ToolSpec } from "../core/types.js";
 import type { RunContext, ToolResult } from "../core/types.js";
 import type { ResolvedTarget } from "../core/sandbox.js";
@@ -120,7 +120,7 @@ async function rawLink(requested: string, full: string): Promise<string> {
   try {
     return await fs.readlink(full);
   } catch (error: unknown) {
-    if ((error as NodeJS.ErrnoException)?.code === "EINVAL") {
+    if (errnoCode(error) === "EINVAL") {
       throw new FsError(`"${requested}" is not a symbolic link.`, "not-file");
     }
     throw fromErrno(error);

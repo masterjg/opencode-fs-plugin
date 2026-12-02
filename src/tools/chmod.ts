@@ -78,6 +78,11 @@ export const chmodTool: ToolSpec<Input> = {
   },
 };
 
+/**
+ * @param {RunContext} ctx
+ * @param {ChmodOptions} input
+ * @returns {Promise<number | undefined>}
+ */
 async function referenceModeFor(ctx: RunContext, input: ChmodOptions): Promise<number | undefined> {
   if (input.reference === undefined) return undefined;
   const reference: ResolvedTarget = await ctx.sandbox.resolveFollow(input.reference);
@@ -86,6 +91,12 @@ async function referenceModeFor(ctx: RunContext, input: ChmodOptions): Promise<n
   return num(stats.mode) & 0o7777;
 }
 
+/**
+ * @param {RunContext} ctx
+ * @param {string} requested
+ * @param {ChmodOptions} input
+ * @returns {Promise<ModeTarget[]>}
+ */
 async function modeTargets(ctx: RunContext, requested: string, input: ChmodOptions): Promise<ModeTarget[]> {
   const root: ResolvedTarget = input.noDereference === true
     ? await ctx.sandbox.resolveForCreate(requested)
@@ -115,12 +126,25 @@ async function modeTargets(ctx: RunContext, requested: string, input: ChmodOptio
   return targets;
 }
 
+/**
+ * @param {RunContext} ctx
+ * @param {ResolvedTarget} target
+ * @param {boolean} noDereference
+ * @returns {Promise<Stats | BigIntStats>}
+ */
 async function targetStats(ctx: RunContext, target: ResolvedTarget, noDereference: boolean): Promise<Stats | BigIntStats> {
   return noDereference
     ? await ctx.sandbox.lstat(target.full, target.requested)
     : await ctx.sandbox.stat(target.full, target.requested);
 }
 
+/**
+ * @param {RunContext} ctx
+ * @param {ResolvedTarget} target
+ * @param {ChmodOptions} input
+ * @param {number | undefined} referenceMode
+ * @returns {Promise<boolean>}
+ */
 async function applyMode(ctx: RunContext, target: ResolvedTarget, input: ChmodOptions, referenceMode: number | undefined): Promise<boolean> {
   const noDereference: boolean = input.noDereference === true;
   const stats: Stats | BigIntStats = await targetStats(
@@ -132,7 +156,7 @@ async function applyMode(ctx: RunContext, target: ResolvedTarget, input: ChmodOp
     throw new FsError(`"${target.requested}" is a symlink; -h is not supported on this platform.`, "unsupported");
   }
   const nextMode: number = referenceMode ?? parseMode(
-    input.mode as string,
+    String(input.mode),
     num(stats.mode) & 0o7777,
     stats.isDirectory(),
   );
@@ -150,10 +174,22 @@ async function applyMode(ctx: RunContext, target: ResolvedTarget, input: ChmodOp
   return true;
 }
 
+/**
+ * @param {BigIntStats | Stats} stats
+ * @param {number} nextMode
+ * @param {boolean} changesOnly
+ * @returns {boolean}
+ */
 function isUnchanged(stats: Stats | BigIntStats, nextMode: number, changesOnly: boolean): boolean {
   return changesOnly && (num(stats.mode) & 0o7777) === nextMode;
 }
 
+/**
+ * @param {string} full
+ * @param {number} mode
+ * @param {boolean} silent
+ * @returns {Promise<void>}
+ */
 async function changeMode(full: string, mode: number, silent: boolean): Promise<void> {
   try {
     await fs.chmod(full, mode);
@@ -163,6 +199,11 @@ async function changeMode(full: string, mode: number, silent: boolean): Promise<
   }
 }
 
+/**
+ * @param {readonly string[]} changed
+ * @param {ChmodOptions} input
+ * @returns {string}
+ */
 function reportChanged(changed: readonly string[], input: ChmodOptions): string {
   if (input.verbose !== true && input.changes !== true) return "";
   return changed.map((item: string) : string => `mode of '${item}' changed`).join("\n");

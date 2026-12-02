@@ -12,7 +12,7 @@ import {
 } from "../helpers.js";
 
 const roots: string[] = [];
-const cleanups: Array<() => void> = [];
+const cleanups: (() => void)[] = [];
 
 afterEach(async () : Promise<void> => {
   const sourceCleanup: Iterable<() => void> = cleanups.splice(0);
@@ -21,6 +21,11 @@ afterEach(async () : Promise<void> => {
   for (const root of sourceRoot) await fs.rm(root, { recursive: true, force: true });
 });
 
+/**
+ * Sets up the plugin in a fresh sandbox and returns its harness.
+ *
+ * @returns {Promise<{ root: string } & ReturnType<typeof makePluginHarness>>}
+ */
 async function load(): Promise<{ root: string } & ReturnType<typeof makePluginHarness>> {
   const root: string = await makeRoot("fs-jobs-plugin-");
   roots.push(root);
@@ -30,12 +35,27 @@ async function load(): Promise<{ root: string } & ReturnType<typeof makePluginHa
   return { root, ...harness };
 }
 
+/**
+ * Finds a registered tool by name.
+ *
+ * @param {FakeEditor} editor
+ * @param {string} name
+ * @returns {FakeEditor["tools"][number]}
+ */
 function tool(editor: FakeEditor, name: string): FakeEditor["tools"][number] {
   const found: { name: string; description: string; input: TSchema; options?: { namespace?: string; permission?: string; }; execute: (input: unknown, context: FakeToolContext) => Promise<unknown>; } | undefined = editor.tools.find((item: { name: string; description: string; input: TSchema; options?: { namespace?: string; permission?: string; }; execute: (input: unknown, context: FakeToolContext) => Promise<unknown>; }) : boolean => item.name === name);
   if (!found) throw new Error(`missing tool: ${name}`);
   return found;
 }
 
+/**
+ * Starts a tool in the background and parses its JSON payload.
+ *
+ * @param {FakeEditor} editor
+ * @param {string} name
+ * @param {Record<string, unknown>} input
+ * @returns {Promise<{ result: { content: string; metadata: Record<string, unknown>; }; payload: Record<string, unknown>; }>}
+ */
 async function start(editor: FakeEditor, name: string, input: Record<string, unknown>): Promise<{ result: { content: string; metadata: Record<string, unknown>; }; payload: Record<string, unknown>; }> {
   const result: { content: string; metadata: Record<string, unknown>; } = (await tool(editor, name).execute({ ...input, background: true }, makeToolContext())) as {
     content: string;
@@ -88,7 +108,7 @@ describe("background fs jobs", () : void => {
     );
     expect(status.state).toBe("completed");
 
-    const listed: { jobs: Array<{ id: string }> } = JSON.parse(
+    const listed: { jobs: { id: string }[] } = JSON.parse(
       ((await job.execute({ list: true }, makeToolContext())) as { content: string }).content,
     );
     expect(listed.jobs.map((entry: { id: string }) : string => entry.id)).toContain(payload.jobId);

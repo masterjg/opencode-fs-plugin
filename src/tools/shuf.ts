@@ -32,7 +32,7 @@ export const shufTool: ToolSpec<Input> = {
   async run(ctx: RunContext, input: { paths?: string[]; headCount?: number; zeroTerminated?: boolean; }, io: IO) : Promise<ToolResult> {
     const requestedPaths: string[] = input.paths ?? [];
     const targets: Target[] = await resolveTargets(ctx, requestedPaths);
-    const data: Buffer<ArrayBufferLike> = await collect(inputStream(targets.map((target: Target) : string => target.full), io.stdin));
+    const data: Buffer = await collect(inputStream(targets.map((target: Target) : string => target.full), io.stdin));
     const delimiter: "\n" | "\0" = input.zeroTerminated === true ? "\0" : "\n";
     const rows: string[] = splitRecords(data.toString("utf8"), delimiter);
     shuffleRows(rows);
@@ -41,6 +41,11 @@ export const shufTool: ToolSpec<Input> = {
   },
 };
 
+/**
+ * @param {RunContext} ctx
+ * @param {string[]} paths
+ * @returns {Promise<Target[]>}
+ */
 async function resolveTargets(ctx: RunContext, paths: string[]): Promise<Target[]> {
   const targets: Target[] = [];
   for (const requested of paths) {
@@ -57,15 +62,26 @@ async function resolveTargets(ctx: RunContext, paths: string[]): Promise<Target[
   return targets;
 }
 
+/**
+ * @param {string} text
+ * @param {"\0" | "\n"} delimiter
+ * @returns {string[]}
+ */
 function splitRecords(text: string, delimiter: "\n" | "\0"): string[] {
   const rows: string[] = text.split(delimiter);
   if (rows.at(-1) === "") rows.pop();
   return rows;
 }
 
+/**
+ * @param {string[]} rows
+ */
 function shuffleRows(rows: string[]): void {
   for (let index: number = rows.length - 1; index > 0; index--) {
     const swap: number = crypto.randomInt(index + 1);
-    [rows[index], rows[swap]] = [rows[swap] as string, rows[index] as string];
+    const current: string = String(rows[index]);
+    const other: string = String(rows[swap]);
+    rows[index] = other;
+    rows[swap] = current;
   }
 }

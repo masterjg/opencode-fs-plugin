@@ -29,7 +29,7 @@ export const uniqTool: ToolSpec<Input> = {
   mutates: false,
   async run(ctx: RunContext, input: { paths?: string[]; count?: boolean; ignoreCase?: boolean; repeated?: boolean; uniqueOnly?: boolean; skipFields?: number; skipChars?: number; }, io: IO) : Promise<ToolResult> {
     const paths: string[] = input.paths ?? [];
-    const targets: Array<{ requested: string; full: string; target: ResolvedTarget }> = [];
+    const targets: { requested: string; full: string; target: ResolvedTarget }[] = [];
     for (const requested of paths) {
       const target: ResolvedTarget = await ctx.sandbox.resolveFollow(requested);
       targets.push({
@@ -46,6 +46,7 @@ export const uniqTool: ToolSpec<Input> = {
     let previous: string | undefined;
     let count: number = 0;
     let first: string = "";
+    /** flush. */
     const flush: () => void = (): void => {
       if (previous === undefined) return;
       if (input.repeated === true && count < 2) return;
@@ -69,6 +70,11 @@ export const uniqTool: ToolSpec<Input> = {
   },
 };
 
+/**
+ * @param {string} value
+ * @param {Input} input
+ * @returns {string}
+ */
 function compareKey(value: string, input: Input): string {
   let text: string = value;
   if (input.skipFields !== undefined && input.skipFields > 0) {

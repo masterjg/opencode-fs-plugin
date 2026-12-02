@@ -64,13 +64,17 @@ export const findmntTool: ToolSpec<Input> = {
 export function parseMount(line: string): Mount {
   const fields: string[] = line.split(" ");
   const separator: number = fields.indexOf("-");
+  /**
+   * @param {string} value
+   * @returns {string}
+   */
   const decode: (value: string) => string = (value: string): string =>
     value.replaceAll(/\\([0-7]{3})/g, (_match: string, octal: string) : string =>
       String.fromCharCode(Number.parseInt(octal, 8)));
   return {
-    target: decode(fields[4] as string),
-    options: fields[5] as string,
-    fsType: fields[separator + 1] as string,
-    source: decode(fields[separator + 2] as string),
+    target: decode(String(fields[4])),
+    options: String(fields[5]),
+    fsType: String(fields[separator + 1]),
+    source: decode(String(fields[separator + 2])),
   };
 }

@@ -256,7 +256,7 @@ export const commandTool: ToolSpec<Input> = {
   schema: Schema,
   pipeable: "filter",
   mutates: true,
-  async run(ctx: RunContext, input: { timeoutMs?: number; args?: string[]; cwd?: string; stdin?: string; envVars?: { [x: string]: unknown; }; command: string; }, io: IO) : Promise<ToolResult> {
+  async run(ctx: RunContext, input: { timeoutMs?: number; args?: string[]; cwd?: string; stdin?: string; envVars?: Record<string, unknown>; command: string; }, io: IO) : Promise<ToolResult> {
     return await executeCommand(
       ctx,
       input,

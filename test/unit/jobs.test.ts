@@ -15,6 +15,11 @@ afterEach(async () : Promise<void> => {
   for (const dir of sourceDir) await fs.rm(dir, { recursive: true, force: true });
 });
 
+/**
+ * Creates a job manager and its status directory.
+ *
+ * @returns {Promise<{ dir: string; manager: JobManager; }>}
+ */
 async function setup(): Promise<{ dir: string; manager: JobManager; }> {
   const dir: string = await makeRoot("fs-jobs-test-");
   dirs.push(dir);
@@ -28,7 +33,10 @@ const ok: { content: string; metadata: { ok: boolean; }; } = { content: "ok", me
 describe("JobManager", () : void => {
   it("starts a running job and writes its status file", async () : Promise<void> => {
     const { dir, manager }: { dir: string; manager: JobManager; } = await setup();
-    let release: (value: typeof ok) => void = (): void => {};
+    /** @returns {void} */
+    let release: (value: typeof ok) => void = (): void => {
+      return;
+    };
     const job: JobStatus = await manager.start(
       "cp",
       () : Promise<RenderedResult> => new Promise((resolve: (value: RenderedResult | PromiseLike<RenderedResult>) => void) : (value: RenderedResult | PromiseLike<RenderedResult>) => void => (release = resolve)),
@@ -93,7 +101,10 @@ describe("JobManager", () : void => {
 
   it("returns a timeout before the job finishes and can be waited again", async () : Promise<void> => {
     const { manager }: { dir: string; manager: JobManager; } = await setup();
-    let release: (value: typeof ok) => void = (): void => {};
+    /** @returns {void} */
+    let release: (value: typeof ok) => void = (): void => {
+      return;
+    };
     const job: JobStatus = await manager.start(
       "tar",
       () : Promise<RenderedResult> => new Promise((resolve: (value: RenderedResult | PromiseLike<RenderedResult>) => void) : (value: RenderedResult | PromiseLike<RenderedResult>) => void => (release = resolve)),
@@ -113,7 +124,10 @@ describe("JobManager", () : void => {
     dirs.push(dir);
     const manager: JobManager = new JobManager({ dir, limit: 1 });
     managers.push(manager);
-    let release: (value: typeof ok) => void = (): void => {};
+    /** @returns {void} */
+    let release: (value: typeof ok) => void = (): void => {
+      return;
+    };
     const first: JobStatus = await manager.start(
       "cp",
       () : Promise<RenderedResult> => new Promise((resolve: (value: RenderedResult | PromiseLike<RenderedResult>) => void) : (value: RenderedResult | PromiseLike<RenderedResult>) => void => (release = resolve)),
@@ -202,7 +216,10 @@ describe("JobManager", () : void => {
       ttlMs: 60_000,
     });
     managers.push(manager);
-    let release: (value: typeof ok) => void = (): void => {};
+    /** @returns {void} */
+    let release: (value: typeof ok) => void = (): void => {
+      return;
+    };
     const first: JobStatus = await manager.start(
       "cp",
       () : Promise<RenderedResult> => new Promise((resolve: (value: RenderedResult | PromiseLike<RenderedResult>) => void) : (value: RenderedResult | PromiseLike<RenderedResult>) => void => (release = resolve)),

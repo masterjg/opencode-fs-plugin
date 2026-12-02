@@ -147,7 +147,7 @@ function buildFilter(input: Input): (file: string) => boolean {
   const exclude: picomatch.Matcher | undefined = input.exclude?.length ? picomatch(input.exclude, { dot: true, basename: true }) : undefined;
   return (file: string): boolean => {
     if (include !== undefined && !include(file)) return false;
-    if (exclude !== undefined && exclude(file)) return false;
+    if (exclude?.(file) === true) return false;
     return true;
   };
 }
@@ -341,7 +341,7 @@ async function searchStdin(
   input: Input,
   io: IO,
 ): Promise<SearchOutput> {
-  const data: Buffer<ArrayBufferLike> = await collect(await inputStream([], io.stdin));
+  const data: Buffer = await collect(inputStream([], io.stdin));
   const result: { lines: string[]; matched: boolean; } = search(
     "(standard input)",
     data,
@@ -549,7 +549,7 @@ function runRow(index: number, context: RowContext): boolean {
  * @returns {boolean} True when the row is selected.
  */
 function markHit(context: RowContext, index: number): boolean {
-  const row: string = context.rows[index] as string;
+  const row: string = String(context.rows[index]);
   context.regex.lastIndex = 0;
   const hit: boolean = context.input.invert === true ? !context.regex.test(row) : context.regex.test(row);
   if (!hit) return false;
@@ -604,11 +604,11 @@ function emitRow(index: number, context: RowContext): void {
  * @returns {void}
  */
 function emitMatches(index: number, context: RowContext): void {
-  const row: string = context.rows[index] as string;
+  const row: string = String(context.rows[index]);
   context.regex.lastIndex = 0;
   const matches: Iterable<RegExpExecArray> = row.matchAll(context.regex);
   for (const match of matches) {
-    context.state.lines.push(`${context.showName ? `${context.name}:` : ""}${context.input.lineNumbers === true ? `${index + 1}:` : ""}${match[0]}`);
+    context.state.lines.push(`${context.showName ? `${context.name}:` : ""}${context.input.lineNumbers === true ? `${String(index + 1)}:` : ""}${match[0]}`);
   }
 }
 
@@ -644,8 +644,8 @@ function emitContext(index: number, context: RowContext): void {
 function contextLine(current: number, index: number, context: RowContext): string {
   const separator: "-" | ":" = current === index ? ":" : "-";
   const prefix: string = context.showName ? `${context.name}${separator}` : "";
-  const lineNumber: string = context.input.lineNumbers === true ? `${current + 1}${separator}` : "";
-  return `${prefix}${lineNumber}${context.rows[current]}`;
+  const lineNumber: string = context.input.lineNumbers === true ? `${String(current + 1)}${separator}` : "";
+  return `${prefix}${lineNumber}${String(context.rows[current])}`;
 }
 
 /**
@@ -657,7 +657,7 @@ function contextLine(current: number, index: number, context: RowContext): strin
 function finishSearch(context: RowContext): void {
   const maxCount: number | undefined = context.config.maxCount;
   if (context.input.count === true) {
-    context.state.lines.push(`${context.showName ? `${context.name}:` : ""}${Math.min(context.state.count, maxCount ?? context.state.count)}`);
+    context.state.lines.push(`${context.showName ? `${context.name}:` : ""}${String(Math.min(context.state.count, maxCount ?? context.state.count))}`);
   }
   if (context.input.filesWithoutMatch === true && !context.state.matched) context.state.lines.push(context.name);
 }

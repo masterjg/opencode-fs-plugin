@@ -3,7 +3,7 @@ export interface FileType {
   readonly mime: string;
 }
 
-const MAGIC: ReadonlyArray<{ readonly bytes: readonly number[]; readonly type: FileType }> = [
+const MAGIC: readonly { readonly bytes: readonly number[]; readonly type: FileType }[] = [
   { bytes: [
     0x7f,
     0x45,

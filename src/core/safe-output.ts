@@ -7,6 +7,21 @@ import type { PermissionGate } from "./permissions.js";
 import type { ResolvedTarget, Sandbox } from "./sandbox.js";
 
 /**
+ * Captures the process umask once at startup. Node has no non-deprecated
+ * getter; only the setter overload reports the previous mask, so set a
+ * placeholder and restore it in the same synchronous turn.
+ *
+ * @returns {number}
+ */
+function captureUmask(): number {
+  const current: number = process.umask(0o022);
+  process.umask(current);
+  return current;
+}
+
+const PROCESS_UMASK: number = captureUmask();
+
+/**
  * Resolve the path a following write actually reaches. Existing final
  * symlinks (including a dangling link's would-be target) are followed so the
  * permission gate sees the real destination, not only the link path.
@@ -40,8 +55,8 @@ export function outputBoundary(full: string): string {
  */
 export async function openOutput(
   full: string,
-  append: boolean = false,
-  mode: number = 0o666,
+  append?: boolean,
+  mode?: number,
 ): Promise<fs.FileHandle> {
   const flags: number = append
     ? constants.O_WRONLY | constants.O_APPEND | constants.O_CREAT | constants.O_NOFOLLOW
@@ -147,8 +162,8 @@ async function writeData(
 export async function writeOutput(
   full: string,
   data: Buffer | AsyncIterable<Buffer>,
-  append: boolean = false,
-  mode: number = 0o666,
+  append?: boolean,
+  mode?: number,
   signal?: AbortSignal,
   finalMode?: number,
 ): Promise<void> {
@@ -219,7 +234,7 @@ export type ArchiveEntryKind = "file" | "directory" | "symlink";
  * @param {number} [umask]
  * @returns {number}
  */
-export function safeMode(mode: number, umask: number = process.umask()): number {
+export function safeMode(mode: number, umask: number = PROCESS_UMASK): number {
   return (mode & 0o777) & ~umask;
 }
 
@@ -229,7 +244,7 @@ export function safeMode(mode: number, umask: number = process.umask()): number 
  * @param {number} [umask]
  * @returns {number}
  */
-export function safeDirectoryMode(mode: number, umask: number = process.umask()): number {
+export function safeDirectoryMode(mode: number, umask: number = PROCESS_UMASK): number {
   return (mode & 0o1000) | ((mode & 0o777) & ~umask);
 }
 
@@ -428,6 +443,11 @@ export function archiveSourceName(requested: string, full: string, base: string,
   return path.basename(full);
 }
 
+/**
+ * @param {string} parent
+ * @param {string} child
+ * @returns {string | undefined}
+ */
 function relativeMember(parent: string, child: string): string | undefined {
   if (!isWithinRoot(parent, child)) return undefined;
   const relative: string = path.relative(parent, child);

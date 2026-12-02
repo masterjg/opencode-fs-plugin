@@ -75,6 +75,12 @@ const annotations: (file: string, text: string) => string[] = standardsChecker.c
 const validate: (raw: unknown) => Config = standardsChecker.validateConfig;
 const checkJSDoc: (sourceFile: ts.SourceFile) => string[] = jsdocChecker.checkJSDocSource;
 
+/**
+ * Parses fixture text as a TypeScript source file.
+ *
+ * @param {string} text
+ * @returns {ts.SourceFile}
+ */
 function parse(text: string): ts.SourceFile {
   return ts.createSourceFile(
     "fixture.ts",

@@ -25,6 +25,11 @@ afterEach(async () : Promise<void> => {
   for (const root of sourceRoot) await fs.rm(root, { recursive: true, force: true });
 });
 
+/**
+ * Creates a sandbox and a directory outside it.
+ *
+ * @returns {Promise<{ root: string; sb: Sandbox; outside: string }>}
+ */
 async function setup(): Promise<{ root: string; sb: Sandbox; outside: string }> {
   const root: string = await makeRoot();
   const outside: string = await makeRoot("fs-plugin-outside-");

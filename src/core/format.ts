@@ -96,8 +96,43 @@ export function humanSize(bytes: number): string {
     unit++;
   }
   const sign: "" | "-" = bytes < 0 ? "-" : "";
-  if (unit === 0) return `${sign}${Math.trunc(value)}`;
-  return `${sign}${value < 10 ? value.toFixed(1) : Math.trunc(value)}${units[unit]}`;
+  if (unit === 0) return `${sign}${String(Math.trunc(value))}`;
+  return `${sign}${String(value < 10 ? value.toFixed(1) : Math.trunc(value))}${String(units[unit])}`;
+}
+
+/** Splits a string into Unicode code points.
+ *
+ * @param {string} text
+ * @returns {string[]}
+ */
+export function codePoints(text: string): string[] {
+  const chars: string[] = [];
+  for (let index: number = 0; index < text.length;) {
+    const char: string = String.fromCodePoint(Number(text.codePointAt(index)));
+    chars.push(char);
+    index += char.length;
+  }
+  return chars;
+}
+
+/** Counts the Unicode code points in a string.
+ *
+ * @param {string} text
+ * @returns {number}
+ */
+export function codePointLength(text: string): number {
+  let count: number = 0;
+  for (const _char of text) count++;
+  return count;
+}
+
+/** Reads the optional unit suffix from a parsed size.
+ *
+ * @param {RegExpExecArray} match
+ * @returns {string}
+ */
+function sizeSuffix(match: RegExpExecArray): string {
+  return String(match[3]).toUpperCase();
 }
 
 /**
@@ -114,7 +149,7 @@ export function parseSize(value: string): number {
   if (!match) throw new FsError(`Invalid size: ${value}`, "invalid");
   const sign: 1 | -1 = match[1] === "-" ? -1 : 1;
   const number: number = Number(match[2]);
-  const suffix: string = (match[3] as string).toUpperCase();
+  const suffix: string = sizeSuffix(match);
   const exponent: number = suffix === "" ? 0 : "KMGTPE".indexOf(suffix) + 1;
   const multiplier: number = exponent === 0 ? 1 : 1024 ** exponent;
   return sign * Math.round(number * multiplier);

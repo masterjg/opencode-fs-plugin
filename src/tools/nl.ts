@@ -1,6 +1,6 @@
 import { Type, type Static } from "@sinclair/typebox";
 import type { TArray, TBoolean, TInteger, TObject, TOptional, TString } from "@sinclair/typebox";
-import { collect, inputStream, lines } from "../core/stream.js";
+import { collect, inputStream, lines, singleChunk } from "../core/stream.js";
 import { textResult, type ToolSpec } from "../core/types.js";
 import type { IO, RunContext, ToolResult } from "../core/types.js";
 import type { ResolvedTarget } from "../core/sandbox.js";
@@ -30,7 +30,7 @@ export const nlTool: ToolSpec<Input> = {
   mutates: false,
   async run(ctx: RunContext, input: { paths?: string[]; all?: boolean; width?: number; start?: number; separator?: string; }, io: IO): Promise<ToolResult> {
     const targets: Target[] = await resolveTargets(ctx, input.paths ?? []);
-    const data: Buffer<ArrayBufferLike> = await collect(inputStream(targets.map((target: Target): string => target.full), io.stdin));
+    const data: Buffer = await collect(inputStream(targets.map((target: Target): string => target.full), io.stdin));
     const result: NumberedText = await numberLines(data, input);
     return textResult(result.text, { lines: result.count });
   },
@@ -85,7 +85,7 @@ async function numberLines(
   const separator: string = input.separator ?? "\t";
   let number: number = (input.start ?? 1) - 1;
   const output: string[] = [];
-  const lineStream: AsyncIterable<{ text: string; newline: boolean; }> = lines({ async *[Symbol.asyncIterator](): AsyncGenerator<Buffer<ArrayBufferLike>, void, unknown> { yield data; } });
+  const lineStream: AsyncIterable<{ text: string; newline: boolean; }> = lines(singleChunk(data));
   for await (const line of lineStream) {
     const numbered: boolean = input.all === true || line.text.length > 0;
     if (numbered) number++;

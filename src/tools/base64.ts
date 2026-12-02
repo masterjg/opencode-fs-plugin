@@ -39,7 +39,7 @@ export const base64Tool: ToolSpec<Input> = {
   mutates: false,
   async run(ctx: RunContext, input: { paths?: string[]; decode?: boolean; wrap?: number; ignoreGarbage?: boolean; }, io: IO): Promise<ToolResult> {
     const targets: InputTarget[] = await resolveInputs(ctx, input.paths ?? []);
-    const data: Buffer<ArrayBufferLike> = await collect(
+    const data: Buffer = await collect(
       inputStream(targets.map((entry: InputTarget) : string => entry.full), io.stdin),
     );
 
@@ -48,6 +48,11 @@ export const base64Tool: ToolSpec<Input> = {
   },
 };
 
+/**
+ * @param {RunContext} ctx
+ * @param {readonly string[]} paths
+ * @returns {Promise<InputTarget[]>}
+ */
 async function resolveInputs(ctx: RunContext, paths: readonly string[]): Promise<InputTarget[]> {
   const targets: InputTarget[] = [];
   for (const requested of paths) {
@@ -64,15 +69,25 @@ async function resolveInputs(ctx: RunContext, paths: readonly string[]): Promise
   return targets;
 }
 
-function encodeResult(data: Buffer<ArrayBufferLike>, wrap: number): ToolResult {
+/**
+ * @param {Buffer} data
+ * @param {number} wrap
+ * @returns {ToolResult}
+ */
+function encodeResult(data: Buffer, wrap: number): ToolResult {
   const encoded: string = data.toString("base64");
   const body: string = wrap > 0
-    ? encoded.replace(new RegExp(`.{1,${wrap}}`, "g"), "$&\n")
+    ? encoded.replace(new RegExp(`.{1,${String(wrap)}}`, "g"), "$&\n")
     : `${encoded}\n`;
   return textResult(body, { encoded: true, bytes: data.length });
 }
 
-function decodeResult(data: Buffer<ArrayBufferLike>, ignoreGarbage: boolean): ToolResult {
+/**
+ * @param {Buffer} data
+ * @param {boolean} ignoreGarbage
+ * @returns {ToolResult}
+ */
+function decodeResult(data: Buffer, ignoreGarbage: boolean): ToolResult {
   const cleaned: string = ignoreGarbage
     ? data.toString("latin1").replaceAll(/[^A-Za-z0-9+/=]/g, "")
     : data.toString("latin1").replaceAll(/\s+/g, "");

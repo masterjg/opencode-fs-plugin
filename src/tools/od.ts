@@ -32,10 +32,10 @@ export const odTool: ToolSpec<Input> = {
   mutates: false,
   async run(ctx: RunContext, input: { length?: number; paths?: string[]; width?: number; offset?: number; }, io: IO): Promise<ToolResult> {
     const targets: Target[] = await resolveTargets(ctx, input.paths ?? []);
-    const data: Buffer<ArrayBufferLike> = await collect(inputStream(targets.map((target: Target): string => target.full), io.stdin));
+    const data: Buffer = await collect(inputStream(targets.map((target: Target): string => target.full), io.stdin));
     const offset: number = input.offset ?? 0;
     const end: number = input.length === undefined ? data.length : Math.min(data.length, offset + input.length);
-    const slice: Buffer<ArrayBufferLike> = data.subarray(offset, end);
+    const slice: Buffer = data.subarray(offset, end);
     const lines: string[] = dumpLines(
       slice,
       offset,
@@ -85,7 +85,7 @@ async function resolveTargets(ctx: RunContext, paths: string[]): Promise<Target[
 function dumpLines(slice: Buffer, offset: number, width: number): string[] {
   const lines: string[] = [];
   for (let position: number = 0; position < slice.length; position += width) {
-    const row: Buffer<ArrayBufferLike> = slice.subarray(position, position + width);
+    const row: Buffer = slice.subarray(position, position + width);
     const hex: string = hexGroups(row).padEnd(width * 3 - 1, " ");
     lines.push(`${(offset + position).toString(16).padStart(8, "0")}: ${hex}  ${asciiColumn(row)}`);
   }

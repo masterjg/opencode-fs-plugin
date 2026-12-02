@@ -1,6 +1,7 @@
 import { Type, type Static } from "@sinclair/typebox";
 import type { TArray, TBoolean, TObject, TOptional, TString } from "@sinclair/typebox";
 import { FsError } from "../core/errors.js";
+import { codePoints } from "../core/format.js";
 import { inputStream, lines } from "../core/stream.js";
 import { textResult, type ToolSpec } from "../core/types.js";
 import type { IO, RunContext, ToolResult } from "../core/types.js";
@@ -61,6 +62,11 @@ export const trTool: ToolSpec<Input> = {
   },
 };
 
+/**
+ * @param {RunContext} ctx
+ * @param {string[]} paths
+ * @returns {Promise<Target[]>}
+ */
 async function resolveTargets(ctx: RunContext, paths: string[]): Promise<Target[]> {
   const targets: Target[] = [];
   for (const requested of paths) {
@@ -77,10 +83,17 @@ async function resolveTargets(ctx: RunContext, paths: string[]): Promise<Target[
   return targets;
 }
 
+/**
+ * @param {string} text
+ * @param {string[]} source
+ * @param {string[]} replacement
+ * @param {TranslateOptions} options
+ * @returns {string}
+ */
 function translateLine(text: string, source: string[], replacement: string[], options: TranslateOptions): string {
   let output: string = "";
   let previous: string = "";
-  const chars: string[] = [...text];
+  const chars: string[] = codePoints(text);
   for (const char of chars) {
     if (options.delete) {
       if (source.includes(char)) continue;
@@ -99,9 +112,17 @@ function translateLine(text: string, source: string[], replacement: string[], op
   return output;
 }
 
+/**
+ * @param {string} char
+ * @param {string[]} source
+ * @param {string[]} replacement
+ * @returns {string}
+ */
 function mapChar(char: string, source: string[], replacement: string[]): string {
   const index: number = source.indexOf(char);
-  return index >= 0 && replacement.length > 0 ? replacement[Math.min(index, replacement.length - 1)] as string : char;
+  if (index < 0) return char;
+  const mapped: string | undefined = replacement[Math.min(index, replacement.length - 1)];
+  return mapped ?? char;
 }
 
 /**
@@ -123,8 +144,14 @@ function expandSet(value: string): string[] {
   return output;
 }
 
+/**
+ * @param {string} value
+ * @param {number} index
+ * @param {string[]} output
+ * @returns {number}
+ */
 function expandAt(value: string, index: number, output: string[]): number {
-  const char: string = value[index] as string;
+  const char: string = value.charAt(index);
   if (char === "\\") {
     return expandEscape(
       value,
@@ -151,6 +178,12 @@ function expandAt(value: string, index: number, output: string[]): number {
   return 1;
 }
 
+/**
+ * @param {string} value
+ * @param {number} index
+ * @param {string[]} output
+ * @returns {number}
+ */
 function expandEscape(value: string, index: number, output: string[]): number {
   const next: string | undefined = value[index + 1];
   if (next === undefined) throw new FsError("trailing escape in set.", "invalid");
@@ -158,6 +191,12 @@ function expandEscape(value: string, index: number, output: string[]): number {
   return 2;
 }
 
+/**
+ * @param {string} value
+ * @param {number} index
+ * @param {string[]} output
+ * @returns {number}
+ */
 function expandClass(value: string, index: number, output: string[]): number {
   const end: number = value.indexOf(":]", index + 2);
   if (end < 0) throw new FsError("unterminated character class.", "invalid");
@@ -165,13 +204,22 @@ function expandClass(value: string, index: number, output: string[]): number {
   return end + 2 - index;
 }
 
+/**
+ * @param {string} value
+ * @param {number} index
+ * @param {string[]} output
+ */
 function expandRange(value: string, index: number, output: string[]): void {
-  const start: number = (value[index] as string).codePointAt(0) as number;
-  const end: number = value.codePointAt(index + 2) as number;
+  const start: number = Number(value.codePointAt(index));
+  const end: number = Number(value.codePointAt(index + 2));
   if (end < start) throw new FsError("invalid set range.", "invalid");
   for (let code: number = start; code <= end; code++) output.push(String.fromCodePoint(code));
 }
 
+/**
+ * @param {string} name
+ * @returns {string[]}
+ */
 function characterClass(name: string): string[] {
   const ranges: Record<string, [number, number]> = {
     alpha: [65, 122],
@@ -190,6 +238,10 @@ function characterClass(name: string): string[] {
   return output;
 }
 
+/**
+ * @param {string[]} set
+ * @returns {string[]}
+ */
 function complement(set: string[]): string[] {
   const output: string[] = [];
   for (let code: number = 0; code < 256; code++) {

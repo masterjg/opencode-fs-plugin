@@ -46,7 +46,7 @@ export const catTool: ToolSpec<Input> = {
   async run(ctx: RunContext, input: { number?: boolean; paths?: string[]; path?: string; numberNonBlank?: boolean; squeezeBlank?: boolean; showEnds?: boolean; showTabs?: boolean; showNonPrinting?: boolean; }, io: IO) : Promise<ToolResult> {
     const paths: string[] = pathsFrom(input) ?? [];
     const targets: { requested: string; full: string; }[] = await resolvePaths(ctx, paths);
-    const stream: AsyncGenerator<Buffer<ArrayBufferLike>, void, unknown> = inputStream(targets.map((entry: { requested: string; full: string; }) : string => entry.full), io.stdin);
+    const stream: AsyncGenerator<Buffer> = inputStream(targets.map((entry: { requested: string; full: string; }) : string => entry.full), io.stdin);
     if (!hasFormatting(input)) {
       return {
         stdout: await collect(stream),
@@ -58,11 +58,16 @@ export const catTool: ToolSpec<Input> = {
   },
 };
 
+/**
+ * @param {RunContext} ctx
+ * @param {readonly string[]} paths
+ * @returns {Promise<{ requested: string; full: string }[]>}
+ */
 async function resolvePaths(
   ctx: RunContext,
   paths: readonly string[],
-): Promise<Array<{ requested: string; full: string }>> {
-  const targets: Array<{ requested: string; full: string; target: ResolvedTarget }> = [];
+): Promise<{ requested: string; full: string }[]> {
+  const targets: { requested: string; full: string; target: ResolvedTarget }[] = [];
   for (const requested of paths) {
     const target: ResolvedTarget = await ctx.sandbox.resolveFollow(requested);
     targets.push({
@@ -75,6 +80,10 @@ async function resolvePaths(
   return targets;
 }
 
+/**
+ * @param {CatOptions} options
+ * @returns {boolean}
+ */
 function hasFormatting(options: CatOptions): boolean {
   return (
     options.number === true ||
@@ -86,7 +95,12 @@ function hasFormatting(options: CatOptions): boolean {
   );
 }
 
-async function renderLines(stream: AsyncIterable<Buffer<ArrayBufferLike>>, options: CatOptions): Promise<string> {
+/**
+ * @param {AsyncIterable<Buffer>} stream
+ * @param {CatOptions} options
+ * @returns {Promise<string>}
+ */
+async function renderLines(stream: AsyncIterable<Buffer>, options: CatOptions): Promise<string> {
   const output: string[] = [];
   let count: number = 0;
   let blank: boolean = false;
@@ -106,6 +120,11 @@ async function renderLines(stream: AsyncIterable<Buffer<ArrayBufferLike>>, optio
   return output.join("");
 }
 
+/**
+ * @param {string} text
+ * @param {CatOptions} options
+ * @returns {string}
+ */
 function decorate(text: string, options: CatOptions): string {
   let result: string = text;
   if (options.showTabs === true || options.showNonPrinting === true) result = result.replaceAll("\t", "^I");
@@ -114,29 +133,52 @@ function decorate(text: string, options: CatOptions): string {
   return result;
 }
 
+/**
+ * @param {string} text
+ * @param {CatOptions} options
+ * @returns {boolean}
+ */
 function shouldNumber(text: string, options: CatOptions): boolean {
   if (options.number !== true && options.numberNonBlank !== true) return false;
   return options.numberNonBlank !== true || text.length > 0;
 }
 
+/**
+ * @param {string} text
+ * @param {number} count
+ * @returns {string}
+ */
 function numbered(text: string, count: number): string {
   return `${String(count).padStart(6)}  ${text}`;
 }
 
+/**
+ * @param {string} text
+ * @param {boolean} newline
+ * @returns {string}
+ */
 function finishLine(text: string, newline: boolean): string {
   return text + (newline ? "\n" : "");
 }
 
+/**
+ * @param {number} code
+ * @returns {boolean}
+ */
 function isNonPrinting(code: number): boolean {
   return code <= 0x08 || (code >= 0x0b && code <= 0x1f) || code === 0x7f;
 }
 
+/**
+ * @param {string} text
+ * @returns {string}
+ */
 function visible(text: string): string {
   let result: string = "";
   for (let index: number = 0; index < text.length; index++) {
     const code: number = text.charCodeAt(index);
     if (!isNonPrinting(code)) {
-      result += text[index];
+      result += text.charAt(index);
       continue;
     }
     result += `^${String.fromCharCode(code === 127 ? 63 : code + 64)}`;

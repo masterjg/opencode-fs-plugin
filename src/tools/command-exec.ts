@@ -14,14 +14,12 @@ import { collect } from "../core/stream.js";
 import { textResult } from "../core/types.js";
 import type { IO, RunContext, ToolResult } from "../core/types.js";
 
-/**
- * Proxy settings the child may inherit in addition to the preset's own
+/** Proxy settings the child may inherit in addition to the preset's own
  * environment allowlist. They are passed explicitly because the policy's
  * allowlist does not name them. The validated `commandEnvVars`, `commandEnvFiles`,
  * and per-call `envVars` entries are also passed explicitly; no other caller
  * `process.env` variable is, but the preset's allowlist still applies, and a
- * proxy variable may itself carry proxy credentials.
- */
+ * proxy variable may itself carry proxy credentials. */
 const EXEC_PROXY_ENV: readonly [
   "HTTP_PROXY",
   "HTTPS_PROXY",
@@ -60,27 +58,23 @@ const EXEC_PROXY_ENV: readonly [
 
 const EXEC_NAME: RegExp = /^[A-Za-z0-9][A-Za-z0-9._+-]*$/;
 
-/**
- * Rejects executable names that contain shell syntax.
+/** Rejects executable names that contain shell syntax.
  *
  * @param {string} value
- * @returns {boolean}
- */
+ * @returns {boolean} */
 export function isSafeExecName(value: string): boolean {
   return EXEC_NAME.test(value);
 }
 
 export interface PolicyDocument {
-  fs: Array<{ access: string; target: { subpath: string } }>;
+  fs: { access: string; target: { subpath: string } }[];
   net: string;
   ipc: { unix_sockets: string[] };
   [key: string]: unknown;
 }
 
-/**
- * How a run reaches the network: procage's transparent relay on Linux T1, or
- * no networking at all. There is no proxy or all-IP fallback.
- */
+/** How a run reaches the network: procage's transparent relay on Linux T1, or
+ * no networking at all. There is no proxy or all-IP fallback. */
 export type NetworkMode = "relay" | "disabled";
 
 /** A relay control endpoint handed to procage's cage options. */
@@ -106,6 +100,9 @@ export function relayGapReason(error: unknown, api: typeof Procage): string | un
 
 /** A recognized unsupported relay backend; the run retries with networking off. */
 class RelayUnsupportedError extends Error {
+  /** Constructor.
+   *
+   * @param {string} reason */
   constructor(reason: string) {
     super(reason);
     this.name = "RelayUnsupportedError";
@@ -135,7 +132,9 @@ export interface ExecOutcome {
   violations: Violation[];
 }
 
-type CommandMetadata = {
+interface CommandMetadata {
+  /** Allow metadata to satisfy the generic JSON record contract. */
+  [key: string]: unknown;
   externalPaths: string[];
   networkReason?: string;
   command: string;
@@ -149,14 +148,14 @@ type CommandMetadata = {
   network: boolean;
   networkMode: NetworkMode;
   networkHosts: string[];
-};
+}
 
-type CommandPipeResult = {
+interface CommandPipeResult {
   stdout: Buffer;
   stderr: string;
   exitCode: 0 | 1;
   metadata: CommandMetadata;
-};
+}
 
 type CommandResult = ToolResult | CommandPipeResult;
 
@@ -167,7 +166,7 @@ interface CommandInput {
   cwd?: string;
   stdin?: string;
   timeoutMs?: number;
-  envVars?: { [x: string]: unknown };
+  envVars?: Record<string, unknown>;
 }
 
 /** Network approvals accumulated for one run. */
@@ -175,7 +174,7 @@ interface NetworkApprovals {
   /** Approved `fs_command_network` resources, in approval order. */
   readonly resources: string[];
   /** Approved external write boundaries, in approval order. */
-  readonly approved: Array<{ full: string }>;
+  readonly approved: { full: string }[];
   /** Assert one network resource and remember it. */
   assert: (resource: string) => Promise<void>;
 }
@@ -199,7 +198,7 @@ interface CagedInput {
   args: string[];
   cwd: string;
   timeoutMs: number;
-  allowed: Array<{ full: string }>;
+  allowed: { full: string }[];
   tempDir: string;
   input: Buffer | undefined;
   commandPaths: readonly string[];
@@ -221,15 +220,13 @@ let procage: Promise<typeof Procage> | undefined;
 /** The procage cage instance type, derived from the one constructor in use. */
 type CageInstance = Procage.Cage;
 
-/**
- * Run one validated `fs.command` invocation end to end.
+/** Run one validated `fs.command` invocation end to end.
  * @primary
  *
  * @param {RunContext} ctx
  * @param {CommandInput} input
  * @param {IO} io
- * @returns {Promise<CommandResult>}
- */
+ * @returns {Promise<CommandResult>} */
 export async function executeCommand(
   ctx: RunContext,
   input: CommandInput,
@@ -237,7 +234,7 @@ export async function executeCommand(
 ): Promise<CommandResult> {
   const prepared: PreparedCommand = await prepareCommand(ctx, input);
   try {
-    const inputData: Buffer<ArrayBufferLike> | undefined = io.stdin === undefined
+    const inputData: Buffer | undefined = io.stdin === undefined
       ? input.stdin === undefined ? undefined : Buffer.from(input.stdin)
       : await collect(io.stdin);
     const base: Omit<CagedInput, "relay"> = {
@@ -274,12 +271,10 @@ export async function executeCommand(
   }
 }
 
-/**
- * Load procage once per process. A failure is reported as an unsupported
+/** Load procage once per process. A failure is reported as an unsupported
  * sandbox rather than a raw import error.
  *
- * @returns {Promise<typeof Procage>}
- */
+ * @returns {Promise<typeof Procage>} */
 async function loadProcageApi(): Promise<typeof Procage> {
   try {
     procage ??= import("procage");
@@ -294,6 +289,9 @@ async function loadProcageApi(): Promise<typeof Procage> {
 // or filesystem work, the `fs_command` decision comes before the configured
 // `.env` files are read, and the temp directory is created last so a failure
 // before it needs no cleanup.
+/** @param {RunContext} ctx
+ * @param {CommandInput} input
+ * @returns {Promise<PreparedCommand>} */
 async function prepareCommand(ctx: RunContext, input: CommandInput): Promise<PreparedCommand> {
   const command: string = input.command.trim();
   if (!isSafeExecName(command)) {
@@ -317,7 +315,7 @@ async function prepareCommand(ctx: RunContext, input: CommandInput): Promise<Pre
   const cwdStats: Stats | BigIntStats = await ctx.sandbox.stat(cwdTarget.full, requested);
   if (!cwdStats.isDirectory()) throw new FsError(`cwd is not a directory: "${requested}"`, "not-directory");
   await ctx.permission.assertExternal([{ target: cwdTarget, boundary: cwdTarget.full }]);
-  if (ctx.signal.aborted) throw new FsError("command interrupted.", "interrupted");
+  if (isAborted(ctx.signal)) throw new FsError("command interrupted.", "interrupted");
 
   // Configured .env files are read once per call, so rotation applies
   // without a plugin reload; a relay fallback retry reuses this snapshot
@@ -334,7 +332,7 @@ async function prepareCommand(ctx: RunContext, input: CommandInput): Promise<Pre
   const executable: { path: string; real: string } = await resolveExecutable(command, ctx.commandPaths);
   const tempDir: string = await fs.mkdtemp(path.join(ctx.tmpdir, "fs-exec-"));
   const resources: string[] = [];
-  const approved: Array<{ full: string }> = [];
+  const approved: { full: string }[] = [];
   return {
     command,
     executable,
@@ -358,6 +356,10 @@ async function prepareCommand(ctx: RunContext, input: CommandInput): Promise<Pre
 // One approval round per retry: run an attempt, then approve the external
 // write boundaries its structured denials named. A round that approves nothing
 // ends the loop.
+/** @param {RunContext} ctx
+ * @param {Omit<CagedInput, "relay">} base
+ * @param {NetworkApprovals} network
+ * @returns {Promise<RelayAttempt>} */
 async function runAttempts(
   ctx: RunContext,
   base: Omit<CagedInput, "relay">,
@@ -387,9 +389,13 @@ async function runAttempts(
   return attempt;
 }
 
+/** @param {RunContext} ctx
+ * @param {{ full: string }[]} approved
+ * @param {string[]} deniedPaths
+ * @returns {Promise<boolean>} */
 async function approveDeniedPaths(
   ctx: RunContext,
-  approved: Array<{ full: string }>,
+  approved: { full: string }[],
   deniedPaths: string[],
 ): Promise<boolean> {
   let added: boolean = false;
@@ -410,6 +416,12 @@ async function approveDeniedPaths(
 
 // Render the finished attempt: the pipe stage gets the raw bytes, a direct
 // call gets the JSON body and the exit status the caller asked for.
+/** @param {IO} io
+ * @param {RelayAttempt} attempt
+ * @param {NetworkApprovals} network
+ * @param {string} command
+ * @param {string[]} args
+ * @returns {CommandResult} */
 function commandResult(
   io: IO,
   attempt: RelayAttempt,
@@ -477,17 +489,30 @@ function commandResult(
   );
 }
 
+/** Reports whether a signal is aborted without letting earlier flow analysis
+ * narrow the property across an await.
+ *
+ * @param {AbortSignal} signal
+ * @returns {boolean} */
+function isAborted(signal: AbortSignal): boolean {
+  return signal.aborted;
+}
+
 // One spawn attempt. The relay control server starts before the cage is built
 // and stays open until the run ends; a recognized unsupported relay backend
 // closes it and retries the same attempt with networking off. A control server
 // that cannot start is treated the same way: without it every flow is refused,
 // so the run keeps networking off instead of failing outright.
+/** @param {RunContext} ctx
+ * @param {Omit<CagedInput, "relay">} base
+ * @param {(resource: string) => Promise<void>} assertNetwork
+ * @returns {Promise<RelayAttempt>} */
 async function runAttempt(
   ctx: RunContext,
   base: Omit<CagedInput, "relay">,
   assertNetwork: (resource: string) => Promise<void>,
 ): Promise<RelayAttempt> {
-  if (ctx.signal.aborted) throw new FsError("exec interrupted.", "interrupted");
+  if (isAborted(ctx.signal)) throw new FsError("exec interrupted.", "interrupted");
   const runId: bigint = randomBytes(8).readBigUInt64BE(0);
   const control: RelayControlServer = new RelayControlServer({ runId, assertNetwork });
   let socketPath: string;
@@ -495,7 +520,7 @@ async function runAttempt(
     socketPath = await control.start();
   } catch (error: unknown) {
     // An abort during relay setup must not fall through to an offline child.
-    if (ctx.signal.aborted) throw new FsError("exec interrupted.", "interrupted");
+    if (isAborted(ctx.signal)) throw new FsError("exec interrupted.", "interrupted");
     // Nothing is granted without the relay, so this fallback cannot mask a
     // denial; it only reports why networking is disabled.
     return {
@@ -505,7 +530,7 @@ async function runAttempt(
     };
   }
   try {
-    if (ctx.signal.aborted) throw new FsError("exec interrupted.", "interrupted");
+    if (isAborted(ctx.signal)) throw new FsError("exec interrupted.", "interrupted");
     try {
       return { outcome: await runCaged(ctx, { ...base, relay: { runId, socketPath } }), mode: "relay" };
     } catch (error: unknown) {
@@ -521,6 +546,9 @@ async function runAttempt(
   }
 }
 
+/** @param {RunContext} ctx
+ * @param {CagedInput} input
+ * @returns {Promise<ExecOutcome>} */
 async function runCaged(ctx: RunContext, input: CagedInput): Promise<ExecOutcome> {
   const cage: CageInstance = await createCage(ctx, input);
   const env: Record<string, string> = buildChildEnv(ctx, input);
@@ -535,6 +563,9 @@ async function runCaged(ctx: RunContext, input: CagedInput): Promise<ExecOutcome
 // Load procage, build the policy document and cage options, and construct the
 // cage. A recognized unsupported relay backend becomes
 // `RelayUnsupportedError`, so the attempt can retry with networking off.
+/** @param {RunContext} ctx
+ * @param {CagedInput} input
+ * @returns {Promise<CageInstance>} */
 async function createCage(ctx: RunContext, input: CagedInput): Promise<CageInstance> {
   const api: typeof Procage = await loadProcageApi();
 
@@ -634,8 +665,11 @@ async function createCage(ctx: RunContext, input: CagedInput): Promise<CageInsta
 // target), so the proxy's address, or its cached DNS name, is authorized
 // through fs_command_network; the target URL behind the proxy is never treated
 // as approved.
+/** @param {RunContext} ctx
+ * @param {CagedInput} input
+ * @returns {Record<string, string>} */
 function buildChildEnv(ctx: RunContext, input: CagedInput): Record<string, string> {
-  const envEntries: Array<[string, string]> = [["TMPDIR", input.tempDir]];
+  const envEntries: [string, string][] = [["TMPDIR", input.tempDir]];
   for (const name of EXEC_PROXY_ENV) {
     const value: string | undefined = process.env[name];
     if (value !== undefined) envEntries.push([name, value]);
@@ -650,7 +684,7 @@ function buildChildEnv(ctx: RunContext, input: CagedInput): Record<string, strin
         .join(path.delimiter),
     ]);
   }
-  const mergedEnvVars: Array<[string, string]> = Object.entries({
+  const mergedEnvVars: [string, string][] = Object.entries({
     ...ctx.commandEnvVars,
     ...input.fileEnvVars,
     ...input.envVars,
@@ -666,6 +700,11 @@ function buildChildEnv(ctx: RunContext, input: CagedInput): Record<string, strin
 // once it exists. The flag also captures an abort that already arrived during
 // relay setup or cage construction, which a listener attached afterwards would
 // never see.
+/** @param {RunContext} ctx
+ * @param {CageInstance} cage
+ * @param {CagedInput} input
+ * @param {Record<string, string>} env
+ * @returns {Promise<ExecOutcome>} */
 async function spawnAndCollect(
   ctx: RunContext,
   cage: CageInstance,
@@ -675,12 +714,15 @@ async function spawnAndCollect(
   // The mode the sandbox actually runs; a relay was requested only when the
   // attempt passed one in.
   const networkMode: NetworkMode = input.relay === undefined ? "disabled" : "relay";
-  let child!: Awaited<ReturnType<typeof cage.spawn>>;
-  let aborted: boolean = ctx.signal.aborted;
+  let child: Awaited<ReturnType<typeof cage.spawn>> | undefined;
+  let aborted: boolean = isAborted(ctx.signal);
+  /** onAbort. */
   const onAbort: () => void = (): void => {
     aborted = true;
     child?.kill();
   };
+  /** @returns {boolean} */
+  const wasAborted: () => boolean = (): boolean => aborted;
   ctx.signal.addEventListener(
     "abort",
     onAbort,
@@ -697,12 +739,12 @@ async function spawnAndCollect(
         stdin: input.input !== undefined,
       });
     } catch (error: unknown) {
-      if (aborted || ctx.signal.aborted) throw new FsError("exec interrupted.", "interrupted");
+      if (wasAborted() || isAborted(ctx.signal)) throw new FsError("exec interrupted.", "interrupted");
       throw new FsError(`exec spawn failed: ${String(error)}`, "unsupported");
     }
 
     // The abort listener could not kill a child that did not exist yet.
-    if (aborted) child.kill();
+    if (wasAborted()) child.kill();
 
     return await collectChildOutput(
       child,
@@ -715,6 +757,11 @@ async function spawnAndCollect(
   }
 }
 
+/** @param {Awaited<ReturnType<CageInstance["spawn"]>>} child
+ * @param {CagedInput} input
+ * @param {() => boolean} getAborted
+ * @param {NetworkMode} networkMode
+ * @returns {Promise<ExecOutcome>} */
 async function collectChildOutput(
   child: Awaited<ReturnType<CageInstance["spawn"]>>,
   input: CagedInput,
@@ -753,15 +800,13 @@ async function collectChildOutput(
   }
 }
 
-/**
- * Resolve a denied path to the nearest existing ancestor, so a missing
+/** Resolve a denied path to the nearest existing ancestor, so a missing
  * directory or a redacted temp name still yields an approvable boundary.
  * The filesystem root is never exposed.
  *
  * @param {RunContext} ctx
  * @param {string} candidate
- * @returns {Promise<ResolvedTarget | undefined>}
- */
+ * @returns {Promise<ResolvedTarget | undefined>} */
 async function existingBoundary(
   ctx: RunContext,
   candidate: string,
@@ -776,20 +821,21 @@ async function existingBoundary(
   }
 }
 
+/** @param {PolicyDocument} doc
+ * @param {string} access
+ * @param {string} target */
 function addRule(doc: PolicyDocument, access: string, target: string): void {
   const subpath: string = path.resolve(target);
   if (doc.fs.some((rule: { access: string; target: { subpath: string; }; }) : boolean => rule.access === access && rule.target.subpath === subpath)) return;
   doc.fs.push({ access, target: { subpath } });
 }
 
-/**
- * Grant read and exec on explicitly configured command roots. The list is the
+/** Grant read and exec on explicitly configured command roots. The list is the
  * only source of extra roots; an empty list grants nothing.
  *
  * @param {PolicyDocument} doc
  * @param {readonly string[]} roots
- * @returns {void}
- */
+ * @returns {void} */
 export function addCommandRoots(doc: PolicyDocument, roots: readonly string[]): void {
   for (const root of roots) {
     addRule(
@@ -805,12 +851,10 @@ export function addCommandRoots(doc: PolicyDocument, roots: readonly string[]): 
   }
 }
 
-/**
- * Filters procage violations by requested path.
+/** Filters procage violations by requested path.
  *
  * @param {readonly Violation[]} violations
- * @returns {Violation[]}
- */
+ * @returns {Violation[]} */
 export function filterViolations(violations: readonly Violation[]): Violation[] {
   return violations.filter((violation: Violation) : boolean => {
     if (violation.operation === "network-outbound") return true;
@@ -819,25 +863,21 @@ export function filterViolations(violations: readonly Violation[]): Violation[] 
   });
 }
 
-/**
- * Reports whether an error is a sandbox denial.
+/** Reports whether an error is a sandbox denial.
  *
  * @param {ExecOutcome} outcome
- * @returns {boolean}
- */
+ * @returns {boolean} */
 export function isSandboxBlocked(outcome: ExecOutcome): boolean {
   if (outcome.violations.length > 0) return true;
   if (outcome.exitCode === 0) return false;
   return /EACCES|EPERM|EROFS|Permission denied|Read-only file system/i.test(outcome.stderr.toString("utf8"));
 }
 
-/**
- * Finds external paths in a denial message.
+/** Finds external paths in a denial message.
  *
  * @param {RunContext} ctx
  * @param {ExecOutcome} outcome
- * @returns {string[]}
- */
+ * @returns {string[]} */
 export function discoverExternalPaths(ctx: RunContext, outcome: ExecOutcome): string[] {
   const found: Set<string> = new Set<string>();
   for (const violation of outcome.violations) {
@@ -859,13 +899,11 @@ export function discoverExternalPaths(ctx: RunContext, outcome: ExecOutcome): st
     .filter((candidate: string, index: number, all: string[]) : boolean => all.indexOf(candidate) === index);
 }
 
-/**
- * Resolves an executable through configured paths.
+/** Resolves an executable through configured paths.
  *
  * @param {string} command
  * @param {readonly string[]} [commandPaths]
- * @returns {Promise<{ path: string; real: string }>}
- */
+ * @returns {Promise<{ path: string; real: string }>} */
 export async function resolveExecutable(
   command: string,
   commandPaths: readonly string[] = [],

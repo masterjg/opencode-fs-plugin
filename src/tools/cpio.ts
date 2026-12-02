@@ -120,6 +120,12 @@ export const cpioTool: ToolSpec<Input> = {
   },
 };
 
+/**
+ * @param {RunContext} ctx
+ * @param {Input} input
+ * @param {IO} io
+ * @returns {Promise<Entry[]>}
+ */
 async function collectEntries(ctx: RunContext, input: Input, io: IO): Promise<Entry[]> {
   if (input.paths === undefined || input.paths.length === 0) {
     return [await stdinEntry(input, io)];
@@ -144,12 +150,17 @@ async function collectEntries(ctx: RunContext, input: Input, io: IO): Promise<En
   return entries;
 }
 
+/**
+ * @param {Input} input
+ * @param {IO} io
+ * @returns {Promise<Entry>}
+ */
 async function stdinEntry(input: Input, io: IO): Promise<Entry> {
   if (input.input === undefined && io.stdin === undefined) {
     throw new FsError("create requires paths, input, or stdin.", "invalid");
   }
-  const data: Buffer<ArrayBufferLike> = io.stdin === undefined
-    ? Buffer.from(input.input as string, "utf8")
+  const data: Buffer = io.stdin === undefined
+    ? Buffer.from(String(input.input), "utf8")
     : await collect(io.stdin);
   return {
     name: safeName(input.member ?? "stdin"),
@@ -161,12 +172,23 @@ async function stdinEntry(input: Input, io: IO): Promise<Entry> {
   };
 }
 
+/**
+ * @param {RunContext} ctx
+ * @param {string | undefined} directory
+ * @returns {Promise<string>}
+ */
 async function sourceBase(ctx: RunContext, directory: string | undefined): Promise<string> {
   return directory === undefined
     ? ctx.sandbox.root
     : (await ctx.sandbox.resolveExisting(directory, { allowRoot: true })).full;
 }
 
+/**
+ * @param {RunContext} ctx
+ * @param {string} requested
+ * @param {string} base
+ * @returns {Promise<CollectedEntry>}
+ */
 async function collectEntry(ctx: RunContext, requested: string, base: string): Promise<CollectedEntry> {
   throwIfAborted(ctx.signal);
   const target: ResolvedTarget = await ctx.sandbox.resolveExisting(requested, { allowRoot: true });
@@ -192,6 +214,12 @@ async function collectEntry(ctx: RunContext, requested: string, base: string): P
   };
 }
 
+/**
+ * @param {RunContext} ctx
+ * @param {ResolvedTarget} target
+ * @param {string} name
+ * @returns {Promise<Entry[]>}
+ */
 async function directoryChildren(ctx: RunContext, target: ResolvedTarget, name: string): Promise<Entry[]> {
   const walkEntries: WalkEntry[] = await walkAll(target.full, {
     recursive: true,
@@ -211,6 +239,10 @@ async function directoryChildren(ctx: RunContext, target: ResolvedTarget, name: 
   return entries;
 }
 
+/**
+ * @param {string} full
+ * @returns {Promise<Buffer>}
+ */
 async function readArchive(full: string): Promise<Buffer> {
   try {
     return await fs.readFile(full);
@@ -219,12 +251,23 @@ async function readArchive(full: string): Promise<Buffer> {
   }
 }
 
-function selectEntries(entries: readonly Entry[], members: readonly string[] | undefined): Entry[] {
+/**
+ * @param {readonly Entry[]} entries
+ * @param {(readonly string[]) | undefined} members
+ * @returns {Entry[]}
+ */
+function selectEntries(entries: readonly Entry[], members: (readonly string[]) | undefined): Entry[] {
   if (members === undefined) return [...entries];
-  const wanted: Set<string> = new Set(members);
+  const wanted: Set<string> = new Set<string>(members);
   return entries.filter((entry: Entry) : boolean => wanted.has(entry.name));
 }
 
+/**
+ * @param {RunContext} ctx
+ * @param {readonly Entry[]} selected
+ * @param {string | undefined} directory
+ * @returns {Promise<void>}
+ */
 async function extractEntries(ctx: RunContext, selected: readonly Entry[], directory: string | undefined): Promise<void> {
   const root: ResolvedTarget = directory === undefined
     ? await resolveOutputTarget(ctx.sandbox, ".")
@@ -251,6 +294,12 @@ async function extractEntries(ctx: RunContext, selected: readonly Entry[], direc
   for (const item of directories) await chmodPlanned(ctx, item);
 }
 
+/**
+ * @param {RunContext} ctx
+ * @param {Entry} entry
+ * @param {ResolvedTarget} root
+ * @returns {Promise<ExtractPlan>}
+ */
 async function planEntry(ctx: RunContext, entry: Entry, root: ResolvedTarget): Promise<ExtractPlan> {
   throwIfAborted(ctx.signal);
   const name: string = safeName(entry.name);
@@ -270,12 +319,21 @@ async function planEntry(ctx: RunContext, entry: Entry, root: ResolvedTarget): P
   };
 }
 
+/**
+ * @param {number} mode
+ * @returns {"directory" | "file" | "symlink"}
+ */
 function entryKind(mode: number): "file" | "directory" | "symlink" {
   if ((mode & 0o170000) === 0o040000) return "directory";
   if ((mode & 0o170000) === 0o120000) return "symlink";
   return "file";
 }
 
+/**
+ * @param {RunContext} ctx
+ * @param {ExtractPlan} item
+ * @returns {Promise<void>}
+ */
 async function writePlanned(ctx: RunContext, item: ExtractPlan): Promise<void> {
   throwIfAborted(ctx.signal);
   if (item.kind === "directory") {
@@ -289,6 +347,10 @@ async function writePlanned(ctx: RunContext, item: ExtractPlan): Promise<void> {
   await writeMember(ctx, item);
 }
 
+/**
+ * @param {string} full
+ * @returns {Promise<void>}
+ */
 async function makeDirectory(full: string): Promise<void> {
   try {
     await fs.mkdir(full, { recursive: true });
@@ -297,6 +359,11 @@ async function makeDirectory(full: string): Promise<void> {
   }
 }
 
+/**
+ * @param {string} full
+ * @param {string} linkname
+ * @returns {Promise<void>}
+ */
 async function writeSymlink(full: string, linkname: string): Promise<void> {
   try {
     await fs.mkdir(path.dirname(full), { recursive: true });
@@ -306,6 +373,11 @@ async function writeSymlink(full: string, linkname: string): Promise<void> {
   }
 }
 
+/**
+ * @param {RunContext} ctx
+ * @param {ExtractPlan} item
+ * @returns {Promise<void>}
+ */
 async function writeMember(ctx: RunContext, item: ExtractPlan): Promise<void> {
   try {
     await fs.mkdir(path.dirname(item.target.full), { recursive: true });
@@ -323,6 +395,11 @@ async function writeMember(ctx: RunContext, item: ExtractPlan): Promise<void> {
   );
 }
 
+/**
+ * @param {RunContext} ctx
+ * @param {ExtractPlan} item
+ * @returns {Promise<void>}
+ */
 async function chmodPlanned(ctx: RunContext, item: ExtractPlan): Promise<void> {
   throwIfAborted(ctx.signal);
   await chmodDirectoryNoFollow(
@@ -331,6 +408,12 @@ async function chmodPlanned(ctx: RunContext, item: ExtractPlan): Promise<void> {
   );
 }
 
+/**
+ * @param {string} full
+ * @param {string} name
+ * @param {Awaited<ReturnType<typeof fs.lstat>>} stats
+ * @returns {Promise<Entry>}
+ */
 async function entryFor(
   full: string,
   name: string,
@@ -351,6 +434,10 @@ async function entryFor(
   };
 }
 
+/**
+ * @param {string} name
+ * @returns {string}
+ */
 function safeName(name: string): string {
   const normalized: string = name.replaceAll("\\", "/").replace(/^\/+/, "");
   const parts: string[] = normalized.split("/").filter((part: string) : boolean => part !== "" && part !== ".");

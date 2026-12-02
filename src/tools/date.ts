@@ -41,7 +41,7 @@ export const dateTool: ToolSpec<Input> = {
     const date: Date = parseDate(input.value);
     const utc: boolean = input.utc === true;
     const format: "date" | "iso" | "unix" | "rfc" = input.format ?? "iso";
-    if (format === "unix") return textResult(`${Math.floor(date.getTime() / 1000)}\n`, { epoch: date.getTime() });
+    if (format === "unix") return textResult(`${String(Math.floor(date.getTime() / 1000))}\n`, { epoch: date.getTime() });
     if (format === "rfc") return textResult(`${date.toUTCString()}\n`, { epoch: date.getTime() });
     if (format === "date") {
       return textResult(`${utc ? date.toUTCString() : date.toString()}\n`, { epoch: date.getTime() });
@@ -50,6 +50,10 @@ export const dateTool: ToolSpec<Input> = {
   },
 };
 
+/**
+ * @param {string | undefined} value
+ * @returns {Date}
+ */
 function parseDate(value: string | undefined): Date {
   if (value === undefined) return new Date();
   const date: Date = value.startsWith("@")
@@ -70,5 +74,5 @@ export function localIso(date: Date): string {
   const sign: "-" | "+" = offset >= 0 ? "+" : "-";
   const hours: string = String(Math.floor(Math.abs(offset) / 60)).padStart(2, "0");
   const minutes: string = String(Math.abs(offset) % 60).padStart(2, "0");
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}T${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}:${String(date.getSeconds()).padStart(2, "0")}${sign}${hours}:${minutes}`;
+  return `${String(date.getFullYear())}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}T${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}:${String(date.getSeconds()).padStart(2, "0")}${sign}${hours}:${minutes}`;
 }

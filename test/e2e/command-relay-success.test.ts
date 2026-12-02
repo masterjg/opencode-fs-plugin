@@ -11,7 +11,7 @@ import { makeRoot, runSpec } from "../helpers.js";
 interface MockState {
   options?: Record<string, unknown>;
   policy?: {
-    fs: Array<{ access: string; target: { subpath: string } }>;
+    fs: { access: string; target: { subpath: string } }[];
     net?: string;
   };
   spawnEnv?: Record<string, string>;
@@ -23,28 +23,45 @@ interface MockState {
 const state: MockState = vi.hoisted<MockState>(() : { closed: number; } => ({ closed: 0 }));
 
 vi.mock("procage", async () : Promise<{ Policy: typeof Policy; Cage: typeof Cage; CapabilityGapError: typeof CapabilityGapError; }> => {
+  /** Mock capability error. */
   class CapabilityGapError extends Error {}
 
-  class Policy {
-    static preset(): { toJSON: () => { fs: never[]; net: string; ipc: { unix_sockets: never[]; }; }; } {
-      return { toJSON: () : { fs: never[]; net: string; ipc: { unix_sockets: never[]; }; } => ({
+  const Policy: {
+    preset: () => { toJSON: () => { fs: never[]; net: string; ipc: { unix_sockets: never[] } } };
+    fromJSON: (doc: unknown) => Record<string, never>;
+  } = {
+    preset: (): { toJSON: () => { fs: never[]; net: string; ipc: { unix_sockets: never[] } } } => ({
+      toJSON: (): { fs: never[]; net: string; ipc: { unix_sockets: never[] } } => ({
         fs: [],
         net: "none",
         ipc: { unix_sockets: [] },
-      }) };
-    }
-
-    static fromJSON(doc: unknown): Record<string, never> {
+      }),
+    }),
+    fromJSON: (doc: unknown): Record<string, never> => {
       state.policy = doc as MockState["policy"];
       return {};
-    }
-  }
+    },
+  };
 
+  /** Mock cage that drives a real relay control handshake. */
   class Cage {
+    /**
+     * Stores the cage options for the test.
+     *
+     * @param {unknown} _policy
+     * @param {Record<string, unknown>} options
+     */
     constructor(_policy: unknown, options: Record<string, unknown>) {
       state.options = options;
     }
 
+    /**
+     * Performs the relay handshake and returns a canned child result.
+     *
+     * @param {string[]} _command
+     * @param {{ env?: Record<string, string> }} options
+     * @returns {Promise<{ output: () => Promise<{ stdout: Buffer<ArrayBuffer>; stderr: Buffer<ArrayBuffer>; exitCode: number; signal: null; timedOut: boolean; }>; violations: () => Promise<never[]>; kill: () => void; close: () => void; }>}
+     */
     async spawn(_command: string[], options: { env?: Record<string, string> }): Promise<{ output: () => Promise<{ stdout: Buffer<ArrayBuffer>; stderr: Buffer<ArrayBuffer>; exitCode: number; signal: null; timedOut: boolean; }>; violations: () => Promise<never[]>; kill: () => void; close: () => void; }> {
       state.spawnEnv = options.env;
       const socketPath: unknown = state.options?.relay_control_socket;
@@ -53,7 +70,7 @@ vi.mock("procage", async () : Promise<{ Policy: typeof Policy; Cage: typeof Cage
       const socket: net.Socket = net.createConnection(socketPath);
       await once(socket, "connect");
       const frames: Buffer[] = [];
-      const waiters: Array<(frame: Buffer) => void> = [];
+      const waiters: ((frame: Buffer) => void)[] = [];
       let buffer: Buffer<ArrayBuffer> = Buffer.alloc(0);
       socket.on("data", (chunk: NonSharedBuffer) : void => {
         buffer = Buffer.concat([buffer, chunk]);
@@ -67,6 +84,11 @@ vi.mock("procage", async () : Promise<{ Policy: typeof Policy; Cage: typeof Cage
           else waiter(frame);
         }
       });
+      /**
+       * Reads the next control frame.
+       *
+       * @returns {Promise<Buffer>}
+       */
       const next: () => Promise<Buffer> = async (): Promise<Buffer> => {
         const frame: Buffer<ArrayBufferLike> | undefined = frames.shift();
         if (frame !== undefined) return frame;
@@ -117,7 +139,9 @@ vi.mock("procage", async () : Promise<{ Policy: typeof Policy; Cage: typeof Cage
           timedOut: false,
         }),
         violations: async () : Promise<never[]> => [],
-        kill: () : void => {},
+        kill: () : void => {
+          return;
+        },
         close: () : void => {
           state.closed++;
         },
@@ -148,6 +172,14 @@ afterEach(async () : Promise<void> => {
   for (const root of sourceRoot) await fs.rm(root, { recursive: true, force: true });
 });
 
+/**
+ * Runs the command tool against a fresh sandbox.
+ *
+ * @param {boolean} [denyNetwork]
+ * @param {boolean} [denyLegacyNetwork]
+ * @param {boolean} [grantNode]
+ * @returns {Promise<{ result: Awaited<ReturnType<typeof runSpec>>; body: Record<string, unknown> }>}
+ */
 async function run(
   denyNetwork: boolean = false,
   denyLegacyNetwork: boolean = false,
@@ -156,7 +188,7 @@ async function run(
   const root: string = await makeRoot("fs-command-relay-success-");
   roots.push(root);
   const sb: Sandbox = await Sandbox.create(root);
-  const result: RunSpecResult<{ timeoutMs?: number; args?: string[]; cwd?: string; stdin?: string; envVars?: { [x: string]: unknown; }; command: string; }> = await runSpec(
+  const result: RunSpecResult<{ timeoutMs?: number; args?: string[]; cwd?: string; stdin?: string; envVars?: Record<string, unknown>; command: string; }> = await runSpec(
     commandTool,
     { command: "node", args: ["-e", "process.stdout.write('unused')"] },
     sb,
@@ -225,7 +257,7 @@ describe("command relay success", () : void => {
     } finally {
       const sourceName: Iterable<[string, string | undefined]> = Object.entries(original);
       for (const [name, value] of sourceName) {
-        if (value === undefined) delete process.env[name];
+        if (value === undefined) Reflect.deleteProperty(process.env, name);
         else process.env[name] = value;
       }
     }
@@ -237,7 +269,7 @@ describe("command relay success", () : void => {
     const real: string = await fs.realpath(dir);
     const root: string = await makeRoot("fs-command-relay-root-");
     roots.push(root);
-    const result: RunSpecResult<{ timeoutMs?: number; args?: string[]; cwd?: string; stdin?: string; envVars?: { [x: string]: unknown; }; command: string; }> = await runSpec(
+    const result: RunSpecResult<{ timeoutMs?: number; args?: string[]; cwd?: string; stdin?: string; envVars?: Record<string, unknown>; command: string; }> = await runSpec(
       commandTool,
       { command: "node", args: ["-e", "process.stdout.write('unused')"] },
       await Sandbox.create(root),
@@ -266,7 +298,7 @@ describe("command relay success", () : void => {
     await fs.symlink(target, path.join(realDir, "fs-command-link"));
     const root: string = await makeRoot("fs-command-link-root-");
     roots.push(root);
-    const result: RunSpecResult<{ timeoutMs?: number; args?: string[]; cwd?: string; stdin?: string; envVars?: { [x: string]: unknown; }; command: string; }> = await runSpec(
+    const result: RunSpecResult<{ timeoutMs?: number; args?: string[]; cwd?: string; stdin?: string; envVars?: Record<string, unknown>; command: string; }> = await runSpec(
       commandTool,
       { command: "fs-command-link" },
       await Sandbox.create(root),

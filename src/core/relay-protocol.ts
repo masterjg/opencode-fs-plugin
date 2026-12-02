@@ -39,7 +39,7 @@ const RELAY_MAX_REASON_BYTES: number = 512 as const;
 const RELAY_PROTO_TCP: number = 1 as const;
 const RELAY_PROTO_UDP: number = 2 as const;
 
-type RelayProto = typeof RELAY_PROTO_TCP | typeof RELAY_PROTO_UDP;
+type RelayProto = typeof RELAY_PROTO_TCP  ;
 export type RelayVerdict = 0 | 1;
 
 export interface RelayHello {
@@ -67,12 +67,20 @@ const UTF8: InstanceType<typeof TextDecoder> = new TextDecoder("utf-8", { fatal:
 const HOST_LABEL: RegExp = /^[A-Za-z0-9_](?:[A-Za-z0-9_-]*[A-Za-z0-9_])?$/;
 const PORT_TEXT: RegExp = /^\d{1,5}$/;
 
+/**
+ * @param {string} value
+ * @returns {boolean}
+ */
 function isPort(value: string): boolean {
   if (!PORT_TEXT.test(value)) return false;
   const port: number = Number(value);
   return port >= 1 && port <= 65535;
 }
 
+/**
+ * @param {string} host
+ * @returns {boolean}
+ */
 function isHostName(host: string): boolean {
   const trimmed: string = host.endsWith(".") ? host.slice(0, -1) : host;
   if (trimmed.length === 0) return false;
@@ -131,7 +139,7 @@ function isRelayResource(resource: string): boolean {
  */
 export function encodeFrame(payload: Buffer): Buffer {
   if (payload.length === 0 || payload.length > RELAY_MAX_FRAME) {
-    throw new RelayProtocolError(`relay frame length out of range: ${payload.length}`);
+    throw new RelayProtocolError(`relay frame length out of range: ${String(payload.length)}`);
   }
   const frame: Buffer<ArrayBuffer> = Buffer.allocUnsafe(4 + payload.length);
   frame.writeUInt32BE(payload.length, 0);
@@ -150,7 +158,7 @@ export function readFrameLength(header: Buffer): number {
   }
   const length: number = header.readUInt32BE(0);
   if (length === 0 || length > RELAY_MAX_FRAME) {
-    throw new RelayProtocolError(`relay frame length out of range: ${length}`);
+    throw new RelayProtocolError(`relay frame length out of range: ${String(length)}`);
   }
   return length;
 }
@@ -194,11 +202,11 @@ export function decodeHello(payload: Buffer): RelayHello {
     "HELLO",
   );
   if (payload.length !== 14) {
-    throw new RelayProtocolError(`HELLO payload length is ${payload.length}, expected 14`);
+    throw new RelayProtocolError(`HELLO payload length is ${String(payload.length)}, expected 14`);
   }
   const version: number = payload.readUInt8(1);
   if (version !== RELAY_MESSAGE_VERSION) {
-    throw new RelayProtocolError(`unsupported relay message version: ${version}`);
+    throw new RelayProtocolError(`unsupported relay message version: ${String(version)}`);
   }
   return {
     version,
@@ -240,12 +248,12 @@ interface DecisionLayout {
  */
 function decodeDecisionHeader(payload: Buffer): DecisionLayout {
   if (payload.length < 14) {
-    throw new RelayProtocolError(`DECIDE_REQ payload length is ${payload.length}, expected at least 14`);
+    throw new RelayProtocolError(`DECIDE_REQ payload length is ${String(payload.length)}, expected at least 14`);
   }
 
   const resourceLength: number = payload.readUInt16BE(9);
   if (resourceLength === 0 || resourceLength > RELAY_MAX_RESOURCE) {
-    throw new RelayProtocolError(`DECIDE_REQ resource length out of range: ${resourceLength}`);
+    throw new RelayProtocolError(`DECIDE_REQ resource length out of range: ${String(resourceLength)}`);
   }
   const resourceStart: number = 11;
   const portOffset: number = resourceStart + resourceLength;
@@ -323,7 +331,7 @@ function decodeDecisionPort(payload: Buffer, layout: DecisionLayout): number {
 function decodeDecisionProto(payload: Buffer, layout: DecisionLayout): RelayProto {
   const proto: number = payload.readUInt8(layout.protoOffset);
   if (proto !== RELAY_PROTO_TCP && proto !== RELAY_PROTO_UDP) {
-    throw new RelayProtocolError(`unsupported DECIDE_REQ protocol: ${proto}`);
+    throw new RelayProtocolError(`unsupported DECIDE_REQ protocol: ${String(proto)}`);
   }
   return proto;
 }
@@ -358,7 +366,7 @@ export function decodeDecisionRequest(payload: Buffer): RelayDecisionRequest {
 export function encodeDecisionRequest(request: RelayDecisionRequest): Buffer {
   const resource: Buffer<ArrayBuffer> = Buffer.from(request.resource, "utf8");
   if (resource.length === 0 || resource.length > RELAY_MAX_RESOURCE) {
-    throw new RelayProtocolError(`DECIDE_REQ resource length out of range: ${resource.length}`);
+    throw new RelayProtocolError(`DECIDE_REQ resource length out of range: ${String(resource.length)}`);
   }
   const payload: Buffer<ArrayBuffer> = Buffer.allocUnsafe(14 + resource.length);
   payload.writeUInt8(RELAY_DECIDE_REQUEST, 0);
@@ -377,7 +385,7 @@ export function encodeDecisionRequest(request: RelayDecisionRequest): Buffer {
  * @returns {Buffer}
  */
 export function encodeDecisionResponse(response: RelayDecisionResponse): Buffer {
-  const reason: Buffer<ArrayBufferLike> = truncateUtf8(response.reason, RELAY_MAX_REASON_BYTES);
+  const reason: Buffer = truncateUtf8(response.reason, RELAY_MAX_REASON_BYTES);
   const payload: Buffer<ArrayBuffer> = Buffer.allocUnsafe(12 + reason.length);
   payload.writeUInt8(RELAY_DECIDE_RESPONSE, 0);
   payload.writeBigUInt64BE(response.id, 1);
@@ -387,6 +395,11 @@ export function encodeDecisionResponse(response: RelayDecisionResponse): Buffer 
   return encodeFrame(payload);
 }
 
+/**
+ * @param {Buffer} payload
+ * @param {number} expected
+ * @param {string} name
+ */
 function assertType(payload: Buffer, expected: number, name: string): void {
   if (payload.length === 0 || payload.readUInt8(0) !== expected) {
     throw new RelayProtocolError(`${name} payload has an unexpected message type`);
@@ -403,6 +416,6 @@ function truncateUtf8(text: string, maxBytes: number): Buffer {
   const bytes: Buffer<ArrayBuffer> = Buffer.from(text, "utf8");
   if (bytes.length <= maxBytes) return bytes;
   let end: number = maxBytes;
-  while ((bytes[end]! & 0xc0) === 0x80) end--;
+  while ((Number(bytes[end]) & 0xc0) === 0x80) end--;
   return bytes.subarray(0, end);
 }

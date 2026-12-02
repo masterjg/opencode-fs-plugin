@@ -33,12 +33,23 @@ afterEach(async () : Promise<void> => {
   for (const root of sourceRoot) await fs.rm(root, { recursive: true, force: true });
 });
 
+/**
+ * Creates an empty sandbox.
+ *
+ * @returns {Promise<{ root: string; sb: Sandbox }>}
+ */
 async function setup(): Promise<{ root: string; sb: Sandbox }> {
   const root: string = await makeRoot("fs-command-");
   roots.push(root);
   return { root, sb: await Sandbox.create(root) };
 }
 
+/**
+ * Parses the tool stdout as JSON.
+ *
+ * @param {{ result: { stdout: Buffer } }} result
+ * @returns {Record<string, unknown>}
+ */
 function parsed(result: { result: { stdout: Buffer } }): Record<string, unknown> {
   return JSON.parse(result.result.stdout.toString()) as Record<string, unknown>;
 }
@@ -62,6 +73,12 @@ async function writeProbe(dir: string, name: string, body: string): Promise<stri
   return file;
 }
 
+/**
+ * Creates a real temporary command directory.
+ *
+ * @param {string} prefix
+ * @returns {Promise<string>}
+ */
 async function makeCommandPath(prefix: string): Promise<string> {
   const dir: string = await makeRoot(prefix);
   roots.push(dir);
@@ -83,6 +100,13 @@ const HTTP_PORTS: readonly [
   5000,
 ] as const;
 
+/**
+ * Reports whether two leading octets form an RFC 1918 address.
+ *
+ * @param {number} a
+ * @param {number} b
+ * @returns {boolean}
+ */
 function isPrivatePair(a: number, b: number): boolean {
   return a === 10 || (a === 192 && b === 168) || (a === 172 && b >= 16 && b <= 31);
 }
@@ -149,15 +173,25 @@ async function startLocalFixture(address: string): Promise<LocalFixture> {
       connections++;
       sockets.add(socket);
       socket.on("close", () : boolean => sockets.delete(socket));
-      socket.on("error", () : void => {});
+      socket.on("error", () : void => {
+        return;
+      });
       socket.once("data", () : void => {
         socket.end("HTTP/1.1 204 No Content\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
       });
       socket.resume();
     });
-    server.on("error", () : void => {});
+    server.on("error", () : void => {
+      return;
+    });
     try {
       await new Promise<void>((resolve: (value: void | PromiseLike<void>) => void, reject: (reason?: unknown) => void) : void => {
+        /**
+         * Rejects the listen promise on a server error.
+         *
+         * @param {Error} error
+         * @returns {void}
+         */
         const onError: (error: Error) => void = (error: Error): void => reject(error);
         server.once("error", onError);
         server.listen(
@@ -190,7 +224,7 @@ async function startLocalFixture(address: string): Promise<LocalFixture> {
 describe("command", () : void => {
   it("runs a permitted command and returns JSON", async () : Promise<void> => {
     const { sb }: { root: string; sb: Sandbox; } = await setup();
-    const result: RunSpecResult<{ timeoutMs?: number; args?: string[]; cwd?: string; stdin?: string; envVars?: { [x: string]: unknown; }; command: string; }> = await runSpec(
+    const result: RunSpecResult<{ timeoutMs?: number; args?: string[]; cwd?: string; stdin?: string; envVars?: Record<string, unknown>; command: string; }> = await runSpec(
       commandTool,
       { command: "node", args: ["-e", "process.stdout.write('ok')"] },
       sb,
@@ -230,7 +264,7 @@ describe("command", () : void => {
         "home:process.env.HOME??null," +
         "path:process.env.PATH??null" +
         "}))";
-      const result: RunSpecResult<{ timeoutMs?: number; args?: string[]; cwd?: string; stdin?: string; envVars?: { [x: string]: unknown; }; command: string; }> = await runSpec(
+      const result: RunSpecResult<{ timeoutMs?: number; args?: string[]; cwd?: string; stdin?: string; envVars?: Record<string, unknown>; command: string; }> = await runSpec(
         commandTool,
         { command: "node", args: ["-e", script] },
         sb,
@@ -250,7 +284,7 @@ describe("command", () : void => {
     } finally {
       const sourceName: Iterable<[string, string | undefined]> = Object.entries(original);
       for (const [name, value] of sourceName) {
-        if (value === undefined) delete process.env[name];
+        if (value === undefined) Reflect.deleteProperty(process.env, name);
         else process.env[name] = value;
       }
     }
@@ -258,7 +292,7 @@ describe("command", () : void => {
 
   it("captures stderr and a non-zero exit code", async () : Promise<void> => {
     const { sb }: { root: string; sb: Sandbox; } = await setup();
-    const result: RunSpecResult<{ timeoutMs?: number; args?: string[]; cwd?: string; stdin?: string; envVars?: { [x: string]: unknown; }; command: string; }> = await runSpec(
+    const result: RunSpecResult<{ timeoutMs?: number; args?: string[]; cwd?: string; stdin?: string; envVars?: Record<string, unknown>; command: string; }> = await runSpec(
       commandTool,
       { command: "node", args: ["-e", "console.error('bad'); process.exit(3)"] },
       sb,
@@ -315,7 +349,7 @@ describe("command", () : void => {
 
   it("passes arguments verbatim without a shell", async () : Promise<void> => {
     const { sb }: { root: string; sb: Sandbox; } = await setup();
-    const result: RunSpecResult<{ timeoutMs?: number; args?: string[]; cwd?: string; stdin?: string; envVars?: { [x: string]: unknown; }; command: string; }> = await runSpec(
+    const result: RunSpecResult<{ timeoutMs?: number; args?: string[]; cwd?: string; stdin?: string; envVars?: Record<string, unknown>; command: string; }> = await runSpec(
       commandTool,
       {
         command: "node",
@@ -336,7 +370,7 @@ describe("command", () : void => {
   it("resolves cwd inside the sandbox", async () : Promise<void> => {
     const { root, sb }: { root: string; sb: Sandbox; } = await setup();
     await fs.mkdir(path.join(root, "sub"));
-    const result: RunSpecResult<{ timeoutMs?: number; args?: string[]; cwd?: string; stdin?: string; envVars?: { [x: string]: unknown; }; command: string; }> = await runSpec(
+    const result: RunSpecResult<{ timeoutMs?: number; args?: string[]; cwd?: string; stdin?: string; envVars?: Record<string, unknown>; command: string; }> = await runSpec(
       commandTool,
       {
         command: "node",
@@ -364,7 +398,7 @@ describe("command", () : void => {
 
   it("feeds direct stdin", async () : Promise<void> => {
     const { sb }: { root: string; sb: Sandbox; } = await setup();
-    const result: RunSpecResult<{ timeoutMs?: number; args?: string[]; cwd?: string; stdin?: string; envVars?: { [x: string]: unknown; }; command: string; }> = await runSpec(
+    const result: RunSpecResult<{ timeoutMs?: number; args?: string[]; cwd?: string; stdin?: string; envVars?: Record<string, unknown>; command: string; }> = await runSpec(
       commandTool,
       {
         command: "node",
@@ -379,7 +413,7 @@ describe("command", () : void => {
 
   it("times out and kills the process", async () : Promise<void> => {
     const { sb }: { root: string; sb: Sandbox; } = await setup();
-    const result: RunSpecResult<{ timeoutMs?: number; args?: string[]; cwd?: string; stdin?: string; envVars?: { [x: string]: unknown; }; command: string; }> = await runSpec(
+    const result: RunSpecResult<{ timeoutMs?: number; args?: string[]; cwd?: string; stdin?: string; envVars?: Record<string, unknown>; command: string; }> = await runSpec(
       commandTool,
       {
         command: "node",
@@ -396,7 +430,7 @@ describe("command", () : void => {
     const { sb }: { root: string; sb: Sandbox; } = await setup();
     const controller: AbortController = new AbortController();
     setTimeout(() : void => controller.abort(), 100);
-    const result: RunSpecResult<{ timeoutMs?: number; args?: string[]; cwd?: string; stdin?: string; envVars?: { [x: string]: unknown; }; command: string; }> = await runSpec(
+    const result: RunSpecResult<{ timeoutMs?: number; args?: string[]; cwd?: string; stdin?: string; envVars?: Record<string, unknown>; command: string; }> = await runSpec(
       commandTool,
       {
         command: "node",
@@ -425,7 +459,7 @@ describe("command", () : void => {
 
   it("returns the full stdout", async () : Promise<void> => {
     const { sb }: { root: string; sb: Sandbox; } = await setup();
-    const result: RunSpecResult<{ timeoutMs?: number; args?: string[]; cwd?: string; stdin?: string; envVars?: { [x: string]: unknown; }; command: string; }> = await runSpec(
+    const result: RunSpecResult<{ timeoutMs?: number; args?: string[]; cwd?: string; stdin?: string; envVars?: Record<string, unknown>; command: string; }> = await runSpec(
       commandTool,
       {
         command: "node",
@@ -465,7 +499,7 @@ describe("command", () : void => {
 
   it("returns exit code 1 when the child is killed by a signal", async () : Promise<void> => {
     const { sb }: { root: string; sb: Sandbox; } = await setup();
-    const result: RunSpecResult<{ timeoutMs?: number; args?: string[]; cwd?: string; stdin?: string; envVars?: { [x: string]: unknown; }; command: string; }> = await runSpec(
+    const result: RunSpecResult<{ timeoutMs?: number; args?: string[]; cwd?: string; stdin?: string; envVars?: Record<string, unknown>; command: string; }> = await runSpec(
       commandTool,
       { command: "node", args: ["-e", "process.kill(process.pid, 'SIGTERM')"] },
       sb,
@@ -476,7 +510,7 @@ describe("command", () : void => {
 
   it("returns the full stderr", async () : Promise<void> => {
     const { sb }: { root: string; sb: Sandbox; } = await setup();
-    const result: RunSpecResult<{ timeoutMs?: number; args?: string[]; cwd?: string; stdin?: string; envVars?: { [x: string]: unknown; }; command: string; }> = await runSpec(
+    const result: RunSpecResult<{ timeoutMs?: number; args?: string[]; cwd?: string; stdin?: string; envVars?: Record<string, unknown>; command: string; }> = await runSpec(
       commandTool,
       { command: "node", args: ["-e", "process.stderr.write('abcdef')"] },
       sb,
@@ -487,7 +521,7 @@ describe("command", () : void => {
 
   it("forces SIGKILL when the child ignores SIGTERM", async () : Promise<void> => {
     const { sb }: { root: string; sb: Sandbox; } = await setup();
-    const result: RunSpecResult<{ timeoutMs?: number; args?: string[]; cwd?: string; stdin?: string; envVars?: { [x: string]: unknown; }; command: string; }> = await runSpec(
+    const result: RunSpecResult<{ timeoutMs?: number; args?: string[]; cwd?: string; stdin?: string; envVars?: Record<string, unknown>; command: string; }> = await runSpec(
       commandTool,
       {
         command: "node",
@@ -502,7 +536,7 @@ describe("command", () : void => {
 
   it("survives a child closing stdin before the write completes", async () : Promise<void> => {
     const { sb }: { root: string; sb: Sandbox; } = await setup();
-    const result: RunSpecResult<{ timeoutMs?: number; args?: string[]; cwd?: string; stdin?: string; envVars?: { [x: string]: unknown; }; command: string; }> = await runSpec(
+    const result: RunSpecResult<{ timeoutMs?: number; args?: string[]; cwd?: string; stdin?: string; envVars?: Record<string, unknown>; command: string; }> = await runSpec(
       commandTool,
       {
         command: "node",
@@ -517,7 +551,7 @@ describe("command", () : void => {
 
   it("works as a pipe source", async () : Promise<void> => {
     const { sb }: { root: string; sb: Sandbox; } = await setup();
-    const result: RunSpecResult<{ input?: string; output?: string; append?: boolean; stages: { args?: { [x: string]: unknown; }; tool: string; }[]; }> = await runSpec(
+    const result: RunSpecResult<{ input?: string; output?: string; append?: boolean; stages: { args?: Record<string, unknown>; tool: string; }[]; }> = await runSpec(
       pipeTool,
       {
         stages: [
@@ -549,7 +583,7 @@ describe("command", () : void => {
           "s.on('error',(e)=>{console.error(e.code);process.exit(0)});" +
           "s.on('close',()=>process.exit(0));" +
           "setTimeout(()=>process.exit(0),3000);";
-        const result: RunSpecResult<{ input?: string; output?: string; append?: boolean; stages: { args?: { [x: string]: unknown; }; tool: string; }[]; }> = await runSpec(
+        const result: RunSpecResult<{ input?: string; output?: string; append?: boolean; stages: { args?: Record<string, unknown>; tool: string; }[]; }> = await runSpec(
           pipeTool,
           {
             stages: [
@@ -584,6 +618,11 @@ describe("command", () : void => {
   it("aborts during setup before a relay or child starts", async () : Promise<void> => {
     const { sb }: { root: string; sb: Sandbox; } = await setup();
     const controller: AbortController = new AbortController();
+    /**
+     * Aborts the controller before yielding stdin content.
+     *
+     * @returns {AsyncGenerator<Buffer>}
+     */
     const stdin: () => AsyncGenerator<Buffer> = async function* (): AsyncGenerator<Buffer> {
       controller.abort();
       yield Buffer.from("x");
@@ -608,7 +647,7 @@ describe("command", () : void => {
     roots.push(outside.dir);
     const file: string = path.join(outside.dir, "out.txt");
     await fs.writeFile(file, "old\n");
-    const result: RunSpecResult<{ timeoutMs?: number; args?: string[]; cwd?: string; stdin?: string; envVars?: { [x: string]: unknown; }; command: string; }> = await runSpec(
+    const result: RunSpecResult<{ timeoutMs?: number; args?: string[]; cwd?: string; stdin?: string; envVars?: Record<string, unknown>; command: string; }> = await runSpec(
       commandTool,
       {
         command: "node",
@@ -640,7 +679,7 @@ describe("command", () : void => {
     const file: string = path.join(outside.dir, "readonly.txt");
     await fs.writeFile(file, "ro\n");
     await fs.chmod(file, 0o444);
-    const result: RunSpecResult<{ timeoutMs?: number; args?: string[]; cwd?: string; stdin?: string; envVars?: { [x: string]: unknown; }; command: string; }> = await runSpec(
+    const result: RunSpecResult<{ timeoutMs?: number; args?: string[]; cwd?: string; stdin?: string; envVars?: Record<string, unknown>; command: string; }> = await runSpec(
       commandTool,
       {
         command: "node",
@@ -674,7 +713,7 @@ describe("command", () : void => {
       `console.error('EACCES: permission denied, open ' + ${JSON.stringify(JSON.stringify(fake))});` +
       `console.error('path: ' + ${JSON.stringify(JSON.stringify(fake))});` +
       "process.exit(1);";
-    const result: RunSpecResult<{ timeoutMs?: number; args?: string[]; cwd?: string; stdin?: string; envVars?: { [x: string]: unknown; }; command: string; }> = await runSpec(
+    const result: RunSpecResult<{ timeoutMs?: number; args?: string[]; cwd?: string; stdin?: string; envVars?: Record<string, unknown>; command: string; }> = await runSpec(
       commandTool,
       { command: "node", args: ["-e", script] },
       sb,
@@ -707,7 +746,7 @@ describe("command", () : void => {
         "s.on('error',(e)=>{console.error(e.code);process.exit(0)});" +
         "s.on('close',()=>process.exit(0));" +
         "setTimeout(()=>process.exit(0),3000);";
-      const result: RunSpecResult<{ timeoutMs?: number; args?: string[]; cwd?: string; stdin?: string; envVars?: { [x: string]: unknown; }; command: string; }> = await runSpec(
+      const result: RunSpecResult<{ timeoutMs?: number; args?: string[]; cwd?: string; stdin?: string; envVars?: Record<string, unknown>; command: string; }> = await runSpec(
         commandTool,
         { command: "node", args: ["-e", script] },
         sb,
@@ -752,7 +791,7 @@ describe("command", () : void => {
       "}",
       "process.exit(1);",
     ].join("");
-    const result: RunSpecResult<{ timeoutMs?: number; args?: string[]; cwd?: string; stdin?: string; envVars?: { [x: string]: unknown; }; command: string; }> = await runSpec(
+    const result: RunSpecResult<{ timeoutMs?: number; args?: string[]; cwd?: string; stdin?: string; envVars?: Record<string, unknown>; command: string; }> = await runSpec(
       commandTool,
       { command: "node", args: ["-e", script] },
       sb,
@@ -807,7 +846,7 @@ describe("command", () : void => {
 
   it("maps a piped non-zero exit to 1", async () : Promise<void> => {
     const { sb }: { root: string; sb: Sandbox; } = await setup();
-    const result: RunSpecResult<{ input?: string; output?: string; append?: boolean; stages: { args?: { [x: string]: unknown; }; tool: string; }[]; }> = await runSpec(
+    const result: RunSpecResult<{ input?: string; output?: string; append?: boolean; stages: { args?: Record<string, unknown>; tool: string; }[]; }> = await runSpec(
       pipeTool,
       {
         stages: [
@@ -824,7 +863,7 @@ describe("command", () : void => {
   it("works as a pipe filter", async () : Promise<void> => {
     const { root, sb }: { root: string; sb: Sandbox; } = await setup();
     await fs.writeFile(path.join(root, "in.txt"), "xyz\n");
-    const result: RunSpecResult<{ input?: string; output?: string; append?: boolean; stages: { args?: { [x: string]: unknown; }; tool: string; }[]; }> = await runSpec(
+    const result: RunSpecResult<{ input?: string; output?: string; append?: boolean; stages: { args?: Record<string, unknown>; tool: string; }[]; }> = await runSpec(
       pipeTool,
       {
         stages: [
@@ -842,7 +881,7 @@ describe("command", () : void => {
   it("applies stdin backpressure in a pipe", async () : Promise<void> => {
     const { sb }: { root: string; sb: Sandbox; } = await setup();
     const input: string = "x".repeat(2_000_000);
-    const result: RunSpecResult<{ input?: string; output?: string; append?: boolean; stages: { args?: { [x: string]: unknown; }; tool: string; }[]; }> = await runSpec(
+    const result: RunSpecResult<{ input?: string; output?: string; append?: boolean; stages: { args?: Record<string, unknown>; tool: string; }[]; }> = await runSpec(
       pipeTool,
       {
         stages: [
@@ -862,7 +901,7 @@ describe("command paths", () : void => {
   it("prepends configured paths to the child PATH and keeps the host PATH after them", async () : Promise<void> => {
     const { sb }: { root: string; sb: Sandbox; } = await setup();
     const extra: string = await makeCommandPath("fs-command-path-");
-    const result: RunSpecResult<{ timeoutMs?: number; args?: string[]; cwd?: string; stdin?: string; envVars?: { [x: string]: unknown; }; command: string; }> = await runSpec(
+    const result: RunSpecResult<{ timeoutMs?: number; args?: string[]; cwd?: string; stdin?: string; envVars?: Record<string, unknown>; command: string; }> = await runSpec(
       commandTool,
       { command: "node", args: ["-e", "process.stdout.write(process.env.PATH??'')"] },
       sb,
@@ -890,14 +929,14 @@ describe("command paths", () : void => {
     const original: string | undefined = process.env.PATH;
     process.env.PATH = second;
     try {
-      const started: RunSpecResult<{ timeoutMs?: number; args?: string[]; cwd?: string; stdin?: string; envVars?: { [x: string]: unknown; }; command: string; }> = await runSpec(
+      const started: RunSpecResult<{ timeoutMs?: number; args?: string[]; cwd?: string; stdin?: string; envVars?: Record<string, unknown>; command: string; }> = await runSpec(
         commandTool,
         { command: "fs-command-probe" },
         sb,
         { allowCommands: ["fs-command-probe"], commandPaths: [first, second] },
       );
       expect(parsed(started).stdout).toBe("first");
-      const reversed: RunSpecResult<{ timeoutMs?: number; args?: string[]; cwd?: string; stdin?: string; envVars?: { [x: string]: unknown; }; command: string; }> = await runSpec(
+      const reversed: RunSpecResult<{ timeoutMs?: number; args?: string[]; cwd?: string; stdin?: string; envVars?: Record<string, unknown>; command: string; }> = await runSpec(
         commandTool,
         { command: "fs-command-probe" },
         sb,
@@ -918,7 +957,7 @@ describe("command paths", () : void => {
       "fs-command-probe",
       'process.stdout.write("piped")',
     );
-    const result: RunSpecResult<{ input?: string; output?: string; append?: boolean; stages: { args?: { [x: string]: unknown; }; tool: string; }[]; }> = await runSpec(
+    const result: RunSpecResult<{ input?: string; output?: string; append?: boolean; stages: { args?: Record<string, unknown>; tool: string; }[]; }> = await runSpec(
       pipeTool,
       { stages: [{ tool: "command", args: { command: "fs-command-probe" } }, { tool: "cat" }] },
       sb,
@@ -941,7 +980,7 @@ describe("command paths", () : void => {
       for (const value of sourceValue) {
         if (value === undefined) delete process.env.PATH;
         else process.env.PATH = value;
-        const result: RunSpecResult<{ timeoutMs?: number; args?: string[]; cwd?: string; stdin?: string; envVars?: { [x: string]: unknown; }; command: string; }> = await runSpec(
+        const result: RunSpecResult<{ timeoutMs?: number; args?: string[]; cwd?: string; stdin?: string; envVars?: Record<string, unknown>; command: string; }> = await runSpec(
           commandTool,
           { command: "fs-command-probe" },
           sb,
@@ -1152,7 +1191,7 @@ describe("command paths", () : void => {
     const { sb }: { root: string; sb: Sandbox; } = await setup();
     const dir: string = await makeCommandPath("fs-command-symlink-");
     await fs.symlink(process.execPath, path.join(dir, "fs-command-link"));
-    const result: RunSpecResult<{ timeoutMs?: number; args?: string[]; cwd?: string; stdin?: string; envVars?: { [x: string]: unknown; }; command: string; }> = await runSpec(
+    const result: RunSpecResult<{ timeoutMs?: number; args?: string[]; cwd?: string; stdin?: string; envVars?: Record<string, unknown>; command: string; }> = await runSpec(
       commandTool,
       { command: "fs-command-link", args: ["-e", 'process.stdout.write("linked")'] },
       sb,
@@ -1173,7 +1212,7 @@ describe("command paths", () : void => {
     await fs.copyFile("/usr/bin/true", target);
     await fs.chmod(target, 0o755);
     await fs.symlink(target, path.join(dir, "fs-command-link"));
-    const result: RunSpecResult<{ timeoutMs?: number; args?: string[]; cwd?: string; stdin?: string; envVars?: { [x: string]: unknown; }; command: string; }> = await runSpec(
+    const result: RunSpecResult<{ timeoutMs?: number; args?: string[]; cwd?: string; stdin?: string; envVars?: Record<string, unknown>; command: string; }> = await runSpec(
       commandTool,
       { command: "fs-command-link" },
       sb,
@@ -1214,7 +1253,7 @@ describe("command paths", () : void => {
       path: probe,
       real: probe,
     });
-    const result: RunSpecResult<{ timeoutMs?: number; args?: string[]; cwd?: string; stdin?: string; envVars?: { [x: string]: unknown; }; command: string; }> = await runSpec(
+    const result: RunSpecResult<{ timeoutMs?: number; args?: string[]; cwd?: string; stdin?: string; envVars?: Record<string, unknown>; command: string; }> = await runSpec(
       commandTool,
       { command: "fs-command-probe" },
       sb,
@@ -1253,7 +1292,7 @@ describe("command paths", () : void => {
 describe("command environment", () : void => {
   it("passes configured entries to the child and accepts an empty value", async () : Promise<void> => {
     const { sb }: { root: string; sb: Sandbox; } = await setup();
-    const result: RunSpecResult<{ timeoutMs?: number; args?: string[]; cwd?: string; stdin?: string; envVars?: { [x: string]: unknown; }; command: string; }> = await runSpec(
+    const result: RunSpecResult<{ timeoutMs?: number; args?: string[]; cwd?: string; stdin?: string; envVars?: Record<string, unknown>; command: string; }> = await runSpec(
       commandTool,
       {
         command: "node",
@@ -1277,7 +1316,7 @@ describe("command environment", () : void => {
   it("does not automatically add configured values to result metadata", async () : Promise<void> => {
     const { sb }: { root: string; sb: Sandbox; } = await setup();
     const secret: string = "fs-config-secret-9c1f";
-    const result: RunSpecResult<{ timeoutMs?: number; args?: string[]; cwd?: string; stdin?: string; envVars?: { [x: string]: unknown; }; command: string; }> = await runSpec(
+    const result: RunSpecResult<{ timeoutMs?: number; args?: string[]; cwd?: string; stdin?: string; envVars?: Record<string, unknown>; command: string; }> = await runSpec(
       commandTool,
       { command: "node", args: ["-e", "process.stdout.write('ok')"] },
       sb,
@@ -1293,7 +1332,7 @@ describe("command environment", () : void => {
     const original: string | undefined = process.env.FS_TEST_PARENT_ONLY;
     process.env.FS_TEST_PARENT_ONLY = "parent-secret";
     try {
-      const result: RunSpecResult<{ timeoutMs?: number; args?: string[]; cwd?: string; stdin?: string; envVars?: { [x: string]: unknown; }; command: string; }> = await runSpec(
+      const result: RunSpecResult<{ timeoutMs?: number; args?: string[]; cwd?: string; stdin?: string; envVars?: Record<string, unknown>; command: string; }> = await runSpec(
         commandTool,
         {
           command: "node",
@@ -1314,7 +1353,7 @@ describe("command environment", () : void => {
     const originalProxy: string | undefined = process.env.HTTP_PROXY;
     process.env.HTTP_PROXY = "http://parent.invalid:1";
     try {
-      const result: RunSpecResult<{ timeoutMs?: number; args?: string[]; cwd?: string; stdin?: string; envVars?: { [x: string]: unknown; }; command: string; }> = await runSpec(
+      const result: RunSpecResult<{ timeoutMs?: number; args?: string[]; cwd?: string; stdin?: string; envVars?: Record<string, unknown>; command: string; }> = await runSpec(
         commandTool,
         {
           command: "node",
@@ -1345,7 +1384,7 @@ describe("command environment", () : void => {
   it("keeps TMPDIR tool-managed under the configured temp root", async () : Promise<void> => {
     const { sb }: { root: string; sb: Sandbox; } = await setup();
     const tmpdir: string = await makeCommandPath("fs-command-env-tmp-");
-    const result: RunSpecResult<{ timeoutMs?: number; args?: string[]; cwd?: string; stdin?: string; envVars?: { [x: string]: unknown; }; command: string; }> = await runSpec(
+    const result: RunSpecResult<{ timeoutMs?: number; args?: string[]; cwd?: string; stdin?: string; envVars?: Record<string, unknown>; command: string; }> = await runSpec(
       commandTool,
       { command: "node", args: ["-e", "process.stdout.write(process.env.TMPDIR ?? '')"] },
       sb,
@@ -1362,7 +1401,7 @@ describe("command environment", () : void => {
 
   it("passes configured entries into a pipe command stage", async () : Promise<void> => {
     const { sb }: { root: string; sb: Sandbox; } = await setup();
-    const result: RunSpecResult<{ input?: string; output?: string; append?: boolean; stages: { args?: { [x: string]: unknown; }; tool: string; }[]; }> = await runSpec(
+    const result: RunSpecResult<{ input?: string; output?: string; append?: boolean; stages: { args?: Record<string, unknown>; tool: string; }[]; }> = await runSpec(
       pipeTool,
       {
         stages: [
@@ -1384,7 +1423,7 @@ describe("command environment", () : void => {
 
   it("overlays per-call entries on configured values and keeps unrelated ones", async () : Promise<void> => {
     const { sb }: { root: string; sb: Sandbox; } = await setup();
-    const result: RunSpecResult<{ timeoutMs?: number; args?: string[]; cwd?: string; stdin?: string; envVars?: { [x: string]: unknown; }; command: string; }> = await runSpec(
+    const result: RunSpecResult<{ timeoutMs?: number; args?: string[]; cwd?: string; stdin?: string; envVars?: Record<string, unknown>; command: string; }> = await runSpec(
       commandTool,
       {
         command: "node",
@@ -1419,7 +1458,7 @@ describe("command environment", () : void => {
   it("does not add per-call values to result metadata", async () : Promise<void> => {
     const { sb }: { root: string; sb: Sandbox; } = await setup();
     const secret: string = "fs-call-secret-4a7d";
-    const result: RunSpecResult<{ timeoutMs?: number; args?: string[]; cwd?: string; stdin?: string; envVars?: { [x: string]: unknown; }; command: string; }> = await runSpec(
+    const result: RunSpecResult<{ timeoutMs?: number; args?: string[]; cwd?: string; stdin?: string; envVars?: Record<string, unknown>; command: string; }> = await runSpec(
       commandTool,
       {
         command: "node",
@@ -1435,7 +1474,7 @@ describe("command environment", () : void => {
 
   it("overlays per-call entries in a pipe command stage", async () : Promise<void> => {
     const { sb }: { root: string; sb: Sandbox; } = await setup();
-    const result: RunSpecResult<{ input?: string; output?: string; append?: boolean; stages: { args?: { [x: string]: unknown; }; tool: string; }[]; }> = await runSpec(
+    const result: RunSpecResult<{ input?: string; output?: string; append?: boolean; stages: { args?: Record<string, unknown>; tool: string; }[]; }> = await runSpec(
       pipeTool,
       {
         stages: [
@@ -1499,10 +1538,25 @@ describe("command environment", () : void => {
 });
 
 describe("command env files", () : void => {
+  /**
+   * Builds an env-file source descriptor.
+   *
+   * @param {string} file
+   * @param {number} [index]
+   * @returns {EnvFileSource}
+   */
   const source: (file: string, index?: number) => EnvFileSource = (file: string, index: number = 0): EnvFileSource => {
     return { path: file, index };
   };
 
+  /**
+   * Writes an env file and returns its path.
+   *
+   * @param {string} root
+   * @param {string} name
+   * @param {string} content
+   * @returns {Promise<string>}
+   */
   const writeEnvFile: (root: string, name: string, content: string) => Promise<string> = async (root: string, name: string, content: string): Promise<string> => {
     const file: string = path.join(root, name);
     await fs.mkdir(path.dirname(file), { recursive: true });
@@ -1510,6 +1564,12 @@ describe("command env files", () : void => {
     return file;
   };
 
+  /**
+   * Builds a script body that writes a marker file.
+   *
+   * @param {string} marker
+   * @returns {string}
+   */
   const markerScript: (marker: string) => string = (marker: string): string => {
     return `require("node:fs").writeFileSync(${JSON.stringify(marker)}, "ran")`;
   };
@@ -1526,7 +1586,7 @@ describe("command env files", () : void => {
       ".env.local",
       "FS_ENV_MARKER=file-two\nFS_ENV_TWO=two\nFS_ENV_EMPTY=\n",
     );
-    const result: RunSpecResult<{ timeoutMs?: number; args?: string[]; cwd?: string; stdin?: string; envVars?: { [x: string]: unknown; }; command: string; }> = await runSpec(
+    const result: RunSpecResult<{ timeoutMs?: number; args?: string[]; cwd?: string; stdin?: string; envVars?: Record<string, unknown>; command: string; }> = await runSpec(
       commandTool,
       {
         command: "node",
@@ -1565,7 +1625,7 @@ describe("command env files", () : void => {
       ".env.local",
       "FS_ENV_ORDER=second\n",
     );
-    const result: RunSpecResult<{ timeoutMs?: number; args?: string[]; cwd?: string; stdin?: string; envVars?: { [x: string]: unknown; }; command: string; }> = await runSpec(
+    const result: RunSpecResult<{ timeoutMs?: number; args?: string[]; cwd?: string; stdin?: string; envVars?: Record<string, unknown>; command: string; }> = await runSpec(
       commandTool,
       { command: "node", args: ["-e", "process.stdout.write(process.env.FS_ENV_ORDER ?? 'missing')"] },
       sb,
@@ -1587,7 +1647,7 @@ describe("command env files", () : void => {
     );
     const options: { allowCommands: string[]; commandEnvFiles: EnvFileSource[]; } = { allowCommands: ["node"], commandEnvFiles: [source(file)] };
     const args: string[] = ["-e", "process.stdout.write(process.env.FS_ENV_ROTATE ?? 'missing')"];
-    const before: RunSpecResult<{ timeoutMs?: number; args?: string[]; cwd?: string; stdin?: string; envVars?: { [x: string]: unknown; }; command: string; }> = await runSpec(
+    const before: RunSpecResult<{ timeoutMs?: number; args?: string[]; cwd?: string; stdin?: string; envVars?: Record<string, unknown>; command: string; }> = await runSpec(
       commandTool,
       { command: "node", args },
       sb,
@@ -1595,7 +1655,7 @@ describe("command env files", () : void => {
     );
     expect(parsed(before).stdout).toBe("first");
     await fs.writeFile(file, "FS_ENV_ROTATE=second\n");
-    const after: RunSpecResult<{ timeoutMs?: number; args?: string[]; cwd?: string; stdin?: string; envVars?: { [x: string]: unknown; }; command: string; }> = await runSpec(
+    const after: RunSpecResult<{ timeoutMs?: number; args?: string[]; cwd?: string; stdin?: string; envVars?: Record<string, unknown>; command: string; }> = await runSpec(
       commandTool,
       { command: "node", args },
       sb,
@@ -1606,7 +1666,7 @@ describe("command env files", () : void => {
 
   it("fails before spawning when a configured file is missing, a directory, or a device", async () : Promise<void> => {
     const { root, sb }: { root: string; sb: Sandbox; } = await setup();
-    const cases: Array<{ file: string; code: string }> = [
+    const cases: { file: string; code: string }[] = [
       { file: path.join(root, "missing.env"), code: "not-found" },
       { file: root, code: "not-file" },
       { file: "/dev/null", code: "not-file" },
@@ -1710,7 +1770,7 @@ describe("command env files", () : void => {
     );
     const link: string = path.join(root, ".env");
     await fs.symlink(target, link);
-    const result: RunSpecResult<{ timeoutMs?: number; args?: string[]; cwd?: string; stdin?: string; envVars?: { [x: string]: unknown; }; command: string; }> = await runSpec(
+    const result: RunSpecResult<{ timeoutMs?: number; args?: string[]; cwd?: string; stdin?: string; envVars?: Record<string, unknown>; command: string; }> = await runSpec(
       commandTool,
       { command: "node", args: ["-e", "process.stdout.write(process.env.FS_ENV_LINK ?? 'missing')"] },
       sb,
@@ -1726,7 +1786,7 @@ describe("command env files", () : void => {
       ".env",
       "FS_PIPE_ENV=from-file\n",
     );
-    const result: RunSpecResult<{ input?: string; output?: string; append?: boolean; stages: { args?: { [x: string]: unknown; }; tool: string; }[]; }> = await runSpec(
+    const result: RunSpecResult<{ input?: string; output?: string; append?: boolean; stages: { args?: Record<string, unknown>; tool: string; }[]; }> = await runSpec(
       pipeTool,
       {
         stages: [
@@ -1754,7 +1814,7 @@ describe("command env files", () : void => {
       ".env",
       `FS_ENV_SECRET=${secret}\n`,
     );
-    const result: RunSpecResult<{ timeoutMs?: number; args?: string[]; cwd?: string; stdin?: string; envVars?: { [x: string]: unknown; }; command: string; }> = await runSpec(
+    const result: RunSpecResult<{ timeoutMs?: number; args?: string[]; cwd?: string; stdin?: string; envVars?: Record<string, unknown>; command: string; }> = await runSpec(
       commandTool,
       { command: "node", args: ["-e", "process.stdout.write(process.env.FS_ENV_SECRET ?? 'missing')"] },
       sb,
@@ -1881,6 +1941,12 @@ describe("command environment validation", () : void => {
 });
 
 describe("command sandbox helpers", () : void => {
+  /**
+   * Builds an exec outcome with defaults.
+   *
+   * @param {Partial<ExecOutcome>} [overrides]
+   * @returns {ExecOutcome}
+   */
   const outcome: (overrides?: Partial<ExecOutcome>) => ExecOutcome = (overrides: Partial<ExecOutcome> = {}): ExecOutcome => ({
     stdout: Buffer.alloc(0),
     stderr: Buffer.alloc(0),
@@ -1892,6 +1958,12 @@ describe("command sandbox helpers", () : void => {
     violations: [],
     ...overrides,
   });
+  /**
+   * Builds a violation fixture.
+   *
+   * @param {string} target
+   * @returns {{ pid: number; process: string; operation: string; target: string; deniedBy: string; repeats: number; message: string; }}
+   */
   const violation: (target: string) => { pid: number; process: string; operation: string; target: string; deniedBy: string; repeats: number; message: string; } = (target: string): { pid: number; process: string; operation: string; target: string; deniedBy: string; repeats: number; message: string; } => ({
     pid: 1,
     process: "node",
@@ -1904,6 +1976,12 @@ describe("command sandbox helpers", () : void => {
 
   it("discovers and filters blocked paths", async () : Promise<void> => {
     const { root, sb }: { root: string; sb: Sandbox; } = await setup();
+    /**
+     * Builds a file-write violation fixture.
+     *
+     * @param {string} target
+     * @returns {{ operation: string; pid: number; process: string; target: string; deniedBy: string; repeats: number; message: string; }}
+     */
     const write: (target: string) => { operation: string; pid: number; process: string; target: string; deniedBy: string; repeats: number; message: string; } = (target: string): { operation: string; pid: number; process: string; target: string; deniedBy: string; repeats: number; message: string; } => ({ ...violation(target), operation: "file-write-data" });
     const found: string[] = discoverExternalPaths(
       { sandbox: sb } as never,
@@ -2012,6 +2090,13 @@ describe("command sandbox helpers", () : void => {
 
   it("recognizes only an unsupported net-relay gap", async () : Promise<void> => {
     const api: typeof Procage = await import("procage");
+    /**
+     * Builds a capability gap fixture.
+     *
+     * @param {string} construct
+     * @param {string} kind
+     * @returns {never}
+     */
     const gap: (construct: string, kind: string) => never = (construct: string, kind: string): never =>
       ({
         construct,

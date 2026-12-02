@@ -71,7 +71,7 @@ const NODE_COMMAND_PATHS: readonly string[] = await nodeCommandPaths();
  * Resolves the trusted command roots for a test context.
  *
  * @param {string} root
- * @param {readonly string[] | undefined} configured
+ * @param {undefined | readonly string[]} configured
  * @param {boolean} grantNode
  * @returns {readonly string[]}
  */
@@ -120,10 +120,21 @@ export interface RunSpecResult<I> {
   commandPaths: readonly string[];
 }
 
+/**
+ * Creates an empty temporary directory under the OS temp root.
+ *
+ * @param {string} [prefix]
+ * @returns {Promise<string>}
+ */
 export async function makeRoot(prefix: string = "fs-plugin-test-"): Promise<string> {
   return fs.mkdtemp(path.join(os.tmpdir(), prefix));
 }
 
+/**
+ * Creates a temporary directory containing a secret file outside the sandbox.
+ *
+ * @returns {Promise<{ dir: string; file: string }>}
+ */
 export async function makeOutside(): Promise<{ dir: string; file: string }> {
   const dir: string = await makeRoot("fs-plugin-outside-");
   const file: string = path.join(dir, "secret.txt");
@@ -157,6 +168,15 @@ function runDefaults(options: RunSpecOptions): RunDefaults {
   };
 }
 
+/**
+ * Runs a tool spec against a sandbox with a recorded permission gate.
+ *
+ * @param {ToolSpec<I>} spec
+ * @param {unknown} rawInput
+ * @param {Sandbox} sandbox
+ * @param {RunSpecOptions} [options]
+ * @returns {Promise<RunSpecResult<I>>}
+ */
 export async function runSpec<I>(
   spec: ToolSpec<I>,
   rawInput: unknown,
@@ -246,6 +266,14 @@ const DENIAL_RULES: readonly DenialRule[] = [
   (options: RunSpecOptions, action: string) : boolean => options.denyLegacyNetwork === true && action === "fs_exec_network",
 ];
 
+/**
+ * Applies the configured denial rules to a permission request.
+ *
+ * @param {RunSpecOptions} options
+ * @param {string} action
+ * @param {readonly string[]} resources
+ * @returns {boolean}
+ */
 function denied(options: RunSpecOptions, action: string, resources: readonly string[]): boolean {
   if (DENIAL_RULES.some((rule: DenialRule) : boolean => rule(options, action))) return true;
   if (action !== "fs_command" || options.allowCommands === undefined) return false;
@@ -253,6 +281,12 @@ function denied(options: RunSpecOptions, action: string, resources: readonly str
   return resources.some((resource: string) : boolean => !allowed.includes(resource));
 }
 
+/**
+ * Reports whether a path exists without following symlinks.
+ *
+ * @param {string} target
+ * @returns {Promise<boolean>}
+ */
 export async function pathExists(target: string): Promise<boolean> {
   try {
     await fs.lstat(target);
@@ -266,13 +300,13 @@ export interface FakeEditor {
   namespaceValue?: { name: string; description: string };
   namespace: (namespace: { name: string; description: string }) => void;
   add: (tool: FakeEditor["tools"][number]) => void;
-  tools: Array<{
+  tools: {
     name: string;
     description: string;
     input: TSchema;
     options?: { namespace?: string; permission?: string };
     execute: (input: unknown, context: FakeToolContext) => Promise<unknown>;
-  }>;
+  }[];
 }
 
 export interface FakeToolContext {
@@ -294,6 +328,13 @@ export interface FakePluginContext {
   permission: { assert: (request: PermissionAssertInput) => Promise<void> };
 }
 
+/**
+ * Builds a fake plugin context, editor, and permission log for a sandbox root.
+ *
+ * @param {string} root
+ * @param {Record<string, unknown>} [options]
+ * @returns {{ context: FakePluginContext; editor: FakeEditor; permissionRequests: PermissionAssertInput[]; }}
+ */
 export function makePluginHarness(root: string, options: Record<string, unknown> = {}): {
   context: FakePluginContext;
   editor: FakeEditor;
@@ -328,7 +369,9 @@ export function makePluginHarness(root: string, options: Record<string, unknown>
     tool: {
       transform: async (callback: (editor: FakeEditor) => void) : Promise<{ dispose: () => Promise<void>; }> => {
         callback(editor);
-        return { dispose: async () : Promise<void> => {} };
+        return { dispose: async () : Promise<void> => {
+          return;
+        } };
       },
     },
     permission: {
@@ -344,10 +387,21 @@ export function makePluginHarness(root: string, options: Record<string, unknown>
   };
 }
 
+/**
+ * Yields one buffer for the provided string or buffer.
+ *
+ * @param {string | Buffer} data
+ * @returns {AsyncGenerator<Buffer>}
+ */
 export async function* bufferStream(data: string | Buffer): AsyncGenerator<Buffer> {
   yield typeof data === "string" ? Buffer.from(data, "utf8") : data;
 }
 
+/**
+ * Builds a fake tool execution context.
+ *
+ * @returns {FakeToolContext}
+ */
 export function makeToolContext(): FakeToolContext {
   return {
     sessionID: "ses_test",

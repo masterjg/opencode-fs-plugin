@@ -4,7 +4,7 @@ import * as fs from "node:fs/promises";
 import * as path from "node:path";
 import type { BigIntStats, Stats } from "node:fs";
 import { sourcesFrom } from "../core/aliases.js";
-import { FsError, fromErrno, isMissing } from "../core/errors.js";
+import { FsError, errnoCode, fromErrno, isMissing } from "../core/errors.js";
 import { copyTree, ensureParent, isSubpath, num } from "../core/fsutil.js";
 import { createLimiter } from "../core/parallel.js";
 import { textResult, type ToolSpec } from "../core/types.js";
@@ -322,7 +322,7 @@ async function transfer(
     await fs.rename(job.target.full, job.destination);
     return;
   } catch (error: unknown) {
-    if ((error as NodeJS.ErrnoException)?.code !== "EXDEV") throw fromErrno(error);
+    if (errnoCode(error) !== "EXDEV") throw fromErrno(error);
   }
   await crossDevice(
     ctx,
@@ -401,10 +401,18 @@ function verboseOutput(jobs: Job[], moved: string[], verbose: boolean): string {
     .join("\n");
 }
 
+/**
+ * @param {string} target
+ * @returns {Promise<boolean>}
+ */
 async function exists(target: string): Promise<boolean> {
   return (await lstatOptional(target)) !== undefined;
 }
 
+/**
+ * @param {string} target
+ * @returns {Promise<Awaited<ReturnType<typeof fs.lstat>> | undefined>}
+ */
 async function lstatOptional(target: string): Promise<Awaited<ReturnType<typeof fs.lstat>> | undefined> {
   try {
     return await fs.lstat(target);

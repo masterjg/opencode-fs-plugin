@@ -92,6 +92,11 @@ interface Checksum {
   digest: string;
 }
 
+interface Hashers {
+  update: (chunk: Buffer) => void;
+  digests: () => { sha256: string; checksum: string | undefined };
+}
+
 /** Headers that are safe to resend to a different origin on a redirect. */
 const SAFE_CROSS_ORIGIN_HEADERS: ReadonlySet<string> = new Set([
   "accept",
@@ -108,6 +113,11 @@ const SAFE_CROSS_ORIGIN_HEADERS: ReadonlySet<string> = new Set([
  * ordinary `io` error result.
  */
 class PermissionDenied extends Error {
+  /**
+   * Constructor.
+   *
+   * @param {unknown} original
+   */
   constructor(readonly original: unknown) {
     super(errorMessage(original));
     this.name = "PermissionDenied";
@@ -155,12 +165,18 @@ export function headersForRedirect(
   return headers;
 }
 
+/**
+ * @param {URL} from
+ * @param {URL} to
+ * @param {boolean} hasBody
+ * @param {string} method
+ */
 function assertCrossOriginRedirect(from: URL, to: URL, hasBody: boolean, method: string): void {
   // Checks run in the original refusal order: downgrade, credentials, body,
   // method. Each one is fail-closed, and the first that applies is reported.
   rejectIf(
     from.protocol === "https:" && to.protocol === "http:",
-    `Refusing an HTTPS to HTTP redirect to "${to}".`,
+    `Refusing an HTTPS to HTTP redirect to "${String(to)}".`,
   );
   rejectIf(
     to.username.length > 0 || to.password.length > 0,
@@ -176,6 +192,10 @@ function assertCrossOriginRedirect(from: URL, to: URL, hasBody: boolean, method:
   );
 }
 
+/**
+ * @param {boolean} blocked
+ * @param {string} message
+ */
 function rejectIf(blocked: boolean, message: string): void {
   if (blocked) throw new FsError(message, "unsupported");
 }
@@ -189,7 +209,7 @@ export const curlTool: ToolSpec<Input> = {
   schema: Schema,
   pipeable: "source",
   mutates: true,
-  async run(ctx: RunContext, input: { output?: string; checksum?: string; timeoutMs?: number; method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE" | "HEAD"; headers?: { [x: string]: string; }; body?: string; json?: unknown; maxBytes?: number; failOnError?: boolean; followRedirects?: boolean; maxRedirects?: number; url: string; }) : Promise<ToolResult> {
+  async run(ctx: RunContext, input: { output?: string; checksum?: string; timeoutMs?: number; method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE" | "HEAD"; headers?: Record<string, string>; body?: string; json?: unknown; maxBytes?: number; failOnError?: boolean; followRedirects?: boolean; maxRedirects?: number; url: string; }) : Promise<ToolResult> {
     const url: URL = parseUrl(input.url);
     const method: Method = resolveMethod(input);
     const headers: Record<string, string> = { ...input.headers };
@@ -202,7 +222,8 @@ export const curlTool: ToolSpec<Input> = {
       timedOut = true;
       controller.abort();
     }, timeoutMs);
-    const forwardAbort: () => void = (): void => controller.abort();
+    /** forwardAbort. */
+    const forwardAbort: () => void = (): void => { controller.abort(); };
     ctx.signal.addEventListener(
       "abort",
       forwardAbort,
@@ -280,11 +301,15 @@ interface Metadata {
   url: string;
   status: number;
   statusText: string;
-  headers: { [k: string]: string };
+  headers: Record<string, string>;
   method: Method;
   output: string | null;
 }
 
+/**
+ * @param {Input} input
+ * @returns {Method}
+ */
 function resolveMethod(input: Input): Method {
   if (input.body !== undefined && input.json !== undefined) {
     throw new FsError("body and json are mutually exclusive.", "invalid");
@@ -294,6 +319,10 @@ function resolveMethod(input: Input): Method {
   return method;
 }
 
+/**
+ * @param {Method} method
+ * @param {boolean} body
+ */
 function assertMethodAcceptsBody(method: Method, body: boolean): void {
   if (body && (method === "GET" || method === "HEAD")) {
     throw new FsError(`${method} does not accept a request body.`, "invalid");
@@ -336,7 +365,7 @@ function createErrorMapper(
     if (error instanceof FsError) return error;
     if (controller.signal.aborted) {
       return new FsError(
-        isTimedOut() ? `HTTP request timed out after ${timeoutMs} ms.` : "HTTP request aborted.",
+        isTimedOut() ? `HTTP request timed out after ${String(timeoutMs)} ms.` : "HTTP request aborted.",
         "interrupted",
       );
     }
@@ -344,6 +373,15 @@ function createErrorMapper(
   };
 }
 
+/**
+ * @param {Input} input
+ * @param {Method} method
+ * @param {Record<string, string>} headers
+ * @param {string | undefined} body
+ * @param {AbortController} controller
+ * @param {(error: unknown) => FsError} mapError
+ * @returns {RequestOptions}
+ */
 function requestOptions(
   input: Input,
   method: Method,
@@ -363,6 +401,14 @@ function requestOptions(
   };
 }
 
+/**
+ * @param {Response} response
+ * @param {number} status
+ * @param {string} finalUrl
+ * @param {Input} input
+ * @param {(error: unknown) => FsError} mapError
+ * @returns {Promise<void>}
+ */
 async function assertHttpStatus(
   response: Response,
   status: number,
@@ -379,13 +425,23 @@ async function assertHttpStatus(
     mapError,
   );
   const base: string = [
-    `HTTP ${status}`,
+    `HTTP ${String(status)}`,
     response.statusText,
     `for ${finalUrl}`,
   ].join(" ");
   throw new FsError(snippet.length > 0 ? `${base}: ${snippet}` : base, "io");
 }
 
+/**
+ * @param {RunContext} ctx
+ * @param {string} output
+ * @param {Input} input
+ * @param {Response} response
+ * @param {Checksum | undefined} checksum
+ * @param {Metadata} metadata
+ * @param {(error: unknown) => FsError} mapError
+ * @returns {Promise<ToolResult>}
+ */
 async function downloadResult(
   ctx: RunContext,
   output: string,
@@ -409,7 +465,7 @@ async function downloadResult(
     mapError,
   );
   return textResult(
-    `Downloaded ${downloaded.bytes} bytes to ${output}\n`,
+    `Downloaded ${String(downloaded.bytes)} bytes to ${output}\n`,
     {
       ...metadata,
       bytes: downloaded.bytes,
@@ -419,6 +475,14 @@ async function downloadResult(
   );
 }
 
+/**
+ * @param {Response} response
+ * @param {number | undefined} maxBytes
+ * @param {Checksum | undefined} checksum
+ * @param {Metadata} metadata
+ * @param {(error: unknown) => FsError} mapError
+ * @returns {Promise<ToolResult>}
+ */
 async function collectedResult(
   response: Response,
   maxBytes: number | undefined,
@@ -454,6 +518,12 @@ interface RequestOptions {
   mapError: (error: unknown) => FsError;
 }
 
+/**
+ * @param {Parameters<ToolSpec<Input>["run"]>[0]} ctx
+ * @param {URL} url
+ * @param {RequestOptions} options
+ * @returns {Promise<{ response: Response; finalUrl: string }>}
+ */
 async function request(
   ctx: Parameters<ToolSpec<Input>["run"]>[0],
   url: URL,
@@ -518,12 +588,22 @@ async function request(
   }
 }
 
+/**
+ * @param {Response} response
+ * @returns {null | string}
+ */
 function redirectLocation(response: Response): string | null {
   const location: string | null = response.headers.get("location");
   if (response.status < 300 || response.status >= 400 || location === null) return null;
   return location;
 }
 
+/**
+ * @param {Response} response
+ * @param {number} redirects
+ * @param {number} maxRedirects
+ * @returns {Promise<void>}
+ */
 async function assertRedirectBudget(
   response: Response,
   redirects: number,
@@ -531,9 +611,15 @@ async function assertRedirectBudget(
 ): Promise<void> {
   await response.body?.cancel().catch(() : undefined => undefined);
   if (redirects < maxRedirects) return;
-  throw new FsError(`Too many redirects (max ${maxRedirects}).`, "io");
+  throw new FsError(`Too many redirects (max ${String(maxRedirects)}).`, "io");
 }
 
+/**
+ * @param {string} location
+ * @param {URL} current
+ * @param {(error: unknown) => FsError} mapError
+ * @returns {URL}
+ */
 function nextRedirectUrl(
   location: string,
   current: URL,
@@ -546,6 +632,12 @@ function nextRedirectUrl(
   }
 }
 
+/**
+ * @param {number} status
+ * @param {string} method
+ * @param {string | undefined} body
+ * @returns {{ method: string; body: string | undefined }}
+ */
 function redirectRewrite(
   status: number,
   method: string,
@@ -566,6 +658,13 @@ interface Downloaded extends Collected {
   bytes: number;
 }
 
+/**
+ * @param {Response} response
+ * @param {number | undefined} maxBytes
+ * @param {Checksum | undefined} checksum
+ * @param {(error: unknown) => FsError} mapError
+ * @returns {Promise<Collected>}
+ */
 async function collectBody(
   response: Response,
   maxBytes: number | undefined,
@@ -575,11 +674,11 @@ async function collectBody(
   const chunks: Buffer[] = [];
   let total: number = 0;
   const hashers: { update: (chunk: Buffer) => void; digests: () => { sha256: string; checksum: string | undefined; }; } = makeHashers(checksum);
-  const chunkStream: AsyncIterable<Buffer<ArrayBufferLike>> = bodyChunks(response, mapError);
+  const chunkStream: AsyncIterable<Buffer> = bodyChunks(response, mapError);
   for await (const chunk of chunkStream) {
     total += chunk.length;
     if (maxBytes !== undefined && total > maxBytes) {
-      throw new FsError(`Response exceeded maxBytes (${maxBytes}).`, "invalid");
+      throw new FsError(`Response exceeded maxBytes (${String(maxBytes)}).`, "invalid");
     }
     hashers.update(chunk);
     chunks.push(chunk);
@@ -587,6 +686,14 @@ async function collectBody(
   return { body: Buffer.concat(chunks), ...hashers.digests() };
 }
 
+/**
+ * @param {string} full
+ * @param {Response} response
+ * @param {number | undefined} maxBytes
+ * @param {Checksum | undefined} checksum
+ * @param {(error: unknown) => FsError} mapError
+ * @returns {Promise<Downloaded>}
+ */
 async function download(
   full: string,
   response: Response,
@@ -604,11 +711,11 @@ async function download(
   const hashers: { update: (chunk: Buffer) => void; digests: () => { sha256: string; checksum: string | undefined; }; } = makeHashers(checksum);
   try {
     handle = await fs.open(temp, "wx");
-    const chunkStream: AsyncIterable<Buffer<ArrayBufferLike>> = bodyChunks(response, mapError);
+    const chunkStream: AsyncIterable<Buffer> = bodyChunks(response, mapError);
   for await (const chunk of chunkStream) {
       bytes += chunk.length;
       if (maxBytes !== undefined && bytes > maxBytes) {
-        throw new FsError(`Response exceeded maxBytes (${maxBytes}).`, "invalid");
+        throw new FsError(`Response exceeded maxBytes (${String(maxBytes)}).`, "invalid");
       }
       hashers.update(chunk);
       await writeChunkFully(handle, chunk);
@@ -662,17 +769,18 @@ export async function writeChunkFully(handle: WriteHandle, chunk: Buffer): Promi
   }
 }
 
-function makeHashers(checksum: Checksum | undefined): {
-  update: (chunk: Buffer) => void;
-  digests: () => { sha256: string; checksum: string | undefined };
-} {
+/**
+ * @param {Checksum | undefined} checksum
+ * @returns {Hashers}
+ */
+function makeHashers(checksum: Checksum | undefined): Hashers {
   const sha256: crypto.Hash = crypto.createHash("sha256");
   const other: crypto.Hash | undefined =
     checksum === undefined || checksum.algorithm === "sha256"
       ? undefined
       : crypto.createHash(checksum.algorithm);
   return {
-    update(chunk: Buffer<ArrayBufferLike>) : void {
+    update(chunk: Buffer) : void {
       sha256.update(chunk);
       other?.update(chunk);
     },
@@ -681,7 +789,7 @@ function makeHashers(checksum: Checksum | undefined): {
       const actual: string | undefined = checksum === undefined ? undefined : other === undefined ? sha256Hex : other.digest("hex");
       if (checksum !== undefined && actual !== checksum.digest) {
         throw new FsError(
-          `Checksum mismatch: expected ${checksum.algorithm}:${checksum.digest}, got ${checksum.algorithm}:${actual}.`,
+          `Checksum mismatch: expected ${checksum.algorithm}:${checksum.digest}, got ${checksum.algorithm}:${String(actual)}.`,
           "checksum",
         );
       }
@@ -690,6 +798,11 @@ function makeHashers(checksum: Checksum | undefined): {
   };
 }
 
+/**
+ * @param {Response} response
+ * @param {(error: unknown) => FsError} mapError
+ * @returns {AsyncGenerator<Buffer>}
+ */
 async function* bodyChunks(
   response: Response,
   mapError: (error: unknown) => FsError,
@@ -698,13 +811,19 @@ async function* bodyChunks(
   const body: AsyncIterable<Uint8Array> = response.body;
   try {
     for await (const chunk of body) {
-      yield Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk as Uint8Array);
+      yield Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
     }
   } catch (error: unknown) {
     throw mapError(error);
   }
 }
 
+/**
+ * @param {Response} response
+ * @param {number} limit
+ * @param {(error: unknown) => FsError} mapError
+ * @returns {Promise<string>}
+ */
 async function readSnippet(
   response: Response,
   limit: number,
@@ -712,7 +831,7 @@ async function readSnippet(
 ): Promise<string> {
   const chunks: Buffer[] = [];
   let total: number = 0;
-  const chunkStream: AsyncIterable<Buffer<ArrayBufferLike>> = bodyChunks(response, mapError);
+  const chunkStream: AsyncIterable<Buffer> = bodyChunks(response, mapError);
   for await (const chunk of chunkStream) {
     chunks.push(chunk);
     total += chunk.length;
@@ -721,6 +840,10 @@ async function readSnippet(
   return Buffer.concat(chunks).subarray(0, limit).toString("utf8").trim();
 }
 
+/**
+ * @param {string} value
+ * @returns {URL}
+ */
 function parseUrl(value: string): URL {
   let url: URL;
   try {
@@ -734,6 +857,10 @@ function parseUrl(value: string): URL {
   return url;
 }
 
+/**
+ * @param {string} value
+ * @returns {Checksum}
+ */
 function parseChecksum(value: string): Checksum {
   const match: RegExpExecArray | null = /^(?:(md5|sha1|sha256|sha512):)?([0-9a-fA-F]+)$/.exec(value.trim());
   if (match === null) {
@@ -741,6 +868,6 @@ function parseChecksum(value: string): Checksum {
   }
   return {
     algorithm: (match[1] ?? "sha256") as Algorithm,
-    digest: (match[2] as string).toLowerCase(),
+    digest: String(match[2]).toLowerCase(),
   };
 }

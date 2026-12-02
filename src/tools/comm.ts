@@ -59,6 +59,12 @@ export const commTool: ToolSpec<Input> = {
   },
 };
 
+/**
+ * @param {RunContext} ctx
+ * @param {string} left
+ * @param {string} right
+ * @returns {Promise<CommRows>}
+ */
 async function readRows(ctx: RunContext, left: string, right: string): Promise<CommRows> {
   const leftFull: string = await resolve(ctx, left);
   const rightFull: string = await resolve(ctx, right);
@@ -73,6 +79,12 @@ async function readRows(ctx: RunContext, left: string, right: string): Promise<C
   }
 }
 
+/**
+ * @param {readonly string[]} leftRows
+ * @param {readonly string[]} rightRows
+ * @param {CommOptions} options
+ * @returns {string[]}
+ */
 function mergeRows(leftRows: readonly string[], rightRows: readonly string[], options: CommOptions): string[] {
   const output: string[] = [];
   let leftIndex: number = 0;
@@ -90,6 +102,12 @@ function mergeRows(leftRows: readonly string[], rightRows: readonly string[], op
   return output;
 }
 
+/**
+ * @param {string | undefined} leftValue
+ * @param {string | undefined} rightValue
+ * @param {CommOptions} options
+ * @returns {CommStep}
+ */
 function compareRows(leftValue: string | undefined, rightValue: string | undefined, options: CommOptions): CommStep {
   if (leftOnly(leftValue, rightValue)) {
     return {
@@ -112,29 +130,59 @@ function compareRows(leftValue: string | undefined, rightValue: string | undefin
   };
 }
 
+/**
+ * @param {string | undefined} leftValue
+ * @param {string | undefined} rightValue
+ * @returns {boolean}
+ */
 function leftOnly(leftValue: string | undefined, rightValue: string | undefined): boolean {
   return leftValue !== undefined && (rightValue === undefined || leftValue < rightValue);
 }
 
+/**
+ * @param {string | undefined} leftValue
+ * @param {string | undefined} rightValue
+ * @returns {boolean}
+ */
 function rightOnly(leftValue: string | undefined, rightValue: string | undefined): boolean {
   return rightValue !== undefined && (leftValue === undefined || rightValue < leftValue);
 }
 
+/**
+ * @param {string | undefined} value
+ * @param {CommOptions} options
+ * @returns {string[]}
+ */
 function leftLines(value: string | undefined, options: CommOptions): string[] {
   if (value === undefined || options.suppress1 === true) return [];
   return [value];
 }
 
+/**
+ * @param {string | undefined} value
+ * @param {CommOptions} options
+ * @returns {string[]}
+ */
 function rightLines(value: string | undefined, options: CommOptions): string[] {
   if (value === undefined || options.suppress2 === true) return [];
   return [`${rowPrefix(options, 1)}${value}`];
 }
 
+/**
+ * @param {string | undefined} value
+ * @param {CommOptions} options
+ * @returns {string[]}
+ */
 function commonLines(value: string | undefined, options: CommOptions): string[] {
   if (value === undefined || options.suppress3 === true) return [];
   return [`${rowPrefix(options, 2)}${value}`];
 }
 
+/**
+ * @param {CommOptions} options
+ * @param {1 | 2} columns
+ * @returns {string}
+ */
 function rowPrefix(options: CommOptions, columns: 1 | 2): string {
   const delimiter: string = options.outputDelimiter ?? "\t";
   const first: string = options.suppress1 === true ? "" : delimiter;
@@ -142,12 +190,21 @@ function rowPrefix(options: CommOptions, columns: 1 | 2): string {
   return `${first}${options.suppress2 === true ? "" : delimiter}`;
 }
 
+/**
+ * @param {RunContext} ctx
+ * @param {string} requested
+ * @returns {Promise<string>}
+ */
 async function resolve(ctx: RunContext, requested: string): Promise<string> {
   const target: ResolvedTarget = await ctx.sandbox.resolveFollow(requested);
   await ctx.permission.assert([{ target, boundary: target.full }]);
   return target.full;
 }
 
+/**
+ * @param {string} text
+ * @returns {string[]}
+ */
 function splitLines(text: string): string[] {
   const rows: string[] = text.split("\n");
   if (rows.at(-1) === "") rows.pop();

@@ -70,6 +70,10 @@ const TRUNCATION_MARKER: string = "\n[truncated]";
  */
 const LOCAL_OWNER: string = "local";
 
+/**
+ * @param {JobRecord} job
+ * @returns {JobStatus}
+ */
 function snapshot(job: JobRecord): JobStatus {
   return {
     id: job.id,
@@ -245,9 +249,10 @@ export class JobManager {
         resolve();
       });
     });
+    const status: JobStatus = snapshot(job);
     return {
-      status: snapshot(job),
-      timedOut: job.state === "running",
+      status,
+      timedOut: status.state === "running",
       ...(job.result ? { result: job.result } : {}),
     };
   }
@@ -289,7 +294,7 @@ export class JobManager {
     if (owner.length === 0) throw new FsError("job owner is required.", "invalid");
     return this.withAdmission(async () : Promise<JobRecord> => {
       if (this.runningCount() >= this.limit) {
-        throw new FsError(`background job limit reached (${this.limit} running).`, "busy");
+        throw new FsError(`background job limit reached (${String(this.limit)} running).`, "busy");
       }
       await this.ensureCapacity();
 
@@ -340,7 +345,7 @@ export class JobManager {
       const victim: JobRecord | undefined = this.oldestFinished();
       if (victim === undefined) {
         throw new FsError(
-          `background job retention limit reached (${this.retainedLimit} jobs).`,
+          `background job retention limit reached (${String(this.retainedLimit)} jobs).`,
           "busy",
         );
       }
@@ -350,7 +355,7 @@ export class JobManager {
       clearTimeout(victim.timer);
       await victim.done;
       clearTimeout(victim.timer);
-      await fs.rm(victim.statusPath, { force: true }).catch(() : void => {});
+      await fs.rm(victim.statusPath, { force: true }).catch(() : void => { return; });
     }
   }
 
@@ -364,7 +369,7 @@ export class JobManager {
     const records: Iterable<JobRecord> = this.jobs.values();
     for (const job of records) {
       if (job.state === "running") continue;
-      if (oldest === undefined || (job.finishedAt as number) < (oldest.finishedAt as number)) {
+      if (oldest === undefined || Number(job.finishedAt) < Number(oldest.finishedAt)) {
         oldest = job;
       }
     }
@@ -394,7 +399,7 @@ export class JobManager {
       job.error = errorMessage(error);
     } finally {
       job.finishedAt = this.now();
-      await this.write(job).catch(() : void => {});
+      await this.write(job).catch(() : void => { return; });
       this.armCleanup(job);
     }
   }
@@ -418,7 +423,7 @@ export class JobManager {
     clearTimeout(job.timer);
     job.timer = setTimeout(() : void => {
       this.jobs.delete(job.id);
-      void fs.rm(job.statusPath, { force: true }).catch(() : void => {});
+      void fs.rm(job.statusPath, { force: true }).catch(() : void => { return; });
     }, this.ttlMs);
     job.timer.unref();
   }
@@ -432,7 +437,7 @@ export class JobManager {
     await this.ensureDir();
     // A random, exclusive-create temp name prevents a pre-planted symlink from
     // redirecting the status write (the job id and pid alone are predictable).
-    const temp: string = `${job.statusPath}.${process.pid}.${randomBytes(6).toString("hex")}.tmp`;
+    const temp: string = `${job.statusPath}.${String(process.pid)}.${randomBytes(6).toString("hex")}.tmp`;
     // Keep sensitive runtime data (raw errors, absolute status path) out of the
     // on-disk file; the owner still gets the rich snapshot from fs.job.
     const payload: { hasResult?: boolean; finishedAt?: number; id: string; tool: string; state: JobState; startedAt: number; } = {
@@ -525,7 +530,7 @@ export class JobManager {
    */
   private require(id: string, owner: string = LOCAL_OWNER): JobRecord {
     const job: JobRecord | undefined = this.jobs.get(id);
-    if (job === undefined || job.owner !== owner) {
+    if (job?.owner !== owner) {
       // Deliberately identical for missing and foreign jobs: a caller without
       // the owner token must not learn that another session's id exists.
       throw new FsError(`job not found: ${id}`, "not-found");
@@ -546,9 +551,14 @@ export class JobManager {
   }
 }
 
+/**
+ * @param {string} text
+ * @param {number} maxBytes
+ * @returns {string}
+ */
 function truncateUtf8(text: string, maxBytes: number): string {
   const bytes: Buffer<ArrayBuffer> = Buffer.from(text, "utf8");
   let end: number = Math.min(bytes.length, maxBytes);
-  while (end > 0 && (bytes[end]! & 0xc0) === 0x80) end--;
+  while (end > 0 && (Number(bytes[end]) & 0xc0) === 0x80) end--;
   return bytes.subarray(0, end).toString("utf8");
 }

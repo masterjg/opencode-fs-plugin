@@ -150,6 +150,10 @@ const TOOLS: readonly AnyTool[] = [
   zipTool,
 ];
 
+/**
+ * @param {TSchema} schema
+ * @returns {TSchema}
+ */
 function withBackground(schema: TSchema): TSchema {
   return Type.Composite(
     [
@@ -226,8 +230,8 @@ interface JobInput {
  */
 function sandboxRoot(ctx: Plugin.Context): string {
   const rawRoot: string =
-    ctx.location?.project?.canonical ||
-    ctx.location?.directory ||
+    ctx.location.project.canonical ||
+    ctx.location.directory ||
     "";
   if (!rawRoot) {
     throw new Error("opencode-fs-plugin: could not determine a sandbox root.");
@@ -243,7 +247,7 @@ function sandboxRoot(ctx: Plugin.Context): string {
  */
 function jobManager(ctx: Plugin.Context): JobManager {
   return new JobManager(
-    typeof ctx.options?.jobDir === "string" ? { dir: ctx.options.jobDir } : {},
+    typeof ctx.options.jobDir === "string" ? { dir: ctx.options.jobDir } : {},
   );
 }
 
@@ -309,13 +313,21 @@ function registerSpecTool(editor: ToolEditor, spec: AnyTool, deps: RegistrationC
           input,
           `${spec.name} input`,
         );
+        /**
+         * @param {PermissionAssertInput} request
+         * @returns {Promise<void>}
+         */
         const assertPermission: PermissionAssert = async (
           request: PermissionAssertInput,
         ): Promise<void> => {
           await deps.ctx.permission.assert(
-            request as unknown as Parameters<typeof deps.ctx.permission.assert>[0],
+            request,
           );
         };
+        /**
+         * @param {string} action
+         * @returns {PermissionGate}
+         */
         const permissionFor: (action: string) => PermissionGate = (action: string): PermissionGate =>
           new PermissionGate(
             {
@@ -328,6 +340,10 @@ function registerSpecTool(editor: ToolEditor, spec: AnyTool, deps: RegistrationC
             (full: string) : string => deps.sandbox.resource(full),
             assertPermission,
           );
+        /**
+         * @param {AbortSignal} signal
+         * @returns {Promise<RenderedResult>}
+         */
         const runSpec: (signal: AbortSignal) => Promise<RenderedResult> = async (signal: AbortSignal): Promise<RenderedResult> => {
           const result: ToolResult = await spec.run(
             {
@@ -570,20 +586,20 @@ export default Plugin.define({
   async setup(ctx: Plugin.Context) : Promise<() => void> {
     const sandbox: Sandbox = await Sandbox.create(sandboxRoot(ctx));
     const concurrency: number = clampConcurrency(
-      typeof ctx.options?.concurrency === "number" ? ctx.options.concurrency : undefined,
+      typeof ctx.options.concurrency === "number" ? ctx.options.concurrency : undefined,
     );
     const deps: RegistrationContext = {
       ctx,
       sandbox,
       concurrency,
       commandPaths: await resolveCommandPaths(
-        ctx.options?.commandPaths,
+        ctx.options.commandPaths,
         sandbox.root,
         concurrency,
       ),
-      commandEnvVars: resolveCommandEnvVars(ctx.options?.commandEnvVars),
+      commandEnvVars: resolveCommandEnvVars(ctx.options.commandEnvVars),
       commandEnvFiles: resolveCommandEnvFiles(
-        ctx.options?.commandEnvFiles,
+        ctx.options.commandEnvFiles,
         sandbox.root,
       ),
       jobs: jobManager(ctx),

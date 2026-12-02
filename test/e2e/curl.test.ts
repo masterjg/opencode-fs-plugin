@@ -14,7 +14,7 @@ let base: string;
 const bodies: Map<string, string> = new Map<string, string>();
 
 const roots: string[] = [];
-const cleanups: Array<() => void> = [];
+const cleanups: (() => void)[] = [];
 
 beforeAll(async () : Promise<void> => {
   server = createServer((request: IncomingMessage, response: ServerResponse<IncomingMessage> & { req: IncomingMessage; }) : void => {
@@ -47,6 +47,13 @@ afterEach(async () : Promise<void> => {
 
 type RouteHandler = (request: IncomingMessage, response: ServerResponse) => void;
 
+/**
+ * Serves the default plain-text response.
+ *
+ * @param {IncomingMessage} _request
+ * @param {ServerResponse} response
+ * @returns {void}
+ */
 const DEFAULT_ROUTE: RouteHandler = (_request: IncomingMessage, response: ServerResponse) : void => {
   response.writeHead(200, { "content-type": "text/plain" });
   response.end("head\n");
@@ -131,23 +138,41 @@ const ROUTES: ReadonlyMap<string, RouteHandler> = new Map<string, RouteHandler>(
   }],
 ]);
 
+/**
+ * Dispatches a request to its route handler.
+ *
+ * @param {IncomingMessage} request
+ * @param {ServerResponse} response
+ * @returns {void}
+ */
 function route(request: IncomingMessage, response: ServerResponse): void {
   const url: URL = new URL(request.url ?? "/", "http://127.0.0.1");
   const handler: RouteHandler = ROUTES.get(url.pathname) ?? DEFAULT_ROUTE;
   handler(request, response);
 }
 
+/**
+ * Creates an empty sandbox.
+ *
+ * @returns {Promise<{ root: string; sb: Sandbox; }>}
+ */
 async function setup(): Promise<{ root: string; sb: Sandbox; }> {
   const root: string = await makeRoot("fs-curl-");
   roots.push(root);
   return { root, sb: await Sandbox.create(root) };
 }
 
+/**
+ * Runs the curl tool in a fresh sandbox.
+ *
+ * @param {Record<string, unknown>} input
+ * @returns {Promise<{ root: string } & Awaited<ReturnType<typeof runSpec>>>}
+ */
 async function run(
   input: Record<string, unknown>,
 ): Promise<{ root: string } & Awaited<ReturnType<typeof runSpec>>> {
   const { root, sb }: { root: string; sb: Sandbox; } = await setup();
-  const result: RunSpecResult<{ timeoutMs?: number; method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE" | "HEAD"; headers?: { [x: string]: string; }; body?: string; json?: unknown; output?: string; checksum?: string; maxBytes?: number; failOnError?: boolean; followRedirects?: boolean; maxRedirects?: number; url: string; }> = await runSpec(
+  const result: RunSpecResult<{ timeoutMs?: number; method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE" | "HEAD"; headers?: Record<string, string>; body?: string; json?: unknown; output?: string; checksum?: string; maxBytes?: number; failOnError?: boolean; followRedirects?: boolean; maxRedirects?: number; url: string; }> = await runSpec(
     curlTool,
     input,
     sb,
@@ -195,7 +220,7 @@ describe("curl", () : void => {
     const digest: string = crypto.createHash("sha256").update("hello world\n").digest("hex");
     const { root, sb }: { root: string; sb: Sandbox; } = await setup();
     await fs.mkdir(path.join(root, "downloads"));
-    const download: RunSpecResult<{ timeoutMs?: number; method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE" | "HEAD"; headers?: { [x: string]: string; }; body?: string; json?: unknown; output?: string; checksum?: string; maxBytes?: number; failOnError?: boolean; followRedirects?: boolean; maxRedirects?: number; url: string; }> = await runSpec(
+    const download: RunSpecResult<{ timeoutMs?: number; method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE" | "HEAD"; headers?: Record<string, string>; body?: string; json?: unknown; output?: string; checksum?: string; maxBytes?: number; failOnError?: boolean; followRedirects?: boolean; maxRedirects?: number; url: string; }> = await runSpec(
       curlTool,
       {
         url: `${base}/text`,
@@ -208,7 +233,7 @@ describe("curl", () : void => {
     expect(await fs.readFile(path.join(root, "downloads/text.txt"), "utf8")).toBe("hello world\n");
     expect(download.result.metadata).toMatchObject({ bytes: 12, sha256: digest });
 
-    const bare: RunSpecResult<{ timeoutMs?: number; method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE" | "HEAD"; headers?: { [x: string]: string; }; body?: string; json?: unknown; output?: string; checksum?: string; maxBytes?: number; failOnError?: boolean; followRedirects?: boolean; maxRedirects?: number; url: string; }> = await runSpec(
+    const bare: RunSpecResult<{ timeoutMs?: number; method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE" | "HEAD"; headers?: Record<string, string>; body?: string; json?: unknown; output?: string; checksum?: string; maxBytes?: number; failOnError?: boolean; followRedirects?: boolean; maxRedirects?: number; url: string; }> = await runSpec(
       curlTool,
       {
         url: `${base}/text`,
@@ -221,7 +246,7 @@ describe("curl", () : void => {
     expect(await fs.readFile(path.join(root, "bare.txt"), "utf8")).toBe("hello world\n");
 
     const md5: string = crypto.createHash("md5").update("hello world\n").digest("hex");
-    const other: RunSpecResult<{ timeoutMs?: number; method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE" | "HEAD"; headers?: { [x: string]: string; }; body?: string; json?: unknown; output?: string; checksum?: string; maxBytes?: number; failOnError?: boolean; followRedirects?: boolean; maxRedirects?: number; url: string; }> = await runSpec(
+    const other: RunSpecResult<{ timeoutMs?: number; method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE" | "HEAD"; headers?: Record<string, string>; body?: string; json?: unknown; output?: string; checksum?: string; maxBytes?: number; failOnError?: boolean; followRedirects?: boolean; maxRedirects?: number; url: string; }> = await runSpec(
       curlTool,
       {
         url: `${base}/text`,
@@ -434,7 +459,7 @@ describe("curl", () : void => {
 
   it("works as a pipe source", async () : Promise<void> => {
     const { sb }: { root: string; sb: Sandbox; } = await setup();
-    const result: RunSpecResult<{ input?: string; output?: string; append?: boolean; stages: { args?: { [x: string]: unknown; }; tool: string; }[]; }> = await runSpec(
+    const result: RunSpecResult<{ input?: string; output?: string; append?: boolean; stages: { args?: Record<string, unknown>; tool: string; }[]; }> = await runSpec(
       pipeTool,
       {
         stages: [

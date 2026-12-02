@@ -54,7 +54,7 @@ export const sortTool: ToolSpec<Input> = {
     const keys: KeySpec[] | undefined = input.keys === undefined ? undefined : input.keys.map(parseKey);
     const paths: string[] = input.paths ?? [];
     const targets: Target[] = await resolveTargets(ctx, paths);
-    const stream: AsyncGenerator<Buffer<ArrayBufferLike>, void, unknown> = inputStream(targets.map((target: Target) : string => target.full), io.stdin);
+    const stream: AsyncGenerator<Buffer> = inputStream(targets.map((target: Target) : string => target.full), io.stdin);
     const separator: "\n" | "\0" = input.zeroTerminated === true ? "\0" : "\n";
     const rows: string[] = await readRecords(stream, separator);
 
@@ -81,6 +81,11 @@ export const sortTool: ToolSpec<Input> = {
   },
 };
 
+/**
+ * @param {RunContext} ctx
+ * @param {string[]} paths
+ * @returns {Promise<Target[]>}
+ */
 async function resolveTargets(ctx: RunContext, paths: string[]): Promise<Target[]> {
   const targets: Target[] = [];
   for (const requested of paths) {
@@ -97,6 +102,11 @@ async function resolveTargets(ctx: RunContext, paths: string[]): Promise<Target[
   return targets;
 }
 
+/**
+ * @param {AsyncIterable<Buffer>} stream
+ * @param {string} separator
+ * @returns {Promise<string[]>}
+ */
 async function readRecords(stream: AsyncIterable<Buffer>, separator: string): Promise<string[]> {
   const rows: string[] = [];
   const recordsStream: AsyncIterable<string> = records(stream, separator);
@@ -104,16 +114,24 @@ async function readRecords(stream: AsyncIterable<Buffer>, separator: string): Pr
   return rows;
 }
 
+/**
+ * @param {string[]} rows
+ * @param {Input} input
+ * @param {KeySpec[] | undefined} keys
+ * @returns {ToolResult}
+ */
 function checkRows(rows: string[], input: Input, keys: KeySpec[] | undefined): ToolResult {
   for (let index: number = 1; index < rows.length; index++) {
+    const previous: string = String(rows[index - 1]);
+    const current: string = String(rows[index]);
     if (compare(
-      rows[index - 1] as string,
-      rows[index] as string,
+      previous,
+      current,
       input,
       keys,
     ) > 0) {
       return textResult(
-        input.checkQuiet === true ? "" : `sort: disorder at line ${index + 1}\n`,
+        input.checkQuiet === true ? "" : `sort: disorder at line ${String(index + 1)}\n`,
         { checked: false, line: index + 1 },
         1,
       );
@@ -122,6 +140,11 @@ function checkRows(rows: string[], input: Input, keys: KeySpec[] | undefined): T
   return textResult("", { checked: true });
 }
 
+/**
+ * @param {AsyncIterable<Buffer>} stream
+ * @param {string} separator
+ * @returns {AsyncGenerator<string>}
+ */
 async function* records(
   stream: AsyncIterable<Buffer>,
   separator: string,
@@ -147,6 +170,10 @@ interface KeySpec {
   modifiers: Set<string>;
 }
 
+/**
+ * @param {string} value
+ * @returns {KeySpec}
+ */
 function parseKey(value: string): KeySpec {
   const match: RegExpExecArray | null = /^(\d+)(?:\.(\d+))?(?:,(\d+)(?:\.(\d+))?)?([bdfghiMnrV]*)$/.exec(value);
   if (match === null) throw new FsError(`invalid sort key: ${value}`, "invalid");
@@ -155,10 +182,17 @@ function parseKey(value: string): KeySpec {
     ...(match[2] === undefined ? {} : { startChar: Number(match[2]) }),
     ...(match[3] === undefined ? {} : { endField: Number(match[3]) }),
     ...(match[4] === undefined ? {} : { endChar: Number(match[4]) }),
-    modifiers: new Set((match[5] as string).split("")),
+    modifiers: new Set(String(match[5]).split("")),
   };
 }
 
+/**
+ * @param {string} a
+ * @param {string} b
+ * @param {Input} input
+ * @param {KeySpec[]} [keys]
+ * @returns {number}
+ */
 function compare(a: string, b: string, input: Input, keys?: KeySpec[]): number {
   const result: number = comparePrimary(
     a,
@@ -174,6 +208,13 @@ function compare(a: string, b: string, input: Input, keys?: KeySpec[]): number {
   );
 }
 
+/**
+ * @param {string} a
+ * @param {string} b
+ * @param {Input} input
+ * @param {KeySpec[]} [keys]
+ * @returns {number}
+ */
 function comparePrimary(a: string, b: string, input: Input, keys?: KeySpec[]): number {
   if (keys === undefined || keys.length === 0) {
     const result: number = compareValue(
@@ -191,6 +232,13 @@ function comparePrimary(a: string, b: string, input: Input, keys?: KeySpec[]): n
   );
 }
 
+/**
+ * @param {string} a
+ * @param {string} b
+ * @param {KeySpec[]} keys
+ * @param {Input} input
+ * @returns {number}
+ */
 function compareKeys(a: string, b: string, keys: KeySpec[], input: Input): number {
   let result: number = 0;
   for (const spec of keys) {
@@ -205,16 +253,34 @@ function compareKeys(a: string, b: string, keys: KeySpec[], input: Input): numbe
   return result;
 }
 
+/**
+ * @param {number} result
+ * @param {Input} input
+ * @returns {number}
+ */
 function applyReverse(result: number, input: Input): number {
   return input.reverse === true ? -result : result;
 }
 
+/**
+ * @param {string} a
+ * @param {string} b
+ * @param {Input} input
+ * @returns {number}
+ */
 function compareWholeLine(a: string, b: string, input: Input): number {
   if (input.stable === true) return 0;
   const result: number = a.localeCompare(b);
   return result === 0 ? 0 : applyReverse(result, input);
 }
 
+/**
+ * @param {string} a
+ * @param {string} b
+ * @param {KeySpec} spec
+ * @param {Input} input
+ * @returns {number}
+ */
 function compareKey(a: string, b: string, spec: KeySpec, input: Input): number {
   const left: string = keyText(
     a,
@@ -237,6 +303,12 @@ function compareKey(a: string, b: string, spec: KeySpec, input: Input): number {
   return reverse ? -result : result;
 }
 
+/**
+ * @param {string} value
+ * @param {KeySpec} spec
+ * @param {Input} input
+ * @returns {string}
+ */
 function keyText(value: string, spec: KeySpec, input: Input): string {
   let text: string = selectFields(
     value,
@@ -249,6 +321,12 @@ function keyText(value: string, spec: KeySpec, input: Input): string {
   return text;
 }
 
+/**
+ * @param {string} value
+ * @param {KeySpec} spec
+ * @param {Input} input
+ * @returns {string}
+ */
 function selectFields(value: string, spec: KeySpec, input: Input): string {
   const fields: string[] = input.separator === undefined ? value.split(/\s+/) : value.split(input.separator);
   return fields
@@ -256,10 +334,23 @@ function selectFields(value: string, spec: KeySpec, input: Input): string {
     .join(input.separator ?? " ");
 }
 
+/**
+ * @param {KeySpec | undefined} spec
+ * @param {string} modifier
+ * @param {boolean} global
+ * @returns {boolean}
+ */
 function enabled(spec: KeySpec | undefined, modifier: string, global: boolean): boolean {
   return spec?.modifiers.has(modifier) === true || global;
 }
 
+/**
+ * @param {string} left
+ * @param {string} right
+ * @param {Input} input
+ * @param {KeySpec} [spec]
+ * @returns {number}
+ */
 function compareValue(left: string, right: string, input: Input, spec?: KeySpec): number {
   if (enabled(
     spec,
@@ -300,6 +391,11 @@ function compareValue(left: string, right: string, input: Input, spec?: KeySpec)
   ));
 }
 
+/**
+ * @param {string} value
+ * @param {Input} input
+ * @returns {string}
+ */
 function key(value: string, input: Input): string {
   let text: string = input.ignoreLeadingBlanks === true ? value.trimStart() : value;
   if (input.field !== undefined) {
@@ -309,6 +405,12 @@ function key(value: string, input: Input): string {
   return text;
 }
 
+/**
+ * @param {string} value
+ * @param {Input} input
+ * @param {KeySpec} [spec]
+ * @returns {string}
+ */
 function normalizeText(value: string, input: Input, spec?: KeySpec): string {
   let text: string = stripNonPrinting(
     value,
@@ -327,10 +429,20 @@ function normalizeText(value: string, input: Input, spec?: KeySpec): string {
   );
 }
 
+/**
+ * @param {number} code
+ * @returns {boolean}
+ */
 function isNonPrinting(code: number): boolean {
   return code <= 0x08 || (code >= 0x0b && code <= 0x1f) || code === 0x7f;
 }
 
+/**
+ * @param {string} value
+ * @param {Input} input
+ * @param {KeySpec} [spec]
+ * @returns {string}
+ */
 function stripNonPrinting(value: string, input: Input, spec?: KeySpec): string {
   if (!enabled(
     spec,
@@ -340,11 +452,17 @@ function stripNonPrinting(value: string, input: Input, spec?: KeySpec): string {
   let result: string = "";
   for (let index: number = 0; index < value.length; index++) {
     const code: number = value.charCodeAt(index);
-    if (!isNonPrinting(code)) result += value[index];
+    if (!isNonPrinting(code)) result += value.charAt(index);
   }
   return result;
 }
 
+/**
+ * @param {string} value
+ * @param {Input} input
+ * @param {KeySpec} [spec]
+ * @returns {string}
+ */
 function stripDictionary(value: string, input: Input, spec?: KeySpec): string {
   return enabled(
     spec,
@@ -353,6 +471,12 @@ function stripDictionary(value: string, input: Input, spec?: KeySpec): string {
   ) ? value.replaceAll(/[^A-Za-z0-9\s]/g, "") : value;
 }
 
+/**
+ * @param {string} value
+ * @param {Input} input
+ * @param {KeySpec} [spec]
+ * @returns {string}
+ */
 function foldCase(value: string, input: Input, spec?: KeySpec): string {
   return enabled(
     spec,
@@ -361,11 +485,19 @@ function foldCase(value: string, input: Input, spec?: KeySpec): string {
   ) ? value.toLowerCase() : value;
 }
 
+/**
+ * @param {string} value
+ * @returns {number}
+ */
 function numeric(value: string): number {
   const match: RegExpExecArray | null = /^[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?/.exec(value);
   return match === null ? 0 : Number(match[0]);
 }
 
+/**
+ * @param {string} value
+ * @returns {number}
+ */
 function humanNumeric(value: string): number {
   const match: RegExpExecArray | null = /^([+-]?(?:\d+\.?\d*|\.\d+))\s*([KMGTPEZY]?)/i.exec(value);
   if (match === null) return 0;
@@ -375,6 +507,11 @@ function humanNumeric(value: string): number {
   return number * 1024 ** power;
 }
 
+/**
+ * @param {string} left
+ * @param {string} right
+ * @returns {number}
+ */
 function versionCompare(left: string, right: string): number {
   const leftParts: [] | RegExpMatchArray = left.match(/\d+|\D+/g) ?? [];
   const rightParts: [] | RegExpMatchArray = right.match(/\d+|\D+/g) ?? [];
@@ -386,6 +523,11 @@ function versionCompare(left: string, right: string): number {
   return 0;
 }
 
+/**
+ * @param {string | undefined} a
+ * @param {string | undefined} b
+ * @returns {number}
+ */
 function compareVersionPart(a: string | undefined, b: string | undefined): number {
   if (a === undefined) return -1;
   if (b === undefined) return 1;

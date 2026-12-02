@@ -170,10 +170,18 @@ export class PermissionGate {
   }
 }
 
+/**
+ * @param {string} value
+ * @returns {string}
+ */
 function slash(value: string): string {
   return value.split(path.sep).join("/");
 }
 
+/**
+ * @param {string[]} values
+ * @returns {string[]}
+ */
 function unique(values: string[]): string[] {
   return [...new Set(values)];
 }

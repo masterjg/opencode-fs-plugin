@@ -1,5 +1,6 @@
 import { Type, type Static } from "@sinclair/typebox";
 import type { TArray, TBoolean, TObject, TOptional, TString } from "@sinclair/typebox";
+import { codePointLength } from "../core/format.js";
 import { collect, inputStream, readFiles } from "../core/stream.js";
 import { textResult, type ToolSpec } from "../core/types.js";
 import type { IO, RunContext, ToolResult } from "../core/types.js";
@@ -68,6 +69,11 @@ export const wcTool: ToolSpec<Input> = {
   },
 };
 
+/**
+ * @param {RunContext} ctx
+ * @param {string[]} paths
+ * @returns {Promise<Target[]>}
+ */
 async function resolveTargets(ctx: RunContext, paths: string[]): Promise<Target[]> {
   const targets: Target[] = [];
   for (const requested of paths) {
@@ -84,9 +90,14 @@ async function resolveTargets(ctx: RunContext, paths: string[]): Promise<Target[
   return targets;
 }
 
+/**
+ * @param {Target[]} targets
+ * @param {IO} io
+ * @returns {Promise<NamedCounts[]>}
+ */
 async function measureTargets(targets: Target[], io: IO): Promise<NamedCounts[]> {
   if (targets.length === 0) {
-    return [{ name: "", counts: count(await collect(await inputStream([], io.stdin))) }];
+    return [{ name: "", counts: count(await collect(inputStream([], io.stdin))) }];
   }
   const results: NamedCounts[] = [];
   for (const target of targets) {
@@ -95,6 +106,10 @@ async function measureTargets(targets: Target[], io: IO): Promise<NamedCounts[]>
   return results;
 }
 
+/**
+ * @param {NamedCounts[]} results
+ * @returns {Counts}
+ */
 function sumCounts(results: NamedCounts[]): Counts {
   return results.reduce(
     (sum: Counts, result: NamedCounts) : Counts => ({
@@ -114,25 +129,39 @@ function sumCounts(results: NamedCounts[]): Counts {
   );
 }
 
+/**
+ * @param {Input} input
+ * @returns {boolean}
+ */
 function wantsAny(input: Input): boolean {
   return input.lines === true || input.words === true || input.bytes === true || input.chars === true || input.maxLineLength === true;
 }
 
+/**
+ * @param {Buffer} data
+ * @returns {Counts}
+ */
 function count(data: Buffer): Counts {
   const text: string = data.toString("utf8");
   const lines: number = text.length === 0 ? 0 : text.split("\n").length - (text.endsWith("\n") ? 1 : 0);
   const words: number = text.trim().length === 0 ? 0 : text.trim().split(/\s+/).length;
-  const maxLine: number = text.split("\n").reduce((max: number, line: string) : number => Math.max(max, [...line].length), 0);
+  const maxLine: number = text.split("\n").reduce((max: number, line: string) : number => Math.max(max, codePointLength(line)), 0);
   return {
     lines,
     words,
     bytes: data.length,
-    chars: [...text].length,
+    chars: codePointLength(text),
     maxLine,
   };
 }
 
-function columns(counts: Counts, input: Input, defaults: boolean): Array<[boolean, number]> {
+/**
+ * @param {Counts} counts
+ * @param {Input} input
+ * @param {boolean} defaults
+ * @returns {[boolean, number][]}
+ */
+function columns(counts: Counts, input: Input, defaults: boolean): [boolean, number][] {
   return [
     [defaults || input.lines === true, counts.lines],
     [defaults || input.words === true, counts.words],
@@ -142,9 +171,16 @@ function columns(counts: Counts, input: Input, defaults: boolean): Array<[boolea
   ];
 }
 
+/**
+ * @param {Counts} counts
+ * @param {string} name
+ * @param {Input} input
+ * @param {boolean} defaults
+ * @returns {string}
+ */
 function format(counts: Counts, name: string, input: Input, defaults: boolean): string {
   const values: number[] = [];
-  const entries: Array<[boolean, number]> = columns(
+  const entries: [boolean, number][] = columns(
     counts,
     input,
     defaults,

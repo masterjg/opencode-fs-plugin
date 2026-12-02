@@ -15,12 +15,23 @@ afterEach(async () : Promise<void> => {
   for (const root of sourceRoot) await fs.rm(root, { recursive: true, force: true });
 });
 
+/**
+ * Creates an empty sandbox.
+ *
+ * @returns {Promise<{ root: string; sb: Sandbox; }>}
+ */
 async function setup(): Promise<{ root: string; sb: Sandbox; }> {
   const root: string = await makeRoot("fs-batch1-binary-");
   roots.push(root);
   return { root, sb: await Sandbox.create(root) };
 }
 
+/**
+ * Wraps fixture data as a tool stdin stream.
+ *
+ * @param {Buffer | string} data
+ * @returns {{ stdin: AsyncGenerator<Buffer<ArrayBufferLike>, void, unknown>; }}
+ */
 const stdin: (data: Buffer | string) => { stdin: AsyncGenerator<Buffer<ArrayBufferLike>, void, unknown>; } = (data: Buffer | string): { stdin: AsyncGenerator<Buffer<ArrayBufferLike>, void, unknown>; } => ({
   stdin: (async function* (): AsyncGenerator<Buffer<ArrayBufferLike>, void, unknown> {
     yield typeof data === "string" ? Buffer.from(data) : data;

@@ -23,6 +23,11 @@ afterEach(async () : Promise<void> => {
   for (const root of sourceRoot) await fs.rm(root, { recursive: true, force: true });
 });
 
+/**
+ * Creates an empty sandbox.
+ *
+ * @returns {Promise<{ root: string; sb: Sandbox }>}
+ */
 async function setup(): Promise<{ root: string; sb: Sandbox }> {
   const root: string = await makeRoot();
   roots.push(root);
@@ -633,7 +638,7 @@ describe("pipe", () : void => {
   it("composes stages and writes output", async () : Promise<void> => {
     const { root, sb }: { root: string; sb: Sandbox; } = await setup();
     await fs.writeFile(path.join(root, "log"), "b\na\nb\nERROR\n");
-    const result: RunSpecResult<{ input?: string; output?: string; append?: boolean; stages: { args?: { [x: string]: unknown; }; tool: string; }[]; }> = await runSpec(
+    const result: RunSpecResult<{ input?: string; output?: string; append?: boolean; stages: { args?: Record<string, unknown>; tool: string; }[]; }> = await runSpec(
       pipeTool,
       {
         stages: [

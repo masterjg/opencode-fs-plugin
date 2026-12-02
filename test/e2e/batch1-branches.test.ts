@@ -37,18 +37,34 @@ afterEach(async () : Promise<void> => {
   for (const root of sourceRoot) await fs.rm(root, { recursive: true, force: true });
 });
 
+/**
+ * Creates an empty sandbox.
+ *
+ * @returns {Promise<{ root: string; sb: Sandbox; }>}
+ */
 async function setup(): Promise<{ root: string; sb: Sandbox; }> {
   const root: string = await makeRoot("fs-batch1-branches-");
   roots.push(root);
   return { root, sb: await Sandbox.create(root) };
 }
 
+/**
+ * Wraps text as a tool stdin stream.
+ *
+ * @param {string} text
+ * @returns {{ stdin: AsyncGenerator<Buffer<ArrayBuffer>, void, unknown>; }}
+ */
 const stdin: (text: string) => { stdin: AsyncGenerator<Buffer<ArrayBuffer>, void, unknown>; } = (text: string): { stdin: AsyncGenerator<Buffer<ArrayBuffer>, void, unknown>; } => ({
   stdin: (async function* (): AsyncGenerator<Buffer<ArrayBuffer>, void, unknown> {
     yield Buffer.from(text);
   })(),
 });
 
+/**
+ * Starts a long-lived child process that the test can inspect.
+ *
+ * @returns {ChildProcess}
+ */
 function sleeper(): ChildProcess {
   const child: ChildProcess = spawn(
     "sleep",
@@ -59,6 +75,14 @@ function sleeper(): ChildProcess {
   return child;
 }
 
+/**
+ * Builds one fixed-width `ar` member header.
+ *
+ * @param {string} name
+ * @param {number} size
+ * @param {{ mtime?: string; uid?: string; gid?: string; mode?: string }} [fields]
+ * @returns {string}
+ */
 function arHeader(name: string, size: number, fields: { mtime?: string; uid?: string; gid?: string; mode?: string } = {}): string {
   return [
     `${name}/`.padEnd(16, " "),
@@ -71,6 +95,14 @@ function arHeader(name: string, size: number, fields: { mtime?: string; uid?: st
   ].join("");
 }
 
+/**
+ * Builds one newc-format cpio member entry.
+ *
+ * @param {string} name
+ * @param {number} [size]
+ * @param {number} [mode]
+ * @returns {Buffer}
+ */
 function cpioEntry(name: string, size: number = 0, mode: number = 0o100644): Buffer {
   const fields: string = [
     1,

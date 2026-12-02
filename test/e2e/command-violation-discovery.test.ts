@@ -23,7 +23,7 @@ interface MockState {
   kill: number;
   closed: number;
   spawns: number;
-  calls: Array<Record<string, unknown>>;
+  calls: Record<string, unknown>[];
 }
 
 const state: MockState = vi.hoisted<MockState>(() : { violations: never[]; kill: number; closed: number; spawns: number; calls: never[]; } => ({
@@ -35,31 +35,45 @@ const state: MockState = vi.hoisted<MockState>(() : { violations: never[]; kill:
 }));
 
 vi.mock("procage", async () : Promise<{ Policy: typeof Policy; Cage: typeof Cage; CapabilityGapError: typeof CapabilityGapError; }> => {
+  /** Mock capability error carrying the reported gaps. */
   class CapabilityGapError extends Error {
-    readonly gaps: Array<{ construct: string; kind: string }>;
+    readonly gaps: { construct: string; kind: string }[];
 
-    constructor(message: string, gaps: Array<{ construct: string; kind: string }>) {
+    /**
+     * Stores the message and gaps.
+     *
+     * @param {string} message
+     * @param {{ construct: string; kind: string }[]} gaps
+     */
+    constructor(message: string, gaps: { construct: string; kind: string }[]) {
       super(message);
       this.name = "CapabilityGapError";
       this.gaps = gaps;
     }
   }
 
-  class Policy {
-    static preset(): { toJSON: () => { fs: never[]; net: string; ipc: { unix_sockets: never[]; }; }; } {
-      return { toJSON: () : { fs: never[]; net: string; ipc: { unix_sockets: never[]; }; } => ({
+  const Policy: {
+    preset: () => { toJSON: () => { fs: never[]; net: string; ipc: { unix_sockets: never[] } } };
+    fromJSON: () => Record<string, never>;
+  } = {
+    preset: (): { toJSON: () => { fs: never[]; net: string; ipc: { unix_sockets: never[] } } } => ({
+      toJSON: (): { fs: never[]; net: string; ipc: { unix_sockets: never[] } } => ({
         fs: [],
         net: "none",
         ipc: { unix_sockets: [] },
-      }) };
-    }
+      }),
+    }),
+    fromJSON: (): Record<string, never> => ({}),
+  };
 
-    static fromJSON(): Record<string, never> {
-      return {};
-    }
-  }
-
+  /** Mock cage that optionally fails or aborts on construction. */
   class Cage {
+    /**
+     * Records the call and applies the configured failure mode.
+     *
+     * @param {unknown} _policy
+     * @param {Record<string, unknown>} [options]
+     */
     constructor(_policy: unknown, options: Record<string, unknown> = {}) {
       state.calls.push(options);
       if (state.gapOnFirst === true && state.calls.length === 1) {
@@ -71,6 +85,11 @@ vi.mock("procage", async () : Promise<{ Policy: typeof Policy; Cage: typeof Cage
       state.abortInCage?.abort();
     }
 
+    /**
+     * Returns the configured violations with a canned child result.
+     *
+     * @returns {Promise<{ output: () => Promise<{ stdout: Buffer<ArrayBuffer>; stderr: Buffer<ArrayBuffer>; exitCode: number; signal: null; timedOut: boolean; }>; violations: () => Promise<ViolationLike[]>; kill: () => void; close: () => void; }>}
+     */
     async spawn(): Promise<{ output: () => Promise<{ stdout: Buffer<ArrayBuffer>; stderr: Buffer<ArrayBuffer>; exitCode: number; signal: null; timedOut: boolean; }>; violations: () => Promise<ViolationLike[]>; kill: () => void; close: () => void; }> {
       state.spawns++;
       return {
@@ -117,16 +136,33 @@ afterEach(async () : Promise<void> => {
   for (const root of sourceRoot) await fs.rm(root, { recursive: true, force: true });
 });
 
+/**
+ * Creates an empty sandbox.
+ *
+ * @returns {Promise<{ root: string; sb: Sandbox }>}
+ */
 async function setup(): Promise<{ root: string; sb: Sandbox }> {
   const root: string = await makeRoot("fs-command-violation-");
   roots.push(root);
   return { root, sb: await Sandbox.create(root) };
 }
 
+/**
+ * Parses the tool stdout as JSON.
+ *
+ * @param {{ result: { stdout: Buffer } }} result
+ * @returns {Record<string, unknown>}
+ */
 function parsed(result: { result: { stdout: Buffer } }): Record<string, unknown> {
   return JSON.parse(result.result.stdout.toString()) as Record<string, unknown>;
 }
 
+/**
+ * Builds a relay denial violation fixture.
+ *
+ * @param {string} target
+ * @returns {ViolationLike}
+ */
 const relayDenial: (target: string) => ViolationLike = (target: string): ViolationLike => ({
   pid: 0,
   process: "relay",
@@ -137,6 +173,13 @@ const relayDenial: (target: string) => ViolationLike = (target: string): Violati
   message: `relay denied ${target}`,
 });
 
+/**
+ * Builds a filesystem denial violation fixture.
+ *
+ * @param {string} target
+ * @param {string} [operation]
+ * @returns {ViolationLike}
+ */
 const filesystemDenial: (target: string, operation?: string) => ViolationLike = (target: string, operation: string = "file-write-data"): ViolationLike => ({
   pid: 123,
   process: "node",
@@ -151,7 +194,7 @@ describe("command relay violation discovery", () : void => {
   it("reports a path-like relay target without granting it as a path", async () : Promise<void> => {
     state.violations = [relayDenial("/home/marius/private.example")];
     const { sb }: { root: string; sb: Sandbox; } = await setup();
-    const result: RunSpecResult<{ timeoutMs?: number; args?: string[]; cwd?: string; stdin?: string; envVars?: { [x: string]: unknown; }; command: string; }> = await runSpec(
+    const result: RunSpecResult<{ timeoutMs?: number; args?: string[]; cwd?: string; stdin?: string; envVars?: Record<string, unknown>; command: string; }> = await runSpec(
       commandTool,
       { command: "node", args: ["-e", ""] },
       sb,
@@ -182,7 +225,7 @@ describe("command relay violation discovery", () : void => {
     await fs.writeFile(file, "x");
     state.violations = [filesystemDenial(file)];
     const { sb }: { root: string; sb: Sandbox; } = await setup();
-    const result: RunSpecResult<{ timeoutMs?: number; args?: string[]; cwd?: string; stdin?: string; envVars?: { [x: string]: unknown; }; command: string; }> = await runSpec(
+    const result: RunSpecResult<{ timeoutMs?: number; args?: string[]; cwd?: string; stdin?: string; envVars?: Record<string, unknown>; command: string; }> = await runSpec(
       commandTool,
       { command: "node", args: ["-e", ""] },
       sb,
@@ -214,7 +257,7 @@ describe("command relay violation discovery", () : void => {
     );
     state.violations = [filesystemDenial(missing)];
     const { sb }: { root: string; sb: Sandbox; } = await setup();
-    const result: RunSpecResult<{ timeoutMs?: number; args?: string[]; cwd?: string; stdin?: string; envVars?: { [x: string]: unknown; }; command: string; }> = await runSpec(
+    const result: RunSpecResult<{ timeoutMs?: number; args?: string[]; cwd?: string; stdin?: string; envVars?: Record<string, unknown>; command: string; }> = await runSpec(
       commandTool,
       { command: "node", args: ["-e", ""] },
       sb,
@@ -235,7 +278,7 @@ describe("command relay violation discovery", () : void => {
     await fs.symlink("missing-target", link);
     state.violations = [filesystemDenial(link)];
     const { sb }: { root: string; sb: Sandbox; } = await setup();
-    const result: RunSpecResult<{ timeoutMs?: number; args?: string[]; cwd?: string; stdin?: string; envVars?: { [x: string]: unknown; }; command: string; }> = await runSpec(
+    const result: RunSpecResult<{ timeoutMs?: number; args?: string[]; cwd?: string; stdin?: string; envVars?: Record<string, unknown>; command: string; }> = await runSpec(
       commandTool,
       { command: "node", args: ["-e", ""] },
       sb,
@@ -260,7 +303,7 @@ describe("command relay violation discovery", () : void => {
     const target: string = `/oc-fs-command-missing-${process.pid}/file.txt`;
     state.violations = [filesystemDenial(target)];
     const { sb }: { root: string; sb: Sandbox; } = await setup();
-    const result: RunSpecResult<{ timeoutMs?: number; args?: string[]; cwd?: string; stdin?: string; envVars?: { [x: string]: unknown; }; command: string; }> = await runSpec(
+    const result: RunSpecResult<{ timeoutMs?: number; args?: string[]; cwd?: string; stdin?: string; envVars?: Record<string, unknown>; command: string; }> = await runSpec(
       commandTool,
       { command: "node", args: ["-e", ""] },
       sb,
@@ -292,7 +335,7 @@ describe("command relay violation discovery", () : void => {
       filesystemDenial(file, "unknown-operation"),
     ];
     const { sb }: { root: string; sb: Sandbox; } = await setup();
-    const result: RunSpecResult<{ timeoutMs?: number; args?: string[]; cwd?: string; stdin?: string; envVars?: { [x: string]: unknown; }; command: string; }> = await runSpec(
+    const result: RunSpecResult<{ timeoutMs?: number; args?: string[]; cwd?: string; stdin?: string; envVars?: Record<string, unknown>; command: string; }> = await runSpec(
       commandTool,
       { command: "node", args: ["-e", ""] },
       sb,
@@ -374,7 +417,7 @@ describe("command relay violation discovery", () : void => {
       const original: string | undefined = process.env.TMPDIR;
       process.env.TMPDIR = path.join(blocker, "nested");
       try {
-        const result: RunSpecResult<{ timeoutMs?: number; args?: string[]; cwd?: string; stdin?: string; envVars?: { [x: string]: unknown; }; command: string; }> = await runSpec(
+        const result: RunSpecResult<{ timeoutMs?: number; args?: string[]; cwd?: string; stdin?: string; envVars?: Record<string, unknown>; command: string; }> = await runSpec(
           commandTool,
           { command: "node", args: ["-e", ""] },
           sb,

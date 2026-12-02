@@ -30,7 +30,7 @@ export const fileTool: ToolSpec<Input> = {
   pipeable: false,
   mutates: false,
   async run(ctx: RunContext, input: { mime?: boolean; paths: string[]; }) : Promise<ToolResult> {
-    const targets: Array<{ requested: string; full: string; target: ResolvedTarget }> = [];
+    const targets: { requested: string; full: string; target: ResolvedTarget }[] = [];
     for (const requested of input.paths) {
       const target: ResolvedTarget = await ctx.sandbox.resolveFollow(requested);
       targets.push({
@@ -45,7 +45,7 @@ export const fileTool: ToolSpec<Input> = {
       targets,
       ctx.concurrency,
       async ({ requested, full }: { requested: string; full: string; target: ResolvedTarget; }) : Promise<string> => {
-      const sample: Buffer<ArrayBufferLike> = await readSample(full);
+      const sample: Buffer = await readSample(full);
       const type: FileType = detectFileType(sample);
       return `${requested}: ${input.mime === true ? type.mime : type.description}`;
     },
@@ -55,6 +55,10 @@ export const fileTool: ToolSpec<Input> = {
   },
 };
 
+/**
+ * @param {string} full
+ * @returns {Promise<Buffer>}
+ */
 async function readSample(full: string): Promise<Buffer> {
   let handle: Awaited<ReturnType<typeof fs.open>> | undefined;
   try {

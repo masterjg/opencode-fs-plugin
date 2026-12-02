@@ -53,8 +53,11 @@ export async function mapLimit<T, R>(
 
   const results: R[] = new Array<R>(items.length);
   let next: number = 0;
-  let failed: unknown;
+  let failed: Error | undefined;
 
+  /**
+   * @returns {number | undefined}
+   */
   const takeNext: () => number | undefined = (): number | undefined => {
     if (failed !== undefined) return undefined;
     if (signal?.aborted) {
@@ -65,6 +68,9 @@ export async function mapLimit<T, R>(
     return index >= items.length ? undefined : index;
   };
 
+  /**
+   * @returns {Promise<void>}
+   */
   const worker: () => Promise<void> = async (): Promise<void> => {
     for (;;) {
       const index: number | undefined = takeNext();
@@ -72,7 +78,7 @@ export async function mapLimit<T, R>(
       try {
         results[index] = await mapper(items[index] as T, index);
       } catch (error: unknown) {
-        failed ??= error;
+        failed ??= error as Error;
         return;
       }
     }
@@ -96,7 +102,8 @@ export function createLimiter(limit: number): <T>(fn: () => Promise<T>) => Promi
     throw new FsError("parallel limit must be a positive integer.", "invalid");
   }
   let active: number = 0;
-  const queue: Array<() => void> = [];
+  const queue: (() => void)[] = [];
+  /** release. */
   const release: () => void = (): void => {
     const next: (() => void) | undefined = queue.shift();
     if (next === undefined) active--;

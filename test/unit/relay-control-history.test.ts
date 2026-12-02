@@ -21,6 +21,11 @@ class Client {
   private waiters: FrameWaiter[] = [];
   private closed: boolean = false;
 
+  /**
+   * Wraps a connected socket.
+   *
+   * @param {net.Socket} socket
+   */
   private constructor(readonly socket: net.Socket) {
     socket.on("data", (chunk: NonSharedBuffer) : void => this.onData(chunk));
     socket.on("close", () : void => {
@@ -28,9 +33,17 @@ class Client {
       const sourceWaiter: Iterable<FrameWaiter> = this.waiters.splice(0);
       for (const waiter of sourceWaiter) clearTimeout(waiter.timer);
     });
-    socket.on("error", () : void => {});
+    socket.on("error", () : void => {
+      return;
+    });
   }
 
+  /**
+   * Connects a client to a control socket.
+   *
+   * @param {string} socketPath
+   * @returns {Promise<Client>}
+   */
   static async connect(socketPath: string): Promise<Client> {
     const socket: net.Socket = net.createConnection(socketPath);
     const client: Client = new Client(socket);
@@ -38,10 +51,22 @@ class Client {
     return client;
   }
 
+  /**
+   * Writes raw bytes to the socket.
+   *
+   * @param {Buffer} frame
+   * @returns {void}
+   */
   send(frame: Buffer): void {
     this.socket.write(frame);
   }
 
+  /**
+   * Waits for the next frame from the server.
+   *
+   * @param {number} [timeoutMs]
+   * @returns {Promise<Buffer>}
+   */
   async next(timeoutMs: number = 2000): Promise<Buffer> {
     const frame: Buffer<ArrayBufferLike> | undefined = this.frames.shift();
     if (frame !== undefined) return frame;
@@ -58,6 +83,12 @@ class Client {
     });
   }
 
+  /**
+   * Waits for the server to close the control link.
+   *
+   * @param {number} [timeoutMs]
+   * @returns {Promise<void>}
+   */
   async expectClose(timeoutMs: number = 1000): Promise<void> {
     if (this.closed) return;
     const deadline: number = Date.now() + timeoutMs;
@@ -67,10 +98,21 @@ class Client {
     }
   }
 
+  /**
+   * Destroys the underlying socket.
+   *
+   * @returns {void}
+   */
   destroy(): void {
     this.socket.destroy();
   }
 
+  /**
+   * Buffers incoming bytes and dispatches complete frames.
+   *
+   * @param {Buffer} chunk
+   * @returns {void}
+   */
   private onData(chunk: Buffer): void {
     this.buffer = Buffer.concat([this.buffer, chunk]);
     while (this.buffer.length >= 4) {
@@ -89,6 +131,12 @@ class Client {
   }
 }
 
+/**
+ * Builds a client HELLO payload.
+ *
+ * @param {bigint} [runId]
+ * @returns {Buffer}
+ */
 function helloPayload(runId: bigint = 7n): Buffer {
   const payload: Buffer<ArrayBuffer> = Buffer.alloc(14);
   payload.writeUInt8(RELAY_HELLO, 0);
@@ -98,6 +146,12 @@ function helloPayload(runId: bigint = 7n): Buffer {
   return payload;
 }
 
+/**
+ * Builds an encoded decision request.
+ *
+ * @param {bigint} id
+ * @returns {Buffer}
+ */
 function request(id: bigint): Buffer {
   return encodeDecisionRequest({
     id,
@@ -119,12 +173,17 @@ afterEach(async () : Promise<void> => {
   for (const root of sourceRoot) await fs.rm(root, { recursive: true, force: true });
 });
 
+/**
+ * Starts a server in a fresh directory and connects a handshaken client.
+ *
+ * @returns {Promise<{ server: RelayControlServer; client: Client }>}
+ */
 async function setup(): Promise<{ server: RelayControlServer; client: Client }> {
   const baseDir: string = await makeRoot("relay-history-");
   roots.push(baseDir);
   const server: RelayControlServer = new RelayControlServer({
     runId: 7n,
-    assertNetwork: async () : Promise<void> => {},
+    assertNetwork: async () : Promise<void> => { return; },
     baseDir,
   });
   servers.push(server);

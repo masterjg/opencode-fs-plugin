@@ -122,12 +122,21 @@ function columnRows(tables: string[][], delimiters: string): string[] {
   return rows;
 }
 
+/**
+ * @param {Buffer} data
+ * @returns {string[]}
+ */
 function splitLines(data: Buffer): string[] {
   const rows: string[] = data.toString("utf8").split("\n");
   if (rows.at(-1) === "") rows.pop();
   return rows;
 }
 
+/**
+ * @param {string} delimiters
+ * @param {number} index
+ * @returns {string}
+ */
 function delimiterAt(delimiters: string, index: number): string {
-  return delimiters[index % delimiters.length] as string;
+  return delimiters.charAt(index % delimiters.length);
 }

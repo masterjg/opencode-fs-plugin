@@ -1,5 +1,8 @@
 import { FsError } from "./errors.js";
 
+/** Default umask for symbolic mode evaluation. */
+const DEFAULT_UMASK: number = 0o022;
+
 const WHO: { readonly u: 448; readonly g: 56; readonly o: 7; readonly a: 511; } = {
   u: 0o700,
   g: 0o070,
@@ -23,7 +26,9 @@ const PERM: { readonly r: 292; readonly w: 146; readonly x: 73; readonly X: 73; 
  */
 function whoMaskFor(who: string, umask: number): number {
   if (who.length === 0) return ~umask & 0o777;
-  return [...who].reduce((mask: number, ch: string) : number => mask | WHO[ch as keyof typeof WHO], 0);
+  let mask: number = 0;
+  for (const ch of who) mask |= WHO[ch as keyof typeof WHO];
+  return mask;
 }
 
 /**
@@ -159,9 +164,9 @@ function applyClause(
 ): number {
   const match: RegExpExecArray | null = /^([ugoa]*)([+\-=])(.*)$/.exec(clause);
   if (match === null) throw new FsError(`Invalid mode: ${mode}`, "invalid");
-  const who: string = match[1] as string;
-  const op: string = match[2] as string;
-  const permissions: string = match[3] as string;
+  const who: string = String(match[1]);
+  const op: string = String(match[2]);
+  const permissions: string = String(match[3]);
   if (permissions.length === 0 && op !== "=") return result;
   const whoMask: number = whoMaskFor(who, umask);
   const bits: number = permissionBits(
@@ -194,7 +199,7 @@ export function parseMode(
   mode: string,
   base: number,
   isDirectory: boolean,
-  umask: number = 0o022,
+  umask: number = DEFAULT_UMASK,
 ): number {
   if (typeof mode !== "string" || mode.length === 0) {
     throw new FsError("mode is empty.", "invalid");
@@ -252,6 +257,13 @@ export function formatOctalMode(mode: number): string {
   return (mode & 0o7777).toString(8).padStart(4, "0");
 }
 
+/**
+ * @param {number} mode
+ * @param {number} shift
+ * @param {number} special
+ * @param {string} specialChar
+ * @returns {string}
+ */
 function triplet(mode: number, shift: number, special: number, specialChar: string): string {
   const bits: number = (mode >> shift) & 0o7;
   const execute: number = bits & 0o1;
@@ -261,6 +273,10 @@ function triplet(mode: number, shift: number, special: number, specialChar: stri
   }`;
 }
 
+/**
+ * @param {number} mode
+ * @returns {string}
+ */
 function fileType(mode: number): string {
   switch (mode & 0o170000) {
     case 0o040000:

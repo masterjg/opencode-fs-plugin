@@ -43,7 +43,7 @@ describe("stream helpers", () : void => {
   });
 
   it("splits lines and preserves missing trailing newlines", async () : Promise<void> => {
-    const output: Array<{ text: string; newline: boolean }> = [];
+    const output: { text: string; newline: boolean }[] = [];
     const sourceLine: AsyncIterable<{ text: string; newline: boolean; }> = lines(bufferStream("a\nb"));
     for await (const line of sourceLine) output.push(line);
     expect(output).toEqual([

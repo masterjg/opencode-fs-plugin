@@ -3,7 +3,7 @@ import type { TArray, TBoolean, TObject, TOptional, TString } from "@sinclair/ty
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
-import { FsError, fromErrno } from "../core/errors.js";
+import { FsError, errnoCode, fromErrno } from "../core/errors.js";
 import { textResult, type ToolSpec } from "../core/types.js";
 import type { RunContext, ToolResult } from "../core/types.js";
 import type { ResolvedTarget } from "../core/sandbox.js";
@@ -61,7 +61,7 @@ export const trashTool: ToolSpec<Input> = {
       try {
         await fs.rename(target.full, path.join(filesDir, name));
       } catch (error: unknown) {
-        if ((error as NodeJS.ErrnoException)?.code === "EXDEV") {
+        if (errnoCode(error) === "EXDEV") {
           await fs.unlink(info).catch(() : undefined => undefined);
           throw new FsError(`Cannot trash across filesystems: "${requested}".`, "cross-device");
         }
@@ -73,12 +73,17 @@ export const trashTool: ToolSpec<Input> = {
   },
 };
 
+/**
+ * @param {string} dir
+ * @param {string} base
+ * @returns {Promise<string>}
+ */
 async function uniqueName(dir: string, base: string): Promise<string> {
   let candidate: string = base;
   for (let index: number = 1; ; index++) {
     try {
       await fs.lstat(path.join(dir, candidate));
-      candidate = `${base}.${index}`;
+      candidate = `${base}.${String(index)}`;
     } catch {
       return candidate;
     }

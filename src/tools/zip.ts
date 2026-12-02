@@ -107,11 +107,18 @@ export const zipTool: ToolSpec<ZipInput> = {
   },
 };
 
+/**
+ * @param {RunContext} ctx
+ * @param {ZipInput} input
+ * @param {IO} io
+ * @param {ResolvedTarget} archive
+ * @returns {Promise<ToolResult>}
+ */
 async function createFromStream(ctx: RunContext, input: ZipInput, io: IO, archive: ResolvedTarget): Promise<ToolResult> {
   if (input.input === undefined && io.stdin === undefined) {
     throw new FsError("create requires paths, input, or stdin.", "invalid");
   }
-  const data: Buffer<ArrayBufferLike> = await streamData(input, io);
+  const data: Buffer = await streamData(input, io);
   const name: string | undefined = safeName(input.member ?? "stdin");
   if (name === undefined) throw new FsError("member must not be empty.", "invalid");
   await ctx.permission.assert([{ target: archive, boundary: outputBoundary(archive.full) }]);
@@ -128,7 +135,7 @@ async function createFromStream(ctx: RunContext, input: ZipInput, io: IO, archiv
     },
   );
   writer.end();
-  const streamed: Buffer<ArrayBufferLike> = await collect(writer.outputStream as AsyncIterable<Buffer>);
+  const streamed: Buffer = await collect(writer.outputStream as AsyncIterable<Buffer>);
   await writeOutput(
     archive.full,
     streamed,
@@ -139,12 +146,24 @@ async function createFromStream(ctx: RunContext, input: ZipInput, io: IO, archiv
   return textResult("", { archive: input.archive, members: 1 });
 }
 
-async function streamData(input: ZipInput, io: IO): Promise<Buffer<ArrayBufferLike>> {
+/**
+ * @param {ZipInput} input
+ * @param {IO} io
+ * @returns {Promise<Buffer>}
+ */
+async function streamData(input: ZipInput, io: IO): Promise<Buffer> {
   return io.stdin === undefined
-    ? Buffer.from(input.input as string, "utf8")
+    ? Buffer.from(String(input.input), "utf8")
     : await collect(io.stdin);
 }
 
+/**
+ * @param {RunContext} ctx
+ * @param {ZipInput} input
+ * @param {string[]} requestedPaths
+ * @param {ResolvedTarget} archive
+ * @returns {Promise<ToolResult>}
+ */
 async function createFromPaths(
   ctx: RunContext,
   input: ZipInput,
@@ -171,7 +190,7 @@ async function createFromPaths(
     input.level ?? 6,
   );
   writer.end();
-  const data: Buffer<ArrayBufferLike> = await collect(writer.outputStream as AsyncIterable<Buffer>);
+  const data: Buffer = await collect(writer.outputStream as AsyncIterable<Buffer>);
   await writeOutput(
     archive.full,
     data,
@@ -182,6 +201,11 @@ async function createFromPaths(
   return textResult("", { archive: input.archive, members: members.length });
 }
 
+/**
+ * @param {RunContext} ctx
+ * @param {string[]} requestedPaths
+ * @returns {Promise<Member[]>}
+ */
 async function collectRequested(ctx: RunContext, requestedPaths: string[]): Promise<Member[]> {
   const members: Member[] = [];
   for (const requested of requestedPaths) {
@@ -207,6 +231,13 @@ async function collectRequested(ctx: RunContext, requestedPaths: string[]): Prom
   return members;
 }
 
+/**
+ * @param {RunContext} ctx
+ * @param {ZipWriter} writer
+ * @param {Member[]} members
+ * @param {number} level
+ * @returns {Promise<void>}
+ */
 async function addMembers(ctx: RunContext, writer: ZipWriter, members: Member[], level: number): Promise<void> {
   for (const member of members) {
     throwIfAborted(ctx.signal);
@@ -224,6 +255,10 @@ async function addMembers(ctx: RunContext, writer: ZipWriter, members: Member[],
   }
 }
 
+/**
+ * @param {ZipWriter} writer
+ * @param {Member} member
+ */
 function addDirectory(writer: ZipWriter, member: Member): void {
   const name: string = member.name.split(path.sep).join("/");
   writer.addEmptyDirectory(`${name}/`, {
@@ -232,6 +267,11 @@ function addDirectory(writer: ZipWriter, member: Member): void {
   });
 }
 
+/**
+ * @param {ZipWriter} writer
+ * @param {Member} member
+ * @returns {Promise<void>}
+ */
 async function addSymlink(writer: ZipWriter, member: Member): Promise<void> {
   const name: string = member.name.split(path.sep).join("/");
   writer.addBuffer(
@@ -245,6 +285,11 @@ async function addSymlink(writer: ZipWriter, member: Member): Promise<void> {
   );
 }
 
+/**
+ * @param {ZipWriter} writer
+ * @param {Member} member
+ * @param {number} level
+ */
 function addFile(writer: ZipWriter, member: Member, level: number): void {
   const name: string = member.name.split(path.sep).join("/");
   writer.addFile(
@@ -268,7 +313,7 @@ export const unzipTool: ToolSpec<UnzipInput> = {
   async run(ctx: RunContext, input: { directory?: string; mode?: "list" | "extract"; overwrite?: boolean; noOverwrite?: boolean; archive: string; }) : Promise<ToolResult> {
     const archive: ResolvedTarget = await ctx.sandbox.resolveFollow(input.archive);
     await ctx.permission.assert([{ target: archive, boundary: outputBoundary(archive.full) }]);
-    const buffer: NonSharedBuffer = await fs.readFile(archive.full).catch((error: unknown) : never => {
+    const buffer: Buffer = await fs.readFile(archive.full).catch((error: unknown) : never => {
       throw fromErrno(error);
     });
     const zip: ZipContents = await openZip(buffer);
@@ -309,6 +354,12 @@ export const unzipTool: ToolSpec<UnzipInput> = {
   },
 };
 
+/**
+ * @param {RunContext} ctx
+ * @param {UnzipInput} input
+ * @param {yauzl.Entry[]} entries
+ * @returns {ToolResult}
+ */
 function listEntries(ctx: RunContext, input: UnzipInput, entries: yauzl.Entry[]): ToolResult {
   const names: string[] = [];
   for (const entry of entries) {
@@ -318,6 +369,13 @@ function listEntries(ctx: RunContext, input: UnzipInput, entries: yauzl.Entry[])
   return textResult(names.map((name: string) : string => `${name}\n`).join(""), { archive: input.archive, members: names });
 }
 
+/**
+ * @param {RunContext} ctx
+ * @param {UnzipInput} input
+ * @param {ZipContents} zip
+ * @param {string} root
+ * @returns {Promise<PlannedZipEntry[]>}
+ */
 async function planEntries(
   ctx: RunContext,
   input: UnzipInput,
@@ -357,12 +415,21 @@ async function planEntries(
   return planned;
 }
 
+/**
+ * @param {yauzl.ZipFile} file
+ * @param {yauzl.Entry} entry
+ * @returns {Promise<string>}
+ */
 async function readLinkname(file: yauzl.ZipFile, entry: yauzl.Entry): Promise<string> {
   const linkname: string = (await collect(await openEntry(file, entry))).toString("utf8");
   assertSafeLinkTarget(linkname);
   return linkname;
 }
 
+/**
+ * @param {yauzl.Entry} entry
+ * @returns {EntryKind}
+ */
 function entryKind(entry: yauzl.Entry): EntryKind {
   const unixMode: number = entry.externalFileAttributes >>> 16;
   const hasUnixMode: boolean = unixMode !== 0;
@@ -373,11 +440,22 @@ function entryKind(entry: yauzl.Entry): EntryKind {
       : "file";
 }
 
+/**
+ * @param {yauzl.Entry} entry
+ * @param {EntryKind} kind
+ * @returns {number}
+ */
 function entryMode(entry: yauzl.Entry, kind: EntryKind): number {
   const unixMode: number = entry.externalFileAttributes >>> 16;
   return unixMode !== 0 ? unixMode & 0o7777 : kind === "directory" ? 0o755 : 0o644;
 }
 
+/**
+ * @param {UnzipInput} input
+ * @param {string} full
+ * @param {Set<string>} plannedPaths
+ * @returns {Promise<boolean>}
+ */
 async function shouldSkip(input: UnzipInput, full: string, plannedPaths: Set<string>): Promise<boolean> {
   if (input.noOverwrite === true && (plannedPaths.has(full) || (await exists(full)))) return true;
   if (input.overwrite !== true && (await exists(full))) {
@@ -386,6 +464,12 @@ async function shouldSkip(input: UnzipInput, full: string, plannedPaths: Set<str
   return false;
 }
 
+/**
+ * @param {RunContext} ctx
+ * @param {ZipContents} zip
+ * @param {PlannedZipEntry[]} planned
+ * @returns {Promise<string[]>}
+ */
 async function writePlanned(ctx: RunContext, zip: ZipContents, planned: PlannedZipEntry[]): Promise<string[]> {
   const names: string[] = [];
   for (const item of planned) {
@@ -400,14 +484,20 @@ async function writePlanned(ctx: RunContext, zip: ZipContents, planned: PlannedZ
   return names;
 }
 
+/**
+ * @param {RunContext} ctx
+ * @param {ZipContents} zip
+ * @param {PlannedZipEntry} item
+ * @returns {Promise<void>}
+ */
 async function writePlannedEntry(ctx: RunContext, zip: ZipContents, item: PlannedZipEntry): Promise<void> {
   if (item.kind === "directory") {
     await fs.mkdir(item.target.full, { recursive: true });
   } else if (item.kind === "symlink") {
     await fs.mkdir(path.dirname(item.target.full), { recursive: true });
-    await fs.symlink(item.linkname as string, item.target.full);
+    await fs.symlink(String(item.linkname), item.target.full);
   } else {
-    const data: Buffer<ArrayBufferLike> = await collect(await openEntry(zip.file, item.entry));
+    const data: Buffer = await collect(await openEntry(zip.file, item.entry));
     await fs.mkdir(path.dirname(item.target.full), { recursive: true });
     const mode: number = safeMode(item.mode);
     await writeOutput(
@@ -421,6 +511,11 @@ async function writePlannedEntry(ctx: RunContext, zip: ZipContents, item: Planne
   }
 }
 
+/**
+ * @param {RunContext} ctx
+ * @param {PlannedZipEntry[]} planned
+ * @returns {Promise<void>}
+ */
 async function chmodDirectories(ctx: RunContext, planned: PlannedZipEntry[]): Promise<void> {
   const directories: PlannedZipEntry[] = finalDirectoryPlans(planned);
   for (const item of directories) {
@@ -429,6 +524,14 @@ async function chmodDirectories(ctx: RunContext, planned: PlannedZipEntry[]): Pr
   }
 }
 
+/**
+ * @param {string} full
+ * @param {string} name
+ * @param {Member[]} members
+ * @param {number} concurrency
+ * @param {AbortSignal} signal
+ * @returns {Promise<void>}
+ */
 async function collectMembers(
   full: string,
   name: string,
@@ -458,6 +561,10 @@ interface ZipContents {
   entries: yauzl.Entry[];
 }
 
+/**
+ * @param {Buffer} buffer
+ * @returns {Promise<ZipContents>}
+ */
 async function openZip(buffer: Buffer): Promise<ZipContents> {
   return new Promise((resolve: (value: ZipContents | PromiseLike<ZipContents>) => void, reject: (reason?: unknown) => void) : void => {
     yauzl.fromBuffer(
@@ -473,16 +580,21 @@ async function openZip(buffer: Buffer): Promise<ZipContents> {
         entries.push(entry);
         file.readEntry();
       });
-      file.on("end", () : void => resolve({ file, entries }));
-      file.on("error", (zipError: Error) : void => reject(fromErrno(zipError)));
+      file.on("end", () : void => { resolve({ file, entries }); });
+      file.on("error", (zipError: Error) : void => { reject(fromErrno(zipError)); });
       file.readEntry();
     },
     );
   });
 }
 
+/**
+ * @param {yauzl.ZipFile} file
+ * @param {yauzl.Entry} entry
+ * @returns {Promise<AsyncIterable<Buffer>>}
+ */
 async function openEntry(file: yauzl.ZipFile, entry: yauzl.Entry): Promise<AsyncIterable<Buffer>> {
-  return new Promise((resolve: (value: AsyncIterable<Buffer<ArrayBufferLike>> | PromiseLike<AsyncIterable<Buffer<ArrayBufferLike>>>) => void, reject: (reason?: unknown) => void) : void => {
+  return new Promise((resolve: (value: AsyncIterable<Buffer> | PromiseLike<AsyncIterable<Buffer>>) => void, reject: (reason?: unknown) => void) : void => {
     file.openReadStream(entry, (error: Error | null, stream: Readable) : void => {
       if (error !== null) {
         reject(fromErrno(error));
@@ -493,6 +605,10 @@ async function openEntry(file: yauzl.ZipFile, entry: yauzl.Entry): Promise<Async
   });
 }
 
+/**
+ * @param {string} name
+ * @returns {string | undefined}
+ */
 function safeName(name: string): string | undefined {
   if (name.includes("\0") || path.isAbsolute(name)) throw new FsError(`Blocked archive path: ${name}`, "archive");
   const parts: string[] = name.split("/").filter((part: string) : boolean => part.length > 0);
@@ -500,6 +616,10 @@ function safeName(name: string): string | undefined {
   return parts.length === 0 ? undefined : parts.join(path.sep);
 }
 
+/**
+ * @param {string} target
+ * @returns {Promise<boolean>}
+ */
 async function exists(target: string): Promise<boolean> {
   try {
     await fs.lstat(target);

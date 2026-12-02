@@ -41,7 +41,7 @@ export const idTool: ToolSpec<Input> = {
     const groups: { gid: number; name: string; }[] = await groupsFor(user, gid);
 
     if (input.only !== undefined) {
-      return await onlyResult(
+      return onlyResult(
         input.only,
         uid,
         gid,
@@ -61,7 +61,7 @@ interface IdState {
   uid: number;
   gid: number;
   user: string;
-  groups: Array<{ gid: number; name: string }>;
+  groups: { gid: number; name: string }[];
 }
 
 /**
@@ -71,16 +71,16 @@ interface IdState {
  * @param {number} uid - User id.
  * @param {number} gid - Group id.
  * @param {Array<{ gid: number; name: string }>} groups - Group memberships.
- * @returns {Promise<ToolResult>} Command result.
+ * @returns {ToolResult} Command result.
  */
-async function onlyResult(
+function onlyResult(
   only: "user" | "group" | "groups",
   uid: number,
   gid: number,
-  groups: Array<{ gid: number; name: string }>,
-): Promise<ToolResult> {
-  if (only === "user") return textResult(`${uid}\n`, { uid });
-  if (only === "group") return textResult(`${gid}\n`, { gid });
+  groups: { gid: number; name: string }[],
+): ToolResult {
+  if (only === "user") return textResult(`${String(uid)}\n`, { uid });
+  if (only === "group") return textResult(`${String(gid)}\n`, { gid });
   return textResult(`${groups.map((entry: { gid: number; name: string; }): number => entry.gid).join(" ")}\n`, { groups });
 }
 
@@ -92,9 +92,9 @@ async function onlyResult(
  */
 async function fullResult(state: IdState): Promise<ToolResult> {
   const group: string = await lookupGroup(state.gid);
-  const members: string = state.groups.map((entry: { gid: number; name: string; }): string => `${entry.gid}(${entry.name})`).join(",");
+  const members: string = state.groups.map((entry: { gid: number; name: string; }): string => `${String(entry.gid)}(${entry.name})`).join(",");
   return textResult(
-    `uid=${state.uid}(${state.user}) gid=${state.gid}(${group}) groups=${members}\n`,
+    `uid=${String(state.uid)}(${state.user}) gid=${String(state.gid)}(${group}) groups=${members}\n`,
     {
       uid: state.uid,
       gid: state.gid,
@@ -103,10 +103,15 @@ async function fullResult(state: IdState): Promise<ToolResult> {
   );
 }
 
+/**
+ * @param {string} user
+ * @param {number} primary
+ * @returns {Promise<{ gid: number; name: string }[]>}
+ */
 async function groupsFor(
   user: string,
   primary: number,
-): Promise<Array<{ gid: number; name: string }>> {
+): Promise<{ gid: number; name: string }[]> {
   const entries: Map<number, string> = new Map<number, string>();
   const text: string = await fs.readFile("/etc/group", "utf8").catch(() : string => "");
   const lines: string[] = text.split("\n");
@@ -114,8 +119,8 @@ async function groupsFor(
     const fields: string[] = line.split(":");
     if (fields.length < 4) continue;
     const gid: number = Number(fields[2]);
-    if (gid === primary || (fields[3] as string).split(",").includes(user)) {
-      entries.set(gid, fields[0] as string);
+    if (gid === primary || String(fields[3]).split(",").includes(user)) {
+      entries.set(gid, String(fields[0]));
     }
   }
   if (!entries.has(primary)) entries.set(primary, await lookupGroup(primary));

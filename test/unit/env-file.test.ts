@@ -20,12 +20,24 @@ afterEach(async () : Promise<void> => {
   for (const root of sourceRoot) await fs.rm(root, { recursive: true, force: true });
 });
 
+/**
+ * Creates a tracked temporary directory.
+ *
+ * @returns {Promise<string>}
+ */
 async function makeDir(): Promise<string> {
   const dir: string = await fs.mkdtemp(path.join(os.tmpdir(), "fs-env-file-"));
   roots.push(dir);
   return dir;
 }
 
+/**
+ * Builds an env-file source descriptor.
+ *
+ * @param {string} file
+ * @param {number} index
+ * @returns {EnvFileSource}
+ */
 function source(file: string, index: number): EnvFileSource {
   return { path: file, index };
 }
@@ -47,6 +59,12 @@ function fakeReader(data: Buffer, chunkSize: number = data.length): EnvFileReade
   };
 }
 
+/**
+ * Runs an action and returns the message of the error it throws.
+ *
+ * @param {() => unknown} action
+ * @returns {string}
+ */
 function messageOf(action: () => unknown): string {
   try {
     action();

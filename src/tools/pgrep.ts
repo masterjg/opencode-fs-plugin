@@ -46,7 +46,7 @@ export const pgrepTool: ToolSpec<Input> = {
       oldest: input.oldest === true,
     });
 
-    if (input.count === true) return textResult(`${matches.length}\n`, { matched: matches.length });
+    if (input.count === true) return textResult(`${String(matches.length)}\n`, { matched: matches.length });
 
     const delimiter: string = input.delimiter ?? "\n";
     return textResult(

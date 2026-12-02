@@ -42,6 +42,11 @@ afterEach(async () : Promise<void> => {
   else process.env.XDG_DATA_HOME = originalDataHome;
 });
 
+/**
+ * Creates an empty sandbox.
+ *
+ * @returns {Promise<{ root: string; sb: Sandbox }>}
+ */
 async function setup(): Promise<{ root: string; sb: Sandbox }> {
   const root: string = await makeRoot();
   roots.push(root);
@@ -557,13 +562,13 @@ describe("text option coverage", () : void => {
 
   it("pipe covers input, sink and append", async () : Promise<void> => {
     const { root, sb }: { root: string; sb: Sandbox; } = await setup();
-    const input: RunSpecResult<{ input?: string; output?: string; append?: boolean; stages: { args?: { [x: string]: unknown; }; tool: string; }[]; }> = await runSpec(
+    const input: RunSpecResult<{ input?: string; output?: string; append?: boolean; stages: { args?: Record<string, unknown>; tool: string; }[]; }> = await runSpec(
       pipeTool,
       { input: "b\na\n", stages: [{ tool: "sort" }] },
       sb,
     );
     expect(input.result.stdout.toString()).toBe("a\nb\n");
-    const sink: RunSpecResult<{ input?: string; output?: string; append?: boolean; stages: { args?: { [x: string]: unknown; }; tool: string; }[]; }> = await runSpec(
+    const sink: RunSpecResult<{ input?: string; output?: string; append?: boolean; stages: { args?: Record<string, unknown>; tool: string; }[]; }> = await runSpec(
       pipeTool,
       { input: "abc", stages: [{ tool: "hash", args: { algorithm: "sha256" } }] },
       sb,
@@ -1139,7 +1144,7 @@ describe("filesystem option coverage", () : void => {
       trTool,
       { set1: "\\r", set2: "X" },
       sb,
-      { stdin: new (class { async *[Symbol.asyncIterator](): AsyncGenerator<Buffer<ArrayBuffer>, void, unknown> { yield Buffer.from("a\r"); } })() },
+      { stdin: bufferStream("a\r") },
     );
     expect(carriage.result.stdout.toString()).toContain("X");
     await runSpec(

@@ -6,7 +6,7 @@ import type { WalkEntry, WalkOptions } from "../fsutil.js";
 import { mapLimit } from "../parallel.js";
 
 /** Reads a directory's entries for a walk. */
-type DirReader = () => Promise<Dirent<string>[]>;
+type DirReader = () => Promise<Dirent[]>;
 
 /** Stats one walk entry, following a symlink when asked. */
 type StatReader = (full: string, follow: boolean) => Promise<Stats>;
@@ -25,30 +25,30 @@ export function assertNotAborted(signal: AbortSignal | undefined): void {
  *
  * @param {DirReader} read
  * @param {WalkOptions} options
- * @returns {Promise<Dirent<string>[]>}
+ * @returns {Promise<Dirent[]>}
  */
-async function readVisibleEntries(read: DirReader, options: WalkOptions): Promise<Dirent<string>[]> {
-  let entries: Dirent<string>[];
+async function readVisibleEntries(read: DirReader, options: WalkOptions): Promise<Dirent[]> {
+  let entries: Dirent[];
   try {
     entries = await read();
   } catch (error: unknown) {
     throw fromErrno(error, "access");
   }
-  return options.includeHidden ? entries : entries.filter((dirent: Dirent<string>) : boolean => !dirent.name.startsWith("."));
+  return options.includeHidden ? entries : entries.filter((dirent: Dirent) : boolean => !dirent.name.startsWith("."));
 }
 
 /**
  * Stats one directory entry, dropping it when it disappeared.
  *
  * @param {string} current
- * @param {Dirent<string>} dirent
+ * @param {Dirent} dirent
  * @param {WalkOptions} options
  * @param {StatReader} stat
  * @returns {Promise<WalkEntry | undefined>}
  */
 async function statEntry(
   current: string,
-  dirent: Dirent<string>,
+  dirent: Dirent,
   options: WalkOptions,
   stat: StatReader,
 ): Promise<WalkEntry | undefined> {
@@ -112,15 +112,20 @@ export async function* walkAt(
   options: WalkOptions,
 ): AsyncGenerator<WalkEntry> {
   assertNotAborted(options.signal);
-  const visible: Dirent<string>[] = await readVisibleEntries(
-    () : Promise<Dirent<string>[]> => fs.readdir(current, { withFileTypes: true }),
+  const visible: Dirent[] = await readVisibleEntries(
+    () : Promise<Dirent[]> => fs.readdir(current, { withFileTypes: true }),
     options,
   );
+  /**
+   * @param {string} full
+   * @param {boolean} follow
+   * @returns {Promise<Stats>}
+   */
   const stat: StatReader = (full: string, follow: boolean): Promise<Stats> => (follow ? fs.stat(full) : fs.lstat(full));
   const resolved: (WalkEntry | undefined)[] = await mapLimit(
     visible,
     Math.max(1, options.concurrency ?? 1),
-    (dirent: Dirent<string>): Promise<WalkEntry | undefined> => statEntry(
+    (dirent: Dirent): Promise<WalkEntry | undefined> => statEntry(
       current,
       dirent,
       options,
@@ -176,13 +181,18 @@ export async function walkDir(
   gate: <T>(fn: () => Promise<T>) => Promise<T>,
 ): Promise<WalkEntry[]> {
   assertNotAborted(options.signal);
-  const visible: Dirent<string>[] = await readVisibleEntries(
-    () : Promise<Dirent<string>[]> => gate(() : Promise<Dirent<string>[]> => fs.readdir(current, { withFileTypes: true })),
+  const visible: Dirent[] = await readVisibleEntries(
+    () : Promise<Dirent[]> => gate(() : Promise<Dirent[]> => fs.readdir(current, { withFileTypes: true })),
     options,
   );
+  /**
+   * @param {string} full
+   * @param {boolean} follow
+   * @returns {Promise<Stats>}
+   */
   const stat: StatReader = (full: string, follow: boolean): Promise<Stats> => gate(() : Promise<Stats> => (follow ? fs.stat(full) : fs.lstat(full)));
   const resolved: (WalkEntry | undefined)[] = await Promise.all(
-    visible.map((dirent: Dirent<string>): Promise<WalkEntry | undefined> => statEntry(
+    visible.map((dirent: Dirent): Promise<WalkEntry | undefined> => statEntry(
       current,
       dirent,
       options,

@@ -1,6 +1,7 @@
 import { Type, type Static } from "@sinclair/typebox";
 import type { TLiteral } from "@sinclair/typebox";
 import type { TArray, TBoolean, TInteger, TObject, TOptional, TUnion } from "@sinclair/typebox";
+import assert from "node:assert/strict";
 import { fromErrno } from "../core/errors.js";
 import { SIGNALS } from "../core/procfs.js";
 import { textResult, type ToolSpec } from "../core/types.js";
@@ -36,7 +37,8 @@ export const killTool: ToolSpec<Input> = {
   async run(ctx: RunContext, input: { signal?: string; dryRun?: boolean; pids: number[]; }) : Promise<ToolResult> {
     await ctx.permission.assertTrusted(input.pids.map(String));
     const name: string = input.signal ?? "TERM";
-    const signal: NodeJS.Signals = SIGNALS[name] as NodeJS.Signals;
+    const signal: NodeJS.Signals | undefined = SIGNALS[name];
+    assert(signal !== undefined);
     const signalled: number[] = [];
     for (const pid of input.pids) {
       if (input.dryRun === true) {
@@ -51,7 +53,7 @@ export const killTool: ToolSpec<Input> = {
       signalled.push(pid);
     }
     return textResult(
-      input.dryRun === true ? signalled.map((pid: number) : string => `would signal ${pid} (${name})`).join("\n") + "\n" : "",
+      input.dryRun === true ? signalled.map((pid: number) : string => `would signal ${String(pid)} (${name})`).join("\n") + "\n" : "",
       {
         signalled,
         signal: name,

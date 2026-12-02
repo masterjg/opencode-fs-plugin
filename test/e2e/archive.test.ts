@@ -20,6 +20,11 @@ afterEach(async () : Promise<void> => {
   else process.env.XDG_DATA_HOME = originalDataHome;
 });
 
+/**
+ * Creates an empty sandbox.
+ *
+ * @returns {Promise<{ root: string; sb: Sandbox }>}
+ */
 async function setup(): Promise<{ root: string; sb: Sandbox }> {
   const root: string = await makeRoot();
   roots.push(root);

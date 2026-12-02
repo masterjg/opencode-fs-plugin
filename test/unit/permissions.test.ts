@@ -48,7 +48,7 @@ describe("PermissionGate", () : void => {
     roots.push(outside.dir);
     await fs.mkdir(path.join(outside.dir, ".git"));
     const sb: Sandbox = await Sandbox.create(root);
-    const requests: Array<Record<string, unknown>> = [];
+    const requests: Record<string, unknown>[] = [];
     const gate: PermissionGate = new PermissionGate(
       {
         sessionID: "s",

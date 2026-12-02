@@ -160,6 +160,14 @@ async function removeDirectory(
   return true;
 }
 
+/**
+ * @param {Parameters<ToolSpec<Input>["run"]>[0]} ctx
+ * @param {string} start
+ * @param {string[]} removed
+ * @param {string[]} warnings
+ * @param {boolean} verbose
+ * @returns {Promise<void>}
+ */
 async function removeParents(
   ctx: Parameters<ToolSpec<Input>["run"]>[0],
   start: string,
@@ -190,6 +198,10 @@ async function removeParents(
   }
 }
 
+/**
+ * @param {unknown} error
+ * @returns {boolean}
+ */
 function isNonEmpty(error: unknown): boolean {
   const code: string | undefined = (error as NodeJS.ErrnoException | undefined)?.code;
   return code === "ENOTEMPTY" || code === "ENOTDIR" || code === "EEXIST";

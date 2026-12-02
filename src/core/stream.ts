@@ -41,6 +41,27 @@ export async function* inputStream(
 }
 
 /**
+ * Wraps one buffer as a single-chunk async iterable.
+ *
+ * @param {Buffer} data
+ * @returns {AsyncIterable<Buffer>}
+ */
+export function singleChunk(data: Buffer): AsyncIterable<Buffer> {
+  return {
+    [Symbol.asyncIterator]: (): AsyncIterator<Buffer> => {
+      let sent: boolean = false;
+      return {
+        next: (): Promise<IteratorResult<Buffer>> => {
+          if (sent) return Promise.resolve({ done: true, value: undefined });
+          sent = true;
+          return Promise.resolve({ done: false, value: data });
+        },
+      };
+    },
+  };
+}
+
+/**
  * Collects an async iterable into one buffer.
  *
  * @param {AsyncIterable<Buffer>} stream
@@ -94,7 +115,7 @@ export async function* lines(
  * @param {boolean} [append]
  * @returns {Promise<void>}
  */
-export async function writeAll(path: string, data: AsyncIterable<Buffer> | Buffer, append: boolean = false): Promise<void> {
+export async function writeAll(path: string, data: AsyncIterable<Buffer> | Buffer, append?: boolean): Promise<void> {
   let handle: Awaited<ReturnType<typeof fs.open>> | undefined;
   try {
     handle = await fs.open(path, append ? "a" : "w");

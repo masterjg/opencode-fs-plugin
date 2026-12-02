@@ -43,12 +43,21 @@ export const dfTool: ToolSpec<Input> = {
   },
 };
 
+/**
+ * @param {Input} input
+ * @returns {string}
+ */
 function headerRow(input: Input): string {
   const typeHeader: "" | "Type " = input.printType === true ? "Type " : "";
   if (input.inodes === true) return `${typeHeader}Filesystem Inodes IUsed IFree IUse% Mounted on`;
   return `${typeHeader}Filesystem Size Used Avail Use% Mounted on`;
 }
 
+/**
+ * @param {RunContext} ctx
+ * @param {string} requested
+ * @returns {Promise<StatsFs>}
+ */
 async function statfsFor(ctx: RunContext, requested: string): Promise<StatsFs> {
   const target: ResolvedTarget = await ctx.sandbox.resolveExisting(requested, { allowRoot: true });
   await ctx.permission.assert([{ target, boundary: target.full }]);
@@ -59,8 +68,14 @@ async function statfsFor(ctx: RunContext, requested: string): Promise<StatsFs> {
   }
 }
 
+/**
+ * @param {string} requested
+ * @param {StatsFs} stats
+ * @param {Input} input
+ * @returns {string}
+ */
 function formatRow(requested: string, stats: StatsFs, input: Input): string {
-  const type: string = input.printType === true ? `${Number(stats.type).toString(16)} ` : "";
+  const type: string = input.printType === true ? `${stats.type.toString(16)} ` : "";
   if (input.inodes === true) return inodeRow(
     requested,
     stats,
@@ -74,21 +89,39 @@ function formatRow(requested: string, stats: StatsFs, input: Input): string {
   );
 }
 
+/**
+ * @param {string} requested
+ * @param {StatsFs} stats
+ * @param {string} type
+ * @returns {string}
+ */
 function inodeRow(requested: string, stats: StatsFs, type: string): string {
   const used: number = stats.files - stats.ffree;
   const percent: number = stats.files === 0 ? 0 : Math.ceil((used / stats.files) * 100);
-  return `${type}${requested} ${stats.files} ${used} ${stats.ffree} ${percent}% ${requested}`;
+  return `${type}${requested} ${String(stats.files)} ${String(used)} ${String(stats.ffree)} ${String(percent)}% ${requested}`;
 }
 
+/**
+ * @param {string} requested
+ * @param {StatsFs} stats
+ * @param {string} type
+ * @param {boolean} human
+ * @returns {string}
+ */
 function spaceRow(requested: string, stats: StatsFs, type: string, human: boolean): string {
   const total: number = stats.blocks * stats.bsize;
   const free: number = stats.bfree * stats.bsize;
   const available: number = stats.bavail * stats.bsize;
   const used: number = total - free;
   const percent: number = total === 0 ? 0 : Math.ceil((used / total) * 100);
-  return `${type}${requested} ${size(total, human)} ${size(used, human)} ${size(available, human)} ${percent}% ${requested}`;
+  return `${type}${requested} ${size(total, human)} ${size(used, human)} ${size(available, human)} ${String(percent)}% ${requested}`;
 }
 
+/**
+ * @param {number} bytes
+ * @param {boolean} human
+ * @returns {string}
+ */
 function size(bytes: number, human: boolean): string {
   if (human) return humanSize(bytes);
   return String(Math.ceil(bytes / 1024));

@@ -1,6 +1,7 @@
 import { Type, type Static } from "@sinclair/typebox";
 import type { TArray, TBoolean, TObject, TOptional, TString } from "@sinclair/typebox";
 import { FsError } from "../core/errors.js";
+import { codePoints } from "../core/format.js";
 import { inputStream, lines } from "../core/stream.js";
 import { textResult, type ToolSpec } from "../core/types.js";
 import type { IO, RunContext, ToolResult } from "../core/types.js";
@@ -72,6 +73,11 @@ function selectMode(input: Input): { mode: CutMode; spec: string } {
   throw new FsError("cut requires fields, characters, or bytes.", "invalid");
 }
 
+/**
+ * @param {RunContext} ctx
+ * @param {string[]} paths
+ * @returns {Promise<CutTarget[]>}
+ */
 async function resolveTargets(ctx: RunContext, paths: string[]): Promise<CutTarget[]> {
   const targets: CutTarget[] = [];
   for (const requested of paths) {
@@ -85,16 +91,28 @@ async function resolveTargets(ctx: RunContext, paths: string[]): Promise<CutTarg
   return targets;
 }
 
+/**
+ * @param {RunContext} ctx
+ * @param {CutTarget[]} targets
+ * @returns {Promise<void>}
+ */
 async function assertCutTargets(ctx: RunContext, targets: CutTarget[]): Promise<void> {
   if (targets.length === 0) return;
   await ctx.permission.assert(targets.map(({ target }: CutTarget) : { target: ResolvedTarget; boundary: string; } => ({ target, boundary: target.full })));
 }
 
+/**
+ * @param {string} text
+ * @param {CutMode} mode
+ * @param {Input} input
+ * @param {{ start: number; end: number }[]} ranges
+ * @returns {string}
+ */
 function cutLine(
   text: string,
   mode: CutMode,
   input: Input,
-  ranges: Array<{ start: number; end: number }>,
+  ranges: { start: number; end: number }[],
 ): string {
   if (mode === "fields") return cutFieldLine(
     text,
@@ -108,10 +126,16 @@ function cutLine(
   ).join("");
 }
 
+/**
+ * @param {string} text
+ * @param {Input} input
+ * @param {{ start: number; end: number }[]} ranges
+ * @returns {string}
+ */
 function cutFieldLine(
   text: string,
   input: Input,
-  ranges: Array<{ start: number; end: number }>,
+  ranges: { start: number; end: number }[],
 ): string {
   const delimiter: string = input.delimiter ?? "\t";
   if (input.onlyDelimited === true && !text.includes(delimiter)) return text;
@@ -123,8 +147,13 @@ function cutFieldLine(
   ).join(input.outputDelimiter ?? delimiter);
 }
 
+/**
+ * @param {string} text
+ * @param {CutMode} mode
+ * @returns {string[]}
+ */
 function unitsOf(text: string, mode: CutMode): string[] {
-  return mode === "chars" ? [...text] : [...Buffer.from(text, "utf8")].map((byte: number) : string => String.fromCharCode(byte));
+  return mode === "chars" ? codePoints(text) : [...Buffer.from(text, "utf8")].map((byte: number) : string => String.fromCharCode(byte));
 }
 
 /**
@@ -133,8 +162,8 @@ function unitsOf(text: string, mode: CutMode): string[] {
  * @param {string} value
  * @returns {Array<{ start: number; end: number }>}
  */
-function parseRanges(value: string): Array<{ start: number; end: number }> {
-  const ranges: Array<{ start: number; end: number }> = [];
+function parseRanges(value: string): { start: number; end: number }[] {
+  const ranges: { start: number; end: number }[] = [];
   const parts: string[] = value.split(",");
   for (const part of parts) {
     if (part.length === 0) continue;
@@ -149,13 +178,24 @@ function parseRanges(value: string): Array<{ start: number; end: number }> {
   return ranges;
 }
 
+/**
+ * @param {number} start
+ * @param {string | undefined} endText
+ * @returns {number}
+ */
 function rangeEnd(start: number, endText: string | undefined): number {
   if (endText === undefined) return start;
   if (endText === "") return Number.POSITIVE_INFINITY;
   return Number(endText);
 }
 
-function select<T>(items: T[], ranges: Array<{ start: number; end: number }>, complement: boolean): T[] {
+/**
+ * @param {T[]} items
+ * @param {{ start: number; end: number }[]} ranges
+ * @param {boolean} complement
+ * @returns {T[]}
+ */
+function select<T>(items: T[], ranges: { start: number; end: number }[], complement: boolean): T[] {
   const output: T[] = [];
   for (let index: number = 0; index < items.length; index++) {
     const position: number = index + 1;

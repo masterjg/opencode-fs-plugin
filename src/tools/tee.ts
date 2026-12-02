@@ -1,5 +1,7 @@
 import { Type, type Static } from "@sinclair/typebox";
 import type { TArray, TBoolean, TObject, TOptional, TString } from "@sinclair/typebox";
+import assert from "node:assert/strict";
+
 import { pathsFrom } from "../core/aliases.js";
 import { FsError } from "../core/errors.js";
 import { outputBoundary, resolveOutputTarget, writeOutput } from "../core/safe-output.js";
@@ -33,12 +35,12 @@ export const teeTool: ToolSpec<Input> = {
   schema: Schema,
   pipeable: "filter",
   mutates: true,
-  async run(ctx: RunContext, input: { content?: string; paths?: string[]; path?: string; append?: boolean; }, io: IO) : Promise<{ stdout: Buffer<ArrayBufferLike>; exitCode: 0; metadata: { files: string[]; append: boolean; }; }> {
+  async run(ctx: RunContext, input: { content?: string; paths?: string[]; path?: string; append?: boolean; }, io: IO) : Promise<{ stdout: Buffer; exitCode: 0; metadata: { files: string[]; append: boolean; }; }> {
     const paths: string[] = pathsFrom(input) ?? [];
     if (paths.length === 0 && input.content === undefined && io.stdin === undefined) {
       throw new FsError("tee needs files, content, or stdin.", "invalid");
     }
-    const data: Buffer<ArrayBufferLike> = await teeData(input, io);
+    const data: Buffer = await teeData(input, io);
     const targets: Target[] = await resolveTargets(ctx, paths);
     await writeTargets(
       ctx,
@@ -54,12 +56,23 @@ export const teeTool: ToolSpec<Input> = {
   },
 };
 
-async function teeData(input: Input, io: IO): Promise<Buffer<ArrayBufferLike>> {
-  return input.content !== undefined
-    ? Buffer.from(input.content, "utf8")
-    : await collect(io.stdin as AsyncIterable<Buffer>);
+/**
+ * @param {Input} input
+ * @param {IO} io
+ * @returns {Promise<Buffer>}
+ */
+async function teeData(input: Input, io: IO): Promise<Buffer> {
+  if (input.content !== undefined) return Buffer.from(input.content, "utf8");
+  const stdin: AsyncIterable<Buffer> | undefined = io.stdin;
+  assert(stdin !== undefined);
+  return await collect(stdin);
 }
 
+/**
+ * @param {RunContext} ctx
+ * @param {string[]} paths
+ * @returns {Promise<Target[]>}
+ */
 async function resolveTargets(ctx: RunContext, paths: string[]): Promise<Target[]> {
   const targets: Target[] = [];
   for (const requested of paths) {
@@ -72,10 +85,17 @@ async function resolveTargets(ctx: RunContext, paths: string[]): Promise<Target[
   return targets;
 }
 
+/**
+ * @param {RunContext} ctx
+ * @param {Target[]} targets
+ * @param {Buffer} data
+ * @param {boolean} append
+ * @returns {Promise<void>}
+ */
 async function writeTargets(
   ctx: RunContext,
   targets: Target[],
-  data: Buffer<ArrayBufferLike>,
+  data: Buffer,
   append: boolean,
 ): Promise<void> {
   for (const target of targets) {

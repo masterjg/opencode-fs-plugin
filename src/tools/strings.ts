@@ -30,7 +30,7 @@ export const stringsTool: ToolSpec<Input> = {
   pipeable: "source",
   mutates: false,
   async run(ctx: RunContext, input: { minLength?: number; paths?: string[]; }, io: IO) : Promise<ToolResult> {
-    const targets: Array<{ requested: string; full: string; target: ResolvedTarget }> = [];
+    const targets: { requested: string; full: string; target: ResolvedTarget }[] = [];
     const requestedPaths: string[] = input.paths ?? [];
     for (const requested of requestedPaths) {
       const target: ResolvedTarget = await ctx.sandbox.resolveFollow(requested);
@@ -46,7 +46,7 @@ export const stringsTool: ToolSpec<Input> = {
     const minLength: number = input.minLength ?? 4;
 
     if (targets.length === 0) {
-      const data: Buffer<ArrayBufferLike> = await collect(inputStream([], io.stdin));
+      const data: Buffer = await collect(inputStream([], io.stdin));
       return textResult(extract(data, minLength), { files: 0 });
     }
 
@@ -62,8 +62,13 @@ export const stringsTool: ToolSpec<Input> = {
   },
 };
 
+/**
+ * @param {Buffer} data
+ * @param {number} minLength
+ * @returns {string}
+ */
 function extract(data: Buffer, minLength: number): string {
   const text: string = data.toString("latin1");
-  const matches: [] | RegExpMatchArray = text.match(new RegExp(`[\\x20-\\x7e]{${minLength},}`, "g")) ?? [];
+  const matches: [] | RegExpMatchArray = text.match(new RegExp(`[\\x20-\\x7e]{${String(minLength)},}`, "g")) ?? [];
   return matches.length === 0 ? "" : `${matches.join("\n")}\n`;
 }

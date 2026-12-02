@@ -65,13 +65,19 @@ export async function readEnvFileBytes(
     total += bytesRead;
   }
   if (total > maxBytes) {
-    throw new FsError(`${label}: env file exceeds ${maxBytes} bytes.`, "invalid");
+    throw new FsError(`${label}: env file exceeds ${String(maxBytes)} bytes.`, "invalid");
   }
   return buffer.subarray(0, total);
 }
 
+/**
+ * @param {string} label
+ * @param {number} line
+ * @param {string} detail
+ * @returns {FsError}
+ */
 function invalidLine(label: string, line: number, detail: string): FsError {
-  return new FsError(`${label}: line ${line}: ${detail}`, "invalid");
+  return new FsError(`${label}: line ${String(line)}: ${detail}`, "invalid");
 }
 
 /** A quoted value may be followed only by whitespace and an optional comment.
@@ -91,6 +97,12 @@ function assertTrailing(label: string, line: number, tail: string): void {
   }
 }
 
+/**
+ * @param {string} label
+ * @param {number} line
+ * @param {string} raw
+ * @returns {string}
+ */
 function parseSingleQuoted(label: string, line: number, raw: string): string {
   const close: number = raw.indexOf("'", 1);
   if (close < 0) throw invalidLine(
@@ -106,10 +118,16 @@ function parseSingleQuoted(label: string, line: number, raw: string): string {
   return raw.slice(1, close);
 }
 
+/**
+ * @param {string} label
+ * @param {number} line
+ * @param {string} raw
+ * @returns {string}
+ */
 function parseDoubleQuoted(label: string, line: number, raw: string): string {
   let value: string = "";
   for (let index: number = 1; index < raw.length; index++) {
-    const char: string = raw[index] as string;
+    const char: string = raw.charAt(index);
     if (char === '"') {
       assertTrailing(
         label,
@@ -153,7 +171,7 @@ function parseUnquoted(raw: string): string {
   let end: number = raw.length;
   for (let index: number = 0; index < raw.length; index++) {
     if (raw[index] !== "#") continue;
-    if (index === 0 || /\s/.test(raw[index - 1] as string)) {
+    if (index === 0 || /\s/.test(raw.charAt(index - 1))) {
       end = index;
       break;
     }
@@ -161,6 +179,12 @@ function parseUnquoted(raw: string): string {
   return raw.slice(0, end).trimEnd();
 }
 
+/**
+ * @param {string} label
+ * @param {number} line
+ * @param {string} raw
+ * @returns {string}
+ */
 function parseValue(label: string, line: number, raw: string): string {
   if (raw.startsWith("'")) return parseSingleQuoted(
     label,
@@ -186,7 +210,7 @@ function parseValue(label: string, line: number, raw: string): string {
 function stripExport(body: string, label: string, line: number): string {
   // Accept the common `export KEY=VALUE` form; it is still plain text, not a
   // shell command.
-  if (!body.startsWith("export") || (body.length !== 6 && !/\s/.test(body[6] as string))) {
+  if (!body.startsWith("export") || (body.length !== 6 && !/\s/.test(body.charAt(6)))) {
     return body;
   }
   const rest: string = body.slice(6).trimStart();
@@ -287,11 +311,11 @@ async function readEnvText(handle: FileHandle, label: string): Promise<string> {
   }
   if (stats.size > MAX_ENV_FILE_BYTES) {
     throw new FsError(
-      `${label}: env file exceeds ${MAX_ENV_FILE_BYTES} bytes.`,
+      `${label}: env file exceeds ${String(MAX_ENV_FILE_BYTES)} bytes.`,
       "invalid",
     );
   }
-  const data: Buffer<ArrayBufferLike> = await readEnvFileBytes(
+  const data: Buffer = await readEnvFileBytes(
     handle,
     MAX_ENV_FILE_BYTES,
     label,
@@ -379,7 +403,7 @@ export async function loadEnvFiles(
     files,
     concurrency,
     async (source: EnvFileSource): Promise<EnvFileResult> => {
-      const label: string = `commandEnvFiles[${source.index}] ("${source.path}")`;
+      const label: string = `commandEnvFiles[${String(source.index)}] ("${source.path}")`;
       try {
         return { ok: true, entries: await loadEnvFile(source.path, label) };
       } catch (error: unknown) {
@@ -395,7 +419,7 @@ export async function loadEnvFiles(
   const merged: Map<string, string> = new Map<string, string>();
   for (const result of results) {
     if (!result.ok) throw result.error;
-    const resultEntries: Array<[string, string]> = Object.entries(result.entries);
+    const resultEntries: [string, string][] = Object.entries(result.entries);
     for (const [name, value] of resultEntries) merged.set(name, value);
   }
   return Object.fromEntries(merged);

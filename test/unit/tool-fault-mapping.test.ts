@@ -212,6 +212,11 @@ afterEach(async () : Promise<void> => {
   for (const root of sourceRoot) await fs.rm(root, { recursive: true, force: true });
 });
 
+/**
+ * Creates an empty sandbox.
+ *
+ * @returns {Promise<{ root: string; sb: Sandbox }>}
+ */
 async function setup(): Promise<{ root: string; sb: Sandbox }> {
   const root: string = await makeRoot("fs-tool-fault-");
   roots.push(root);
@@ -1358,7 +1363,7 @@ describe("tool branch coverage", () : void => {
       sb,
     );
     expect(result.result.stdout.toString()).toBe("x");
-    const stages: Array<{ bytesIn: number }> | undefined = result.result.metadata?.stages as Array<{ bytesIn: number }> | undefined;
+    const stages: { bytesIn: number }[] | undefined = result.result.metadata?.stages as { bytesIn: number }[] | undefined;
     expect(stages?.[0]?.bytesIn).toBe(0);
   });
 
@@ -1372,7 +1377,7 @@ describe("tool branch coverage", () : void => {
         { stages: [{ tool: "tee", args: { content: "x" } }] },
         sb,
       );
-      const stages: Array<{ exitCode: number }> | undefined = result.result.metadata?.stages as Array<{ exitCode: number }> | undefined;
+      const stages: { exitCode: number }[] | undefined = result.result.metadata?.stages as { exitCode: number }[] | undefined;
       expect(stages?.[0]?.exitCode).toBe(0);
     } finally {
       teeTool.run = original;
@@ -1883,7 +1888,9 @@ describe("s-z tool fault coverage", () : void => {
         bytesRead: 0,
         buffer: Buffer.alloc(0),
       }),
-      close: async () : Promise<void> => {},
+      close: async () : Promise<void> => {
+        return;
+      },
     };
     faults.push({
       op: "stat",

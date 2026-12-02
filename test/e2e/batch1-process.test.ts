@@ -23,12 +23,22 @@ afterEach(async () : Promise<void> => {
   for (const root of sourceRoot) await fs.rm(root, { recursive: true, force: true });
 });
 
+/**
+ * Creates an empty sandbox.
+ *
+ * @returns {Promise<{ root: string; sb: Sandbox; }>}
+ */
 async function setup(): Promise<{ root: string; sb: Sandbox; }> {
   const root: string = await makeRoot("fs-batch1-process-");
   roots.push(root);
   return { root, sb: await Sandbox.create(root) };
 }
 
+/**
+ * Starts a long-lived child process that the test can inspect.
+ *
+ * @returns {ChildProcess}
+ */
 function sleeper(): ChildProcess {
   const child: ChildProcess = spawn(
     "sleep",
@@ -55,7 +65,7 @@ describe("ps", () : void => {
       { pids: [process.pid], format: "json" },
       sb,
     );
-    const rows: Record<string, unknown>[] = JSON.parse(json.result.stdout.toString()) as Array<Record<string, unknown>>;
+    const rows: Record<string, unknown>[] = JSON.parse(json.result.stdout.toString()) as Record<string, unknown>[];
     expect(rows[0]).toMatchObject({ pid: process.pid });
     expect(String(rows[0]?.command)).toContain("node");
   });

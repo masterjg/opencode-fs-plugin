@@ -151,6 +151,10 @@ export const findTool: ToolSpec<Input> = {
   },
 };
 
+/**
+ * @param {Input} input
+ * @param {MatchAction} action
+ */
 function assertActionCombination(input: Input, action: MatchAction): void {
   if (action !== "print" && (input.printf !== undefined || input.print0 === true)) {
     throw new FsError("find action delete/trash cannot be combined with printf or print0.", "invalid");
@@ -160,6 +164,11 @@ function assertActionCombination(input: Input, action: MatchAction): void {
   }
 }
 
+/**
+ * @param {string | undefined} pattern
+ * @param {picomatch.PicomatchOptions} options
+ * @returns {((value: string) => boolean) | undefined}
+ */
 function globFor(
   pattern: string | undefined,
   options: picomatch.PicomatchOptions,
@@ -167,6 +176,10 @@ function globFor(
   return pattern === undefined ? undefined : picomatch(pattern, options);
 }
 
+/**
+ * @param {Input} input
+ * @returns {Patterns}
+ */
 function buildPatterns(input: Input): Patterns {
   return {
     nameMatch: globFor(input.name, { dot: true }),
@@ -182,6 +195,12 @@ function buildPatterns(input: Input): Patterns {
   };
 }
 
+/**
+ * @param {RunContext} ctx
+ * @param {Input} input
+ * @param {Patterns} patterns
+ * @returns {Promise<void>}
+ */
 async function resolveReferences(ctx: RunContext, input: Input, patterns: Patterns): Promise<void> {
   if (input.newer !== undefined) {
     const reference: Stats | BigIntStats = await referenceStats(ctx, input.newer);
@@ -196,6 +215,13 @@ async function resolveReferences(ctx: RunContext, input: Input, patterns: Patter
   patterns.gid = input.gid ?? await resolveId(input.group, "group");
 }
 
+/**
+ * @param {RunContext} ctx
+ * @param {Input} input
+ * @param {Patterns} patterns
+ * @param {string} requested
+ * @returns {Promise<Match[]>}
+ */
 async function scanRoot(
   ctx: RunContext,
   input: Input,
@@ -240,6 +266,13 @@ async function scanRoot(
   );
 }
 
+/**
+ * @param {WalkEntry[]} walkEntries
+ * @param {string} root
+ * @param {Input} input
+ * @param {Patterns} patterns
+ * @returns {Promise<Match[]>}
+ */
 async function walkedMatches(
   walkEntries: WalkEntry[],
   root: string,
@@ -271,6 +304,10 @@ async function walkedMatches(
   return found;
 }
 
+/**
+ * @param {Match[]} found
+ * @returns {Match[]}
+ */
 function removalTargets(found: Match[]): Match[] {
   const targets: Match[] = found
     .filter((match: Match) : boolean => !(match.isRoot && match.stats.isDirectory()))
@@ -278,6 +315,13 @@ function removalTargets(found: Match[]): Match[] {
   return [...new Map(targets.map((match: Match) : [string, Match] => [match.full, match])).values()];
 }
 
+/**
+ * @param {RunContext} ctx
+ * @param {Match[]} found
+ * @param {MatchAction} action
+ * @param {Input} input
+ * @returns {Promise<ToolResult>}
+ */
 async function applyAction(
   ctx: RunContext,
   found: Match[],
@@ -321,6 +365,12 @@ async function applyAction(
   });
 }
 
+/**
+ * @param {Match[]} found
+ * @param {Input} input
+ * @param {Patterns} patterns
+ * @returns {Promise<string[]>}
+ */
 async function renderResults(found: Match[], input: Input, patterns: Patterns): Promise<string[]> {
   const results: string[] = [];
   for (const match of found) {
@@ -339,6 +389,11 @@ async function renderResults(found: Match[], input: Input, patterns: Patterns): 
   return results;
 }
 
+/**
+ * @param {string[]} results
+ * @param {Input} input
+ * @returns {ToolResult}
+ */
 function printResults(results: string[], input: Input): ToolResult {
   if (input.printf !== undefined) {
     return textResult(results.join(""), { found: results.length });
@@ -348,6 +403,11 @@ function printResults(results: string[], input: Input): ToolResult {
   return textResult(text, { found: results.length });
 }
 
+/**
+ * @param {Parameters<ToolSpec<Input>["run"]>[0]} ctx
+ * @param {string} reference
+ * @returns {Promise<Awaited<ReturnType<typeof fs.lstat>>>}
+ */
 async function referenceStats(
   ctx: Parameters<ToolSpec<Input>["run"]>[0],
   reference: string,
@@ -357,13 +417,18 @@ async function referenceStats(
   return ctx.sandbox.lstat(target.full, reference);
 }
 
+/**
+ * @param {Parameters<ToolSpec<Input>["run"]>[0]} ctx
+ * @param {string} expression
+ * @returns {Promise<NewerXY>}
+ */
 async function parseNewerXY(
   ctx: Parameters<ToolSpec<Input>["run"]>[0],
   expression: string,
 ): Promise<NewerXY> {
   const match: RegExpExecArray | null = /^([acmB])([acmB]):(.+)$/.exec(expression);
   if (match === null) throw new FsError("newerXY must look like mm:/path.", "invalid");
-  const reference: Stats | BigIntStats = await referenceStats(ctx, match[3] as string);
+  const reference: Stats | BigIntStats = await referenceStats(ctx, String(match[3]));
   return {
     x: match[1] as NewerXY["x"],
     y: match[2] as NewerXY["y"],
@@ -371,6 +436,11 @@ async function parseNewerXY(
   };
 }
 
+/**
+ * @param {string | undefined} value
+ * @param {"group" | "user"} kind
+ * @returns {Promise<number | null | undefined>}
+ */
 async function resolveId(value: string | undefined, kind: "user" | "group"): Promise<number | null | undefined> {
   if (value === undefined) return undefined;
   if (/^\d+$/.test(value)) return Number(value);
@@ -378,6 +448,9 @@ async function resolveId(value: string | undefined, kind: "user" | "group"): Pro
   return map.get(value) ?? null;
 }
 
+/**
+ * @returns {Promise<Map<string, number>>}
+ */
 async function loadUserMap(): Promise<Map<string, number>> {
   if (userMap !== undefined) return userMap;
   userMap = new Map();
@@ -385,11 +458,15 @@ async function loadUserMap(): Promise<Map<string, number>> {
   const lines: string[] = text.split("\n");
   for (const line of lines) {
     const fields: string[] = line.split(":");
-    if (fields.length > 2) userMap.set(fields[0] as string, Number(fields[2]));
+    const nameField: string | undefined = fields[0];
+    if (fields.length > 2 && nameField !== undefined) userMap.set(nameField, Number(fields[2]));
   }
   return userMap;
 }
 
+/**
+ * @returns {Promise<Map<string, number>>}
+ */
 async function loadGroupMap(): Promise<Map<string, number>> {
   if (groupMap !== undefined) return groupMap;
   groupMap = new Map();
@@ -397,7 +474,8 @@ async function loadGroupMap(): Promise<Map<string, number>> {
   const lines: string[] = text.split("\n");
   for (const line of lines) {
     const fields: string[] = line.split(":");
-    if (fields.length > 2) groupMap.set(fields[0] as string, Number(fields[2]));
+    const nameField: string | undefined = fields[0];
+    if (fields.length > 2 && nameField !== undefined) groupMap.set(nameField, Number(fields[2]));
   }
   return groupMap;
 }

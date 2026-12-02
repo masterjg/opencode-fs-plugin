@@ -69,6 +69,12 @@ export const duTool: ToolSpec<Input> = {
   },
 };
 
+/**
+ * @param {RunContext} ctx
+ * @param {Input} input
+ * @param {string} requested
+ * @returns {Promise<Measured>}
+ */
 async function measureRoot(ctx: RunContext, input: Input, requested: string): Promise<Measured> {
   const target: ResolvedTarget = await ctx.sandbox.resolveExisting(requested, { allowRoot: true });
   await ctx.permission.assert([{ target, boundary: target.full }]);
@@ -107,6 +113,13 @@ async function measureRoot(ctx: RunContext, input: Input, requested: string): Pr
   };
 }
 
+/**
+ * @param {RunContext} ctx
+ * @param {boolean} follow
+ * @param {string} full
+ * @param {string} requested
+ * @returns {Promise<Stats | BigIntStats>}
+ */
 async function rootStatsFor(
   ctx: RunContext,
   follow: boolean,
@@ -118,6 +131,14 @@ async function rootStatsFor(
     : await ctx.sandbox.lstat(full, requested);
 }
 
+/**
+ * @param {RunContext} ctx
+ * @param {Input} input
+ * @param {string} root
+ * @param {number} rootDev
+ * @param {Set<string>} seen
+ * @returns {Promise<WalkUsage>}
+ */
 async function walkUsage(
   ctx: RunContext,
   input: Input,
@@ -146,6 +167,14 @@ async function walkUsage(
   return { local, total };
 }
 
+/**
+ * @param {Input} input
+ * @param {string} requested
+ * @param {BigIntStats | Stats} rootStats
+ * @param {Row[]} local
+ * @param {number} total
+ * @returns {Row[]}
+ */
 function rootRows(
   input: Input,
   requested: string,
@@ -158,9 +187,14 @@ function rootRows(
   return [...local, { path: requested, bytes: total }];
 }
 
+/**
+ * @param {Awaited<ReturnType<typeof fs.lstat>>} stats
+ * @param {Set<string>} seen
+ * @returns {number}
+ */
 function usage(stats: Awaited<ReturnType<typeof fs.lstat>>, seen: Set<string>): number {
   if (!stats.isDirectory() && num(stats.nlink) > 1) {
-    const key: string = `${num(stats.dev)}:${num(stats.ino)}`;
+    const key: string = `${String(num(stats.dev))}:${String(num(stats.ino))}`;
     if (seen.has(key)) return 0;
     seen.add(key);
   }

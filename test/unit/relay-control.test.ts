@@ -23,6 +23,11 @@ interface Deferred<T> {
   reject(error: unknown): void;
 }
 
+/**
+ * Creates a promise with externally accessible settle functions.
+ *
+ * @returns {Deferred<T>}
+ */
 function deferred<T>(): Deferred<T> {
   let resolve!: (value: T) => void;
   let reject!: (error: unknown) => void;
@@ -43,6 +48,7 @@ interface FrameWaiter {
   timer: NodeJS.Timeout;
 }
 
+/** Test client for the relay control socket. */
 class Client {
   private buffer: Buffer<ArrayBuffer> = Buffer.alloc(0);
   private readonly frames: Buffer[] = [];
@@ -51,6 +57,11 @@ class Client {
   private readonly closePromise: Promise<void>;
   private resolveClose!: () => void;
 
+  /**
+   * Wraps a connected socket.
+   *
+   * @param {net.Socket} socket
+   */
   private constructor(readonly socket: net.Socket) {
     this.closePromise = new Promise<void>((resolve: (value: void | PromiseLike<void>) => void) : void => {
       this.resolveClose = resolve;
@@ -65,9 +76,17 @@ class Client {
         waiter.reject(new Error("control link closed"));
       }
     });
-    socket.on("error", () : void => {});
+    socket.on("error", () : void => {
+      return;
+    });
   }
 
+  /**
+   * Connects a client to a control socket.
+   *
+   * @param {string} socketPath
+   * @returns {Promise<Client>}
+   */
   static async connect(socketPath: string): Promise<Client> {
     const socket: net.Socket = net.createConnection(socketPath);
     const client: Client = new Client(socket);
@@ -75,18 +94,41 @@ class Client {
     return client;
   }
 
+  /**
+   * Counts buffered frames that no waiter consumed yet.
+   *
+   * @returns {number}
+   */
   get pendingFrames(): number {
     return this.frames.length;
   }
 
+  /**
+   * Writes raw bytes to the socket.
+   *
+   * @param {Buffer} frame
+   * @returns {void}
+   */
   send(frame: Buffer): void {
     this.socket.write(frame);
   }
 
+  /**
+   * Writes one length-prefixed frame payload.
+   *
+   * @param {Buffer} payload
+   * @returns {void}
+   */
   sendPayload(payload: Buffer): void {
     this.send(encodeFrame(payload));
   }
 
+  /**
+   * Waits for the next frame from the server.
+   *
+   * @param {number} [timeoutMs]
+   * @returns {Promise<Buffer>}
+   */
   async next(timeoutMs: number = 1000): Promise<Buffer> {
     const frame: Buffer<ArrayBufferLike> | undefined = this.frames.shift();
     if (frame !== undefined) return frame;
@@ -104,6 +146,12 @@ class Client {
     });
   }
 
+  /**
+   * Waits for the server to close the control link.
+   *
+   * @param {number} [timeoutMs]
+   * @returns {Promise<void>}
+   */
   async expectClose(timeoutMs: number = 1000): Promise<void> {
     if (this.closed) return;
     await Promise.race([
@@ -114,10 +162,21 @@ class Client {
     ]);
   }
 
+  /**
+   * Destroys the underlying socket.
+   *
+   * @returns {void}
+   */
   destroy(): void {
     this.socket.destroy();
   }
 
+  /**
+   * Buffers incoming bytes and dispatches complete frames.
+   *
+   * @param {Buffer} chunk
+   * @returns {void}
+   */
   private onData(chunk: Buffer): void {
     this.buffer = Buffer.concat([this.buffer, chunk]);
     while (this.buffer.length >= 4) {
@@ -136,6 +195,14 @@ class Client {
   }
 }
 
+/**
+ * Builds a client HELLO payload.
+ *
+ * @param {bigint} [runId]
+ * @param {number} [pid]
+ * @param {number} [version]
+ * @returns {Buffer}
+ */
 function helloPayload(runId: bigint = 7n, pid: number = 4242, version: number = 1): Buffer {
   const payload: Buffer<ArrayBuffer> = Buffer.alloc(14);
   payload.writeUInt8(RELAY_HELLO, 0);
@@ -145,6 +212,15 @@ function helloPayload(runId: bigint = 7n, pid: number = 4242, version: number = 
   return payload;
 }
 
+/**
+ * Builds an encoded decision request.
+ *
+ * @param {bigint} id
+ * @param {string} resource
+ * @param {number} [port]
+ * @param {1 | 2} [proto]
+ * @returns {Buffer}
+ */
 function request(id: bigint, resource: string, port: number = 443, proto: 1 | 2 = 1): Buffer {
   return encodeDecisionRequest({
     id,
@@ -154,6 +230,12 @@ function request(id: bigint, resource: string, port: number = 443, proto: 1 | 2 
   });
 }
 
+/**
+ * Decodes a HELLO ACK payload.
+ *
+ * @param {Buffer} payload
+ * @returns {{ type: number; version: number; protocol: number; maxInflight: number; runId: bigint; }}
+ */
 function parseAck(payload: Buffer): { type: number; version: number; protocol: number; maxInflight: number; runId: bigint; } {
   return {
     type: payload.readUInt8(0),
@@ -164,6 +246,12 @@ function parseAck(payload: Buffer): { type: number; version: number; protocol: n
   };
 }
 
+/**
+ * Decodes a decision payload.
+ *
+ * @param {Buffer} payload
+ * @returns {{ type: number; id: bigint; verdict: number; reason: string; }}
+ */
 function parseDecision(payload: Buffer): { type: number; id: bigint; verdict: number; reason: string; } {
   const reasonLength: number = payload.readUInt16BE(10);
   return {
@@ -174,14 +262,33 @@ function parseDecision(payload: Buffer): { type: number; id: bigint; verdict: nu
   };
 }
 
+/**
+ * Reads and decodes the next decision frame.
+ *
+ * @param {Client} client
+ * @returns {Promise<ReturnType<typeof parseDecision>>}
+ */
 async function decision(client: Client): Promise<ReturnType<typeof parseDecision>> {
   return parseDecision(await client.next());
 }
 
+/**
+ * Waits for a fixed number of milliseconds.
+ *
+ * @param {number} ms
+ * @returns {Promise<void>}
+ */
 function delay(ms: number): Promise<void> {
   return new Promise((resolve: (value: void | PromiseLike<void>) => void) : NodeJS.Timeout => setTimeout(resolve, ms));
 }
 
+/**
+ * Polls a predicate until it holds or the timeout expires.
+ *
+ * @param {() => boolean} check
+ * @param {number} [timeoutMs]
+ * @returns {Promise<void>}
+ */
 async function eventually(check: () => boolean, timeoutMs: number = 1000): Promise<void> {
   const deadline: number = Date.now() + timeoutMs;
   while (!check()) {
@@ -202,14 +309,20 @@ afterEach(async () : Promise<void> => {
   for (const root of sourceRoot) await fs.rm(root, { recursive: true, force: true });
 });
 
+/**
+ * Starts a relay control server in a fresh temporary base directory.
+ *
+ * @param {Partial<RelayControlOptions> & Pick<RelayControlOptions, "assertNetwork">} [options]
+ * @returns {Promise<RelayControlServer>}
+ */
 async function makeServer(
-  options: Partial<RelayControlOptions> & Pick<RelayControlOptions, "assertNetwork"> = { assertNetwork: async () : Promise<void> => {} },
+  options: Partial<RelayControlOptions> & Pick<RelayControlOptions, "assertNetwork"> = { assertNetwork: async () : Promise<void> => { return; } },
 ): Promise<RelayControlServer> {
   const baseDir: string = await makeRoot("relay-control-");
   roots.push(baseDir);
   const server: RelayControlServer = new RelayControlServer({
     runId: 7n,
-    assertNetwork: async () : Promise<void> => {},
+    assertNetwork: async () : Promise<void> => { return; },
     baseDir,
     ...options,
   });
@@ -218,12 +331,26 @@ async function makeServer(
   return server;
 }
 
+/**
+ * Connects a client to a running server and tracks it for cleanup.
+ *
+ * @param {RelayControlServer} server
+ * @returns {Promise<Client>}
+ */
 async function connect(server: RelayControlServer): Promise<Client> {
   const client: Client = await Client.connect(server.socketPath);
   clients.push(client);
   return client;
 }
 
+/**
+ * Sends HELLO and returns the decoded ACK.
+ *
+ * @param {Client} client
+ * @param {bigint} [runId]
+ * @param {number} [pid]
+ * @returns {Promise<ReturnType<typeof parseAck>>}
+ */
 async function handshake(client: Client, runId: bigint = 7n, pid: number = 4242): Promise<ReturnType<typeof parseAck>> {
   client.sendPayload(helloPayload(runId, pid));
   return parseAck(await client.next());
@@ -252,7 +379,7 @@ describe("RelayControlServer", () : void => {
   });
 
   it("uses os.tmpdir and the default inflight limit", async () : Promise<void> => {
-    const server: RelayControlServer = new RelayControlServer({ runId: 1n, assertNetwork: async () : Promise<void> => {} });
+    const server: RelayControlServer = new RelayControlServer({ runId: 1n, assertNetwork: async () : Promise<void> => { return; } });
     servers.push(server);
     const socketPath: string = await server.start();
     expect(path.resolve(path.dirname(path.dirname(socketPath)))).toBe(path.resolve(os.tmpdir()));
@@ -265,7 +392,7 @@ describe("RelayControlServer", () : void => {
     const server: RelayControlServer = await makeServer();
     await expect(server.start()).rejects.toMatchObject({ code: "exists" });
 
-    const idle: RelayControlServer = new RelayControlServer({ runId: 1n, assertNetwork: async () : Promise<void> => {} });
+    const idle: RelayControlServer = new RelayControlServer({ runId: 1n, assertNetwork: async () : Promise<void> => { return; } });
     expect(idle.pendingCount).toBe(0);
     expect(idle.decidedCount).toBe(0);
     await idle.close();
@@ -273,7 +400,7 @@ describe("RelayControlServer", () : void => {
   });
 
   it("validates run ids and numeric options", () : void => {
-    const base: { assertNetwork: () => Promise<void>; } = { assertNetwork: async () : Promise<void> => {} };
+    const base: { assertNetwork: () => Promise<void>; } = { assertNetwork: async () : Promise<void> => { return; } };
     expect(() : RelayControlServer => new RelayControlServer({ ...base, runId: -1n })).toThrow(/unsigned 64-bit/);
     expect(() : RelayControlServer => new RelayControlServer({ ...base, runId: 1n << 64n })).toThrow(/unsigned 64-bit/);
     expect(() : RelayControlServer => new RelayControlServer({
@@ -298,7 +425,7 @@ describe("RelayControlServer", () : void => {
     roots.push(root);
     const server: RelayControlServer = new RelayControlServer({
       runId: 1n,
-      assertNetwork: async () : Promise<void> => {},
+      assertNetwork: async () : Promise<void> => { return; },
       baseDir: path.join(root, "missing"),
     });
     await expect(server.start()).rejects.toThrow(/failed to start/);
@@ -311,7 +438,7 @@ describe("RelayControlServer", () : void => {
     await fs.mkdir(baseDir);
     const server: RelayControlServer = new RelayControlServer({
       runId: 1n,
-      assertNetwork: async () : Promise<void> => {},
+      assertNetwork: async () : Promise<void> => { return; },
       baseDir,
     });
     await expect(server.start()).rejects.toThrow(/failed to start/);
@@ -502,7 +629,7 @@ describe("RelayControlServer", () : void => {
     const gates: Map<string, Deferred<void>> = new Map<string, Deferred<void>>();
     const server: RelayControlServer = await makeServer({
       assertNetwork: (resource: string) : Promise<void> => {
-        const gate: Deferred<void> = deferred<void>();
+        const gate: Deferred<void> = deferred();
         gates.set(resource, gate);
         return gate.promise;
       },
@@ -514,7 +641,9 @@ describe("RelayControlServer", () : void => {
     await eventually(() : boolean => gates.size === 2);
     expect(server.pendingCount).toBe(2);
 
-    gates.get("b.test")!.resolve();
+    const secondGate: Deferred<void> | undefined = gates.get("b.test");
+    if (secondGate === undefined) throw new Error("missing b.test gate");
+    secondGate.resolve();
     expect(await decision(client)).toEqual({
       type: 2,
       id: 20n,
@@ -522,7 +651,9 @@ describe("RelayControlServer", () : void => {
       reason: "allowed",
     });
 
-    gates.get("a.test")!.reject(new Error("nope"));
+    const firstGate: Deferred<void> | undefined = gates.get("a.test");
+    if (firstGate === undefined) throw new Error("missing a.test gate");
+    firstGate.reject(new Error("nope"));
     expect(await decision(client)).toEqual({
       type: 2,
       id: 10n,
@@ -533,7 +664,7 @@ describe("RelayControlServer", () : void => {
   });
 
   it("bounds in-flight decisions", async () : Promise<void> => {
-    const gate: Deferred<void> = deferred<void>();
+    const gate: Deferred<void> = deferred();
     const seen: string[] = [];
     const server: RelayControlServer = await makeServer({
       maxInflight: 1,
@@ -566,7 +697,7 @@ describe("RelayControlServer", () : void => {
   });
 
   it("denies on timeout and ignores a late permission result", async () : Promise<void> => {
-    const slow: Deferred<void> = deferred<void>();
+    const slow: Deferred<void> = deferred();
     const server: RelayControlServer = await makeServer({
       requestTimeoutMs: 20,
       assertNetwork: (resource: string) : Promise<void> => (resource === "slow.test" ? slow.promise : Promise.resolve()),
@@ -597,7 +728,7 @@ describe("RelayControlServer", () : void => {
   });
 
   it("rejects duplicate in-flight and stale decision ids", async () : Promise<void> => {
-    const gate: Deferred<void> = deferred<void>();
+    const gate: Deferred<void> = deferred();
     const server: RelayControlServer = await makeServer({ assertNetwork: () : Promise<void> => gate.promise });
     const client: Client = await connect(server);
     await handshake(client);
@@ -624,7 +755,7 @@ describe("RelayControlServer", () : void => {
   });
 
   it("denies pending decisions when the control link is lost", async () : Promise<void> => {
-    const gate: Deferred<void> = deferred<void>();
+    const gate: Deferred<void> = deferred();
     const server: RelayControlServer = await makeServer({ assertNetwork: () : Promise<void> => gate.promise });
     const client: Client = await connect(server);
     await handshake(client);
@@ -665,7 +796,7 @@ describe("RelayControlServer", () : void => {
   });
 
   it("closes cleanly with a pending decision", async () : Promise<void> => {
-    const gate: Deferred<void> = deferred<void>();
+    const gate: Deferred<void> = deferred();
     const server: RelayControlServer = await makeServer({ assertNetwork: () : Promise<void> => gate.promise });
     const client: Client = await connect(server);
     await handshake(client);

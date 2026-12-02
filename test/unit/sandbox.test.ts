@@ -14,6 +14,11 @@ afterEach(async () : Promise<void> => {
   for (const root of sourceRoot) await fs.rm(root, { recursive: true, force: true });
 });
 
+/**
+ * Creates a sandbox rooted at a fresh temporary directory.
+ *
+ * @returns {Promise<{ root: string; sb: Sandbox }>}
+ */
 async function sandbox(): Promise<{ root: string; sb: Sandbox }> {
   const root: string = await makeRoot();
   roots.push(root);

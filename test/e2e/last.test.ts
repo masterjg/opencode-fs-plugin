@@ -12,7 +12,7 @@ import { sortTool } from "../../src/tools/sort.js";
 import { tailTool } from "../../src/tools/tail.js";
 import { trTool } from "../../src/tools/tr.js";
 import { uniqTool } from "../../src/tools/uniq.js";
-import { makeRoot, runSpec } from "../helpers.js";
+import { bufferStream, makeRoot, runSpec } from "../helpers.js";
 
 const roots: string[] = [];
 
@@ -21,6 +21,11 @@ afterEach(async () : Promise<void> => {
   for (const root of sourceRoot) await fs.rm(root, { recursive: true, force: true });
 });
 
+/**
+ * Creates an empty sandbox.
+ *
+ * @returns {Promise<{ root: string; sb: Sandbox }>}
+ */
 async function setup(): Promise<{ root: string; sb: Sandbox }> {
   const root: string = await makeRoot();
   roots.push(root);
@@ -35,7 +40,7 @@ describe("remaining option branches", () : void => {
       catTool,
       { showNonPrinting: true },
       sb,
-      { stdin: new (class { async *[Symbol.asyncIterator](): AsyncGenerator<Buffer<ArrayBuffer>, void, unknown> { yield Buffer.from([127, 10]); } })() },
+      { stdin: bufferStream(Buffer.from([127, 10])) },
     );
     expect(cat.result.stdout.toString()).toContain("^?");
     const cut: RunSpecResult<{ paths?: string[]; outputDelimiter?: string; fields?: string; characters?: string; bytes?: string; delimiter?: string; complement?: boolean; onlyDelimited?: boolean; }> = await runSpec(
@@ -104,7 +109,7 @@ describe("remaining option branches", () : void => {
       grepTool,
       { pattern: "zzz" },
       sb,
-      { stdin: new (class { async *[Symbol.asyncIterator](): AsyncGenerator<Buffer<ArrayBuffer>, void, unknown> { yield Buffer.from("a\n"); } })() },
+      { stdin: bufferStream("a\n") },
     );
     expect(noMatch.result.exitCode).toBe(1);
   });
@@ -149,7 +154,7 @@ describe("remaining option branches", () : void => {
       trTool,
       { set1: "\\\\", set2: "x" },
       sb,
-      { stdin: new (class { async *[Symbol.asyncIterator](): AsyncGenerator<Buffer<ArrayBuffer>, void, unknown> { yield Buffer.from("a\\b\n"); } })() },
+      { stdin: bufferStream("a\\b\n") },
     );
     expect(result.result.stdout.toString()).toContain("axb");
     const escapes: RunSpecResult<unknown> = await runSpec(
@@ -159,14 +164,14 @@ describe("remaining option branches", () : void => {
         set2: "x",
       },
       sb,
-      { stdin: new (class { async *[Symbol.asyncIterator](): AsyncGenerator<Buffer<ArrayBuffer>, void, unknown> { yield Buffer.from("a\tb\n"); } })() },
+      { stdin: bufferStream("a\tb\n") },
     );
     expect(escapes.result.stdout.toString()).toBe("axb\n");
     await expect(runSpec(
       trTool,
       { set1: "a-", set2: "x" },
       sb,
-      { stdin: new (class { async *[Symbol.asyncIterator](): AsyncGenerator<Buffer<ArrayBuffer>, void, unknown> { yield Buffer.from("a"); } })() },
+      { stdin: bufferStream("a") },
     ),
     ).resolves.toBeTruthy();
   });

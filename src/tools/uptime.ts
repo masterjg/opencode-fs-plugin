@@ -42,8 +42,8 @@ export function pretty(seconds: number): string {
   const hours: number = Math.floor((seconds % 86_400) / 3_600);
   const minutes: number = Math.floor((seconds % 3_600) / 60);
   const parts: string[] = [];
-  if (days > 0) parts.push(`${days} day${days === 1 ? "" : "s"}`);
-  if (hours > 0) parts.push(`${hours} hour${hours === 1 ? "" : "s"}`);
-  parts.push(`${minutes} minute${minutes === 1 ? "" : "s"}`);
+  if (days > 0) parts.push(`${String(days)} day${days === 1 ? "" : "s"}`);
+  if (hours > 0) parts.push(`${String(hours)} hour${hours === 1 ? "" : "s"}`);
+  parts.push(`${String(minutes)} minute${minutes === 1 ? "" : "s"}`);
   return `up ${parts.join(", ")}`;
 }

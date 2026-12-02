@@ -165,6 +165,10 @@ function tableResult(rows: ProcessRow[], noHeader: boolean): ToolResult {
   return textResult(lines.length > 0 ? `${lines.join("\n")}\n` : "", { processes: rows.length });
 }
 
+/**
+ * @param {string} pattern
+ * @returns {RegExp}
+ */
 function compile(pattern: string): RegExp {
   try {
     return new RegExp(pattern);

@@ -7,7 +7,7 @@ import {
   resolveOutputTarget,
   writeOutput,
 } from "../core/safe-output.js";
-import { collect, inputStream, lines } from "../core/stream.js";
+import { collect, inputStream, lines, singleChunk } from "../core/stream.js";
 import type { ResolvedTarget } from "../core/sandbox.js";
 import { textResult, type ToolSpec } from "../core/types.js";
 import type { IO, RunContext, ToolResult } from "../core/types.js";
@@ -43,12 +43,12 @@ export const splitTool: ToolSpec<Input> = {
       throw new FsError("exactly one of lines or bytes is required.", "invalid");
     }
     const options: SplitOptions = splitOptions(input);
-    const data: Buffer<ArrayBufferLike> = await readSource(
+    const data: Buffer = await readSource(
       ctx,
       input.input,
       io,
     );
-    const chunks: Buffer<ArrayBufferLike>[] = await splitChunks(data, input);
+    const chunks: Buffer[] = await splitChunks(data, input);
     validateCapacity(
       chunks.length,
       options.suffixLength,
@@ -72,6 +72,11 @@ export const splitTool: ToolSpec<Input> = {
   },
 };
 
+/**
+ * @param {RunContext} ctx
+ * @param {string} requested
+ * @returns {Promise<string>}
+ */
 async function resolveInput(ctx: RunContext, requested: string): Promise<string> {
   const target: ResolvedTarget = await ctx.sandbox.resolveFollow(requested);
   await ctx.permission.assert([{ target, boundary: outputBoundary(target.full) }]);
@@ -85,6 +90,10 @@ interface SplitOptions {
   numeric: boolean;
 }
 
+/**
+ * @param {Input} input
+ * @returns {SplitOptions}
+ */
 function splitOptions(input: Input): SplitOptions {
   return {
     prefix: input.prefix ?? "x",
@@ -94,27 +103,50 @@ function splitOptions(input: Input): SplitOptions {
   };
 }
 
-async function readSource(ctx: RunContext, requested: string | undefined, io: IO): Promise<Buffer<ArrayBufferLike>> {
+/**
+ * @param {RunContext} ctx
+ * @param {string | undefined} requested
+ * @param {IO} io
+ * @returns {Promise<Buffer>}
+ */
+async function readSource(ctx: RunContext, requested: string | undefined, io: IO): Promise<Buffer> {
   const inputPath: string | undefined = requested === undefined ? undefined : await resolveInput(ctx, requested);
   return collect(inputStream(inputPath === undefined ? [] : [inputPath], io.stdin));
 }
 
-async function splitChunks(data: Buffer<ArrayBufferLike>, input: Input): Promise<Buffer<ArrayBufferLike>[]> {
-  return input.lines === undefined
-    ? byteChunks(data, input.bytes as number)
-    : await lineChunks(data, input.lines);
+/**
+ * @param {Buffer} data
+ * @param {Input} input
+ * @returns {Promise<Buffer[]>}
+ */
+async function splitChunks(data: Buffer, input: Input): Promise<Buffer[]> {
+  if (input.lines !== undefined) return await lineChunks(data, input.lines);
+  return byteChunks(data, Number(input.bytes));
 }
 
+/**
+ * @param {number} count
+ * @param {number} suffixLength
+ * @param {boolean} numeric
+ */
 function validateCapacity(count: number, suffixLength: number, numeric: boolean): void {
   const capacity: number = (numeric ? 10 : 26) ** suffixLength;
   if (count > capacity) {
     throw new FsError(
-      `Suffix length ${suffixLength} cannot name ${count} chunks.`,
+      `Suffix length ${String(suffixLength)} cannot name ${String(count)} chunks.`,
       "invalid",
     );
   }
 }
 
+/**
+ * @param {number} count
+ * @param {string} prefix
+ * @param {number} length
+ * @param {boolean} numeric
+ * @param {string} additional
+ * @returns {string[]}
+ */
 function chunkNames(count: number, prefix: string, length: number, numeric: boolean, additional: string): string[] {
   const names: string[] = [];
   for (let index: number = 0; index < count; index++) {
@@ -127,6 +159,11 @@ function chunkNames(count: number, prefix: string, length: number, numeric: bool
   return names;
 }
 
+/**
+ * @param {RunContext} ctx
+ * @param {string[]} names
+ * @returns {Promise<ResolvedTarget[]>}
+ */
 async function resolveOutputs(ctx: RunContext, names: string[]): Promise<ResolvedTarget[]> {
   const targets: ResolvedTarget[] = [];
   for (const name of names) {
@@ -138,11 +175,17 @@ async function resolveOutputs(ctx: RunContext, names: string[]): Promise<Resolve
   return targets;
 }
 
-async function writeChunks(ctx: RunContext, chunks: Buffer<ArrayBufferLike>[], targets: ResolvedTarget[]): Promise<void> {
+/**
+ * @param {RunContext} ctx
+ * @param {Buffer[]} chunks
+ * @param {ResolvedTarget[]} targets
+ * @returns {Promise<void>}
+ */
+async function writeChunks(ctx: RunContext, chunks: Buffer[], targets: ResolvedTarget[]): Promise<void> {
   await mapLimit(
     chunks,
     ctx.concurrency,
-    async (chunk: Buffer<ArrayBufferLike>, index: number) : Promise<void> => {
+    async (chunk: Buffer, index: number) : Promise<void> => {
       await writeOutput(
         (targets[index] as { full: string }).full,
         chunk,
@@ -155,16 +198,26 @@ async function writeChunks(ctx: RunContext, chunks: Buffer<ArrayBufferLike>[], t
   );
 }
 
+/**
+ * @param {Buffer} data
+ * @param {number} size
+ * @returns {Buffer[]}
+ */
 function byteChunks(data: Buffer, size: number): Buffer[] {
   const chunks: Buffer[] = [];
   for (let offset: number = 0; offset < data.length; offset += size) chunks.push(data.subarray(offset, offset + size));
   return chunks.length === 0 ? [Buffer.alloc(0)] : chunks;
 }
 
+/**
+ * @param {Buffer} data
+ * @param {number} size
+ * @returns {Promise<Buffer[]>}
+ */
 async function lineChunks(data: Buffer, size: number): Promise<Buffer[]> {
   const chunks: string[] = [];
   let current: string[] = [];
-  const lineStream: AsyncIterable<{ text: string; newline: boolean; }> = lines({ async *[Symbol.asyncIterator]() : AsyncGenerator<Buffer<ArrayBufferLike>, void, unknown> { yield data; } });
+  const lineStream: AsyncIterable<{ text: string; newline: boolean; }> = lines(singleChunk(data));
   for await (const line of lineStream) {
     current.push(line.text + (line.newline ? "\n" : ""));
     if (current.length === size) {
@@ -177,6 +230,12 @@ async function lineChunks(data: Buffer, size: number): Promise<Buffer[]> {
   return chunks.map((chunk: string) : Buffer<ArrayBuffer> => Buffer.from(chunk, "utf8"));
 }
 
+/**
+ * @param {number} index
+ * @param {number} length
+ * @param {boolean} numeric
+ * @returns {string}
+ */
 function suffix(index: number, length: number, numeric: boolean): string {
   if (numeric) return String(index).padStart(length, "0");
   let value: number = index;

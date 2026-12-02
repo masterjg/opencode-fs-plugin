@@ -29,12 +29,23 @@ afterEach(async () : Promise<void> => {
   for (const root of sourceRoot) await fs.rm(root, { recursive: true, force: true });
 });
 
+/**
+ * Creates an empty sandbox.
+ *
+ * @returns {Promise<{ root: string; sb: Sandbox; }>}
+ */
 async function setup(): Promise<{ root: string; sb: Sandbox; }> {
   const root: string = await makeRoot("fs-batch1-cov-");
   roots.push(root);
   return { root, sb: await Sandbox.create(root) };
 }
 
+/**
+ * Wraps text as a tool stdin stream.
+ *
+ * @param {string} text
+ * @returns {{ stdin: AsyncGenerator<Buffer<ArrayBuffer>, void, unknown>; }}
+ */
 const stdin: (text: string) => { stdin: AsyncGenerator<Buffer<ArrayBuffer>, void, unknown>; } = (text: string): { stdin: AsyncGenerator<Buffer<ArrayBuffer>, void, unknown>; } => ({
   stdin: (async function* (): AsyncGenerator<Buffer<ArrayBuffer>, void, unknown> {
     yield Buffer.from(text);

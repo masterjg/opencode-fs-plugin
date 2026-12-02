@@ -13,6 +13,11 @@ afterEach(async () : Promise<void> => {
   for (const root of sourceRoot) await fs.rm(root, { recursive: true, force: true });
 });
 
+/**
+ * Creates an empty sandbox.
+ *
+ * @returns {Promise<{ root: string; sb: Sandbox; }>}
+ */
 async function setup(): Promise<{ root: string; sb: Sandbox; }> {
   const root: string = await makeRoot("fs-batch1-pipe-");
   roots.push(root);
@@ -22,7 +27,7 @@ async function setup(): Promise<{ root: string; sb: Sandbox; }> {
 describe("new pipe stages", () : void => {
   it("chains text filters", async () : Promise<void> => {
     const { sb }: { root: string; sb: Sandbox; } = await setup();
-    const tac: RunSpecResult<{ input?: string; output?: string; append?: boolean; stages: { args?: { [x: string]: unknown; }; tool: string; }[]; }> = await runSpec(
+    const tac: RunSpecResult<{ input?: string; output?: string; append?: boolean; stages: { args?: Record<string, unknown>; tool: string; }[]; }> = await runSpec(
       pipeTool,
       {
         input: "a\nb\n",
@@ -32,7 +37,7 @@ describe("new pipe stages", () : void => {
     );
     expect(tac.result.stdout.toString()).toBe("b\na\n");
 
-    const numbered: RunSpecResult<{ input?: string; output?: string; append?: boolean; stages: { args?: { [x: string]: unknown; }; tool: string; }[]; }> = await runSpec(
+    const numbered: RunSpecResult<{ input?: string; output?: string; append?: boolean; stages: { args?: Record<string, unknown>; tool: string; }[]; }> = await runSpec(
       pipeTool,
       {
         input: "a\nb\n",
@@ -46,7 +51,7 @@ describe("new pipe stages", () : void => {
 
   it("encodes and decodes base64 in a pipeline", async () : Promise<void> => {
     const { sb }: { root: string; sb: Sandbox; } = await setup();
-    const encoded: RunSpecResult<{ input?: string; output?: string; append?: boolean; stages: { args?: { [x: string]: unknown; }; tool: string; }[]; }> = await runSpec(
+    const encoded: RunSpecResult<{ input?: string; output?: string; append?: boolean; stages: { args?: Record<string, unknown>; tool: string; }[]; }> = await runSpec(
       pipeTool,
       {
         input: "hello",
@@ -55,7 +60,7 @@ describe("new pipe stages", () : void => {
       sb,
     );
     expect(encoded.result.stdout.toString()).toBe("aGVsbG8=\n");
-    const decoded: RunSpecResult<{ input?: string; output?: string; append?: boolean; stages: { args?: { [x: string]: unknown; }; tool: string; }[]; }> = await runSpec(
+    const decoded: RunSpecResult<{ input?: string; output?: string; append?: boolean; stages: { args?: Record<string, unknown>; tool: string; }[]; }> = await runSpec(
       pipeTool,
       {
         input: "aGVsbG8=",
@@ -69,7 +74,7 @@ describe("new pipe stages", () : void => {
   it("dumps and extracts binary text through a pipe", async () : Promise<void> => {
     const { root, sb }: { root: string; sb: Sandbox; } = await setup();
     await fs.writeFile(path.join(root, "data"), Buffer.from("hello\0world\n"));
-    const dump: RunSpecResult<{ input?: string; output?: string; append?: boolean; stages: { args?: { [x: string]: unknown; }; tool: string; }[]; }> = await runSpec(
+    const dump: RunSpecResult<{ input?: string; output?: string; append?: boolean; stages: { args?: Record<string, unknown>; tool: string; }[]; }> = await runSpec(
       pipeTool,
       {
         stages: [
@@ -82,7 +87,7 @@ describe("new pipe stages", () : void => {
     );
     expect(dump.result.stdout.toString()).toContain("hello");
 
-    const strings: RunSpecResult<{ input?: string; output?: string; append?: boolean; stages: { args?: { [x: string]: unknown; }; tool: string; }[]; }> = await runSpec(
+    const strings: RunSpecResult<{ input?: string; output?: string; append?: boolean; stages: { args?: Record<string, unknown>; tool: string; }[]; }> = await runSpec(
       pipeTool,
       {
         stages: [
@@ -98,7 +103,7 @@ describe("new pipe stages", () : void => {
   it("feeds cpio and dd", async () : Promise<void> => {
     const { root, sb }: { root: string; sb: Sandbox; } = await setup();
     await fs.writeFile(path.join(root, "source"), "0123456789");
-    const dd: RunSpecResult<{ input?: string; output?: string; append?: boolean; stages: { args?: { [x: string]: unknown; }; tool: string; }[]; }> = await runSpec(
+    const dd: RunSpecResult<{ input?: string; output?: string; append?: boolean; stages: { args?: Record<string, unknown>; tool: string; }[]; }> = await runSpec(
       pipeTool,
       {
         stages: [

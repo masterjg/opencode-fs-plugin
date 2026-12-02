@@ -55,7 +55,7 @@ export const hashTool: ToolSpec<Input> = {
       return textResult(`${hash}  -\n`, { algorithm, stdin: true });
     }
 
-    const targets: Array<{ requested: string; target: ResolvedTarget }> = [];
+    const targets: { requested: string; target: ResolvedTarget }[] = [];
     for (const requested of files) {
       const target: ResolvedTarget = await ctx.sandbox.resolveFollow(requested);
       targets.push({ requested, target });
@@ -81,6 +81,11 @@ export const hashTool: ToolSpec<Input> = {
   },
 };
 
+/**
+ * @param {string} algorithm
+ * @param {string} file
+ * @returns {Promise<string>}
+ */
 async function hashFile(algorithm: string, file: string): Promise<string> {
   const hash: Hash = createHash(algorithm);
   const stream: fs.ReadStream = fs.createReadStream(file);
@@ -88,6 +93,11 @@ async function hashFile(algorithm: string, file: string): Promise<string> {
   return hash.digest("hex");
 }
 
+/**
+ * @param {string} algorithm
+ * @param {AsyncIterable<Buffer>} stream
+ * @returns {Promise<string>}
+ */
 async function hashStream(algorithm: string, stream: AsyncIterable<Buffer>): Promise<string> {
   const hash: Hash = createHash(algorithm);
   for await (const chunk of stream) hash.update(chunk);

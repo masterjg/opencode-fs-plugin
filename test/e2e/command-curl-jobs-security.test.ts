@@ -39,7 +39,7 @@ import {
 const roots: string[] = [];
 const servers: Server[] = [];
 const managers: JobManager[] = [];
-const cleanups: Array<() => void> = [];
+const cleanups: (() => void)[] = [];
 
 afterEach(async () : Promise<void> => {
   const sourceCleanup: Iterable<() => void> = cleanups.splice(0);
@@ -54,6 +54,11 @@ afterEach(async () : Promise<void> => {
   for (const root of sourceRoot) await fs.rm(root, { recursive: true, force: true });
 });
 
+/**
+ * Creates an empty sandbox.
+ *
+ * @returns {Promise<{ root: string; sb: Sandbox }>}
+ */
 async function setup(): Promise<{ root: string; sb: Sandbox }> {
   const root: string = await makeRoot("fs-security-");
   roots.push(root);
@@ -64,6 +69,12 @@ interface HttpFixture {
   readonly url: string;
 }
 
+/**
+ * Starts an HTTP fixture server on a loopback port.
+ *
+ * @param {(request: IncomingMessage, response: ServerResponse) => void} handler
+ * @returns {Promise<HttpFixture>}
+ */
 async function listen(
   handler: (request: IncomingMessage, response: ServerResponse) => void,
 ): Promise<HttpFixture> {
@@ -97,7 +108,7 @@ describe("command cwd symlink boundary", () : void => {
       "dir",
     );
 
-    const result: RunSpecResult<{ timeoutMs?: number; args?: string[]; cwd?: string; stdin?: string; envVars?: { [x: string]: unknown; }; command: string; }> = await runSpec(
+    const result: RunSpecResult<{ timeoutMs?: number; args?: string[]; cwd?: string; stdin?: string; envVars?: Record<string, unknown>; command: string; }> = await runSpec(
       commandTool,
       {
         command: "node",
@@ -135,6 +146,12 @@ describe("command cwd symlink boundary", () : void => {
       messageID: "msg_test",
       id: "call_test",
     };
+    /**
+     * Records requests and rejects external directory access.
+     *
+     * @param {PermissionAssertInput} request
+     * @returns {Promise<void>}
+     */
     const assert: (request: PermissionAssertInput) => Promise<void> = async (request: PermissionAssertInput): Promise<void> => {
       requests.push(request);
       if (request.action === "external_directory") throw new Error("external denied by test");
@@ -145,7 +162,7 @@ describe("command cwd symlink boundary", () : void => {
       (full: string) : string => sb.resource(full),
       assert,
     );
-    const parsed: { timeoutMs?: number; args?: string[]; cwd?: string; stdin?: string; envVars?: { [x: string]: unknown; }; command: string; } = parseSchema<Parameters<typeof commandTool.run>[1]>(
+    const parsed: { timeoutMs?: number; args?: string[]; cwd?: string; stdin?: string; envVars?: Record<string, unknown>; command: string; } = parseSchema<Parameters<typeof commandTool.run>[1]>(
       commandTool.schema,
       {
         command: "node",
@@ -341,7 +358,7 @@ describe("curl redirect security", () : void => {
     });
     const { sb }: { root: string; sb: Sandbox; } = await setup();
 
-    const result: RunSpecResult<{ timeoutMs?: number; method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE" | "HEAD"; headers?: { [x: string]: string; }; body?: string; json?: unknown; output?: string; checksum?: string; maxBytes?: number; failOnError?: boolean; followRedirects?: boolean; maxRedirects?: number; url: string; }> = await runSpec(
+    const result: RunSpecResult<{ timeoutMs?: number; method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE" | "HEAD"; headers?: Record<string, string>; body?: string; json?: unknown; output?: string; checksum?: string; maxBytes?: number; failOnError?: boolean; followRedirects?: boolean; maxRedirects?: number; url: string; }> = await runSpec(
       curlTool,
       { url: `${source.url}/start`, headers: { Accept: "text/plain" } },
       sb,
@@ -396,7 +413,7 @@ describe("curl redirect security", () : void => {
     });
     const { sb }: { root: string; sb: Sandbox; } = await setup();
 
-    const result: RunSpecResult<{ timeoutMs?: number; method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE" | "HEAD"; headers?: { [x: string]: string; }; body?: string; json?: unknown; output?: string; checksum?: string; maxBytes?: number; failOnError?: boolean; followRedirects?: boolean; maxRedirects?: number; url: string; }> = await runSpec(
+    const result: RunSpecResult<{ timeoutMs?: number; method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE" | "HEAD"; headers?: Record<string, string>; body?: string; json?: unknown; output?: string; checksum?: string; maxBytes?: number; failOnError?: boolean; followRedirects?: boolean; maxRedirects?: number; url: string; }> = await runSpec(
       curlTool,
       {
         url: `${source.url}/start`,
@@ -458,7 +475,7 @@ describe("curl redirect security", () : void => {
     });
     const { sb }: { root: string; sb: Sandbox; } = await setup();
 
-    const result: RunSpecResult<{ timeoutMs?: number; method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE" | "HEAD"; headers?: { [x: string]: string; }; body?: string; json?: unknown; output?: string; checksum?: string; maxBytes?: number; failOnError?: boolean; followRedirects?: boolean; maxRedirects?: number; url: string; }> = await runSpec(
+    const result: RunSpecResult<{ timeoutMs?: number; method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE" | "HEAD"; headers?: Record<string, string>; body?: string; json?: unknown; output?: string; checksum?: string; maxBytes?: number; failOnError?: boolean; followRedirects?: boolean; maxRedirects?: number; url: string; }> = await runSpec(
       curlTool,
       {
         url: `${fixture.url}/start`,
@@ -513,7 +530,7 @@ describe("curl redirect security", () : void => {
     });
     const { sb }: { root: string; sb: Sandbox; } = await setup();
 
-    const result: RunSpecResult<{ timeoutMs?: number; method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE" | "HEAD"; headers?: { [x: string]: string; }; body?: string; json?: unknown; output?: string; checksum?: string; maxBytes?: number; failOnError?: boolean; followRedirects?: boolean; maxRedirects?: number; url: string; }> = await runSpec(
+    const result: RunSpecResult<{ timeoutMs?: number; method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE" | "HEAD"; headers?: Record<string, string>; body?: string; json?: unknown; output?: string; checksum?: string; maxBytes?: number; failOnError?: boolean; followRedirects?: boolean; maxRedirects?: number; url: string; }> = await runSpec(
       curlTool,
       { url: `${fixture.url}/start`, headers: { Authorization: "Bearer secret" } },
       sb,
@@ -575,6 +592,12 @@ describe("curl redirect security", () : void => {
 });
 
 describe("curl permission propagation", () : void => {
+  /**
+   * Loads the plugin and returns its curl tool.
+   *
+   * @param {string} root
+   * @returns {Promise<{ harness: ReturnType<typeof makePluginHarness>; tool: ReturnType<typeof makePluginHarness>["editor"]["tools"][number]; }>}
+   */
   const loadCurl: (root: string) => Promise<{ harness: ReturnType<typeof makePluginHarness>; tool: ReturnType<typeof makePluginHarness>["editor"]["tools"][number]; }> = async (
     root: string,
   ): Promise<{
@@ -656,6 +679,12 @@ describe("curl permission propagation", () : void => {
 });
 
 describe("relay resource validation", () : void => {
+  /**
+   * Round-trips a resource through the decision request codec.
+   *
+   * @param {string} resource
+   * @returns {string}
+   */
   const decoded: (resource: string) => string = (resource: string): string => {
     const frame: Buffer<ArrayBufferLike> = encodeDecisionRequest({
       id: 1n,
@@ -747,7 +776,9 @@ describe("relay resource validation", () : void => {
       await server.start();
       try {
         const socket: net.Socket = net.createConnection(server.socketPath);
-        socket.on("error", () : void => {});
+        socket.on("error", () : void => {
+          return;
+        });
         await once(socket, "connect");
         const hello: Buffer<ArrayBuffer> = Buffer.alloc(14);
         hello.writeUInt8(RELAY_HELLO, 0);
@@ -779,6 +810,13 @@ describe("relay resource validation", () : void => {
 describe("job retention cap", () : void => {
   const ok: RenderedResult = { content: "ok", metadata: { ok: true } };
 
+  /**
+   * Creates a tracked job manager.
+   *
+   * @param {string} dir
+   * @param {{ limit?: number; retainedLimit?: number; maxResultBytes?: number }} [extra]
+   * @returns {JobManager}
+   */
   const makeManager: (dir: string, extra?: { limit?: number; retainedLimit?: number; maxResultBytes?: number; }) => JobManager = (
     dir: string,
     extra: { limit?: number; retainedLimit?: number; maxResultBytes?: number } = {},
@@ -792,6 +830,12 @@ describe("job retention cap", () : void => {
     return manager;
   };
 
+  /**
+   * Completes one job and returns its id.
+   *
+   * @param {JobManager} manager
+   * @returns {Promise<string>}
+   */
   const completed: (manager: JobManager) => Promise<string> = async (manager: JobManager): Promise<string> => {
     const job: JobStatus = await manager.start("stat", async () : Promise<RenderedResult> => ok);
     await manager.wait(job.id, 1000);
@@ -863,11 +907,21 @@ describe("job retention cap", () : void => {
 
     let maxRetained: number = 0;
     let maxRunning: number = 0;
+    /**
+     * Records the current retained and running counts.
+     *
+     * @returns {void}
+     */
     const snapshot: () => void = (): void => {
       const rows: JobStatus[] = manager.list();
       maxRetained = Math.max(maxRetained, rows.length);
       maxRunning = Math.max(maxRunning, rows.filter((row: JobStatus) : boolean => row.state === "running").length);
     };
+    /**
+     * Snapshots and returns an immediate result.
+     *
+     * @returns {Promise<RenderedResult>}
+     */
     const run: () => Promise<RenderedResult> = async (): Promise<RenderedResult> => {
       snapshot();
       return ok;
@@ -905,7 +959,12 @@ describe("job retention cap", () : void => {
     const dir: string = await makeRoot("fs-jobs-concurrent-running-");
     roots.push(dir);
     const manager: JobManager = makeManager(dir, { limit: 2, retainedLimit: 20 });
-    const releases: Array<(value: RenderedResult) => void> = [];
+    const releases: ((value: RenderedResult) => void)[] = [];
+    /**
+     * Returns a result that the test releases later.
+     *
+     * @returns {Promise<RenderedResult>}
+     */
     const run: () => Promise<RenderedResult> = (): Promise<RenderedResult> =>
       new Promise<RenderedResult>((resolve: (value: RenderedResult | PromiseLike<RenderedResult>) => void) : void => {
         releases.push(resolve);
@@ -931,6 +990,11 @@ describe("job retention cap", () : void => {
 });
 
 describe("job ownership", () : void => {
+  /**
+   * Loads the plugin and returns its mkdir and job tools.
+   *
+   * @returns {Promise<{ mkdir: ReturnType<typeof makePluginHarness>["editor"]["tools"][number]; job: ReturnType<typeof makePluginHarness>["editor"]["tools"][number]; }>}
+   */
   const loadJobPlugin: () => Promise<{ mkdir: ReturnType<typeof makePluginHarness>["editor"]["tools"][number]; job: ReturnType<typeof makePluginHarness>["editor"]["tools"][number]; }> = async (): Promise<{
     mkdir: ReturnType<typeof makePluginHarness>["editor"]["tools"][number];
     job: ReturnType<typeof makePluginHarness>["editor"]["tools"][number];
@@ -946,6 +1010,12 @@ describe("job ownership", () : void => {
     return { mkdir, job };
   };
 
+  /**
+   * Builds a tool context for another session.
+   *
+   * @param {string} sessionID
+   * @returns {{ sessionID: string; agent: string; messageID: string; id: string; signal: AbortSignal; }}
+   */
   const session: (sessionID: string) => { sessionID: string; agent: string; messageID: string; id: string; signal: AbortSignal; } = (sessionID: string): { sessionID: string; agent: string; messageID: string; id: string; signal: AbortSignal; } => ({ ...makeToolContext(), sessionID });
 
   it("scopes list, status, wait and cancel to the originating session", async () : Promise<void> => {
@@ -974,9 +1044,9 @@ describe("job ownership", () : void => {
     expect(aWait.content).toContain("Directory created");
     expect(aWait.metadata).toMatchObject({ state: "completed", timedOut: false });
 
-    const bList: { jobs: Array<{ id: string; }>; } = JSON.parse(
+    const bList: { jobs: { id: string; }[]; } = JSON.parse(
       ((await job.execute({ list: true }, b)) as { content: string }).content,
-    ) as { jobs: Array<{ id: string }> };
+    ) as { jobs: { id: string }[] };
     expect(bList.jobs).toEqual([]);
 
     const bStatus: { content: string; metadata: Record<string, unknown>; } = (await job.execute({ id: payload.jobId }, b)) as {
@@ -1001,9 +1071,9 @@ describe("job ownership", () : void => {
     expect(bWait.content).toMatch(/^ERROR: job not found/);
     expect(bWait.content).not.toContain("Directory created");
 
-    const aList: { jobs: Array<{ id: string; }>; } = JSON.parse(
+    const aList: { jobs: { id: string; }[]; } = JSON.parse(
       ((await job.execute({ list: true }, a)) as { content: string }).content,
-    ) as { jobs: Array<{ id: string }> };
+    ) as { jobs: { id: string }[] };
     expect(aList.jobs.map((entry: { id: string; }) : string => entry.id)).toContain(payload.jobId);
 
     const aStatus: { state: string; } = JSON.parse(

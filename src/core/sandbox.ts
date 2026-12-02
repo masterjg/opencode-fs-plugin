@@ -19,7 +19,7 @@ export interface ResolveOptions {
   allowRoot?: boolean;
 }
 
-const CRITICAL_PATHS: Set<string> = new Set([
+const CRITICAL_PATHS: Set<string> = new Set<string>([
   "/",
   "/bin",
   "/boot",

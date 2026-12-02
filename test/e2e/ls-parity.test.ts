@@ -12,6 +12,11 @@ afterEach(async () : Promise<void> => {
   for (const root of sourceRoot) await fs.rm(root, { recursive: true, force: true });
 });
 
+/**
+ * Creates a sandbox with the ls parity fixture files.
+ *
+ * @returns {Promise<{ root: string; sb: Sandbox; }>}
+ */
 async function setup(): Promise<{ root: string; sb: Sandbox; }> {
   const root: string = await makeRoot("fs-ls-parity-");
   roots.push(root);
@@ -68,8 +73,17 @@ describe("ls parity flags", () : void => {
       sb,
     );
     expect(longSized.result.stdout.toString()).toMatch(/\d+(?:\.\d+)?[KMG]? /);
-    const fieldCount: (value: string) => number = (value: string): number =>
-      value.split("\n").find((line: string) : boolean => !line.startsWith("total "))!.trim().split(/\s+/).length;
+    /**
+     * Counts the whitespace-separated fields of the first non-total line.
+     *
+     * @param {string} value
+     * @returns {number}
+     */
+    const fieldCount: (value: string) => number = (value: string): number => {
+      const line: string | undefined = value.split("\n").find((entry: string) : boolean => !entry.startsWith("total "));
+      if (line === undefined) throw new Error("expected a non-total line");
+      return line.trim().split(/\s+/).length;
+    };
     expect(fieldCount(noOwner.result.stdout.toString())).toBeLessThan(fieldCount(long.result.stdout.toString()));
     expect(fieldCount(noGroup.result.stdout.toString())).toBeLessThan(fieldCount(long.result.stdout.toString()));
 

@@ -49,12 +49,20 @@ export const truncateTool: ToolSpec<Input> = {
   },
 };
 
+/**
+ * @param {Input} input
+ */
 function assertSizeInput(input: Input): void {
   if (input.size === undefined && input.reference === undefined) {
     throw new FsError("size or reference is required.", "invalid");
   }
 }
 
+/**
+ * @param {RunContext} ctx
+ * @param {Input} input
+ * @returns {Promise<number | undefined>}
+ */
 async function referenceSizeOf(ctx: RunContext, input: Input): Promise<number | undefined> {
   if (input.reference === undefined) return undefined;
   const reference: ResolvedTarget = await ctx.sandbox.resolveFollow(input.reference);
@@ -63,6 +71,13 @@ async function referenceSizeOf(ctx: RunContext, input: Input): Promise<number | 
   return num(stats.size);
 }
 
+/**
+ * @param {RunContext} ctx
+ * @param {string} requested
+ * @param {Input} input
+ * @param {number} referenceSize
+ * @returns {Promise<boolean>}
+ */
 async function truncateOne(
   ctx: RunContext,
   requested: string,
@@ -95,7 +110,7 @@ async function truncateOne(
     input.size,
     referenceSize,
   );
-  if (desired < 0) throw new FsError(`Size is negative: ${desired}`, "invalid");
+  if (desired < 0) throw new FsError(`Size is negative: ${String(desired)}`, "invalid");
   await applyTruncate(
     target.full,
     desired,
@@ -104,6 +119,12 @@ async function truncateOne(
   return true;
 }
 
+/**
+ * @param {RunContext} ctx
+ * @param {string} full
+ * @param {string} requested
+ * @returns {Promise<FileStats | undefined>}
+ */
 async function lstatOptional(ctx: RunContext, full: string, requested: string): Promise<FileStats | undefined> {
   try {
     return await ctx.sandbox.lstat(full, requested);
@@ -113,6 +134,12 @@ async function lstatOptional(ctx: RunContext, full: string, requested: string): 
   }
 }
 
+/**
+ * @param {RunContext} ctx
+ * @param {string} full
+ * @param {string} requested
+ * @returns {Promise<FileStats>}
+ */
 async function createTarget(ctx: RunContext, full: string, requested: string): Promise<FileStats> {
   try {
     const handle: fs.FileHandle = await fs.open(full, "a");
@@ -123,6 +150,12 @@ async function createTarget(ctx: RunContext, full: string, requested: string): P
   }
 }
 
+/**
+ * @param {string} full
+ * @param {number} desired
+ * @param {boolean} noDereference
+ * @returns {Promise<void>}
+ */
 async function applyTruncate(full: string, desired: number, noDereference: boolean): Promise<void> {
   try {
     if (noDereference) {
@@ -140,10 +173,21 @@ async function applyTruncate(full: string, desired: number, noDereference: boole
   }
 }
 
+/**
+ * @param {number} current
+ * @param {string | undefined} size
+ * @param {number} referenceSize
+ * @returns {number}
+ */
 function desiredSize(current: number, size: string | undefined, referenceSize: number): number {
   return size === undefined ? referenceSize : relativeSize(current, size);
 }
 
+/**
+ * @param {number} current
+ * @param {string} value
+ * @returns {number}
+ */
 function relativeSize(current: number, value: string): number {
   const sign: 0 | 1 | -1 = value.startsWith("+") ? 1 : value.startsWith("-") ? -1 : 0;
   const body: string = sign === 0 ? value : value.slice(1);

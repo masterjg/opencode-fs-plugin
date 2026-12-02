@@ -53,6 +53,13 @@ export const touchTool: ToolSpec<Input> = {
   },
 };
 
+/**
+ * @param {RunContext} ctx
+ * @param {string} requested
+ * @param {Input} input
+ * @param {Times} base
+ * @returns {Promise<boolean>}
+ */
 async function touchOne(ctx: RunContext, requested: string, input: Input, base: Times): Promise<boolean> {
   const target: ResolvedTarget = await resolveTouchTarget(
     ctx,
@@ -92,16 +99,34 @@ async function touchOne(ctx: RunContext, requested: string, input: Input, base: 
   return true;
 }
 
+/**
+ * @param {RunContext} ctx
+ * @param {string} requested
+ * @param {boolean} noDereference
+ * @returns {Promise<ResolvedTarget>}
+ */
 function resolveTouchTarget(ctx: RunContext, requested: string, noDereference: boolean): Promise<ResolvedTarget> {
   return noDereference
     ? ctx.sandbox.resolveForCreate(requested)
     : ctx.sandbox.resolveForWrite(requested);
 }
 
+/**
+ * @param {RunContext} ctx
+ * @param {string} full
+ * @param {FileStats | undefined} stats
+ * @returns {string}
+ */
 function boundaryFor(ctx: RunContext, full: string, stats: FileStats | undefined): string {
   return ctx.sandbox.boundaryFor(full, stats?.isDirectory() === true ? "directory" : "file");
 }
 
+/**
+ * @param {RunContext} ctx
+ * @param {string} full
+ * @param {string} requested
+ * @returns {Promise<FileStats | undefined>}
+ */
 async function lstatOptional(ctx: RunContext, full: string, requested: string): Promise<FileStats | undefined> {
   try {
     return await ctx.sandbox.lstat(full, requested);
@@ -111,6 +136,12 @@ async function lstatOptional(ctx: RunContext, full: string, requested: string): 
   }
 }
 
+/**
+ * @param {RunContext} ctx
+ * @param {string} full
+ * @param {string} requested
+ * @returns {Promise<FileStats>}
+ */
 async function createTarget(ctx: RunContext, full: string, requested: string): Promise<FileStats> {
   try {
     const handle: fs.FileHandle = await fs.open(full, "a");
@@ -121,6 +152,13 @@ async function createTarget(ctx: RunContext, full: string, requested: string): P
   }
 }
 
+/**
+ * @param {string} full
+ * @param {Date} atime
+ * @param {Date} mtime
+ * @param {boolean} noDereference
+ * @returns {Promise<void>}
+ */
 async function setTimes(full: string, atime: Date, mtime: Date, noDereference: boolean): Promise<void> {
   try {
     if (noDereference) {
@@ -141,6 +179,11 @@ async function setTimes(full: string, atime: Date, mtime: Date, noDereference: b
   }
 }
 
+/**
+ * @param {Parameters<ToolSpec<Input>["run"]>[0]} ctx
+ * @param {Input} input
+ * @returns {Promise<Times>}
+ */
 async function resolveTimes(
   ctx: Parameters<ToolSpec<Input>["run"]>[0],
   input: Input,
@@ -205,6 +248,10 @@ function parseGnuTimestamp(value: string): Date {
   return date;
 }
 
+/**
+ * @param {RegExpExecArray} match
+ * @returns {number}
+ */
 function resolveYear(match: RegExpExecArray): number {
   const century: string | undefined = match[1];
   const twoDigitYear: string | undefined = match[2] ?? match[3];

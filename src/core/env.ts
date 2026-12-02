@@ -6,6 +6,9 @@ export const ENV_NAME: RegExp = /^[A-Za-z_][A-Za-z0-9_]*$/;
 /** Names the plugin owns, so a configuration cannot break resolution or sandboxing. */
 const MANAGED_ENV_NAMES: ReadonlySet<string> = new Set(["PATH", "TMPDIR"]);
 
+/** Default label for a command environment map. */
+const DEFAULT_ENV_LABEL: string = "commandEnvVars";
+
 /**
  * Rejects a raw environment value that is not a plain object.
  *
@@ -68,11 +71,11 @@ function assertEnvEntry(name: string, value: unknown, label: string): string {
  */
 export function resolveCommandEnvVars(
   raw: unknown,
-  label: string = "commandEnvVars",
+  label: string = DEFAULT_ENV_LABEL,
 ): Record<string, string> {
   if (raw === undefined) return {};
-  const entries: Array<[string, string]> = [];
-  const rawEntries: Array<[string, unknown]> = Object.entries(assertEnvMap(raw, label));
+  const entries: [string, string][] = [];
+  const rawEntries: [string, unknown][] = Object.entries(assertEnvMap(raw, label));
   for (const [name, value] of rawEntries) {
     entries.push([
       name,

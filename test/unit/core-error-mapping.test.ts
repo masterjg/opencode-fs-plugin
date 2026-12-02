@@ -100,12 +100,24 @@ afterEach(async () : Promise<void> => {
   for (const root of sourceRoot) await fs.rm(root, { recursive: true, force: true });
 });
 
+/**
+ * Creates a temporary root directory.
+ *
+ * @returns {Promise<string>}
+ */
 async function setup(): Promise<string> {
   const root: string = await makeRoot();
   roots.push(root);
   return root;
 }
 
+/**
+ * Writes a fixture file and returns its path.
+ *
+ * @param {string} file
+ * @param {string} data
+ * @returns {Promise<string>}
+ */
 async function writeFile(file: string, data: string): Promise<string> {
   await fs.writeFile(file, data);
   return file;
@@ -134,7 +146,9 @@ describe("injected filesystem faults", () : void => {
       read: async () : Promise<never> => {
         throw errnoError("EACCES");
       },
-      close: async () : Promise<void> => {},
+      close: async () : Promise<void> => {
+        return;
+      },
     };
     faults.push({
       op: "open",
@@ -264,7 +278,10 @@ describe("injected filesystem faults", () : void => {
     const dir: string = path.join(await setup(), "jobs");
     const manager: JobManager = new JobManager({ dir });
     try {
-      let release: (value: RenderedResult) => void = () : void => {};
+      /** @returns {void} */
+      let release: (value: RenderedResult) => void = () : void => {
+        return;
+      };
       const job: JobStatus = await manager.start(
         "cp",
         () : Promise<RenderedResult> => new Promise((resolve: (value: RenderedResult | PromiseLike<RenderedResult>) => void) : void => {

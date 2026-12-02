@@ -5,15 +5,19 @@ import { fileURLToPath } from "node:url";
 import ts from "typescript";
 
 const repoRoot = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
-const sourceRoot = path.join(repoRoot, "src");
+const sourceRoots = [path.join(repoRoot, "src"), path.join(repoRoot, "test")];
 const ioLimit = Math.max(1, os.availableParallelism());
 
-/** @param {readonly string[]} roots @returns {Promise<string[]>} */
+/**
+ * @param {readonly string[]} roots
+ * @returns {Promise<string[]>}
+ */
 async function collectTypeScriptFiles(roots) {
   const directories = [...roots];
   const files = [];
   await new Promise((resolve, reject) => {
     let active = 0;
+    /** @returns {void} */
     const pump = () => {
       while (active < ioLimit && directories.length > 0) {
         const directory = directories.shift();
@@ -39,10 +43,14 @@ async function collectTypeScriptFiles(roots) {
   return files;
 }
 
-/** @param {readonly string[]} files @returns {Promise<Array<{ file: string, text: string }>>} */
+/**
+ * @param {readonly string[]} files
+ * @returns {Promise<Array<{ file: string, text: string }>>}
+ */
 async function readTypeScriptFiles(files) {
   const results = new Array(files.length);
   let next = 0;
+  /** @returns {Promise<void>} */
   const worker = async () => {
     for (;;) {
       const index = next++;
@@ -58,12 +66,21 @@ const QUOTE_CHARS = "\"'`";
 const OPENING_BRACKETS = "([{<";
 const CLOSING_BRACKETS = ")]}>";
 
-/** @param {{ quote: string }} state @param {string} char @param {string} previous */
+/**
+ * @param {{ quote: string }} state
+ * @param {string} char
+ * @param {string} previous
+ * @returns {void}
+ */
 function updateQuote(state, char, previous) {
   if (char === state.quote && previous !== "\\") state.quote = "";
 }
 
-/** @param {{ depth: number }} state @param {string} char */
+/**
+ * @param {{ depth: number }} state
+ * @param {string} char
+ * @returns {void}
+ */
 function updateDepth(state, char) {
   if (OPENING_BRACKETS.includes(char)) state.depth++;
   else if (CLOSING_BRACKETS.includes(char)) state.depth--;
@@ -100,7 +117,10 @@ function splitTopLevel(text, separator) {
   return parts;
 }
 
-/** @param {string} value @returns {string} */
+/**
+ * @param {string} value
+ * @returns {string}
+ */
 function canonicalType(value) {
   let text = value.replaceAll(/\s+/g, " ").trim();
   while (text.startsWith("(") && text.endsWith(")")) text = text.slice(1, -1).trim();
@@ -113,13 +133,19 @@ function canonicalType(value) {
   return text;
 }
 
-/** @param {string} value @returns {string} */
+/**
+ * @param {string} value
+ * @returns {string}
+ */
 function optionalBase(value) {
   const union = splitTopLevel(canonicalType(value), "|").map((part) => part.trim());
   return union.filter((part) => part !== "undefined").join(" | ");
 }
 
-/** @param {string} value @returns {string | undefined} */
+/**
+ * @param {string} value
+ * @returns {string | undefined}
+ */
 function elementType(value) {
   const canonical = canonicalType(value);
   if (canonical.endsWith("[]")) return canonical.slice(0, -2).trim();
@@ -127,17 +153,20 @@ function elementType(value) {
   return array?.[1].trim();
 }
 
-/** @param {string} text @returns {boolean} */
+/**
+ * @param {string} text
+ * @returns {boolean}
+ */
 function validTypeText(text) {
   const source = ts.createSourceFile("type.ts", `type __T = ${text};`, ts.ScriptTarget.Latest, true);
   return source.parseDiagnostics.length === 0;
 }
 
 /**
- * @param {ts.BindingName} name
- * @param {string[]} prefix
- * @param {boolean} optional
- * @param {Map<string, { path: string[], optional: boolean }>} paths
+ * @param {ts.BindingElement} element
+ * @param {boolean} indexed
+ * @param {number} index
+ * @returns {string | undefined}
  */
 function elementPath(element, indexed, index) {
   if (indexed) return String(index);
@@ -145,11 +174,25 @@ function elementPath(element, indexed, index) {
   return property?.getText().replaceAll(/^["']|["']$/g, "");
 }
 
+/**
+ * @param {ts.BindingElement} element
+ * @param {boolean} indexed
+ * @param {number} index
+ * @param {string[]} prefix
+ * @returns {string[]}
+ */
 function elementBindingPath(element, indexed, index, prefix) {
   const part = elementPath(element, indexed, index);
   return part === undefined ? prefix : [...prefix, part];
 }
 
+/**
+ * @param {ts.BindingName} name
+ * @param {string[]} prefix
+ * @param {boolean} optional
+ * @param {Map<string, { path: string[], optional: boolean }>} paths
+ * @returns {void}
+ */
 function collectBindingPaths(name, prefix, optional, paths) {
   if (ts.isIdentifier(name)) {
     paths.set(name.text, { path: prefix, optional });
@@ -167,9 +210,16 @@ function collectBindingPaths(name, prefix, optional, paths) {
   }
 }
 
-/** @param {ts.SourceFile} sourceFile @returns {Map<string, ts.InterfaceDeclaration | ts.TypeAliasDeclaration>} */
+/**
+ * @param {ts.SourceFile} sourceFile
+ * @returns {Map<string, ts.InterfaceDeclaration | ts.TypeAliasDeclaration>}
+ */
 function collectTypeDeclarations(sourceFile) {
   const declarations = new Map();
+  /**
+   * @param {ts.Node} node
+   * @returns {void}
+   */
   const visit = (node) => {
     if ((ts.isInterfaceDeclaration(node) || ts.isTypeAliasDeclaration(node)) && node.name) {
       declarations.set(node.name.text, node);
@@ -202,28 +252,32 @@ function typeMembers(type, declarations, seen) {
 }
 
 /**
- * Resolve the type and optionality of a nested property path.
- *
- * @param {ts.TypeNode | undefined} type
- * @param {string[]} parts
- * @param {Map<string, ts.InterfaceDeclaration | ts.TypeAliasDeclaration>} declarations
- * @returns {{ text: string, optional: boolean } | undefined}
+ * @param {ts.TupleTypeNode} members
+ * @param {string} part
+ * @returns {ts.TypeNode | undefined}
  */
-/** @param {ts.TupleTypeNode} members @param {string} part @returns {ts.TypeNode | undefined} */
 function tupleElementType(members, part) {
   const element = members.elements[Number(part)];
   if (element === undefined) return undefined;
   return ts.isNamedTupleMember(element) ? element.type : element;
 }
 
-/** @param {ts.NodeArray<ts.TypeElement>} members @param {string} part @returns {ts.PropertySignature | undefined} */
+/**
+ * @param {ts.NodeArray<ts.TypeElement>} members
+ * @param {string} part
+ * @returns {ts.PropertySignature | undefined}
+ */
 function propertySignature(members, part) {
   return members.find(
     (member) => ts.isPropertySignature(member) && member.name?.getText().replaceAll(/^["']|["']$/g, "") === part,
   );
 }
 
-/** @param {ts.NodeArray<ts.TypeElement>} members @param {string} part @returns {{ type: ts.TypeNode | undefined, optional: boolean }} */
+/**
+ * @param {ts.NodeArray<ts.TypeElement>} members
+ * @param {string} part
+ * @returns {{ type: ts.TypeNode | undefined, optional: boolean }}
+ */
 function memberInfo(members, part) {
   const property = propertySignature(members, part);
   return {
@@ -232,6 +286,14 @@ function memberInfo(members, part) {
   };
 }
 
+/**
+ * Resolve the type and optionality of a nested property path.
+ *
+ * @param {ts.TypeNode | undefined} type
+ * @param {string[]} parts
+ * @param {Map<string, ts.InterfaceDeclaration | ts.TypeAliasDeclaration>} declarations
+ * @returns {{ text: string, optional: boolean } | undefined}
+ */
 function propertyInfo(type, parts, declarations) {
   let current = type;
   let optional = false;
@@ -251,18 +313,28 @@ function propertyInfo(type, parts, declarations) {
   return current === undefined ? undefined : { text: current.getText(), optional };
 }
 
-/** @param {ts.Node} tag @returns {string} */
+/**
+ * @param {ts.Node} tag
+ * @returns {string}
+ */
 function tagType(tag) {
   if (!tag.typeExpression) return "";
   return tag.typeExpression.type.getText().replaceAll(/\s+/g, " ").trim();
 }
 
-/** @param {ts.SourceFile} sourceFile @param {number} position @returns {string} */
+/**
+ * @param {ts.SourceFile} sourceFile
+ * @param {number} position
+ * @returns {string}
+ */
 function docLocation(sourceFile, position) {
   return `${path.relative(repoRoot, sourceFile.fileName)}:${sourceFile.getLineAndCharacterOfPosition(position).line + 1}`;
 }
 
-/** @param {ts.SignatureDeclaration} node @returns {Map<string, { parameter: ts.ParameterDeclaration, path: string[] | undefined, optional: boolean }>} */
+/**
+ * @param {ts.SignatureDeclaration} node
+ * @returns {Map<string, { parameter: ts.ParameterDeclaration, path: string[] | undefined, optional: boolean }>}
+ */
 function collectBindings(node) {
   const bindings = new Map();
   for (const parameter of node.parameters) {
@@ -280,7 +352,12 @@ function collectBindings(node) {
   return bindings;
 }
 
-/** @param {{ parameter: ts.ParameterDeclaration, path: string[] | undefined, optional: boolean }} binding @param {string} rawName @param {Map<string, ts.InterfaceDeclaration | ts.TypeAliasDeclaration>} declarations */
+/**
+ * @param {{ parameter: ts.ParameterDeclaration, path: string[] | undefined, optional: boolean }} binding
+ * @param {string} rawName
+ * @param {Map<string, ts.InterfaceDeclaration | ts.TypeAliasDeclaration>} declarations
+ * @returns {{ parameter: ts.ParameterDeclaration, nested: string[], property: { text: string, optional: boolean } | undefined, optional: boolean }}
+ */
 function paramTypeInfo(binding, rawName, declarations) {
   const parts = rawName.split(".");
   const nested = binding.path === undefined ? parts.slice(1) : [...binding.path, ...parts.slice(1)];
@@ -289,14 +366,27 @@ function paramTypeInfo(binding, rawName, declarations) {
   return { parameter: binding.parameter, nested, property, optional };
 }
 
-/** @param {string} where @param {string} rawName @param {ts.ParameterDeclaration} parameter @param {string} type @returns {string | undefined} */
+/**
+ * @param {string} where
+ * @param {string} rawName
+ * @param {ts.ParameterDeclaration} parameter
+ * @param {string} type
+ * @returns {string | undefined}
+ */
 function restTypeProblem(where, rawName, parameter, type) {
   if (parameter.dotDotDotToken && !type.startsWith("...")) return `${where} @param ${rawName} must use a rest type {...Type}`;
   if (!parameter.dotDotDotToken && type.startsWith("...")) return `${where} @param ${rawName} must not use a rest type`;
   return undefined;
 }
 
-/** @param {ts.SourceFile} sourceFile @param {ts.ParameterDeclaration} parameter @param {boolean} optional @param {ts.TypeNode | undefined} property @param {string[]} nested @returns {{ text: string | undefined, type: string | undefined, error: string | undefined }} */
+/**
+ * @param {ts.SourceFile} sourceFile
+ * @param {ts.ParameterDeclaration} parameter
+ * @param {boolean} optional
+ * @param {ts.TypeNode | undefined} property
+ * @param {string[]} nested
+ * @returns {{ text: string | undefined, type: string | undefined, error: string | undefined }}
+ */
 function expectedParamType(sourceFile, parameter, optional, property, nested) {
   const text = nested.length === 0 ? parameter.type.getText().replaceAll(/\s+/g, " ").trim() : property?.text;
   if (text === undefined) return { text: undefined, type: undefined, error: "unresolvable" };
@@ -305,13 +395,23 @@ function expectedParamType(sourceFile, parameter, optional, property, nested) {
   return { text, type, error: undefined };
 }
 
-/** @param {string} where @param {string} rawName @param {string | undefined} error @returns {string} */
+/**
+ * @param {string} where
+ * @param {string} rawName
+ * @param {string | undefined} error
+ * @returns {string}
+ */
 function expectedFailureProblem(where, rawName, error) {
   const reason = error === "unresolvable" ? "no resolvable TypeScript property type" : "an unsupported array type";
   return `${where} @param ${rawName} has ${reason}`;
 }
 
-/** @param {ts.ParameterDeclaration} parameter @param {boolean} optional @param {string} type @returns {string | undefined} */
+/**
+ * @param {ts.ParameterDeclaration} parameter
+ * @param {boolean} optional
+ * @param {string} type
+ * @returns {string | undefined}
+ */
 function actualParamType(parameter, optional, type) {
   return parameter.dotDotDotToken || type.startsWith("...")
     ? elementType(type.replace(/^\.\.\./, ""))
@@ -320,7 +420,13 @@ function actualParamType(parameter, optional, type) {
       : canonicalType(type);
 }
 
-/** @param {string} where @param {string} rawName @param {ts.ParameterDeclaration} parameter @param {string | undefined} actual @returns {string | undefined} */
+/**
+ * @param {string} where
+ * @param {string} rawName
+ * @param {ts.ParameterDeclaration} parameter
+ * @param {string | undefined} actual
+ * @returns {string | undefined}
+ */
 function typeGrammarProblem(where, rawName, parameter, actual) {
   if (actual === undefined) return `${where} @param ${rawName} has an unsupported type grammar`;
   if (!validTypeText(parameter.dotDotDotToken ? `${actual}[]` : actual)) {
@@ -329,7 +435,13 @@ function typeGrammarProblem(where, rawName, parameter, actual) {
   return undefined;
 }
 
-/** @param {ts.SourceFile} sourceFile @param {ts.JSDocParameterTag} tag @param {string} rawName @param {object} info @returns {string[]} */
+/**
+ * @param {ts.SourceFile} sourceFile
+ * @param {ts.JSDocParameterTag} tag
+ * @param {string} rawName
+ * @param {object} info
+ * @returns {string[]}
+ */
 function paramTypeProblems(sourceFile, tag, rawName, info) {
   const where = docLocation(sourceFile, tag.pos);
   const { parameter, optional, property, nested } = info;
@@ -347,7 +459,14 @@ function paramTypeProblems(sourceFile, tag, rawName, info) {
   return [];
 }
 
-/** @param {ts.SourceFile} sourceFile @param {ts.JSDocParameterTag} tag @param {Map<string, { parameter: ts.ParameterDeclaration, path: string[] | undefined, optional: boolean }>} bindings @param {Map<string, ts.InterfaceDeclaration | ts.TypeAliasDeclaration>} declarations @param {Set<string>} documented @returns {string[]} */
+/**
+ * @param {ts.SourceFile} sourceFile
+ * @param {ts.JSDocParameterTag} tag
+ * @param {Map<string, { parameter: ts.ParameterDeclaration, path: string[] | undefined, optional: boolean }>} bindings
+ * @param {Map<string, ts.InterfaceDeclaration | ts.TypeAliasDeclaration>} declarations
+ * @param {Set<string>} documented
+ * @returns {string[]}
+ */
 function checkParamTag(sourceFile, tag, bindings, declarations, documented) {
   const rawName = tag.name.getText().replaceAll(/^\[|\]$/g, "");
   const root = rawName.split(".")[0];
@@ -364,7 +483,12 @@ function checkParamTag(sourceFile, tag, bindings, declarations, documented) {
   return problems;
 }
 
-/** @param {ts.SourceFile} sourceFile @param {ts.SignatureDeclaration} node @param {ts.JSDocReturnTag} tag @returns {string[]} */
+/**
+ * @param {ts.SourceFile} sourceFile
+ * @param {ts.SignatureDeclaration} node
+ * @param {ts.JSDocReturnTag} tag
+ * @returns {string[]}
+ */
 function checkReturnTag(sourceFile, node, tag) {
   const where = docLocation(sourceFile, tag.pos);
   const type = tagType(tag);
@@ -377,7 +501,13 @@ function checkReturnTag(sourceFile, node, tag) {
   return [];
 }
 
-/** @param {ts.SourceFile} sourceFile @param {ts.SignatureDeclaration} node @param {Map<string, unknown>} bindings @param {Set<string>} documented @returns {string[]} */
+/**
+ * @param {ts.SourceFile} sourceFile
+ * @param {ts.SignatureDeclaration} node
+ * @param {Map<string, unknown>} bindings
+ * @param {Set<string>} documented
+ * @returns {string[]}
+ */
 function missingParamProblems(sourceFile, node, bindings, documented) {
   const problems = [];
   for (const name of bindings.keys()) {
@@ -386,7 +516,12 @@ function missingParamProblems(sourceFile, node, bindings, documented) {
   return problems;
 }
 
-/** @param {ts.SourceFile} sourceFile @param {ts.SignatureDeclaration} node @param {boolean} hasReturnTag @returns {string[]} */
+/**
+ * @param {ts.SourceFile} sourceFile
+ * @param {ts.SignatureDeclaration} node
+ * @param {boolean} hasReturnTag
+ * @returns {string[]}
+ */
 function missingReturnProblem(sourceFile, node, hasReturnTag) {
   if (ts.isConstructorDeclaration(node) || node.type === undefined) return [];
   const normalized = node.type.getText().replaceAll(/\s+/g, " ").trim();
@@ -425,12 +560,18 @@ export function checkJSDocNode(sourceFile, node, declarations) {
   return problems;
 }
 
-/** @param {ts.Node} node @returns {boolean} */
+/**
+ * @param {ts.Node} node
+ * @returns {boolean}
+ */
 function hasDoc(node) {
   return ts.getJSDocCommentsAndTags(node).some((entry) => ts.isJSDoc(entry));
 }
 
-/** @param {ts.Node} node @returns {boolean} */
+/**
+ * @param {ts.Node} node
+ * @returns {boolean}
+ */
 function isExportedDeclaration(node) {
   return node.modifiers?.some(
     (modifier) => modifier.kind === ts.SyntaxKind.ExportKeyword || modifier.kind === ts.SyntaxKind.DefaultKeyword,
@@ -447,7 +588,10 @@ const SKIPPED_SIGNATURE_PREDICATES = [
   ts.isIndexSignatureDeclaration,
 ];
 
-/** @param {ts.Node} node @returns {boolean} */
+/**
+ * @param {ts.Node} node
+ * @returns {boolean}
+ */
 function isCheckedSignature(node) {
   return ts.isFunctionLike(node) && !SKIPPED_SIGNATURE_PREDICATES.some((predicate) => predicate(node));
 }
@@ -459,31 +603,47 @@ const METHOD_PREDICATES = [
   ts.isSetAccessorDeclaration,
 ];
 
-/** @param {{ initializer?: ts.Expression }} node @returns {boolean} */
+/**
+ * @param {{ initializer?: ts.Expression }} node
+ * @returns {boolean}
+ */
 function isFunctionInitializer(node) {
   return node.initializer !== undefined && (ts.isArrowFunction(node.initializer) || ts.isFunctionExpression(node.initializer));
 }
 
-/** @param {ts.ClassElement} member @returns {boolean} */
+/**
+ * @param {ts.ClassElement} member
+ * @returns {boolean}
+ */
 function isDocumentableMember(member) {
   if (METHOD_PREDICATES.some((predicate) => predicate(member))) return true;
   return ts.isPropertyDeclaration(member) && isFunctionInitializer(member);
 }
 
-/** @param {ts.Node} member @returns {boolean} */
+/**
+ * @param {ts.Node} member
+ * @returns {boolean}
+ */
 function isPublicMember(member) {
   return member.modifiers?.some(
     (modifier) => modifier.kind === ts.SyntaxKind.PrivateKeyword || modifier.kind === ts.SyntaxKind.ProtectedKeyword,
   ) !== true;
 }
 
-/** @param {ts.ClassElement} member @returns {boolean} */
+/**
+ * @param {ts.ClassElement} member
+ * @returns {boolean}
+ */
 function publicMemberNeedsDoc(member) {
   if (!isPublicMember(member)) return false;
   return isDocumentableMember(member) && !hasDoc(member);
 }
 
-/** @param {ts.SourceFile} sourceFile @param {ts.ClassDeclaration} statement @returns {string[]} */
+/**
+ * @param {ts.SourceFile} sourceFile
+ * @param {ts.ClassDeclaration} statement
+ * @returns {string[]}
+ */
 function classDocProblems(sourceFile, statement) {
   const problems = [];
   if (isExportedDeclaration(statement) && !hasDoc(statement)) {
@@ -497,13 +657,21 @@ function classDocProblems(sourceFile, statement) {
   return problems;
 }
 
-/** @param {ts.SourceFile} sourceFile @param {ts.FunctionDeclaration} statement @returns {string[]} */
+/**
+ * @param {ts.SourceFile} sourceFile
+ * @param {ts.FunctionDeclaration} statement
+ * @returns {string[]}
+ */
 function functionDocProblems(sourceFile, statement) {
   if (!isExportedDeclaration(statement) || hasDoc(statement)) return [];
   return [`${docLocation(sourceFile, statement.getStart())} missing JSDoc for exported function ${statement.name?.text ?? "default"}`];
 }
 
-/** @param {ts.SourceFile} sourceFile @param {ts.VariableStatement} statement @returns {string[]} */
+/**
+ * @param {ts.SourceFile} sourceFile
+ * @param {ts.VariableStatement} statement
+ * @returns {string[]}
+ */
 function variableDocProblems(sourceFile, statement) {
   if (!isExportedDeclaration(statement) || hasDoc(statement)) return [];
   const problems = [];
@@ -515,13 +683,21 @@ function variableDocProblems(sourceFile, statement) {
   return problems;
 }
 
-/** @param {ts.SourceFile} sourceFile @param {ts.ExportAssignment} statement @returns {string[]} */
+/**
+ * @param {ts.SourceFile} sourceFile
+ * @param {ts.ExportAssignment} statement
+ * @returns {string[]}
+ */
 function exportAssignmentProblems(sourceFile, statement) {
   if (hasDoc(statement)) return [];
   return [`${docLocation(sourceFile, statement.getStart())} missing JSDoc for default export`];
 }
 
-/** @param {ts.SourceFile} sourceFile @param {ts.Statement} statement @returns {string[]} */
+/**
+ * @param {ts.SourceFile} sourceFile
+ * @param {ts.Statement} statement
+ * @returns {string[]}
+ */
 function statementDocProblems(sourceFile, statement) {
   if (ts.isClassDeclaration(statement)) return classDocProblems(sourceFile, statement);
   if (ts.isFunctionDeclaration(statement)) return functionDocProblems(sourceFile, statement);
@@ -530,10 +706,17 @@ function statementDocProblems(sourceFile, statement) {
   return [];
 }
 
-/** @param {ts.SourceFile} sourceFile @returns {string[]} */
+/**
+ * @param {ts.SourceFile} sourceFile
+ * @returns {string[]}
+ */
 export function checkJSDocSource(sourceFile) {
   const problems = [];
   const declarations = collectTypeDeclarations(sourceFile);
+  /**
+   * @param {ts.Node} node
+   * @returns {void}
+   */
   const visit = (node) => {
     if (isCheckedSignature(node)) {
       problems.push(...checkJSDocNode(sourceFile, node, declarations));
@@ -547,9 +730,10 @@ export function checkJSDocSource(sourceFile) {
   return problems;
 }
 
+/** @returns {Promise<void>} */
 async function main() {
-  const files = await collectTypeScriptFiles([sourceRoot]);
-  if (files.length === 0) throw new Error("JSDoc check: no src TypeScript files discovered");
+  const files = await collectTypeScriptFiles(sourceRoots);
+  if (files.length === 0) throw new Error("JSDoc check: no source TypeScript files discovered");
   const entries = await readTypeScriptFiles(files);
   const problems = [];
   for (const { file, text } of entries) {

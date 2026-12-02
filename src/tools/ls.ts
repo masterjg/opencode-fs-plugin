@@ -198,7 +198,7 @@ async function directoryLines(
     depth,
   );
   const entries: Entry[] = await readEntries(full, input);
-  if (input.long === true) lines.push(`total ${totalBlocks(entries)}`);
+  if (input.long === true) lines.push(`total ${String(totalBlocks(entries))}`);
   lines.push(...(await formatEntries(
     entries,
     input,
@@ -499,7 +499,7 @@ async function formatEntry(entry: Entry, input: Input): Promise<string> {
     input,
   );
   if (input.long !== true && input.numericIds !== true && input.noOwner !== true && input.noGroup !== true) {
-    const inode: string = input.inode === true ? `${num(entry.stats.ino)} ` : "";
+    const inode: string = input.inode === true ? `${String(num(entry.stats.ino))} ` : "";
     const blocks: string = input.size === true ? `${blockSize(entry.stats, input)} ` : "";
     return `${inode}${blocks}${name}`;
   }

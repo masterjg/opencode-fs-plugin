@@ -13,6 +13,11 @@ afterEach(async () : Promise<void> => {
   delete process.env.XDG_DATA_HOME;
 });
 
+/**
+ * Creates a sandbox with the find action fixture tree.
+ *
+ * @returns {Promise<{ root: string; dir: string; sb: Sandbox }>}
+ */
 async function setup(): Promise<{ root: string; dir: string; sb: Sandbox }> {
   const root: string = await makeRoot("fs-find-actions-");
   roots.push(root);
@@ -144,7 +149,7 @@ describe("find actions", () : void => {
     expect(result.result.metadata).toMatchObject({ found: 1, action: "trash" });
     const trashed: string[] = result.result.metadata?.trashed as string[];
     expect(trashed).toHaveLength(1);
-    expect(path.basename(trashed[0]!)).toBe("a.txt");
+    expect(trashed.map((entry: string): string => path.basename(entry))).toEqual(["a.txt"]);
     expect(await pathExists(path.join(dir, "a.txt"))).toBe(false);
     expect(await fs.readdir(path.join(root, "data/Trash/files"))).toEqual(["a.txt"]);
     expect(result.requests.some((request: PermissionAssertInput) : boolean => request.action === "fs_trash")).toBe(true);

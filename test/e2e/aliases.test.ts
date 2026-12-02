@@ -23,6 +23,11 @@ afterEach(async () : Promise<void> => {
   for (const root of sourceRoot) await fs.rm(root, { recursive: true, force: true });
 });
 
+/**
+ * Creates a sandbox with the alias fixture files.
+ *
+ * @returns {Promise<{ root: string; sb: Sandbox }>}
+ */
 async function setup(): Promise<{ root: string; sb: Sandbox }> {
   const root: string = await makeRoot("fs-alias-");
   roots.push(root);
@@ -122,6 +127,11 @@ describe("hash aliases", () : void => {
 
   it("reads stdin when no files are given", async () : Promise<void> => {
     const { sb }: { root: string; sb: Sandbox; } = await setup();
+    /**
+     * Yields fixed stdin content for the tool.
+     *
+     * @returns {AsyncIterable<Buffer>}
+     */
     const stdin: () => AsyncIterable<Buffer> = async function* (): AsyncIterable<Buffer> {
       yield Buffer.from("hello\n");
     };

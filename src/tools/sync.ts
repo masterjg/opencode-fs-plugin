@@ -26,7 +26,7 @@ export const syncTool: ToolSpec<Input> = {
   pipeable: false,
   mutates: true,
   async run(ctx: RunContext, input: { paths?: string[]; }) : Promise<ToolResult> {
-    const targets: Array<{ requested: string; full: string; target: ResolvedTarget }> = [];
+    const targets: { requested: string; full: string; target: ResolvedTarget }[] = [];
     const requestedPaths: string[] = input.paths ?? ["."];
     for (const requested of requestedPaths) {
       const target: ResolvedTarget = await ctx.sandbox.resolveExisting(requested, { allowRoot: true });

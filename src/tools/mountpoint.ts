@@ -98,6 +98,10 @@ function mountResult(lines: string[], allMounted: boolean): ToolResult {
   );
 }
 
+/**
+ * @param {string} full
+ * @returns {Promise<boolean>}
+ */
 async function isMountPoint(full: string): Promise<boolean> {
   if (full === path.parse(full).root) return true;
   try {

@@ -100,7 +100,7 @@ describe("error helpers", () : void => {
   });
 
   it("maps errno failures", () : void => {
-    const cases: Array<[string, string]> = [
+    const cases: [string, string][] = [
       ["ENOENT", "not-found"],
       ["ENOTDIR", "not-found"],
       ["EACCES", "access"],

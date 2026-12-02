@@ -67,13 +67,14 @@ need whole-file structure:
   iterable is a typed identifier or a narrow `Iterable<T>`/`AsyncIterable<T>`
   assertion. An `as unknown as` bridge is rejected for a loop source; declare a
   typed local when a wider expression needs narrowing.
-- JSDoc on every exported function/class, exported arrow constant, default
-  export, and public class method or property-arrow method uses `@param {Type}`
-  and `@returns {Type}`. `npm run code:docstrings` compares each real parameter,
-  including optional, rest, destructured, nested and named-interface/alias
-  property names, rejects missing/non-existent tags and missing documentation,
-  and checks the return type.
-  JSDoc alignment and indentation are linted.
+- JSDoc with `@param {Type}` and `@returns {Type}` is required on every named
+  function, class, method, and assigned arrow/function expression in `src`,
+  `test` and `scripts`; anonymous callbacks are exempt. `npm run
+  code:docstrings` compares each real parameter, including optional, rest,
+  destructured, nested and named-interface/alias property names, rejects
+  missing/non-existent tags and missing documentation, and checks the return
+  type for `src` and `test`. The `.mjs` scripts are checked by ESLint's JSDoc
+  rules. JSDoc alignment and indentation are linted.
 - Per-file budgets: 950 lines (test 2800), 30 named functions (test 30), summed
   function complexity 180 (test 210), 25 exports (test 12), 1 primary export
   (2 for `src/tools` only where a compressor/decompressor pair shares a
@@ -99,7 +100,10 @@ need whole-file structure:
   reports the exact AST position.
 
 Formatting, blank lines, trailing commas, spacing, and collection layout are
-enforced by the ESLint rules in `eslint.config.js`. Complexity above 7 is
+enforced by the ESLint rules in `eslint.config.js`. typescript-eslint runs
+`strictTypeChecked` and `stylisticTypeChecked` over `src` with type information;
+`test` and `scripts` use the same rules without type-aware checks, preserving
+fast test iteration. Complexity above 7 is
 enforced per function with no suppressions. jscpd measures TypeScript
 duplication at 5.03% of lines (5.87% of tokens) and fails above the configured
 7.5% threshold.

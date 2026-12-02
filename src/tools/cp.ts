@@ -153,6 +153,10 @@ export const cpTool: ToolSpec<Input> = {
   },
 };
 
+/**
+ * @param {CpOptions} input
+ * @returns {CopyFlags}
+ */
 function copyFlags(input: CpOptions): CopyFlags {
   const archive: boolean = input.archive === true;
   return {
@@ -162,6 +166,12 @@ function copyFlags(input: CpOptions): CopyFlags {
   };
 }
 
+/**
+ * @param {RunContext} ctx
+ * @param {readonly string[]} requestedSources
+ * @param {CopyFlags} flags
+ * @returns {Promise<Source[]>}
+ */
 async function collectSources(ctx: RunContext, requestedSources: readonly string[], flags: CopyFlags): Promise<Source[]> {
   const sources: Source[] = [];
   for (const requested of requestedSources) {
@@ -174,6 +184,12 @@ async function collectSources(ctx: RunContext, requestedSources: readonly string
   return sources;
 }
 
+/**
+ * @param {RunContext} ctx
+ * @param {string} requested
+ * @param {CopyFlags} flags
+ * @returns {Promise<Source>}
+ */
 async function sourceFor(ctx: RunContext, requested: string, flags: CopyFlags): Promise<Source> {
   const target: ResolvedTarget = flags.dereference
     ? await ctx.sandbox.resolveFollow(requested)
@@ -202,12 +218,24 @@ async function sourceFor(ctx: RunContext, requested: string, flags: CopyFlags): 
   };
 }
 
+/**
+ * @param {RunContext} ctx
+ * @param {ResolvedTarget} target
+ * @param {string} requested
+ * @param {boolean} dereference
+ * @returns {Promise<Stats | BigIntStats>}
+ */
 async function sourceStats(ctx: RunContext, target: ResolvedTarget, requested: string, dereference: boolean): Promise<Stats | BigIntStats> {
   return dereference
     ? await ctx.sandbox.stat(target.full, requested)
     : await ctx.sandbox.lstat(target.full, requested);
 }
 
+/**
+ * @param {RunContext} ctx
+ * @param {string} requested
+ * @returns {Promise<Referent | undefined>}
+ */
 async function symlinkReferent(ctx: RunContext, requested: string): Promise<Referent | undefined> {
   try {
     const followed: ResolvedTarget = await ctx.sandbox.resolveFollow(requested);
@@ -219,6 +247,12 @@ async function symlinkReferent(ctx: RunContext, requested: string): Promise<Refe
   }
 }
 
+/**
+ * @param {RunContext} ctx
+ * @param {CpOptions} input
+ * @param {number} sourceCount
+ * @returns {Promise<DestinationPlan>}
+ */
 async function destinationPlan(ctx: RunContext, input: CpOptions, sourceCount: number): Promise<DestinationPlan> {
   const unfollowedTarget: ResolvedTarget = await ctx.sandbox.resolveForCreate(input.destination);
   const destinationTarget: ResolvedTarget = await ctx.sandbox.resolveForWrite(input.destination);
@@ -235,6 +269,10 @@ async function destinationPlan(ctx: RunContext, input: CpOptions, sourceCount: n
   };
 }
 
+/**
+ * @param {string} full
+ * @returns {Promise<boolean>}
+ */
 async function destinationIsDirectory(full: string): Promise<boolean> {
   try {
     return (await fs.lstat(full)).isDirectory();
@@ -244,6 +282,12 @@ async function destinationIsDirectory(full: string): Promise<boolean> {
   }
 }
 
+/**
+ * @param {RunContext} ctx
+ * @param {Source} source
+ * @param {DestinationPlan} plan
+ * @returns {Promise<CopyJob>}
+ */
 async function planJob(ctx: RunContext, source: Source, plan: DestinationPlan): Promise<CopyJob> {
   const unfollowed: boolean = plan.noClobber || source.isSymlink;
   const candidate: string = plan.directory || plan.multiple
@@ -257,6 +301,10 @@ async function planJob(ctx: RunContext, source: Source, plan: DestinationPlan): 
   return { source, destination };
 }
 
+/**
+ * @param {readonly CopyJob[]} jobs
+ * @returns {Promise<void>}
+ */
 async function assertJobsSafe(jobs: readonly CopyJob[]): Promise<void> {
   for (const job of jobs) {
     assertNotSelf(job);
@@ -264,6 +312,9 @@ async function assertJobsSafe(jobs: readonly CopyJob[]): Promise<void> {
   }
 }
 
+/**
+ * @param {CopyJob} job
+ */
 function assertNotSelf(job: CopyJob): void {
   if (job.source.full === job.destination.full) {
     throw new FsError(`"${job.source.requested}" and destination are the same file.`, "invalid");
@@ -273,6 +324,10 @@ function assertNotSelf(job: CopyJob): void {
   }
 }
 
+/**
+ * @param {CopyJob} job
+ * @returns {Promise<void>}
+ */
 async function assertDistinctInode(job: CopyJob): Promise<void> {
   const destinationStats: Awaited<ReturnType<typeof fs.lstat>> | undefined = await existingStats(job.destination.full);
   const referent: Referent | undefined = job.source.referent;
@@ -299,10 +354,20 @@ async function assertDistinctInode(job: CopyJob): Promise<void> {
   }
 }
 
+/**
+ * @param {Awaited<ReturnType<typeof fs.lstat>>} stats
+ * @param {number} dev
+ * @param {number} ino
+ * @returns {boolean}
+ */
 function matchesInode(stats: Awaited<ReturnType<typeof fs.lstat>>, dev: number, ino: number): boolean {
   return num(stats.dev) === dev && num(stats.ino) === ino;
 }
 
+/**
+ * @param {string} full
+ * @returns {Promise<Awaited<ReturnType<typeof fs.lstat>> | undefined>}
+ */
 async function existingStats(full: string): Promise<Awaited<ReturnType<typeof fs.lstat>> | undefined> {
   try {
     return await fs.lstat(full);
@@ -312,6 +377,13 @@ async function existingStats(full: string): Promise<Awaited<ReturnType<typeof fs
   }
 }
 
+/**
+ * @param {RunContext} ctx
+ * @param {readonly Source[]} sources
+ * @param {readonly CopyJob[]} jobs
+ * @param {boolean} dereference
+ * @returns {Promise<PermissionEntry[]>}
+ */
 async function permissionEntries(ctx: RunContext, sources: readonly Source[], jobs: readonly CopyJob[], dereference: boolean): Promise<PermissionEntry[]> {
   const entries: PermissionEntry[] = [];
   for (const source of sources) {
@@ -329,6 +401,11 @@ async function permissionEntries(ctx: RunContext, sources: readonly Source[], jo
   return entries;
 }
 
+/**
+ * @param {readonly CopyJob[]} jobs
+ * @param {CpOptions} input
+ * @returns {string}
+ */
 function verboseReport(jobs: readonly CopyJob[], input: CpOptions): string {
   if (input.verbose !== true) return "";
   return jobs.map((job: CopyJob) : string => `'${job.source.requested}' -> '${job.destination.full}'`).join("\n");

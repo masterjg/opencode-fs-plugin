@@ -58,7 +58,7 @@ export const ddTool: ToolSpec<Input> = {
   async run(ctx: RunContext, input: { input?: string; output?: string; status?: boolean; blockSize?: number; count?: number; skip?: number; seek?: number; }, io: IO) : Promise<ToolResult> {
     const block: number = input.blockSize ?? 512;
     const { inputPath, outputPath }: DdPaths = await resolveDdPaths(ctx, input);
-    const source: AsyncIterable<Buffer<ArrayBufferLike>> = ddSource(
+    const source: AsyncIterable<Buffer> = ddSource(
       inputPath,
       io,
       block,
@@ -87,7 +87,7 @@ export const ddTool: ToolSpec<Input> = {
     const records: number = Math.ceil(copied / block);
     if (input.status === true) {
       return textResult(
-        `${records}+0 records in\n${records}+0 records out\n${copied} bytes copied\n`,
+        `${String(records)}+0 records in\n${String(records)}+0 records out\n${String(copied)} bytes copied\n`,
         {
           bytes: copied,
           records,
@@ -107,6 +107,11 @@ export const ddTool: ToolSpec<Input> = {
   },
 };
 
+/**
+ * @param {RunContext} ctx
+ * @param {{ input?: string; output?: string }} options
+ * @returns {Promise<DdPaths>}
+ */
 async function resolveDdPaths(
   ctx: RunContext,
   options: { input?: string; output?: string },
@@ -120,28 +125,51 @@ async function resolveDdPaths(
   return { inputPath, outputPath };
 }
 
+/**
+ * @param {RunContext} ctx
+ * @param {string} requested
+ * @returns {Promise<string>}
+ */
 async function resolveDdInput(ctx: RunContext, requested: string): Promise<string> {
   const target: ResolvedTarget = await ctx.sandbox.resolveFollow(requested);
   await ctx.permission.assert([{ target, boundary: outputBoundary(target.full) }]);
   return target.full;
 }
 
+/**
+ * @param {RunContext} ctx
+ * @param {string} requested
+ * @returns {Promise<string>}
+ */
 async function resolveDdOutput(ctx: RunContext, requested: string): Promise<string> {
   const target: ResolvedTarget = await resolveOutputTarget(ctx.sandbox, requested);
   await ctx.permission.assert([{ target, boundary: outputBoundary(target.full) }]);
   return target.full;
 }
 
+/**
+ * @param {string | undefined} inputPath
+ * @param {IO} io
+ * @param {number} block
+ * @returns {AsyncIterable<Buffer>}
+ */
 function ddSource(
   inputPath: string | undefined,
   io: IO,
   block: number,
-): AsyncIterable<Buffer<ArrayBufferLike>> {
-  const source: AsyncIterable<Buffer<ArrayBufferLike>> | undefined = inputPath === undefined ? io.stdin : fileChunks(inputPath, block);
+): AsyncIterable<Buffer> {
+  const source: AsyncIterable<Buffer> | undefined = inputPath === undefined ? io.stdin : fileChunks(inputPath, block);
   if (source === undefined) throw new FsError("no input file and no stdin.", "invalid");
   return source;
 }
 
+/**
+ * @param {number | undefined} skip
+ * @param {number | undefined} seek
+ * @param {number | undefined} count
+ * @param {number} block
+ * @returns {CopyBudget}
+ */
 function copyBudget(
   skip: number | undefined,
   seek: number | undefined,
@@ -155,8 +183,14 @@ function copyBudget(
   };
 }
 
+/**
+ * @param {AsyncIterable<Buffer>} source
+ * @param {CopyBudget} budget
+ * @param {AbortSignal} signal
+ * @returns {Promise<CopyResult>}
+ */
 async function copyBlocks(
-  source: AsyncIterable<Buffer<ArrayBufferLike>>,
+  source: AsyncIterable<Buffer>,
   budget: CopyBudget,
   signal: AbortSignal,
 ): Promise<CopyResult> {
@@ -165,7 +199,7 @@ async function copyBlocks(
   let copied: number = 0;
   for await (const chunk of source) {
     throwIfAborted(signal);
-    let data: Buffer<ArrayBufferLike> = chunk;
+    let data: Buffer = chunk;
     if (skipped < budget.skipBytes) {
       const drop: number = Math.min(budget.skipBytes - skipped, data.length);
       skipped += drop;
@@ -181,6 +215,14 @@ async function copyBlocks(
   return { chunks, copied };
 }
 
+/**
+ * @param {string | undefined} outputPath
+ * @param {number} seekBytes
+ * @param {Buffer<ArrayBuffer>} data
+ * @param {Buffer[]} chunks
+ * @param {AbortSignal} signal
+ * @returns {Promise<void>}
+ */
 async function emitOutput(
   outputPath: string | undefined,
   seekBytes: number,
@@ -200,6 +242,13 @@ async function emitOutput(
   if (seekBytes > 0) chunks.unshift(Buffer.alloc(seekBytes));
 }
 
+/**
+ * @param {string} outputPath
+ * @param {Buffer<ArrayBuffer>} data
+ * @param {number} seekBytes
+ * @param {AbortSignal} signal
+ * @returns {Promise<void>}
+ */
 async function writeDdOutput(
   outputPath: string,
   data: Buffer<ArrayBuffer>,
@@ -221,10 +270,20 @@ async function writeDdOutput(
   }
 }
 
+/**
+ * @param {string | undefined} outputPath
+ * @param {Buffer[]} chunks
+ * @returns {Buffer<ArrayBuffer>}
+ */
 function outputStdout(outputPath: string | undefined, chunks: Buffer[]): Buffer<ArrayBuffer> {
   return outputPath === undefined ? Buffer.concat(chunks) : Buffer.alloc(0);
 }
 
+/**
+ * @param {string} full
+ * @param {number} block
+ * @returns {AsyncGenerator<Buffer>}
+ */
 async function* fileChunks(full: string, block: number): AsyncGenerator<Buffer> {
   let handle: Awaited<ReturnType<typeof fs.open>> | undefined;
   try {

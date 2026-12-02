@@ -26,13 +26,18 @@ import {
 import { makeRoot } from "../helpers.js";
 
 const roots: string[] = [];
-const execFileAsync: { (file: string): PromiseWithChild<{ stdout: string; stderr: string; }>; (file: string, args: readonly string[] | undefined | null): PromiseWithChild<{ stdout: string; stderr: string; }>; (file: string, options: ExecFileOptionsWithBufferEncoding): PromiseWithChild<{ stdout: NonSharedBuffer; stderr: NonSharedBuffer; }>; (file: string, args: readonly string[] | undefined | null, options: ExecFileOptionsWithBufferEncoding): PromiseWithChild<{ stdout: NonSharedBuffer; stderr: NonSharedBuffer; }>; (file: string, options: ExecFileOptionsWithStringEncoding): PromiseWithChild<{ stdout: string; stderr: string; }>; (file: string, args: readonly string[] | undefined | null, options: ExecFileOptionsWithStringEncoding): PromiseWithChild<{ stdout: string; stderr: string; }>; (file: string, options: ExecFileOptions | undefined | null): PromiseWithChild<{ stdout: string | NonSharedBuffer; stderr: string | NonSharedBuffer; }>; (file: string, args: readonly string[] | undefined | null, options: ExecFileOptions | undefined | null): PromiseWithChild<{ stdout: string | NonSharedBuffer; stderr: string | NonSharedBuffer; }>; } = promisify(execFile);
+const execFileAsync: (file: string, args: readonly string[]) => PromiseWithChild<{ stdout: string; stderr: string }> = promisify(execFile);
 
 afterEach(async () : Promise<void> => {
   const sourceRoot: Iterable<string> = roots.splice(0);
   for (const root of sourceRoot) await fs.rm(root, { recursive: true, force: true });
 });
 
+/**
+ * Creates a temporary root directory.
+ *
+ * @returns {Promise<string>}
+ */
 async function setup(): Promise<string> {
   const root: string = await makeRoot();
   roots.push(root);
@@ -364,6 +369,13 @@ describe("fsutil metadata helpers", () : void => {
   });
 });
 
+/**
+ * Collects the entry names produced by a recursive walk.
+ *
+ * @param {string} root
+ * @param {AbortSignal} [signal]
+ * @returns {Promise<string[]>}
+ */
 async function collectWalk(root: string, signal?: AbortSignal): Promise<string[]> {
   const names: string[] = [];
   const sourceEntry7: AsyncIterable<WalkEntry> = walk(root, { recursive: true, ...(signal === undefined ? {} : { signal }) });
