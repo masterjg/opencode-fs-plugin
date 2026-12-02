@@ -1,67 +1,52 @@
-import { Type, type Static } from "@sinclair/typebox";
-import type { TArray, TBoolean, TObject, TOptional, TString } from "@sinclair/typebox";
+import { type Static } from "@sinclair/typebox";
 import assert from "node:assert/strict";
 
 import { pathsFrom } from "../core/aliases.js";
 import { FsError } from "../core/errors.js";
 import { outputBoundary, resolveOutputTarget, writeOutput } from "../core/safe-output.js";
 import { collect } from "../core/stream.js";
-import type { ToolSpec } from "../core/types.js";
+import { boolField, closedObject, defineTool, pathsField, textField } from "../core/text-tool.js";
 import type { IO, RunContext } from "../core/types.js";
 import type { ResolvedTarget } from "../core/sandbox.js";
 
-const Schema: TObject<{ paths: TOptional<TArray<TString>>; path: TOptional<TString>; append: TOptional<TBoolean>; content: TOptional<TString>; }> = Type.Object(
-  {
-    paths: Type.Optional(Type.Array(Type.String({ minLength: 1 }), { description: "Files to write. Empty means pass through only." })),
-    path: Type.Optional(Type.String({ minLength: 1, description: "Alias for a single element of `paths`." })),
-    append: Type.Optional(Type.Boolean({ description: "Append instead of overwriting (`-a`)." })),
-    content: Type.Optional(Type.String({ description: "Text to write when no stdin is available." })),
-  },
-  { additionalProperties: false },
-);
+const Schema = closedObject({
+  append: boolField("Append instead of overwriting (`-a`)."), content: textField("Text to write when no stdin is available."), path: textField("Alias for a single element of `paths`.", 1), paths: pathsField("Files to write. Empty means pass through only."),
+});
 
-type Input = Static<typeof Schema>;
-
-interface Target {
+interface OutputTarget {
   requested: string;
   target: ResolvedTarget;
 }
 
-export const teeTool: ToolSpec<Input> = {
-  name: "tee",
-  description:
-    "Copy stdin to one or more files and stdout with Linux `tee` semantics (`-a`). " +
-    "Use `content` when calling it outside a pipe.",
-  schema: Schema,
-  pipeable: "filter",
-  mutates: true,
-  async run(ctx: RunContext, input: { content?: string; paths?: string[]; path?: string; append?: boolean; }, io: IO) : Promise<{ stdout: Buffer; exitCode: 0; metadata: { files: string[]; append: boolean; }; }> {
-    const paths: string[] = pathsFrom(input) ?? [];
-    if (paths.length === 0 && input.content === undefined && io.stdin === undefined) {
-      throw new FsError("tee needs files, content, or stdin.", "invalid");
-    }
-    const data: Buffer = await teeData(input, io);
-    const targets: Target[] = await resolveTargets(ctx, paths);
-    await writeTargets(
-      ctx,
-      targets,
-      data,
-      input.append === true,
-    );
-    return {
-      stdout: data,
-      exitCode: 0,
-      metadata: { files: paths, append: input.append === true },
-    };
-  },
-};
+interface TeeResult {
+  stdout: Buffer;
+  exitCode: 0;
+  metadata: { files: string[]; append: boolean };
+}
+
+export const teeTool = defineTool("filter", "tee", "Copy stdin to one or more files and stdout with Linux `tee` semantics (`-a`). Use `content` when calling it outside a pipe.", Schema, async (ctx, input, io): Promise<TeeResult> => {
+  const paths: string[] = pathsFrom(input) ?? [];
+  if (paths.length === 0 && input.content === undefined && io.stdin === undefined) {
+    throw new FsError("tee needs files, content, or stdin.", "invalid");
+  }
+  const data: Buffer = await teeData(input, io);
+  const targets: OutputTarget[] = await resolveTargets(ctx, paths);
+  await writeTargets(ctx, targets, data, input.append === true);
+  return {
+    stdout: data,
+    exitCode: 0,
+    metadata: { files: paths, append: input.append === true },
+  };
+}, true);
 
 /**
- * @param input -
- * @param io -
- * @returns
+ * Selects the content buffer from the explicit text or stdin.
+ *
+ * @param input - Tool input.
+ * @param io - IO streams.
+ * @returns The bytes to write.
  */
-async function teeData(input: Input, io: IO): Promise<Buffer> {
+async function teeData(input: Static<typeof Schema>, io: IO): Promise<Buffer> {
   if (input.content !== undefined) return Buffer.from(input.content, "utf8");
   const stdin: AsyncIterable<Buffer> | undefined = io.stdin;
   assert(stdin !== undefined);
@@ -69,42 +54,35 @@ async function teeData(input: Input, io: IO): Promise<Buffer> {
 }
 
 /**
- * @param ctx -
- * @param paths -
- * @returns
+ * Resolves output targets and asserts write access.
+ *
+ * @param ctx - Run context.
+ * @param paths - Requested output paths.
+ * @returns Resolved output targets.
  */
-async function resolveTargets(ctx: RunContext, paths: string[]): Promise<Target[]> {
-  const targets: Target[] = [];
+async function resolveTargets(ctx: RunContext, paths: string[]): Promise<OutputTarget[]> {
+  const targets: OutputTarget[] = [];
   for (const requested of paths) {
     const target: ResolvedTarget = await resolveOutputTarget(ctx.sandbox, requested);
     targets.push({ requested, target });
   }
   await ctx.permission.assert(
-    targets.map(({ target }: Target) : { target: ResolvedTarget; boundary: string; } => ({ target, boundary: outputBoundary(target.full) })),
+    targets.map(({ target }: OutputTarget): { target: ResolvedTarget; boundary: string } => ({ target, boundary: outputBoundary(target.full) })),
   );
   return targets;
 }
 
 /**
- * @param ctx -
- * @param targets -
- * @param data -
- * @param append -
- * @returns
+ * Writes the buffer to every resolved target.
+ *
+ * @param ctx - Run context.
+ * @param targets - Resolved output targets.
+ * @param data - Bytes to write.
+ * @param append - Whether to append instead of overwrite.
+ * @returns Nothing when every write succeeds.
  */
-async function writeTargets(
-  ctx: RunContext,
-  targets: Target[],
-  data: Buffer,
-  append: boolean,
-): Promise<void> {
+async function writeTargets(ctx: RunContext, targets: OutputTarget[], data: Buffer, append: boolean): Promise<void> {
   for (const target of targets) {
-    await writeOutput(
-      target.target.full,
-      data,
-      append,
-      0o666,
-      ctx.signal,
-    );
+    await writeOutput(target.target.full, data, append, 0o666, ctx.signal);
   }
 }

@@ -1,52 +1,19 @@
-import { Type, type Static } from "@sinclair/typebox";
-import type { TArray, TInteger, TObject, TOptional, TString } from "@sinclair/typebox";
-import { collect, inputStream } from "../core/stream.js";
-import { textResult, type ToolSpec } from "../core/types.js";
-import type { IO, RunContext, ToolResult } from "../core/types.js";
-import { resolveReadTargets as resolveTargets, type InputTarget as Target } from "../core/targets.js";
+import { blockResult, closedObject, defineTool, intField, pathsField, readInput } from "../core/text-tool.js";
 
-const Schema: TObject<{ paths: TOptional<TArray<TString>>; offset: TOptional<TInteger>; length: TOptional<TInteger>; width: TOptional<TInteger>; }> = Type.Object(
-  {
-    paths: Type.Optional(Type.Array(Type.String({ minLength: 1 }), { description: "Files to dump. Omit to read stdin." })),
-    offset: Type.Optional(Type.Integer({ minimum: 0, description: "Start byte offset. Default: 0." })),
-    length: Type.Optional(Type.Integer({ minimum: 1, description: "Maximum bytes to dump." })),
-    width: Type.Optional(
-      Type.Integer({
-        minimum: 1,
-        maximum: 64,
-        description: "Bytes per line. Default: 16.",
-      }),
-    ),
-  },
-  { additionalProperties: false },
-);
-
-type Input = Static<typeof Schema>;
-
-export const odTool: ToolSpec<Input> = {
-  name: "od",
-  description:
-    "Hex dump files or stdin with offsets and an ASCII column (`-j`, `-N`, `-w`).",
-  schema: Schema,
-  pipeable: "source",
-  mutates: false,
-  async run(ctx: RunContext, input: { length?: number; paths?: string[]; width?: number; offset?: number; }, io: IO): Promise<ToolResult> {
-    const targets: Target[] = await resolveTargets(ctx, input.paths ?? []);
-    const data: Buffer = await collect(inputStream(targets.map((target: Target): string => target.full), io.stdin));
-    const offset: number = input.offset ?? 0;
-    const end: number = input.length === undefined ? data.length : Math.min(data.length, offset + input.length);
-    const slice: Buffer = data.subarray(offset, end);
-    const lines: string[] = dumpLines(
-      slice,
-      offset,
-      input.width ?? 16,
-    );
-    return textResult(lines.length > 0 ? `${lines.join("\n")}\n` : "", { bytes: slice.length });
-  },
-};
+const Schema = closedObject({
+  offset: intField("Start byte offset. Default: 0.", 0), length: intField("Maximum bytes to dump.", 1), width: intField("Bytes per line. Default: 16.", 1, 64), paths: pathsField("Files to dump. Omit to read stdin."),
+});
+export const odTool = defineTool("source", "od", "Hex dump files or stdin with offsets and an ASCII column (`-j`, `-N`, `-w`).", Schema, async (ctx, input, io) => {
+  const { data } = await readInput(ctx, input.paths ?? [], io.stdin);
+  const offset: number = input.offset ?? 0;
+  const end: number = input.length === undefined ? data.length : Math.min(data.length, offset + input.length);
+  const slice: Buffer = data.subarray(offset, end);
+  const lines: string[] = dumpLines(slice, offset, input.width ?? 16);
+  return blockResult(lines, { bytes: slice.length });
+});
 
 /**
- * Render the hex dump rows of one slice.
+ * Renders the hex dump rows of one slice.
  *
  * @param slice - Bytes to dump.
  * @param offset - Byte offset of the slice.
@@ -64,7 +31,7 @@ function dumpLines(slice: Buffer, offset: number, width: number): string[] {
 }
 
 /**
- * Render the two-byte hex groups of one row.
+ * Renders the two-byte hex groups of one row.
  *
  * @param row - Row bytes.
  * @returns Space-separated hex groups.
@@ -78,7 +45,7 @@ function hexGroups(row: Buffer): string {
 }
 
 /**
- * Render the printable ASCII column of one row.
+ * Renders the printable ASCII column of one row.
  *
  * @param row - Row bytes.
  * @returns ASCII column.

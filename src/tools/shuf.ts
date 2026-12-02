@@ -1,44 +1,23 @@
-import { Type, type Static } from "@sinclair/typebox";
-import type { TArray, TBoolean, TInteger, TObject, TOptional, TString } from "@sinclair/typebox";
 import * as crypto from "node:crypto";
-import { collect, inputStream } from "../core/stream.js";
-import { textResult, type ToolSpec } from "../core/types.js";
-import type { IO, RunContext, ToolResult } from "../core/types.js";
-import { resolveReadTargets as resolveTargets, type InputTarget as Target } from "../core/targets.js";
+import { boolField, closedObject, defineTool, intField, pathsField, readInput } from "../core/text-tool.js";
+import { textResult } from "../core/types.js";
 
-const Schema: TObject<{ paths: TOptional<TArray<TString>>; headCount: TOptional<TInteger>; zeroTerminated: TOptional<TBoolean>; }> = Type.Object(
-  {
-    paths: Type.Optional(Type.Array(Type.String({ minLength: 1 }), { description: "Files to shuffle. Omit to read stdin." })),
-    headCount: Type.Optional(Type.Integer({ minimum: 1, description: "Print only this many lines (`-n`)." })),
-    zeroTerminated: Type.Optional(Type.Boolean({ description: "NUL-separated records (`-z`)." })),
-  },
-  { additionalProperties: false },
-);
-
-type Input = Static<typeof Schema>;
-
-export const shufTool: ToolSpec<Input> = {
-  name: "shuf",
-  description: "Shuffle lines or NUL-separated records from files or stdin (`-n`, `-z`).",
-  schema: Schema,
-  pipeable: "source",
-  mutates: false,
-  async run(ctx: RunContext, input: { paths?: string[]; headCount?: number; zeroTerminated?: boolean; }, io: IO) : Promise<ToolResult> {
-    const requestedPaths: string[] = input.paths ?? [];
-    const targets: Target[] = await resolveTargets(ctx, requestedPaths);
-    const data: Buffer = await collect(inputStream(targets.map((target: Target) : string => target.full), io.stdin));
-    const delimiter: "\n" | "\0" = input.zeroTerminated === true ? "\0" : "\n";
-    const rows: string[] = splitRecords(data.toString("utf8"), delimiter);
-    shuffleRows(rows);
-    const result: string[] = input.headCount === undefined ? rows : rows.slice(0, input.headCount);
-    return textResult(result.length > 0 ? `${result.join(delimiter)}${delimiter}` : "", { lines: result.length });
-  },
-};
+const Schema = closedObject({ headCount: intField("Print only this many lines (`-n`).", 1), zeroTerminated: boolField("NUL-separated records (`-z`)."), paths: pathsField("Files to shuffle. Omit to read stdin.") });
+export const shufTool = defineTool("source", "shuf", "Shuffle lines or NUL-separated records from files or stdin (`-n`, `-z`).", Schema, async (ctx, input, io) => {
+  const { data } = await readInput(ctx, input.paths ?? [], io.stdin);
+  const delimiter: "\n" | "\0" = input.zeroTerminated === true ? "\0" : "\n";
+  const rows: string[] = splitRecords(data.toString("utf8"), delimiter);
+  shuffleRows(rows);
+  const result: string[] = input.headCount === undefined ? rows : rows.slice(0, input.headCount);
+  return textResult(result.length > 0 ? `${result.join(delimiter)}${delimiter}` : "", { lines: result.length });
+});
 
 /**
- * @param text -
- * @param delimiter -
- * @returns
+ * Splits records on the delimiter and drops the trailing empty record.
+ *
+ * @param text - Input text.
+ * @param delimiter - Record delimiter.
+ * @returns The records.
  */
 function splitRecords(text: string, delimiter: "\n" | "\0"): string[] {
   const rows: string[] = text.split(delimiter);
@@ -47,7 +26,10 @@ function splitRecords(text: string, delimiter: "\n" | "\0"): string[] {
 }
 
 /**
- * @param rows -
+ * Shuffles records in place with Fisher-Yates.
+ *
+ * @param rows - Records to shuffle.
+ * @returns Nothing; mutates the array.
  */
 function shuffleRows(rows: string[]): void {
   for (let index: number = rows.length - 1; index > 0; index--) {

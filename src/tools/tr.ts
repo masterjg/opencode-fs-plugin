@@ -1,83 +1,48 @@
-import { Type, type Static } from "@sinclair/typebox";
-import type { TArray, TBoolean, TObject, TOptional, TString } from "@sinclair/typebox";
+import { Type } from "@sinclair/typebox";
 import { FsError } from "../core/errors.js";
 import { codePoints } from "../core/format.js";
-import { inputStream, lines } from "../core/stream.js";
-import { textResult, type ToolSpec } from "../core/types.js";
-import type { IO, RunContext, ToolResult } from "../core/types.js";
-import { resolveReadTargets as resolveTargets, type InputTarget as Target } from "../core/targets.js";
+import { boolField, closedObject, defineTool, mapLines, newlineResult, pathsField, readInputLines, textField, type TextLine } from "../core/text-tool.js";
 
-const Schema: TObject<{ paths: TOptional<TArray<TString>>; set1: TString; set2: TOptional<TString>; delete: TOptional<TBoolean>; squeeze: TOptional<TBoolean>; complement: TOptional<TBoolean>; }> = Type.Object(
-  {
-    paths: Type.Optional(Type.Array(Type.String({ minLength: 1 }), { description: "Files to read. Omit to read stdin." })),
-    set1: Type.String({ description: "Source character set." }),
-    set2: Type.Optional(Type.String({ description: "Replacement character set." })),
-    delete: Type.Optional(Type.Boolean({ description: "Delete characters in set1 (`-d`)." })),
-    squeeze: Type.Optional(Type.Boolean({ description: "Squeeze repeated characters (`-s`)." })),
-    complement: Type.Optional(Type.Boolean({ description: "Use the complement of set1 (`-c`)." })),
-  },
-  { additionalProperties: false },
-);
-
-type Input = Static<typeof Schema>;
+const Schema = closedObject({
+  set1: Type.String({ description: "Source character set." }), set2: textField("Replacement character set."), delete: boolField("Delete characters in set1 (`-d`)."), squeeze: boolField("Squeeze repeated characters (`-s`)."), complement: boolField("Use the complement of set1 (`-c`)."), paths: pathsField("Files to read. Omit to read stdin."),
+});
 
 interface TranslateOptions {
   delete: boolean;
   squeeze: boolean;
 }
 
-export const trTool: ToolSpec<Input> = {
-  name: "tr",
-  description:
-    "Translate or delete characters with Linux `tr` semantics (`-d`, `-s`, `-c`) and simple ranges/classes.",
-  schema: Schema,
-  pipeable: "filter",
-  mutates: false,
-  async run(ctx: RunContext, input: { paths?: string[]; complement?: boolean; delete?: boolean; set2?: string; squeeze?: boolean; set1: string; }, io: IO) : Promise<ToolResult> {
-    const paths: string[] = input.paths ?? [];
-    const targets: Target[] = await resolveTargets(ctx, paths);
-    const source: string[] = input.complement === true ? complement(expandSet(input.set1)) : expandSet(input.set1);
-    const replacement: string[] = input.set2 === undefined ? [] : expandSet(input.set2);
-    const options: TranslateOptions = {
-      delete: input.delete === true,
-      squeeze: input.squeeze === true,
-    };
-    const output: string[] = [];
-    const lineStream: AsyncIterable<{ text: string; newline: boolean; }> = lines(inputStream(targets.map((target: Target) : string => target.full), io.stdin));
-    for await (const line of lineStream) {
-      output.push(translateLine(
-        line.text,
-        source,
-        replacement,
-        options,
-      ));
-    }
-    return textResult(output.map((line: string) : string => `${line}\n`).join(""), { lines: output.length });
-  },
-};
+export const trTool = defineTool("filter", "tr", "Translate or delete characters with Linux `tr` semantics (`-d`, `-s`, `-c`) and simple ranges/classes.", Schema, async (ctx, input, io) => {
+  const source: string[] = input.complement === true ? complement(expandSet(input.set1)) : expandSet(input.set1);
+  const replacement: string[] = input.set2 === undefined ? [] : expandSet(input.set2);
+  const options: TranslateOptions = {
+    delete: input.delete === true,
+    squeeze: input.squeeze === true,
+  };
+  const { stream } = await readInputLines(ctx, input.paths ?? [], io.stdin);
+  const rows: string[] = await mapLines(stream, (line: TextLine): string => translateLine(line.text, source, replacement, options));
+  return newlineResult(rows);
+});
 
 /**
- * @param text -
- * @param source -
- * @param replacement -
- * @param options -
- * @returns
+ * Applies the translate, delete and squeeze rules to one line.
+ *
+ * @param text - Input line text.
+ * @param source - Expanded source set.
+ * @param replacement - Expanded replacement set.
+ * @param options - Active translate options.
+ * @returns The translated line.
  */
 function translateLine(text: string, source: string[], replacement: string[], options: TranslateOptions): string {
   let output: string = "";
   let previous: string = "";
-  const chars: string[] = codePoints(text);
-  for (const char of chars) {
+  for (const char of codePoints(text)) {
     if (options.delete) {
       if (source.includes(char)) continue;
       output += char;
       continue;
     }
-    const mapped: string = mapChar(
-      char,
-      source,
-      replacement,
-    );
+    const mapped: string = mapChar(char, source, replacement);
     if (options.squeeze && mapped === previous && source.includes(char)) continue;
     output += mapped;
     previous = mapped;
@@ -86,10 +51,12 @@ function translateLine(text: string, source: string[], replacement: string[], op
 }
 
 /**
- * @param char -
- * @param source -
- * @param replacement -
- * @returns
+ * Maps one character through the source and replacement sets.
+ *
+ * @param char - Character to map.
+ * @param source - Expanded source set.
+ * @param replacement - Expanded replacement set.
+ * @returns The mapped character, or the original when unmapped.
  */
 function mapChar(char: string, source: string[], replacement: string[]): string {
   const index: number = source.indexOf(char);
@@ -101,50 +68,40 @@ function mapChar(char: string, source: string[], replacement: string[]): string 
 /**
  * Expands a tr character set expression.
  *
- * @param value -
- * @returns
+ * @param value - Set expression.
+ * @returns Expanded characters.
  */
 function expandSet(value: string): string[] {
   const output: string[] = [];
   let index: number = 0;
   while (index < value.length) {
-    index += expandAt(
-      value,
-      index,
-      output,
-    );
+    index += expandAt(value, index, output);
   }
   return output;
 }
 
 /**
- * @param value -
- * @param index -
- * @param output -
- * @returns
+ * Expands the set element at one index and reports its source length.
+ *
+ * @param value - Set text being scanned.
+ * @param index - Position of the next element.
+ * @param output - Characters expanded so far.
+ * @returns Source characters consumed by this element.
  */
 function expandAt(value: string, index: number, output: string[]): number {
   const char: string = value.charAt(index);
   if (char === "\\") {
-    return expandEscape(
-      value,
-      index,
-      output,
-    );
+    output.push(escapeAt(value, index));
+    return 2;
   }
   if (char === "[" && value[index + 1] === ":") {
-    return expandClass(
-      value,
-      index,
-      output,
-    );
+    const end: number = value.indexOf(":]", index + 2);
+    if (end < 0) throw new FsError("unterminated character class.", "invalid");
+    output.push(...characterClass(value.slice(index + 2, end)));
+    return end + 2 - index;
   }
   if (value[index + 1] === "-" && value[index + 2] !== undefined) {
-    expandRange(
-      value,
-      index,
-      output,
-    );
+    expandRange(Number(value.codePointAt(index)), Number(value.codePointAt(index + 2)), output);
     return 3;
   }
   output.push(char);
@@ -152,46 +109,36 @@ function expandAt(value: string, index: number, output: string[]): number {
 }
 
 /**
- * @param value -
- * @param index -
- * @param output -
- * @returns
+ * Resolves the character behind one backslash escape.
+ *
+ * @param value - Set text containing the escape.
+ * @param index - Position of the backslash.
+ * @returns The escaped character.
  */
-function expandEscape(value: string, index: number, output: string[]): number {
+function escapeAt(value: string, index: number): string {
   const next: string | undefined = value[index + 1];
   if (next === undefined) throw new FsError("trailing escape in set.", "invalid");
-  output.push(next === "n" ? "\n" : next === "t" ? "\t" : next === "r" ? "\r" : next);
-  return 2;
+  return next === "n" ? "\n" : next === "t" ? "\t" : next === "r" ? "\r" : next;
 }
 
 /**
- * @param value -
- * @param index -
- * @param output -
- * @returns
+ * Appends a code point range to the expanded set.
+ *
+ * @param start - First code point.
+ * @param end - Last code point.
+ * @param output - Characters expanded so far.
+ * @returns Nothing; the range is appended.
  */
-function expandClass(value: string, index: number, output: string[]): number {
-  const end: number = value.indexOf(":]", index + 2);
-  if (end < 0) throw new FsError("unterminated character class.", "invalid");
-  output.push(...characterClass(value.slice(index + 2, end)));
-  return end + 2 - index;
-}
-
-/**
- * @param value -
- * @param index -
- * @param output -
- */
-function expandRange(value: string, index: number, output: string[]): void {
-  const start: number = Number(value.codePointAt(index));
-  const end: number = Number(value.codePointAt(index + 2));
+function expandRange(start: number, end: number, output: string[]): void {
   if (end < start) throw new FsError("invalid set range.", "invalid");
   for (let code: number = start; code <= end; code++) output.push(String.fromCodePoint(code));
 }
 
 /**
- * @param name -
- * @returns
+ * Expands one named character class.
+ *
+ * @param name - Class name between the colon markers.
+ * @returns The class characters.
  */
 function characterClass(name: string): string[] {
   const ranges: Record<string, [number, number]> = {
@@ -212,8 +159,10 @@ function characterClass(name: string): string[] {
 }
 
 /**
- * @param set -
- * @returns
+ * Builds the 8-bit set complement.
+ *
+ * @param set - Expanded source set.
+ * @returns Characters outside the set.
  */
 function complement(set: string[]): string[] {
   const output: string[] = [];

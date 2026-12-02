@@ -1,40 +1,16 @@
-import { Type, type Static } from "@sinclair/typebox";
-import type { TArray, TBoolean, TInteger, TObject, TOptional, TString } from "@sinclair/typebox";
-import { collect, inputStream, lines, singleChunk } from "../core/stream.js";
-import { textResult, type ToolSpec } from "../core/types.js";
-import type { IO, RunContext, ToolResult } from "../core/types.js";
-import { resolveReadTargets as resolveTargets, type InputTarget as Target } from "../core/targets.js";
+import { type Static } from "@sinclair/typebox";
+import { lines, singleChunk } from "../core/stream.js";
+import { boolField, closedObject, defineTool, intField, pathsField, readInput, textField, type TextLine } from "../core/text-tool.js";
+import { textResult } from "../core/types.js";
 
-const Schema: TObject<{ paths: TOptional<TArray<TString>>; all: TOptional<TBoolean>; start: TOptional<TInteger>; width: TOptional<TInteger>; separator: TOptional<TString>; }> = Type.Object(
-  {
-    paths: Type.Optional(Type.Array(Type.String({ minLength: 1 }), { description: "Files to read. Omit to read stdin." })),
-    all: Type.Optional(Type.Boolean({ description: "Number blank lines too (`-ba`)." })),
-    start: Type.Optional(Type.Integer({ minimum: 1, description: "First line number (`-v`). Default: 1." })),
-    width: Type.Optional(Type.Integer({
-      minimum: 1,
-      maximum: 20,
-      description: "Number width (`-w`). Default: 6.",
-    })),
-    separator: Type.Optional(Type.String({ description: "Number separator (`-s`). Default: tab." })),
-  },
-  { additionalProperties: false },
-);
-
-type Input = Static<typeof Schema>;
-
-export const nlTool: ToolSpec<Input> = {
-  name: "nl",
-  description: "Number lines of files or stdin (`-ba`, `-v`, `-w`, `-s`).",
-  schema: Schema,
-  pipeable: "source",
-  mutates: false,
-  async run(ctx: RunContext, input: { paths?: string[]; all?: boolean; width?: number; start?: number; separator?: string; }, io: IO): Promise<ToolResult> {
-    const targets: Target[] = await resolveTargets(ctx, input.paths ?? []);
-    const data: Buffer = await collect(inputStream(targets.map((target: Target): string => target.full), io.stdin));
-    const result: NumberedText = await numberLines(data, input);
-    return textResult(result.text, { lines: result.count });
-  },
-};
+const Schema = closedObject({
+  all: boolField("Number blank lines too (`-ba`)."), start: intField("First line number (`-v`). Default: 1.", 1), width: intField("Number width (`-w`). Default: 6.", 1, 20), separator: textField("Number separator (`-s`). Default: tab."), paths: pathsField("Files to read. Omit to read stdin."),
+});
+export const nlTool = defineTool("source", "nl", "Number lines of files or stdin (`-ba`, `-v`, `-w`, `-s`).", Schema, async (ctx, input, io) => {
+  const { data } = await readInput(ctx, input.paths ?? [], io.stdin);
+  const result: NumberedText = await numberLines(data, input);
+  return textResult(result.text, { lines: result.count });
+});
 
 interface NumberedText {
   text: string;
@@ -42,65 +18,43 @@ interface NumberedText {
 }
 
 /**
- * Number the rows of the collected buffer.
+ * Numbers the rows of the collected buffer.
  *
  * @param data - Input bytes.
  * @param input - Tool input.
  * @returns Numbered text and row count.
  */
-async function numberLines(
-  data: Buffer,
-  input: { all?: boolean; width?: number; start?: number; separator?: string },
-): Promise<NumberedText> {
+async function numberLines(data: Buffer, input: Static<typeof Schema>): Promise<NumberedText> {
   const width: number = input.width ?? 6;
   const separator: string = input.separator ?? "\t";
   let number: number = (input.start ?? 1) - 1;
   const output: string[] = [];
-  const lineStream: AsyncIterable<{ text: string; newline: boolean; }> = lines(singleChunk(data));
+  const lineStream: AsyncIterable<TextLine> = lines(singleChunk(data));
   for await (const line of lineStream) {
     const numbered: boolean = input.all === true || line.text.length > 0;
     if (numbered) number++;
-    output.push(numberedRow(
-      line.text,
-      line.newline,
-      number,
-      width,
-      separator,
-      numbered,
-    ));
+    output.push(numberedRow(line, number, width, separator, numbered));
   }
   return { text: output.join(""), count: output.length };
 }
 
 /**
- * Assemble one numbered output row.
+ * Assembles one numbered output row.
  *
- * @param text - Row text.
- * @param newline - Whether the row ended with a newline.
+ * @param line - Input line.
  * @param value - Current line number.
  * @param width - Gutter width.
  * @param separator - Number separator.
  * @param numbered - Whether this row is numbered.
  * @returns Output row.
  */
-function numberedRow(
-  text: string,
-  newline: boolean,
-  value: number,
-  width: number,
-  separator: string,
-  numbered: boolean,
-): string {
-  return linePrefix(
-    value,
-    width,
-    separator,
-    numbered,
-  ) + text + (newline ? "\n" : "");
+function numberedRow(line: TextLine, value: number, width: number, separator: string, numbered: boolean): string {
+  const prefix: string = linePrefix(value, width, separator, numbered);
+  return prefix + line.text + (line.newline ? "\n" : "");
 }
 
 /**
- * Render the line-number gutter.
+ * Renders the line-number gutter.
  *
  * @param value - Current line number.
  * @param width - Gutter width.

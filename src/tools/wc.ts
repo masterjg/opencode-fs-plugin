@@ -1,24 +1,26 @@
-import { Type, type Static } from "@sinclair/typebox";
-import type { TArray, TBoolean, TObject, TOptional, TString } from "@sinclair/typebox";
+import { type Static } from "@sinclair/typebox";
 import { codePointLength } from "../core/format.js";
 import { collect, inputStream, readFiles } from "../core/stream.js";
-import { textResult, type ToolSpec } from "../core/types.js";
-import type { IO, RunContext, ToolResult } from "../core/types.js";
-import { resolveReadTargets as resolveTargets, type InputTarget as Target } from "../core/targets.js";
+import { anyTrue, boolField, closedObject, defineTool, pathsField } from "../core/text-tool.js";
+import { textResult, type IO } from "../core/types.js";
+import { resolveReadTargets, type InputTarget } from "../core/targets.js";
 
-const Schema: TObject<{ paths: TOptional<TArray<TString>>; lines: TOptional<TBoolean>; words: TOptional<TBoolean>; bytes: TOptional<TBoolean>; chars: TOptional<TBoolean>; maxLineLength: TOptional<TBoolean>; }> = Type.Object(
-  {
-    paths: Type.Optional(Type.Array(Type.String({ minLength: 1 }), { description: "Files to count. Omit to read stdin." })),
-    lines: Type.Optional(Type.Boolean({ description: "Count lines (`-l`)." })),
-    words: Type.Optional(Type.Boolean({ description: "Count words (`-w`)." })),
-    bytes: Type.Optional(Type.Boolean({ description: "Count bytes (`-c`)." })),
-    chars: Type.Optional(Type.Boolean({ description: "Count characters (`-m`)." })),
-    maxLineLength: Type.Optional(Type.Boolean({ description: "Print the longest line length (`-L`)." })),
-  },
-  { additionalProperties: false },
-);
+const COUNT_FLAGS: readonly (keyof Static<typeof Schema>)[] = ["lines", "words", "bytes", "chars", "maxLineLength"];
 
-type Input = Static<typeof Schema>;
+const Schema = closedObject({
+  lines: boolField("Count lines (`-l`)."), words: boolField("Count words (`-w`)."), bytes: boolField("Count bytes (`-c`)."), chars: boolField("Count characters (`-m`)."), maxLineLength: boolField("Print the longest line length (`-L`)."), paths: pathsField("Files to count. Omit to read stdin."),
+});
+export const wcTool = defineTool("sink", "wc", "Count lines, words, bytes, characters or maximum line length with Linux `wc` semantics (`-l`, `-w`, `-c`, `-m`, `-L`).", Schema, async (ctx, input, io) => {
+  const paths: string[] = input.paths ?? [];
+  const targets: InputTarget[] = await resolveReadTargets(ctx, paths);
+  const results: NamedCounts[] = await measureTargets(targets, io);
+  const total: Counts = sumCounts(results);
+  if (results.length > 1) results.push({ name: "total", counts: total });
+
+  const defaults: boolean = !anyTrue(input, COUNT_FLAGS);
+  const rows: string[] = results.map((result: NamedCounts): string => format(result.counts, result.name, input, defaults));
+  return textResult(`${rows.join("\n")}\n`, { total });
+});
 
 interface Counts {
   lines: number;
@@ -33,42 +35,14 @@ interface NamedCounts {
   counts: Counts;
 }
 
-export const wcTool: ToolSpec<Input> = {
-  name: "wc",
-  description:
-    "Count lines, words, bytes, characters or maximum line length with Linux `wc` semantics " +
-    "(`-l`, `-w`, `-c`, `-m`, `-L`).",
-  schema: Schema,
-  pipeable: "sink",
-  mutates: false,
-  async run(ctx: RunContext, input: { paths?: string[]; lines?: boolean; bytes?: boolean; words?: boolean; chars?: boolean; maxLineLength?: boolean; }, io: IO) : Promise<ToolResult> {
-    const paths: string[] = input.paths ?? [];
-    const targets: Target[] = await resolveTargets(ctx, paths);
-    const results: NamedCounts[] = await measureTargets(
-      targets,
-      io,
-    );
-    const total: Counts = sumCounts(results);
-    if (results.length > 1) results.push({ name: "total", counts: total });
-
-    const defaults: boolean = !wantsAny(input);
-    const rows: string[] = results.map((result: NamedCounts) : string => format(
-      result.counts,
-      result.name,
-      input,
-      defaults,
-    ),
-    );
-    return textResult(`${rows.join("\n")}\n`, { total });
-  },
-};
-
 /**
- * @param targets -
- * @param io -
- * @returns
+ * Counts stdin once or every target in input order.
+ *
+ * @param targets - Resolved targets.
+ * @param io - IO streams.
+ * @returns Named counts.
  */
-async function measureTargets(targets: Target[], io: IO): Promise<NamedCounts[]> {
+async function measureTargets(targets: InputTarget[], io: IO): Promise<NamedCounts[]> {
   if (targets.length === 0) {
     return [{ name: "", counts: count(await collect(inputStream([], io.stdin))) }];
   }
@@ -80,12 +54,14 @@ async function measureTargets(targets: Target[], io: IO): Promise<NamedCounts[]>
 }
 
 /**
- * @param results -
- * @returns
+ * Sums several count records, taking the maximum line length.
+ *
+ * @param results - Named counts.
+ * @returns The combined counts.
  */
 function sumCounts(results: NamedCounts[]): Counts {
   return results.reduce(
-    (sum: Counts, result: NamedCounts) : Counts => ({
+    (sum: Counts, result: NamedCounts): Counts => ({
       lines: sum.lines + result.counts.lines,
       words: sum.words + result.counts.words,
       bytes: sum.bytes + result.counts.bytes,
@@ -103,22 +79,16 @@ function sumCounts(results: NamedCounts[]): Counts {
 }
 
 /**
- * @param input -
- * @returns
- */
-function wantsAny(input: Input): boolean {
-  return input.lines === true || input.words === true || input.bytes === true || input.chars === true || input.maxLineLength === true;
-}
-
-/**
- * @param data -
- * @returns
+ * Counts one buffer.
+ *
+ * @param data - Input bytes.
+ * @returns The count record.
  */
 function count(data: Buffer): Counts {
   const text: string = data.toString("utf8");
   const lines: number = text.length === 0 ? 0 : text.split("\n").length - (text.endsWith("\n") ? 1 : 0);
   const words: number = text.trim().length === 0 ? 0 : text.trim().split(/\s+/).length;
-  const maxLine: number = text.split("\n").reduce((max: number, line: string) : number => Math.max(max, codePointLength(line)), 0);
+  const maxLine: number = text.split("\n").reduce((max: number, line: string): number => Math.max(max, codePointLength(line)), 0);
   return {
     lines,
     words,
@@ -129,12 +99,14 @@ function count(data: Buffer): Counts {
 }
 
 /**
- * @param counts -
- * @param input -
- * @param defaults -
- * @returns
+ * Lists each count column in output order with its enabled flag.
+ *
+ * @param counts - Count record.
+ * @param input - Tool input.
+ * @param defaults - Whether the default columns are enabled.
+ * @returns Enabled flags paired with values.
  */
-function columns(counts: Counts, input: Input, defaults: boolean): [boolean, number][] {
+function columns(counts: Counts, input: Static<typeof Schema>, defaults: boolean): [boolean, number][] {
   return [
     [defaults || input.lines === true, counts.lines],
     [defaults || input.words === true, counts.words],
@@ -145,21 +117,18 @@ function columns(counts: Counts, input: Input, defaults: boolean): [boolean, num
 }
 
 /**
- * @param counts -
- * @param name -
- * @param input -
- * @param defaults -
- * @returns
+ * Formats one count record as padded columns and an optional name.
+ *
+ * @param counts - Count record.
+ * @param name - Input name, or an empty string for stdin.
+ * @param input - Tool input.
+ * @param defaults - Whether the default columns are enabled.
+ * @returns The formatted row.
  */
-function format(counts: Counts, name: string, input: Input, defaults: boolean): string {
+function format(counts: Counts, name: string, input: Static<typeof Schema>, defaults: boolean): string {
   const values: number[] = [];
-  const entries: [boolean, number][] = columns(
-    counts,
-    input,
-    defaults,
-  );
-  for (const [enabled, value] of entries) {
+  for (const [enabled, value] of columns(counts, input, defaults)) {
     if (enabled) values.push(value);
   }
-  return `${values.map((value: number) : string => String(value).padStart(7)).join(" ")}${name === "" ? "" : ` ${name}`}`;
+  return `${values.map((value: number): string => String(value).padStart(7)).join(" ")}${name === "" ? "" : ` ${name}`}`;
 }
