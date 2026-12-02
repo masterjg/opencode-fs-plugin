@@ -147,14 +147,15 @@ function assertStdout(item: ToolCase, stdout: string): void {
  *
  * @param item - Case row.
  * @param context - Fixture context.
+ * @param root - Fixture root, defaulted from the context.
  */
-async function assertFiles(item: ToolCase, context: CaseContext): Promise<void> {
+const assertFiles = async (item: ToolCase, context: CaseContext, root: string = context.root): Promise<void> => {
   if (item.file !== undefined) {
-    expect(await fs.readFile(path.join(context.root, item.file.path), "utf8")).toBe(item.file.content);
+    expect(await fs.readFile(path.join(root, item.file.path), "utf8")).toBe(item.file.content);
   }
-  if (item.link !== undefined) expect(await fs.readlink(path.join(context.root, item.link.path))).toBe(item.link.target);
-  for (const check of item.exists ?? []) expect(await pathExists(path.join(context.root, check.path))).toBe(check.value);
-}
+  if (item.link !== undefined) expect(await fs.readlink(path.join(root, item.link.path))).toBe(item.link.target);
+  for (const check of item.exists ?? []) expect(await pathExists(path.join(root, check.path))).toBe(check.value);
+};
 
 /**
  * Wraps fixed text as a stdin stream.

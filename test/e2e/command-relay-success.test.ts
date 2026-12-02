@@ -183,7 +183,7 @@ vi.mock("procage", async (): Promise<ProcageMock> => {
    * @param state - Relay state recorded for the test.
    * @returns A handle whose output follows the decision.
    */
-  function childHandle(state: MockState): ChildHandle {
+  const childHandle = (state: MockState): ChildHandle => {
     const allowed: boolean = state.decision?.verdict === 1;
     return {
       output: async (): Promise<{ stdout: Buffer; stderr: Buffer; exitCode: number; signal: null; timedOut: boolean }> => ({ stdout: Buffer.from(allowed ? "allowed" : "denied"), stderr: Buffer.alloc(0), exitCode: allowed ? 0 : 1, signal: null, timedOut: false }),
@@ -193,7 +193,7 @@ vi.mock("procage", async (): Promise<ProcageMock> => {
         state.closed++;
       },
     };
-  }
+  };
 
   /** Cage stub that drives a real relay control handshake. */
   class Cage {
@@ -359,7 +359,7 @@ function overrideEnv(values: Readonly<Record<string, string>>): () => void {
  * @param entry - Row to run.
  * @returns Resolves once the row's assertions pass.
  */
-const runCase = async (entry: RelayCase): Promise<void> => {
+async function runCase(entry: RelayCase): Promise<void> {
   const restore: () => void = entry.env === undefined ? (): void => undefined : overrideEnv(entry.env);
   try {
     const fixture: Fixture = entry.fixture === undefined ? { paths: [] } : await entry.fixture();
@@ -368,7 +368,7 @@ const runCase = async (entry: RelayCase): Promise<void> => {
   } finally {
     restore();
   }
-};
+}
 
 /**
  * Builds a relay case row from its non-default fields.

@@ -155,23 +155,24 @@ interface RunDefaults {
   tmpdir: string;
   commandEnvVars: Readonly<Record<string, string>>;
   commandEnvFiles: readonly EnvFileSource[];
-  stdin: { stdin: AsyncIterable<Buffer> } | undefined;
 }
 
 /**
- * Resolves the optional context fields with their test defaults.
+ * Fills in the context fields a run leaves optional.
  *
- * @param options -
- * @returns
+ * @param options - Caller-provided run overrides.
+ * @returns The resolved context defaults.
  */
 function runDefaults(options: RunSpecOptions): RunDefaults {
+  const concurrency: number = options.concurrency ?? 4;
+  const tmpdir: string = options.tmpdir ?? os.tmpdir();
+  const signal: AbortSignal = options.signal ?? new AbortController().signal;
   return {
-    concurrency: options.concurrency ?? 4,
-    signal: options.signal ?? new AbortController().signal,
-    tmpdir: options.tmpdir ?? os.tmpdir(),
+    tmpdir,
+    concurrency,
+    signal,
     commandEnvVars: options.commandEnvVars ?? {},
     commandEnvFiles: options.commandEnvFiles ?? [],
-    stdin: options.stdin === undefined ? undefined : { stdin: options.stdin },
   };
 }
 
@@ -254,23 +255,14 @@ export async function runSpec<I>(
     options.grantNode !== false,
   );
   const defaults: RunDefaults = runDefaults(options);
-  const context: RunContext = {
-    sandbox,
-    permission: gate,
-    permissionFor: gateFor,
-    concurrency: defaults.concurrency,
-    signal: defaults.signal,
-    tmpdir: defaults.tmpdir,
-    commandPaths,
-    commandEnvVars: defaults.commandEnvVars,
-    commandEnvFiles: defaults.commandEnvFiles,
-  };
+  const context: RunContext = { ...defaults, sandbox, permission: gate, permissionFor: gateFor, commandPaths };
+  const stdio: { stdin?: AsyncIterable<Buffer> } = options.stdin === undefined ? {} : { stdin: options.stdin };
   /**
    * Invokes the tool in the selected runtime.
    *
    * @returns
    */
-  const invoke = (): Promise<ToolResult> => spec.run(context, input, defaults.stdin ?? {});
+  const invoke = (): Promise<ToolResult> => spec.run(context, input, stdio);
   const result: ToolResult = options.runtime === undefined ? await invoke() : await withRuntime(options.runtime, invoke);
   return {
     input,
@@ -337,18 +329,20 @@ export interface FakePluginContext {
   permission: { assert: (request: PermissionAssertInput) => Promise<void> };
 }
 
-/**
- * Builds a fake plugin context, editor, and permission log for a sandbox root.
- *
- * @param root -
- * @param options -
- * @returns
- */
-export function makePluginHarness(root: string, options: Record<string, unknown> = {}): {
+interface PluginHarness {
   context: FakePluginContext;
   editor: FakeEditor;
   permissionRequests: PermissionAssertInput[];
-} {
+}
+
+/**
+ * Builds the fake plugin plumbing registration tests drive.
+ *
+ * @param root - Sandbox root reported through the plugin location.
+ * @param options - Plugin options exposed to the registration callback.
+ * @returns Context, editor and recorded permission requests.
+ */
+export const makePluginHarness = (root: string, options: Record<string, unknown> = {}): PluginHarness => {
   const permissionRequests: PermissionAssertInput[] = [];
   const configured: readonly string[] | undefined = Array.isArray(options.commandPaths)
     ? options.commandPaths as readonly string[]
@@ -394,7 +388,7 @@ export function makePluginHarness(root: string, options: Record<string, unknown>
     editor,
     permissionRequests,
   };
-}
+};
 
 /**
  * Yields one buffer for the provided string or buffer.

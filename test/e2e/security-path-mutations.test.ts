@@ -193,7 +193,9 @@ async function linkAt(fixture: Fixture, name: string, target: string = fixture.e
  * @param fixture - Test fixture.
  * @returns The absolute tree path.
  */
-async function makeTraversalTree({ root, external }: Fixture): Promise<string> {
+async function makeTraversalTree(
+  { root, external }: Fixture,
+): Promise<string> {
   const tree: string = path.join(root, "tree");
   await fs.mkdir(tree);
   await fs.writeFile(path.join(tree, "file"), "x");
@@ -252,7 +254,9 @@ async function expectDanglingCreation({ spec, fixture, missing, action, denied, 
  * @param options - Reference truncate scenario.
  * @returns The allowed run.
  */
-async function expectReferenceTruncate({ fixture, local, before, after }: ReferenceTruncateOptions): Promise<GatedRun> {
+async function expectReferenceTruncate(
+  { fixture, local, before, after }: ReferenceTruncateOptions,
+): Promise<GatedRun> {
   await runWithBoundary(truncateTool, { paths: ["local"], reference: "reference" }, fixture, fixture.outside);
   await expectUnchanged(local, before, ["size", "mtimeMs"]);
   const run: GatedRun = await runWithBoundary(truncateTool, { paths: ["local"], reference: "reference" }, fixture);

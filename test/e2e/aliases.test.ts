@@ -13,7 +13,7 @@ import { mvTool } from "../../src/tools/mv.js";
 import { sedTool } from "../../src/tools/sed.js";
 import { statTool } from "../../src/tools/stat.js";
 import { teeTool } from "../../src/tools/tee.js";
-import { defineToolCases, toolCase } from "../cases.js";
+import { type CaseExpectation, defineToolCases, toolCase } from "../cases.js";
 import { makeSandbox } from "../helpers.js";
 
 /**
@@ -28,8 +28,10 @@ async function setup(): Promise<{ root: string; sb: Sandbox }> {
   return sandbox;
 }
 
+const statPathExpectation: CaseExpectation = { stdoutContains: "a.txt", metadata: { paths: ["a.txt"] } };
+
 defineToolCases("alias cases", setup, [
-  toolCase("stat accepts path", statTool, { path: "a.txt" }, { stdoutContains: "a.txt", metadata: { paths: ["a.txt"] } }),
+  toolCase("stat accepts path", statTool, { path: "a.txt" }, statPathExpectation),
   toolCase("stat rejects an empty path list", statTool, {}, "invalid"),
   toolCase("ls accepts path", lsTool, { path: "a.txt" }, { stdoutContains: "a.txt" }),
   toolCase("cat accepts path", catTool, { path: "a.txt" }, { stdoutEquals: "hello\n" }),

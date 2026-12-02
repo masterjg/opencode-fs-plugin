@@ -163,7 +163,7 @@ const ABORT_SUITE = "command abort edges";
  * @param scenario - Scenario row.
  * @returns Nothing after the assertions pass.
  */
-const runScenario = async (scenario: Scenario): Promise<void> => {
+async function runScenario(scenario: Scenario): Promise<void> {
   const { sb, controller }: AbortFixture = await setup();
   const current: AbortState = (getRuntime() as AbortRuntime).abortState;
   Object.assign(current, scenario.flags);

@@ -68,7 +68,7 @@ fx.seed = async (root, files) : Promise<void> => {
   for (const [name, content] of Object.entries(files)) {
     const target: string = path.join(root, name);
     await fs.mkdir(path.dirname(target), { recursive: true });
-    await fs.writeFile(target, content);
+    await fs.writeFile(target, content, "utf8");
   }
 };
 fx.seedCreate = async (root, sb, files, create) : Promise<void> => {

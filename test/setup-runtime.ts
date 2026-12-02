@@ -14,20 +14,18 @@ export interface TestRuntime extends Runtime {
 
 aroundEach(async (runTest: () => Promise<void>) : Promise<void> => {
   const runtime: TestRuntime = {
-    fs,
-    env: { ...process.env },
-    fetch: (...args: Parameters<typeof globalThis.fetch>): ReturnType<typeof globalThis.fetch> => globalThis.fetch(...args),
-    now: (): number => Date.now(),
-    setTimeout: (callback: () => void, ms?: number): NodeJS.Timeout => globalThis.setTimeout(callback, ms),
-    clearTimeout: (handle: NodeJS.Timeout | undefined): void => {
-      globalThis.clearTimeout(handle);
-    },
-    randomBytes: (size: number): Buffer => nodeRandomBytes(size),
-    tmpdir: (): string => os.tmpdir(),
-    homedir: (): string => os.homedir(),
-    umask: (): number => 0o022,
     roots: [],
     cleanups: [],
+    fs,
+    env: { ...process.env },
+    fetch: globalThis.fetch,
+    now: Date.now,
+    randomBytes: nodeRandomBytes,
+    tmpdir: os.tmpdir,
+    homedir: os.homedir,
+    umask: (): number => 0o022,
+    setTimeout: (callback: () => void, ms?: number): NodeJS.Timeout => globalThis.setTimeout(callback, ms),
+    clearTimeout: (handle: NodeJS.Timeout | undefined): void => globalThis.clearTimeout(handle),
   };
   try {
     await withRuntime(runtime, runTest);

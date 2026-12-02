@@ -16,7 +16,7 @@ const gid: number = process.getgid?.() ?? 0;
  *
  * @returns
  */
-async function setup(): Promise<{ root: string; sb: Sandbox }> {
+async function setup(): Promise<{ sb: Sandbox; root: string }> {
   return makeSandbox("fs-batch1-owner-");
 }
 

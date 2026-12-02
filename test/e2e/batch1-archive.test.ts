@@ -54,7 +54,6 @@ defineToolCases("archive tools", () : Promise<CaseContext> => makeSandbox("fs-ba
  * @returns Nothing.
  */
 async function memberArchive(context: CaseContext): Promise<void> {
-  const { root, sb } = context;
-  await Promise.all([fs.writeFile(path.join(root, "a.txt"), "alpha\n"), fs.writeFile(path.join(root, "b.txt"), "beta\n")]);
-  await runSpec(arTool, { mode: "create", archive: "lib.a", paths: ["a.txt", "b.txt"] }, sb);
+  await Promise.all([fs.writeFile(path.join(context.root, "a.txt"), "alpha\n"), fs.writeFile(path.join(context.root, "b.txt"), "beta\n")]);
+  await runSpec(arTool, { mode: "create", archive: "lib.a", paths: ["a.txt", "b.txt"] }, context.sb);
 }

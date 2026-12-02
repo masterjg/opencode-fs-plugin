@@ -138,9 +138,9 @@ function runNode(editor: FakeEditor, script: string): Promise<ToolResult> {
  * @param jobId -
  * @returns
  */
-const waitJob = async (editor: FakeEditor, jobId: string): Promise<ToolResult> => {
+async function waitJob(editor: FakeEditor, jobId: string): Promise<ToolResult> {
   return (await findTool(editor, "job")?.execute({ id: jobId, wait: true, timeoutMs: 5000 }, makeToolContext())) as ToolResult;
-};
+}
 
 /**
  * Asserts that plugin setup rejects the provided options.

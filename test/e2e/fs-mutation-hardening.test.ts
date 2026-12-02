@@ -342,23 +342,33 @@ interface RejectRow {
  */
 function defineRejects(title: string, rows: readonly RejectRow[]): void {
   describe(title, () : void => {
-    for (const row of rows) {
+    rows.forEach((row: RejectRow) : void => {
       it(row.name, async () : Promise<void> => {
-        const context: MutationContext = await setup();
-        if (row.before !== undefined) await row.before(context);
-        const pending: Promise<RunSpecResult<never>> = runSpec(row.spec, row.input, context.sb, row.options ?? {});
-        if (row.throws !== undefined) {
-          await expect(pending).rejects.toThrow(row.throws);
-        } else {
-          const error: unknown = await pending.catch((value: unknown) : unknown => value);
-          expect(error).toMatchObject({ code: row.code });
-          if (row.contains !== undefined) expect((error as Error).message).toContain(row.contains);
-        }
-        await row.verify(context);
+        await runReject(row);
       });
-    }
+    });
   });
 }
+
+/**
+ * Runs one rejecting row and applies its expectations.
+ *
+ * @param row - Rejection table row.
+ * @returns Resolves after the row's assertions pass.
+ */
+const runReject = async (row: RejectRow): Promise<void> => {
+  const context: MutationContext = await setup();
+  if (row.before !== undefined) await row.before(context);
+  const pending: Promise<RunSpecResult<never>> = runSpec(row.spec, row.input, context.sb, row.options ?? {});
+  if (row.throws !== undefined) {
+    await expect(pending).rejects.toThrow(row.throws);
+  } else {
+    const error: unknown = await pending.catch((value: unknown) : unknown => value);
+    expect(error).toMatchObject({ code: row.code });
+    if (row.contains !== undefined) expect((error as Error).message).toContain(row.contains);
+  }
+  await row.verify(context);
+};
 
 defineTableGroups([
   { title: "cp destination hardening", cases: [

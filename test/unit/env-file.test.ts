@@ -138,7 +138,11 @@ async function tempFiles(entries: readonly (readonly [string, string | Buffer, n
  * @param content -
  * @returns
  */
-async function symlinkFixture(kind: "target" | "dangling" | "loop", linkName: string, content: string = ""): Promise<string> {
+async function symlinkFixture(
+  kind: "target" | "dangling" | "loop",
+  linkName: string,
+  content: string = "",
+): Promise<string> {
   const dir: string = await makeDir();
   const link: string = path.join(dir, linkName);
   if (kind === "loop") {

@@ -173,18 +173,24 @@ const H = {
   },
 
   async deniedRun(spec: AnySpec, input: unknown, sb: Sandbox): Promise<GatedRun> {
-    return runGated(spec, input, sb, (request: PermissionAssertInput) : boolean => request.action === "external_directory");
+    return runGated(spec, input, sb, (request: PermissionAssertInput): boolean => request.action === "external_directory");
   },
 
-  async untouched(spec: AnySpec, input: unknown, fixture: Fixture): Promise<GatedRun> {
-    const run: GatedRun = await this.deniedRun(spec, input, fixture.sb);
-    this.external(run, fixture.outside);
+  async untouched(
+    spec: AnySpec,
+    input: unknown,
+    fixture: Fixture,
+  ): Promise<GatedRun> {
+    const denied: GatedRun = await this.deniedRun(spec, input, fixture.sb);
+    this.external(denied, fixture.outside);
     await this.file(fixture.outsideFile, "outside-original");
-    return run;
+    return denied;
   },
 
   async allUntouched(pairs: readonly (readonly [AnySpec, Record<string, unknown>])[], fixture: Fixture): Promise<void> {
-    for (const [spec, input] of pairs) await this.untouched(spec, input, fixture);
+    for (const [spec, input] of pairs) {
+      await this.untouched(spec, input, fixture);
+    }
   },
 
   async interrupted(spec: AnySpec, input: unknown, sb: Sandbox, signal: AbortSignal): Promise<void> {
