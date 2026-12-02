@@ -6,10 +6,11 @@ import * as os from "node:os";
 import * as net from "node:net";
 import { execFile } from "node:child_process";
 import { Sandbox } from "../../src/core/sandbox.js";
+import type { ToolSpec } from "../../src/core/types.js";
 import { arTool } from "../../src/tools/ar.js";
 import { chownTool } from "../../src/tools/chown.js";
 import { cpTool } from "../../src/tools/cp.js";
-import { encode as encodeCpio } from "../../src/tools/cpio-format.js";
+import { encode as encodeCpio, type Entry as CpioEntry } from "../../src/tools/cpio-format.js";
 import { cpioTool } from "../../src/tools/cpio.js";
 import { cutTool } from "../../src/tools/cut.js";
 import { ddTool } from "../../src/tools/dd.js";
@@ -29,681 +30,335 @@ import { trTool } from "../../src/tools/tr.js";
 import { trashTool } from "../../src/tools/trash.js";
 import { uniqTool } from "../../src/tools/uniq.js";
 import { unzipTool, zipTool } from "../../src/tools/zip.js";
-import { bufferStream, makeRoot, pathExists, runSpec } from "../helpers.js";
-import { runtimeEnv, runtimeRoots } from "../setup-runtime.js";
+import { defineToolCases, toolCase, type AnySpec, type CaseContext, type ToolCase } from "../cases.js";
+import { bufferStream, makeSandbox, pathExists, runSpec, type RunSpecOptions, type RunSpecResult } from "../helpers.js";
+import { runtimeCleanups, runtimeEnv, runtimeRoots } from "../setup-runtime.js";
+
+/** Fixture entry: file content, a directory, or a symbolic link target. */
+type Fixture = string | Buffer | null | { readonly link: string };
+
+/** One expected failing call with its stable error code. */
+type ErrnoCase = readonly [AnySpec, unknown, string];
+
+/** Cross-device move destination for this process. */
+const MOVED: string = path.join(os.tmpdir(), `fs-plugin-moved-${process.pid}`);
+
+/** Cross-device trash data directory for this process. */
+const TRASH_DATA: string = path.join(os.tmpdir(), `fs-plugin-trash-${process.pid}`);
 
 /**
- * Creates an empty sandbox.
+ * Creates an empty sandbox for one case.
  *
- * @returns
+ * @returns The fixture context.
  */
-async function setup(): Promise<{ root: string; sb: Sandbox }> {
-  const root: string = await makeRoot();
-  runtimeRoots().push(root);
-  return { root, sb: await Sandbox.create(root) };
+async function setup(): Promise<CaseContext> {
+  return makeSandbox();
 }
 
-describe("diff edge cases", () : void => {
-  it("covers directories, ignores, binary and brief modes", async () : Promise<void> => {
-    const { root, sb }: { root: string; sb: Sandbox; } = await setup();
-    await fs.mkdir(path.join(root, "left/sub"), { recursive: true });
-    await fs.mkdir(path.join(root, "right/sub"), { recursive: true });
-    await fs.writeFile(path.join(root, "left/sub/a"), "one\n");
-    await fs.writeFile(path.join(root, "right/sub/a"), "two\n");
-    await fs.mkdir(path.join(root, "left/sub/mixed"));
-    await fs.writeFile(path.join(root, "right/sub/mixed"), "not a dir");
-    const recursive: RunSpecResult<{ recursive?: boolean; unified?: number; brief?: boolean; ignoreWhitespace?: boolean; ignoreCase?: boolean; exclude?: string[]; left: string; right: string; }> = await runSpec(
-      diffTool,
-      {
-        left: "left",
-        right: "right",
-        recursive: true,
-      },
-      sb,
-    );
-    expect(recursive.result.stdout.toString()).toContain("left/sub/a");
-    expect(recursive.result.stdout.toString()).toContain("directory");
-    await expect(runSpec(
-      diffTool,
-      { left: "left", right: "right" },
-      sb,
-    ),
-    ).resolves.toBeTruthy();
-    const ignored: RunSpecResult<{ recursive?: boolean; unified?: number; brief?: boolean; ignoreWhitespace?: boolean; ignoreCase?: boolean; exclude?: string[]; left: string; right: string; }> = await runSpec(
-      diffTool,
-      {
-        left: "left/sub/a",
-        right: "right/sub/a",
-        ignoreWhitespace: true,
-      },
-      sb,
-    );
-    expect(ignored.result.exitCode).toBe(1);
-    await fs.writeFile(path.join(root, "case1"), "ABC");
-    await fs.writeFile(path.join(root, "case2"), "abc");
-    const folded: RunSpecResult<{ recursive?: boolean; unified?: number; brief?: boolean; ignoreWhitespace?: boolean; ignoreCase?: boolean; exclude?: string[]; left: string; right: string; }> = await runSpec(
-      diffTool,
-      {
-        left: "case1",
-        right: "case2",
-        ignoreCase: true,
-      },
-      sb,
-    );
-    expect(folded.result.exitCode).toBe(0);
-    await fs.writeFile(path.join(root, "bin1"), Buffer.from([0, 1]));
-    await fs.writeFile(path.join(root, "bin2"), Buffer.from([0, 2]));
-    const binary: RunSpecResult<{ recursive?: boolean; unified?: number; brief?: boolean; ignoreWhitespace?: boolean; ignoreCase?: boolean; exclude?: string[]; left: string; right: string; }> = await runSpec(
-      diffTool,
-      { left: "bin1", right: "bin2" },
-      sb,
-    );
-    expect(binary.result.stdout.toString()).toContain("Binary files");
-    await fs.writeFile(path.join(root, "single"), "x");
-    const mixed: RunSpecResult<{ recursive?: boolean; unified?: number; brief?: boolean; ignoreWhitespace?: boolean; ignoreCase?: boolean; exclude?: string[]; left: string; right: string; }> = await runSpec(
-      diffTool,
-      {
-        left: "left",
-        right: "single",
-        recursive: true,
-      },
-      sb,
-    );
-    expect(mixed.result.stdout.toString()).toContain("directory");
-  });
+/**
+ * Writes fixture entries below a sandbox root.
+ *
+ * @param root - Sandbox root.
+ * @param entries - Relative paths mapped to fixture entries.
+ * @returns Resolves once every entry exists.
+ */
+async function seed(root: string, entries: Readonly<Record<string, Fixture>>): Promise<void> {
+  for (const [name, value] of Object.entries(entries)) {
+    const target: string = path.join(root, name);
+    await fs.mkdir(path.dirname(target), { recursive: true });
+    if (value === null) await fs.mkdir(target, { recursive: true });
+    else if (typeof value === "string" || Buffer.isBuffer(value)) await fs.writeFile(target, value);
+    else await fs.symlink(value.link, target);
+  }
+}
 
-  it("covers excluded directory names", async () : Promise<void> => {
-    const { root, sb }: { root: string; sb: Sandbox; } = await setup();
-    await fs.mkdir(path.join(root, "a"));
-    await fs.mkdir(path.join(root, "b"));
-    await fs.writeFile(path.join(root, "a/skip.log"), "a");
-    await fs.writeFile(path.join(root, "b/skip.log"), "b");
-    const result: RunSpecResult<{ recursive?: boolean; unified?: number; brief?: boolean; ignoreWhitespace?: boolean; ignoreCase?: boolean; exclude?: string[]; left: string; right: string; }> = await runSpec(
-      diffTool,
-      {
-        left: "a",
-        right: "b",
-        recursive: true,
-        exclude: ["*.log"],
-      },
-      sb,
-    );
-    expect(result.result.stdout.toString()).toBe("");
-  });
-});
+/**
+ * Returns the text written to stdout by a run.
+ *
+ * @param run - Completed tool run.
+ * @returns Decoded stdout.
+ */
+function stdoutOf<I>(run: RunSpecResult<I>): string {
+  return run.result.stdout.toString();
+}
 
-describe("mv and trash cross-device paths", () : void => {
-  it("falls back to copy-and-remove across filesystems", async () : Promise<void> => {
-    const shm: string = await fs.mkdtemp("/dev/shm/fs-plugin-test-");
-    runtimeRoots().push(shm);
-    const sb: Sandbox = await Sandbox.create(shm);
-    await fs.writeFile(path.join(shm, "a"), "a");
-    const destination: string = path.join(os.tmpdir(), `fs-plugin-moved-${Date.now()}`);
-    runtimeRoots().push(destination);
-    await runSpec(
-      mvTool,
-      { sources: ["a"], destination },
-      sb,
-    );
-    expect(await pathExists(path.join(shm, "a"))).toBe(false);
-    expect(await fs.readFile(destination, "utf8")).toBe("a");
-    await fs.rm(destination, { force: true });
-  });
+/**
+ * Asserts that a tool run rejects with a stable error code.
+ *
+ * @param spec - Tool under test.
+ * @param input - Raw tool input.
+ * @param sb - Target sandbox.
+ * @param code - Expected stable error code.
+ * @param options - Optional run options.
+ * @returns Resolves when the rejection matches.
+ */
+async function fails<I>(spec: ToolSpec<I>, input: unknown, sb: Sandbox, code: string, options: RunSpecOptions = {}): Promise<void> {
+  await expect(runSpec(spec, input, sb, options)).rejects.toMatchObject({ code });
+}
 
-  it("reports cross-device trash failures", async () : Promise<void> => {
-    const shm: string = await fs.mkdtemp("/dev/shm/fs-plugin-test-");
-    runtimeRoots().push(shm);
-    const sb: Sandbox = await Sandbox.create(shm);
-    const dataHome: string = path.join(os.tmpdir(), `fs-plugin-trash-${Date.now()}`);
-    runtimeEnv().XDG_DATA_HOME = dataHome;
-    runtimeRoots().push(dataHome);
-    await fs.writeFile(path.join(shm, "a"), "a");
-    await expect(runSpec(
-      trashTool,
-      { paths: ["a"] },
-      sb,
-    ),
-    ).rejects.toMatchObject({
-      code: "cross-device",
-    });
-  });
-});
+/**
+ * Asserts that every listed call rejects with its expected code.
+ *
+ * @param sb - Target sandbox.
+ * @param cases - Tool, raw input and expected code triples.
+ * @returns Resolves once every rejection matches.
+ */
+async function failAll(sb: Sandbox, cases: readonly ErrnoCase[]): Promise<void> {
+  for (const [spec, input, code] of cases) await fails(spec, input, sb, code);
+}
 
-describe("archive edge cases", () : void => {
-  it("covers tar verbose, exclude, strip and symlinks", async () : Promise<void> => {
-    const { root, sb }: { root: string; sb: Sandbox; } = await setup();
-    await fs.mkdir(path.join(root, "dir/sub"), { recursive: true });
-    await fs.writeFile(path.join(root, "dir/sub/a"), "a");
-    await fs.writeFile(path.join(root, "dir/sub/skip.log"), "x");
-    await fs.symlink("sub/a", path.join(root, "dir/link"));
-    const created: RunSpecResult<{ directory?: string; paths?: string[]; verbose?: boolean; input?: string; member?: string; exclude?: string[]; gzip?: boolean; stripComponents?: number; mode: "list" | "create" | "extract"; archive: string; }> = await runSpec(
-      tarTool,
-      {
-        mode: "create",
-        archive: "a.tar",
-        paths: ["dir"],
-        exclude: ["*.log"],
-        verbose: true,
-      },
-      sb,
-    );
-    expect(created.result.stdout.toString()).toContain("dir/sub/a");
-    const list: RunSpecResult<{ directory?: string; paths?: string[]; verbose?: boolean; input?: string; member?: string; exclude?: string[]; gzip?: boolean; stripComponents?: number; mode: "list" | "create" | "extract"; archive: string; }> = await runSpec(
-      tarTool,
-      { mode: "list", archive: "a.tar" },
-      sb,
-    );
-    expect(list.result.stdout.toString()).not.toContain("skip.log");
-    await fs.mkdir(path.join(root, "out"));
-    await runSpec(
-      tarTool,
-      {
-        mode: "extract",
-        archive: "a.tar",
-        directory: "out",
-        stripComponents: 1,
-      },
-      sb,
-    );
-    expect(await pathExists(path.join(root, "out/sub/a"))).toBe(true);
-    expect((await fs.lstat(path.join(root, "out/link"))).isSymbolicLink()).toBe(true);
-  });
+/**
+ * Builds a tar stream from header and body pairs.
+ *
+ * Each pair is one tar header plus its optional file body.
+ *
+ * @param entries - Archive members.
+ * @returns The tar bytes.
+ */
+async function tarBytes(entries: readonly (readonly [tar.Headers, string?])[]): Promise<Buffer> {
+  const pack: tar.Pack = tar.pack();
+  for (const [header, body] of entries) pack.entry(header, body);
+  pack.finalize();
+  const chunks: Buffer[] = [];
+  for await (const chunk of pack) chunks.push(chunk);
+  return Buffer.concat(chunks);
+}
 
-  it("rejects tar path traversal and symlink escapes", async () : Promise<void> => {
-    const { root, sb }: { root: string; sb: Sandbox; } = await setup();
-    const pack: tar.Pack = tar.pack();
-    pack.entry({ name: "../evil" }, "x");
-    pack.finalize();
-    const chunks: Buffer[] = [];
-    for await (const chunk of pack) chunks.push(chunk);
-    await fs.writeFile(path.join(root, "evil.tar"), Buffer.concat(chunks));
-    await expect(runSpec(
-      tarTool,
-      { mode: "extract", archive: "evil.tar" },
-      sb,
-    ),
-    ).rejects.toMatchObject({
-      code: "archive",
-    });
+defineToolCases("diff edge cases", setup, [
+  toolCase("covers directories, ignores, binary and brief modes", diffTool, { left: "left", right: "right", recursive: true }, {
+    before: ({ root }) => seed(root, {
+      "left/sub/a": "one\n",
+      "right/sub/a": "two\n",
+      "left/sub/mixed": null,
+      "right/sub/mixed": "not a dir",
+      case1: "ABC",
+      case2: "abc",
+      bin1: Buffer.from([0, 1]),
+      bin2: Buffer.from([0, 2]),
+      single: "x",
+    }),
+    check: async (result, { sb }) => {
+      expect(stdoutOf(result)).toContain("left/sub/a");
+      expect(stdoutOf(result)).toContain("directory");
+      await expect(runSpec(diffTool, { left: "left", right: "right" }, sb)).resolves.toBeTruthy();
+      expect((await runSpec(diffTool, { left: "left/sub/a", right: "right/sub/a", ignoreWhitespace: true }, sb)).result.exitCode).toBe(1);
+      expect((await runSpec(diffTool, { left: "case1", right: "case2", ignoreCase: true }, sb)).result.exitCode).toBe(0);
+      expect(stdoutOf(await runSpec(diffTool, { left: "bin1", right: "bin2" }, sb))).toContain("Binary files");
+      expect(stdoutOf(await runSpec(diffTool, { left: "left", right: "single", recursive: true }, sb))).toContain("directory");
+    },
+  }),
+  toolCase("covers excluded directory names", diffTool, { left: "a", right: "b", recursive: true, exclude: ["*.log"] }, {
+    before: ({ root }) => seed(root, { "a/skip.log": "a", "b/skip.log": "b" }),
+    stdoutEquals: "",
+  }),
+]);
 
-    const linkPack: tar.Pack = tar.pack();
-    linkPack.entry({
-      name: "link",
-      type: "symlink",
-      linkname: "/etc/passwd",
-    });
-    linkPack.finalize();
-    const linkChunks: Buffer[] = [];
-    for await (const chunk of linkPack) linkChunks.push(chunk);
-    await fs.writeFile(path.join(root, "link.tar"), Buffer.concat(linkChunks));
-    await expect(runSpec(
-      tarTool,
-      { mode: "extract", archive: "link.tar" },
-      sb,
-    ),
-    ).rejects.toMatchObject({
-      code: "archive",
-    });
-  });
+defineToolCases("mv and trash cross-device paths", async () : Promise<CaseContext> => {
+  const root: string = await fs.mkdtemp("/dev/shm/fs-plugin-test-");
+  runtimeRoots().push(root);
+  return { root, sb: await Sandbox.create(root) };
+}, [
+  toolCase("falls back to copy-and-remove across filesystems", mvTool, { sources: ["a"], destination: MOVED }, {
+    before: async ({ root }) => {
+      runtimeRoots().push(MOVED);
+      await fs.rm(MOVED, { force: true });
+      await seed(root, { a: "a" });
+    },
+    check: async (_result, { root }) => {
+      expect(await pathExists(path.join(root, "a"))).toBe(false);
+      expect(await fs.readFile(MOVED, "utf8")).toBe("a");
+      await fs.rm(MOVED, { force: true });
+    },
+  }),
+  toolCase("reports cross-device trash failures", trashTool, { paths: ["a"] }, {
+    before: async ({ root }) => {
+      runtimeRoots().push(TRASH_DATA);
+      await fs.rm(TRASH_DATA, { recursive: true, force: true });
+      runtimeEnv().XDG_DATA_HOME = TRASH_DATA;
+      await seed(root, { a: "a" });
+    },
+    error: "cross-device",
+  }),
+]);
 
-  it("covers zip symlinks and lazy list extraction", async () : Promise<void> => {
-    const { root, sb }: { root: string; sb: Sandbox; } = await setup();
-    await fs.mkdir(path.join(root, "dir"));
-    await fs.writeFile(path.join(root, "dir/a"), "a");
-    await fs.symlink("a", path.join(root, "dir/link"));
-    await runSpec(
-      zipTool,
-      { archive: "a.zip", paths: ["dir"] },
-      sb,
-    );
-    const list: RunSpecResult<{ directory?: string; mode?: "list" | "extract"; overwrite?: boolean; noOverwrite?: boolean; archive: string; }> = await runSpec(
-      unzipTool,
-      { archive: "a.zip", mode: "list" },
-      sb,
-    );
-    expect(list.result.stdout.toString()).toContain("dir/link");
-    await fs.mkdir(path.join(root, "out"));
-    await runSpec(
-      unzipTool,
-      { archive: "a.zip", directory: "out" },
-      sb,
-    );
-    expect((await fs.lstat(path.join(root, "out/dir/link"))).isSymbolicLink()).toBe(true);
-    await fs.writeFile(path.join(root, "bad.zip"), "not zip");
-    await expect(runSpec(
-      unzipTool,
-      { archive: "bad.zip", mode: "list" },
-      sb,
-    ),
-    ).rejects.toBeTruthy();
-  });
-});
+defineToolCases("archive edge cases", setup, [
+  toolCase("covers tar verbose, exclude, strip and symlinks", tarTool, { mode: "list", archive: "a.tar" }, {
+    before: async ({ root, sb }) => {
+      await seed(root, { "dir/sub/a": "a", "dir/sub/skip.log": "x", "dir/link": { link: "sub/a" } });
+      expect(stdoutOf(await runSpec(tarTool, { mode: "create", archive: "a.tar", paths: ["dir"], exclude: ["*.log"], verbose: true }, sb))).toContain("dir/sub/a");
+    },
+    check: async (result, { root, sb }) => {
+      expect(stdoutOf(result)).not.toContain("skip.log");
+      await fs.mkdir(path.join(root, "out"));
+      await runSpec(tarTool, { mode: "extract", archive: "a.tar", directory: "out", stripComponents: 1 }, sb);
+      expect(await pathExists(path.join(root, "out/sub/a"))).toBe(true);
+      expect((await fs.lstat(path.join(root, "out/link"))).isSymbolicLink()).toBe(true);
+    },
+  }),
+  toolCase("rejects tar path traversal and symlink escapes", tarTool, { mode: "extract", archive: "link.tar" }, {
+    error: "archive",
+    before: async ({ root, sb }) => {
+      await Promise.all([
+        fs.writeFile(path.join(root, "evil.tar"), await tarBytes([[{ name: "../evil" }, "x"]])),
+        fs.writeFile(path.join(root, "link.tar"), await tarBytes([[{ name: "link", type: "symlink", linkname: "/etc/passwd" }]])),
+      ]);
+      await fails(tarTool, { mode: "extract", archive: "evil.tar" }, sb, "archive");
+    },
+  }),
+  toolCase("covers zip symlinks and lazy list extraction", unzipTool, { archive: "a.zip", mode: "list" }, {
+    before: async ({ root, sb }) => {
+      await seed(root, { "dir/a": "a", "dir/link": { link: "a" } });
+      await runSpec(zipTool, { archive: "a.zip", paths: ["dir"] }, sb);
+    },
+    check: async (_result, { root, sb }) => {
+      await fs.mkdir(path.join(root, "out"));
+      await runSpec(unzipTool, { archive: "a.zip", directory: "out" }, sb);
+      expect((await fs.lstat(path.join(root, "out/dir/link"))).isSymbolicLink()).toBe(true);
+      await fs.writeFile(path.join(root, "bad.zip"), "not zip");
+      await expect(runSpec(unzipTool, { archive: "bad.zip", mode: "list" }, sb)).rejects.toBeTruthy();
+    },
+    stdoutContains: "dir/link",
+  }),
+]);
 
 describe("misc edge cases", () : void => {
-  it("covers touch timestamp variants and stat unknown tokens", async () : Promise<void> => {
-    const { root, sb }: { root: string; sb: Sandbox; } = await setup();
-    await fs.writeFile(path.join(root, "a"), "a");
-    await runSpec(
-      touchTool,
-      { paths: ["a"], timestamp: "0102030405" },
-      sb,
-    );
-    await runSpec(
-      touchTool,
-      { paths: ["a"], timestamp: "200102030405.06" },
-      sb,
-    );
-    await runSpec(
-      touchTool,
-      { paths: ["a"], timestamp: "6901010000" },
-      sb,
-    );
-    expect((await fs.stat(path.join(root, "a"))).mtime.getFullYear()).toBe(1969);
-    await runSpec(
-      touchTool,
-      { paths: ["a"], timestamp: "6801010000" },
-      sb,
-    );
-    expect((await fs.stat(path.join(root, "a"))).mtime.getFullYear()).toBe(2068);
-    await runSpec(
-      touchTool,
-      { paths: ["a"], timestamp: "01020304" },
-      sb,
-    );
-    expect((await fs.stat(path.join(root, "a"))).mtime.getFullYear()).toBe(new Date().getFullYear());
-    const stat: RunSpecResult<{ paths?: string[]; path?: string; follow?: boolean; format?: string; terse?: boolean; filesystem?: boolean; }> = await runSpec(
-      statTool,
-      { paths: ["a"], format: "%q" },
-      sb,
-    );
-    expect(stat.result.stdout.toString()).toContain("%q");
-  });
-
   it("covers mv, ln, readlink, pipe, sed and uniq errors", async () : Promise<void> => {
-    const { root, sb }: { root: string; sb: Sandbox; } = await setup();
-    await fs.writeFile(path.join(root, "a"), "a");
-    await expect(runSpec(
-      lnTool,
-      { sources: ["a"], destination: "a" },
-      sb,
-    ),
-    ).rejects.toMatchObject({
-      code: "exists",
-    });
-    await expect(runSpec(
-      lnTool,
-      { sources: ["missing"], destination: "x" },
-      sb,
-    ),
-    ).rejects.toMatchObject({
-      code: "not-found",
-    });
-    await fs.symlink("missing", path.join(root, "broken"));
-    await expect(runSpec(
-      readlinkTool,
-      { paths: ["broken"], mode: "existing" },
-      sb,
-    ),
-    ).rejects.toMatchObject({
-      code: "not-found",
-    });
-    await expect(runSpec(
-      pipeTool,
-      { stages: [{ tool: "hash" }] },
-      sb,
-    ),
-    ).rejects.toMatchObject({ code: "invalid" });
-    await expect(runSpec(
-      sedTool,
-      { script: "s/a/b" },
-      sb,
-    ),
-    ).rejects.toBeTruthy();
-    await expect(runSpec(
-      uniqTool,
-      { repeated: true },
-      sb,
-    ),
-    ).rejects.toMatchObject({ code: "invalid" });
-  });
-
-  it("covers cut, tr, gzip and du branches", async () : Promise<void> => {
-    const { root, sb }: { root: string; sb: Sandbox; } = await setup();
-    await fs.writeFile(path.join(root, "a"), "a");
-    await expect(runSpec(
-      cutTool,
-      { fields: "" },
-      sb,
-      { stdin: bufferStream("x") },
-    ),
-    ).rejects.toMatchObject({
-      code: "invalid",
-    });
-    await expect(runSpec(
-      trTool,
-      { set1: "\\" },
-      sb,
-      { stdin: bufferStream("x") },
-    ),
-    ).rejects.toMatchObject({
-      code: "invalid",
-    });
-    await runSpec(
-      gzipTool,
-      {
-        paths: ["a"],
-        stdout: true,
-        force: true,
-      },
-      sb,
-    );
-    const du: RunSpecResult<{ paths?: string[]; follow?: boolean; human?: boolean; all?: boolean; summarize?: boolean; total?: boolean; maxDepth?: number; oneFileSystem?: boolean; }> = await runSpec(
-      duTool,
-      {
-        paths: ["a"],
-        total: true,
-        all: true,
-      },
-      sb,
-    );
-    expect(du.result.stdout.toString()).toContain("total");
-    const find: RunSpecResult<{ recursive?: boolean; sort?: boolean; paths?: string[]; path?: string; user?: string; uid?: number; group?: string; gid?: number; follow?: boolean; maxDepth?: number; name?: string; iname?: string; pathPattern?: string; lname?: string; ilname?: string; regex?: string; iregex?: string; type?: "f" | "d" | "l" | "p" | "s"; size?: string; mtime?: string; mmin?: string; minDepth?: number; empty?: boolean; perm?: string; links?: string; inum?: number; samefile?: string; fstype?: string; newer?: string; newerXY?: string; printf?: string; print0?: boolean; action?: "print" | "delete" | "trash"; }> = await runSpec(
-      findTool,
-      { paths: ["a"], type: "f" },
-      sb,
-    );
-    expect(find.result.stdout.toString()).toContain("a");
+    const { root, sb }: CaseContext = await setup();
+    await seed(root, { a: "a", broken: { link: "missing" } });
+    await failAll(sb, [
+      [lnTool, { sources: ["a"], destination: "a" }, "exists"],
+      [uniqTool, { repeated: true }, "invalid"],
+    ]);
+    await failAll(sb, [
+      [lnTool, { sources: ["missing"], destination: "x" }, "not-found"],
+      [readlinkTool, { paths: ["broken"], mode: "existing" }, "not-found"],
+    ]);
+    await fails(pipeTool, { stages: [{ tool: "hash" }] }, sb, "invalid");
+    await expect(runSpec(sedTool, { script: "s/a/b" }, sb)).rejects.toBeTruthy();
   });
 });
 
-describe("tool errno coverage", () : void => {
-  it("maps archive read, member and extraction failures", async () : Promise<void> => {
-    const { root, sb }: { root: string; sb: Sandbox; } = await setup();
-    await fs.mkdir(path.join(root, "dir"));
-    await expect(runSpec(
-      arTool,
-      {
-        mode: "list",
-        archive: "dir",
-      },
-      sb,
-    )).rejects.toMatchObject({ code: "not-file" });
-    await expect(runSpec(
-      cpioTool,
-      {
-        mode: "list",
-        archive: "dir",
-      },
-      sb,
-    )).rejects.toMatchObject({ code: "not-file" });
+const MISC_CASES: readonly ToolCase[] = [
+  toolCase("covers cut, tr, gzip and du branches", findTool, { paths: ["a"], type: "f" }, {
+    before: async ({ root, sb }) => {
+      await seed(root, { a: "a" });
+      await fails(cutTool, { fields: "" }, sb, "invalid", { stdin: bufferStream("x") });
+      await fails(trTool, { set1: "\\" }, sb, "invalid", { stdin: bufferStream("x") });
+      await runSpec(gzipTool, { paths: ["a"], stdout: true, force: true }, sb);
+      expect(stdoutOf(await runSpec(duTool, { paths: ["a"], total: true, all: true }, sb))).toContain("total");
+    },
+    stdoutContains: "a",
+  }),
+  toolCase("covers touch timestamp variants and stat unknown tokens", statTool, { paths: ["a"], format: "%q" }, {
+    stdoutContains: "%q",
+    before: async ({ root, sb }) => {
+      await seed(root, { a: "a" });
+      await runSpec(touchTool, { paths: ["a"], timestamp: "0102030405" }, sb);
+      await runSpec(touchTool, { paths: ["a"], timestamp: "200102030405.06" }, sb);
+      await runSpec(touchTool, { paths: ["a"], timestamp: "6901010000" }, sb);
+      expect((await fs.stat(path.join(root, "a"))).mtime.getFullYear()).toBe(1969);
+      await runSpec(touchTool, { paths: ["a"], timestamp: "6801010000" }, sb);
+      expect((await fs.stat(path.join(root, "a"))).mtime.getFullYear()).toBe(2068);
+      await runSpec(touchTool, { paths: ["a"], timestamp: "01020304" }, sb);
+      expect((await fs.stat(path.join(root, "a"))).mtime.getFullYear()).toBe(new Date().getFullYear());
+    },
+  }),
+];
 
-    await fs.writeFile(path.join(root, "secret"), "x");
-    await fs.chmod(path.join(root, "secret"), 0o000);
-    try {
-      await expect(runSpec(
-        arTool,
-        {
-          mode: "create",
-          archive: "secret.ar",
-          paths: ["secret"],
-        },
-        sb,
-      )).rejects.toMatchObject({ code: "access" });
-    } finally {
+defineToolCases("misc edge cases", setup, MISC_CASES);
+
+defineToolCases("tool errno coverage", setup, [
+  toolCase("maps archive read, member and extraction failures", arTool, { mode: "create", archive: "nested.ar", paths: ["a\\b"] }, {
+    before: async ({ root, sb }) => {
+      await seed(root, { dir: null, a: "x", "a\\b": "payload" });
+      await failAll(sb, [[arTool, { mode: "list", archive: "dir" }, "not-file"], [cpioTool, { mode: "list", archive: "dir" }, "not-file"]]);
+    },
+    check: async (_result, { root, sb }) => {
+      await seed(root, { secret: "x" });
+      runtimeCleanups().push(async () => {
+        await fs.chmod(path.join(root, "secret"), 0o600);
+      });
+      await fs.chmod(path.join(root, "secret"), 0o000);
+      await fails(arTool, { mode: "create", archive: "secret.ar", paths: ["secret"] }, sb, "access");
       await fs.chmod(path.join(root, "secret"), 0o600);
-    }
-
-    await fs.writeFile(path.join(root, "a"), "x");
-    await fs.writeFile(path.join(root, "a\\b"), "payload");
-    await runSpec(
-      arTool,
-      {
-        mode: "create",
-        archive: "nested.ar",
-        paths: ["a\\b"],
-      },
-      sb,
-    );
-    await expect(runSpec(
-      arTool,
-      {
-        mode: "extract",
-        archive: "nested.ar",
-      },
-      sb,
-    )).rejects.toMatchObject({ code: "exists" });
-    await runSpec(
-      cpioTool,
-      {
-        mode: "create",
-        archive: "nested.cpio",
-        paths: ["a\\b"],
-      },
-      sb,
-    );
-    await expect(runSpec(
-      cpioTool,
-      {
-        mode: "extract",
-        archive: "nested.cpio",
-      },
-      sb,
-    )).rejects.toMatchObject({ code: "exists" });
-
-    const entries: { name: string; mode: number; uid: number; gid: number; mtime: number; data: Buffer }[] = [{
-      name: "link",
-      mode: 0o120777,
-      uid: 0,
-      gid: 0,
-      mtime: 0,
-      data: Buffer.from("a".repeat(5000)),
-    }];
-    await fs.writeFile(path.join(root, "long.cpio"), encodeCpio(entries));
-    await expect(runSpec(
-      cpioTool,
-      {
-        mode: "extract",
-        archive: "long.cpio",
-      },
-      sb,
-    )).rejects.toMatchObject({ code: "io" });
-  });
-
-  it("rethrows a non-missing symlink referent error", async () : Promise<void> => {
-    const { root, sb }: { root: string; sb: Sandbox; } = await setup();
-    await fs.symlink("loop", path.join(root, "loop"));
-    await fs.writeFile(path.join(root, "src"), "x");
-    await expect(runSpec(
-      cpTool,
-      {
-        sources: ["loop"],
-        destination: "copy",
-        archive: true,
-      },
-      sb,
-    )).rejects.toMatchObject({ code: "access" });
-  });
-
-  it("maps a directory input read failure", async () : Promise<void> => {
-    const { root, sb }: { root: string; sb: Sandbox; } = await setup();
-    await fs.mkdir(path.join(root, "dir"));
-    await expect(runSpec(
-      ddTool,
-      {
-        input: "dir",
-        output: "out.bin",
-      },
-      sb,
-    )).rejects.toMatchObject({ code: "not-file" });
-  });
-
-  it("maps an unreadable diff input and reports one-sided entries", async () : Promise<void> => {
-    const { root, sb }: { root: string; sb: Sandbox; } = await setup();
-    await fs.writeFile(path.join(root, "open"), "a");
-    await fs.writeFile(path.join(root, "locked"), "b");
-    await fs.chmod(path.join(root, "locked"), 0o000);
-    try {
-      await expect(runSpec(
-        diffTool,
-        {
-          left: "open",
-          right: "locked",
-        },
-        sb,
-      )).rejects.toMatchObject({ code: "access" });
-    } finally {
-      await fs.chmod(path.join(root, "locked"), 0o600);
-    }
-
-    await fs.mkdir(path.join(root, "left"));
-    await fs.mkdir(path.join(root, "right"));
-    await fs.writeFile(path.join(root, "left/only-left"), "a");
-    await fs.writeFile(path.join(root, "right/only-right"), "b");
-    const result: RunSpecResult<{ recursive?: boolean; left: string; right: string }> = await runSpec(
-      diffTool,
-      {
-        left: "left",
-        right: "right",
-        recursive: true,
-      },
-      sb,
-    );
-    expect(result.result.stdout.toString()).toContain(`Only in ${path.join(root, "left")}: only-left`);
-    expect(result.result.stdout.toString()).toContain(`Only in ${path.join(root, "right")}: only-right`);
-  });
-
-  it("dedupes hard links and stays on one filesystem", async () : Promise<void> => {
-    const { root, sb }: { root: string; sb: Sandbox; } = await setup();
-    await fs.mkdir(path.join(root, "tree"));
-    await fs.writeFile(path.join(root, "tree/a"), "x".repeat(5000));
-    await fs.link(path.join(root, "tree/a"), path.join(root, "tree/b"));
-    const hard: RunSpecResult<{ all?: boolean; paths?: string[] }> = await runSpec(
-      duTool,
-      {
-        paths: ["."],
-        all: true,
-      },
-      sb,
-    );
-    const hardRows: string[] = hard.result.stdout.toString().trim().split("\n").filter((line: string) : boolean => line.endsWith(path.join(root, "tree/a")) || line.endsWith(path.join(root, "tree/b")));
-    const zeroRows: string[] = hardRows.filter((line: string) : boolean => line.startsWith("0\t"));
-    expect(hardRows).toHaveLength(2);
-    expect(zeroRows).toHaveLength(1);
-
-    const shm: string = await fs.mkdtemp("/dev/shm/fs-plugin-du-");
-    runtimeRoots().push(shm);
-    await fs.writeFile(path.join(shm, "far"), "z");
-    await fs.symlink(shm, path.join(root, "mnt"));
-    const confined: RunSpecResult<{ paths?: string[]; follow?: boolean; oneFileSystem?: boolean }> = await runSpec(
-      duTool,
-      {
-        paths: ["."],
-        follow: true,
-        oneFileSystem: true,
-      },
-      sb,
-    );
-    const across: RunSpecResult<{ paths?: string[]; follow?: boolean }> = await runSpec(
-      duTool,
-      {
-        paths: ["."],
-        follow: true,
-      },
-      sb,
-    );
-    expect(confined.result.stdout.toString()).not.toContain(path.join(root, "mnt"));
-    expect(across.result.stdout.toString()).toContain(path.join(root, "mnt"));
-  });
-
-  it("covers default paths, shallow roots and special file types", async () : Promise<void> => {
-    const { root, sb }: { root: string; sb: Sandbox; } = await setup();
-    await fs.writeFile(path.join(root, "a.txt"), "a");
-    await fs.writeFile(path.join(root, "b.txt"), "b");
-    const defaults: RunSpecResult<{ name?: string; paths?: string[] }> = await runSpec(
-      findTool,
-      { name: "*.txt" },
-      sb,
-    );
-    expect(defaults.result.metadata?.found).toBe(2);
-
-    const shallow: RunSpecResult<{ name?: string; paths?: string[]; maxDepth?: number }> = await runSpec(
-      findTool,
-      {
-        paths: ["."],
-        maxDepth: 0,
-        name: "a.txt",
-      },
-      sb,
-    );
-    expect(shallow.result.metadata?.found).toBe(0);
-
-    const fileRoot: RunSpecResult<{ name?: string; paths?: string[] }> = await runSpec(
-      findTool,
-      {
-        paths: ["a.txt"],
-        name: "b.txt",
-      },
-      sb,
-    );
-    expect(fileRoot.result.metadata?.found).toBe(0);
-
-    const fifo: string = path.join(root, "pipe");
-    await new Promise<void>((resolve: () => void, reject: (reason?: unknown) => void) : void => {
-      execFile(
-        "mkfifo",
-        [fifo],
-        (error: Error | null) : void => (error === null ? resolve() : reject(error)),
-      );
-    });
-    const fifoHit: RunSpecResult<{ paths?: string[]; type?: "p" }> = await runSpec(
-      findTool,
-      {
-        paths: ["."],
-        type: "p",
-      },
-      sb,
-    );
-    expect(fifoHit.result.metadata?.found).toBe(1);
-
-    const socket: string = path.join(root, "sock");
-    const server: net.Server = net.createServer();
-    await new Promise<void>((resolve: () => void) : net.Server => server.listen(socket, resolve));
-    try {
-      const socketHit: RunSpecResult<{ paths?: string[]; type?: "s" }> = await runSpec(
-        findTool,
-        {
-          paths: ["."],
-          type: "s",
-        },
-        sb,
-      );
-      expect(socketHit.result.metadata?.found).toBe(1);
-    } finally {
-      await new Promise<void>((resolve: () => void) : net.Server => server.close(() : void => resolve()));
-    }
-
-    await fs.symlink("a.txt", path.join(root, "link"));
-    const linkHit: RunSpecResult<{ paths?: string[]; type?: "l" }> = await runSpec(
-      findTool,
-      {
-        paths: ["."],
-        type: "l",
-      },
-      sb,
-    );
-    expect(linkHit.result.metadata?.found).toBe(1);
-  });
-
-  it("maps an ownership change failure", async () : Promise<void> => {
-    const { root, sb }: { root: string; sb: Sandbox; } = await setup();
-    await fs.writeFile(path.join(root, "owned"), "x");
-    await expect(runSpec(
-      chownTool,
-      {
-        paths: ["owned"],
-        uid: 0,
-      },
-      sb,
-    )).rejects.toMatchObject({ code: "access" });
-  });
-});
+      const entries: readonly CpioEntry[] = [{ name: "link", mode: 0o120777, uid: 0, gid: 0, mtime: 0, data: Buffer.from("a".repeat(5000)) }];
+      await fs.writeFile(path.join(root, "long.cpio"), encodeCpio(entries));
+      await runSpec(cpioTool, { mode: "create", archive: "nested.cpio", paths: ["a\\b"] }, sb);
+      await failAll(sb, [
+        [arTool, { mode: "extract", archive: "nested.ar" }, "exists"],
+        [cpioTool, { mode: "extract", archive: "nested.cpio" }, "exists"],
+        [cpioTool, { mode: "extract", archive: "long.cpio" }, "io"],
+      ]);
+    },
+  }),
+  toolCase("rethrows a non-missing symlink referent error", cpTool, { sources: ["loop"], destination: "copy", archive: true }, {
+    error: "access",
+    before: ({ root }) => seed(root, { loop: { link: "loop" }, src: "x" }),
+  }),
+  toolCase("maps a directory input read failure", ddTool, { input: "dir", output: "out.bin" }, {
+    before: ({ root }) => seed(root, { dir: null }),
+    error: "not-file",
+  }),
+  toolCase("maps an unreadable diff input and reports one-sided entries", diffTool, { left: "left", right: "right", recursive: true }, {
+    before: async ({ root, sb }) => {
+      await seed(root, { open: "a", locked: "b" });
+      await fs.chmod(path.join(root, "locked"), 0o000);
+      try {
+        await fails(diffTool, { left: "open", right: "locked" }, sb, "access");
+      } finally {
+        await fs.chmod(path.join(root, "locked"), 0o600);
+      }
+      await seed(root, { "left/only-left": "a", "right/only-right": "b" });
+    },
+    check: async (result, { root }) => {
+      expect(stdoutOf(result)).toContain(`Only in ${path.join(root, "left")}: only-left`);
+      expect(stdoutOf(result)).toContain(`Only in ${path.join(root, "right")}: only-right`);
+    },
+  }),
+  toolCase("dedupes hard links and stays on one filesystem", duTool, { paths: ["."], follow: true, oneFileSystem: true }, {
+    before: async ({ root, sb }) => {
+      await seed(root, { "tree/a": "x".repeat(5000) });
+      await fs.link(path.join(root, "tree/a"), path.join(root, "tree/b"));
+      const rows: string[] = stdoutOf(await runSpec(duTool, { paths: ["."], all: true }, sb)).trim().split("\n")
+        .filter((line: string) : boolean => line.endsWith(path.join(root, "tree/a")) || line.endsWith(path.join(root, "tree/b")));
+      expect(rows).toHaveLength(2);
+      expect(rows.filter((line: string) : boolean => line.startsWith("0\t"))).toHaveLength(1);
+      const shm: string = await fs.mkdtemp("/dev/shm/fs-plugin-du-");
+      runtimeRoots().push(shm);
+      await seed(shm, { far: "z" });
+      await fs.symlink(shm, path.join(root, "mnt"));
+    },
+    check: async (result, { root, sb }) => {
+      const across: string = stdoutOf(await runSpec(duTool, { paths: ["."], follow: true }, sb));
+      expect(across).toContain(path.join(root, "mnt"));
+      expect(stdoutOf(result).includes(path.join(root, "mnt"))).toBe(false);
+    },
+  }),
+  toolCase("covers default paths, shallow roots and special file types", findTool, { paths: ["."], type: "l" }, {
+    metadata: { found: 1 },
+    before: async ({ root, sb }) => {
+      await seed(root, { "a.txt": "a", "b.txt": "b" });
+      expect((await runSpec(findTool, { name: "*.txt" }, sb)).result.metadata?.found).toBe(2);
+      expect((await runSpec(findTool, { paths: ["."], maxDepth: 0, name: "a.txt" }, sb)).result.metadata?.found).toBe(0);
+      expect((await runSpec(findTool, { paths: ["a.txt"], name: "b.txt" }, sb)).result.metadata?.found).toBe(0);
+      const fifo: string = path.join(root, "pipe");
+      await new Promise<void>((resolve: () => void, reject: (reason?: unknown) => void) : void => {
+        execFile("mkfifo", [fifo], (error: Error | null) : void => (error === null ? resolve() : reject(error)));
+      });
+      expect((await runSpec(findTool, { paths: ["."], type: "p" }, sb)).result.metadata?.found).toBe(1);
+      const socket: string = path.join(root, "sock");
+      const server: net.Server = net.createServer();
+      await new Promise<void>((resolve: () => void) : net.Server => server.listen(socket, resolve));
+      try {
+        expect((await runSpec(findTool, { paths: ["."], type: "s" }, sb)).result.metadata?.found).toBe(1);
+      } finally {
+        await new Promise<void>((resolve: () => void) : net.Server => server.close(() : void => resolve()));
+      }
+      await fs.symlink("a.txt", path.join(root, "link"));
+    },
+  }),
+  toolCase("maps an ownership change failure", chownTool, { paths: ["owned"], uid: 0 }, {
+    error: "access",
+    before: ({ root }) => seed(root, { owned: "x" }),
+  }),
+]);
