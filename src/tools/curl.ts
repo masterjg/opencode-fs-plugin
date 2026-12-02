@@ -15,6 +15,10 @@ const METHODS = ["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD"] as const;
 
 type Method = (typeof METHODS)[number];
 
+type Algorithm = "md5" | "sha1" | "sha256" | "sha512";
+
+type ErrorMapper = (error: unknown) => FsError;
+
 const Schema: TObject<{ url: TString; method: TOptional<TUnion<TLiteral<Method>[]>>; headers: TOptional<TRecord<TString, TString>>; body: TOptional<TString>; json: TOptional<TUnknown>; output: TOptional<TString>; checksum: TOptional<TString>; maxBytes: TOptional<TInteger>; timeoutMs: TOptional<TInteger>; failOnError: TOptional<TBoolean>; followRedirects: TOptional<TBoolean>; maxRedirects: TOptional<TInteger>; }> = Type.Object({
   url: Type.String({ minLength: 1, description: "Absolute http:// or https:// URL." }),
   method: Type.Optional(Type.Union(METHODS.map((method: Method) : TLiteral<Method> => Type.Literal(method)), { description: "HTTP method. Default: GET." })),
@@ -30,11 +34,8 @@ const Schema: TObject<{ url: TString; method: TOptional<TUnion<TLiteral<Method>[
   maxRedirects: Type.Optional(Type.Integer({ minimum: 0, maximum: 20, description: "Maximum redirects. Default: 10." })),
 }, { additionalProperties: false });
 
-type Input = Static<typeof Schema>;
-
-type Algorithm = "md5" | "sha1" | "sha256" | "sha512";
-
-type ErrorMapper = (error: unknown) => FsError;
+/** Default total request timeout in milliseconds. */
+const DEFAULT_TIMEOUT_MS: number = 30_000;
 
 interface Checksum { algorithm: Algorithm; digest: string }
 
@@ -58,16 +59,16 @@ interface RequestResult { response: Response; finalUrl: string }
 
 interface RedirectState { next: URL; method: string; body: string | undefined; headers: Record<string, string> }
 
-interface RequestJob { readonly ctx: RunContext; readonly url: URL; readonly options: RequestOptions }
-
 interface StatusCheck { readonly response: Response; readonly finalUrl: string; readonly input: Input; readonly mapError: ErrorMapper }
 
-interface Delivery { readonly ctx: RunContext; readonly response: Response; readonly input: Input; readonly metadata: Metadata; readonly mapError: ErrorMapper }
+interface Delivery { readonly ctx: RunContext; readonly response: Response; readonly input: Input; readonly finalUrl: string; readonly method: Method; readonly mapError: ErrorMapper }
 
 interface DownloadPlan { readonly full: string; readonly reader: BodyReader; readonly checksum: Checksum | undefined }
 
 /** A response body read with its error mapper and optional byte cap. */
 interface BodyReader { readonly response: Response; readonly mapError: ErrorMapper; readonly maxBytes: number | undefined }
+
+type Input = Static<typeof Schema>;
 
 /** Headers that are safe to resend to a different origin on a redirect. */
 const SAFE_CROSS_ORIGIN_HEADERS: ReadonlySet<string> = new Set(["accept", "accept-language", "cache-control", "pragma", "range", "user-agent"]);
@@ -162,41 +163,49 @@ function hasCredentials(to: URL): boolean {
   return to.username.length > 0 || to.password.length > 0;
 }
 
+/**
+ * Performs one HTTP(S) request and delivers the response as a file or body.
+ *
+ * @param ctx -
+ * @param input -
+ * @returns
+ */
+async function runCurl(ctx: RunContext, input: Input): Promise<ToolResult> {
+  const url: URL = parseUrl(input.url);
+  const { method, headers, body }: PreparedRequest = prepareRequest(input);
+  const timeoutMs: number = input.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+  const controller: AbortController = new AbortController();
+  let timedOut: boolean = false;
+  const timer: NodeJS.Timeout = setTimeout(() : void => {
+    timedOut = true;
+    controller.abort();
+  }, timeoutMs);
+  /** Aborts the request when the caller cancels. */
+  const forwardAbort: () => void = (): void => { controller.abort(); };
+  ctx.signal.addEventListener("abort", forwardAbort, { once: true });
+  const mapError: ErrorMapper = errorMapper({ controller, isTimedOut: (): boolean => timedOut, timeoutMs });
+
+  try {
+    if (ctx.signal.aborted) throw new FsError("HTTP request aborted.", "interrupted");
+    const options: RequestOptions = requestOptions({ input, method, headers, body, controller, mapError });
+    const { response, finalUrl }: RequestResult = await request(ctx, { url, options });
+    await assertHttpStatus({ response, finalUrl, input, mapError });
+    return await deliver({ ctx, response, input, finalUrl, method, mapError });
+  } catch (error: unknown) {
+    throw mapError(error);
+  } finally {
+    clearTimeout(timer);
+    ctx.signal.removeEventListener("abort", forwardAbort);
+  }
+}
+
 export const curlTool: ToolSpec<Input> = {
+  run: runCurl,
+  schema: Schema,
   name: "curl",
   description: "Make an HTTP(S) request and either return the body or stream it to a file (`output`). Uses structured options, not curl CLI flags. Supports methods, headers, a text or JSON body, redirects, timeouts, `maxBytes`, and `checksum` verification. Usable as a `pipe` source.",
-  schema: Schema,
-  mutates: true,
   pipeable: "source",
-  run: async (ctx: RunContext, input: Input) : Promise<ToolResult> => {
-    const url: URL = parseUrl(input.url);
-    const { method, headers, body }: PreparedRequest = prepareRequest(input);
-    const timeoutMs: number = input.timeoutMs ?? 30_000;
-    const controller: AbortController = new AbortController();
-    let timedOut: boolean = false;
-    const timer: NodeJS.Timeout = setTimeout(() : void => {
-      timedOut = true;
-      controller.abort();
-    }, timeoutMs);
-    /** Aborts the request when the caller cancels. */
-    const forwardAbort: () => void = (): void => { controller.abort(); };
-    ctx.signal.addEventListener("abort", forwardAbort, { once: true });
-    const mapError: ErrorMapper = errorMapper({ controller, isTimedOut: (): boolean => timedOut, timeoutMs });
-
-    try {
-      if (ctx.signal.aborted) throw new FsError("HTTP request aborted.", "interrupted");
-      const options: RequestOptions = requestOptions({ input, method, headers, body, controller, mapError });
-      const { response, finalUrl }: RequestResult = await request({ ctx, url, options });
-      await assertHttpStatus({ response, finalUrl, input, mapError });
-      const metadata: Metadata = { url: finalUrl, status: response.status, statusText: response.statusText, headers: Object.fromEntries(response.headers.entries()), method, output: input.output ?? null };
-      return await deliver({ ctx, response, input, metadata, mapError });
-    } catch (error: unknown) {
-      throw mapError(error);
-    } finally {
-      clearTimeout(timer);
-      ctx.signal.removeEventListener("abort", forwardAbort);
-    }
-  },
+  mutates: true,
 };
 
 /**
@@ -272,9 +281,21 @@ async function assertHttpStatus({ response, finalUrl, input, mapError }: StatusC
   const status: number = response.status;
   const manualRedirect: boolean = input.followRedirects === false && status >= 300 && status < 400;
   if (response.ok || manualRedirect || input.failOnError === false) return;
-  const snippet: string = await readSnippet({ response, mapError, maxBytes: undefined });
+  const snippet: string = await readSnippet({ response, mapError });
   const base: string = [`HTTP ${String(status)}`, response.statusText, `for ${finalUrl}`].join(" ");
   throw new FsError(snippet.length > 0 ? `${base}: ${snippet}` : base, "io");
+}
+
+/**
+ * @param response -
+ * @param finalUrl -
+ * @param method -
+ * @param output -
+ * @returns
+ */
+function responseMetadata(response: Response, finalUrl: string, method: Method, output: string | null): Metadata {
+  const headers: Record<string, string> = Object.fromEntries(response.headers.entries());
+  return { url: finalUrl, status: response.status, statusText: response.statusText, headers, method, output };
 }
 
 /**
@@ -283,7 +304,8 @@ async function assertHttpStatus({ response, finalUrl, input, mapError }: StatusC
  * @param delivery -
  * @returns
  */
-async function deliver({ ctx, response, input, metadata, mapError }: Delivery): Promise<ToolResult> {
+async function deliver({ ctx, response, input, finalUrl, method, mapError }: Delivery): Promise<ToolResult> {
+  const metadata: Metadata = responseMetadata(response, finalUrl, method, input.output ?? null);
   const checksum: Checksum | undefined = input.checksum === undefined ? undefined : parseChecksum(input.checksum);
   const reader: BodyReader = { response, mapError, maxBytes: input.maxBytes };
   if (input.output === undefined) {
@@ -308,10 +330,12 @@ function requestOptions({ input, method, headers, body, controller, mapError }: 
 }
 
 /**
+ * @param ctx -
  * @param job -
  * @returns
  */
-async function request({ ctx, url, options }: RequestJob): Promise<RequestResult> {
+const request = async (ctx: RunContext, job: { url: URL; options: RequestOptions }): Promise<RequestResult> => {
+  const { url, options }: { url: URL; options: RequestOptions } = job;
   const gate: PermissionGate = ctx.permissionFor("webfetch");
   let current: URL = url;
   let { method, body, headers }: RequestOptions = options;
@@ -322,7 +346,7 @@ async function request({ ctx, url, options }: RequestJob): Promise<RequestResult
       throw options.mapError(error);
     });
     if (!options.followRedirects) return { response, finalUrl: current.toString() };
-    const step: RedirectState | null = await redirectStep({ response, current, redirects, options, method, body, headers });
+    const step: RedirectState | null = await redirectStep({ hop: { response, current, redirects, options }, outgoing: { method, body, headers } });
     if (step === null) return { response, finalUrl: current.toString() };
     ({ method, body, headers } = step);
     current = step.next;
@@ -331,8 +355,8 @@ async function request({ ctx, url, options }: RequestJob): Promise<RequestResult
 
 /** The current hop and request state considered by one redirect decision. */
 interface RedirectStep {
-  readonly response: Response; readonly current: URL; readonly redirects: number; readonly options: RequestOptions;
-  readonly method: string; readonly body: string | undefined; readonly headers: Record<string, string>;
+  readonly hop: { response: Response; current: URL; redirects: number; options: RequestOptions };
+  readonly outgoing: { method: string; body: string | undefined; headers: Record<string, string> };
 }
 
 /**
@@ -342,7 +366,7 @@ interface RedirectStep {
  * @returns
  */
 async function redirectStep(step: RedirectStep): Promise<RedirectState | null> {
-  const { response, current, redirects, options, method: initialMethod, body: initialBody, headers: initialHeaders }: RedirectStep = step;
+  const { hop: { response, current, redirects, options }, outgoing: { method: initialMethod, body: initialBody, headers: initialHeaders } }: RedirectStep = step;
   const location: string | null = redirectLocation(response);
   if (location === null) return null;
   await response.body?.cancel().catch(() : undefined => undefined);
@@ -400,10 +424,9 @@ function nextRedirectUrl(location: string, current: URL, mapError: ErrorMapper):
  * @param sink -
  * @returns
  */
-async function consumeBody(reader: BodyReader, sink: (chunk: Buffer) => void | Promise<void>): Promise<number> {
+const consumeBody = async ({ reader, sink }: { reader: BodyReader; sink: (chunk: Buffer) => void | Promise<void> }): Promise<number> => {
   let total: number = 0;
-  const chunkStream: AsyncIterable<Buffer> = bodyChunks(reader.response, reader.mapError);
-  for await (const chunk of chunkStream) {
+  for await (const chunk of bodyChunks(reader.response, reader.mapError)) {
     total += chunk.length;
     if (reader.maxBytes !== undefined && total > reader.maxBytes) throw new FsError(`Response exceeded maxBytes (${String(reader.maxBytes)}).`, "invalid");
     await sink(chunk);
@@ -419,10 +442,10 @@ async function consumeBody(reader: BodyReader, sink: (chunk: Buffer) => void | P
 async function collectBody(reader: BodyReader, checksum: Checksum | undefined): Promise<Collected> {
   const chunks: Buffer[] = [];
   const hashers: Hashers = makeHashers(checksum);
-  await consumeBody(reader, (chunk: Buffer) : void => {
+  await consumeBody({ reader, sink: (chunk: Buffer) : void => {
     hashers.update(chunk);
     chunks.push(chunk);
-  });
+  } });
   return { body: Buffer.concat(chunks), ...hashers.digests() };
 }
 
@@ -437,10 +460,10 @@ async function download({ full, reader, checksum }: DownloadPlan): Promise<Downl
     const file: Awaited<ReturnType<typeof fs.open>> = await fs.open(temp, "wx");
     handle = file;
     const hashers: Hashers = makeHashers(checksum);
-    const bytes: number = await consumeBody(reader, async (chunk: Buffer) : Promise<void> => {
+    const bytes: number = await consumeBody({ reader, sink: async (chunk: Buffer) : Promise<void> => {
       hashers.update(chunk);
       await writeChunkFully(file, chunk);
-    });
+    } });
     await file.close();
     handle = undefined;
     const digests: Digests = hashers.digests();
@@ -462,11 +485,13 @@ async function download({ full, reader, checksum }: DownloadPlan): Promise<Downl
  * @returns
  */
 export async function writeChunkFully(handle: WriteHandle, chunk: Buffer): Promise<void> {
-  let offset: number = 0;
-  while (offset < chunk.length) {
-    const { bytesWritten }: { bytesWritten: number } = await handle.write(chunk, offset, chunk.length - offset);
-    if (bytesWritten <= 0) throw new FsError("Download write made no progress.", "io");
-    offset += bytesWritten;
+  let remaining: number = chunk.length;
+  let position: number = 0;
+  while (remaining > 0) {
+    const result: { bytesWritten: number } = await handle.write(chunk, position, remaining);
+    if (result.bytesWritten <= 0) throw new FsError("Download write made no progress.", "io");
+    position += result.bytesWritten;
+    remaining -= result.bytesWritten;
   }
 }
 
@@ -502,18 +527,20 @@ async function* bodyChunks(response: Response, mapError: ErrorMapper): AsyncGene
   try {
     for await (const chunk of body) yield Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
   } catch (error: unknown) {
+    if (error instanceof FsError) throw error;
     throw mapError(error);
   }
 }
 
 /**
- * @param reader -
+ * @param request -
  * @returns
  */
-async function readSnippet(reader: BodyReader): Promise<string> {
+async function readSnippet(request: { response: Response; mapError: ErrorMapper }): Promise<string> {
+  const { response, mapError }: { response: Response; mapError: ErrorMapper } = request;
   const chunks: Buffer[] = [];
   let total: number = 0;
-  const chunkStream: AsyncIterable<Buffer> = bodyChunks(reader.response, reader.mapError);
+  const chunkStream: AsyncIterable<Buffer> = bodyChunks(response, mapError);
   for await (const chunk of chunkStream) {
     chunks.push(chunk);
     total += chunk.length;

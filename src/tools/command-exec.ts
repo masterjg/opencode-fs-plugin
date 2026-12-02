@@ -56,13 +56,7 @@ export function relayGapReason(error: unknown, api: typeof Procage): string | un
 
 /** A recognized unsupported relay backend; the run retries with networking off. */
 class RelayUnsupportedError extends Error {
-  /** Constructor.
-   *
-   * @param reason - */
-  constructor(reason: string) {
-    super(reason);
-    this.name = "RelayUnsupportedError";
-  }
+  override readonly name: string = "RelayUnsupportedError";
 }
 
 /** Why a blocked run failed, and what to do about it.
@@ -137,8 +131,8 @@ export async function executeCommand(ctx: RunContext, input: CommandInput, io: I
     const inputData: Buffer | undefined = io.stdin === undefined ? input.stdin === undefined ? undefined : Buffer.from(input.stdin) : await collect(io.stdin);
     const { command, executable, args, cwd, tempDir, commandPaths, fileEnvVars, envVars, network }: PreparedCommand = prepared;
     const base: Omit<CagedInput, "relay"> = { command, executable, args, cwd, timeoutMs: input.timeoutMs ?? 120_000, allowed: network.approved, tempDir, input: inputData, commandPaths, fileEnvVars, envVars };
-    const attempt: RelayAttempt = await runAttempts({ ctx, base, network: prepared.network });
-    return commandResult({ io, attempt, network: prepared.network, command: prepared.command, args: prepared.args });
+    const attempt: RelayAttempt = await runAttempts(ctx, base, prepared.network);
+    return commandResult({ io, attempt, network: prepared.network, invocation: { command: prepared.command, args: prepared.args } });
   } finally {
     try {
       await fs.rm(prepared.tempDir, { recursive: true, force: true });
@@ -215,18 +209,18 @@ async function prepareCommand({ ctx, input }: { ctx: RunContext; input: CommandI
   };
 }
 
-/** The run context and state shared by every retry round. */
-interface AttemptPlan { readonly ctx: RunContext; readonly base: Omit<CagedInput, "relay">; readonly network: NetworkApprovals }
-
 /** Runs an attempt, approves its denied write boundaries, stops when none is new.
  *
+ * @param ctx -
+ * @param base -
+ * @param network -
  * @returns */
-async function runAttempts({ ctx, base, network }: AttemptPlan): Promise<RelayAttempt> {
+async function runAttempts(ctx: RunContext, base: Omit<CagedInput, "relay">, network: NetworkApprovals): Promise<RelayAttempt> {
   let attempt: RelayAttempt = await runAttempt({ ctx, base, assertNetwork: network.assert });
   // The first attempt always runs; each later one follows an approval round.
   for (let round: number = 1; round <= 12; round++) {
     const deniedPaths: string[] = discoverExternalPaths(ctx, attempt.outcome).filter((candidate: string) : boolean => !network.approved.some((entry: { full: string }) : boolean => entry.full === candidate));
-    const added: boolean = await approveDeniedPaths({ ctx, approved: network.approved, deniedPaths });
+    const added: boolean = await approveDeniedPaths(ctx, { approved: network.approved, deniedPaths });
     if (!added || round === 12) break;
     attempt = await runAttempt({ ctx, base, assertNetwork: network.assert });
   }
@@ -235,8 +229,11 @@ async function runAttempts({ ctx, base, network }: AttemptPlan): Promise<RelayAt
 
 /** Approves the nearest existing boundary for each denied path.
  *
+ * @param ctx -
+ * @param request -
  * @returns whether any boundary was newly approved */
-async function approveDeniedPaths({ ctx, approved, deniedPaths }: { ctx: RunContext; approved: { full: string }[]; deniedPaths: string[] }): Promise<boolean> {
+async function approveDeniedPaths(ctx: RunContext, request: { approved: { full: string }[]; deniedPaths: string[] }): Promise<boolean> {
+  const { approved, deniedPaths }: { approved: { full: string }[]; deniedPaths: string[] } = request;
   let added: boolean = false;
   for (const candidate of deniedPaths) {
     const target: ResolvedTarget | undefined = await existingBoundary(ctx, candidate);
@@ -254,7 +251,7 @@ async function approveDeniedPaths({ ctx, approved, deniedPaths }: { ctx: RunCont
 }
 
 /** The finished attempt and the command it ran. */
-interface CommandReport { readonly io: IO; readonly attempt: RelayAttempt; readonly network: NetworkApprovals; readonly command: string; readonly args: string[] }
+type CommandReport = { readonly io: IO; readonly attempt: RelayAttempt; readonly network: NetworkApprovals } & { readonly invocation: { command: string; args: string[] } };
 
 /**
  * Renders a finished attempt for a pipe stage (raw bytes) or direct call (JSON).
@@ -262,7 +259,8 @@ interface CommandReport { readonly io: IO; readonly attempt: RelayAttempt; reado
  * @param report -
  * @returns
  */
-function commandResult({ io, attempt, network, command, args }: CommandReport): CommandResult {
+function commandResult({ io, attempt, network, invocation }: CommandReport): CommandResult {
+  const { command, args }: { command: string; args: string[] } = invocation;
   const outcome: ExecOutcome = attempt.outcome;
   const sandboxBlocked: boolean = isSandboxBlocked(outcome);
   const metadata: CommandMetadata = {
@@ -286,7 +284,7 @@ function isAborted(signal: AbortSignal): boolean {
 /** Runs one attempt with the relay; an unsupported or missing relay retries offline.
  *
  * @returns */
-async function runAttempt({ ctx, base, assertNetwork }: { ctx: RunContext; base: Omit<CagedInput, "relay">; assertNetwork: (resource: string) => Promise<void> }): Promise<RelayAttempt> {
+const runAttempt = async ({ ctx, base, assertNetwork }: { ctx: RunContext; base: Omit<CagedInput, "relay">; assertNetwork: (resource: string) => Promise<void> }): Promise<RelayAttempt> => {
   if (isAborted(ctx.signal)) throw new FsError("exec interrupted.", "interrupted");
   const runId: bigint = randomBytes(8).readBigUInt64BE(0);
   const control: RelayControlServer = new RelayControlServer({ runId, assertNetwork });
@@ -312,17 +310,16 @@ async function runAttempt({ ctx, base, assertNetwork }: { ctx: RunContext; base:
   }
 }
 
-/** One constructed cage with its input and child environment. */
-interface SpawnPlan { readonly cage: CageInstance; readonly input: CagedInput; readonly env: Record<string, string> }
-
 /** One context and the caged input it runs. */
 interface CagedPlan { readonly ctx: RunContext; readonly input: CagedInput }
 
-/** @returns the collected outcome of the caged child */
-async function runCaged({ ctx, input }: CagedPlan): Promise<ExecOutcome> {
+/** @param ctx -
+ * @param input -
+ * @returns the collected outcome of the caged child */
+const runCaged = async ({ ctx, input }: CagedPlan): Promise<ExecOutcome> => {
   const cage: CageInstance = await createCage({ ctx, input });
   const env: Record<string, string> = buildChildEnv({ ctx, input });
-  return await spawnAndCollect({ ctx, plan: { cage, input, env } });
+  return await spawnAndCollect(ctx, cage, { input, env });
 }
 
 /** Builds the policy and cage; a recognized relay gap retries with networking off.
@@ -391,9 +388,12 @@ function buildChildEnv({ ctx, input }: CagedPlan): Record<string, string> {
 /** Attaches the abort listener before spawning so an abort during the spawn
  * await still reaches the child, and one from relay setup is never lost.
  *
+ * @param ctx -
+ * @param cage -
+ * @param plan -
  * @returns */
-async function spawnAndCollect({ ctx, plan }: { ctx: RunContext; plan: SpawnPlan }): Promise<ExecOutcome> {
-  const { cage, input, env }: SpawnPlan = plan;
+const spawnAndCollect = async (ctx: RunContext, cage: CageInstance, plan: { input: CagedInput; env: Record<string, string> }): Promise<ExecOutcome> => {
+  const { input, env }: { input: CagedInput; env: Record<string, string> } = plan;
   const networkMode: NetworkMode = input.relay === undefined ? "disabled" : "relay";
   let child: Awaited<ReturnType<typeof cage.spawn>> | undefined;
   let aborted: boolean = isAborted(ctx.signal);
