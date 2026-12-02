@@ -5,31 +5,22 @@ import { resolveReadTargets, type InputTarget } from "./targets.js";
 import { textResult, type IO, type RunContext, type ToolResult, type ToolSpec } from "./types.js";
 
 /** One input line with its terminator flag. */
-export interface TextLine {
-  readonly text: string;
-  readonly newline: boolean;
-}
+export interface TextLine { readonly text: string; readonly newline: boolean; }
 
-/** Resolved targets and their open byte stream. */
-interface OpenInput {
-  readonly targets: InputTarget[];
-  readonly stream: AsyncIterable<Buffer>;
-}
+/** Resolved targets paired with their open byte stream. */
+interface OpenInput { readonly targets: InputTarget[]; readonly stream: AsyncIterable<Buffer>; }
 
-/** Resolved targets and the collected input bytes. */
-interface CollectedInput {
-  readonly targets: InputTarget[];
-  readonly data: Buffer;
-}
+/** Resolved targets paired with the collected input bytes. */
+interface CollectedInput { readonly targets: InputTarget[]; readonly data: Buffer }
 
-/** Resolved targets and a stream of text lines. */
-interface LineInput {
-  readonly targets: InputTarget[];
-  readonly stream: AsyncIterable<TextLine>;
-}
+/** Resolved targets paired with a stream of text lines. */
+interface LineInput { readonly targets: InputTarget[]; readonly stream: AsyncIterable<TextLine> }
 
 /** Pipe mode a text tool can expose. */
 type ToolMode = "source" | "filter" | "sink";
+
+/** Optional piped byte source. */
+type ByteSource = AsyncIterable<Buffer> | undefined;
 
 /**
  * Maps resolved targets to their full paths.
@@ -90,8 +81,7 @@ export function boolField(description: string): TOptional<TBoolean> {
  * @returns The optional integer field.
  */
 export function intField(description: string, minimum: number, maximum?: number): TOptional<TInteger> {
-  const bounds: { minimum: number; maximum?: number } = maximum === undefined ? { minimum } : { minimum, maximum };
-  return Type.Optional(Type.Integer({ ...bounds, description }));
+  return Type.Optional(Type.Integer({ minimum, ...(maximum === undefined ? {} : { maximum }), description }));
 }
 
 /**
@@ -101,10 +91,8 @@ export function intField(description: string, minimum: number, maximum?: number)
  * @param minLength - Smallest accepted length, when bounded.
  * @returns The optional string field.
  */
-export function textField(description: string, minLength?: number): TOptional<TString> {
-  const bounds: { minLength?: number } = minLength === undefined ? {} : { minLength };
-  return Type.Optional(Type.String({ ...bounds, description }));
-}
+export const textField = (description: string, minLength?: number): TOptional<TString> =>
+  Type.Optional(Type.String({ ...(minLength === undefined ? {} : { minLength }), description }));
 
 /**
  * Builds one tool declaration with the shared defaults.
@@ -136,7 +124,7 @@ export function defineTool<S extends TSchema>(
  * @param stdin - Piped bytes used when no path is given.
  * @returns Targets paired with the open stream.
  */
-export async function openInput(ctx: RunContext, paths: readonly string[], stdin: AsyncIterable<Buffer> | undefined): Promise<OpenInput> {
+export async function openInput(ctx: RunContext, paths: readonly string[], stdin?: ByteSource): Promise<OpenInput> {
   const targets: InputTarget[] = await resolveReadTargets(ctx, paths);
   return { targets, stream: inputStream(fullPaths(targets), stdin) };
 }
@@ -149,7 +137,7 @@ export async function openInput(ctx: RunContext, paths: readonly string[], stdin
  * @param stdin - Piped bytes used when no path is given.
  * @returns Targets paired with the collected buffer.
  */
-export async function readInput(ctx: RunContext, paths: readonly string[], stdin: AsyncIterable<Buffer> | undefined): Promise<CollectedInput> {
+export async function readInput(...[ctx, paths, stdin]: [RunContext, readonly string[], ByteSource]): Promise<CollectedInput> {
   const { targets, stream } = await openInput(ctx, paths, stdin);
   return { targets, data: await collect(stream) };
 }
@@ -162,10 +150,10 @@ export async function readInput(ctx: RunContext, paths: readonly string[], stdin
  * @param stdin - Piped bytes used when no path is given.
  * @returns Targets paired with the line stream.
  */
-export async function readInputLines(ctx: RunContext, paths: readonly string[], stdin: AsyncIterable<Buffer> | undefined): Promise<LineInput> {
+export const readInputLines = async (ctx: RunContext, paths: readonly string[], stdin: AsyncIterable<Buffer> | undefined): Promise<LineInput> => {
   const { targets, stream } = await openInput(ctx, paths, stdin);
   return { targets, stream: lines(stream) };
-}
+};
 
 /**
  * Renders every input line, allowing one line to expand into several rows.
@@ -205,7 +193,7 @@ export function anyTrue<T extends object>(flags: T, keys: readonly (keyof T)[]):
  * @returns The text result and its row count.
  */
 export function newlineResult(rows: readonly string[]): ToolResult {
-  return textResult(rows.map((row: string): string => `${row}\n`).join(""), { lines: rows.length });
+  return textResult(rows.length === 0 ? "" : `${rows.join("\n")}\n`, { lines: rows.length });
 }
 
 /**
@@ -214,9 +202,7 @@ export function newlineResult(rows: readonly string[]): ToolResult {
  * @param rows - Output rows.
  * @returns The text result and its row count.
  */
-export function joinedResult(rows: readonly string[]): ToolResult {
-  return textResult(rows.join(""), { lines: rows.length });
-}
+export const joinedResult = (rows: readonly string[]): ToolResult => textResult(rows.join(""), { lines: rows.length });
 
 /**
  * Renders rows as one newline-terminated block.

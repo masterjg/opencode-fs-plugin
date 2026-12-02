@@ -39,11 +39,9 @@ export interface WalkOptions {
  * @returns The syscall result.
  */
 export async function syscall<T>(run: () => Promise<T>, fallback: FsErrorCode = "io"): Promise<T> {
-  try {
-    return await run();
-  } catch (error: unknown) {
+  return await Promise.resolve().then(run).catch((error: unknown): never => {
     throw fromErrno(error, fallback);
-  }
+  });
 }
 
 /**
@@ -85,17 +83,10 @@ export async function walkAll(root: string, options: WalkOptions = {}): Promise<
 type CopyLimiter = <T>(fn: () => Promise<T>) => Promise<T>;
 
 /** Traversal switches shared by every copy operation. */
-interface CopySwitches {
-  readonly recursive?: boolean;
-  readonly dereference?: boolean;
-  readonly preserve?: boolean;
-}
+interface CopySwitches { readonly recursive?: boolean; readonly dereference?: boolean; readonly preserve?: boolean; }
 
 /** Destination switches shared by every copy operation. */
-interface CopyReplace {
-  readonly noClobber?: boolean;
-  readonly update?: boolean;
-}
+interface CopyReplace { readonly noClobber?: boolean; readonly update?: boolean; }
 
 export interface CopyOptions extends CopySwitches, CopyReplace {
   readonly signal?: AbortSignal;
@@ -109,25 +100,25 @@ export interface CopyOptions extends CopySwitches, CopyReplace {
 /**
  * Stats the copy source, following symlinks unless dereferencing is disabled.
  *
- * @param src -
- * @param options -
- * @param limit -
- * @returns
+ * @param src - Source path.
+ * @param options - Copy switches.
+ * @param limit - Syscall limiter.
+ * @returns Source stats.
  */
-async function sourceStats(src: string, options: CopyOptions, limit: CopyLimiter): Promise<Stats> {
-  return limit(() : Promise<Stats> => (options.dereference === false ? fs.lstat(src) : fs.stat(src)));
+async function sourceStats(src: string, { dereference }: CopyOptions, limit: CopyLimiter): Promise<Stats> {
+  return limit(() : Promise<Stats> => (dereference === false ? fs.lstat(src) : fs.stat(src)));
 }
+
+/** One `update` copy request. */
+type SkipRequest = Readonly<{ dest: string; stats: Stats; options: CopyOptions; limit: CopyLimiter }>;
 
 /**
  * Reports whether an `update` copy must leave an existing destination alone.
  *
- * @param dest -
- * @param stats -
- * @param options -
- * @param limit -
- * @returns
+ * @param run - Destination, source stats, options and limiter.
+ * @returns True when the destination is kept.
  */
-async function shouldSkipExisting(dest: string, stats: Stats, options: CopyOptions, limit: CopyLimiter): Promise<boolean> {
+async function shouldSkipExisting({ dest, stats, options, limit }: SkipRequest): Promise<boolean> {
   if (options.update !== true) return false;
   const destStats: FileStats | undefined = await lstatOptional(dest, limit);
   if (destStats !== undefined && destStats.mtimeMs >= stats.mtimeMs) {
@@ -309,12 +300,7 @@ async function copyFile(src: string, dest: string, run: CopyRun & Readonly<{ sta
   assertNotSymlink(dest, existing);
   assertDistinctFiles(src, run.stats, existing);
   await run.limit(() : Promise<void> => ensureParent(dest));
-  return copyFileContent(src, {
-    dest,
-    stats: run.stats,
-    options: run.options,
-    limit: run.limit,
-  });
+  return copyFileContent(src, { ...run, dest });
 }
 
 /**
@@ -344,12 +330,7 @@ export async function copyTree(src: string, dest: string, options: CopyOptions):
     options,
     limit,
   );
-  if (await shouldSkipExisting(
-    dest,
-    stats,
-    options,
-    limit,
-  )) return 0;
+  if (await shouldSkipExisting({ dest, stats, options, limit })) return 0;
   if (isLinkCopy(stats, options)) {
     return copyLink({
       src,
@@ -569,15 +550,8 @@ type StatKind =
   | "isCharacterDevice"
   | "isBlockDevice";
 
-const TYPE_NAMES: readonly (readonly [StatKind, string])[] = [
-  ["isDirectory", "directory"],
-  ["isSymbolicLink", "symbolic link"],
-  ["isFile", "regular file"],
-  ["isFIFO", "fifo"],
-  ["isSocket", "socket"],
-  ["isCharacterDevice", "character special file"],
-  ["isBlockDevice", "block special file"],
-];
+const STAT_KINDS: readonly StatKind[] = ["isDirectory", "isSymbolicLink", "isFile", "isFIFO", "isSocket", "isCharacterDevice", "isBlockDevice"];
+const STAT_NAMES: readonly string[] = ["directory", "symbolic link", "regular file", "fifo", "socket", "character special file", "block special file"];
 
 /**
  * Returns the ls-style type name for file stats.
@@ -586,8 +560,8 @@ const TYPE_NAMES: readonly (readonly [StatKind, string])[] = [
  * @returns
  */
 export function typeName(stats: Awaited<ReturnType<typeof fs.lstat>>): string {
-  for (const [kind, name] of TYPE_NAMES) {
-    if (stats[kind]()) return name;
+  for (const [index, kind] of STAT_KINDS.entries()) {
+    if (stats[kind]()) return String(STAT_NAMES[index]);
   }
   return "unknown";
 }
@@ -655,29 +629,17 @@ async function runOptional<T>(run: () => Promise<T>): Promise<T | undefined> {
 }
 
 /**
- * Resolves an existing path and asserts the file boundary for it.
- *
- * @param ctx - Run context.
- * @param requested - Requested reference path.
- * @returns The resolved target.
- */
-async function resolveReadableTarget(ctx: RunContext, requested: string): Promise<FollowedTarget> {
-  const target: FollowedTarget = await ctx.sandbox.resolveFollow(requested);
-  await ctx.permission.assert([{ target, boundary: ctx.sandbox.boundaryFor(target.full, "file") }]);
-  return target;
-}
-
-/**
  * Reads the stats of an explicitly requested reference path.
  *
  * @param ctx - Run context.
  * @param reference - Reference path.
  * @returns Reference stats.
  */
-export async function referenceStats(ctx: RunContext, reference: string): Promise<FileStats> {
-  const target: FollowedTarget = await resolveReadableTarget(ctx, reference);
+export const referenceStats = async (ctx: RunContext, reference: string): Promise<FileStats> => {
+  const target: FollowedTarget = await ctx.sandbox.resolveFollow(reference);
+  await ctx.permission.assert([{ target, boundary: ctx.sandbox.boundaryFor(target.full, "file") }]);
   return ctx.sandbox.lstat(target.full, reference);
-}
+};
 
 /**
  * Reports the followed inode of a symlink, or undefined when it is missing.
@@ -691,7 +653,8 @@ export async function symlinkReferent(ctx: RunContext, requested: string): Promi
     const followed: FollowedTarget = await ctx.sandbox.resolveFollow(requested);
     return ctx.sandbox.stat(followed.full, requested);
   });
-  return stats === undefined ? undefined : { dev: Number(stats.dev), ino: Number(stats.ino) };
+  if (stats === undefined) return undefined;
+  return { ino: Number(stats.ino), dev: Number(stats.dev) };
 }
 
 /**
@@ -702,9 +665,7 @@ export async function symlinkReferent(ctx: RunContext, requested: string): Promi
  * @param requested - Original requested path.
  * @returns Stats or undefined.
  */
-export function sandboxLstatOptional(ctx: RunContext, full: string, requested: string): Promise<FileStats | undefined> {
-  return runOptional(async () : Promise<FileStats> => ctx.sandbox.lstat(full, requested));
-}
+export const sandboxLstatOptional = (ctx: Pick<RunContext, "sandbox">, full: string, requested: string): Promise<FileStats | undefined> => runOptional(async () : Promise<FileStats> => ctx.sandbox.lstat(full, requested));
 
 /**
  * Creates a file when missing and returns its stats.
@@ -715,11 +676,9 @@ export function sandboxLstatOptional(ctx: RunContext, full: string, requested: s
  * @returns Target stats.
  */
 export async function createFileTarget(ctx: RunContext, full: string, requested: string): Promise<FileStats> {
-  try {
+  return syscall(async () : Promise<FileStats> => {
     const handle: Awaited<ReturnType<typeof fs.open>> = await fs.open(full, "a");
     await handle.close();
     return await ctx.sandbox.lstat(full, requested);
-  } catch (error: unknown) {
-    throw fromErrno(error);
-  }
+  });
 }

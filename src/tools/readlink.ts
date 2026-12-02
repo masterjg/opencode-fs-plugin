@@ -7,62 +7,39 @@ import { textResult, type ToolSpec } from "../core/types.js";
 import type { RunContext, ToolResult } from "../core/types.js";
 import type { ResolvedTarget } from "../core/sandbox.js";
 
-const Schema: TObject<{ paths: TArray<TString>; mode: TOptional<TUnion<[
-  TLiteral<"raw">,
-  TLiteral<"canonical">,
-  TLiteral<"existing">,
-  TLiteral<"missing">,
-]>>; noNewline: TOptional<TBoolean>; }> = Type.Object(
+type Mode = "raw" | "canonical" | "existing" | "missing";
+const MODES: ReadonlySet<Mode> = new Set(["raw", "canonical", "existing", "missing"]);
+
+const Schema: TObject<{ paths: TArray<TString>; noNewline: TOptional<TBoolean>; mode: TOptional<TUnion<TLiteral<Mode>[]>> }> = Type.Object(
   {
     paths: Type.Array(Type.String({ minLength: 1 }), { minItems: 1 }),
-    mode: Type.Optional(
-      Type.Union(
-        [
-          Type.Literal("raw"),
-          Type.Literal("canonical"),
-          Type.Literal("existing"),
-          Type.Literal("missing"),
-        ],
-        { description: "raw, canonical (-f), existing (-e), or missing (-m). Default: raw." },
-      ),
-    ),
     noNewline: Type.Optional(Type.Boolean({ description: "Do not append a newline (`-n`)." })),
+    mode: Type.Optional(Type.Union([...MODES].map((value: Mode): TLiteral<Mode> => Type.Literal(value)), { description: "raw, canonical (-f), existing (-e), or missing (-m). Default: raw." })),
   },
-  { additionalProperties: false },
-);
+  { additionalProperties: false });
+
+const DEFAULT_MODE = "raw";
 
 type Input = Static<typeof Schema>;
 
-export const readlinkTool: ToolSpec<Input> = {
-  name: "readlink",
-  description:
-    "Print symbolic-link targets or canonical paths with Linux `readlink` semantics " +
-    "(`-f`, `-e`, `-m`, `-n`).",
-  schema: Schema,
+export const readlinkTool = {
   pipeable: false,
-  mutates: false,
-  async run(ctx: RunContext, input: { mode?: "raw" | "canonical" | "existing" | "missing"; noNewline?: boolean; paths: string[]; }): Promise<ToolResult> {
-    const mode: "canonical" | "raw" | "existing" | "missing" = input.mode ?? "raw";
+  schema: Schema,
+  name: "readlink",
+  description: "Print symbolic-link targets or canonical paths with Linux `readlink` semantics (`-f`, `-e`, `-m`, `-n`).",
+  async run(ctx: RunContext, input: Input): Promise<ToolResult> {
+    const mode: Mode = input.mode ?? DEFAULT_MODE;
     const results: string[] = [];
     for (const requested of input.paths) {
-      const target: ResolvedTarget = await resolveRequested(
-        ctx,
-        requested,
-        mode,
-      );
+      const target: ResolvedTarget = await resolveRequested(ctx, { requested, mode });
       await ctx.permission.assert([{ target, boundary: target.full }]);
-      results.push(await resolveLink(
-        ctx,
-        requested,
-        target.full,
-        mode,
-      ),
-      );
+      results.push(await resolveLink(ctx, { requested, full: target.full, mode }));
     }
     const text: string = results.join(input.noNewline === true ? "" : "\n");
     return textResult(input.noNewline === true ? text : `${text}\n`, { paths: input.paths, mode });
   },
-};
+  mutates: false,
+} satisfies ToolSpec<Input>;
 
 /**
  * Resolve the requested path with the mode-specific sandbox resolver.
@@ -72,11 +49,7 @@ export const readlinkTool: ToolSpec<Input> = {
  * @param mode - Readlink mode.
  * @returns Resolved target.
  */
-async function resolveRequested(
-  ctx: RunContext,
-  requested: string,
-  mode: "canonical" | "raw" | "existing" | "missing",
-): Promise<ResolvedTarget> {
+async function resolveRequested(ctx: RunContext, { requested, mode }: { requested: string; mode: Mode }): Promise<ResolvedTarget> {
   return mode === "missing"
     ? await ctx.sandbox.resolveForCreate(requested)
     : await ctx.sandbox.resolveExisting(requested, { allowRoot: true });
@@ -91,21 +64,15 @@ async function resolveRequested(
  * @param mode - Readlink mode.
  * @returns Rendered path.
  */
-async function resolveLink(
-  ctx: RunContext,
-  requested: string,
-  full: string,
-  mode: string,
-): Promise<string> {
-  if (mode === "raw") return await rawLink(requested, full);
-  if (mode === "existing") return await existingLink(requested, full);
-  if (mode === "canonical") {
-    return await canonicalLink(
-      ctx,
-      requested,
-      full,
-    );
+async function resolveLink(ctx: RunContext, { requested, full, mode }: { requested: string; full: string; mode: Mode }): Promise<string> {
+  if (mode === "raw") return await rawLink({ requested, full });
+  if (mode === "existing") {
+    return await fs.realpath(full).catch((error: unknown): never => {
+      if (!isMissing(error)) throw fromErrno(error, "access");
+      throw new FsError(`Not found: "${requested}"`, "not-found");
+    });
   }
+  if (mode === "canonical") return await canonicalLink({ ctx, requested, full });
   return (await ctx.sandbox.resolveForCreate(requested)).full;
 }
 
@@ -116,31 +83,11 @@ async function resolveLink(
  * @param full - Resolved path.
  * @returns Link target.
  */
-async function rawLink(requested: string, full: string): Promise<string> {
-  try {
-    return await fs.readlink(full);
-  } catch (error: unknown) {
-    if (errnoCode(error) === "EINVAL") {
-      throw new FsError(`"${requested}" is not a symbolic link.`, "not-file");
-    }
+async function rawLink({ requested, full }: Readonly<{ requested: string; full: string }>): Promise<string> {
+  return fs.readlink(full).catch((error: unknown): never => {
+    if (errnoCode(error) === "EINVAL") throw new FsError(`"${requested}" is not a symbolic link.`, "not-file");
     throw fromErrno(error);
-  }
-}
-
-/**
- * Print the canonical path of an existing target.
- *
- * @param requested - Requested path.
- * @param full - Resolved path.
- * @returns Canonical path.
- */
-async function existingLink(requested: string, full: string): Promise<string> {
-  try {
-    return await fs.realpath(full);
-  } catch (error: unknown) {
-    if (isMissing(error)) throw new FsError(`Not found: "${requested}"`, "not-found");
-    throw fromErrno(error, "access");
-  }
+  });
 }
 
 /**
@@ -151,33 +98,30 @@ async function existingLink(requested: string, full: string): Promise<string> {
  * @param full - Resolved path.
  * @returns Canonical path.
  */
-async function canonicalLink(ctx: RunContext, requested: string, full: string): Promise<string> {
+async function canonicalLink({ ctx, requested, full }: Readonly<{ ctx: RunContext; requested: string; full: string }>): Promise<string> {
   try {
     return await fs.realpath(full);
   } catch (error: unknown) {
     if (!isMissing(error)) throw fromErrno(error);
   }
   const parent: ResolvedTarget = await ctx.sandbox.resolveParent(requested);
-  return await resolveDangling(path.join(parent.full, path.basename(full)), requested);
+  return await resolveDangling({ start: path.join(parent.full, path.basename(full)), requested });
 }
+
+/** A canonical path tail and the requested path used in errors. */
+interface DanglingRequest { readonly start: string; readonly requested: string; }
 
 /**
  * Follow a canonical path tail until the first missing component.
  *
- * @param start - Path to resolve.
- * @param requested - Requested path, for error messages.
+ * @param request - Path to resolve and the requested path for errors.
  * @returns Resolved path.
  */
-async function resolveDangling(start: string, requested: string): Promise<string> {
+async function resolveDangling({ start, requested }: DanglingRequest): Promise<string> {
   let current: string = start;
   for (let depth: number = 0; depth < 40; depth++) {
-    let stats: Awaited<ReturnType<typeof fs.lstat>>;
-    try {
-      stats = await fs.lstat(current);
-    } catch {
-      return current;
-    }
-    if (!stats.isSymbolicLink()) return current;
+    const stats: Awaited<ReturnType<typeof fs.lstat>> | undefined = await fs.lstat(current).catch((): undefined => undefined);
+    if (!stats?.isSymbolicLink()) return current;
     const link: string = await fs.readlink(current);
     current = path.resolve(path.dirname(current), link);
   }

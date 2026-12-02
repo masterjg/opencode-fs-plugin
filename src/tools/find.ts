@@ -11,7 +11,7 @@ import { matches, renderMatch, timeValue } from "./find-match.js";
 import type { NewerXY, Patterns, ScanSettings } from "./find-match.js";
 import { rmTool } from "./rm.js";
 import { trashTool } from "./trash.js";
-import type { RunContext, ToolResult } from "../core/types.js";
+import type { IO, RunContext, ToolResult } from "../core/types.js";
 import type { ResolvedTarget } from "../core/sandbox.js";
 import type { WalkEntry } from "../core/fsutil.js";
 
@@ -31,8 +31,14 @@ interface Scan extends ScanSettings<Input> {
   readonly ctx: RunContext;
 }
 
+/** A reference-file lookup on a context that can resolve and gate paths. */
+type ReferenceRequest = Readonly<{ ctx: Pick<RunContext, "permission" | "sandbox">; reference: string }>;
+
+const ACTION_VALUES = Type.Union([Type.Literal("print"), Type.Literal("delete"), Type.Literal("trash")], { description: "What to do with matches. Default `print`. `delete`/`trash` are destructive and assert `fs_rm`/`fs_trash`; the starting directory itself is never removed." });
+
 const Schema = closedObject({
-  paths: pathsField("Starting paths. Default: ['.']."), path: textField("Alias for a single element of `paths`."),
+  action: Type.Optional(ACTION_VALUES), recursive: boolField("Delete matched directories recursively (`action: delete` only)."),
+  path: textField("Alias for a single element of `paths`."), paths: pathsField("Starting paths. Default: ['.']."),
   name: Type.Optional(Type.String({ description: "Filename glob (`-name`)." })), iname: textField("Case-insensitive filename glob (`-iname`)."), pathPattern: Type.Optional(Type.String({ description: "Path glob (`-path`)." })),
   lname: textField("Symlink target glob (`-lname`)."), ilname: Type.Optional(Type.String({ description: "Case-insensitive symlink target glob (`-ilname`)." })), regex: textField("Full-path regular expression (`-regex`)."),
   iregex: Type.Optional(Type.String({ description: "Case-insensitive full-path regex (`-iregex`)." })),
@@ -44,8 +50,6 @@ const Schema = closedObject({
   inum: intField("Exact inode number (`-inum`).", 0), samefile: Type.Optional(Type.String({ description: "Same device and inode as this path (`-samefile`)." })), fstype: textField("Filesystem type, e.g. ext4, tmpfs, nfs (`-fstype`)."),
   newer: Type.Optional(Type.String({ description: "Only entries newer than this file (`-newer`)." })), newerXY: textField("GNU -newerXY expression as XY:path, e.g. mm:/tmp/ref."), printf: Type.Optional(Type.String({ description: "Per-match format string (`-printf`)." })),
   follow: boolField("Follow symlinks (`-L`)."), print0: Type.Optional(Type.Boolean({ description: "NUL-separated output (`-print0`)." })), sort: boolField("Sort results lexically. Default: true."),
-  action: Type.Optional(Type.Union([Type.Literal("print"), Type.Literal("delete"), Type.Literal("trash")], { description: "What to do with matches. Default `print`. `delete`/`trash` are destructive and assert `fs_rm`/`fs_trash`; the starting directory itself is never removed." })),
-  recursive: boolField("Delete matched directories recursively (`action: delete` only)."),
 });
 
 type Input = Static<typeof Schema>;
@@ -101,11 +105,11 @@ const buildPatterns = (input: Input): Patterns => ({
  */
 const resolveReferences = async (scan: Scan): Promise<void> => {
   const { ctx, input, patterns } = scan;
-  if (input.newer !== undefined) patterns.newer = num((await referenceStats(ctx, input.newer)).mtimeMs);
+  if (input.newer !== undefined) patterns.newer = num((await referenceStats({ ctx, reference: input.newer })).mtimeMs);
   if (input.newerXY !== undefined) patterns.newerXY = await parseNewerXY(ctx, input.newerXY);
   if (input.samefile !== undefined) {
-    const reference: FileStats = await referenceStats(ctx, input.samefile);
-    patterns.samefile = { dev: num(reference.dev), ino: num(reference.ino) };
+    const { dev, ino }: FileStats = await referenceStats({ ctx, reference: input.samefile });
+    patterns.samefile = { dev: num(dev), ino: num(ino) };
   }
   patterns.gid = input.gid ?? await resolveId(input.group, "group");
   patterns.uid = input.uid ?? await resolveId(input.user, "user");
@@ -118,7 +122,7 @@ const resolveReferences = async (scan: Scan): Promise<void> => {
  * @param requested - Requested root path.
  * @returns Matches below the root.
  */
-const scanRoot = async (scan: Scan, requested: string): Promise<Match[]> => {
+async function scanRoot(scan: Scan, requested: string): Promise<Match[]> {
   const { ctx, input } = scan;
   const target: ResolvedTarget = await ctx.sandbox.resolveExisting(requested, { allowRoot: true });
   await ctx.permission.assert([{ target, boundary: target.full }]);
@@ -129,7 +133,7 @@ const scanRoot = async (scan: Scan, requested: string): Promise<Match[]> => {
   }
   const walkEntries: WalkEntry[] = await walkAll(target.full, { recursive: true, followSymlinks: input.follow === true, ...(input.maxDepth === undefined ? {} : { maxDepth: input.maxDepth }), includeHidden: true, signal: ctx.signal, concurrency: ctx.concurrency });
   return await walkedMatches(walkEntries, target.full, scan);
-};
+}
 
 /**
  * Filter walked entries by depth and predicates.
@@ -163,12 +167,10 @@ const removalTargets = (found: Match[]): Match[] => {
 /**
  * Delete or trash the matched entries through the sibling tools.
  *
- * @param scan - Run context, tool input and resolved predicates.
- * @param found - Matched entries.
- * @param action - Delete or trash action.
+ * @param request - Scan, matched entries and the delete or trash action.
  * @returns Action result.
  */
-const applyAction = async (scan: Scan, found: Match[], action: MatchAction): Promise<ToolResult> => {
+const applyAction = async ({ scan, found, action }: Readonly<{ scan: Scan; found: Match[]; action: MatchAction }>): Promise<ToolResult> => {
   const { ctx, input } = scan;
   const unique: Match[] = removalTargets(found);
   if (unique.length === 0) return textResult("", { found: found.length, action, ...(action === "delete" ? { removed: [] } : { trashed: [] }) });
@@ -212,7 +214,7 @@ const printResults = (results: string[], input: Input): ToolResult => {
  * @param reference - Reference path.
  * @returns The reference stats.
  */
-const referenceStats = async (ctx: RunContext, reference: string): Promise<FileStats> => {
+const referenceStats = async ({ ctx, reference }: ReferenceRequest): Promise<FileStats> => {
   const target: ResolvedTarget = await ctx.sandbox.resolveExisting(reference, { allowRoot: true });
   await ctx.permission.assert([{ target, boundary: target.full }]);
   return ctx.sandbox.lstat(target.full, reference);
@@ -221,16 +223,16 @@ const referenceStats = async (ctx: RunContext, reference: string): Promise<FileS
 /**
  * Parse a GNU `-newerXY` expression and resolve its reference time.
  *
- * @param ctx - Run context.
+ * @param ctx - Context that can resolve and gate the reference path.
  * @param expression - Raw `XY:path` expression.
  * @returns The parsed predicate.
  */
-const parseNewerXY = async (ctx: RunContext, expression: string): Promise<NewerXY> => {
+async function parseNewerXY(ctx: Pick<RunContext, "permission" | "sandbox">, expression: string): Promise<NewerXY> {
   const match: RegExpExecArray | null = /^([acmB])([acmB]):(.+)$/.exec(expression);
   if (match === null) throw new FsError("newerXY must look like mm:/path.", "invalid");
-  const reference: FileStats = await referenceStats(ctx, String(match[3]));
+  const reference: FileStats = await referenceStats({ ctx, reference: String(match[3]) });
   return { x: match[1] as NewerXY["x"], y: match[2] as NewerXY["y"], value: timeValue(reference, match[2] as NewerXY["y"]) };
-};
+}
 
 /**
  * Resolve a numeric or named user/group id.
@@ -277,9 +279,10 @@ const loadNameCache = async (kind: "user" | "group"): Promise<Map<string, number
  *
  * @param ctx - Run context.
  * @param input - Parsed find input.
+ * @param _io - Unused pipe input; present for the shared tool signature.
  * @returns The find result.
  */
-const runFind = async (ctx: RunContext, input: Input): Promise<ToolResult> => {
+async function runFind(ctx: RunContext, input: Input, _io: IO = {}): Promise<ToolResult> {
   const action: MatchAction = input.action ?? "print";
   assertActionCombination(input, action);
   const paths: string[] = pathsFrom(input) ?? ["."];
@@ -287,8 +290,8 @@ const runFind = async (ctx: RunContext, input: Input): Promise<ToolResult> => {
   await resolveReferences(scan);
   const found: Match[] = [];
   for (const requested of paths) found.push(...await scanRoot(scan, requested));
-  if (action !== "print") return await applyAction(scan, found, action);
+  if (action !== "print") return await applyAction({ scan, found, action });
   return printResults(await renderResults(found, scan), input);
-};
+}
 
 export const findTool: ToolSpec<Input> = { schema: Schema, mutates: true, name: "find", description: "Find entries with Linux-like predicates: `-name`, `-iname`, `-path`, `-lname`, `-ilname`, `-regex`, `-iregex`, `-type`, `-size`, `-mtime`, `-mmin`, `-maxdepth`, `-mindepth`, `-empty`, `-perm`, `-uid`, `-gid`, `-user`, `-group`, `-links`, `-inum`, `-samefile`, `-fstype`, `-newer`, `-newerXY`, `-printf`, `-L`, `-print0`. `action` can print, delete, or trash matches; the starting directory itself is never removed.", pipeable: false, run: runFind };
