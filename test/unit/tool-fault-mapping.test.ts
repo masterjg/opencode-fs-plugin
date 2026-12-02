@@ -37,7 +37,8 @@ import { touchTool } from "../../src/tools/touch.js";
 import { trashTool } from "../../src/tools/trash.js";
 import { truncateTool } from "../../src/tools/truncate.js";
 import { unzipTool, zipTool } from "../../src/tools/zip.js";
-import { bufferStream, makeRoot, pathExists, runSpec } from "../helpers.js";
+import { defineToolCases, toolCase, type AnySpec, type CaseContext, type CaseExpectation, type ToolCase } from "../cases.js";
+import { makeRoot, pathExists, runSpec, type RunSpecResult } from "../helpers.js";
 
 /** One injected result for a mocked `node:fs/promises` call. */
 interface Fault {
@@ -178,15 +179,12 @@ function bodyOf(chunks: readonly Buffer[]): AsyncIterable<Uint8Array> {
  * @returns
  */
 function cancelableBody(chunks: readonly Buffer[]): StubBody {
-  const iterable: StubBody = {
+  return {
+    ...bodyOf(chunks),
     cancel: async () : Promise<void> => {
       throw new Error("cancel failed");
     },
-    async *[Symbol.asyncIterator](): AsyncGenerator<Uint8Array> {
-      for (const chunk of chunks) yield chunk;
-    },
   };
-  return iterable;
 }
 
 /**
@@ -224,6 +222,7 @@ aroundEach(async (runTest: () => Promise<void>) : Promise<void> => {
     randomBytes: (size: number): Buffer => Buffer.alloc(size),
     tmpdir: (): string => os.tmpdir(),
     homedir: (): string => os.homedir(),
+    umask: (): number => 0o022,
     faults: [],
     fetchResponses: [],
     roots: [],
@@ -246,110 +245,240 @@ async function setup(): Promise<{ root: string; sb: Sandbox }> {
   return { root, sb: await Sandbox.create(root) };
 }
 
+/**
+ * Registers one fixture-backed test with a fresh sandbox.
+ *
+ * @param name - Test name.
+ * @param body - Test body receiving the fixture context.
+ */
+function scenario(name: string, body: (context: CaseContext) => Promise<void>): void {
+  it(name, async () : Promise<void> => {
+    await body(await setup());
+  });
+}
+
+/**
+ * Builds a case row that runs one preparation step before the tool call.
+ *
+ * @param name - Test name.
+ * @param spec - Tool under test.
+ * @param input - Raw tool input.
+ * @param expectation - Success assertions or an expected error code.
+ * @param prepare - Fixture and fault setup.
+ * @returns The case row.
+ */
+function preparedRow(
+  name: string,
+  spec: AnySpec,
+  input: unknown,
+  expectation: CaseExpectation | string,
+  prepare: (context: CaseContext) => Promise<void> | void,
+): ToolCase {
+  return toolCase(name, spec, input, {
+    ...(typeof expectation === "string" ? { error: expectation } : expectation),
+    before: prepare,
+  });
+}
+
+/**
+ * Writes one fixture file and returns its absolute path.
+ *
+ * @param root - Fixture root.
+ * @param name - Relative file name.
+ * @param content - File content.
+ * @returns Absolute path of the written file.
+ */
+async function put(root: string, name: string, content: string | Buffer = "x"): Promise<string> {
+  const target: string = path.join(root, name);
+  await fs.writeFile(target, content);
+  return target;
+}
+
+/**
+ * Builds a statfs result whose free counters mirror the totals.
+ *
+ * @param type - Filesystem magic.
+ * @param blocks - Total blocks.
+ * @param files - Total inodes.
+ * @returns The statfs-shaped value.
+ */
+function statfsValue(type: number, blocks: number, files: number): { type: number; bsize: number; blocks: number; bfree: number; bavail: number; files: number; ffree: number } {
+  return {
+    type,
+    bsize: 4096,
+    blocks,
+    bfree: blocks,
+    bavail: blocks,
+    files,
+    ffree: files,
+  };
+}
+
+/**
+ * Asserts that one run rejects with a stable error code.
+ *
+ * @param spec - Tool under test.
+ * @param input - Raw tool input.
+ * @param sb - Fixture sandbox.
+ * @param code - Expected error code.
+ */
+async function expectFailure(spec: AnySpec, input: unknown, sb: Sandbox, code: string = "access"): Promise<void> {
+  await expect(runSpec(spec, input, sb)).rejects.toMatchObject({ code });
+}
+
+/**
+ * Queues one fault and asserts the mapped error code.
+ *
+ * @param spec - Tool under test.
+ * @param input - Raw tool input.
+ * @param sb - Fixture sandbox.
+ * @param fault - Fault to inject.
+ * @param code - Expected error code.
+ */
+async function expectFault(spec: AnySpec, input: unknown, sb: Sandbox, fault: Fault, code: string = "access"): Promise<void> {
+  addFault(fault);
+  await expectFailure(spec, input, sb, code);
+}
+
+/**
+ * Queues one fault and returns the successful run.
+ *
+ * @param spec - Tool under test.
+ * @param input - Raw tool input.
+ * @param sb - Fixture sandbox.
+ * @param fault - Fault to inject.
+ * @returns The tool run result.
+ */
+async function runWithFault(spec: AnySpec, input: unknown, sb: Sandbox, fault: Fault): Promise<RunSpecResult<unknown>> {
+  addFault(fault);
+  return runSpec(spec, input, sb);
+}
+
+defineToolCases("injected tool faults", setup, [
+  preparedRow("maps a destination lstat failure while planning a copy", cpTool, { sources: ["source.txt"], destination: "missing.txt" }, "access", async ({ root }: CaseContext) : Promise<void> => {
+    await put(root, "source.txt");
+    addFault({ op: "lstat", path: path.join(root, "missing.txt"), code: "EACCES", skip: 1 });
+  }),
+  toolCase("cancels a redirect body and buffers a Buffer chunk", curlTool, { url: "http://example.invalid/start" }, {
+    before: (): void => {
+      queueResponse(302, new Headers({ location: "http://example.invalid/next" }), cancelableBody([Buffer.from("x")]));
+      queueResponse(200, new Headers(), bodyOf([Buffer.from("done")]));
+    },
+    stdoutEquals: "done",
+    metadata: { status: 200 },
+  }),
+  preparedRow("maps a destination lstat failure while checking inodes", cpTool, { sources: ["source.txt"], destination: "target.txt" }, "access", async ({ root }: CaseContext) : Promise<void> => {
+    await put(root, "source.txt", "source");
+    await put(root, "target.txt", "target");
+    addFault({ op: "lstat", path: path.join(root, "target.txt"), code: "EACCES", skip: 3 });
+  }),
+  preparedRow("renders an unknown filesystem type by its numeric magic", findTool, { paths: ["."], fstype: "0x1234" }, { metadata: { found: 1 } }, async ({ root }: CaseContext) : Promise<void> => {
+    await put(root, "a", "a");
+    addFault({ op: "statfs", path: root, value: statfsValue(0x1234, 1, 1) });
+  }),
+  toolCase("maps a statfs failure to an access error", dfTool, { paths: ["."] }, {
+    before: ({ root }: CaseContext): void => { addFault({ op: "statfs", path: root, code: "EACCES" }); },
+    error: "access",
+  }),
+  preparedRow("treats an unreadable symlink target as empty for -lname", findTool, { paths: ["."], lname: "target" }, { metadata: { found: 0 } }, async ({ root }: CaseContext) : Promise<void> => {
+    await fs.symlink("target", path.join(root, "link"));
+    addFault({ op: "readlink", path: path.join(root, "link"), code: "EACCES" });
+  }),
+  toolCase("treats an unreadable symlink target as empty for -printf %l", findTool, { paths: ["."], printf: "%l\n" }, {
+    before: async ({ root }: CaseContext): Promise<void> => {
+      await fs.symlink("target", path.join(root, "link"));
+      addFault({ op: "readlink", path: path.join(root, "link"), code: "EACCES" });
+    },
+    stdoutEquals: "\n",
+  }),
+]);
+
+defineToolCases("tool branch coverage", setup, [
+  preparedRow("walks grep trees including directory entries", grepTool, { pattern: "needle", paths: ["."], recursive: true }, { exitCode: 0, stdoutContains: "b.txt:needle" }, async ({ root }: CaseContext) : Promise<void> => {
+    await fs.mkdir(path.join(root, "sub"));
+    await put(root, "a.txt", "needle\n");
+    await put(root, path.join("sub", "b.txt"), "needle\n");
+  }),
+  toolCase("reports a binary grep file that does not match", grepTool, { pattern: "zzz", paths: ["bin.dat"] }, {
+    before: async ({ root }: CaseContext): Promise<void> => { await put(root, "bin.dat", Buffer.from([0x61, 0x00, 0x62])); },
+    exitCode: 1,
+    stdoutEquals: "",
+  }),
+  preparedRow("prints each grep context row once across overlapping windows", grepTool, { pattern: "one|two", paths: ["rows.txt"], context: 1 }, { stdoutEquals: "one\ntwo\nthree\n" }, async ({ root }: CaseContext) : Promise<void> => {
+    await put(root, "rows.txt", "one\ntwo\nthree\nfour\n");
+  }),
+  toolCase("maps a corrupt gunzip stdin", gunzipTool, {}, { stdin: "not gzip", error: "io" }),
+  preparedRow("prefixes grep match-only output with file names and line numbers", grepTool, { pattern: "foo", paths: ["a.txt", "b.txt"], onlyMatching: true, lineNumbers: true }, { stdoutEquals: "a.txt:1:foo\nb.txt:1:foo\n" }, async ({ root }: CaseContext) : Promise<void> => {
+    await put(root, "a.txt", "foo bar\n");
+    await put(root, "b.txt", "foo baz\n");
+  }),
+  toolCase("reads a paste file without a trailing newline", pasteTool, { paths: ["raw.txt"] }, {
+    before: async ({ root }: CaseContext): Promise<void> => { await put(root, "raw.txt", "a\nb"); },
+    stdoutEquals: "a\nb\n",
+  }),
+  preparedRow("prefixes grep counts with file names", grepTool, { pattern: "hit", paths: ["a.txt", "b.txt"], count: true }, { stdoutEquals: "a.txt:2\nb.txt:0\n" }, async ({ root }: CaseContext) : Promise<void> => {
+    await put(root, "a.txt", "hit\nhit\n");
+    await put(root, "b.txt", "miss\n");
+  }),
+  toolCase("maps a failing parent removal after rmdir -p", rmdirTool, { paths: ["outer/inner"], parents: true }, {
+    before: async ({ root }: CaseContext): Promise<void> => {
+      await fs.mkdir(path.join(root, "outer", "inner"), { recursive: true });
+      addFault({ op: "rmdir", path: "outer", code: "EACCES", skip: 1 });
+    },
+    error: "access",
+  }),
+  preparedRow("lists recursive subdirectories by their requested path", lsTool, { paths: ["tree"], recursive: true }, { stdoutContains: "tree/sub:" }, async ({ root }: CaseContext) : Promise<void> => {
+    await fs.mkdir(path.join(root, "tree", "sub"), { recursive: true });
+    await put(root, path.join("tree", "sub", "leaf"));
+  }),
+  toolCase("reports a source pipe stage that starts without input bytes", pipeTool, { stages: [{ tool: "tee", args: { content: "x" } }] }, {
+    stdoutEquals: "x",
+    check: (result: RunSpecResult<never>): void => {
+      const stages: { bytesIn: number }[] | undefined = result.result.metadata?.stages as { bytesIn: number }[] | undefined;
+      expect(stages?.[0]?.bytesIn).toBe(0);
+    },
+  }),
+]);
+
+defineToolCases("s-z tool fault coverage", setup, [
+  preparedRow("maps a sync open failure", syncTool, { paths: ["sync.txt"] }, "access", async ({ root }: CaseContext) : Promise<void> => {
+    await put(root, "sync.txt");
+    addFault({ op: "open", path: "sync.txt", code: "EACCES" });
+  }),
+  toolCase("falls back to the root mount when mountinfo is unreadable", statTool, { paths: ["mount.txt"], format: "%m" }, {
+    before: async ({ root }: CaseContext): Promise<void> => {
+      await put(root, "mount.txt");
+      addFault({ op: "readFile", path: "/proc/self/mountinfo", code: "EACCES" });
+    },
+    stdoutEquals: "/",
+  }),
+  preparedRow("maps a statfs failure to an access error", statTool, { paths: ["space.txt"], filesystem: true }, "access", async ({ root }: CaseContext) : Promise<void> => {
+    await put(root, "space.txt");
+    addFault({ op: "statfs", path: "space.txt", code: "EACCES" });
+  }),
+  toolCase("maps an unreadable zip archive", unzipTool, { archive: "broken.zip", mode: "list" }, {
+    before: async ({ root }: CaseContext): Promise<void> => {
+      await put(root, "broken.zip");
+      addFault({ op: "readFile", path: "broken.zip", code: "EACCES" });
+    },
+    error: "access",
+  }),
+  preparedRow("maps a mountinfo read failure", findmntTool, {}, "io", (): void => {
+    addFault({ op: "readFile", path: "/proc/self/mountinfo", code: "EIO" });
+  }),
+]);
+
 describe("injected tool faults", () : void => {
-  it("maps a chmod failure and honors the silent flag", async () : Promise<void> => {
-    const { root, sb }: { root: string; sb: Sandbox; } = await setup();
-    const file: string = path.join(root, "mode.txt");
-    await fs.writeFile(file, "x");
-
-    addFault({
-      op: "chmod",
-      path: file,
-      code: "EPERM",
-    });
-    await expect(runSpec(
-      chmodTool,
-      {
-        paths: ["mode.txt"],
-        mode: "600",
-      },
-      sb,
-    )).rejects.toMatchObject({ code: "access" });
-
-    addFault({
-      op: "chmod",
-      path: file,
-      code: "EPERM",
-    });
-    const silent: RunSpecResult<unknown> = await runSpec(
-      chmodTool,
-      {
-        paths: ["mode.txt"],
-        mode: "600",
-        silent: true,
-      },
-      sb,
-    );
+  scenario("maps a chmod failure and honors the silent flag", async ({ root, sb }: CaseContext) : Promise<void> => {
+    const mode: string = path.join(root, "mode.txt");
+    await fs.writeFile(mode, "x");
+    await expectFault(chmodTool, { paths: ["mode.txt"], mode: "600" }, sb, { op: "chmod", path: mode, code: "EPERM" });
+    const silent: RunSpecResult<unknown> = await runWithFault(chmodTool, { paths: ["mode.txt"], mode: "600", silent: true }, sb, { op: "chmod", path: mode, code: "EPERM" });
     expect(silent.result.metadata?.changed).toEqual(["mode.txt"]);
   });
 
-  it("maps a destination lstat failure while planning a copy", async () : Promise<void> => {
-    const { root, sb }: { root: string; sb: Sandbox; } = await setup();
-    const source: string = path.join(root, "source.txt");
-    await fs.writeFile(source, "x");
-    const destination: string = path.join(root, "missing.txt");
-
-    addFault({
-      op: "lstat",
-      path: destination,
-      code: "EACCES",
-      skip: 1,
-    });
-    await expect(runSpec(
-      cpTool,
-      { sources: ["source.txt"], destination: "missing.txt" },
-      sb,
-    )).rejects.toMatchObject({ code: "access" });
-  });
-
-  it("maps a destination lstat failure while checking inodes", async () : Promise<void> => {
-    const { root, sb }: { root: string; sb: Sandbox; } = await setup();
-    const source: string = path.join(root, "source.txt");
-    const destination: string = path.join(root, "target.txt");
-    await fs.writeFile(source, "source");
-    await fs.writeFile(destination, "target");
-
-    addFault({
-      op: "lstat",
-      path: destination,
-      code: "EACCES",
-      skip: 3,
-    });
-    await expect(runSpec(
-      cpTool,
-      { sources: ["source.txt"], destination: "target.txt" },
-      sb,
-    )).rejects.toMatchObject({ code: "access" });
-  });
-
-  it("cancels a redirect body and buffers a Buffer chunk", async () : Promise<void> => {
-    const { sb }: { root: string; sb: Sandbox; } = await setup();
-    queueResponse(
-      302,
-      new Headers({ location: "http://example.invalid/next" }),
-      cancelableBody([Buffer.from("x")]),
-    );
-    queueResponse(
-      200,
-      new Headers(),
-      bodyOf([Buffer.from("done")]),
-    );
-    const result: RunSpecResult<unknown> = await runSpec(
-      curlTool,
-      { url: "http://example.invalid/start" },
-      sb,
-    );
-    expect(result.result.stdout.toString()).toBe("done");
-    expect(result.result.metadata?.status).toBe(200);
-  });
-
-  it("cleans up a partial download when close and removal fail", async () : Promise<void> => {
-    const { root, sb }: { root: string; sb: Sandbox; } = await setup();
-    queueResponse(
-      200,
-      new Headers(),
-      bodyOf([Buffer.from("data")]),
-    );
+  scenario("cleans up a partial download when close and removal fail", async ({ root, sb }: CaseContext) : Promise<void> => {
+    queueResponse(200, new Headers(), bodyOf([Buffer.from("data")]));
     const handle: { write: () => Promise<never>; close: () => Promise<never> } = {
       write: async () : Promise<never> => {
         throw errnoError("EIO");
@@ -358,494 +487,95 @@ describe("injected tool faults", () : void => {
         throw errnoError("EIO");
       },
     };
-    addFault({
-      op: "open",
-      path: ".part",
-      value: handle,
-    });
-    addFault({
-      op: "rm",
-      path: ".part",
-      code: "EACCES",
-    });
-    await expect(runSpec(
-      curlTool,
-      {
-        url: "http://example.invalid/file",
-        output: "file.bin",
-      },
-      sb,
-    )).rejects.toMatchObject({ code: "io" });
+    addFault({ op: "open", path: ".part", value: handle });
+    addFault({ op: "rm", path: ".part", code: "EACCES" });
+    await expectFailure(curlTool, { url: "http://example.invalid/file", output: "file.bin" }, sb, "io");
     expect(await fs.readdir(root)).toEqual([]);
   });
 
-  it("maps a rename failure after the download handle is closed", async () : Promise<void> => {
-    const { root, sb }: { root: string; sb: Sandbox; } = await setup();
-    queueResponse(
-      200,
-      new Headers(),
-      bodyOf([Buffer.from("data")]),
-    );
-    addFault({
-      op: "rename",
-      path: ".part",
-      code: "EXDEV",
-    });
-    await expect(runSpec(
-      curlTool,
-      {
-        url: "http://example.invalid/file",
-        output: "file.bin",
-      },
-      sb,
-    )).rejects.toMatchObject({ code: "cross-device" });
+  scenario("maps a rename failure after the download handle is closed", async ({ root, sb }: CaseContext) : Promise<void> => {
+    const target: string = "file.bin";
+    queueResponse(200, new Headers(), bodyOf([Buffer.from("data")]));
+    await expectFault(curlTool, { url: "http://example.invalid/file", output: target }, sb, { op: "rename", path: ".part", code: "EXDEV" }, "cross-device");
     expect(await fs.readdir(root)).toEqual([]);
   });
 
-  it("maps a statfs failure to an access error", async () : Promise<void> => {
-    const { root, sb }: { root: string; sb: Sandbox; } = await setup();
-    addFault({
-      op: "statfs",
-      path: root,
-      code: "EACCES",
-    });
-    await expect(runSpec(
-      dfTool,
-      { paths: ["."] },
-      sb,
-    )).rejects.toMatchObject({ code: "access" });
-  });
-
-  it("reports zero inode and block usage without dividing by zero", async () : Promise<void> => {
-    const { root, sb }: { root: string; sb: Sandbox; } = await setup();
-    const stats: { type: number; bsize: number; blocks: number; bfree: number; bavail: number; files: number; ffree: number } = {
-      type: 0xef53,
-      bsize: 4096,
-      blocks: 0,
-      bfree: 0,
-      bavail: 0,
-      files: 0,
-      ffree: 0,
-    };
-    addFault({
-      op: "statfs",
-      path: root,
-      value: stats,
-    });
-    const space: RunSpecResult<unknown> = await runSpec(
-      dfTool,
-      { paths: ["."] },
-      sb,
-    );
+  scenario("reports zero inode and block usage without dividing by zero", async ({ root, sb }: CaseContext) : Promise<void> => {
+    const stats: { type: number; bsize: number; blocks: number; bfree: number; bavail: number; files: number; ffree: number } = statfsValue(0xef53, 0, 0);
+    const space: RunSpecResult<unknown> = await runWithFault(dfTool, { paths: ["."] }, sb, { op: "statfs", path: root, value: stats });
     expect(space.result.stdout.toString()).toContain("0%");
-
-    addFault({
-      op: "statfs",
-      path: root,
-      value: stats,
-    });
-    const inodes: RunSpecResult<unknown> = await runSpec(
-      dfTool,
-      {
-        paths: ["."],
-        inodes: true,
-      },
-      sb,
-    );
+    const inodes: RunSpecResult<unknown> = await runWithFault(dfTool, { paths: ["."], inodes: true }, sb, { op: "statfs", path: root, value: stats });
     expect(inodes.result.stdout.toString()).toContain("0%");
   });
 
-  it("falls back to numeric ids when the passwd and group tables are unreadable", async () : Promise<void> => {
-    const { root, sb }: { root: string; sb: Sandbox; } = await setup();
+  scenario("falls back to numeric ids when the passwd and group tables are unreadable", async ({ root, sb }: CaseContext) : Promise<void> => {
     await fs.writeFile(path.join(root, "a"), "a");
-
-    addFault({
-      op: "readFile",
-      path: "/etc/passwd",
-      code: "EACCES",
-    });
-    const user: RunSpecResult<unknown> = await runSpec(
-      findTool,
-      {
-        paths: ["."],
-        user: "definitely-not-a-user",
-      },
-      sb,
-    );
+    const user: RunSpecResult<unknown> = await runWithFault(findTool, { paths: ["."], user: "definitely-not-a-user" }, sb, { op: "readFile", path: "/etc/passwd", code: "EACCES" });
     expect(user.result.metadata?.found).toBe(0);
-
-    addFault({
-      op: "readFile",
-      path: "/etc/group",
-      code: "EACCES",
-    });
-    const group: RunSpecResult<unknown> = await runSpec(
-      findTool,
-      {
-        paths: ["."],
-        group: "definitely-not-a-group",
-      },
-      sb,
-    );
+    const group: RunSpecResult<unknown> = await runWithFault(findTool, { paths: ["."], group: "definitely-not-a-group" }, sb, { op: "readFile", path: "/etc/group", code: "EACCES" });
     expect(group.result.metadata?.found).toBe(0);
   });
 
-  it("renders an unknown filesystem type by its numeric magic", async () : Promise<void> => {
-    const { root, sb }: { root: string; sb: Sandbox; } = await setup();
-    await fs.writeFile(path.join(root, "a"), "a");
-    addFault({
-      op: "statfs",
-      path: root,
-      value: {
-        type: 0x1234,
-        bsize: 4096,
-        blocks: 1,
-        bfree: 1,
-        bavail: 1,
-        files: 1,
-        ffree: 1,
-      },
-    });
-    const result: RunSpecResult<unknown> = await runSpec(
-      findTool,
-      {
-        paths: ["."],
-        fstype: "0x1234",
-      },
-      sb,
-    );
-    expect(result.result.metadata?.found).toBe(1);
-  });
-
-  it("treats an unreadable symlink target as empty for -lname", async () : Promise<void> => {
-    const { root, sb }: { root: string; sb: Sandbox; } = await setup();
-    const link: string = path.join(root, "link");
-    await fs.symlink("target", link);
-    addFault({
-      op: "readlink",
-      path: link,
-      code: "EACCES",
-    });
-    const result: RunSpecResult<unknown> = await runSpec(
-      findTool,
-      {
-        paths: ["."],
-        lname: "target",
-      },
-      sb,
-    );
-    expect(result.result.metadata?.found).toBe(0);
-  });
-
-  it("treats an unreadable symlink target as empty for -printf %l", async () : Promise<void> => {
-    const { root, sb }: { root: string; sb: Sandbox; } = await setup();
-    const link: string = path.join(root, "link");
-    await fs.symlink("target", link);
-    addFault({
-      op: "readlink",
-      path: link,
-      code: "EACCES",
-    });
-    const result: RunSpecResult<unknown> = await runSpec(
-      findTool,
-      {
-        paths: ["."],
-        printf: "%l\n",
-      },
-      sb,
-    );
-    expect(result.result.stdout.toString()).toBe("\n");
-  });
-
-  it("maps a raw command path stat failure", async () : Promise<void> => {
-    const { root }: { root: string; sb: Sandbox; } = await setup();
-    addFault({
-      op: "stat",
-      path: root,
-      code: "EACCES",
-    });
-    await expect(resolveCommandPaths(
-      [root],
-      root,
-      1,
-    )).rejects.toMatchObject({ code: "access" });
+  scenario("maps a raw command path stat failure", async ({ root }: CaseContext) : Promise<void> => {
+    addFault({ op: "stat", path: root, code: "EACCES" });
+    await expect(resolveCommandPaths([root], root, 1)).rejects.toMatchObject({ code: "access" });
   });
 });
 
 describe("tool branch coverage", () : void => {
-  it("maps grep resolve failures and the silent flag", async () : Promise<void> => {
-    const { sb }: { root: string; sb: Sandbox; } = await setup();
-    await expect(runSpec(
-      grepTool,
-      {
-        pattern: "x",
-        paths: ["missing.txt"],
-      },
-      sb,
-    )).rejects.toMatchObject({ code: "not-found" });
-    const silent: RunSpecResult<unknown> = await runSpec(
-      grepTool,
-      {
-        pattern: "x",
-        paths: ["missing.txt"],
-        noMessages: true,
-      },
-      sb,
-    );
+  scenario("maps grep resolve failures and the silent flag", async ({ sb }: CaseContext) : Promise<void> => {
+    await expectFailure(grepTool, { pattern: "x", paths: ["missing.txt"] }, sb, "not-found");
+    const silent: RunSpecResult<unknown> = await runSpec(grepTool, { pattern: "x", paths: ["missing.txt"], noMessages: true }, sb);
     expect(silent.result.exitCode).toBe(1);
     expect(silent.result.stdout.toString()).toBe("");
   });
 
-  it("walks grep trees including directory entries", async () : Promise<void> => {
-    const { root, sb }: { root: string; sb: Sandbox; } = await setup();
-    await fs.mkdir(path.join(root, "sub"));
-    await fs.writeFile(path.join(root, "a.txt"), "needle\n");
-    await fs.writeFile(
-      path.join(
-        root,
-        "sub",
-        "b.txt",
-      ),
-      "needle\n",
-    );
-    const result: RunSpecResult<unknown> = await runSpec(
-      grepTool,
-      {
-        pattern: "needle",
-        paths: ["."],
-        recursive: true,
-      },
-      sb,
-    );
-    expect(result.result.exitCode).toBe(0);
-    expect(result.result.stdout.toString()).toContain("b.txt:needle");
-  });
-
-  it("skips unreadable grep targets with and without the silent flag", async () : Promise<void> => {
-    const { root, sb }: { root: string; sb: Sandbox; } = await setup();
-    await fs.writeFile(path.join(root, "a.txt"), "hit\n");
-    await fs.writeFile(path.join(root, "b.txt"), "hit\n");
-    addFault({
-      op: "readFile",
-      path: "a.txt",
-      code: "EACCES",
-    });
-    const silent: RunSpecResult<unknown> = await runSpec(
-      grepTool,
-      {
-        pattern: "hit",
-        paths: ["a.txt", "b.txt"],
-        noMessages: true,
-      },
-      sb,
-    );
+  scenario("skips unreadable grep targets with and without the silent flag", async ({ root, sb }: CaseContext) : Promise<void> => {
+    await put(root, "a.txt", "hit\n");
+    await put(root, "b.txt", "hit\n");
+    const silent: RunSpecResult<unknown> = await runWithFault(grepTool, { pattern: "hit", paths: ["a.txt", "b.txt"], noMessages: true }, sb, { op: "readFile", path: "a.txt", code: "EACCES" });
     expect(silent.result.exitCode).toBe(0);
     expect(silent.result.stdout.toString()).toBe("b.txt:hit\n");
-    addFault({
-      op: "readFile",
-      path: "a.txt",
-      code: "EACCES",
-    });
-    await expect(runSpec(
-      grepTool,
-      {
-        pattern: "hit",
-        paths: ["a.txt", "b.txt"],
-      },
-      sb,
-    )).rejects.toMatchObject({ code: "access" });
+    await expectFault(grepTool, { pattern: "hit", paths: ["a.txt", "b.txt"] }, sb, { op: "readFile", path: "a.txt", code: "EACCES" });
   });
 
-  it("reports a binary grep file that does not match", async () : Promise<void> => {
-    const { root, sb }: { root: string; sb: Sandbox; } = await setup();
-    await fs.writeFile(
-      path.join(root, "bin.dat"),
-      Buffer.from([
-        0x61,
-        0x00,
-        0x62,
-      ]),
-    );
-    const result: RunSpecResult<unknown> = await runSpec(
-      grepTool,
-      {
-        pattern: "zzz",
-        paths: ["bin.dat"],
-      },
-      sb,
-    );
-    expect(result.result.exitCode).toBe(1);
-    expect(result.result.stdout.toString()).toBe("");
-  });
-
-  it("prints each grep context row once across overlapping windows", async () : Promise<void> => {
-    const { root, sb }: { root: string; sb: Sandbox; } = await setup();
-    await fs.writeFile(path.join(root, "rows.txt"), "one\ntwo\nthree\nfour\n");
-    const result: RunSpecResult<unknown> = await runSpec(
-      grepTool,
-      {
-        pattern: "one|two",
-        paths: ["rows.txt"],
-        context: 1,
-      },
-      sb,
-    );
-    expect(result.result.stdout.toString()).toBe("one\ntwo\nthree\n");
-  });
-
-  it("prefixes grep match-only output with file names and line numbers", async () : Promise<void> => {
-    const { root, sb }: { root: string; sb: Sandbox; } = await setup();
-    await fs.writeFile(path.join(root, "a.txt"), "foo bar\n");
-    await fs.writeFile(path.join(root, "b.txt"), "foo baz\n");
-    const result: RunSpecResult<unknown> = await runSpec(
-      grepTool,
-      {
-        pattern: "foo",
-        paths: ["a.txt", "b.txt"],
-        onlyMatching: true,
-        lineNumbers: true,
-      },
-      sb,
-    );
-    expect(result.result.stdout.toString()).toBe("a.txt:1:foo\nb.txt:1:foo\n");
-  });
-
-  it("prefixes grep counts with file names", async () : Promise<void> => {
-    const { root, sb }: { root: string; sb: Sandbox; } = await setup();
-    await fs.writeFile(path.join(root, "a.txt"), "hit\nhit\n");
-    await fs.writeFile(path.join(root, "b.txt"), "miss\n");
-    const result: RunSpecResult<unknown> = await runSpec(
-      grepTool,
-      {
-        pattern: "hit",
-        paths: ["a.txt", "b.txt"],
-        count: true,
-      },
-      sb,
-    );
-    expect(result.result.stdout.toString()).toBe("a.txt:2\nb.txt:0\n");
-  });
-
-  it("maps a corrupt gunzip stdin", async () : Promise<void> => {
-    const { sb }: { root: string; sb: Sandbox; } = await setup();
-    await expect(runSpec(
-      gunzipTool,
-      {},
-      sb,
-      { stdin: bufferStream(Buffer.from("not gzip")) },
-    )).rejects.toMatchObject({ code: "io" });
-  });
-
-  it("ignores a failing source unlink after gzip and gunzip", async () : Promise<void> => {
-    const { root, sb }: { root: string; sb: Sandbox; } = await setup();
+  scenario("ignores a failing source unlink after gzip and gunzip", async ({ root, sb }: CaseContext) : Promise<void> => {
     await fs.writeFile(path.join(root, "one.txt"), "payload");
-    addFault({
-      op: "unlink",
-      path: "one.txt",
-      code: "EACCES",
-    });
-    const compressed: RunSpecResult<unknown> = await runSpec(
-      gzipTool,
-      { paths: ["one.txt"] },
-      sb,
-    );
+    const compressed: RunSpecResult<unknown> = await runWithFault(gzipTool, { paths: ["one.txt"] }, sb, { op: "unlink", path: "one.txt", code: "EACCES" });
     expect(compressed.result.metadata?.files).toEqual(["one.txt"]);
     expect(await pathExists(path.join(root, "one.txt"))).toBe(true);
     expect(await pathExists(path.join(root, "one.txt.gz"))).toBe(true);
-
-    await fs.writeFile(path.join(root, "two.txt"), "payload");
-    await runSpec(
-      gzipTool,
-      {
-        paths: ["two.txt"],
-        keep: true,
-      },
-      sb,
-    );
+    await put(root, "two.txt", "payload");
+    await runSpec(gzipTool, { paths: ["two.txt"], keep: true }, sb);
     await fs.rm(path.join(root, "two.txt"));
-    addFault({
-      op: "unlink",
-      path: "two.txt.gz",
-      code: "EACCES",
-    });
-    const decompressed: RunSpecResult<unknown> = await runSpec(
-      gunzipTool,
-      { paths: ["two.txt.gz"] },
-      sb,
-    );
+    const decompressed: RunSpecResult<unknown> = await runWithFault(gunzipTool, { paths: ["two.txt.gz"] }, sb, { op: "unlink", path: "two.txt.gz", code: "EACCES" });
     expect(decompressed.result.metadata?.files).toEqual(["two.txt.gz"]);
     expect(await pathExists(path.join(root, "two.txt"))).toBe(true);
     expect(await pathExists(path.join(root, "two.txt.gz"))).toBe(true);
   });
 
-  it("maps an unreadable gunzip source and keeps a decompressed file", async () : Promise<void> => {
-    const { root, sb }: { root: string; sb: Sandbox; } = await setup();
+  scenario("maps an unreadable gunzip source and keeps a decompressed file", async ({ root, sb }: CaseContext) : Promise<void> => {
     await fs.writeFile(path.join(root, "src.txt"), "hello");
-    await runSpec(
-      gzipTool,
-      {
-        paths: ["src.txt"],
-        keep: true,
-      },
-      sb,
-    );
+    await runSpec(gzipTool, { paths: ["src.txt"], keep: true }, sb);
     await fs.rm(path.join(root, "src.txt"));
-    const kept: RunSpecResult<unknown> = await runSpec(
-      gunzipTool,
-      {
-        paths: ["src.txt.gz"],
-        keep: true,
-      },
-      sb,
-    );
+    const kept: RunSpecResult<unknown> = await runSpec(gunzipTool, { paths: ["src.txt.gz"], keep: true }, sb);
     expect(kept.result.metadata?.files).toEqual(["src.txt.gz"]);
     expect(await pathExists(path.join(root, "src.txt"))).toBe(true);
     expect(await pathExists(path.join(root, "src.txt.gz"))).toBe(true);
-    const stdout: RunSpecResult<unknown> = await runSpec(
-      gunzipTool,
-      {
-        paths: ["src.txt.gz"],
-        stdout: true,
-        keep: true,
-      },
-      sb,
-    );
+    const stdout: RunSpecResult<unknown> = await runSpec(gunzipTool, { paths: ["src.txt.gz"], stdout: true, keep: true }, sb);
     expect(stdout.result.stdout.toString()).toBe("hello");
-    addFault({
-      op: "readFile",
-      path: "src.txt.gz",
-      code: "EACCES",
-    });
-    await expect(runSpec(
-      gunzipTool,
-      { paths: ["src.txt.gz"] },
-      sb,
-    )).rejects.toMatchObject({ code: "access" });
+    await expectFault(gunzipTool, { paths: ["src.txt.gz"] }, sb, { op: "readFile", path: "src.txt.gz", code: "EACCES" });
   });
 
-  it("falls back to numeric ids and an unreadable group table", async () : Promise<void> => {
-    const { sb }: { root: string; sb: Sandbox; } = await setup();
-    addFault({
-      op: "readFile",
-      path: "/etc/group",
-      code: "EACCES",
-    });
-    const full: RunSpecResult<unknown> = await runSpec(
-      idTool,
-      {},
-      sb,
-    );
+  scenario("falls back to numeric ids and an unreadable group table", async ({ sb }: CaseContext) : Promise<void> => {
+    const full: RunSpecResult<unknown> = await runWithFault(idTool, {}, sb, { op: "readFile", path: "/etc/group", code: "EACCES" });
     expect(full.result.metadata?.uid).toBe(os.userInfo().uid);
     const originalUid: (() => number) | undefined = process.getuid;
     const originalGid: (() => number) | undefined = process.getgid;
     process.getuid = undefined;
     process.getgid = undefined;
     try {
-      const fallback: RunSpecResult<unknown> = await runSpec(
-        idTool,
-        { only: "group" },
-        sb,
-      );
+      const fallback: RunSpecResult<unknown> = await runSpec(idTool, { only: "group" }, sb);
       expect(fallback.result.metadata?.gid).toBe(os.userInfo().gid);
     } finally {
       process.getuid = originalUid;
@@ -853,255 +583,48 @@ describe("tool branch coverage", () : void => {
     }
   });
 
-  it("maps ln destination stat and unlink failures", async () : Promise<void> => {
-    const { root, sb }: { root: string; sb: Sandbox; } = await setup();
-    await fs.writeFile(path.join(root, "a.txt"), "x");
-    addFault({
-      op: "lstat",
-      path: "dest",
-      code: "EACCES",
-    });
-    await expect(runSpec(
-      lnTool,
-      {
-        source: "a.txt",
-        destination: "dest",
-        symbolic: true,
-      },
-      sb,
-    )).rejects.toMatchObject({ code: "access" });
-
-    await fs.writeFile(path.join(root, "taken"), "x");
-    addFault({
-      op: "unlink",
-      path: "taken",
-      code: "EACCES",
-    });
-    await expect(runSpec(
-      lnTool,
-      {
-        source: "a.txt",
-        destination: "taken",
-        symbolic: true,
-        force: true,
-      },
-      sb,
-    )).rejects.toMatchObject({ code: "access" });
-
-    addFault({
-      op: "unlink",
-      path: "taken",
-      code: "ENOENT",
-    });
-    await expect(runSpec(
-      lnTool,
-      {
-        source: "a.txt",
-        destination: "taken",
-        symbolic: true,
-        force: true,
-      },
-      sb,
-    )).rejects.toMatchObject({ code: "exists" });
+  scenario("maps ln destination stat and unlink failures", async ({ root, sb }: CaseContext) : Promise<void> => {
+    await put(root, "a.txt");
+    await expectFault(lnTool, { source: "a.txt", destination: "dest", symbolic: true }, sb, { op: "lstat", path: "dest", code: "EACCES" });
+    await put(root, "taken");
+    await expectFault(lnTool, { source: "a.txt", destination: "taken", symbolic: true, force: true }, sb, { op: "unlink", path: "taken", code: "EACCES" });
+    await expectFault(lnTool, { source: "a.txt", destination: "taken", symbolic: true, force: true }, sb, { op: "unlink", path: "taken", code: "ENOENT" }, "exists");
   });
 
-  it("renders explicit and listed symlinks with unreadable targets", async () : Promise<void> => {
-    const { root, sb }: { root: string; sb: Sandbox; } = await setup();
-    await fs.writeFile(path.join(root, "target.txt"), "x");
+  scenario("renders explicit and listed symlinks with unreadable targets", async ({ root, sb }: CaseContext) : Promise<void> => {
+    await put(root, "target.txt");
     await fs.symlink("target.txt", path.join(root, "link"));
-    const linked: RunSpecResult<unknown> = await runSpec(
-      lsTool,
-      {
-        paths: ["link"],
-        long: true,
-      },
-      sb,
-    );
+    const linked: RunSpecResult<unknown> = await runSpec(lsTool, { paths: ["link"], long: true }, sb);
     expect(linked.result.stdout.toString()).toContain("link -> target.txt");
-
-    addFault({
-      op: "readlink",
-      path: "link",
-      code: "EACCES",
-    });
-    const broken: RunSpecResult<unknown> = await runSpec(
-      lsTool,
-      {
-        paths: ["link"],
-        long: true,
-      },
-      sb,
-    );
+    const broken: RunSpecResult<unknown> = await runWithFault(lsTool, { paths: ["link"], long: true }, sb, { op: "readlink", path: "link", code: "EACCES" });
     expect(broken.result.stdout.toString()).not.toContain("->");
-
     await fs.mkdir(path.join(root, "dir"));
-    await fs.symlink(
-      "target.txt",
-      path.join(
-        root,
-        "dir",
-        "inner",
-      ),
-    );
-    addFault({
-      op: "readlink",
-      path: path.join("dir", "inner"),
-      code: "EACCES",
-    });
-    const listed: RunSpecResult<unknown> = await runSpec(
-      lsTool,
-      {
-        paths: ["dir"],
-        long: true,
-      },
-      sb,
-    );
+    await fs.symlink("target.txt", path.join(root, "dir", "inner"));
+    const listed: RunSpecResult<unknown> = await runWithFault(lsTool, { paths: ["dir"], long: true }, sb, { op: "readlink", path: path.join("dir", "inner"), code: "EACCES" });
     expect(listed.result.stdout.toString()).not.toContain("->");
   });
 
-  it("maps a directory read failure and skips vanished entries", async () : Promise<void> => {
-    const { root, sb }: { root: string; sb: Sandbox; } = await setup();
+  scenario("maps a directory read failure and skips vanished entries", async ({ root, sb }: CaseContext) : Promise<void> => {
     await fs.mkdir(path.join(root, "blocked"));
-    addFault({
-      op: "readdir",
-      path: "blocked",
-      code: "EACCES",
-    });
-    await expect(runSpec(
-      lsTool,
-      { paths: ["blocked"] },
-      sb,
-    )).rejects.toMatchObject({ code: "access" });
-
+    await expectFault(lsTool, { paths: ["blocked"] }, sb, { op: "readdir", path: "blocked", code: "EACCES" });
     await fs.mkdir(path.join(root, "mixed"));
-    await fs.writeFile(
-      path.join(
-        root,
-        "mixed",
-        "kept",
-      ),
-      "x",
-    );
-    await fs.writeFile(
-      path.join(
-        root,
-        "mixed",
-        "gone",
-      ),
-      "x",
-    );
-    addFault({
-      op: "lstat",
-      path: path.join("mixed", "gone"),
-      code: "ENOENT",
-    });
-    const listing: RunSpecResult<unknown> = await runSpec(
-      lsTool,
-      { paths: ["mixed"] },
-      sb,
-    );
+    await put(root, path.join("mixed", "kept"));
+    await put(root, path.join("mixed", "gone"));
+    const listing: RunSpecResult<unknown> = await runWithFault(lsTool, { paths: ["mixed"] }, sb, { op: "lstat", path: path.join("mixed", "gone"), code: "ENOENT" });
     expect(listing.result.stdout.toString().trim()).toBe("kept");
   });
 
-  it("sorts version names in both chunk directions and lists inodes", async () : Promise<void> => {
-    const { root, sb }: { root: string; sb: Sandbox; } = await setup();
-    const names: string[] = [
-      "a",
-      "a1",
-      "a01",
-    ];
-    for (const name of names) {
-      await fs.writeFile(
-        path.join(root, name),
-        "x",
-      );
+  scenario("sorts version names in both chunk directions and lists inodes", async ({ root, sb }: CaseContext) : Promise<void> => {
+    for (const name of ["a", "a1", "a01"]) await put(root, name);
+    for (const [expected, value] of [["a1", ["a", "a1"]], ["a1", ["a1", "a"]], ["a01", ["a1", "a01"]]] as const) {
+      const sorted: RunSpecResult<unknown> = await runWithFault(lsTool, { paths: ["."], versionSort: true }, sb, { op: "readdir", path: root, value });
+      expect(sorted.result.stdout.toString()).toContain(expected);
     }
-    addFault({
-      op: "readdir",
-      path: root,
-      value: ["a", "a1"],
-    });
-    const shorter: RunSpecResult<unknown> = await runSpec(
-      lsTool,
-      {
-        paths: ["."],
-        versionSort: true,
-      },
-      sb,
-    );
-    expect(shorter.result.stdout.toString()).toContain("a1");
-    addFault({
-      op: "readdir",
-      path: root,
-      value: ["a1", "a"],
-    });
-    const longer: RunSpecResult<unknown> = await runSpec(
-      lsTool,
-      {
-        paths: ["."],
-        versionSort: true,
-      },
-      sb,
-    );
-    expect(longer.result.stdout.toString()).toContain("a1");
-    addFault({
-      op: "readdir",
-      path: root,
-      value: ["a1", "a01"],
-    });
-    const equal: RunSpecResult<unknown> = await runSpec(
-      lsTool,
-      {
-        paths: ["."],
-        versionSort: true,
-      },
-      sb,
-    );
-    expect(equal.result.stdout.toString()).toContain("a01");
-    const inode: RunSpecResult<unknown> = await runSpec(
-      lsTool,
-      {
-        paths: ["a"],
-        long: true,
-        inode: true,
-      },
-      sb,
-    );
+    const inode: RunSpecResult<unknown> = await runSpec(lsTool, { paths: ["a"], long: true, inode: true }, sb);
     expect(inode.result.stdout.toString()).toMatch(/^\d+ /);
   });
 
-  it("lists recursive subdirectories by their requested path", async () : Promise<void> => {
-    const { root, sb }: { root: string; sb: Sandbox; } = await setup();
-    await fs.mkdir(
-      path.join(
-        root,
-        "tree",
-        "sub",
-      ),
-      { recursive: true },
-    );
-    await fs.writeFile(
-      path.join(
-        root,
-        "tree",
-        "sub",
-        "leaf",
-      ),
-      "x",
-    );
-    const listing: RunSpecResult<unknown> = await runSpec(
-      lsTool,
-      {
-        paths: ["tree"],
-        recursive: true,
-      },
-      sb,
-    );
-    expect(listing.result.stdout.toString()).toContain("tree/sub:");
-  });
-
-  it("classifies fifo and socket entries", async () : Promise<void> => {
-    const { root, sb }: { root: string; sb: Sandbox; } = await setup();
+  scenario("classifies fifo and socket entries", async ({ root, sb }: CaseContext) : Promise<void> => {
     await new Promise<void>((resolve: () => void, reject: (reason?: unknown) => void) : void => {
       execFile(
         "mkfifo",
@@ -1113,14 +636,7 @@ describe("tool branch coverage", () : void => {
     const server: net.Server = net.createServer();
     await new Promise<void>((resolve: () => void) : net.Server => server.listen(socket, resolve));
     try {
-      const listing: RunSpecResult<unknown> = await runSpec(
-        lsTool,
-        {
-          paths: ["."],
-          classify: true,
-        },
-        sb,
-      );
+      const listing: RunSpecResult<unknown> = await runSpec(lsTool, { paths: ["."], classify: true }, sb);
       expect(listing.result.stdout.toString()).toContain("fifo|");
       expect(listing.result.stdout.toString()).toContain("sock=");
     } finally {
@@ -1128,758 +644,168 @@ describe("tool branch coverage", () : void => {
     }
   });
 
-  it("maps mkdir, mktemp and mountpoint failures", async () : Promise<void> => {
-    const { root, sb }: { root: string; sb: Sandbox; } = await setup();
-    addFault({
-      op: "lstat",
-      path: "newdir",
-      code: "EACCES",
-    });
-    await expect(runSpec(
-      mkdirTool,
-      { path: "newdir" },
-      sb,
-    )).rejects.toMatchObject({ code: "access" });
-
-    addFault({
-      op: "mkdir",
-      path: "tmpl",
-      code: "EACCES",
-    });
-    await expect(runSpec(
-      mktempTool,
-      {
-        tmpdir: "tmpl",
-        template: "tmp.XXX",
-      },
-      sb,
-    )).rejects.toMatchObject({ code: "access" });
-
-    await fs.writeFile(path.join(root, "mount.txt"), "x");
-    addFault({
-      op: "stat",
-      path: "mount.txt",
-      code: "EACCES",
-    });
-    await expect(runSpec(
-      mountpointTool,
-      { paths: ["mount.txt"] },
-      sb,
-    )).rejects.toMatchObject({ code: "access" });
+  scenario("maps mkdir, mktemp and mountpoint failures", async ({ root, sb }: CaseContext) : Promise<void> => {
+    await expectFault(mkdirTool, { path: "newdir" }, sb, { op: "lstat", path: "newdir", code: "EACCES" });
+    await expectFault(mktempTool, { tmpdir: "tmpl", template: "tmp.XXX" }, sb, { op: "mkdir", path: "tmpl", code: "EACCES" });
+    await put(root, "mount.txt");
+    await expectFault(mountpointTool, { paths: ["mount.txt"] }, sb, { op: "stat", path: "mount.txt", code: "EACCES" });
   });
 
-  it("maps mv referent and destination stat failures", async () : Promise<void> => {
-    const { root, sb }: { root: string; sb: Sandbox; } = await setup();
+  scenario("maps mv referent and destination stat failures", async ({ root, sb }: CaseContext) : Promise<void> => {
     await fs.symlink("loop", path.join(root, "loop"));
-    await expect(runSpec(
-      mvTool,
-      {
-        source: "loop",
-        destination: "out",
-      },
-      sb,
-    )).rejects.toMatchObject({ code: "access" });
-
-    await fs.writeFile(path.join(root, "src.txt"), "x");
-    addFault({
-      op: "lstat",
-      path: "dest.txt",
-      code: "EACCES",
-    });
-    await expect(runSpec(
-      mvTool,
-      {
-        source: "src.txt",
-        destination: "dest.txt",
-      },
-      sb,
-    )).rejects.toMatchObject({ code: "access" });
-
-    await fs.writeFile(path.join(root, "target.txt"), "x");
-    addFault({
-      op: "lstat",
-      path: "target.txt",
-      code: "EACCES",
-      skip: 1,
-    });
-    await expect(runSpec(
-      mvTool,
-      {
-        source: "src.txt",
-        destination: "target.txt",
-      },
-      sb,
-    )).rejects.toMatchObject({ code: "access" });
+    await expectFailure(mvTool, { source: "loop", destination: "out" }, sb);
+    await put(root, "src.txt");
+    await expectFault(mvTool, { source: "src.txt", destination: "dest.txt" }, sb, { op: "lstat", path: "dest.txt", code: "EACCES" });
+    await put(root, "target.txt");
+    await expectFault(mvTool, { source: "src.txt", destination: "target.txt" }, sb, { op: "lstat", path: "target.txt", code: "EACCES", skip: 1 });
   });
 
-  it("reads a paste file without a trailing newline", async () : Promise<void> => {
-    const { root, sb }: { root: string; sb: Sandbox; } = await setup();
-    await fs.writeFile(path.join(root, "raw.txt"), "a\nb");
-    const result: RunSpecResult<unknown> = await runSpec(
-      pasteTool,
-      { paths: ["raw.txt"] },
-      sb,
-    );
-    expect(result.result.stdout.toString()).toBe("a\nb\n");
-  });
-
-  it("maps raw and existing readlink failures", async () : Promise<void> => {
-    const { root, sb }: { root: string; sb: Sandbox; } = await setup();
-    await fs.writeFile(path.join(root, "plain.txt"), "x");
-    addFault({
-      op: "readlink",
-      path: "plain.txt",
-      code: "EACCES",
-    });
-    await expect(runSpec(
-      readlinkTool,
-      { paths: ["plain.txt"] },
-      sb,
-    )).rejects.toMatchObject({ code: "access" });
-
+  scenario("maps raw and existing readlink failures", async ({ root, sb }: CaseContext) : Promise<void> => {
+    await put(root, "plain.txt");
+    await expectFault(readlinkTool, { paths: ["plain.txt"] }, sb, { op: "readlink", path: "plain.txt", code: "EACCES" });
     await fs.symlink("b", path.join(root, "a"));
     await fs.symlink("a", path.join(root, "b"));
-    await expect(runSpec(
-      readlinkTool,
-      {
-        paths: ["a"],
-        mode: "existing",
-      },
-      sb,
-    )).rejects.toMatchObject({ code: "access" });
+    await expectFailure(readlinkTool, { paths: ["a"], mode: "existing" }, sb);
   });
 
-  it("resolves a canonical file and rejects a 40-link chain", async () : Promise<void> => {
-    const { root, sb }: { root: string; sb: Sandbox; } = await setup();
-    await fs.writeFile(path.join(root, "regular.txt"), "x");
-    addFault({
-      op: "realpath",
-      path: "regular.txt",
-      code: "ENOENT",
-    });
-    const canonical: RunSpecResult<unknown> = await runSpec(
-      readlinkTool,
-      {
-        paths: ["regular.txt"],
-        mode: "canonical",
-      },
-      sb,
-    );
+  scenario("resolves a canonical file and rejects a 40-link chain", async ({ root, sb }: CaseContext) : Promise<void> => {
+    await put(root, "regular.txt");
+    const canonical: RunSpecResult<unknown> = await runWithFault(readlinkTool, { paths: ["regular.txt"], mode: "canonical" }, sb, { op: "realpath", path: "regular.txt", code: "ENOENT" });
     expect(canonical.result.stdout.toString().trim()).toBe(path.join(root, "regular.txt"));
-
     let target: string = "missing-end";
     for (let index: number = 39; index >= 0; index--) {
       await fs.symlink(target, path.join(root, `s${index}`));
       target = `s${index}`;
     }
-    await expect(runSpec(
-      readlinkTool,
-      {
-        paths: ["s0"],
-        mode: "canonical",
-      },
-      sb,
-    )).rejects.toMatchObject({ code: "io" });
+    await expectFailure(readlinkTool, { paths: ["s0"], mode: "canonical" }, sb, "io");
   });
 
-  it("maps forced and failing rm unlinks", async () : Promise<void> => {
-    const { root, sb }: { root: string; sb: Sandbox; } = await setup();
-    await fs.writeFile(path.join(root, "gone.txt"), "x");
-    addFault({
-      op: "unlink",
-      path: "gone.txt",
-      code: "ENOENT",
-    });
-    const forced: RunSpecResult<unknown> = await runSpec(
-      rmTool,
-      {
-        paths: ["gone.txt"],
-        force: true,
-      },
-      sb,
-    );
+  scenario("maps forced and failing rm unlinks", async ({ root, sb }: CaseContext) : Promise<void> => {
+    await put(root, "gone.txt");
+    const forced: RunSpecResult<unknown> = await runWithFault(rmTool, { paths: ["gone.txt"], force: true }, sb, { op: "unlink", path: "gone.txt", code: "ENOENT" });
     expect(forced.result.metadata?.removed).toEqual([]);
-
-    await fs.writeFile(path.join(root, "locked.txt"), "x");
-    addFault({
-      op: "unlink",
-      path: "locked.txt",
-      code: "EACCES",
-    });
-    await expect(runSpec(
-      rmTool,
-      { paths: ["locked.txt"] },
-      sb,
-    )).rejects.toMatchObject({ code: "access" });
+    await put(root, "locked.txt");
+    await expectFault(rmTool, { paths: ["locked.txt"] }, sb, { op: "unlink", path: "locked.txt", code: "EACCES" });
   });
 
-  it("removes rmdir parents verbosely and ignores non-empty codes", async () : Promise<void> => {
-    const { root, sb }: { root: string; sb: Sandbox; } = await setup();
-    await fs.mkdir(
-      path.join(
-        root,
-        "p",
-        "q",
-      ),
-      { recursive: true },
-    );
-    const parents: RunSpecResult<unknown> = await runSpec(
-      rmdirTool,
-      {
-        paths: ["p/q"],
-        parents: true,
-        verbose: true,
-      },
-      sb,
-    );
+  scenario("removes rmdir parents verbosely and ignores non-empty codes", async ({ root, sb }: CaseContext) : Promise<void> => {
+    await fs.mkdir(path.join(root, "p", "q"), { recursive: true });
+    const parents: RunSpecResult<unknown> = await runSpec(rmdirTool, { paths: ["p/q"], parents: true, verbose: true }, sb);
     expect(parents.result.stdout.toString()).toContain("rmdir: removing directory, 'p'");
     expect(await pathExists(path.join(root, "p"))).toBe(false);
-
     await fs.mkdir(path.join(root, "full"));
-    addFault({
-      op: "rmdir",
-      path: "full",
-      code: "ENOTDIR",
-    });
-    const notDirectory: RunSpecResult<unknown> = await runSpec(
-      rmdirTool,
-      {
-        paths: ["full"],
-        ignoreNonEmpty: true,
-      },
-      sb,
-    );
+    const notDirectory: RunSpecResult<unknown> = await runWithFault(rmdirTool, { paths: ["full"], ignoreNonEmpty: true }, sb, { op: "rmdir", path: "full", code: "ENOTDIR" });
     expect(notDirectory.result.stdout.toString()).toContain("ignoring non-empty directory 'full'");
-
-    addFault({
-      op: "rmdir",
-      path: "full",
-      code: "EEXIST",
-    });
-    const existing: RunSpecResult<unknown> = await runSpec(
-      rmdirTool,
-      {
-        paths: ["full"],
-        ignoreNonEmpty: true,
-      },
-      sb,
-    );
+    const existing: RunSpecResult<unknown> = await runWithFault(rmdirTool, { paths: ["full"], ignoreNonEmpty: true }, sb, { op: "rmdir", path: "full", code: "EEXIST" });
     expect(existing.result.metadata?.removed).toEqual([]);
-
-    addFault({
-      op: "rmdir",
-      path: "full",
-      code: "EACCES",
-    });
-    await expect(runSpec(
-      rmdirTool,
-      { paths: ["full"] },
-      sb,
-    )).rejects.toMatchObject({ code: "access" });
+    await expectFault(rmdirTool, { paths: ["full"] }, sb, { op: "rmdir", path: "full", code: "EACCES" });
   });
 
-  it("reports a source pipe stage that starts without input bytes", async () : Promise<void> => {
-    const { sb }: { root: string; sb: Sandbox; } = await setup();
-    const result: RunSpecResult<unknown> = await runSpec(
-      pipeTool,
-      { stages: [{ tool: "tee", args: { content: "x" } }] },
-      sb,
-    );
-    expect(result.result.stdout.toString()).toBe("x");
-    const stages: { bytesIn: number }[] | undefined = result.result.metadata?.stages as { bytesIn: number }[] | undefined;
-    expect(stages?.[0]?.bytesIn).toBe(0);
-  });
-
-  it("defaults a pipe stage result without an exit code", async () : Promise<void> => {
-    const { sb }: { root: string; sb: Sandbox; } = await setup();
+  scenario("defaults a pipe stage result without an exit code", async ({ sb }: CaseContext) : Promise<void> => {
     const original: typeof teeTool.run = teeTool.run;
     teeTool.run = (async () : Promise<{ stdout: Buffer }> => ({ stdout: Buffer.from("") })) as unknown as typeof teeTool.run;
     try {
-      const result: RunSpecResult<unknown> = await runSpec(
-        pipeTool,
-        { stages: [{ tool: "tee", args: { content: "x" } }] },
-        sb,
-      );
+      const result: RunSpecResult<unknown> = await runSpec(pipeTool, { stages: [{ tool: "tee", args: { content: "x" } }] }, sb);
       const stages: { exitCode: number }[] | undefined = result.result.metadata?.stages as { exitCode: number }[] | undefined;
       expect(stages?.[0]?.exitCode).toBe(0);
     } finally {
       teeTool.run = original;
     }
   });
-
-  it("maps a failing parent removal after rmdir -p", async () : Promise<void> => {
-    const { root, sb }: { root: string; sb: Sandbox; } = await setup();
-    await fs.mkdir(
-      path.join(
-        root,
-        "outer",
-        "inner",
-      ),
-      { recursive: true },
-    );
-    addFault({
-      op: "rmdir",
-      path: "outer",
-      code: "EACCES",
-      skip: 1,
-    });
-    await expect(runSpec(
-      rmdirTool,
-      {
-        paths: ["outer/inner"],
-        parents: true,
-      },
-      sb,
-    )).rejects.toMatchObject({ code: "access" });
-  });
 });
 
 describe("s-z tool fault coverage", () : void => {
-  it("maps sed in-place read, chmod and rename failures", async () : Promise<void> => {
-    const { root, sb }: { root: string; sb: Sandbox; } = await setup();
+  scenario("maps sed in-place read, chmod and rename failures", async ({ root, sb }: CaseContext) : Promise<void> => {
     const file: string = path.join(root, "edit.txt");
     await fs.writeFile(file, "foo\n");
-
-    addFault({
-      op: "readFile",
-      path: "edit.txt",
-      code: "EACCES",
-    });
-    await expect(runSpec(
-      sedTool,
-      {
-        script: "s/foo/bar/",
-        paths: ["edit.txt"],
-        inPlace: true,
-      },
-      sb,
-    )).rejects.toMatchObject({ code: "access" });
-
-    addFault({
-      op: "chmod",
-      path: "opencode-sed-",
-      code: "EPERM",
-    });
-    const tolerated: RunSpecResult<unknown> = await runSpec(
-      sedTool,
-      {
-        script: "s/foo/bar/",
-        paths: ["edit.txt"],
-        inPlace: true,
-      },
-      sb,
-    );
+    await expectFault(sedTool, { script: "s/foo/bar/", paths: ["edit.txt"], inPlace: true }, sb, { op: "readFile", path: "edit.txt", code: "EACCES" });
+    const tolerated: RunSpecResult<unknown> = await runWithFault(sedTool, { script: "s/foo/bar/", paths: ["edit.txt"], inPlace: true }, sb, { op: "chmod", path: "opencode-sed-", code: "EPERM" });
     expect(tolerated.result.metadata?.files).toEqual(["edit.txt"]);
     expect(await fs.readFile(file, "utf8")).toBe("bar\n");
-
-    addFault({
-      op: "rename",
-      path: "opencode-sed-",
-      code: "EACCES",
-    });
-    await expect(runSpec(
-      sedTool,
-      {
-        script: "s/bar/baz/",
-        paths: ["edit.txt"],
-        inPlace: true,
-      },
-      sb,
-    )).rejects.toMatchObject({ code: "access" });
+    await expectFault(sedTool, { script: "s/bar/baz/", paths: ["edit.txt"], inPlace: true }, sb, { op: "rename", path: "opencode-sed-", code: "EACCES" });
   });
 
-  it("maps a sync open failure", async () : Promise<void> => {
-    const { root, sb }: { root: string; sb: Sandbox; } = await setup();
-    await fs.writeFile(path.join(root, "sync.txt"), "x");
-    addFault({
-      op: "open",
-      path: "sync.txt",
-      code: "EACCES",
-    });
-    await expect(runSpec(
-      syncTool,
-      { paths: ["sync.txt"] },
-      sb,
-    )).rejects.toMatchObject({ code: "access" });
+  scenario("maps touch lstat, create and utimes failures", async ({ root, sb }: CaseContext) : Promise<void> => {
+    await put(root, "touch.txt");
+    await expectFault(touchTool, { paths: ["touch.txt"] }, sb, { op: "lstat", path: "touch.txt", code: "EACCES", skip: 1 });
+    await expectFault(touchTool, { paths: ["added.txt"] }, sb, { op: "open", path: "added.txt", code: "EACCES" });
+    await expectFault(touchTool, { paths: ["touch.txt"] }, sb, { op: "utimes", path: "touch.txt", code: "EPERM" });
   });
 
-  it("maps touch lstat, create and utimes failures", async () : Promise<void> => {
-    const { root, sb }: { root: string; sb: Sandbox; } = await setup();
-    await fs.writeFile(path.join(root, "touch.txt"), "x");
-
-    addFault({
-      op: "lstat",
-      path: "touch.txt",
-      code: "EACCES",
-      skip: 1,
-    });
-    await expect(runSpec(
-      touchTool,
-      { paths: ["touch.txt"] },
-      sb,
-    )).rejects.toMatchObject({ code: "access" });
-
-    addFault({
-      op: "open",
-      path: "added.txt",
-      code: "EACCES",
-    });
-    await expect(runSpec(
-      touchTool,
-      { paths: ["added.txt"] },
-      sb,
-    )).rejects.toMatchObject({ code: "access" });
-
-    addFault({
-      op: "utimes",
-      path: "touch.txt",
-      code: "EPERM",
-    });
-    await expect(runSpec(
-      touchTool,
-      { paths: ["touch.txt"] },
-      sb,
-    )).rejects.toMatchObject({ code: "access" });
+  scenario("maps truncate lstat, create and truncate failures", async ({ root, sb }: CaseContext) : Promise<void> => {
+    await put(root, "cut.txt", "abcdef");
+    await expectFault(truncateTool, { paths: ["cut.txt"], size: "2" }, sb, { op: "lstat", path: "cut.txt", code: "EACCES", skip: 1 });
+    await expectFault(truncateTool, { paths: ["fresh.txt"], size: "0" }, sb, { op: "open", path: "fresh.txt", code: "EACCES" });
+    await expectFault(truncateTool, { paths: ["cut.txt"], size: "3" }, sb, { op: "truncate", path: "cut.txt", code: "EACCES" });
   });
 
-  it("maps truncate lstat, create and truncate failures", async () : Promise<void> => {
-    const { root, sb }: { root: string; sb: Sandbox; } = await setup();
-    await fs.writeFile(path.join(root, "cut.txt"), "abcdef");
-
-    addFault({
-      op: "lstat",
-      path: "cut.txt",
-      code: "EACCES",
-      skip: 1,
-    });
-    await expect(runSpec(
-      truncateTool,
-      {
-        paths: ["cut.txt"],
-        size: "2",
-      },
-      sb,
-    )).rejects.toMatchObject({ code: "access" });
-
-    addFault({
-      op: "open",
-      path: "fresh.txt",
-      code: "EACCES",
-    });
-    await expect(runSpec(
-      truncateTool,
-      {
-        paths: ["fresh.txt"],
-        size: "0",
-      },
-      sb,
-    )).rejects.toMatchObject({ code: "access" });
-
-    addFault({
-      op: "truncate",
-      path: "cut.txt",
-      code: "EACCES",
-    });
-    await expect(runSpec(
-      truncateTool,
-      {
-        paths: ["cut.txt"],
-        size: "3",
-      },
-      sb,
-    )).rejects.toMatchObject({ code: "access" });
-  });
-
-  it("maps trash directory, info and rename failures", async () : Promise<void> => {
-    const { root, sb }: { root: string; sb: Sandbox; } = await setup();
+  scenario("maps trash directory, info and rename failures", async ({ root, sb }: CaseContext) : Promise<void> => {
     const previousDataHome: string | undefined = (getRuntime() as FaultRuntime).env.XDG_DATA_HOME;
     (getRuntime() as FaultRuntime).env.XDG_DATA_HOME = path.join(root, "data");
     try {
-      await fs.writeFile(path.join(root, "a.txt"), "a");
-      addFault({
-        op: "mkdir",
-        path: "Trash/files",
-        code: "EACCES",
-      });
-      await expect(runSpec(
-        trashTool,
-        { paths: ["a.txt"] },
-        sb,
-      )).rejects.toMatchObject({ code: "access" });
-
-      addFault({
-        op: "writeFile",
-        path: ".trashinfo",
-        code: "EACCES",
-      });
-      await expect(runSpec(
-        trashTool,
-        { paths: ["a.txt"] },
-        sb,
-      )).rejects.toMatchObject({ code: "access" });
-
-      addFault({
-        op: "rename",
-        path: "a.txt",
-        code: "EXDEV",
-      });
-      addFault({
-        op: "unlink",
-        path: ".trashinfo",
-        code: "EACCES",
-      });
-      await expect(runSpec(
-        trashTool,
-        { paths: ["a.txt"] },
-        sb,
-      )).rejects.toMatchObject({ code: "cross-device" });
-
-      addFault({
-        op: "rename",
-        path: "a.txt",
-        code: "EACCES",
-      });
-      await expect(runSpec(
-        trashTool,
-        { paths: ["a.txt"] },
-        sb,
-      )).rejects.toMatchObject({ code: "access" });
+      await put(root, "a.txt", "a");
+      await expectFault(trashTool, { paths: ["a.txt"] }, sb, { op: "mkdir", path: "Trash/files", code: "EACCES" });
+      await expectFault(trashTool, { paths: ["a.txt"] }, sb, { op: "writeFile", path: ".trashinfo", code: "EACCES" });
+      addFault({ op: "rename", path: "a.txt", code: "EXDEV" });
+      await expectFault(trashTool, { paths: ["a.txt"] }, sb, { op: "unlink", path: ".trashinfo", code: "EACCES" }, "cross-device");
+      await expectFault(trashTool, { paths: ["a.txt"] }, sb, { op: "rename", path: "a.txt", code: "EACCES" });
     } finally {
       if (previousDataHome === undefined) delete (getRuntime() as FaultRuntime).env.XDG_DATA_HOME;
       else (getRuntime() as FaultRuntime).env.XDG_DATA_HOME = previousDataHome;
     }
   });
 
-  it("falls back to the root mount when mountinfo is unreadable", async () : Promise<void> => {
-    const { root, sb }: { root: string; sb: Sandbox; } = await setup();
-    await fs.writeFile(path.join(root, "mount.txt"), "x");
-    addFault({
-      op: "readFile",
-      path: "/proc/self/mountinfo",
-      code: "EACCES",
-    });
-    const result: RunSpecResult<unknown> = await runSpec(
-      statTool,
-      {
-        paths: ["mount.txt"],
-        format: "%m",
-      },
-      sb,
-    );
-    expect(result.result.stdout.toString()).toBe("/");
-  });
-
-  it("reads symlink targets and maps readlink failures", async () : Promise<void> => {
-    const { root, sb }: { root: string; sb: Sandbox; } = await setup();
-    await fs.writeFile(path.join(root, "a.txt"), "x");
+  scenario("reads symlink targets and maps readlink failures", async ({ root, sb }: CaseContext) : Promise<void> => {
+    await put(root, "a.txt");
     await fs.symlink("a.txt", path.join(root, "link"));
-
-    const linked: RunSpecResult<unknown> = await runSpec(
-      statTool,
-      { paths: ["link"] },
-      sb,
-    );
+    const linked: RunSpecResult<unknown> = await runSpec(statTool, { paths: ["link"] }, sb);
     expect(linked.result.stdout.toString()).toContain("'link' -> 'a.txt'");
-
-    const followed: RunSpecResult<unknown> = await runSpec(
-      statTool,
-      {
-        paths: ["link"],
-        follow: true,
-      },
-      sb,
-    );
+    const followed: RunSpecResult<unknown> = await runSpec(statTool, { paths: ["link"], follow: true }, sb);
     expect(followed.result.stdout.toString()).not.toContain("->");
-
-    const names: RunSpecResult<unknown> = await runSpec(
-      statTool,
-      {
-        paths: ["a.txt", "link"],
-        format: "%N",
-      },
-      sb,
-    );
+    const names: RunSpecResult<unknown> = await runSpec(statTool, { paths: ["a.txt", "link"], format: "%N" }, sb);
     expect(names.result.stdout.toString()).toContain("'link' -> 'a.txt'");
     expect(names.result.stdout.toString()).toContain("'a.txt'");
-
-    addFault({
-      op: "readlink",
-      path: "link",
-      code: "EACCES",
-    });
-    const unreadable: RunSpecResult<unknown> = await runSpec(
-      statTool,
-      { paths: ["link"] },
-      sb,
-    );
+    const unreadable: RunSpecResult<unknown> = await runWithFault(statTool, { paths: ["link"] }, sb, { op: "readlink", path: "link", code: "EACCES" });
     expect(unreadable.result.stdout.toString()).not.toContain("->");
   });
 
-  it("renders a missing birth time as a dash", async () : Promise<void> => {
-    const { root, sb }: { root: string; sb: Sandbox; } = await setup();
-    await fs.writeFile(path.join(root, "birth.txt"), "x");
+  scenario("renders a missing birth time as a dash", async ({ root, sb }: CaseContext) : Promise<void> => {
+    await put(root, "birth.txt");
     const fake: Record<string, unknown> = {
-      dev: 1,
-      ino: 2,
-      mode: 0o100644,
-      nlink: 1,
-      uid: 1,
-      gid: 1,
-      rdev: 0,
-      size: 1,
-      blksize: 4096,
-      blocks: 8,
-      atimeMs: 1,
-      mtimeMs: 1,
-      ctimeMs: 1,
-      birthtimeMs: 0,
-      atime: new Date(1),
-      mtime: new Date(1),
-      ctime: new Date(1),
-      birthtime: new Date(0),
-      isFile: () : boolean => true,
-      isDirectory: () : boolean => false,
-      isSymbolicLink: () : boolean => false,
-      isFIFO: () : boolean => false,
-      isSocket: () : boolean => false,
-      isCharacterDevice: () : boolean => false,
-      isBlockDevice: () : boolean => false,
+      ...{ dev: 1, ino: 2, mode: 0o100644, nlink: 1, uid: 1, gid: 1, rdev: 0, size: 1, blksize: 4096, blocks: 8, atimeMs: 1, mtimeMs: 1, ctimeMs: 1 },
+      birthtimeMs: 0, atime: new Date(1), mtime: new Date(1), ctime: new Date(1), birthtime: new Date(0),
+      isFile: () : boolean => true, isDirectory: () : boolean => false, isSymbolicLink: () : boolean => false,
+      isFIFO: () : boolean => false, isSocket: () : boolean => false,
+      isCharacterDevice: () : boolean => false, isBlockDevice: () : boolean => false,
     };
-    addFault({
-      op: "lstat",
-      path: "birth.txt",
-      value: fake,
-      skip: 1,
-    });
-    const formatted: RunSpecResult<unknown> = await runSpec(
-      statTool,
-      {
-        paths: ["birth.txt"],
-        format: "%w",
-      },
-      sb,
-    );
+    const formatted: RunSpecResult<unknown> = await runWithFault(statTool, { paths: ["birth.txt"], format: "%w" }, sb, { op: "lstat", path: "birth.txt", value: fake, skip: 1 });
     expect(formatted.result.stdout.toString()).toBe("-");
-    addFault({
-      op: "lstat",
-      path: "birth.txt",
-      value: fake,
-      skip: 1,
-    });
-    const plain: RunSpecResult<unknown> = await runSpec(
-      statTool,
-      { paths: ["birth.txt"] },
-      sb,
-    );
+    const plain: RunSpecResult<unknown> = await runWithFault(statTool, { paths: ["birth.txt"] }, sb, { op: "lstat", path: "birth.txt", value: fake, skip: 1 });
     expect(plain.result.stdout.toString()).toContain(" Birth: -");
   });
 
-  it("maps a statfs failure to an access error", async () : Promise<void> => {
-    const { root, sb }: { root: string; sb: Sandbox; } = await setup();
-    await fs.writeFile(path.join(root, "space.txt"), "x");
-    addFault({
-      op: "statfs",
-      path: "space.txt",
-      code: "EACCES",
-    });
-    await expect(runSpec(
-      statTool,
-      {
-        paths: ["space.txt"],
-        filesystem: true,
-      },
-      sb,
-    )).rejects.toMatchObject({ code: "access" });
+  scenario("maps tar archive read and gzip failures", async ({ root, sb }: CaseContext) : Promise<void> => {
+    await put(root, "broken.tar");
+    await expectFault(tarTool, { mode: "list", archive: "broken.tar" }, sb, { op: "readFile", path: "broken.tar", code: "EACCES" });
+    await put(root, "bad.tgz", "not gzip");
+    await expectFailure(tarTool, { mode: "list", archive: "bad.tgz" }, sb, "io");
   });
 
-  it("maps tar archive read and gzip failures", async () : Promise<void> => {
-    const { root, sb }: { root: string; sb: Sandbox; } = await setup();
-    await fs.writeFile(path.join(root, "broken.tar"), "x");
-    addFault({
-      op: "readFile",
-      path: "broken.tar",
-      code: "EACCES",
-    });
-    await expect(runSpec(
-      tarTool,
-      {
-        mode: "list",
-        archive: "broken.tar",
-      },
-      sb,
-    )).rejects.toMatchObject({ code: "access" });
-
-    await fs.writeFile(path.join(root, "bad.tgz"), "not gzip");
-    await expect(runSpec(
-      tarTool,
-      {
-        mode: "list",
-        archive: "bad.tgz",
-      },
-      sb,
-    )).rejects.toMatchObject({ code: "io" });
-  });
-
-  it("rejects unsafe tar and zip stream member names", async () : Promise<void> => {
-    const { sb }: { root: string; sb: Sandbox; } = await setup();
+  scenario("rejects unsafe tar and zip stream member names", async ({ sb }: CaseContext) : Promise<void> => {
     const unsafe: string[] = [
       "/absolute",
       "a\u0000b",
       "../up",
     ];
     for (const member of unsafe) {
-      await expect(runSpec(
-        tarTool,
-        {
-          mode: "create",
-          archive: "guard.tar",
-          input: "x",
-          member,
-        },
-        sb,
-      )).rejects.toMatchObject({ code: "archive" });
-      await expect(runSpec(
-        zipTool,
-        {
-          archive: "guard.zip",
-          input: "x",
-          member,
-        },
-        sb,
-      )).rejects.toMatchObject({ code: "archive" });
+      await expectFailure(tarTool, { mode: "create", archive: "guard.tar", input: "x", member }, sb, "archive");
+      await expectFailure(zipTool, { archive: "guard.zip", input: "x", member }, sb, "archive");
     }
-    await expect(runSpec(
-      zipTool,
-      {
-        archive: "guard.zip",
-        input: "x",
-        member: "",
-      },
-      sb,
-    )).rejects.toMatchObject({ code: "invalid" });
+    await expectFailure(zipTool, { archive: "guard.zip", input: "x", member: "" }, sb, "invalid");
   });
 
-  it("maps an unreadable zip archive", async () : Promise<void> => {
-    const { root, sb }: { root: string; sb: Sandbox; } = await setup();
-    await fs.writeFile(path.join(root, "broken.zip"), "x");
-    addFault({
-      op: "readFile",
-      path: "broken.zip",
-      code: "EACCES",
-    });
-    await expect(runSpec(
-      unzipTool,
-      {
-        archive: "broken.zip",
-        mode: "list",
-      },
-      sb,
-    )).rejects.toMatchObject({ code: "access" });
-  });
-
-  it("skips a zero-byte follow read and checks abort before delaying", async () : Promise<void> => {
-    const { root, sb }: { root: string; sb: Sandbox; } = await setup();
-    await fs.writeFile(path.join(root, "abort.log"), "seed\n");
+  scenario("skips a zero-byte follow read and checks abort before delaying", async ({ root, sb }: CaseContext) : Promise<void> => {
+    await put(root, "abort.log", "seed\n");
     const controller: AbortController = new AbortController();
     const aborting: { then: (resolve: (value: unknown) => void, reject: (reason?: unknown) => void) => void; } = {
       then: (_resolve: (value: unknown) => void, reject: (reason?: unknown) => void) : void => {
@@ -1887,25 +813,10 @@ describe("s-z tool fault coverage", () : void => {
         reject(errnoError("ENOENT"));
       },
     };
-    addFault({
-      op: "stat",
-      path: "abort.log",
-      value: aborting,
-    });
-    const aborted: RunSpecResult<unknown> = await runSpec(
-      tailTool,
-      {
-        paths: ["abort.log"],
-        follow: true,
-        timeoutMs: 5_000,
-        intervalMs: 50,
-      },
-      sb,
-      { signal: controller.signal },
-    );
+    addFault({ op: "stat", path: "abort.log", value: aborting });
+    const aborted: RunSpecResult<unknown> = await runSpec(tailTool, { paths: ["abort.log"], follow: true, timeoutMs: 5_000, intervalMs: 50 }, sb, { signal: controller.signal });
     expect(aborted.result.stdout.toString()).toBe("seed\n");
-
-    await fs.writeFile(path.join(root, "empty.log"), "");
+    await put(root, "empty.log", "");
     const emptyHandle: { read: () => Promise<{ bytesRead: number; buffer: Buffer }>; close: () => Promise<void>; } = {
       read: async () : Promise<{ bytesRead: number; buffer: Buffer; }> => ({
         bytesRead: 0,
@@ -1915,40 +826,9 @@ describe("s-z tool fault coverage", () : void => {
         return;
       },
     };
-    addFault({
-      op: "stat",
-      path: "empty.log",
-      value: { size: 4 },
-    });
-    addFault({
-      op: "open",
-      path: "empty.log",
-      value: emptyHandle,
-    });
-    const empty: RunSpecResult<unknown> = await runSpec(
-      tailTool,
-      {
-        paths: ["empty.log"],
-        follow: true,
-        timeoutMs: 100,
-        intervalMs: 50,
-      },
-      sb,
-    );
+    addFault({ op: "stat", path: "empty.log", value: { size: 4 } });
+    addFault({ op: "open", path: "empty.log", value: emptyHandle });
+    const empty: RunSpecResult<unknown> = await runSpec(tailTool, { paths: ["empty.log"], follow: true, timeoutMs: 100, intervalMs: 50 }, sb);
     expect(empty.result.stdout.toString()).toBe("");
-  });
-
-  it("maps a mountinfo read failure", async () : Promise<void> => {
-    const { sb }: { root: string; sb: Sandbox; } = await setup();
-    addFault({
-      op: "readFile",
-      path: "/proc/self/mountinfo",
-      code: "EIO",
-    });
-    await expect(runSpec(
-      findmntTool,
-      {},
-      sb,
-    )).rejects.toMatchObject({ code: "io" });
   });
 });
