@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { expect } from "vitest";
 import * as tar from "tar-stream";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
@@ -37,6 +37,9 @@ import { runtimeCleanups, runtimeEnv, runtimeRoots } from "../setup-runtime.js";
 /** Fixture entry: file content, a directory, or a symbolic link target. */
 type Fixture = string | Buffer | null | { readonly link: string };
 
+/** Fixture entries keyed by sandbox-relative path. */
+type Fixtures = Readonly<Record<string, Fixture>>;
+
 /** One expected failing call with its stable error code. */
 type ErrnoCase = readonly [AnySpec, unknown, string];
 
@@ -51,8 +54,18 @@ const TRASH_DATA: string = path.join(os.tmpdir(), `fs-plugin-trash-${process.pid
  *
  * @returns The fixture context.
  */
-async function setup(): Promise<CaseContext> {
-  return makeSandbox();
+const setup = async (): Promise<CaseContext> => makeSandbox();
+
+/**
+ * Creates a sandbox rooted on another filesystem for one case.
+ *
+ * @returns The fixture context.
+ */
+async function shmSetup(): Promise<CaseContext> {
+  const root: string = await fs.mkdtemp("/dev/shm/fs-plugin-test-");
+  runtimeRoots().push(root);
+  const sb: Sandbox = await Sandbox.create(root);
+  return { root, sb };
 }
 
 /**
@@ -62,7 +75,7 @@ async function setup(): Promise<CaseContext> {
  * @param entries - Relative paths mapped to fixture entries.
  * @returns Resolves once every entry exists.
  */
-async function seed(root: string, entries: Readonly<Record<string, Fixture>>): Promise<void> {
+async function seed(root: string, entries: Fixtures): Promise<void> {
   for (const [name, value] of Object.entries(entries)) {
     const target: string = path.join(root, name);
     await fs.mkdir(path.dirname(target), { recursive: true });
@@ -70,16 +83,6 @@ async function seed(root: string, entries: Readonly<Record<string, Fixture>>): P
     else if (typeof value === "string" || Buffer.isBuffer(value)) await fs.writeFile(target, value);
     else await fs.symlink(value.link, target);
   }
-}
-
-/**
- * Returns the text written to stdout by a run.
- *
- * @param run - Completed tool run.
- * @returns Decoded stdout.
- */
-function stdoutOf<I>(run: RunSpecResult<I>): string {
-  return run.result.stdout.toString();
 }
 
 /**
@@ -108,6 +111,14 @@ async function failAll(sb: Sandbox, cases: readonly ErrnoCase[]): Promise<void> 
 }
 
 /**
+ * Returns the text written to stdout by a run.
+ *
+ * @param run - Completed tool run.
+ * @returns Decoded stdout.
+ */
+const stdoutOf = <I>(run: RunSpecResult<I>): string => run.result.stdout.toString();
+
+/**
  * Builds a tar stream from header and body pairs.
  *
  * Each pair is one tar header plus its optional file body.
@@ -124,19 +135,23 @@ async function tarBytes(entries: readonly (readonly [tar.Headers, string?])[]): 
   return Buffer.concat(chunks);
 }
 
-defineToolCases("diff edge cases", setup, [
+/** Fixture tree shared by the diff edge cases. */
+const DIFF_FIXTURE: Readonly<Record<string, Fixture>> = {
+  "left/sub/a": "one\n",
+  "right/sub/a": "two\n",
+  "left/sub/mixed": null,
+  "right/sub/mixed": "not a dir",
+  case1: "ABC",
+  case2: "abc",
+  bin1: Buffer.from([0, 1]),
+  bin2: Buffer.from([0, 2]),
+  single: "x",
+};
+
+/** Diff table. */
+const DIFF_CASES: readonly ToolCase[] = [
   toolCase("covers directories, ignores, binary and brief modes", diffTool, { left: "left", right: "right", recursive: true }, {
-    before: ({ root }) => seed(root, {
-      "left/sub/a": "one\n",
-      "right/sub/a": "two\n",
-      "left/sub/mixed": null,
-      "right/sub/mixed": "not a dir",
-      case1: "ABC",
-      case2: "abc",
-      bin1: Buffer.from([0, 1]),
-      bin2: Buffer.from([0, 2]),
-      single: "x",
-    }),
+    before: ({ root }) => seed(root, DIFF_FIXTURE),
     check: async (result, { sb }) => {
       expect(stdoutOf(result)).toContain("left/sub/a");
       expect(stdoutOf(result)).toContain("directory");
@@ -151,13 +166,10 @@ defineToolCases("diff edge cases", setup, [
     before: ({ root }) => seed(root, { "a/skip.log": "a", "b/skip.log": "b" }),
     stdoutEquals: "",
   }),
-]);
+];
 
-defineToolCases("mv and trash cross-device paths", async () : Promise<CaseContext> => {
-  const root: string = await fs.mkdtemp("/dev/shm/fs-plugin-test-");
-  runtimeRoots().push(root);
-  return { root, sb: await Sandbox.create(root) };
-}, [
+/** Cross-device table. */
+const MOVED_CASES = [
   toolCase("falls back to copy-and-remove across filesystems", mvTool, { sources: ["a"], destination: MOVED }, {
     before: async ({ root }) => {
       runtimeRoots().push(MOVED);
@@ -179,9 +191,10 @@ defineToolCases("mv and trash cross-device paths", async () : Promise<CaseContex
     },
     error: "cross-device",
   }),
-]);
+] satisfies readonly ToolCase[];
 
-defineToolCases("archive edge cases", setup, [
+/** Archive table. */
+const ARCHIVE_CASES: ToolCase[] = [
   toolCase("covers tar verbose, exclude, strip and symlinks", tarTool, { mode: "list", archive: "a.tar" }, {
     before: async ({ root, sb }) => {
       await seed(root, { "dir/sub/a": "a", "dir/sub/skip.log": "x", "dir/link": { link: "sub/a" } });
@@ -219,27 +232,27 @@ defineToolCases("archive edge cases", setup, [
     },
     stdoutContains: "dir/link",
   }),
-]);
+];
 
-describe("misc edge cases", () : void => {
-  it("covers mv, ln, readlink, pipe, sed and uniq errors", async () : Promise<void> => {
-    const { root, sb }: CaseContext = await setup();
-    await seed(root, { a: "a", broken: { link: "missing" } });
-    await failAll(sb, [
-      [lnTool, { sources: ["a"], destination: "a" }, "exists"],
-      [uniqTool, { repeated: true }, "invalid"],
-    ]);
-    await failAll(sb, [
-      [lnTool, { sources: ["missing"], destination: "x" }, "not-found"],
-      [readlinkTool, { paths: ["broken"], mode: "existing" }, "not-found"],
-    ]);
-    await fails(pipeTool, { stages: [{ tool: "hash" }] }, sb, "invalid");
-    await expect(runSpec(sedTool, { script: "s/a/b" }, sb)).rejects.toBeTruthy();
-  });
-});
-
+/** Misc table. */
 const MISC_CASES: readonly ToolCase[] = [
-  toolCase("covers cut, tr, gzip and du branches", findTool, { paths: ["a"], type: "f" }, {
+  toolCase("covers mv, ln, readlink, pipe, sed and uniq errors", pipeTool, { stages: [{ tool: "hash" }] }, {
+    error: "invalid",
+    before: async ({ root, sb }) => {
+      await seed(root, { a: "a", broken: { link: "missing" } });
+      await failAll(sb, [
+        [lnTool, { sources: ["a"], destination: "a" }, "exists"],
+        [uniqTool, { repeated: true }, "invalid"],
+      ]);
+      await failAll(sb, [
+        [lnTool, { sources: ["missing"], destination: "x" }, "not-found"],
+        [readlinkTool, { paths: ["broken"], mode: "existing" }, "not-found"],
+      ]);
+      await expect(runSpec(sedTool, { script: "s/a/b" }, sb)).rejects.toBeTruthy();
+    },
+  }),
+  toolCase("covers cut, tr, gzip and du branches", findTool, { type: "f", paths: ["a"] }, {
+    stdoutContains: "a",
     before: async ({ root, sb }) => {
       await seed(root, { a: "a" });
       await fails(cutTool, { fields: "" }, sb, "invalid", { stdin: bufferStream("x") });
@@ -247,27 +260,29 @@ const MISC_CASES: readonly ToolCase[] = [
       await runSpec(gzipTool, { paths: ["a"], stdout: true, force: true }, sb);
       expect(stdoutOf(await runSpec(duTool, { paths: ["a"], total: true, all: true }, sb))).toContain("total");
     },
-    stdoutContains: "a",
   }),
   toolCase("covers touch timestamp variants and stat unknown tokens", statTool, { paths: ["a"], format: "%q" }, {
     stdoutContains: "%q",
     before: async ({ root, sb }) => {
+      const file: string = path.join(root, "a");
       await seed(root, { a: "a" });
       await runSpec(touchTool, { paths: ["a"], timestamp: "0102030405" }, sb);
       await runSpec(touchTool, { paths: ["a"], timestamp: "200102030405.06" }, sb);
       await runSpec(touchTool, { paths: ["a"], timestamp: "6901010000" }, sb);
-      expect((await fs.stat(path.join(root, "a"))).mtime.getFullYear()).toBe(1969);
+      expect((await fs.stat(file)).mtime.getFullYear()).toBe(1969);
       await runSpec(touchTool, { paths: ["a"], timestamp: "6801010000" }, sb);
-      expect((await fs.stat(path.join(root, "a"))).mtime.getFullYear()).toBe(2068);
+      expect((await fs.stat(file)).mtime.getFullYear()).toBe(2068);
       await runSpec(touchTool, { paths: ["a"], timestamp: "01020304" }, sb);
-      expect((await fs.stat(path.join(root, "a"))).mtime.getFullYear()).toBe(new Date().getFullYear());
+      expect((await fs.stat(file)).mtime.getFullYear()).toBe(new Date().getFullYear());
     },
   }),
 ];
 
-defineToolCases("misc edge cases", setup, MISC_CASES);
+/** Long cpio payload size. */
+const CPIO_LONG_SIZE: number = 5000;
 
-defineToolCases("tool errno coverage", setup, [
+/** Errno table. */
+const ERRNO_CASES: readonly ToolCase[] = [
   toolCase("maps archive read, member and extraction failures", arTool, { mode: "create", archive: "nested.ar", paths: ["a\\b"] }, {
     before: async ({ root, sb }) => {
       await seed(root, { dir: null, a: "x", "a\\b": "payload" });
@@ -281,7 +296,7 @@ defineToolCases("tool errno coverage", setup, [
       await fs.chmod(path.join(root, "secret"), 0o000);
       await fails(arTool, { mode: "create", archive: "secret.ar", paths: ["secret"] }, sb, "access");
       await fs.chmod(path.join(root, "secret"), 0o600);
-      const entries: readonly CpioEntry[] = [{ name: "link", mode: 0o120777, uid: 0, gid: 0, mtime: 0, data: Buffer.from("a".repeat(5000)) }];
+      const entries: readonly CpioEntry[] = [{ name: "link", mode: 0o120777, uid: 0, gid: 0, mtime: 0, data: Buffer.from("a".repeat(CPIO_LONG_SIZE)) }];
       await fs.writeFile(path.join(root, "long.cpio"), encodeCpio(entries));
       await runSpec(cpioTool, { mode: "create", archive: "nested.cpio", paths: ["a\\b"] }, sb);
       await failAll(sb, [
@@ -348,7 +363,8 @@ defineToolCases("tool errno coverage", setup, [
       expect((await runSpec(findTool, { paths: ["."], type: "p" }, sb)).result.metadata?.found).toBe(1);
       const socket: string = path.join(root, "sock");
       const server: net.Server = net.createServer();
-      await new Promise<void>((resolve: () => void) : net.Server => server.listen(socket, resolve));
+      const listening: Promise<void> = new Promise<void>((resolve: () => void) : net.Server => server.listen(socket, resolve));
+      await listening;
       try {
         expect((await runSpec(findTool, { paths: ["."], type: "s" }, sb)).result.metadata?.found).toBe(1);
       } finally {
@@ -361,4 +377,14 @@ defineToolCases("tool errno coverage", setup, [
     error: "access",
     before: ({ root }) => seed(root, { owned: "x" }),
   }),
-]);
+];
+
+/** Every table with the fixture factory it needs. */
+const TABLES: readonly (readonly [string, () => Promise<CaseContext>, readonly ToolCase[]])[] = [
+  ["diff edge cases", setup, DIFF_CASES],
+  ["mv and trash cross-device paths", shmSetup, MOVED_CASES],
+  ["archive edge cases", setup, [...ARCHIVE_CASES]],
+  ["misc edge cases", setup, MISC_CASES],
+  ["tool errno coverage", setup, ERRNO_CASES],
+];
+for (const [title, factory, rows] of TABLES) defineToolCases(title, factory, rows);
