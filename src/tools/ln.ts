@@ -6,70 +6,56 @@ import { sourcesFrom } from "../core/aliases.js";
 import { FsError, fromErrno, isMissing } from "../core/errors.js";
 import { textResult, type ToolSpec } from "../core/types.js";
 import type { RunContext, ToolResult } from "../core/types.js";
+import type { PermissionEntry } from "../core/permissions.js";
 import type { ResolvedTarget } from "../core/sandbox.js";
-
-const Schema: TObject<{ sources: TOptional<TArray<TString>>; source: TOptional<TString>; destination: TString; symbolic: TOptional<TBoolean>; force: TOptional<TBoolean>; noDereference: TOptional<TBoolean>; relative: TOptional<TBoolean>; verbose: TOptional<TBoolean>; }> = Type.Object(
-  {
-    sources: Type.Optional(Type.Array(Type.String({ minLength: 1 }), { minItems: 1 })),
-    source: Type.Optional(Type.String({ minLength: 1, description: "Alias for a single element of `sources`." })),
-    destination: Type.String({ minLength: 1, description: "Link path, or an existing directory for multiple sources." }),
-    symbolic: Type.Optional(Type.Boolean({ description: "Create symbolic links (`-s`)." })),
-    force: Type.Optional(Type.Boolean({ description: "Replace existing destinations (`-f`)." })),
-    noDereference: Type.Optional(Type.Boolean({ description: "Hard-link a symlink itself (`-P`)." })),
-    relative: Type.Optional(Type.Boolean({ description: "Create relative symbolic links (`-r`)." })),
-    verbose: Type.Optional(Type.Boolean({ description: "Report created links (`-v`)." })),
-  },
-  { additionalProperties: false },
-);
+import { closedObject, mutationTool } from "./cp.js";
+import {
+  optionalFlags,
+  pathList,
+  permissionEntry,
+  reportText,
+} from "./rm.js";
 
 type Input = Static<typeof Schema>;
 
-interface LinkOptions {
-  symbolic?: boolean;
-  relative?: boolean;
-  force?: boolean;
-  noDereference?: boolean;
-}
+const Schema: TObject<{ sources: TOptional<TArray<TString>>; source: TOptional<TString>; destination: TString; symbolic: TOptional<TBoolean>; force: TOptional<TBoolean>; noDereference: TOptional<TBoolean>; relative: TOptional<TBoolean>; verbose: TOptional<TBoolean>; }> = closedObject({
+  sources: Type.Optional(pathList()),
+  source: Type.Optional(Type.String({ minLength: 1, description: "Alias for a single element of `sources`." })),
+  destination: Type.String({ minLength: 1, description: "Link path, or an existing directory for multiple sources." }),
+  ...optionalFlags({ symbolic: "Create symbolic links (`-s`).", force: "Replace existing destinations (`-f`).", noDereference: "Hard-link a symlink itself (`-P`).", relative: "Create relative symbolic links (`-r`).", verbose: "Report created links (`-v`)." }),
+});
+
+type LinkOptions = Pick<Input, "symbolic" | "relative" | "force" | "noDereference">;
 
 interface LinkSource {
   text: string;
-  entries: { target: ResolvedTarget; boundary: string; }[];
+  entries: PermissionEntry[];
 }
 
-export const lnTool: ToolSpec<Input> = {
-  name: "ln",
-  description:
-    "Create hard or symbolic links with Linux `ln` semantics (`-s`, `-f`, `-P`, `-r`, `-v`). " +
-    "Symbolic targets may be dangling; hard-link sources must exist.",
-  schema: Schema,
-  pipeable: false,
-  mutates: true,
-  async run(ctx: RunContext, input: { force?: boolean; noDereference?: boolean; verbose?: boolean; sources?: string[]; source?: string; symbolic?: boolean; relative?: boolean; destination: string; }): Promise<ToolResult> {
-    const sourcePaths: string[] = sourcesFrom(input);
-    if (sourcePaths.length === 0) throw new FsError("ln needs sources: [...]", "invalid");
-    const destTarget: ResolvedTarget = await ctx.sandbox.resolveForCreate(input.destination);
-    const destIsDirectory: boolean = await isDirectory(destTarget.full);
-    if (sourcePaths.length > 1 && !destIsDirectory) {
-      throw new FsError("Multiple sources require an existing directory destination.", "not-directory");
-    }
-    const joinInto: boolean = destIsDirectory || sourcePaths.length > 1;
-    const created: string[] = [];
-    for (const requested of sourcePaths) {
-      created.push(await createLink(
-        ctx,
-        requested,
-        destTarget.full,
-        joinInto,
-        input,
-      ));
-    }
+export const lnTool: ToolSpec<Input> = mutationTool("ln", "Create hard or symbolic links with Linux `ln` semantics (`-s`, `-f`, `-P`, `-r`, `-v`). " + "Symbolic targets may be dangling; hard-link sources must exist.", Schema, async (ctx: RunContext, input: Input): Promise<ToolResult> => {
+  const sourcePaths: string[] = sourcesFrom(input);
+  if (sourcePaths.length === 0) throw new FsError("ln needs sources: [...]", "invalid");
+  const destTarget: ResolvedTarget = await ctx.sandbox.resolveForCreate(input.destination);
+  const destIsDirectory: boolean = await isDirectory(destTarget.full);
+  if (sourcePaths.length > 1 && !destIsDirectory) {
+    throw new FsError("Multiple sources require an existing directory destination.", "not-directory");
+  }
+  const joinInto: boolean = destIsDirectory || sourcePaths.length > 1;
+  const created: string[] = [];
+  for (const requested of sourcePaths) {
+    created.push(await createLink(
+      ctx,
+      requested,
+      destTarget.full,
+      joinInto,
+      input,
+    ));
+  }
 
-    return textResult(
-      input.verbose === true ? created.map((item: string): string => `'${item}' created`).join("\n") : "",
-      { created },
-    );
-  },
-};
+  return textResult(reportText(created.map((item: string): string => `'${item}' created`), input.verbose), {
+    created,
+  });
+});
 
 /**
  * Check whether the destination is an existing directory.
@@ -107,7 +93,9 @@ async function createLink(
     ? path.join(destFull, path.basename(path.resolve(requested)))
     : destFull;
   const linkTarget: ResolvedTarget = await ctx.sandbox.resolveForCreate(link);
-  const entries: { target: ResolvedTarget; boundary: string; }[] = [{ target: linkTarget, boundary: path.dirname(linkTarget.full) }];
+  const entries: PermissionEntry[] = [
+    permissionEntry(ctx, linkTarget, path.dirname(linkTarget.full)),
+  ];
   const source: LinkSource = input.symbolic === true
     ? symbolicSource(
       ctx,
@@ -118,7 +106,7 @@ async function createLink(
     : await hardLinkSource(
       ctx,
       requested,
-      input.noDereference === true,
+      input,
     );
   entries.push(...source.entries);
   await ctx.permission.assert(entries);
@@ -158,20 +146,20 @@ function symbolicSource(
  *
  * @param ctx - Run context.
  * @param requested - Requested source path.
- * @param noDereference - Whether a symlink is linked itself.
+ * @param input - Tool input.
  * @returns Source path and permission entry.
  */
 async function hardLinkSource(
   ctx: RunContext,
   requested: string,
-  noDereference: boolean,
+  input: LinkOptions,
 ): Promise<LinkSource> {
-  const source: ResolvedTarget = noDereference
+  const source: ResolvedTarget = input.noDereference === true
     ? await ctx.sandbox.resolveExisting(requested)
     : await ctx.sandbox.resolveFollow(requested);
   return {
     text: source.full,
-    entries: [{ target: source, boundary: path.dirname(source.full) }],
+    entries: [permissionEntry(ctx, source, path.dirname(source.full))],
   };
 }
 
