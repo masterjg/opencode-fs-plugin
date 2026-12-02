@@ -12,21 +12,21 @@ export interface GatedRun {
 }
 
 /**
- * Runs a tool spec with a recording permission gate.
+ * Runs a spec with a recording gate.
  *
- * @param spec - Tool under test.
- * @param raw - Raw tool input.
- * @param sandbox - Target sandbox.
- * @param deny - Optional predicate that rejects matching requests.
+ * @param spec - Tool spec.
+ * @param raw - Raw input.
+ * @param sandbox - Sandbox.
+ * @param deny - Deny predicate.
  * @param options - Runtime options.
- * @returns The run result or error, plus every permission request.
+ * @returns The gated run.
  */
 export async function runGated<I>(
   spec: ToolSpec<I>,
-  raw: unknown,
+  raw: I | unknown,
   sandbox: Sandbox,
   deny?: (request: PermissionAssertInput) => boolean,
-  options: { signal?: AbortSignal } = {},
+  options: Readonly<{ signal?: AbortSignal }> = {},
 ): Promise<GatedRun> {
   const { input, requests, gateFor }: { input: I; requests: PermissionAssertInput[]; gateFor: (action: string) => PermissionGate } = prepareRun(spec, raw, sandbox, deny);
   try {

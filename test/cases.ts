@@ -3,6 +3,7 @@ import * as fs from "node:fs/promises";
 import * as path from "node:path";
 import type { Sandbox } from "../src/core/sandbox.js";
 import type { ToolSpec, ToolResult } from "../src/core/types.js";
+import { pathExists } from "../src/core/fsutil.js";
 import { runSpec, type RunSpecOptions, type RunSpecResult } from "./helpers.js";
 
 /** Any tool spec, erased so one case table can mix tools. */
@@ -165,19 +166,4 @@ function stdinOf(text: string): AsyncIterable<Buffer> {
   return (async function* () : AsyncGenerator<Buffer> {
     yield Buffer.from(text);
   })();
-}
-
-/**
- * Reports whether a path exists without following symlinks.
- *
- * @param target - Path to test.
- * @returns Whether the path exists.
- */
-async function pathExists(target: string): Promise<boolean> {
-  try {
-    await fs.lstat(target);
-    return true;
-  } catch {
-    return false;
-  }
 }

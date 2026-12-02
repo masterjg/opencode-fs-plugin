@@ -303,17 +303,19 @@ function denied(options: RunSpecOptions, action: string, resources: readonly str
   return resources.some((resource: string) : boolean => !allowed.includes(resource));
 }
 
+export interface FakeTool {
+  name: string;
+  description: string;
+  input: TSchema;
+  options?: { namespace?: string; permission?: string };
+  execute: (input: unknown, context: FakeToolContext) => Promise<unknown>;
+}
+
 export interface FakeEditor {
   namespaceValue?: { name: string; description: string };
   namespace: (namespace: { name: string; description: string }) => void;
-  add: (tool: FakeEditor["tools"][number]) => void;
-  tools: {
-    name: string;
-    description: string;
-    input: TSchema;
-    options?: { namespace?: string; permission?: string };
-    execute: (input: unknown, context: FakeToolContext) => Promise<unknown>;
-  }[];
+  add: (tool: FakeTool) => void;
+  tools: FakeTool[];
 }
 
 export interface FakeToolContext {
@@ -366,7 +368,7 @@ export function makePluginHarness(root: string, options: Record<string, unknown>
     namespace: (namespace: { name: string; description: string; }) : void => {
       editor.namespaceValue = namespace;
     },
-    add: (tool: { name: string; description: string; input: TSchema; options?: { namespace?: string; permission?: string; }; execute: (input: unknown, context: FakeToolContext) => Promise<unknown>; }) : void => {
+    add: (tool: FakeTool) : void => {
       editor.tools.push(tool);
     },
   };
