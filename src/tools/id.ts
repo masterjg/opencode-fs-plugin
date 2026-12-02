@@ -1,71 +1,38 @@
-import { Type, type Static } from "@sinclair/typebox";
-import type { TLiteral, TObject, TOptional, TUnion } from "@sinclair/typebox";
-import { fs } from "../core/runtime.js";
+import { Type } from "@sinclair/typebox";
+import type { Static, TLiteral, TObject, TOptional, TUnion } from "@sinclair/typebox";
 import * as os from "node:os";
 import { lookupGroup, lookupUser } from "../core/fsutil.js";
+import { fs } from "../core/runtime.js";
 import { textResult, type ToolSpec } from "../core/types.js";
 import type { RunContext, ToolResult } from "../core/types.js";
-
-const Schema: TObject<{ only: TOptional<TUnion<[
-  TLiteral<"user">,
-  TLiteral<"group">,
-  TLiteral<"groups">,
-]>>; }> = Type.Object(
-  {
-    only: Type.Optional(
-      Type.Union([
-        Type.Literal("user"),
-        Type.Literal("group"),
-        Type.Literal("groups"),
-      ], {
-        description: "Print only uid, gid, or group list (`-u`, `-g`, `-G`).",
-      }),
-    ),
-  },
-  { additionalProperties: false },
-);
+import { closedObject, readTool } from "./cp.js";
+import { literalOf } from "./df.js";
 
 type Input = Static<typeof Schema>;
 
-export const idTool: ToolSpec<Input> = {
-  name: "id",
-  description: "Print the current uid, gid, and group memberships with names (`-u`, `-g`, `-G`).",
-  schema: Schema,
-  pipeable: false,
-  mutates: false,
-  async run(ctx: RunContext, input: { only?: "user" | "group" | "groups"; }): Promise<ToolResult> {
-    await ctx.permission.assertTrusted(["*"]);
-    const uid: number = process.getuid?.() ?? os.userInfo().uid;
-    const gid: number = process.getgid?.() ?? os.userInfo().gid;
-    const user: string = await lookupUser(uid);
-    const groups: { gid: number; name: string; }[] = await groupsFor(user, gid);
+const Schema: TObject<{ only: TOptional<TUnion<[TLiteral<"user">, TLiteral<"group">, TLiteral<"groups">]>> }> = closedObject({ only: Type.Optional(Type.Union([literalOf("user"), literalOf("group"), literalOf("groups")], { description: "Print only uid, gid, or group list (`-u`, `-g`, `-G`)." })) });
+export const idTool: ToolSpec<Input> = readTool<Input>("id", "Print the current uid, gid, and group memberships with names (`-u`, `-g`, `-G`).", Schema, async (ctx: RunContext, input: Input): Promise<ToolResult> => {
+  await ctx.permission.assertTrusted(["*"]);
+  const uid: number = process.getuid?.() ?? os.userInfo().uid;
+  const gid: number = process.getgid?.() ?? os.userInfo().gid;
+  const user: string = await lookupUser(uid);
+  const groups: { gid: number; name: string; }[] = await groupsFor(user, gid);
+  if (input.only !== undefined) return onlyResult(input.only, uid, gid, groups);
+  return await fullResult({
+    uid,
+    gid,
+    user,
+    groups,
+  });
+});
 
-    if (input.only !== undefined) {
-      return onlyResult(
-        input.only,
-        uid,
-        gid,
-        groups,
-      );
-    }
-    return await fullResult({
-      uid,
-      gid,
-      user,
-      groups,
-    });
-  },
-};
+/** Identity class selected by the `only` switch. */
+type IdClass = "user" | "group" | "groups";
 
-interface IdState {
-  uid: number;
-  gid: number;
-  user: string;
-  groups: { gid: number; name: string }[];
-}
+interface IdState { uid: number; gid: number; user: string; groups: { gid: number; name: string }[]; }
 
 /**
- * Print only the requested id class.
+ * Prints only the requested id class.
  *
  * @param only - Requested class.
  * @param uid - User id.
@@ -73,58 +40,45 @@ interface IdState {
  * @param groups - Group memberships.
  * @returns Command result.
  */
-function onlyResult(
-  only: "user" | "group" | "groups",
-  uid: number,
-  gid: number,
-  groups: { gid: number; name: string }[],
-): ToolResult {
+const onlyResult = (only: IdClass, uid: number, gid: number, groups: { gid: number; name: string; }[]): ToolResult => {
   if (only === "user") return textResult(`${String(uid)}\n`, { uid });
   if (only === "group") return textResult(`${String(gid)}\n`, { gid });
   return textResult(`${groups.map((entry: { gid: number; name: string; }): number => entry.gid).join(" ")}\n`, { groups });
-}
+};
 
 /**
- * Print the full uid, gid and group line.
+ * Prints the full uid, gid and group line.
  *
  * @param state - Resolved identity.
  * @returns Command result.
  */
-async function fullResult(state: IdState): Promise<ToolResult> {
+const fullResult = async (state: IdState): Promise<ToolResult> => {
   const group: string = await lookupGroup(state.gid);
   const members: string = state.groups.map((entry: { gid: number; name: string; }): string => `${String(entry.gid)}(${entry.name})`).join(",");
   return textResult(
     `uid=${String(state.uid)}(${state.user}) gid=${String(state.gid)}(${group}) groups=${members}\n`,
-    {
-      uid: state.uid,
-      gid: state.gid,
-      groups: state.groups,
-    },
+    { uid: state.uid, gid: state.gid, groups: state.groups },
   );
-}
+};
 
 /**
- * @param user -
- * @param primary -
- * @returns
+ * Collects the group memberships of one user.
+ *
+ * @param user - User name.
+ * @param primary - Primary group id.
+ * @returns Group ids and names sorted by id.
  */
-async function groupsFor(
-  user: string,
-  primary: number,
-): Promise<{ gid: number; name: string }[]> {
+const groupsFor = async (user: string, primary: number): Promise<{ gid: number; name: string }[]> => {
   const entries: Map<number, string> = new Map<number, string>();
-  const text: string = await fs.readFile("/etc/group", "utf8").catch(() : string => "");
-  const lines: string[] = text.split("\n");
-  for (const line of lines) {
-    const fields: string[] = line.split(":");
+  const text: string = await fs.readFile("/etc/group", "utf8").catch((): string => "");
+  const rows: string[][] = text.split("\n").map((line: string): string[] => line.split(":"));
+  for (const fields of rows) {
     if (fields.length < 4) continue;
     const gid: number = Number(fields[2]);
-    if (gid === primary || String(fields[3]).split(",").includes(user)) {
-      entries.set(gid, String(fields[0]));
-    }
+    if (gid === primary || String(fields[3]).split(",").includes(user)) entries.set(gid, String(fields[0]));
   }
   if (!entries.has(primary)) entries.set(primary, await lookupGroup(primary));
   return [...entries.entries()]
-    .sort((a: [number, string], b: [number, string]) : number => a[0] - b[0])
-    .map(([gid, name]: [number, string]) : { gid: number; name: string; } => ({ gid, name }));
-}
+    .sort((a: [number, string], b: [number, string]): number => a[0] - b[0])
+    .map(([gid, name]: [number, string]): { gid: number; name: string; } => ({ gid, name }));
+};

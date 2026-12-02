@@ -1,82 +1,34 @@
-import { Type, type Static } from "@sinclair/typebox";
-import type { TBoolean, TObject, TOptional } from "@sinclair/typebox";
+import type { Static, TBoolean, TObject, TOptional } from "@sinclair/typebox";
 import * as os from "node:os";
 import { textResult, type ToolSpec } from "../core/types.js";
 import type { RunContext, ToolResult } from "../core/types.js";
-
-const Schema: TObject<{ kernel: TOptional<TBoolean>; nodename: TOptional<TBoolean>; release: TOptional<TBoolean>; version: TOptional<TBoolean>; machine: TOptional<TBoolean>; }> = Type.Object(
-  {
-    kernel: Type.Optional(Type.Boolean({ description: "Print the kernel name (`-s`)." })),
-    nodename: Type.Optional(Type.Boolean({ description: "Print the hostname (`-n`)." })),
-    release: Type.Optional(Type.Boolean({ description: "Print the kernel release (`-r`)." })),
-    version: Type.Optional(Type.Boolean({ description: "Print the kernel version (`-v`)." })),
-    machine: Type.Optional(Type.Boolean({ description: "Print the machine hardware name (`-m`)." })),
-  },
-  { additionalProperties: false },
-);
+import { closedObject, flagField, readTool } from "./cp.js";
 
 type Input = Static<typeof Schema>;
 
-export const unameTool: ToolSpec<Input> = {
-  name: "uname",
-  description: "Print system information (`-s`, `-n`, `-r`, `-v`, `-m`); default is all fields.",
-  schema: Schema,
-  pipeable: false,
-  mutates: false,
-  async run(ctx: RunContext, input: { version?: boolean; kernel?: boolean; nodename?: boolean; release?: boolean; machine?: boolean; }) : Promise<ToolResult> {
-    await ctx.permission.assertTrusted(["*"]);
-    const selected: (boolean | undefined)[] = [
-      input.kernel,
-      input.nodename,
-      input.release,
-      input.version,
-      input.machine,
-    ];
-    const all: boolean = selected.every((value: boolean | undefined) : boolean => value !== true);
-    return textResult(`${values(input, all).join(" ")}\n`, {});
-  },
-};
+const Schema: TObject<{ kernel: TOptional<TBoolean>; nodename: TOptional<TBoolean>; release: TOptional<TBoolean>; version: TOptional<TBoolean>; machine: TOptional<TBoolean>; }> = closedObject({ kernel: flagField("Print the kernel name (`-s`)."), nodename: flagField("Print the hostname (`-n`)."), release: flagField("Print the kernel release (`-r`)."), version: flagField("Print the kernel version (`-v`)."), machine: flagField("Print the machine hardware name (`-m`).") });
+export const unameTool: ToolSpec<Input> = readTool<Input>("uname", "Print system information (`-s`, `-n`, `-r`, `-v`, `-m`); default is all fields.", Schema, async (ctx: RunContext, input: Input): Promise<ToolResult> => {
+  await ctx.permission.assertTrusted(["*"]);
+  const all: boolean = COLUMNS.every((column: UnameColumn): boolean => input[column.flag] !== true);
+  return textResult(`${values(input, all).join(" ")}\n`, {});
+});
+
+interface UnameColumn { flag: keyof Input; read: () => string; }
+
+/** Columns in `uname` output order. */
+const COLUMNS: readonly UnameColumn[] = [
+  { flag: "kernel", read: os.type }, { flag: "nodename", read: os.hostname },
+  { flag: "release", read: os.release }, { flag: "version", read: os.version },
+  { flag: "machine", read: os.machine },
+];
 
 /**
- * @param input -
- * @param all -
- * @returns
+ * Reads the enabled columns.
+ *
+ * @param input - Validated tool input.
+ * @param all - Whether every column is enabled.
+ * @returns Enabled column values in output order.
  */
-function values(input: Input, all: boolean): string[] {
-  const output: string[] = [];
-  appendValue(
-    output,
-    all || input.kernel === true,
-    os.type,
-  );
-  appendValue(
-    output,
-    all || input.nodename === true,
-    os.hostname,
-  );
-  appendValue(
-    output,
-    all || input.release === true,
-    os.release,
-  );
-  appendValue(
-    output,
-    all || input.version === true,
-    os.version,
-  );
-  appendValue(
-    output,
-    all || input.machine === true,
-    os.machine,
-  );
-  return output;
-}
-
-/**
- * @param output -
- * @param enabled -
- * @param read -
- */
-function appendValue(output: string[], enabled: boolean, read: () => string): void {
-  if (enabled) output.push(read());
-}
+const values = (input: Input, all: boolean): string[] => COLUMNS
+  .filter((column: UnameColumn): boolean => all || input[column.flag] === true)
+  .map((column: UnameColumn): string => column.read());
