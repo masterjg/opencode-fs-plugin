@@ -6,7 +6,7 @@ import ts from "typescript";
 
 const repoRoot = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const sourceRoots = ["src", "test"].map((name) => path.join(repoRoot, name));
-const sourceFiles = [path.join(repoRoot, "vitest.config.ts")];
+const sourceFiles = [path.join(repoRoot, "vitest.config.ts"), path.join(repoRoot, "knip.config.ts")];
 const configPath = path.join(repoRoot, "scripts", "standards.config.json");
 const reportOnly = process.argv.includes("--report");
 const ioLimit = Math.max(1, os.availableParallelism());

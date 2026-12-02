@@ -25,7 +25,8 @@
     "src/**/*.ts",
     "vitest.config.ts",
     "eslint.config.js",
-    "eslint.refurb.config.js"
+    "eslint.refurb.config.js",
+    "knip.config.ts"
   ],
   "exclude": ["node_modules"]
 }
