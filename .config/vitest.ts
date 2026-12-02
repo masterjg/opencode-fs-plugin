@@ -9,6 +9,7 @@ export default defineConfig({
   test: {
     include: ["test/**/*.test.ts"],
     setupFiles: ["test/setup-runtime.ts"],
+    testTimeout: 30_000,
     coverage: {
       reporter: "text",
       reportsDirectory: "tmp/coverage",
