@@ -2,11 +2,12 @@ import { Type, type Static } from "@sinclair/typebox";
 import { archiveModeField } from "../core/schema-fields.js";
 import {
   archivePathField,
-  archiveListField,
-  archiveTextField,
+  archiveResult,
+  closedObject,
   extractionRoot,
   planArchiveTarget,
   readArchiveFile,
+  resolveArchiveInput,
   runArchiveExtraction,
   safeMemberName,
   selectNamed,
@@ -21,27 +22,32 @@ import { FsError, fromErrno } from "../core/errors.js";
 import { num } from "../core/fsutil.js";
 import {
   outputBoundary,
-  resolveOutputTarget,
   throwIfAborted,
 } from "../core/safe-output.js";
 import { textResult, type ToolSpec } from "../core/types.js";
 import type { RunContext, ToolResult } from "../core/types.js";
 import type { ResolvedTarget } from "../core/sandbox.js";
 
-const Schema = Type.Object(
-  {
-    mode: archiveModeField("Operation."),
-    archive: archivePathField("Archive path."),
-    paths: archiveListField("Files to archive (create)."),
-    directory: archiveTextField("Extraction directory. Default: current."),
-    members: archiveListField("Only these members."),
-  },
-  { additionalProperties: false },
-);
+/** One parsed ar member record. */
+type Member = ArchiveMember;
+
+const arSchemaFields = {
+  mode: archiveModeField("Operation."),
+  members: Type.Optional(
+    Type.Array(Type.String({ minLength: 1 }), { description: "Only these members." }),
+  ),
+  directory: Type.Optional(
+    Type.String({ description: "Extraction directory. Default: current." }),
+  ),
+  archive: archivePathField("Archive path."),
+  paths: Type.Optional(
+    Type.Array(Type.String({ minLength: 1 }), { description: "Files to archive (create)." }),
+  ),
+};
+
+const Schema = closedObject(arSchemaFields);
 
 type Input = Static<typeof Schema>;
-
-type Member = ArchiveMember;
 
 interface PlannedMember {
   readonly member: Member;
@@ -61,70 +67,80 @@ interface MemberSpan {
 
 const MAGIC: string = "!<arch>\n";
 
+/**
+ * Executes one ar request after resolving the archive path.
+ *
+ * @param ctx - Run context.
+ * @param input - Validated ar input.
+ * @returns The tool result.
+ */
+async function runAr(ctx: RunContext, input: Input): Promise<ToolResult> {
+  const archive: ResolvedTarget = await resolveArchiveInput(ctx, input.mode, input.archive);
+  await ctx.permission.assert([{ target: archive, boundary: outputBoundary(archive.full) }]);
+
+  if (input.mode === "create") {
+    const members: Member[] = await createMembers(ctx, input.paths);
+    throwIfAborted(ctx.signal);
+    await writeArchiveOutput(ctx, archive.full, encode(members));
+    return archiveResult(input.archive, members.map((member: Member) : string => member.name));
+  }
+
+  const all: Member[] = decode(await readArchiveFile(archive.full));
+  const selected: Member[] = selectNamed(all, input.members);
+
+  if (input.mode === "list") {
+    const lines: string[] = selected.map((member: Member) : string => `${member.name}\n`);
+    const listing: string = lines.join("");
+    return textResult(listing, { members: lines.length });
+  }
+
+  await extractMembers(ctx, selected, input.directory);
+  return textResult("", { extracted: selected.length });
+}
+
 export const arTool: ToolSpec<Input> = {
+  run: runAr,
+  schema: Schema,
   name: "ar",
   description:
     "Create, list, or extract Unix `ar` archives (GNU short names, mode and mtime preserved on create).",
-  schema: Schema,
   pipeable: false,
   mutates: true,
-  async run(ctx: RunContext, input: { directory?: string; paths?: string[]; members?: string[]; archive: string; mode: "list" | "create" | "extract"; }) : Promise<ToolResult> {
-    const archive: ResolvedTarget = input.mode === "create"
-      ? await resolveOutputTarget(ctx.sandbox, input.archive)
-      : await ctx.sandbox.resolveFollow(input.archive);
-    await ctx.permission.assert([{ target: archive, boundary: outputBoundary(archive.full) }]);
-
-    if (input.mode === "create") {
-      const members: Member[] = await createMembers(ctx, input.paths);
-      throwIfAborted(ctx.signal);
-      await writeArchiveOutput(ctx, archive.full, encode(members));
-      return textResult("", { archive: input.archive, members: members.map((member: Member) : string => member.name) });
-    }
-
-    const all: Member[] = decode(await readArchiveFile(archive.full));
-    const selected: Member[] = selectNamed(all, input.members);
-
-    if (input.mode === "list") {
-      return textResult(`${selected.map((member: Member) : string => member.name).join("\n")}\n`, { members: selected.length });
-    }
-
-    await extractMembers(
-      ctx,
-      selected,
-      input.directory,
-    );
-    return textResult("", { extracted: selected.length });
-  },
 };
 
 /**
- * @param ctx -
- * @param paths -
- * @returns
+ * Validates and reads every requested member for a new archive.
+ *
+ * @param ctx - Run context.
+ * @param paths - Requested source paths.
+ * @returns Members in request order.
  */
 async function createMembers(
   ctx: RunContext,
   paths: (readonly string[]) | undefined,
 ): Promise<Member[]> {
-  if (paths === undefined || paths.length === 0) {
-    throw new FsError("create requires paths.", "invalid");
-  }
+  const requestedPaths: readonly string[] = paths ?? [];
+  if (requestedPaths.length === 0) throw new FsError("create requires paths.", "invalid");
   const members: Member[] = [];
-  for (const requested of paths) {
+  for (const requested of requestedPaths) {
     throwIfAborted(ctx.signal);
-    members.push(await memberFor(ctx, requested));
+    const member: Member = await memberFor(ctx, requested);
+    members.push(member);
   }
   return members;
 }
 
 /**
- * @param ctx -
- * @param requested -
- * @returns
+ * Reads one regular file and builds its ar member record.
+ *
+ * @param ctx - Run context.
+ * @param requested - Source path to read.
+ * @returns The member record.
  */
-async function memberFor(ctx: RunContext, requested: string): Promise<Member> {
+const memberFor = async (ctx: RunContext, requested: string): Promise<Member> => {
   const target: ResolvedTarget = await ctx.sandbox.resolveFollow(requested);
-  await ctx.permission.assert([{ target, boundary: outputBoundary(target.full) }]);
+  const boundary: string = outputBoundary(target.full);
+  await ctx.permission.assert([{ target, boundary }]);
   const stats: Stats | BigIntStats = await ctx.sandbox.stat(target.full, requested);
   if (!stats.isFile()) throw new FsError(`Not a regular file: "${requested}".`, "not-file");
   const name: string = path.basename(requested);
@@ -141,13 +157,15 @@ async function memberFor(ctx: RunContext, requested: string): Promise<Member> {
       throw fromErrno(error);
     }),
   };
-}
+};
 
 /**
- * @param ctx -
- * @param members -
- * @param directory -
- * @returns
+ * Extracts selected ar members under the requested directory.
+ *
+ * @param ctx - Run context.
+ * @param members - Members to extract.
+ * @param directory - Destination directory, or undefined for the current one.
+ * @returns Nothing.
  */
 async function extractMembers(
   ctx: RunContext,
@@ -156,41 +174,34 @@ async function extractMembers(
 ): Promise<void> {
   const root: ResolvedTarget = await extractionRoot(ctx, directory);
   await runArchiveExtraction(ctx, {
-    sources: members,
     root,
-    plan: (member: Member) : Promise<PlannedMember> => planMember(ctx, member, root),
+    sources: members,
     write: (item: PlannedMember) : Promise<void> => writeMember(ctx, item),
-    nameOf: (item: PlannedMember) : string => item.member.name,
+    plan: async (member: Member) : Promise<PlannedMember> => ({
+      member,
+      target: await planArchiveTarget(ctx, root.full, safeMemberName(member.name), "file"),
+      kind: "file",
+    }),
     modeOf: (item: PlannedMember) : number => item.member.mode,
+    nameOf: (item: PlannedMember) : string => item.member.name,
   });
 }
 
-/**
- * @param ctx -
- * @param member -
- * @param root -
- * @returns
- */
-async function planMember(ctx: RunContext, member: Member, root: ResolvedTarget): Promise<PlannedMember> {
-  return {
-    member,
-    target: await planArchiveTarget(ctx, root.full, safeMemberName(member.name), "file"),
-    kind: "file",
-  };
-}
-
-/**
- * @param ctx -
- * @param item -
- * @returns
+/** Writes one planned ar member to disk.
+ *
+ * @param ctx - Run context.
+ * @param item - Planned member.
+ * @returns Nothing.
  */
 async function writeMember(ctx: RunContext, item: PlannedMember): Promise<void> {
   await writeArchiveFile(ctx, item.target.full, item.member.data, item.member.mode);
 }
 
 /**
- * @param members -
- * @returns
+ * Serializes members into a GNU short-name ar archive.
+ *
+ * @param members - Members to encode.
+ * @returns Archive bytes.
  */
 function encode(members: readonly Member[]): Buffer {
   const chunks: Buffer[] = [Buffer.from(MAGIC, "ascii")];
@@ -211,8 +222,10 @@ function encode(members: readonly Member[]): Buffer {
 }
 
 /**
- * @param data -
- * @returns
+ * Parses an ar archive into member records.
+ *
+ * @param data - Archive bytes.
+ * @returns Decoded members, skipping symbol tables.
  */
 function decode(data: Buffer): Member[] {
   if (data.subarray(0, MAGIC.length).toString("ascii") !== MAGIC) {
@@ -229,9 +242,11 @@ function decode(data: Buffer): Member[] {
 }
 
 /**
- * @param data -
- * @param offset -
- * @returns
+ * Reads one 60-byte header and its payload span.
+ *
+ * @param data - Archive bytes.
+ * @param offset - Header offset.
+ * @returns The member and the next header offset.
  */
 function readMember(data: Buffer, offset: number): DecodedMember {
   const header: string = data.subarray(offset, offset + 60).toString("ascii");
@@ -255,31 +270,35 @@ function readMember(data: Buffer, offset: number): DecodedMember {
 }
 
 /**
- * @param header -
- * @param name -
- * @param data -
- * @param span -
- * @returns
+ * Extracts the metadata fields and payload of one member header.
+ *
+ * @param header - Raw 60-byte header text.
+ * @param name - Trimmed member name.
+ * @param data - Archive bytes.
+ * @param span - Payload location.
+ * @returns The member record.
  */
-function memberFrom(header: string, name: string, data: Buffer, span: MemberSpan): Member {
+const memberFrom = (header: string, name: string, data: Buffer, span: MemberSpan): Member => {
   const mtime: number = decimalField(header.slice(16, 28), "mtime", true);
   const uid: number = decimalField(header.slice(28, 34), "uid", true);
   const gid: number = decimalField(header.slice(34, 40), "gid", true);
   return {
+    data: data.subarray(span.dataStart, span.dataStart + span.size),
     name,
+    mtime,
     mode: octalField(header.slice(40, 48)),
     uid,
     gid,
-    mtime,
-    data: data.subarray(span.dataStart, span.dataStart + span.size),
   };
-}
+};
 
 /**
- * @param field -
- * @param label -
- * @param blankDefault -
- * @returns
+ * Parses a decimal header field, optionally treating a blank as zero.
+ *
+ * @param field - Raw field text.
+ * @param label - Field name used in the error message.
+ * @param blankDefault - Whether a blank field means zero.
+ * @returns The parsed value.
  */
 function decimalField(field: string, label: string, blankDefault?: boolean): number {
   const text: string = field.trim();
@@ -292,8 +311,10 @@ function decimalField(field: string, label: string, blankDefault?: boolean): num
 }
 
 /**
- * @param field -
- * @returns
+ * Parses an octal mode field, defaulting a blank to 0644.
+ *
+ * @param field - Raw field text.
+ * @returns The parsed mode.
  */
 function octalField(field: string): number {
   const text: string = field.trim();

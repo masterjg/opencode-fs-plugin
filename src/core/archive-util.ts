@@ -1,6 +1,14 @@
 import * as path from "node:path";
 import { Type } from "@sinclair/typebox";
-import type { TArray, TBoolean, TOptional, TString } from "@sinclair/typebox";
+import type { TString } from "@sinclair/typebox";
+
+export {
+  boolField as archiveVerboseField,
+  closedObject,
+  defineTool as defineArchiveTool,
+  pathsField as archiveListField,
+  textField as archiveTextField,
+} from "./text-tool.js";
 import { FsError, fromErrno } from "./errors.js";
 import { walkAll, type WalkEntry } from "./fsutil.js";
 import { mapLimit } from "./parallel.js";
@@ -26,12 +34,12 @@ import { textResult, type IO, type RunContext, type ToolResult } from "./types.j
 
 /** One archive member: name, mode, ownership, mtime, and payload. */
 export interface ArchiveMember {
-  readonly name: string;
-  readonly mode: number;
-  readonly uid: number;
-  readonly gid: number;
-  readonly mtime: number;
-  readonly data: Buffer;
+  name: string;
+  data: Buffer;
+  mode: number;
+  mtime: number;
+  uid: number;
+  gid: number;
 }
 
 /** Stats returned for one filesystem source member. */
@@ -61,43 +69,16 @@ export interface MaterializedEntry {
 }
 
 /**
- * Builds the shared archive path field.
+ * Builds the required archive path field.
  *
  * @param description - Field description.
- * @returns The path schema.
+ * @returns A non-empty string schema.
  */
 export function archivePathField(description: string): TString {
-  return Type.String({ minLength: 1, description });
-}
-
-/**
- * Builds the shared optional archive string field.
- *
- * @param description - Field description.
- * @returns The optional string schema.
- */
-export function archiveTextField(description: string): TOptional<TString> {
-  return Type.Optional(Type.String({ description }));
-}
-
-/**
- * Builds the shared non-empty archive list field.
- *
- * @param description - Field description.
- * @returns The optional string array schema.
- */
-export function archiveListField(description: string): TOptional<TArray<TString>> {
-  return Type.Optional(Type.Array(Type.String({ minLength: 1 }), { description }));
-}
-
-/**
- * Builds the shared verbose listing field.
- *
- * @param description - Field description.
- * @returns The optional verbose schema.
- */
-export function archiveVerboseField(description: string): TOptional<TBoolean> {
-  return Type.Optional(Type.Boolean({ description }));
+  return Type.String({
+    description,
+    minLength: 1,
+  });
 }
 
 /**
@@ -111,18 +92,15 @@ export async function readArchiveFile(full: string): Promise<Buffer> {
 }
 
 /**
- * Runs a filesystem operation and maps OS failures to stable codes.
+ * Maps an OS failure from one awaited filesystem operation to a stable code.
  *
- * @param operation - Filesystem operation.
- * @returns Its result.
+ * @param operation - Filesystem operation to run.
+ * @returns The operation result.
  */
-async function withFsErrors<T>(operation: () => Promise<T>): Promise<T> {
-  try {
-    return await operation();
-  } catch (error: unknown) {
+const withFsErrors = async <T>(operation: () => Promise<T>): Promise<T> =>
+  operation().catch((error: unknown): never => {
     throw fromErrno(error);
-  }
-}
+  });
 
 /**
  * Filters named archive entries by an optional member list.
@@ -177,7 +155,7 @@ export function safeMemberPath(name: string, strip: number = 0): string | undefi
  * @returns The archive member name.
  */
 export function archiveName(name: string): string {
-  return name.split(path.sep).join("/");
+  return name.replaceAll(path.sep, "/");
 }
 
 /**
@@ -209,6 +187,24 @@ export async function requireToolInput(input: { readonly input?: unknown }, io: 
 }
 
 /**
+ * Resolves an archive path as a new output or as an existing input.
+ *
+ * @param ctx - Run context.
+ * @param mode - Requested archive operation.
+ * @param archive - Archive path from the tool input.
+ * @returns The resolved archive target.
+ */
+export async function resolveArchiveInput(
+  ctx: RunContext,
+  mode: "create" | "list" | "extract",
+  archive: string,
+): Promise<ResolvedTarget> {
+  return mode === "create"
+    ? resolveOutputTarget(ctx.sandbox, archive)
+    : ctx.sandbox.resolveFollow(archive);
+}
+
+/**
  * Resolves the directory archive extraction writes into.
  *
  * @param ctx - Run context.
@@ -229,17 +225,17 @@ export async function extractionRoot(ctx: RunContext, directory: string = "."): 
  * @param linkname - Symlink target when the member is a link.
  * @returns The resolved destination.
  */
-export async function planArchiveTarget(
+export const planArchiveTarget = async (
   ctx: RunContext,
   root: string,
   name: string,
   kind: ArchiveEntryKind,
   linkname?: string,
-): Promise<ResolvedTarget> {
+): Promise<ResolvedTarget> => {
   throwIfAborted(ctx.signal);
   if (kind === "symlink" && linkname !== undefined) assertSafeLinkTarget(linkname);
   return resolveArchiveTarget(ctx.sandbox, root, path.join(root, name), kind);
-}
+};
 
 /**
  * Validates a planned extraction and asserts one bulk permission request.
@@ -269,33 +265,25 @@ export async function assertExtractionPlan(
  * @param full - Directory path.
  * @returns Nothing.
  */
-export async function makeArchiveDirectory(full: string): Promise<void> {
-  await withFsErrors(async () : Promise<void> => {
-    await fs.mkdir(full, { recursive: true });
-  });
-}
+export const makeArchiveDirectory = async (full: string): Promise<void> => {
+  await withFsErrors(() : Promise<unknown> => fs.mkdir(full, { recursive: true }));
+};
 
 /**
- * Writes archive bytes to the archive output path.
+ * Persists encoded archive bytes at the resolved archive path.
  *
- * @param ctx - Run context.
+ * @param ctx - Run context whose signal cancels the write.
  * @param full - Archive path.
  * @param data - Encoded archive bytes.
  * @returns Nothing.
  */
-export async function writeArchiveOutput(
+export const writeArchiveOutput = async (
   ctx: RunContext,
   full: string,
   data: Buffer,
-): Promise<void> {
-  await writeOutput(
-    full,
-    data,
-    false,
-    0o666,
-    ctx.signal,
-  );
-}
+): Promise<void> => {
+  await writeOutput(full, data, false, 0o666, ctx.signal);
+};
 
 /**
  * Builds the standard archive member listing result.
@@ -315,7 +303,7 @@ export function archiveResult(
 }
 
 /**
- * Writes an archive file, creating its parent directory and applying its mode.
+ * Materializes one extracted file, including its parent and permission bits.
  *
  * @param ctx - Run context.
  * @param full - Destination path.
@@ -330,15 +318,8 @@ export async function writeArchiveFile(
   mode: number,
 ): Promise<void> {
   await makeArchiveDirectory(path.dirname(full));
-  const safe: number = safeMode(mode);
-  await writeOutput(
-    full,
-    data,
-    false,
-    safe,
-    ctx.signal,
-    safe,
-  );
+  const permissions: number = safeMode(mode);
+  await writeOutput(full, data, false, permissions, ctx.signal, permissions);
 }
 
 /**
@@ -483,20 +464,14 @@ export async function walkArchiveMembers(
   options: ArchiveWalkOptions,
 ): Promise<SourceMember[]> {
   const walked: WalkEntry[] = await walkAll(full, {
-    recursive: true,
     includeHidden: true,
     concurrency: options.concurrency,
     signal: options.signal,
+    recursive: true,
   });
-  const members: SourceMember[] = [];
-  for (const entry of walked) {
+  return walked.flatMap((entry: WalkEntry) : SourceMember[] => {
     const member: string = `${name}/${archiveName(path.relative(full, entry.path))}`;
-    if (options.include?.(entry, member) === false) continue;
-    members.push({
-      name: member,
-      full: entry.path,
-      stats: entry.stats,
-    });
-  }
-  return members;
+    if (options.include?.(entry, member) === false) return [];
+    return [{ name: member, full: entry.path, stats: entry.stats }];
+  });
 }
