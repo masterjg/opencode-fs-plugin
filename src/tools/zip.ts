@@ -37,26 +37,27 @@ import { textResult, type ToolSpec } from "../core/types.js";
 import type { IO, RunContext, ToolResult } from "../core/types.js";
 import type { ResolvedTarget } from "../core/sandbox.js";
 
+type ZipInput = Static<typeof ZipSchema>;
+type UnzipInput = Static<typeof UnzipSchema>;
+
+const zipName = Type.String({ minLength: 1 });
+const zipPaths = Type.Array(zipName, { minItems: 1 });
+
 const ZipSchema = closedObject({
   level: Type.Optional(Type.Integer({ minimum: 0, maximum: 9, description: "Compression level." })),
   archive: archivePathField("ZIP archive to create."),
-  paths: Type.Optional(Type.Array(Type.String({ minLength: 1 }), { minItems: 1 })),
+  paths: Type.Optional(zipPaths),
   input: archiveTextField("Text data to archive when paths are omitted."),
   member: archiveTextField("Archive member name for stream input."),
 });
 
 const UnzipSchema = closedObject({
   archive: archivePathField("ZIP archive to read."),
-  mode: Type.Optional(
-    Type.Union([Type.Literal("extract"), Type.Literal("list")], { description: "Operation. Default: extract." }),
-  ),
+  mode: Type.Optional(Type.Union([Type.Literal("extract"), Type.Literal("list")], { description: "Operation. Default: extract." })),
   directory: archiveTextField("Destination directory (`-d`)."),
   overwrite: Type.Optional(Type.Boolean({ description: "Overwrite existing files (`-o`)." })),
   noOverwrite: Type.Optional(Type.Boolean({ description: "Never overwrite (`-n`)." })),
 });
-
-type ZipInput = Static<typeof ZipSchema>;
-type UnzipInput = Static<typeof UnzipSchema>;
 
 type ArchiveTarget = Awaited<ReturnType<typeof planArchiveTarget>>;
 type EntryKind = "file" | "directory" | "symlink";
@@ -79,14 +80,24 @@ interface PlannedZipEntry {
  * @param io - Tool IO for stream input.
  * @returns The tool result.
  */
-async function runZip(ctx: RunContext, input: ZipInput, io: IO): Promise<ToolResult> {
+async function runZip(...[ctx, input, io]: [RunContext, ZipInput, IO]): Promise<ToolResult> {
   const archive: ResolvedTarget = await resolveOutputTarget(ctx.sandbox, input.archive);
   const requestedPaths: string[] = input.paths ?? [];
   if (requestedPaths.length > 0) {
     return createFromPaths(ctx, input, requestedPaths, archive);
   }
-  return createFromStream(ctx, input, io, archive);
+  return createFromStream({ ctx, input, io, archive });
 }
+
+/**
+ * Grants access to one resolved ZIP path.
+ *
+ * @param ctx - Run context.
+ * @param target - Resolved path.
+ * @returns The permission assertion.
+ */
+const grantZipPath = (ctx: RunContext, target: ResolvedTarget): Promise<void> =>
+  ctx.permission.assert([{ target, boundary: outputBoundary(target.full) }]);
 
 export const zipTool: ToolSpec<ZipInput> = defineArchiveTool(
   "sink",
@@ -107,11 +118,21 @@ export const zipTool: ToolSpec<ZipInput> = defineArchiveTool(
  * @param archive - Resolved output target.
  * @returns The tool result.
  */
-const createFromStream = async (ctx: RunContext, input: ZipInput, io: IO, archive: ResolvedTarget): Promise<ToolResult> => {
+const createFromStream = async ({
+  ctx,
+  input,
+  io,
+  archive,
+}: {
+  readonly ctx: RunContext;
+  readonly input: ZipInput;
+  readonly io: IO;
+  readonly archive: ResolvedTarget;
+}): Promise<ToolResult> => {
   const data: Buffer = await requireToolInput(input, io);
   const name: string | undefined = safeMemberPath(input.member ?? "stdin");
   if (name === undefined) throw new FsError("member must not be empty.", "invalid");
-  await ctx.permission.assert([{ target: archive, boundary: outputBoundary(archive.full) }]);
+  await grantZipPath(ctx, archive);
   const writer: ZipWriter = new ZipWriter();
   const level: number = input.level ?? 6;
   writer.addBuffer(
@@ -135,10 +156,10 @@ const createFromStream = async (ctx: RunContext, input: ZipInput, io: IO, archiv
  * @returns Archive bytes.
  * @remarks The writer is finalized by this call.
  */
-const finishZip = async (writer: ZipWriter): Promise<Buffer> => {
+async function finishZip(writer: ZipWriter): Promise<Buffer> {
   writer.end();
   return collect(writer.outputStream as AsyncIterable<Buffer>);
-};
+}
 
 /** Creates a ZIP from the requested filesystem paths.
  *
@@ -176,6 +197,7 @@ const createFromPaths = async (
  * @remarks Directory sources are walked with hidden entries included.
  */
 async function collectRequested(ctx: RunContext, requestedPaths: string[]): Promise<Member[]> {
+  throwIfAborted(ctx.signal);
   const members: Member[] = [];
   for (const requested of requestedPaths) {
     throwIfAborted(ctx.signal);
@@ -240,7 +262,7 @@ function addDirectory(writer: ZipWriter, member: Member): void {
  * @param member - Symlink member.
  * @returns Nothing.
  */
-async function addSymlink(writer: ZipWriter, member: Member): Promise<void> {
+const addSymlink = async (writer: ZipWriter, member: Member): Promise<void> => {
   const name: string = archiveName(member.name);
   writer.addBuffer(
     Buffer.from(await fs.readlink(member.full)),
@@ -251,7 +273,7 @@ async function addSymlink(writer: ZipWriter, member: Member): Promise<void> {
       compress: true,
     },
   );
-}
+};
 
 /**
  * Adds one regular file entry to a ZIP writer.
@@ -281,9 +303,9 @@ function addFile(writer: ZipWriter, member: Member, level: number): void {
  * @returns The tool result.
  * @remarks The ZIP file is closed after extraction.
  */
-const runUnzip = async (ctx: RunContext, input: UnzipInput): Promise<ToolResult> => {
+async function runUnzip(...[ctx, input]: [RunContext, UnzipInput]): Promise<ToolResult> {
   const archive: ResolvedTarget = await ctx.sandbox.resolveFollow(input.archive);
-  await ctx.permission.assert([{ target: archive, boundary: outputBoundary(archive.full) }]);
+  await grantZipPath(ctx, archive);
   const buffer: Buffer = await fs.readFile(archive.full).catch((error: unknown) : never => {
     throw fromErrno(error);
   });
@@ -294,8 +316,14 @@ const runUnzip = async (ctx: RunContext, input: UnzipInput): Promise<ToolResult>
     return listEntries(ctx, input, zip.entries);
   }
 
-  const planned: PlannedZipEntry[] = await planEntries(ctx, input, zip, root);
+  const planned: PlannedZipEntry[] = await planEntries(ctx, zip, input, root);
   const names: string[] = await runArchiveExtraction(ctx, {
+    nameOf: (item: PlannedZipEntry) : string => item.name,
+    modeOf: (item: PlannedZipEntry) : number => item.mode,
+    prepare: async () : Promise<void> => {
+      await fs.mkdir(root, { recursive: true });
+    },
+    root: rootTarget,
     sources: planned,
     plan: (item: PlannedZipEntry) : Promise<PlannedZipEntry> => Promise.resolve(item),
     write: async (item: PlannedZipEntry) : Promise<void> => {
@@ -307,25 +335,21 @@ const runUnzip = async (ctx: RunContext, input: UnzipInput): Promise<ToolResult>
         linkname: item.linkname,
       });
     },
-    root: rootTarget,
-    prepare: async () : Promise<void> => {
-      await fs.mkdir(root, { recursive: true });
-    },
-    modeOf: (item: PlannedZipEntry) : number => item.mode,
-    nameOf: (item: PlannedZipEntry) : string => item.name,
   });
   zip.file.close();
   return archiveResult(input.archive, names);
-};
+}
 
-export const unzipTool: ToolSpec<UnzipInput> = {
+const unzipSpec: ToolSpec<UnzipInput> = {
+  mutates: true,
+  pipeable: false,
   schema: UnzipSchema,
   name: "unzip",
   description: "List or extract ZIP archives with common `unzip` semantics (`-l`, `-d`, `-o`, `-n`).",
   run: runUnzip,
-  mutates: true,
-  pipeable: false,
 };
+
+export { unzipSpec as unzipTool };
 
 /**
  * Lists ZIP entry names.
@@ -353,12 +377,12 @@ function listEntries(ctx: RunContext, input: UnzipInput, entries: yauzl.Entry[])
  * @param root - Extraction root path.
  * @returns Planned entries in archive order.
  */
-const planEntries = async (
+async function planEntries(
   ctx: RunContext,
-  input: UnzipInput,
   zip: ZipContents,
+  input: UnzipInput,
   root: string,
-): Promise<PlannedZipEntry[]> => {
+): Promise<PlannedZipEntry[]> {
   const planned: PlannedZipEntry[] = [];
   const plannedPaths: Set<string> = new Set<string>();
   for (const entry of zip.entries) {
@@ -385,7 +409,7 @@ const planEntries = async (
     });
   }
   return planned;
-};
+}
 
 /**
  * Reads and validates the target stored in a symlink entry.
@@ -484,8 +508,8 @@ async function openZip(buffer: Buffer): Promise<ZipContents> {
  * @param entry - Entry to read.
  * @returns The entry payload stream.
  */
-const openEntry = async (file: yauzl.ZipFile, entry: yauzl.Entry): Promise<AsyncIterable<Buffer>> =>
-  new Promise((resolve: (value: AsyncIterable<Buffer> | PromiseLike<AsyncIterable<Buffer>>) => void, reject: (reason?: unknown) => void) : void => {
+async function openEntry(file: yauzl.ZipFile, entry: yauzl.Entry): Promise<AsyncIterable<Buffer>> {
+  return new Promise((resolve: (value: AsyncIterable<Buffer> | PromiseLike<AsyncIterable<Buffer>>) => void, reject: (reason?: unknown) => void) : void => {
     file.openReadStream(entry, (error: Error | null, stream: Readable) : void => {
       if (error === null) {
         resolve(stream as AsyncIterable<Buffer>);
@@ -494,3 +518,4 @@ const openEntry = async (file: yauzl.ZipFile, entry: yauzl.Entry): Promise<Async
       }
     });
   });
+}

@@ -3,6 +3,7 @@ import { archiveModeField } from "../core/schema-fields.js";
 import {
   archivePathField,
   archiveResult,
+  archiveTextField,
   closedObject,
   extractionRoot,
   planArchiveTarget,
@@ -25,35 +26,31 @@ import {
   throwIfAborted,
 } from "../core/safe-output.js";
 import { textResult, type ToolSpec } from "../core/types.js";
-import type { RunContext, ToolResult } from "../core/types.js";
+import type { IO, RunContext, ToolResult } from "../core/types.js";
 import type { ResolvedTarget } from "../core/sandbox.js";
 
 /** One parsed ar member record. */
 type Member = ArchiveMember;
 
-const arSchemaFields = {
+const arCleanup = {
   mode: archiveModeField("Operation."),
-  members: Type.Optional(
-    Type.Array(Type.String({ minLength: 1 }), { description: "Only these members." }),
-  ),
-  directory: Type.Optional(
-    Type.String({ description: "Extraction directory. Default: current." }),
-  ),
-  archive: archivePathField("Archive path."),
-  paths: Type.Optional(
-    Type.Array(Type.String({ minLength: 1 }), { description: "Files to archive (create)." }),
-  ),
+  members: Type.Optional(Type.Array(Type.String({ minLength: 1 }), { description: "Only these members." })),
 };
 
-const Schema = closedObject(arSchemaFields);
-
-type Input = Static<typeof Schema>;
+const arSchema = closedObject({
+  ...arCleanup,
+  directory: archiveTextField("Extraction directory. Default: current."),
+  archive: archivePathField("Archive path."),
+  paths: Type.Optional(Type.Array(Type.String({ minLength: 1 }), { description: "Files to archive (create)." })),
+});
 
 interface PlannedMember {
   readonly member: Member;
   readonly target: ResolvedTarget;
   readonly kind: "file";
 }
+
+type ArInput = Static<typeof arSchema>;
 
 interface DecodedMember {
   readonly member: Member | undefined;
@@ -72,11 +69,12 @@ const MAGIC: string = "!<arch>\n";
  *
  * @param ctx - Run context.
  * @param input - Validated ar input.
+ * @param _io - Unused tool IO, present for the shared tool signature.
  * @returns The tool result.
  */
-async function runAr(ctx: RunContext, input: Input): Promise<ToolResult> {
+async function runAr(ctx: RunContext, input: ArInput, _io?: IO): Promise<ToolResult> {
   const archive: ResolvedTarget = await resolveArchiveInput(ctx, input.mode, input.archive);
-  await ctx.permission.assert([{ target: archive, boundary: outputBoundary(archive.full) }]);
+  await grantArTarget(ctx, archive);
 
   if (input.mode === "create") {
     const members: Member[] = await createMembers(ctx, input.paths);
@@ -85,28 +83,47 @@ async function runAr(ctx: RunContext, input: Input): Promise<ToolResult> {
     return archiveResult(input.archive, members.map((member: Member) : string => member.name));
   }
 
-  const all: Member[] = decode(await readArchiveFile(archive.full));
-  const selected: Member[] = selectNamed(all, input.members);
+  const stored: Member[] = decode(await readArchiveFile(archive.full));
+  const chosen: Member[] = selectNamed(stored, input.members);
+  if (input.mode === "list") return listMembers(chosen);
 
-  if (input.mode === "list") {
-    const lines: string[] = selected.map((member: Member) : string => `${member.name}\n`);
-    const listing: string = lines.join("");
-    return textResult(listing, { members: lines.length });
-  }
-
-  await extractMembers(ctx, selected, input.directory);
-  return textResult("", { extracted: selected.length });
+  await extractMembers(ctx, chosen, input.directory);
+  return textResult("", { extracted: chosen.length });
 }
 
-export const arTool: ToolSpec<Input> = {
-  run: runAr,
-  schema: Schema,
-  name: "ar",
+/**
+ * Grants access to the resolved ar archive path.
+ *
+ * @param ctx - Run context.
+ * @param archive - Resolved archive path.
+ * @returns Nothing.
+ */
+async function grantArTarget(ctx: RunContext, archive: ResolvedTarget): Promise<void> {
+  const grant = { target: archive, boundary: outputBoundary(archive.full) };
+  const grants = [grant];
+  await ctx.permission.assert(grants);
+}
+
+/**
+ * Renders the archive-style member listing.
+ *
+ * @param members - Selected members.
+ * @returns The listing result.
+ */
+function listMembers(members: readonly Member[]): ToolResult {
+  const lines: string[] = members.map((member: Member) : string => `${member.name}\n`);
+  return textResult(lines.join(""), { members: lines.length });
+}
+
+export const arTool: ToolSpec<ArInput> = Object.freeze({
+  schema: arSchema,
   description:
     "Create, list, or extract Unix `ar` archives (GNU short names, mode and mtime preserved on create).",
+  run: runAr,
+  name: "ar",
   pipeable: false,
   mutates: true,
-};
+});
 
 /**
  * Validates and reads every requested member for a new archive.
@@ -122,7 +139,7 @@ async function createMembers(
   const requestedPaths: readonly string[] = paths ?? [];
   if (requestedPaths.length === 0) throw new FsError("create requires paths.", "invalid");
   const members: Member[] = [];
-  for (const requested of requestedPaths) {
+  for (const [, requested] of requestedPaths.entries()) {
     throwIfAborted(ctx.signal);
     const member: Member = await memberFor(ctx, requested);
     members.push(member);
@@ -174,26 +191,18 @@ async function extractMembers(
 ): Promise<void> {
   const root: ResolvedTarget = await extractionRoot(ctx, directory);
   await runArchiveExtraction(ctx, {
+    nameOf: (item: PlannedMember) : string => item.member.name,
     root,
     sources: members,
-    write: (item: PlannedMember) : Promise<void> => writeMember(ctx, item),
+    write: async (item: PlannedMember) : Promise<void> => {
+      await writeArchiveFile(ctx, item.target.full, item.member.data, item.member.mode);
+    },
     plan: async (member: Member) : Promise<PlannedMember> => ({
       member,
       target: await planArchiveTarget(ctx, root.full, safeMemberName(member.name), "file"),
       kind: "file",
     }),
-    nameOf: (item: PlannedMember) : string => item.member.name,
   });
-}
-
-/** Writes one planned ar member to disk.
- *
- * @param ctx - Run context.
- * @param item - Planned member.
- * @returns Nothing.
- */
-async function writeMember(ctx: RunContext, item: PlannedMember): Promise<void> {
-  await writeArchiveFile(ctx, item.target.full, item.member.data, item.member.mode);
 }
 
 /**

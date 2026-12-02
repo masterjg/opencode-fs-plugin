@@ -2,9 +2,9 @@ import { Type, type Static } from "@sinclair/typebox";
 import { archiveModeField } from "../core/schema-fields.js";
 import {
   archiveKindFromMode,
-  archiveListField,
   archiveName,
   archivePathField,
+  archiveTextField,
   closedObject,
   extractionRoot,
   materializeArchiveEntry,
@@ -34,23 +34,21 @@ import { decode, encode, type Entry } from "./cpio-format.js";
 
 export { hexField } from "./cpio-format.js";
 
-const Schema = closedObject({
-  paths: archiveListField("Members to create."),
+const cpioSchema = closedObject({
+  paths: Type.Optional(Type.Array(Type.String({ minLength: 1 }), { description: "Members to create." })),
   verbose: Type.Optional(Type.Boolean({ description: "List processed members (`-v`)." })),
   archive: archivePathField("Archive path (`-F`)."),
   member: Type.Optional(Type.String({ description: "Archive member name for stream input." })),
   mode: archiveModeField("Operation (`-o`, `-t`, `-i`)."),
   directory: Type.Optional(Type.String({ description: "Base directory for member names or extraction." })),
   members: Type.Optional(Type.Array(Type.String({ minLength: 1 }), { description: "Only these members." })),
-  input: Type.Optional(Type.String({ description: "Text data to archive when paths are omitted." })),
+  input: archiveTextField("Text data to archive when paths are omitted."),
 });
 
-type Input = Static<typeof Schema>;
-
 interface ExtractPlan {
+  readonly kind: "file" | "directory" | "symlink";
   readonly entry: Entry;
   readonly name: string;
-  readonly kind: "file" | "directory" | "symlink";
   readonly target: ResolvedTarget;
 }
 
@@ -60,6 +58,8 @@ interface CollectedEntry {
   readonly directory: boolean;
 }
 
+type CpioInput = Static<typeof cpioSchema>;
+
 /**
  * Executes one cpio request.
  * Resolves the archive and dispatches the requested operation.
@@ -67,47 +67,71 @@ interface CollectedEntry {
  * @param ctx - Run context.
  * @param input - Validated cpio input.
  * @param io - Tool IO for stdin create.
+ * @param _signal - Unused abort signal, present for a distinct tool signature.
  * @returns The tool result.
  * @remarks Stdin is read only for create requests without paths.
  */
-async function runCpio(ctx: RunContext, input: Input, io: IO): Promise<ToolResult> {
-  const writing: boolean = input.mode === "create";
+async function runCpio(...[ctx, input, io, _signal]: [RunContext, CpioInput, IO, AbortSignal?]): Promise<ToolResult> {
   const archive: ResolvedTarget = await resolveArchiveInput(ctx, input.mode, input.archive);
-  await ctx.permission.assert([{ target: archive, boundary: outputBoundary(archive.full) }]);
+  await ctx.permission.assert([{ boundary: outputBoundary(archive.full), target: archive }]);
 
-  if (writing) {
-    const entries: Entry[] = await collectEntries(ctx, input, io);
-    throwIfAborted(ctx.signal);
-    await writeArchiveOutput(ctx, archive.full, encode(entries));
-    return textResult(input.verbose === true ? `${entries.map((entry: Entry) : string => entry.name).join("\n")}\n` : "", {
-      archive: input.archive,
-      members: entries.length,
-    });
-  }
+  if (input.mode === "create") return writeCpio(ctx, input, io, archive);
 
-  const entries: Entry[] = decode(await readArchiveFile(archive.full));
+  const stored: Entry[] = decode(await readArchiveFile(archive.full));
   throwIfAborted(ctx.signal);
-  const selected: Entry[] = selectNamed(entries, input.members);
-
-  if (input.mode === "list") {
-    const listing: string = selected.map((entry: Entry) : string => entry.name).join("\n");
-    return textResult(`${listing}\n`, { members: selected.length });
-  }
+  const selected: Entry[] = selectNamed(stored, input.members);
+  if (input.mode === "list") return listCpio(input.archive, selected);
 
   await extractEntries(ctx, selected, input.directory);
-  const summary: { extracted: number } = { extracted: selected.length };
-  return textResult(input.verbose === true ? `${selected.map((entry: Entry) : string => entry.name).join("\n")}\n` : "", summary);
+  return textResult(
+    input.verbose === true ? `${selected.map((entry: Entry) : string => entry.name).join("\n")}\n` : "",
+    { extracted: selected.length },
+  );
 }
 
-export const cpioTool: ToolSpec<Input> = {
-  mutates: true,
+/**
+ * Encodes and writes the requested cpio members.
+ *
+ * @param ctx - Run context.
+ * @param input - Validated cpio input.
+ * @param io - Tool IO for stdin create.
+ * @param archive - Resolved output target.
+ * @returns The creation result.
+ */
+const writeCpio = async (
+  ...[ctx, input, io, archive]: [RunContext, CpioInput, IO, ResolvedTarget]
+): Promise<ToolResult> => {
+  const entries: Entry[] = await collectEntries(ctx, io, input);
+  throwIfAborted(ctx.signal);
+  await writeArchiveOutput(ctx, archive.full, encode(entries));
+  const names: string[] = entries.map((entry: Entry) : string => entry.name);
+  return textResult(
+    input.verbose === true ? `${names.join("\n")}\n` : "",
+    { archive: input.archive, members: names.length },
+  );
+};
+
+/**
+ * Renders the cpio member listing.
+ *
+ * @param archive - Archive path passed through.
+ * @param selected - Selected members.
+ * @returns The listing result.
+ */
+function listCpio(archive: string, selected: readonly Entry[]): ToolResult {
+  const names: string[] = selected.map((entry: Entry) : string => entry.name);
+  return textResult(`${names.join("\n")}\n`, { archive, members: names.length });
+}
+
+export const cpioTool = {
   description:
     "Create, list, or extract newc cpio archives (`-o`, `-t`, `-i`); supports stdin create and traversal-safe extraction.",
+  schema: cpioSchema,
   name: "cpio",
-  schema: Schema,
+  mutates: true,
   pipeable: "sink",
   run: runCpio,
-};
+} satisfies ToolSpec<CpioInput>;
 
 /**
  * Collects stream input or filesystem members for a new archive.
@@ -119,7 +143,7 @@ export const cpioTool: ToolSpec<Input> = {
  * @returns Encoded member records in request order.
  * @remarks Paths are walked in request order.
  */
-async function collectEntries(ctx: RunContext, input: Input, io: IO): Promise<Entry[]> {
+async function collectEntries(ctx: RunContext, io: IO, input: CpioInput): Promise<Entry[]> {
   if (input.paths === undefined || input.paths.length === 0) {
     return [await stdinEntry(input, io)];
   }
@@ -128,8 +152,8 @@ async function collectEntries(ctx: RunContext, input: Input, io: IO): Promise<En
   for (const requested of input.paths) {
     const source: CollectedEntry = await collectEntry(
       ctx,
-      requested,
       base,
+      requested,
     );
     entries.push(source.entry);
     if (source.directory) {
@@ -152,7 +176,7 @@ async function collectEntries(ctx: RunContext, input: Input, io: IO): Promise<En
  * @returns The stdin member.
  * @remarks The default member name is `stdin`.
  */
-async function stdinEntry(input: Input, io: IO): Promise<Entry> {
+const stdinEntry = async (...[input, io]: [CpioInput, IO]): Promise<Entry> => {
   const data: Buffer = await requireToolInput(input, io);
   return {
     name: safeMemberName(input.member ?? "stdin"),
@@ -162,7 +186,7 @@ async function stdinEntry(input: Input, io: IO): Promise<Entry> {
     mtime: Math.floor(Date.now() / 1000),
     data,
   };
-}
+};
 
 /** Resolves the directory that anchors created member names.
  *
@@ -185,7 +209,7 @@ const sourceBase = async (ctx: RunContext, directory: string | undefined): Promi
  * @returns The member and whether it is a directory.
  * @remarks Permission is asserted before the file is read.
  */
-async function collectEntry(ctx: RunContext, requested: string, base: string): Promise<CollectedEntry> {
+async function collectEntry(...[ctx, base, requested]: [RunContext, string, string]): Promise<CollectedEntry> {
   throwIfAborted(ctx.signal);
   const target: ResolvedTarget = await ctx.sandbox.resolveExisting(requested, { allowRoot: true });
   const stats: Stats | BigIntStats = await ctx.sandbox.lstat(target.full, requested);
@@ -241,8 +265,9 @@ const directoryChildren = async (ctx: RunContext, target: ResolvedTarget, name: 
 const extractEntries = async (ctx: RunContext, selected: readonly Entry[], directory: string | undefined): Promise<void> => {
   const root: ResolvedTarget = await extractionRoot(ctx, directory);
   await runArchiveExtraction(ctx, {
-    sources: selected,
+    nameOf: (item: ExtractPlan) : string => item.name,
     root,
+    sources: selected,
     write: (item: ExtractPlan) : Promise<void> => writePlanned(ctx, item),
     plan: async (entry: Entry) : Promise<ExtractPlan> => {
       const name: string = safeMemberName(entry.name);
@@ -255,7 +280,6 @@ const extractEntries = async (ctx: RunContext, selected: readonly Entry[], direc
       };
     },
     modeOf: (item: ExtractPlan) : number => item.entry.mode,
-    nameOf: (item: ExtractPlan) : string => item.name,
   });
 };
 

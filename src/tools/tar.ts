@@ -42,24 +42,24 @@ import type { IO, RunContext, ToolResult } from "../core/types.js";
 const gzipAsync: (buffer: InputType, options?: ZlibOptions) => Promise<Buffer> = promisify(gzipBuffer);
 const gunzipAsync: (buffer: InputType, options?: ZlibOptions) => Promise<Buffer> = promisify(gunzipBuffer);
 
-const tarSchemaFields = {
-  paths: archiveListField("Members to create, or paths to list/extract."),
-  exclude: Type.Optional(Type.Array(Type.String({ minLength: 1 }), { description: "Exclude globs." })),
+const tarExcludes = Type.Array(Type.String({ minLength: 1 }), { description: "Exclude globs." });
+
+const Schema = closedObject({
   archive: archivePathField("Archive path (`-f`)."),
+  paths: archiveListField("Members to create, or paths to list/extract."),
+  exclude: Type.Optional(tarExcludes),
   gzip: Type.Optional(Type.Boolean({ description: "Use gzip compression (`-z`). Inferred from .gz/.tgz." })),
   mode: archiveModeField("Tar operation (`-c`, `-x`, `-t`)."),
   verbose: archiveVerboseField("List processed members (`-v`)."),
   stripComponents: Type.Optional(Type.Integer({ minimum: 0, description: "Strip leading path components (`--strip-components`)." })),
   directory: archiveTextField("Working directory (`-C`)."),
-  member: archiveTextField("Archive member name for stream input."),
-  input: archiveTextField("Text data to archive when paths are omitted."),
-};
-
-const Schema = closedObject(tarSchemaFields);
-
-type Input = Static<typeof Schema>;
+  member: Type.Optional(Type.String({ description: "Archive member name for stream input." })),
+  input: Type.Optional(Type.String({ description: "Text data to archive when paths are omitted." })),
+});
 
 type Member = SourceMember;
+
+type Input = Static<typeof Schema>;
 
 interface PlannedEntry {
   header: tar.Header;
@@ -83,28 +83,35 @@ interface ArchivePlan {
  * @param io - Tool IO for stream create.
  * @returns The tool result.
  */
-const runTar = async (ctx: RunContext, input: Input, io: IO): Promise<ToolResult> => {
+async function runTar(ctx: RunContext, input: Input, io: IO): Promise<ToolResult> {
   const plan: ArchivePlan = await prepareArchive(ctx, input);
   if (input.mode === "create") {
-    return createArchive(ctx, input, io, plan);
+    if (input.paths === undefined || input.paths.length === 0) {
+      return createFromStream(ctx, input, io, plan);
+    }
+    return createFromPaths(ctx, input, plan);
   }
   const buffer: Buffer = await readArchive(plan.archive.full, plan.useGzip);
   if (input.mode === "list") {
-    return listArchive(ctx, input, buffer);
+    return listArchive({ ctx, input, buffer });
   }
   return extractArchive(ctx, input, buffer);
-};
+}
 
-export const tarTool: ToolSpec<Input> = {
-  schema: Schema,
-  pipeable: "sink",
+const tarDescriptor = {
+  run: runTar,
   name: "tar",
   description:
     "Create, list or extract tar archives with common `tar` semantics (`-c`, `-x`, `-t`, `-f`, " +
     "`-z`, `-C`, `--strip-components`, `--exclude`). Create accepts `input`/`member` stream data " +
     "and can consume pipe stdin; extraction rejects path escapes.",
-  run: runTar,
+};
+
+export const tarTool: ToolSpec<Input> = {
+  ...tarDescriptor,
+  schema: Schema,
   mutates: true,
+  pipeable: "sink",
 };
 
 /** Resolves the archive target and compression settings for a request.
@@ -113,44 +120,30 @@ export const tarTool: ToolSpec<Input> = {
  * @param input - Validated tar input.
  * @returns The archive plan.
  */
-const prepareArchive = async (ctx: RunContext, input: Input): Promise<ArchivePlan> => {
+async function prepareArchive(ctx: RunContext, input: Input): Promise<ArchivePlan> {
   const archive: ResolvedTarget = await resolveArchiveInput(ctx, input.mode, input.archive);
   const useGzip: boolean = input.gzip ?? /\.(?:tgz|tar\.gz)$/i.test(input.archive);
   const excludes: picomatch.Matcher | undefined = input.exclude === undefined ? undefined : picomatch(input.exclude, { dot: true, basename: true });
   if (input.mode !== "create") {
-    await ctx.permission.assert([{ target: archive, boundary: outputBoundary(archive.full) }]);
+    await grantTarPath(ctx, archive);
   }
   return {
     archive,
     useGzip,
     excludes,
   };
-};
+}
 
 /**
- * Dispatches archive creation from stream input or filesystem paths.
- * The selected branch writes a complete archive.
+ * Grants access to one resolved tar path.
  *
  * @param ctx - Run context.
- * @param input - Validated tar input.
- * @param io - Tool IO for stream input.
- * @param plan - Resolved archive plan.
- * @returns The tool result.
+ * @param target - Resolved path.
+ * @returns Nothing.
  */
-async function createArchive(ctx: RunContext, input: Input, io: IO, plan: ArchivePlan): Promise<ToolResult> {
-  if (input.paths === undefined || input.paths.length === 0) {
-    return createFromStream(
-      ctx,
-      input,
-      io,
-      plan,
-    );
-  }
-  return createFromPaths(
-    ctx,
-    input,
-    plan,
-  );
+async function grantTarPath(ctx: RunContext, target: ResolvedTarget): Promise<void> {
+  const entry = { target, boundary: outputBoundary(target.full) };
+  await ctx.permission.assert([entry]);
 }
 
 /** Creates a one-member archive from inline text or piped stdin.
@@ -162,11 +155,13 @@ async function createArchive(ctx: RunContext, input: Input, io: IO, plan: Archiv
  * @returns The tool result.
  * @remarks The default member name is `stdin`.
  */
-async function createFromStream(ctx: RunContext, input: Input, io: IO, plan: ArchivePlan): Promise<ToolResult> {
+async function createFromStream(
+  ...[ctx, input, io, plan]: [RunContext, Input, IO, ArchivePlan]
+): Promise<ToolResult> {
   const data: Buffer = await requireToolInput(input, io);
   const name: string | undefined = safeMemberPath(input.member ?? "stdin", 0);
   if (name === undefined) throw new FsError("member must not be empty.", "invalid");
-  await ctx.permission.assert([{ target: plan.archive, boundary: outputBoundary(plan.archive.full) }]);
+  await grantTarPath(ctx, plan.archive);
   const pack: tar.Pack = tar.pack();
   const header: tar.Header = streamHeader(name, data.length);
   pack.entry(header, data);
@@ -396,7 +391,9 @@ async function readArchive(full: string, useGzip: boolean): Promise<Buffer> {
  * @param buffer - Archive bytes.
  * @returns The listing result.
  */
-const listArchive = async (ctx: RunContext, input: Input, buffer: Buffer): Promise<ToolResult> => {
+async function listArchive(
+  { ctx, input, buffer }: { readonly ctx: RunContext; readonly input: Input; readonly buffer: Buffer },
+): Promise<ToolResult> {
   const names: string[] = [];
   const extract: tar.Extract = tar.extract();
   extract.end(buffer);
@@ -407,7 +404,7 @@ const listArchive = async (ctx: RunContext, input: Input, buffer: Buffer): Promi
     await collect(entry as AsyncIterable<Buffer>);
   }
   return archiveResult(input.archive, names, true);
-};
+}
 
 /**
  * Extracts and materializes every entry of an archive.
@@ -418,16 +415,21 @@ const listArchive = async (ctx: RunContext, input: Input, buffer: Buffer): Promi
  * @param buffer - Archive bytes.
  * @returns The extraction result.
  */
-const extractArchive = async (ctx: RunContext, input: Input, buffer: Buffer): Promise<ToolResult> => {
+const extractArchive = async (...[ctx, input, buffer]: [RunContext, Input, Buffer]): Promise<ToolResult> => {
   const destTarget: ResolvedTarget = await extractionRoot(ctx, input.directory);
   const destRoot: string = destTarget.full;
   const planned: PlannedEntry[] = await planEntries(
     ctx,
+    destRoot,
     buffer,
     input,
-    destRoot,
   );
   const names: string[] = await runArchiveExtraction(ctx, {
+    prepare: async () : Promise<void> => ensureDirectory(ctx, destRoot),
+    root: destTarget,
+    nameOf: (item: PlannedEntry) : string => item.name,
+    modeOf: (item: PlannedEntry) : number => item.header.mode,
+    plan: (item: PlannedEntry) : Promise<PlannedEntry> => Promise.resolve(item),
     sources: planned,
     write: async (item: PlannedEntry) : Promise<void> => {
       await materializeArchiveEntry(ctx, {
@@ -438,11 +440,6 @@ const extractArchive = async (ctx: RunContext, input: Input, buffer: Buffer): Pr
         linkname: item.header.linkname,
       });
     },
-    plan: (item: PlannedEntry) : Promise<PlannedEntry> => Promise.resolve(item),
-    root: destTarget,
-    modeOf: (item: PlannedEntry) : number => item.header.mode,
-    nameOf: (item: PlannedEntry) : string => item.name,
-    prepare: async () : Promise<void> => ensureDirectory(ctx, destRoot),
   });
   return archiveResult(input.archive, names);
 };
@@ -458,9 +455,9 @@ const extractArchive = async (ctx: RunContext, input: Input, buffer: Buffer): Pr
  */
 async function planEntries(
   ctx: RunContext,
+  destRoot: string,
   buffer: Buffer,
   input: Input,
-  destRoot: string,
 ): Promise<PlannedEntry[]> {
   const planned: PlannedEntry[] = [];
   const extract: tar.Extract = tar.extract();
