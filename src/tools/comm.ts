@@ -125,7 +125,7 @@ function compareRows(leftValue: string | undefined, rightValue: string | undefin
     };
   }
   return {
-    lines: columnLines(leftValue, options, 3),
+    lines: columnLines(String(leftValue), options, 3),
     leftStep: 1,
     rightStep: 1,
   };
@@ -136,7 +136,7 @@ function compareRows(leftValue: string | undefined, rightValue: string | undefin
  * @param rightValue -
  * @returns
  */
-function leftOnly(leftValue: string | undefined, rightValue: string | undefined): boolean {
+function leftOnly(leftValue: string | undefined, rightValue: string | undefined): leftValue is string {
   return leftValue !== undefined && (rightValue === undefined || leftValue < rightValue);
 }
 
@@ -145,7 +145,7 @@ function leftOnly(leftValue: string | undefined, rightValue: string | undefined)
  * @param rightValue -
  * @returns
  */
-function rightOnly(leftValue: string | undefined, rightValue: string | undefined): boolean {
+function rightOnly(leftValue: string | undefined, rightValue: string | undefined): rightValue is string {
   return rightValue !== undefined && (leftValue === undefined || rightValue < leftValue);
 }
 
@@ -157,8 +157,7 @@ function rightOnly(leftValue: string | undefined, rightValue: string | undefined
  * @param column - 1 for left-only, 2 for right-only, 3 for common.
  * @returns Rendered lines.
  */
-function columnLines(value: string | undefined, options: CommOptions, column: 1 | 2 | 3): string[] {
-  if (value === undefined) return [];
+function columnLines(value: string, options: CommOptions, column: 1 | 2 | 3): string[] {
   if (column === 1) return options.suppress1 === true ? [] : [value];
   if (column === 2) return options.suppress2 === true ? [] : [`${rowPrefix(options, 1)}${value}`];
   return options.suppress3 === true ? [] : [`${rowPrefix(options, 2)}${value}`];

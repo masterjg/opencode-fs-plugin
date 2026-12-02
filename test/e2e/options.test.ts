@@ -322,6 +322,7 @@ describe("filesystem option coverage", () : void => {
     toolCase("rejects no-follow chmod on a symlink", chmodTool, { paths: ["link"], mode: "600", noDereference: true }, "unsupported"),
     toolCase("changes modes silently", chmodTool, { paths: ["a"], mode: "600", silent: true }, {}),
     toolCase("reports changed modes", chmodTool, { paths: ["a"], mode: "600", changes: true }, {}),
+    toolCase("leaves an unchanged mode alone", chmodTool, { paths: ["a"], mode: "644", changes: true }, {}),
     toolCase("changes modes recursively", chmodTool, { paths: ["a"], mode: "600", recursive: true }, {}),
   ]);
 
