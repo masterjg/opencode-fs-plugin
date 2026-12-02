@@ -18,8 +18,14 @@
     "isolatedModules": true,
     "verbatimModuleSyntax": true,
     "skipLibCheck": true,
-    "noEmit": true
+    "noEmit": true,
+    "allowJs": true
   },
-  "include": ["src/**/*.ts"],
+  "include": [
+    "src/**/*.ts",
+    "vitest.config.ts",
+    "eslint.config.js",
+    "eslint.refurb.config.js"
+  ],
   "exclude": ["node_modules"]
 }

@@ -3,12 +3,13 @@ import jsdoc from "eslint-plugin-jsdoc";
 import n from "eslint-plugin-n";
 import unicorn from "eslint-plugin-unicorn";
 import tseslint from "typescript-eslint";
+import { defineConfig } from "eslint/config";
 import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const configDir = dirname(fileURLToPath(import.meta.url));
 
-export default tseslint.config(
+export default defineConfig([
   {
     ignores: ["tmp/**", "node_modules/**", ".npm-cache/**"],
   },
@@ -35,10 +36,15 @@ export default tseslint.config(
   },
   {
     files: ["*.js", "*.mjs", "*.ts"],
-    ...tseslint.configs.disableTypeChecked,
+    languageOptions: {
+      parserOptions: {
+        project: ["./tsconfig.json"],
+        tsconfigRootDir: configDir,
+      },
+    },
   },
   {
-    files: ["src/**/*.ts", "test/**/*.ts", "scripts/**/*.mjs"],
+    files: ["src/**/*.ts", "test/**/*.ts", "scripts/**/*.mjs", "*.config.js", "*.config.ts"],
     plugins: { jsdoc },
     settings: { jsdoc: { mode: "typescript" } },
     rules: {
@@ -162,4 +168,4 @@ export default tseslint.config(
       "n/no-sync": "error",
     },
   },
-);
+]);

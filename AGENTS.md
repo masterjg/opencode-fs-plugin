@@ -103,7 +103,9 @@ Formatting, blank lines, trailing commas, spacing, and collection layout are
 enforced by the ESLint rules in `eslint.config.js`. typescript-eslint runs
 `strictTypeChecked` and `stylisticTypeChecked` over `src` with type information;
 `test` and `scripts` use the same rules without type-aware checks, preserving
-fast test iteration. Complexity above 7 is
+fast test iteration. Root config files (`eslint.config.js`,
+`eslint.refurb.config.js`, `vitest.config.ts`) are included in ESLint with type
+information, `tsc`, knip, and the refurb gate. Complexity above 7 is
 enforced per function with no suppressions. jscpd measures TypeScript
 duplication at 5.03% of lines (5.87% of tokens) and fails above the configured
 7.5% threshold.

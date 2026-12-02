@@ -2,13 +2,14 @@ import jsdoc from "eslint-plugin-jsdoc";
 import n from "eslint-plugin-n";
 import unicorn from "eslint-plugin-unicorn";
 import tseslint from "typescript-eslint";
+import { defineConfig } from "eslint/config";
 
-export default tseslint.config(
+export default defineConfig([
   {
     ignores: ["tmp/**", "node_modules/**", ".npm-cache/**"],
   },
   {
-    files: ["src/**/*.ts", "test/**/*.ts"],
+    files: ["src/**/*.ts", "test/**/*.ts", "*.config.js", "*.config.ts"],
     linterOptions: { reportUnusedDisableDirectives: "off" },
     languageOptions: {
       parser: tseslint.parser,
@@ -39,4 +40,4 @@ export default tseslint.config(
       "unicorn/prefer-type-error": "error",
     },
   },
-);
+]);

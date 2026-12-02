@@ -3,12 +3,16 @@
   "entry": [
     "src/index.ts",
     "test/**/*.test.ts",
-    "scripts/*.mjs"
+    "scripts/*.mjs",
+    "*.config.js",
+    "*.config.ts"
   ],
   "project": [
     "src/**/*.ts",
     "test/**/*.ts",
-    "scripts/**/*.mjs"
+    "scripts/**/*.mjs",
+    "*.config.js",
+    "*.config.ts"
   ],
   "ignoreExportsUsedInFile": false
 }
