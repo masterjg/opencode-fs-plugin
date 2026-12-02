@@ -370,7 +370,7 @@ export interface ExtractionRun<TSource, TPlan extends { readonly target: Resolve
   readonly plan: (source: TSource) => Promise<TPlan>;
   readonly write: (item: TPlan) => Promise<void>;
   readonly nameOf: (item: TPlan) => string;
-  readonly modeOf: (item: TPlan) => number;
+  readonly modeOf?: ((item: TPlan) => number) | undefined;
   readonly prepare?: (() => Promise<void>) | undefined;
 }
 
@@ -399,7 +399,7 @@ export async function runArchiveExtraction<TSource, TPlan extends { readonly tar
     await run.write(item);
     names.push(run.nameOf(item));
   }
-  await applyDirectoryModes(ctx, planned, run.modeOf);
+  if (run.modeOf !== undefined) await applyDirectoryModes(ctx, planned, run.modeOf);
   return names;
 }
 

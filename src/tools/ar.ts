@@ -182,7 +182,6 @@ async function extractMembers(
       target: await planArchiveTarget(ctx, root.full, safeMemberName(member.name), "file"),
       kind: "file",
     }),
-    modeOf: (item: PlannedMember) : number => item.member.mode,
     nameOf: (item: PlannedMember) : string => item.member.name,
   });
 }
