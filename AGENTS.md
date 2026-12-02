@@ -106,7 +106,7 @@ fast test iteration. Root config files (`eslint.config.js`,
 ESLint with type information, `tsc`, knip, standards, docstring type checks,
 jscpd, and the refurb gate. Complexity above 7 is
 enforced per function with no suppressions. jscpd measures TypeScript
-duplication at 5.03% of lines (5.87% of tokens) and fails above the configured
+duplication at 5.21% of lines (5.87% of tokens) and fails above the configured
 7.5% threshold.
 
 ## Validation and self-review
