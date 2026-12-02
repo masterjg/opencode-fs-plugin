@@ -1,13 +1,12 @@
 import { describe, expect, it } from "vitest";
+import * as fs from "node:fs/promises";
+import * as path from "node:path";
+import { promisify } from "node:util";
+import { gzip } from "node:zlib";
 import * as tar from "tar-stream";
 import { ZipFile as ZipWriter } from "yazl";
 import type { FileHandle } from "node:fs/promises";
-import * as fs from "node:fs/promises";
-import type * as NodeUtil from "node:util";
-import type * as NodeZlib from "node:zlib";
-import * as os from "node:os";
-import * as path from "node:path";
-import { PermissionGate, type PermissionAssertInput } from "../../src/core/permissions.js";
+import type { PermissionAssertInput } from "../../src/core/permissions.js";
 import {
   chmodDirectoryNoFollow,
   safeDirectoryMode,
@@ -15,10 +14,8 @@ import {
   writeFully,
   writeOutput,
 } from "../../src/core/safe-output.js";
-import { parseSchema } from "../../src/core/schema.js";
 import { Sandbox } from "../../src/core/sandbox.js";
 import { collect } from "../../src/core/stream.js";
-import type { ToolResult, ToolSpec } from "../../src/core/types.js";
 import { arTool } from "../../src/tools/ar.js";
 import { cpioTool, hexField } from "../../src/tools/cpio.js";
 import { ddTool } from "../../src/tools/dd.js";
@@ -30,118 +27,74 @@ import { splitTool } from "../../src/tools/split.js";
 import { tarTool } from "../../src/tools/tar.js";
 import { teeTool } from "../../src/tools/tee.js";
 import { unzipTool, zipTool } from "../../src/tools/zip.js";
+import type { AnySpec } from "../cases.js";
+import { runGated, type GatedRun } from "../gated.js";
 import { makeRoot, pathExists } from "../helpers.js";
 import { runtimeRoots } from "../setup-runtime.js";
 
-interface GatedRun {
-  requests: PermissionAssertInput[];
-  result?: ToolResult;
-  error?: unknown;
+/** A sandbox root plus an external directory and its target file. */
+interface Fixture {
+  readonly root: string;
+  readonly outside: string;
+  readonly outsideFile: string;
+  readonly sb: Sandbox;
 }
 
-/**
- * Reads the tar member list from a gated run.
- *
- * @param run -
- * @returns
- */
-function membersOf(run: GatedRun): unknown {
-  return run.result?.metadata?.members;
+/** Archive formats covered by the create/extract tables. */
+type FormatLabel = "tar" | "zip" | "cpio" | "ar";
+
+/** One member of a synthetic archive fixture. */
+interface Member {
+  readonly name: string;
+  readonly mode: number;
+  readonly data?: Buffer;
+  readonly target?: string;
+  readonly directory?: boolean;
 }
 
-/** @param spec -
- * @param raw -
- * @param sandbox -
- * @param deny -
- * @param options -
- * @returns */
-async function runGated<I>(
-  spec: ToolSpec<I>,
-  raw: unknown,
-  sandbox: Sandbox,
-  deny?: (request: PermissionAssertInput) => boolean,
-  options: { signal?: AbortSignal } = {},
-): Promise<GatedRun> {
-  const input: I = parseSchema<I>(
-    spec.schema,
-    raw,
-    `${spec.name} input`,
-  );
-  const requests: PermissionAssertInput[] = [];
-  /**
-   * Records requests and rejects when the deny predicate matches.
-   *
-   * @param request -
-   * @returns
-   */
-  const assertPermission: (request: PermissionAssertInput) => Promise<void> = async (request: PermissionAssertInput): Promise<void> => {
-    requests.push(request);
-    if (deny?.(request) === true) throw new Error("permission denied by test");
-  };
-  /**
-   * Builds a permission gate for one action.
-   *
-   * @param action -
-   * @returns
-   */
-  const gateFor: (action: string) => PermissionGate = (action: string): PermissionGate =>
-    new PermissionGate(
-      {
-        sessionID: "ses_test",
-        agent: "worker",
-        messageID: "msg_test",
-        id: "call_test",
-      },
-      action,
-      (full: string) : string => sandbox.resource(full),
-      assertPermission,
-    );
-  try {
-    const result: ToolResult = await spec.run(
-      {
-        sandbox,
-        permission: gateFor(`fs_${spec.name}`),
-        permissionFor: gateFor,
-        concurrency: 4,
-        signal: options.signal ?? new AbortController().signal,
-        tmpdir: os.tmpdir(),
-      },
-      input,
-      {},
-    );
-    return { requests, result };
-  } catch (error: unknown) {
-    return { requests, error };
-  }
+/** Metadata for one archive format. */
+interface Format {
+  readonly extension: string;
+  readonly createSpec: AnySpec;
+  readonly extractSpec: AnySpec;
+  /** Whether create and extract inputs take an explicit `mode`. */
+  readonly explicitMode: boolean;
 }
+
+/** One archive create/extract case. */
+interface ArchiveCase {
+  readonly label: FormatLabel;
+  readonly createSpec: AnySpec;
+  readonly create: Record<string, unknown>;
+  readonly extractSpec: AnySpec;
+  readonly extract: Record<string, unknown>;
+}
+
+const FORMATS: Record<FormatLabel, Format> = {
+  tar: { extension: "tar", createSpec: tarTool, extractSpec: tarTool, explicitMode: true },
+  zip: { extension: "zip", createSpec: zipTool, extractSpec: unzipTool, explicitMode: false },
+  cpio: { extension: "cpio", createSpec: cpioTool, extractSpec: cpioTool, explicitMode: true },
+  ar: { extension: "a", createSpec: arTool, extractSpec: arTool, explicitMode: true },
+};
+
+const ALL_LABELS: readonly FormatLabel[] = ["tar", "zip", "cpio", "ar"];
+
+const DIRECTORY_LABELS: readonly FormatLabel[] = ["tar", "zip", "cpio"];
 
 /**
  * Denies external directory access.
  *
- * @param request -
- * @returns
+ * @param request - Permission request.
+ * @returns Whether the request is denied.
  */
 const denyExternal: (request: PermissionAssertInput) => boolean = (request: PermissionAssertInput): boolean => request.action === "external_directory";
 
-/** @param run -
- * @returns */
-function expectDenied(run: GatedRun): void {
-  expect(run.error).toBeInstanceOf(Error);
-  expect((run.error as Error).message).toBe("permission denied by test");
-  expect(run.requests).toContainEqual(
-    expect.objectContaining({ action: "external_directory" }),
-  );
-}
-
-/** @param run -
- * @param action -
- * @returns */
-function resources(run: GatedRun, action: string): string[] {
-  return run.requests.filter((request: PermissionAssertInput) : boolean => request.action === action).flatMap((request: PermissionAssertInput) : string[] => request.resources);
-}
-
-/** @returns */
-async function setup(): Promise<{ root: string; outside: string; outsideFile: string; sb: Sandbox; }> {
+/**
+ * Creates a fixture root plus an external directory with a target file.
+ *
+ * @returns The fixture.
+ */
+async function setup(): Promise<Fixture> {
   const root: string = await makeRoot("fs-sec-archive-");
   const outside: string = await makeRoot("fs-sec-archive-out-");
   runtimeRoots().push(root, outside);
@@ -155,2561 +108,611 @@ async function setup(): Promise<{ root: string; outside: string; outsideFile: st
   };
 }
 
-describe("final symlink output writes", () : void => {
-  it("gates tee and writes the canonical target only when external is allowed", async () : Promise<void> => {
-    const { root, outside, outsideFile, sb }: { root: string; outside: string; outsideFile: string; sb: Sandbox; } = await setup();
-    const link: string = path.join(root, "tee-link");
-    await fs.symlink(outsideFile, link);
-
-    const denied: GatedRun = await runGated(
-      teeTool,
-      { paths: ["tee-link"], content: "pwned" },
-      sb,
-      denyExternal,
-    );
-    expectDenied(denied);
-    expect(await fs.readFile(outsideFile, "utf8")).toBe("outside-original");
-    expect(resources(denied, "external_directory")).toContain(`${outside}/*`);
-
-    const allowed: GatedRun = await runGated(
-      teeTool,
-      { paths: ["tee-link"], content: "pwned" },
-      sb,
-    );
-    expect(allowed.error).toBeUndefined();
-    expect(await fs.readFile(outsideFile, "utf8")).toBe("pwned");
-    expect((await fs.lstat(link)).isSymbolicLink()).toBe(true);
-    expect(resources(allowed, "fs_tee")).toContain(outsideFile);
-  });
-
-  const archiveCases: ({ label: string; spec: ToolSpec<{ directory?: string; paths?: string[]; verbose?: boolean; input?: string; member?: string; exclude?: string[]; gzip?: boolean; stripComponents?: number; mode: "list" | "create" | "extract"; archive: string; }>; prepare: (_root: string, _outsideFile: string) => Promise<Record<string, never>>; input: { mode: string; archive: string; input: string; member: string; paths?: never; }; } | { label: string; spec: ToolSpec<{ paths?: string[]; input?: string; member?: string; level?: number; archive: string; }>; prepare: (_root: string, _outsideFile: string) => Promise<Record<string, never>>; input: { archive: string; input: string; member: string; mode?: never; paths?: never; }; } | { label: string; spec: ToolSpec<{ directory?: string; paths?: string[]; members?: string[]; verbose?: boolean; input?: string; member?: string; mode: "list" | "create" | "extract"; archive: string; }>; prepare: (_root: string, _outsideFile: string) => Promise<Record<string, never>>; input: { mode: string; archive: string; input: string; member: string; paths?: never; }; } | { label: string; spec: ToolSpec<{ directory?: string; paths?: string[]; members?: string[]; mode: "list" | "create" | "extract"; archive: string; }>; prepare: (root: string, _outsideFile: string) => Promise<void>; input: { mode: string; archive: string; paths: string[]; input?: never; member?: never; }; })[] = [
-    {
-      label: "tar",
-      spec: tarTool,
-      prepare: async (_root: string, _outsideFile: string) : Promise<Record<string, never>> => ({}),
-      input: {
-        mode: "create",
-        archive: "archive-link",
-        input: "x",
-        member: "member",
-      },
-    },
-    {
-      label: "zip",
-      spec: zipTool,
-      prepare: async (_root: string, _outsideFile: string) : Promise<Record<string, never>> => ({}),
-      input: {
-        archive: "archive-link",
-        input: "x",
-        member: "member",
-      },
-    },
-    {
-      label: "cpio",
-      spec: cpioTool,
-      prepare: async (_root: string, _outsideFile: string) : Promise<Record<string, never>> => ({}),
-      input: {
-        mode: "create",
-        archive: "archive-link",
-        input: "x",
-        member: "member",
-      },
-    },
-    {
-      label: "ar",
-      spec: arTool,
-      prepare: async (root: string, _outsideFile: string) : Promise<void> => {
-        await fs.writeFile(path.join(root, "member.txt"), "x");
-      },
-      input: {
-        mode: "create",
-        archive: "archive-link",
-        paths: ["member.txt"],
-      },
-    },
-  ];
-
-  for (const testCase of archiveCases) {
-    it(`gates ${testCase.label} create through an external archive symlink`, async () : Promise<void> => {
-      const { root, outside, outsideFile, sb }: { root: string; outside: string; outsideFile: string; sb: Sandbox; } = await setup();
-      await testCase.prepare(root, outsideFile);
-      await fs.symlink(outsideFile, path.join(root, "archive-link"));
-
-      const denied: GatedRun = await runGated(
-        testCase.spec,
-        testCase.input,
-        sb,
-        denyExternal,
-      );
-      expectDenied(denied);
-      expect(await fs.readFile(outsideFile, "utf8")).toBe("outside-original");
-      expect(resources(denied, "external_directory")).toContain(`${outside}/*`);
-    });
-  }
-
-  it("gates gzip and gunzip outputs through a symlink", async () : Promise<void> => {
-    const { root, outside, outsideFile, sb }: { root: string; outside: string; outsideFile: string; sb: Sandbox; } = await setup();
-    await fs.writeFile(path.join(root, "gzin"), "hello");
-    await fs.writeFile(path.join(root, "packed.gz"), await gzipped("hello"));
-    await fs.symlink(outsideFile, path.join(root, "gzin.gz"));
-    await fs.symlink(outsideFile, path.join(root, "packed"));
-
-    const gzipDenied: GatedRun = await runGated(
-      gzipTool,
-      { paths: ["gzin"] },
-      sb,
-      denyExternal,
-    );
-    expectDenied(gzipDenied);
-    expect(await fs.readFile(outsideFile, "utf8")).toBe("outside-original");
-    expect(resources(gzipDenied, "external_directory")).toContain(`${outside}/*`);
-
-    const gunzipDenied: GatedRun = await runGated(
-      gunzipTool,
-      { paths: ["packed.gz"] },
-      sb,
-      denyExternal,
-    );
-    expectDenied(gunzipDenied);
-    expect(await fs.readFile(outsideFile, "utf8")).toBe("outside-original");
-    expect(resources(gunzipDenied, "external_directory")).toContain(`${outside}/*`);
-  });
-
-  it("gates split, dd and pipe output through a symlink", async () : Promise<void> => {
-    const { root, outside, outsideFile, sb }: { root: string; outside: string; outsideFile: string; sb: Sandbox; } = await setup();
-    await fs.writeFile(path.join(root, "data"), "hello");
-    await fs.symlink(outsideFile, path.join(root, "xaa"));
-    await fs.symlink(outsideFile, path.join(root, "dd-out"));
-    await fs.symlink(outsideFile, path.join(root, "pipe-out"));
-
-    const splitDenied: GatedRun = await runGated(
-      splitTool,
-      {
-        input: "data",
-        prefix: "x",
-        bytes: 10,
-      },
-      sb,
-      denyExternal,
-    );
-    expectDenied(splitDenied);
-    expect(await fs.readFile(outsideFile, "utf8")).toBe("outside-original");
-    expect(resources(splitDenied, "external_directory")).toContain(`${outside}/*`);
-    expect(await pathExists(path.join(root, "xaa"))).toBe(true);
-
-    const ddDenied: GatedRun = await runGated(
-      ddTool,
-      { input: "data", output: "dd-out" },
-      sb,
-      denyExternal,
-    );
-    expectDenied(ddDenied);
-    expect(await fs.readFile(outsideFile, "utf8")).toBe("outside-original");
-    expect(resources(ddDenied, "external_directory")).toContain(`${outside}/*`);
-
-    const pipeDenied: GatedRun = await runGated(
-      pipeTool,
-      {
-        stages: [{ tool: "rev" }],
-        input: "hello\n",
-        output: "pipe-out",
-      },
-      sb,
-      denyExternal,
-    );
-    expectDenied(pipeDenied);
-    expect(await fs.readFile(outsideFile, "utf8")).toBe("outside-original");
-    expect(resources(pipeDenied, "external_directory")).toContain(`${outside}/*`);
-  });
-
-  it("writes an allowed pipe output with append and rejects a directory sink", async () : Promise<void> => {
-    const { root, sb }: { root: string; outside: string; outsideFile: string; sb: Sandbox; } = await setup();
-    await fs.writeFile(path.join(root, "out.txt"), "a");
-
-    const allowed: GatedRun = await runGated(
-      pipeTool,
-      {
-        stages: [{ tool: "rev" }],
-        input: "b\n",
-        output: "out.txt",
-        append: true,
-      },
-      sb,
-    );
-    expect(allowed.error).toBeUndefined();
-    expect(await fs.readFile(path.join(root, "out.txt"), "utf8")).toBe("ab\n");
-
-    const directory: GatedRun = await runGated(
-      teeTool,
-      { paths: ["."], content: "x" },
-      sb,
-    );
-    expect(directory.error).toMatchObject({ code: "not-file" });
-  });
-
-  it("streams to an output and wraps a failing stream", async () : Promise<void> => {
-    const { root }: { root: string; outside: string; outsideFile: string; sb: Sandbox; } = await setup();
-    const target: string = path.join(root, "streamed");
-    await writeOutput(target, (async function* (): AsyncGenerator<Buffer<ArrayBuffer>, void, unknown> {
-      yield Buffer.from("a");
-      yield Buffer.from("b");
-    })());
-    expect(await fs.readFile(target, "utf8")).toBe("ab");
-
-    await expect(writeOutput(path.join(root, "failed"), (async function* (fail: boolean): AsyncGenerator<Buffer, void, unknown> {
-      if (fail) throw new Error("stream failed");
-      yield Buffer.alloc(0);
-    })(true))).rejects.toMatchObject({ code: "io" });
-  });
-});
-
-describe("follow-up hardening", () : void => {
-  it("gates a cpio file source by its containing external directory", async () : Promise<void> => {
-    const { root, outside, outsideFile, sb }: { root: string; outside: string; outsideFile: string; sb: Sandbox; } = await setup();
-    const run: GatedRun = await runGated(
-      cpioTool,
-      {
-        mode: "create",
-        archive: "source.cpio",
-        paths: [outsideFile],
-        directory: outside,
-      },
-      sb,
-      denyExternal,
-    );
-    expectDenied(run);
-    expect(resources(run, "external_directory")).toContain(`${outside}/*`);
-    expect(await pathExists(path.join(root, "source.cpio"))).toBe(false);
-  });
-
-  it("preserves stable not-file codes for ar and dd directory outputs", async () : Promise<void> => {
-    const { root, sb }: { root: string; outside: string; outsideFile: string; sb: Sandbox; } = await setup();
-    await fs.mkdir(path.join(root, "archive-out/file"), { recursive: true });
-    await fs.writeFile(path.join(root, "member.a"), arArchive("file", Buffer.from("x")));
-    const ar: GatedRun = await runGated(
-      arTool,
-      {
-        mode: "extract",
-        archive: "member.a",
-        directory: "archive-out",
-      },
-      sb,
-    );
-    expect(ar.error).toMatchObject({ code: "not-file" });
-
-    await fs.writeFile(path.join(root, "data"), "x");
-    await fs.mkdir(path.join(root, "dd-out"));
-    const dd: GatedRun = await runGated(
-      ddTool,
-      { input: "data", output: "dd-out" },
-      sb,
-    );
-    expect(dd.error).toMatchObject({ code: "not-file" });
-  });
-
-  it("retries partial writes and rejects zero progress", async () : Promise<void> => {
-    const target: Buffer<ArrayBuffer> = Buffer.alloc(6);
-    const partial: FileHandle = {
-      async write(data: Buffer, offset: number, length: number, position: number = 0) : Promise<{ bytesWritten: number; buffer: Buffer<ArrayBufferLike>; }> {
-        const start: number = position;
-        const bytesWritten: number = Math.min(2, length);
-        data.copy(
-          target,
-          start,
-          offset,
-          offset + bytesWritten,
-        );
-        return { bytesWritten, buffer: data };
-      },
-    } as unknown as FileHandle;
-    await writeFully(
-      partial,
-      Buffer.from("abcdef"),
-      0,
-    );
-    expect(target.toString("utf8")).toBe("abcdef");
-
-    const stuck: FileHandle = {
-      async write() : Promise<{ bytesWritten: number; buffer: Buffer<ArrayBuffer>; }> {
-        return { bytesWritten: 0, buffer: Buffer.alloc(0) };
-      },
-    } as unknown as FileHandle;
-    await expect(writeFully(
-      stuck,
-      Buffer.from("x"),
-      0,
-    ),
-    ).rejects.toMatchObject({ code: "io" });
-
-    const failing: FileHandle = {
-      async write() : Promise<never> {
-        throw new Error("write failed");
-      },
-    } as unknown as FileHandle;
-    await expect(writeFully(
-      failing,
-      Buffer.from("x"),
-      0,
-    ),
-    ).rejects.toMatchObject({ code: "io" });
-  });
-
-  it("surfaces an aborted signal as interrupted before writing", async () : Promise<void> => {
-    const { root, sb }: { root: string; outside: string; outsideFile: string; sb: Sandbox; } = await setup();
-    const controller: AbortController = new AbortController();
-    controller.abort();
-    const run: GatedRun = await runGated(
-      teeTool,
-      { paths: ["aborted"], content: "x" },
-      sb,
-      undefined,
-      { signal: controller.signal },
-    );
-    expect(run.error).toMatchObject({ code: "interrupted" });
-    expect(await pathExists(path.join(root, "aborted"))).toBe(false);
-
-    await fs.writeFile(path.join(root, "input"), "x");
-    const archiveRun: GatedRun = await runGated(
-      cpioTool,
-      {
-        mode: "create",
-        archive: "aborted.cpio",
-        paths: ["input"],
-      },
-      sb,
-      undefined,
-      { signal: controller.signal },
-    );
-    expect(archiveRun.error).toMatchObject({ code: "interrupted" });
-    expect(await pathExists(path.join(root, "aborted.cpio"))).toBe(false);
-  });
-
-  it("honors tar create directory and nested source member names", async () : Promise<void> => {
-    const { root, sb }: { root: string; outside: string; outsideFile: string; sb: Sandbox; } = await setup();
-    await fs.mkdir(path.join(root, "base/dir/sub"), { recursive: true });
-    await fs.writeFile(path.join(root, "base/dir/sub/file"), "base");
-    await fs.mkdir(path.join(root, "dir/sub"), { recursive: true });
-    await fs.writeFile(path.join(root, "dir/sub/file"), "nested");
-
-    const withDirectory: GatedRun = await runGated(
-      tarTool,
-      {
-        mode: "create",
-        archive: "base.tar",
-        directory: "base",
-        paths: ["dir/sub"],
-      },
-      sb,
-    );
-    expect(withDirectory.error).toBeUndefined();
-    const baseList: GatedRun = await runGated(
-      tarTool,
-      { mode: "list", archive: "base.tar" },
-      sb,
-    );
-    expect(membersOf(baseList)).toEqual(["dir/sub", "dir/sub/file"]);
-
-    const nested: GatedRun = await runGated(
-      tarTool,
-      {
-        mode: "create",
-        archive: "nested.tar",
-        paths: ["dir/sub"],
-      },
-      sb,
-    );
-    expect(nested.error).toBeUndefined();
-    const nestedList: GatedRun = await runGated(
-      tarTool,
-      { mode: "list", archive: "nested.tar" },
-      sb,
-    );
-    expect(membersOf(nestedList)).toEqual(["dir/sub", "dir/sub/file"]);
-
-    const absolute: GatedRun = await runGated(
-      tarTool,
-      {
-        mode: "create",
-        archive: "absolute.tar",
-        directory: "base",
-        paths: [path.join(root, "base/dir/sub")],
-      },
-      sb,
-    );
-    expect(absolute.error).toBeUndefined();
-    const absoluteList: GatedRun = await runGated(
-      tarTool,
-      { mode: "list", archive: "absolute.tar" },
-      sb,
-    );
-    expect(membersOf(absoluteList)).toEqual(["dir/sub", "dir/sub/file"]);
-
-    const absoluteOutsideBase: GatedRun = await runGated(
-      tarTool,
-      {
-        mode: "create",
-        archive: "absolute-root.tar",
-        directory: "base",
-        paths: [path.join(root, "dir/sub")],
-      },
-      sb,
-    );
-    expect(absoluteOutsideBase.error).toBeUndefined();
-    const rootList: GatedRun = await runGated(
-      tarTool,
-      { mode: "list", archive: "absolute-root.tar" },
-      sb,
-    );
-    expect(membersOf(rootList)).toEqual(["dir/sub", "dir/sub/file"]);
-
-    const extracted: GatedRun = await runGated(
-      tarTool,
-      {
-        mode: "extract",
-        archive: "base.tar",
-        directory: "out",
-      },
-      sb,
-    );
-    expect(extracted.error).toBeUndefined();
-    expect(await fs.readFile(path.join(root, "out/dir/sub/file"), "utf8")).toBe("base");
-  });
-
-  it("falls back to safe tar member names for traversing and external sources", async () : Promise<void> => {
-    const { root, outsideFile, sb }: { root: string; outside: string; outsideFile: string; sb: Sandbox; } = await setup();
-    await fs.mkdir(path.join(root, "base"));
-    await fs.mkdir(path.join(root, "outside"));
-    await fs.writeFile(path.join(root, "outside/file"), "x");
-
-    const relativeEscape: GatedRun = await runGated(
-      tarTool,
-      {
-        mode: "create",
-        archive: "escape.tar",
-        directory: "base",
-        paths: ["../outside/file"],
-      },
-      sb,
-    );
-    expect(relativeEscape.error).toBeUndefined();
-    const escapeList: GatedRun = await runGated(
-      tarTool,
-      { mode: "list", archive: "escape.tar" },
-      sb,
-    );
-    expect(escapeList.result?.metadata?.members).toEqual(["file"]);
-
-    const external: GatedRun = await runGated(
-      tarTool,
-      {
-        mode: "create",
-        archive: "external.tar",
-        paths: [outsideFile],
-      },
-      sb,
-    );
-    expect(external.error).toBeUndefined();
-    const externalList: GatedRun = await runGated(
-      tarTool,
-      { mode: "list", archive: "external.tar" },
-      sb,
-    );
-    expect(externalList.result?.metadata?.members).toEqual(["target.txt"]);
-
-    const self: GatedRun = await runGated(
-      tarTool,
-      {
-        mode: "create",
-        archive: "self.tar",
-        directory: ".",
-        paths: [root],
-      },
-      sb,
-    );
-    expect(self.error).toBeUndefined();
-    const selfList: GatedRun = await runGated(
-      tarTool,
-      { mode: "list", archive: "self.tar" },
-      sb,
-    );
-    const names: string[] = selfList.result?.metadata?.members as string[];
-    expect(names[0]).toBe(path.basename(root));
-    expect(names).toContain(`${path.basename(root)}/outside/file`);
-  });
-
-  it("keeps tar exclusion and bounded traversal order", async () : Promise<void> => {
-    const { root, sb }: { root: string; outside: string; outsideFile: string; sb: Sandbox; } = await setup();
-    await fs.mkdir(path.join(root, "dir/skip"), { recursive: true });
-    await fs.writeFile(path.join(root, "dir/a.txt"), "a");
-    await fs.writeFile(path.join(root, "dir/skip/b.txt"), "b");
-    await fs.writeFile(path.join(root, "dir/z.txt"), "z");
-
-    const created: GatedRun = await runGated(
-      tarTool,
-      {
-        mode: "create",
-        archive: "tree.tar",
-        paths: ["dir"],
-        exclude: ["skip"],
-      },
-      sb,
-    );
-    expect(created.error).toBeUndefined();
-    const list: GatedRun = await runGated(
-      tarTool,
-      { mode: "list", archive: "tree.tar" },
-      sb,
-    );
-    const output: string = list.result?.stdout.toString() ?? "";
-    expect(output).toContain("dir/a.txt");
-    expect(output).toContain("dir/z.txt");
-    expect(output).not.toContain("skip");
-  });
-
-  it("refuses a directory member final symlink even when external is allowed", async () : Promise<void> => {
-    const { root, outside, sb }: { root: string; outside: string; outsideFile: string; sb: Sandbox; } = await setup();
-    await fs.writeFile(path.join(root, "dir.cpio"), Buffer.concat([
-      newcEntry(
-        "dir",
-        Buffer.alloc(0),
-        0o040755,
-      ),
-      newcTrailer(),
-    ]));
-    await fs.mkdir(path.join(root, "out"));
-    await fs.symlink(
-      outside,
-      path.join(root, "out/dir"),
-      "dir",
-    );
-
-    const run: GatedRun = await runGated(
-      cpioTool,
-      {
-        mode: "extract",
-        archive: "dir.cpio",
-        directory: "out",
-      },
-      sb,
-    );
-    expect(run.error).toMatchObject({ code: "archive" });
-    expect(run.requests.every((request: PermissionAssertInput) : boolean => !request.resources.includes("out/dir"))).toBe(true);
-    expect(await fs.readFile(path.join(outside, "target.txt"), "utf8")).toBe("outside-original");
-    expect((await fs.lstat(path.join(root, "out/dir"))).isSymbolicLink()).toBe(true);
-  });
-});
-
-describe("final review hardening", () : void => {
-  const preflightCases: readonly [
-    { readonly label: "tar"; readonly createSpec: ToolSpec<{ directory?: string; paths?: string[]; verbose?: boolean; input?: string; member?: string; exclude?: string[]; gzip?: boolean; stripComponents?: number; mode: "list" | "create" | "extract"; archive: string; }>; readonly create: { readonly mode: "create"; readonly archive: "two.tar"; readonly paths: readonly ["a", "b"]; }; readonly extractSpec: ToolSpec<{ directory?: string; paths?: string[]; verbose?: boolean; input?: string; member?: string; exclude?: string[]; gzip?: boolean; stripComponents?: number; mode: "list" | "create" | "extract"; archive: string; }>; readonly extract: { readonly mode: "extract"; readonly archive: "two.tar"; readonly directory: "out"; }; readonly action: "fs_tar"; },
-    { readonly label: "zip"; readonly createSpec: ToolSpec<{ paths?: string[]; input?: string; member?: string; level?: number; archive: string; }>; readonly create: { readonly archive: "two.zip"; readonly paths: readonly ["a", "b"]; }; readonly extractSpec: ToolSpec<{ directory?: string; mode?: "list" | "extract"; overwrite?: boolean; noOverwrite?: boolean; archive: string; }>; readonly extract: { readonly archive: "two.zip"; readonly directory: "out"; }; readonly action: "fs_unzip"; },
-    { readonly label: "cpio"; readonly createSpec: ToolSpec<{ directory?: string; paths?: string[]; members?: string[]; verbose?: boolean; input?: string; member?: string; mode: "list" | "create" | "extract"; archive: string; }>; readonly create: { readonly mode: "create"; readonly archive: "two.cpio"; readonly paths: readonly ["a", "b"]; }; readonly extractSpec: ToolSpec<{ directory?: string; paths?: string[]; members?: string[]; verbose?: boolean; input?: string; member?: string; mode: "list" | "create" | "extract"; archive: string; }>; readonly extract: { readonly mode: "extract"; readonly archive: "two.cpio"; readonly directory: "out"; }; readonly action: "fs_cpio"; },
-    { readonly label: "ar"; readonly createSpec: ToolSpec<{ directory?: string; paths?: string[]; members?: string[]; mode: "list" | "create" | "extract"; archive: string; }>; readonly create: { readonly mode: "create"; readonly archive: "two.a"; readonly paths: readonly ["a", "b"]; }; readonly extractSpec: ToolSpec<{ directory?: string; paths?: string[]; members?: string[]; mode: "list" | "create" | "extract"; archive: string; }>; readonly extract: { readonly mode: "extract"; readonly archive: "two.a"; readonly directory: "out"; }; readonly action: "fs_ar"; },
-  ] = [
-    {
-      label: "tar",
-      createSpec: tarTool,
-      create: {
-        mode: "create",
-        archive: "two.tar",
-        paths: ["a", "b"],
-      },
-      extractSpec: tarTool,
-      extract: {
-        mode: "extract",
-        archive: "two.tar",
-        directory: "out",
-      },
-      action: "fs_tar",
-    },
-    {
-      label: "zip",
-      createSpec: zipTool,
-      create: { archive: "two.zip", paths: ["a", "b"] },
-      extractSpec: unzipTool,
-      extract: { archive: "two.zip", directory: "out" },
-      action: "fs_unzip",
-    },
-    {
-      label: "cpio",
-      createSpec: cpioTool,
-      create: {
-        mode: "create",
-        archive: "two.cpio",
-        paths: ["a", "b"],
-      },
-      extractSpec: cpioTool,
-      extract: {
-        mode: "extract",
-        archive: "two.cpio",
-        directory: "out",
-      },
-      action: "fs_cpio",
-    },
-    {
-      label: "ar",
-      createSpec: arTool,
-      create: {
-        mode: "create",
-        archive: "two.a",
-        paths: ["a", "b"],
-      },
-      extractSpec: arTool,
-      extract: {
-        mode: "extract",
-        archive: "two.a",
-        directory: "out",
-      },
-      action: "fs_ar",
-    },
-  ] as const;
-
-  for (const testCase of preflightCases) {
-    it(`plans every ${testCase.label} extraction target before writing`, async () : Promise<void> => {
-      const { root, sb }: { root: string; outside: string; outsideFile: string; sb: Sandbox; } = await setup();
-      await fs.writeFile(path.join(root, "a"), "a");
-      await fs.writeFile(path.join(root, "b"), "b");
-      const created: GatedRun = await runGated(
-        testCase.createSpec,
-        testCase.create,
-        sb,
-      );
-      expect(created.error).toBeUndefined();
-
-      const denied: GatedRun = await runGated(
-        testCase.extractSpec,
-        testCase.extract,
-        sb,
-        (request: PermissionAssertInput) : boolean => request.action === testCase.action && request.resources.includes("out/b"),
-      );
-      expect((denied.error as Error).message).toBe("permission denied by test");
-      const memberRequest: PermissionAssertInput | undefined = denied.requests.find(
-        (request: PermissionAssertInput) : boolean => request.action === testCase.action && request.resources.includes("out/b"),
-      );
-      expect(memberRequest?.resources).toEqual(expect.arrayContaining(["out/a", "out/b"]));
-      expect(await pathExists(path.join(root, "out/a"))).toBe(false);
-      expect(await pathExists(path.join(root, "out/b"))).toBe(false);
-    });
-  }
-
-  const finalFileLinkCases: readonly [
-    { readonly label: "tar"; readonly archive: "file.tar"; readonly member: "file"; readonly createSpec: ToolSpec<{ directory?: string; paths?: string[]; verbose?: boolean; input?: string; member?: string; exclude?: string[]; gzip?: boolean; stripComponents?: number; mode: "list" | "create" | "extract"; archive: string; }>; readonly create: { readonly mode: "create"; readonly archive: "file.tar"; readonly input: "x"; readonly member: "file"; }; readonly extractSpec: ToolSpec<{ directory?: string; paths?: string[]; verbose?: boolean; input?: string; member?: string; exclude?: string[]; gzip?: boolean; stripComponents?: number; mode: "list" | "create" | "extract"; archive: string; }>; readonly extract: { readonly mode: "extract"; readonly archive: "file.tar"; readonly directory: "out"; }; },
-    { readonly label: "zip"; readonly archive: "file.zip"; readonly member: "file"; readonly createSpec: ToolSpec<{ paths?: string[]; input?: string; member?: string; level?: number; archive: string; }>; readonly create: { readonly archive: "file.zip"; readonly input: "x"; readonly member: "file"; }; readonly extractSpec: ToolSpec<{ directory?: string; mode?: "list" | "extract"; overwrite?: boolean; noOverwrite?: boolean; archive: string; }>; readonly extract: { readonly archive: "file.zip"; readonly directory: "out"; }; },
-    { readonly label: "cpio"; readonly archive: "file.cpio"; readonly member: "file"; readonly createSpec: ToolSpec<{ directory?: string; paths?: string[]; members?: string[]; verbose?: boolean; input?: string; member?: string; mode: "list" | "create" | "extract"; archive: string; }>; readonly create: { readonly mode: "create"; readonly archive: "file.cpio"; readonly input: "x"; readonly member: "file"; }; readonly extractSpec: ToolSpec<{ directory?: string; paths?: string[]; members?: string[]; verbose?: boolean; input?: string; member?: string; mode: "list" | "create" | "extract"; archive: string; }>; readonly extract: { readonly mode: "extract"; readonly archive: "file.cpio"; readonly directory: "out"; }; },
-    { readonly label: "ar"; readonly archive: "file.a"; readonly member: "source"; readonly createSpec: ToolSpec<{ directory?: string; paths?: string[]; members?: string[]; mode: "list" | "create" | "extract"; archive: string; }>; readonly create: { readonly mode: "create"; readonly archive: "file.a"; readonly paths: readonly ["source"]; }; readonly extractSpec: ToolSpec<{ directory?: string; paths?: string[]; members?: string[]; mode: "list" | "create" | "extract"; archive: string; }>; readonly extract: { readonly mode: "extract"; readonly archive: "file.a"; readonly directory: "out"; }; },
-  ] = [
-    {
-      label: "tar",
-      archive: "file.tar",
-      member: "file",
-      createSpec: tarTool,
-      create: {
-        mode: "create",
-        archive: "file.tar",
-        input: "x",
-        member: "file",
-      },
-      extractSpec: tarTool,
-      extract: {
-        mode: "extract",
-        archive: "file.tar",
-        directory: "out",
-      },
-    },
-    {
-      label: "zip",
-      archive: "file.zip",
-      member: "file",
-      createSpec: zipTool,
-      create: {
-        archive: "file.zip",
-        input: "x",
-        member: "file",
-      },
-      extractSpec: unzipTool,
-      extract: { archive: "file.zip", directory: "out" },
-    },
-    {
-      label: "cpio",
-      archive: "file.cpio",
-      member: "file",
-      createSpec: cpioTool,
-      create: {
-        mode: "create",
-        archive: "file.cpio",
-        input: "x",
-        member: "file",
-      },
-      extractSpec: cpioTool,
-      extract: {
-        mode: "extract",
-        archive: "file.cpio",
-        directory: "out",
-      },
-    },
-    {
-      label: "ar",
-      archive: "file.a",
-      member: "source",
-      createSpec: arTool,
-      create: {
-        mode: "create",
-        archive: "file.a",
-        paths: ["source"],
-      },
-      extractSpec: arTool,
-      extract: {
-        mode: "extract",
-        archive: "file.a",
-        directory: "out",
-      },
-    },
-  ] as const;
-
-  for (const testCase of finalFileLinkCases) {
-    it(`refuses a ${testCase.label} file destination final symlink`, async () : Promise<void> => {
-      const { root, outside, outsideFile, sb }: { root: string; outside: string; outsideFile: string; sb: Sandbox; } = await setup();
-      if (testCase.label === "ar") await fs.writeFile(path.join(root, "source"), "x");
-      const created: GatedRun = await runGated(
-        testCase.createSpec,
-        testCase.create,
-        sb,
-      );
-      expect(created.error).toBeUndefined();
-      await fs.mkdir(path.join(root, "out"));
-      await fs.symlink(outsideFile, path.join(
-        root,
-        "out",
-        testCase.member,
-      ),
-      );
-
-      const run: GatedRun = await runGated(
-        testCase.extractSpec,
-        testCase.extract,
-        sb,
-      );
-      expect(run.error).toMatchObject({ code: "archive" });
-      expect(run.requests.every((request: PermissionAssertInput) : boolean => !request.resources.includes(`out/${testCase.member}`))).toBe(true);
-      expect(await fs.readFile(outsideFile, "utf8")).toBe("outside-original");
-      expect((await fs.lstat(path.join(
-        root,
-        "out",
-        testCase.member,
-      ),
-                             )).isSymbolicLink()).toBe(true);
-      expect(await fs.readdir(outside)).toEqual(["target.txt"]);
-    });
-  }
-
-  const finalDirectoryLinkCases: readonly [
-    { readonly label: "tar"; readonly createSpec: ToolSpec<{ directory?: string; paths?: string[]; verbose?: boolean; input?: string; member?: string; exclude?: string[]; gzip?: boolean; stripComponents?: number; mode: "list" | "create" | "extract"; archive: string; }>; readonly create: { readonly mode: "create"; readonly archive: "dir.tar"; readonly paths: readonly ["dir"]; }; readonly extractSpec: ToolSpec<{ directory?: string; paths?: string[]; verbose?: boolean; input?: string; member?: string; exclude?: string[]; gzip?: boolean; stripComponents?: number; mode: "list" | "create" | "extract"; archive: string; }>; readonly extract: { readonly mode: "extract"; readonly archive: "dir.tar"; readonly directory: "out"; }; },
-    { readonly label: "zip"; readonly createSpec: ToolSpec<{ paths?: string[]; input?: string; member?: string; level?: number; archive: string; }>; readonly create: { readonly archive: "dir.zip"; readonly paths: readonly ["dir"]; }; readonly extractSpec: ToolSpec<{ directory?: string; mode?: "list" | "extract"; overwrite?: boolean; noOverwrite?: boolean; archive: string; }>; readonly extract: { readonly archive: "dir.zip"; readonly directory: "out"; }; },
-    { readonly label: "cpio"; readonly createSpec: ToolSpec<{ directory?: string; paths?: string[]; members?: string[]; verbose?: boolean; input?: string; member?: string; mode: "list" | "create" | "extract"; archive: string; }>; readonly create: { readonly mode: "create"; readonly archive: "dir.cpio"; readonly paths: readonly ["dir"]; }; readonly extractSpec: ToolSpec<{ directory?: string; paths?: string[]; members?: string[]; verbose?: boolean; input?: string; member?: string; mode: "list" | "create" | "extract"; archive: string; }>; readonly extract: { readonly mode: "extract"; readonly archive: "dir.cpio"; readonly directory: "out"; }; },
-  ] = [
-    {
-      label: "tar",
-      createSpec: tarTool,
-      create: {
-        mode: "create",
-        archive: "dir.tar",
-        paths: ["dir"],
-      },
-      extractSpec: tarTool,
-      extract: {
-        mode: "extract",
-        archive: "dir.tar",
-        directory: "out",
-      },
-    },
-    {
-      label: "zip",
-      createSpec: zipTool,
-      create: { archive: "dir.zip", paths: ["dir"] },
-      extractSpec: unzipTool,
-      extract: { archive: "dir.zip", directory: "out" },
-    },
-    {
-      label: "cpio",
-      createSpec: cpioTool,
-      create: {
-        mode: "create",
-        archive: "dir.cpio",
-        paths: ["dir"],
-      },
-      extractSpec: cpioTool,
-      extract: {
-        mode: "extract",
-        archive: "dir.cpio",
-        directory: "out",
-      },
-    },
-  ] as const;
-
-  for (const testCase of finalDirectoryLinkCases) {
-    it(`refuses a ${testCase.label} directory destination final symlink`, async () : Promise<void> => {
-      const { root, outside, sb }: { root: string; outside: string; outsideFile: string; sb: Sandbox; } = await setup();
-      await fs.mkdir(path.join(root, "dir"));
-      const created: GatedRun = await runGated(
-        testCase.createSpec,
-        testCase.create,
-        sb,
-      );
-      expect(created.error).toBeUndefined();
-      await fs.mkdir(path.join(root, "out"));
-      await fs.symlink(
-        outside,
-        path.join(root, "out/dir"),
-        "dir",
-      );
-
-      const run: GatedRun = await runGated(
-        testCase.extractSpec,
-        testCase.extract,
-        sb,
-      );
-      expect(run.error).toMatchObject({ code: "archive" });
-      expect(await fs.readFile(path.join(outside, "target.txt"), "utf8")).toBe("outside-original");
-      expect((await fs.lstat(path.join(root, "out/dir"))).isSymbolicLink()).toBe(true);
-    });
-  }
-
-  it("refuses an archive symlink entry over an existing destination", async () : Promise<void> => {
-    const { root, sb }: { root: string; outside: string; outsideFile: string; sb: Sandbox; } = await setup();
-    await fs.writeFile(path.join(root, "symlink.cpio"), Buffer.concat([
-      newcEntry(
-        "link",
-        Buffer.from("target"),
-        0o120777,
-      ),
-      newcTrailer(),
-    ]));
-    await fs.mkdir(path.join(root, "out"));
-    await fs.writeFile(path.join(root, "out/link"), "keep");
-
-    const run: GatedRun = await runGated(
-      cpioTool,
-      {
-        mode: "extract",
-        archive: "symlink.cpio",
-        directory: "out",
-      },
-      sb,
-    );
-    expect(run.error).toMatchObject({ code: "archive" });
-    expect(await fs.readFile(path.join(root, "out/link"), "utf8")).toBe("keep");
-    expect((await fs.lstat(path.join(root, "out/link"))).isSymbolicLink()).toBe(false);
-  });
-
-  it("emits safe cpio names for nested and external sources", async () : Promise<void> => {
-    const { root, outsideFile, sb }: { root: string; outside: string; outsideFile: string; sb: Sandbox; } = await setup();
-    await fs.mkdir(path.join(root, "dir/sub"), { recursive: true });
-    await fs.writeFile(path.join(root, "dir/sub/file"), "nested");
-
-    const created: GatedRun = await runGated(
-      cpioTool,
-      {
-        mode: "create",
-        archive: "nested.cpio",
-        paths: ["dir/sub"],
-      },
-      sb,
-    );
-    expect(created.error).toBeUndefined();
-    const list: GatedRun = await runGated(
-      cpioTool,
-      { mode: "list", archive: "nested.cpio" },
-      sb,
-    );
-    expect(list.result?.stdout.toString()).toBe("dir/sub\ndir/sub/file\n");
-    const extracted: GatedRun = await runGated(
-      cpioTool,
-      {
-        mode: "extract",
-        archive: "nested.cpio",
-        directory: "out",
-      },
-      sb,
-    );
-    expect(extracted.error).toBeUndefined();
-    expect(await fs.readFile(path.join(root, "out/dir/sub/file"), "utf8")).toBe("nested");
-
-    const external: GatedRun = await runGated(
-      cpioTool,
-      {
-        mode: "create",
-        archive: "external.cpio",
-        paths: [outsideFile],
-      },
-      sb,
-    );
-    expect(external.error).toBeUndefined();
-    const externalList: GatedRun = await runGated(
-      cpioTool,
-      { mode: "list", archive: "external.cpio" },
-      sb,
-    );
-    expect(externalList.result?.stdout.toString()).toBe("target.txt\n");
-    const externalExtract: GatedRun = await runGated(
-      cpioTool,
-      {
-        mode: "extract",
-        archive: "external.cpio",
-        directory: "external-out",
-      },
-      sb,
-    );
-    expect(externalExtract.error).toBeUndefined();
-    expect(await fs.readFile(path.join(root, "external-out/target.txt"), "utf8")).toBe("outside-original");
-
-    const unsafeRelative: string = path.relative(root, outsideFile);
-    const unsafe: GatedRun = await runGated(
-      cpioTool,
-      {
-        mode: "create",
-        archive: "unsafe.cpio",
-        paths: [unsafeRelative],
-      },
-      sb,
-    );
-    expect(unsafe.error).toBeUndefined();
-    const unsafeList: GatedRun = await runGated(
-      cpioTool,
-      { mode: "list", archive: "unsafe.cpio" },
-      sb,
-    );
-    expect(unsafeList.result?.stdout.toString()).toBe("target.txt\n");
-  });
-
-  it("validates cpio hex field boundaries", () : void => {
-    expect(hexField(0)).toBe("00000000");
-    expect(hexField(0xffffffff)).toBe("ffffffff");
-    const sourceValue: Iterable<number> = [
-      -1,
-      1.5,
-      Number.NaN,
-      0x100000000,
-    ];
-    for (const value of sourceValue) {
-      expect(() : string => hexField(value)).toThrowError(/out of range/);
-    }
-  });
-
-  const modeCases: readonly [
-    { readonly label: "tar"; readonly createSpec: ToolSpec<{ directory?: string; paths?: string[]; verbose?: boolean; input?: string; member?: string; exclude?: string[]; gzip?: boolean; stripComponents?: number; mode: "list" | "create" | "extract"; archive: string; }>; readonly create: { readonly mode: "create"; readonly archive: "mode.tar"; readonly paths: readonly ["setuid"]; }; readonly extractSpec: ToolSpec<{ directory?: string; paths?: string[]; verbose?: boolean; input?: string; member?: string; exclude?: string[]; gzip?: boolean; stripComponents?: number; mode: "list" | "create" | "extract"; archive: string; }>; readonly extract: { readonly mode: "extract"; readonly archive: "mode.tar"; readonly directory: "out"; }; },
-    { readonly label: "zip"; readonly createSpec: ToolSpec<{ paths?: string[]; input?: string; member?: string; level?: number; archive: string; }>; readonly create: { readonly archive: "mode.zip"; readonly paths: readonly ["setuid"]; }; readonly extractSpec: ToolSpec<{ directory?: string; mode?: "list" | "extract"; overwrite?: boolean; noOverwrite?: boolean; archive: string; }>; readonly extract: { readonly archive: "mode.zip"; readonly directory: "out"; }; },
-    { readonly label: "cpio"; readonly createSpec: ToolSpec<{ directory?: string; paths?: string[]; members?: string[]; verbose?: boolean; input?: string; member?: string; mode: "list" | "create" | "extract"; archive: string; }>; readonly create: { readonly mode: "create"; readonly archive: "mode.cpio"; readonly paths: readonly ["setuid"]; }; readonly extractSpec: ToolSpec<{ directory?: string; paths?: string[]; members?: string[]; verbose?: boolean; input?: string; member?: string; mode: "list" | "create" | "extract"; archive: string; }>; readonly extract: { readonly mode: "extract"; readonly archive: "mode.cpio"; readonly directory: "out"; }; },
-    { readonly label: "ar"; readonly createSpec: ToolSpec<{ directory?: string; paths?: string[]; members?: string[]; mode: "list" | "create" | "extract"; archive: string; }>; readonly create: { readonly mode: "create"; readonly archive: "mode.a"; readonly paths: readonly ["setuid"]; }; readonly extractSpec: ToolSpec<{ directory?: string; paths?: string[]; members?: string[]; mode: "list" | "create" | "extract"; archive: string; }>; readonly extract: { readonly mode: "extract"; readonly archive: "mode.a"; readonly directory: "out"; }; },
-  ] = [
-    {
-      label: "tar",
-      createSpec: tarTool,
-      create: {
-        mode: "create",
-        archive: "mode.tar",
-        paths: ["setuid"],
-      },
-      extractSpec: tarTool,
-      extract: {
-        mode: "extract",
-        archive: "mode.tar",
-        directory: "out",
-      },
-    },
-    {
-      label: "zip",
-      createSpec: zipTool,
-      create: { archive: "mode.zip", paths: ["setuid"] },
-      extractSpec: unzipTool,
-      extract: { archive: "mode.zip", directory: "out" },
-    },
-    {
-      label: "cpio",
-      createSpec: cpioTool,
-      create: {
-        mode: "create",
-        archive: "mode.cpio",
-        paths: ["setuid"],
-      },
-      extractSpec: cpioTool,
-      extract: {
-        mode: "extract",
-        archive: "mode.cpio",
-        directory: "out",
-      },
-    },
-    {
-      label: "ar",
-      createSpec: arTool,
-      create: {
-        mode: "create",
-        archive: "mode.a",
-        paths: ["setuid"],
-      },
-      extractSpec: arTool,
-      extract: {
-        mode: "extract",
-        archive: "mode.a",
-        directory: "out",
-      },
-    },
-  ] as const;
-
-  for (const testCase of modeCases) {
-    it(`strips setuid/setgid on ${testCase.label} extraction`, async () : Promise<void> => {
-      const { root, sb }: { root: string; outside: string; outsideFile: string; sb: Sandbox; } = await setup();
-      const source: string = path.join(root, "setuid");
-      await fs.writeFile(source, "#!/bin/sh\n");
-      await fs.chmod(source, 0o6755);
-      expect((await fs.stat(source)).mode & 0o7000).toBe(0o6000);
-
-      const created: GatedRun = await runGated(
-        testCase.createSpec,
-        testCase.create,
-        sb,
-      );
-      expect(created.error).toBeUndefined();
-      const extracted: GatedRun = await runGated(
-        testCase.extractSpec,
-        testCase.extract,
-        sb,
-      );
-      expect(extracted.error).toBeUndefined();
-      const mode: number = (await fs.stat(path.join(root, "out/setuid"))).mode;
-      expect(mode & 0o7000).toBe(0);
-      expect(await fs.readFile(path.join(root, "out/setuid"), "utf8")).toBe("#!/bin/sh\n");
-    });
-  }
-
-  it("aborts archive list collection, diff planning, and pipe stages", async () : Promise<void> => {
-    const { root, sb }: { root: string; outside: string; outsideFile: string; sb: Sandbox; } = await setup();
-    await fs.writeFile(path.join(root, "a"), "a");
-    await fs.writeFile(path.join(root, "b"), "b");
-    await runGated(
-      tarTool,
-      {
-        mode: "create",
-        archive: "list.tar",
-        paths: ["a", "b"],
-      },
-      sb,
-    );
-    await runGated(
-      zipTool,
-      { archive: "list.zip", paths: ["a", "b"] },
-      sb,
-    );
-
-    const preAborted: AbortController = new AbortController();
-    preAborted.abort();
-    const tarList: GatedRun = await runGated(
-      tarTool,
-      { mode: "list", archive: "list.tar" },
-      sb,
-      undefined,
-      { signal: preAborted.signal },
-    );
-    expect(tarList.error).toMatchObject({ code: "interrupted" });
-
-    let checks: number = 0;
-    const midSignal: AbortSignal = {
-      get aborted() : boolean {
-        return checks++ >= 1;
-      },
-    } as AbortSignal;
-    const midList: GatedRun = await runGated(
-      tarTool,
-      { mode: "list", archive: "list.tar" },
-      sb,
-      undefined,
-      { signal: midSignal },
-    );
-    expect(midList.error).toMatchObject({ code: "interrupted" });
-
-    const zipList: GatedRun = await runGated(
-      unzipTool,
-      { archive: "list.zip", mode: "list" },
-      sb,
-      undefined,
-      { signal: preAborted.signal },
-    );
-    expect(zipList.error).toMatchObject({ code: "interrupted" });
-
-    await fs.mkdir(path.join(root, "left"));
-    await fs.mkdir(path.join(root, "right"));
-    await fs.writeFile(path.join(root, "left/f"), "x");
-    await fs.writeFile(path.join(root, "right/f"), "x");
-    const diff: GatedRun = await runGated(
-      diffTool,
-      {
-        left: "left",
-        right: "right",
-        recursive: true,
-      },
-      sb,
-      undefined,
-      { signal: preAborted.signal },
-    );
-    expect(diff.error).toMatchObject({ code: "interrupted" });
-
-    const pipe: GatedRun = await runGated(
-      pipeTool,
-      {
-        stages: [{ tool: "rev" }],
-        input: "x\n",
-        output: "pipe-out",
-      },
-      sb,
-      undefined,
-      { signal: preAborted.signal },
-    );
-    expect(pipe.error).toMatchObject({ code: "interrupted" });
-    expect(await pathExists(path.join(root, "pipe-out"))).toBe(false);
-  });
-
-  it("preserves empty pipe output for a non-Buffer stage result", async () : Promise<void> => {
-    const { root, sb }: { root: string; outside: string; outsideFile: string; sb: Sandbox; } = await setup();
-    const original: (ctx: RunContext, input: { paths?: string[]; path?: string; append?: boolean; content?: string; }, io: IO) => Promise<ToolResult> = teeTool.run;
-    teeTool.run = (async (): Promise<{ stdout: Buffer; exitCode: 0; }> => ({
-      stdout: undefined as unknown as Buffer,
-      exitCode: 0,
-    })) as typeof teeTool.run;
-    try {
-      const run: GatedRun = await runGated(
-        pipeTool,
-        {
-          stages: [{ tool: "tee", args: { content: "x" } }],
-          input: "y\n",
-          output: "empty-out",
-        },
-        sb,
-      );
-      expect(run.error).toBeUndefined();
-      expect(run.result?.stdout.toString()).toBe("");
-      expect(await fs.readFile(path.join(root, "empty-out"), "utf8")).toBe("");
-    } finally {
-      teeTool.run = original;
-    }
-  });
-});
-
-describe("final semantic hardening", () : void => {
-  const symlinkChildCases: readonly [
-    { readonly label: "tar"; readonly archive: "symlink.tar"; readonly write: (root: string) => Promise<void>; readonly extractSpec: ToolSpec<{ directory?: string; paths?: string[]; verbose?: boolean; input?: string; member?: string; exclude?: string[]; gzip?: boolean; stripComponents?: number; mode: "list" | "create" | "extract"; archive: string; }>; readonly extract: { readonly mode: "extract"; readonly archive: "symlink.tar"; readonly directory: "out"; }; },
-    { readonly label: "zip"; readonly archive: "symlink.zip"; readonly write: (root: string) => Promise<void>; readonly extractSpec: ToolSpec<{ directory?: string; mode?: "list" | "extract"; overwrite?: boolean; noOverwrite?: boolean; archive: string; }>; readonly extract: { readonly archive: "symlink.zip"; readonly directory: "out"; }; },
-    { readonly label: "cpio"; readonly archive: "symlink.cpio"; readonly write: (root: string) => Promise<void>; readonly extractSpec: ToolSpec<{ directory?: string; paths?: string[]; members?: string[]; verbose?: boolean; input?: string; member?: string; mode: "list" | "create" | "extract"; archive: string; }>; readonly extract: { readonly mode: "extract"; readonly archive: "symlink.cpio"; readonly directory: "out"; }; },
-  ] = [
-    {
-      label: "tar",
-      archive: "symlink.tar",
-      write: async (root: string) : Promise<void> => fs.writeFile(path.join(root, "symlink.tar"), await tarSymlinkChildArchive("")),
-      extractSpec: tarTool,
-      extract: {
-        mode: "extract",
-        archive: "symlink.tar",
-        directory: "out",
-      },
-    },
-    {
-      label: "zip",
-      archive: "symlink.zip",
-      write: async (root: string) : Promise<void> => fs.writeFile(path.join(root, "symlink.zip"), await zipSymlinkChildArchive("")),
-      extractSpec: unzipTool,
-      extract: { archive: "symlink.zip", directory: "out" },
-    },
-    {
-      label: "cpio",
-      archive: "symlink.cpio",
-      write: async (root: string) : Promise<void> => fs.writeFile(path.join(root, "symlink.cpio"), cpioSymlinkChildArchive("")),
-      extractSpec: cpioTool,
-      extract: {
-        mode: "extract",
-        archive: "symlink.cpio",
-        directory: "out",
-      },
-    },
-  ] as const;
-
-  for (const testCase of symlinkChildCases) {
-    it(`rejects ${testCase.label} members beneath an archive-created symlink`, async () : Promise<void> => {
-      const { root, outside, sb }: { root: string; outside: string; outsideFile: string; sb: Sandbox; } = await setup();
-      await testCase.write(root);
-      await fs.mkdir(path.join(root, "out"));
-      await fs.symlink(
-        outside,
-        path.join(root, "out/sub"),
-        "dir",
-      );
-
-      const run: GatedRun = await runGated(
-        testCase.extractSpec,
-        testCase.extract,
-        sb,
-      );
-      expect(run.error).toMatchObject({ code: "archive" });
-      expect(await pathExists(path.join(root, "out/link"))).toBe(false);
-      expect(await pathExists(path.join(outside, "pwn"))).toBe(false);
-      expect(await fs.readFile(path.join(outside, "target.txt"), "utf8")).toBe("outside-original");
-    });
-  }
-
-  it("rejects a tar symlink ancestor after strip-components canonicalization", async () : Promise<void> => {
-    const { root, outside, sb }: { root: string; outside: string; outsideFile: string; sb: Sandbox; } = await setup();
-    await fs.writeFile(path.join(root, "strip.tar"), await tarSymlinkChildArchive("prefix"));
-    await fs.mkdir(path.join(root, "out"));
-    await fs.symlink(
-      outside,
-      path.join(root, "out/sub"),
-      "dir",
-    );
-
-    const run: GatedRun = await runGated(
-      tarTool,
-      {
-        mode: "extract",
-        archive: "strip.tar",
-        directory: "out",
-        stripComponents: 1,
-      },
-      sb,
-    );
-    expect(run.error).toMatchObject({ code: "archive" });
-    expect(await pathExists(path.join(root, "out/link"))).toBe(false);
-    expect(await pathExists(path.join(outside, "pwn"))).toBe(false);
-  });
-
-  it("rejects canonical and duplicate archive symlink collisions", async () : Promise<void> => {
-    const { root, outside, sb }: { root: string; outside: string; outsideFile: string; sb: Sandbox; } = await setup();
-    await fs.writeFile(path.join(root, "canonical.cpio"), Buffer.concat([
-      newcEntry(
-        "a/./link",
-        Buffer.from("sub"),
-        0o120777,
-      ),
-      newcEntry("a/link/file", Buffer.from("pwned")),
-      newcTrailer(),
-    ]));
-    await fs.writeFile(path.join(root, "duplicate.cpio"), Buffer.concat([
-      newcEntry(
-        "link",
-        Buffer.from("sub"),
-        0o120777,
-      ),
-      newcEntry("link", Buffer.from("pwned")),
-      newcTrailer(),
-    ]));
-    await fs.mkdir(path.join(root, "out"));
-    await fs.symlink(
-      outside,
-      path.join(root, "out/sub"),
-      "dir",
-    );
-
-    const canonical: GatedRun = await runGated(
-      cpioTool,
-      {
-        mode: "extract",
-        archive: "canonical.cpio",
-        directory: "out",
-      },
-      sb,
-    );
-    expect(canonical.error).toMatchObject({ code: "archive" });
-    expect(await pathExists(path.join(root, "out/link"))).toBe(false);
-
-    const duplicate: GatedRun = await runGated(
-      cpioTool,
-      {
-        mode: "extract",
-        archive: "duplicate.cpio",
-        directory: "out",
-      },
-      sb,
-    );
-    expect(duplicate.error).toMatchObject({ code: "archive" });
-    expect(await pathExists(path.join(root, "out/link"))).toBe(false);
-    expect(await pathExists(path.join(outside, "pwn"))).toBe(false);
-  });
-
-  it("applies safe ZIP defaults when Unix mode bits are absent", async () : Promise<void> => {
-    const { root, sb }: { root: string; outside: string; outsideFile: string; sb: Sandbox; } = await setup();
-    const previous: number = process.umask(0o022);
-    try {
-      await fs.writeFile(path.join(root, "dos.zip"), await zipDosModeArchive());
-      const run: GatedRun = await runGated(
-        unzipTool,
-        { archive: "dos.zip", directory: "out" },
-        sb,
-      );
-      expect(run.error).toBeUndefined();
-      expect((await fs.stat(path.join(root, "out/dos.txt"))).mode & 0o7777).toBe(0o644);
-      expect((await fs.stat(path.join(root, "out/dosdir"))).mode & 0o7777).toBe(0o755);
-      expect(await fs.readFile(path.join(root, "out/dos.txt"), "utf8")).toBe("dos");
-    } finally {
-      process.umask(previous);
-    }
-  });
-
-  const directoryModeCases: readonly [
-    { readonly label: "tar"; readonly createSpec: ToolSpec<{ directory?: string; paths?: string[]; verbose?: boolean; input?: string; member?: string; exclude?: string[]; gzip?: boolean; stripComponents?: number; mode: "list" | "create" | "extract"; archive: string; }>; readonly create: { readonly mode: "create"; readonly archive: "modes.tar"; readonly paths: readonly ["src"]; }; readonly extractSpec: ToolSpec<{ directory?: string; paths?: string[]; verbose?: boolean; input?: string; member?: string; exclude?: string[]; gzip?: boolean; stripComponents?: number; mode: "list" | "create" | "extract"; archive: string; }>; readonly extract: { readonly mode: "extract"; readonly archive: "modes.tar"; readonly directory: "out"; }; },
-    { readonly label: "zip"; readonly createSpec: ToolSpec<{ paths?: string[]; input?: string; member?: string; level?: number; archive: string; }>; readonly create: { readonly archive: "modes.zip"; readonly paths: readonly ["src"]; }; readonly extractSpec: ToolSpec<{ directory?: string; mode?: "list" | "extract"; overwrite?: boolean; noOverwrite?: boolean; archive: string; }>; readonly extract: { readonly archive: "modes.zip"; readonly directory: "out"; }; },
-    { readonly label: "cpio"; readonly createSpec: ToolSpec<{ directory?: string; paths?: string[]; members?: string[]; verbose?: boolean; input?: string; member?: string; mode: "list" | "create" | "extract"; archive: string; }>; readonly create: { readonly mode: "create"; readonly archive: "modes.cpio"; readonly paths: readonly ["src"]; }; readonly extractSpec: ToolSpec<{ directory?: string; paths?: string[]; members?: string[]; verbose?: boolean; input?: string; member?: string; mode: "list" | "create" | "extract"; archive: string; }>; readonly extract: { readonly mode: "extract"; readonly archive: "modes.cpio"; readonly directory: "out"; }; },
-  ] = [
-    {
-      label: "tar",
-      createSpec: tarTool,
-      create: {
-        mode: "create",
-        archive: "modes.tar",
-        paths: ["src"],
-      },
-      extractSpec: tarTool,
-      extract: {
-        mode: "extract",
-        archive: "modes.tar",
-        directory: "out",
-      },
-    },
-    {
-      label: "zip",
-      createSpec: zipTool,
-      create: { archive: "modes.zip", paths: ["src"] },
-      extractSpec: unzipTool,
-      extract: { archive: "modes.zip", directory: "out" },
-    },
-    {
-      label: "cpio",
-      createSpec: cpioTool,
-      create: {
-        mode: "create",
-        archive: "modes.cpio",
-        paths: ["src"],
-      },
-      extractSpec: cpioTool,
-      extract: {
-        mode: "extract",
-        archive: "modes.cpio",
-        directory: "out",
-      },
-    },
-  ] as const;
-
-  for (const testCase of directoryModeCases) {
-    it(`applies private and sticky directory modes on ${testCase.label} extraction`, async () : Promise<void> => {
-      const previous: number = process.umask(0o022);
-      try {
-        const { root, sb }: { root: string; outside: string; outsideFile: string; sb: Sandbox; } = await setup();
-        await fs.mkdir(path.join(root, "src/private"), { recursive: true });
-        await fs.mkdir(path.join(root, "src/sticky"), { recursive: true });
-        await fs.writeFile(path.join(root, "src/private/only-owner"), "x");
-        await fs.writeFile(path.join(root, "src/sticky/shared"), "x");
-        await fs.chmod(path.join(root, "src/private"), 0o700);
-        await fs.chmod(path.join(root, "src/sticky"), 0o1777);
-
-        const created: GatedRun = await runGated(
-          testCase.createSpec,
-          testCase.create,
-          sb,
-        );
-        expect(created.error).toBeUndefined();
-        const extracted: GatedRun = await runGated(
-          testCase.extractSpec,
-          testCase.extract,
-          sb,
-        );
-        expect(extracted.error).toBeUndefined();
-        expect((await fs.stat(path.join(root, "out/src/private"))).mode & 0o7777).toBe(0o700);
-        expect((await fs.stat(path.join(root, "out/src/sticky"))).mode & 0o7777).toBe(0o1755);
-        expect(await fs.readFile(path.join(root, "out/src/private/only-owner"), "utf8")).toBe("x");
-        expect(await fs.readFile(path.join(root, "out/src/sticky/shared"), "utf8")).toBe("x");
-      } finally {
-        process.umask(previous);
-      }
-    });
-  }
-
-  it("applies only the last duplicate directory mode", async () : Promise<void> => {
-    const previous: number = process.umask(0o022);
-    try {
-      const { root, sb }: { root: string; outside: string; outsideFile: string; sb: Sandbox; } = await setup();
-      await fs.writeFile(path.join(root, "duplicate-dir.cpio"), Buffer.concat([
-        newcEntry(
-          "d",
-          Buffer.alloc(0),
-          0o040300,
-        ),
-        newcEntry(
-          "d",
-          Buffer.alloc(0),
-          0o040755,
-        ),
-        newcTrailer(),
-      ]));
-      const run: GatedRun = await runGated(
-        cpioTool,
-        {
-          mode: "extract",
-          archive: "duplicate-dir.cpio",
-          directory: "out",
-        },
-        sb,
-      );
-      expect(run.error).toBeUndefined();
-      expect((await fs.stat(path.join(root, "out/d"))).mode & 0o7777).toBe(0o755);
-
-      await fs.writeFile(path.join(root, "alias-dir.cpio"), Buffer.concat([
-        newcEntry(
-          "d",
-          Buffer.alloc(0),
-          0o040300,
-        ),
-        newcEntry(
-          "./d",
-          Buffer.alloc(0),
-          0o040755,
-        ),
-        newcTrailer(),
-      ]));
-      const alias: GatedRun = await runGated(
-        cpioTool,
-        {
-          mode: "extract",
-          archive: "alias-dir.cpio",
-          directory: "alias-out",
-        },
-        sb,
-      );
-      expect(alias.error).toBeUndefined();
-      expect((await fs.stat(path.join(root, "alias-out/d"))).mode & 0o7777).toBe(0o755);
-    } finally {
-      process.umask(previous);
-    }
-  });
-
-  it("updates an existing unreadable directory mode", async () : Promise<void> => {
-    const previous: number = process.umask(0o022);
-    try {
-      const { root, sb }: { root: string; outside: string; outsideFile: string; sb: Sandbox; } = await setup();
-      await fs.writeFile(path.join(root, "unreadable.cpio"), Buffer.concat([
-        newcEntry(
-          "d",
-          Buffer.alloc(0),
-          0o040755,
-        ),
-        newcTrailer(),
-      ]));
-      await fs.mkdir(path.join(root, "out/d"), { recursive: true });
-      await fs.chmod(path.join(root, "out/d"), 0o311);
-      const run: GatedRun = await runGated(
-        cpioTool,
-        {
-          mode: "extract",
-          archive: "unreadable.cpio",
-          directory: "out",
-        },
-        sb,
-      );
-      expect(run.error).toBeUndefined();
-      expect((await fs.stat(path.join(root, "out/d"))).mode & 0o7777).toBe(0o755);
-    } finally {
-      process.umask(previous);
-    }
-  });
-
-  it("never chmods a symlink target through the directory helper", async () : Promise<void> => {
-    const { root, outside }: { root: string; outside: string; outsideFile: string; sb: Sandbox; } = await setup();
-    const outsideDir: string = path.join(outside, "mode-target");
-    await fs.mkdir(outsideDir);
-    await fs.chmod(outsideDir, 0o700);
-    await fs.symlink(
-      outsideDir,
-      path.join(root, "dir-link"),
-      "dir",
-    );
-
-    await expect(
-      chmodDirectoryNoFollow(path.join(root, "dir-link"), 0o755),
-    ).rejects.toBeInstanceOf(Error);
-    expect((await fs.stat(outsideDir)).mode & 0o7777).toBe(0o700);
-  });
-
-  it("applies umask to archive file modes and preserves explicit 0000", async () : Promise<void> => {
-    const previous: number = process.umask(0o022);
-    try {
-      const { root, sb }: { root: string; outside: string; outsideFile: string; sb: Sandbox; } = await setup();
-      expect(safeMode(0o666, 0o022)).toBe(0o644);
-      expect(safeMode(0o777, 0o022)).toBe(0o755);
-      expect(safeMode(0, 0o022)).toBe(0);
-      expect(safeDirectoryMode(0o1777, 0o022)).toBe(0o1755);
-
-      await fs.writeFile(path.join(root, "umask.cpio"), Buffer.concat([
-        newcEntry(
-          "file666",
-          Buffer.from("x"),
-          0o100666,
-        ),
-        newcEntry(
-          "file777",
-          Buffer.from("x"),
-          0o100777,
-        ),
-        newcEntry(
-          "file000",
-          Buffer.from("x"),
-          0o100000,
-        ),
-        newcTrailer(),
-      ]));
-      const cpio: GatedRun = await runGated(
-        cpioTool,
-        {
-          mode: "extract",
-          archive: "umask.cpio",
-          directory: "cpio-out",
-        },
-        sb,
-      );
-      expect(cpio.error).toBeUndefined();
-      expect((await fs.stat(path.join(root, "cpio-out/file666"))).mode & 0o7777).toBe(0o644);
-      expect((await fs.stat(path.join(root, "cpio-out/file777"))).mode & 0o7777).toBe(0o755);
-      expect((await fs.stat(path.join(root, "cpio-out/file000"))).mode & 0o7777).toBe(0);
-
-      await fs.writeFile(path.join(root, "umask.tar"), await tarModeArchive([
-        0o666,
-        0o777,
-        0,
-      ]));
-      const tarRun: GatedRun = await runGated(
-        tarTool,
-        {
-          mode: "extract",
-          archive: "umask.tar",
-          directory: "tar-out",
-        },
-        sb,
-      );
-      expect(tarRun.error).toBeUndefined();
-      expect((await fs.stat(path.join(root, "tar-out/file0"))).mode & 0o7777).toBe(0o644);
-      expect((await fs.stat(path.join(root, "tar-out/file1"))).mode & 0o7777).toBe(0o755);
-      expect((await fs.stat(path.join(root, "tar-out/file2"))).mode & 0o7777).toBe(0);
-    } finally {
-      process.umask(previous);
-    }
-  });
-
-  it("applies archive modes through the open handle and keeps contents", async () : Promise<void> => {
-    const previous: number = process.umask(0o022);
-    try {
-      const { root, sb }: { root: string; outside: string; outsideFile: string; sb: Sandbox; } = await setup();
-      await fs.writeFile(path.join(root, "file"), "new");
-      await fs.chmod(path.join(root, "file"), 0o666);
-      await runGated(
-        tarTool,
-        {
-          mode: "create",
-          archive: "handle.tar",
-          paths: ["file"],
-        },
-        sb,
-      );
-      await fs.mkdir(path.join(root, "out"));
-      await fs.writeFile(path.join(root, "out/file"), "old");
-      await fs.chmod(path.join(root, "out/file"), 0o600);
-      const tarRun: GatedRun = await runGated(
-        tarTool,
-        {
-          mode: "extract",
-          archive: "handle.tar",
-          directory: "out",
-        },
-        sb,
-      );
-      expect(tarRun.error).toBeUndefined();
-      expect(await fs.readFile(path.join(root, "out/file"), "utf8")).toBe("new");
-      expect((await fs.stat(path.join(root, "out/file"))).mode & 0o7777).toBe(0o644);
-
-      await fs.writeFile(path.join(root, "zfile"), "zip-new");
-      await fs.chmod(path.join(root, "zfile"), 0o666);
-      await runGated(
-        zipTool,
-        { archive: "handle.zip", paths: ["zfile"] },
-        sb,
-      );
-      await fs.writeFile(path.join(root, "out/zfile"), "zip-old");
-      await fs.chmod(path.join(root, "out/zfile"), 0o600);
-      const zipRun: GatedRun = await runGated(
-        unzipTool,
-        {
-          archive: "handle.zip",
-          directory: "out",
-          overwrite: true,
-        },
-        sb,
-      );
-      expect(zipRun.error).toBeUndefined();
-      expect(await fs.readFile(path.join(root, "out/zfile"), "utf8")).toBe("zip-new");
-      expect((await fs.stat(path.join(root, "out/zfile"))).mode & 0o7777).toBe(0o644);
-    } finally {
-      process.umask(previous);
-    }
-  });
-
-  it("reports directory handle chmod errors", async () : Promise<void> => {
-    const { root }: { root: string; outside: string; outsideFile: string; sb: Sandbox; } = await setup();
-    await expect(
-      chmodDirectoryNoFollow(path.join(root, "missing"), 0o755),
-    ).rejects.toMatchObject({ code: "not-found" });
-  });
-
-  it("skips duplicate ZIP members with noOverwrite", async () : Promise<void> => {
-    const { root, sb }: { root: string; outside: string; outsideFile: string; sb: Sandbox; } = await setup();
-    await fs.writeFile(path.join(root, "duplicate.zip"), await zipDuplicateArchive());
-    const run: GatedRun = await runGated(
-      unzipTool,
-      {
-        archive: "duplicate.zip",
-        directory: "out",
-        noOverwrite: true,
-      },
-      sb,
-    );
-    expect(run.error).toBeUndefined();
-    expect(await fs.readFile(path.join(root, "out/dup.txt"), "utf8")).toBe("first");
-    expect(run.result?.metadata?.members).toEqual(["dup.txt"]);
-  });
-});
-
-describe("archive read permission", () : void => {
-  it("gates tar list and extract on the resolved archive target", async () : Promise<void> => {
-    const { root, outside, sb }: { root: string; outside: string; outsideFile: string; sb: Sandbox; } = await setup();
-    await runGated(
-      tarTool,
-      {
-        mode: "create",
-        archive: "real.tar",
-        input: "x",
-        member: "file",
-      },
-      sb,
-    );
-    const outsideArchive: string = path.join(outside, "real.tar");
-    await fs.copyFile(path.join(root, "real.tar"), outsideArchive);
-    await fs.symlink(outsideArchive, path.join(root, "archive.tar"));
-
-    const list: GatedRun = await runGated(
-      tarTool,
-      { mode: "list", archive: "archive.tar" },
-      sb,
-      denyExternal,
-    );
-    expectDenied(list);
-    expect(resources(list, "external_directory")).toContain(`${outside}/*`);
-
-    const extract: GatedRun = await runGated(
-      tarTool,
-      {
-        mode: "extract",
-        archive: "archive.tar",
-        directory: "out",
-      },
-      sb,
-      denyExternal,
-    );
-    expectDenied(extract);
-    expect(resources(extract, "external_directory")).toContain(`${outside}/*`);
-    expect(await pathExists(path.join(root, "out/file"))).toBe(false);
-  });
-
-  it("gates unzip list on the resolved archive target", async () : Promise<void> => {
-    const { root, outside, sb }: { root: string; outside: string; outsideFile: string; sb: Sandbox; } = await setup();
-    await runGated(
-      zipTool,
-      {
-        archive: "real.zip",
-        input: "x",
-        member: "file",
-      },
-      sb,
-    );
-    const outsideArchive: string = path.join(outside, "real.zip");
-    await fs.copyFile(path.join(root, "real.zip"), outsideArchive);
-    await fs.symlink(outsideArchive, path.join(root, "archive.zip"));
-
-    const list: GatedRun = await runGated(
-      unzipTool,
-      { archive: "archive.zip", mode: "list" },
-      sb,
-      denyExternal,
-    );
-    expectDenied(list);
-    expect(resources(list, "external_directory")).toContain(`${outside}/*`);
-  });
-});
-
-describe("archive extraction escapes", () : void => {
-  const extractionCases: readonly [
-    { readonly label: "tar"; readonly create: { readonly mode: "create"; readonly archive: "case.tar"; readonly input: "x"; readonly member: "dir/file"; }; readonly extract: { readonly mode: "extract"; readonly archive: "case.tar"; readonly directory: "out"; }; readonly createSpec: ToolSpec<{ directory?: string; paths?: string[]; verbose?: boolean; input?: string; member?: string; exclude?: string[]; gzip?: boolean; stripComponents?: number; mode: "list" | "create" | "extract"; archive: string; }>; readonly extractSpec: ToolSpec<{ directory?: string; paths?: string[]; verbose?: boolean; input?: string; member?: string; exclude?: string[]; gzip?: boolean; stripComponents?: number; mode: "list" | "create" | "extract"; archive: string; }>; },
-    { readonly label: "zip"; readonly create: { readonly archive: "case.zip"; readonly input: "x"; readonly member: "dir/file"; }; readonly extract: { readonly archive: "case.zip"; readonly directory: "out"; }; readonly createSpec: ToolSpec<{ paths?: string[]; input?: string; member?: string; level?: number; archive: string; }>; readonly extractSpec: ToolSpec<{ directory?: string; mode?: "list" | "extract"; overwrite?: boolean; noOverwrite?: boolean; archive: string; }>; },
-    { readonly label: "cpio"; readonly create: { readonly mode: "create"; readonly archive: "case.cpio"; readonly input: "x"; readonly member: "dir/file"; }; readonly extract: { readonly mode: "extract"; readonly archive: "case.cpio"; readonly directory: "out"; }; readonly createSpec: ToolSpec<{ directory?: string; paths?: string[]; members?: string[]; verbose?: boolean; input?: string; member?: string; mode: "list" | "create" | "extract"; archive: string; }>; readonly extractSpec: ToolSpec<{ directory?: string; paths?: string[]; members?: string[]; verbose?: boolean; input?: string; member?: string; mode: "list" | "create" | "extract"; archive: string; }>; },
-  ] = [
-    {
-      label: "tar",
-      create: {
-        mode: "create",
-        archive: "case.tar",
-        input: "x",
-        member: "dir/file",
-      },
-      extract: {
-        mode: "extract",
-        archive: "case.tar",
-        directory: "out",
-      },
-      createSpec: tarTool,
-      extractSpec: tarTool,
-    },
-    {
-      label: "zip",
-      create: {
-        archive: "case.zip",
-        input: "x",
-        member: "dir/file",
-      },
-      extract: { archive: "case.zip", directory: "out" },
-      createSpec: zipTool,
-      extractSpec: unzipTool,
-    },
-    {
-      label: "cpio",
-      create: {
-        mode: "create",
-        archive: "case.cpio",
-        input: "x",
-        member: "dir/file",
-      },
-      extract: {
-        mode: "extract",
-        archive: "case.cpio",
-        directory: "out",
-      },
-      createSpec: cpioTool,
-      extractSpec: cpioTool,
-    },
-  ] as const;
-
-  for (const testCase of extractionCases) {
-    it(`gates a ${testCase.label} extraction root symlink and a child symlink escape`, async () : Promise<void> => {
-      const { root, outside, sb }: { root: string; outside: string; outsideFile: string; sb: Sandbox; } = await setup();
-      await runGated(
-        testCase.createSpec,
-        testCase.create,
-        sb,
-      );
-      const rootLink: GatedRun = await setupRootLink(
-        root,
-        outside,
-        sb,
-        testCase.extract,
-        testCase.extractSpec,
-      );
-      expectDenied(rootLink);
-      expect(await pathExists(path.join(outside, "dir/file"))).toBe(false);
-
-      await fs.rm(path.join(root, "out"), { recursive: true, force: true });
-      await fs.mkdir(path.join(root, "out"));
-      await fs.symlink(
-        outside,
-        path.join(root, "out/dir"),
-        "dir",
-      );
-      const childLink: GatedRun = await runGated(
-        testCase.extractSpec,
-        testCase.extract,
-        sb,
-        denyExternal,
-      );
-      expectDenied(childLink);
-      expect(await fs.readFile(path.join(outside, "target.txt"), "utf8")).toBe("outside-original");
-      expect(await pathExists(path.join(outside, "file"))).toBe(false);
-      expect(resources(childLink, "external_directory")).toContain(`${outside}/*`);
-    });
-  }
-
-  it("rejects a child symlink that leaves the extraction root but stays in the sandbox", async () : Promise<void> => {
-    const { root, sb }: { root: string; outside: string; outsideFile: string; sb: Sandbox; } = await setup();
-    await runGated(
-      cpioTool,
-      {
-        mode: "create",
-        archive: "inside.cpio",
-        input: "x",
-        member: "dir/file",
-      },
-      sb,
-    );
-    await fs.mkdir(path.join(root, "inside-target"));
-    await fs.mkdir(path.join(root, "out"));
-    await fs.symlink(
-      path.join(root, "inside-target"),
-      path.join(root, "out/dir"),
-      "dir",
-    );
-
-    const run: GatedRun = await runGated(
-      cpioTool,
-      {
-        mode: "extract",
-        archive: "inside.cpio",
-        directory: "out",
-      },
-      sb,
-    );
-    expect(run.error).toMatchObject({ code: "archive" });
-    expect(await pathExists(path.join(root, "inside-target/file"))).toBe(false);
-  });
-
-  it("gates an ar extraction root symlink and a child symlink escape", async () : Promise<void> => {
-    const { root, outside, sb }: { root: string; outside: string; outsideFile: string; sb: Sandbox; } = await setup();
-    await fs.writeFile(path.join(root, "case.a"), arArchive("dir/file", Buffer.from("x")));
-
-    await fs.symlink(
-      outside,
-      path.join(root, "out"),
-      "dir",
-    );
-    const rootLink: GatedRun = await runGated(
-      arTool,
-      {
-        mode: "extract",
-        archive: "case.a",
-        directory: "out",
-      },
-      sb,
-      denyExternal,
-    );
-    expectDenied(rootLink);
-    expect(await pathExists(path.join(outside, "dir/file"))).toBe(false);
-
-    await fs.rm(path.join(root, "out"), { recursive: true, force: true });
-    await fs.mkdir(path.join(root, "out"));
-    await fs.symlink(
-      outside,
-      path.join(root, "out/dir"),
-      "dir",
-    );
-    const childLink: GatedRun = await runGated(
-      arTool,
-      {
-        mode: "extract",
-        archive: "case.a",
-        directory: "out",
-      },
-      sb,
-      denyExternal,
-    );
-    expectDenied(childLink);
-    expect(await pathExists(path.join(outside, "file"))).toBe(false);
-    expect(resources(childLink, "external_directory")).toContain(`${outside}/*`);
-  });
-
-  it("rejects absolute and traversing cpio symlink targets before writing beneath them", async () : Promise<void> => {
-    const { root, outside, sb }: { root: string; outside: string; outsideFile: string; sb: Sandbox; } = await setup();
-    const outsideTarget: string = path.join(outside, "pwn");
-    await fs.writeFile(path.join(root, "absolute.cpio"), Buffer.concat([
-      newcEntry(
-        "link",
-        Buffer.from(outsideTarget),
-        0o120777,
-      ),
-      newcEntry("link/pwn", Buffer.from("pwned")),
-      newcTrailer(),
-    ]));
-    await fs.writeFile(path.join(root, "traverse.cpio"), Buffer.concat([
-      newcEntry(
-        "link",
-        Buffer.from("../../pwn"),
-        0o120777,
-      ),
-      newcEntry("link/pwn", Buffer.from("pwned")),
-      newcTrailer(),
-    ]));
-    await fs.writeFile(path.join(root, "empty-link.cpio"), Buffer.concat([
-      newcEntry(
-        "link",
-        Buffer.alloc(0),
-        0o120777,
-      ),
-      newcEntry("link/pwn", Buffer.from("pwned")),
-      newcTrailer(),
-    ]));
-
-    const empty: GatedRun = await runGated(
-      cpioTool,
-      {
-        mode: "extract",
-        archive: "empty-link.cpio",
-        directory: "out",
-      },
-      sb,
-    );
-    expect(empty.error).toMatchObject({ code: "archive" });
-    expect(await pathExists(path.join(root, "out/link"))).toBe(false);
-
-    const absolute: GatedRun = await runGated(
-      cpioTool,
-      {
-        mode: "extract",
-        archive: "absolute.cpio",
-        directory: "out",
-      },
-      sb,
-    );
-    expect(absolute.error).toMatchObject({ code: "archive" });
-    expect(await pathExists(outsideTarget)).toBe(false);
-
-    const traverse: GatedRun = await runGated(
-      cpioTool,
-      {
-        mode: "extract",
-        archive: "traverse.cpio",
-        directory: "out",
-      },
-      sb,
-    );
-    expect(traverse.error).toMatchObject({ code: "archive" });
-    expect(await pathExists(path.join(outside, "pwn"))).toBe(false);
-  });
-});
-
-/** @param root -
- * @param outside -
- * @param sb -
- * @param extract -
- * @param spec -
- * @returns */
-async function setupRootLink<I>(
-  root: string,
-  outside: string,
-  sb: Sandbox,
-  extract: unknown,
-  spec: ToolSpec<I>,
-): Promise<GatedRun> {
-  await fs.symlink(
-    outside,
-    path.join(root, "out"),
-    "dir",
-  );
-  return runGated(
-    spec,
-    extract,
-    sb,
-    denyExternal,
-  );
+/**
+ * Asserts a run was rejected by the external-directory denial.
+ *
+ * @param run - Run rejected by the recording gate.
+ */
+function expectDenied(run: GatedRun): void {
+  expect(run.error).toBeInstanceOf(Error);
+  expect((run.error as Error).message).toBe("permission denied by test");
+  expect(run.requests).toContainEqual(expect.objectContaining({ action: "external_directory" }));
 }
 
-describe("symlink read permission", () : void => {
-  it("gates grep on the resolved external file before reading", async () : Promise<void> => {
-    const { root, outside, outsideFile, sb }: { root: string; outside: string; outsideFile: string; sb: Sandbox; } = await setup();
-    await fs.symlink(outsideFile, path.join(root, "secret"));
+/**
+ * Lists the resources requested for one action.
+ *
+ * @param run - Run whose request log is filtered.
+ * @param action - Action to collect.
+ * @returns Requested resources.
+ */
+function resources(run: GatedRun, action: string): string[] {
+  return run.requests
+    .filter((request: PermissionAssertInput) : boolean => request.action === action)
+    .flatMap((request: PermissionAssertInput) : string[] => request.resources);
+}
 
-    const denied: GatedRun = await runGated(
-      grepTool,
-      { pattern: "outside", paths: ["secret"] },
-      sb,
-      denyExternal,
-    );
-    expectDenied(denied);
-    expect(resources(denied, "external_directory")).toContain(`${outside}/*`);
+/**
+ * Asserts the external-directory denial and the outside resource it names.
+ *
+ * @param run - Run rejected by the recording gate.
+ * @param outside - External root that must appear in the request.
+ */
+function expectExternalDenial(run: GatedRun, outside: string): void {
+  expectDenied(run);
+  expect(resources(run, "external_directory")).toContain(`${outside}/*`);
+}
 
-    const allowed: GatedRun = await runGated(
-      grepTool,
-      { pattern: "outside", paths: ["secret"] },
-      sb,
-    );
-    expect(allowed.error).toBeUndefined();
-    expect(allowed.result?.stdout.toString()).toContain("outside-original");
-    expect(resources(allowed, "fs_grep")).toContain(outsideFile);
-  });
+/**
+ * Asserts that no permission request named a resource.
+ *
+ * @param run - Run to inspect for the resource.
+ * @param resource - Forbidden resource.
+ */
+function expectNoRequest(run: GatedRun, resource: string): void {
+  expect(run.requests.every((request: PermissionAssertInput) : boolean => !request.resources.includes(resource))).toBe(true);
+}
 
-  it("gates diff on resolved file symlinks and recursive symlink children", async () : Promise<void> => {
-    const { root, outside, outsideFile, sb }: { root: string; outside: string; outsideFile: string; sb: Sandbox; } = await setup();
-    await fs.writeFile(path.join(root, "local"), "local\n");
-    await fs.symlink(outsideFile, path.join(root, "secret"));
+/**
+ * Asserts file contents.
+ *
+ * @param target - File to read.
+ * @param content - Expected text.
+ */
+async function expectFile(target: string, content: string): Promise<void> {
+  expect(await fs.readFile(target, "utf8")).toBe(content);
+}
 
-    const files: GatedRun = await runGated(
-      diffTool,
-      { left: "secret", right: "local" },
-      sb,
-      denyExternal,
-    );
-    expectDenied(files);
-    expect(resources(files, "external_directory")).toContain(`${outside}/*`);
+/**
+ * Asserts the full permission mode of a path.
+ *
+ * @param target - Path to inspect.
+ * @param mode - Expected mode.
+ * @param mask - Bits to compare; defaults to the permission bits.
+ */
+async function expectMode(target: string, mode: number, mask: number = 0o7777): Promise<void> {
+  expect((await fs.stat(target)).mode & mask).toBe(mode);
+}
 
-    await fs.mkdir(path.join(root, "left"));
-    await fs.mkdir(path.join(root, "right"));
-    await fs.symlink(outsideFile, path.join(root, "left/secret"));
-    await fs.writeFile(path.join(root, "right/secret"), "different\n");
-    const recursive: GatedRun = await runGated(
-      diffTool,
-      {
-        left: "left",
-        right: "right",
-        recursive: true,
-      },
-      sb,
-      denyExternal,
-    );
-    expectDenied(recursive);
-    expect(resources(recursive, "external_directory")).toContain(`${outside}/*`);
-    expect(await fs.readFile(outsideFile, "utf8")).toBe("outside-original");
+/**
+ * Asserts the modes of several members below one output directory.
+ *
+ * @param root - Fixture root.
+ * @param directory - Output directory name.
+ * @param entries - Member name and expected mode pairs.
+ */
+async function expectModes(root: string, directory: string, entries: readonly (readonly [string, number])[]): Promise<void> {
+  for (const [name, mode] of entries) await expectMode(path.join(root, directory, name), mode);
+}
 
-    await fs.writeFile(path.join(root, "target"), "same\n");
-    await fs.rm(path.join(root, "left/secret"));
-    await fs.symlink(path.join(root, "target"), path.join(root, "left/secret"));
-    await fs.writeFile(path.join(root, "right/secret"), "same\n");
-    const allowed: GatedRun = await runGated(
-      diffTool,
-      {
-        left: "left",
-        right: "right",
-        recursive: true,
-      },
-      sb,
-    );
-    expect(allowed.error).toBeUndefined();
-    expect(allowed.result?.exitCode).toBe(0);
-  });
-});
+/**
+ * Asserts whether a path is a symbolic link.
+ *
+ * @param target - Path to inspect.
+ * @param value - Expected state.
+ */
+async function expectLink(target: string, value: boolean = true): Promise<void> {
+  expect((await fs.lstat(target)).isSymbolicLink()).toBe(value);
+}
 
-describe("archive decoder hardening", () : void => {
-  it(
-    "rejects an ar member size that would not advance the offset",
-    async () : Promise<void> => {
-    const { root, sb }: { root: string; outside: string; outsideFile: string; sb: Sandbox; } = await setup();
-    await fs.writeFile(path.join(root, "negative.a"), Buffer.from([
-      "!<arch>\n",
-      arHeader("a", "-60"),
-    ].join(""), "ascii"));
-    const run: GatedRun = await runGated(
-      arTool,
-      { mode: "list", archive: "negative.a" },
-      sb,
-    );
-    expect(run.error).toMatchObject({ code: "archive" });
+/**
+ * Asserts a path is absent without following symlinks.
+ *
+ * @param target - Path to test.
+ */
+async function expectMissing(target: string): Promise<void> {
+  expect(await pathExists(target)).toBe(false);
+}
 
-    await fs.writeFile(path.join(root, "blank-size.a"), Buffer.from([
-      "!<arch>\n",
-      arHeader("a", ""),
-    ].join(""), "ascii"));
-    const blank: GatedRun = await runGated(
-      arTool,
-      { mode: "list", archive: "blank-size.a" },
-      sb,
-    );
-    expect(blank.error).toMatchObject({ code: "archive" });
+/**
+ * Creates a directory symlink.
+ *
+ * @param link - Link to create.
+ * @param target - Link target.
+ */
+async function linkDirectory(link: string, target: string): Promise<void> {
+  await fs.symlink(target, link, "dir");
+}
 
-    await fs.writeFile(path.join(root, "bad-mode.a"), Buffer.from([
-      "!<arch>\n",
-      arHeader(
-        "a",
-        "0",
-        { mode: "99999999" },
-      ),
-    ].join(""), "ascii"));
-    const badMode: GatedRun = await runGated(
-      arTool,
-      { mode: "list", archive: "bad-mode.a" },
-      sb,
-    );
-    expect(badMode.error).toMatchObject({ code: "archive" });
-  },
-    2_000,
-  );
+/**
+ * Asserts a run succeeded.
+ *
+ * @param run - Gated run.
+ * @returns The accepted run.
+ */
+function expectOk(run: GatedRun): GatedRun {
+  expect(run.error).toBeUndefined();
+  return run;
+}
 
-  it("reads a GNU-compatible hexadecimal newc fixture and rejects invalid fields", async () : Promise<void> => {
-    const { root, sb }: { root: string; outside: string; outsideFile: string; sb: Sandbox; } = await setup();
-    await fs.writeFile(path.join(root, "gnu.cpio"), GNU_HEX_CPIO);
-    const list: GatedRun = await runGated(
-      cpioTool,
-      { mode: "list", archive: "gnu.cpio" },
-      sb,
-    );
-    expect(list.result?.stdout.toString()).toBe("hello.txt\n");
-    const extracted: GatedRun = await runGated(
-      cpioTool,
-      {
-        mode: "extract",
-        archive: "gnu.cpio",
-        directory: "out",
-      },
-      sb,
-    );
-    expect(extracted.error).toBeUndefined();
-    expect(await fs.readFile(path.join(root, "out/hello.txt"), "utf8")).toBe("hi\n");
+/**
+ * Asserts a run failed with a stable error code.
+ *
+ * @param run - Gated run.
+ * @param code - Expected error code.
+ * @returns The rejected run.
+ */
+function expectErr(run: GatedRun, code: string): GatedRun {
+  expect(run.error).toMatchObject({ code });
+  return run;
+}
 
-    const bad: Buffer<ArrayBuffer> = Buffer.from(GNU_HEX_CPIO);
-    bad.write(
-      "zzzzzzzz",
-      14,
-      "ascii",
-    );
-    await fs.writeFile(path.join(root, "bad-field.cpio"), bad);
-    const rejected: GatedRun = await runGated(
-      cpioTool,
-      { mode: "list", archive: "bad-field.cpio" },
-      sb,
-    );
-    expect(rejected.error).toMatchObject({ code: "archive" });
+/**
+ * Runs a tool with external-directory access denied.
+ *
+ * @param spec - Tool whose external requests must be rejected.
+ * @param input - Raw tool input.
+ * @param sb - Sandbox.
+ * @returns Run with every external request rejected.
+ */
+async function gatedDenied(spec: AnySpec, input: unknown, sb: Sandbox): Promise<GatedRun> {
+  return runGated(spec, input, sb, denyExternal);
+}
 
-    const patches: [
-      string,
-      number,
-      string,
-    ][] = [
-      [
-        "bad-mode.cpio",
-        14,
-        "00000001",
-      ],
-      [
-        "zero-mode.cpio",
-        14,
-        "00000000",
-      ],
-      [
-        "bad-size.cpio",
-        6 + 6 * 8,
-        "ffffffff",
-      ],
-      [
-        "bad-name-size.cpio",
-        6 + 11 * 8,
-        "00000000",
-      ],
-    ];
-    for (const [name, offset, value] of patches) {
-      const copy: Buffer<ArrayBuffer> = Buffer.from(GNU_HEX_CPIO);
-      copy.write(
-        value,
-        offset,
-        "ascii",
-      );
-      await fs.writeFile(path.join(root, name), copy);
-      const run: GatedRun = await runGated(
-        cpioTool,
-        { mode: "list", archive: name },
-        sb,
-      );
-      expect(run.error).toMatchObject({ code: "archive" });
-    }
+/**
+ * Runs a tool with external access denied and asserts the outside file survives.
+ *
+ * @param spec - Tool under test.
+ * @param input - Input handed to the tool.
+ * @param fixture - Sandbox and outside paths.
+ * @returns Run rejected before touching the outside file.
+ */
+async function deniedUntouched(spec: AnySpec, input: unknown, fixture: Fixture): Promise<GatedRun> {
+  const run: GatedRun = await gatedDenied(spec, input, fixture.sb);
+  expectExternalDenial(run, fixture.outside);
+  await expectFile(fixture.outsideFile, "outside-original");
+  return run;
+}
 
-    const unpadded: Buffer<ArrayBufferLike> = newcEntry("file", Buffer.from("abc"));
-    await fs.writeFile(
-      path.join(root, "unpadded.cpio"),
-      unpadded.subarray(0, -1),
-    );
-    const missingPad: GatedRun = await runGated(
-      cpioTool,
-      { mode: "list", archive: "unpadded.cpio" },
-      sb,
-    );
-    expect(missingPad.error).toMatchObject({ code: "archive" });
+/**
+ * Runs several denials against one fixture.
+ *
+ * @param pairs - Tool and input pairs.
+ * @param fixture - Fixture.
+ */
+async function deniedEach(pairs: readonly (readonly [AnySpec, Record<string, unknown>])[], fixture: Fixture): Promise<void> {
+  for (const [spec, input] of pairs) await deniedUntouched(spec, input, fixture);
+}
 
-    await fs.writeFile(
-      path.join(root, "trailing-junk.cpio"),
-      Buffer.concat([Buffer.from(GNU_HEX_CPIO), Buffer.from("x")]),
-    );
-    const junk: GatedRun = await runGated(
-      cpioTool,
-      { mode: "list", archive: "trailing-junk.cpio" },
-      sb,
-    );
-    expect(junk.error).toMatchObject({ code: "archive" });
+/**
+ * Runs a tool with a pre-aborted signal and requires `interrupted`.
+ *
+ * @param spec - Tool that must honour cancellation.
+ * @param input - Raw tool input.
+ * @param sb - Sandbox the tool runs in.
+ * @param signal - Aborted signal.
+ */
+async function expectInterrupted(spec: AnySpec, input: unknown, sb: Sandbox, signal: AbortSignal): Promise<void> {
+  const run: GatedRun = await runGated(spec, input, sb, undefined, { signal });
+  expect(run.error).toMatchObject({ code: "interrupted" });
+}
 
-    const emptyBadName: Buffer<ArrayBuffer> = Buffer.alloc(110, 0x30);
-    emptyBadName.write(
-      "070701",
-      0,
-      "ascii",
-    );
-    await fs.writeFile(path.join(root, "empty-bad-name.cpio"), emptyBadName);
-    const noName: GatedRun = await runGated(
-      cpioTool,
-      { mode: "list", archive: "empty-bad-name.cpio" },
-      sb,
-    );
-    expect(noName.error).toMatchObject({ code: "archive" });
+/**
+ * Registers one test that runs its body against a fresh fixture.
+ *
+ * @param title - Test title.
+ * @param body - Test body.
+ * @param timeout - Optional timeout in milliseconds.
+ */
+function scenario(title: string, body: (fixture: Fixture) => Promise<void>, timeout?: number): void {
+  it(title, async () : Promise<void> => {
+    await body(await setup());
+  }, timeout);
+}
 
-    const nonOctalName: Buffer<ArrayBuffer> = Buffer.from(emptyBadName);
-    nonOctalName.write(
-      "ffffffff",
-      6 + 11 * 8,
-      "ascii",
-    );
-    await fs.writeFile(path.join(root, "empty-hex-name.cpio"), nonOctalName);
-    const hexName: GatedRun = await runGated(
-      cpioTool,
-      { mode: "list", archive: "empty-hex-name.cpio" },
-      sb,
-    );
-    expect(hexName.error).toMatchObject({ code: "archive" });
-  });
+/**
+ * Registers one test per table row, each with a fresh fixture.
+ *
+ * @param rows - Table rows.
+ * @param title - Title builder for one row.
+ * @param body - Test body for one row.
+ */
+function each<T>(rows: readonly T[], title: (row: T) => string, body: (row: T, fixture: Fixture) => Promise<void>): void {
+  for (const row of rows) {
+    it(title(row), async () : Promise<void> => {
+      await body(row, await setup());
+    });
+  }
+}
 
-  it("reads static legacy-octal old-padding newc archives, including an empty archive", async () : Promise<void> => {
-    const { root, sb }: { root: string; outside: string; outsideFile: string; sb: Sandbox; } = await setup();
-    await fs.writeFile(path.join(root, "legacy.cpio"), LEGACY_OCTAL_CPIO);
-    const list: GatedRun = await runGated(
-      cpioTool,
-      { mode: "list", archive: "legacy.cpio" },
-      sb,
-    );
-    expect(list.error).toBeUndefined();
-    expect(list.result?.stdout.toString()).toBe("legacy.txt\n");
-    const extracted: GatedRun = await runGated(
-      cpioTool,
-      {
-        mode: "extract",
-        archive: "legacy.cpio",
-        directory: "out",
-      },
-      sb,
-    );
-    expect(extracted.error).toBeUndefined();
-    expect(await fs.readFile(path.join(root, "out/legacy.txt"), "utf8")).toBe("old\n");
+/**
+ * Adds the explicit `mode` field when the format needs one.
+ *
+ * @param format - Format metadata.
+ * @param mode - Create or extract mode.
+ * @param input - Input fields.
+ * @returns Tool input.
+ */
+function withMode(format: Format, mode: "create" | "extract", input: Record<string, unknown>): Record<string, unknown> {
+  return format.explicitMode ? { mode, ...input } : input;
+}
 
-    await fs.writeFile(path.join(root, "empty-legacy.cpio"), LEGACY_EMPTY_CPIO);
-    const empty: GatedRun = await runGated(
-      cpioTool,
-      { mode: "list", archive: "empty-legacy.cpio" },
-      sb,
-    );
-    expect(empty.error).toBeUndefined();
-    expect(empty.result?.stdout.toString()).toBe("\n");
-    expect(empty.result?.metadata).toMatchObject({ members: 0 });
-  });
+/**
+ * Builds an archive file name for a base name and format.
+ *
+ * @param label - Archive format.
+ * @param base - Base name without extension.
+ * @returns File name with the format extension.
+ */
+function archiveName(label: FormatLabel, base: string): string {
+  return `${base}.${FORMATS[label].extension}`;
+}
 
-  it("maps a directory member creation failure to an archive error", async () : Promise<void> => {
-    const { root, sb }: { root: string; outside: string; outsideFile: string; sb: Sandbox; } = await setup();
-    await fs.writeFile(path.join(root, "dir.cpio"), Buffer.concat([
-      newcEntry(
-        "dir",
-        Buffer.alloc(0),
-        0o040755,
-      ),
-      newcTrailer(),
-    ]));
-    await fs.mkdir(path.join(root, "out"));
-    await fs.writeFile(path.join(root, "out/dir"), "blocker");
+/**
+ * Builds an extract input for one format.
+ *
+ * @param label - Format to extract with.
+ * @param archive - Name of the archive to read.
+ * @param extra - Extra input fields.
+ * @returns Extract input.
+ */
+function extractInput(label: FormatLabel, archive: string, extra: Record<string, unknown> = {}): Record<string, unknown> {
+  return withMode(FORMATS[label], "extract", { archive, directory: "out", ...extra });
+}
 
-    const run: GatedRun = await runGated(
-      cpioTool,
-      {
-        mode: "extract",
-        archive: "dir.cpio",
-        directory: "out",
-      },
-      sb,
-    );
-    expect(run.error).toMatchObject({ code: "exists" });
-  });
+/**
+ * Builds one create/extract case row.
+ *
+ * @param label - Archive format.
+ * @param base - Archive base name without extension.
+ * @param create - Extra create input fields.
+ * @param extract - Extra extract input fields.
+ * @returns The case row.
+ */
+function pair(label: FormatLabel, base: string, create: Record<string, unknown>, extract: Record<string, unknown> = {}): ArchiveCase {
+  const archive: string = archiveName(label, base);
+  return {
+    label,
+    createSpec: FORMATS[label].createSpec,
+    create: withMode(FORMATS[label], "create", { archive, ...create }),
+    extractSpec: FORMATS[label].extractSpec,
+    extract: extractInput(label, archive, extract),
+  };
+}
 
-  it(
-    "round-trips a member larger than 16 MiB through hexadecimal newc fields",
-    async () : Promise<void> => {
-    const { root, sb }: { root: string; outside: string; outsideFile: string; sb: Sandbox; } = await setup();
-    const size: number = 16 * 1024 * 1024 + 1;
-    const data: Buffer<ArrayBuffer> = Buffer.alloc(size, 0x61);
-    data[0] = 0x53;
-    data[size - 1] = 0x45;
-    await fs.writeFile(path.join(root, "big"), data);
+/**
+ * Builds one create/extract row per format.
+ *
+ * @param labels - Formats to include.
+ * @param base - Archive base name.
+ * @param create - Extra create input fields.
+ * @returns Case rows.
+ */
+function sharedCases(labels: readonly FormatLabel[], base: string, create: Record<string, unknown>): ArchiveCase[] {
+  return labels.map((label: FormatLabel) : ArchiveCase => pair(label, base, create));
+}
 
-    const created: GatedRun = await runGated(
-      cpioTool,
-      {
-        mode: "create",
-        archive: "big.cpio",
-        paths: ["big"],
-      },
-      sb,
-    );
-    expect(created.error).toBeUndefined();
-    const header: Buffer<ArrayBuffer> = (await fs.readFile(path.join(root, "big.cpio"))).subarray(0, 110);
-    expect(header.subarray(6 + 6 * 8, 6 + 7 * 8).toString("ascii")).toBe(size.toString(16).padStart(8, "0"));
+/**
+ * Builds the create input that writes an archive through a symlink.
+ *
+ * @param label - Archive format.
+ * @param archive - Archive file name.
+ * @returns Create input.
+ */
+function createInput(label: FormatLabel, archive: string): Record<string, unknown> {
+  const body: Record<string, unknown> = label === "ar" ? { paths: ["member.txt"] } : { input: "x", member: "member" };
+  return withMode(FORMATS[label], "create", { archive, ...body });
+}
 
-    const extracted: GatedRun = await runGated(
-      cpioTool,
-      {
-        mode: "extract",
-        archive: "big.cpio",
-        directory: "out",
-      },
-      sb,
-    );
-    expect(extracted.error).toBeUndefined();
-    const roundTrip: NonSharedBuffer = await fs.readFile(path.join(root, "out/big"));
-    expect(roundTrip.length).toBe(size);
-    expect(roundTrip[0]).toBe(0x53);
-    expect(roundTrip[size - 1]).toBe(0x45);
-  },
-    30_000,
-  );
+/**
+ * Returns the permission action that extracts one archive format.
+ *
+ * @param label - Archive format.
+ * @returns Permission action.
+ */
+function extractAction(label: FormatLabel): string {
+  return label === "zip" ? "fs_unzip" : `fs_${label}`;
+}
 
-  it(
-    "rejects alphabetic and numeric suffix overflow before writing any chunk",
-    async () : Promise<void> => {
-    const { root, sb }: { root: string; outside: string; outsideFile: string; sb: Sandbox; } = await setup();
-    await fs.writeFile(path.join(root, "data"), "x".repeat(677));
+/**
+ * Creates an archive with the tool and extracts it, requiring both to succeed.
+ *
+ * @param testCase - Archive case row.
+ * @param sb - Sandbox.
+ */
+async function createAndExtract(testCase: ArchiveCase, sb: Sandbox): Promise<void> {
+  await expectOk(await runGated(testCase.createSpec, testCase.create, sb));
+  await expectOk(await runGated(testCase.extractSpec, testCase.extract, sb));
+}
 
-    const overflow: GatedRun = await runGated(
-      splitTool,
-      {
-        input: "data",
-        prefix: "s",
-        bytes: 1,
-        suffixLength: 2,
-      },
-      sb,
-    );
-    expect(overflow.error).toMatchObject({ code: "invalid" });
-    expect((await fs.readdir(root)).filter((name: string) : boolean => name.startsWith("s"))).toEqual([]);
+/**
+ * Creates a tar archive and returns its member names.
+ *
+ * @param sb - Sandbox.
+ * @param archive - Archive file name.
+ * @param paths - Source paths.
+ * @param directory - Optional source base directory.
+ * @returns Member names.
+ */
+async function tarMembers(sb: Sandbox, archive: string, paths: readonly string[], directory: string | undefined): Promise<unknown> {
+  const create: Record<string, unknown> = directory === undefined
+    ? { mode: "create", archive, paths }
+    : { mode: "create", archive, paths, directory };
+  await expectOk(await runGated(tarTool, create, sb));
+  const listed: GatedRun = await runGated(tarTool, { mode: "list", archive }, sb);
+  return listed.result?.metadata?.members;
+}
 
-    await fs.writeFile(path.join(root, "small"), "x".repeat(11));
-    const numericOverflow: GatedRun = await runGated(
-      splitTool,
-      {
-        input: "small",
-        prefix: "n",
-        bytes: 1,
-        suffixLength: 1,
-        numeric: true,
-      },
-      sb,
-    );
-    expect(numericOverflow.error).toMatchObject({ code: "invalid" });
-    expect((await fs.readdir(root)).filter((name: string) : boolean => name.startsWith("n"))).toEqual([]);
+/**
+ * Creates a cpio archive and returns its listed names.
+ *
+ * @param sb - Sandbox to create in.
+ * @param archive - Cpio file name.
+ * @param paths - Paths to add.
+ * @returns Listed names.
+ */
+async function cpioNames(sb: Sandbox, archive: string, paths: readonly string[]): Promise<string> {
+  await expectOk(await runGated(cpioTool, { mode: "create", archive, paths }, sb));
+  const listed: GatedRun = await runGated(cpioTool, { mode: "list", archive }, sb);
+  return listed.result?.stdout.toString() ?? "";
+}
 
-    const numeric: GatedRun = await runGated(
-      splitTool,
-      {
-        input: "small",
-        prefix: "m",
-        bytes: 2,
-        suffixLength: 1,
-        numeric: true,
-      },
-      sb,
-    );
-    expect(numeric.error).toBeUndefined();
-    expect(numeric.result?.metadata?.chunks).toBe(6);
-    const names: string[] = (await fs.readdir(root)).filter((name: string) : boolean => name.startsWith("m")).sort();
-    expect(names).toHaveLength(6);
-    expect(names[0]).toBe("m0");
-    expect(names).toContain("m5");
-  },
-    30_000,
-  );
-});
+/**
+ * Copies an archive outside the sandbox and links it back in.
+ *
+ * @param root - Fixture root.
+ * @param outside - External directory.
+ * @param archive - Archive file name inside the root.
+ */
+async function linkExternalArchive(root: string, outside: string, archive: string): Promise<void> {
+  const external: string = path.join(outside, archive);
+  await fs.copyFile(path.join(root, archive), external);
+  await fs.symlink(external, path.join(root, `archive${path.extname(archive)}`));
+}
 
-// GNU cpio 2.15 `cpio -o --format=newc` output for hello.txt ("hi\n").
-const GNU_HEX_CPIO: Buffer<ArrayBuffer> = Buffer.from(
-  "303730373031303031333946324130303030383141343030303030334538303030303033453830303030303030313030303030303030303030303030303330303030303030303030303030303341303030303030303030303030303030303030303030303041303030303030303068656c6c6f2e7478740068690a003037303730313030303030303030303030303030303030303030303030303030303030303030303030303030303130303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030423030303030303030545241494c455221212100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
-  "hex",
-).subarray(0, 512);
+/**
+ * Asserts that a root extraction symlink and a child symlink are both denied.
+ *
+ * @param testCase - Row describing the archive under test.
+ * @param fixture - Sandbox and outside paths.
+ */
+async function expectRootAndChildDenied(testCase: ArchiveCase, fixture: Fixture): Promise<void> {
+  const { root, outside, sb }: Fixture = fixture;
+  await linkDirectory(path.join(root, "out"), outside);
+  expectDenied(await gatedDenied(testCase.extractSpec, testCase.extract, sb));
+  await expectMissing(path.join(outside, "dir/file"));
+  await fs.rm(path.join(root, "out"), { recursive: true, force: true });
+  await fs.mkdir(path.join(root, "out"));
+  await linkDirectory(path.join(root, "out/dir"), outside);
+  const childLink: GatedRun = await gatedDenied(testCase.extractSpec, testCase.extract, sb);
+  expectExternalDenial(childLink, outside);
+  await expectFile(path.join(outside, "target.txt"), "outside-original");
+  await expectMissing(path.join(outside, "file"));
+}
 
-const LEGACY_OCTAL_CPIO: Buffer<ArrayBuffer> = Buffer.from(
-  "30373037303130303030303030313030313030363434303030303030303030303030303030303030303030303031303030303030303030303030303030343030303030303030303030303030303030303030303030303030303030303030303030303030313330303030303030306c65676163792e74787400006f6c640a3037303730313030303030303030303030303030303030303030303030303030303030303030303030303030303130303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303031333030303030303030545241494c45522121210000",
-  "hex",
-);
+/**
+ * Writes archive bytes into the fixture root.
+ *
+ * @param root - Fixture root.
+ * @param archive - Archive file name.
+ * @param bytes - Archive bytes.
+ */
+async function writeFixture(root: string, archive: string, bytes: Buffer | Promise<Buffer>): Promise<void> {
+  await fs.writeFile(path.join(root, archive), await bytes);
+}
 
-const LEGACY_EMPTY_CPIO: Buffer<ArrayBuffer> = Buffer.from(
-  "3037303730313030303030303030303030303030303030303030303030303030303030303030303030303030303130303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303031333030303030303030545241494c45522121210000",
-  "hex",
-);
+/**
+ * Writes a cpio archive with a symlink member and a member beneath it.
+ *
+ * @param root - Fixture root.
+ * @param archive - Archive file name.
+ * @param link - Symlink member name.
+ * @param child - Member name below the symlink.
+ * @param target - Symlink target.
+ */
+async function writeSymlinkFixture(root: string, archive: string, link: string, child: string, target: string): Promise<void> {
+  await writeFixture(root, archive, encodeCpio([
+    { name: link, mode: 0o120777, target },
+    { name: child, mode: 0o100644, data: Buffer.from("pwned") },
+  ]));
+}
 
-/** @param prefix -
- * @returns */
-async function tarSymlinkChildArchive(prefix: string): Promise<Buffer> {
+/**
+ * Builds the members for a `link` symlink and a file beneath it.
+ *
+ * @param prefix - Optional member prefix.
+ * @returns Archive members.
+ */
+function symlinkMembers(prefix: string): Member[] {
   const base: string = prefix === "" ? "" : `${prefix}/`;
+  return [
+    { name: `${base}link`, mode: 0o120777, target: "sub" },
+    { name: `${base}link/file`, mode: 0o100644, data: Buffer.from("pwned") },
+  ];
+}
+
+/**
+ * Returns the tar entry type for a member.
+ *
+ * @param member - Archive member.
+ * @returns Tar entry type.
+ */
+function tarType(member: Member): "file" | "directory" | "symlink" {
+  if (member.target !== undefined) return "symlink";
+  if (member.directory === true) return "directory";
+  return "file";
+}
+
+/**
+ * Encodes members as a tar stream.
+ *
+ * @param members - Archive members.
+ * @returns Tar bytes.
+ */
+async function encodeTar(members: readonly Member[]): Promise<Buffer> {
   const pack: tar.Pack = tar.pack();
-  pack.entry({
-    name: `${base}link`,
-    type: "symlink",
-    linkname: "sub",
-    mode: 0o120777,
-  });
-  pack.entry(
-    {
-      name: `${base}link/file`,
-      type: "file",
-      mode: 0o100644,
-      size: 5,
-    },
-    Buffer.from("pwned"),
-  );
+  for (const member of members) {
+    const type: string = tarType(member);
+    const data: Buffer = member.data ?? Buffer.alloc(0);
+    if (type === "symlink") {
+      pack.entry({ name: member.name, type: "symlink", mode: member.mode, linkname: member.target ?? "" });
+    } else {
+      pack.entry({ name: member.name, type, mode: member.mode, size: data.length }, data);
+    }
+  }
   pack.finalize();
   return collect(pack as AsyncIterable<Buffer>);
 }
 
-/** @param prefix -
- * @returns */
-async function zipSymlinkChildArchive(prefix: string): Promise<Buffer> {
-  const base: string = prefix === "" ? "" : `${prefix}/`;
+/**
+ * Encodes members as a zip archive.
+ *
+ * @param members - Members to store.
+ * @returns Zip bytes.
+ */
+async function encodeZip(members: readonly Member[]): Promise<Buffer> {
   const writer: ZipWriter = new ZipWriter();
-  writer.addBuffer(
-    Buffer.from("sub"),
-    `${base}link`,
-    { mode: 0o120777, compress: false },
-  );
-  writer.addBuffer(
-    Buffer.from("pwned"),
-    `${base}link/file`,
-    { mode: 0o100644, compress: false },
-  );
+  for (const member of members) {
+    if (member.directory === true) writer.addEmptyDirectory(member.name, { mode: member.mode });
+    else writer.addBuffer(member.data ?? Buffer.from(member.target ?? ""), member.name, { mode: member.mode, compress: false });
+  }
   writer.end();
   return collect(writer.outputStream as AsyncIterable<Buffer>);
 }
 
-/** @param prefix -
- * @returns */
-function cpioSymlinkChildArchive(prefix: string): Buffer {
-  const base: string = prefix === "" ? "" : `${prefix}/`;
+/**
+ * Encodes members as a newc cpio archive.
+ *
+ * @param members - Archive members.
+ * @returns Cpio bytes.
+ */
+function encodeCpio(members: readonly Member[]): Buffer {
   return Buffer.concat([
-    newcEntry(
-      `${base}link`,
-      Buffer.from("sub"),
-      0o120777,
-    ),
-    newcEntry(`${base}link/file`, Buffer.from("pwned")),
+    ...members.map((member: Member) : Buffer => newcEntry(member.name, member.data ?? Buffer.from(member.target ?? ""), member.mode)),
     newcTrailer(),
   ]);
 }
 
-/** @param modes -
- * @returns */
-async function tarModeArchive(modes: number[]): Promise<Buffer> {
-  const chunks: Buffer[] = [];
-  const sourceIndex: Iterable<[number, number]> = modes.entries();
-  for (const [index, mode] of sourceIndex) {
-    const header: Buffer<ArrayBuffer> = Buffer.alloc(512, 0);
-    header.write(
-      `file${index}`,
-      0,
-      "ascii",
-    );
-    header.write(
-      `${mode.toString(8).padStart(7, "0")}\0`,
-      100,
-      "ascii",
-    );
-    header.write(
-      "0000000\0",
-      108,
-      "ascii",
-    );
-    header.write(
-      "0000000\0",
-      116,
-      "ascii",
-    );
-    header.write(
-      "00000000001\0",
-      124,
-      "ascii",
-    );
-    header.write(
-      "00000000000\0",
-      136,
-      "ascii",
-    );
-    header.write(
-      ' '.repeat(8),
-      148,
-      "ascii",
-    );
-    header.write(
-      "0",
-      156,
-      "ascii",
-    );
-    header.write(
-      "ustar\0",
-      257,
-      "ascii",
-    );
-    header.write(
-      "00",
-      263,
-      "ascii",
-    );
-    let sum: number = 0;
-    for (const byte of header) sum += byte;
-    header.write(
-      `${sum.toString(8).padStart(6, "0")}\0 `,
-      148,
-      "ascii",
-    );
-    chunks.push(
-      header,
-      Buffer.from("x"),
-      Buffer.alloc(511, 0),
-    );
-  }
-  chunks.push(Buffer.alloc(1024, 0));
-  return Buffer.concat(chunks);
+/**
+ * Encodes members in one archive format.
+ *
+ * @param label - Archive format.
+ * @param members - Archive members.
+ * @returns Archive bytes.
+ */
+async function encode(label: FormatLabel, members: readonly Member[]): Promise<Buffer> {
+  if (label === "tar") return encodeTar(members);
+  if (label === "zip") return encodeZip(members);
+  return encodeCpio(members);
 }
 
-/** @returns */
-async function zipDosModeArchive(): Promise<Buffer> {
-  const writer: ZipWriter = new ZipWriter();
-  writer.addBuffer(
-    Buffer.from("dos"),
-    "dos.txt",
-    { mode: 0, compress: false },
-  );
-  writer.addEmptyDirectory("dosdir/", { mode: 0 });
-  writer.end();
-  return collect(writer.outputStream as AsyncIterable<Buffer>);
-}
-
-/** @returns */
-async function zipDuplicateArchive(): Promise<Buffer> {
-  const writer: ZipWriter = new ZipWriter();
-  writer.addBuffer(
-    Buffer.from("first"),
-    "dup.txt",
-    { mode: 0o100644, compress: false },
-  );
-  writer.addBuffer(
-    Buffer.from("second"),
-    "dup.txt",
-    { mode: 0o100644, compress: false },
-  );
-  writer.end();
-  return collect(writer.outputStream as AsyncIterable<Buffer>);
-}
-
-/** @param name -
- * @param data -
- * @returns */
-function arArchive(name: string, data: Buffer): Buffer {
-  const chunks: Buffer<ArrayBufferLike>[] = [
-    Buffer.from("!<arch>\n", "ascii"),
-    Buffer.from(arHeader(name, String(data.length)), "ascii"),
-    data,
+/**
+ * Fixed ustar header fields for the mode fixture: offset and text.
+ *
+ * @returns The field table.
+ */
+function ustarFields(): readonly (readonly [number, string])[] {
+  return [
+    [108, "0000000\0"],
+    [116, "0000000\0"],
+    [124, "00000000001\0"],
+    [136, "00000000000\0"],
+    [148, " ".repeat(8)],
+    [156, "0"],
+    [257, "ustar\0"],
+    [263, "00"],
   ];
-  if (data.length % 2 === 1) chunks.push(Buffer.from("\n", "ascii"));
-  return Buffer.concat(chunks);
 }
 
-/** @param name -
- * @param size -
- * @param fields -
- * @returns */
-function arHeader(
-  name: string,
-  size: string,
-  fields: { mode?: string } = {},
-): string {
+/**
+ * Builds one ustar member with a single-byte body.
+ *
+ * @param name - Member name.
+ * @param mode - Member mode.
+ * @returns Member bytes.
+ */
+function ustarMember(name: string, mode: number): Buffer {
+  const header: Buffer = Buffer.alloc(512, 0);
+  header.write(name, 0, "ascii");
+  header.write(`${mode.toString(8).padStart(7, "0")}\0`, 100, "ascii");
+  for (const [offset, text] of ustarFields()) header.write(text, offset, "ascii");
+  const sum: number = header.reduce((total: number, byte: number) : number => total + byte, 0);
+  header.write(`${sum.toString(8).padStart(6, "0")}\0 `, 148, "ascii");
+  return Buffer.concat([header, Buffer.from("x"), Buffer.alloc(511, 0)]);
+}
+
+/**
+ * Builds a tar archive with one `file<index>` member per mode.
+ *
+ * @param modes - Member modes.
+ * @returns Tar bytes.
+ */
+function tarModeArchive(modes: readonly number[]): Buffer {
+  const members: Buffer[] = modes.map((mode: number, index: number) : Buffer => ustarMember(`file${index}`, mode));
+  members.push(Buffer.alloc(1024, 0));
+  return Buffer.concat(members);
+}
+
+/**
+ * Formats one newc header field.
+ *
+ * @param value - Field value.
+ * @returns Eight hexadecimal digits.
+ */
+function hex8(value: number): string {
+  return value.toString(16).padStart(8, "0");
+}
+
+/**
+ * Pads a newc record to a four-byte boundary.
+ *
+ * @param value - Current length.
+ * @returns Padding bytes.
+ */
+function pad4(value: number): Buffer {
+  return Buffer.alloc((4 - (value % 4)) % 4);
+}
+
+/**
+ * Encodes one newc record.
+ *
+ * @param name - Member name.
+ * @param fields - Header fields.
+ * @param data - Member body.
+ * @returns Record bytes.
+ */
+function newcRecord(name: string, fields: readonly number[], data: Buffer): Buffer {
+  const nameBytes: Buffer = Buffer.from(`${name}\0`, "utf8");
+  const header: Buffer = Buffer.from(`070701${fields.map((value: number) : string => hex8(value)).join("")}`, "ascii");
+  return Buffer.concat([
+    header,
+    nameBytes,
+    pad4(header.length + nameBytes.length),
+    data,
+    pad4(data.length),
+  ]);
+}
+
+/**
+ * Encodes one newc member.
+ *
+ * @param name - Member name.
+ * @param data - Member body.
+ * @param mode - Member mode.
+ * @returns Record bytes.
+ */
+function newcEntry(name: string, data: Buffer, mode: number = 0o100644): Buffer {
+  return newcRecord(name, [1, mode, 0, 0, 1, 0, data.length, 0, 0, 0, 0, name.length + 1, 0], data);
+}
+
+/**
+ * Encodes the newc trailer.
+ *
+ * @returns Trailer bytes.
+ */
+function newcTrailer(): Buffer {
+  return newcRecord("TRAILER!!!", [0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, "TRAILER!!!".length + 1, 0], Buffer.alloc(0));
+}
+
+/**
+ * Builds an ar member header.
+ *
+ * @param name - Member name.
+ * @param size - Member size field.
+ * @param fields - Optional header fields.
+ * @returns Header text.
+ */
+function arHeader(name: string, size: string, fields: { mode?: string } = {}): string {
   return [
     `${name}/`.padEnd(16, " "),
     "0".padStart(12, " "),
@@ -2721,72 +724,647 @@ function arHeader(
   ].join("");
 }
 
-/** @param name -
- * @param data -
- * @param mode -
- * @returns */
-function newcEntry(name: string, data: Buffer, mode: number = 0o100644): Buffer {
-  const nameBuffer: Buffer<ArrayBuffer> = Buffer.from(`${name}\0`, "utf8");
-  const fields: number[] = [
-    1,
-    mode,
-    0,
-    0,
-    1,
-    0,
-    data.length,
-    0,
-    0,
-    0,
-    0,
-    nameBuffer.length,
-    0,
-  ];
-  const header: string = `070701${fields.map((value: number) : string => value.toString(16).padStart(8, "0")).join("")}`;
-  return Buffer.concat([
-    Buffer.from(header, "ascii"),
-    nameBuffer,
-    pad4(110 + nameBuffer.length),
+/**
+ * Builds an ar archive with one member.
+ *
+ * @param name - Member name.
+ * @param data - Member body.
+ * @returns Archive bytes.
+ */
+function arArchive(name: string, data: Buffer): Buffer {
+  const chunks: Buffer[] = [
+    Buffer.from("!<arch>\n", "ascii"),
+    Buffer.from(arHeader(name, String(data.length)), "ascii"),
     data,
-    pad4(data.length),
-  ]);
-}
-
-/** @returns */
-function newcTrailer(): Buffer {
-  const name: Buffer<ArrayBuffer> = Buffer.from("TRAILER!!!\0", "utf8");
-  const fields: number[] = [
-    0,
-    0,
-    0,
-    0,
-    1,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    name.length,
-    0,
   ];
-  return Buffer.concat([
-    Buffer.from(`070701${fields.map((value: number) : string => value.toString(16).padStart(8, "0")).join("")}`, "ascii"),
-    name,
-    pad4(110 + name.length),
-  ]);
+  if (data.length % 2 === 1) chunks.push(Buffer.from("\n", "ascii"));
+  return Buffer.concat(chunks);
 }
 
-/** @param value -
- * @returns */
-function pad4(value: number): Buffer {
-  return Buffer.alloc((4 - (value % 4)) % 4);
-}
-
-/** @param text -
- * @returns */
+/**
+ * Gzips text.
+ *
+ * @param text - Plain text.
+ * @returns Compressed bytes.
+ */
 async function gzipped(text: string): Promise<Buffer> {
-  const { promisify }: typeof NodeUtil = await import("node:util");
-  const { gzip }: typeof NodeZlib = await import("node:zlib");
   return promisify(gzip)(Buffer.from(text, "utf8"));
 }
+
+/**
+ * Yields each text piece as a buffer.
+ *
+ * @param parts - Text pieces.
+ * @returns The stream.
+ */
+async function* fromChunks(parts: readonly string[]): AsyncGenerator<Buffer> {
+  for (const part of parts) yield Buffer.from(part);
+}
+
+/**
+ * Yields one empty buffer, or fails first when asked.
+ *
+ * @param fail - Whether to fail.
+ * @returns The stream.
+ */
+async function* failingStream(fail: boolean): AsyncGenerator<Buffer> {
+  if (fail) throw new Error("stream failed");
+  yield Buffer.alloc(0);
+}
+
+/**
+ * Copies a buffer and overwrites one text field in it.
+ *
+ * @param base - Source bytes.
+ * @param offset - Byte offset to overwrite.
+ * @param value - Replacement text.
+ * @returns The patched copy.
+ */
+function patched(base: Buffer, offset: number, value: string): Buffer {
+  const copy: Buffer = Buffer.from(base);
+  copy.write(value, offset, "ascii");
+  return copy;
+}
+
+/**
+ * Writes cpio bytes and asserts the list rejects the archive.
+ *
+ * @param root - Fixture root.
+ * @param sb - Sandbox.
+ * @param archive - Archive file name.
+ * @param bytes - Archive bytes.
+ */
+async function expectCpioRejected(root: string, sb: Sandbox, archive: string, bytes: Buffer): Promise<void> {
+  await writeFixture(root, archive, bytes);
+  expectErr(await runGated(cpioTool, { mode: "list", archive }, sb), "archive");
+}
+
+const PREFLIGHT_CASES: readonly ArchiveCase[] = sharedCases(ALL_LABELS, "two", { paths: ["a", "b"] });
+const MODE_CASES: readonly ArchiveCase[] = sharedCases(ALL_LABELS, "mode", { paths: ["setuid"] });
+const DIRECTORY_MODE_CASES: readonly ArchiveCase[] = sharedCases(DIRECTORY_LABELS, "modes", { paths: ["src"] });
+
+const FILE_LINK_CASES: readonly ArchiveCase[] = [
+  ...sharedCases(DIRECTORY_LABELS, "file", { input: "x", member: "file" }),
+  pair("ar", "file", { paths: ["source"] }),
+];
+const DIRECTORY_LINK_CASES: readonly ArchiveCase[] = sharedCases(DIRECTORY_LABELS, "dir", { paths: ["dir"] });
+const EXTRACTION_CASES: readonly ArchiveCase[] = sharedCases(DIRECTORY_LABELS, "case", { input: "x", member: "dir/file" });
+
+describe("final symlink output writes", () : void => {
+  scenario("gates tee and writes the canonical target only when external is allowed", async (fixture: Fixture) : Promise<void> => {
+    const link: string = path.join(fixture.root, "tee-link");
+    await fs.symlink(fixture.outsideFile, link);
+    const denied: GatedRun = await deniedUntouched(teeTool, { paths: ["tee-link"], content: "pwned" }, fixture);
+    expect(resources(denied, "external_directory")).toContain(`${fixture.outside}/*`);
+    const allowed: GatedRun = expectOk(await runGated(teeTool, { paths: ["tee-link"], content: "pwned" }, fixture.sb));
+    await expectFile(fixture.outsideFile, "pwned");
+    await expectLink(link);
+    expect(resources(allowed, "fs_tee")).toContain(fixture.outsideFile);
+  });
+  each(ALL_LABELS, (label: FormatLabel) : string => `gates ${label} create through an external archive symlink`, async (label: FormatLabel, fixture: Fixture) : Promise<void> => {
+    if (label === "ar") await fs.writeFile(path.join(fixture.root, "member.txt"), "x");
+    await fs.symlink(fixture.outsideFile, path.join(fixture.root, "archive-link"));
+    await deniedUntouched(FORMATS[label].createSpec, createInput(label, "archive-link"), fixture);
+  });
+  scenario("gates gzip and gunzip outputs through a symlink", async (fixture: Fixture) : Promise<void> => {
+    await fs.writeFile(path.join(fixture.root, "gzin"), "hello");
+    await fs.writeFile(path.join(fixture.root, "packed.gz"), await gzipped("hello"));
+    await fs.symlink(fixture.outsideFile, path.join(fixture.root, "gzin.gz"));
+    await fs.symlink(fixture.outsideFile, path.join(fixture.root, "packed"));
+    await deniedEach([[gzipTool, { paths: ["gzin"] }], [gunzipTool, { paths: ["packed.gz"] }]], fixture);
+  });
+  scenario("gates split, dd and pipe output through a symlink", async (fixture: Fixture) : Promise<void> => {
+    await fs.writeFile(path.join(fixture.root, "data"), "hello");
+    for (const name of ["xaa", "dd-out", "pipe-out"]) await fs.symlink(fixture.outsideFile, path.join(fixture.root, name));
+    await deniedUntouched(splitTool, { input: "data", prefix: "x", bytes: 10 }, fixture);
+    expect(await pathExists(path.join(fixture.root, "xaa"))).toBe(true);
+    await deniedEach([[ddTool, { input: "data", output: "dd-out" }], [pipeTool, { stages: [{ tool: "rev" }], input: "hello\n", output: "pipe-out" }]], fixture);
+  });
+  scenario("writes an allowed pipe output with append and rejects a directory sink", async ({ root, sb }: Fixture) : Promise<void> => {
+    await fs.writeFile(path.join(root, "out.txt"), "a");
+    await expectOk(await runGated(pipeTool, { stages: [{ tool: "rev" }], input: "b\n", output: "out.txt", append: true }, sb));
+    await expectFile(path.join(root, "out.txt"), "ab\n");
+    expectErr(await runGated(teeTool, { paths: ["."], content: "x" }, sb), "not-file");
+  });
+  scenario("streams to an output and wraps a failing stream", async ({ root }: Fixture) : Promise<void> => {
+    const target: string = path.join(root, "streamed");
+    await writeOutput(target, fromChunks(["a", "b"]));
+    await expectFile(target, "ab");
+    await expect(writeOutput(path.join(root, "failed"), failingStream(true))).rejects.toMatchObject({ code: "io" });
+  });
+});
+
+describe("follow-up hardening", () : void => {
+  scenario("gates a cpio file source by its containing external directory", async (fixture: Fixture) : Promise<void> => {
+    await deniedUntouched(cpioTool, { mode: "create", archive: "source.cpio", paths: [fixture.outsideFile], directory: fixture.outside }, fixture);
+    await expectMissing(path.join(fixture.root, "source.cpio"));
+  });
+  scenario("preserves stable not-file codes for ar and dd directory outputs", async ({ root, sb }: Fixture) : Promise<void> => {
+    await fs.mkdir(path.join(root, "archive-out/file"), { recursive: true });
+    await writeFixture(root, "member.a", arArchive("file", Buffer.from("x")));
+    expectErr(await runGated(arTool, { mode: "extract", archive: "member.a", directory: "archive-out" }, sb), "not-file");
+    await fs.writeFile(path.join(root, "data"), "x");
+    await fs.mkdir(path.join(root, "dd-out"));
+    expectErr(await runGated(ddTool, { input: "data", output: "dd-out" }, sb), "not-file");
+  });
+  it("retries partial writes and rejects zero progress", async () : Promise<void> => {
+    const target: Buffer = Buffer.alloc(6);
+    const partial: FileHandle = {
+      async write(data: Buffer, offset: number, length: number, position: number = 0) : Promise<{ bytesWritten: number; buffer: Buffer; }> {
+        const bytesWritten: number = Math.min(2, length);
+        data.copy(target, position, offset, offset + bytesWritten);
+        return { bytesWritten, buffer: data };
+      },
+    } as unknown as FileHandle;
+    await writeFully(partial, Buffer.from("abcdef"), 0);
+    expect(target.toString("utf8")).toBe("abcdef");
+    const stuck: FileHandle = {
+      async write() : Promise<{ bytesWritten: number; buffer: Buffer; }> {
+        return { bytesWritten: 0, buffer: Buffer.alloc(0) };
+      },
+    } as unknown as FileHandle;
+    const failing: FileHandle = {
+      async write() : Promise<never> {
+        throw new Error("write failed");
+      },
+    } as unknown as FileHandle;
+    for (const handle of [stuck, failing]) await expect(writeFully(handle, Buffer.from("x"), 0)).rejects.toMatchObject({ code: "io" });
+  });
+  scenario("surfaces an aborted signal as interrupted before writing", async ({ root, sb }: Fixture) : Promise<void> => {
+    const controller: AbortController = new AbortController();
+    controller.abort();
+    await expectInterrupted(teeTool, { paths: ["aborted"], content: "x" }, sb, controller.signal);
+    await expectMissing(path.join(root, "aborted"));
+    await fs.writeFile(path.join(root, "input"), "x");
+    await expectInterrupted(cpioTool, { mode: "create", archive: "aborted.cpio", paths: ["input"] }, sb, controller.signal);
+    await expectMissing(path.join(root, "aborted.cpio"));
+  });
+  scenario("honors tar create directory and nested source member names", async ({ root, sb }: Fixture) : Promise<void> => {
+    await fs.mkdir(path.join(root, "base/dir/sub"), { recursive: true });
+    await fs.writeFile(path.join(root, "base/dir/sub/file"), "base");
+    await fs.mkdir(path.join(root, "dir/sub"), { recursive: true });
+    await fs.writeFile(path.join(root, "dir/sub/file"), "nested");
+    const rows: readonly (readonly [string, readonly string[], string | undefined])[] = [
+      ["base.tar", ["dir/sub"], "base"],
+      ["nested.tar", ["dir/sub"], undefined],
+      ["absolute.tar", [path.join(root, "base/dir/sub")], "base"],
+      ["absolute-root.tar", [path.join(root, "dir/sub")], "base"],
+    ];
+    for (const [archive, paths, directory] of rows) {
+      expect(await tarMembers(sb, archive, paths, directory)).toEqual(["dir/sub", "dir/sub/file"]);
+    }
+    await expectOk(await runGated(tarTool, { mode: "extract", archive: "base.tar", directory: "out" }, sb));
+    await expectFile(path.join(root, "out/dir/sub/file"), "base");
+  });
+  scenario("falls back to safe tar member names for traversing and external sources", async (fixture: Fixture) : Promise<void> => {
+    await fs.mkdir(path.join(fixture.root, "base"));
+    await fs.mkdir(path.join(fixture.root, "outside"));
+    await fs.writeFile(path.join(fixture.root, "outside/file"), "x");
+    expect(await tarMembers(fixture.sb, "escape.tar", ["../outside/file"], "base")).toEqual(["file"]);
+    expect(await tarMembers(fixture.sb, "external.tar", [fixture.outsideFile], undefined)).toEqual(["target.txt"]);
+    const names: string[] = await tarMembers(fixture.sb, "self.tar", [fixture.root], ".") as string[];
+    expect(names[0]).toBe(path.basename(fixture.root));
+    expect(names).toContain(`${path.basename(fixture.root)}/outside/file`);
+  });
+  scenario("keeps tar exclusion and bounded traversal order", async ({ root, sb }: Fixture) : Promise<void> => {
+    await fs.mkdir(path.join(root, "dir/skip"), { recursive: true });
+    await fs.writeFile(path.join(root, "dir/a.txt"), "a");
+    await fs.writeFile(path.join(root, "dir/skip/b.txt"), "b");
+    await fs.writeFile(path.join(root, "dir/z.txt"), "z");
+    await expectOk(await runGated(tarTool, { mode: "create", archive: "tree.tar", paths: ["dir"], exclude: ["skip"] }, sb));
+    const output: string = (await runGated(tarTool, { mode: "list", archive: "tree.tar" }, sb)).result?.stdout.toString() ?? "";
+    expect(output).toContain("dir/a.txt");
+    expect(output).toContain("dir/z.txt");
+    expect(output).not.toContain("skip");
+  });
+  scenario("refuses a directory member final symlink even when external is allowed", async ({ root, outside, sb }: Fixture) : Promise<void> => {
+    await writeFixture(root, "dir.cpio", encodeCpio([{ name: "dir", mode: 0o040755, directory: true }]));
+    await fs.mkdir(path.join(root, "out"));
+    await linkDirectory(path.join(root, "out/dir"), outside);
+    const run: GatedRun = expectErr(await runGated(cpioTool, { mode: "extract", archive: "dir.cpio", directory: "out" }, sb), "archive");
+    expectNoRequest(run, "out/dir");
+    await expectFile(path.join(outside, "target.txt"), "outside-original");
+    await expectLink(path.join(root, "out/dir"));
+  });
+});
+
+describe("final review hardening", () : void => {
+  each(PREFLIGHT_CASES, (testCase: ArchiveCase) : string => `plans every ${testCase.label} extraction target before writing`, async (testCase: ArchiveCase, { root, sb }: Fixture) : Promise<void> => {
+    await fs.writeFile(path.join(root, "a"), "a");
+    await fs.writeFile(path.join(root, "b"), "b");
+    await expectOk(await runGated(testCase.createSpec, testCase.create, sb));
+    const action: string = extractAction(testCase.label);
+    const denied: GatedRun = await runGated(
+      testCase.extractSpec,
+      testCase.extract,
+      sb,
+      (request: PermissionAssertInput) : boolean => request.action === action && request.resources.includes("out/b"),
+    );
+    expect((denied.error as Error).message).toBe("permission denied by test");
+    const memberRequest: PermissionAssertInput | undefined = denied.requests.find(
+      (request: PermissionAssertInput) : boolean => request.action === action && request.resources.includes("out/b"),
+    );
+    expect(memberRequest?.resources).toEqual(expect.arrayContaining(["out/a", "out/b"]));
+    await expectMissing(path.join(root, "out/a"));
+    await expectMissing(path.join(root, "out/b"));
+  });
+  each(FILE_LINK_CASES, (testCase: ArchiveCase) : string => `refuses a ${testCase.label} file destination final symlink`, async (testCase: ArchiveCase, { root, outside, outsideFile, sb }: Fixture) : Promise<void> => {
+    const member: string = testCase.label === "ar" ? "source" : "file";
+    if (testCase.label === "ar") await fs.writeFile(path.join(root, member), "x");
+    await expectOk(await runGated(testCase.createSpec, testCase.create, sb));
+    await fs.mkdir(path.join(root, "out"));
+    await fs.symlink(outsideFile, path.join(root, "out", member));
+    expectNoRequest(expectErr(await runGated(testCase.extractSpec, testCase.extract, sb), "archive"), `out/${member}`);
+    await expectFile(outsideFile, "outside-original");
+    await expectLink(path.join(root, "out", member));
+    expect(await fs.readdir(outside)).toEqual(["target.txt"]);
+  });
+  each(DIRECTORY_LINK_CASES, (testCase: ArchiveCase) : string => `refuses a ${testCase.label} directory destination final symlink`, async (testCase: ArchiveCase, { root, outside, sb }: Fixture) : Promise<void> => {
+    await fs.mkdir(path.join(root, "dir"));
+    await expectOk(await runGated(testCase.createSpec, testCase.create, sb));
+    await fs.mkdir(path.join(root, "out"));
+    await linkDirectory(path.join(root, "out/dir"), outside);
+    expectErr(await runGated(testCase.extractSpec, testCase.extract, sb), "archive");
+    await expectFile(path.join(outside, "target.txt"), "outside-original");
+    await expectLink(path.join(root, "out/dir"));
+  });
+  scenario("refuses an archive symlink entry over an existing destination", async ({ root, sb }: Fixture) : Promise<void> => {
+    await writeFixture(root, "symlink.cpio", encodeCpio([{ name: "link", mode: 0o120777, target: "target" }]));
+    await fs.mkdir(path.join(root, "out"));
+    await fs.writeFile(path.join(root, "out/link"), "keep");
+    expectErr(await runGated(cpioTool, { mode: "extract", archive: "symlink.cpio", directory: "out" }, sb), "archive");
+    await expectFile(path.join(root, "out/link"), "keep");
+    await expectLink(path.join(root, "out/link"), false);
+  });
+  scenario("emits safe cpio names for nested and external sources", async (fixture: Fixture) : Promise<void> => {
+    await fs.mkdir(path.join(fixture.root, "dir/sub"), { recursive: true });
+    await fs.writeFile(path.join(fixture.root, "dir/sub/file"), "nested");
+    expect(await cpioNames(fixture.sb, "nested.cpio", ["dir/sub"])).toBe("dir/sub\ndir/sub/file\n");
+    await expectOk(await runGated(cpioTool, { mode: "extract", archive: "nested.cpio", directory: "out" }, fixture.sb));
+    await expectFile(path.join(fixture.root, "out/dir/sub/file"), "nested");
+    expect(await cpioNames(fixture.sb, "external.cpio", [fixture.outsideFile])).toBe("target.txt\n");
+    await expectOk(await runGated(cpioTool, { mode: "extract", archive: "external.cpio", directory: "external-out" }, fixture.sb));
+    await expectFile(path.join(fixture.root, "external-out/target.txt"), "outside-original");
+    expect(await cpioNames(fixture.sb, "unsafe.cpio", [path.relative(fixture.root, fixture.outsideFile)])).toBe("target.txt\n");
+  });
+  it("validates cpio hex field boundaries", () : void => {
+    expect(hexField(0)).toBe("00000000");
+    expect(hexField(0xffffffff)).toBe("ffffffff");
+    for (const value of [-1, 1.5, Number.NaN, 0x100000000]) {
+      expect(() : string => hexField(value)).toThrowError(/out of range/);
+    }
+  });
+  each(MODE_CASES, (testCase: ArchiveCase) : string => `strips setuid/setgid on ${testCase.label} extraction`, async (testCase: ArchiveCase, { root, sb }: Fixture) : Promise<void> => {
+    const source: string = path.join(root, "setuid");
+    await fs.writeFile(source, "#!/bin/sh\n");
+    await fs.chmod(source, 0o6755);
+    await expectMode(source, 0o6000, 0o7000);
+    await createAndExtract(testCase, sb);
+    await expectMode(path.join(root, "out/setuid"), 0, 0o7000);
+    await expectFile(path.join(root, "out/setuid"), "#!/bin/sh\n");
+  });
+  scenario("aborts archive list collection, diff planning, and pipe stages", async ({ root, sb }: Fixture) : Promise<void> => {
+    await fs.writeFile(path.join(root, "a"), "a");
+    await fs.writeFile(path.join(root, "b"), "b");
+    await expectOk(await runGated(tarTool, { mode: "create", archive: "list.tar", paths: ["a", "b"] }, sb));
+    await expectOk(await runGated(zipTool, { archive: "list.zip", paths: ["a", "b"] }, sb));
+    const preAborted: AbortController = new AbortController();
+    preAborted.abort();
+    await expectInterrupted(tarTool, { mode: "list", archive: "list.tar" }, sb, preAborted.signal);
+    let checks: number = 0;
+    const midSignal: AbortSignal = {
+      get aborted() : boolean {
+        return checks++ >= 1;
+      },
+    } as AbortSignal;
+    const midList: GatedRun = await runGated(tarTool, { mode: "list", archive: "list.tar" }, sb, undefined, { signal: midSignal });
+    expect(midList.error).toMatchObject({ code: "interrupted" });
+    await expectInterrupted(unzipTool, { archive: "list.zip", mode: "list" }, sb, preAborted.signal);
+    await fs.mkdir(path.join(root, "left"));
+    await fs.mkdir(path.join(root, "right"));
+    await fs.writeFile(path.join(root, "left/f"), "x");
+    await fs.writeFile(path.join(root, "right/f"), "x");
+    await expectInterrupted(diffTool, { left: "left", right: "right", recursive: true }, sb, preAborted.signal);
+    await expectInterrupted(pipeTool, { stages: [{ tool: "rev" }], input: "x\n", output: "pipe-out" }, sb, preAborted.signal);
+    await expectMissing(path.join(root, "pipe-out"));
+  });
+  scenario("preserves empty pipe output for a non-Buffer stage result", async ({ root, sb }: Fixture) : Promise<void> => {
+    const original: typeof teeTool.run = teeTool.run;
+    teeTool.run = (async () : Promise<{ stdout: Buffer; exitCode: 0; }> => ({
+      stdout: undefined as unknown as Buffer,
+      exitCode: 0,
+    })) as typeof teeTool.run;
+    try {
+      const run: GatedRun = expectOk(await runGated(pipeTool, { stages: [{ tool: "tee", args: { content: "x" } }], input: "y\n", output: "empty-out" }, sb));
+      expect(run.result?.stdout.toString()).toBe("");
+      await expectFile(path.join(root, "empty-out"), "");
+    } finally {
+      teeTool.run = original;
+    }
+  });
+});
+
+describe("final semantic hardening", () : void => {
+  each(DIRECTORY_LABELS, (label: FormatLabel) : string => `rejects ${label} members beneath an archive-created symlink`, async (label: FormatLabel, { root, outside, sb }: Fixture) : Promise<void> => {
+    const archive: string = archiveName(label, "symlink");
+    await writeFixture(root, archive, encode(label, symlinkMembers("")));
+    await fs.mkdir(path.join(root, "out"));
+    await linkDirectory(path.join(root, "out/sub"), outside);
+    expectErr(await runGated(FORMATS[label].extractSpec, extractInput(label, archive), sb), "archive");
+    await expectMissing(path.join(root, "out/link"));
+    await expectMissing(path.join(outside, "pwn"));
+    await expectFile(path.join(outside, "target.txt"), "outside-original");
+  });
+  scenario("rejects a tar symlink ancestor after strip-components canonicalization", async ({ root, outside, sb }: Fixture) : Promise<void> => {
+    await writeFixture(root, "strip.tar", encode("tar", symlinkMembers("prefix")));
+    await fs.mkdir(path.join(root, "out"));
+    await linkDirectory(path.join(root, "out/sub"), outside);
+    expectErr(await runGated(tarTool, { mode: "extract", archive: "strip.tar", directory: "out", stripComponents: 1 }, sb), "archive");
+    await expectMissing(path.join(root, "out/link"));
+    await expectMissing(path.join(outside, "pwn"));
+  });
+  scenario("rejects canonical and duplicate archive symlink collisions", async ({ root, outside, sb }: Fixture) : Promise<void> => {
+    await writeSymlinkFixture(root, "canonical.cpio", "a/./link", "a/link/file", "sub");
+    await writeSymlinkFixture(root, "duplicate.cpio", "link", "link", "sub");
+    await fs.mkdir(path.join(root, "out"));
+    await linkDirectory(path.join(root, "out/sub"), outside);
+    for (const archive of ["canonical.cpio", "duplicate.cpio"]) {
+      expectErr(await runGated(cpioTool, { mode: "extract", archive, directory: "out" }, sb), "archive");
+      await expectMissing(path.join(root, "out/link"));
+    }
+    await expectMissing(path.join(outside, "pwn"));
+  });
+  scenario("applies safe ZIP defaults when Unix mode bits are absent", async ({ root, sb }: Fixture) : Promise<void> => {
+    await writeFixture(root, "dos.zip", encodeZip([
+      { name: "dos.txt", mode: 0, data: Buffer.from("dos") },
+      { name: "dosdir/", mode: 0, directory: true },
+    ]));
+    await expectOk(await runGated(unzipTool, { archive: "dos.zip", directory: "out" }, sb));
+    await expectMode(path.join(root, "out/dos.txt"), 0o644);
+    await expectMode(path.join(root, "out/dosdir"), 0o755);
+    await expectFile(path.join(root, "out/dos.txt"), "dos");
+  });
+  each(DIRECTORY_MODE_CASES, (testCase: ArchiveCase) : string => `applies private and sticky directory modes on ${testCase.label} extraction`, async (testCase: ArchiveCase, { root, sb }: Fixture) : Promise<void> => {
+    await fs.mkdir(path.join(root, "src/private"), { recursive: true });
+    await fs.mkdir(path.join(root, "src/sticky"), { recursive: true });
+    await fs.writeFile(path.join(root, "src/private/only-owner"), "x");
+    await fs.writeFile(path.join(root, "src/sticky/shared"), "x");
+    await fs.chmod(path.join(root, "src/private"), 0o700);
+    await fs.chmod(path.join(root, "src/sticky"), 0o1777);
+    await createAndExtract(testCase, sb);
+    await expectMode(path.join(root, "out/src/private"), 0o700);
+    await expectMode(path.join(root, "out/src/sticky"), 0o1755);
+    await expectFile(path.join(root, "out/src/private/only-owner"), "x");
+    await expectFile(path.join(root, "out/src/sticky/shared"), "x");
+  });
+  scenario("applies only the last duplicate directory mode", async ({ root, sb }: Fixture) : Promise<void> => {
+    const aliases: readonly (readonly [string, string])[] = [
+      ["duplicate-dir.cpio", "out"],
+      ["alias-dir.cpio", "alias-out"],
+    ];
+    for (const [archive, directory] of aliases) {
+      const alias: string = archive === "alias-dir.cpio" ? "./d" : "d";
+      await writeFixture(root, archive, encodeCpio([{ name: "d", mode: 0o040300, directory: true }, { name: alias, mode: 0o040755, directory: true }]));
+      await expectOk(await runGated(cpioTool, { mode: "extract", archive, directory }, sb));
+      await expectMode(path.join(root, directory, "d"), 0o755);
+    }
+  });
+  scenario("updates an existing unreadable directory mode", async ({ root, sb }: Fixture) : Promise<void> => {
+    await writeFixture(root, "unreadable.cpio", encodeCpio([{ name: "d", mode: 0o040755, directory: true }]));
+    await fs.mkdir(path.join(root, "out/d"), { recursive: true });
+    await fs.chmod(path.join(root, "out/d"), 0o311);
+    await expectOk(await runGated(cpioTool, { mode: "extract", archive: "unreadable.cpio", directory: "out" }, sb));
+    await expectMode(path.join(root, "out/d"), 0o755);
+  });
+  scenario("never chmods a symlink target through the directory helper", async ({ root, outside }: Fixture) : Promise<void> => {
+    const outsideDir: string = path.join(outside, "mode-target");
+    await fs.mkdir(outsideDir);
+    await fs.chmod(outsideDir, 0o700);
+    await linkDirectory(path.join(root, "dir-link"), outsideDir);
+    await expect(chmodDirectoryNoFollow(path.join(root, "dir-link"), 0o755)).rejects.toBeInstanceOf(Error);
+    await expectMode(outsideDir, 0o700);
+  });
+  scenario("applies umask to archive file modes and preserves explicit 0000", async ({ root, sb }: Fixture) : Promise<void> => {
+    expect(safeMode(0o666, 0o022)).toBe(0o644);
+    expect(safeMode(0o777, 0o022)).toBe(0o755);
+    expect(safeMode(0, 0o022)).toBe(0);
+    expect(safeDirectoryMode(0o1777, 0o022)).toBe(0o1755);
+    await writeFixture(root, "umask.cpio", encodeCpio([
+      { name: "file666", mode: 0o100666, data: Buffer.from("x") },
+      { name: "file777", mode: 0o100777, data: Buffer.from("x") },
+      { name: "file000", mode: 0o100000, data: Buffer.from("x") },
+    ]));
+    await expectOk(await runGated(cpioTool, { mode: "extract", archive: "umask.cpio", directory: "cpio-out" }, sb));
+    await expectModes(root, "cpio-out", [["file666", 0o644], ["file777", 0o755], ["file000", 0]]);
+    await writeFixture(root, "umask.tar", tarModeArchive([0o666, 0o777, 0]));
+    await expectOk(await runGated(tarTool, { mode: "extract", archive: "umask.tar", directory: "tar-out" }, sb));
+    await expectModes(root, "tar-out", [["file0", 0o644], ["file1", 0o755], ["file2", 0]]);
+  });
+  scenario("applies archive modes through the open handle and keeps contents", async ({ root, sb }: Fixture) : Promise<void> => {
+    await fs.writeFile(path.join(root, "file"), "new");
+    await fs.chmod(path.join(root, "file"), 0o666);
+    await expectOk(await runGated(tarTool, { mode: "create", archive: "handle.tar", paths: ["file"] }, sb));
+    await fs.mkdir(path.join(root, "out"));
+    await fs.writeFile(path.join(root, "out/file"), "old");
+    await fs.chmod(path.join(root, "out/file"), 0o600);
+    await expectOk(await runGated(tarTool, { mode: "extract", archive: "handle.tar", directory: "out" }, sb));
+    await expectFile(path.join(root, "out/file"), "new");
+    await expectMode(path.join(root, "out/file"), 0o644);
+    await fs.writeFile(path.join(root, "zfile"), "zip-new");
+    await fs.chmod(path.join(root, "zfile"), 0o666);
+    await expectOk(await runGated(zipTool, { archive: "handle.zip", paths: ["zfile"] }, sb));
+    await fs.writeFile(path.join(root, "out/zfile"), "zip-old");
+    await fs.chmod(path.join(root, "out/zfile"), 0o600);
+    await expectOk(await runGated(unzipTool, { archive: "handle.zip", directory: "out", overwrite: true }, sb));
+    await expectFile(path.join(root, "out/zfile"), "zip-new");
+    await expectMode(path.join(root, "out/zfile"), 0o644);
+  });
+  scenario("reports directory handle chmod errors", async ({ root }: Fixture) : Promise<void> => {
+    await expect(chmodDirectoryNoFollow(path.join(root, "missing"), 0o755)).rejects.toMatchObject({ code: "not-found" });
+  });
+  scenario("skips duplicate ZIP members with noOverwrite", async ({ root, sb }: Fixture) : Promise<void> => {
+    await writeFixture(root, "duplicate.zip", encodeZip([
+      { name: "dup.txt", mode: 0o100644, data: Buffer.from("first") },
+      { name: "dup.txt", mode: 0o100644, data: Buffer.from("second") },
+    ]));
+    const run: GatedRun = expectOk(await runGated(unzipTool, { archive: "duplicate.zip", directory: "out", noOverwrite: true }, sb));
+    await expectFile(path.join(root, "out/dup.txt"), "first");
+    expect(run.result?.metadata?.members).toEqual(["dup.txt"]);
+  });
+});
+
+describe("archive read permission", () : void => {
+  scenario("gates tar list and extract on the resolved archive target", async ({ root, outside, sb }: Fixture) : Promise<void> => {
+    await expectOk(await runGated(tarTool, { mode: "create", archive: "real.tar", input: "x", member: "file" }, sb));
+    await linkExternalArchive(root, outside, "real.tar");
+    expectExternalDenial(await gatedDenied(tarTool, { mode: "list", archive: "archive.tar" }, sb), outside);
+    expectExternalDenial(await gatedDenied(tarTool, { mode: "extract", archive: "archive.tar", directory: "out" }, sb), outside);
+    await expectMissing(path.join(root, "out/file"));
+  });
+  scenario("gates unzip list on the resolved archive target", async ({ root, outside, sb }: Fixture) : Promise<void> => {
+    await expectOk(await runGated(zipTool, { archive: "real.zip", input: "x", member: "file" }, sb));
+    await linkExternalArchive(root, outside, "real.zip");
+    expectExternalDenial(await gatedDenied(unzipTool, { archive: "archive.zip", mode: "list" }, sb), outside);
+  });
+});
+
+describe("archive extraction escapes", () : void => {
+  each(EXTRACTION_CASES, (testCase: ArchiveCase) : string => `gates a ${testCase.label} extraction root symlink and a child symlink escape`, async (testCase: ArchiveCase, fixture: Fixture) : Promise<void> => {
+    await expectOk(await runGated(testCase.createSpec, testCase.create, fixture.sb));
+    await expectRootAndChildDenied(testCase, fixture);
+  });
+  scenario("rejects a child symlink that leaves the extraction root but stays in the sandbox", async ({ root, sb }: Fixture) : Promise<void> => {
+    await expectOk(await runGated(cpioTool, { mode: "create", archive: "inside.cpio", input: "x", member: "dir/file" }, sb));
+    await fs.mkdir(path.join(root, "inside-target"));
+    await fs.mkdir(path.join(root, "out"));
+    await linkDirectory(path.join(root, "out/dir"), path.join(root, "inside-target"));
+    expectErr(await runGated(cpioTool, { mode: "extract", archive: "inside.cpio", directory: "out" }, sb), "archive");
+    await expectMissing(path.join(root, "inside-target/file"));
+  });
+  scenario("gates an ar extraction root symlink and a child symlink escape", async (fixture: Fixture) : Promise<void> => {
+    await writeFixture(fixture.root, "case.a", arArchive("dir/file", Buffer.from("x")));
+    await expectRootAndChildDenied(pair("ar", "case", {}), fixture);
+  });
+  scenario("rejects absolute and traversing cpio symlink targets before writing beneath them", async ({ root, outside, sb }: Fixture) : Promise<void> => {
+    const outsideTarget: string = path.join(outside, "pwn");
+    await writeSymlinkFixture(root, "absolute.cpio", "link", "link/pwn", outsideTarget);
+    await writeSymlinkFixture(root, "traverse.cpio", "link", "link/pwn", "../../pwn");
+    await writeSymlinkFixture(root, "empty-link.cpio", "link", "link/pwn", "");
+    expectErr(await runGated(cpioTool, { mode: "extract", archive: "empty-link.cpio", directory: "out" }, sb), "archive");
+    await expectMissing(path.join(root, "out/link"));
+    expectErr(await runGated(cpioTool, { mode: "extract", archive: "absolute.cpio", directory: "out" }, sb), "archive");
+    await expectMissing(outsideTarget);
+    expectErr(await runGated(cpioTool, { mode: "extract", archive: "traverse.cpio", directory: "out" }, sb), "archive");
+    await expectMissing(path.join(outside, "pwn"));
+  });
+});
+
+describe("symlink read permission", () : void => {
+  scenario("gates grep on the resolved external file before reading", async (fixture: Fixture) : Promise<void> => {
+    await fs.symlink(fixture.outsideFile, path.join(fixture.root, "secret"));
+    const denied: GatedRun = await deniedUntouched(grepTool, { pattern: "outside", paths: ["secret"] }, fixture);
+    expect(resources(denied, "external_directory")).toContain(`${fixture.outside}/*`);
+    const allowed: GatedRun = expectOk(await runGated(grepTool, { pattern: "outside", paths: ["secret"] }, fixture.sb));
+    expect(allowed.result?.stdout.toString()).toContain("outside-original");
+    expect(resources(allowed, "fs_grep")).toContain(fixture.outsideFile);
+  });
+  scenario("gates diff on resolved file symlinks and recursive symlink children", async (fixture: Fixture) : Promise<void> => {
+    const { root, outside, outsideFile, sb }: Fixture = fixture;
+    await fs.writeFile(path.join(root, "local"), "local\n");
+    await fs.symlink(outsideFile, path.join(root, "secret"));
+    expectExternalDenial(await gatedDenied(diffTool, { left: "secret", right: "local" }, sb), outside);
+    await fs.mkdir(path.join(root, "left"));
+    await fs.mkdir(path.join(root, "right"));
+    await fs.symlink(outsideFile, path.join(root, "left/secret"));
+    await fs.writeFile(path.join(root, "right/secret"), "different\n");
+    const recursive: GatedRun = await gatedDenied(diffTool, { left: "left", right: "right", recursive: true }, sb);
+    expectExternalDenial(recursive, outside);
+    await expectFile(outsideFile, "outside-original");
+    await fs.writeFile(path.join(root, "target"), "same\n");
+    await fs.rm(path.join(root, "left/secret"));
+    await fs.symlink(path.join(root, "target"), path.join(root, "left/secret"));
+    await fs.writeFile(path.join(root, "right/secret"), "same\n");
+    const allowed: GatedRun = expectOk(await runGated(diffTool, { left: "left", right: "right", recursive: true }, sb));
+    expect(allowed.result?.exitCode).toBe(0);
+  });
+});
+
+describe("archive decoder hardening", () : void => {
+  scenario("rejects an ar member size that would not advance the offset", async ({ root, sb }: Fixture) : Promise<void> => {
+    const headers: readonly (readonly [string, string])[] = [
+      ["negative.a", arHeader("a", "-60")],
+      ["blank-size.a", arHeader("a", "")],
+      ["bad-mode.a", arHeader("a", "0", { mode: "99999999" })],
+    ];
+    for (const [archive, header] of headers) {
+      await writeFixture(root, archive, Buffer.from(["!<arch>\n", header].join(""), "ascii"));
+      expectErr(await runGated(arTool, { mode: "list", archive }, sb), "archive");
+    }
+  }, 2_000);
+
+  scenario("reads a GNU-compatible hexadecimal newc fixture and rejects invalid fields", async ({ root, sb }: Fixture) : Promise<void> => {
+    await writeFixture(root, "gnu.cpio", GNU_HEX_CPIO);
+    const list: GatedRun = await runGated(cpioTool, { mode: "list", archive: "gnu.cpio" }, sb);
+    expect(list.result?.stdout.toString()).toBe("hello.txt\n");
+    await expectOk(await runGated(cpioTool, { mode: "extract", archive: "gnu.cpio", directory: "out" }, sb));
+    await expectFile(path.join(root, "out/hello.txt"), "hi\n");
+    await expectCpioRejected(root, sb, "bad-field.cpio", patched(GNU_HEX_CPIO, 14, "zzzzzzzz"));
+    const patches: readonly (readonly [string, number, string])[] = [
+      ["bad-mode.cpio", 14, "00000001"],
+      ["zero-mode.cpio", 14, "00000000"],
+      ["bad-size.cpio", 6 + 6 * 8, "ffffffff"],
+      ["bad-name-size.cpio", 6 + 11 * 8, "00000000"],
+    ];
+    for (const [name, offset, value] of patches) await expectCpioRejected(root, sb, name, patched(GNU_HEX_CPIO, offset, value));
+    await expectCpioRejected(root, sb, "unpadded.cpio", newcEntry("file", Buffer.from("abc")).subarray(0, -1));
+    await expectCpioRejected(root, sb, "trailing-junk.cpio", Buffer.concat([Buffer.from(GNU_HEX_CPIO), Buffer.from("x")]));
+    const zeroed: Buffer = patched(Buffer.alloc(110, 0x30), 0, "070701");
+    await expectCpioRejected(root, sb, "empty-bad-name.cpio", zeroed);
+    await expectCpioRejected(root, sb, "empty-hex-name.cpio", patched(zeroed, 6 + 11 * 8, "ffffffff"));
+  });
+  scenario("reads static legacy-octal old-padding newc archives, including an empty archive", async ({ root, sb }: Fixture) : Promise<void> => {
+    await writeFixture(root, "legacy.cpio", LEGACY_OCTAL_CPIO);
+    const list: GatedRun = await runGated(cpioTool, { mode: "list", archive: "legacy.cpio" }, sb);
+    expect(list.error).toBeUndefined();
+    expect(list.result?.stdout.toString()).toBe("legacy.txt\n");
+    await expectOk(await runGated(cpioTool, { mode: "extract", archive: "legacy.cpio", directory: "out" }, sb));
+    await expectFile(path.join(root, "out/legacy.txt"), "old\n");
+    await writeFixture(root, "empty-legacy.cpio", LEGACY_EMPTY_CPIO);
+    const empty: GatedRun = await runGated(cpioTool, { mode: "list", archive: "empty-legacy.cpio" }, sb);
+    expect(empty.error).toBeUndefined();
+    expect(empty.result?.stdout.toString()).toBe("\n");
+    expect(empty.result?.metadata).toMatchObject({ members: 0 });
+  });
+  scenario("maps a directory member creation failure to an archive error", async ({ root, sb }: Fixture) : Promise<void> => {
+    await writeFixture(root, "dir.cpio", encodeCpio([{ name: "dir", mode: 0o040755, directory: true }]));
+    await fs.mkdir(path.join(root, "out"));
+    await fs.writeFile(path.join(root, "out/dir"), "blocker");
+    expectErr(await runGated(cpioTool, { mode: "extract", archive: "dir.cpio", directory: "out" }, sb), "exists");
+  });
+  scenario("round-trips a member larger than 16 MiB through hexadecimal newc fields", async ({ root, sb }: Fixture) : Promise<void> => {
+    const size: number = 16 * 1024 * 1024 + 1;
+    const data: Buffer = Buffer.alloc(size, 0x61);
+    data[0] = 0x53;
+    data[size - 1] = 0x45;
+    await fs.writeFile(path.join(root, "big"), data);
+    await expectOk(await runGated(cpioTool, { mode: "create", archive: "big.cpio", paths: ["big"] }, sb));
+    const header: Buffer = (await fs.readFile(path.join(root, "big.cpio"))).subarray(0, 110);
+    expect(header.subarray(6 + 6 * 8, 6 + 7 * 8).toString("ascii")).toBe(size.toString(16).padStart(8, "0"));
+    await expectOk(await runGated(cpioTool, { mode: "extract", archive: "big.cpio", directory: "out" }, sb));
+    const roundTrip: Buffer = await fs.readFile(path.join(root, "out/big"));
+    expect(roundTrip.length).toBe(size);
+    expect(roundTrip[0]).toBe(0x53);
+    expect(roundTrip[size - 1]).toBe(0x45);
+  }, 30_000);
+
+  scenario("rejects alphabetic and numeric suffix overflow before writing any chunk", async ({ root, sb }: Fixture) : Promise<void> => {
+    await fs.writeFile(path.join(root, "data"), "x".repeat(677));
+    expectErr(await runGated(splitTool, { input: "data", prefix: "s", bytes: 1, suffixLength: 2 }, sb), "invalid");
+    expect((await fs.readdir(root)).filter((name: string) : boolean => name.startsWith("s"))).toEqual([]);
+    await fs.writeFile(path.join(root, "small"), "x".repeat(11));
+    expectErr(await runGated(splitTool, { input: "small", prefix: "n", bytes: 1, suffixLength: 1, numeric: true }, sb), "invalid");
+    expect((await fs.readdir(root)).filter((name: string) : boolean => name.startsWith("n"))).toEqual([]);
+    const numeric: GatedRun = expectOk(await runGated(splitTool, { input: "small", prefix: "m", bytes: 2, suffixLength: 1, numeric: true }, sb));
+    expect(numeric.result?.metadata?.chunks).toBe(6);
+    const names: string[] = (await fs.readdir(root)).filter((name: string) : boolean => name.startsWith("m")).sort();
+    expect(names).toHaveLength(6);
+    expect(names[0]).toBe("m0");
+    expect(names).toContain("m5");
+  }, 30_000);
+});
+
+// GNU cpio 2.15 `cpio -o --format=newc` output for hello.txt ("hi\n").
+const GNU_HEX_CPIO: Buffer = Buffer.from(
+  "303730373031303031333946324130303030383141343030303030334538303030303033453830303030303030313030303030303030303030303030303330303030303030303030303030303341303030303030303030303030303030303030303030303041303030303030303068656c6c6f2e7478740068690a003037303730313030303030303030303030303030303030303030303030303030303030303030303030303030303130303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030423030303030303030545241494c455221212100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+  "hex",
+).subarray(0, 512);
+
+const LEGACY_OCTAL_CPIO: Buffer = Buffer.from(
+  "30373037303130303030303030313030313030363434303030303030303030303030303030303030303030303031303030303030303030303030303030343030303030303030303030303030303030303030303030303030303030303030303030303030313330303030303030306c65676163792e74787400006f6c640a3037303730313030303030303030303030303030303030303030303030303030303030303030303030303030303130303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303031333030303030303030545241494c45522121210000",
+  "hex",
+);
+
+const LEGACY_EMPTY_CPIO: Buffer = Buffer.from(
+  "3037303730313030303030303030303030303030303030303030303030303030303030303030303030303030303130303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303031333030303030303030545241494c45522121210000",
+  "hex",
+);
