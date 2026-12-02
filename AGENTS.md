@@ -105,13 +105,13 @@ fast test iteration. Root config files (`eslint.config.js`,
 `eslint.refurb.config.js`, `knip.config.ts`, `vitest.config.ts`) are included in
 ESLint with type information, `tsc`, knip, standards, docstring type checks,
 jscpd, and the refurb gate. Complexity above 7 is
-enforced per function with no suppressions. jscpd compares `src`, `test`,
-`scripts` and the root configs at four lines and 20 tokens with `mode: "weak"`
-and import statements stripped, then fails on any clone (`exitCode: 1`). That
-mirrors the eToro `arid` gate; jscpd cannot ignore function signatures, so
-`ignoreIdentifiers` stays off. The tree has an existing clone backlog, so
-`code:dry` is red until it is removed. Fix the clones instead of lowering the
-floor.
+enforced per function with no suppressions. jscpd scans the tree, excluding
+`.gitignore` entries, and compares every TypeScript and JavaScript file at four
+lines and 20 tokens with `mode: "weak"` and import statements stripped, then
+fails on any clone (`exitCode: 1`). That mirrors the eToro `arid` gate; jscpd
+cannot ignore function signatures, so `ignoreIdentifiers` stays off. The tree
+has an existing clone backlog, so `code:dry` is red until it is removed. Fix
+the clones instead of lowering the floor.
 
 ## Validation and self-review
 
