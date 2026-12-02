@@ -1,10 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type * as NodeFs from "node:fs";
 import * as fs from "node:fs/promises";
-import { Sandbox } from "../../src/core/sandbox.js";
+import { type Sandbox } from "../../src/core/sandbox.js";
 import { commandTool } from "../../src/tools/command.js";
-import { makeRoot, runSpec } from "../helpers.js";
-import { runtimeRoots } from "../setup-runtime.js";
+import { makeSandbox, runSpec } from "../helpers.js";
 
 interface CageCall {
   relay?: unknown;
@@ -34,18 +33,15 @@ vi.mock("procage", async () : Promise<{ Policy: typeof Policy; Cage: typeof Cage
 
   /** Mock capability error carrying the reported gaps. */
   class CapabilityGapError extends Error {
-    readonly gaps: { construct: string; kind: string }[];
-
     /**
      * Stores the message and gaps.
      *
      * @param message -
      * @param gaps -
      */
-    constructor(message: string, gaps: { construct: string; kind: string }[]) {
+    constructor(message: string, readonly gaps: { construct: string; kind: string }[]) {
       super(message);
       this.name = "CapabilityGapError";
-      this.gaps = gaps;
     }
   }
 
@@ -97,9 +93,9 @@ vi.mock("procage", async () : Promise<{ Policy: typeof Policy; Cage: typeof Cage
         output: async () : Promise<{ stdout: Buffer<ArrayBuffer>; stderr: Buffer<ArrayBuffer>; exitCode: number; signal: null; timedOut: false; }> => ({
           stdout: Buffer.from("fallback"),
           stderr: Buffer.alloc(0),
-          exitCode: 0,
-          signal: null,
           timedOut: false,
+          signal: null,
+          exitCode: 0,
         }),
         violations: async () : Promise<never[]> => [],
         kill: () : void => {
@@ -128,10 +124,13 @@ beforeEach(() : void => {
 });
 
 describe("command relay fallback", () : void => {
-  it("starts the relay first, then retries with networking disabled on an unsupported backend", async () : Promise<void> => {
-    const root: string = await makeRoot("fs-command-relay-fallback-");
-    runtimeRoots().push(root);
-    const sb: Sandbox = await Sandbox.create(root);
+  /**
+   * Starts the relay first and retries with networking disabled.
+   *
+   * @returns Nothing.
+   */
+  async function startsRelayFirst(): Promise<void> {
+    const sb: Sandbox = (await makeSandbox("fs-command-relay-fallback-")).sb;
     const result: RunSpecResult<{ timeoutMs?: number; args?: string[]; cwd?: string; stdin?: string; envVars?: Record<string, unknown>; command: string; }> = await runSpec(
       commandTool,
       { command: "node", args: ["-e", "process.stdout.write('ignored')"] },
@@ -157,8 +156,9 @@ describe("command relay fallback", () : void => {
     const runId: bigint = BigInt(first.relay_run_id as string);
     expect(runId).toBeGreaterThanOrEqual(0n);
     expect(runId).toBeLessThanOrEqual(0xffff_ffff_ffff_ffffn);
-    expect(state.calls[1]).not.toHaveProperty("relay_control_socket");
-    expect(state.calls[1]).not.toHaveProperty("relay_run_id");
+    const second: CageCall = state.calls[1] as CageCall;
+    expect(second).not.toHaveProperty("relay_control_socket");
+    expect(Object.hasOwn(second, "relay_run_id")).toBe(false);
 
     // Both attempts lower a policy with networking off: the relay attempt is
     // replaced by procage, and the fallback keeps Network::None. Neither
@@ -168,12 +168,14 @@ describe("command relay fallback", () : void => {
       expect(doc.net).toBe("none");
       expect(doc.ipc?.unix_sockets).toEqual([]);
     }
-    expect(first).not.toHaveProperty("relay_dns_upstream");
+    expect(Object.hasOwn(first, "relay_dns_upstream")).toBe(false);
     expect(first).not.toHaveProperty("relay_resolv_conf");
 
     expect(state.spawns).toBe(1);
     expect(state.closed).toBe(1);
     await expect(fs.access(first.relay_control_socket as string)).rejects.toThrow();
     expect(result.requests.some((request: PermissionAssertInput) : boolean => request.action === "fs_command_network")).toBe(false);
-  });
+  }
+
+  it("starts the relay first, then retries with networking disabled on an unsupported backend", startsRelayFirst);
 });

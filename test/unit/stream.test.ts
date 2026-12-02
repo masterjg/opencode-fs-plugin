@@ -24,10 +24,11 @@ describe("stream helpers", () : void => {
     await expect(collect(inputStream([], undefined))).rejects.toBeInstanceOf(FsError);
   });
 
-  it("reports file read errors", async () : Promise<void> => {
+  it("reports file read errors", async () => {
+    const missingName: string = "missing";
     const root: string = await makeRoot();
     runtimeRoots().push(root);
-    await expect(collect(readFiles([path.join(root, "missing")]))).rejects.toBeInstanceOf(FsError);
+    await expect(collect(readFiles([path.join(root, missingName)]))).rejects.toBeInstanceOf(FsError);
   });
 
   it("collects with a byte limit", async () : Promise<void> => {
@@ -35,7 +36,7 @@ describe("stream helpers", () : void => {
     expect((await collect(bufferStream(""))).length).toBe(0);
   });
 
-  it("splits lines and preserves missing trailing newlines", async () : Promise<void> => {
+  it("splits lines and preserves missing trailing newlines", async () => {
     const output: { text: string; newline: boolean }[] = [];
     const sourceLine: AsyncIterable<{ text: string; newline: boolean; }> = lines(bufferStream("a\nb"));
     for await (const line of sourceLine) output.push(line);
@@ -60,8 +61,8 @@ describe("stream helpers", () : void => {
     expect(await fs.readFile(file, "utf8")).toBe("three");
   });
 
-  it("reports write errors", async () : Promise<void> => {
-    const root: string = await makeRoot();
+  it("reports write errors", async () => {
+    const root = await makeRoot();
     runtimeRoots().push(root);
     await expect(writeAll(root, Buffer.from("x", "utf8"))).rejects.toBeInstanceOf(FsError);
   });

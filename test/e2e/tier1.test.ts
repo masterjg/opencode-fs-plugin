@@ -16,7 +16,7 @@ import { hashTool } from "../../src/tools/hash.js";
 import { duTool } from "../../src/tools/du.js";
 import { dfTool } from "../../src/tools/df.js";
 import { findTool } from "../../src/tools/find.js";
-import { type CaseContext, defineToolCases, toolCase } from "../cases.js";
+import { type CaseContext, type ToolCase, defineToolCases, toolCase } from "../cases.js";
 import { makeSandbox, type RunSpecResult } from "../helpers.js";
 import { runtimeRoots } from "../setup-runtime.js";
 
@@ -159,7 +159,7 @@ defineToolCases("cp and mv", setup, [
   toolCase("refuses moving the sandbox root", mvTool, { sources: ["."], destination: "x" }, "outside"),
 ]);
 
-defineToolCases("ls and stat", setup, [
+const LS_STAT_CASES: ToolCase[] = [
   toolCase("lists names, hidden entries, long form and recursive output", lsTool, {}, { before: ({ root }) => fixture(root, LS_FIXTURE), stdoutContains: "visible", check: (result) => expect(text(result)).not.toContain(".hidden") }),
   toolCase("lists hidden, long and classified entries", lsTool, { all: true, long: true, human: true, classify: true }, {
     before: ({ root }) => fixture(root, LS_FIXTURE),
@@ -172,12 +172,16 @@ defineToolCases("ls and stat", setup, [
   toolCase("expands a custom stat format", statTool, { paths: ["a"], format: "%n|%s|%F|%a|%U|%G|%i|%h|%x|%X|%y|%Y|%z|%Z|%t|%T|%L|%%|%n|%t|%\\" }, { before: ({ root }) => fixture(root, { "a": "hello" }), check: (result) => { const out: string = text(result); expect(out).toContain("a|5|regular file"); expect(out).toContain("%"); } }),
   toolCase("reports filesystem information", statTool, { paths: ["a"], filesystem: true }, { before: ({ root }) => fixture(root, { "a": "hello" }), stdoutContains: "Block size" }),
   toolCase("lists a directory entry itself", lsTool, { paths: ["."], directory: true, long: true }, { stdoutContains: "." }),
-]);
+];
+defineToolCases("ls and stat", setup, LS_STAT_CASES);
 
-defineToolCases("touch and truncate", setup, [
-  toolCase("creates files and updates times", touchTool, { paths: ["new"], date: "2020-01-02T03:04:05Z" }, {
-    check: async (_result, { root }) => expect((await fs.stat(path.join(root, "new"))).mtime.toISOString()).toBe("2020-01-02T03:04:05.000Z"),
-  }),
+/**
+ * Builds the touch and truncate cases.
+ *
+ * @returns The case table.
+ */
+const TOUCH_CASES: () => ToolCase[] = () => [
+  toolCase("creates files and updates times", touchTool, { paths: ["new"], date: "2020-01-02T03:04:05Z" }, { check: async (_result, { root }) => expect((await fs.stat(path.join(root, "new"))).mtime.toISOString()).toBe("2020-01-02T03:04:05.000Z") }),
   toolCase("updates access time only", touchTool, { paths: ["new"], accessOnly: true }, { before: ({ root }) => fixture(root, { "new": "x" }), exists: [{ path: "new", value: true }] }),
   toolCase("updates modify time from a reference", touchTool, { paths: ["new"], modifyOnly: true, reference: "new" }, { before: ({ root }) => fixture(root, { "new": "x" }), exists: [{ path: "new", value: true }] }),
   toolCase("does not create a missing file with noCreate", touchTool, { paths: ["missing"], noCreate: true }, { exists: [{ path: "missing", value: false }] }),
@@ -191,7 +195,8 @@ defineToolCases("touch and truncate", setup, [
   toolCase("rejects a resize without size or reference", truncateTool, { paths: ["a"] }, { before: ({ root }) => fixture(root, { "a": "12345" }), error: "invalid" }),
   toolCase("rejects shrinking below zero", truncateTool, { paths: ["small"], size: "-2" }, { before: ({ root }) => fixture(root, { "small": "x" }), error: "invalid" }),
   toolCase("resizes from a reference file", truncateTool, { paths: ["a"], reference: "ref" }, { before: referenceFixture, check: async (_result, { root }) => expect((await fs.stat(path.join(root, "a"))).size).toBe(10) }),
-]);
+];
+defineToolCases("touch and truncate", setup, TOUCH_CASES());
 
 defineToolCases("links and chmod", setup, [
   toolCase("creates and reads symbolic and hard links", lnTool, { sources: ["target"], destination: "sym", symbolic: true }, { before: ({ root }) => fixture(root, { "target": "x" }), check: async (_result, { root }) => expect((await fs.lstat(path.join(root, "sym"))).isSymbolicLink()).toBe(true) }),
@@ -224,7 +229,7 @@ defineToolCases("links and chmod", setup, [
   }),
 ]);
 
-defineToolCases("hash, du, df and find", setup, [
+const HASH_CASES: readonly ToolCase[] = Object.freeze([
   toolCase("hashes files, multiple files and stdin", hashTool, { files: ["a"] }, { before: ({ root }) => fixture(root, { "a": "hello" }), stdoutMatches: /^2cf24dba/ }),
   toolCase("tags an md5 hash", hashTool, { files: ["a"], algorithm: "md5", tag: true }, { before: ({ root }) => fixture(root, { "a": "hello" }), stdoutContains: "MD5 (a) =" }),
   toolCase("hashes stdin when no files are given", hashTool, { algorithm: "sha1" }, { stdin: "hello", stdoutContains: " -" }),
@@ -251,3 +256,4 @@ defineToolCases("hash, du, df and find", setup, [
   toolCase("separates results with NUL bytes", findTool, { paths: ["dir"], name: "*.txt", print0: true }, { before: findTree, stdoutContains: "\0" }),
   toolCase("finds empty files and directories", findTool, { paths: ["dir"], empty: true }, { before: findTree, stdoutContains: "sub" }),
 ]);
+defineToolCases("hash, du, df and find", setup, HASH_CASES);

@@ -12,11 +12,9 @@ import { makeSandbox } from "../helpers.js";
 /**
  * Creates an empty sandbox.
  *
- * @returns
+ * @returns The sandbox and its root.
  */
-async function setup(): Promise<{ root: string; sb: Sandbox }> {
-  return makeSandbox("fs-batch1-binary-");
-}
+const setup: () => Promise<{ root: string; sb: Sandbox }> = async () => makeSandbox("fs-batch1-binary-");
 
 /**
  * Writes the file-identification fixtures.
@@ -45,14 +43,14 @@ defineToolCases("binary tool cases", setup, [
     check: (result) : void => {
       const out: string = result.result.stdout.toString();
       expect(out).toContain("empty: empty");
-      expect(out).toContain("ascii: ASCII text");
-      expect(out).toContain("utf8: UTF-8 Unicode text");
+      expect(out.split("\n")).toContain("ascii: ASCII text");
+      expect(out).toMatch(/utf8: UTF-8 Unicode text/);
       expect(out).toContain("png: PNG image data");
-      expect(out).toContain("elf: ELF executable");
-      expect(out).toContain("gzip: gzip compressed data");
+      expect(out.split("\n")).toContain("elf: ELF executable");
+      expect(out).toMatch(/gzip: gzip compressed data/);
       expect(out).toContain("data: data");
-      expect(out).toContain("invalid: data");
-      expect(out).toContain("tar: POSIX tar archive");
+      expect(out.split("\n")).toContain("invalid: data");
+      expect(out).toMatch(/tar: POSIX tar archive/);
     },
   }),
   toolCase("prints MIME types", fileTool, { paths: ["png"], mime: true }, { before: async ({ root }) : Promise<void> => seedFormats(root), stdoutEquals: "png: image/png\n" }),

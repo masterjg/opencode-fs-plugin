@@ -15,26 +15,22 @@ const PARSE: readonly ParseGroup[] = [
 ];
 
 describe("mode parsing", () : void => {
-  for (const [name, rows] of PARSE) {
-    it(name, () : void => {
-      for (const [input, base, execute, expected] of rows) expect(parseMode(input, base, execute)).toBe(expected);
+  PARSE.forEach((group) => {
+    it(group[0], () : void => {
+      for (const [input, base, execute, expected] of group[1]) expect(parseMode(input, base, execute)).toBe(expected);
     });
-  }
+  });
 
   it("applies the umask when who is omitted", () : void => {
     expect(parseMode("+x", 0o644, false, 0o022)).toBe(0o755);
     expect(parseMode("a-w", 0o666, false)).toBe(0o444);
   });
 
-  const FORMATS: readonly (readonly [number, string])[] = [
-    [0o100644, "-rw-r--r--"], [0o40755, "drwxr-xr-x"], [0o120777, "lrwxrwxrwx"],
-    [0o010644, "prw-r--r--"], [0o140644, "srw-r--r--"], [0o060644, "brw-r--r--"],
-    [0o020644, "crw-r--r--"], [0o104755, "-rwsr-xr-x"], [0o104644, "-rwSr--r--"],
-    [0o101777, "-rwxrwxrwt"], [0o101776, "-rwxrwxrwT"],
-  ];
+  const FORMAT_CODES: readonly number[] = [0o100644, 0o40755, 0o120777, 0o010644, 0o140644, 0o060644, 0o020644, 0o104755, 0o104644, 0o101777, 0o101776];
+  const FORMAT_TEXT: readonly string[] = ["-rw-r--r--", "drwxr-xr-x", "lrwxrwxrwx", "prw-r--r--", "srw-r--r--", "brw-r--r--", "crw-r--r--", "-rwsr-xr-x", "-rwSr--r--", "-rwxrwxrwt", "-rwxrwxrwT"];
 
   it("formats modes", () : void => {
-    for (const [mode, expected] of FORMATS) expect(formatMode(mode)).toBe(expected);
+    for (const [index, code] of FORMAT_CODES.entries()) expect(formatMode(code)).toBe(FORMAT_TEXT[index]);
     expect(formatOctalMode(0o644)).toBe("0644");
   });
 

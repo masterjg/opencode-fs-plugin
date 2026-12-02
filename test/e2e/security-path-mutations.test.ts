@@ -193,11 +193,11 @@ async function linkAt(fixture: Fixture, name: string, target: string = fixture.e
  * @param fixture - Test fixture.
  * @returns The absolute tree path.
  */
-async function makeTraversalTree(fixture: Fixture): Promise<string> {
-  const tree: string = path.join(fixture.root, "tree");
+async function makeTraversalTree({ root, external }: Fixture): Promise<string> {
+  const tree: string = path.join(root, "tree");
   await fs.mkdir(tree);
   await fs.writeFile(path.join(tree, "file"), "x");
-  await fs.symlink(fixture.external, path.join(tree, "external-link"));
+  await fs.symlink(external, path.join(tree, "external-link"));
   return tree;
 }
 
@@ -252,8 +252,7 @@ async function expectDanglingCreation({ spec, fixture, missing, action, denied, 
  * @param options - Reference truncate scenario.
  * @returns The allowed run.
  */
-async function expectReferenceTruncate(options: ReferenceTruncateOptions): Promise<GatedRun> {
-  const { fixture, local, before, after } = options;
+async function expectReferenceTruncate({ fixture, local, before, after }: ReferenceTruncateOptions): Promise<GatedRun> {
   await runWithBoundary(truncateTool, { paths: ["local"], reference: "reference" }, fixture, fixture.outside);
   await expectUnchanged(local, before, ["size", "mtimeMs"]);
   const run: GatedRun = await runWithBoundary(truncateTool, { paths: ["local"], reference: "reference" }, fixture);
@@ -290,9 +289,9 @@ async function expectUnchanged(target: string, before: Stats, fields: readonly S
  * @param action - Permission action.
  * @param targets - Expected resources.
  */
-function expectResources(run: GatedRun, action: string, targets: readonly string[]): void {
+const expectResources = (run: GatedRun, action: string, targets: readonly string[]): void => {
   expect(resourceList(run, action)).toEqual(expect.arrayContaining(targets));
-}
+};
 
 /**
  * Asserts that one action requested a resource.
