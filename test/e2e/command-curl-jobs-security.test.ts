@@ -457,10 +457,9 @@ function gateFor(context: FakeToolContext, sb: Sandbox, assert: (request: Permis
  * @param pattern - Expected refusal message.
  * @returns Nothing.
  */
-const expectRefused = async (manager: JobManager, pattern: RegExp): Promise<void> => {
-  await expect(manager.start("stat", async () : Promise<RenderedResult> => ({ content: "ok", metadata: {} })))
+const expectRefused = (manager: JobManager, pattern: RegExp): Promise<void> =>
+  expect(manager.start("stat", async () : Promise<RenderedResult> => ({ content: "ok", metadata: {} })))
     .rejects.toThrow(pattern);
-};
 
 /**
  * Registers every named handler as one test, in declaration order.

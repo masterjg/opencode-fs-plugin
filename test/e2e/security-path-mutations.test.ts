@@ -238,7 +238,8 @@ async function expectModeChange<I>(spec: ToolSpec<I>, denied: unknown, allowed: 
  * @param options - Creation scenario.
  * @returns The allowed run.
  */
-async function expectDanglingCreation({ spec, fixture, missing, action, denied, allowed }: DanglingOptions): Promise<GatedRun> {
+async function expectDanglingCreation(options: DanglingOptions): Promise<GatedRun> {
+  const { spec, fixture, missing, action, denied, allowed }: DanglingOptions = options;
   await linkAt(fixture, "dangling", missing);
   await runWithBoundary(spec, denied, fixture, fixture.outside);
   expect(await pathExists(missing)).toBe(false);
