@@ -9,6 +9,8 @@ import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const configDir = dirname(fileURLToPath(import.meta.url));
+const TS_FILES = ["src/**/*.ts", "test/**/*.ts", "*.config.js", "*.config.ts", ".config/*.ts"];
+const PROJECT = { parserOptions: { project: ["./tsconfig.json"], tsconfigRootDir: configDir } };
 
 /**
  * ESLint configuration for the plugin.
@@ -16,78 +18,45 @@ const configDir = dirname(fileURLToPath(import.meta.url));
  * @public
  */
 export default defineConfig([
-  {
-    ignores: ["tmp/**", "node_modules/**", ".npm-cache/**"],
-  },
+  { ignores: ["tmp/**", "node_modules/**", ".npm-cache/**"] },
   js.configs.recommended,
   ...tseslint.configs.strictTypeChecked,
   ...tseslint.configs.stylisticTypeChecked,
   n.configs["flat/recommended-module"],
+  { files: ["src/**/*.ts"], languageOptions: PROJECT },
+  { files: ["test/**/*.ts"], ...tseslint.configs.disableTypeChecked },
+  { files: ["*.js", "*.mjs", "*.ts", ".config/*.ts"], languageOptions: PROJECT },
   {
-    files: ["src/**/*.ts"],
-    languageOptions: {
-      parserOptions: {
-        project: ["./tsconfig.json"],
-        tsconfigRootDir: configDir,
-      },
-    },
-  },
-  {
-    files: ["test/**/*.ts"],
-    ...tseslint.configs.disableTypeChecked,
-  },
-  {
-    files: ["*.js", "*.mjs", "*.ts", ".config/*.ts"],
-    languageOptions: {
-      parserOptions: {
-        project: ["./tsconfig.json"],
-        tsconfigRootDir: configDir,
-      },
-    },
-  },
-  {
-    files: ["src/**/*.ts", "test/**/*.ts", "*.config.js", "*.config.ts", ".config/*.ts"],
-    plugins: { jsdoc },
+    files: TS_FILES,
+    plugins: { jsdoc, tsdoc },
     settings: { jsdoc: { mode: "typescript" } },
     rules: {
       "jsdoc/check-alignment": "error",
       "jsdoc/check-indentation": "error",
       "jsdoc/check-param-names": "off",
       "jsdoc/check-types": "off",
-      "jsdoc/require-jsdoc": [
-        "error",
-        {
-          require: {
-            ArrowFunctionExpression: false,
-            ClassDeclaration: false,
-            ClassExpression: false,
-            FunctionDeclaration: false,
-            FunctionExpression: false,
-            MethodDefinition: false,
-          },
-          contexts: [
-            "FunctionDeclaration",
-            "ClassDeclaration",
-            "MethodDefinition",
-            "VariableDeclaration > VariableDeclarator > ArrowFunctionExpression",
-            "VariableDeclaration > VariableDeclarator > FunctionExpression",
-          ],
+      "jsdoc/require-jsdoc": ["error", {
+        require: {
+          ArrowFunctionExpression: false,
+          ClassDeclaration: false,
+          ClassExpression: false,
+          FunctionDeclaration: false,
+          FunctionExpression: false,
+          MethodDefinition: false,
         },
-      ],
-      "jsdoc/require-param": [
-        "error",
-        { checkDestructured: false, checkDestructuredRoots: false },
-      ],
+        contexts: [
+          "FunctionDeclaration",
+          "ClassDeclaration",
+          "MethodDefinition",
+          "VariableDeclaration > VariableDeclarator > ArrowFunctionExpression",
+          "VariableDeclaration > VariableDeclarator > FunctionExpression",
+        ],
+      }],
+      "jsdoc/require-param": ["error", { checkDestructured: false, checkDestructuredRoots: false }],
       "jsdoc/require-param-type": "off",
       "jsdoc/require-returns": "error",
       "jsdoc/require-returns-type": "off",
       "jsdoc/valid-types": "off",
-    },
-  },
-  {
-    files: ["src/**/*.ts", "test/**/*.ts", "*.config.js", "*.config.ts", ".config/*.ts"],
-    plugins: { tsdoc },
-    rules: {
       "tsdoc/syntax": "error",
     },
   },
@@ -95,16 +64,12 @@ export default defineConfig([
     files: ["**/*.{js,mjs,ts}"],
     plugins: { unicorn },
     rules: {
-      "@typescript-eslint/consistent-type-imports": [
-        "error",
-        { prefer: "type-imports", fixStyle: "inline-type-imports" },
-      ],
+      "@typescript-eslint/consistent-type-imports": ["error", { prefer: "type-imports", fixStyle: "inline-type-imports" }],
+      "@typescript-eslint/no-inferrable-types": "off",
       "array-bracket-spacing": ["error", "never"],
       "arrow-spacing": "error",
       "comma-dangle": ["error", "always-multiline"],
       complexity: ["error", { max: 7 }],
-      // Explicit annotations are the project style.
-      "@typescript-eslint/no-inferrable-types": "off",
       "eol-last": ["error", "always"],
       "keyword-spacing": "error",
       "no-multiple-empty-lines": ["error", { max: 1, maxEOF: 0 }],
@@ -112,8 +77,7 @@ export default defineConfig([
       "no-unused-private-class-members": "error",
       "object-curly-spacing": ["error", "always"],
       "padded-blocks": ["error", "never"],
-      "padding-line-between-statements": [
-        "error",
+      "padding-line-between-statements": ["error",
         { blankLine: "always", prev: "import", next: "*" },
         { blankLine: "any", prev: "import", next: "import" },
         { blankLine: "always", prev: "*", next: "function" },
@@ -144,36 +108,17 @@ export default defineConfig([
   {
     files: ["test/**/*.ts"],
     rules: {
-      "no-restricted-syntax": [
-        "error",
-        {
-          selector: "CallExpression[callee.property.name=/Sync$/]",
-          message: "Use the async filesystem or process API.",
-        },
-        {
-          selector: "CallExpression[callee.name=/Sync$/]",
-          message: "Use the async filesystem or process API.",
-        },
+      "no-restricted-syntax": ["error",
+        { selector: "CallExpression[callee.property.name=/Sync$/]", message: "Use the async filesystem or process API." },
+        { selector: "CallExpression[callee.name=/Sync$/]", message: "Use the async filesystem or process API." },
       ],
     },
   },
   {
     files: ["**/*.ts"],
     rules: {
-      "@typescript-eslint/no-unused-vars": [
-        "error",
-        {
-          argsIgnorePattern: "^_",
-          varsIgnorePattern: "^_",
-          caughtErrorsIgnorePattern: "^_",
-        },
-      ],
+      "@typescript-eslint/no-unused-vars": ["error", { argsIgnorePattern: "^_", varsIgnorePattern: "^_", caughtErrorsIgnorePattern: "^_" }],
     },
   },
-  {
-    files: ["src/**/*.ts"],
-    rules: {
-      "n/no-sync": "error",
-    },
-  },
+  { files: ["src/**/*.ts"], rules: { "n/no-sync": "error" } },
 ]);
