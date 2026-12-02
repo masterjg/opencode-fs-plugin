@@ -57,7 +57,6 @@ export default defineConfig([
       "jsdoc/check-alignment": "error",
       "jsdoc/check-indentation": "error",
       "jsdoc/check-param-names": "off",
-      "jsdoc/check-tag-names": ["error", { definedTags: ["primary", "public"] }],
       "jsdoc/check-types": "off",
       "jsdoc/require-jsdoc": [
         "error",

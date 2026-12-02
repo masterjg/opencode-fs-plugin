@@ -1,4 +1,3 @@
-import jsdoc from "eslint-plugin-jsdoc";
 import n from "eslint-plugin-n";
 import unicorn from "eslint-plugin-unicorn";
 import tseslint from "typescript-eslint";
@@ -22,7 +21,6 @@ export default defineConfig([
     },
     plugins: {
       "@typescript-eslint": tseslint.plugin,
-      jsdoc,
       n,
       unicorn,
     },
