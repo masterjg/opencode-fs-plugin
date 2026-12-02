@@ -127,7 +127,9 @@ npm audit --omit=dev --audit-level=high
 `code:refurb`, and `code:upgrade`; `code:test` is the single test gate and runs
 with the 100% coverage thresholds.
 `code:build` is `npm pack --dry-run`, the truthful package check for a
-source-exporting TypeScript package. `code:refurb` runs the Unicorn
+source-exporting TypeScript package. `code:dead` checks entry exports and
+package subpaths as well; mark intentional external entry points with the
+`@public` JSDoc tag. `code:refurb` runs the Unicorn
 modernization subset and fails on any violation. `code:upgrade` is a
 non-mutating fixable-only check over the same config: it fails when a source
 still has an auto-fixable modernization change without writing it. Both gates

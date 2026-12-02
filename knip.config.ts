@@ -2,6 +2,8 @@ import { defineConfig } from "knip/config";
 
 /**
  * Knip configuration for dead-code analysis.
+ *
+ * @public
  */
 export default defineConfig({
   entry: [
@@ -17,4 +19,11 @@ export default defineConfig({
     "*.config.js",
     "*.config.ts",
   ],
+  treatConfigHintsAsErrors: true,
+  treatTagHintsAsErrors: true,
+  includeEntryExports: true,
+  includeSubpathExports: true,
+  ignoreIssues: {
+    "package.json": ["subpaths"],
+  },
 });

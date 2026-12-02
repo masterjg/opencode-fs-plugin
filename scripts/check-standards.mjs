@@ -129,6 +129,7 @@ function assertDirectories(directories) {
 
 /**
  * @param {unknown} raw
+ * @public
  * @returns {{ budgets: Record<string, object>, directories: Record<string, number> }}
  */
 export function validateConfig(raw) {
@@ -823,6 +824,7 @@ function primaryProblems(relative, scope, state) {
  * @param {ts.SourceFile} sourceFile
  * @param {string} relative
  * @param {{ budgets: Record<string, object>, directories: Record<string, number> }} config
+ * @public
  * @returns {{ metrics: object, problems: string[] }}
  */
 export function analyzeSource(sourceFile, relative, config) {
@@ -996,6 +998,7 @@ function annotationProblems(sourceFile, node) {
 /**
  * @param {string} file
  * @param {string} text
+ * @public
  * @returns {string[]}
  */
 export function collectAnnotationProblems(file, text) {

@@ -2,6 +2,8 @@ import { defineConfig } from "vitest/config";
 
 /**
  * Vitest configuration for the unit, e2e and coverage runs.
+ *
+ * @public
  */
 export default defineConfig({
   test: {

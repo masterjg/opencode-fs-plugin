@@ -4,6 +4,11 @@ import unicorn from "eslint-plugin-unicorn";
 import tseslint from "typescript-eslint";
 import { defineConfig } from "eslint/config";
 
+/**
+ * Modernization-only ESLint configuration.
+ *
+ * @public
+ */
 export default defineConfig([
   {
     ignores: ["tmp/**", "node_modules/**", ".npm-cache/**"],

@@ -536,6 +536,7 @@ function missingReturnProblem(sourceFile, node, hasReturnTag) {
  * @param {ts.SourceFile} sourceFile
  * @param {ts.SignatureDeclaration} node
  * @param {Map<string, ts.InterfaceDeclaration | ts.TypeAliasDeclaration>} declarations
+ * @public
  * @returns {string[]}
  */
 export function checkJSDocNode(sourceFile, node, declarations) {
@@ -709,6 +710,7 @@ function statementDocProblems(sourceFile, statement) {
 
 /**
  * @param {ts.SourceFile} sourceFile
+ * @public
  * @returns {string[]}
  */
 export function checkJSDocSource(sourceFile) {

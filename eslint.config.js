@@ -9,6 +9,11 @@ import { fileURLToPath } from "node:url";
 
 const configDir = dirname(fileURLToPath(import.meta.url));
 
+/**
+ * ESLint configuration for the plugin.
+ *
+ * @public
+ */
 export default defineConfig([
   {
     ignores: ["tmp/**", "node_modules/**", ".npm-cache/**"],
@@ -51,7 +56,7 @@ export default defineConfig([
       "jsdoc/check-alignment": "error",
       "jsdoc/check-indentation": "error",
       "jsdoc/check-param-names": "error",
-      "jsdoc/check-tag-names": ["error", { definedTags: ["primary"] }],
+      "jsdoc/check-tag-names": ["error", { definedTags: ["primary", "public"] }],
       "jsdoc/check-types": "error",
       "jsdoc/require-jsdoc": [
         "error",
