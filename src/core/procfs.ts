@@ -67,12 +67,7 @@ export async function readProcess(pid: number): Promise<ProcessInfo | undefined>
  * @param uid -
  * @returns
  */
-export function parseStat(
-  pid: number,
-  text: string,
-  cmdline: Buffer | undefined,
-  uid: number,
-): ProcessInfo | undefined {
+export function parseStat(pid: number, text: string, cmdline: Buffer | undefined, uid: number): ProcessInfo | undefined {
   const open: number = text.indexOf("(");
   const close: number = text.lastIndexOf(")");
   if (open < 0 || close < open) return undefined;
@@ -96,14 +91,6 @@ export function parseStat(
 }
 
 export const SIGNALS: Readonly<Record<string, NodeJS.Signals>> = {
-  HUP: "SIGHUP",
-  INT: "SIGINT",
-  QUIT: "SIGQUIT",
-  KILL: "SIGKILL",
-  TERM: "SIGTERM",
-  USR1: "SIGUSR1",
-  USR2: "SIGUSR2",
-  STOP: "SIGSTOP",
-  CONT: "SIGCONT",
-  CHLD: "SIGCHLD",
+  HUP: "SIGHUP", INT: "SIGINT", QUIT: "SIGQUIT", KILL: "SIGKILL", TERM: "SIGTERM",
+  USR1: "SIGUSR1", USR2: "SIGUSR2", STOP: "SIGSTOP", CONT: "SIGCONT", CHLD: "SIGCHLD",
 };

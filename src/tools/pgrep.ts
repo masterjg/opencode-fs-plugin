@@ -7,55 +7,27 @@ import { textResult, type ToolSpec } from "../core/types.js";
 import type { RunContext, ToolResult } from "../core/types.js";
 import type { ProcessInfo } from "../core/procfs.js";
 
-const Schema: TObject<{ pattern: TString; full: TOptional<TBoolean>; ignoreCase: TOptional<TBoolean>; user: TOptional<TString>; newest: TOptional<TBoolean>; oldest: TOptional<TBoolean>; count: TOptional<TBoolean>; delimiter: TOptional<TString>; }> = Type.Object(
-  {
-    pattern: Type.String({ minLength: 1, description: "Process name or command-line regex." }),
-    full: Type.Optional(Type.Boolean({ description: "Match the full command line instead of the name." })),
-    ignoreCase: Type.Optional(Type.Boolean({ description: "Case-insensitive match." })),
-    user: Type.Optional(Type.String({ description: "Only processes owned by this user name or uid." })),
-    newest: Type.Optional(Type.Boolean({ description: "Return only the newest match." })),
-    oldest: Type.Optional(Type.Boolean({ description: "Return only the oldest match." })),
-    count: Type.Optional(Type.Boolean({ description: "Print only the match count." })),
-    delimiter: Type.Optional(Type.String({ description: "Separator between pids. Default: newline." })),
-  },
-  { additionalProperties: false },
-);
+const Schema: TObject<{ pattern: TString; full: TOptional<TBoolean>; ignoreCase: TOptional<TBoolean>; user: TOptional<TString>; newest: TOptional<TBoolean>; oldest: TOptional<TBoolean>; count: TOptional<TBoolean>; delimiter: TOptional<TString>; }> = Type.Object({ pattern: Type.String({ minLength: 1, description: "Process name or command-line regex." }), full: Type.Optional(Type.Boolean({ description: "Match the full command line instead of the name." })), ignoreCase: Type.Optional(Type.Boolean({ description: "Case-insensitive match." })), user: Type.Optional(Type.String({ description: "Only processes owned by this user name or uid." })), newest: Type.Optional(Type.Boolean({ description: "Return only the newest match." })), oldest: Type.Optional(Type.Boolean({ description: "Return only the oldest match." })), count: Type.Optional(Type.Boolean({ description: "Print only the match count." })), delimiter: Type.Optional(Type.String({ description: "Separator between pids. Default: newline." })) }, { additionalProperties: false });
 
-type Input = Static<typeof Schema>;
-
-export const pgrepTool: ToolSpec<Input> = {
-  name: "pgrep",
-  description:
-    "Find processes by name or command-line regex using /proc (`-f`, `-i`, `-u`, `-n`, `-o`, `-c`).",
-  schema: Schema,
-  pipeable: false,
+export const pgrepTool = {
+  description: "Find processes by name or command-line regex using /proc (`-f`, `-i`, `-u`, `-n`, `-o`, `-c`).", name: "pgrep",
   mutates: false,
-  async run(ctx: RunContext, input: { user?: string; delimiter?: string; count?: boolean; ignoreCase?: boolean; full?: boolean; newest?: boolean; oldest?: boolean; pattern: string; }): Promise<ToolResult> {
+  pipeable: false,
+  schema: Schema,
+  async run(ctx: RunContext, input: Static<typeof Schema>): Promise<ToolResult> {
     await ctx.permission.assertTrusted([input.pattern]);
     if (input.newest === true && input.oldest === true) {
       throw new FsError("newest and oldest are mutually exclusive.", "invalid");
     }
     const regex: RegExp = compilePattern(input.pattern, input.ignoreCase === true);
+    const found: ProcessInfo[] = await listProcesses(ctx.concurrency, ctx.signal);
     const uid: number | undefined = input.user === undefined ? undefined : await resolveUid(input.user);
-    const rows: ProcessInfo[] = await listProcesses(ctx.concurrency, ctx.signal);
-    const matches: ProcessInfo[] = selectMatches(rows, {
-      regex,
-      uid,
-      full: input.full === true,
-      newest: input.newest === true,
-      oldest: input.oldest === true,
-    });
-
+    const matches: ProcessInfo[] = selectMatches(found, { regex, uid, full: input.full === true, newest: input.newest === true, oldest: input.oldest === true });
     if (input.count === true) return textResult(`${String(matches.length)}\n`, { matched: matches.length });
-
     const delimiter: string = input.delimiter ?? "\n";
-    return textResult(
-      matchText(matches, delimiter),
-      { matched: matches.length },
-      matches.length > 0 ? 0 : 1,
-    );
+    return textResult(matchText(matches, delimiter), { matched: matches.length }, matches.length > 0 ? 0 : 1);
   },
-};
+} satisfies ToolSpec<Static<typeof Schema>>;
 
 interface MatchOptions {
   regex: RegExp;

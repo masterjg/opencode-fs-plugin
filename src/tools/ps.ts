@@ -7,53 +7,20 @@ import { textResult, type ToolSpec } from "../core/types.js";
 import type { RunContext, ToolResult } from "../core/types.js";
 import type { ProcessInfo } from "../core/procfs.js";
 
-const Schema: TObject<{ pids: TOptional<TArray<TInteger>>; user: TOptional<TString>; command: TOptional<TString>; sortBy: TOptional<TUnion<[
-  TLiteral<"pid">,
-  TLiteral<"rss">,
-  TLiteral<"start">,
-]>>; limit: TOptional<TInteger>; noHeader: TOptional<TBoolean>; format: TOptional<TUnion<[TLiteral<"table">, TLiteral<"json">]>>; }> = Type.Object(
-  {
-    pids: Type.Optional(Type.Array(Type.Integer({ minimum: 1 }), { description: "Only these process ids." })),
-    user: Type.Optional(Type.String({ description: "Only processes owned by this user name or uid." })),
-    command: Type.Optional(Type.String({ description: "Only processes whose command line matches this regex." })),
-    sortBy: Type.Optional(
-      Type.Union([
-        Type.Literal("pid"),
-        Type.Literal("rss"),
-        Type.Literal("start"),
-      ], {
-        description: "Sort key. Default: pid.",
-      }),
-    ),
-    limit: Type.Optional(Type.Integer({ minimum: 1, description: "Maximum rows." })),
-    noHeader: Type.Optional(Type.Boolean({ description: "Omit the header row." })),
-    format: Type.Optional(
-      Type.Union([Type.Literal("table"), Type.Literal("json")], { description: "Output format. Default: table." }),
-    ),
-  },
-  { additionalProperties: false },
-);
+const Schema: TObject<{ pids: TOptional<TArray<TInteger>>; user: TOptional<TString>; command: TOptional<TString>; sortBy: TOptional<TUnion<[TLiteral<"pid">, TLiteral<"rss">, TLiteral<"start">]>>; limit: TOptional<TInteger>; noHeader: TOptional<TBoolean>; format: TOptional<TUnion<[TLiteral<"table">, TLiteral<"json">]>>; }> = Type.Object({ pids: Type.Optional(Type.Array(Type.Integer({ minimum: 1 }), { description: "Only these process ids." })), user: Type.Optional(Type.String({ description: "Only processes owned by this user name or uid." })), command: Type.Optional(Type.String({ description: "Only processes whose command line matches this regex." })), sortBy: Type.Optional(Type.Union([Type.Literal("pid"), Type.Literal("rss"), Type.Literal("start")], { description: "Sort key. Default: pid." })), limit: Type.Optional(Type.Integer({ minimum: 1, description: "Maximum rows." })), noHeader: Type.Optional(Type.Boolean({ description: "Omit the header row." })), format: Type.Optional(Type.Union([Type.Literal("table"), Type.Literal("json")], { description: "Output format. Default: table." })) }, { additionalProperties: false });
 
-type Input = Static<typeof Schema>;
-
-export const psTool: ToolSpec<Input> = {
-  name: "ps",
-  description:
-    "List processes from /proc with pid, ppid, owner, state, rss and command. " +
-    "Filters by pid, user, or command regex; sorts and formats the result.",
+export const psTool: ToolSpec<Static<typeof Schema>> = {
+  mutates: false,
   schema: Schema,
   pipeable: false,
-  mutates: false,
-  async run(ctx: RunContext, input: { user?: string; command?: string; format?: "json" | "table"; noHeader?: boolean; limit?: number; pids?: number[]; sortBy?: "start" | "pid" | "rss"; }): Promise<ToolResult> {
+  name: "ps",
+  description: "List processes from /proc with pid, ppid, owner, state, rss and command. Filters by pid, user, or command regex; sorts and formats the result.",
+  async run(ctx: RunContext, input: Static<typeof Schema>): Promise<ToolResult> {
     await ctx.permission.assertTrusted(["*"]);
     const uid: number | undefined = input.user === undefined ? undefined : await resolveUid(input.user);
     const regex: RegExp | undefined = input.command === undefined ? undefined : compile(input.command);
     const rows: ProcessInfo[] = await listProcesses(ctx.concurrency, ctx.signal);
-    const selected: ProcessInfo[] = selectRows(rows, {
-      uid,
-      regex,
-      pids: input.pids === undefined ? undefined : new Set(input.pids),
-    });
+    const selected: ProcessInfo[] = selectRows(rows, { uid, regex, pids: input.pids === undefined ? undefined : new Set(input.pids) });
     const sorted: ProcessInfo[] = sortRows(selected, input.sortBy ?? "pid");
     const limited: ProcessInfo[] = input.limit === undefined ? sorted : sorted.slice(0, input.limit);
     const withUser: ProcessRow[] = await withOwners(limited);
