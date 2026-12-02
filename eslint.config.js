@@ -13,6 +13,10 @@ const configDir = dirname(fileURLToPath(import.meta.url));
 const TS_FILES = ["src/**/*.ts", "test/**/*.ts", "*.config.js", "*.config.ts", ".config/*.ts"];
 const PROJECT = { parserOptions: { project: ["./tsconfig.json"], tsconfigRootDir: configDir } };
 const PADDING = [["always", "import", "*"], ["any", "import", "import"], ["always", "*", "function"], ["always", "function", "*"], ["always", "*", "class"], ["always", "class", "*"]];
+const JSDOC_REQUIRED_NODES = ["ArrowFunctionExpression", "ClassDeclaration", "ClassExpression", "FunctionDeclaration", "FunctionExpression", "MethodDefinition"];
+const SYNC_MESSAGE = "Use the async filesystem or process API.";
+const SYNC_SELECTORS = ["property.name", "name"].map((callee) => ({ selector: `CallExpression[callee.${callee}=/Sync$/]`, message: SYNC_MESSAGE }));
+const TEST_RULES = { "no-restricted-syntax": ["error", ...SYNC_SELECTORS] };
 
 /**
  * ESLint configuration for the plugin.
@@ -38,14 +42,7 @@ export default defineConfig([
       "jsdoc/check-param-names": "off",
       "jsdoc/check-types": "off",
       "jsdoc/require-jsdoc": ["error", {
-        require: {
-          ArrowFunctionExpression: false,
-          ClassDeclaration: false,
-          ClassExpression: false,
-          FunctionDeclaration: false,
-          FunctionExpression: false,
-          MethodDefinition: false,
-        },
+        require: Object.fromEntries(JSDOC_REQUIRED_NODES.map((node) => [node, false])),
         contexts: [
           "FunctionDeclaration",
           "ClassDeclaration",
@@ -87,12 +84,7 @@ export default defineConfig([
   },
   {
     files: ["test/**/*.ts"],
-    rules: {
-      "no-restricted-syntax": ["error",
-        { selector: "CallExpression[callee.property.name=/Sync$/]", message: "Use the async filesystem or process API." },
-        { selector: "CallExpression[callee.name=/Sync$/]", message: "Use the async filesystem or process API." },
-      ],
-    },
+    rules: TEST_RULES,
   },
   {
     files: ["**/*.ts"],

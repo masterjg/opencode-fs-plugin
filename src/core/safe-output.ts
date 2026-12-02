@@ -79,51 +79,16 @@ export async function writeFully(
   let offset: number = 0;
   while (offset < data.length) {
     throwIfAborted(signal);
-    let bytesWritten: number;
-    try {
-      ({ bytesWritten } = await handle.write(
+    const step: { bytesWritten: number } = await syscall(
+      () : Promise<{ bytesWritten: number }> => handle.write(
         data,
         offset,
         data.length - offset,
         position === undefined ? undefined : position + offset,
-      ));
-    } catch (error: unknown) {
-      throw fromErrno(error);
-    }
-    if (bytesWritten <= 0) throw new FsError("Short write: no bytes written.", "io");
-    offset += bytesWritten;
-  }
-}
-
-/**
- * Writes a buffer or a stream of buffers to an open handle.
- *
- * @param handle -
- * @param data -
- * @param signal -
- * @returns
- */
-async function writeData(
-  handle: FileHandle,
-  data: Buffer | AsyncIterable<Buffer>,
-  signal?: AbortSignal,
-): Promise<void> {
-  if (Buffer.isBuffer(data)) {
-    await writeFully(
-      handle,
-      data,
-      undefined,
-      signal,
+      ),
     );
-    return;
-  }
-  for await (const chunk of data) {
-    await writeFully(
-      handle,
-      chunk,
-      undefined,
-      signal,
-    );
+    offset += step.bytesWritten;
+    if (step.bytesWritten < 1) throw new FsError("Short write: no bytes written.", "io");
   }
 }
 
@@ -153,11 +118,8 @@ export async function writeOutput(
       append,
       mode,
     );
-    await writeData(
-      handle,
-      data,
-      signal,
-    );
+    const chunks: AsyncIterable<Buffer> | Buffer[] = Buffer.isBuffer(data) ? [data] : data;
+    for await (const chunk of chunks) await writeFully(handle, chunk, undefined, signal);
     if (finalMode !== undefined) await handle.chmod(finalMode);
   } catch (error: unknown) {
     rethrow(error);
@@ -168,10 +130,8 @@ export async function writeOutput(
 
 /**
  * Change a directory mode through an O_DIRECTORY|O_NOFOLLOW handle. An
- * unreadable directory (EACCES on O_RDONLY) falls back to path chmod only
- * after lstat confirms a real, non-symlink directory. That narrow fallback
- * retains the final-component swap race; ordinary readable directories stay
- * on the handle path.
+ * unreadable directory falls back to path chmod; ordinary readable directories
+ * stay on the handle path.
  *
  * @param full -
  * @param mode -
@@ -185,20 +145,32 @@ export async function chmodDirectoryNoFollow(full: string, mode: number): Promis
       constants.O_RDONLY | constants.O_DIRECTORY | constants.O_NOFOLLOW,
     );
     await handle.chmod(mode);
-    return;
   } catch (error: unknown) {
     if (errnoCode(error) !== "EACCES") throw fromErrno(error);
-    try {
-      const stats: Stats = await fs.lstat(full);
-      if (!stats.isDirectory()) {
-        throw new FsError(`Blocked directory mode: "${full}" is not a directory.`, "archive");
-      }
-      await fs.chmod(full, mode);
-    } catch (fallbackError: unknown) {
-      rethrow(fallbackError);
-    }
+    await chmodUnreadableDirectory(full, mode);
   } finally {
     await handle?.close();
+  }
+}
+
+/**
+ * Change a directory mode by path after lstat confirms a real directory. Only
+ * reached when the no-follow handle cannot be opened for reading; that narrow
+ * fallback retains the final-component swap race.
+ *
+ * @param full -
+ * @param mode -
+ * @returns
+ */
+async function chmodUnreadableDirectory(full: string, mode: number): Promise<void> {
+  try {
+    const stats: Stats = await fs.lstat(full);
+    if (!stats.isDirectory()) {
+      throw new FsError(`Blocked directory mode: "${full}" is not a directory.`, "archive");
+    }
+    await fs.chmod(full, mode);
+  } catch (error: unknown) {
+    rethrow(error);
   }
 }
 
@@ -269,10 +241,7 @@ function assertArchiveTargetKind(
  * @returns
  */
 export async function resolveArchiveTarget(
-  sandbox: Sandbox,
-  root: string,
-  destination: string,
-  kind: ArchiveEntryKind,
+  sandbox: Sandbox, root: string, destination: string, kind: ArchiveEntryKind,
 ): Promise<ResolvedTarget> {
   const target: ResolvedTarget = await sandbox.resolveForCreate(destination);
   assertArchiveTargetKind(
