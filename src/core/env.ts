@@ -63,7 +63,6 @@ function assertEnvEntry(name: string, value: unknown, label: string): string {
  * `TMPDIR` are rejected because `commandPaths` owns lookup/PATH and the tool
  * owns each child's private temp directory. Empty values are accepted and set
  * the variable to the empty string; they do not unset or remove it.
- * @primary
  *
  * @param raw -
  * @param label -

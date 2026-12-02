@@ -22,7 +22,6 @@ export async function* readFiles(paths: readonly string[]): AsyncGenerator<Buffe
 
 /**
  * Selects file or stdin input as an async stream.
- * @primary
  *
  * @param paths -
  * @param stdin -

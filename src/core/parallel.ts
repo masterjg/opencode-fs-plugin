@@ -32,7 +32,6 @@ export function clampConcurrency(value: number | undefined): number {
 /**
  * Bounded parallel map that preserves input order and stops scheduling new
  * work as soon as the signal aborts or a task fails.
- * @primary
  *
  * @param items -
  * @param limit -

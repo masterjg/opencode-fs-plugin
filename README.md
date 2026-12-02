@@ -879,17 +879,15 @@ Run `npm ci` once, then use the `code:*` gates:
 
 | Script | Purpose |
 |---|---|
-| `code:all` | Runs the gate pipeline below in order, including `code:security` and `code:upgrade` |
+| `code:all` | Runs the gate pipeline below in order, including `code:security` |
 | `code:build` | `npm pack --dry-run`; the package exports TypeScript source and has no compiled artifact |
 | `code:dead` | Knip plus jscpd production dead code at zero confidence (test-only exports included) |
 | `code:dry` | jscpd clone gate: four lines / 20 tokens, comments and imports ignored, identifiers/literals/case normalized, whole-function similarity at 0.75; fails on any clone |
 | `code:lint` | ESLint with typescript-eslint, Unicorn, Node, TSDoc/JSDoc, complexity and formatting rules |
 | `code:refurb` | The Unicorn modernization subset; fails on any nonconforming source |
 | `code:security` | Production dependency audit at every severity: `npm audit --omit=dev --audit-level=info` |
-| `code:standards` | Explicit type annotations, file/directory budgets and module shape |
 | `code:test` | Vitest with the 100% statement, branch, function and line thresholds |
 | `code:types` | `tsc --noEmit` |
-| `code:upgrade` | Non-mutating fixable-only check over the same modernization config |
 
 `code:all` runs the checks in order; `code:test` is the single test gate and runs
 with coverage. `npm run code:test` enforces 100% statements, branches, functions

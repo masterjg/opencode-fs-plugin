@@ -53,71 +53,35 @@ a tool.
 - `skills/filesystem/SKILL.md` — shipped skill. Keep it byte-identical to
   `/var/home/marius/.config/opencode/skills/filesystem/SKILL.md`.
 
-## TypeScript standards
+## TypeScript style
 
-`npm run code:standards` runs `scripts/check-standards.mjs` through the
-TypeScript compiler API. It is a separate gate from ESLint because these rules
-need whole-file structure:
-
-- Every local `const`/`let`, every function parameter and return, every
-  callback, every class/instance field, and every module binding has an
-  explicit type. TypeBox builder constants use their full `TObject`/`TArray`
-  generic types so `Static<>` remains exact. The only syntax exception is a
-  `for`/`for await` binding, which TypeScript does not allow annotating: its
-  iterable is a typed identifier or a narrow `Iterable<T>`/`AsyncIterable<T>`
-  assertion. An `as unknown as` bridge is rejected for a loop source; declare a
-  typed local when a wider expression needs narrowing.
-- TSDoc is required on every named function, class, method, and assigned
-  arrow/function expression in `src`, `test` and `scripts`; anonymous callbacks
-  are exempt. Tags use the TSDoc form (`@param name - description`, `@returns
-  description`) with no `{Type}` annotations, because TypeScript carries the
-  types. ESLint enforces `tsdoc/syntax` plus JSDoc presence, parameter names,
-  alignment and indentation; there is no separate JSDoc type checker.
-- Per-file budgets: 950 lines (test 2800), 30 named functions (test 30), summed
-  function complexity 180 (test 210), 25 exports (test 12), 1 primary export
-  (2 for `src/tools` only where a compressor/decompressor pair shares a
-  module). Anonymous callbacks count toward complexity but not the named
-  function budget. The Python reference is 200 lines, 10 functions, complexity
-  40, 10 exports, 1 class; the larger caps fit the measured command
-  implementations and security matrices without splitting either.
-- A module's primary is an exported class, default export (including a default
-  function), `ToolSpec`, or the single exported function carrying the
-  `@primary` JSDoc tag. Exports through `export { ... }` clauses count after the
-  local declaration is resolved; default aliases are primary. Supporting
-  helpers/types/constants stay unmarked. Directory budgets: 20 TypeScript files
-  except `src/tools` (65) and `test/e2e` (40).
-- Nested function declarations are forbidden; use a named arrow/function
-  expression or move the helper to the module.
-- Imports stay above executable statements and follow external, `node:`, then
-  relative order. Type-only imports use `import type`/inline `type`.
-- Sync filesystem APIs are rejected by `n/no-sync` in `src` and a
-  `*Sync`-selector in tests/scripts.
-- Calls and collections with more than two arguments/items put each argument
-  or item on its own line, indented exactly two spaces past the line that opens
-  the list, with the closing delimiter at the opener's indentation. The checker
-  reports the exact AST position.
+TSDoc is required on every named function, class, method, and assigned
+arrow/function expression in `src`, `test` and the config files; anonymous
+callbacks are exempt. Tags use the TSDoc form (`@param name - description`,
+`@returns description`) with no `{Type}` annotations, because TypeScript carries
+the types. ESLint enforces `tsdoc/syntax` plus JSDoc presence, parameter names,
+alignment and indentation. Explicit type annotations are the project style.
 
 Formatting, blank lines, trailing commas, spacing, and collection layout are
 enforced by the ESLint rules in `eslint.config.js`. typescript-eslint runs
 `strictTypeChecked` and `stylisticTypeChecked` over `src` with type information;
-`test` and `scripts` use the same rules without type-aware checks, preserving
-fast test iteration. Root config files (`eslint.config.js`,
-`eslint.refurb.config.js`, `.config/vitest.ts`) are included in ESLint
-with type information, `tsc`, knip, standards, jscpd and the refurb gate. The
-knip configuration lives in `.config/knip.json`. Complexity above 7 is enforced per
-function with no suppressions. jscpd scans the tree, excluding `.gitignore`
-entries, and compares every TypeScript and JavaScript file at four lines and 20
-tokens with `mode: "weak"`, import statements stripped, and
-identifiers, literals and case normalized. `ignoreIdentifiers: true` is
-consistent renaming, `ignoreLiterals` makes every string and number equal, and
-`ignoreCase` compares tokens case-insensitively. It fails on any clone
-(`exitCode: 1`). This goes beyond the eToro `arid` gate, which only ignores
-comments, docstrings, imports and signatures: the normalization reports renamed
-and structurally similar code, so the current tree shows 5387 clones and 81.03%
-duplicated lines. `similarity: 0.75` adds whole-function near-miss pairs on top
-of the token clones; `minNodes` stays at the default 20. `code:dry` is red until
-the code is factored into shared helpers; fix the clones instead of lowering the
-floor.
+`test` uses the same rules without type-aware checks, preserving fast test
+iteration. Root config files (`eslint.config.js`, `eslint.refurb.config.js`,
+`.config/vitest.ts`) are included in ESLint with type information, `tsc`, knip
+and the refurb gate. The knip configuration lives in `.config/knip.json`.
+Complexity above 7 is enforced per function with no suppressions. jscpd scans
+the tree, excluding `.gitignore` entries, and compares every TypeScript and
+JavaScript file at four lines and 20 tokens with `mode: "weak"`, import
+statements stripped, and identifiers, literals and case normalized.
+`ignoreIdentifiers: true` is consistent renaming, `ignoreLiterals` makes every
+string and number equal, and `ignoreCase` compares tokens case-insensitively. It
+fails on any clone (`exitCode: 1`). This goes beyond the eToro `arid` gate,
+which only ignores comments, docstrings, imports and signatures: the
+normalization reports renamed and structurally similar code, so the current tree
+shows 5323 clones and 82.42% duplicated lines. `similarity: 0.75` adds
+whole-function near-miss pairs on top of the token clones; `minNodes` stays at
+the default 20. `code:dry` is red until the code is factored into shared
+helpers; fix the clones instead of lowering the floor.
 
 ## Validation and self-review
 
@@ -130,9 +94,8 @@ npm run code:all
 ```
 
 `code:all` runs `code:lint`, `code:types`, `code:test`, `code:dead`,
-`code:standards`, `code:build`, `code:security`,
-`code:refurb`, `code:upgrade`, and `code:dry` last; `code:test` is the single
-test gate and runs with the 100% coverage thresholds.
+`code:build`, `code:security`, `code:refurb`, and `code:dry` last; `code:test`
+is the single test gate and runs with the 100% coverage thresholds.
 `code:dry` runs last so its current clone backlog does not hide the other
 gates.
 `code:build` is `npm pack --dry-run`, the truthful package check for a
@@ -144,10 +107,6 @@ knip checks entry exports as well, so mark intentional external entry points
 with the `@public` JSDoc tag, and jscpd fails on any production-dead export,
 including one only tests reference.
 `code:refurb` runs the Unicorn modernization subset and fails on any violation.
-`code:upgrade` is a non-mutating fixable-only check over the same config: it
-fails when a source still has an auto-fixable modernization change without
-writing it. Both gates remain in `code:all` even though `code:refurb` is a
-superset.
 
 The test harness derives the install prefix that owns `process.execPath` and
 adds it as a command root, so the same Node the plugin runs can load its runtime

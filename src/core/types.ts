@@ -59,7 +59,6 @@ export interface ToolSpec<I> {
 
 /**
  * Builds a successful tool result from text.
- * @primary
  *
  * @param text -
  * @param metadata -

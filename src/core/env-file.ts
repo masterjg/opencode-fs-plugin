@@ -387,7 +387,6 @@ type EnvFileResult =
  * so the first configured file's error is the one reported even when another
  * file failed first, and each label keeps the original option index. An abort
  * stops scheduling new reads.
- * @primary
  *
  * @param files -
  * @param concurrency -

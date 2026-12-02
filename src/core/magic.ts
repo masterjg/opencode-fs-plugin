@@ -164,7 +164,6 @@ function matchText(data: Buffer): FileType {
 
 /**
  * Detects a file type from magic bytes.
- * @primary
  *
  * @param data -
  * @returns

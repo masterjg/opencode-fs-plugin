@@ -15,7 +15,6 @@ export interface ProcessInfo {
 }
 
 /** Read `/proc` with bounded parallelism; vanished processes are skipped.
- * @primary
  *
  * @param concurrency -
  * @param signal -

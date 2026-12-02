@@ -187,7 +187,6 @@ function applyClause(
 
 /**
  * Parses an octal or symbolic chmod mode.
- * @primary
  *
  * @param mode -
  * @param base -

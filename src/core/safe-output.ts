@@ -149,7 +149,6 @@ async function writeData(
 }
 
 /** Write a buffer or stream to an already-resolved output path.
- * @primary
  *
  * @param full -
  * @param data -

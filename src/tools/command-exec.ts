@@ -221,7 +221,6 @@ let procage: Promise<typeof Procage> | undefined;
 type CageInstance = Procage.Cage;
 
 /** Run one validated `fs.command` invocation end to end.
- * @primary
  *
  * @param ctx -
  * @param input -

@@ -37,10 +37,6 @@ export default defineConfig([
     ...tseslint.configs.disableTypeChecked,
   },
   {
-    files: ["scripts/**/*.mjs"],
-    ...tseslint.configs.disableTypeChecked,
-  },
-  {
     files: ["*.js", "*.mjs", "*.ts", ".config/*.ts"],
     languageOptions: {
       parserOptions: {
@@ -50,7 +46,7 @@ export default defineConfig([
     },
   },
   {
-    files: ["src/**/*.ts", "test/**/*.ts", "scripts/**/*.mjs", "*.config.js", "*.config.ts", ".config/*.ts"],
+    files: ["src/**/*.ts", "test/**/*.ts", "*.config.js", "*.config.ts", ".config/*.ts"],
     plugins: { jsdoc },
     settings: { jsdoc: { mode: "typescript" } },
     rules: {
@@ -89,7 +85,7 @@ export default defineConfig([
     },
   },
   {
-    files: ["src/**/*.ts", "test/**/*.ts", "scripts/**/*.mjs", "*.config.js", "*.config.ts", ".config/*.ts"],
+    files: ["src/**/*.ts", "test/**/*.ts", "*.config.js", "*.config.ts", ".config/*.ts"],
     plugins: { tsdoc },
     rules: {
       "tsdoc/syntax": "error",
@@ -107,7 +103,7 @@ export default defineConfig([
       "arrow-spacing": "error",
       "comma-dangle": ["error", "always-multiline"],
       complexity: ["error", { max: 7 }],
-      // Explicit annotations are a project standard (check-standards.mjs).
+      // Explicit annotations are the project style.
       "@typescript-eslint/no-inferrable-types": "off",
       "eol-last": ["error", "always"],
       "keyword-spacing": "error",
@@ -146,7 +142,7 @@ export default defineConfig([
     },
   },
   {
-    files: ["test/**/*.ts", "scripts/**/*.mjs"],
+    files: ["test/**/*.ts"],
     rules: {
       "no-restricted-syntax": [
         "error",

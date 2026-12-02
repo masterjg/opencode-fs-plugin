@@ -24,7 +24,6 @@ export function isBinary(buffer: Buffer): boolean {
 
 /**
  * Renders a tool result as text content and metadata.
- * @primary
  *
  * @param result -
  * @returns

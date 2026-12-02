@@ -27,7 +27,6 @@ export interface WalkOptions {
 /**
  * Collect a tree with directory stats and subtree recursion running
  * concurrently. Syscalls share one limit, and results keep depth-first order.
- * @primary
  *
  * @param root -
  * @param options -

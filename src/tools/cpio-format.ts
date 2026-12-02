@@ -23,7 +23,6 @@ interface MemberSpan {
 
 /**
  * Serialize members as a newc cpio archive, trailer included.
- * @primary
  *
  * @param entries -
  * @returns

@@ -89,7 +89,6 @@ function mergeSubtrees(
 
 /**
  * Collects the entries of one directory and its subdirectories.
- * @primary
  *
  * @param current -
  * @param depth -

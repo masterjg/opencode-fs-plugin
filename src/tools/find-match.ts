@@ -75,7 +75,6 @@ const TIME_FIELDS: { readonly a: "atimeMs"; readonly c: "ctimeMs"; readonly m: "
  * Report whether one entry passes every predicate, in the documented order.
  * The order matters: later predicates may read the filesystem, so the cheap
  * string checks run first and an earlier rejection skips them.
- * @primary
  *
  * @param full -
  * @param stats -

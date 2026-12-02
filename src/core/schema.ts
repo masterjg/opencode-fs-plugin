@@ -12,7 +12,6 @@ const DEFAULT_LABEL: string = "input";
 
 /**
  * Validates input against a TypeBox schema.
- * @primary
  *
  * @param schema -
  * @param input -

@@ -1,7 +1,6 @@
 import { FsError } from "./errors.js";
 
 /** Accept a singular `path` wherever a tool normally takes `paths`.
- * @primary
  *
  * @param input -
  * @returns
