@@ -105,9 +105,13 @@ fast test iteration. Root config files (`eslint.config.js`,
 `eslint.refurb.config.js`, `knip.config.ts`, `vitest.config.ts`) are included in
 ESLint with type information, `tsc`, knip, standards, docstring type checks,
 jscpd, and the refurb gate. Complexity above 7 is
-enforced per function with no suppressions. jscpd measures TypeScript
-duplication at 5.21% of lines (5.87% of tokens) and fails above the configured
-7.5% threshold.
+enforced per function with no suppressions. jscpd compares `src`, `test`,
+`scripts` and the root configs at four lines and 20 tokens with `mode: "weak"`
+and import statements stripped, then fails on any clone (`exitCode: 1`). That
+mirrors the eToro `arid` gate; jscpd cannot ignore function signatures, so
+`ignoreIdentifiers` stays off. The tree has an existing clone backlog, so
+`code:dry` is red until it is removed. Fix the clones instead of lowering the
+floor.
 
 ## Validation and self-review
 
@@ -120,9 +124,11 @@ npm run code:all
 ```
 
 `code:all` runs `code:lint`, `code:types`, `code:test`, `code:dead`,
-`code:dry`, `code:standards`, `code:build`, `code:security`,
-`code:refurb`, and `code:upgrade`; `code:test` is the single test gate and runs
-with the 100% coverage thresholds.
+`code:standards`, `code:build`, `code:security`,
+`code:refurb`, `code:upgrade`, and `code:dry` last; `code:test` is the single
+test gate and runs with the 100% coverage thresholds.
+`code:dry` runs last so its current clone backlog does not hide the other
+gates.
 `code:build` is `npm pack --dry-run`, the truthful package check for a
 source-exporting TypeScript package. `code:security` is
 `npm audit --omit=dev --audit-level=info`, the production dependency audit at

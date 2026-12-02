@@ -1,8 +1,18 @@
 {
-  "minTokens": 70,
-  "minLines": 5,
-  "format": ["typescript"],
-  "ignore": ["**/node_modules/**", "**/tmp/**"],
+  "path": [
+    "src",
+    "test",
+    "scripts",
+    "eslint.config.js",
+    "eslint.refurb.config.js",
+    "vitest.config.ts",
+    "knip.config.ts"
+  ],
+  "format": ["typescript", "javascript"],
+  "mode": "weak",
+  "minLines": 4,
+  "minTokens": 20,
+  "ignorePattern": ["(?ms)^\\s*import\\b.*?;"],
   "reporters": ["console"],
-  "threshold": 7.5
+  "exitCode": 1
 }

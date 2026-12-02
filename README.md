@@ -882,19 +882,21 @@ Run `npm ci` once, then use the `code:*` gates:
 | `code:all` | Runs the gate pipeline below in order, including `code:security` and `code:upgrade` |
 | `code:build` | `npm pack --dry-run`; the package exports TypeScript source and has no compiled artifact |
 | `code:dead` | Knip: unused files, exports, entry exports and dependencies |
-| `code:dry` | jscpd TypeScript duplication above the calibrated threshold |
+| `code:dry` | jscpd clone gate: four lines / 20 tokens, comments and imports ignored; fails on any clone |
 | `code:lint` | ESLint with typescript-eslint, Unicorn, Node, TSDoc/JSDoc, complexity and formatting rules |
 | `code:refurb` | The Unicorn modernization subset; fails on any nonconforming source |
 | `code:security` | Production dependency audit at every severity: `npm audit --omit=dev --audit-level=info` |
 | `code:standards` | Explicit type annotations, file/directory budgets and module shape |
 | `code:test` | Vitest with the 100% statement, branch, function and line thresholds |
 | `code:types` | `tsc --noEmit` |
-| `code:upgrade` | Non-mutating fixable-only check over the same modernization config; also runs last in `code:all` |
+| `code:upgrade` | Non-mutating fixable-only check over the same modernization config |
 
 `code:all` runs the checks in order; `code:test` is the single test gate and runs
 with coverage. `npm run code:test` enforces 100% statements, branches, functions
 and lines and writes its reports to `tmp/coverage/`. Every branch is exercised
-deterministically.
+deterministically. `code:dry` runs last so its existing clone backlog does not
+hide the other gates; it fails on any reported clone until that backlog is
+removed.
 
 `overrides` pins `glob` and `minimatch` to patched majors and moves the
 OpenTelemetry trace packages that `@opencode/util` pins from the deprecated
