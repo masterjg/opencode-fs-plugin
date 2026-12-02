@@ -1,5 +1,4 @@
 import { Type, type Static } from "@sinclair/typebox";
-import type { TBoolean, TOptional, TString } from "@sinclair/typebox";
 import { fs, getRuntime, type Runtime } from "../core/runtime.js";
 import type { BigIntStats, Stats, StatsFs } from "node:fs";
 import { requiredPaths } from "../core/aliases.js";
@@ -10,71 +9,36 @@ import { textResult, type ToolSpec } from "../core/types.js";
 import type { RunContext, ToolResult } from "../core/types.js";
 import type { ResolvedTarget } from "../core/sandbox.js";
 
-const FIELDS = {
-  string: (description: string): TOptional<TString> => Type.Optional(Type.String({ description })),
-  bool: (description: string): TOptional<TBoolean> => Type.Optional(Type.Boolean({ description })),
-};
-
-const Schema = Type.Object(
-  {
-    paths: Type.Optional(Type.Array(Type.String({ minLength: 1 }), { minItems: 1 })),
-    path: FIELDS.string("Alias for a single element of `paths`."),
-    follow: FIELDS.bool("Follow symlinks (`-L`)."),
-    format: FIELDS.string("printf-style format string (`-c`, `--printf`)."),
-    terse: FIELDS.bool("Terse single-line output (`-t`)."),
-    filesystem: FIELDS.bool("Show filesystem status (`-f`)."),
-  },
-  { additionalProperties: false },
-);
+const Schema = Type.Object({ paths: Type.Optional(Type.Array(Type.String({ minLength: 1 }), { minItems: 1 })), path: Type.Optional(Type.String({ description: "Alias for a single element of `paths`." })), follow: Type.Optional(Type.Boolean({ description: "Follow symlinks (`-L`)." })), format: Type.Optional(Type.String({ description: "printf-style format string (`-c`, `--printf`)." })), terse: Type.Optional(Type.Boolean({ description: "Terse single-line output (`-t`)." })), filesystem: Type.Optional(Type.Boolean({ description: "Show filesystem status (`-f`)." })) }, { additionalProperties: false });
 
 type Input = Static<typeof Schema>;
 
 type FileStats = Awaited<ReturnType<typeof fs.lstat>>;
 
-interface StatView {
-  readonly input: Input;
-  readonly requested: string;
-  readonly full: string;
-  readonly stats: FileStats;
-  readonly link: string | undefined;
-}
+export const statTool: ToolSpec<Input> = { name: "stat", description: "Display file or filesystem status with Linux `stat` semantics (`-L`, `-c`, `-t`, `-f`). Supports common and extended tokens for path, size, type, mode, owner, times, birth time, device, inode, mount point, filesystem type and SELinux context.", schema: Schema, pipeable: false, mutates: false, run };
 
-export const statTool: ToolSpec<Input> = {
-  name: "stat",
-  description:
-    "Display file or filesystem status with Linux `stat` semantics (`-L`, `-c`, `-t`, `-f`). " +
-    "Supports common and extended tokens for path, size, type, mode, owner, times, birth time, " +
-    "device, inode, mount point, filesystem type and SELinux context.",
-  schema: Schema,
-  pipeable: false,
-  mutates: false,
-  async run(ctx: RunContext, input: Input) : Promise<ToolResult> {
-    const blocks: string[] = [];
-    const paths: string[] = requiredPaths(input, "stat");
-    for (const requested of paths) {
-      const target: ResolvedTarget = input.follow === true
-        ? await ctx.sandbox.resolveFollow(requested)
-        : await ctx.sandbox.resolveExisting(requested, { allowRoot: true });
-      await ctx.permission.assert([{ target, boundary: target.full }]);
-      if (input.filesystem === true) {
-        blocks.push(await formatFilesystem(requested, target.full));
-        continue;
-      }
-      const stats: Stats | BigIntStats = input.follow === true
-        ? await ctx.sandbox.stat(target.full, requested)
-        : await ctx.sandbox.lstat(target.full, requested);
-      const link: string | undefined = await readLink({ full: target.full, stats });
-      blocks.push(await formatEntry({
-        input,
-        requested,
-        full: target.full,
-        stats,
-        link,
-      }));
-    }
-    return textResult(blocks.join("\n"), { paths });
-  },
-};
+interface StatView { readonly input: Input; readonly requested: string; readonly full: string; readonly stats: FileStats; readonly link: string | undefined; }
+
+/**
+ * Renders file or filesystem status for every requested path.
+ *
+ * @param ctx - Run context.
+ * @param input - Tool input.
+ * @returns Joined status blocks.
+ */
+async function run(ctx: RunContext, input: Input): Promise<ToolResult> {
+  const blocks: string[] = [];
+  const paths: string[] = requiredPaths(input, "stat");
+  for (const requested of paths) {
+    const target: ResolvedTarget = input.follow === true ? await ctx.sandbox.resolveFollow(requested) : await ctx.sandbox.resolveExisting(requested, { allowRoot: true });
+    await ctx.permission.assert([{ target, boundary: target.full }]);
+    if (input.filesystem === true) { blocks.push(await formatFilesystem(requested, target.full)); continue; }
+    const stats: Stats | BigIntStats = input.follow === true ? await ctx.sandbox.stat(target.full, requested) : await ctx.sandbox.lstat(target.full, requested);
+    const link: string | undefined = await readLink({ full: target.full, stats });
+    blocks.push(await formatEntry({ input, requested, full: target.full, stats, link }));
+  }
+  return textResult(blocks.join("\n"), { paths });
+}
 
 /**
  * Reads a symlink target when the entry is a link.
@@ -83,19 +47,23 @@ export const statTool: ToolSpec<Input> = {
  * @returns Link target, or undefined.
  */
 async function readLink(path: Pick<StatView, "full" | "stats">): Promise<string | undefined> {
-  return path.stats.isSymbolicLink() ? await fs.readlink(path.full).catch(() : undefined => undefined) : undefined;
+  if (!path.stats.isSymbolicLink()) return undefined;
+  return await fs.readlink(path.full).catch((): undefined => undefined);
 }
 
 /**
+ * Renders one entry with the requested formatter.
+ *
  * @param view - Requested path, resolved path, stats and link target.
  * @returns Formatted output.
  */
 async function formatEntry(view: StatView): Promise<string> {
-  if (view.input.format !== undefined) return customFormat(view);
-  return view.input.terse === true ? terseFormat(view) : defaultFormat(view);
+  return view.input.format !== undefined ? renderFormat(view.input.format, await formatValues(view)) : view.input.terse === true ? terseFormat(view) : await defaultFormat(view);
 }
 
 /**
+ * Renders the default multi-line format.
+ *
  * @param view - Requested path, stats and link target.
  * @returns Default multi-line output.
  */
@@ -105,7 +73,7 @@ async function defaultFormat(view: StatView): Promise<string> {
   const group: string = await lookupGroup(num(stats.gid));
   const name: string = link === undefined ? `'${requested}'` : `'${requested}' -> '${link}'`;
   const birth: string = stats.birthtimeMs === 0 ? "-" : stats.birthtime.toISOString();
-  const lines: string[] = [
+  return [
     `  File: ${name}`,
     `  Size: ${String(num(stats.size))}\tBlocks: ${String(num(stats.blocks))}\tIO Block: ${String(num(stats.blksize))}  ${typeName(stats)}`,
     `Device: ${String(num(stats.dev))}\tInode: ${String(num(stats.ino))}\tLinks: ${String(num(stats.nlink))}`,
@@ -114,114 +82,51 @@ async function defaultFormat(view: StatView): Promise<string> {
     `Modify: ${stats.mtime.toISOString()}`,
     `Change: ${stats.ctime.toISOString()}`,
     ` Birth: ${birth}`,
-  ];
-  return lines.join("\n");
+  ].join("\n");
 }
 
 /**
- * @param view - Requested path, resolved path, stats and link target.
- * @returns Custom-format output.
- */
-async function customFormat(view: StatView): Promise<string> {
-  const values: Record<string, string> = await formatValues(view);
-  return renderFormat(String(view.input.format), values);
-}
-
-/**
+ * Builds the custom-format token map.
+ *
  * @param view - Requested path, resolved path, stats and link target.
  * @returns Format token values.
  */
 async function formatValues(view: StatView): Promise<Record<string, string>> {
   const { full, requested, stats, link } = view;
   return {
-    n: requested,
-    N: link === undefined ? `'${requested}'` : `'${requested}' -> '${link}'`,
-    s: String(num(stats.size)),
-    F: typeName(stats),
-    a: (num(stats.mode) & 0o7777).toString(8),
-    A: modeString(stats),
-    f: num(stats.mode).toString(16),
-    u: String(num(stats.uid)),
-    U: await lookupUser(num(stats.uid)),
-    g: String(num(stats.gid)),
-    G: await lookupGroup(num(stats.gid)),
-    d: String(num(stats.dev)),
-    i: String(num(stats.ino)),
-    h: String(num(stats.nlink)),
-    b: String(num(stats.blocks)),
-    B: String(num(stats.blksize)),
-    o: String(num(stats.blksize)),
-    m: await mountPoint(full),
-    r: num(stats.rdev).toString(16),
-    ...timeValues("x", "X", stats.atime, num(stats.atimeMs)),
-    ...timeValues("y", "Y", stats.mtime, num(stats.mtimeMs)),
-    ...timeValues("z", "Z", stats.ctime, num(stats.ctimeMs)),
-    ...birthValues(stats),
-    t: Math.floor(num(stats.rdev) / 256).toString(16),
-    T: (num(stats.rdev) % 256).toString(16),
-    C: "?",
-    L: full,
+    n: requested, N: link === undefined ? `'${requested}'` : `'${requested}' -> '${link}'`,
+    s: String(num(stats.size)), F: typeName(stats), a: (num(stats.mode) & 0o7777).toString(8), A: modeString(stats), f: num(stats.mode).toString(16),
+    u: String(num(stats.uid)), U: await lookupUser(num(stats.uid)), g: String(num(stats.gid)), G: await lookupGroup(num(stats.gid)),
+    d: String(num(stats.dev)), i: String(num(stats.ino)), h: String(num(stats.nlink)), b: String(num(stats.blocks)), B: String(num(stats.blksize)), o: String(num(stats.blksize)),
+    m: await mountPoint(full), r: num(stats.rdev).toString(16),
+    x: stats.atime.toISOString(), X: String(Math.floor(num(stats.atimeMs) / 1000)),
+    y: stats.mtime.toISOString(), Y: String(Math.floor(num(stats.mtimeMs) / 1000)),
+    z: stats.ctime.toISOString(), Z: String(Math.floor(num(stats.ctimeMs) / 1000)),
+    w: stats.birthtimeMs === 0 ? "-" : stats.birthtime.toISOString(), W: String(Math.floor(num(stats.birthtimeMs) / 1000)),
+    t: Math.floor(num(stats.rdev) / 256).toString(16), T: (num(stats.rdev) % 256).toString(16), C: "?", L: full,
   };
 }
 
 /**
- * Builds one ISO/epoch-seconds time key pair.
+ * Expands one printf-style format string.
  *
- * @param isoKey - ISO key.
- * @param secKey - Epoch-seconds key.
- * @param date - Timestamp.
- * @param ms - Milliseconds since the epoch.
- * @returns The two time keys.
- */
-function timeValues(isoKey: string, secKey: string, date: Date, ms: number): Record<string, string> {
-  return { [isoKey]: date.toISOString(), [secKey]: String(Math.floor(ms / 1000)) };
-}
-
-/**
- * Builds the birth-time keys, where an unavailable time renders as a dash.
- *
- * @param stats - File stats.
- * @returns The two birth-time keys.
- */
-function birthValues(stats: FileStats): Record<string, string> {
-  return {
-    w: stats.birthtimeMs === 0 ? "-" : stats.birthtime.toISOString(),
-    W: String(Math.floor(num(stats.birthtimeMs) / 1000)),
-  };
-}
-
-/**
- * @param format -
- * @param values -
- * @returns
+ * @param format - Format string.
+ * @param values - Token values.
+ * @returns Expanded text.
  */
 function renderFormat(format: string, values: Record<string, string>): string {
-  let output: string = "";
-  for (let index: number = 0; index < format.length; index++) {
-    const char: string = format.charAt(index);
-    if (char === "\\") {
-      const escaped: string | undefined = format[++index];
-      output += decodeEscape(escaped);
-      continue;
-    }
-    if (char !== "%") {
-      output += char;
-      continue;
-    }
-    const next: string | undefined = format[++index];
-    if (next === undefined) {
-      output += "%";
-      break;
-    }
-    if (next === "%") output += "%";
-    else output += values[next] ?? `%${next}`;
-  }
-  return output;
+  return format.replaceAll(/\\([\s\S])|%([\s\S])?/g, (_match: string, escaped: string | undefined, token: string | undefined): string => {
+    if (escaped !== undefined) return decodeEscape(escaped);
+    if (token === undefined || token === "%") return "%";
+    return values[token] ?? `%${token}`;
+  });
 }
 
 /**
- * @param escaped -
- * @returns
+ * Decodes one backslash escape.
+ *
+ * @param escaped - Escaped character, or undefined at the end.
+ * @returns Decoded text.
  */
 function decodeEscape(escaped: string | undefined): string {
   return escaped === "n" ? "\n" : escaped === "t" ? "\t" : escaped === "\\" ? "\\" : `\\${escaped ?? ""}`;
@@ -235,86 +140,48 @@ function decodeEscape(escaped: string | undefined): string {
  */
 function terseFormat(view: StatView): string {
   const { requested, stats } = view;
-  return [
-    requested,
-    num(stats.size),
-    num(stats.blocks),
-    num(stats.mode).toString(16),
-    num(stats.uid),
-    num(stats.gid),
-    num(stats.dev),
-    num(stats.ino),
-    num(stats.nlink),
-    num(stats.rdev).toString(16),
-    Math.floor(num(stats.atimeMs) / 1000),
-    Math.floor(num(stats.mtimeMs) / 1000),
-    Math.floor(num(stats.ctimeMs) / 1000),
-    Math.floor(num(stats.birthtimeMs) / 1000),
-    num(stats.blksize),
-  ].join(" ");
+  return [requested, num(stats.size), num(stats.blocks), num(stats.mode).toString(16), num(stats.uid), num(stats.gid), num(stats.dev), num(stats.ino), num(stats.nlink), num(stats.rdev).toString(16), Math.floor(num(stats.atimeMs) / 1000), Math.floor(num(stats.mtimeMs) / 1000), Math.floor(num(stats.ctimeMs) / 1000), Math.floor(num(stats.birthtimeMs) / 1000), num(stats.blksize)].join(" ");
 }
 
 const mountPointCache: WeakMap<Runtime, Promise<string[]>> = new WeakMap<Runtime, Promise<string[]>>();
 
 /**
- * @param full -
- * @returns
+ * Resolves the mount point containing a path.
+ *
+ * @param full - Absolute path.
+ * @returns Deepest covering mount point.
  */
 async function mountPoint(full: string): Promise<string> {
   const runtime: Runtime = getRuntime();
-  let pending: Promise<string[]> | undefined = mountPointCache.get(runtime);
-  if (pending === undefined) {
-    pending = loadMountPoints();
-    mountPointCache.set(runtime, pending);
-  }
-  const mountPoints: string[] = await pending;
+  const pending: Promise<string[]> = mountPointCache.get(runtime) ?? loadMountPoints();
+  mountPointCache.set(runtime, pending);
   let best: string = "/";
-  for (const point of mountPoints) {
-    if (covers(full, point)) {
-      if (point.length > best.length) best = point;
-    }
-  }
+  for (const point of await pending) if ((full === point || full.startsWith(point === "/" ? "/" : `${point}/`)) && point.length > best.length) best = point;
   return best;
 }
 
 /**
- * @returns
+ * Reads and decodes the mount table.
+ *
+ * @returns Mount point list.
  */
 async function loadMountPoints(): Promise<string[]> {
-  const points: string[] = [];
-  const text: string = await fs.readFile("/proc/self/mountinfo", "utf8").catch(() : string => "");
-  const lines: string[] = text.split("\n");
-  for (const line of lines) {
+  const text: string = await fs.readFile("/proc/self/mountinfo", "utf8").catch((): string => "");
+  return text.split("\n").flatMap((line: string): string[] => {
     const point: string | undefined = line.split(" ")[4];
-    if (point !== undefined) {
-      points.push(point.replaceAll(/\\([0-7]{3})/g, (_match: string, octal: string) : string =>
-        String.fromCharCode(Number.parseInt(octal, 8))));
-    }
-  }
-  return points;
+    return point === undefined ? [] : [point.replaceAll(/\\([0-7]{3})/g, (_match: string, octal: string): string => String.fromCharCode(Number.parseInt(octal, 8)))];
+  });
 }
 
 /**
- * @param full -
- * @param point -
- * @returns
- */
-function covers(full: string, point: string): boolean {
-  return full === point || full.startsWith(point === "/" ? "/" : `${point}/`);
-}
-
-/**
- * @param requested -
- * @param full -
- * @returns
+ * Renders filesystem status for one path.
+ *
+ * @param requested - Requested path.
+ * @param full - Resolved path.
+ * @returns Filesystem status block.
  */
 async function formatFilesystem(requested: string, full: string): Promise<string> {
-  let stats: StatsFs;
-  try {
-    stats = await fs.statfs(full);
-  } catch (error: unknown) {
-    throw fromErrno(error, "access");
-  }
+  const stats: StatsFs = await fs.statfs(full).catch((error: unknown): never => { throw fromErrno(error, "access"); });
   return [
     `  File: "${requested}"`,
     `    ID: ${num(stats.type).toString(16)} Namelen: 255 Type: ${num(stats.type).toString(16)}`,
