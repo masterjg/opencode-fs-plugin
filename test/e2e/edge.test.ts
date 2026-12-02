@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import * as tar from "tar-stream";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
@@ -30,16 +30,7 @@ import { trashTool } from "../../src/tools/trash.js";
 import { uniqTool } from "../../src/tools/uniq.js";
 import { unzipTool, zipTool } from "../../src/tools/zip.js";
 import { bufferStream, makeRoot, pathExists, runSpec } from "../helpers.js";
-
-const roots: string[] = [];
-const originalDataHome: string | undefined = process.env.XDG_DATA_HOME;
-
-afterEach(async () : Promise<void> => {
-  const sourceRoot: Iterable<string> = roots.splice(0);
-  for (const root of sourceRoot) await fs.rm(root, { recursive: true, force: true });
-  if (originalDataHome === undefined) delete process.env.XDG_DATA_HOME;
-  else process.env.XDG_DATA_HOME = originalDataHome;
-});
+import { runtimeEnv, runtimeRoots } from "../setup-runtime.js";
 
 /**
  * Creates an empty sandbox.
@@ -48,7 +39,7 @@ afterEach(async () : Promise<void> => {
  */
 async function setup(): Promise<{ root: string; sb: Sandbox }> {
   const root: string = await makeRoot();
-  roots.push(root);
+  runtimeRoots().push(root);
   return { root, sb: await Sandbox.create(root) };
 }
 
@@ -144,11 +135,11 @@ describe("diff edge cases", () : void => {
 describe("mv and trash cross-device paths", () : void => {
   it("falls back to copy-and-remove across filesystems", async () : Promise<void> => {
     const shm: string = await fs.mkdtemp("/dev/shm/fs-plugin-test-");
-    roots.push(shm);
+    runtimeRoots().push(shm);
     const sb: Sandbox = await Sandbox.create(shm);
     await fs.writeFile(path.join(shm, "a"), "a");
     const destination: string = path.join(os.tmpdir(), `fs-plugin-moved-${Date.now()}`);
-    roots.push(destination);
+    runtimeRoots().push(destination);
     await runSpec(
       mvTool,
       { sources: ["a"], destination },
@@ -161,10 +152,11 @@ describe("mv and trash cross-device paths", () : void => {
 
   it("reports cross-device trash failures", async () : Promise<void> => {
     const shm: string = await fs.mkdtemp("/dev/shm/fs-plugin-test-");
-    roots.push(shm);
+    runtimeRoots().push(shm);
     const sb: Sandbox = await Sandbox.create(shm);
-    process.env.XDG_DATA_HOME = path.join(os.tmpdir(), `fs-plugin-trash-${Date.now()}`);
-    roots.push(process.env.XDG_DATA_HOME);
+    const dataHome: string = path.join(os.tmpdir(), `fs-plugin-trash-${Date.now()}`);
+    runtimeEnv().XDG_DATA_HOME = dataHome;
+    runtimeRoots().push(dataHome);
     await fs.writeFile(path.join(shm, "a"), "a");
     await expect(runSpec(
       trashTool,
@@ -599,7 +591,7 @@ describe("tool errno coverage", () : void => {
     expect(zeroRows).toHaveLength(1);
 
     const shm: string = await fs.mkdtemp("/dev/shm/fs-plugin-du-");
-    roots.push(shm);
+    runtimeRoots().push(shm);
     await fs.writeFile(path.join(shm, "far"), "z");
     await fs.symlink(shm, path.join(root, "mnt"));
     const confined: RunSpecResult<{ paths?: string[]; follow?: boolean; oneFileSystem?: boolean }> = await runSpec(

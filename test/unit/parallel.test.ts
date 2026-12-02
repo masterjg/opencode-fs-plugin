@@ -1,6 +1,7 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import * as os from "node:os";
 import { FsError } from "../../src/core/errors.js";
+import { runtimeEnv } from "../setup-runtime.js";
 import {
   autoConcurrency,
   clampConcurrency,
@@ -8,28 +9,21 @@ import {
   mapLimit,
 } from "../../src/core/parallel.js";
 
-const original: string | undefined = process.env.OPENCODE_FS_CONCURRENCY;
-
-afterEach(() : void => {
-  if (original === undefined) delete process.env.OPENCODE_FS_CONCURRENCY;
-  else process.env.OPENCODE_FS_CONCURRENCY = original;
-});
-
 describe("parallel helpers", () : void => {
   it("defaults to the available core count", () : void => {
-    delete process.env.OPENCODE_FS_CONCURRENCY;
+    delete runtimeEnv().OPENCODE_FS_CONCURRENCY;
     expect(autoConcurrency()).toBe(Math.max(1, os.availableParallelism()));
   });
 
   it("reads a valid environment override", () : void => {
-    process.env.OPENCODE_FS_CONCURRENCY = "3";
+    runtimeEnv().OPENCODE_FS_CONCURRENCY = "3";
     expect(autoConcurrency()).toBe(3);
   });
 
   it("ignores invalid environment overrides", () : void => {
-    process.env.OPENCODE_FS_CONCURRENCY = "0";
+    runtimeEnv().OPENCODE_FS_CONCURRENCY = "0";
     expect(autoConcurrency()).toBeGreaterThanOrEqual(1);
-    process.env.OPENCODE_FS_CONCURRENCY = "nope";
+    runtimeEnv().OPENCODE_FS_CONCURRENCY = "nope";
     expect(autoConcurrency()).toBeGreaterThanOrEqual(1);
   });
 

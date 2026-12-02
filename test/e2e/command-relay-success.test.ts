@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { aroundEach, describe, expect, it, vi } from "vitest";
 import * as fs from "node:fs/promises";
 import * as net from "node:net";
 import * as path from "node:path";
@@ -6,7 +6,9 @@ import { once } from "node:events";
 import { Sandbox } from "../../src/core/sandbox.js";
 import { RELAY_HELLO, encodeFrame } from "../../src/core/relay-protocol.js";
 import { commandTool } from "../../src/tools/command.js";
+import { getRuntime, withRuntime, type Runtime } from "../../src/core/runtime.js";
 import { makeRoot, runSpec } from "../helpers.js";
+import { runtimeEnv, runtimeRoots } from "../setup-runtime.js";
 import { encodeDecisionRequest } from "../relay-fixtures.js";
 
 interface MockState {
@@ -21,9 +23,15 @@ interface MockState {
   closed: number;
 }
 
-const state: MockState = vi.hoisted<MockState>(() : { closed: number; } => ({ closed: 0 }));
-
 vi.mock("procage", async () : Promise<{ Policy: typeof Policy; Cage: typeof Cage; CapabilityGapError: typeof CapabilityGapError; }> => {
+  const { getRuntime: runtime } = await import("../../src/core/runtime.js");
+  /**
+   * Returns the current test's relay mock state.
+   *
+   * @returns
+   */
+  const state = (): MockState => (runtime() as RelayRuntime).relayState;
+
   /** Mock capability error. */
   class CapabilityGapError extends Error {}
 
@@ -39,7 +47,7 @@ vi.mock("procage", async () : Promise<{ Policy: typeof Policy; Cage: typeof Cage
       }),
     }),
     fromJSON: (doc: unknown): Record<string, never> => {
-      state.policy = doc as MockState["policy"];
+      state().policy = doc as MockState["policy"];
       return {};
     },
   };
@@ -53,7 +61,7 @@ vi.mock("procage", async () : Promise<{ Policy: typeof Policy; Cage: typeof Cage
      * @param options -
      */
     constructor(_policy: unknown, options: Record<string, unknown>) {
-      state.options = options;
+      state().options = options;
     }
 
     /**
@@ -64,9 +72,9 @@ vi.mock("procage", async () : Promise<{ Policy: typeof Policy; Cage: typeof Cage
      * @returns
      */
     async spawn(_command: string[], options: { env?: Record<string, string> }): Promise<{ output: () => Promise<{ stdout: Buffer<ArrayBuffer>; stderr: Buffer<ArrayBuffer>; exitCode: number; signal: null; timedOut: boolean; }>; violations: () => Promise<never[]>; kill: () => void; close: () => void; }> {
-      state.spawnEnv = options.env;
-      const socketPath: unknown = state.options?.relay_control_socket;
-      const runId: bigint = BigInt(state.options?.relay_run_id as string);
+      state().spawnEnv = options.env;
+      const socketPath: unknown = state().options?.relay_control_socket;
+      const runId: bigint = BigInt(state().options?.relay_run_id as string);
       if (typeof socketPath !== "string") throw new TypeError("relay control socket missing");
       const socket: net.Socket = net.createConnection(socketPath);
       await once(socket, "connect");
@@ -112,7 +120,7 @@ vi.mock("procage", async () : Promise<{ Policy: typeof Policy; Cage: typeof Cage
       }));
       const response: Buffer<ArrayBufferLike> = await next();
       const reasonLength: number = response.readUInt16BE(10);
-      state.decision = {
+      state().decision = {
         verdict: response.readUInt8(9),
         reason: response.subarray(12, 12 + reasonLength).toString("utf8"),
       };
@@ -125,7 +133,7 @@ vi.mock("procage", async () : Promise<{ Policy: typeof Policy; Cage: typeof Cage
       }));
       const repeated: Buffer<ArrayBufferLike> = await next();
       const repeatedReason: number = repeated.readUInt16BE(10);
-      state.repeatDecision = {
+      state().repeatDecision = {
         verdict: repeated.readUInt8(9),
         reason: repeated.subarray(12, 12 + repeatedReason).toString("utf8"),
       };
@@ -133,9 +141,9 @@ vi.mock("procage", async () : Promise<{ Policy: typeof Policy; Cage: typeof Cage
 
       return {
         output: async () : Promise<{ stdout: Buffer<ArrayBuffer>; stderr: Buffer<ArrayBuffer>; exitCode: number; signal: null; timedOut: false; }> => ({
-          stdout: Buffer.from(state.decision?.verdict === 1 ? "allowed" : "denied"),
+          stdout: Buffer.from(state().decision?.verdict === 1 ? "allowed" : "denied"),
           stderr: Buffer.alloc(0),
-          exitCode: state.decision?.verdict === 1 ? 0 : 1,
+          exitCode: state().decision?.verdict === 1 ? 0 : 1,
           signal: null,
           timedOut: false,
         }),
@@ -144,7 +152,7 @@ vi.mock("procage", async () : Promise<{ Policy: typeof Policy; Cage: typeof Cage
           return;
         },
         close: () : void => {
-          state.closed++;
+          state().closed++;
         },
       };
     }
@@ -155,22 +163,6 @@ vi.mock("procage", async () : Promise<{ Policy: typeof Policy; Cage: typeof Cage
     Cage,
     CapabilityGapError,
   };
-});
-
-const roots: string[] = [];
-
-beforeEach(() : void => {
-  state.options = undefined;
-  state.policy = undefined;
-  state.spawnEnv = undefined;
-  state.decision = undefined;
-  state.repeatDecision = undefined;
-  state.closed = 0;
-});
-
-afterEach(async () : Promise<void> => {
-  const sourceRoot: Iterable<string> = roots.splice(0);
-  for (const root of sourceRoot) await fs.rm(root, { recursive: true, force: true });
 });
 
 /**
@@ -187,7 +179,7 @@ async function run(
   grantNode: boolean = true,
 ): Promise<{ result: Awaited<ReturnType<typeof runSpec>>; body: Record<string, unknown> }> {
   const root: string = await makeRoot("fs-command-relay-success-");
-  roots.push(root);
+  runtimeRoots().push(root);
   const sb: Sandbox = await Sandbox.create(root);
   const result: RunSpecResult<{ timeoutMs?: number; args?: string[]; cwd?: string; stdin?: string; envVars?: Record<string, unknown>; command: string; }> = await runSpec(
     commandTool,
@@ -203,17 +195,40 @@ async function run(
   return { result, body: JSON.parse(result.result.stdout.toString()) as Record<string, unknown> };
 }
 
+interface RelayRuntime extends Runtime {
+  relayState: MockState;
+}
+
+aroundEach(async (runTest: () => Promise<void>) : Promise<void> => {
+  await withRuntime(
+    {
+      ...getRuntime(),
+      relayState: { closed: 0 },
+    } as RelayRuntime,
+    runTest,
+  );
+});
+
+/**
+ * Returns the current test's relay mock state.
+ *
+ * @returns
+ */
+function state(): MockState {
+  return (getRuntime() as RelayRuntime).relayState;
+}
+
 describe("command relay success", () : void => {
   it("passes the relay endpoint and authorizes the named flow", async () : Promise<void> => {
     const { result, body }: { result: Awaited<ReturnType<typeof runSpec>>; body: Record<string, unknown>; } = await run();
-    const socketPath: unknown = state.options?.relay_control_socket;
+    const socketPath: unknown = state().options?.relay_control_socket;
 
-    expect(state.options).toMatchObject({
+    expect(state().options).toMatchObject({
       relay_control_socket: expect.any(String),
       relay_run_id: expect.stringMatching(/^\d+$/),
     });
-    expect(state.decision).toEqual({ verdict: 1, reason: "allowed" });
-    expect(state.repeatDecision).toEqual({ verdict: 1, reason: "allowed" });
+    expect(state().decision).toEqual({ verdict: 1, reason: "allowed" });
+    expect(state().repeatDecision).toEqual({ verdict: 1, reason: "allowed" });
     expect(body).toMatchObject({
       stdout: "allowed",
       exitCode: 0,
@@ -228,69 +243,69 @@ describe("command relay success", () : void => {
           request.action === "fs_command_network" && request.resources.includes("registry.npmjs.org"),
       ),
     ).toBe(true);
-    expect(state.closed).toBe(1);
+    expect(state().closed).toBe(1);
     await expect(fs.access(socketPath as string)).rejects.toThrow();
   });
 
   it("passes only TMPDIR and proxy settings to the child", async () : Promise<void> => {
     const original: { HTTPS_PROXY: string | undefined; npm_config_https_proxy: string | undefined; FS_EXEC_TEST_CANARY: string | undefined; } = {
-      HTTPS_PROXY: process.env.HTTPS_PROXY,
-      npm_config_https_proxy: process.env.npm_config_https_proxy,
-      FS_EXEC_TEST_CANARY: process.env.FS_EXEC_TEST_CANARY,
+      HTTPS_PROXY: runtimeEnv().HTTPS_PROXY,
+      npm_config_https_proxy: runtimeEnv().npm_config_https_proxy,
+      FS_EXEC_TEST_CANARY: runtimeEnv().FS_EXEC_TEST_CANARY,
     };
-    process.env.HTTPS_PROXY = "http://proxy.example:8443";
-    process.env.npm_config_https_proxy = "http://proxy.example:8443";
-    process.env.FS_EXEC_TEST_CANARY = "must-not-reach-the-child";
+    runtimeEnv().HTTPS_PROXY = "http://proxy.example:8443";
+    runtimeEnv().npm_config_https_proxy = "http://proxy.example:8443";
+    runtimeEnv().FS_EXEC_TEST_CANARY = "must-not-reach-the-child";
     try {
       await run(
         false,
         false,
         false,
       );
-      expect(state.spawnEnv).toMatchObject({
+      expect(state().spawnEnv).toMatchObject({
         TMPDIR: expect.any(String),
         HTTPS_PROXY: "http://proxy.example:8443",
         npm_config_https_proxy: "http://proxy.example:8443",
       });
-      expect(state.spawnEnv).not.toHaveProperty("FS_EXEC_TEST_CANARY");
-      expect(state.spawnEnv).not.toHaveProperty("HOME");
-      expect(state.spawnEnv).not.toHaveProperty("PATH");
+      expect(state().spawnEnv).not.toHaveProperty("FS_EXEC_TEST_CANARY");
+      expect(state().spawnEnv).not.toHaveProperty("HOME");
+      expect(state().spawnEnv).not.toHaveProperty("PATH");
     } finally {
       const sourceName: Iterable<[string, string | undefined]> = Object.entries(original);
       for (const [name, value] of sourceName) {
-        if (value === undefined) Reflect.deleteProperty(process.env, name);
-        else process.env[name] = value;
+        if (value === undefined) Reflect.deleteProperty(runtimeEnv(), name);
+        else runtimeEnv()[name] = value;
       }
     }
   });
 
   it("grants read and exec only for configured command paths", async () : Promise<void> => {
     const dir: string = await makeRoot("fs-command-relay-paths-");
-    roots.push(dir);
+    runtimeRoots().push(dir);
     const real: string = await fs.realpath(dir);
     const root: string = await makeRoot("fs-command-relay-root-");
-    roots.push(root);
+    runtimeRoots().push(root);
     const result: RunSpecResult<{ timeoutMs?: number; args?: string[]; cwd?: string; stdin?: string; envVars?: Record<string, unknown>; command: string; }> = await runSpec(
       commandTool,
       { command: "node", args: ["-e", "process.stdout.write('unused')"] },
       await Sandbox.create(root),
       { allowCommands: ["node"], commandPaths: [real] },
     );
-    const rules: { access: string; target: { subpath: string; }; }[] = state.policy?.fs ?? [];
+    const rules: { access: string; target: { subpath: string; }; }[] = state().policy?.fs ?? [];
     expect(rules).toContainEqual({ access: "read", target: { subpath: real } });
     expect(rules).toContainEqual({ access: "exec", target: { subpath: real } });
     expect(rules.some((rule: { access: string; target: { subpath: string; }; }) : boolean => rule.access === "write" && rule.target.subpath === real)).toBe(false);
-    const childPath: string = [...result.commandPaths, process.env.PATH ?? ""]
+    const childPath: string = [...result.commandPaths, runtimeEnv().PATH ?? ""]
       .filter((entry: string) : boolean => entry.length > 0)
       .join(path.delimiter);
-    expect(state.spawnEnv?.PATH).toBe(childPath);
+    expect(state().spawnEnv?.PATH).toBe(childPath);
     expect(JSON.parse(result.result.stdout.toString())).toMatchObject({ exitCode: 0 });
   });
 
   it("executes a symlink target without granting its directory read or write", async () : Promise<void> => {
     const dir: string = await makeRoot("fs-command-link-path-");
     const targetDir: string = await makeRoot("fs-command-link-target-");
-    roots.push(dir, targetDir);
+    runtimeRoots().push(dir, targetDir);
     const realDir: string = await fs.realpath(dir);
     const realTargetDir: string = await fs.realpath(targetDir);
     const target: string = path.join(realTargetDir, "true-binary");
@@ -298,14 +313,14 @@ describe("command relay success", () : void => {
     await fs.chmod(target, 0o755);
     await fs.symlink(target, path.join(realDir, "fs-command-link"));
     const root: string = await makeRoot("fs-command-link-root-");
-    roots.push(root);
+    runtimeRoots().push(root);
     const result: RunSpecResult<{ timeoutMs?: number; args?: string[]; cwd?: string; stdin?: string; envVars?: Record<string, unknown>; command: string; }> = await runSpec(
       commandTool,
       { command: "fs-command-link" },
       await Sandbox.create(root),
       { allowCommands: ["fs-command-link"], commandPaths: [realDir] },
     );
-    const rules: { access: string; target: { subpath: string; }; }[] = state.policy?.fs ?? [];
+    const rules: { access: string; target: { subpath: string; }; }[] = state().policy?.fs ?? [];
     expect(rules).toContainEqual({ access: "read", target: { subpath: realDir } });
     expect(rules).toContainEqual({ access: "exec", target: { subpath: realDir } });
     // The resolved target's directory gets the existing exec rule needed to run
@@ -320,7 +335,7 @@ describe("command relay success", () : void => {
     // A policy that denies only the removed action must not block the flow:
     // the relay asks fs_command_network, never the old name.
     const { result, body }: { result: Awaited<ReturnType<typeof runSpec>>; body: Record<string, unknown>; } = await run(false, true);
-    expect(state.decision).toEqual({ verdict: 1, reason: "allowed" });
+    expect(state().decision).toEqual({ verdict: 1, reason: "allowed" });
     expect(body).toMatchObject({
       stdout: "allowed",
       exitCode: 0,
@@ -338,7 +353,7 @@ describe("command relay success", () : void => {
 
   it("denies the flow when fs_command_network rejects the resource", async () : Promise<void> => {
     const { result, body }: { result: Awaited<ReturnType<typeof runSpec>>; body: Record<string, unknown>; } = await run(true);
-    expect(state.decision).toEqual({ verdict: 0, reason: "permission denied by test" });
+    expect(state().decision).toEqual({ verdict: 0, reason: "permission denied by test" });
     expect(body).toMatchObject({
       stdout: "denied",
       exitCode: 1,

@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
 import type { Dirent } from "node:fs";
@@ -6,13 +6,7 @@ import { FsError } from "../../src/core/errors.js";
 import { Sandbox } from "../../src/core/sandbox.js";
 import type { ResolvedTarget } from "../../src/core/sandbox.js";
 import { makeOutside, makeRoot } from "../helpers.js";
-
-const roots: string[] = [];
-
-afterEach(async () : Promise<void> => {
-  const sourceRoot: Iterable<string> = roots.splice(0);
-  for (const root of sourceRoot) await fs.rm(root, { recursive: true, force: true });
-});
+import { runtimeRoots } from "../setup-runtime.js";
 
 /**
  * Creates a sandbox rooted at a fresh temporary directory.
@@ -21,7 +15,7 @@ afterEach(async () : Promise<void> => {
  */
 async function sandbox(): Promise<{ root: string; sb: Sandbox }> {
   const root: string = await makeRoot();
-  roots.push(root);
+  runtimeRoots().push(root);
   return { root, sb: await Sandbox.create(root) };
 }
 
@@ -32,7 +26,7 @@ describe("Sandbox", () : void => {
 
   it("falls back to the lexical root when it does not exist", async () : Promise<void> => {
     const root: string = path.join(await makeRoot(), "missing");
-    roots.push(root);
+    runtimeRoots().push(root);
     const sb: Sandbox = await Sandbox.create(root);
     expect(sb.root).toBe(root);
   });
@@ -49,7 +43,7 @@ describe("Sandbox", () : void => {
   it("detects lexical and symlink escapes", async () : Promise<void> => {
     const { root, sb }: { root: string; sb: Sandbox; } = await sandbox();
     const outside: { dir: string; file: string; } = await makeOutside();
-    roots.push(outside.dir);
+    runtimeRoots().push(outside.dir);
     await fs.symlink(
       outside.dir,
       path.join(root, "somedir"),
@@ -72,7 +66,7 @@ describe("Sandbox", () : void => {
   it("resolves existing targets without following the final link", async () : Promise<void> => {
     const { root, sb }: { root: string; sb: Sandbox; } = await sandbox();
     const outside: { dir: string; file: string; } = await makeOutside();
-    roots.push(outside.dir);
+    runtimeRoots().push(outside.dir);
     const link: string = path.join(root, "filelink");
     await fs.symlink(outside.file, link);
 

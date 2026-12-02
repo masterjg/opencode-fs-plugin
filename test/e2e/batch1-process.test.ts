@@ -1,27 +1,11 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { spawn, type ChildProcess } from "node:child_process";
-import * as fs from "node:fs/promises";
 import { Sandbox } from "../../src/core/sandbox.js";
 import { killTool } from "../../src/tools/kill.js";
 import { pgrepTool } from "../../src/tools/pgrep.js";
 import { psTool } from "../../src/tools/ps.js";
 import { makeRoot, runSpec } from "../helpers.js";
-
-const roots: string[] = [];
-const children: ChildProcess[] = [];
-
-afterEach(async () : Promise<void> => {
-  const sourceChild: Iterable<ChildProcess> = children.splice(0);
-  for (const child of sourceChild) {
-    if (child.exitCode === null && child.signalCode === null) child.kill("SIGKILL");
-    await new Promise<void>((resolve: (value: void | PromiseLike<void>) => void) : void => {
-      if (child.exitCode !== null || child.signalCode !== null) resolve();
-      else child.once("exit", () : void => resolve());
-    });
-  }
-  const sourceRoot: Iterable<string> = roots.splice(0);
-  for (const root of sourceRoot) await fs.rm(root, { recursive: true, force: true });
-});
+import { runtimeCleanups, runtimeRoots } from "../setup-runtime.js";
 
 /**
  * Creates an empty sandbox.
@@ -30,7 +14,7 @@ afterEach(async () : Promise<void> => {
  */
 async function setup(): Promise<{ root: string; sb: Sandbox; }> {
   const root: string = await makeRoot("fs-batch1-process-");
-  roots.push(root);
+  runtimeRoots().push(root);
   return { root, sb: await Sandbox.create(root) };
 }
 
@@ -45,7 +29,13 @@ function sleeper(): ChildProcess {
     ["60"],
     { stdio: "ignore" },
   );
-  children.push(child);
+  runtimeCleanups().push(async () : Promise<void> => {
+    if (child.exitCode === null && child.signalCode === null) child.kill("SIGKILL");
+    await new Promise<void>((resolve: (value: void | PromiseLike<void>) => void) : void => {
+      if (child.exitCode !== null || child.signalCode !== null) resolve();
+      else child.once("exit", () : void => resolve());
+    });
+  });
   return child;
 }
 

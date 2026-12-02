@@ -1,15 +1,8 @@
-import { afterEach, describe, expect, it } from "vitest";
-import * as fs from "node:fs/promises";
+import { describe, expect, it } from "vitest";
 import { Sandbox } from "../../src/core/sandbox.js";
 import { sortTool } from "../../src/tools/sort.js";
 import { bufferStream, makeRoot, runSpec } from "../helpers.js";
-
-const roots: string[] = [];
-
-afterEach(async () : Promise<void> => {
-  const sourceRoot: Iterable<string> = roots.splice(0);
-  for (const root of sourceRoot) await fs.rm(root, { recursive: true, force: true });
-});
+import { runtimeRoots } from "../setup-runtime.js";
 
 /**
  * Runs the sort tool against a fresh sandbox with text stdin.
@@ -23,7 +16,7 @@ async function run(
   text: string,
 ): Promise<Awaited<ReturnType<typeof runSpec>>> {
   const root: string = await makeRoot("fs-sort-parity-");
-  roots.push(root);
+  runtimeRoots().push(root);
   return runSpec(
     sortTool,
     input,

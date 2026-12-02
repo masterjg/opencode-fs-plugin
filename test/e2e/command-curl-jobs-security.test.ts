@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { once } from "node:events";
 import * as fs from "node:fs/promises";
 import {
@@ -12,6 +12,7 @@ import * as net from "node:net";
 import * as os from "node:os";
 import * as path from "node:path";
 import type { RenderedResult } from "../../src/core/format.js";
+import { getRuntime, withRuntime } from "../../src/core/runtime.js";
 import { JobManager, type JobStatus } from "../../src/core/jobs.js";
 import { PermissionGate, type PermissionAssertInput } from "../../src/core/permissions.js";
 import {
@@ -35,24 +36,7 @@ import {
   runSpec,
 } from "../helpers.js";
 import { encodeDecisionRequest } from "../relay-fixtures.js";
-
-const roots: string[] = [];
-const servers: Server[] = [];
-const managers: JobManager[] = [];
-const cleanups: (() => void)[] = [];
-
-afterEach(async () : Promise<void> => {
-  const sourceCleanup: Iterable<() => void> = cleanups.splice(0);
-  for (const cleanup of sourceCleanup) cleanup();
-  const sourceManager: Iterable<JobManager> = managers.splice(0);
-  for (const manager of sourceManager) manager.dispose();
-  const sourceServer: Iterable<Server<typeof IncomingMessage, typeof ServerResponse>> = servers.splice(0);
-  for (const server of sourceServer) {
-    await new Promise<void>((resolve: (value: void | PromiseLike<void>) => void) : Server<typeof IncomingMessage, typeof ServerResponse> => server.close(() : void => resolve()));
-  }
-  const sourceRoot: Iterable<string> = roots.splice(0);
-  for (const root of sourceRoot) await fs.rm(root, { recursive: true, force: true });
-});
+import { runtimeCleanups, runtimeRoots } from "../setup-runtime.js";
 
 /**
  * Creates an empty sandbox.
@@ -61,7 +45,7 @@ afterEach(async () : Promise<void> => {
  */
 async function setup(): Promise<{ root: string; sb: Sandbox }> {
   const root: string = await makeRoot("fs-security-");
-  roots.push(root);
+  runtimeRoots().push(root);
   return { root, sb: await Sandbox.create(root) };
 }
 
@@ -90,7 +74,9 @@ async function listen(
     },
     );
   });
-  servers.push(server);
+  runtimeCleanups().push(async () : Promise<void> => new Promise<void>((resolve: (value: void | PromiseLike<void>) => void) : void => {
+    server.close(() : void => resolve());
+  }));
   const address: string | net.AddressInfo | null = server.address();
   if (address === null || typeof address === "string") throw new Error("no HTTP fixture address");
   return { url: `http://127.0.0.1:${address.port}` };
@@ -100,7 +86,7 @@ describe("command cwd symlink boundary", () : void => {
   it("asserts the canonical external directory and runs there", async () : Promise<void> => {
     const { root, sb }: { root: string; sb: Sandbox; } = await setup();
     const outside: { dir: string; file: string; } = await makeOutside();
-    roots.push(outside.dir);
+    runtimeRoots().push(outside.dir);
     const realOutside: string = await fs.realpath(outside.dir);
     await fs.symlink(
       realOutside,
@@ -131,7 +117,7 @@ describe("command cwd symlink boundary", () : void => {
   it("denies the external boundary before spawning", async () : Promise<void> => {
     const { root, sb }: { root: string; sb: Sandbox; } = await setup();
     const outside: { dir: string; file: string; } = await makeOutside();
-    roots.push(outside.dir);
+    runtimeRoots().push(outside.dir);
     const realOutside: string = await fs.realpath(outside.dir);
     await fs.symlink(
       realOutside,
@@ -546,20 +532,18 @@ describe("curl redirect security", () : void => {
         headers: { location: "http://example.com/next" },
       }),
     );
-    vi.stubGlobal("fetch", fetchMock);
-    try {
-      const { sb }: { root: string; sb: Sandbox; } = await setup();
-      await expect(
-        runSpec(
+    const { sb }: { root: string; sb: Sandbox; } = await setup();
+    await expect(
+      withRuntime(
+        { ...getRuntime(), fetch: fetchMock as unknown as typeof globalThis.fetch },
+        async () : Promise<unknown> => runSpec(
           curlTool,
           { url: "https://example.com/start" },
           sb,
         ),
-      ).rejects.toMatchObject({ code: "unsupported" });
-      expect(fetchMock).toHaveBeenCalledTimes(1);
-    } finally {
-      vi.unstubAllGlobals();
-    }
+      ),
+    ).rejects.toMatchObject({ code: "unsupported" });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
   it("propagates a denied permission on a redirect hop", async () : Promise<void> => {
@@ -573,10 +557,10 @@ describe("curl redirect security", () : void => {
       response.end("should not run");
     });
     const root: string = await makeRoot("fs-curl-hop-");
-    roots.push(root);
+    runtimeRoots().push(root);
     const harness: { context: FakePluginContext; editor: FakeEditor; permissionRequests: PermissionAssertInput[]; } = makePluginHarness(root);
     const cleanup: () => void = (await plugin.setup(harness.context as never)) as () => void;
-    cleanups.push(cleanup);
+    runtimeCleanups().push(cleanup);
     harness.context.permission.assert = async (request: PermissionAssertInput): Promise<void> => {
       if (request.resources.includes(`${fixture.url}/blocked`)) {
         throw new Error("redirect hop denied");
@@ -606,7 +590,7 @@ describe("curl permission propagation", () : void => {
   }> => {
     const harness: { context: FakePluginContext; editor: FakeEditor; permissionRequests: PermissionAssertInput[]; } = makePluginHarness(root);
     const cleanup: () => void = (await plugin.setup(harness.context as never)) as () => void;
-    cleanups.push(cleanup);
+    runtimeCleanups().push(cleanup);
     const tool: { name: string; description: string; input: TSchema; options?: { namespace?: string; permission?: string; }; execute: (input: unknown, context: FakeToolContext) => Promise<unknown>; } | undefined = harness.editor.tools.find((entry: { name: string; description: string; input: TSchema; options?: { namespace?: string; permission?: string; }; execute: (input: unknown, context: FakeToolContext) => Promise<unknown>; }) : boolean => entry.name === "curl");
     if (tool === undefined) throw new Error("missing curl tool");
     return { harness, tool };
@@ -614,7 +598,7 @@ describe("curl permission propagation", () : void => {
 
   it("propagates a webfetch denial through plugin execute", async () : Promise<void> => {
     const root: string = await makeRoot("fs-curl-deny-");
-    roots.push(root);
+    runtimeRoots().push(root);
     const { harness, tool }: { harness: ReturnType<typeof makePluginHarness>; tool: ReturnType<typeof makePluginHarness>["editor"]["tools"][number]; } = await loadCurl(root);
     harness.context.permission.assert = async (): Promise<never> => {
       throw new Error("permission denied by test");
@@ -626,9 +610,9 @@ describe("curl permission propagation", () : void => {
 
   it("gates external curl output on the containing directory", async () : Promise<void> => {
     const root: string = await makeRoot("fs-curl-out-boundary-");
-    roots.push(root);
+    runtimeRoots().push(root);
     const outside: { dir: string; file: string; } = await makeOutside();
-    roots.push(outside.dir);
+    runtimeRoots().push(outside.dir);
     const realOutside: string = await fs.realpath(outside.dir);
     const fixture: HttpFixture = await listen((_request: IncomingMessage, response: ServerResponse<IncomingMessage>) : void => {
       response.writeHead(200, { "content-type": "text/plain" });
@@ -655,9 +639,9 @@ describe("curl permission propagation", () : void => {
 
   it("propagates an external output denial through plugin execute", async () : Promise<void> => {
     const root: string = await makeRoot("fs-curl-out-deny-");
-    roots.push(root);
+    runtimeRoots().push(root);
     const outside: { dir: string; file: string; } = await makeOutside();
-    roots.push(outside.dir);
+    runtimeRoots().push(outside.dir);
     const fixture: HttpFixture = await listen((_request: IncomingMessage, response: ServerResponse<IncomingMessage>) : void => {
       response.writeHead(200, { "content-type": "text/plain" });
       response.end("body");
@@ -764,7 +748,7 @@ describe("relay resource validation", () : void => {
     const sourceResource: Iterable<string> = ["*", "*.example.com"];
     for (const resource of sourceResource) {
       const baseDir: string = await makeRoot("fs-relay-glob-");
-      roots.push(baseDir);
+      runtimeRoots().push(baseDir);
       const seen: string[] = [];
       const server: RelayControlServer = new RelayControlServer({
         runId: 7n,
@@ -826,7 +810,7 @@ describe("job retention cap", () : void => {
       ttlMs: 60_000,
       ...extra,
     });
-    managers.push(manager);
+    runtimeCleanups().push(() : void => manager.dispose());
     return manager;
   };
 
@@ -844,7 +828,7 @@ describe("job retention cap", () : void => {
 
   it("evicts the oldest finished job and removes its status file", async () : Promise<void> => {
     const dir: string = await makeRoot("fs-jobs-retained-");
-    roots.push(dir);
+    runtimeRoots().push(dir);
     const manager: JobManager = makeManager(dir, { retainedLimit: 3 });
     const ids: string[] = [];
     for (let index: number = 0; index < 4; index++) ids.push(await completed(manager));
@@ -862,7 +846,7 @@ describe("job retention cap", () : void => {
 
   it("keeps a running job while evicting finished ones", async () : Promise<void> => {
     const dir: string = await makeRoot("fs-jobs-running-");
-    roots.push(dir);
+    runtimeRoots().push(dir);
     const manager: JobManager = makeManager(dir, { retainedLimit: 3 });
     let release!: (value: RenderedResult) => void;
     const running: JobStatus = await manager.start(
@@ -883,7 +867,7 @@ describe("job retention cap", () : void => {
 
   it("rejects a new job when only running jobs fill the retained window", async () : Promise<void> => {
     const dir: string = await makeRoot("fs-jobs-full-");
-    roots.push(dir);
+    runtimeRoots().push(dir);
     const manager: JobManager = makeManager(dir, { limit: 4, retainedLimit: 1 });
     let release!: (value: RenderedResult) => void;
     const running: JobStatus = await manager.start(
@@ -900,7 +884,7 @@ describe("job retention cap", () : void => {
 
   it("holds both caps under simultaneous starts", async () : Promise<void> => {
     const dir: string = await makeRoot("fs-jobs-concurrent-");
-    roots.push(dir);
+    runtimeRoots().push(dir);
     const manager: JobManager = makeManager(dir, { limit: 4, retainedLimit: 4 });
     const pre: string[] = [];
     for (let index: number = 0; index < 3; index++) pre.push(await completed(manager));
@@ -957,7 +941,7 @@ describe("job retention cap", () : void => {
 
   it("holds the running cap under simultaneous starts", async () : Promise<void> => {
     const dir: string = await makeRoot("fs-jobs-concurrent-running-");
-    roots.push(dir);
+    runtimeRoots().push(dir);
     const manager: JobManager = makeManager(dir, { limit: 2, retainedLimit: 20 });
     const releases: ((value: RenderedResult) => void)[] = [];
     /**
@@ -1000,10 +984,10 @@ describe("job ownership", () : void => {
     job: ReturnType<typeof makePluginHarness>["editor"]["tools"][number];
   }> => {
     const root: string = await makeRoot("fs-jobs-owner-");
-    roots.push(root);
+    runtimeRoots().push(root);
     const harness: { context: FakePluginContext; editor: FakeEditor; permissionRequests: PermissionAssertInput[]; } = makePluginHarness(root, { jobDir: path.join(root, "jobs") });
     const cleanup: () => void = (await plugin.setup(harness.context as never)) as () => void;
-    cleanups.push(cleanup);
+    runtimeCleanups().push(cleanup);
     const mkdir: { name: string; description: string; input: TSchema; options?: { namespace?: string; permission?: string; }; execute: (input: unknown, context: FakeToolContext) => Promise<unknown>; } | undefined = harness.editor.tools.find((entry: { name: string; description: string; input: TSchema; options?: { namespace?: string; permission?: string; }; execute: (input: unknown, context: FakeToolContext) => Promise<unknown>; }) : boolean => entry.name === "mkdir");
     const job: { name: string; description: string; input: TSchema; options?: { namespace?: string; permission?: string; }; execute: (input: unknown, context: FakeToolContext) => Promise<unknown>; } | undefined = harness.editor.tools.find((entry: { name: string; description: string; input: TSchema; options?: { namespace?: string; permission?: string; }; execute: (input: unknown, context: FakeToolContext) => Promise<unknown>; }) : boolean => entry.name === "job");
     if (mkdir === undefined || job === undefined) throw new Error("missing job tools");
@@ -1113,9 +1097,9 @@ describe("job ownership", () : void => {
 
   it("rejects an explicitly empty owner at the manager boundary", async () : Promise<void> => {
     const dir: string = await makeRoot("fs-jobs-owner-empty-");
-    roots.push(dir);
+    runtimeRoots().push(dir);
     const manager: JobManager = new JobManager({ dir, ttlMs: 60_000 });
-    managers.push(manager);
+    runtimeCleanups().push(() : void => manager.dispose());
     await expect(manager.start(
       "stat",
       async () : Promise<{ content: string; metadata: Record<string, never>; }> => ({ content: "ok", metadata: {} }),
@@ -1130,10 +1114,10 @@ describe("job ownership", () : void => {
 describe("job status privacy", () : void => {
   it("uses private modes and never writes result content", async () : Promise<void> => {
     const dir: string = await makeRoot("fs-jobs-mode-");
-    roots.push(dir);
+    runtimeRoots().push(dir);
     await fs.chmod(dir, 0o755);
     const manager: JobManager = new JobManager({ dir, ttlMs: 60_000 });
-    managers.push(manager);
+    runtimeCleanups().push(() : void => manager.dispose());
 
     const secret: RenderedResult = { content: "SECRET-RESULT-CONTENT", metadata: { ok: true } };
     const job: JobStatus = await manager.start("cat", async () : Promise<RenderedResult> => secret);
@@ -1157,9 +1141,9 @@ describe("job status privacy", () : void => {
 
   it("refuses a symlinked job directory and leaves the outside target unchanged", async () : Promise<void> => {
     const root: string = await makeRoot("fs-jobs-symlink-");
-    roots.push(root);
+    runtimeRoots().push(root);
     const outside: { dir: string; file: string; } = await makeOutside();
-    roots.push(outside.dir);
+    runtimeRoots().push(outside.dir);
     const target: string = path.join(outside.dir, "target");
     await fs.mkdir(target);
     await fs.chmod(target, 0o755);
@@ -1171,7 +1155,7 @@ describe("job status privacy", () : void => {
     );
 
     const manager: JobManager = new JobManager({ dir: link, ttlMs: 60_000 });
-    managers.push(manager);
+    runtimeCleanups().push(() : void => manager.dispose());
     await expect(manager.start("stat", async () : Promise<{ content: string; metadata: Record<string, never>; }> => ({ content: "ok", metadata: {} })))
       .rejects.toThrow(/symbolic link/);
 
@@ -1182,9 +1166,9 @@ describe("job status privacy", () : void => {
 
   it("refuses a symlinked intermediate parent and leaves the outside target unchanged", async () : Promise<void> => {
     const root: string = await makeRoot("fs-jobs-parent-symlink-");
-    roots.push(root);
+    runtimeRoots().push(root);
     const outside: { dir: string; file: string; } = await makeOutside();
-    roots.push(outside.dir);
+    runtimeRoots().push(outside.dir);
     await fs.chmod(outside.dir, 0o755);
     const parent: string = path.join(root, "parent");
     await fs.symlink(
@@ -1194,7 +1178,7 @@ describe("job status privacy", () : void => {
     );
 
     const manager: JobManager = new JobManager({ dir: path.join(parent, "jobs"), ttlMs: 60_000 });
-    managers.push(manager);
+    runtimeCleanups().push(() : void => manager.dispose());
     await expect(manager.start("stat", async () : Promise<{ content: string; metadata: Record<string, never>; }> => ({ content: "ok", metadata: {} })))
       .rejects.toThrow(/symbolic link/);
 
@@ -1206,14 +1190,14 @@ describe("job status privacy", () : void => {
 
   it("supports an ordinary nested job directory", async () : Promise<void> => {
     const root: string = await makeRoot("fs-jobs-nested-");
-    roots.push(root);
+    runtimeRoots().push(root);
     const dir: string = path.join(
       root,
       "a",
       "b",
     );
     const manager: JobManager = new JobManager({ dir, ttlMs: 60_000 });
-    managers.push(manager);
+    runtimeCleanups().push(() : void => manager.dispose());
     const job: JobStatus = await manager.start("stat", async () : Promise<{ content: string; metadata: Record<string, never>; }> => ({ content: "ok", metadata: {} }));
     await manager.wait(job.id, 1000);
 
@@ -1223,7 +1207,7 @@ describe("job status privacy", () : void => {
 
   it("refuses the filesystem root as a job directory", async () : Promise<void> => {
     const manager: JobManager = new JobManager({ dir: "/", ttlMs: 60_000 });
-    managers.push(manager);
+    runtimeCleanups().push(() : void => manager.dispose());
     await expect(manager.start("stat", async () : Promise<{ content: string; metadata: Record<string, never>; }> => ({ content: "ok", metadata: {} })))
       .rejects.toThrow(/filesystem root/);
     expect(manager.list()).toEqual([]);
@@ -1231,9 +1215,9 @@ describe("job status privacy", () : void => {
 
   it("keeps error detail in memory but not in the status file", async () : Promise<void> => {
     const dir: string = await makeRoot("fs-jobs-error-");
-    roots.push(dir);
+    runtimeRoots().push(dir);
     const manager: JobManager = new JobManager({ dir, ttlMs: 60_000 });
-    managers.push(manager);
+    runtimeCleanups().push(() : void => manager.dispose());
     const sensitive: string = "https://secret.example/token?value=1";
 
     const job: JobStatus = await manager.start("curl", async () : Promise<never> => {
@@ -1251,13 +1235,13 @@ describe("job status privacy", () : void => {
 
   it("bounds one rendered result and records truncation metadata", async () : Promise<void> => {
     const dir: string = await makeRoot("fs-jobs-cap-");
-    roots.push(dir);
+    runtimeRoots().push(dir);
     const manager: JobManager = new JobManager({
       dir,
       ttlMs: 60_000,
       maxResultBytes: 64,
     });
-    managers.push(manager);
+    runtimeCleanups().push(() : void => manager.dispose());
 
     const ascii: JobStatus = await manager.start("cat", async () : Promise<{ content: string; metadata: { ok: boolean; }; }> => ({
       content: "x".repeat(200),
@@ -1291,13 +1275,13 @@ describe("job status privacy", () : void => {
     });
 
     const tinyDir: string = await makeRoot("fs-jobs-cap-tiny-");
-    roots.push(tinyDir);
+    runtimeRoots().push(tinyDir);
     const tiny: JobManager = new JobManager({
       dir: tinyDir,
       ttlMs: 60_000,
       maxResultBytes: 12,
     });
-    managers.push(tiny);
+    runtimeCleanups().push(() : void => tiny.dispose());
     const tinyJob: JobStatus = await tiny.start("cat", async () : Promise<{ content: string; metadata: Record<string, never>; }> => ({
       content: "x".repeat(20),
       metadata: {},

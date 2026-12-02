@@ -1,21 +1,15 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
 import { PermissionGate } from "../../src/core/permissions.js";
 import { Sandbox } from "../../src/core/sandbox.js";
 import { makeOutside, makeRoot } from "../helpers.js";
-
-const roots: string[] = [];
-
-afterEach(async () : Promise<void> => {
-  const sourceRoot: Iterable<string> = roots.splice(0);
-  for (const root of sourceRoot) await fs.rm(root, { recursive: true, force: true });
-});
+import { runtimeRoots } from "../setup-runtime.js";
 
 describe("PermissionGate", () : void => {
   it("asserts internal paths relative to the project", async () : Promise<void> => {
     const root: string = await makeRoot();
-    roots.push(root);
+    runtimeRoots().push(root);
     const sb: Sandbox = await Sandbox.create(root);
     const requests: unknown[] = [];
     const gate: PermissionGate = new PermissionGate(
@@ -43,9 +37,9 @@ describe("PermissionGate", () : void => {
 
   it("asserts external boundaries and repository save roots", async () : Promise<void> => {
     const root: string = await makeRoot();
-    roots.push(root);
+    runtimeRoots().push(root);
     const outside: { dir: string; file: string; } = await makeOutside();
-    roots.push(outside.dir);
+    runtimeRoots().push(outside.dir);
     await fs.mkdir(path.join(outside.dir, ".git"));
     const sb: Sandbox = await Sandbox.create(root);
     const requests: Record<string, unknown>[] = [];
@@ -79,9 +73,9 @@ describe("PermissionGate", () : void => {
 
   it("deduplicates resources and boundaries", async () : Promise<void> => {
     const root: string = await makeRoot();
-    roots.push(root);
+    runtimeRoots().push(root);
     const outside: { dir: string; file: string; } = await makeOutside();
-    roots.push(outside.dir);
+    runtimeRoots().push(outside.dir);
     const sb: Sandbox = await Sandbox.create(root);
     const requests: unknown[] = [];
     const gate: PermissionGate = new PermissionGate(
@@ -110,7 +104,7 @@ describe("PermissionGate", () : void => {
 
   it("asserts a wildcard action for an empty target list", async () : Promise<void> => {
     const root: string = await makeRoot();
-    roots.push(root);
+    runtimeRoots().push(root);
     const sb: Sandbox = await Sandbox.create(root);
     const requests: unknown[] = [];
     const gate: PermissionGate = new PermissionGate(
@@ -136,7 +130,7 @@ describe("PermissionGate", () : void => {
 
   it("asserts trusted tool paths without an external gate", async () : Promise<void> => {
     const root: string = await makeRoot();
-    roots.push(root);
+    runtimeRoots().push(root);
     const sb: Sandbox = await Sandbox.create(root);
     const requests: unknown[] = [];
     const gate: PermissionGate = new PermissionGate(
@@ -165,7 +159,7 @@ describe("PermissionGate", () : void => {
 
   it("saves an exact trusted host instead of a wildcard", async () : Promise<void> => {
     const root: string = await makeRoot();
-    roots.push(root);
+    runtimeRoots().push(root);
     const sb: Sandbox = await Sandbox.create(root);
     const requests: unknown[] = [];
     const gate: PermissionGate = new PermissionGate(
@@ -191,7 +185,7 @@ describe("PermissionGate", () : void => {
 
   it("keeps a caller-supplied wildcard resource as a wildcard save", async () : Promise<void> => {
     const root: string = await makeRoot();
-    roots.push(root);
+    runtimeRoots().push(root);
     const sb: Sandbox = await Sandbox.create(root);
     const requests: unknown[] = [];
     const gate: PermissionGate = new PermissionGate(
@@ -213,7 +207,7 @@ describe("PermissionGate", () : void => {
 
   it("saves an exact path resource from assert", async () : Promise<void> => {
     const root: string = await makeRoot();
-    roots.push(root);
+    runtimeRoots().push(root);
     const sb: Sandbox = await Sandbox.create(root);
     const requests: unknown[] = [];
     const gate: PermissionGate = new PermissionGate(

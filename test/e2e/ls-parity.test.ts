@@ -1,16 +1,10 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
 import { Sandbox } from "../../src/core/sandbox.js";
 import { lsTool } from "../../src/tools/ls.js";
 import { makeRoot, runSpec } from "../helpers.js";
-
-const roots: string[] = [];
-
-afterEach(async () : Promise<void> => {
-  const sourceRoot: Iterable<string> = roots.splice(0);
-  for (const root of sourceRoot) await fs.rm(root, { recursive: true, force: true });
-});
+import { runtimeRoots } from "../setup-runtime.js";
 
 /**
  * Creates a sandbox with the ls parity fixture files.
@@ -19,7 +13,7 @@ afterEach(async () : Promise<void> => {
  */
 async function setup(): Promise<{ root: string; sb: Sandbox; }> {
   const root: string = await makeRoot("fs-ls-parity-");
-  roots.push(root);
+  runtimeRoots().push(root);
   await fs.mkdir(path.join(root, "dir"));
   await fs.writeFile(path.join(root, "a.log"), "a");
   await fs.writeFile(path.join(root, "b.txt"), "b");

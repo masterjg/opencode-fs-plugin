@@ -1,4 +1,4 @@
-import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import * as crypto from "node:crypto";
 import * as fs from "node:fs/promises";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
@@ -8,13 +8,11 @@ import { Sandbox } from "../../src/core/sandbox.js";
 import { curlTool } from "../../src/tools/curl.js";
 import { pipeTool } from "../../src/tools/pipe.js";
 import { makeRoot, runSpec } from "../helpers.js";
+import { runtimeRoots } from "../setup-runtime.js";
 
 let server: Server;
 let base: string;
 const bodies: Map<string, string> = new Map<string, string>();
-
-const roots: string[] = [];
-const cleanups: (() => void)[] = [];
 
 beforeAll(async () : Promise<void> => {
   server = createServer((request: IncomingMessage, response: ServerResponse<IncomingMessage> & { req: IncomingMessage; }) : void => {
@@ -35,14 +33,6 @@ afterAll(async () : Promise<void> => {
   await new Promise<void>((resolve: (value: void | PromiseLike<void>) => void, reject: (reason?: unknown) => void) : Server<typeof IncomingMessage, typeof ServerResponse> =>
     server.close((error: Error | undefined) : void => (error ? reject(error) : resolve())),
   );
-});
-
-afterEach(async () : Promise<void> => {
-  const sourceCleanup: Iterable<() => void> = cleanups.splice(0);
-  for (const cleanup of sourceCleanup) cleanup();
-  const sourceRoot: Iterable<string> = roots.splice(0);
-  for (const root of sourceRoot) await fs.rm(root, { recursive: true, force: true });
-  bodies.clear();
 });
 
 type RouteHandler = (request: IncomingMessage, response: ServerResponse) => void;
@@ -158,7 +148,7 @@ function route(request: IncomingMessage, response: ServerResponse): void {
  */
 async function setup(): Promise<{ root: string; sb: Sandbox; }> {
   const root: string = await makeRoot("fs-curl-");
-  roots.push(root);
+  runtimeRoots().push(root);
   return { root, sb: await Sandbox.create(root) };
 }
 

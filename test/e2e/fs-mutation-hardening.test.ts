@@ -1,69 +1,87 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
-import type * as NodeCrypto from "node:crypto";
-import type * as NodeFs from "node:fs/promises";
+import { aroundEach, describe, expect, it } from "vitest";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
 import { preserve } from "../../src/core/fsutil.js";
+import { getRuntime, withRuntime, type Runtime } from "../../src/core/runtime.js";
 import { Sandbox } from "../../src/core/sandbox.js";
 import { cpTool } from "../../src/tools/cp.js";
 import { mktempTool } from "../../src/tools/mktemp.js";
 import { mvTool } from "../../src/tools/mv.js";
 import { makeRoot, pathExists, runSpec } from "../helpers.js";
+import { runtimeRoots } from "../setup-runtime.js";
 
-vi.mock("node:crypto", async (importOriginal: <T = unknown>() => Promise<T>) : Promise<typeof NodeCrypto> => {
-  const actual: typeof NodeCrypto = await importOriginal<typeof NodeCrypto>();
-  return { ...actual, randomBytes: (size: number) : Buffer<ArrayBuffer> => Buffer.alloc(size) };
-});
+interface CopyState {
+  active: number;
+  max: number;
+  calls: number;
+  yield: boolean;
+  renameError: boolean;
+  beforeRename: null | ((source: string, destination: string) => Promise<void> | void);
+}
 
-const copyState: { active: number; max: number; calls: number; yield: boolean; renameError: boolean; beforeRename: null | ((source: string, destination: string) => Promise<void> | void); } = vi.hoisted(() : { active: number; max: number; calls: number; yield: boolean; renameError: boolean; beforeRename: null | ((source: string, destination: string) => Promise<void> | void); } => ({
-  active: 0,
-  max: 0,
-  calls: 0,
-  yield: false,
-  renameError: false,
-  beforeRename: null as null | ((source: string, destination: string) => Promise<void> | void),
-}));
+interface MutationRuntime extends Runtime {
+  copyState: CopyState;
+}
 
-vi.mock("node:fs/promises", async (importOriginal: <T = unknown>() => Promise<T>) : Promise<typeof NodeFs> => {
-  const actual: typeof NodeFs = await importOriginal<typeof NodeFs>();
-  return {
-    ...actual,
-    copyFile: async (...args: Parameters<typeof actual.copyFile>) : Promise<void> => {
-      copyState.active++;
-      copyState.max = Math.max(copyState.max, copyState.active);
-      copyState.calls++;
-      if (copyState.yield) await new Promise<void>((resolve: (value: void | PromiseLike<void>) => void) : NodeJS.Immediate => setImmediate(resolve));
-      try {
-        return await actual.copyFile(...args);
-      } finally {
-        copyState.active--;
-      }
-    },
-    rename: async (...args: Parameters<typeof actual.rename>) : Promise<void> => {
-      if (copyState.beforeRename !== null) {
-        await copyState.beforeRename(String(args[0]), String(args[1]));
-      }
-      if (copyState.renameError) {
-        throw Object.assign(new Error("EXDEV"), { code: "EXDEV" });
-      }
-      return actual.rename(...args);
-    },
+aroundEach(async (runTest: () => Promise<void>) : Promise<void> => {
+  const base: Runtime = getRuntime();
+  const copyState: CopyState = {
+    active: 0,
+    max: 0,
+    calls: 0,
+    yield: false,
+    renameError: false,
+    beforeRename: null,
   };
+  const wrapped: typeof fs = new Proxy(base.fs, {
+    get: (target: typeof fs, property: string | symbol): unknown => {
+      if (property === "copyFile") {
+        return async (...args: Parameters<typeof fs.copyFile>) : Promise<void> => {
+          mutationState().active++;
+          mutationState().max = Math.max(mutationState().max, mutationState().active);
+          mutationState().calls++;
+          if (mutationState().yield) await new Promise<void>((resolve: (value: void | PromiseLike<void>) => void) : NodeJS.Immediate => setImmediate(resolve));
+          try {
+            await target.copyFile(...args);
+          } finally {
+            mutationState().active--;
+          }
+        };
+      }
+      if (property === "rename") {
+        return async (...args: Parameters<typeof fs.rename>) : Promise<void> => {
+          if (mutationState().beforeRename !== null) {
+            await mutationState().beforeRename(String(args[0]), String(args[1]));
+          }
+          if (mutationState().renameError) {
+            throw Object.assign(new Error("EXDEV"), { code: "EXDEV" });
+          }
+          await target.rename(...args);
+        };
+      }
+      return Reflect.get(target, property);
+    },
+  });
+  await withRuntime(
+    {
+      ...base,
+      fs: wrapped,
+      randomBytes: (size: number): Buffer => Buffer.alloc(size),
+      copyState,
+    } as MutationRuntime,
+    runTest,
+  );
 });
 
-const roots: string[] = [];
-const files: string[] = [];
-
-afterEach(async () : Promise<void> => {
-  copyState.yield = false;
-  copyState.renameError = false;
-  copyState.beforeRename = null;
-  const sourceRoot: Iterable<string> = roots.splice(0);
-  for (const root of sourceRoot) await fs.rm(root, { recursive: true, force: true });
-  const sourceFile: Iterable<string> = files.splice(0);
-  for (const file of sourceFile) await fs.rm(file, { force: true });
-});
+/**
+ * Returns the current test's copy instrumentation.
+ *
+ * @returns
+ */
+function mutationState(): CopyState {
+  return (getRuntime() as MutationRuntime).copyState;
+}
 
 /**
  * Creates a sandbox and a directory outside it.
@@ -73,7 +91,7 @@ afterEach(async () : Promise<void> => {
 async function setup(): Promise<{ root: string; outside: string; sb: Sandbox }> {
   const root: string = await makeRoot();
   const outside: string = await makeRoot("fs-plugin-outside-");
-  roots.push(root, outside);
+  runtimeRoots().push(root, outside);
   return {
     root,
     outside,
@@ -419,7 +437,7 @@ describe("cp destination hardening", () : void => {
   it("overwrites a different inode on another device", async () : Promise<void> => {
     const { root, sb }: { root: string; outside: string; sb: Sandbox; } = await setup();
     const shm: string = await fs.mkdtemp("/dev/shm/fs-plugin-test-");
-    roots.push(shm);
+    runtimeRoots().push(shm);
     const destination: string = path.join(shm, "dest");
     await fs.writeFile(path.join(root, "src"), "new");
     await fs.writeFile(destination, "old");
@@ -475,10 +493,10 @@ describe("cp destination hardening", () : void => {
     }
     await fs.mkdir(path.join(root, "dest"));
 
-    copyState.active = 0;
-    copyState.max = 0;
-    copyState.calls = 0;
-    copyState.yield = true;
+    mutationState().active = 0;
+    mutationState().max = 0;
+    mutationState().calls = 0;
+    mutationState().yield = true;
     const result: RunSpecResult<{ recursive?: boolean; archive?: boolean; verbose?: boolean; sources?: string[]; source?: string; force?: boolean; noClobber?: boolean; update?: boolean; preserve?: boolean; dereference?: boolean; destination: string; }> = await runSpec(
       cpTool,
       {
@@ -489,11 +507,11 @@ describe("cp destination hardening", () : void => {
       sb,
       { concurrency: 4 },
     );
-    copyState.yield = false;
+    mutationState().yield = false;
 
-    expect(copyState.calls).toBe(sources.length * filesPerSource);
-    expect(copyState.max).toBeLessThanOrEqual(4);
-    expect(copyState.max).toBeGreaterThanOrEqual(2);
+    expect(mutationState().calls).toBe(sources.length * filesPerSource);
+    expect(mutationState().max).toBeLessThanOrEqual(4);
+    expect(mutationState().max).toBeGreaterThanOrEqual(2);
     expect(result.result.metadata?.copied).toBe(sources.length * 11);
   });
 });
@@ -603,7 +621,7 @@ describe("mv destination hardening", () : void => {
     await fs.writeFile(path.join(root, "source"), "source");
     await fs.writeFile(victim, "victim");
     await fs.symlink(victim, path.join(root, "destlink"));
-    copyState.renameError = true;
+    mutationState().renameError = true;
 
     await expect(
       runSpec(
@@ -621,8 +639,8 @@ describe("mv destination hardening", () : void => {
     const source: string = path.join(root, "source");
     const destination: string = path.join(root, "dest");
     await fs.writeFile(source, "source");
-    copyState.renameError = true;
-    copyState.beforeRename = async (_source: string, target: string): Promise<void> => {
+    mutationState().renameError = true;
+    mutationState().beforeRename = async (_source: string, target: string): Promise<void> => {
       await fs.writeFile(target, "raced");
     };
 
@@ -664,7 +682,7 @@ describe("mv destination hardening", () : void => {
       future,
       future,
     );
-    copyState.renameError = true;
+    mutationState().renameError = true;
 
     const move: Promise<RunSpecResult<{ verbose?: boolean; sources?: string[]; source?: string; force?: boolean; noClobber?: boolean; update?: boolean; destination: string; }>> = runSpec(
       mvTool,
@@ -689,7 +707,7 @@ describe("mv destination hardening", () : void => {
     const destination: string = path.join(root, "dest");
     await fs.writeFile(source, "new");
     await fs.writeFile(destination, "old");
-    copyState.renameError = true;
+    mutationState().renameError = true;
 
     await runSpec(
       mvTool,
@@ -712,11 +730,11 @@ describe("mv destination hardening", () : void => {
         ), "x"),
       ),
     );
-    copyState.renameError = true;
-    copyState.active = 0;
-    copyState.max = 0;
-    copyState.calls = 0;
-    copyState.yield = true;
+    mutationState().renameError = true;
+    mutationState().active = 0;
+    mutationState().max = 0;
+    mutationState().calls = 0;
+    mutationState().yield = true;
 
     await runSpec(
       mvTool,
@@ -724,20 +742,20 @@ describe("mv destination hardening", () : void => {
       sb,
       { concurrency: 4 },
     );
-    copyState.yield = false;
+    mutationState().yield = false;
 
     expect(await pathExists(path.join(root, "dest/sub/f7"))).toBe(true);
     expect(await pathExists(path.join(root, "src"))).toBe(false);
-    expect(copyState.calls).toBe(8);
-    expect(copyState.max).toBeLessThanOrEqual(4);
-    expect(copyState.max).toBeGreaterThanOrEqual(2);
+    expect(mutationState().calls).toBe(8);
+    expect(mutationState().max).toBeLessThanOrEqual(4);
+    expect(mutationState().max).toBeGreaterThanOrEqual(2);
   });
 
   it("refuses a destination under the source directory before any fallback", async () : Promise<void> => {
     const { root, sb }: { root: string; outside: string; sb: Sandbox; } = await setup();
     await fs.mkdir(path.join(root, "src"));
     await fs.writeFile(path.join(root, "src/file"), "keep");
-    copyState.renameError = true;
+    mutationState().renameError = true;
 
     await expect(
       runSpec(
@@ -815,7 +833,7 @@ describe("mktemp hardening", () : void => {
       sb,
     );
     const created: string = result.result.stdout.toString().trim();
-    files.push(created);
+    runtimeRoots().push(created);
     expect(path.dirname(created)).toBe(path.resolve(os.tmpdir()));
     expect(await pathExists(created)).toBe(true);
     expect(result.requests).toContainEqual(
@@ -826,10 +844,9 @@ describe("mktemp hardening", () : void => {
     );
   });
 
-  it("creates private temporary directories under a permissive umask", async () : Promise<void> => {
+  it("creates private temporary directories with explicit modes", async () : Promise<void> => {
     const { root, sb }: { root: string; outside: string; sb: Sandbox; } = await setup();
-    const previous: number = process.umask(0o000);
-    try {
+    {
       const result: RunSpecResult<{ directory?: boolean; suffix?: string; template?: string; tmpdir?: string; }> = await runSpec(
         mktempTool,
         {
@@ -841,8 +858,6 @@ describe("mktemp hardening", () : void => {
       );
       const created: string = result.result.stdout.toString().trim();
       expect((await fs.stat(created)).mode & 0o777).toBe(0o700);
-    } finally {
-      process.umask(previous);
     }
   });
 

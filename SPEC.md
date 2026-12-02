@@ -422,7 +422,10 @@ These are not implemented:
 ## Coverage policy
 
 `npm run code:test` enforces 100% on `src/**` and writes its reports under
-`tmp/coverage/`. `/* v8 ignore next */` is used only
+`tmp/coverage/`. Tests run concurrently inside each file and the suite is
+shuffled, so per-test state comes from the runtime in `test/setup-runtime.ts`
+rather than `process.env`, module-level cleanup arrays or global stubs.
+`/* v8 ignore next */` is used only
 for OS-error branches that cannot be produced deterministically in the test
 environment; those paths remain in the source and are still exercised by the
 type checker and integration tests where possible.

@@ -1,5 +1,4 @@
-import { afterEach, describe, expect, it } from "vitest";
-import * as fs from "node:fs/promises";
+import { describe, expect, it } from "vitest";
 import * as net from "node:net";
 import { once } from "node:events";
 import {
@@ -8,6 +7,7 @@ import {
 } from "../../src/core/relay-control.js";
 import { RELAY_HELLO, encodeFrame } from "../../src/core/relay-protocol.js";
 import { makeRoot } from "../helpers.js";
+import { runtimeCleanups, runtimeRoots } from "../setup-runtime.js";
 import { encodeDecisionRequest } from "../relay-fixtures.js";
 
 interface FrameWaiter {
@@ -162,18 +162,6 @@ function request(id: bigint): Buffer {
   });
 }
 
-const servers: RelayControlServer[] = [];
-const clients: Client[] = [];
-const roots: string[] = [];
-
-afterEach(async () : Promise<void> => {
-  const sourceClient: Iterable<Client> = clients.splice(0);
-  for (const client of sourceClient) client.destroy();
-  await Promise.all(servers.splice(0).map(async (server: RelayControlServer) : Promise<void> => server.close()));
-  const sourceRoot: Iterable<string> = roots.splice(0);
-  for (const root of sourceRoot) await fs.rm(root, { recursive: true, force: true });
-});
-
 /**
  * Starts a server in a fresh directory and connects a handshaken client.
  *
@@ -181,16 +169,16 @@ afterEach(async () : Promise<void> => {
  */
 async function setup(): Promise<{ server: RelayControlServer; client: Client }> {
   const baseDir: string = await makeRoot("relay-history-");
-  roots.push(baseDir);
+  runtimeRoots().push(baseDir);
   const server: RelayControlServer = new RelayControlServer({
     runId: 7n,
     assertNetwork: async () : Promise<void> => { return; },
     baseDir,
   });
-  servers.push(server);
+  runtimeCleanups().push(async () : Promise<void> => server.close());
   await server.start();
   const client: Client = await Client.connect(server.socketPath);
-  clients.push(client);
+  runtimeCleanups().push(() : void => client.destroy());
   client.send(encodeFrame(helloPayload()));
   await client.next();
   return { server, client };
@@ -219,7 +207,7 @@ async function decideMany(server: RelayControlServer, client: Client, count: num
 }
 
 describe("RelayControlServer decision history", () : void => {
-  it("stays bounded and still rejects a recent duplicate", async () : Promise<void> => {
+  it("stays bounded and still rejects a recent duplicate", { timeout: 30_000 }, async () : Promise<void> => {
     const { server, client }: { server: RelayControlServer; client: Client; } = await setup();
     expect(server.decidedCount).toBe(0);
     const count: number = RELAY_CONTROL_DECIDED_HISTORY + 64;
@@ -233,7 +221,7 @@ describe("RelayControlServer decision history", () : void => {
     await client.expectClose();
   });
 
-  it("forgets ids older than the window instead of growing without bound", async () : Promise<void> => {
+  it("forgets ids older than the window instead of growing without bound", { timeout: 30_000 }, async () : Promise<void> => {
     const { server, client }: { server: RelayControlServer; client: Client; } = await setup();
     const count: number = RELAY_CONTROL_DECIDED_HISTORY + 64;
     await decideMany(

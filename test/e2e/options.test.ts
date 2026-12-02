@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
 import { Sandbox } from "../../src/core/sandbox.js";
@@ -31,16 +31,7 @@ import { truncateTool } from "../../src/tools/truncate.js";
 import { uniqTool } from "../../src/tools/uniq.js";
 import { wcTool } from "../../src/tools/wc.js";
 import { bufferStream, makeRoot, pathExists, runSpec } from "../helpers.js";
-
-const roots: string[] = [];
-const originalDataHome: string | undefined = process.env.XDG_DATA_HOME;
-
-afterEach(async () : Promise<void> => {
-  const sourceRoot: Iterable<string> = roots.splice(0);
-  for (const root of sourceRoot) await fs.rm(root, { recursive: true, force: true });
-  if (originalDataHome === undefined) delete process.env.XDG_DATA_HOME;
-  else process.env.XDG_DATA_HOME = originalDataHome;
-});
+import { runtimeEnv, runtimeRoots } from "../setup-runtime.js";
 
 /**
  * Creates an empty sandbox.
@@ -49,7 +40,7 @@ afterEach(async () : Promise<void> => {
  */
 async function setup(): Promise<{ root: string; sb: Sandbox }> {
   const root: string = await makeRoot();
-  roots.push(root);
+  runtimeRoots().push(root);
   return { root, sb: await Sandbox.create(root) };
 }
 
@@ -1316,7 +1307,7 @@ describe("filesystem option coverage", () : void => {
     ),
     ).rejects.toMatchObject({ code: "invalid" });
 
-    process.env.XDG_DATA_HOME = path.join(root, "data");
+    runtimeEnv().XDG_DATA_HOME = path.join(root, "data");
     await fs.mkdir(path.join(root, "one"));
     await fs.mkdir(path.join(root, "two"));
     await fs.writeFile(path.join(root, "one/same"), "1");

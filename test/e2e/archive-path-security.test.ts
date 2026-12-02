@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import * as tar from "tar-stream";
 import { ZipFile as ZipWriter } from "yazl";
 import type { FileHandle } from "node:fs/promises";
@@ -31,13 +31,7 @@ import { tarTool } from "../../src/tools/tar.js";
 import { teeTool } from "../../src/tools/tee.js";
 import { unzipTool, zipTool } from "../../src/tools/zip.js";
 import { makeRoot, pathExists } from "../helpers.js";
-
-const roots: string[] = [];
-
-afterEach(async () : Promise<void> => {
-  const sourceRoot: Iterable<string> = roots.splice(0);
-  for (const root of sourceRoot) await fs.rm(root, { recursive: true, force: true });
-});
+import { runtimeRoots } from "../setup-runtime.js";
 
 interface GatedRun {
   requests: PermissionAssertInput[];
@@ -150,7 +144,7 @@ function resources(run: GatedRun, action: string): string[] {
 async function setup(): Promise<{ root: string; outside: string; outsideFile: string; sb: Sandbox; }> {
   const root: string = await makeRoot("fs-sec-archive-");
   const outside: string = await makeRoot("fs-sec-archive-out-");
-  roots.push(root, outside);
+  runtimeRoots().push(root, outside);
   const outsideFile: string = path.join(outside, "target.txt");
   await fs.writeFile(outsideFile, "outside-original");
   return {

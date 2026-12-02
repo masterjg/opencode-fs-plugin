@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
 import { Sandbox } from "../../src/core/sandbox.js";
@@ -9,16 +9,8 @@ import { tarTool } from "../../src/tools/tar.js";
 import { trashTool } from "../../src/tools/trash.js";
 import { unzipTool, zipTool } from "../../src/tools/zip.js";
 import { bufferStream, makeRoot, pathExists, runSpec } from "../helpers.js";
-
-const roots: string[] = [];
-const originalDataHome: string | undefined = process.env.XDG_DATA_HOME;
-
-afterEach(async () : Promise<void> => {
-  const sourceRoot: Iterable<string> = roots.splice(0);
-  for (const root of sourceRoot) await fs.rm(root, { recursive: true, force: true });
-  if (originalDataHome === undefined) delete process.env.XDG_DATA_HOME;
-  else process.env.XDG_DATA_HOME = originalDataHome;
-});
+import { getRuntime, withRuntime } from "../../src/core/runtime.js";
+import { runtimeEnv, runtimeRoots } from "../setup-runtime.js";
 
 /**
  * Creates an empty sandbox.
@@ -27,7 +19,7 @@ afterEach(async () : Promise<void> => {
  */
 async function setup(): Promise<{ root: string; sb: Sandbox }> {
   const root: string = await makeRoot();
-  roots.push(root);
+  runtimeRoots().push(root);
   return { root, sb: await Sandbox.create(root) };
 }
 
@@ -420,7 +412,7 @@ describe("mktemp and trash", () : void => {
 
   it("moves paths to the XDG trash", async () : Promise<void> => {
     const { root, sb }: { root: string; sb: Sandbox; } = await setup();
-    process.env.XDG_DATA_HOME = path.join(root, "data");
+    runtimeEnv().XDG_DATA_HOME = path.join(root, "data");
     await fs.writeFile(path.join(root, "a"), "a");
     await fs.writeFile(path.join(root, "b"), "b");
     const result: RunSpecResult<{ force?: boolean; paths: string[]; }> = await runSpec(
@@ -438,9 +430,9 @@ describe("mktemp and trash", () : void => {
 
   it("falls back to the home data directory", async () : Promise<void> => {
     const { root, sb }: { root: string; sb: Sandbox } = await setup();
-    const previousHome: string | undefined = process.env.HOME;
-    delete process.env.XDG_DATA_HOME;
-    process.env.HOME = root;
+    const previousHome: string | undefined = runtimeEnv().HOME;
+    delete runtimeEnv().XDG_DATA_HOME;
+    runtimeEnv().HOME = root;
     try {
       await fs.writeFile(path.join(root, "home.txt"), "x");
       const result: RunSpecResult<unknown> = await runSpec(
@@ -452,9 +444,26 @@ describe("mktemp and trash", () : void => {
       expect(await pathExists(path.join(root, ".local/share/Trash/files/home.txt"))).toBe(true);
       expect(await fs.readdir(path.join(root, ".local/share/Trash/info"))).toHaveLength(1);
     } finally {
-      if (previousHome === undefined) delete process.env.HOME;
-      else process.env.HOME = previousHome;
+      if (previousHome === undefined) delete runtimeEnv().HOME;
+      else runtimeEnv().HOME = previousHome;
     }
+  });
+
+  it("falls back to the runtime home directory when HOME is unset", async () : Promise<void> => {
+    const { root, sb }: { root: string; sb: Sandbox } = await setup();
+    delete runtimeEnv().XDG_DATA_HOME;
+    delete runtimeEnv().HOME;
+    await fs.writeFile(path.join(root, "home.txt"), "x");
+    const result: RunSpecResult<unknown> = await withRuntime(
+      { ...getRuntime(), homedir: (): string => root },
+      async () : Promise<RunSpecResult<unknown>> => runSpec(
+        trashTool,
+        { paths: ["home.txt"] },
+        sb,
+      ),
+    );
+    expect(result.result.metadata).toMatchObject({ trashed: ["home.txt"] });
+    expect(await pathExists(path.join(root, ".local/share/Trash/files/home.txt"))).toBe(true);
   });
 });
 

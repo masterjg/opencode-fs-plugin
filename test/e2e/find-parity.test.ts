@@ -1,17 +1,11 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
 import { Sandbox } from "../../src/core/sandbox.js";
 import { findTool } from "../../src/tools/find.js";
 import { makeRoot, runSpec } from "../helpers.js";
-
-const roots: string[] = [];
-
-afterEach(async () : Promise<void> => {
-  const sourceRoot: Iterable<string> = roots.splice(0);
-  for (const root of sourceRoot) await fs.rm(root, { recursive: true, force: true });
-});
+import { runtimeRoots } from "../setup-runtime.js";
 
 /**
  * Creates a sandbox with the find parity fixture tree.
@@ -20,7 +14,7 @@ afterEach(async () : Promise<void> => {
  */
 async function setup(): Promise<{ root: string; sb: Sandbox; }> {
   const root: string = await makeRoot("fs-find-parity-");
-  roots.push(root);
+  runtimeRoots().push(root);
   await fs.mkdir(path.join(root, "sub"));
   await fs.writeFile(path.join(root, "a.txt"), "alpha");
   await fs.writeFile(path.join(root, "b.log"), "beta");

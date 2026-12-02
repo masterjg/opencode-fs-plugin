@@ -221,6 +221,9 @@ aroundEach(async (runTest: () => Promise<void>) : Promise<void> => {
     clearTimeout: (handle: NodeJS.Timeout | undefined): void => {
       globalThis.clearTimeout(handle);
     },
+    randomBytes: (size: number): Buffer => Buffer.alloc(size),
+    tmpdir: (): string => os.tmpdir(),
+    homedir: (): string => os.homedir(),
     faults: [],
     fetchResponses: [],
     roots: [],

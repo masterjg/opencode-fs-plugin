@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
 import { FsError } from "../../src/core/errors.js";
@@ -10,18 +10,12 @@ import {
   writeAll,
 } from "../../src/core/stream.js";
 import { bufferStream, makeRoot } from "../helpers.js";
-
-const roots: string[] = [];
-
-afterEach(async () : Promise<void> => {
-  const sourceRoot: Iterable<string> = roots.splice(0);
-  for (const root of sourceRoot) await fs.rm(root, { recursive: true, force: true });
-});
+import { runtimeRoots } from "../setup-runtime.js";
 
 describe("stream helpers", () : void => {
   it("reads files and stdin", async () : Promise<void> => {
     const root: string = await makeRoot();
-    roots.push(root);
+    runtimeRoots().push(root);
     const file: string = path.join(root, "a");
     await fs.writeFile(file, "hello");
     expect((await collect(readFiles([file]))).toString()).toBe("hello");
@@ -32,7 +26,7 @@ describe("stream helpers", () : void => {
 
   it("reports file read errors", async () : Promise<void> => {
     const root: string = await makeRoot();
-    roots.push(root);
+    runtimeRoots().push(root);
     await expect(collect(readFiles([path.join(root, "missing")]))).rejects.toBeInstanceOf(FsError);
   });
 
@@ -53,7 +47,7 @@ describe("stream helpers", () : void => {
 
   it("writes buffers and appends", async () : Promise<void> => {
     const root: string = await makeRoot();
-    roots.push(root);
+    runtimeRoots().push(root);
     const file: string = path.join(root, "a");
     await writeAll(file, Buffer.from("one", "utf8"));
     await writeAll(
@@ -68,7 +62,7 @@ describe("stream helpers", () : void => {
 
   it("reports write errors", async () : Promise<void> => {
     const root: string = await makeRoot();
-    roots.push(root);
+    runtimeRoots().push(root);
     await expect(writeAll(root, Buffer.from("x", "utf8"))).rejects.toBeInstanceOf(FsError);
   });
 });

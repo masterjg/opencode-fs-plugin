@@ -1,5 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
-import type * as NodeFs from "node:fs/promises";
+import { aroundEach, describe, expect, it } from "vitest";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
@@ -11,38 +10,54 @@ import { chmodTool } from "../../src/tools/chmod.js";
 import { chownTool } from "../../src/tools/chown.js";
 import { touchTool } from "../../src/tools/touch.js";
 import { truncateTool } from "../../src/tools/truncate.js";
+import { getRuntime, withRuntime, type Runtime } from "../../src/core/runtime.js";
 import { makeRoot, pathExists } from "../helpers.js";
+import { runtimeRoots } from "../setup-runtime.js";
 
 interface ChownCall { op: "chown" | "lchown"; path: string; uid: number; gid: number }
 
-const chownState: { calls: ChownCall[]; } = vi.hoisted(() : { calls: ChownCall[]; } => ({ calls: [] as ChownCall[] }));
+interface ChownRuntime extends Runtime {
+  chownCalls: ChownCall[];
+}
 
-// A denied owner change must never reach the syscall. Recording every real
-// chown/lchown keeps the denial assertions meaningful on non-root runs, where
-// the target uid/gid snapshot already equals the process uid/gid.
-vi.mock("node:fs/promises", async (importOriginal: <T = unknown>() => Promise<T>) : Promise<typeof NodeFs> => {
-  const actual: typeof NodeFs = await importOriginal<typeof NodeFs>();
-  return {
-    ...actual,
-    chown: async (...args: Parameters<typeof actual.chown>) : Promise<void> => {
-      chownState.calls.push({
-        op: "chown",
-        path: String(args[0]),
-        uid: Number(args[1]),
-        gid: Number(args[2]),
-      });
-      return actual.chown(...args);
-    },
-    lchown: async (...args: Parameters<typeof actual.lchown>) : Promise<void> => {
-      chownState.calls.push({
-        op: "lchown",
-        path: String(args[0]),
-        uid: Number(args[1]),
-        gid: Number(args[2]),
-      });
-      return actual.lchown(...args);
-    },
+/**
+ * Wraps the current runtime's fs so chown calls are recorded per test.
+ */
+aroundEach(async (runTest: () => Promise<void>) : Promise<void> => {
+  const base: Runtime = getRuntime();
+  const chownCalls: ChownCall[] = [];
+  /**
+   * Records one chown call and delegates to the base module.
+   *
+   * @param op -
+   * @param args -
+   * @returns
+   */
+  const record = async (op: "chown" | "lchown", args: readonly unknown[]) : Promise<void> => {
+    chownCalls.push({
+      op,
+      path: String(args[0]),
+      uid: Number(args[1]),
+      gid: Number(args[2]),
+    });
+    await (base.fs[op] as (...values: readonly unknown[]) => Promise<void>)(...args);
   };
+  const wrapped: typeof fs = new Proxy(base.fs, {
+    get: (target: typeof fs, property: string | symbol): unknown => {
+      if (property === "chown" || property === "lchown") {
+        return (...args: readonly unknown[]) : Promise<void> => record(property, args);
+      }
+      return Reflect.get(target, property);
+    },
+  });
+  await withRuntime(
+    {
+      ...base,
+      fs: wrapped,
+      chownCalls,
+    } as ChownRuntime,
+    runTest,
+  );
 });
 
 /**
@@ -51,7 +66,7 @@ vi.mock("node:fs/promises", async (importOriginal: <T = unknown>() => Promise<T>
  * @returns
  */
 function chownMark(): number {
-  return chownState.calls.length;
+  return (getRuntime() as ChownRuntime).chownCalls.length;
 }
 
 /**
@@ -61,16 +76,8 @@ function chownMark(): number {
  * @returns
  */
 function chownCallsSince(mark: number): ChownCall[] {
-  return chownState.calls.slice(mark);
+  return (getRuntime() as ChownRuntime).chownCalls.slice(mark);
 }
-
-const roots: string[] = [];
-
-afterEach(async () : Promise<void> => {
-  chownState.calls.length = 0;
-  const sourceRoot: Iterable<string> = roots.splice(0);
-  for (const root of sourceRoot) await fs.rm(root, { recursive: true, force: true });
-});
 
 interface GatedRun {
   requests: PermissionAssertInput[];
@@ -190,7 +197,7 @@ function resourceList(run: GatedRun, action: string): string[] {
 async function setup(): Promise<{ root: string; outside: string; external: string; tree: string; sb: Sandbox; }> {
   const root: string = await makeRoot("fs-sec-root-");
   const outside: string = await makeRoot("fs-sec-outside-");
-  roots.push(root, outside);
+  runtimeRoots().push(root, outside);
   const external: string = path.join(outside, "target.txt");
   await fs.writeFile(external, "external");
   await fs.chmod(external, 0o640);

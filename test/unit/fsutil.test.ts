@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
@@ -23,14 +23,9 @@ import {
   walkAll,
 } from "../../src/core/fsutil.js";
 import { makeRoot } from "../helpers.js";
+import { runtimeRoots } from "../setup-runtime.js";
 
-const roots: string[] = [];
 const execFileAsync: (file: string, args: readonly string[]) => PromiseWithChild<{ stdout: string; stderr: string }> = promisify(execFile);
-
-afterEach(async () : Promise<void> => {
-  const sourceRoot: Iterable<string> = roots.splice(0);
-  for (const root of sourceRoot) await fs.rm(root, { recursive: true, force: true });
-});
 
 /**
  * Creates a temporary root directory.
@@ -39,7 +34,7 @@ afterEach(async () : Promise<void> => {
  */
 async function setup(): Promise<string> {
   const root: string = await makeRoot();
-  roots.push(root);
+  runtimeRoots().push(root);
   return root;
 }
 

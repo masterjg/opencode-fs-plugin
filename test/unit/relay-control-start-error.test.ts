@@ -1,8 +1,9 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type * as NodeFs from "node:fs/promises";
+import { aroundEach, describe, expect, it, vi } from "vitest";
 import * as fs from "node:fs/promises";
 import { RelayControlServer } from "../../src/core/relay-control.js";
+import { getRuntime, withRuntime, type Runtime } from "../../src/core/runtime.js";
 import { makeRoot } from "../helpers.js";
+import { runtimeRoots } from "../setup-runtime.js";
 
 interface FakeSocket {
   destroyed: number;
@@ -16,27 +17,15 @@ interface FakeState {
   closed: number;
 }
 
-const state: FakeState = vi.hoisted<FakeState>(() : { listenError: Error; failSocketChmod: false; acceptOnListen: false; sockets: never[]; closed: number; } => ({
-  listenError: new Error("listen failed"),
-  failSocketChmod: false,
-  acceptOnListen: false,
-  sockets: [],
-  closed: 0,
-}));
+vi.mock("node:net", async () : Promise<{ createServer: (onConnection: (socket: FakeNodeSocket) => void) => FakeServer; }> => {
+  const { getRuntime: runtime } = await import("../../src/core/runtime.js");
+  /**
+   * Returns the current test's fake relay state.
+   *
+   * @returns
+   */
+  const state = (): FakeState => (runtime() as RelayStartRuntime).startState;
 
-vi.mock("node:fs/promises", async (importOriginal: <T = unknown>() => Promise<T>) : Promise<typeof NodeFs> => {
-  const actual: typeof NodeFs = await importOriginal<typeof NodeFs>();
-  return {
-    ...actual,
-    chmod: async (target: fs.FileHandle | string, mode: number) : Promise<void> => {
-      // The private dir uses 0700; the socket uses 0600.
-      if (mode === 0o600 && state.failSocketChmod) throw new Error("chmod denied");
-      return actual.chmod(target as string, mode);
-    },
-  };
-});
-
-vi.mock("node:net", () : { createServer: (onConnection: (socket: FakeNodeSocket) => void) => FakeServer; } => {
   /** Minimal socket used by the fake server. */
   class FakeNodeSocket implements FakeSocket {
     destroyed: number = 0;
@@ -88,7 +77,7 @@ vi.mock("node:net", () : { createServer: (onConnection: (socket: FakeNodeSocket)
     }
   }
 
-  /** Minimal server whose listen path is controlled by the test state. */
+  /** Minimal server whose listen path is controlled by the test state(). */
   class FakeServer {
     private readonly errorListeners: ((error: Error) => void)[] = [];
     private readonly onConnection: (socket: FakeNodeSocket) => void;
@@ -145,15 +134,15 @@ vi.mock("node:net", () : { createServer: (onConnection: (socket: FakeNodeSocket)
      * @returns
      */
     listen(_path: string, callback?: () => void): this {
-      if (state.acceptOnListen) {
+      if (state().acceptOnListen) {
         callback?.();
         const socket: FakeNodeSocket = new FakeNodeSocket();
-        state.sockets.push(socket);
+        state().sockets.push(socket);
         this.onConnection(socket);
         return this;
       }
       queueMicrotask(() : void => {
-        for (const listener of this.errorListeners) listener(state.listenError);
+        for (const listener of this.errorListeners) listener(state().listenError);
       });
       return this;
     }
@@ -165,7 +154,7 @@ vi.mock("node:net", () : { createServer: (onConnection: (socket: FakeNodeSocket)
      * @returns
      */
     close(callback?: () => void): this {
-      state.closed++;
+      state().closed++;
       callback?.();
       return this;
     }
@@ -174,24 +163,39 @@ vi.mock("node:net", () : { createServer: (onConnection: (socket: FakeNodeSocket)
   return { createServer: (onConnection: (socket: FakeNodeSocket) => void) : FakeServer => new FakeServer(onConnection) };
 });
 
-const roots: string[] = [];
+interface RelayStartRuntime extends Runtime {
+  startState: FakeState;
+}
 
-beforeEach(() : void => {
-  state.failSocketChmod = false;
-  state.acceptOnListen = false;
-  state.sockets.length = 0;
-  state.closed = 0;
+aroundEach(async (runTest: () => Promise<void>) : Promise<void> => {
+  await withRuntime(
+    {
+      ...getRuntime(),
+      startState: {
+        listenError: new Error("listen failed"),
+        failSocketChmod: false,
+        acceptOnListen: false,
+        sockets: [],
+        closed: 0,
+      },
+    } as RelayStartRuntime,
+    runTest,
+  );
 });
 
-afterEach(async () : Promise<void> => {
-  const sourceRoot: Iterable<string> = roots.splice(0);
-  for (const root of sourceRoot) await fs.rm(root, { recursive: true, force: true });
-});
+/**
+ * Returns the current test's fake relay state.
+ *
+ * @returns
+ */
+function state(): FakeState {
+  return (getRuntime() as RelayStartRuntime).startState;
+}
 
 describe("relay control start error", () : void => {
   it("rejects and removes its directory when listen emits an asynchronous error", async () : Promise<void> => {
     const baseDir: string = await makeRoot("relay-start-error-");
-    roots.push(baseDir);
+    runtimeRoots().push(baseDir);
     const server: RelayControlServer = new RelayControlServer({
       runId: 1n,
       assertNetwork: async () : Promise<void> => { return; },
@@ -205,16 +209,16 @@ describe("relay control start error", () : void => {
 
     expect(await fs.readdir(baseDir)).toEqual([]);
     expect(server.socketPath).toBe("");
-    expect(state.closed).toBe(1);
+    expect(state().closed).toBe(1);
     // start() reset the flag, so close() after a failed start is a no-op.
     await server.close();
   });
 
   it("ends an accepted session and cleans up when the socket chmod fails", async () : Promise<void> => {
     const baseDir: string = await makeRoot("relay-start-error-");
-    roots.push(baseDir);
-    state.acceptOnListen = true;
-    state.failSocketChmod = true;
+    runtimeRoots().push(baseDir);
+    state().acceptOnListen = true;
+    state().failSocketChmod = true;
     const server: RelayControlServer = new RelayControlServer({
       runId: 1n,
       assertNetwork: async () : Promise<void> => { return; },
@@ -222,14 +226,28 @@ describe("relay control start error", () : void => {
       baseDir,
     });
 
-    await expect(server.start()).rejects.toMatchObject({
+    const base: Runtime = getRuntime();
+    const faultFs: typeof fs = new Proxy(base.fs, {
+      get: (target: typeof fs, property: string | symbol): unknown => {
+        if (property === "chmod") {
+          return async (targetPath: fs.FileHandle | string, mode: number) : Promise<void> => {
+            if (mode === 0o600 && state().failSocketChmod) throw new Error("chmod denied");
+            await target.chmod(targetPath as string, mode);
+          };
+        }
+        return Reflect.get(target, property);
+      },
+    });
+    await expect(
+      withRuntime({ ...base, fs: faultFs }, () : Promise<string> => server.start()),
+    ).rejects.toMatchObject({
       code: "io",
       message: expect.stringMatching(/relay control server failed to start: chmod denied/),
     });
 
-    expect(state.sockets).toHaveLength(1);
-    expect(state.sockets.map((socket: FakeSocket): number => socket.destroyed)).toEqual([1]);
-    expect(state.closed).toBe(1);
+    expect(state().sockets).toHaveLength(1);
+    expect(state().sockets.map((socket: FakeSocket): number => socket.destroyed)).toEqual([1]);
+    expect(state().closed).toBe(1);
     expect(server.pendingCount).toBe(0);
     expect(server.decidedCount).toBe(0);
     expect(server.socketPath).toBe("");

@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
 import { chmodTool } from "../../src/tools/chmod.ts";
@@ -7,14 +7,8 @@ import { findTool } from "../../src/tools/find.ts";
 import { grepTool } from "../../src/tools/grep.ts";
 import { lsTool } from "../../src/tools/ls.ts";
 import { makeRoot, runSpec } from "../helpers.js";
+import { runtimeRoots } from "../setup-runtime.js";
 import { Sandbox } from "../../src/core/sandbox.js";
-
-const roots: string[] = [];
-
-afterEach(async () : Promise<void> => {
-  const sourceRoot: Iterable<string> = roots.splice(0);
-  for (const root of sourceRoot) await fs.rm(root, { recursive: true, force: true });
-});
 
 /**
  * Creates a sandbox with parallel traversal fixtures.
@@ -23,7 +17,7 @@ afterEach(async () : Promise<void> => {
  */
 async function setup(): Promise<{ root: string; sb: Sandbox; }> {
   const root: string = await makeRoot("fs-concurrency-");
-  roots.push(root);
+  runtimeRoots().push(root);
   await fs.mkdir(path.join(root, "g1"));
   await fs.writeFile(path.join(root, "g1/a.log"), "hit a\n");
   await fs.writeFile(path.join(root, "g1/b.log"), "hit b\n");

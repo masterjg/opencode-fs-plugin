@@ -1,4 +1,5 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
+import { runtimeRoots } from "../setup-runtime.js";
 import * as fs from "node:fs/promises";
 import * as net from "node:net";
 import * as os from "node:os";
@@ -13,13 +14,6 @@ import {
   type EnvFileSource,
 } from "../../src/core/env-file.js";
 
-const roots: string[] = [];
-
-afterEach(async () : Promise<void> => {
-  const sourceRoot: Iterable<string> = roots.splice(0);
-  for (const root of sourceRoot) await fs.rm(root, { recursive: true, force: true });
-});
-
 /**
  * Creates a tracked temporary directory.
  *
@@ -27,7 +21,7 @@ afterEach(async () : Promise<void> => {
  */
 async function makeDir(): Promise<string> {
   const dir: string = await fs.mkdtemp(path.join(os.tmpdir(), "fs-env-file-"));
-  roots.push(dir);
+  runtimeRoots().push(dir);
   return dir;
 }
 

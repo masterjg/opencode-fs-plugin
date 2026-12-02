@@ -1,9 +1,10 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import type * as NodeFs from "node:fs";
 import * as fs from "node:fs/promises";
 import { Sandbox } from "../../src/core/sandbox.js";
 import { commandTool } from "../../src/tools/command.js";
 import { makeRoot, runSpec } from "../helpers.js";
+import { runtimeRoots } from "../setup-runtime.js";
 
 interface CageCall {
   relay?: unknown;
@@ -118,8 +119,6 @@ vi.mock("procage", async () : Promise<{ Policy: typeof Policy; Cage: typeof Cage
   };
 });
 
-const roots: string[] = [];
-
 beforeEach(() : void => {
   state.calls.length = 0;
   state.socketExisted.length = 0;
@@ -128,15 +127,10 @@ beforeEach(() : void => {
   state.closed = 0;
 });
 
-afterEach(async () : Promise<void> => {
-  const sourceRoot: Iterable<string> = roots.splice(0);
-  for (const root of sourceRoot) await fs.rm(root, { recursive: true, force: true });
-});
-
 describe("command relay fallback", () : void => {
   it("starts the relay first, then retries with networking disabled on an unsupported backend", async () : Promise<void> => {
     const root: string = await makeRoot("fs-command-relay-fallback-");
-    roots.push(root);
+    runtimeRoots().push(root);
     const sb: Sandbox = await Sandbox.create(root);
     const result: RunSpecResult<{ timeoutMs?: number; args?: string[]; cwd?: string; stdin?: string; envVars?: Record<string, unknown>; command: string; }> = await runSpec(
       commandTool,

@@ -1,19 +1,10 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
 import { FsError } from "../../src/core/errors.js";
 import { JobManager } from "../../src/core/jobs.js";
 import { makeRoot } from "../helpers.js";
-
-const dirs: string[] = [];
-const managers: JobManager[] = [];
-
-afterEach(async () : Promise<void> => {
-  const sourceManager: Iterable<JobManager> = managers.splice(0);
-  for (const manager of sourceManager) manager.dispose();
-  const sourceDir: Iterable<string> = dirs.splice(0);
-  for (const dir of sourceDir) await fs.rm(dir, { recursive: true, force: true });
-});
+import { runtimeCleanups, runtimeRoots } from "../setup-runtime.js";
 
 /**
  * Creates a job manager and its status directory.
@@ -22,9 +13,9 @@ afterEach(async () : Promise<void> => {
  */
 async function setup(): Promise<{ dir: string; manager: JobManager; }> {
   const dir: string = await makeRoot("fs-jobs-test-");
-  dirs.push(dir);
+  runtimeRoots().push(dir);
   const manager: JobManager = new JobManager({ dir, ttlMs: 60_000 });
-  managers.push(manager);
+  runtimeCleanups().push(() : void => manager.dispose());
   return { dir, manager };
 }
 
@@ -121,9 +112,9 @@ describe("JobManager", () : void => {
 
   it("enforces the concurrency limit", async () : Promise<void> => {
     const dir: string = await makeRoot("fs-jobs-limit-");
-    dirs.push(dir);
+    runtimeRoots().push(dir);
     const manager: JobManager = new JobManager({ dir, limit: 1 });
-    managers.push(manager);
+    runtimeCleanups().push(() : void => manager.dispose());
     /** @returns */
     let release: (value: typeof ok) => void = (): void => {
       return;
@@ -148,23 +139,23 @@ describe("JobManager", () : void => {
 
   it("fails to start when the status directory cannot be created", async () : Promise<void> => {
     const dir: string = await makeRoot("fs-jobs-file-");
-    dirs.push(dir);
+    runtimeRoots().push(dir);
     const file: string = path.join(dir, "not-a-dir");
     await fs.writeFile(file, "x");
     const manager: JobManager = new JobManager({ dir: file });
-    managers.push(manager);
+    runtimeCleanups().push(() : void => manager.dispose());
     await expect(manager.start("cp", async () : Promise<{ content: string; metadata: { ok: boolean; }; }> => ok)).rejects.toThrow();
     expect(manager.list()).toEqual([]);
   });
 
   it("reports an inaccessible status directory component", async () : Promise<void> => {
     const base: string = await makeRoot("fs-jobs-locked-");
-    dirs.push(base);
+    runtimeRoots().push(base);
     const locked: string = path.join(base, "locked");
     await fs.mkdir(locked);
     await fs.chmod(locked, 0o000);
     const manager: JobManager = new JobManager({ dir: path.join(locked, "jobs") });
-    managers.push(manager);
+    runtimeCleanups().push(() : void => manager.dispose());
     try {
       await expect(manager.start("cp", async () : Promise<{ content: string; metadata: { ok: boolean; }; }> => ok)).rejects.toMatchObject({ code: "access" });
       expect(manager.list()).toEqual([]);
@@ -175,9 +166,9 @@ describe("JobManager", () : void => {
 
   it("aborts a job that exceeds the running TTL", async () : Promise<void> => {
     const dir: string = await makeRoot("fs-jobs-running-ttl-");
-    dirs.push(dir);
+    runtimeRoots().push(dir);
     const manager: JobManager = new JobManager({ dir, ttlMs: 20 });
-    managers.push(manager);
+    runtimeCleanups().push(() : void => manager.dispose());
     const job: JobStatus = await manager.start(
       "cp",
       (signal: AbortSignal) : Promise<RenderedResult> =>
@@ -196,9 +187,9 @@ describe("JobManager", () : void => {
 
   it("removes completed jobs and status files after the cleanup TTL", async () : Promise<void> => {
     const dir: string = await makeRoot("fs-jobs-cleanup-");
-    dirs.push(dir);
+    runtimeRoots().push(dir);
     const manager: JobManager = new JobManager({ dir, ttlMs: 20 });
-    managers.push(manager);
+    runtimeCleanups().push(() : void => manager.dispose());
     const job: JobStatus = await manager.start("stat", async () : Promise<{ content: string; metadata: { ok: boolean; }; }> => ok);
     await manager.wait(job.id, 1000);
     await new Promise((resolve: (value: unknown) => void) : NodeJS.Timeout => setTimeout(resolve, 60));
@@ -208,14 +199,14 @@ describe("JobManager", () : void => {
 
   it("lists jobs newest first and disposes running jobs", async () : Promise<void> => {
     const dir: string = await makeRoot("fs-jobs-list-");
-    dirs.push(dir);
+    runtimeRoots().push(dir);
     let clock: number = 100;
     const manager: JobManager = new JobManager({
       dir,
       now: () : number => clock++,
       ttlMs: 60_000,
     });
-    managers.push(manager);
+    runtimeCleanups().push(() : void => manager.dispose());
     /** @returns */
     let release: (value: typeof ok) => void = (): void => {
       return;

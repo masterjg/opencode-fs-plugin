@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import type * as Procage from "procage";
 import * as fs from "node:fs/promises";
 import * as net from "node:net";
@@ -25,13 +25,7 @@ import {
 import { MAX_ENV_FILE_BYTES, type EnvFileSource } from "../../src/core/env-file.js";
 import { pipeTool } from "../../src/tools/pipe.js";
 import { makeOutside, makeRoot, pathExists, runSpec } from "../helpers.js";
-
-const roots: string[] = [];
-
-afterEach(async () : Promise<void> => {
-  const sourceRoot: Iterable<string> = roots.splice(0);
-  for (const root of sourceRoot) await fs.rm(root, { recursive: true, force: true });
-});
+import { runtimeEnv, runtimeRoots } from "../setup-runtime.js";
 
 /**
  * Creates an empty sandbox.
@@ -40,7 +34,7 @@ afterEach(async () : Promise<void> => {
  */
 async function setup(): Promise<{ root: string; sb: Sandbox }> {
   const root: string = await makeRoot("fs-command-");
-  roots.push(root);
+  runtimeRoots().push(root);
   return { root, sb: await Sandbox.create(root) };
 }
 
@@ -81,7 +75,7 @@ async function writeProbe(dir: string, name: string, body: string): Promise<stri
  */
 async function makeCommandPath(prefix: string): Promise<string> {
   const dir: string = await makeRoot(prefix);
-  roots.push(dir);
+  runtimeRoots().push(dir);
   return fs.realpath(dir);
 }
 
@@ -245,15 +239,15 @@ describe("command", () : void => {
   it("passes only proxy settings beyond the preset environment allowlist", async () : Promise<void> => {
     const { sb }: { root: string; sb: Sandbox; } = await setup();
     const original: { HTTPS_PROXY: string | undefined; https_proxy: string | undefined; npm_config_proxy: string | undefined; FS_EXEC_TEST_CANARY: string | undefined; } = {
-      HTTPS_PROXY: process.env.HTTPS_PROXY,
-      https_proxy: process.env.https_proxy,
-      npm_config_proxy: process.env.npm_config_proxy,
-      FS_EXEC_TEST_CANARY: process.env.FS_EXEC_TEST_CANARY,
+      HTTPS_PROXY: runtimeEnv().HTTPS_PROXY,
+      https_proxy: runtimeEnv().https_proxy,
+      npm_config_proxy: runtimeEnv().npm_config_proxy,
+      FS_EXEC_TEST_CANARY: runtimeEnv().FS_EXEC_TEST_CANARY,
     };
-    process.env.HTTPS_PROXY = "http://proxy.example:8443";
-    process.env.https_proxy = "http://proxy.example:8443";
-    process.env.npm_config_proxy = "http://proxy.example:8443";
-    process.env.FS_EXEC_TEST_CANARY = "must-not-reach-the-child";
+    runtimeEnv().HTTPS_PROXY = "http://proxy.example:8443";
+    runtimeEnv().https_proxy = "http://proxy.example:8443";
+    runtimeEnv().npm_config_proxy = "http://proxy.example:8443";
+    runtimeEnv().FS_EXEC_TEST_CANARY = "must-not-reach-the-child";
     try {
       const script: string =
         "process.stdout.write(JSON.stringify({" +
@@ -284,8 +278,8 @@ describe("command", () : void => {
     } finally {
       const sourceName: Iterable<[string, string | undefined]> = Object.entries(original);
       for (const [name, value] of sourceName) {
-        if (value === undefined) Reflect.deleteProperty(process.env, name);
-        else process.env[name] = value;
+        if (value === undefined) Reflect.deleteProperty(runtimeEnv(), name);
+        else runtimeEnv()[name] = value;
       }
     }
   });
@@ -427,19 +421,32 @@ describe("command", () : void => {
   });
 
   it("aborts on the signal and refuses a pre-aborted signal", async () : Promise<void> => {
-    const { sb }: { root: string; sb: Sandbox; } = await setup();
+    const { root, sb }: { root: string; sb: Sandbox; } = await setup();
     const controller: AbortController = new AbortController();
-    setTimeout(() : void => controller.abort(), 100);
+    const marker: string = path.join(root, "started");
+    /**
+     * Aborts only once the child reports that it started.
+     *
+     * @returns
+     */
+    const abortWhenStarted: () => Promise<void> = async () : Promise<void> => {
+      while (!(await pathExists(marker))) await new Promise<void>((resolve: (value: void | PromiseLike<void>) => void) : NodeJS.Timeout => setTimeout(resolve, 5));
+      controller.abort();
+    };
+    const watcher: Promise<void> = abortWhenStarted();
     const result: RunSpecResult<{ timeoutMs?: number; args?: string[]; cwd?: string; stdin?: string; envVars?: Record<string, unknown>; command: string; }> = await runSpec(
       commandTool,
       {
         command: "node",
-        args: ["-e", "setTimeout(() => {}, 10000)"],
+        args: ["-e", `require("node:fs").writeFileSync(${JSON.stringify(marker)}, ""); setTimeout(() => {}, 10000)`],
         timeoutMs: 5000,
       },
       sb,
       { allowCommands: ["node"], signal: controller.signal },
-    );
+    ).finally(async () : Promise<void> => {
+      controller.abort();
+      await watcher;
+    });
     expect(parsed(result)).toMatchObject({ aborted: true, exitCode: 130 });
 
     const aborted: AbortController = new AbortController();
@@ -644,7 +651,7 @@ describe("command", () : void => {
   it("does not grant an external path from the child's stderr", async () : Promise<void> => {
     const { sb }: { root: string; sb: Sandbox; } = await setup();
     const outside: { dir: string; file: string; } = await makeOutside();
-    roots.push(outside.dir);
+    runtimeRoots().push(outside.dir);
     const file: string = path.join(outside.dir, "out.txt");
     await fs.writeFile(file, "old\n");
     const result: RunSpecResult<{ timeoutMs?: number; args?: string[]; cwd?: string; stdin?: string; envVars?: Record<string, unknown>; command: string; }> = await runSpec(
@@ -675,7 +682,7 @@ describe("command", () : void => {
   it("reports a denied external write without a path grant", async () : Promise<void> => {
     const { sb }: { root: string; sb: Sandbox; } = await setup();
     const outside: { dir: string; file: string; } = await makeOutside();
-    roots.push(outside.dir);
+    runtimeRoots().push(outside.dir);
     const file: string = path.join(outside.dir, "readonly.txt");
     await fs.writeFile(file, "ro\n");
     await fs.chmod(file, 0o444);
@@ -706,7 +713,7 @@ describe("command", () : void => {
   it("never grants paths printed by the child", async () : Promise<void> => {
     const { sb }: { root: string; sb: Sandbox; } = await setup();
     const outside: { dir: string; file: string; } = await makeOutside();
-    roots.push(outside.dir);
+    runtimeRoots().push(outside.dir);
     const fake: string = path.join(outside.dir, "printed.txt");
     const script: string =
       `console.log(${JSON.stringify(fake)});` +
@@ -780,7 +787,7 @@ describe("command", () : void => {
   it("reports a repeated denied path without inventing a grant", async () : Promise<void> => {
     const { sb }: { root: string; sb: Sandbox; } = await setup();
     const outside: { dir: string; file: string; } = await makeOutside();
-    roots.push(outside.dir);
+    runtimeRoots().push(outside.dir);
     const file: string = path.join(outside.dir, "readonly.txt");
     await fs.writeFile(file, "ro\n");
     await fs.chmod(file, 0o444);
@@ -909,7 +916,7 @@ describe("command paths", () : void => {
     );
     const seen: string = parsed(result).stdout as string;
     expect(seen.startsWith(`${extra}${path.delimiter}`)).toBe(true);
-    expect(seen.endsWith(process.env.PATH ?? "")).toBe(true);
+    expect(seen.endsWith(runtimeEnv().PATH ?? "")).toBe(true);
   });
 
   it("resolves a command from a configured path before the host PATH", async () : Promise<void> => {
@@ -926,8 +933,8 @@ describe("command paths", () : void => {
       "fs-command-probe",
       'process.stdout.write("second")',
     );
-    const original: string | undefined = process.env.PATH;
-    process.env.PATH = second;
+    const original: string | undefined = runtimeEnv().PATH;
+    runtimeEnv().PATH = second;
     try {
       const started: RunSpecResult<{ timeoutMs?: number; args?: string[]; cwd?: string; stdin?: string; envVars?: Record<string, unknown>; command: string; }> = await runSpec(
         commandTool,
@@ -944,8 +951,8 @@ describe("command paths", () : void => {
       );
       expect(parsed(reversed).stdout).toBe("second");
     } finally {
-      if (original === undefined) delete process.env.PATH;
-      else process.env.PATH = original;
+      if (original === undefined) delete runtimeEnv().PATH;
+      else runtimeEnv().PATH = original;
     }
   });
 
@@ -974,12 +981,12 @@ describe("command paths", () : void => {
       "fs-command-probe",
       'process.stdout.write(process.env.PATH??"")',
     );
-    const original: string | undefined = process.env.PATH;
+    const original: string | undefined = runtimeEnv().PATH;
     try {
       const sourceValue: Iterable<string | undefined> = [undefined, ""];
       for (const value of sourceValue) {
-        if (value === undefined) delete process.env.PATH;
-        else process.env.PATH = value;
+        if (value === undefined) delete runtimeEnv().PATH;
+        else runtimeEnv().PATH = value;
         const result: RunSpecResult<{ timeoutMs?: number; args?: string[]; cwd?: string; stdin?: string; envVars?: Record<string, unknown>; command: string; }> = await runSpec(
           commandTool,
           { command: "fs-command-probe" },
@@ -989,8 +996,8 @@ describe("command paths", () : void => {
         expect(parsed(result).stdout).toBe(result.commandPaths.join(path.delimiter));
       }
     } finally {
-      if (original === undefined) delete process.env.PATH;
-      else process.env.PATH = original;
+      if (original === undefined) delete runtimeEnv().PATH;
+      else runtimeEnv().PATH = original;
     }
   });
 
@@ -1329,8 +1336,8 @@ describe("command environment", () : void => {
 
   it("does not forward unrelated parent environment variables", async () : Promise<void> => {
     const { sb }: { root: string; sb: Sandbox; } = await setup();
-    const original: string | undefined = process.env.FS_TEST_PARENT_ONLY;
-    process.env.FS_TEST_PARENT_ONLY = "parent-secret";
+    const original: string | undefined = runtimeEnv().FS_TEST_PARENT_ONLY;
+    runtimeEnv().FS_TEST_PARENT_ONLY = "parent-secret";
     try {
       const result: RunSpecResult<{ timeoutMs?: number; args?: string[]; cwd?: string; stdin?: string; envVars?: Record<string, unknown>; command: string; }> = await runSpec(
         commandTool,
@@ -1343,15 +1350,15 @@ describe("command environment", () : void => {
       );
       expect(parsed(result).stdout).toBe("missing");
     } finally {
-      if (original === undefined) delete process.env.FS_TEST_PARENT_ONLY;
-      else process.env.FS_TEST_PARENT_ONLY = original;
+      if (original === undefined) delete runtimeEnv().FS_TEST_PARENT_ONLY;
+      else runtimeEnv().FS_TEST_PARENT_ONLY = original;
     }
   });
 
   it("overrides same-named proxy and preset values", async () : Promise<void> => {
     const { sb }: { root: string; sb: Sandbox; } = await setup();
-    const originalProxy: string | undefined = process.env.HTTP_PROXY;
-    process.env.HTTP_PROXY = "http://parent.invalid:1";
+    const originalProxy: string | undefined = runtimeEnv().HTTP_PROXY;
+    runtimeEnv().HTTP_PROXY = "http://parent.invalid:1";
     try {
       const result: RunSpecResult<{ timeoutMs?: number; args?: string[]; cwd?: string; stdin?: string; envVars?: Record<string, unknown>; command: string; }> = await runSpec(
         commandTool,
@@ -1376,8 +1383,8 @@ describe("command environment", () : void => {
         home: "/fs-command-configured-home",
       });
     } finally {
-      if (originalProxy === undefined) delete process.env.HTTP_PROXY;
-      else process.env.HTTP_PROXY = originalProxy;
+      if (originalProxy === undefined) delete runtimeEnv().HTTP_PROXY;
+      else runtimeEnv().HTTP_PROXY = originalProxy;
     }
   });
 
@@ -2139,8 +2146,8 @@ describe("command names", () : void => {
 
   it("rejects a command when PATH is unavailable", async () : Promise<void> => {
     const { sb }: { root: string; sb: Sandbox; } = await setup();
-    const original: string | undefined = process.env.PATH;
-    delete process.env.PATH;
+    const original: string | undefined = runtimeEnv().PATH;
+    delete runtimeEnv().PATH;
     try {
       await expect(
         runSpec(
@@ -2151,8 +2158,8 @@ describe("command names", () : void => {
         ),
       ).rejects.toMatchObject({ code: "not-found" });
     } finally {
-      if (original === undefined) delete process.env.PATH;
-      else process.env.PATH = original;
+      if (original === undefined) delete runtimeEnv().PATH;
+      else runtimeEnv().PATH = original;
     }
   });
 });

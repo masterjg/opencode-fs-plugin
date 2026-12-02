@@ -83,6 +83,23 @@ whole-function near-miss pairs on top of the token clones; `minNodes` stays at
 the default 20. `code:dry` is red until the code is factored into shared
 helpers; fix the clones instead of lowering the floor.
 
+## Test isolation
+
+Vitest runs tests concurrently inside each file (`sequence.concurrent`) and
+shuffles the suite. Module-level cleanup arrays, `process.env` mutation,
+`vi.stubGlobal`, fake timers and process-global spies leak across concurrent
+tests. Use `test/setup-runtime.ts` instead:
+
+- `runtimeRoots()` collects temporary paths; they are removed after the test.
+- `runtimeCleanups()` collects LIFO teardown for servers, managers and plugins.
+- `runtimeEnv()` is the per-test environment copy; never mutate `process.env`.
+- `withRuntime({ ...getRuntime(), ... })` overrides fs, fetch, clock,
+  `randomBytes`, `tmpdir` and `homedir` for one test.
+
+`vi.mock` is per-file, so mutable mock state must live on the runtime, as the
+command and procage suites do. Tests that need the real default runtime can
+capture `getRuntime()` at module scope, outside the per-test hook.
+
 ## Validation and self-review
 
 CI (`.github/workflows/ci.yml`) runs Node 22, 24 and 26 on Ubuntu and is the

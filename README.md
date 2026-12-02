@@ -872,8 +872,9 @@ when only some agents should be shell-free.
 ## Development
 
 See [AGENTS.md](AGENTS.md) for the engineering rules: async-only I/O,
-core-count concurrency, and where every independent operation must be
-parallelized.
+core-count concurrency, where every independent operation must be
+parallelized, and the per-test runtime helpers used because tests run
+concurrently and shuffled.
 
 Run `npm ci` once, then use the `code:*` gates:
 

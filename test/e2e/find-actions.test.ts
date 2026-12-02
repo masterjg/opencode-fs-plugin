@@ -1,17 +1,10 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
 import { Sandbox } from "../../src/core/sandbox.js";
 import { findTool } from "../../src/tools/find.js";
 import { makeRoot, pathExists, runSpec } from "../helpers.js";
-
-const roots: string[] = [];
-
-afterEach(async () : Promise<void> => {
-  const sourceRoot: Iterable<string> = roots.splice(0);
-  for (const root of sourceRoot) await fs.rm(root, { recursive: true, force: true });
-  delete process.env.XDG_DATA_HOME;
-});
+import { runtimeEnv, runtimeRoots } from "../setup-runtime.js";
 
 /**
  * Creates a sandbox with the find action fixture tree.
@@ -20,7 +13,7 @@ afterEach(async () : Promise<void> => {
  */
 async function setup(): Promise<{ root: string; dir: string; sb: Sandbox }> {
   const root: string = await makeRoot("fs-find-actions-");
-  roots.push(root);
+  runtimeRoots().push(root);
   const dir: string = path.join(root, "dir");
   await fs.mkdir(path.join(dir, "sub"), { recursive: true });
   await fs.writeFile(path.join(dir, "a.txt"), "a\n");
@@ -136,7 +129,7 @@ describe("find actions", () : void => {
 
   it("trashes matching files and asserts fs_trash", async () : Promise<void> => {
     const { root, dir, sb }: { root: string; dir: string; sb: Sandbox; } = await setup();
-    process.env.XDG_DATA_HOME = path.join(root, "data");
+    runtimeEnv().XDG_DATA_HOME = path.join(root, "data");
     const result: RunSpecResult<{ recursive?: boolean; sort?: boolean; paths?: string[]; path?: string; user?: string; uid?: number; group?: string; gid?: number; follow?: boolean; maxDepth?: number; name?: string; iname?: string; pathPattern?: string; lname?: string; ilname?: string; regex?: string; iregex?: string; type?: "f" | "d" | "l" | "p" | "s"; size?: string; mtime?: string; mmin?: string; minDepth?: number; empty?: boolean; perm?: string; links?: string; inum?: number; samefile?: string; fstype?: string; newer?: string; newerXY?: string; printf?: string; print0?: boolean; action?: "print" | "delete" | "trash"; }> = await runSpec(
       findTool,
       {

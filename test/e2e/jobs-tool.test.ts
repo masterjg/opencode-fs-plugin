@@ -1,5 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
-import * as fs from "node:fs/promises";
+import { describe, expect, it, vi } from "vitest";
 import * as path from "node:path";
 import { JobManager } from "../../src/core/jobs.js";
 import plugin from "../../src/index.js";
@@ -10,16 +9,7 @@ import {
   pathExists,
   type FakeEditor,
 } from "../helpers.js";
-
-const roots: string[] = [];
-const cleanups: (() => void)[] = [];
-
-afterEach(async () : Promise<void> => {
-  const sourceCleanup: Iterable<() => void> = cleanups.splice(0);
-  for (const cleanup of sourceCleanup) cleanup();
-  const sourceRoot: Iterable<string> = roots.splice(0);
-  for (const root of sourceRoot) await fs.rm(root, { recursive: true, force: true });
-});
+import { runtimeCleanups, runtimeRoots } from "../setup-runtime.js";
 
 /**
  * Sets up the plugin in a fresh sandbox and returns its harness.
@@ -28,10 +18,10 @@ afterEach(async () : Promise<void> => {
  */
 async function load(): Promise<{ root: string } & ReturnType<typeof makePluginHarness>> {
   const root: string = await makeRoot("fs-jobs-plugin-");
-  roots.push(root);
+  runtimeRoots().push(root);
   const harness: { context: FakePluginContext; editor: FakeEditor; permissionRequests: PermissionAssertInput[]; } = makePluginHarness(root, { jobDir: path.join(root, "jobs") });
   const cleanup: () => void = (await plugin.setup(harness.context as never)) as () => void;
-  cleanups.push(cleanup);
+  runtimeCleanups().push(cleanup);
   return { root, ...harness };
 }
 

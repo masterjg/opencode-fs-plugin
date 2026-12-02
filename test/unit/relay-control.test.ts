@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import * as fs from "node:fs/promises";
 import * as net from "node:net";
 import * as os from "node:os";
@@ -15,6 +15,7 @@ import {
   encodeFrame,
 } from "../../src/core/relay-protocol.js";
 import { makeRoot, pathExists } from "../helpers.js";
+import { runtimeCleanups, runtimeRoots } from "../setup-runtime.js";
 import { encodeDecisionRequest } from "../relay-fixtures.js";
 
 interface Deferred<T> {
@@ -297,18 +298,6 @@ async function eventually(check: () => boolean, timeoutMs: number = 1000): Promi
   }
 }
 
-const servers: RelayControlServer[] = [];
-const clients: Client[] = [];
-const roots: string[] = [];
-
-afterEach(async () : Promise<void> => {
-  const sourceClient: Iterable<Client> = clients.splice(0);
-  for (const client of sourceClient) client.destroy();
-  await Promise.all(servers.splice(0).map(async (server: RelayControlServer) : Promise<void> => server.close()));
-  const sourceRoot: Iterable<string> = roots.splice(0);
-  for (const root of sourceRoot) await fs.rm(root, { recursive: true, force: true });
-});
-
 /**
  * Starts a relay control server in a fresh temporary base directory.
  *
@@ -319,14 +308,14 @@ async function makeServer(
   options: Partial<RelayControlOptions> & Pick<RelayControlOptions, "assertNetwork"> = { assertNetwork: async () : Promise<void> => { return; } },
 ): Promise<RelayControlServer> {
   const baseDir: string = await makeRoot("relay-control-");
-  roots.push(baseDir);
+  runtimeRoots().push(baseDir);
   const server: RelayControlServer = new RelayControlServer({
     runId: 7n,
     assertNetwork: async () : Promise<void> => { return; },
     baseDir,
     ...options,
   });
-  servers.push(server);
+  runtimeCleanups().push(async () : Promise<void> => server.close());
   await server.start();
   return server;
 }
@@ -339,7 +328,7 @@ async function makeServer(
  */
 async function connect(server: RelayControlServer): Promise<Client> {
   const client: Client = await Client.connect(server.socketPath);
-  clients.push(client);
+  runtimeCleanups().push(() : void => client.destroy());
   return client;
 }
 
@@ -380,7 +369,7 @@ describe("RelayControlServer", () : void => {
 
   it("uses os.tmpdir and the default inflight limit", async () : Promise<void> => {
     const server: RelayControlServer = new RelayControlServer({ runId: 1n, assertNetwork: async () : Promise<void> => { return; } });
-    servers.push(server);
+    runtimeCleanups().push(async () : Promise<void> => server.close());
     const socketPath: string = await server.start();
     expect(path.resolve(path.dirname(path.dirname(socketPath)))).toBe(path.resolve(os.tmpdir()));
 
@@ -422,7 +411,7 @@ describe("RelayControlServer", () : void => {
 
   it("cleans up when the directory cannot be created", async () : Promise<void> => {
     const root: string = await makeRoot("relay-control-");
-    roots.push(root);
+    runtimeRoots().push(root);
     const server: RelayControlServer = new RelayControlServer({
       runId: 1n,
       assertNetwork: async () : Promise<void> => { return; },
@@ -433,7 +422,7 @@ describe("RelayControlServer", () : void => {
 
   it("cleans up when the socket path is unusable", async () : Promise<void> => {
     const root: string = await makeRoot("relay-control-");
-    roots.push(root);
+    runtimeRoots().push(root);
     const baseDir: string = path.join(root, "x".repeat(120));
     await fs.mkdir(baseDir);
     const server: RelayControlServer = new RelayControlServer({
