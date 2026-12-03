@@ -125,7 +125,10 @@ async function runCase(item: ToolCase, setup: () => Promise<CaseContext>): Promi
  */
 function assertOutputs(item: ToolCase, result: ToolResult): void {
   if (item.exitCode !== undefined) expect(result.exitCode).toBe(item.exitCode);
-  if (item.stderrContains !== undefined) expect(result.stderr.toString()).toContain(item.stderrContains);
+  if (item.stderrContains !== undefined) {
+    expect(result.stderr).toBeDefined();
+    expect(result.stderr ?? "").toContain(item.stderrContains);
+  }
   if (item.metadata !== undefined) expect(result.metadata).toMatchObject(item.metadata);
 }
 

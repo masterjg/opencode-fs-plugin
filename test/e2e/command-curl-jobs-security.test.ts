@@ -199,7 +199,7 @@ function reply(response: ServerResponse, body: string): void {
  */
 function watch(probe: Probe, request: IncomingMessage): void {
   let body: string = "";
-  probe.method = request.method;
+  if (request.method !== undefined) probe.method = request.method;
   probe.headers = request.headers;
   probe.body = body;
   request.on("data", (chunk: Buffer) : void => {

@@ -15,16 +15,16 @@ type Row = readonly [string, () => void];
 const FORMAT_ROWS: readonly Row[] = [
   ["detects binary content", () : void => { expect([isBinary(Buffer.from("hello")), isBinary(BINARY)]).toEqual([false, true]); }],
   ["renders text, empty, binary and stderr results", () : void => {
-    const empty: RenderedResult = renderResult({ stdout: Buffer.alloc(0) });
-    const text: RenderedResult = renderResult({ stdout: Buffer.from("hello\n"), stderr: "warn" });
-    const bare: RenderedResult = renderResult({ stdout: Buffer.from("hello"), stderr: "warn" });
+    const empty: RenderedResult = renderResult({ stdout: Buffer.alloc(0), metadata: {} });
+    const text: RenderedResult = renderResult({ stdout: Buffer.from("hello\n"), stderr: "warn", metadata: {} });
+    const bare: RenderedResult = renderResult({ stdout: Buffer.from("hello"), stderr: "warn", metadata: {} });
     expect(empty).toEqual({ content: "", metadata: { ok: true, exitCode: 0 } });
     expect([text.content.includes("hello"), text.content.includes("[stderr]\nwarn"), bare.content.includes("hello\n[stderr]\nwarn")]).toEqual([true, true, true]);
     expect(text.metadata).toMatchObject({ ok: true, exitCode: 0, stderr: "warn" });
-    expect(renderResult({ stdout: BINARY }).metadata.encoding).toBe("base64");
-    const full: RenderedResult = renderResult({ stdout: Buffer.from("abcdef") });
+    expect(renderResult({ stdout: BINARY, metadata: {} }).metadata.encoding).toBe("base64");
+    const full: RenderedResult = renderResult({ stdout: Buffer.from("abcdef"), metadata: {} });
     expect([full.content, full.metadata.bytes]).toEqual(["abcdef", 6]);
-    const failed: RenderedResult = renderResult({ stdout: Buffer.from("x"), exitCode: 1 });
+    const failed: RenderedResult = renderResult({ stdout: Buffer.from("x"), exitCode: 1, metadata: {} });
     expect(failed.metadata).toMatchObject({ ok: false, exitCode: 1 });
   }],
   ["renders errors", () : void => {

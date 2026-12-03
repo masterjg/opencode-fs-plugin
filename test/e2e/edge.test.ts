@@ -128,7 +128,10 @@ const stdoutOf = <I>(run: RunSpecResult<I>): string => run.result.stdout.toStrin
  */
 async function tarBytes(entries: readonly (readonly [Partial<tar.Header> & { name: string }, string?])[]): Promise<Buffer> {
   const pack: tar.Pack = tar.pack();
-  for (const [header, body] of entries) pack.entry(header as tar.Header, body);
+  for (const [header, body] of entries) {
+    if (body === undefined) pack.entry(header);
+    else pack.entry(header, body);
+  }
   pack.finalize();
   const chunks: Buffer[] = [];
   for await (const chunk of pack) chunks.push(chunk as Buffer);
@@ -353,20 +356,20 @@ const ERRNO_CASES: readonly ToolCase[] = [
     metadata: { found: 1 },
     before: async ({ root, sb }) => {
       await seed(root, { "a.txt": "a", "b.txt": "b" });
-      expect((await runSpec(findTool, { name: "*.txt" }, sb)).result.metadata?.found).toBe(2);
-      expect((await runSpec(findTool, { paths: ["."], maxDepth: 0, name: "a.txt" }, sb)).result.metadata?.found).toBe(0);
-      expect((await runSpec(findTool, { paths: ["a.txt"], name: "b.txt" }, sb)).result.metadata?.found).toBe(0);
+      expect((await runSpec(findTool, { name: "*.txt" }, sb)).result.metadata.found).toBe(2);
+      expect((await runSpec(findTool, { paths: ["."], maxDepth: 0, name: "a.txt" }, sb)).result.metadata.found).toBe(0);
+      expect((await runSpec(findTool, { paths: ["a.txt"], name: "b.txt" }, sb)).result.metadata.found).toBe(0);
       const fifo: string = path.join(root, "pipe");
       await new Promise<void>((resolve: () => void, reject: (reason?: unknown) => void) : void => {
         execFile("mkfifo", [fifo], (error: Error | null) : void => (error === null ? resolve() : reject(error)));
       });
-      expect((await runSpec(findTool, { paths: ["."], type: "p" }, sb)).result.metadata?.found).toBe(1);
+      expect((await runSpec(findTool, { paths: ["."], type: "p" }, sb)).result.metadata.found).toBe(1);
       const socket: string = path.join(root, "sock");
       const server: net.Server = net.createServer();
       const listening: Promise<void> = new Promise<void>((resolve: () => void) : net.Server => server.listen(socket, resolve));
       await listening;
       try {
-        expect((await runSpec(findTool, { paths: ["."], type: "s" }, sb)).result.metadata?.found).toBe(1);
+        expect((await runSpec(findTool, { paths: ["."], type: "s" }, sb)).result.metadata.found).toBe(1);
       } finally {
         await new Promise<void>((resolve: () => void) : net.Server => server.close(() : void => resolve()));
       }

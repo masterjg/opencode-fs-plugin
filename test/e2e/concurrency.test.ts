@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import { chmodTool } from "../../src/tools/chmod.ts";
-import { duTool } from "../../src/tools/du.ts";
-import { findTool } from "../../src/tools/find.ts";
-import { grepTool } from "../../src/tools/grep.ts";
-import { lsTool } from "../../src/tools/ls.ts";
+import { chmodTool } from "../../src/tools/chmod.js";
+import { duTool } from "../../src/tools/du.js";
+import { findTool } from "../../src/tools/find.js";
+import { grepTool } from "../../src/tools/grep.js";
+import { lsTool } from "../../src/tools/ls.js";
 import { makeRoot, runSpec } from "../helpers.js";
 import { runtimeRoots } from "../setup-runtime.js";
 import { Sandbox } from "../../src/core/sandbox.js";

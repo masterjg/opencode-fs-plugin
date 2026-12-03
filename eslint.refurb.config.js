@@ -6,9 +6,8 @@ import { UNICORN_RULES } from "./eslint.unicorn.js";
 
 /**
  * Modernization-only ESLint configuration.
- *
- * @public
  */
+// @public
 export default defineConfig([
   {
     ignores: ["tmp/**", "node_modules/**", ".npm-cache/**"],

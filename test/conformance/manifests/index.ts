@@ -1,70 +1,25 @@
+import { readFile } from "node:fs/promises";
 import type { ConformanceManifest } from "../types.js";
-import base64Data from "./base64.json";
-import catData from "./cat.json";
-import commandData from "./command.json";
-import commData from "./comm.json";
-import cpData from "./cp.json";
-import cutData from "./cut.json";
-import foldData from "./fold.json";
-import grepData from "./grep.json";
-import nlData from "./nl.json";
-import pasteData from "./paste.json";
-import revData from "./rev.json";
-import sedData from "./sed.json";
-import shufData from "./shuf.json";
-import sortData from "./sort.json";
-import stringsData from "./strings.json";
-import tacData from "./tac.json";
-import tailData from "./tail.json";
-import trData from "./tr.json";
-import uniqData from "./uniq.json";
-import dateData from "./date.json";
-import dfData from "./df.json";
-import duData from "./du.json";
-import fileData from "./file.json";
-import hashData from "./hash.json";
-import idData from "./id.json";
-import lsData from "./ls.json";
-import readlinkData from "./readlink.json";
-import statData from "./stat.json";
-import syncData from "./sync.json";
-import unameData from "./uname.json";
-import uptimeData from "./uptime.json";
-import lnData from "./ln.json";
-import mkdirData from "./mkdir.json";
-import mvData from "./mv.json";
-import rmData from "./rm.json";
-import rmdirData from "./rmdir.json";
-import teeData from "./tee.json";
-import diffData from "./diff.json";
-import headData from "./head.json";
-import mktempData from "./mktemp.json";
-import odData from "./od.json";
-import truncateData from "./truncate.json";
-import chmodData from "./chmod.json";
-import chownData from "./chown.json";
-import ddData from "./dd.json";
-import splitData from "./split.json";
-import touchData from "./touch.json";
-import findmntData from "./findmnt.json";
-import killData from "./kill.json";
-import mountpointData from "./mountpoint.json";
-import pgrepData from "./pgrep.json";
-import psData from "./ps.json";
-import gzipData from "./gzip.json";
-import gunzipData from "./gunzip.json";
-import unzipData from "./unzip.json";
-import zipData from "./zip.json";
-import arData from "./ar.json";
-import cpioData from "./cpio.json";
-import tarData from "./tar.json";
-import findData from "./find.json";
-import jobData from "./job.json";
-import pipeData from "./pipe.json";
-import curlData from "./curl.json";
-import trashData from "./trash.json";
-import wcData from "./wc.json";
 
-const DATA: Record<string, unknown> = { base64: base64Data, cat: catData, comm: commData, command: commandData, cp: cpData, cut: cutData, fold: foldData, grep: grepData, nl: nlData, paste: pasteData, rev: revData, sed: sedData, shuf: shufData, sort: sortData, strings: stringsData, tac: tacData, tail: tailData, tr: trData, uniq: uniqData, wc: wcData, date: dateData, df: dfData, du: duData, file: fileData, hash: hashData, id: idData, ls: lsData, readlink: readlinkData, stat: statData, sync: syncData, uname: unameData, uptime: uptimeData, ln: lnData, mkdir: mkdirData, mv: mvData, rm: rmData, rmdir: rmdirData, tee: teeData, diff: diffData, head: headData, mktemp: mktempData, od: odData, truncate: truncateData, chmod: chmodData, chown: chownData, dd: ddData, split: splitData, touch: touchData, findmnt: findmntData, kill: killData, mountpoint: mountpointData, pgrep: pgrepData, ps: psData, gzip: gzipData, gunzip: gunzipData, unzip: unzipData, zip: zipData, ar: arData, cpio: cpioData, tar: tarData, find: findData, job: jobData, pipe: pipeData, curl: curlData, trash: trashData };
+const NAMES: readonly string[] = [
+  "base64", "cat", "comm", "command", "cp", "cut", "fold", "grep", "nl", "paste", "rev", "sed", "shuf", "sort", "strings", "tac", "tail", "tr", "uniq", "wc",
+  "date", "df", "du", "file", "hash", "id", "ls", "readlink", "stat", "sync", "uname", "uptime",
+  "ln", "mkdir", "mv", "rm", "rmdir", "tee", "diff", "head", "mktemp", "od", "truncate", "chmod", "chown", "dd", "split", "touch",
+  "findmnt", "kill", "mountpoint", "pgrep", "ps", "gzip", "gunzip", "unzip", "zip", "ar", "cpio", "tar", "find", "job", "pipe", "curl", "trash",
+];
+
+/**
+ * Loads one JSON conformance manifest.
+ *
+ * @param name - Manifest file stem.
+ * @returns Parsed manifest.
+ */
+async function load(name: string): Promise<ConformanceManifest> {
+  const text: string = await readFile(new URL(`./${name}.json`, import.meta.url), "utf8");
+  return JSON.parse(text) as ConformanceManifest;
+}
+
+const DATA: Record<string, ConformanceManifest> = Object.fromEntries(await Promise.all(NAMES.map(async (name: string) : Promise<readonly [string, ConformanceManifest]> => [name, await load(name)] as const)));
+
 /** Every tool with a conformance manifest. */
-export const MANIFESTS: readonly ConformanceManifest[] = Object.values(DATA) as unknown as readonly ConformanceManifest[];
+export const MANIFESTS: readonly ConformanceManifest[] = Object.values(DATA);

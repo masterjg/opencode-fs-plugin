@@ -16,7 +16,7 @@ export interface ToolResult {
   readonly stdout: Buffer;
   readonly stderr?: string;
   readonly exitCode?: 0 | 1 | 2;
-  readonly metadata?: Record<string, unknown>;
+  readonly metadata: Record<string, unknown>;
 }
 
 export interface RunContext {

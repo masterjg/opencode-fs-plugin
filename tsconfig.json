@@ -1,7 +1,7 @@
 {
   "compilerOptions": {
     "target": "ES2022",
-    "lib": ["ES2022"],
+    "lib": ["ES2022", "ES2024.Promise"],
     "module": "NodeNext",
     "moduleResolution": "NodeNext",
     "types": ["node"],
@@ -19,16 +19,15 @@
     "verbatimModuleSyntax": true,
     "skipLibCheck": true,
     "noEmit": true,
-    "allowJs": true
+    "allowJs": true,
+    "checkJs": true
   },
   "include": [
     "src/**/*.ts",
-    "test/setup-runtime.ts",
+    "test/**/*.ts",
     ".config/**/*.ts",
-    "scripts/**/*.mjs",
     "knip.config.ts",
-    "eslint.config.js",
-    "eslint.refurb.config.js"
+    "*.js"
   ],
   "exclude": ["node_modules"]
 }

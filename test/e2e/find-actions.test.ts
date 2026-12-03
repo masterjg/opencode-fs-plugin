@@ -22,7 +22,7 @@ defineToolCases("find actions", setup, [
     metadata: { found: 3, action: "delete" },
     exists: [{ path: "dir/a.txt", value: false }, { path: "dir/sub/nested.txt", value: false }, { path: "dir/c.log", value: true }],
     check: (result: RunSpecResult<never>): void => {
-      expect((result.result.metadata?.removed as string[]).map((entry: string): string => path.basename(entry)).sort()).toEqual(["a.txt", "b.txt", "nested.txt"]);
+      expect((result.result.metadata.removed as string[]).map((entry: string): string => path.basename(entry)).sort()).toEqual(["a.txt", "b.txt", "nested.txt"]);
       expectRequested(result, "fs_rm");
     },
   }),
@@ -57,7 +57,7 @@ defineToolCases("find actions", setup, [
     check: async (result: RunSpecResult<never>, { root }: CaseContext): Promise<void> => {
       expectRequested(result, "fs_trash");
       expect(await fs.readdir(path.join(root, "data/Trash/files"))).toEqual(["a.txt"]);
-      expect((result.result.metadata?.trashed as string[]).map((entry: string): string => path.basename(entry))).toEqual(["a.txt"]);
+      expect((result.result.metadata.trashed as string[]).map((entry: string): string => path.basename(entry))).toEqual(["a.txt"]);
     },
   }),
 ]);

@@ -110,7 +110,7 @@ async function setup(files: Readonly<Record<string, string>> = {}): Promise<Sand
  * @returns The suite.
  */
 function suite(name: string, rows: readonly LsRow[], files?: Readonly<Record<string, string>>): LsSuite {
-  return { name, rows, files };
+  return files === undefined ? { name, rows } : { name, rows, files };
 }
 
 /**

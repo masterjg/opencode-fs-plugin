@@ -75,8 +75,9 @@ async function installMutationRuntime(runTest: () => Promise<void>): Promise<voi
       if (property === "copyFile") return instrumentCopyFile(target);
       if (property !== "rename") return Reflect.get(target, property);
       return async (...args: Parameters<typeof fs.rename>) : Promise<void> => {
-        if (mutationState().beforeRename !== null) {
-          await mutationState().beforeRename(String(args[0]), String(args[1]));
+        const beforeRename = mutationState().beforeRename;
+        if (beforeRename !== null) {
+          await beforeRename(String(args[0]), String(args[1]));
         }
         if (mutationState().renameError) {
           throw Object.assign(new Error("EXDEV"), { code: "EXDEV" });
@@ -418,7 +419,7 @@ describeScenarios([
   ["cp destination hardening", "reports every copied file and directory at concurrency 8", async ({ root, sb }) => {
     const expected: number = await makeSyntheticTree(root);
     const copied: RunSpecResult<unknown> = await runSpec(cpTool, { destination: "copy", recursive: true, sources: ["tree"] }, sb, { concurrency: 8 });
-    expect(copied.result.metadata?.copied).toBe(expected);
+    expect(copied.result.metadata.copied).toBe(expected);
     expect(await read(root, "copy/d7/s7/f79")).toBe("x");
   }, 30_000],
   ["cp destination hardening", "bounds active copies across multiple deep sources", async ({ root, sb }) => {
@@ -435,7 +436,7 @@ describeScenarios([
     expect(mutationState().calls).toBe(sources.length * 8);
     expect(mutationState().max).toBeLessThanOrEqual(4);
     expect(mutationState().max).toBeGreaterThanOrEqual(2);
-    expect(result.result.metadata?.copied).toBe(sources.length * 11);
+    expect(result.result.metadata.copied).toBe(sources.length * 11);
   }],
   ["mv destination hardening", "bounds EXDEV fallback copies with the shared limiter", async ({ root, sb }) => {
     await fs.mkdir(path.join(root, "src/sub"), { recursive: true });

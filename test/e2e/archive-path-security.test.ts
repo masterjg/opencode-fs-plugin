@@ -99,7 +99,7 @@ const LEGACY_EMPTY_CPIO: Buffer = Buffer.from(
 // the suites below share. Methods call each other through `this`.
 const H = {
   async fixture(): Promise<Fixture> {
-    const [root, outside]: string[] = await Promise.all([makeRoot("fs-sec-archive-"), makeRoot("fs-sec-archive-out-")]);
+    const [root, outside]: [string, string] = await Promise.all([makeRoot("fs-sec-archive-"), makeRoot("fs-sec-archive-out-")]);
     runtimeRoots().push(root, outside);
     const outsideFile: string = path.join(outside, "target.txt");
     await fs.writeFile(outsideFile, "outside-original");
@@ -238,7 +238,7 @@ const H = {
       ? { mode: "create", archive, paths }
       : { mode: "create", archive, paths, directory };
     await this.run(tarTool, create, sb);
-    return (await runGated(tarTool, { mode: "list", archive }, sb)).result?.metadata?.members;
+    return (await runGated(tarTool, { mode: "list", archive }, sb)).result?.metadata.members;
   },
 
   async cpioNames(sb: Sandbox, archive: string, paths: readonly string[]): Promise<string> {
@@ -658,9 +658,10 @@ const TESTS: readonly Test[] = [
       ["final review hardening", "preserves empty pipe output for a non-Buffer stage result", async ({ root, sb }: Fixture) => {
         const mutable: { run: typeof teeTool.run } = teeTool as unknown as { run: typeof teeTool.run };
         const original: typeof teeTool.run = mutable.run;
-        mutable.run = (async () : Promise<{ stdout: Buffer; exitCode: 0; }> => ({
+        mutable.run = (async () : Promise<{ stdout: Buffer; exitCode: 0; metadata: Record<string, unknown>; }> => ({
           stdout: undefined as unknown as Buffer,
           exitCode: 0,
+          metadata: {},
         })) as typeof teeTool.run;
         try {
           const run: GatedRun = await H.run(pipeTool, { stages: [{ tool: "tee", args: { content: "x" } }], input: "y\n", output: "empty-out" }, sb);
@@ -798,7 +799,7 @@ const TESTS: readonly Test[] = [
         await H.writeArchive(root, "duplicate.zip", await H.encodeZip(members));
         const run: GatedRun = await H.run(unzipTool, { archive: "duplicate.zip", directory: "out", noOverwrite: true }, sb);
         await H.file(path.join(root, "out/dup.txt"), "first");
-        expect(run.result?.metadata?.members).toEqual(["dup.txt"]);
+        expect(run.result?.metadata.members).toEqual(["dup.txt"]);
       }],
       ["archive read permission", "gates tar list and extract on the resolved archive target", async ({ root, outside, sb }: Fixture) => {
         await H.run(tarTool, { mode: "create", archive: "real.tar", input: "x", member: "file" }, sb);
@@ -940,7 +941,7 @@ const TESTS: readonly Test[] = [
         await H.run(splitTool, { input: "small", prefix: "n", bytes: 1, suffixLength: 1, numeric: true }, sb, "invalid");
         expect((await fs.readdir(root)).filter((name: string) : boolean => name.startsWith("n"))).toEqual([]);
         const numeric: GatedRun = await H.run(splitTool, { input: "small", prefix: "m", bytes: 2, suffixLength: 1, numeric: true }, sb);
-        expect(numeric.result?.metadata?.chunks).toBe(6);
+        expect(numeric.result?.metadata.chunks).toBe(6);
         const names: string[] = (await fs.readdir(root)).filter((name: string) : boolean => name.startsWith("m")).sort();
         expect(names).toHaveLength(6);
         expect(names[0]).toBe("m0");

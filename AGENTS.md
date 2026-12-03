@@ -133,8 +133,9 @@ npm run code:all
 `code:build`, `code:security`, `code:refurb`, and `code:dry` last; `code:test`
 is the single test gate and runs with the 100% coverage thresholds.
 `code:dry` runs last so its current clone backlog does not hide the other
-gates. `code:types` checks the strict source project and the test project in
-`test/tsconfig.json`, so editor diagnostics and CI agree on every TS file.
+gates. `code:types` checks the single strict project in `tsconfig.json`, which
+covers source, tests and configuration files, including JavaScript through
+`checkJs`, so editor diagnostics and CI agree on every file.
 `code:build` is `npm pack --dry-run`, the truthful package check for a
 source-exporting TypeScript package. `code:security` is
 `npm audit --omit=dev --audit-level=info`, the production dependency audit at

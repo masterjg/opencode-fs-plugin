@@ -103,7 +103,7 @@ fx.zipOverwrite = async ({ root, sb }) : Promise<void> => {
 fx.zipEmpty = async ({ root, sb }) : Promise<void> => {
   await fs.writeFile(path.join(root, "empty.zip"), fx.emptyNameZip());
   const result = await runSpec(unzipTool, { archive: "empty.zip", directory: "out" }, sb);
-  expect(result.result.metadata?.members).toEqual([]);
+  expect(result.result.metadata.members).toEqual([]);
   expect(await pathExists(path.join(root, "out"))).toBe(true);
 };
 fx.patched = (buffer, offset, value) : Buffer => {

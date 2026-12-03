@@ -271,7 +271,7 @@ const DSL_GROUPS: readonly (readonly [string, readonly Row[]])[] = [
     ["reports a source pipe stage that starts without input bytes", pipeTool, { stages: [{ tool: "tee", args: { content: "x" } }] }, {
       stdoutEquals: "x",
       check: (result: RunSpecResult<never>): void => {
-        const stages: { bytesIn: number }[] | undefined = result.result.metadata?.stages as { bytesIn: number }[] | undefined;
+        const stages: { bytesIn: number }[] | undefined = result.result.metadata.stages as { bytesIn: number }[] | undefined;
         expect(stages?.[0]?.bytesIn).toBe(0);
       },
     }],
@@ -306,7 +306,7 @@ const SCENARIO_GROUPS = [
       const mode: string = path.join(root, "mode.txt");
       await F.fault(chmodTool, { paths: ["mode.txt"], mode: "600" }, sb, { op: "chmod", path: mode, code: "EPERM" });
       const silent: RunSpecResult<unknown> = await F.runFault(chmodTool, { paths: ["mode.txt"], mode: "600", silent: true }, sb, { op: "chmod", path: mode, code: "EPERM" });
-      expect(silent.result.metadata?.changed).toEqual(["mode.txt"]);
+      expect(silent.result.metadata.changed).toEqual(["mode.txt"]);
     }],
     ["cleans up a partial download when close and removal fail", async ({ root, sb }) => {
       F.queue(200, new Headers(), F.body([Buffer.from("data")]));
@@ -334,9 +334,9 @@ const SCENARIO_GROUPS = [
     ["falls back to numeric ids when the passwd and group tables are unreadable", async ({ root, sb }) => {
       await F.put(root, "a", "a");
       const user: RunSpecResult<unknown> = await F.runFault(findTool, { paths: ["."], user: "definitely-not-a-user" }, sb, { op: "readFile", path: "/etc/passwd", code: "EACCES" });
-      expect(user.result.metadata?.found).toBe(0);
+      expect(user.result.metadata.found).toBe(0);
       const group: RunSpecResult<unknown> = await F.runFault(findTool, { paths: ["."], group: "definitely-not-a-group" }, sb, { op: "readFile", path: "/etc/group", code: "EACCES" });
-      expect(group.result.metadata?.found).toBe(0);
+      expect(group.result.metadata.found).toBe(0);
     }],
     ["maps a raw command path stat failure", async ({ root }) => {
       F.add({ op: "stat", path: root, code: "EACCES" });
@@ -361,14 +361,14 @@ const SCENARIO_GROUPS = [
     ["ignores a failing source unlink after gzip and gunzip", async ({ root, sb }) => {
       await fs.writeFile(path.join(root, "one.txt"), "payload");
       const compressed: RunSpecResult<unknown> = await F.runFault(gzipTool, { paths: ["one.txt"] }, sb, { op: "unlink", path: "one.txt", code: "EACCES" });
-      expect(compressed.result.metadata?.files).toEqual(["one.txt"]);
+      expect(compressed.result.metadata.files).toEqual(["one.txt"]);
       expect(await pathExists(path.join(root, "one.txt"))).toBe(true);
       expect(await pathExists(path.join(root, "one.txt.gz"))).toBe(true);
       await F.put(root, "two.txt", "payload");
       await runSpec(gzipTool, { paths: ["two.txt"], keep: true }, sb);
       await fs.rm(path.join(root, "two.txt"));
       const decompressed: RunSpecResult<unknown> = await F.runFault(gunzipTool, { paths: ["two.txt.gz"] }, sb, { op: "unlink", path: "two.txt.gz", code: "EACCES" });
-      expect(decompressed.result.metadata?.files).toEqual(["two.txt.gz"]);
+      expect(decompressed.result.metadata.files).toEqual(["two.txt.gz"]);
       expect(await pathExists(path.join(root, "two.txt"))).toBe(true);
       expect(await pathExists(path.join(root, "two.txt.gz"))).toBe(true);
     }],
@@ -377,7 +377,7 @@ const SCENARIO_GROUPS = [
       await runSpec(gzipTool, { paths: ["src.txt"], keep: true }, sb);
       await fs.rm(path.join(root, "src.txt"));
       const kept: RunSpecResult<unknown> = await runSpec(gunzipTool, { paths: ["src.txt.gz"], keep: true }, sb);
-      expect(kept.result.metadata?.files).toEqual(["src.txt.gz"]);
+      expect(kept.result.metadata.files).toEqual(["src.txt.gz"]);
       expect(await pathExists(path.join(root, "src.txt"))).toBe(true);
       expect(await pathExists(path.join(root, "src.txt.gz"))).toBe(true);
       const stdout: RunSpecResult<unknown> = await runSpec(gunzipTool, { paths: ["src.txt.gz"], stdout: true, keep: true }, sb);
@@ -386,17 +386,17 @@ const SCENARIO_GROUPS = [
     }],
     ["falls back to numeric ids and an unreadable group table", async ({ sb }) => {
       const full: RunSpecResult<unknown> = await F.runFault(idTool, {}, sb, { op: "readFile", path: "/etc/group", code: "EACCES" });
-      expect(full.result.metadata?.uid).toBe(os.userInfo().uid);
+      expect(full.result.metadata.uid).toBe(os.userInfo().uid);
       const originalUid: (() => number) | undefined = process.getuid;
       const originalGid: (() => number) | undefined = process.getgid;
-      process.getuid = undefined;
-      process.getgid = undefined;
+      Reflect.set(process, "getuid", undefined);
+      Reflect.set(process, "getgid", undefined);
       try {
         const fallback: RunSpecResult<unknown> = await runSpec(idTool, { only: "group" }, sb);
-        expect(fallback.result.metadata?.gid).toBe(os.userInfo().gid);
+        expect(fallback.result.metadata.gid).toBe(os.userInfo().gid);
       } finally {
-        process.getuid = originalUid;
-        process.getgid = originalGid;
+        Reflect.set(process, "getuid", originalUid);
+        Reflect.set(process, "getgid", originalGid);
       }
     }],
     ["maps ln destination stat and unlink failures", async (fixture) => {
@@ -488,7 +488,7 @@ const SCENARIO_GROUPS = [
     ["maps forced and failing rm unlinks", async ({ root, sb }) => {
       await F.put(root, "gone.txt");
       const forced: RunSpecResult<unknown> = await F.runFault(rmTool, { paths: ["gone.txt"], force: true }, sb, { op: "unlink", path: "gone.txt", code: "ENOENT" });
-      expect(forced.result.metadata?.removed).toEqual([]);
+      expect(forced.result.metadata.removed).toEqual([]);
       await F.put(root, "locked.txt");
       await F.fault(rmTool, { paths: ["locked.txt"] }, sb, { op: "unlink", path: "locked.txt", code: "EACCES" });
     }],
@@ -501,7 +501,7 @@ const SCENARIO_GROUPS = [
       const notDirectory: RunSpecResult<unknown> = await F.runFault(rmdirTool, { paths: ["full"], ignoreNonEmpty: true }, sb, { op: "rmdir", path: "full", code: "ENOTDIR" });
       expect(notDirectory.result.stdout.toString()).toContain("ignoring non-empty directory 'full'");
       const existing: RunSpecResult<unknown> = await F.runFault(rmdirTool, { paths: ["full"], ignoreNonEmpty: true }, sb, { op: "rmdir", path: "full", code: "EEXIST" });
-      expect(existing.result.metadata?.removed).toEqual([]);
+      expect(existing.result.metadata.removed).toEqual([]);
       await F.fault(rmdirTool, { paths: ["full"] }, sb, { op: "rmdir", path: "full", code: "EACCES" });
     }],
     ["defaults a pipe stage result without an exit code", async (context) => {
@@ -511,7 +511,7 @@ const SCENARIO_GROUPS = [
       mutable.run = (async () : Promise<{ stdout: Buffer }> => ({ stdout: Buffer.from("") })) as unknown as typeof teeTool.run;
       try {
         const result: RunSpecResult<unknown> = await runSpec(pipeTool, { stages: [{ tool: "tee", args: { content: "x" } }] }, sb);
-        const stages: { exitCode: number }[] | undefined = result.result.metadata?.stages as { exitCode: number }[] | undefined;
+        const stages: { exitCode: number }[] | undefined = result.result.metadata.stages as { exitCode: number }[] | undefined;
         expect(stages?.[0]?.exitCode).toBe(0);
       } finally {
         mutable.run = original;
@@ -523,7 +523,7 @@ const SCENARIO_GROUPS = [
       const file: string = await F.put(root, "edit.txt", "foo\n");
       await F.fault(sedTool, { script: "s/foo/bar/", paths: ["edit.txt"], inPlace: true }, sb, { op: "readFile", path: "edit.txt", code: "EACCES" });
       const tolerated: RunSpecResult<unknown> = await F.runFault(sedTool, { script: "s/foo/bar/", paths: ["edit.txt"], inPlace: true }, sb, { op: "chmod", path: "opencode-sed-", code: "EPERM" });
-      expect(tolerated.result.metadata?.files).toEqual(["edit.txt"]);
+      expect(tolerated.result.metadata.files).toEqual(["edit.txt"]);
       expect(await fs.readFile(file, "utf8")).toBe("bar\n");
       await F.fault(sedTool, { script: "s/bar/baz/", paths: ["edit.txt"], inPlace: true }, sb, { op: "rename", path: "opencode-sed-", code: "EACCES" });
     }],

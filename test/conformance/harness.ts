@@ -1,6 +1,6 @@
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
-import { createServer } from "node:http";
+import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { createServer as createHttpsServer } from "node:https";
 import type { AddressInfo } from "node:net";
 import { getRuntime, withRuntime } from "../../src/core/runtime.js";
@@ -16,6 +16,9 @@ import type { ConformanceCase, ConformanceManifest, ConformanceResult, FixtureOp
 
 /** Exact numeric runtime tokens. */
 const NUMERIC_TOKENS: Readonly<Record<string, number>> = { "{{uid}}": process.getuid?.() ?? 0, "{{gid}}": process.getgid?.() ?? 0, "{{pid}}": process.pid };
+
+/** Runtime token values shared by one session. */
+interface RuntimeTokens { job: string; base: string; tlsBase: string }
 
 /** The rendered shape every registered tool returns. */
 interface RenderedToolResult {
@@ -117,7 +120,7 @@ const executeRendered = async (name: string, input: unknown, editor: FakeEditor,
  * @param tokens - Runtime token values.
  * @returns Value with runtime tokens resolved.
  */
-function resolveString(value: string, root: string, tokens: Readonly<Record<string, string>>): string {
+function resolveString(value: string, root: string, tokens: RuntimeTokens): string {
   const entries: Record<string, string> = { "{{uidText}}": String(process.getuid?.() ?? 0), "{{gidText}}": String(process.getgid?.() ?? 0), "{{user}}": os.userInfo().username, "{{root}}": root, "{{job}}": tokens.job, "{{base}}": tokens.base, "{{tlsBase}}": tokens.tlsBase };
   return Object.entries(entries).reduce((text: string, [token, replacement]: readonly [string, string]) : string => text.replaceAll(token, replacement), value);
 }
@@ -130,7 +133,7 @@ function resolveString(value: string, root: string, tokens: Readonly<Record<stri
  * @param tokens - Runtime token values.
  * @returns A record with tokens resolved.
  */
-function resolveRecord(value: object, root: string, tokens: Readonly<Record<string, string>>): Record<string, unknown> {
+function resolveRecord(value: object, root: string, tokens: RuntimeTokens): Record<string, unknown> {
   return Object.fromEntries(Object.entries(value).map(([key, entry]) : [string, unknown] => [key, resolveTokens(entry, root, tokens)]));
 }
 
@@ -142,7 +145,7 @@ function resolveRecord(value: object, root: string, tokens: Readonly<Record<stri
  * @param tokens - Runtime token values.
  * @returns Value with runtime tokens resolved.
  */
-function resolveTokens(value: unknown, root: string, tokens: Readonly<Record<string, string>>): unknown {
+function resolveTokens(value: unknown, root: string, tokens: RuntimeTokens): unknown {
   if (typeof value === "string") return NUMERIC_TOKENS[value] ?? resolveString(value, root, tokens);
   if (Array.isArray(value)) return value.map((entry: unknown) : unknown => resolveTokens(entry, root, tokens));
   if (value !== null && typeof value === "object") return resolveRecord(value, root, tokens);
@@ -160,7 +163,7 @@ export async function createSession(manifest: ConformanceManifest): Promise<Conf
   runtimeRoots().push(root);
   const harness = makePluginHarness(root, manifest.options === undefined ? {} : { ...manifest.options });
   const dispose: unknown = await plugin.setup(harness.context as never);
-  const tokens: Record<string, string> = { job: "", base: "", tlsBase: "" };
+  const tokens: RuntimeTokens = { job: "", base: "", tlsBase: "" };
   const servers: { close: (callback: () => void) => void }[] = [];
   if (manifest.server === true) {
     /**
@@ -169,7 +172,7 @@ export async function createSession(manifest: ConformanceManifest): Promise<Conf
      * @param request - Incoming request.
      * @param response - Response to complete.
      */
-    const handler = (request: Parameters<Parameters<typeof createServer>[1]>[0], response: Parameters<Parameters<typeof createServer>[1]>[1]) : void => {
+    const handler = (request: IncomingMessage, response: ServerResponse) : void => {
       if (request.url === "/text") { response.writeHead(200, { "content-type": "text/plain" }); response.end("hello\n"); return; }
       if (request.url === "/redirect") { response.writeHead(302, { location: "/text" }); response.end(); return; }
       response.writeHead(404, { "content-type": "text/plain" }); response.end("nope\n");

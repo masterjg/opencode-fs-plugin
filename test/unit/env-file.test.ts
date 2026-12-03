@@ -119,7 +119,7 @@ function expectInvalidNames(lines: readonly string[]): void {
  * @param entries -
  * @returns
  */
-async function tempFiles(entries: readonly (readonly [string, string | Buffer, number?])[]): Promise<string[]> {
+async function tempFiles<T extends readonly (readonly [string, string | Buffer, number?])[]>(entries: readonly [...T]): Promise<{ [K in keyof T]: string }> {
   const dir: string = await makeDir();
   const files: string[] = [];
   for (const [name, content, mode] of entries) {
@@ -127,7 +127,7 @@ async function tempFiles(entries: readonly (readonly [string, string | Buffer, n
     await fs.writeFile(file, content, { mode });
     files.push(file);
   }
-  return files;
+  return files as { [K in keyof T]: string };
 }
 
 /**

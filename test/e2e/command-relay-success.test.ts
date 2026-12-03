@@ -32,8 +32,8 @@ interface MockPolicy {
 /** Relay state the procage mock records for the running test. */
 interface MockState {
   options?: Record<string, unknown>;
-  policy?: { fs: PolicyRule[]; net?: string };
-  spawnEnv?: Record<string, string>;
+  policy: { fs: PolicyRule[]; net?: string } | undefined;
+  spawnEnv: Record<string, string> | undefined;
   decision?: Decision;
   repeatDecision?: Decision;
   closed: number;
@@ -247,7 +247,7 @@ function relayState(runtime: RelayRuntime = getRuntime() as RelayRuntime): MockS
 }
 
 aroundEach(async (runTest: TestBody): Promise<void> => {
-  const runtime: RelayRuntime = { ...getRuntime(), relayState: { closed: 0 } };
+  const runtime: RelayRuntime = { ...getRuntime(), relayState: { policy: undefined, spawnEnv: undefined, closed: 0 } };
   await withRuntime(runtime, runTest);
 });
 
