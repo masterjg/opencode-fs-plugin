@@ -1,0 +1,304 @@
+{
+  "tool": "ar",
+  "setup": [
+    {
+      "op": "write",
+      "path": "input.txt",
+      "content": "alpha\n"
+    },
+    {
+      "op": "write",
+      "path": "second.txt",
+      "content": "beta\n"
+    },
+    {
+      "op": "tool",
+      "tool": "ar",
+      "input": {
+        "mode": "create",
+        "archive": "fixture.a",
+        "paths": [
+          "input.txt",
+          "second.txt"
+        ]
+      }
+    }
+  ],
+  "cases": [
+    {
+      "name": "creates an archive",
+      "input": {
+        "mode": "create",
+        "archive": "new.a",
+        "paths": [
+          "input.txt"
+        ]
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        },
+        "files": [
+          {
+            "path": "new.a",
+            "exists": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "lists a missing archive",
+      "input": {
+        "mode": "list",
+        "archive": "missing.a"
+      },
+      "expect": {
+        "metadata": {
+          "ok": false
+        }
+      }
+    },
+    {
+      "name": "extracts a missing archive",
+      "input": {
+        "mode": "extract",
+        "archive": "missing.a",
+        "directory": "out"
+      },
+      "expect": {
+        "metadata": {
+          "ok": false
+        }
+      }
+    },
+    {
+      "name": "creates with members",
+      "input": {
+        "mode": "create",
+        "archive": "members.a",
+        "paths": [
+          "input.txt"
+        ],
+        "members": [
+          "input.txt"
+        ]
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "creates with a directory",
+      "input": {
+        "mode": "create",
+        "archive": "directory.a",
+        "paths": [
+          "input.txt"
+        ],
+        "directory": "out"
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "covers every field",
+      "input": {
+        "mode": "create",
+        "archive": "all.a",
+        "paths": [
+          "input.txt"
+        ],
+        "members": [
+          "input.txt",
+          "second.txt"
+        ],
+        "directory": "out",
+        "background": false
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "archives multiple paths",
+      "input": {
+        "mode": "create",
+        "archive": "multi.a",
+        "paths": [
+          "input.txt",
+          "second.txt"
+        ]
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "runs in the background",
+      "input": {
+        "mode": "create",
+        "archive": "bg.a",
+        "paths": [
+          "input.txt"
+        ],
+        "background": true
+      },
+      "expect": {
+        "metadata": {
+          "state": "completed"
+        }
+      }
+    },
+    {
+      "name": "denies before creating",
+      "input": {
+        "mode": "create",
+        "archive": "denied.a",
+        "paths": [
+          "input.txt"
+        ]
+      },
+      "deny": true,
+      "expect": {
+        "files": [
+          {
+            "path": "denied.a",
+            "exists": false
+          }
+        ]
+      }
+    },
+    {
+      "name": "requires archive",
+      "input": {
+        "mode": "create",
+        "paths": [
+          "input.txt"
+        ]
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "requires mode",
+      "input": {
+        "archive": "bad.a",
+        "paths": [
+          "input.txt"
+        ]
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects an empty archive",
+      "input": {
+        "mode": "create",
+        "archive": "",
+        "paths": [
+          "input.txt"
+        ]
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects an empty paths array",
+      "input": {
+        "mode": "create",
+        "archive": "bad.a",
+        "paths": []
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects an empty path entry",
+      "input": {
+        "mode": "create",
+        "archive": "bad.a",
+        "paths": [
+          ""
+        ]
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects an empty member entry",
+      "input": {
+        "mode": "create",
+        "archive": "bad.a",
+        "paths": [
+          "input.txt"
+        ],
+        "members": [
+          ""
+        ]
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects an unknown property",
+      "input": {
+        "mode": "create",
+        "archive": "bad.a",
+        "paths": [
+          "input.txt"
+        ],
+        "extra": true
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "lists an archive",
+      "input": {
+        "mode": "list",
+        "archive": "fixture.a"
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        },
+        "contentContains": "input.txt"
+      }
+    },
+    {
+      "name": "extracts an archive",
+      "input": {
+        "mode": "extract",
+        "archive": "fixture.a",
+        "directory": "out"
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        },
+        "files": [
+          {
+            "path": "out/input.txt",
+            "content": "alpha\n"
+          }
+        ]
+      }
+    }
+  ]
+}

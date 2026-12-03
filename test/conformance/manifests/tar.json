@@ -1,0 +1,369 @@
+{
+  "tool": "tar",
+  "setup": [
+    {
+      "op": "write",
+      "path": "input.txt",
+      "content": "alpha\n"
+    },
+    {
+      "op": "write",
+      "path": "second.txt",
+      "content": "beta\n"
+    },
+    {
+      "op": "tool",
+      "tool": "tar",
+      "input": {
+        "mode": "create",
+        "archive": "fixture.tar",
+        "paths": [
+          "input.txt",
+          "second.txt"
+        ]
+      }
+    }
+  ],
+  "cases": [
+    {
+      "name": "creates an archive",
+      "input": {
+        "mode": "create",
+        "archive": "new.tar",
+        "paths": [
+          "input.txt"
+        ]
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        },
+        "files": [
+          {
+            "path": "new.tar",
+            "exists": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "lists a missing archive",
+      "input": {
+        "mode": "list",
+        "archive": "missing.tar"
+      },
+      "expect": {
+        "metadata": {
+          "ok": false
+        }
+      }
+    },
+    {
+      "name": "extracts a missing archive",
+      "input": {
+        "mode": "extract",
+        "archive": "missing.tar",
+        "directory": "out"
+      },
+      "expect": {
+        "metadata": {
+          "ok": false
+        }
+      }
+    },
+    {
+      "name": "creates from stdin",
+      "input": {
+        "mode": "create",
+        "archive": "stdin.tar",
+        "input": "alpha\n"
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "compresses with gzip",
+      "input": {
+        "mode": "create",
+        "archive": "gzip.tar",
+        "paths": [
+          "input.txt"
+        ],
+        "gzip": true
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "excludes a pattern",
+      "input": {
+        "mode": "create",
+        "archive": "exclude.tar",
+        "paths": [
+          "input.txt",
+          "second.txt"
+        ],
+        "exclude": [
+          "second.txt"
+        ]
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "reports verbose output",
+      "input": {
+        "mode": "create",
+        "archive": "verbose.tar",
+        "paths": [
+          "input.txt"
+        ],
+        "verbose": true
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "covers every field",
+      "input": {
+        "mode": "list",
+        "archive": "fixture.tar",
+        "paths": [
+          "input.txt"
+        ],
+        "exclude": [
+          "none",
+          "*.md"
+        ],
+        "gzip": false,
+        "verbose": false,
+        "stripComponents": 0,
+        "directory": "out",
+        "member": "input.txt",
+        "input": "alpha\n",
+        "background": false
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "archives multiple paths",
+      "input": {
+        "mode": "create",
+        "archive": "multi.tar",
+        "paths": [
+          "input.txt",
+          "second.txt"
+        ]
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "accepts the minimum stripComponents",
+      "input": {
+        "mode": "create",
+        "archive": "strip.tar",
+        "paths": [
+          "input.txt"
+        ],
+        "stripComponents": 0
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "runs in the background",
+      "input": {
+        "mode": "create",
+        "archive": "bg.tar",
+        "paths": [
+          "input.txt"
+        ],
+        "background": true
+      },
+      "expect": {
+        "metadata": {
+          "state": "completed"
+        }
+      }
+    },
+    {
+      "name": "denies before creating",
+      "input": {
+        "mode": "create",
+        "archive": "denied.tar",
+        "paths": [
+          "input.txt"
+        ]
+      },
+      "deny": true,
+      "expect": {
+        "files": [
+          {
+            "path": "denied.tar",
+            "exists": false
+          }
+        ]
+      }
+    },
+    {
+      "name": "requires archive",
+      "input": {
+        "mode": "create",
+        "paths": [
+          "input.txt"
+        ]
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "requires mode",
+      "input": {
+        "archive": "bad.tar",
+        "paths": [
+          "input.txt"
+        ]
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects an empty archive",
+      "input": {
+        "mode": "create",
+        "archive": "",
+        "paths": [
+          "input.txt"
+        ]
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects an empty paths array",
+      "input": {
+        "mode": "create",
+        "archive": "bad.tar",
+        "paths": []
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects an empty path entry",
+      "input": {
+        "mode": "create",
+        "archive": "bad.tar",
+        "paths": [
+          ""
+        ]
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects a stripComponents below the minimum",
+      "input": {
+        "mode": "create",
+        "archive": "bad.tar",
+        "paths": [
+          "input.txt"
+        ],
+        "stripComponents": -1
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects an empty exclude entry",
+      "input": {
+        "mode": "create",
+        "archive": "bad.tar",
+        "paths": [
+          "input.txt"
+        ],
+        "exclude": [
+          ""
+        ]
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects an unknown property",
+      "input": {
+        "mode": "create",
+        "archive": "bad.tar",
+        "paths": [
+          "input.txt"
+        ],
+        "extra": true
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "lists an archive",
+      "input": {
+        "mode": "list",
+        "archive": "fixture.tar"
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        },
+        "contentContains": "input.txt"
+      }
+    },
+    {
+      "name": "extracts an archive",
+      "input": {
+        "mode": "extract",
+        "archive": "fixture.tar",
+        "directory": "out"
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        },
+        "files": [
+          {
+            "path": "out/input.txt",
+            "content": "alpha\n"
+          }
+        ]
+      }
+    }
+  ]
+}

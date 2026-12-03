@@ -1,0 +1,328 @@
+{
+  "tool": "cpio",
+  "setup": [
+    {
+      "op": "write",
+      "path": "input.txt",
+      "content": "alpha\n"
+    },
+    {
+      "op": "write",
+      "path": "second.txt",
+      "content": "beta\n"
+    },
+    {
+      "op": "tool",
+      "tool": "cpio",
+      "input": {
+        "mode": "create",
+        "archive": "fixture.cpio",
+        "paths": [
+          "input.txt",
+          "second.txt"
+        ]
+      }
+    }
+  ],
+  "cases": [
+    {
+      "name": "creates an archive",
+      "input": {
+        "mode": "create",
+        "archive": "new.cpio",
+        "paths": [
+          "input.txt"
+        ]
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        },
+        "files": [
+          {
+            "path": "new.cpio",
+            "exists": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "lists a missing archive",
+      "input": {
+        "mode": "list",
+        "archive": "missing.cpio"
+      },
+      "expect": {
+        "metadata": {
+          "ok": false
+        }
+      }
+    },
+    {
+      "name": "extracts a missing archive",
+      "input": {
+        "mode": "extract",
+        "archive": "missing.cpio",
+        "directory": "out"
+      },
+      "expect": {
+        "metadata": {
+          "ok": false
+        }
+      }
+    },
+    {
+      "name": "creates from stdin",
+      "input": {
+        "mode": "create",
+        "archive": "stdin.cpio",
+        "input": "alpha\n"
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "creates with members",
+      "input": {
+        "mode": "create",
+        "archive": "members.cpio",
+        "paths": [
+          "input.txt"
+        ],
+        "members": [
+          "input.txt"
+        ]
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "creates with a directory",
+      "input": {
+        "mode": "create",
+        "archive": "directory.cpio",
+        "paths": [
+          "input.txt"
+        ],
+        "directory": "out"
+      }
+    },
+    {
+      "name": "reports verbose output",
+      "input": {
+        "mode": "list",
+        "archive": "fixture.cpio",
+        "verbose": true
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "covers every field",
+      "input": {
+        "mode": "list",
+        "archive": "fixture.cpio",
+        "paths": [
+          "input.txt"
+        ],
+        "verbose": false,
+        "member": "input.txt",
+        "directory": "out",
+        "members": [
+          "input.txt",
+          "second.txt"
+        ],
+        "input": "alpha\n",
+        "background": false
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "archives multiple paths",
+      "input": {
+        "mode": "create",
+        "archive": "multi.cpio",
+        "paths": [
+          "input.txt",
+          "second.txt"
+        ]
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "runs in the background",
+      "input": {
+        "mode": "create",
+        "archive": "bg.cpio",
+        "paths": [
+          "input.txt"
+        ],
+        "background": true
+      },
+      "expect": {
+        "metadata": {
+          "state": "completed"
+        }
+      }
+    },
+    {
+      "name": "denies before creating",
+      "input": {
+        "mode": "create",
+        "archive": "denied.cpio",
+        "paths": [
+          "input.txt"
+        ]
+      },
+      "deny": true,
+      "expect": {
+        "files": [
+          {
+            "path": "denied.cpio",
+            "exists": false
+          }
+        ]
+      }
+    },
+    {
+      "name": "requires archive",
+      "input": {
+        "mode": "create",
+        "paths": [
+          "input.txt"
+        ]
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "requires mode",
+      "input": {
+        "archive": "bad.cpio",
+        "paths": [
+          "input.txt"
+        ]
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects an empty archive",
+      "input": {
+        "mode": "create",
+        "archive": "",
+        "paths": [
+          "input.txt"
+        ]
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects an empty paths array",
+      "input": {
+        "mode": "create",
+        "archive": "bad.cpio",
+        "paths": []
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects an empty path entry",
+      "input": {
+        "mode": "create",
+        "archive": "bad.cpio",
+        "paths": [
+          ""
+        ]
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects an empty member entry",
+      "input": {
+        "mode": "create",
+        "archive": "bad.cpio",
+        "paths": [
+          "input.txt"
+        ],
+        "members": [
+          ""
+        ]
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects an unknown property",
+      "input": {
+        "mode": "create",
+        "archive": "bad.cpio",
+        "paths": [
+          "input.txt"
+        ],
+        "extra": true
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "lists an archive",
+      "input": {
+        "mode": "list",
+        "archive": "fixture.cpio"
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        },
+        "contentContains": "input.txt"
+      }
+    },
+    {
+      "name": "extracts an archive",
+      "input": {
+        "mode": "extract",
+        "archive": "fixture.cpio",
+        "directory": "out"
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        },
+        "files": [
+          {
+            "path": "out/input.txt",
+            "content": "alpha\n"
+          }
+        ]
+      }
+    }
+  ]
+}

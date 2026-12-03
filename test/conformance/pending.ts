@@ -5,4 +5,4 @@
  * so new tools cannot silently skip conformance coverage. Remove entries here
  * as their manifests land.
  */
-export const PENDING_TOOLS: readonly string[] = ["ar", "cpio", "tar", "trash", "find", "curl", "pipe", "job"];
+export const PENDING_TOOLS: readonly string[] = ["trash", "find", "curl", "pipe", "job"];

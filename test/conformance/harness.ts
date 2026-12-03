@@ -47,7 +47,7 @@ async function writeFixture({ fixture, full }: Readonly<{ fixture: Extract<Fixtu
  * @param root - Sandbox root.
  * @returns Resolves once the fixture exists.
  */
-async function applyFixture(fixture: FixtureOp, root: string): Promise<void> {
+async function applyFixture(fixture: Exclude<FixtureOp, { op: "tool" }>, root: string): Promise<void> {
   const full: string = path.join(root, fixture.path);
   if (fixture.op === "mkdir") {
     await fs.mkdir(full, { recursive: true });
@@ -147,9 +147,12 @@ function resolveTokens(value: unknown, root: string): unknown {
 export async function createSession(manifest: ConformanceManifest): Promise<ConformanceSession> {
   const root: string = await makeRoot(`fs-conformance-${manifest.tool}-`);
   runtimeRoots().push(root);
-  for (const fixture of manifest.setup ?? []) await applyFixture(fixture, root);
   const harness = makePluginHarness(root, manifest.options === undefined ? {} : { ...manifest.options });
   const dispose: unknown = await plugin.setup(harness.context as never);
+  for (const fixture of manifest.setup ?? []) {
+    if (fixture.op === "tool") await executeRendered(fixture.tool, resolveTokens(fixture.input, root), harness.editor, makeToolContext());
+    else await applyFixture(fixture, root);
+  }
 
   /**
    * Runs one case through the real registered tool.

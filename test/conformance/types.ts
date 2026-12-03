@@ -7,7 +7,8 @@ export type FixtureOp =
   | { readonly op: "mkdir"; readonly path: string }
   | { readonly op: "symlink"; readonly path: string; readonly target: string }
   | { readonly op: "chmod"; readonly path: string; readonly mode: number }
-  | { readonly op: "utimes"; readonly path: string; readonly atime: number; readonly mtime: number };
+  | { readonly op: "utimes"; readonly path: string; readonly atime: number; readonly mtime: number }
+  | { readonly op: "tool"; readonly tool: string; readonly input: Readonly<Record<string, unknown>> };
 
 /** One expected permission request. */
 interface PermissionExpectation {
