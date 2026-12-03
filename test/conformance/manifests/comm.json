@@ -1,0 +1,181 @@
+{
+  "tool": "comm",
+  "setup": [
+    {
+      "op": "write",
+      "path": "input.txt",
+      "content": "alpha\nbeta\ngamma\n"
+    },
+    {
+      "op": "write",
+      "path": "second.txt",
+      "content": "one\ntwo\n"
+    },
+    {
+      "op": "write",
+      "path": "encoded.txt",
+      "content": "YWxwaGEK"
+    },
+    {
+      "op": "write",
+      "path": "left.txt",
+      "content": "a\nc\n"
+    },
+    {
+      "op": "write",
+      "path": "right.txt",
+      "content": "b\nc\n"
+    },
+    {
+      "op": "write",
+      "path": "dupes.txt",
+      "content": "a\na\nb\n"
+    }
+  ],
+  "cases": [
+    {
+      "name": "compares two files",
+      "input": {
+        "left": "left.txt",
+        "right": "right.txt"
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        },
+        "contentContains": "a"
+      }
+    },
+    {
+      "name": "suppresses the first column",
+      "input": {
+        "left": "left.txt",
+        "right": "right.txt",
+        "suppress1": true
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "suppresses the second column",
+      "input": {
+        "left": "left.txt",
+        "right": "right.txt",
+        "suppress2": true
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "suppresses the common column",
+      "input": {
+        "left": "left.txt",
+        "right": "right.txt",
+        "suppress3": true
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "uses an output delimiter",
+      "input": {
+        "left": "left.txt",
+        "right": "right.txt",
+        "outputDelimiter": " "
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "covers every field",
+      "input": {
+        "left": "left.txt",
+        "right": "right.txt",
+        "suppress1": false,
+        "suppress2": false,
+        "suppress3": false,
+        "outputDelimiter": "\t",
+        "background": false
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "runs in the background",
+      "input": {
+        "left": "left.txt",
+        "right": "right.txt",
+        "background": true
+      },
+      "expect": {
+        "metadata": {
+          "state": "completed"
+        }
+      }
+    },
+    {
+      "name": "requires left",
+      "input": {
+        "right": "right.txt"
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "requires right",
+      "input": {
+        "left": "left.txt"
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects an empty left",
+      "input": {
+        "left": "",
+        "right": "right.txt"
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects an empty right",
+      "input": {
+        "left": "left.txt",
+        "right": ""
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects an unknown property",
+      "input": {
+        "left": "left.txt",
+        "right": "right.txt",
+        "extra": true
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    }
+  ]
+}

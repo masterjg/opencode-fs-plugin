@@ -1,0 +1,217 @@
+{
+  "tool": "base64",
+  "setup": [
+    {
+      "op": "write",
+      "path": "input.txt",
+      "content": "alpha\nbeta\ngamma\n"
+    },
+    {
+      "op": "write",
+      "path": "second.txt",
+      "content": "one\ntwo\n"
+    },
+    {
+      "op": "write",
+      "path": "encoded.txt",
+      "content": "YWxwaGEK"
+    }
+  ],
+  "cases": [
+    {
+      "name": "encodes files",
+      "input": {
+        "paths": [
+          "input.txt"
+        ]
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        },
+        "contentContains": "YWxwaGEK"
+      }
+    },
+    {
+      "name": "decodes base64",
+      "input": {
+        "paths": [
+          "encoded.txt"
+        ],
+        "decode": true
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        },
+        "contentContains": "alpha"
+      }
+    },
+    {
+      "name": "wraps encoded output",
+      "input": {
+        "paths": [
+          "input.txt"
+        ],
+        "wrap": 4
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "ignores garbage while decoding",
+      "input": {
+        "paths": [
+          "encoded.txt"
+        ],
+        "decode": true,
+        "ignoreGarbage": true
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "covers every field",
+      "input": {
+        "paths": [
+          "input.txt"
+        ],
+        "decode": false,
+        "wrap": 0,
+        "ignoreGarbage": false,
+        "background": false
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "runs in the background",
+      "input": {
+        "paths": [
+          "input.txt"
+        ],
+        "background": true
+      },
+      "expect": {
+        "metadata": {
+          "state": "completed"
+        }
+      }
+    },
+    {
+      "name": "works as a pipe stage",
+      "input": {},
+      "pipeInput": "alpha\n",
+      "expect": {
+        "contentContains": "YWxwaGEK"
+      }
+    },
+    {
+      "name": "encodes multiple files",
+      "input": {
+        "paths": [
+          "input.txt",
+          "second.txt"
+        ]
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "accepts the minimum wrap",
+      "input": {
+        "paths": [
+          "input.txt"
+        ],
+        "wrap": 0
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "accepts the maximum wrap",
+      "input": {
+        "paths": [
+          "input.txt"
+        ],
+        "wrap": 4096
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "rejects a wrap below the minimum",
+      "input": {
+        "paths": [
+          "input.txt"
+        ],
+        "wrap": -1
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects a wrap above the maximum",
+      "input": {
+        "paths": [
+          "input.txt"
+        ],
+        "wrap": 4097
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects an empty paths array",
+      "input": {
+        "paths": []
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects an empty path entry",
+      "input": {
+        "paths": [
+          ""
+        ]
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects an unknown property",
+      "input": {
+        "paths": [
+          "input.txt"
+        ],
+        "extra": true
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    }
+  ]
+}

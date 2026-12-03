@@ -1,0 +1,275 @@
+{
+  "tool": "uniq",
+  "setup": [
+    {
+      "op": "write",
+      "path": "input.txt",
+      "content": "alpha\nbeta\ngamma\n"
+    },
+    {
+      "op": "write",
+      "path": "second.txt",
+      "content": "one\ntwo\n"
+    },
+    {
+      "op": "write",
+      "path": "encoded.txt",
+      "content": "YWxwaGEK"
+    },
+    {
+      "op": "write",
+      "path": "left.txt",
+      "content": "a\nc\n"
+    },
+    {
+      "op": "write",
+      "path": "right.txt",
+      "content": "b\nc\n"
+    },
+    {
+      "op": "write",
+      "path": "dupes.txt",
+      "content": "a\na\nb\n"
+    }
+  ],
+  "cases": [
+    {
+      "name": "filters adjacent duplicates",
+      "input": {
+        "paths": [
+          "dupes.txt"
+        ]
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        },
+        "contentContains": "a"
+      }
+    },
+    {
+      "name": "counts duplicates",
+      "input": {
+        "paths": [
+          "dupes.txt"
+        ],
+        "count": true
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "prints repeated lines",
+      "input": {
+        "paths": [
+          "dupes.txt"
+        ],
+        "repeated": true
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "prints unique lines",
+      "input": {
+        "paths": [
+          "dupes.txt"
+        ],
+        "uniqueOnly": true
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "ignores case",
+      "input": {
+        "paths": [
+          "dupes.txt"
+        ],
+        "ignoreCase": true
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "skips fields",
+      "input": {
+        "paths": [
+          "dupes.txt"
+        ],
+        "skipFields": 0
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "skips characters",
+      "input": {
+        "paths": [
+          "dupes.txt"
+        ],
+        "skipChars": 0
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "covers every field",
+      "input": {
+        "paths": [
+          "dupes.txt"
+        ],
+        "count": false,
+        "repeated": false,
+        "uniqueOnly": false,
+        "ignoreCase": false,
+        "skipFields": 0,
+        "skipChars": 0,
+        "background": false
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "runs in the background",
+      "input": {
+        "paths": [
+          "dupes.txt"
+        ],
+        "background": true
+      },
+      "expect": {
+        "metadata": {
+          "state": "completed"
+        }
+      }
+    },
+    {
+      "name": "works as a pipe stage",
+      "input": {},
+      "pipeInput": "a\na\nb\n",
+      "expect": {
+        "contentContains": "a"
+      }
+    },
+    {
+      "name": "reads multiple files",
+      "input": {
+        "paths": [
+          "dupes.txt",
+          "input.txt"
+        ]
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "accepts the minimum skipFields",
+      "input": {
+        "paths": [
+          "dupes.txt"
+        ],
+        "skipFields": 0
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "accepts the minimum skipChars",
+      "input": {
+        "paths": [
+          "dupes.txt"
+        ],
+        "skipChars": 0
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "rejects a skipFields below the minimum",
+      "input": {
+        "paths": [
+          "dupes.txt"
+        ],
+        "skipFields": -1
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects a skipChars below the minimum",
+      "input": {
+        "paths": [
+          "dupes.txt"
+        ],
+        "skipChars": -1
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects an empty paths array",
+      "input": {
+        "paths": []
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects an empty path entry",
+      "input": {
+        "paths": [
+          ""
+        ]
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects an unknown property",
+      "input": {
+        "paths": [
+          "dupes.txt"
+        ],
+        "extra": true
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    }
+  ]
+}

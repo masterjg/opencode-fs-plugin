@@ -1,0 +1,209 @@
+{
+  "tool": "tr",
+  "setup": [
+    {
+      "op": "write",
+      "path": "input.txt",
+      "content": "alpha\nbeta\ngamma\n"
+    },
+    {
+      "op": "write",
+      "path": "second.txt",
+      "content": "one\ntwo\n"
+    },
+    {
+      "op": "write",
+      "path": "encoded.txt",
+      "content": "YWxwaGEK"
+    },
+    {
+      "op": "write",
+      "path": "left.txt",
+      "content": "a\nc\n"
+    },
+    {
+      "op": "write",
+      "path": "right.txt",
+      "content": "b\nc\n"
+    },
+    {
+      "op": "write",
+      "path": "dupes.txt",
+      "content": "a\na\nb\n"
+    }
+  ],
+  "cases": [
+    {
+      "name": "translates characters",
+      "input": {
+        "set1": "a",
+        "set2": "A",
+        "paths": [
+          "input.txt"
+        ]
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        },
+        "contentContains": "AlphA"
+      }
+    },
+    {
+      "name": "deletes characters",
+      "input": {
+        "set1": "a",
+        "paths": [
+          "input.txt"
+        ],
+        "delete": true
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "squeezes repeats",
+      "input": {
+        "set1": "a",
+        "paths": [
+          "input.txt"
+        ],
+        "squeeze": true
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "uses the complement",
+      "input": {
+        "set1": "a",
+        "set2": "A",
+        "paths": [
+          "input.txt"
+        ],
+        "complement": true
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "covers every field",
+      "input": {
+        "set1": "a",
+        "set2": "A",
+        "paths": [
+          "input.txt"
+        ],
+        "delete": false,
+        "squeeze": false,
+        "complement": false,
+        "background": false
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "runs in the background",
+      "input": {
+        "set1": "a",
+        "set2": "A",
+        "paths": [
+          "input.txt"
+        ],
+        "background": true
+      },
+      "expect": {
+        "metadata": {
+          "state": "completed"
+        }
+      }
+    },
+    {
+      "name": "works as a pipe stage",
+      "input": {
+        "set1": "a",
+        "set2": "A"
+      },
+      "pipeInput": "alpha\n",
+      "expect": {
+        "contentContains": "AlphA"
+      }
+    },
+    {
+      "name": "translates multiple files",
+      "input": {
+        "set1": "a",
+        "set2": "A",
+        "paths": [
+          "input.txt",
+          "second.txt"
+        ]
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "requires set1",
+      "input": {
+        "set2": "A",
+        "paths": [
+          "input.txt"
+        ]
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects an empty paths array",
+      "input": {
+        "set1": "a",
+        "paths": []
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects an empty path entry",
+      "input": {
+        "set1": "a",
+        "paths": [
+          ""
+        ]
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects an unknown property",
+      "input": {
+        "set1": "a",
+        "set2": "A",
+        "paths": [
+          "input.txt"
+        ],
+        "extra": true
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    }
+  ]
+}

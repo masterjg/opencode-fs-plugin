@@ -1,0 +1,191 @@
+{
+  "tool": "wc",
+  "setup": [
+    {
+      "op": "write",
+      "path": "input.txt",
+      "content": "alpha\nbeta\ngamma\n"
+    },
+    {
+      "op": "write",
+      "path": "second.txt",
+      "content": "one\ntwo\n"
+    },
+    {
+      "op": "write",
+      "path": "encoded.txt",
+      "content": "YWxwaGEK"
+    }
+  ],
+  "cases": [
+    {
+      "name": "counts lines, words and bytes",
+      "input": {
+        "paths": [
+          "input.txt"
+        ]
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        },
+        "contentContains": "3"
+      }
+    },
+    {
+      "name": "counts lines only",
+      "input": {
+        "paths": [
+          "input.txt"
+        ],
+        "lines": true
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "counts words only",
+      "input": {
+        "paths": [
+          "input.txt"
+        ],
+        "words": true
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "counts bytes only",
+      "input": {
+        "paths": [
+          "input.txt"
+        ],
+        "bytes": true
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "counts chars only",
+      "input": {
+        "paths": [
+          "input.txt"
+        ],
+        "chars": true
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "reports the longest line",
+      "input": {
+        "paths": [
+          "input.txt"
+        ],
+        "maxLineLength": true
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "covers every field",
+      "input": {
+        "paths": [
+          "input.txt"
+        ],
+        "lines": false,
+        "words": false,
+        "bytes": false,
+        "chars": false,
+        "maxLineLength": false,
+        "background": false
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "runs in the background",
+      "input": {
+        "paths": [
+          "input.txt"
+        ],
+        "background": true
+      },
+      "expect": {
+        "metadata": {
+          "state": "completed"
+        }
+      }
+    },
+    {
+      "name": "works as a pipe stage",
+      "input": {},
+      "pipeInput": "a b\nc\n",
+      "expect": {
+        "contentContains": "2"
+      }
+    },
+    {
+      "name": "counts multiple files",
+      "input": {
+        "paths": [
+          "input.txt",
+          "second.txt"
+        ]
+      },
+      "expect": {
+        "contentContains": "total"
+      }
+    },
+    {
+      "name": "rejects an empty paths array",
+      "input": {
+        "paths": []
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects an empty path entry",
+      "input": {
+        "paths": [
+          ""
+        ]
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects an unknown property",
+      "input": {
+        "paths": [
+          "input.txt"
+        ],
+        "extra": true
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    }
+  ]
+}

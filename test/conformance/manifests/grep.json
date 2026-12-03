@@ -1,0 +1,598 @@
+{
+  "tool": "grep",
+  "setup": [
+    {
+      "op": "write",
+      "path": "input.txt",
+      "content": "alpha\nbeta\ngamma\n"
+    },
+    {
+      "op": "write",
+      "path": "second.txt",
+      "content": "one\ntwo\n"
+    },
+    {
+      "op": "write",
+      "path": "encoded.txt",
+      "content": "YWxwaGEK"
+    },
+    {
+      "op": "write",
+      "path": "left.txt",
+      "content": "a\nc\n"
+    },
+    {
+      "op": "write",
+      "path": "right.txt",
+      "content": "b\nc\n"
+    },
+    {
+      "op": "write",
+      "path": "dupes.txt",
+      "content": "a\na\nb\n"
+    }
+  ],
+  "cases": [
+    {
+      "name": "finds a pattern",
+      "input": {
+        "pattern": "alpha",
+        "paths": [
+          "input.txt"
+        ]
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        },
+        "contentContains": "alpha"
+      }
+    },
+    {
+      "name": "reads recursively",
+      "input": {
+        "pattern": "alpha",
+        "paths": [
+          "input.txt"
+        ],
+        "recursive": true
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "includes a pattern",
+      "input": {
+        "pattern": "alpha",
+        "paths": [
+          "input.txt"
+        ],
+        "include": [
+          "*.txt"
+        ]
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "excludes a pattern",
+      "input": {
+        "pattern": "alpha",
+        "paths": [
+          "input.txt"
+        ],
+        "exclude": [
+          "nothing"
+        ]
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "ignores case",
+      "input": {
+        "pattern": "ALPHA",
+        "paths": [
+          "input.txt"
+        ],
+        "ignoreCase": true
+      },
+      "expect": {
+        "contentContains": "alpha"
+      }
+    },
+    {
+      "name": "inverts the match",
+      "input": {
+        "pattern": "alpha",
+        "paths": [
+          "input.txt"
+        ],
+        "invert": true
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "prints line numbers",
+      "input": {
+        "pattern": "alpha",
+        "paths": [
+          "input.txt"
+        ],
+        "lineNumbers": true
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "prints file names",
+      "input": {
+        "pattern": "alpha",
+        "paths": [
+          "input.txt"
+        ],
+        "withFilename": true
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "suppresses file names",
+      "input": {
+        "pattern": "alpha",
+        "paths": [
+          "input.txt"
+        ],
+        "noFilename": true
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "lists files with matches",
+      "input": {
+        "pattern": "alpha",
+        "paths": [
+          "input.txt"
+        ],
+        "filesWithMatches": true
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "lists files without matches",
+      "input": {
+        "pattern": "alpha",
+        "paths": [
+          "input.txt"
+        ],
+        "filesWithoutMatch": true
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "counts matches",
+      "input": {
+        "pattern": "alpha",
+        "paths": [
+          "input.txt"
+        ],
+        "count": true
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "prints only matches",
+      "input": {
+        "pattern": "alpha",
+        "paths": [
+          "input.txt"
+        ],
+        "onlyMatching": true
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "matches words",
+      "input": {
+        "pattern": "alpha",
+        "paths": [
+          "input.txt"
+        ],
+        "word": true
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "matches whole lines",
+      "input": {
+        "pattern": "alpha",
+        "paths": [
+          "input.txt"
+        ],
+        "line": true
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "uses a fixed string",
+      "input": {
+        "pattern": "alpha",
+        "paths": [
+          "input.txt"
+        ],
+        "fixed": true
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "uses extended regex",
+      "input": {
+        "pattern": "alpha",
+        "paths": [
+          "input.txt"
+        ],
+        "extended": true
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "adds context",
+      "input": {
+        "pattern": "alpha",
+        "paths": [
+          "input.txt"
+        ],
+        "context": 1
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "adds before context",
+      "input": {
+        "pattern": "alpha",
+        "paths": [
+          "input.txt"
+        ],
+        "before": 1
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "adds after context",
+      "input": {
+        "pattern": "alpha",
+        "paths": [
+          "input.txt"
+        ],
+        "after": 1
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "limits matches",
+      "input": {
+        "pattern": "alpha",
+        "paths": [
+          "input.txt"
+        ],
+        "maxCount": 1
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "limits results",
+      "input": {
+        "pattern": "alpha",
+        "paths": [
+          "input.txt"
+        ],
+        "limit": 1
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "suppresses messages",
+      "input": {
+        "pattern": "alpha",
+        "paths": [
+          "missing.txt"
+        ],
+        "noMessages": true
+      },
+      "expect": {
+        "metadata": {
+          "ok": false
+        }
+      }
+    },
+    {
+      "name": "covers every field",
+      "input": {
+        "pattern": "alpha",
+        "paths": [
+          "input.txt",
+          "second.txt"
+        ],
+        "path": "input.txt",
+        "recursive": false,
+        "include": [
+          "*.txt",
+          "*.md"
+        ],
+        "exclude": [
+          "nothing",
+          "none"
+        ],
+        "ignoreCase": false,
+        "invert": false,
+        "lineNumbers": false,
+        "withFilename": false,
+        "noFilename": false,
+        "filesWithMatches": false,
+        "filesWithoutMatch": false,
+        "count": false,
+        "onlyMatching": false,
+        "word": false,
+        "line": false,
+        "fixed": false,
+        "extended": false,
+        "context": 0,
+        "before": 0,
+        "after": 0,
+        "maxCount": 1,
+        "limit": 1,
+        "noMessages": false,
+        "background": false
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "runs in the background",
+      "input": {
+        "pattern": "alpha",
+        "paths": [
+          "input.txt"
+        ],
+        "background": true
+      },
+      "expect": {
+        "metadata": {
+          "state": "completed"
+        }
+      }
+    },
+    {
+      "name": "works as a pipe stage",
+      "input": {
+        "pattern": "a"
+      },
+      "pipeInput": "alpha\nbeta\n",
+      "expect": {
+        "contentContains": "alpha"
+      }
+    },
+    {
+      "name": "accepts the minimum context",
+      "input": {
+        "pattern": "alpha",
+        "paths": [
+          "input.txt"
+        ],
+        "context": 0
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "accepts the minimum maxCount",
+      "input": {
+        "pattern": "alpha",
+        "paths": [
+          "input.txt"
+        ],
+        "maxCount": 1
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "accepts the minimum limit",
+      "input": {
+        "pattern": "alpha",
+        "paths": [
+          "input.txt"
+        ],
+        "limit": 1
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "requires pattern",
+      "input": {
+        "paths": [
+          "input.txt"
+        ]
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects a context below the minimum",
+      "input": {
+        "pattern": "alpha",
+        "paths": [
+          "input.txt"
+        ],
+        "context": -1
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects a maxCount below the minimum",
+      "input": {
+        "pattern": "alpha",
+        "paths": [
+          "input.txt"
+        ],
+        "maxCount": 0
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects a limit below the minimum",
+      "input": {
+        "pattern": "alpha",
+        "paths": [
+          "input.txt"
+        ],
+        "limit": 0
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects an empty paths array",
+      "input": {
+        "pattern": "a",
+        "paths": []
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects an empty path entry",
+      "input": {
+        "pattern": "a",
+        "paths": [
+          ""
+        ]
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects an unknown property",
+      "input": {
+        "pattern": "alpha",
+        "paths": [
+          "input.txt"
+        ],
+        "extra": true
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "accepts an empty pattern",
+      "input": {
+        "pattern": "",
+        "paths": [
+          "input.txt"
+        ]
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    }
+  ]
+}

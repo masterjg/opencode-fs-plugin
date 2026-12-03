@@ -1,0 +1,230 @@
+{
+  "tool": "sed",
+  "setup": [
+    {
+      "op": "write",
+      "path": "input.txt",
+      "content": "alpha\nbeta\ngamma\n"
+    },
+    {
+      "op": "write",
+      "path": "second.txt",
+      "content": "one\ntwo\n"
+    },
+    {
+      "op": "write",
+      "path": "encoded.txt",
+      "content": "YWxwaGEK"
+    },
+    {
+      "op": "write",
+      "path": "left.txt",
+      "content": "a\nc\n"
+    },
+    {
+      "op": "write",
+      "path": "right.txt",
+      "content": "b\nc\n"
+    },
+    {
+      "op": "write",
+      "path": "dupes.txt",
+      "content": "a\na\nb\n"
+    }
+  ],
+  "cases": [
+    {
+      "name": "applies a substitution",
+      "input": {
+        "script": "s/alpha/ALPHA/",
+        "paths": [
+          "input.txt"
+        ]
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        },
+        "contentContains": "ALPHA"
+      }
+    },
+    {
+      "name": "applies an expression",
+      "input": {
+        "expression": "s/alpha/ALPHA/",
+        "paths": [
+          "input.txt"
+        ]
+      },
+      "expect": {
+        "contentContains": "ALPHA"
+      }
+    },
+    {
+      "name": "applies expressions",
+      "input": {
+        "expressions": [
+          "s/alpha/ALPHA/"
+        ],
+        "paths": [
+          "input.txt"
+        ]
+      },
+      "expect": {
+        "contentContains": "ALPHA"
+      }
+    },
+    {
+      "name": "edits in place",
+      "input": {
+        "script": "s/alpha/ALPHA/",
+        "path": "input.txt",
+        "inPlace": true
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "uses extended regex",
+      "input": {
+        "script": "s/alpha/ALPHA/",
+        "paths": [
+          "input.txt"
+        ],
+        "extendedRegexp": true
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "suppresses automatic output",
+      "input": {
+        "script": "s/alpha/ALPHA/",
+        "paths": [
+          "input.txt"
+        ],
+        "quiet": true
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "covers every field",
+      "input": {
+        "script": "s/alpha/ALPHA/",
+        "paths": [
+          "input.txt"
+        ],
+        "path": "input.txt",
+        "expressions": [
+          "s/gamma/GAMMA/",
+          "s/alpha/ALPHA/"
+        ],
+        "inPlace": false,
+        "extendedRegexp": false,
+        "quiet": false,
+        "background": false,
+        "expression": "s/beta/BETA/"
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "runs in the background",
+      "input": {
+        "script": "s/alpha/ALPHA/",
+        "paths": [
+          "input.txt"
+        ],
+        "background": true
+      },
+      "expect": {
+        "metadata": {
+          "state": "completed"
+        }
+      }
+    },
+    {
+      "name": "works as a pipe stage",
+      "input": {
+        "script": "s/a/A/"
+      },
+      "pipeInput": "alpha\n",
+      "expect": {
+        "contentContains": "Alpha"
+      }
+    },
+    {
+      "name": "edits multiple files",
+      "input": {
+        "script": "s/alpha/ALPHA/",
+        "paths": [
+          "input.txt",
+          "second.txt"
+        ]
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "rejects an empty expression",
+      "input": {
+        "expression": "",
+        "paths": [
+          "input.txt"
+        ]
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects an empty path",
+      "input": {
+        "script": "s/a/b/",
+        "path": ""
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects an empty paths array",
+      "input": {
+        "script": "s/a/b/",
+        "paths": []
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects an unknown property",
+      "input": {
+        "script": "s/alpha/ALPHA/",
+        "paths": [
+          "input.txt"
+        ],
+        "extra": true
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    }
+  ]
+}

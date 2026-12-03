@@ -1,0 +1,438 @@
+{
+  "tool": "sort",
+  "setup": [
+    {
+      "op": "write",
+      "path": "input.txt",
+      "content": "alpha\nbeta\ngamma\n"
+    },
+    {
+      "op": "write",
+      "path": "second.txt",
+      "content": "one\ntwo\n"
+    },
+    {
+      "op": "write",
+      "path": "encoded.txt",
+      "content": "YWxwaGEK"
+    },
+    {
+      "op": "write",
+      "path": "left.txt",
+      "content": "a\nc\n"
+    },
+    {
+      "op": "write",
+      "path": "right.txt",
+      "content": "b\nc\n"
+    },
+    {
+      "op": "write",
+      "path": "dupes.txt",
+      "content": "a\na\nb\n"
+    }
+  ],
+  "cases": [
+    {
+      "name": "sorts lines",
+      "input": {
+        "paths": [
+          "input.txt"
+        ]
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "reverses order",
+      "input": {
+        "paths": [
+          "input.txt"
+        ],
+        "reverse": true
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "supports numeric",
+      "input": {
+        "paths": [
+          "input.txt"
+        ],
+        "numeric": true
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "supports generalNumeric",
+      "input": {
+        "paths": [
+          "input.txt"
+        ],
+        "generalNumeric": true
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "supports humanNumeric",
+      "input": {
+        "paths": [
+          "input.txt"
+        ],
+        "humanNumeric": true
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "supports version",
+      "input": {
+        "paths": [
+          "input.txt"
+        ],
+        "version": true
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "supports reverse",
+      "input": {
+        "paths": [
+          "input.txt"
+        ],
+        "reverse": true
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "supports unique",
+      "input": {
+        "paths": [
+          "input.txt"
+        ],
+        "unique": true
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "supports ignoreCase",
+      "input": {
+        "paths": [
+          "input.txt"
+        ],
+        "ignoreCase": true
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "supports dictionary",
+      "input": {
+        "paths": [
+          "input.txt"
+        ],
+        "dictionary": true
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "supports ignoreNonPrinting",
+      "input": {
+        "paths": [
+          "input.txt"
+        ],
+        "ignoreNonPrinting": true
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "supports ignoreLeadingBlanks",
+      "input": {
+        "paths": [
+          "input.txt"
+        ],
+        "ignoreLeadingBlanks": true
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "supports stable",
+      "input": {
+        "paths": [
+          "input.txt"
+        ],
+        "stable": true
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "supports check",
+      "input": {
+        "paths": [
+          "input.txt"
+        ],
+        "check": true
+      }
+    },
+    {
+      "name": "supports checkQuiet",
+      "input": {
+        "paths": [
+          "input.txt"
+        ],
+        "checkQuiet": true
+      }
+    },
+    {
+      "name": "supports zeroTerminated",
+      "input": {
+        "paths": [
+          "input.txt"
+        ],
+        "zeroTerminated": true
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "sorts by keys",
+      "input": {
+        "paths": [
+          "input.txt"
+        ],
+        "keys": [
+          "1",
+          "2"
+        ]
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "sorts by a field",
+      "input": {
+        "paths": [
+          "input.txt"
+        ],
+        "field": 1
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "uses a separator",
+      "input": {
+        "paths": [
+          "input.txt"
+        ],
+        "field": 1,
+        "separator": "\t"
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "covers every field",
+      "input": {
+        "paths": [
+          "input.txt"
+        ],
+        "numeric": false,
+        "generalNumeric": false,
+        "humanNumeric": false,
+        "version": false,
+        "reverse": false,
+        "unique": false,
+        "ignoreCase": false,
+        "dictionary": false,
+        "ignoreNonPrinting": false,
+        "ignoreLeadingBlanks": false,
+        "stable": false,
+        "check": false,
+        "checkQuiet": false,
+        "zeroTerminated": false,
+        "keys": [
+          "1",
+          "2"
+        ],
+        "field": 1,
+        "separator": "\t",
+        "background": false
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "runs in the background",
+      "input": {
+        "paths": [
+          "input.txt"
+        ],
+        "background": true
+      },
+      "expect": {
+        "metadata": {
+          "state": "completed"
+        }
+      }
+    },
+    {
+      "name": "works as a pipe stage",
+      "input": {},
+      "pipeInput": "b\na\n",
+      "expect": {
+        "contentEquals": "a\nb\n"
+      }
+    },
+    {
+      "name": "sorts multiple files",
+      "input": {
+        "paths": [
+          "input.txt",
+          "second.txt"
+        ]
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "accepts the minimum field",
+      "input": {
+        "paths": [
+          "input.txt"
+        ],
+        "field": 1
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "rejects a field below the minimum",
+      "input": {
+        "paths": [
+          "input.txt"
+        ],
+        "field": 0
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects an empty paths array",
+      "input": {
+        "paths": []
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects an empty path entry",
+      "input": {
+        "paths": [
+          ""
+        ]
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects an empty keys entry",
+      "input": {
+        "paths": [
+          "input.txt"
+        ],
+        "keys": [
+          ""
+        ]
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects an unknown property",
+      "input": {
+        "paths": [
+          "input.txt"
+        ],
+        "extra": true
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    }
+  ]
+}

@@ -1,0 +1,197 @@
+{
+  "tool": "fold",
+  "setup": [
+    {
+      "op": "write",
+      "path": "input.txt",
+      "content": "alpha\nbeta\ngamma\n"
+    },
+    {
+      "op": "write",
+      "path": "second.txt",
+      "content": "one\ntwo\n"
+    },
+    {
+      "op": "write",
+      "path": "encoded.txt",
+      "content": "YWxwaGEK"
+    }
+  ],
+  "cases": [
+    {
+      "name": "wraps at the default width",
+      "input": {
+        "paths": [
+          "input.txt"
+        ]
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        },
+        "contentContains": "alpha"
+      }
+    },
+    {
+      "name": "wraps at a custom width",
+      "input": {
+        "paths": [
+          "input.txt"
+        ],
+        "width": 3
+      },
+      "expect": {
+        "contentContains": "alp\nha"
+      }
+    },
+    {
+      "name": "breaks at spaces",
+      "input": {
+        "paths": [
+          "input.txt"
+        ],
+        "width": 4,
+        "spaces": true
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "covers every field",
+      "input": {
+        "paths": [
+          "input.txt"
+        ],
+        "width": 80,
+        "spaces": false,
+        "background": false
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "runs in the background",
+      "input": {
+        "paths": [
+          "input.txt"
+        ],
+        "background": true
+      },
+      "expect": {
+        "metadata": {
+          "state": "completed"
+        }
+      }
+    },
+    {
+      "name": "works as a pipe stage",
+      "input": {},
+      "pipeInput": "abcdef\n",
+      "expect": {
+        "contentContains": "abc"
+      }
+    },
+    {
+      "name": "wraps multiple files",
+      "input": {
+        "paths": [
+          "input.txt",
+          "second.txt"
+        ]
+      },
+      "expect": {
+        "contentContains": "one"
+      }
+    },
+    {
+      "name": "accepts the minimum width",
+      "input": {
+        "paths": [
+          "input.txt"
+        ],
+        "width": 1
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "accepts the maximum width",
+      "input": {
+        "paths": [
+          "input.txt"
+        ],
+        "width": 10000
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "rejects a width below the minimum",
+      "input": {
+        "paths": [
+          "input.txt"
+        ],
+        "width": 0
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects a width above the maximum",
+      "input": {
+        "paths": [
+          "input.txt"
+        ],
+        "width": 10001
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects an empty paths array",
+      "input": {
+        "paths": []
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects an empty path entry",
+      "input": {
+        "paths": [
+          ""
+        ]
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects an unknown property",
+      "input": {
+        "paths": [
+          "input.txt"
+        ],
+        "extra": true
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    }
+  ]
+}

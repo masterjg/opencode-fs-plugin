@@ -1,0 +1,398 @@
+{
+  "tool": "tail",
+  "setup": [
+    {
+      "op": "write",
+      "path": "input.txt",
+      "content": "alpha\nbeta\ngamma\n"
+    },
+    {
+      "op": "write",
+      "path": "second.txt",
+      "content": "one\ntwo\n"
+    },
+    {
+      "op": "write",
+      "path": "encoded.txt",
+      "content": "YWxwaGEK"
+    },
+    {
+      "op": "write",
+      "path": "left.txt",
+      "content": "a\nc\n"
+    },
+    {
+      "op": "write",
+      "path": "right.txt",
+      "content": "b\nc\n"
+    },
+    {
+      "op": "write",
+      "path": "dupes.txt",
+      "content": "a\na\nb\n"
+    }
+  ],
+  "cases": [
+    {
+      "name": "tails lines",
+      "input": {
+        "paths": [
+          "input.txt"
+        ]
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        },
+        "contentContains": "gamma"
+      }
+    },
+    {
+      "name": "tails a byte count",
+      "input": {
+        "paths": [
+          "input.txt"
+        ],
+        "bytes": 3
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "starts from the beginning",
+      "input": {
+        "paths": [
+          "input.txt"
+        ],
+        "fromStart": true
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "suppresses headers",
+      "input": {
+        "paths": [
+          "input.txt"
+        ],
+        "quiet": true
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "prints headers",
+      "input": {
+        "paths": [
+          "input.txt"
+        ],
+        "verbose": true
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "follows with a timeout",
+      "input": {
+        "paths": [
+          "input.txt"
+        ],
+        "follow": true,
+        "timeoutMs": 100,
+        "intervalMs": 50
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "uses maxBytes",
+      "input": {
+        "paths": [
+          "input.txt"
+        ],
+        "maxBytes": 1000
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "covers every field",
+      "input": {
+        "paths": [
+          "input.txt"
+        ],
+        "lines": 1,
+        "fromStart": false,
+        "quiet": false,
+        "verbose": false,
+        "follow": false,
+        "timeoutMs": 100,
+        "intervalMs": 50,
+        "maxBytes": 1000,
+        "background": false
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "runs in the background",
+      "input": {
+        "paths": [
+          "input.txt"
+        ],
+        "background": true
+      },
+      "expect": {
+        "metadata": {
+          "state": "completed"
+        }
+      }
+    },
+    {
+      "name": "works as a pipe stage",
+      "input": {},
+      "pipeInput": "a\nb\n",
+      "expect": {
+        "contentContains": "b"
+      }
+    },
+    {
+      "name": "tails multiple files",
+      "input": {
+        "paths": [
+          "input.txt",
+          "second.txt"
+        ]
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "accepts the minimum lines",
+      "input": {
+        "paths": [
+          "input.txt"
+        ],
+        "lines": 1
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "accepts the minimum timeout",
+      "input": {
+        "paths": [
+          "input.txt"
+        ],
+        "timeoutMs": 100
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "accepts the maximum timeout",
+      "input": {
+        "paths": [
+          "input.txt"
+        ],
+        "timeoutMs": 600000
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "accepts the minimum interval",
+      "input": {
+        "paths": [
+          "input.txt"
+        ],
+        "intervalMs": 50
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "accepts the maximum interval",
+      "input": {
+        "paths": [
+          "input.txt"
+        ],
+        "intervalMs": 10000
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "rejects an empty paths array",
+      "input": {
+        "paths": []
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects an empty path entry",
+      "input": {
+        "paths": [
+          ""
+        ]
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects a lines value below the minimum",
+      "input": {
+        "paths": [
+          "input.txt"
+        ],
+        "lines": 0
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects a timeout below the minimum",
+      "input": {
+        "paths": [
+          "input.txt"
+        ],
+        "timeoutMs": 99
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects a timeout above the maximum",
+      "input": {
+        "paths": [
+          "input.txt"
+        ],
+        "timeoutMs": 600001
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects an interval below the minimum",
+      "input": {
+        "paths": [
+          "input.txt"
+        ],
+        "intervalMs": 49
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects an interval above the maximum",
+      "input": {
+        "paths": [
+          "input.txt"
+        ],
+        "intervalMs": 10001
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects an unknown property",
+      "input": {
+        "paths": [
+          "input.txt"
+        ],
+        "extra": true
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "covers every field with bytes",
+      "input": {
+        "paths": [
+          "input.txt"
+        ],
+        "bytes": 3,
+        "fromStart": false,
+        "quiet": false,
+        "verbose": false,
+        "follow": false,
+        "timeoutMs": 100,
+        "intervalMs": 50,
+        "maxBytes": 1000,
+        "background": false
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "rejects lines together with bytes",
+      "input": {
+        "paths": [
+          "input.txt"
+        ],
+        "lines": 1,
+        "bytes": 3
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    }
+  ],
+  "exclusive": [
+    [
+      "lines",
+      "bytes"
+    ]
+  ]
+}
