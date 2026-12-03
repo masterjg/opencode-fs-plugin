@@ -23,6 +23,7 @@
   },
   "include": [
     "src/**/*.ts",
+    "test/setup-runtime.ts",
     ".config/vitest.ts",
     "eslint.config.js",
     "eslint.refurb.config.js"
