@@ -18,9 +18,21 @@ import tacData from "./tac.json";
 import tailData from "./tail.json";
 import trData from "./tr.json";
 import uniqData from "./uniq.json";
+import dateData from "./date.json";
+import dfData from "./df.json";
+import duData from "./du.json";
+import fileData from "./file.json";
+import hashData from "./hash.json";
+import idData from "./id.json";
+import lsData from "./ls.json";
+import readlinkData from "./readlink.json";
+import statData from "./stat.json";
+import syncData from "./sync.json";
+import unameData from "./uname.json";
+import uptimeData from "./uptime.json";
 import wcData from "./wc.json";
 
-const DATA: Record<string, ConformanceManifest> = { base64: base64Data, cat: catData, comm: commData, command: commandData, cp: cpData, cut: cutData, fold: foldData, grep: grepData, nl: nlData, paste: pasteData, rev: revData, sed: sedData, shuf: shufData, sort: sortData, strings: stringsData, tac: tacData, tail: tailData, tr: trData, uniq: uniqData, wc: wcData };
-export const { base64: base64Manifest, cat: catManifest, comm: commManifest, command: commandManifest, cp: cpManifest, cut: cutManifest, fold: foldManifest, grep: grepManifest, nl: nlManifest, paste: pasteManifest, rev: revManifest, sed: sedManifest, shuf: shufManifest, sort: sortManifest, strings: stringsManifest, tac: tacManifest, tail: tailManifest, tr: trManifest, uniq: uniqManifest, wc: wcManifest } = DATA;
+const DATA: Record<string, ConformanceManifest> = { base64: base64Data, cat: catData, comm: commData, command: commandData, cp: cpData, cut: cutData, fold: foldData, grep: grepData, nl: nlData, paste: pasteData, rev: revData, sed: sedData, shuf: shufData, sort: sortData, strings: stringsData, tac: tacData, tail: tailData, tr: trData, uniq: uniqData, wc: wcData, date: dateData, df: dfData, du: duData, file: fileData, hash: hashData, id: idData, ls: lsData, readlink: readlinkData, stat: statData, sync: syncData, uname: unameData, uptime: uptimeData };
+export const { base64: base64Manifest, cat: catManifest, comm: commManifest, command: commandManifest, cp: cpManifest, cut: cutManifest, fold: foldManifest, grep: grepManifest, nl: nlManifest, paste: pasteManifest, rev: revManifest, sed: sedManifest, shuf: shufManifest, sort: sortManifest, strings: stringsManifest, tac: tacManifest, tail: tailManifest, tr: trManifest, uniq: uniqManifest, wc: wcManifest, date: dateManifest, df: dfManifest, du: duManifest, file: fileManifest, hash: hashManifest, id: idManifest, ls: lsManifest, readlink: readlinkManifest, stat: statManifest, sync: syncManifest, uname: unameManifest, uptime: uptimeManifest } = DATA;
 /** Every tool with a conformance manifest. */
 export const MANIFESTS: readonly ConformanceManifest[] = Object.values(DATA);

@@ -1,0 +1,148 @@
+{
+  "tool": "file",
+  "setup": [
+    {
+      "op": "write",
+      "path": "input.txt",
+      "content": "alpha\nbeta\ngamma\n"
+    },
+    {
+      "op": "write",
+      "path": "second.txt",
+      "content": "one\ntwo\n"
+    },
+    {
+      "op": "write",
+      "path": "dir/child.txt",
+      "content": "child\n"
+    },
+    {
+      "op": "symlink",
+      "path": "link",
+      "target": "input.txt"
+    },
+    {
+      "op": "symlink",
+      "path": "link2",
+      "target": "second.txt"
+    },
+    {
+      "op": "symlink",
+      "path": "dangling",
+      "target": "missing.txt"
+    }
+  ],
+  "cases": [
+    {
+      "name": "identifies a text file",
+      "input": {
+        "paths": [
+          "input.txt"
+        ]
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        },
+        "contentContains": "text"
+      }
+    },
+    {
+      "name": "prints a MIME type",
+      "input": {
+        "paths": [
+          "input.txt"
+        ],
+        "mime": true
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        },
+        "contentContains": "text/plain"
+      }
+    },
+    {
+      "name": "covers every field",
+      "input": {
+        "paths": [
+          "input.txt"
+        ],
+        "mime": false,
+        "background": false
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "runs in the background",
+      "input": {
+        "paths": [
+          "input.txt"
+        ],
+        "background": true
+      },
+      "expect": {
+        "metadata": {
+          "state": "completed"
+        }
+      }
+    },
+    {
+      "name": "reads multiple files",
+      "input": {
+        "paths": [
+          "input.txt",
+          "second.txt"
+        ]
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "requires paths",
+      "input": {},
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects an empty paths array",
+      "input": {
+        "paths": []
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects an empty path entry",
+      "input": {
+        "paths": [
+          ""
+        ]
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects an unknown property",
+      "input": {
+        "paths": [
+          "input.txt"
+        ],
+        "extra": true
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    }
+  ]
+}

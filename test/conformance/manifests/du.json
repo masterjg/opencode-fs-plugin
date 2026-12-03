@@ -1,0 +1,232 @@
+{
+  "tool": "du",
+  "setup": [
+    {
+      "op": "write",
+      "path": "input.txt",
+      "content": "alpha\nbeta\ngamma\n"
+    },
+    {
+      "op": "write",
+      "path": "second.txt",
+      "content": "one\ntwo\n"
+    },
+    {
+      "op": "write",
+      "path": "dir/child.txt",
+      "content": "child\n"
+    },
+    {
+      "op": "symlink",
+      "path": "link",
+      "target": "input.txt"
+    },
+    {
+      "op": "symlink",
+      "path": "link2",
+      "target": "second.txt"
+    },
+    {
+      "op": "symlink",
+      "path": "dangling",
+      "target": "missing.txt"
+    }
+  ],
+  "cases": [
+    {
+      "name": "prints disk usage",
+      "input": {
+        "paths": [
+          "."
+        ]
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "summarizes",
+      "input": {
+        "paths": [
+          "."
+        ],
+        "summarize": true
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "includes files",
+      "input": {
+        "paths": [
+          "."
+        ],
+        "all": true
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "prints human sizes",
+      "input": {
+        "paths": [
+          "."
+        ],
+        "human": true
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "prints a total",
+      "input": {
+        "paths": [
+          "."
+        ],
+        "total": true
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "follows links",
+      "input": {
+        "paths": [
+          "."
+        ],
+        "follow": true
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "stays on one filesystem",
+      "input": {
+        "paths": [
+          "."
+        ],
+        "oneFileSystem": true
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "limits depth",
+      "input": {
+        "paths": [
+          "."
+        ],
+        "maxDepth": 0
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "covers every field",
+      "input": {
+        "paths": [
+          "."
+        ],
+        "summarize": false,
+        "all": false,
+        "human": false,
+        "total": false,
+        "maxDepth": 1,
+        "follow": false,
+        "oneFileSystem": false,
+        "background": false
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "runs in the background",
+      "input": {
+        "paths": [
+          "."
+        ],
+        "background": true
+      },
+      "expect": {
+        "metadata": {
+          "state": "completed"
+        }
+      }
+    },
+    {
+      "name": "reads multiple paths",
+      "input": {
+        "paths": [
+          ".",
+          "input.txt"
+        ]
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "rejects a maxDepth below the minimum",
+      "input": {
+        "paths": [
+          "."
+        ],
+        "maxDepth": -1
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects an empty path entry",
+      "input": {
+        "paths": [
+          ""
+        ]
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects an unknown property",
+      "input": {
+        "paths": [
+          "."
+        ],
+        "extra": true
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    }
+  ]
+}

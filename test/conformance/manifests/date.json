@@ -1,0 +1,135 @@
+{
+  "tool": "date",
+  "setup": [
+    {
+      "op": "write",
+      "path": "input.txt",
+      "content": "alpha\nbeta\ngamma\n"
+    },
+    {
+      "op": "write",
+      "path": "second.txt",
+      "content": "one\ntwo\n"
+    },
+    {
+      "op": "write",
+      "path": "dir/child.txt",
+      "content": "child\n"
+    },
+    {
+      "op": "symlink",
+      "path": "link",
+      "target": "input.txt"
+    },
+    {
+      "op": "symlink",
+      "path": "link2",
+      "target": "second.txt"
+    },
+    {
+      "op": "symlink",
+      "path": "dangling",
+      "target": "missing.txt"
+    }
+  ],
+  "cases": [
+    {
+      "name": "prints the current date",
+      "input": {},
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "prints UTC",
+      "input": {
+        "utc": true
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "prints ISO",
+      "input": {
+        "value": "2020-01-01T00:00:00Z",
+        "format": "iso"
+      },
+      "expect": {
+        "contentContains": "2020-01-01"
+      }
+    },
+    {
+      "name": "prints unix seconds",
+      "input": {
+        "value": "2020-01-01T00:00:00Z",
+        "format": "unix"
+      },
+      "expect": {
+        "contentContains": "1577836800"
+      }
+    },
+    {
+      "name": "prints RFC 2822",
+      "input": {
+        "value": "2020-01-01T00:00:00Z",
+        "format": "rfc"
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "prints a date-only form",
+      "input": {
+        "value": "2020-01-01T00:00:00Z",
+        "format": "date"
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "covers every field",
+      "input": {
+        "value": "2020-01-01T00:00:00Z",
+        "utc": false,
+        "format": "iso",
+        "background": false
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "runs in the background",
+      "input": {
+        "background": true
+      },
+      "expect": {
+        "metadata": {
+          "state": "completed"
+        }
+      }
+    },
+    {
+      "name": "rejects an unknown property",
+      "input": {
+        "extra": true
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    }
+  ]
+}
