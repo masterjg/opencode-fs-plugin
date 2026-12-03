@@ -49,14 +49,27 @@ async function renderLines(stream: AsyncIterable<Buffer>, options: Static<typeof
     const repeated: boolean = squeezed && blank;
     blank = squeezed;
     if (repeated) continue;
-    let text: string = decorate(line.text, options);
-    if (shouldNumber(text, options)) {
+    let text: string = decorateLine(line.text, line.newline, options);
+    if (shouldNumber(line.text, options)) {
       count += 1;
       text = numbered(text, count);
     }
     output.push(text + (line.newline ? "\n" : ""));
   }
   return output.join("");
+}
+
+/**
+ * Applies visible-character markers and the end-of-line marker.
+ *
+ * @param text - Line text.
+ * @param newline - Whether the line ended with a newline.
+ * @param options - Tool input.
+ * @returns The decorated line.
+ */
+function decorateLine(text: string, newline: boolean, options: Static<typeof Schema>): string {
+  const decorated: string = decorate(text, options);
+  return newline && options.showEnds === true ? `${decorated}$` : decorated;
 }
 
 /**
@@ -68,9 +81,8 @@ async function renderLines(stream: AsyncIterable<Buffer>, options: Static<typeof
  */
 function decorate(text: string, options: Static<typeof Schema>): string {
   let result: string = text;
-  if (options.showTabs === true || options.showNonPrinting === true) result = result.replaceAll("\t", "^I");
+  if (options.showTabs === true) result = result.replaceAll("\t", "^I");
   if (options.showNonPrinting === true) result = visible(result);
-  if (options.showEnds === true) result = `${result}$`;
   return result;
 }
 
