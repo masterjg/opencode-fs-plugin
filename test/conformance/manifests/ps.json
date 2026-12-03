@@ -1,0 +1,191 @@
+{
+  "tool": "ps",
+  "setup": [
+    {
+      "op": "write",
+      "path": "input.txt",
+      "content": "alpha\n"
+    }
+  ],
+  "cases": [
+    {
+      "name": "lists the current process",
+      "input": {
+        "pids": [
+          "{{pid}}"
+        ]
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "uses a user filter",
+      "input": {
+        "user": "{{user}}"
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "uses a command filter",
+      "input": {
+        "command": "node"
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "sorts by pid",
+      "input": {
+        "sortBy": "pid"
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "sorts by rss",
+      "input": {
+        "sortBy": "rss"
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "sorts by start",
+      "input": {
+        "sortBy": "start"
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "limits rows",
+      "input": {
+        "limit": 1
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "omits the header",
+      "input": {
+        "noHeader": true
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "prints a table",
+      "input": {
+        "format": "table"
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "prints JSON",
+      "input": {
+        "format": "json"
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "covers every field",
+      "input": {
+        "pids": [
+          "{{pid}}",
+          "1"
+        ],
+        "user": "{{user}}",
+        "command": "node",
+        "sortBy": "pid",
+        "limit": 1,
+        "noHeader": false,
+        "format": "table",
+        "background": false
+      }
+    },
+    {
+      "name": "runs in the background",
+      "input": {
+        "background": true
+      },
+      "expect": {
+        "metadata": {
+          "state": "completed"
+        }
+      }
+    },
+    {
+      "name": "accepts an empty pids array",
+      "input": {
+        "pids": []
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "accepts the minimum limit",
+      "input": {
+        "limit": 1
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "rejects a limit below the minimum",
+      "input": {
+        "limit": 0
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects an unknown property",
+      "input": {
+        "extra": true
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    }
+  ]
+}

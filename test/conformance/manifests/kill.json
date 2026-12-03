@@ -1,0 +1,284 @@
+{
+  "tool": "kill",
+  "setup": [
+    {
+      "op": "write",
+      "path": "input.txt",
+      "content": "alpha\n"
+    }
+  ],
+  "cases": [
+    {
+      "name": "dry runs a signal",
+      "input": {
+        "pids": [
+          "{{pid}}"
+        ],
+        "dryRun": true
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "sends CONT without a dry run",
+      "input": {
+        "pids": [
+          "{{pid}}"
+        ],
+        "signal": "CONT",
+        "dryRun": false
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "supports HUP",
+      "input": {
+        "pids": [
+          "{{pid}}"
+        ],
+        "signal": "HUP",
+        "dryRun": true
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "supports INT",
+      "input": {
+        "pids": [
+          "{{pid}}"
+        ],
+        "signal": "INT",
+        "dryRun": true
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "supports QUIT",
+      "input": {
+        "pids": [
+          "{{pid}}"
+        ],
+        "signal": "QUIT",
+        "dryRun": true
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "supports KILL",
+      "input": {
+        "pids": [
+          "{{pid}}"
+        ],
+        "signal": "KILL",
+        "dryRun": true
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "supports TERM",
+      "input": {
+        "pids": [
+          "{{pid}}"
+        ],
+        "signal": "TERM",
+        "dryRun": true
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "supports USR1",
+      "input": {
+        "pids": [
+          "{{pid}}"
+        ],
+        "signal": "USR1",
+        "dryRun": true
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "supports USR2",
+      "input": {
+        "pids": [
+          "{{pid}}"
+        ],
+        "signal": "USR2",
+        "dryRun": true
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "supports STOP",
+      "input": {
+        "pids": [
+          "{{pid}}"
+        ],
+        "signal": "STOP",
+        "dryRun": true
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "supports CONT",
+      "input": {
+        "pids": [
+          "{{pid}}"
+        ],
+        "signal": "CONT",
+        "dryRun": true
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "supports CHLD",
+      "input": {
+        "pids": [
+          "{{pid}}"
+        ],
+        "signal": "CHLD",
+        "dryRun": true
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "covers every field",
+      "input": {
+        "pids": [
+          "{{pid}}"
+        ],
+        "signal": "HUP",
+        "dryRun": true,
+        "background": false
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "signals multiple pids",
+      "input": {
+        "pids": [
+          "{{pid}}",
+          "{{pid}}"
+        ],
+        "dryRun": true
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "runs in the background",
+      "input": {
+        "pids": [
+          "{{pid}}"
+        ],
+        "dryRun": true,
+        "background": true
+      },
+      "expect": {
+        "metadata": {
+          "state": "completed"
+        }
+      }
+    },
+    {
+      "name": "denies before signalling",
+      "input": {
+        "pids": [
+          "{{pid}}"
+        ],
+        "signal": "CONT",
+        "dryRun": false
+      },
+      "deny": true,
+      "expect": {
+        "files": [
+          {
+            "path": "input.txt",
+            "exists": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "requires pids",
+      "input": {},
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects an empty pids array",
+      "input": {
+        "pids": []
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects an unknown property",
+      "input": {
+        "pids": [
+          "{{pid}}"
+        ],
+        "extra": true
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    }
+  ]
+}

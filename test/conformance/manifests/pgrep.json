@@ -1,0 +1,186 @@
+{
+  "tool": "pgrep",
+  "setup": [
+    {
+      "op": "write",
+      "path": "input.txt",
+      "content": "alpha\n"
+    }
+  ],
+  "cases": [
+    {
+      "name": "finds processes",
+      "input": {
+        "pattern": "node"
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "matches the full command line",
+      "input": {
+        "pattern": "node",
+        "full": true
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "ignores case",
+      "input": {
+        "pattern": "NODE",
+        "ignoreCase": true
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "filters by user",
+      "input": {
+        "pattern": "node",
+        "user": "{{user}}"
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "returns the newest match",
+      "input": {
+        "pattern": "node",
+        "newest": true
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "returns the oldest match",
+      "input": {
+        "pattern": "node",
+        "oldest": true
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "prints a count",
+      "input": {
+        "pattern": "node",
+        "count": true
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "uses a delimiter",
+      "input": {
+        "pattern": "node",
+        "delimiter": " "
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "covers every field",
+      "input": {
+        "pattern": "node",
+        "full": false,
+        "ignoreCase": false,
+        "user": "{{user}}",
+        "newest": false,
+        "oldest": false,
+        "count": false,
+        "delimiter": "\n",
+        "background": false
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "runs in the background",
+      "input": {
+        "pattern": "node",
+        "background": true
+      },
+      "expect": {
+        "metadata": {
+          "state": "completed"
+        }
+      }
+    },
+    {
+      "name": "accepts an empty pattern match",
+      "input": {
+        "pattern": "definitely-not-running-xyz"
+      },
+      "expect": {
+        "metadata": {
+          "ok": false
+        }
+      }
+    },
+    {
+      "name": "requires pattern",
+      "input": {},
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects an empty pattern",
+      "input": {
+        "pattern": ""
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects newest together with oldest",
+      "input": {
+        "pattern": "node",
+        "newest": true,
+        "oldest": true
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects an unknown property",
+      "input": {
+        "pattern": "node",
+        "extra": true
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    }
+  ]
+}
