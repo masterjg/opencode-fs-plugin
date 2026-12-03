@@ -889,7 +889,7 @@ Run `npm ci` once, then use the `code:*` gates:
 | `code:security` | Production dependency audit at every severity: `npm audit --omit=dev --audit-level=info` |
 | `code:standards` | Placeholder; the standards checker is not implemented |
 | `code:test` | Vitest with the 100% statement, branch, function and line thresholds |
-| `code:types` | `tsc --noEmit` |
+| `code:types` | `tsc --noEmit` for the strict source project and the test project |
 | `code:upgrade` | Placeholder; the upgrade checker is not implemented |
 
 `code:all` runs the checks in order; `code:test` is the single test gate and runs

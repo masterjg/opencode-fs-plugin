@@ -6,6 +6,7 @@ import { commandTool } from "../../src/tools/command.js";
 import { getRuntime, withRuntime, type Runtime } from "../../src/core/runtime.js";
 import { makeSandbox, makeOutside, runSpec, type RunSpecOptions } from "../helpers.js";
 import { runtimeRoots } from "../setup-runtime.js";
+import type { PermissionAssertInput } from "../../src/core/permissions.js";
 
 interface ViolationLike {
   pid: number;

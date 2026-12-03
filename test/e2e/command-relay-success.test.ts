@@ -232,7 +232,7 @@ vi.mock("procage", async (): Promise<ProcageMock> => {
     }
   }
 
-  const procageApi: ProcageMock = { Policy, Cage, CapabilityGapError };
+  const procageApi: ProcageMock = { Policy, Cage, CapabilityGapError: CapabilityGapError as unknown as ErrorConstructor };
   return procageApi;
 });
 

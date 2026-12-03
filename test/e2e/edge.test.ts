@@ -126,12 +126,12 @@ const stdoutOf = <I>(run: RunSpecResult<I>): string => run.result.stdout.toStrin
  * @param entries - Archive members.
  * @returns The tar bytes.
  */
-async function tarBytes(entries: readonly (readonly [tar.Headers, string?])[]): Promise<Buffer> {
+async function tarBytes(entries: readonly (readonly [Partial<tar.Header> & { name: string }, string?])[]): Promise<Buffer> {
   const pack: tar.Pack = tar.pack();
-  for (const [header, body] of entries) pack.entry(header, body);
+  for (const [header, body] of entries) pack.entry(header as tar.Header, body);
   pack.finalize();
   const chunks: Buffer[] = [];
-  for await (const chunk of pack) chunks.push(chunk);
+  for await (const chunk of pack) chunks.push(chunk as Buffer);
   return Buffer.concat(chunks);
 }
 

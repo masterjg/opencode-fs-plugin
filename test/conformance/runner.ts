@@ -83,7 +83,7 @@ export function defineConformance(manifest: ConformanceManifest): void {
     for (const matrix of manifest.matrices ?? []) {
       it(matrix.name, async () : Promise<void> => RUN.session({ manifest, label: matrix.name, action: async (session: ConformanceSession) : Promise<void> => {
         for (const item of matrix.cases) {
-          await RUN.one(session, item).catch((error: unknown) : never => {
+          await RUN.one({ session, item }).catch((error: unknown) : never => {
             const message: string = error instanceof Error ? error.message : String(error);
             throw new Error(`${manifest.tool} / ${matrix.name} / ${item.name}: ${message}`, { cause: error });
           });

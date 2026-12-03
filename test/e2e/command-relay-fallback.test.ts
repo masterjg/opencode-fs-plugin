@@ -3,7 +3,8 @@ import type * as NodeFs from "node:fs";
 import * as fs from "node:fs/promises";
 import { type Sandbox } from "../../src/core/sandbox.js";
 import { commandTool } from "../../src/tools/command.js";
-import { makeSandbox, runSpec } from "../helpers.js";
+import { makeSandbox, runSpec, type RunSpecResult } from "../helpers.js";
+import type { PermissionAssertInput } from "../../src/core/permissions.js";
 
 interface CageCall {
   relay?: unknown;
@@ -28,7 +29,7 @@ const state: MockState = vi.hoisted<MockState>(() : { calls: never[]; socketExis
   closed: 0,
 }));
 
-vi.mock("procage", async () : Promise<{ Policy: typeof Policy; Cage: typeof Cage; CapabilityGapError: typeof CapabilityGapError; }> => {
+vi.mock("procage", async () => {
   const { existsSync: socketExists }: typeof NodeFs = await import("node:fs");
 
   /** Mock capability error carrying the reported gaps. */

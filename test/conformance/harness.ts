@@ -54,7 +54,7 @@ async function writeFixture({ fixture, full }: Readonly<{ fixture: Extract<Fixtu
  * @param root - Sandbox root.
  * @returns Resolves once the fixture exists.
  */
-async function applyFixture(fixture: Exclude<FixtureOp, { op: "tool" }>, root: string): Promise<void> {
+async function applyFixture(fixture: Exclude<FixtureOp, { op: "tool" | "job" }>, root: string): Promise<void> {
   const full: string = path.join(root, fixture.path);
   if (fixture.op === "mkdir") {
     await fs.mkdir(full, { recursive: true });

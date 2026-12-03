@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import * as fs from "node:fs/promises";
+import type { Stats } from "node:fs";
 import * as net from "node:net";
 import * as os from "node:os";
 import * as path from "node:path";
@@ -309,7 +310,7 @@ async function allowNetwork(): Promise<void> {
   return;
 }
 
-type ServerOptions = Partial<RelayControlOptions> & Pick<RelayControlOptions, "assertNetwork">;
+type ServerOptions = Partial<RelayControlOptions>;
 
 const DEFAULT_OPTIONS: ServerOptions = { assertNetwork: allowNetwork };
 

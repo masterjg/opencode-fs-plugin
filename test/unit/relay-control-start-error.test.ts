@@ -17,7 +17,7 @@ interface FakeState {
   closed: number;
 }
 
-vi.mock("node:net", async () : Promise<{ createServer: (onConnection: (socket: FakeNodeSocket) => void) => FakeServer; }> => {
+vi.mock("node:net", async () => {
   const { getRuntime: runtime } = await import("../../src/core/runtime.js");
   /**
    * Returns the current test's fake relay state.

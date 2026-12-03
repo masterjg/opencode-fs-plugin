@@ -26,11 +26,7 @@ type AbortCounters = Partial<Record<"closed" | "cages" | "spawns" | "kills", num
 interface RejectedRun { name: string; flags: AbortFlags; error: string; pattern?: RegExp; counts?: AbortCounters }
 interface CompletedRun { name: string; flags: AbortFlags; body: Record<string, unknown>; counts?: AbortCounters }
 type Scenario = RejectedRun | CompletedRun;
-interface AbortFixture { sb: Sandbox; controller: AbortController }
-
-vi.mock("../../src/core/relay-control.js", async (): Promise<{ RelayControlServer: typeof RelayControlServer }> => {
-  const { getRuntime: readRuntime } = await import("../../src/core/runtime.js");
-
+vi.mock("../../src/core/relay-control.js", async () => {
   /** Mock relay server: aborts or throws on start, and counts its closes. */
   class RelayControlServer {
     /**
@@ -39,7 +35,7 @@ vi.mock("../../src/core/relay-control.js", async (): Promise<{ RelayControlServe
      * @returns Fake socket path.
      */
     async start(): Promise<string> {
-      const current: AbortState = (readRuntime() as AbortRuntime).abortState;
+      const current: AbortState = (getRuntime() as AbortRuntime).abortState;
       if (current.startAborts) current.controller?.abort();
       if (current.startThrows) throw new Error("relay start failed");
       return "/tmp/fake-relay.sock";
@@ -51,14 +47,14 @@ vi.mock("../../src/core/relay-control.js", async (): Promise<{ RelayControlServe
      * @returns Resolved promise.
      */
     async close(): Promise<void> {
-      (readRuntime() as AbortRuntime).abortState.closed += 1;
+      (getRuntime() as AbortRuntime).abortState.closed += 1;
     }
   }
 
   return { RelayControlServer };
 });
 
-vi.mock("procage", async (): Promise<{ Policy: typeof Policy; Cage: typeof Cage; CapabilityGapError: typeof CapabilityGapError }> => {
+vi.mock("procage", async () => {
   const procageRuntime = await import("../../src/core/runtime.js");
   const emptyOutput = { timedOut: false, exitCode: 0, stderr: Buffer.alloc(0), signal: null, stdout: Buffer.alloc(0) };
 
@@ -119,6 +115,8 @@ function freshState(): AbortState {
   };
   return initial;
 }
+
+interface AbortFixture { sb: Sandbox; controller: AbortController }
 
 /**
  * Creates a sandbox and hands its abort signal to the test state.

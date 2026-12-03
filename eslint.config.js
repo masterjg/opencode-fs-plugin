@@ -84,7 +84,7 @@ export default defineConfig([
   },
   {
     files: ["test/**/*.ts"],
-    rules: TEST_RULES,
+    rules: { ...TEST_RULES, "n/no-missing-import": "off" },
   },
   {
     files: ["**/*.ts"],

@@ -32,7 +32,7 @@ defineToolCases("archive tools", () : Promise<CaseContext> => makeSandbox("fs-ba
   }),
   toolCase("cpio creates, lists and extracts trees: filtered list", cpioTool, { archive: "tree.cpio", mode: "list", members: ["tree/a"] }, { before: treeArchive, stdoutEquals: "tree/a\n" }),
   toolCase("cpio accepts stream input and rejects unsafe or corrupt archives: create from input", cpioTool, { archive: "stream.cpio", mode: "create", input: "hello", member: "hello.txt", verbose: true }, { stdoutContains: "hello.txt" }),
-  toolCase("cpio accepts stream input and rejects unsafe or corrupt archives: list stream", cpioTool, { archive: "stream.cpio", mode: "list" }, { before: ({ sb }) => runSpec(cpioTool, { archive: "stream.cpio", mode: "create", input: "hello", member: "hello.txt" }, sb), stdoutEquals: "hello.txt\n" }),
+  toolCase("cpio accepts stream input and rejects unsafe or corrupt archives: list stream", cpioTool, { archive: "stream.cpio", mode: "list" }, { before: async ({ sb }) : Promise<void> => { await runSpec(cpioTool, { archive: "stream.cpio", mode: "create", input: "hello", member: "hello.txt" }, sb); }, stdoutEquals: "hello.txt\n" }),
   toolCase("cpio accepts stream input and rejects unsafe or corrupt archives: missing source", cpioTool, { archive: "bad.cpio", mode: "create" }, "invalid"),
   toolCase("cpio accepts stream input and rejects unsafe or corrupt archives: unsafe member", cpioTool, { archive: "bad.cpio", mode: "create", input: "x", member: "../evil" }, "archive"),
   toolCase("ar creates, lists and extracts members: create", arTool, { archive: "lib.a", mode: "create", paths: ["a.txt", "b.txt"] }, { before: memberArchive, metadata: { members: ["a.txt", "b.txt"] } }),

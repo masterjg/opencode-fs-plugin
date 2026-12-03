@@ -295,7 +295,7 @@ async function expectUnchanged(target: string, before: Stats, fields: readonly S
  * @param targets - Expected resources.
  */
 const expectResources = (run: GatedRun, action: string, targets: readonly string[]): void => {
-  expect(resourceList(run, action)).toEqual(expect.arrayContaining(targets));
+  expect(resourceList(run, action)).toEqual(expect.arrayContaining([...targets]));
 };
 
 /**

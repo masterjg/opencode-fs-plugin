@@ -24,7 +24,9 @@
   "include": [
     "src/**/*.ts",
     "test/setup-runtime.ts",
-    ".config/vitest.ts",
+    ".config/**/*.ts",
+    "scripts/**/*.mjs",
+    "knip.config.ts",
     "eslint.config.js",
     "eslint.refurb.config.js"
   ],

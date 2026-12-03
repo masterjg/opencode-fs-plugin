@@ -506,14 +506,15 @@ const SCENARIO_GROUPS = [
     }],
     ["defaults a pipe stage result without an exit code", async (context) => {
       const { sb } = context;
-      const original: typeof teeTool.run = teeTool.run;
-      teeTool.run = (async () : Promise<{ stdout: Buffer }> => ({ stdout: Buffer.from("") })) as unknown as typeof teeTool.run;
+      const mutable: { run: typeof teeTool.run } = teeTool as unknown as { run: typeof teeTool.run };
+      const original: typeof teeTool.run = mutable.run;
+      mutable.run = (async () : Promise<{ stdout: Buffer }> => ({ stdout: Buffer.from("") })) as unknown as typeof teeTool.run;
       try {
         const result: RunSpecResult<unknown> = await runSpec(pipeTool, { stages: [{ tool: "tee", args: { content: "x" } }] }, sb);
         const stages: { exitCode: number }[] | undefined = result.result.metadata?.stages as { exitCode: number }[] | undefined;
         expect(stages?.[0]?.exitCode).toBe(0);
       } finally {
-        teeTool.run = original;
+        mutable.run = original;
       }
     }],
   ]],

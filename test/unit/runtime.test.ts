@@ -16,7 +16,7 @@ describe("default runtime", () : void => {
     expect(defaults.now()).toBeGreaterThan(0);
     const response: Response = await defaults.fetch("data:text/plain,ok");
     expect(await response.text()).toBe("ok");
-    await new Promise<void>((resolve: (value: void | PromiseLike<void>) => void) : NodeJS.Timeout => {
+    await new Promise<void>((resolve: (value: void | PromiseLike<void>) => void) : void => {
       const handle: NodeJS.Timeout = defaults.setTimeout(resolve, 10_000);
       defaults.clearTimeout(handle);
       resolve();

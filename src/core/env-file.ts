@@ -331,7 +331,7 @@ export async function loadEnvFiles(
 
   const merged: Map<string, string> = new Map<string, string>();
   for (const result of results) {
-    if (!result.ok) throw result.error;
+    if (!result.ok) throw (result as { readonly error: FsError }).error;
     const resultEntries: [string, string][] = Object.entries(result.entries);
     for (const [name, value] of resultEntries) merged.set(name, value);
   }

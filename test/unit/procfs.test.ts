@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseStat, readProcess } from "../../src/core/procfs.js";
+import { parseStat, readProcess, type ProcessInfo } from "../../src/core/procfs.js";
 
 const tail: string = "S 1 1 1 0 -1 4194560 0 0 0 0 0 0 0 0 20 0 4 0 12345 100000 256";
 

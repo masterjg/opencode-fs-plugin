@@ -289,7 +289,7 @@ const H = {
     for (const member of members) {
       const data: Buffer = member.data ?? Buffer.alloc(0);
       if (member.target === undefined) {
-        const type: string = member.directory === true ? "directory" : "file";
+        const type: "directory" | "file" = member.directory === true ? "directory" : "file";
         pack.entry({ name: member.name, type, mode: member.mode, size: data.length }, data);
       } else {
         pack.entry({ name: member.name, type: "symlink", mode: member.mode, linkname: member.target });
@@ -656,8 +656,9 @@ const TESTS: readonly Test[] = [
         await H.missing(path.join(root, "pipe-out"));
       }],
       ["final review hardening", "preserves empty pipe output for a non-Buffer stage result", async ({ root, sb }: Fixture) => {
-        const original: typeof teeTool.run = teeTool.run;
-        teeTool.run = (async () : Promise<{ stdout: Buffer; exitCode: 0; }> => ({
+        const mutable: { run: typeof teeTool.run } = teeTool as unknown as { run: typeof teeTool.run };
+        const original: typeof teeTool.run = mutable.run;
+        mutable.run = (async () : Promise<{ stdout: Buffer; exitCode: 0; }> => ({
           stdout: undefined as unknown as Buffer,
           exitCode: 0,
         })) as typeof teeTool.run;
@@ -666,7 +667,7 @@ const TESTS: readonly Test[] = [
           expect(run.result?.stdout.toString()).toBe("");
           await H.file(path.join(root, "empty-out"), "");
         } finally {
-          teeTool.run = original;
+          mutable.run = original;
         }
       }],
       ...DIRECTORY_LABELS.map((label: FormatLabel) : Test => ["final semantic hardening",

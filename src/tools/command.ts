@@ -122,7 +122,7 @@ export async function resolveCommandPaths(raw: unknown, projectRoot: string, con
 
   const resolved: Set<string> = new Set<string>();
   for (const result of results) {
-    if (!result.ok) throw result.error;
+    if (!result.ok) throw (result as { readonly error: FsError }).error;
     resolved.add(result.real);
   }
   return [...resolved];

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { Type } from "@sinclair/typebox";
+import { Type, type TObject, type TString } from "@sinclair/typebox";
 import { FsError, errorMessage, errnoCode, fromErrno, isMissing } from "../../src/core/errors.js";
 import { humanSize, isBinary, parseSize, renderError, renderResult, splitLines, type RenderedResult } from "../../src/core/format.js";
 import { parseSchema } from "../../src/core/schema.js";
@@ -78,4 +78,4 @@ const SUITES: readonly (readonly [string, readonly Row[]])[] = [
   ["schema parsing", SCHEMA_ROWS],
 ];
 
-SUITES.forEach(([title, rows]) : void => describe(title, () : void => rows.forEach(([name, body]) : void => { it(name, body); })));
+for (const [title, rows] of SUITES) { describe(title, () : void => { for (const [name, body] of rows) it(name, body); }); }

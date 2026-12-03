@@ -10,7 +10,7 @@ describe("parser properties", () : void => {
       fc.integer({ min: 0o100, max: 0o7777 }),
       (size: number, mode: number) : void => {
         expect(parseSize(String(size))).toBe(size);
-        expect(parseMode(mode.toString(8), false)).toBe(mode);
+        expect(parseMode(mode.toString(8), 0, false)).toBe(mode);
       },
     ), { numRuns: 250 });
   }, 60_000);
