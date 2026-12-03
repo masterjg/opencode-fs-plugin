@@ -87,6 +87,42 @@ const executeRendered = async (name: string, input: unknown, editor: FakeEditor,
 };
 
 /**
+ * Replaces runtime tokens in strings, arrays, and plain input objects.
+ *
+ * @param value - Raw manifest value.
+ * @param root - Sandbox root.
+ * @returns Value with runtime tokens resolved.
+ */
+function resolveString(value: string, root: string): string {
+  return value.replaceAll("{{uid}}", String(process.getuid?.() ?? 0)).replaceAll("{{gid}}", String(process.getgid?.() ?? 0)).replaceAll("{{pid}}", String(process.pid)).replaceAll("{{root}}", root);
+}
+
+/**
+ * Resolves tokens in every string value of a record.
+ *
+ * @param value - Record to traverse.
+ * @param root - Sandbox root.
+ * @returns A record with tokens resolved.
+ */
+function resolveRecord(value: object, root: string): Record<string, unknown> {
+  return Object.fromEntries(Object.entries(value).map(([key, entry]) : [string, unknown] => [key, resolveTokens(entry, root)]));
+}
+
+/**
+ * Recursively resolves runtime tokens in a manifest value.
+ *
+ * @param value - Raw manifest value.
+ * @param root - Sandbox root.
+ * @returns Value with runtime tokens resolved.
+ */
+function resolveTokens(value: unknown, root: string): unknown {
+  if (typeof value === "string") return resolveString(value, root);
+  if (Array.isArray(value)) return value.map((entry: unknown) : unknown => resolveTokens(entry, root));
+  if (value !== null && typeof value === "object") return resolveRecord(value, root);
+  return value;
+}
+
+/**
  * Starts the plugin against a fresh root and applies the manifest fixtures.
  *
  * @param manifest - Tool manifest.
@@ -117,8 +153,8 @@ export async function createSession(manifest: ConformanceManifest): Promise<Conf
     const context: FakeToolContext = makeToolContext();
     try {
       const rendered: RenderedToolResult = item.pipeInput === undefined
-        ? await executeRendered(manifest.tool, item.input, harness.editor, context)
-        : await executeRendered("pipe", { input: item.pipeInput, stages: [{ tool: manifest.tool, args: item.input }] }, harness.editor, context);
+        ? await executeRendered(manifest.tool, resolveTokens(item.input, root), harness.editor, context)
+        : await executeRendered("pipe", { input: item.pipeInput, stages: [{ tool: manifest.tool, args: resolveTokens(item.input, root) }] }, harness.editor, context);
       return {
         content: rendered.content,
         metadata: rendered.metadata,

@@ -1,0 +1,272 @@
+{
+  "tool": "rmdir",
+  "setup": [
+    {
+      "op": "write",
+      "path": "input.txt",
+      "content": "alpha\nbeta\n"
+    },
+    {
+      "op": "write",
+      "path": "victim.txt",
+      "content": "victim\n"
+    },
+    {
+      "op": "write",
+      "path": "all-victim.txt",
+      "content": "victim\n"
+    },
+    {
+      "op": "write",
+      "path": "move.txt",
+      "content": "move\n"
+    },
+    {
+      "op": "write",
+      "path": "existing.txt",
+      "content": "existing\n"
+    },
+    {
+      "op": "write",
+      "path": "append.txt",
+      "content": "old\n"
+    },
+    {
+      "op": "write",
+      "path": "tree/nested/file.txt",
+      "content": "nested\n"
+    },
+    {
+      "op": "mkdir",
+      "path": "dir"
+    },
+    {
+      "op": "mkdir",
+      "path": "emptydir"
+    },
+    {
+      "op": "mkdir",
+      "path": "full"
+    },
+    {
+      "op": "write",
+      "path": "full/file.txt",
+      "content": "x"
+    },
+    {
+      "op": "mkdir",
+      "path": "a/b"
+    },
+    {
+      "op": "symlink",
+      "path": "link",
+      "target": "input.txt"
+    }
+  ],
+  "cases": [
+    {
+      "name": "removes an empty directory",
+      "input": {
+        "paths": [
+          "emptydir"
+        ]
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        },
+        "files": [
+          {
+            "path": "emptydir",
+            "exists": false
+          }
+        ]
+      }
+    },
+    {
+      "name": "ignores a non-empty directory",
+      "input": {
+        "paths": [
+          "full"
+        ],
+        "ignoreNonEmpty": true
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        },
+        "files": [
+          {
+            "path": "full",
+            "exists": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "removes parents",
+      "input": {
+        "paths": [
+          "a/b"
+        ],
+        "parents": true
+      },
+      "expect": {
+        "files": [
+          {
+            "path": "a",
+            "exists": false
+          }
+        ]
+      }
+    },
+    {
+      "name": "reports verbose output",
+      "input": {
+        "paths": [
+          "emptydir"
+        ],
+        "verbose": true
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "covers every field",
+      "input": {
+        "paths": [
+          "emptydir"
+        ],
+        "parents": false,
+        "ignoreNonEmpty": false,
+        "verbose": false,
+        "background": false
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "runs in the background",
+      "input": {
+        "paths": [
+          "emptydir"
+        ],
+        "background": true
+      },
+      "expect": {
+        "metadata": {
+          "state": "completed"
+        }
+      }
+    },
+    {
+      "name": "denies before removing",
+      "input": {
+        "paths": [
+          "emptydir"
+        ]
+      },
+      "deny": true,
+      "expect": {
+        "files": [
+          {
+            "path": "emptydir",
+            "exists": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "rejects a file",
+      "input": {
+        "paths": [
+          "input.txt"
+        ]
+      },
+      "expect": {
+        "code": "not-directory"
+      }
+    },
+    {
+      "name": "rejects a non-empty directory",
+      "input": {
+        "paths": [
+          "full"
+        ]
+      },
+      "expect": {
+        "code": "not-empty"
+      }
+    },
+    {
+      "name": "rejects a symlink",
+      "input": {
+        "paths": [
+          "link"
+        ]
+      },
+      "expect": {
+        "code": "not-directory"
+      }
+    },
+    {
+      "name": "requires paths",
+      "input": {},
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects an empty paths array",
+      "input": {
+        "paths": []
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects an empty path entry",
+      "input": {
+        "paths": [
+          ""
+        ]
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects an unknown property",
+      "input": {
+        "paths": [
+          "emptydir"
+        ],
+        "extra": true
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "removes multiple directories",
+      "input": {
+        "paths": [
+          "emptydir",
+          "dir"
+        ]
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    }
+  ]
+}

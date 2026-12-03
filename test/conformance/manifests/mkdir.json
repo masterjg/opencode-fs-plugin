@@ -1,0 +1,285 @@
+{
+  "tool": "mkdir",
+  "setup": [
+    {
+      "op": "write",
+      "path": "input.txt",
+      "content": "alpha\nbeta\n"
+    },
+    {
+      "op": "write",
+      "path": "victim.txt",
+      "content": "victim\n"
+    },
+    {
+      "op": "write",
+      "path": "all-victim.txt",
+      "content": "victim\n"
+    },
+    {
+      "op": "write",
+      "path": "move.txt",
+      "content": "move\n"
+    },
+    {
+      "op": "write",
+      "path": "existing.txt",
+      "content": "existing\n"
+    },
+    {
+      "op": "write",
+      "path": "append.txt",
+      "content": "old\n"
+    },
+    {
+      "op": "write",
+      "path": "tree/nested/file.txt",
+      "content": "nested\n"
+    },
+    {
+      "op": "mkdir",
+      "path": "dir"
+    },
+    {
+      "op": "mkdir",
+      "path": "emptydir"
+    },
+    {
+      "op": "mkdir",
+      "path": "full"
+    },
+    {
+      "op": "write",
+      "path": "full/file.txt",
+      "content": "x"
+    },
+    {
+      "op": "mkdir",
+      "path": "a/b"
+    },
+    {
+      "op": "symlink",
+      "path": "link",
+      "target": "input.txt"
+    }
+  ],
+  "cases": [
+    {
+      "name": "creates a directory",
+      "input": {
+        "path": "newdir"
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        },
+        "files": [
+          {
+            "path": "newdir",
+            "exists": true,
+            "directory": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "creates parents",
+      "input": {
+        "path": "parent/child",
+        "parents": true
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        },
+        "files": [
+          {
+            "path": "parent/child",
+            "directory": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "creates every paths entry",
+      "input": {
+        "paths": [
+          "d1",
+          "d2"
+        ]
+      },
+      "expect": {
+        "files": [
+          {
+            "path": "d1",
+            "directory": true
+          },
+          {
+            "path": "d2",
+            "directory": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "applies a mode",
+      "input": {
+        "path": "moded",
+        "mode": "700"
+      },
+      "expect": {
+        "files": [
+          {
+            "path": "moded",
+            "directory": true,
+            "mode": 448
+          }
+        ]
+      }
+    },
+    {
+      "name": "reports verbose output",
+      "input": {
+        "path": "verbose",
+        "verbose": true
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "covers every path field",
+      "input": {
+        "path": "all-path",
+        "parents": false,
+        "mode": "755",
+        "verbose": false,
+        "background": false
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "covers every paths field",
+      "input": {
+        "paths": [
+          "all-paths"
+        ],
+        "parents": false,
+        "mode": "755",
+        "verbose": false,
+        "background": false
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "runs in the background",
+      "input": {
+        "path": "background",
+        "background": true
+      },
+      "expect": {
+        "metadata": {
+          "state": "completed"
+        },
+        "files": [
+          {
+            "path": "background",
+            "directory": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "denies before creating",
+      "input": {
+        "path": "denied"
+      },
+      "deny": true,
+      "expect": {
+        "files": [
+          {
+            "path": "denied",
+            "exists": false
+          }
+        ]
+      }
+    },
+    {
+      "name": "rejects path together with paths",
+      "input": {
+        "path": "one",
+        "paths": [
+          "two"
+        ]
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects an empty path",
+      "input": {
+        "path": ""
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects an empty paths array",
+      "input": {
+        "paths": []
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects an empty path entry",
+      "input": {
+        "paths": [
+          ""
+        ]
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects an empty mode",
+      "input": {
+        "path": "bad",
+        "mode": ""
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects an unknown property",
+      "input": {
+        "path": "bad",
+        "extra": true
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    }
+  ],
+  "exclusive": [
+    [
+      "path",
+      "paths"
+    ]
+  ]
+}

@@ -1,0 +1,269 @@
+{
+  "tool": "tee",
+  "setup": [
+    {
+      "op": "write",
+      "path": "input.txt",
+      "content": "alpha\nbeta\n"
+    },
+    {
+      "op": "write",
+      "path": "victim.txt",
+      "content": "victim\n"
+    },
+    {
+      "op": "write",
+      "path": "all-victim.txt",
+      "content": "victim\n"
+    },
+    {
+      "op": "write",
+      "path": "move.txt",
+      "content": "move\n"
+    },
+    {
+      "op": "write",
+      "path": "existing.txt",
+      "content": "existing\n"
+    },
+    {
+      "op": "write",
+      "path": "append.txt",
+      "content": "old\n"
+    },
+    {
+      "op": "write",
+      "path": "tree/nested/file.txt",
+      "content": "nested\n"
+    },
+    {
+      "op": "mkdir",
+      "path": "dir"
+    },
+    {
+      "op": "mkdir",
+      "path": "emptydir"
+    },
+    {
+      "op": "mkdir",
+      "path": "full"
+    },
+    {
+      "op": "write",
+      "path": "full/file.txt",
+      "content": "x"
+    },
+    {
+      "op": "mkdir",
+      "path": "a/b"
+    },
+    {
+      "op": "symlink",
+      "path": "link",
+      "target": "input.txt"
+    }
+  ],
+  "cases": [
+    {
+      "name": "writes content to a path",
+      "input": {
+        "path": "tee.txt",
+        "content": "hello\n"
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        },
+        "files": [
+          {
+            "path": "tee.txt",
+            "content": "hello\n"
+          }
+        ]
+      }
+    },
+    {
+      "name": "appends content",
+      "input": {
+        "path": "append.txt",
+        "content": "new\n",
+        "append": true
+      },
+      "expect": {
+        "files": [
+          {
+            "path": "append.txt",
+            "content": "old\nnew\n"
+          }
+        ]
+      }
+    },
+    {
+      "name": "writes multiple paths",
+      "input": {
+        "paths": [
+          "one.txt",
+          "two.txt"
+        ],
+        "content": "x\n"
+      },
+      "expect": {
+        "files": [
+          {
+            "path": "one.txt",
+            "content": "x\n"
+          },
+          {
+            "path": "two.txt",
+            "content": "x\n"
+          }
+        ]
+      }
+    },
+    {
+      "name": "echoes content without paths",
+      "input": {
+        "content": "pass\n"
+      },
+      "expect": {
+        "contentEquals": "pass\n",
+        "metadata": {
+          "files": []
+        }
+      }
+    },
+    {
+      "name": "covers every path field",
+      "input": {
+        "path": "all-path.txt",
+        "content": "all\n",
+        "append": false,
+        "background": false
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "covers every paths field",
+      "input": {
+        "paths": [
+          "all-paths.txt"
+        ],
+        "content": "all\n",
+        "append": false,
+        "background": false
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "runs in the background",
+      "input": {
+        "path": "bg.txt",
+        "content": "bg\n",
+        "background": true
+      },
+      "expect": {
+        "metadata": {
+          "state": "completed"
+        }
+      }
+    },
+    {
+      "name": "denies before writing",
+      "input": {
+        "path": "denied.txt",
+        "content": "x"
+      },
+      "deny": true,
+      "expect": {
+        "files": [
+          {
+            "path": "denied.txt",
+            "exists": false
+          }
+        ]
+      }
+    },
+    {
+      "name": "works as a pipe stage",
+      "input": {
+        "path": "piped.txt"
+      },
+      "pipeInput": "piped\n",
+      "expect": {
+        "contentEquals": "piped\n",
+        "files": [
+          {
+            "path": "piped.txt",
+            "content": "piped\n"
+          }
+        ]
+      }
+    },
+    {
+      "name": "rejects an empty path",
+      "input": {
+        "path": "",
+        "content": "x"
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects an empty path entry",
+      "input": {
+        "paths": [
+          ""
+        ],
+        "content": "x"
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects an unknown property",
+      "input": {
+        "path": "x",
+        "content": "x",
+        "extra": true
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "accepts an empty paths array",
+      "input": {
+        "paths": [],
+        "content": "x"
+      },
+      "expect": {
+        "contentEquals": "x"
+      }
+    },
+    {
+      "name": "accepts path together with paths",
+      "input": {
+        "path": "both-path.txt",
+        "paths": [
+          "both-paths.txt"
+        ],
+        "content": "x"
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    }
+  ]
+}

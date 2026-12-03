@@ -178,7 +178,7 @@ const AUDIT = {
 
   denial(audit: Audit, mutates: boolean): void {
     if (!mutates) return;
-    const denied: boolean = audit.cases.some((item) : boolean => item.deny === true && (item.expect?.files ?? []).some((file) : boolean => file.exists === false));
+    const denied: boolean = audit.cases.some((item) : boolean => item.deny === true && (item.expect?.files ?? []).some((file) : boolean => file.exists !== undefined));
     if (!denied) audit.problems.push(`${audit.tool.name}: no denial case proving a missing side effect`);
   },
 

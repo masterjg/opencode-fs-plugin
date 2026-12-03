@@ -1,0 +1,300 @@
+{
+  "tool": "rm",
+  "setup": [
+    {
+      "op": "write",
+      "path": "input.txt",
+      "content": "alpha\nbeta\n"
+    },
+    {
+      "op": "write",
+      "path": "victim.txt",
+      "content": "victim\n"
+    },
+    {
+      "op": "write",
+      "path": "all-victim.txt",
+      "content": "victim\n"
+    },
+    {
+      "op": "write",
+      "path": "move.txt",
+      "content": "move\n"
+    },
+    {
+      "op": "write",
+      "path": "existing.txt",
+      "content": "existing\n"
+    },
+    {
+      "op": "write",
+      "path": "append.txt",
+      "content": "old\n"
+    },
+    {
+      "op": "write",
+      "path": "tree/nested/file.txt",
+      "content": "nested\n"
+    },
+    {
+      "op": "mkdir",
+      "path": "dir"
+    },
+    {
+      "op": "mkdir",
+      "path": "emptydir"
+    },
+    {
+      "op": "mkdir",
+      "path": "full"
+    },
+    {
+      "op": "write",
+      "path": "full/file.txt",
+      "content": "x"
+    },
+    {
+      "op": "mkdir",
+      "path": "a/b"
+    },
+    {
+      "op": "symlink",
+      "path": "link",
+      "target": "input.txt"
+    }
+  ],
+  "cases": [
+    {
+      "name": "removes a file",
+      "input": {
+        "paths": [
+          "victim.txt"
+        ]
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        },
+        "files": [
+          {
+            "path": "victim.txt",
+            "exists": false
+          }
+        ]
+      }
+    },
+    {
+      "name": "removes a symlink without touching its target",
+      "input": {
+        "paths": [
+          "link"
+        ]
+      },
+      "expect": {
+        "files": [
+          {
+            "path": "link",
+            "exists": false
+          },
+          {
+            "path": "input.txt",
+            "exists": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "removes directories with dir",
+      "input": {
+        "paths": [
+          "dir"
+        ],
+        "dir": true
+      },
+      "expect": {
+        "files": [
+          {
+            "path": "dir",
+            "exists": false
+          }
+        ]
+      }
+    },
+    {
+      "name": "removes trees recursively",
+      "input": {
+        "paths": [
+          "tree"
+        ],
+        "recursive": true
+      },
+      "expect": {
+        "files": [
+          {
+            "path": "tree",
+            "exists": false
+          }
+        ]
+      }
+    },
+    {
+      "name": "ignores missing paths with force",
+      "input": {
+        "paths": [
+          "missing"
+        ],
+        "force": true
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "reports verbose output",
+      "input": {
+        "paths": [
+          "victim.txt"
+        ],
+        "verbose": true
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "covers every field",
+      "input": {
+        "paths": [
+          "all-victim.txt"
+        ],
+        "recursive": false,
+        "force": false,
+        "dir": false,
+        "verbose": false,
+        "background": false
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "runs in the background",
+      "input": {
+        "paths": [
+          "victim.txt"
+        ],
+        "background": true
+      },
+      "expect": {
+        "metadata": {
+          "state": "completed"
+        }
+      }
+    },
+    {
+      "name": "denies before removing",
+      "input": {
+        "paths": [
+          "victim.txt"
+        ]
+      },
+      "deny": true,
+      "expect": {
+        "files": [
+          {
+            "path": "victim.txt",
+            "exists": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "removes multiple paths",
+      "input": {
+        "paths": [
+          "victim.txt",
+          "move.txt"
+        ]
+      },
+      "expect": {
+        "files": [
+          {
+            "path": "victim.txt",
+            "exists": false
+          },
+          {
+            "path": "move.txt",
+            "exists": false
+          }
+        ]
+      }
+    },
+    {
+      "name": "requires recursion for directories",
+      "input": {
+        "paths": [
+          "dir"
+        ]
+      },
+      "expect": {
+        "code": "not-file"
+      }
+    },
+    {
+      "name": "rejects missing paths without force",
+      "input": {
+        "paths": [
+          "missing"
+        ]
+      },
+      "expect": {
+        "code": "not-found"
+      }
+    },
+    {
+      "name": "requires paths",
+      "input": {},
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects an empty paths array",
+      "input": {
+        "paths": []
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects an empty path entry",
+      "input": {
+        "paths": [
+          ""
+        ]
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects an unknown property",
+      "input": {
+        "paths": [
+          "victim.txt"
+        ],
+        "extra": true
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    }
+  ]
+}

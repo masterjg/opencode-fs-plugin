@@ -1,0 +1,326 @@
+{
+  "tool": "ln",
+  "setup": [
+    {
+      "op": "write",
+      "path": "input.txt",
+      "content": "alpha\nbeta\n"
+    },
+    {
+      "op": "write",
+      "path": "victim.txt",
+      "content": "victim\n"
+    },
+    {
+      "op": "write",
+      "path": "all-victim.txt",
+      "content": "victim\n"
+    },
+    {
+      "op": "write",
+      "path": "move.txt",
+      "content": "move\n"
+    },
+    {
+      "op": "write",
+      "path": "existing.txt",
+      "content": "existing\n"
+    },
+    {
+      "op": "write",
+      "path": "append.txt",
+      "content": "old\n"
+    },
+    {
+      "op": "write",
+      "path": "tree/nested/file.txt",
+      "content": "nested\n"
+    },
+    {
+      "op": "mkdir",
+      "path": "dir"
+    },
+    {
+      "op": "mkdir",
+      "path": "emptydir"
+    },
+    {
+      "op": "mkdir",
+      "path": "full"
+    },
+    {
+      "op": "write",
+      "path": "full/file.txt",
+      "content": "x"
+    },
+    {
+      "op": "mkdir",
+      "path": "a/b"
+    },
+    {
+      "op": "symlink",
+      "path": "link",
+      "target": "input.txt"
+    }
+  ],
+  "cases": [
+    {
+      "name": "creates a hard link",
+      "input": {
+        "source": "input.txt",
+        "destination": "hard-link"
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        },
+        "files": [
+          {
+            "path": "hard-link",
+            "exists": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "creates a symbolic link",
+      "input": {
+        "source": "input.txt",
+        "destination": "sym-link",
+        "symbolic": true
+      },
+      "expect": {
+        "files": [
+          {
+            "path": "sym-link",
+            "symlink": "input.txt"
+          }
+        ]
+      }
+    },
+    {
+      "name": "creates a relative symbolic link",
+      "input": {
+        "source": "input.txt",
+        "destination": "dir/relative-link",
+        "symbolic": true,
+        "relative": true
+      },
+      "expect": {
+        "files": [
+          {
+            "path": "dir/relative-link",
+            "symlink": "../input.txt"
+          }
+        ]
+      }
+    },
+    {
+      "name": "overwrites with force",
+      "input": {
+        "source": "input.txt",
+        "destination": "existing.txt",
+        "force": true
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "does not dereference a source link",
+      "input": {
+        "source": "link",
+        "destination": "link-hard",
+        "noDereference": true
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "reports verbose output",
+      "input": {
+        "source": "input.txt",
+        "destination": "verbose-link",
+        "verbose": true
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "covers every source field",
+      "input": {
+        "source": "input.txt",
+        "destination": "all-source",
+        "symbolic": false,
+        "force": false,
+        "noDereference": false,
+        "relative": false,
+        "verbose": false,
+        "background": false
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "covers every sources field",
+      "input": {
+        "sources": [
+          "input.txt"
+        ],
+        "destination": "all-sources",
+        "symbolic": false,
+        "force": false,
+        "noDereference": false,
+        "relative": false,
+        "verbose": false,
+        "background": false
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "runs in the background",
+      "input": {
+        "source": "input.txt",
+        "destination": "bg-link",
+        "symbolic": true,
+        "background": true
+      },
+      "expect": {
+        "metadata": {
+          "state": "completed"
+        }
+      }
+    },
+    {
+      "name": "denies before linking",
+      "input": {
+        "source": "input.txt",
+        "destination": "denied-link"
+      },
+      "deny": true,
+      "expect": {
+        "files": [
+          {
+            "path": "denied-link",
+            "exists": false
+          }
+        ]
+      }
+    },
+    {
+      "name": "links multiple sources",
+      "input": {
+        "sources": [
+          "input.txt",
+          "victim.txt"
+        ],
+        "destination": "dir",
+        "symbolic": true
+      },
+      "expect": {
+        "files": [
+          {
+            "path": "dir/input.txt",
+            "exists": true
+          },
+          {
+            "path": "dir/victim.txt",
+            "exists": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "requires destination",
+      "input": {
+        "source": "input.txt"
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "requires sources",
+      "input": {
+        "destination": "dir"
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects an empty destination",
+      "input": {
+        "source": "input.txt",
+        "destination": ""
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects an empty source",
+      "input": {
+        "source": "",
+        "destination": "dir"
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects an empty sources entry",
+      "input": {
+        "sources": [
+          ""
+        ],
+        "destination": "dir"
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects an unknown property",
+      "input": {
+        "source": "input.txt",
+        "destination": "dir",
+        "extra": true
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "accepts source together with sources",
+      "input": {
+        "source": "input.txt",
+        "sources": [
+          "victim.txt"
+        ],
+        "destination": "dir",
+        "symbolic": true
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    }
+  ]
+}

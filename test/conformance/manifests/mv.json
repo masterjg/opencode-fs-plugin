@@ -1,0 +1,340 @@
+{
+  "tool": "mv",
+  "setup": [
+    {
+      "op": "write",
+      "path": "input.txt",
+      "content": "alpha\nbeta\n"
+    },
+    {
+      "op": "write",
+      "path": "victim.txt",
+      "content": "victim\n"
+    },
+    {
+      "op": "write",
+      "path": "all-victim.txt",
+      "content": "victim\n"
+    },
+    {
+      "op": "write",
+      "path": "move.txt",
+      "content": "move\n"
+    },
+    {
+      "op": "write",
+      "path": "existing.txt",
+      "content": "existing\n"
+    },
+    {
+      "op": "write",
+      "path": "append.txt",
+      "content": "old\n"
+    },
+    {
+      "op": "write",
+      "path": "tree/nested/file.txt",
+      "content": "nested\n"
+    },
+    {
+      "op": "mkdir",
+      "path": "dir"
+    },
+    {
+      "op": "mkdir",
+      "path": "emptydir"
+    },
+    {
+      "op": "mkdir",
+      "path": "full"
+    },
+    {
+      "op": "write",
+      "path": "full/file.txt",
+      "content": "x"
+    },
+    {
+      "op": "mkdir",
+      "path": "a/b"
+    },
+    {
+      "op": "symlink",
+      "path": "link",
+      "target": "input.txt"
+    }
+  ],
+  "cases": [
+    {
+      "name": "moves a file",
+      "input": {
+        "source": "move.txt",
+        "destination": "moved.txt"
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        },
+        "files": [
+          {
+            "path": "move.txt",
+            "exists": false
+          },
+          {
+            "path": "moved.txt",
+            "content": "move\n"
+          }
+        ]
+      }
+    },
+    {
+      "name": "moves into a directory",
+      "input": {
+        "source": "move.txt",
+        "destination": "dir"
+      },
+      "expect": {
+        "files": [
+          {
+            "path": "dir/move.txt",
+            "content": "move\n"
+          }
+        ]
+      }
+    },
+    {
+      "name": "moves multiple sources",
+      "input": {
+        "sources": [
+          "move.txt",
+          "victim.txt"
+        ],
+        "destination": "dir"
+      },
+      "expect": {
+        "files": [
+          {
+            "path": "dir/move.txt",
+            "exists": true
+          },
+          {
+            "path": "dir/victim.txt",
+            "exists": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "overwrites with force",
+      "input": {
+        "source": "move.txt",
+        "destination": "existing.txt",
+        "force": true
+      },
+      "expect": {
+        "files": [
+          {
+            "path": "existing.txt",
+            "content": "move\n"
+          }
+        ]
+      }
+    },
+    {
+      "name": "keeps a destination with noClobber",
+      "input": {
+        "source": "move.txt",
+        "destination": "existing.txt",
+        "noClobber": true
+      },
+      "expect": {
+        "files": [
+          {
+            "path": "existing.txt",
+            "content": "existing\n"
+          }
+        ]
+      }
+    },
+    {
+      "name": "updates a destination",
+      "input": {
+        "source": "move.txt",
+        "destination": "existing.txt",
+        "update": true
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "reports verbose output",
+      "input": {
+        "source": "move.txt",
+        "destination": "moved.txt",
+        "verbose": true
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "covers every source field",
+      "input": {
+        "source": "move.txt",
+        "destination": "moved.txt",
+        "force": false,
+        "noClobber": false,
+        "update": false,
+        "verbose": false,
+        "background": false
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "covers every sources field",
+      "input": {
+        "sources": [
+          "move.txt"
+        ],
+        "destination": "moved.txt",
+        "force": false,
+        "noClobber": false,
+        "update": false,
+        "verbose": false,
+        "background": false
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "runs in the background",
+      "input": {
+        "source": "move.txt",
+        "destination": "moved.txt",
+        "background": true
+      },
+      "expect": {
+        "metadata": {
+          "state": "completed"
+        }
+      }
+    },
+    {
+      "name": "denies before moving",
+      "input": {
+        "source": "move.txt",
+        "destination": "denied.txt"
+      },
+      "deny": true,
+      "expect": {
+        "files": [
+          {
+            "path": "move.txt",
+            "exists": true
+          },
+          {
+            "path": "denied.txt",
+            "exists": false
+          }
+        ]
+      }
+    },
+    {
+      "name": "requires destination",
+      "input": {
+        "source": "move.txt"
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "requires sources",
+      "input": {
+        "destination": "dir"
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects an empty source",
+      "input": {
+        "source": "",
+        "destination": "dir"
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects an empty sources array",
+      "input": {
+        "sources": [],
+        "destination": "dir"
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects an empty sources entry",
+      "input": {
+        "sources": [
+          ""
+        ],
+        "destination": "dir"
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects an empty destination",
+      "input": {
+        "source": "move.txt",
+        "destination": ""
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects an unknown property",
+      "input": {
+        "source": "move.txt",
+        "destination": "dir",
+        "extra": true
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "accepts source together with sources",
+      "input": {
+        "source": "move.txt",
+        "sources": [
+          "victim.txt"
+        ],
+        "destination": "dir"
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    }
+  ]
+}
