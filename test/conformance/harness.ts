@@ -28,13 +28,26 @@ export type ConformanceSession = Readonly<{
 }>;
 
 /**
+ * Writes one file fixture from text or base64 data.
+ *
+ * @param fixture - Write or base64 write operation.
+ * @param full - Absolute destination path.
+ * @returns Resolves once written.
+ */
+async function writeFixture({ fixture, full }: Readonly<{ fixture: Extract<FixtureOp, { op: "write" | "writeBase64" }>; full: string }>): Promise<void> {
+  const data: string | Buffer = fixture.op === "write" ? fixture.content : Buffer.from(fixture.data, "base64");
+  await fs.writeFile(full, data);
+  if (fixture.mode !== undefined) await fs.chmod(full, fixture.mode);
+}
+
+/**
  * Applies one declarative fixture operation.
  *
  * @param fixture - Operation to apply.
  * @param root - Sandbox root.
  * @returns Resolves once the fixture exists.
  */
-const applyFixture = async (fixture: FixtureOp, root: string): Promise<void> => {
+async function applyFixture(fixture: FixtureOp, root: string): Promise<void> {
   const full: string = path.join(root, fixture.path);
   if (fixture.op === "mkdir") {
     await fs.mkdir(full, { recursive: true });
@@ -53,9 +66,8 @@ const applyFixture = async (fixture: FixtureOp, root: string): Promise<void> => 
     await fs.symlink(fixture.target, full);
     return;
   }
-  await fs.writeFile(full, fixture.content);
-  if (fixture.mode !== undefined) await fs.chmod(full, fixture.mode);
-};
+  await writeFixture({ fixture, full });
+}
 
 /**
  * Finds a registered tool by name.

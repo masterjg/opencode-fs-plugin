@@ -3,6 +3,7 @@ import type { PermissionAssertInput } from "../../src/core/permissions.js";
 /** One fixture write, mode change, symlink, directory, or timestamp update. */
 export type FixtureOp =
   | { readonly op: "write"; readonly path: string; readonly content: string; readonly mode?: number }
+  | { readonly op: "writeBase64"; readonly path: string; readonly data: string; readonly mode?: number }
   | { readonly op: "mkdir"; readonly path: string }
   | { readonly op: "symlink"; readonly path: string; readonly target: string }
   | { readonly op: "chmod"; readonly path: string; readonly mode: number }

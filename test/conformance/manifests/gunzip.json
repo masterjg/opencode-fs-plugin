@@ -1,0 +1,221 @@
+{
+  "tool": "gunzip",
+  "setup": [
+    {
+      "op": "write",
+      "path": "input.txt",
+      "content": "alpha\n"
+    },
+    {
+      "op": "writeBase64",
+      "path": "fixture.gz",
+      "data": "H4sICFlCEWsAA2lucHV0LnR4dABLzCnISOQCAOxuYJ8GAAAA"
+    },
+    {
+      "op": "writeBase64",
+      "path": "denied.gz",
+      "data": "H4sICFlCEWsAA2lucHV0LnR4dABLzCnISOQCAOxuYJ8GAAAA"
+    },
+    {
+      "op": "writeBase64",
+      "path": "fixture.zip",
+      "data": "UEsDBAoAAAAAAIVig13sbmCfBgAAAAYAAAAJABwAaW5wdXQudHh0VVQJAANZQhFrWUIRa3V4CwABBOgDAAAE6AMAAGFscGhhClBLAQIeAwoAAAAAAIVig13sbmCfBgAAAAYAAAAJABgAAAAAAAEAAACkgQAAAABpbnB1dC50eHRVVAUAA1lCEWt1eAsAAQToAwAABOgDAABQSwUGAAAAAAEAAQBPAAAASQAAAAAA"
+    },
+    {
+      "op": "writeBase64",
+      "path": "fixture.data",
+      "data": "H4sICFlCEWsAA2lucHV0LnR4dABLzCnISOQCAOxuYJ8GAAAA"
+    }
+  ],
+  "cases": [
+    {
+      "name": "decompresses a file",
+      "input": {
+        "paths": [
+          "fixture.gz"
+        ]
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        },
+        "files": [
+          {
+            "path": "fixture",
+            "content": "alpha\n"
+          }
+        ]
+      }
+    },
+    {
+      "name": "keeps the archive",
+      "input": {
+        "paths": [
+          "fixture.gz"
+        ],
+        "keep": true
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        },
+        "files": [
+          {
+            "path": "fixture.gz",
+            "exists": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "overwrites with force",
+      "input": {
+        "paths": [
+          "fixture.gz"
+        ],
+        "force": true
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "writes to stdout",
+      "input": {
+        "paths": [
+          "fixture.gz"
+        ],
+        "stdout": true
+      },
+      "expect": {
+        "contentEquals": "alpha\n"
+      }
+    },
+    {
+      "name": "uses a suffix",
+      "input": {
+        "paths": [
+          "fixture.data"
+        ],
+        "suffix": ".data"
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "covers every field",
+      "input": {
+        "paths": [
+          "fixture.data"
+        ],
+        "keep": false,
+        "force": false,
+        "stdout": false,
+        "suffix": ".data",
+        "background": false
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "runs in the background",
+      "input": {
+        "paths": [
+          "fixture.gz"
+        ],
+        "background": true
+      },
+      "expect": {
+        "metadata": {
+          "state": "completed"
+        }
+      }
+    },
+    {
+      "name": "denies before decompressing",
+      "input": {
+        "paths": [
+          "denied.gz"
+        ]
+      },
+      "deny": true,
+      "expect": {
+        "files": [
+          {
+            "path": "denied",
+            "exists": false
+          }
+        ]
+      }
+    },
+    {
+      "name": "decompresses multiple files",
+      "input": {
+        "paths": [
+          "fixture.gz",
+          "denied.gz"
+        ]
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "ignores a suffix on stdout",
+      "input": {
+        "paths": [
+          "fixture.gz"
+        ],
+        "stdout": true,
+        "suffix": ".out"
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "rejects an empty paths array",
+      "input": {
+        "paths": []
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects an empty path entry",
+      "input": {
+        "paths": [
+          ""
+        ]
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects an unknown property",
+      "input": {
+        "paths": [
+          "fixture.gz"
+        ],
+        "extra": true
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    }
+  ]
+}

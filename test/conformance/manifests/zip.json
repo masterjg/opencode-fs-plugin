@@ -1,0 +1,261 @@
+{
+  "tool": "zip",
+  "setup": [
+    {
+      "op": "write",
+      "path": "input.txt",
+      "content": "alpha\n"
+    },
+    {
+      "op": "writeBase64",
+      "path": "fixture.gz",
+      "data": "H4sICFlCEWsAA2lucHV0LnR4dABLzCnISOQCAOxuYJ8GAAAA"
+    },
+    {
+      "op": "writeBase64",
+      "path": "denied.gz",
+      "data": "H4sICFlCEWsAA2lucHV0LnR4dABLzCnISOQCAOxuYJ8GAAAA"
+    },
+    {
+      "op": "writeBase64",
+      "path": "fixture.zip",
+      "data": "UEsDBAoAAAAAAMtig13sbmCfBgAAAAYAAAAKABwAcGFja2VkLnR4dFVUCQAD3kIRa95CEWt1eAsAAQToAwAABOgDAABhbHBoYQpQSwECHgMKAAAAAADLYoNd7G5gnwYAAAAGAAAACgAYAAAAAAABAAAApIEAAAAAcGFja2VkLnR4dFVUBQAD3kIRa3V4CwABBOgDAAAE6AMAAFBLBQYAAAAAAQABAFAAAABKAAAAAAA="
+    }
+  ],
+  "cases": [
+    {
+      "name": "creates a zip",
+      "input": {
+        "archive": "new.zip",
+        "paths": [
+          "input.txt"
+        ]
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        },
+        "files": [
+          {
+            "path": "new.zip",
+            "exists": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "creates a zip from stdin",
+      "input": {
+        "archive": "stdin.zip",
+        "input": "alpha\n",
+        "member": "input.txt"
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        },
+        "files": [
+          {
+            "path": "stdin.zip",
+            "exists": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "uses a level",
+      "input": {
+        "archive": "level.zip",
+        "paths": [
+          "input.txt"
+        ],
+        "level": 9
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "covers every field",
+      "input": {
+        "archive": "all.zip",
+        "level": 6,
+        "paths": [
+          "input.txt"
+        ],
+        "input": "alpha\n",
+        "member": "input.txt",
+        "background": false
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "runs in the background",
+      "input": {
+        "archive": "bg.zip",
+        "paths": [
+          "input.txt"
+        ],
+        "background": true
+      },
+      "expect": {
+        "metadata": {
+          "state": "completed"
+        }
+      }
+    },
+    {
+      "name": "denies before creating",
+      "input": {
+        "archive": "denied.zip",
+        "paths": [
+          "input.txt"
+        ]
+      },
+      "deny": true,
+      "expect": {
+        "files": [
+          {
+            "path": "denied.zip",
+            "exists": false
+          }
+        ]
+      }
+    },
+    {
+      "name": "zips multiple paths",
+      "input": {
+        "archive": "multi.zip",
+        "paths": [
+          "input.txt",
+          "denied.gz"
+        ]
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "accepts the minimum level",
+      "input": {
+        "archive": "min.zip",
+        "paths": [
+          "input.txt"
+        ],
+        "level": 0
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "accepts the maximum level",
+      "input": {
+        "archive": "max.zip",
+        "paths": [
+          "input.txt"
+        ],
+        "level": 9
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "requires archive",
+      "input": {
+        "paths": [
+          "input.txt"
+        ]
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects an empty archive",
+      "input": {
+        "archive": "",
+        "paths": [
+          "input.txt"
+        ]
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects a level below the minimum",
+      "input": {
+        "archive": "bad.zip",
+        "paths": [
+          "input.txt"
+        ],
+        "level": -1
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects a level above the maximum",
+      "input": {
+        "archive": "bad.zip",
+        "paths": [
+          "input.txt"
+        ],
+        "level": 10
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects an empty paths array",
+      "input": {
+        "archive": "bad.zip",
+        "paths": []
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects an empty path entry",
+      "input": {
+        "archive": "bad.zip",
+        "paths": [
+          ""
+        ]
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects an unknown property",
+      "input": {
+        "archive": "bad.zip",
+        "paths": [
+          "input.txt"
+        ],
+        "extra": true
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    }
+  ]
+}

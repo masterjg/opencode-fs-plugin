@@ -1,0 +1,192 @@
+{
+  "tool": "unzip",
+  "setup": [
+    {
+      "op": "write",
+      "path": "input.txt",
+      "content": "alpha\n"
+    },
+    {
+      "op": "writeBase64",
+      "path": "fixture.gz",
+      "data": "H4sICFlCEWsAA2lucHV0LnR4dABLzCnISOQCAOxuYJ8GAAAA"
+    },
+    {
+      "op": "writeBase64",
+      "path": "denied.gz",
+      "data": "H4sICFlCEWsAA2lucHV0LnR4dABLzCnISOQCAOxuYJ8GAAAA"
+    },
+    {
+      "op": "writeBase64",
+      "path": "fixture.zip",
+      "data": "UEsDBAoAAAAAAMtig13sbmCfBgAAAAYAAAAKABwAcGFja2VkLnR4dFVUCQAD3kIRa95CEWt1eAsAAQToAwAABOgDAABhbHBoYQpQSwECHgMKAAAAAADLYoNd7G5gnwYAAAAGAAAACgAYAAAAAAABAAAApIEAAAAAcGFja2VkLnR4dFVUBQAD3kIRa3V4CwABBOgDAAAE6AMAAFBLBQYAAAAAAQABAFAAAABKAAAAAAA="
+    }
+  ],
+  "cases": [
+    {
+      "name": "extracts an archive",
+      "input": {
+        "archive": "fixture.zip",
+        "mode": "extract",
+        "directory": "out"
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        },
+        "files": [
+          {
+            "path": "out/packed.txt",
+            "content": "alpha\n"
+          }
+        ]
+      }
+    },
+    {
+      "name": "lists an archive",
+      "input": {
+        "archive": "fixture.zip",
+        "mode": "list"
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        },
+        "contentContains": "packed.txt"
+      }
+    },
+    {
+      "name": "overwrites existing files",
+      "input": {
+        "archive": "fixture.zip",
+        "mode": "extract",
+        "directory": "out",
+        "overwrite": true
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "refuses overwrite",
+      "input": {
+        "archive": "fixture.zip",
+        "mode": "extract",
+        "directory": "out",
+        "noOverwrite": true
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "covers every field",
+      "input": {
+        "archive": "fixture.zip",
+        "mode": "extract",
+        "directory": "out",
+        "overwrite": false,
+        "noOverwrite": false,
+        "background": false
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "runs in the background",
+      "input": {
+        "archive": "fixture.zip",
+        "mode": "list",
+        "background": true
+      },
+      "expect": {
+        "metadata": {
+          "state": "completed"
+        }
+      }
+    },
+    {
+      "name": "denies before extracting",
+      "input": {
+        "archive": "fixture.zip",
+        "mode": "extract",
+        "directory": "out"
+      },
+      "deny": true,
+      "expect": {
+        "files": [
+          {
+            "path": "out",
+            "exists": false
+          }
+        ]
+      }
+    },
+    {
+      "name": "extracts into the root by default",
+      "input": {
+        "archive": "fixture.zip",
+        "mode": "extract"
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        },
+        "files": [
+          {
+            "path": "packed.txt",
+            "exists": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "requires archive",
+      "input": {
+        "mode": "list"
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects an empty archive",
+      "input": {
+        "archive": "",
+        "mode": "list"
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects an empty directory",
+      "input": {
+        "archive": "fixture.zip",
+        "mode": "extract",
+        "directory": ""
+      },
+      "expect": {
+        "code": "empty"
+      }
+    },
+    {
+      "name": "rejects an unknown property",
+      "input": {
+        "archive": "fixture.zip",
+        "mode": "list",
+        "extra": true
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    }
+  ]
+}

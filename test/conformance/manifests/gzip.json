@@ -1,0 +1,241 @@
+{
+  "tool": "gzip",
+  "setup": [
+    {
+      "op": "write",
+      "path": "input.txt",
+      "content": "alpha\n"
+    },
+    {
+      "op": "writeBase64",
+      "path": "fixture.gz",
+      "data": "H4sICFlCEWsAA2lucHV0LnR4dABLzCnISOQCAOxuYJ8GAAAA"
+    },
+    {
+      "op": "writeBase64",
+      "path": "denied.gz",
+      "data": "H4sICFlCEWsAA2lucHV0LnR4dABLzCnISOQCAOxuYJ8GAAAA"
+    },
+    {
+      "op": "writeBase64",
+      "path": "fixture.zip",
+      "data": "UEsDBAoAAAAAAIVig13sbmCfBgAAAAYAAAAJABwAaW5wdXQudHh0VVQJAANZQhFrWUIRa3V4CwABBOgDAAAE6AMAAGFscGhhClBLAQIeAwoAAAAAAIVig13sbmCfBgAAAAYAAAAJABgAAAAAAAEAAACkgQAAAABpbnB1dC50eHRVVAUAA1lCEWt1eAsAAQToAwAABOgDAABQSwUGAAAAAAEAAQBPAAAASQAAAAAA"
+    }
+  ],
+  "cases": [
+    {
+      "name": "compresses a file",
+      "input": {
+        "paths": [
+          "input.txt"
+        ]
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        },
+        "files": [
+          {
+            "path": "input.txt.gz",
+            "exists": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "keeps the input",
+      "input": {
+        "paths": [
+          "input.txt"
+        ],
+        "keep": true
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        },
+        "files": [
+          {
+            "path": "input.txt",
+            "exists": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "overwrites with force",
+      "input": {
+        "paths": [
+          "input.txt"
+        ],
+        "force": true
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "writes to stdout",
+      "input": {
+        "paths": [
+          "input.txt"
+        ],
+        "stdout": true
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "covers every field",
+      "input": {
+        "paths": [
+          "input.txt"
+        ],
+        "keep": false,
+        "force": false,
+        "stdout": false,
+        "level": 6,
+        "background": false
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "runs in the background",
+      "input": {
+        "paths": [
+          "input.txt"
+        ],
+        "background": true
+      },
+      "expect": {
+        "metadata": {
+          "state": "completed"
+        }
+      }
+    },
+    {
+      "name": "denies before compressing",
+      "input": {
+        "paths": [
+          "input.txt"
+        ]
+      },
+      "deny": true,
+      "expect": {
+        "files": [
+          {
+            "path": "input.txt",
+            "exists": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "compresses multiple files",
+      "input": {
+        "paths": [
+          "input.txt",
+          "denied.gz"
+        ]
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "accepts the minimum level",
+      "input": {
+        "paths": [
+          "input.txt"
+        ],
+        "level": 0
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "accepts the maximum level",
+      "input": {
+        "paths": [
+          "input.txt"
+        ],
+        "level": 9
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "rejects a level below the minimum",
+      "input": {
+        "paths": [
+          "input.txt"
+        ],
+        "level": -1
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects a level above the maximum",
+      "input": {
+        "paths": [
+          "input.txt"
+        ],
+        "level": 10
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects an empty paths array",
+      "input": {
+        "paths": []
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects an empty path entry",
+      "input": {
+        "paths": [
+          ""
+        ]
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects an unknown property",
+      "input": {
+        "paths": [
+          "input.txt"
+        ],
+        "extra": true
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    }
+  ]
+}
