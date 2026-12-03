@@ -116,8 +116,8 @@ case. Every registered tool must have a manifest before it lands.
 executes a 2-wise value matrix for every tool, so adding a flag or enum literal
 automatically expands it. Property tests use `fast-check` for sandbox
 containment, parser round-trips, and archive round-trips. The HTTPS fixture uses
-a committed test-only self-signed certificate; TLS trust is disabled only in the
-test process, never in plugin code.
+a committed test-only self-signed certificate added to the test process trust
+store; TLS verification stays on and plugin code is unchanged.
 
 ## Validation and self-review
 

@@ -2,6 +2,8 @@ import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { createServer as createHttpsServer } from "node:https";
+// eslint-disable-next-line n/no-unsupported-features/node-builtins -- stable since Node 22.19; engines require >=22.22.2
+import { rootCertificates, setDefaultCACertificates } from "node:tls";
 import type { AddressInfo } from "node:net";
 import { getRuntime, withRuntime } from "../../src/core/runtime.js";
 import * as path from "node:path";
@@ -11,7 +13,6 @@ import { makePluginHarness, makeRoot, makeToolContext } from "../helpers.js";
 import { runtimeRoots } from "../setup-runtime.js";
 
 // The HTTPS fixture uses a committed self-signed certificate; trust it only here.
-process.env.NODE_TLS_REJECT_UNAUTHORIZED = "0";
 import type { ConformanceCase, ConformanceManifest, ConformanceResult, FixtureOp } from "./types.js";
 
 /** Exact numeric runtime tokens. */
@@ -183,6 +184,7 @@ export async function createSession(manifest: ConformanceManifest): Promise<Conf
     tokens.base = `http://127.0.0.1:${String((http.address() as AddressInfo).port)}`;
     const key = await fs.readFile(new URL("./fixtures/key.pem", import.meta.url));
     const cert = await fs.readFile(new URL("./fixtures/cert.pem", import.meta.url));
+    setDefaultCACertificates([...rootCertificates, cert.toString("utf8")]);
     const https = createHttpsServer({ key, cert }, handler);
     await new Promise<void>((resolve) : void => { https.listen(0, "127.0.0.1", () : void => resolve()); });
     servers.push(https);
