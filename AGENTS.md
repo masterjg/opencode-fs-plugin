@@ -105,6 +105,15 @@ Repetitive tool-invocation tests use the case tables in `test/cases.ts`
 `test/gated.ts`. Keep each case on one line and register one table per suite;
 multiple small tables reproduce the same `it` boundary shape that jscpd flags.
 
+Plugin conformance cases live in `test/conformance/`: JSON manifests under
+`manifests/`, named assertions in `checks.ts`, and the real registration
+`execute` path in `harness.ts`. The JSON matrix rows are generated data and are
+not linted or typechecked; `gate.test.ts` derives the live schema and fails when
+a tool is neither manifested nor listed in `pending.ts`, or when a schema field,
+boolean state, boundary, field pair, pipe stage, background run, or permission
+denial has no case. Add a manifest when migrating a tool and remove it from
+`pending.ts`; never add a new tool to `pending.ts` without a manifest.
+
 ## Validation and self-review
 
 CI (`.github/workflows/ci.yml`) runs Node 22, 24 and 26 on Ubuntu and is the

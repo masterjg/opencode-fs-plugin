@@ -895,9 +895,10 @@ Run `npm ci` once, then use the `code:*` gates:
 `code:all` runs the checks in order; `code:test` is the single test gate and runs
 with coverage. `npm run code:test` enforces 100% statements, branches, functions
 and lines and writes its reports to `tmp/coverage/`. Every branch is exercised
-deterministically. `code:dry` runs last so its existing clone backlog does not
-hide the other gates; it fails on any reported clone until that backlog is
-removed.
+deterministically. Plugin conformance cases under `test/conformance/` drive the
+real registered tools through `plugin.setup` and `execute`, and the schema gate
+enforces field, boundary, field-pair, pipe, background and denial coverage.
+`code:dry` runs last and fails on any clone.
 
 `overrides` pins `glob` and `minimatch` to patched majors and moves the
 OpenTelemetry trace packages that `@opencode/util` pins from the deprecated

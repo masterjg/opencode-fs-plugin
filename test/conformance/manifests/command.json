@@ -1,0 +1,450 @@
+{
+  "tool": "command",
+  "setup": [
+    {
+      "op": "mkdir",
+      "path": "sub"
+    }
+  ],
+  "cases": [
+    {
+      "name": "requires a command",
+      "input": {},
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects an empty command",
+      "input": {
+        "command": ""
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects a path-shaped command",
+      "input": {
+        "command": "/bin/echo"
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "reports an unknown executable",
+      "input": {
+        "command": "definitely-not-installed-xyz"
+      },
+      "expect": {
+        "code": "not-found"
+      }
+    },
+    {
+      "name": "rejects a string args value",
+      "input": {
+        "command": "node",
+        "args": "x"
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects an empty cwd",
+      "input": {
+        "command": "node",
+        "args": [
+          "-e",
+          ""
+        ],
+        "cwd": ""
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "reports a missing cwd",
+      "input": {
+        "command": "node",
+        "args": [
+          "-e",
+          ""
+        ],
+        "cwd": "missing"
+      },
+      "expect": {
+        "code": "not-found"
+      }
+    },
+    {
+      "name": "rejects a numeric stdin",
+      "input": {
+        "command": "node",
+        "args": [
+          "-e",
+          ""
+        ],
+        "stdin": 1
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects a timeout below the minimum",
+      "input": {
+        "command": "node",
+        "args": [
+          "-e",
+          ""
+        ],
+        "timeoutMs": 99
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects a timeout above the maximum",
+      "input": {
+        "command": "node",
+        "args": [
+          "-e",
+          ""
+        ],
+        "timeoutMs": 600001
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects an unknown property",
+      "input": {
+        "command": "node",
+        "args": [
+          "-e",
+          ""
+        ],
+        "extra": true
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "accepts the minimum timeout for a fast child",
+      "input": {
+        "command": "true",
+        "timeoutMs": 100
+      },
+      "expect": {
+        "metadata": {
+          "exitCode": 0
+        }
+      }
+    },
+    {
+      "name": "accepts the maximum timeout for a fast child",
+      "input": {
+        "command": "true",
+        "timeoutMs": 600000
+      },
+      "expect": {
+        "metadata": {
+          "exitCode": 0
+        }
+      }
+    },
+    {
+      "name": "times out and kills the child",
+      "input": {
+        "command": "node",
+        "args": [
+          "-e",
+          "setTimeout(() => {}, 10000)"
+        ],
+        "timeoutMs": 100
+      },
+      "check": "command-timeout",
+      "expect": {
+        "metadata": {
+          "timedOut": true
+        }
+      }
+    },
+    {
+      "name": "passes multiple args verbatim",
+      "input": {
+        "command": "node",
+        "args": [
+          "-e",
+          "const fs=require(\"node:fs\");const input=fs.readFileSync(0,\"utf8\");process.stdout.write(JSON.stringify({args:process.argv.slice(1),cwd:process.cwd(),env:process.env.FS_CONFORMANCE??null,input}));",
+          "--",
+          "one",
+          "two"
+        ]
+      },
+      "check": "command-probe"
+    },
+    {
+      "name": "covers every command field",
+      "input": {
+        "command": "node",
+        "args": [
+          "-e",
+          "const fs=require(\"node:fs\");const input=fs.readFileSync(0,\"utf8\");process.stdout.write(JSON.stringify({args:process.argv.slice(1),cwd:process.cwd(),env:process.env.FS_CONFORMANCE??null,input}));",
+          "--",
+          "--probe"
+        ],
+        "cwd": "sub",
+        "stdin": "hello",
+        "timeoutMs": 10000,
+        "envVars": {
+          "FS_CONFORMANCE": "yes"
+        },
+        "background": false
+      },
+      "check": "command-probe"
+    },
+    {
+      "name": "denies before the child can write",
+      "input": {
+        "command": "node",
+        "args": [
+          "-e",
+          "require(\"node:fs\").writeFileSync(\"denied-command.txt\",\"x\")"
+        ]
+      },
+      "deny": true,
+      "expect": {
+        "files": [
+          {
+            "path": "denied-command.txt",
+            "exists": false
+          }
+        ]
+      }
+    },
+    {
+      "name": "runs as a background job",
+      "input": {
+        "command": "node",
+        "args": [
+          "-e",
+          "const fs=require(\"node:fs\");const input=fs.readFileSync(0,\"utf8\");process.stdout.write(JSON.stringify({args:process.argv.slice(1),cwd:process.cwd(),env:process.env.FS_CONFORMANCE??null,input}));"
+        ],
+        "background": true
+      },
+      "check": "command-probe",
+      "expect": {
+        "metadata": {
+          "state": "completed"
+        }
+      }
+    },
+    {
+      "name": "works as a pipe stage",
+      "input": {
+        "command": "node",
+        "args": [
+          "-e",
+          "process.stdin.pipe(process.stdout)"
+        ]
+      },
+      "pipeInput": "piped",
+      "expect": {
+        "contentEquals": "piped"
+      }
+    },
+    {
+      "name": "overlays one environment entry",
+      "input": {
+        "command": "node",
+        "args": [
+          "-e",
+          "const fs=require(\"node:fs\");const input=fs.readFileSync(0,\"utf8\");process.stdout.write(JSON.stringify({args:process.argv.slice(1),cwd:process.cwd(),env:process.env.FS_CONFORMANCE??null,input}));"
+        ],
+        "envVars": {
+          "FS_CONFORMANCE": "yes"
+        }
+      },
+      "check": "command-probe"
+    },
+    {
+      "name": "rejects a PATH override",
+      "input": {
+        "command": "node",
+        "args": [
+          "-e",
+          ""
+        ],
+        "envVars": {
+          "PATH": "/tmp"
+        }
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects a TMPDIR override",
+      "input": {
+        "command": "node",
+        "args": [
+          "-e",
+          ""
+        ],
+        "envVars": {
+          "TMPDIR": "/tmp"
+        }
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects a non-string environment value",
+      "input": {
+        "command": "node",
+        "args": [
+          "-e",
+          ""
+        ],
+        "envVars": {
+          "FS_BAD": 1
+        }
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects a malformed environment key",
+      "input": {
+        "command": "node",
+        "args": [
+          "-e",
+          ""
+        ],
+        "envVars": {
+          "BAD\nKEY": "x"
+        }
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "covers command pair row 0",
+      "input": {
+        "command": "node",
+        "args": [
+          "-e",
+          "const fs=require(\"node:fs\");const input=fs.readFileSync(0,\"utf8\");process.stdout.write(JSON.stringify({args:process.argv.slice(1),cwd:process.cwd(),env:process.env.FS_CONFORMANCE??null,input}));"
+        ],
+        "background": false
+      },
+      "check": "command-probe"
+    },
+    {
+      "name": "covers command pair row 1",
+      "input": {
+        "command": "node",
+        "args": [
+          "-e",
+          "const fs=require(\"node:fs\");const input=fs.readFileSync(0,\"utf8\");process.stdout.write(JSON.stringify({args:process.argv.slice(1),cwd:process.cwd(),env:process.env.FS_CONFORMANCE??null,input}));",
+          "--",
+          "--probe"
+        ],
+        "cwd": "sub",
+        "stdin": "hello",
+        "timeoutMs": 10000,
+        "envVars": {
+          "FS_CONFORMANCE": "yes"
+        },
+        "background": true
+      },
+      "check": "command-probe"
+    },
+    {
+      "name": "covers command pair row 2",
+      "input": {
+        "command": "node",
+        "args": [
+          "-e",
+          "const fs=require(\"node:fs\");const input=fs.readFileSync(0,\"utf8\");process.stdout.write(JSON.stringify({args:process.argv.slice(1),cwd:process.cwd(),env:process.env.FS_CONFORMANCE??null,input}));"
+        ],
+        "cwd": "sub",
+        "stdin": "hello",
+        "background": true
+      },
+      "check": "command-probe"
+    },
+    {
+      "name": "covers command pair row 3",
+      "input": {
+        "command": "node",
+        "args": [
+          "-e",
+          "const fs=require(\"node:fs\");const input=fs.readFileSync(0,\"utf8\");process.stdout.write(JSON.stringify({args:process.argv.slice(1),cwd:process.cwd(),env:process.env.FS_CONFORMANCE??null,input}));",
+          "--",
+          "--probe"
+        ],
+        "timeoutMs": 10000,
+        "background": false
+      },
+      "check": "command-probe"
+    },
+    {
+      "name": "covers command pair row 4",
+      "input": {
+        "command": "node",
+        "args": [
+          "-e",
+          "const fs=require(\"node:fs\");const input=fs.readFileSync(0,\"utf8\");process.stdout.write(JSON.stringify({args:process.argv.slice(1),cwd:process.cwd(),env:process.env.FS_CONFORMANCE??null,input}));"
+        ],
+        "cwd": "sub",
+        "timeoutMs": 10000,
+        "envVars": {
+          "FS_CONFORMANCE": "yes"
+        },
+        "background": false
+      },
+      "check": "command-probe"
+    },
+    {
+      "name": "covers command pair row 5",
+      "input": {
+        "command": "node",
+        "args": [
+          "-e",
+          "const fs=require(\"node:fs\");const input=fs.readFileSync(0,\"utf8\");process.stdout.write(JSON.stringify({args:process.argv.slice(1),cwd:process.cwd(),env:process.env.FS_CONFORMANCE??null,input}));",
+          "--",
+          "--probe"
+        ],
+        "stdin": "hello",
+        "envVars": {
+          "FS_CONFORMANCE": "yes"
+        },
+        "background": false
+      },
+      "check": "command-probe"
+    },
+    {
+      "name": "covers command pair row 6",
+      "input": {
+        "command": "node",
+        "args": [
+          "-e",
+          "const fs=require(\"node:fs\");const input=fs.readFileSync(0,\"utf8\");process.stdout.write(JSON.stringify({args:process.argv.slice(1),cwd:process.cwd(),env:process.env.FS_CONFORMANCE??null,input}));"
+        ],
+        "background": true
+      },
+      "check": "command-probe"
+    }
+  ]
+}

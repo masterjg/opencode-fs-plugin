@@ -1,0 +1,4959 @@
+{
+  "tool": "cp",
+  "setup": [
+    {
+      "op": "write",
+      "path": "src.txt",
+      "content": "source\n",
+      "mode": 416
+    },
+    {
+      "op": "utimes",
+      "path": "src.txt",
+      "atime": 2000000,
+      "mtime": 2000000
+    },
+    {
+      "op": "write",
+      "path": "src2.txt",
+      "content": "second\n"
+    },
+    {
+      "op": "write",
+      "path": "existing.txt",
+      "content": "old\n"
+    },
+    {
+      "op": "write",
+      "path": "older.txt",
+      "content": "old\n"
+    },
+    {
+      "op": "utimes",
+      "path": "older.txt",
+      "atime": 1000000,
+      "mtime": 1000000
+    },
+    {
+      "op": "write",
+      "path": "newer.txt",
+      "content": "newer\n"
+    },
+    {
+      "op": "utimes",
+      "path": "newer.txt",
+      "atime": 3000000,
+      "mtime": 3000000
+    },
+    {
+      "op": "write",
+      "path": "tree/child.txt",
+      "content": "child\n"
+    },
+    {
+      "op": "symlink",
+      "path": "link.txt",
+      "target": "src.txt"
+    },
+    {
+      "op": "mkdir",
+      "path": "outdir"
+    },
+    {
+      "op": "mkdir",
+      "path": "existing-dir"
+    }
+  ],
+  "cases": [
+    {
+      "name": "copies a file to a new destination",
+      "input": {
+        "source": "src.txt",
+        "destination": "plain.txt"
+      },
+      "expect": {
+        "files": [
+          {
+            "path": "plain.txt",
+            "content": "source\n"
+          }
+        ],
+        "metadata": {
+          "copied": 1,
+          "jobs": 1
+        }
+      }
+    },
+    {
+      "name": "copies into an existing directory",
+      "input": {
+        "source": "src.txt",
+        "destination": "outdir"
+      },
+      "expect": {
+        "files": [
+          {
+            "path": "outdir/src.txt",
+            "content": "source\n"
+          }
+        ]
+      }
+    },
+    {
+      "name": "copies multiple sources into a directory",
+      "input": {
+        "sources": [
+          "src.txt",
+          "src2.txt"
+        ],
+        "destination": "outdir"
+      },
+      "expect": {
+        "files": [
+          {
+            "path": "outdir/src.txt",
+            "content": "source\n"
+          },
+          {
+            "path": "outdir/src2.txt",
+            "content": "second\n"
+          }
+        ]
+      }
+    },
+    {
+      "name": "copies a directory recursively",
+      "input": {
+        "source": "tree",
+        "destination": "tree-copy",
+        "recursive": true
+      },
+      "expect": {
+        "files": [
+          {
+            "path": "tree-copy/child.txt",
+            "content": "child\n"
+          }
+        ]
+      }
+    },
+    {
+      "name": "rejects a directory without recursion",
+      "input": {
+        "source": "tree",
+        "destination": "tree-no"
+      },
+      "expect": {
+        "code": "not-file"
+      }
+    },
+    {
+      "name": "archive mode copies a directory without recursive",
+      "input": {
+        "source": "tree",
+        "destination": "tree-archive",
+        "archive": true
+      },
+      "expect": {
+        "files": [
+          {
+            "path": "tree-archive/child.txt",
+            "content": "child\n"
+          }
+        ]
+      }
+    },
+    {
+      "name": "dereferences a symlink by default",
+      "input": {
+        "source": "link.txt",
+        "destination": "deref.txt"
+      },
+      "expect": {
+        "files": [
+          {
+            "path": "deref.txt",
+            "content": "source\n"
+          }
+        ]
+      }
+    },
+    {
+      "name": "copies a symlink itself when dereference is false",
+      "input": {
+        "source": "link.txt",
+        "destination": "link-copy",
+        "dereference": false
+      },
+      "expect": {
+        "files": [
+          {
+            "path": "link-copy",
+            "symlink": "src.txt"
+          }
+        ]
+      }
+    },
+    {
+      "name": "archive mode keeps a symlink",
+      "input": {
+        "source": "link.txt",
+        "destination": "link-archive",
+        "archive": true
+      },
+      "expect": {
+        "files": [
+          {
+            "path": "link-archive",
+            "symlink": "src.txt"
+          }
+        ]
+      }
+    },
+    {
+      "name": "noClobber keeps an existing destination",
+      "input": {
+        "source": "src.txt",
+        "destination": "existing.txt",
+        "noClobber": true
+      },
+      "expect": {
+        "files": [
+          {
+            "path": "existing.txt",
+            "content": "old\n"
+          }
+        ]
+      }
+    },
+    {
+      "name": "update keeps a newer destination",
+      "input": {
+        "source": "src.txt",
+        "destination": "newer.txt",
+        "update": true
+      },
+      "expect": {
+        "files": [
+          {
+            "path": "newer.txt",
+            "content": "newer\n"
+          }
+        ]
+      }
+    },
+    {
+      "name": "update replaces an older destination",
+      "input": {
+        "source": "src.txt",
+        "destination": "older.txt",
+        "update": true
+      },
+      "expect": {
+        "files": [
+          {
+            "path": "older.txt",
+            "content": "source\n"
+          }
+        ]
+      }
+    },
+    {
+      "name": "preserve carries the source mode",
+      "input": {
+        "source": "src.txt",
+        "destination": "preserved.txt",
+        "preserve": true
+      },
+      "expect": {
+        "files": [
+          {
+            "path": "preserved.txt",
+            "mode": 416
+          }
+        ]
+      }
+    },
+    {
+      "name": "rejects a missing destination",
+      "input": {
+        "source": "src.txt"
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects an empty destination",
+      "input": {
+        "source": "src.txt",
+        "destination": ""
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects an empty source",
+      "input": {
+        "source": "",
+        "destination": "empty-source.txt"
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects an empty sources entry",
+      "input": {
+        "sources": [
+          ""
+        ],
+        "destination": "outdir"
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects an empty sources array",
+      "input": {
+        "sources": [],
+        "destination": "outdir"
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "prefers sources over source when both are set",
+      "input": {
+        "source": "src.txt",
+        "sources": [
+          "src2.txt"
+        ],
+        "destination": "outdir"
+      },
+      "expect": {
+        "files": [
+          {
+            "path": "outdir/src2.txt",
+            "content": "second\n"
+          }
+        ]
+      }
+    },
+    {
+      "name": "rejects a missing source",
+      "input": {
+        "destination": "none.txt"
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects an unknown property",
+      "input": {
+        "source": "src.txt",
+        "destination": "none.txt",
+        "extra": true
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "denies before writing",
+      "input": {
+        "source": "src.txt",
+        "destination": "denied.txt"
+      },
+      "deny": true,
+      "expect": {
+        "files": [
+          {
+            "path": "denied.txt",
+            "exists": false
+          }
+        ]
+      }
+    },
+    {
+      "name": "copies as a background job",
+      "input": {
+        "source": "src.txt",
+        "destination": "background.txt",
+        "background": true
+      },
+      "expect": {
+        "files": [
+          {
+            "path": "background.txt",
+            "content": "source\n"
+          }
+        ],
+        "metadata": {
+          "state": "completed"
+        }
+      }
+    },
+    {
+      "name": "copies sources as a background job",
+      "input": {
+        "sources": [
+          "src.txt",
+          "src2.txt"
+        ],
+        "destination": "outdir",
+        "background": true,
+        "recursive": true,
+        "archive": true,
+        "force": true,
+        "noClobber": true,
+        "update": true,
+        "preserve": true,
+        "dereference": true,
+        "verbose": true
+      },
+      "expect": {
+        "files": [
+          {
+            "path": "outdir/src.txt",
+            "content": "source\n"
+          },
+          {
+            "path": "outdir/src2.txt",
+            "content": "second\n"
+          }
+        ],
+        "metadata": {
+          "state": "completed"
+        }
+      }
+    },
+    {
+      "name": "copies with defaults",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-0.txt",
+        "background": false,
+        "recursive": false,
+        "archive": false,
+        "force": false,
+        "noClobber": false,
+        "update": false,
+        "preserve": false,
+        "dereference": false,
+        "verbose": false
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with recursive",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-1.txt",
+        "background": false,
+        "recursive": true,
+        "archive": false,
+        "force": false,
+        "noClobber": false,
+        "update": false,
+        "preserve": false,
+        "dereference": false,
+        "verbose": false
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with archive",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-2.txt",
+        "background": false,
+        "recursive": false,
+        "archive": true,
+        "force": false,
+        "noClobber": false,
+        "update": false,
+        "preserve": false,
+        "dereference": false,
+        "verbose": false
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with recursive+archive",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-3.txt",
+        "background": false,
+        "recursive": true,
+        "archive": true,
+        "force": false,
+        "noClobber": false,
+        "update": false,
+        "preserve": false,
+        "dereference": false,
+        "verbose": false
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with force",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-4.txt",
+        "background": false,
+        "recursive": false,
+        "archive": false,
+        "force": true,
+        "noClobber": false,
+        "update": false,
+        "preserve": false,
+        "dereference": false,
+        "verbose": false
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with recursive+force",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-5.txt",
+        "background": false,
+        "recursive": true,
+        "archive": false,
+        "force": true,
+        "noClobber": false,
+        "update": false,
+        "preserve": false,
+        "dereference": false,
+        "verbose": false
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with archive+force",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-6.txt",
+        "background": false,
+        "recursive": false,
+        "archive": true,
+        "force": true,
+        "noClobber": false,
+        "update": false,
+        "preserve": false,
+        "dereference": false,
+        "verbose": false
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with recursive+archive+force",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-7.txt",
+        "background": false,
+        "recursive": true,
+        "archive": true,
+        "force": true,
+        "noClobber": false,
+        "update": false,
+        "preserve": false,
+        "dereference": false,
+        "verbose": false
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with noClobber",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-8.txt",
+        "background": false,
+        "recursive": false,
+        "archive": false,
+        "force": false,
+        "noClobber": true,
+        "update": false,
+        "preserve": false,
+        "dereference": false,
+        "verbose": false
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with recursive+noClobber",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-9.txt",
+        "background": false,
+        "recursive": true,
+        "archive": false,
+        "force": false,
+        "noClobber": true,
+        "update": false,
+        "preserve": false,
+        "dereference": false,
+        "verbose": false
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with archive+noClobber",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-10.txt",
+        "background": false,
+        "recursive": false,
+        "archive": true,
+        "force": false,
+        "noClobber": true,
+        "update": false,
+        "preserve": false,
+        "dereference": false,
+        "verbose": false
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with recursive+archive+noClobber",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-11.txt",
+        "background": false,
+        "recursive": true,
+        "archive": true,
+        "force": false,
+        "noClobber": true,
+        "update": false,
+        "preserve": false,
+        "dereference": false,
+        "verbose": false
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with force+noClobber",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-12.txt",
+        "background": false,
+        "recursive": false,
+        "archive": false,
+        "force": true,
+        "noClobber": true,
+        "update": false,
+        "preserve": false,
+        "dereference": false,
+        "verbose": false
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with recursive+force+noClobber",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-13.txt",
+        "background": false,
+        "recursive": true,
+        "archive": false,
+        "force": true,
+        "noClobber": true,
+        "update": false,
+        "preserve": false,
+        "dereference": false,
+        "verbose": false
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with archive+force+noClobber",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-14.txt",
+        "background": false,
+        "recursive": false,
+        "archive": true,
+        "force": true,
+        "noClobber": true,
+        "update": false,
+        "preserve": false,
+        "dereference": false,
+        "verbose": false
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with recursive+archive+force+noClobber",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-15.txt",
+        "background": false,
+        "recursive": true,
+        "archive": true,
+        "force": true,
+        "noClobber": true,
+        "update": false,
+        "preserve": false,
+        "dereference": false,
+        "verbose": false
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with update",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-16.txt",
+        "background": false,
+        "recursive": false,
+        "archive": false,
+        "force": false,
+        "noClobber": false,
+        "update": true,
+        "preserve": false,
+        "dereference": false,
+        "verbose": false
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with recursive+update",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-17.txt",
+        "background": false,
+        "recursive": true,
+        "archive": false,
+        "force": false,
+        "noClobber": false,
+        "update": true,
+        "preserve": false,
+        "dereference": false,
+        "verbose": false
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with archive+update",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-18.txt",
+        "background": false,
+        "recursive": false,
+        "archive": true,
+        "force": false,
+        "noClobber": false,
+        "update": true,
+        "preserve": false,
+        "dereference": false,
+        "verbose": false
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with recursive+archive+update",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-19.txt",
+        "background": false,
+        "recursive": true,
+        "archive": true,
+        "force": false,
+        "noClobber": false,
+        "update": true,
+        "preserve": false,
+        "dereference": false,
+        "verbose": false
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with force+update",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-20.txt",
+        "background": false,
+        "recursive": false,
+        "archive": false,
+        "force": true,
+        "noClobber": false,
+        "update": true,
+        "preserve": false,
+        "dereference": false,
+        "verbose": false
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with recursive+force+update",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-21.txt",
+        "background": false,
+        "recursive": true,
+        "archive": false,
+        "force": true,
+        "noClobber": false,
+        "update": true,
+        "preserve": false,
+        "dereference": false,
+        "verbose": false
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with archive+force+update",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-22.txt",
+        "background": false,
+        "recursive": false,
+        "archive": true,
+        "force": true,
+        "noClobber": false,
+        "update": true,
+        "preserve": false,
+        "dereference": false,
+        "verbose": false
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with recursive+archive+force+update",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-23.txt",
+        "background": false,
+        "recursive": true,
+        "archive": true,
+        "force": true,
+        "noClobber": false,
+        "update": true,
+        "preserve": false,
+        "dereference": false,
+        "verbose": false
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with noClobber+update",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-24.txt",
+        "background": false,
+        "recursive": false,
+        "archive": false,
+        "force": false,
+        "noClobber": true,
+        "update": true,
+        "preserve": false,
+        "dereference": false,
+        "verbose": false
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with recursive+noClobber+update",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-25.txt",
+        "background": false,
+        "recursive": true,
+        "archive": false,
+        "force": false,
+        "noClobber": true,
+        "update": true,
+        "preserve": false,
+        "dereference": false,
+        "verbose": false
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with archive+noClobber+update",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-26.txt",
+        "background": false,
+        "recursive": false,
+        "archive": true,
+        "force": false,
+        "noClobber": true,
+        "update": true,
+        "preserve": false,
+        "dereference": false,
+        "verbose": false
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with recursive+archive+noClobber+update",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-27.txt",
+        "background": false,
+        "recursive": true,
+        "archive": true,
+        "force": false,
+        "noClobber": true,
+        "update": true,
+        "preserve": false,
+        "dereference": false,
+        "verbose": false
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with force+noClobber+update",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-28.txt",
+        "background": false,
+        "recursive": false,
+        "archive": false,
+        "force": true,
+        "noClobber": true,
+        "update": true,
+        "preserve": false,
+        "dereference": false,
+        "verbose": false
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with recursive+force+noClobber+update",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-29.txt",
+        "background": false,
+        "recursive": true,
+        "archive": false,
+        "force": true,
+        "noClobber": true,
+        "update": true,
+        "preserve": false,
+        "dereference": false,
+        "verbose": false
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with archive+force+noClobber+update",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-30.txt",
+        "background": false,
+        "recursive": false,
+        "archive": true,
+        "force": true,
+        "noClobber": true,
+        "update": true,
+        "preserve": false,
+        "dereference": false,
+        "verbose": false
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with recursive+archive+force+noClobber+update",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-31.txt",
+        "background": false,
+        "recursive": true,
+        "archive": true,
+        "force": true,
+        "noClobber": true,
+        "update": true,
+        "preserve": false,
+        "dereference": false,
+        "verbose": false
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with preserve",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-32.txt",
+        "background": false,
+        "recursive": false,
+        "archive": false,
+        "force": false,
+        "noClobber": false,
+        "update": false,
+        "preserve": true,
+        "dereference": false,
+        "verbose": false
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with recursive+preserve",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-33.txt",
+        "background": false,
+        "recursive": true,
+        "archive": false,
+        "force": false,
+        "noClobber": false,
+        "update": false,
+        "preserve": true,
+        "dereference": false,
+        "verbose": false
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with archive+preserve",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-34.txt",
+        "background": false,
+        "recursive": false,
+        "archive": true,
+        "force": false,
+        "noClobber": false,
+        "update": false,
+        "preserve": true,
+        "dereference": false,
+        "verbose": false
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with recursive+archive+preserve",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-35.txt",
+        "background": false,
+        "recursive": true,
+        "archive": true,
+        "force": false,
+        "noClobber": false,
+        "update": false,
+        "preserve": true,
+        "dereference": false,
+        "verbose": false
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with force+preserve",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-36.txt",
+        "background": false,
+        "recursive": false,
+        "archive": false,
+        "force": true,
+        "noClobber": false,
+        "update": false,
+        "preserve": true,
+        "dereference": false,
+        "verbose": false
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with recursive+force+preserve",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-37.txt",
+        "background": false,
+        "recursive": true,
+        "archive": false,
+        "force": true,
+        "noClobber": false,
+        "update": false,
+        "preserve": true,
+        "dereference": false,
+        "verbose": false
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with archive+force+preserve",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-38.txt",
+        "background": false,
+        "recursive": false,
+        "archive": true,
+        "force": true,
+        "noClobber": false,
+        "update": false,
+        "preserve": true,
+        "dereference": false,
+        "verbose": false
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with recursive+archive+force+preserve",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-39.txt",
+        "background": false,
+        "recursive": true,
+        "archive": true,
+        "force": true,
+        "noClobber": false,
+        "update": false,
+        "preserve": true,
+        "dereference": false,
+        "verbose": false
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with noClobber+preserve",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-40.txt",
+        "background": false,
+        "recursive": false,
+        "archive": false,
+        "force": false,
+        "noClobber": true,
+        "update": false,
+        "preserve": true,
+        "dereference": false,
+        "verbose": false
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with recursive+noClobber+preserve",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-41.txt",
+        "background": false,
+        "recursive": true,
+        "archive": false,
+        "force": false,
+        "noClobber": true,
+        "update": false,
+        "preserve": true,
+        "dereference": false,
+        "verbose": false
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with archive+noClobber+preserve",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-42.txt",
+        "background": false,
+        "recursive": false,
+        "archive": true,
+        "force": false,
+        "noClobber": true,
+        "update": false,
+        "preserve": true,
+        "dereference": false,
+        "verbose": false
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with recursive+archive+noClobber+preserve",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-43.txt",
+        "background": false,
+        "recursive": true,
+        "archive": true,
+        "force": false,
+        "noClobber": true,
+        "update": false,
+        "preserve": true,
+        "dereference": false,
+        "verbose": false
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with force+noClobber+preserve",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-44.txt",
+        "background": false,
+        "recursive": false,
+        "archive": false,
+        "force": true,
+        "noClobber": true,
+        "update": false,
+        "preserve": true,
+        "dereference": false,
+        "verbose": false
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with recursive+force+noClobber+preserve",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-45.txt",
+        "background": false,
+        "recursive": true,
+        "archive": false,
+        "force": true,
+        "noClobber": true,
+        "update": false,
+        "preserve": true,
+        "dereference": false,
+        "verbose": false
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with archive+force+noClobber+preserve",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-46.txt",
+        "background": false,
+        "recursive": false,
+        "archive": true,
+        "force": true,
+        "noClobber": true,
+        "update": false,
+        "preserve": true,
+        "dereference": false,
+        "verbose": false
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with recursive+archive+force+noClobber+preserve",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-47.txt",
+        "background": false,
+        "recursive": true,
+        "archive": true,
+        "force": true,
+        "noClobber": true,
+        "update": false,
+        "preserve": true,
+        "dereference": false,
+        "verbose": false
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with update+preserve",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-48.txt",
+        "background": false,
+        "recursive": false,
+        "archive": false,
+        "force": false,
+        "noClobber": false,
+        "update": true,
+        "preserve": true,
+        "dereference": false,
+        "verbose": false
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with recursive+update+preserve",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-49.txt",
+        "background": false,
+        "recursive": true,
+        "archive": false,
+        "force": false,
+        "noClobber": false,
+        "update": true,
+        "preserve": true,
+        "dereference": false,
+        "verbose": false
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with archive+update+preserve",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-50.txt",
+        "background": false,
+        "recursive": false,
+        "archive": true,
+        "force": false,
+        "noClobber": false,
+        "update": true,
+        "preserve": true,
+        "dereference": false,
+        "verbose": false
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with recursive+archive+update+preserve",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-51.txt",
+        "background": false,
+        "recursive": true,
+        "archive": true,
+        "force": false,
+        "noClobber": false,
+        "update": true,
+        "preserve": true,
+        "dereference": false,
+        "verbose": false
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with force+update+preserve",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-52.txt",
+        "background": false,
+        "recursive": false,
+        "archive": false,
+        "force": true,
+        "noClobber": false,
+        "update": true,
+        "preserve": true,
+        "dereference": false,
+        "verbose": false
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with recursive+force+update+preserve",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-53.txt",
+        "background": false,
+        "recursive": true,
+        "archive": false,
+        "force": true,
+        "noClobber": false,
+        "update": true,
+        "preserve": true,
+        "dereference": false,
+        "verbose": false
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with archive+force+update+preserve",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-54.txt",
+        "background": false,
+        "recursive": false,
+        "archive": true,
+        "force": true,
+        "noClobber": false,
+        "update": true,
+        "preserve": true,
+        "dereference": false,
+        "verbose": false
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with recursive+archive+force+update+preserve",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-55.txt",
+        "background": false,
+        "recursive": true,
+        "archive": true,
+        "force": true,
+        "noClobber": false,
+        "update": true,
+        "preserve": true,
+        "dereference": false,
+        "verbose": false
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with noClobber+update+preserve",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-56.txt",
+        "background": false,
+        "recursive": false,
+        "archive": false,
+        "force": false,
+        "noClobber": true,
+        "update": true,
+        "preserve": true,
+        "dereference": false,
+        "verbose": false
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with recursive+noClobber+update+preserve",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-57.txt",
+        "background": false,
+        "recursive": true,
+        "archive": false,
+        "force": false,
+        "noClobber": true,
+        "update": true,
+        "preserve": true,
+        "dereference": false,
+        "verbose": false
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with archive+noClobber+update+preserve",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-58.txt",
+        "background": false,
+        "recursive": false,
+        "archive": true,
+        "force": false,
+        "noClobber": true,
+        "update": true,
+        "preserve": true,
+        "dereference": false,
+        "verbose": false
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with recursive+archive+noClobber+update+preserve",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-59.txt",
+        "background": false,
+        "recursive": true,
+        "archive": true,
+        "force": false,
+        "noClobber": true,
+        "update": true,
+        "preserve": true,
+        "dereference": false,
+        "verbose": false
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with force+noClobber+update+preserve",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-60.txt",
+        "background": false,
+        "recursive": false,
+        "archive": false,
+        "force": true,
+        "noClobber": true,
+        "update": true,
+        "preserve": true,
+        "dereference": false,
+        "verbose": false
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with recursive+force+noClobber+update+preserve",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-61.txt",
+        "background": false,
+        "recursive": true,
+        "archive": false,
+        "force": true,
+        "noClobber": true,
+        "update": true,
+        "preserve": true,
+        "dereference": false,
+        "verbose": false
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with archive+force+noClobber+update+preserve",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-62.txt",
+        "background": false,
+        "recursive": false,
+        "archive": true,
+        "force": true,
+        "noClobber": true,
+        "update": true,
+        "preserve": true,
+        "dereference": false,
+        "verbose": false
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with recursive+archive+force+noClobber+update+preserve",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-63.txt",
+        "background": false,
+        "recursive": true,
+        "archive": true,
+        "force": true,
+        "noClobber": true,
+        "update": true,
+        "preserve": true,
+        "dereference": false,
+        "verbose": false
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with dereference",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-64.txt",
+        "background": false,
+        "recursive": false,
+        "archive": false,
+        "force": false,
+        "noClobber": false,
+        "update": false,
+        "preserve": false,
+        "dereference": true,
+        "verbose": false
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with recursive+dereference",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-65.txt",
+        "background": false,
+        "recursive": true,
+        "archive": false,
+        "force": false,
+        "noClobber": false,
+        "update": false,
+        "preserve": false,
+        "dereference": true,
+        "verbose": false
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with archive+dereference",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-66.txt",
+        "background": false,
+        "recursive": false,
+        "archive": true,
+        "force": false,
+        "noClobber": false,
+        "update": false,
+        "preserve": false,
+        "dereference": true,
+        "verbose": false
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with recursive+archive+dereference",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-67.txt",
+        "background": false,
+        "recursive": true,
+        "archive": true,
+        "force": false,
+        "noClobber": false,
+        "update": false,
+        "preserve": false,
+        "dereference": true,
+        "verbose": false
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with force+dereference",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-68.txt",
+        "background": false,
+        "recursive": false,
+        "archive": false,
+        "force": true,
+        "noClobber": false,
+        "update": false,
+        "preserve": false,
+        "dereference": true,
+        "verbose": false
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with recursive+force+dereference",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-69.txt",
+        "background": false,
+        "recursive": true,
+        "archive": false,
+        "force": true,
+        "noClobber": false,
+        "update": false,
+        "preserve": false,
+        "dereference": true,
+        "verbose": false
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with archive+force+dereference",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-70.txt",
+        "background": false,
+        "recursive": false,
+        "archive": true,
+        "force": true,
+        "noClobber": false,
+        "update": false,
+        "preserve": false,
+        "dereference": true,
+        "verbose": false
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with recursive+archive+force+dereference",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-71.txt",
+        "background": false,
+        "recursive": true,
+        "archive": true,
+        "force": true,
+        "noClobber": false,
+        "update": false,
+        "preserve": false,
+        "dereference": true,
+        "verbose": false
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with noClobber+dereference",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-72.txt",
+        "background": false,
+        "recursive": false,
+        "archive": false,
+        "force": false,
+        "noClobber": true,
+        "update": false,
+        "preserve": false,
+        "dereference": true,
+        "verbose": false
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with recursive+noClobber+dereference",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-73.txt",
+        "background": false,
+        "recursive": true,
+        "archive": false,
+        "force": false,
+        "noClobber": true,
+        "update": false,
+        "preserve": false,
+        "dereference": true,
+        "verbose": false
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with archive+noClobber+dereference",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-74.txt",
+        "background": false,
+        "recursive": false,
+        "archive": true,
+        "force": false,
+        "noClobber": true,
+        "update": false,
+        "preserve": false,
+        "dereference": true,
+        "verbose": false
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with recursive+archive+noClobber+dereference",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-75.txt",
+        "background": false,
+        "recursive": true,
+        "archive": true,
+        "force": false,
+        "noClobber": true,
+        "update": false,
+        "preserve": false,
+        "dereference": true,
+        "verbose": false
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with force+noClobber+dereference",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-76.txt",
+        "background": false,
+        "recursive": false,
+        "archive": false,
+        "force": true,
+        "noClobber": true,
+        "update": false,
+        "preserve": false,
+        "dereference": true,
+        "verbose": false
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with recursive+force+noClobber+dereference",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-77.txt",
+        "background": false,
+        "recursive": true,
+        "archive": false,
+        "force": true,
+        "noClobber": true,
+        "update": false,
+        "preserve": false,
+        "dereference": true,
+        "verbose": false
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with archive+force+noClobber+dereference",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-78.txt",
+        "background": false,
+        "recursive": false,
+        "archive": true,
+        "force": true,
+        "noClobber": true,
+        "update": false,
+        "preserve": false,
+        "dereference": true,
+        "verbose": false
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with recursive+archive+force+noClobber+dereference",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-79.txt",
+        "background": false,
+        "recursive": true,
+        "archive": true,
+        "force": true,
+        "noClobber": true,
+        "update": false,
+        "preserve": false,
+        "dereference": true,
+        "verbose": false
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with update+dereference",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-80.txt",
+        "background": false,
+        "recursive": false,
+        "archive": false,
+        "force": false,
+        "noClobber": false,
+        "update": true,
+        "preserve": false,
+        "dereference": true,
+        "verbose": false
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with recursive+update+dereference",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-81.txt",
+        "background": false,
+        "recursive": true,
+        "archive": false,
+        "force": false,
+        "noClobber": false,
+        "update": true,
+        "preserve": false,
+        "dereference": true,
+        "verbose": false
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with archive+update+dereference",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-82.txt",
+        "background": false,
+        "recursive": false,
+        "archive": true,
+        "force": false,
+        "noClobber": false,
+        "update": true,
+        "preserve": false,
+        "dereference": true,
+        "verbose": false
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with recursive+archive+update+dereference",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-83.txt",
+        "background": false,
+        "recursive": true,
+        "archive": true,
+        "force": false,
+        "noClobber": false,
+        "update": true,
+        "preserve": false,
+        "dereference": true,
+        "verbose": false
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with force+update+dereference",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-84.txt",
+        "background": false,
+        "recursive": false,
+        "archive": false,
+        "force": true,
+        "noClobber": false,
+        "update": true,
+        "preserve": false,
+        "dereference": true,
+        "verbose": false
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with recursive+force+update+dereference",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-85.txt",
+        "background": false,
+        "recursive": true,
+        "archive": false,
+        "force": true,
+        "noClobber": false,
+        "update": true,
+        "preserve": false,
+        "dereference": true,
+        "verbose": false
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with archive+force+update+dereference",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-86.txt",
+        "background": false,
+        "recursive": false,
+        "archive": true,
+        "force": true,
+        "noClobber": false,
+        "update": true,
+        "preserve": false,
+        "dereference": true,
+        "verbose": false
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with recursive+archive+force+update+dereference",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-87.txt",
+        "background": false,
+        "recursive": true,
+        "archive": true,
+        "force": true,
+        "noClobber": false,
+        "update": true,
+        "preserve": false,
+        "dereference": true,
+        "verbose": false
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with noClobber+update+dereference",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-88.txt",
+        "background": false,
+        "recursive": false,
+        "archive": false,
+        "force": false,
+        "noClobber": true,
+        "update": true,
+        "preserve": false,
+        "dereference": true,
+        "verbose": false
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with recursive+noClobber+update+dereference",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-89.txt",
+        "background": false,
+        "recursive": true,
+        "archive": false,
+        "force": false,
+        "noClobber": true,
+        "update": true,
+        "preserve": false,
+        "dereference": true,
+        "verbose": false
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with archive+noClobber+update+dereference",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-90.txt",
+        "background": false,
+        "recursive": false,
+        "archive": true,
+        "force": false,
+        "noClobber": true,
+        "update": true,
+        "preserve": false,
+        "dereference": true,
+        "verbose": false
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with recursive+archive+noClobber+update+dereference",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-91.txt",
+        "background": false,
+        "recursive": true,
+        "archive": true,
+        "force": false,
+        "noClobber": true,
+        "update": true,
+        "preserve": false,
+        "dereference": true,
+        "verbose": false
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with force+noClobber+update+dereference",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-92.txt",
+        "background": false,
+        "recursive": false,
+        "archive": false,
+        "force": true,
+        "noClobber": true,
+        "update": true,
+        "preserve": false,
+        "dereference": true,
+        "verbose": false
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with recursive+force+noClobber+update+dereference",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-93.txt",
+        "background": false,
+        "recursive": true,
+        "archive": false,
+        "force": true,
+        "noClobber": true,
+        "update": true,
+        "preserve": false,
+        "dereference": true,
+        "verbose": false
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with archive+force+noClobber+update+dereference",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-94.txt",
+        "background": false,
+        "recursive": false,
+        "archive": true,
+        "force": true,
+        "noClobber": true,
+        "update": true,
+        "preserve": false,
+        "dereference": true,
+        "verbose": false
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with recursive+archive+force+noClobber+update+dereference",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-95.txt",
+        "background": false,
+        "recursive": true,
+        "archive": true,
+        "force": true,
+        "noClobber": true,
+        "update": true,
+        "preserve": false,
+        "dereference": true,
+        "verbose": false
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with preserve+dereference",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-96.txt",
+        "background": false,
+        "recursive": false,
+        "archive": false,
+        "force": false,
+        "noClobber": false,
+        "update": false,
+        "preserve": true,
+        "dereference": true,
+        "verbose": false
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with recursive+preserve+dereference",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-97.txt",
+        "background": false,
+        "recursive": true,
+        "archive": false,
+        "force": false,
+        "noClobber": false,
+        "update": false,
+        "preserve": true,
+        "dereference": true,
+        "verbose": false
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with archive+preserve+dereference",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-98.txt",
+        "background": false,
+        "recursive": false,
+        "archive": true,
+        "force": false,
+        "noClobber": false,
+        "update": false,
+        "preserve": true,
+        "dereference": true,
+        "verbose": false
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with recursive+archive+preserve+dereference",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-99.txt",
+        "background": false,
+        "recursive": true,
+        "archive": true,
+        "force": false,
+        "noClobber": false,
+        "update": false,
+        "preserve": true,
+        "dereference": true,
+        "verbose": false
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with force+preserve+dereference",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-100.txt",
+        "background": false,
+        "recursive": false,
+        "archive": false,
+        "force": true,
+        "noClobber": false,
+        "update": false,
+        "preserve": true,
+        "dereference": true,
+        "verbose": false
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with recursive+force+preserve+dereference",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-101.txt",
+        "background": false,
+        "recursive": true,
+        "archive": false,
+        "force": true,
+        "noClobber": false,
+        "update": false,
+        "preserve": true,
+        "dereference": true,
+        "verbose": false
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with archive+force+preserve+dereference",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-102.txt",
+        "background": false,
+        "recursive": false,
+        "archive": true,
+        "force": true,
+        "noClobber": false,
+        "update": false,
+        "preserve": true,
+        "dereference": true,
+        "verbose": false
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with recursive+archive+force+preserve+dereference",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-103.txt",
+        "background": false,
+        "recursive": true,
+        "archive": true,
+        "force": true,
+        "noClobber": false,
+        "update": false,
+        "preserve": true,
+        "dereference": true,
+        "verbose": false
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with noClobber+preserve+dereference",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-104.txt",
+        "background": false,
+        "recursive": false,
+        "archive": false,
+        "force": false,
+        "noClobber": true,
+        "update": false,
+        "preserve": true,
+        "dereference": true,
+        "verbose": false
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with recursive+noClobber+preserve+dereference",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-105.txt",
+        "background": false,
+        "recursive": true,
+        "archive": false,
+        "force": false,
+        "noClobber": true,
+        "update": false,
+        "preserve": true,
+        "dereference": true,
+        "verbose": false
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with archive+noClobber+preserve+dereference",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-106.txt",
+        "background": false,
+        "recursive": false,
+        "archive": true,
+        "force": false,
+        "noClobber": true,
+        "update": false,
+        "preserve": true,
+        "dereference": true,
+        "verbose": false
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with recursive+archive+noClobber+preserve+dereference",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-107.txt",
+        "background": false,
+        "recursive": true,
+        "archive": true,
+        "force": false,
+        "noClobber": true,
+        "update": false,
+        "preserve": true,
+        "dereference": true,
+        "verbose": false
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with force+noClobber+preserve+dereference",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-108.txt",
+        "background": false,
+        "recursive": false,
+        "archive": false,
+        "force": true,
+        "noClobber": true,
+        "update": false,
+        "preserve": true,
+        "dereference": true,
+        "verbose": false
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with recursive+force+noClobber+preserve+dereference",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-109.txt",
+        "background": false,
+        "recursive": true,
+        "archive": false,
+        "force": true,
+        "noClobber": true,
+        "update": false,
+        "preserve": true,
+        "dereference": true,
+        "verbose": false
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with archive+force+noClobber+preserve+dereference",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-110.txt",
+        "background": false,
+        "recursive": false,
+        "archive": true,
+        "force": true,
+        "noClobber": true,
+        "update": false,
+        "preserve": true,
+        "dereference": true,
+        "verbose": false
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with recursive+archive+force+noClobber+preserve+dereference",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-111.txt",
+        "background": false,
+        "recursive": true,
+        "archive": true,
+        "force": true,
+        "noClobber": true,
+        "update": false,
+        "preserve": true,
+        "dereference": true,
+        "verbose": false
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with update+preserve+dereference",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-112.txt",
+        "background": false,
+        "recursive": false,
+        "archive": false,
+        "force": false,
+        "noClobber": false,
+        "update": true,
+        "preserve": true,
+        "dereference": true,
+        "verbose": false
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with recursive+update+preserve+dereference",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-113.txt",
+        "background": false,
+        "recursive": true,
+        "archive": false,
+        "force": false,
+        "noClobber": false,
+        "update": true,
+        "preserve": true,
+        "dereference": true,
+        "verbose": false
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with archive+update+preserve+dereference",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-114.txt",
+        "background": false,
+        "recursive": false,
+        "archive": true,
+        "force": false,
+        "noClobber": false,
+        "update": true,
+        "preserve": true,
+        "dereference": true,
+        "verbose": false
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with recursive+archive+update+preserve+dereference",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-115.txt",
+        "background": false,
+        "recursive": true,
+        "archive": true,
+        "force": false,
+        "noClobber": false,
+        "update": true,
+        "preserve": true,
+        "dereference": true,
+        "verbose": false
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with force+update+preserve+dereference",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-116.txt",
+        "background": false,
+        "recursive": false,
+        "archive": false,
+        "force": true,
+        "noClobber": false,
+        "update": true,
+        "preserve": true,
+        "dereference": true,
+        "verbose": false
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with recursive+force+update+preserve+dereference",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-117.txt",
+        "background": false,
+        "recursive": true,
+        "archive": false,
+        "force": true,
+        "noClobber": false,
+        "update": true,
+        "preserve": true,
+        "dereference": true,
+        "verbose": false
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with archive+force+update+preserve+dereference",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-118.txt",
+        "background": false,
+        "recursive": false,
+        "archive": true,
+        "force": true,
+        "noClobber": false,
+        "update": true,
+        "preserve": true,
+        "dereference": true,
+        "verbose": false
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with recursive+archive+force+update+preserve+dereference",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-119.txt",
+        "background": false,
+        "recursive": true,
+        "archive": true,
+        "force": true,
+        "noClobber": false,
+        "update": true,
+        "preserve": true,
+        "dereference": true,
+        "verbose": false
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with noClobber+update+preserve+dereference",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-120.txt",
+        "background": false,
+        "recursive": false,
+        "archive": false,
+        "force": false,
+        "noClobber": true,
+        "update": true,
+        "preserve": true,
+        "dereference": true,
+        "verbose": false
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with recursive+noClobber+update+preserve+dereference",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-121.txt",
+        "background": false,
+        "recursive": true,
+        "archive": false,
+        "force": false,
+        "noClobber": true,
+        "update": true,
+        "preserve": true,
+        "dereference": true,
+        "verbose": false
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with archive+noClobber+update+preserve+dereference",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-122.txt",
+        "background": false,
+        "recursive": false,
+        "archive": true,
+        "force": false,
+        "noClobber": true,
+        "update": true,
+        "preserve": true,
+        "dereference": true,
+        "verbose": false
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with recursive+archive+noClobber+update+preserve+dereference",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-123.txt",
+        "background": false,
+        "recursive": true,
+        "archive": true,
+        "force": false,
+        "noClobber": true,
+        "update": true,
+        "preserve": true,
+        "dereference": true,
+        "verbose": false
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with force+noClobber+update+preserve+dereference",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-124.txt",
+        "background": false,
+        "recursive": false,
+        "archive": false,
+        "force": true,
+        "noClobber": true,
+        "update": true,
+        "preserve": true,
+        "dereference": true,
+        "verbose": false
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with recursive+force+noClobber+update+preserve+dereference",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-125.txt",
+        "background": false,
+        "recursive": true,
+        "archive": false,
+        "force": true,
+        "noClobber": true,
+        "update": true,
+        "preserve": true,
+        "dereference": true,
+        "verbose": false
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with archive+force+noClobber+update+preserve+dereference",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-126.txt",
+        "background": false,
+        "recursive": false,
+        "archive": true,
+        "force": true,
+        "noClobber": true,
+        "update": true,
+        "preserve": true,
+        "dereference": true,
+        "verbose": false
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with recursive+archive+force+noClobber+update+preserve+dereference",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-127.txt",
+        "background": false,
+        "recursive": true,
+        "archive": true,
+        "force": true,
+        "noClobber": true,
+        "update": true,
+        "preserve": true,
+        "dereference": true,
+        "verbose": false
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with verbose",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-128.txt",
+        "background": false,
+        "recursive": false,
+        "archive": false,
+        "force": false,
+        "noClobber": false,
+        "update": false,
+        "preserve": false,
+        "dereference": false,
+        "verbose": true
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with recursive+verbose",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-129.txt",
+        "background": false,
+        "recursive": true,
+        "archive": false,
+        "force": false,
+        "noClobber": false,
+        "update": false,
+        "preserve": false,
+        "dereference": false,
+        "verbose": true
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with archive+verbose",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-130.txt",
+        "background": false,
+        "recursive": false,
+        "archive": true,
+        "force": false,
+        "noClobber": false,
+        "update": false,
+        "preserve": false,
+        "dereference": false,
+        "verbose": true
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with recursive+archive+verbose",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-131.txt",
+        "background": false,
+        "recursive": true,
+        "archive": true,
+        "force": false,
+        "noClobber": false,
+        "update": false,
+        "preserve": false,
+        "dereference": false,
+        "verbose": true
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with force+verbose",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-132.txt",
+        "background": false,
+        "recursive": false,
+        "archive": false,
+        "force": true,
+        "noClobber": false,
+        "update": false,
+        "preserve": false,
+        "dereference": false,
+        "verbose": true
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with recursive+force+verbose",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-133.txt",
+        "background": false,
+        "recursive": true,
+        "archive": false,
+        "force": true,
+        "noClobber": false,
+        "update": false,
+        "preserve": false,
+        "dereference": false,
+        "verbose": true
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with archive+force+verbose",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-134.txt",
+        "background": false,
+        "recursive": false,
+        "archive": true,
+        "force": true,
+        "noClobber": false,
+        "update": false,
+        "preserve": false,
+        "dereference": false,
+        "verbose": true
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with recursive+archive+force+verbose",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-135.txt",
+        "background": false,
+        "recursive": true,
+        "archive": true,
+        "force": true,
+        "noClobber": false,
+        "update": false,
+        "preserve": false,
+        "dereference": false,
+        "verbose": true
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with noClobber+verbose",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-136.txt",
+        "background": false,
+        "recursive": false,
+        "archive": false,
+        "force": false,
+        "noClobber": true,
+        "update": false,
+        "preserve": false,
+        "dereference": false,
+        "verbose": true
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with recursive+noClobber+verbose",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-137.txt",
+        "background": false,
+        "recursive": true,
+        "archive": false,
+        "force": false,
+        "noClobber": true,
+        "update": false,
+        "preserve": false,
+        "dereference": false,
+        "verbose": true
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with archive+noClobber+verbose",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-138.txt",
+        "background": false,
+        "recursive": false,
+        "archive": true,
+        "force": false,
+        "noClobber": true,
+        "update": false,
+        "preserve": false,
+        "dereference": false,
+        "verbose": true
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with recursive+archive+noClobber+verbose",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-139.txt",
+        "background": false,
+        "recursive": true,
+        "archive": true,
+        "force": false,
+        "noClobber": true,
+        "update": false,
+        "preserve": false,
+        "dereference": false,
+        "verbose": true
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with force+noClobber+verbose",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-140.txt",
+        "background": false,
+        "recursive": false,
+        "archive": false,
+        "force": true,
+        "noClobber": true,
+        "update": false,
+        "preserve": false,
+        "dereference": false,
+        "verbose": true
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with recursive+force+noClobber+verbose",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-141.txt",
+        "background": false,
+        "recursive": true,
+        "archive": false,
+        "force": true,
+        "noClobber": true,
+        "update": false,
+        "preserve": false,
+        "dereference": false,
+        "verbose": true
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with archive+force+noClobber+verbose",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-142.txt",
+        "background": false,
+        "recursive": false,
+        "archive": true,
+        "force": true,
+        "noClobber": true,
+        "update": false,
+        "preserve": false,
+        "dereference": false,
+        "verbose": true
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with recursive+archive+force+noClobber+verbose",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-143.txt",
+        "background": false,
+        "recursive": true,
+        "archive": true,
+        "force": true,
+        "noClobber": true,
+        "update": false,
+        "preserve": false,
+        "dereference": false,
+        "verbose": true
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with update+verbose",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-144.txt",
+        "background": false,
+        "recursive": false,
+        "archive": false,
+        "force": false,
+        "noClobber": false,
+        "update": true,
+        "preserve": false,
+        "dereference": false,
+        "verbose": true
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with recursive+update+verbose",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-145.txt",
+        "background": false,
+        "recursive": true,
+        "archive": false,
+        "force": false,
+        "noClobber": false,
+        "update": true,
+        "preserve": false,
+        "dereference": false,
+        "verbose": true
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with archive+update+verbose",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-146.txt",
+        "background": false,
+        "recursive": false,
+        "archive": true,
+        "force": false,
+        "noClobber": false,
+        "update": true,
+        "preserve": false,
+        "dereference": false,
+        "verbose": true
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with recursive+archive+update+verbose",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-147.txt",
+        "background": false,
+        "recursive": true,
+        "archive": true,
+        "force": false,
+        "noClobber": false,
+        "update": true,
+        "preserve": false,
+        "dereference": false,
+        "verbose": true
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with force+update+verbose",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-148.txt",
+        "background": false,
+        "recursive": false,
+        "archive": false,
+        "force": true,
+        "noClobber": false,
+        "update": true,
+        "preserve": false,
+        "dereference": false,
+        "verbose": true
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with recursive+force+update+verbose",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-149.txt",
+        "background": false,
+        "recursive": true,
+        "archive": false,
+        "force": true,
+        "noClobber": false,
+        "update": true,
+        "preserve": false,
+        "dereference": false,
+        "verbose": true
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with archive+force+update+verbose",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-150.txt",
+        "background": false,
+        "recursive": false,
+        "archive": true,
+        "force": true,
+        "noClobber": false,
+        "update": true,
+        "preserve": false,
+        "dereference": false,
+        "verbose": true
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with recursive+archive+force+update+verbose",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-151.txt",
+        "background": false,
+        "recursive": true,
+        "archive": true,
+        "force": true,
+        "noClobber": false,
+        "update": true,
+        "preserve": false,
+        "dereference": false,
+        "verbose": true
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with noClobber+update+verbose",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-152.txt",
+        "background": false,
+        "recursive": false,
+        "archive": false,
+        "force": false,
+        "noClobber": true,
+        "update": true,
+        "preserve": false,
+        "dereference": false,
+        "verbose": true
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with recursive+noClobber+update+verbose",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-153.txt",
+        "background": false,
+        "recursive": true,
+        "archive": false,
+        "force": false,
+        "noClobber": true,
+        "update": true,
+        "preserve": false,
+        "dereference": false,
+        "verbose": true
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with archive+noClobber+update+verbose",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-154.txt",
+        "background": false,
+        "recursive": false,
+        "archive": true,
+        "force": false,
+        "noClobber": true,
+        "update": true,
+        "preserve": false,
+        "dereference": false,
+        "verbose": true
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with recursive+archive+noClobber+update+verbose",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-155.txt",
+        "background": false,
+        "recursive": true,
+        "archive": true,
+        "force": false,
+        "noClobber": true,
+        "update": true,
+        "preserve": false,
+        "dereference": false,
+        "verbose": true
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with force+noClobber+update+verbose",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-156.txt",
+        "background": false,
+        "recursive": false,
+        "archive": false,
+        "force": true,
+        "noClobber": true,
+        "update": true,
+        "preserve": false,
+        "dereference": false,
+        "verbose": true
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with recursive+force+noClobber+update+verbose",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-157.txt",
+        "background": false,
+        "recursive": true,
+        "archive": false,
+        "force": true,
+        "noClobber": true,
+        "update": true,
+        "preserve": false,
+        "dereference": false,
+        "verbose": true
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with archive+force+noClobber+update+verbose",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-158.txt",
+        "background": false,
+        "recursive": false,
+        "archive": true,
+        "force": true,
+        "noClobber": true,
+        "update": true,
+        "preserve": false,
+        "dereference": false,
+        "verbose": true
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with recursive+archive+force+noClobber+update+verbose",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-159.txt",
+        "background": false,
+        "recursive": true,
+        "archive": true,
+        "force": true,
+        "noClobber": true,
+        "update": true,
+        "preserve": false,
+        "dereference": false,
+        "verbose": true
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with preserve+verbose",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-160.txt",
+        "background": false,
+        "recursive": false,
+        "archive": false,
+        "force": false,
+        "noClobber": false,
+        "update": false,
+        "preserve": true,
+        "dereference": false,
+        "verbose": true
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with recursive+preserve+verbose",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-161.txt",
+        "background": false,
+        "recursive": true,
+        "archive": false,
+        "force": false,
+        "noClobber": false,
+        "update": false,
+        "preserve": true,
+        "dereference": false,
+        "verbose": true
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with archive+preserve+verbose",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-162.txt",
+        "background": false,
+        "recursive": false,
+        "archive": true,
+        "force": false,
+        "noClobber": false,
+        "update": false,
+        "preserve": true,
+        "dereference": false,
+        "verbose": true
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with recursive+archive+preserve+verbose",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-163.txt",
+        "background": false,
+        "recursive": true,
+        "archive": true,
+        "force": false,
+        "noClobber": false,
+        "update": false,
+        "preserve": true,
+        "dereference": false,
+        "verbose": true
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with force+preserve+verbose",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-164.txt",
+        "background": false,
+        "recursive": false,
+        "archive": false,
+        "force": true,
+        "noClobber": false,
+        "update": false,
+        "preserve": true,
+        "dereference": false,
+        "verbose": true
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with recursive+force+preserve+verbose",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-165.txt",
+        "background": false,
+        "recursive": true,
+        "archive": false,
+        "force": true,
+        "noClobber": false,
+        "update": false,
+        "preserve": true,
+        "dereference": false,
+        "verbose": true
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with archive+force+preserve+verbose",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-166.txt",
+        "background": false,
+        "recursive": false,
+        "archive": true,
+        "force": true,
+        "noClobber": false,
+        "update": false,
+        "preserve": true,
+        "dereference": false,
+        "verbose": true
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with recursive+archive+force+preserve+verbose",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-167.txt",
+        "background": false,
+        "recursive": true,
+        "archive": true,
+        "force": true,
+        "noClobber": false,
+        "update": false,
+        "preserve": true,
+        "dereference": false,
+        "verbose": true
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with noClobber+preserve+verbose",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-168.txt",
+        "background": false,
+        "recursive": false,
+        "archive": false,
+        "force": false,
+        "noClobber": true,
+        "update": false,
+        "preserve": true,
+        "dereference": false,
+        "verbose": true
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with recursive+noClobber+preserve+verbose",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-169.txt",
+        "background": false,
+        "recursive": true,
+        "archive": false,
+        "force": false,
+        "noClobber": true,
+        "update": false,
+        "preserve": true,
+        "dereference": false,
+        "verbose": true
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with archive+noClobber+preserve+verbose",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-170.txt",
+        "background": false,
+        "recursive": false,
+        "archive": true,
+        "force": false,
+        "noClobber": true,
+        "update": false,
+        "preserve": true,
+        "dereference": false,
+        "verbose": true
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with recursive+archive+noClobber+preserve+verbose",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-171.txt",
+        "background": false,
+        "recursive": true,
+        "archive": true,
+        "force": false,
+        "noClobber": true,
+        "update": false,
+        "preserve": true,
+        "dereference": false,
+        "verbose": true
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with force+noClobber+preserve+verbose",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-172.txt",
+        "background": false,
+        "recursive": false,
+        "archive": false,
+        "force": true,
+        "noClobber": true,
+        "update": false,
+        "preserve": true,
+        "dereference": false,
+        "verbose": true
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with recursive+force+noClobber+preserve+verbose",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-173.txt",
+        "background": false,
+        "recursive": true,
+        "archive": false,
+        "force": true,
+        "noClobber": true,
+        "update": false,
+        "preserve": true,
+        "dereference": false,
+        "verbose": true
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with archive+force+noClobber+preserve+verbose",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-174.txt",
+        "background": false,
+        "recursive": false,
+        "archive": true,
+        "force": true,
+        "noClobber": true,
+        "update": false,
+        "preserve": true,
+        "dereference": false,
+        "verbose": true
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with recursive+archive+force+noClobber+preserve+verbose",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-175.txt",
+        "background": false,
+        "recursive": true,
+        "archive": true,
+        "force": true,
+        "noClobber": true,
+        "update": false,
+        "preserve": true,
+        "dereference": false,
+        "verbose": true
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with update+preserve+verbose",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-176.txt",
+        "background": false,
+        "recursive": false,
+        "archive": false,
+        "force": false,
+        "noClobber": false,
+        "update": true,
+        "preserve": true,
+        "dereference": false,
+        "verbose": true
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with recursive+update+preserve+verbose",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-177.txt",
+        "background": false,
+        "recursive": true,
+        "archive": false,
+        "force": false,
+        "noClobber": false,
+        "update": true,
+        "preserve": true,
+        "dereference": false,
+        "verbose": true
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with archive+update+preserve+verbose",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-178.txt",
+        "background": false,
+        "recursive": false,
+        "archive": true,
+        "force": false,
+        "noClobber": false,
+        "update": true,
+        "preserve": true,
+        "dereference": false,
+        "verbose": true
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with recursive+archive+update+preserve+verbose",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-179.txt",
+        "background": false,
+        "recursive": true,
+        "archive": true,
+        "force": false,
+        "noClobber": false,
+        "update": true,
+        "preserve": true,
+        "dereference": false,
+        "verbose": true
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with force+update+preserve+verbose",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-180.txt",
+        "background": false,
+        "recursive": false,
+        "archive": false,
+        "force": true,
+        "noClobber": false,
+        "update": true,
+        "preserve": true,
+        "dereference": false,
+        "verbose": true
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with recursive+force+update+preserve+verbose",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-181.txt",
+        "background": false,
+        "recursive": true,
+        "archive": false,
+        "force": true,
+        "noClobber": false,
+        "update": true,
+        "preserve": true,
+        "dereference": false,
+        "verbose": true
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with archive+force+update+preserve+verbose",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-182.txt",
+        "background": false,
+        "recursive": false,
+        "archive": true,
+        "force": true,
+        "noClobber": false,
+        "update": true,
+        "preserve": true,
+        "dereference": false,
+        "verbose": true
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with recursive+archive+force+update+preserve+verbose",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-183.txt",
+        "background": false,
+        "recursive": true,
+        "archive": true,
+        "force": true,
+        "noClobber": false,
+        "update": true,
+        "preserve": true,
+        "dereference": false,
+        "verbose": true
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with noClobber+update+preserve+verbose",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-184.txt",
+        "background": false,
+        "recursive": false,
+        "archive": false,
+        "force": false,
+        "noClobber": true,
+        "update": true,
+        "preserve": true,
+        "dereference": false,
+        "verbose": true
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with recursive+noClobber+update+preserve+verbose",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-185.txt",
+        "background": false,
+        "recursive": true,
+        "archive": false,
+        "force": false,
+        "noClobber": true,
+        "update": true,
+        "preserve": true,
+        "dereference": false,
+        "verbose": true
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with archive+noClobber+update+preserve+verbose",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-186.txt",
+        "background": false,
+        "recursive": false,
+        "archive": true,
+        "force": false,
+        "noClobber": true,
+        "update": true,
+        "preserve": true,
+        "dereference": false,
+        "verbose": true
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with recursive+archive+noClobber+update+preserve+verbose",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-187.txt",
+        "background": false,
+        "recursive": true,
+        "archive": true,
+        "force": false,
+        "noClobber": true,
+        "update": true,
+        "preserve": true,
+        "dereference": false,
+        "verbose": true
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with force+noClobber+update+preserve+verbose",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-188.txt",
+        "background": false,
+        "recursive": false,
+        "archive": false,
+        "force": true,
+        "noClobber": true,
+        "update": true,
+        "preserve": true,
+        "dereference": false,
+        "verbose": true
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with recursive+force+noClobber+update+preserve+verbose",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-189.txt",
+        "background": false,
+        "recursive": true,
+        "archive": false,
+        "force": true,
+        "noClobber": true,
+        "update": true,
+        "preserve": true,
+        "dereference": false,
+        "verbose": true
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with archive+force+noClobber+update+preserve+verbose",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-190.txt",
+        "background": false,
+        "recursive": false,
+        "archive": true,
+        "force": true,
+        "noClobber": true,
+        "update": true,
+        "preserve": true,
+        "dereference": false,
+        "verbose": true
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with recursive+archive+force+noClobber+update+preserve+verbose",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-191.txt",
+        "background": false,
+        "recursive": true,
+        "archive": true,
+        "force": true,
+        "noClobber": true,
+        "update": true,
+        "preserve": true,
+        "dereference": false,
+        "verbose": true
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with dereference+verbose",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-192.txt",
+        "background": false,
+        "recursive": false,
+        "archive": false,
+        "force": false,
+        "noClobber": false,
+        "update": false,
+        "preserve": false,
+        "dereference": true,
+        "verbose": true
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with recursive+dereference+verbose",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-193.txt",
+        "background": false,
+        "recursive": true,
+        "archive": false,
+        "force": false,
+        "noClobber": false,
+        "update": false,
+        "preserve": false,
+        "dereference": true,
+        "verbose": true
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with archive+dereference+verbose",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-194.txt",
+        "background": false,
+        "recursive": false,
+        "archive": true,
+        "force": false,
+        "noClobber": false,
+        "update": false,
+        "preserve": false,
+        "dereference": true,
+        "verbose": true
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with recursive+archive+dereference+verbose",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-195.txt",
+        "background": false,
+        "recursive": true,
+        "archive": true,
+        "force": false,
+        "noClobber": false,
+        "update": false,
+        "preserve": false,
+        "dereference": true,
+        "verbose": true
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with force+dereference+verbose",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-196.txt",
+        "background": false,
+        "recursive": false,
+        "archive": false,
+        "force": true,
+        "noClobber": false,
+        "update": false,
+        "preserve": false,
+        "dereference": true,
+        "verbose": true
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with recursive+force+dereference+verbose",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-197.txt",
+        "background": false,
+        "recursive": true,
+        "archive": false,
+        "force": true,
+        "noClobber": false,
+        "update": false,
+        "preserve": false,
+        "dereference": true,
+        "verbose": true
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with archive+force+dereference+verbose",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-198.txt",
+        "background": false,
+        "recursive": false,
+        "archive": true,
+        "force": true,
+        "noClobber": false,
+        "update": false,
+        "preserve": false,
+        "dereference": true,
+        "verbose": true
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with recursive+archive+force+dereference+verbose",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-199.txt",
+        "background": false,
+        "recursive": true,
+        "archive": true,
+        "force": true,
+        "noClobber": false,
+        "update": false,
+        "preserve": false,
+        "dereference": true,
+        "verbose": true
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with noClobber+dereference+verbose",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-200.txt",
+        "background": false,
+        "recursive": false,
+        "archive": false,
+        "force": false,
+        "noClobber": true,
+        "update": false,
+        "preserve": false,
+        "dereference": true,
+        "verbose": true
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with recursive+noClobber+dereference+verbose",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-201.txt",
+        "background": false,
+        "recursive": true,
+        "archive": false,
+        "force": false,
+        "noClobber": true,
+        "update": false,
+        "preserve": false,
+        "dereference": true,
+        "verbose": true
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with archive+noClobber+dereference+verbose",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-202.txt",
+        "background": false,
+        "recursive": false,
+        "archive": true,
+        "force": false,
+        "noClobber": true,
+        "update": false,
+        "preserve": false,
+        "dereference": true,
+        "verbose": true
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with recursive+archive+noClobber+dereference+verbose",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-203.txt",
+        "background": false,
+        "recursive": true,
+        "archive": true,
+        "force": false,
+        "noClobber": true,
+        "update": false,
+        "preserve": false,
+        "dereference": true,
+        "verbose": true
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with force+noClobber+dereference+verbose",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-204.txt",
+        "background": false,
+        "recursive": false,
+        "archive": false,
+        "force": true,
+        "noClobber": true,
+        "update": false,
+        "preserve": false,
+        "dereference": true,
+        "verbose": true
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with recursive+force+noClobber+dereference+verbose",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-205.txt",
+        "background": false,
+        "recursive": true,
+        "archive": false,
+        "force": true,
+        "noClobber": true,
+        "update": false,
+        "preserve": false,
+        "dereference": true,
+        "verbose": true
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with archive+force+noClobber+dereference+verbose",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-206.txt",
+        "background": false,
+        "recursive": false,
+        "archive": true,
+        "force": true,
+        "noClobber": true,
+        "update": false,
+        "preserve": false,
+        "dereference": true,
+        "verbose": true
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with recursive+archive+force+noClobber+dereference+verbose",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-207.txt",
+        "background": false,
+        "recursive": true,
+        "archive": true,
+        "force": true,
+        "noClobber": true,
+        "update": false,
+        "preserve": false,
+        "dereference": true,
+        "verbose": true
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with update+dereference+verbose",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-208.txt",
+        "background": false,
+        "recursive": false,
+        "archive": false,
+        "force": false,
+        "noClobber": false,
+        "update": true,
+        "preserve": false,
+        "dereference": true,
+        "verbose": true
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with recursive+update+dereference+verbose",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-209.txt",
+        "background": false,
+        "recursive": true,
+        "archive": false,
+        "force": false,
+        "noClobber": false,
+        "update": true,
+        "preserve": false,
+        "dereference": true,
+        "verbose": true
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with archive+update+dereference+verbose",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-210.txt",
+        "background": false,
+        "recursive": false,
+        "archive": true,
+        "force": false,
+        "noClobber": false,
+        "update": true,
+        "preserve": false,
+        "dereference": true,
+        "verbose": true
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with recursive+archive+update+dereference+verbose",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-211.txt",
+        "background": false,
+        "recursive": true,
+        "archive": true,
+        "force": false,
+        "noClobber": false,
+        "update": true,
+        "preserve": false,
+        "dereference": true,
+        "verbose": true
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with force+update+dereference+verbose",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-212.txt",
+        "background": false,
+        "recursive": false,
+        "archive": false,
+        "force": true,
+        "noClobber": false,
+        "update": true,
+        "preserve": false,
+        "dereference": true,
+        "verbose": true
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with recursive+force+update+dereference+verbose",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-213.txt",
+        "background": false,
+        "recursive": true,
+        "archive": false,
+        "force": true,
+        "noClobber": false,
+        "update": true,
+        "preserve": false,
+        "dereference": true,
+        "verbose": true
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with archive+force+update+dereference+verbose",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-214.txt",
+        "background": false,
+        "recursive": false,
+        "archive": true,
+        "force": true,
+        "noClobber": false,
+        "update": true,
+        "preserve": false,
+        "dereference": true,
+        "verbose": true
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with recursive+archive+force+update+dereference+verbose",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-215.txt",
+        "background": false,
+        "recursive": true,
+        "archive": true,
+        "force": true,
+        "noClobber": false,
+        "update": true,
+        "preserve": false,
+        "dereference": true,
+        "verbose": true
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with noClobber+update+dereference+verbose",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-216.txt",
+        "background": false,
+        "recursive": false,
+        "archive": false,
+        "force": false,
+        "noClobber": true,
+        "update": true,
+        "preserve": false,
+        "dereference": true,
+        "verbose": true
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with recursive+noClobber+update+dereference+verbose",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-217.txt",
+        "background": false,
+        "recursive": true,
+        "archive": false,
+        "force": false,
+        "noClobber": true,
+        "update": true,
+        "preserve": false,
+        "dereference": true,
+        "verbose": true
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with archive+noClobber+update+dereference+verbose",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-218.txt",
+        "background": false,
+        "recursive": false,
+        "archive": true,
+        "force": false,
+        "noClobber": true,
+        "update": true,
+        "preserve": false,
+        "dereference": true,
+        "verbose": true
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with recursive+archive+noClobber+update+dereference+verbose",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-219.txt",
+        "background": false,
+        "recursive": true,
+        "archive": true,
+        "force": false,
+        "noClobber": true,
+        "update": true,
+        "preserve": false,
+        "dereference": true,
+        "verbose": true
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with force+noClobber+update+dereference+verbose",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-220.txt",
+        "background": false,
+        "recursive": false,
+        "archive": false,
+        "force": true,
+        "noClobber": true,
+        "update": true,
+        "preserve": false,
+        "dereference": true,
+        "verbose": true
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with recursive+force+noClobber+update+dereference+verbose",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-221.txt",
+        "background": false,
+        "recursive": true,
+        "archive": false,
+        "force": true,
+        "noClobber": true,
+        "update": true,
+        "preserve": false,
+        "dereference": true,
+        "verbose": true
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with archive+force+noClobber+update+dereference+verbose",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-222.txt",
+        "background": false,
+        "recursive": false,
+        "archive": true,
+        "force": true,
+        "noClobber": true,
+        "update": true,
+        "preserve": false,
+        "dereference": true,
+        "verbose": true
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with recursive+archive+force+noClobber+update+dereference+verbose",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-223.txt",
+        "background": false,
+        "recursive": true,
+        "archive": true,
+        "force": true,
+        "noClobber": true,
+        "update": true,
+        "preserve": false,
+        "dereference": true,
+        "verbose": true
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with preserve+dereference+verbose",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-224.txt",
+        "background": false,
+        "recursive": false,
+        "archive": false,
+        "force": false,
+        "noClobber": false,
+        "update": false,
+        "preserve": true,
+        "dereference": true,
+        "verbose": true
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with recursive+preserve+dereference+verbose",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-225.txt",
+        "background": false,
+        "recursive": true,
+        "archive": false,
+        "force": false,
+        "noClobber": false,
+        "update": false,
+        "preserve": true,
+        "dereference": true,
+        "verbose": true
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with archive+preserve+dereference+verbose",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-226.txt",
+        "background": false,
+        "recursive": false,
+        "archive": true,
+        "force": false,
+        "noClobber": false,
+        "update": false,
+        "preserve": true,
+        "dereference": true,
+        "verbose": true
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with recursive+archive+preserve+dereference+verbose",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-227.txt",
+        "background": false,
+        "recursive": true,
+        "archive": true,
+        "force": false,
+        "noClobber": false,
+        "update": false,
+        "preserve": true,
+        "dereference": true,
+        "verbose": true
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with force+preserve+dereference+verbose",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-228.txt",
+        "background": false,
+        "recursive": false,
+        "archive": false,
+        "force": true,
+        "noClobber": false,
+        "update": false,
+        "preserve": true,
+        "dereference": true,
+        "verbose": true
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with recursive+force+preserve+dereference+verbose",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-229.txt",
+        "background": false,
+        "recursive": true,
+        "archive": false,
+        "force": true,
+        "noClobber": false,
+        "update": false,
+        "preserve": true,
+        "dereference": true,
+        "verbose": true
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with archive+force+preserve+dereference+verbose",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-230.txt",
+        "background": false,
+        "recursive": false,
+        "archive": true,
+        "force": true,
+        "noClobber": false,
+        "update": false,
+        "preserve": true,
+        "dereference": true,
+        "verbose": true
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with recursive+archive+force+preserve+dereference+verbose",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-231.txt",
+        "background": false,
+        "recursive": true,
+        "archive": true,
+        "force": true,
+        "noClobber": false,
+        "update": false,
+        "preserve": true,
+        "dereference": true,
+        "verbose": true
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with noClobber+preserve+dereference+verbose",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-232.txt",
+        "background": false,
+        "recursive": false,
+        "archive": false,
+        "force": false,
+        "noClobber": true,
+        "update": false,
+        "preserve": true,
+        "dereference": true,
+        "verbose": true
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with recursive+noClobber+preserve+dereference+verbose",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-233.txt",
+        "background": false,
+        "recursive": true,
+        "archive": false,
+        "force": false,
+        "noClobber": true,
+        "update": false,
+        "preserve": true,
+        "dereference": true,
+        "verbose": true
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with archive+noClobber+preserve+dereference+verbose",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-234.txt",
+        "background": false,
+        "recursive": false,
+        "archive": true,
+        "force": false,
+        "noClobber": true,
+        "update": false,
+        "preserve": true,
+        "dereference": true,
+        "verbose": true
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with recursive+archive+noClobber+preserve+dereference+verbose",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-235.txt",
+        "background": false,
+        "recursive": true,
+        "archive": true,
+        "force": false,
+        "noClobber": true,
+        "update": false,
+        "preserve": true,
+        "dereference": true,
+        "verbose": true
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with force+noClobber+preserve+dereference+verbose",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-236.txt",
+        "background": false,
+        "recursive": false,
+        "archive": false,
+        "force": true,
+        "noClobber": true,
+        "update": false,
+        "preserve": true,
+        "dereference": true,
+        "verbose": true
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with recursive+force+noClobber+preserve+dereference+verbose",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-237.txt",
+        "background": false,
+        "recursive": true,
+        "archive": false,
+        "force": true,
+        "noClobber": true,
+        "update": false,
+        "preserve": true,
+        "dereference": true,
+        "verbose": true
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with archive+force+noClobber+preserve+dereference+verbose",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-238.txt",
+        "background": false,
+        "recursive": false,
+        "archive": true,
+        "force": true,
+        "noClobber": true,
+        "update": false,
+        "preserve": true,
+        "dereference": true,
+        "verbose": true
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with recursive+archive+force+noClobber+preserve+dereference+verbose",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-239.txt",
+        "background": false,
+        "recursive": true,
+        "archive": true,
+        "force": true,
+        "noClobber": true,
+        "update": false,
+        "preserve": true,
+        "dereference": true,
+        "verbose": true
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with update+preserve+dereference+verbose",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-240.txt",
+        "background": false,
+        "recursive": false,
+        "archive": false,
+        "force": false,
+        "noClobber": false,
+        "update": true,
+        "preserve": true,
+        "dereference": true,
+        "verbose": true
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with recursive+update+preserve+dereference+verbose",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-241.txt",
+        "background": false,
+        "recursive": true,
+        "archive": false,
+        "force": false,
+        "noClobber": false,
+        "update": true,
+        "preserve": true,
+        "dereference": true,
+        "verbose": true
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with archive+update+preserve+dereference+verbose",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-242.txt",
+        "background": false,
+        "recursive": false,
+        "archive": true,
+        "force": false,
+        "noClobber": false,
+        "update": true,
+        "preserve": true,
+        "dereference": true,
+        "verbose": true
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with recursive+archive+update+preserve+dereference+verbose",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-243.txt",
+        "background": false,
+        "recursive": true,
+        "archive": true,
+        "force": false,
+        "noClobber": false,
+        "update": true,
+        "preserve": true,
+        "dereference": true,
+        "verbose": true
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with force+update+preserve+dereference+verbose",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-244.txt",
+        "background": false,
+        "recursive": false,
+        "archive": false,
+        "force": true,
+        "noClobber": false,
+        "update": true,
+        "preserve": true,
+        "dereference": true,
+        "verbose": true
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with recursive+force+update+preserve+dereference+verbose",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-245.txt",
+        "background": false,
+        "recursive": true,
+        "archive": false,
+        "force": true,
+        "noClobber": false,
+        "update": true,
+        "preserve": true,
+        "dereference": true,
+        "verbose": true
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with archive+force+update+preserve+dereference+verbose",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-246.txt",
+        "background": false,
+        "recursive": false,
+        "archive": true,
+        "force": true,
+        "noClobber": false,
+        "update": true,
+        "preserve": true,
+        "dereference": true,
+        "verbose": true
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with recursive+archive+force+update+preserve+dereference+verbose",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-247.txt",
+        "background": false,
+        "recursive": true,
+        "archive": true,
+        "force": true,
+        "noClobber": false,
+        "update": true,
+        "preserve": true,
+        "dereference": true,
+        "verbose": true
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with noClobber+update+preserve+dereference+verbose",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-248.txt",
+        "background": false,
+        "recursive": false,
+        "archive": false,
+        "force": false,
+        "noClobber": true,
+        "update": true,
+        "preserve": true,
+        "dereference": true,
+        "verbose": true
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with recursive+noClobber+update+preserve+dereference+verbose",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-249.txt",
+        "background": false,
+        "recursive": true,
+        "archive": false,
+        "force": false,
+        "noClobber": true,
+        "update": true,
+        "preserve": true,
+        "dereference": true,
+        "verbose": true
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with archive+noClobber+update+preserve+dereference+verbose",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-250.txt",
+        "background": false,
+        "recursive": false,
+        "archive": true,
+        "force": false,
+        "noClobber": true,
+        "update": true,
+        "preserve": true,
+        "dereference": true,
+        "verbose": true
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with recursive+archive+noClobber+update+preserve+dereference+verbose",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-251.txt",
+        "background": false,
+        "recursive": true,
+        "archive": true,
+        "force": false,
+        "noClobber": true,
+        "update": true,
+        "preserve": true,
+        "dereference": true,
+        "verbose": true
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with force+noClobber+update+preserve+dereference+verbose",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-252.txt",
+        "background": false,
+        "recursive": false,
+        "archive": false,
+        "force": true,
+        "noClobber": true,
+        "update": true,
+        "preserve": true,
+        "dereference": true,
+        "verbose": true
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with recursive+force+noClobber+update+preserve+dereference+verbose",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-253.txt",
+        "background": false,
+        "recursive": true,
+        "archive": false,
+        "force": true,
+        "noClobber": true,
+        "update": true,
+        "preserve": true,
+        "dereference": true,
+        "verbose": true
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with archive+force+noClobber+update+preserve+dereference+verbose",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-254.txt",
+        "background": false,
+        "recursive": false,
+        "archive": true,
+        "force": true,
+        "noClobber": true,
+        "update": true,
+        "preserve": true,
+        "dereference": true,
+        "verbose": true
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "copies with recursive+archive+force+noClobber+update+preserve+dereference+verbose",
+      "input": {
+        "source": "src.txt",
+        "destination": "matrix-255.txt",
+        "background": false,
+        "recursive": true,
+        "archive": true,
+        "force": true,
+        "noClobber": true,
+        "update": true,
+        "preserve": true,
+        "dereference": true,
+        "verbose": true
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "accepts sources with every flag disabled",
+      "input": {
+        "sources": [
+          "src.txt"
+        ],
+        "destination": "alias-defaults.txt",
+        "background": false,
+        "recursive": false,
+        "archive": false,
+        "force": false,
+        "noClobber": false,
+        "update": false,
+        "preserve": false,
+        "dereference": false,
+        "verbose": false
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "accepts sources with recursive",
+      "input": {
+        "sources": [
+          "src.txt"
+        ],
+        "destination": "alias-0.txt",
+        "background": false,
+        "recursive": true,
+        "archive": false,
+        "force": false,
+        "noClobber": false,
+        "update": false,
+        "preserve": false,
+        "dereference": false,
+        "verbose": false
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "accepts sources with archive",
+      "input": {
+        "sources": [
+          "src.txt"
+        ],
+        "destination": "alias-1.txt",
+        "background": false,
+        "recursive": false,
+        "archive": true,
+        "force": false,
+        "noClobber": false,
+        "update": false,
+        "preserve": false,
+        "dereference": false,
+        "verbose": false
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "accepts sources with force",
+      "input": {
+        "sources": [
+          "src.txt"
+        ],
+        "destination": "alias-2.txt",
+        "background": false,
+        "recursive": false,
+        "archive": false,
+        "force": true,
+        "noClobber": false,
+        "update": false,
+        "preserve": false,
+        "dereference": false,
+        "verbose": false
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "accepts sources with noClobber",
+      "input": {
+        "sources": [
+          "src.txt"
+        ],
+        "destination": "alias-3.txt",
+        "background": false,
+        "recursive": false,
+        "archive": false,
+        "force": false,
+        "noClobber": true,
+        "update": false,
+        "preserve": false,
+        "dereference": false,
+        "verbose": false
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "accepts sources with update",
+      "input": {
+        "sources": [
+          "src.txt"
+        ],
+        "destination": "alias-4.txt",
+        "background": false,
+        "recursive": false,
+        "archive": false,
+        "force": false,
+        "noClobber": false,
+        "update": true,
+        "preserve": false,
+        "dereference": false,
+        "verbose": false
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "accepts sources with preserve",
+      "input": {
+        "sources": [
+          "src.txt"
+        ],
+        "destination": "alias-5.txt",
+        "background": false,
+        "recursive": false,
+        "archive": false,
+        "force": false,
+        "noClobber": false,
+        "update": false,
+        "preserve": true,
+        "dereference": false,
+        "verbose": false
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "accepts sources with dereference",
+      "input": {
+        "sources": [
+          "src.txt"
+        ],
+        "destination": "alias-6.txt",
+        "background": false,
+        "recursive": false,
+        "archive": false,
+        "force": false,
+        "noClobber": false,
+        "update": false,
+        "preserve": false,
+        "dereference": true,
+        "verbose": false
+      },
+      "check": "cp-copy"
+    },
+    {
+      "name": "accepts sources with verbose",
+      "input": {
+        "sources": [
+          "src.txt"
+        ],
+        "destination": "alias-7.txt",
+        "background": false,
+        "recursive": false,
+        "archive": false,
+        "force": false,
+        "noClobber": false,
+        "update": false,
+        "preserve": false,
+        "dereference": false,
+        "verbose": true
+      },
+      "check": "cp-copy"
+    }
+  ]
+}

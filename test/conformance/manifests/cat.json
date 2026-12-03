@@ -1,0 +1,1147 @@
+{
+  "tool": "cat",
+  "setup": [
+    {
+      "op": "write",
+      "path": "fixture.txt",
+      "content": "alpha\tbeta\u0001gamma\n\n\nomega"
+    },
+    {
+      "op": "write",
+      "path": "second.txt",
+      "content": "second\n"
+    },
+    {
+      "op": "mkdir",
+      "path": "dir"
+    }
+  ],
+  "cases": [
+    {
+      "name": "concatenates a single path",
+      "input": {
+        "path": "fixture.txt"
+      },
+      "expect": {
+        "contentEquals": "alpha\tbeta\u0001gamma\n\n\nomega",
+        "metadata": {
+          "ok": true,
+          "paths": [
+            "fixture.txt"
+          ]
+        },
+        "requests": [
+          {
+            "action": "fs_cat",
+            "resources": [
+              "fixture.txt"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "concatenates the paths array in order",
+      "input": {
+        "paths": [
+          "second.txt",
+          "fixture.txt"
+        ]
+      },
+      "expect": {
+        "contentEquals": "second\nalpha\tbeta\u0001gamma\n\n\nomega"
+      }
+    },
+    {
+      "name": "rejects no paths with no stdin",
+      "input": {},
+      "expect": {
+        "code": "invalid",
+        "contentContains": "no input files"
+      }
+    },
+    {
+      "name": "prefers paths over path when both are set",
+      "input": {
+        "path": "fixture.txt",
+        "paths": [
+          "second.txt"
+        ]
+      },
+      "expect": {
+        "contentEquals": "second\n"
+      }
+    },
+    {
+      "name": "rejects an empty paths array",
+      "input": {
+        "paths": []
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects an empty path",
+      "input": {
+        "path": ""
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects an empty paths entry",
+      "input": {
+        "paths": [
+          ""
+        ]
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects an unknown property",
+      "input": {
+        "path": "fixture.txt",
+        "extra": true
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "reports a missing file",
+      "input": {
+        "path": "missing.txt"
+      },
+      "expect": {
+        "code": "not-found"
+      }
+    },
+    {
+      "name": "reports a directory",
+      "input": {
+        "path": "dir"
+      },
+      "expect": {
+        "code": "not-file"
+      }
+    },
+    {
+      "name": "runs every format flag as a background job",
+      "input": {
+        "path": "fixture.txt",
+        "background": true,
+        "number": true,
+        "numberNonBlank": true,
+        "squeezeBlank": true,
+        "showEnds": true,
+        "showTabs": true,
+        "showNonPrinting": true
+      },
+      "check": "cat-oracle",
+      "expect": {
+        "metadata": {
+          "state": "completed"
+        }
+      }
+    },
+    {
+      "name": "covers every field through the paths alias",
+      "input": {
+        "paths": [
+          "fixture.txt",
+          "second.txt"
+        ],
+        "background": true,
+        "number": true,
+        "numberNonBlank": true,
+        "squeezeBlank": true,
+        "showEnds": true,
+        "showTabs": true,
+        "showNonPrinting": true
+      },
+      "check": "cat-oracle"
+    },
+    {
+      "name": "works as a pipe stage",
+      "input": {
+        "number": true
+      },
+      "pipeInput": "alpha\tbeta\u0001gamma\n\n\nomega",
+      "expect": {
+        "contentEquals": "     1  alpha\tbeta\u0001gamma\n     2  \n     3  \n     4  omega"
+      }
+    },
+    {
+      "name": "formats fixture with plain",
+      "input": {
+        "path": "fixture.txt",
+        "background": false,
+        "number": false,
+        "numberNonBlank": false,
+        "squeezeBlank": false,
+        "showEnds": false,
+        "showTabs": false,
+        "showNonPrinting": false
+      },
+      "check": "cat-oracle"
+    },
+    {
+      "name": "formats fixture with number",
+      "input": {
+        "path": "fixture.txt",
+        "background": false,
+        "number": true,
+        "numberNonBlank": false,
+        "squeezeBlank": false,
+        "showEnds": false,
+        "showTabs": false,
+        "showNonPrinting": false
+      },
+      "check": "cat-oracle"
+    },
+    {
+      "name": "formats fixture with numberNonBlank",
+      "input": {
+        "path": "fixture.txt",
+        "background": false,
+        "number": false,
+        "numberNonBlank": true,
+        "squeezeBlank": false,
+        "showEnds": false,
+        "showTabs": false,
+        "showNonPrinting": false
+      },
+      "check": "cat-oracle"
+    },
+    {
+      "name": "formats fixture with number+numberNonBlank",
+      "input": {
+        "path": "fixture.txt",
+        "background": false,
+        "number": true,
+        "numberNonBlank": true,
+        "squeezeBlank": false,
+        "showEnds": false,
+        "showTabs": false,
+        "showNonPrinting": false
+      },
+      "check": "cat-oracle"
+    },
+    {
+      "name": "formats fixture with squeezeBlank",
+      "input": {
+        "path": "fixture.txt",
+        "background": false,
+        "number": false,
+        "numberNonBlank": false,
+        "squeezeBlank": true,
+        "showEnds": false,
+        "showTabs": false,
+        "showNonPrinting": false
+      },
+      "check": "cat-oracle"
+    },
+    {
+      "name": "formats fixture with number+squeezeBlank",
+      "input": {
+        "path": "fixture.txt",
+        "background": false,
+        "number": true,
+        "numberNonBlank": false,
+        "squeezeBlank": true,
+        "showEnds": false,
+        "showTabs": false,
+        "showNonPrinting": false
+      },
+      "check": "cat-oracle"
+    },
+    {
+      "name": "formats fixture with numberNonBlank+squeezeBlank",
+      "input": {
+        "path": "fixture.txt",
+        "background": false,
+        "number": false,
+        "numberNonBlank": true,
+        "squeezeBlank": true,
+        "showEnds": false,
+        "showTabs": false,
+        "showNonPrinting": false
+      },
+      "check": "cat-oracle"
+    },
+    {
+      "name": "formats fixture with number+numberNonBlank+squeezeBlank",
+      "input": {
+        "path": "fixture.txt",
+        "background": false,
+        "number": true,
+        "numberNonBlank": true,
+        "squeezeBlank": true,
+        "showEnds": false,
+        "showTabs": false,
+        "showNonPrinting": false
+      },
+      "check": "cat-oracle"
+    },
+    {
+      "name": "formats fixture with showEnds",
+      "input": {
+        "path": "fixture.txt",
+        "background": false,
+        "number": false,
+        "numberNonBlank": false,
+        "squeezeBlank": false,
+        "showEnds": true,
+        "showTabs": false,
+        "showNonPrinting": false
+      },
+      "check": "cat-oracle"
+    },
+    {
+      "name": "formats fixture with number+showEnds",
+      "input": {
+        "path": "fixture.txt",
+        "background": false,
+        "number": true,
+        "numberNonBlank": false,
+        "squeezeBlank": false,
+        "showEnds": true,
+        "showTabs": false,
+        "showNonPrinting": false
+      },
+      "check": "cat-oracle"
+    },
+    {
+      "name": "formats fixture with numberNonBlank+showEnds",
+      "input": {
+        "path": "fixture.txt",
+        "background": false,
+        "number": false,
+        "numberNonBlank": true,
+        "squeezeBlank": false,
+        "showEnds": true,
+        "showTabs": false,
+        "showNonPrinting": false
+      },
+      "check": "cat-oracle"
+    },
+    {
+      "name": "formats fixture with number+numberNonBlank+showEnds",
+      "input": {
+        "path": "fixture.txt",
+        "background": false,
+        "number": true,
+        "numberNonBlank": true,
+        "squeezeBlank": false,
+        "showEnds": true,
+        "showTabs": false,
+        "showNonPrinting": false
+      },
+      "check": "cat-oracle"
+    },
+    {
+      "name": "formats fixture with squeezeBlank+showEnds",
+      "input": {
+        "path": "fixture.txt",
+        "background": false,
+        "number": false,
+        "numberNonBlank": false,
+        "squeezeBlank": true,
+        "showEnds": true,
+        "showTabs": false,
+        "showNonPrinting": false
+      },
+      "check": "cat-oracle"
+    },
+    {
+      "name": "formats fixture with number+squeezeBlank+showEnds",
+      "input": {
+        "path": "fixture.txt",
+        "background": false,
+        "number": true,
+        "numberNonBlank": false,
+        "squeezeBlank": true,
+        "showEnds": true,
+        "showTabs": false,
+        "showNonPrinting": false
+      },
+      "check": "cat-oracle"
+    },
+    {
+      "name": "formats fixture with numberNonBlank+squeezeBlank+showEnds",
+      "input": {
+        "path": "fixture.txt",
+        "background": false,
+        "number": false,
+        "numberNonBlank": true,
+        "squeezeBlank": true,
+        "showEnds": true,
+        "showTabs": false,
+        "showNonPrinting": false
+      },
+      "check": "cat-oracle"
+    },
+    {
+      "name": "formats fixture with number+numberNonBlank+squeezeBlank+showEnds",
+      "input": {
+        "path": "fixture.txt",
+        "background": false,
+        "number": true,
+        "numberNonBlank": true,
+        "squeezeBlank": true,
+        "showEnds": true,
+        "showTabs": false,
+        "showNonPrinting": false
+      },
+      "check": "cat-oracle"
+    },
+    {
+      "name": "formats fixture with showTabs",
+      "input": {
+        "path": "fixture.txt",
+        "background": false,
+        "number": false,
+        "numberNonBlank": false,
+        "squeezeBlank": false,
+        "showEnds": false,
+        "showTabs": true,
+        "showNonPrinting": false
+      },
+      "check": "cat-oracle"
+    },
+    {
+      "name": "formats fixture with number+showTabs",
+      "input": {
+        "path": "fixture.txt",
+        "background": false,
+        "number": true,
+        "numberNonBlank": false,
+        "squeezeBlank": false,
+        "showEnds": false,
+        "showTabs": true,
+        "showNonPrinting": false
+      },
+      "check": "cat-oracle"
+    },
+    {
+      "name": "formats fixture with numberNonBlank+showTabs",
+      "input": {
+        "path": "fixture.txt",
+        "background": false,
+        "number": false,
+        "numberNonBlank": true,
+        "squeezeBlank": false,
+        "showEnds": false,
+        "showTabs": true,
+        "showNonPrinting": false
+      },
+      "check": "cat-oracle"
+    },
+    {
+      "name": "formats fixture with number+numberNonBlank+showTabs",
+      "input": {
+        "path": "fixture.txt",
+        "background": false,
+        "number": true,
+        "numberNonBlank": true,
+        "squeezeBlank": false,
+        "showEnds": false,
+        "showTabs": true,
+        "showNonPrinting": false
+      },
+      "check": "cat-oracle"
+    },
+    {
+      "name": "formats fixture with squeezeBlank+showTabs",
+      "input": {
+        "path": "fixture.txt",
+        "background": false,
+        "number": false,
+        "numberNonBlank": false,
+        "squeezeBlank": true,
+        "showEnds": false,
+        "showTabs": true,
+        "showNonPrinting": false
+      },
+      "check": "cat-oracle"
+    },
+    {
+      "name": "formats fixture with number+squeezeBlank+showTabs",
+      "input": {
+        "path": "fixture.txt",
+        "background": false,
+        "number": true,
+        "numberNonBlank": false,
+        "squeezeBlank": true,
+        "showEnds": false,
+        "showTabs": true,
+        "showNonPrinting": false
+      },
+      "check": "cat-oracle"
+    },
+    {
+      "name": "formats fixture with numberNonBlank+squeezeBlank+showTabs",
+      "input": {
+        "path": "fixture.txt",
+        "background": false,
+        "number": false,
+        "numberNonBlank": true,
+        "squeezeBlank": true,
+        "showEnds": false,
+        "showTabs": true,
+        "showNonPrinting": false
+      },
+      "check": "cat-oracle"
+    },
+    {
+      "name": "formats fixture with number+numberNonBlank+squeezeBlank+showTabs",
+      "input": {
+        "path": "fixture.txt",
+        "background": false,
+        "number": true,
+        "numberNonBlank": true,
+        "squeezeBlank": true,
+        "showEnds": false,
+        "showTabs": true,
+        "showNonPrinting": false
+      },
+      "check": "cat-oracle"
+    },
+    {
+      "name": "formats fixture with showEnds+showTabs",
+      "input": {
+        "path": "fixture.txt",
+        "background": false,
+        "number": false,
+        "numberNonBlank": false,
+        "squeezeBlank": false,
+        "showEnds": true,
+        "showTabs": true,
+        "showNonPrinting": false
+      },
+      "check": "cat-oracle"
+    },
+    {
+      "name": "formats fixture with number+showEnds+showTabs",
+      "input": {
+        "path": "fixture.txt",
+        "background": false,
+        "number": true,
+        "numberNonBlank": false,
+        "squeezeBlank": false,
+        "showEnds": true,
+        "showTabs": true,
+        "showNonPrinting": false
+      },
+      "check": "cat-oracle"
+    },
+    {
+      "name": "formats fixture with numberNonBlank+showEnds+showTabs",
+      "input": {
+        "path": "fixture.txt",
+        "background": false,
+        "number": false,
+        "numberNonBlank": true,
+        "squeezeBlank": false,
+        "showEnds": true,
+        "showTabs": true,
+        "showNonPrinting": false
+      },
+      "check": "cat-oracle"
+    },
+    {
+      "name": "formats fixture with number+numberNonBlank+showEnds+showTabs",
+      "input": {
+        "path": "fixture.txt",
+        "background": false,
+        "number": true,
+        "numberNonBlank": true,
+        "squeezeBlank": false,
+        "showEnds": true,
+        "showTabs": true,
+        "showNonPrinting": false
+      },
+      "check": "cat-oracle"
+    },
+    {
+      "name": "formats fixture with squeezeBlank+showEnds+showTabs",
+      "input": {
+        "path": "fixture.txt",
+        "background": false,
+        "number": false,
+        "numberNonBlank": false,
+        "squeezeBlank": true,
+        "showEnds": true,
+        "showTabs": true,
+        "showNonPrinting": false
+      },
+      "check": "cat-oracle"
+    },
+    {
+      "name": "formats fixture with number+squeezeBlank+showEnds+showTabs",
+      "input": {
+        "path": "fixture.txt",
+        "background": false,
+        "number": true,
+        "numberNonBlank": false,
+        "squeezeBlank": true,
+        "showEnds": true,
+        "showTabs": true,
+        "showNonPrinting": false
+      },
+      "check": "cat-oracle"
+    },
+    {
+      "name": "formats fixture with numberNonBlank+squeezeBlank+showEnds+showTabs",
+      "input": {
+        "path": "fixture.txt",
+        "background": false,
+        "number": false,
+        "numberNonBlank": true,
+        "squeezeBlank": true,
+        "showEnds": true,
+        "showTabs": true,
+        "showNonPrinting": false
+      },
+      "check": "cat-oracle"
+    },
+    {
+      "name": "formats fixture with number+numberNonBlank+squeezeBlank+showEnds+showTabs",
+      "input": {
+        "path": "fixture.txt",
+        "background": false,
+        "number": true,
+        "numberNonBlank": true,
+        "squeezeBlank": true,
+        "showEnds": true,
+        "showTabs": true,
+        "showNonPrinting": false
+      },
+      "check": "cat-oracle"
+    },
+    {
+      "name": "formats fixture with showNonPrinting",
+      "input": {
+        "path": "fixture.txt",
+        "background": false,
+        "number": false,
+        "numberNonBlank": false,
+        "squeezeBlank": false,
+        "showEnds": false,
+        "showTabs": false,
+        "showNonPrinting": true
+      },
+      "check": "cat-oracle"
+    },
+    {
+      "name": "formats fixture with number+showNonPrinting",
+      "input": {
+        "path": "fixture.txt",
+        "background": false,
+        "number": true,
+        "numberNonBlank": false,
+        "squeezeBlank": false,
+        "showEnds": false,
+        "showTabs": false,
+        "showNonPrinting": true
+      },
+      "check": "cat-oracle"
+    },
+    {
+      "name": "formats fixture with numberNonBlank+showNonPrinting",
+      "input": {
+        "path": "fixture.txt",
+        "background": false,
+        "number": false,
+        "numberNonBlank": true,
+        "squeezeBlank": false,
+        "showEnds": false,
+        "showTabs": false,
+        "showNonPrinting": true
+      },
+      "check": "cat-oracle"
+    },
+    {
+      "name": "formats fixture with number+numberNonBlank+showNonPrinting",
+      "input": {
+        "path": "fixture.txt",
+        "background": false,
+        "number": true,
+        "numberNonBlank": true,
+        "squeezeBlank": false,
+        "showEnds": false,
+        "showTabs": false,
+        "showNonPrinting": true
+      },
+      "check": "cat-oracle"
+    },
+    {
+      "name": "formats fixture with squeezeBlank+showNonPrinting",
+      "input": {
+        "path": "fixture.txt",
+        "background": false,
+        "number": false,
+        "numberNonBlank": false,
+        "squeezeBlank": true,
+        "showEnds": false,
+        "showTabs": false,
+        "showNonPrinting": true
+      },
+      "check": "cat-oracle"
+    },
+    {
+      "name": "formats fixture with number+squeezeBlank+showNonPrinting",
+      "input": {
+        "path": "fixture.txt",
+        "background": false,
+        "number": true,
+        "numberNonBlank": false,
+        "squeezeBlank": true,
+        "showEnds": false,
+        "showTabs": false,
+        "showNonPrinting": true
+      },
+      "check": "cat-oracle"
+    },
+    {
+      "name": "formats fixture with numberNonBlank+squeezeBlank+showNonPrinting",
+      "input": {
+        "path": "fixture.txt",
+        "background": false,
+        "number": false,
+        "numberNonBlank": true,
+        "squeezeBlank": true,
+        "showEnds": false,
+        "showTabs": false,
+        "showNonPrinting": true
+      },
+      "check": "cat-oracle"
+    },
+    {
+      "name": "formats fixture with number+numberNonBlank+squeezeBlank+showNonPrinting",
+      "input": {
+        "path": "fixture.txt",
+        "background": false,
+        "number": true,
+        "numberNonBlank": true,
+        "squeezeBlank": true,
+        "showEnds": false,
+        "showTabs": false,
+        "showNonPrinting": true
+      },
+      "check": "cat-oracle"
+    },
+    {
+      "name": "formats fixture with showEnds+showNonPrinting",
+      "input": {
+        "path": "fixture.txt",
+        "background": false,
+        "number": false,
+        "numberNonBlank": false,
+        "squeezeBlank": false,
+        "showEnds": true,
+        "showTabs": false,
+        "showNonPrinting": true
+      },
+      "check": "cat-oracle"
+    },
+    {
+      "name": "formats fixture with number+showEnds+showNonPrinting",
+      "input": {
+        "path": "fixture.txt",
+        "background": false,
+        "number": true,
+        "numberNonBlank": false,
+        "squeezeBlank": false,
+        "showEnds": true,
+        "showTabs": false,
+        "showNonPrinting": true
+      },
+      "check": "cat-oracle"
+    },
+    {
+      "name": "formats fixture with numberNonBlank+showEnds+showNonPrinting",
+      "input": {
+        "path": "fixture.txt",
+        "background": false,
+        "number": false,
+        "numberNonBlank": true,
+        "squeezeBlank": false,
+        "showEnds": true,
+        "showTabs": false,
+        "showNonPrinting": true
+      },
+      "check": "cat-oracle"
+    },
+    {
+      "name": "formats fixture with number+numberNonBlank+showEnds+showNonPrinting",
+      "input": {
+        "path": "fixture.txt",
+        "background": false,
+        "number": true,
+        "numberNonBlank": true,
+        "squeezeBlank": false,
+        "showEnds": true,
+        "showTabs": false,
+        "showNonPrinting": true
+      },
+      "check": "cat-oracle"
+    },
+    {
+      "name": "formats fixture with squeezeBlank+showEnds+showNonPrinting",
+      "input": {
+        "path": "fixture.txt",
+        "background": false,
+        "number": false,
+        "numberNonBlank": false,
+        "squeezeBlank": true,
+        "showEnds": true,
+        "showTabs": false,
+        "showNonPrinting": true
+      },
+      "check": "cat-oracle"
+    },
+    {
+      "name": "formats fixture with number+squeezeBlank+showEnds+showNonPrinting",
+      "input": {
+        "path": "fixture.txt",
+        "background": false,
+        "number": true,
+        "numberNonBlank": false,
+        "squeezeBlank": true,
+        "showEnds": true,
+        "showTabs": false,
+        "showNonPrinting": true
+      },
+      "check": "cat-oracle"
+    },
+    {
+      "name": "formats fixture with numberNonBlank+squeezeBlank+showEnds+showNonPrinting",
+      "input": {
+        "path": "fixture.txt",
+        "background": false,
+        "number": false,
+        "numberNonBlank": true,
+        "squeezeBlank": true,
+        "showEnds": true,
+        "showTabs": false,
+        "showNonPrinting": true
+      },
+      "check": "cat-oracle"
+    },
+    {
+      "name": "formats fixture with number+numberNonBlank+squeezeBlank+showEnds+showNonPrinting",
+      "input": {
+        "path": "fixture.txt",
+        "background": false,
+        "number": true,
+        "numberNonBlank": true,
+        "squeezeBlank": true,
+        "showEnds": true,
+        "showTabs": false,
+        "showNonPrinting": true
+      },
+      "check": "cat-oracle"
+    },
+    {
+      "name": "formats fixture with showTabs+showNonPrinting",
+      "input": {
+        "path": "fixture.txt",
+        "background": false,
+        "number": false,
+        "numberNonBlank": false,
+        "squeezeBlank": false,
+        "showEnds": false,
+        "showTabs": true,
+        "showNonPrinting": true
+      },
+      "check": "cat-oracle"
+    },
+    {
+      "name": "formats fixture with number+showTabs+showNonPrinting",
+      "input": {
+        "path": "fixture.txt",
+        "background": false,
+        "number": true,
+        "numberNonBlank": false,
+        "squeezeBlank": false,
+        "showEnds": false,
+        "showTabs": true,
+        "showNonPrinting": true
+      },
+      "check": "cat-oracle"
+    },
+    {
+      "name": "formats fixture with numberNonBlank+showTabs+showNonPrinting",
+      "input": {
+        "path": "fixture.txt",
+        "background": false,
+        "number": false,
+        "numberNonBlank": true,
+        "squeezeBlank": false,
+        "showEnds": false,
+        "showTabs": true,
+        "showNonPrinting": true
+      },
+      "check": "cat-oracle"
+    },
+    {
+      "name": "formats fixture with number+numberNonBlank+showTabs+showNonPrinting",
+      "input": {
+        "path": "fixture.txt",
+        "background": false,
+        "number": true,
+        "numberNonBlank": true,
+        "squeezeBlank": false,
+        "showEnds": false,
+        "showTabs": true,
+        "showNonPrinting": true
+      },
+      "check": "cat-oracle"
+    },
+    {
+      "name": "formats fixture with squeezeBlank+showTabs+showNonPrinting",
+      "input": {
+        "path": "fixture.txt",
+        "background": false,
+        "number": false,
+        "numberNonBlank": false,
+        "squeezeBlank": true,
+        "showEnds": false,
+        "showTabs": true,
+        "showNonPrinting": true
+      },
+      "check": "cat-oracle"
+    },
+    {
+      "name": "formats fixture with number+squeezeBlank+showTabs+showNonPrinting",
+      "input": {
+        "path": "fixture.txt",
+        "background": false,
+        "number": true,
+        "numberNonBlank": false,
+        "squeezeBlank": true,
+        "showEnds": false,
+        "showTabs": true,
+        "showNonPrinting": true
+      },
+      "check": "cat-oracle"
+    },
+    {
+      "name": "formats fixture with numberNonBlank+squeezeBlank+showTabs+showNonPrinting",
+      "input": {
+        "path": "fixture.txt",
+        "background": false,
+        "number": false,
+        "numberNonBlank": true,
+        "squeezeBlank": true,
+        "showEnds": false,
+        "showTabs": true,
+        "showNonPrinting": true
+      },
+      "check": "cat-oracle"
+    },
+    {
+      "name": "formats fixture with number+numberNonBlank+squeezeBlank+showTabs+showNonPrinting",
+      "input": {
+        "path": "fixture.txt",
+        "background": false,
+        "number": true,
+        "numberNonBlank": true,
+        "squeezeBlank": true,
+        "showEnds": false,
+        "showTabs": true,
+        "showNonPrinting": true
+      },
+      "check": "cat-oracle"
+    },
+    {
+      "name": "formats fixture with showEnds+showTabs+showNonPrinting",
+      "input": {
+        "path": "fixture.txt",
+        "background": false,
+        "number": false,
+        "numberNonBlank": false,
+        "squeezeBlank": false,
+        "showEnds": true,
+        "showTabs": true,
+        "showNonPrinting": true
+      },
+      "check": "cat-oracle"
+    },
+    {
+      "name": "formats fixture with number+showEnds+showTabs+showNonPrinting",
+      "input": {
+        "path": "fixture.txt",
+        "background": false,
+        "number": true,
+        "numberNonBlank": false,
+        "squeezeBlank": false,
+        "showEnds": true,
+        "showTabs": true,
+        "showNonPrinting": true
+      },
+      "check": "cat-oracle"
+    },
+    {
+      "name": "formats fixture with numberNonBlank+showEnds+showTabs+showNonPrinting",
+      "input": {
+        "path": "fixture.txt",
+        "background": false,
+        "number": false,
+        "numberNonBlank": true,
+        "squeezeBlank": false,
+        "showEnds": true,
+        "showTabs": true,
+        "showNonPrinting": true
+      },
+      "check": "cat-oracle"
+    },
+    {
+      "name": "formats fixture with number+numberNonBlank+showEnds+showTabs+showNonPrinting",
+      "input": {
+        "path": "fixture.txt",
+        "background": false,
+        "number": true,
+        "numberNonBlank": true,
+        "squeezeBlank": false,
+        "showEnds": true,
+        "showTabs": true,
+        "showNonPrinting": true
+      },
+      "check": "cat-oracle"
+    },
+    {
+      "name": "formats fixture with squeezeBlank+showEnds+showTabs+showNonPrinting",
+      "input": {
+        "path": "fixture.txt",
+        "background": false,
+        "number": false,
+        "numberNonBlank": false,
+        "squeezeBlank": true,
+        "showEnds": true,
+        "showTabs": true,
+        "showNonPrinting": true
+      },
+      "check": "cat-oracle"
+    },
+    {
+      "name": "formats fixture with number+squeezeBlank+showEnds+showTabs+showNonPrinting",
+      "input": {
+        "path": "fixture.txt",
+        "background": false,
+        "number": true,
+        "numberNonBlank": false,
+        "squeezeBlank": true,
+        "showEnds": true,
+        "showTabs": true,
+        "showNonPrinting": true
+      },
+      "check": "cat-oracle"
+    },
+    {
+      "name": "formats fixture with numberNonBlank+squeezeBlank+showEnds+showTabs+showNonPrinting",
+      "input": {
+        "path": "fixture.txt",
+        "background": false,
+        "number": false,
+        "numberNonBlank": true,
+        "squeezeBlank": true,
+        "showEnds": true,
+        "showTabs": true,
+        "showNonPrinting": true
+      },
+      "check": "cat-oracle"
+    },
+    {
+      "name": "formats fixture with number+numberNonBlank+squeezeBlank+showEnds+showTabs+showNonPrinting",
+      "input": {
+        "path": "fixture.txt",
+        "background": false,
+        "number": true,
+        "numberNonBlank": true,
+        "squeezeBlank": true,
+        "showEnds": true,
+        "showTabs": true,
+        "showNonPrinting": true
+      },
+      "check": "cat-oracle"
+    },
+    {
+      "name": "formats multiple paths with number",
+      "input": {
+        "paths": [
+          "fixture.txt",
+          "second.txt"
+        ],
+        "background": false,
+        "number": true
+      },
+      "check": "cat-oracle"
+    },
+    {
+      "name": "formats multiple paths with numberNonBlank",
+      "input": {
+        "paths": [
+          "fixture.txt",
+          "second.txt"
+        ],
+        "background": false,
+        "numberNonBlank": true
+      },
+      "check": "cat-oracle"
+    },
+    {
+      "name": "formats multiple paths with squeezeBlank",
+      "input": {
+        "paths": [
+          "fixture.txt",
+          "second.txt"
+        ],
+        "background": false,
+        "squeezeBlank": true
+      },
+      "check": "cat-oracle"
+    },
+    {
+      "name": "formats multiple paths with showEnds",
+      "input": {
+        "paths": [
+          "fixture.txt",
+          "second.txt"
+        ],
+        "background": false,
+        "showEnds": true
+      },
+      "check": "cat-oracle"
+    },
+    {
+      "name": "formats multiple paths with showTabs",
+      "input": {
+        "paths": [
+          "fixture.txt",
+          "second.txt"
+        ],
+        "background": false,
+        "showTabs": true
+      },
+      "check": "cat-oracle"
+    },
+    {
+      "name": "formats multiple paths with showNonPrinting",
+      "input": {
+        "paths": [
+          "fixture.txt",
+          "second.txt"
+        ],
+        "background": false,
+        "showNonPrinting": true
+      },
+      "check": "cat-oracle"
+    }
+  ]
+}

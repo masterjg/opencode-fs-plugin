@@ -1,0 +1,148 @@
+import * as fs from "node:fs/promises";
+import * as path from "node:path";
+import plugin from "../../src/index.js";
+import type { FakeEditor, FakeToolContext } from "../helpers.js";
+import { makePluginHarness, makeRoot, makeToolContext } from "../helpers.js";
+import { runtimeRoots } from "../setup-runtime.js";
+import type { ConformanceCase, ConformanceManifest, ConformanceResult, FixtureOp } from "./types.js";
+
+/** The rendered shape every registered tool returns. */
+interface RenderedToolResult {
+  readonly content: string;
+  readonly metadata: Readonly<Record<string, unknown>>;
+}
+
+/** Structural view of one registered tool. */
+type SessionTool = Readonly<{ name: string; execute: (input: unknown, context: FakeToolContext) => Promise<unknown> }>;
+
+/** One started plugin instance used by conformance cases. */
+export type ConformanceSession = Readonly<{
+  root: string;
+  editor: FakeEditor;
+  run: (item: ConformanceCase) => Promise<ConformanceResult>;
+  cleanup: () => Promise<void>;
+}>;
+
+/**
+ * Applies one declarative fixture operation.
+ *
+ * @param fixture - Operation to apply.
+ * @param root - Sandbox root.
+ * @returns Resolves once the fixture exists.
+ */
+const applyFixture = async (fixture: FixtureOp, root: string): Promise<void> => {
+  const full: string = path.join(root, fixture.path);
+  if (fixture.op === "mkdir") {
+    await fs.mkdir(full, { recursive: true });
+    return;
+  }
+  await fs.mkdir(path.dirname(full), { recursive: true });
+  if (fixture.op === "chmod") {
+    await fs.chmod(full, fixture.mode);
+    return;
+  }
+  if (fixture.op === "utimes") {
+    await fs.utimes(full, new Date(fixture.atime), new Date(fixture.mtime));
+    return;
+  }
+  if (fixture.op === "symlink") {
+    await fs.symlink(fixture.target, full);
+    return;
+  }
+  await fs.writeFile(full, fixture.content);
+  if (fixture.mode !== undefined) await fs.chmod(full, fixture.mode);
+};
+
+/**
+ * Finds a registered tool by name.
+ *
+ * @param editor - Registered tool editor.
+ * @param name - Tool name.
+ * @returns The tool.
+ */
+function sessionTool(editor: FakeEditor, name: string): SessionTool {
+  const found: readonly SessionTool[] = editor.tools.filter((tool: SessionTool): boolean => tool.name === name);
+  if (found.length !== 1) throw new Error(`conformance tool is not registered once: ${name}`);
+  return found[0] as SessionTool;
+}
+
+/**
+ * Executes one already-selected tool and normalizes background jobs.
+ *
+ * @remarks
+ * Background handles are waited through the registered job tool.
+ *
+ * @param name - Tool name.
+ * @param input - Raw input.
+ * @param editor - Registered tool editor.
+ * @param context - Tool context shared with the job wait.
+ * @returns The rendered result.
+ */
+const executeRendered = async (name: string, input: unknown, editor: FakeEditor, context: FakeToolContext): Promise<RenderedToolResult> => {
+  const rendered: RenderedToolResult = await sessionTool(editor, name).execute(input, context) as RenderedToolResult;
+  if (rendered.metadata.background !== true) return rendered;
+  const jobId: unknown = (JSON.parse(rendered.content) as { jobId?: unknown }).jobId;
+  if (typeof jobId !== "string") throw new TypeError(`background result has no job id: ${rendered.content}`);
+  return await sessionTool(editor, "job").execute({ id: jobId, wait: true }, context) as RenderedToolResult;
+};
+
+/**
+ * Starts the plugin against a fresh root and applies the manifest fixtures.
+ *
+ * @param manifest - Tool manifest.
+ * @returns The started session.
+ */
+export async function createSession(manifest: ConformanceManifest): Promise<ConformanceSession> {
+  const root: string = await makeRoot(`fs-conformance-${manifest.tool}-`);
+  runtimeRoots().push(root);
+  for (const fixture of manifest.setup ?? []) await applyFixture(fixture, root);
+  const harness = makePluginHarness(root, manifest.options === undefined ? {} : { ...manifest.options });
+  const dispose: unknown = await plugin.setup(harness.context as never);
+
+  /**
+   * Runs one case through the real registered tool.
+   *
+   * @param item - Case to run.
+   * @returns Normalized result.
+   */
+  async function run(item: ConformanceCase): Promise<ConformanceResult> {
+    const start: number = harness.permissionRequests.length;
+    const originalAssert = harness.context.permission.assert;
+    if (item.deny === true) {
+      harness.context.permission.assert = async (request) : Promise<void> => {
+        harness.permissionRequests.push(request);
+        throw new Error("permission denied by conformance");
+      };
+    }
+    const context: FakeToolContext = makeToolContext();
+    try {
+      const rendered: RenderedToolResult = item.pipeInput === undefined
+        ? await executeRendered(manifest.tool, item.input, harness.editor, context)
+        : await executeRendered("pipe", { input: item.pipeInput, stages: [{ tool: manifest.tool, args: item.input }] }, harness.editor, context);
+      return {
+        content: rendered.content,
+        metadata: rendered.metadata,
+        outcome: { rejected: false, failure: { error: undefined, requests: harness.permissionRequests.slice(start) } },
+      };
+    } catch (error: unknown) {
+      return {
+        content: "",
+        metadata: {},
+        outcome: { rejected: true, failure: { error, requests: harness.permissionRequests.slice(start) } },
+      };
+    } finally {
+      harness.context.permission.assert = originalAssert;
+    }
+  }
+
+  /**
+   * Disposes the plugin and removes its root.
+   *
+   * @returns Resolves when cleanup is complete.
+   */
+  const cleanup = async (): Promise<void> => {
+    if (typeof dispose === "function") (dispose as () => void)();
+    await fs.rm(root, { recursive: true, force: true });
+  };
+  return { root, editor: harness.editor, run, cleanup };
+}
