@@ -897,7 +897,9 @@ with coverage. `npm run code:test` enforces 100% statements, branches, functions
 and lines and writes its reports to `tmp/coverage/`. Every branch is exercised
 deterministically. Plugin conformance cases under `test/conformance/` drive every
 registered tool through `plugin.setup` and `execute`, and the schema gate
-enforces field, boundary, field-pair, pipe, background and denial coverage.
+enforces field, boundary, field-pair, pairwise value, HTTPS, pipe, background
+and denial coverage. Property-based tests cover sandbox containment, parsers
+and archive round-trips.
 `code:dry` runs last and fails on any clone.
 
 `overrides` pins `glob` and `minimatch` to patched majors and moves the

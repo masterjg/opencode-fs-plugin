@@ -112,6 +112,12 @@ not linted or typechecked; `gate.test.ts` derives the live schema and fails when
 a registered tool has no manifest, or when a schema field, boolean state,
 boundary, field pair, pipe stage, background run, or permission denial has no
 case. Every registered tool must have a manifest before it lands.
+`pairwise.test.ts` derives boolean and enum factors from the live schema and
+executes a 2-wise value matrix for every tool, so adding a flag or enum literal
+automatically expands it. Property tests use `fast-check` for sandbox
+containment, parser round-trips, and archive round-trips. The HTTPS fixture uses
+a committed test-only self-signed certificate; TLS trust is disabled only in the
+test process, never in plugin code.
 
 ## Validation and self-review
 

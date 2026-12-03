@@ -1,6 +1,7 @@
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
-import { createServer, type Server } from "node:http";
+import { createServer } from "node:http";
+import { createServer as createHttpsServer } from "node:https";
 import type { AddressInfo } from "node:net";
 import { getRuntime, withRuntime } from "../../src/core/runtime.js";
 import * as path from "node:path";
@@ -8,6 +9,9 @@ import plugin from "../../src/index.js";
 import type { FakeEditor, FakeToolContext } from "../helpers.js";
 import { makePluginHarness, makeRoot, makeToolContext } from "../helpers.js";
 import { runtimeRoots } from "../setup-runtime.js";
+
+// The HTTPS fixture uses a committed self-signed certificate; trust it only here.
+process.env.NODE_TLS_REJECT_UNAUTHORIZED = "0";
 import type { ConformanceCase, ConformanceManifest, ConformanceResult, FixtureOp } from "./types.js";
 
 /** Exact numeric runtime tokens. */
@@ -114,7 +118,8 @@ const executeRendered = async (name: string, input: unknown, editor: FakeEditor,
  * @returns Value with runtime tokens resolved.
  */
 function resolveString(value: string, root: string, tokens: Readonly<Record<string, string>>): string {
-  return value.replaceAll("{{uidText}}", String(process.getuid?.() ?? 0)).replaceAll("{{gidText}}", String(process.getgid?.() ?? 0)).replaceAll("{{user}}", os.userInfo().username).replaceAll("{{root}}", root).replaceAll("{{job}}", tokens.job ?? "").replaceAll("{{base}}", tokens.base ?? "");
+  const entries: Record<string, string> = { "{{uidText}}": String(process.getuid?.() ?? 0), "{{gidText}}": String(process.getgid?.() ?? 0), "{{user}}": os.userInfo().username, "{{root}}": root, "{{job}}": tokens.job, "{{base}}": tokens.base, "{{tlsBase}}": tokens.tlsBase };
+  return Object.entries(entries).reduce((text: string, [token, replacement]: readonly [string, string]) : string => text.replaceAll(token, replacement), value);
 }
 
 /**
@@ -155,16 +160,30 @@ export async function createSession(manifest: ConformanceManifest): Promise<Conf
   runtimeRoots().push(root);
   const harness = makePluginHarness(root, manifest.options === undefined ? {} : { ...manifest.options });
   const dispose: unknown = await plugin.setup(harness.context as never);
-  const tokens: Record<string, string> = {};
-  let server: Server | undefined;
+  const tokens: Record<string, string> = { job: "", base: "", tlsBase: "" };
+  const servers: { close: (callback: () => void) => void }[] = [];
   if (manifest.server === true) {
-    server = createServer((request, response) : void => {
+    /**
+     * Serves the fixed HTTP fixture routes.
+     *
+     * @param request - Incoming request.
+     * @param response - Response to complete.
+     */
+    const handler = (request: Parameters<Parameters<typeof createServer>[1]>[0], response: Parameters<Parameters<typeof createServer>[1]>[1]) : void => {
       if (request.url === "/text") { response.writeHead(200, { "content-type": "text/plain" }); response.end("hello\n"); return; }
       if (request.url === "/redirect") { response.writeHead(302, { location: "/text" }); response.end(); return; }
       response.writeHead(404, { "content-type": "text/plain" }); response.end("nope\n");
-    });
-    await new Promise<void>((resolve) : void => { server?.listen(0, "127.0.0.1", () : void => resolve()); });
-    tokens.base = `http://127.0.0.1:${String((server.address() as AddressInfo).port)}`;
+    };
+    const http = createServer(handler);
+    await new Promise<void>((resolve) : void => { http.listen(0, "127.0.0.1", () : void => resolve()); });
+    servers.push(http);
+    tokens.base = `http://127.0.0.1:${String((http.address() as AddressInfo).port)}`;
+    const key = await fs.readFile(new URL("./fixtures/key.pem", import.meta.url));
+    const cert = await fs.readFile(new URL("./fixtures/cert.pem", import.meta.url));
+    const https = createHttpsServer({ key, cert }, handler);
+    await new Promise<void>((resolve) : void => { https.listen(0, "127.0.0.1", () : void => resolve()); });
+    servers.push(https);
+    tokens.tlsBase = `https://127.0.0.1:${String((https.address() as AddressInfo).port)}`;
   }
   for (const fixture of manifest.setup ?? []) {
     if (fixture.op === "tool") await executeRendered(fixture.tool, resolveTokens(fixture.input, root, tokens), harness.editor, makeToolContext());
@@ -227,7 +246,7 @@ export async function createSession(manifest: ConformanceManifest): Promise<Conf
    */
   const cleanup = async (): Promise<void> => {
     if (typeof dispose === "function") (dispose as () => void)();
-    if (server !== undefined) await new Promise<void>((resolve) : void => { server?.close(() : void => resolve()); });
+    for (const server of servers) await new Promise<void>((resolve) : void => { server.close(() : void => resolve()); });
     await fs.rm(root, { recursive: true, force: true });
   };
   return { root, editor: harness.editor, run, cleanup };

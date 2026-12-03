@@ -505,6 +505,43 @@
           "ok": true
         }
       }
+    },
+    {
+      "name": "fetches over HTTPS",
+      "input": {
+        "url": "{{tlsBase}}/text"
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        },
+        "contentEquals": "hello\n"
+      }
+    },
+    {
+      "name": "follows an HTTPS redirect",
+      "input": {
+        "url": "{{tlsBase}}/redirect",
+        "followRedirects": true
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        },
+        "contentEquals": "hello\n"
+      }
+    },
+    {
+      "name": "verifies an HTTPS checksum",
+      "input": {
+        "url": "{{tlsBase}}/text",
+        "checksum": "sha256:5891b5b522d5df086d0ff0b110fbd9d21bb4fc7163af34d08286a2e846f6be03"
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
     }
   ],
   "exclusive": [
