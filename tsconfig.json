@@ -26,7 +26,6 @@
     "src/**/*.ts",
     "test/**/*.ts",
     ".config/**/*.ts",
-    "knip.config.ts",
     "*.js"
   ],
   "exclude": ["node_modules"]
