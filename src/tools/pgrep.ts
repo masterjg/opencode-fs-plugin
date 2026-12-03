@@ -23,9 +23,10 @@ export const pgrepTool = {
     const found: ProcessInfo[] = await listProcesses(ctx.concurrency, ctx.signal);
     const uid: number | undefined = input.user === undefined ? undefined : await resolveUid(input.user);
     const matches: ProcessInfo[] = selectMatches(found, { regex, uid, full: input.full === true, newest: input.newest === true, oldest: input.oldest === true });
-    if (input.count === true) return textResult(`${String(matches.length)}\n`, { matched: matches.length });
-    const delimiter: string = input.delimiter ?? "\n";
-    return textResult(matchText(matches, delimiter), { matched: matches.length }, matches.length > 0 ? 0 : 1);
+    const result: ToolResult = input.count === true
+      ? textResult(`${String(matches.length)}\n`, { matched: matches.length })
+      : textResult(matchText(matches, input.delimiter ?? "\n"), { matched: matches.length }, matches.length > 0 ? 0 : 1);
+    return result;
   },
 } satisfies ToolSpec<Static<typeof Schema>>;
 

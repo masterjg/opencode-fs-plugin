@@ -152,9 +152,7 @@ export function parseMode(
   isDirectory: boolean,
   umask: number = DEFAULT_UMASK,
 ): number {
-  if (typeof mode !== "string" || mode.length === 0) {
-    throw new FsError("mode is empty.", "invalid");
-  }
+  if (mode.length === 0) throw new FsError("mode is empty.", "invalid");
   if (/^[0-7]{3,4}$/.test(mode)) {
     return Number.parseInt(mode, 8);
   }

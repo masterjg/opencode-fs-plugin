@@ -31,8 +31,8 @@ const WIRE = {
 } as const;
 
 export const {
-  frame: { request: RELAY_DECIDE_REQUEST, hello: RELAY_HELLO, ack: RELAY_HELLO_ACK },
-  version: { message: RELAY_MESSAGE_VERSION, protocol: RELAY_PROTOCOL_VERSION },
+  frame: { request: RELAY_DECIDE_REQUEST, hello: RELAY_HELLO },
+  version: { message: RELAY_MESSAGE_VERSION },
   bound: { frame: RELAY_MAX_FRAME, resource: RELAY_MAX_RESOURCE },
 } = WIRE;
 

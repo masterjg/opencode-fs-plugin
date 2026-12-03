@@ -39,11 +39,9 @@ const KILL_DESCRIPTION: string =
   "Pid 1 and process groups are never targeted.";
 
 export const killTool: ToolSpec<Static<typeof Schema>> = {
-  name: "kill",
+  name: "kill", schema: Schema, mutates: true,
   description: KILL_DESCRIPTION,
   pipeable: false,
-  mutates: true,
-  schema: Schema,
   async run(ctx: RunContext, input: Static<typeof Schema>): Promise<ToolResult> {
     await ctx.permission.assertTrusted(input.pids.map(String));
     const name: string = input.signal ?? "TERM";

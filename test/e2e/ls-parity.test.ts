@@ -72,7 +72,7 @@ const OMITTED_FIELDS: readonly ("noOwner" | "noGroup")[] = ["noOwner", "noGroup"
 
 const omissionRows: readonly LsRow[] = OMITTED_FIELDS.map((flag: "noOwner" | "noGroup") : LsRow => ({
   id: flag,
-  flags: { [flag]: true },
+  flags: { long: true, [flag]: true },
   check: fewerFieldsThanLong,
 }));
 

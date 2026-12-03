@@ -52,7 +52,7 @@ async function readRecords(stream: AsyncIterable<Buffer>, separator: string): Pr
   let buffer: string = "";
   for await (const chunk of stream) {
     const parts: string[] = (buffer + chunk.toString("utf8")).split(separator);
-    buffer = parts.pop() ?? "";
+    buffer = String(parts.pop());
     rows.push(...parts);
   }
   if (buffer.length > 0) rows.push(buffer);

@@ -193,7 +193,7 @@ export function anyTrue<T extends object>(flags: T, keys: readonly (keyof T)[]):
  * @returns The text result and its row count.
  */
 export function newlineResult(rows: readonly string[]): ToolResult {
-  return textResult(rows.length === 0 ? "" : `${rows.join("\n")}\n`, { lines: rows.length });
+  return textResult(rows.map((row: string) : string => `${row}\n`).join(""), { lines: rows.length });
 }
 
 /**

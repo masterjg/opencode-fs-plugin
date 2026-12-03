@@ -281,7 +281,7 @@ async function assertHttpStatus({ response, finalUrl, input, mapError }: StatusC
   const status: number = response.status;
   const manualRedirect: boolean = input.followRedirects === false && status >= 300 && status < 400;
   if (response.ok || manualRedirect || input.failOnError === false) return;
-  const snippet: string = await readSnippet({ response, mapError });
+  const snippet: string = await readSnippet(response, mapError);
   const base: string = [`HTTP ${String(status)}`, response.statusText, `for ${finalUrl}`].join(" ");
   throw new FsError(snippet.length > 0 ? `${base}: ${snippet}` : base, "io");
 }
@@ -299,12 +299,12 @@ function responseMetadata(response: Response, finalUrl: string, method: Method, 
 }
 
 /**
- * Delivers the response as a downloaded file or as the collected body.
+ * Delivers the response as a file or collected body.
  *
- * @param delivery -
- * @returns
+ * @param delivery - Delivery context.
+ * @returns The tool result.
  */
-async function deliver({ ctx, response, input, finalUrl, method, mapError }: Delivery): Promise<ToolResult> {
+async function deliver({ ctx, response, input, finalUrl, method, mapError }: Readonly<Delivery>): Promise<ToolResult> {
   const metadata: Metadata = responseMetadata(response, finalUrl, method, input.output ?? null);
   const checksum: Checksum | undefined = input.checksum === undefined ? undefined : parseChecksum(input.checksum);
   const reader: BodyReader = { response, mapError, maxBytes: input.maxBytes };
@@ -410,11 +410,9 @@ function redirectLocation(response: Response): string | null {
  * @returns
  */
 function nextRedirectUrl(location: string, current: URL, mapError: ErrorMapper): URL {
-  try {
-    return parseUrl(new URL(location, current).toString());
-  } catch (error: unknown) {
-    throw mapError(error);
-  }
+  const next: URL | null = URL.parse(location, current.href);
+  if (next === null) throw mapError(new TypeError(`Invalid URL: ${location}`));
+  return parseUrl(next.toString());
 }
 
 /**
@@ -424,7 +422,7 @@ function nextRedirectUrl(location: string, current: URL, mapError: ErrorMapper):
  * @param sink -
  * @returns
  */
-const consumeBody = async ({ reader, sink }: { reader: BodyReader; sink: (chunk: Buffer) => void | Promise<void> }): Promise<number> => {
+async function consumeBody({ reader, sink }: { reader: BodyReader; sink: (chunk: Buffer) => void | Promise<void> }): Promise<number> {
   let total: number = 0;
   for await (const chunk of bodyChunks(reader.response, reader.mapError)) {
     total += chunk.length;
@@ -527,27 +525,27 @@ async function* bodyChunks(response: Response, mapError: ErrorMapper): AsyncGene
   try {
     for await (const chunk of body) yield Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
   } catch (error: unknown) {
-    if (error instanceof FsError) throw error;
     throw mapError(error);
   }
 }
 
 /**
- * @param request -
- * @returns
+ * Reads a short body snippet from a failed response.
+ *
+ * @param response - Failed response.
+ * @param mapError - Request error mapper.
+ * @returns Trimmed body text.
  */
-async function readSnippet(request: { response: Response; mapError: ErrorMapper }): Promise<string> {
-  const { response, mapError }: { response: Response; mapError: ErrorMapper } = request;
+const readSnippet = async (response: Response, mapError: ErrorMapper): Promise<string> => {
   const chunks: Buffer[] = [];
   let total: number = 0;
-  const chunkStream: AsyncIterable<Buffer> = bodyChunks(response, mapError);
-  for await (const chunk of chunkStream) {
+  for await (const chunk of bodyChunks(response, mapError)) {
     chunks.push(chunk);
     total += chunk.length;
     if (total >= SNIPPET_BYTES) break;
   }
   return Buffer.concat(chunks).subarray(0, SNIPPET_BYTES).toString("utf8").trim();
-}
+};
 
 /**
  * @param value -

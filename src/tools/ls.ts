@@ -253,8 +253,9 @@ const pushOwner = async (parts: string[], stats: FileStats, input: Input): Promi
   const numeric: boolean = input.numericIds === true;
   const owner: string = numeric ? String(num(stats.uid)) : await lookupUser(num(stats.uid));
   const group: string = numeric ? String(num(stats.gid)) : await lookupGroup(num(stats.gid));
-  if (input.noOwner !== true) parts.push(owner);
-  if (input.noGroup !== true) parts.push(group);
+  const owners: readonly string[] = input.noOwner === true ? [] : [owner];
+  const groups: readonly string[] = input.noGroup === true ? [] : [group];
+  parts.push(...owners, ...groups);
 };
 
 /**

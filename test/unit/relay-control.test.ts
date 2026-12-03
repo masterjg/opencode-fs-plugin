@@ -11,7 +11,6 @@ import {
 } from "../../src/core/relay-control.js";
 import {
   RELAY_HELLO,
-  RELAY_HELLO_ACK,
   encodeFrame,
 } from "../../src/core/relay-protocol.js";
 import { makeRoot, pathExists } from "../helpers.js";
@@ -556,7 +555,7 @@ const CASES: readonly (readonly [string, () => Promise<void>])[] = [
   ["acknowledges a matching HELLO", async () : Promise<void> => {
     const server: RelayControlServer = await makeServer({ maxInflight: 3 });
     const ack: ReturnType<typeof parseAck> = await handshake(await Client.dial(server), 7n, 4242);
-    expect(ack).toEqual({ type: RELAY_HELLO_ACK, version: 1, protocol: 1, maxInflight: 3, runId: 7n });
+    expect(ack).toEqual({ type: 4, version: 1, protocol: 1, maxInflight: 3, runId: 7n });
   }],
   ["closes a connection that never sends HELLO", async function neverSendsHello() : Promise<void> {
     const server: RelayControlServer = await makeServer({ handshakeTimeoutMs: 20 });

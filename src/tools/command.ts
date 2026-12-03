@@ -162,15 +162,13 @@ const Schema: TObject<{ command: TString; args: TOptional<TArray<TString>>; cwd:
   envVars: ENV_VARS_FIELD,
 }, { additionalProperties: false });
 
-type Input = Static<typeof Schema>;
-
-export const commandTool: ToolSpec<Input> = {
+export const commandTool: ToolSpec<Static<typeof Schema>> = {
+  mutates: true,
+  schema: Schema,
   name: "command",
   description: "Run an executable allowed by fs_command in a procage sandbox without a shell. Direct calls return JSON; pipe stages pass raw stdout. An optional per-call `envVars` overwrites selected plugin `commandEnvVars` or `commandEnvFiles` values for this invocation only. Trusted executable directories configured by the plugin `commandPaths` option are searched before PATH; they are not per-call arguments. On Linux tier T1 every network flow is named to the transparent relay, which asks fs_command_network for its exact resource; elsewhere networking is disabled.",
-  schema: Schema,
-  mutates: true,
   pipeable: "filter",
-  async run(ctx: RunContext, input: Input, io: IO) : Promise<ToolResult> {
+  async run(ctx: RunContext, input: Static<typeof Schema>, io: IO) : Promise<ToolResult> {
     return await executeCommand(ctx, input, io);
   },
 };

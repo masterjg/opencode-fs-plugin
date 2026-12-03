@@ -3,24 +3,23 @@ import type { TBoolean, TObject, TOptional } from "@sinclair/typebox";
 import * as os from "node:os";
 import { textResult, type ToolSpec } from "../core/types.js";
 import type { RunContext, ToolResult } from "../core/types.js";
+import { flagField } from "./cp.js";
 
 const Schema: TObject<{ pretty: TOptional<TBoolean>; loadAverage: TOptional<TBoolean>; }> = Type.Object(
   {
     pretty: Type.Optional(Type.Boolean({ description: "Human-readable duration instead of seconds (`-p`)." })),
-    loadAverage: Type.Optional(Type.Boolean({ description: "Append the 1/5/15-minute load averages." })),
+    loadAverage: flagField("Append the 1/5/15-minute load averages."),
   },
   { additionalProperties: false },
 );
 
-type Input = Static<typeof Schema>;
-
-export const uptimeTool: ToolSpec<Input> = {
+export const uptimeTool: ToolSpec<Static<typeof Schema>> = {
   name: "uptime",
-  description: "Print system uptime in seconds or human-readable form, optionally with load averages.",
   schema: Schema,
   pipeable: false,
+  description: "Print system uptime in seconds or human-readable form, optionally with load averages.",
   mutates: false,
-  async run(ctx: RunContext, input: { pretty?: boolean; loadAverage?: boolean; }) : Promise<ToolResult> {
+  async run(ctx: RunContext, input: { pretty?: boolean; loadAverage?: boolean; }): Promise<ToolResult> {
     await ctx.permission.assertTrusted(["*"]);
     const seconds: number = os.uptime();
     const base: string = input.pretty === true ? pretty(seconds) : `${seconds.toFixed(2)} seconds`;

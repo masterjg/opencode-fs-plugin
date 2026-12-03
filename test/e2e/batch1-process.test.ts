@@ -157,6 +157,7 @@ const SUITES: readonly Suite[] = [
           { spec: pgrepTool, input: { pattern: "sleep 60", full: true, newest: true }, expect: { metadata: { matched: 1 } } },
           { spec: pgrepTool, input: { pattern: "sleep 60", full: true, oldest: true }, expect: { metadata: { matched: 1 } } },
           { spec: pgrepTool, input: { pattern: "sleep", full: true, delimiter: " " }, expect: { stdoutContains: " " } },
+          { spec: pgrepTool, input: { pattern: "SLEEP 60", full: true, ignoreCase: true }, check: LIVE_CHECKS.found },
           { spec: pgrepTool, input: { pattern: "sleep 60", full: true, user: UID }, check: (result: RunSpecResult<never>) : void => { expect(result.result.metadata.matched).toBeGreaterThanOrEqual(1); } },
           { spec: pgrepTool, input: { pattern: "definitely-not-running-xyz" }, check: (result: RunSpecResult<never>) : void => { expect(result.result.exitCode).toBe(1); } },
           { spec: pgrepTool, input: { pattern: "[" }, code: "invalid" },

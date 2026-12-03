@@ -112,6 +112,7 @@ const PARITY: Readonly<Record<string, () => Promise<void>>> = {
       { keys: ["1,1", "2,2n"], feed: "b 1\na 2\na 1\n", wanted: "a 1\na 2\nb 1\n" },
       { keys: ["2"], feed: "x 2\ny 10\n", wanted: "y 10\nx 2\n" },
       { keys: ["2b"], feed: "x  b\ny a\n", wanted: "y a\nx  b\n" },
+      { keys: ["1,1"], feed: "a 2\na 1\n", wanted: "a 1\na 2\n" },
     ];
     for (const { keys, feed, wanted } of selectors) {
       expect(stdoutOf(await run({ keys }, feed))).toBe(wanted);

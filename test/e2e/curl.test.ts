@@ -1,4 +1,3 @@
-/* eslint-disable jsdoc/require-param, jsdoc/require-returns -- Single-line helper summaries keep this test file free of duplicated JSDoc blocks. */
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import * as crypto from "node:crypto";
 import * as fs from "node:fs/promises";
@@ -58,6 +57,7 @@ const REPLIES: Readonly<Record<string, Reply>> = {
   "/redirect-303": { status: 303, headers: { location: "/text" } },
   "/loop": { headers: { location: "/loop" }, status: 302 },
   "/bad-scheme": { status: 302, headers: { location: "ftp://example.com/file" } },
+  "/bad-location": { status: 302, headers: { location: "http://[bad" } },
   "/notfound": { status: 404, headers: { "content-type": "text/plain" }, body: "nope\n" },
   "/notfound-empty": { status: 404 },
   "/notfound-big": { status: 404, headers: { "content-type": "text/plain" }, body: "x".repeat(5000) },
@@ -94,7 +94,12 @@ const CUSTOM: Readonly<Record<string, Handler>> = {
   },
 };
 
-/** Dispatches a request to its fixed or custom route handler. */
+/**
+ * Dispatches a request to its fixed or custom route handler.
+ *
+ * @param request - Incoming request.
+ * @param response - Response to complete.
+ */
 const route: Handler = (request: IncomingMessage, response: ServerResponse): void => {
   const pathname: string = new URL(request.url ?? "/", "http://127.0.0.1").pathname;
   const reply: Reply | undefined = REPLIES[pathname];
@@ -112,33 +117,64 @@ const route: Handler = (request: IncomingMessage, response: ServerResponse): voi
   response.end("head\n");
 };
 
-/** Creates an empty sandbox. */
+/**
+ * Creates an empty sandbox.
+ *
+ * @returns The sandbox root and handle.
+ */
 function setup(): Promise<{ root: string; sb: Sandbox }> {
   return makeSandbox("fs-curl-");
 }
 
 type CurlRun = { root: string } & RunSpecResult<unknown>;
 
-/** Runs the curl tool in a fresh sandbox. */
+/**
+ * Runs the curl tool in a fresh sandbox.
+ *
+ * @param input - Tool input.
+ * @returns The completed run and its root.
+ */
 async function run(input: Record<string, unknown>): Promise<CurlRun> {
   const made: { root: string; sb: Sandbox } = await setup();
   const result: RunSpecResult<unknown> = await runSpec(curlTool, input, made.sb);
   return { root: made.root, ...result };
 }
 
-/** Runs the curl tool in a given sandbox. */
+/**
+ * Runs the curl tool in a given sandbox.
+ *
+ * @param sb - Sandbox to use.
+ * @param input - Tool input.
+ * @param options - Run options.
+ * @returns The completed run.
+ */
 const runIn = (sb: Sandbox, input: Record<string, unknown>, options: RunSpecOptions = {}): Promise<RunSpecResult<unknown>> =>
   runSpec(curlTool, input, sb, options);
 
-/** Returns a result's stdout as text. */
+/**
+ * Returns a result's stdout as text.
+ *
+ * @param result - Completed tool run.
+ * @returns The decoded standard output.
+ */
 const payload = (result: RunSpecResult<unknown>): string => result.result.stdout.toString();
 
-/** Asserts that a promise rejects with the given error code. */
+/**
+ * Asserts that a promise rejects with the given error code.
+ *
+ * @param promise - Promise expected to reject.
+ * @param code - Expected error code.
+ */
 const fails = async (promise: Promise<unknown>, code: string): Promise<void> => {
   await expect(promise).rejects.toMatchObject({ code });
 };
 
-/** Sends an echo request and returns its JSON response. */
+/**
+ * Sends an echo request and returns its JSON response.
+ *
+ * @param input - Extra request fields.
+ * @returns The parsed response body.
+ */
 const echoJson = async (input: Record<string, unknown>): Promise<Record<string, unknown>> => {
   const result: CurlRun = await run({ url: `${base}/echo`, ...input });
   return JSON.parse(payload(result)) as Record<string, unknown>;
@@ -241,6 +277,7 @@ const CASES: readonly (readonly [string, () => Promise<void>])[] = [
     expect(manual.result.metadata.status).toBe(302);
     expect((manual.result.metadata.headers as Record<string, string>).location).toBe("/text");
     await fails(run({ url: `${base}/bad-scheme` }), "unsupported");
+    await fails(run({ url: `${base}/bad-location` }), "io");
     await fails(run({ url: `${base}/loop`, maxRedirects: 0 }), "io");
   }],
   ["sends text and JSON request bodies", async () : Promise<void> => {

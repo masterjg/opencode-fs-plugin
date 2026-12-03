@@ -18,16 +18,7 @@ import {
 
 type Input = Static<typeof Schema>;
 
-const Schema: TObject<{ paths: TArray<TString>; accessOnly: TOptional<TBoolean>; modifyOnly: TOptional<TBoolean>; noCreate: TOptional<TBoolean>; date: TOptional<TString>; timestamp: TOptional<TString>; reference: TOptional<TString>; noDereference: TOptional<TBoolean>; }> = closedObject({
-  paths: Type.Array(Type.String({ minLength: 1 }), { minItems: 1 }),
-  accessOnly: flagField("Change only access time (`-a`)."),
-  modifyOnly: flagField("Change only modification time (`-m`)."),
-  noCreate: flagField("Do not create missing files (`-c`)."),
-  date: stringField("Date string accepted by Date.parse, or @epoch (`-d`)."),
-  timestamp: stringField("GNU -t timestamp [[CC]YY]MMDDhhmm[.ss]."),
-  reference: stringField("Use another file's times (`-r`)."),
-  noDereference: flagField("Affect a symlink itself (`-h`)."),
-});
+const Schema: TObject<{ paths: TArray<TString>; accessOnly: TOptional<TBoolean>; modifyOnly: TOptional<TBoolean>; noCreate: TOptional<TBoolean>; date: TOptional<TString>; timestamp: TOptional<TString>; reference: TOptional<TString>; noDereference: TOptional<TBoolean>; }> = closedObject({ paths: Type.Array(Type.String({ minLength: 1 }), { minItems: 1 }), accessOnly: flagField("Change only access time (`-a`)."), modifyOnly: flagField("Change only modification time (`-m`)."), noCreate: flagField("Do not create missing files (`-c`)."), date: stringField("Date string accepted by Date.parse, or @epoch (`-d`)."), timestamp: stringField("GNU -t timestamp [[CC]YY]MMDDhhmm[.ss]."), reference: stringField("Use another file's times (`-r`)."), noDereference: flagField("Affect a symlink itself (`-h`).") });
 
 interface Times {
   atime: Date;
@@ -43,6 +34,27 @@ export const touchTool: ToolSpec<Input> = mutationTool("touch", "Create empty fi
   }));
   return textResult("", { changed });
 });
+
+/**
+ * @param ctx -
+ * @param input -
+ * @returns
+ */
+async function resolveTimes(ctx: RunContext, input: Input): Promise<Times> {
+  if (input.reference !== undefined) {
+    const stats: Stats | BigIntStats = await referenceStats(ctx, input.reference);
+    return { atime: stats.atime, mtime: stats.mtime };
+  }
+  if (input.date !== undefined) {
+    return { atime: parseDate(input.date), mtime: parseDate(input.date) };
+  }
+  if (input.timestamp !== undefined) {
+    const date: Date = parseGnuTimestamp(input.timestamp);
+    return { atime: date, mtime: date };
+  }
+  const now: Date = new Date();
+  return { atime: now, mtime: now };
+}
 
 /**
  * @param full -
@@ -69,27 +81,6 @@ async function setTimes(full: string, atime: Date, mtime: Date, noDereference: b
   } catch (error: unknown) {
     throw fromErrno(error);
   }
-}
-
-/**
- * @param ctx -
- * @param input -
- * @returns
- */
-async function resolveTimes(ctx: RunContext, input: Input): Promise<Times> {
-  if (input.reference !== undefined) {
-    const stats: Stats | BigIntStats = await referenceStats(ctx, input.reference);
-    return { atime: stats.atime, mtime: stats.mtime };
-  }
-  if (input.date !== undefined) {
-    return { atime: parseDate(input.date), mtime: parseDate(input.date) };
-  }
-  if (input.timestamp !== undefined) {
-    const date: Date = parseGnuTimestamp(input.timestamp);
-    return { atime: date, mtime: date };
-  }
-  const now: Date = new Date();
-  return { atime: now, mtime: now };
 }
 
 /**

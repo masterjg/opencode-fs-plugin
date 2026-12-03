@@ -125,9 +125,9 @@ source-exporting TypeScript package. `code:security` is
 `npm audit --omit=dev --audit-level=info`, the production dependency audit at
 every severity; dev-only advisories are checked on demand. `code:dead` runs
 knip with `.config/knip.json` and `jscpd --dead-code` at `minConfidence: 0`:
-knip checks entry exports as well, so mark intentional external entry points
-with the `@public` JSDoc tag, and jscpd fails on any production-dead export,
-including one only tests reference.
+knip honors `@public` on an exported declaration for intentional external entry
+points, but jscpd ignores that tag and fails on any production-dead export,
+including one only tests reference; remove the export or use it in production.
 `code:refurb` runs the Unicorn modernization subset and fails on any violation.
 `code:standards` and `code:upgrade` are reserved placeholders: they print a
 notice and exit 1, and are not part of `code:all`.

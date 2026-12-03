@@ -6,26 +6,20 @@ import { FsError, errnoCode, fromErrno } from "../core/errors.js";
 import { textResult, type ToolSpec } from "../core/types.js";
 import type { RunContext, ToolResult } from "../core/types.js";
 import type { ResolvedTarget } from "../core/sandbox.js";
+import { closedObject, flagField } from "./cp.js";
 
-const Schema: TObject<{ paths: TArray<TString>; force: TOptional<TBoolean>; }> = Type.Object(
-  {
-    paths: Type.Array(Type.String({ minLength: 1 }), { minItems: 1 }),
-    force: Type.Optional(Type.Boolean({ description: "Trash even when a target looks unusual." })),
-  },
-  { additionalProperties: false },
-);
+const Schema: TObject<{ paths: TArray<TString>; force: TOptional<TBoolean>; }> = closedObject({
+  paths: Type.Array(Type.String({ minLength: 1 }), { minItems: 1 }),
+  force: flagField("Trash even when a target looks unusual."),
+});
 
-type Input = Static<typeof Schema>;
-
-export const trashTool: ToolSpec<Input> = {
-  name: "trash",
-  description:
-    "Move files or directories to the XDG home trash instead of deleting them permanently. " +
-    "Cross-filesystem moves are refused; use `rm` or a mount trash helper for those.",
+export const trashTool: ToolSpec<Static<typeof Schema>> = {
   schema: Schema,
-  pipeable: false,
+  name: "trash",
+  description: "Move files or directories to the XDG home trash instead of deleting them permanently. " + "Cross-filesystem moves are refused; use `rm` or a mount trash helper for those.",
   mutates: true,
-  async run(ctx: RunContext, input: { force?: boolean; paths: string[]; }) : Promise<ToolResult> {
+  pipeable: false,
+  async run(ctx: RunContext, input: { force?: boolean; paths: string[]; }): Promise<ToolResult> {
     const environment: NodeJS.ProcessEnv = getRuntime().env;
     const dataHome: string = environment.XDG_DATA_HOME ?? path.join(
       environment.HOME ?? getRuntime().homedir(),

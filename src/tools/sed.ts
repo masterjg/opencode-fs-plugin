@@ -25,8 +25,6 @@ const Schema: TObject<{ script: TOptional<TString>; expression: TOptional<TStrin
   { additionalProperties: false },
 );
 
-type Input = Static<typeof Schema>;
-
 interface Substitution {
   pattern: RegExp;
   replacement: string;
@@ -34,11 +32,11 @@ interface Substitution {
   print: boolean;
 }
 
-export const sedTool: ToolSpec<Input> = {
-  name: "sed",
+export const sedTool = {
   description:
     "Apply `s/pattern/replacement/flags` substitutions with Linux `sed` semantics for the common " +
     "substitution form (`-e`, `-i`, `-E`, `-n`). Full sed command language is not supported.",
+  name: "sed",
   schema: Schema,
   pipeable: "filter",
   mutates: false,
@@ -70,13 +68,13 @@ export const sedTool: ToolSpec<Input> = {
       quiet,
     ), { lines: source.split("\n").length });
   },
-};
+} satisfies ToolSpec<Static<typeof Schema>>;
 
 /**
  * @param input -
  * @returns
  */
-function collectScripts(input: Input): string[] {
+function collectScripts(input: Static<typeof Schema>): string[] {
   return [input.script, ...expressionsFrom(input)].filter(
     (value: string | undefined): value is string => value !== undefined,
   );

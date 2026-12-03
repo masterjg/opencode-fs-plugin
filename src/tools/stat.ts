@@ -129,8 +129,8 @@ function renderFormat(format: string, values: Record<string, string>): string {
  * @param escaped - Escaped character, or undefined at the end.
  * @returns Decoded text.
  */
-function decodeEscape(escaped: string | undefined): string {
-  return escaped === "n" ? "\n" : escaped === "t" ? "\t" : escaped === "\\" ? "\\" : `\\${escaped ?? ""}`;
+function decodeEscape(escaped: string): string {
+  return escaped === "n" ? "\n" : escaped === "t" ? "\t" : escaped === "\\" ? "\\" : `\\${escaped}`;
 }
 
 /**

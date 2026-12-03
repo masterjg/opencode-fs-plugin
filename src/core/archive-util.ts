@@ -34,16 +34,16 @@ import { textResult, type IO, type RunContext, type ToolResult } from "./types.j
 
 /** One archive member: name, mode, ownership, mtime, and payload. */
 export interface ArchiveMember {
-  name: string;
-  data: Buffer;
-  mode: number;
-  mtime: number;
-  uid: number;
-  gid: number;
+  readonly name: string;
+  readonly mode: number;
+  readonly data: Buffer;
+  readonly mtime: number;
+  readonly uid: number;
+  readonly gid: number;
 }
 
 /** Stats returned for one filesystem source member. */
-export type FileStats = Awaited<ReturnType<typeof fs.lstat>>;
+type FileStats = Awaited<ReturnType<typeof fs.lstat>>;
 
 /** A filesystem source selected for archive creation. */
 export interface SourceMember {
@@ -245,7 +245,7 @@ export const planArchiveTarget = async (
  * @param root - Extraction root target.
  * @returns Nothing.
  */
-export async function assertExtractionPlan(
+async function assertExtractionPlan(
   ctx: RunContext,
   plans: readonly { readonly target: ResolvedTarget; readonly kind: ArchiveEntryKind }[],
   root: ResolvedTarget,
@@ -265,7 +265,7 @@ export async function assertExtractionPlan(
  * @param full - Directory path.
  * @returns Nothing.
  */
-export const makeArchiveDirectory = async (full: string): Promise<void> => {
+const makeArchiveDirectory = async (full: string): Promise<void> => {
   await withFsErrors(() : Promise<unknown> => fs.mkdir(full, { recursive: true }));
 };
 
@@ -329,7 +329,7 @@ export async function writeArchiveFile(
  * @param linkname - Symlink target.
  * @returns Nothing.
  */
-export async function writeArchiveSymlink(full: string, linkname: string): Promise<void> {
+async function writeArchiveSymlink(full: string, linkname: string): Promise<void> {
   await makeArchiveDirectory(path.dirname(full));
   await withFsErrors(async () : Promise<void> => {
     await fs.symlink(linkname, full);
@@ -411,7 +411,7 @@ export async function runArchiveExtraction<TSource, TPlan extends { readonly tar
  * @param modeOf - Reads the entry mode.
  * @returns Nothing.
  */
-export async function applyDirectoryModes<T extends { readonly target: ResolvedTarget; readonly kind: ArchiveEntryKind }>(
+async function applyDirectoryModes<T extends { readonly target: ResolvedTarget; readonly kind: ArchiveEntryKind }>(
   ctx: RunContext,
   plans: readonly T[],
   modeOf: (plan: T) => number,

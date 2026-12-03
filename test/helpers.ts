@@ -214,7 +214,7 @@ export function prepareRun<I>(
  * @param assertPermission - Request recorder.
  * @returns The gate.
  */
-export function permissionGate(
+function permissionGate(
   sandbox: Sandbox,
   action: string,
   assertPermission: (request: PermissionAssertInput) => Promise<void>,
@@ -295,7 +295,7 @@ function denied(options: RunSpecOptions, action: string, resources: readonly str
   return resources.some((resource: string) : boolean => !allowed.includes(resource));
 }
 
-export interface FakeTool {
+interface FakeTool {
   name: string;
   description: string;
   input: TSchema;

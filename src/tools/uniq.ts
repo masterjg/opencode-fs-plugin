@@ -1,6 +1,6 @@
 import { type Static } from "@sinclair/typebox";
-import { boolField, closedObject, intField, pathsField, readInputLines } from "../core/text-tool.js";
-import { textResult, type ToolSpec } from "../core/types.js";
+import { boolField, closedObject, intField, newlineResult, pathsField, readInputLines } from "../core/text-tool.js";
+import { type ToolSpec } from "../core/types.js";
 import type { IO, RunContext, ToolResult } from "../core/types.js";
 
 const Schema = closedObject({
@@ -41,7 +41,7 @@ export const uniqTool = {
       }
     }
     flush();
-    return textResult(output.map((line: string) : string => `${line}\n`).join(""), { lines: output.length });
+    return newlineResult(output);
   },
   name: "uniq",
   schema: Schema,

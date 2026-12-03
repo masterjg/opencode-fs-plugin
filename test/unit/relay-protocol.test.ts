@@ -2,11 +2,9 @@ import { describe, expect, it } from "vitest";
 import {
   RELAY_DECIDE_REQUEST,
   RELAY_HELLO,
-  RELAY_HELLO_ACK,
   RELAY_MAX_FRAME,
   RELAY_MAX_RESOURCE,
   RELAY_MESSAGE_VERSION,
-  RELAY_PROTOCOL_VERSION,
   RelayFrameReader,
   RelayProtocolError,
   decodeDecisionRequest,
@@ -118,7 +116,7 @@ const RELAY_CASES: readonly RelayCase[] = [
   relayCase("decodes HELLO and encodes HELLO_ACK", () : void => {
     const hello: { version: number; runId: bigint; pid: number; } = decodeHello(helloPayload(9n, 123));
     expect(hello).toEqual({ version: 1, runId: 9n, pid: 123 });
-    expect(ackFields(encodeHelloAck(9n, 8))).toEqual([RELAY_HELLO_ACK, RELAY_MESSAGE_VERSION, RELAY_PROTOCOL_VERSION, 8, 9n]);
+    expect(ackFields(encodeHelloAck(9n, 8))).toEqual([4, RELAY_MESSAGE_VERSION, 1, 8, 9n]);
   }),
   relayCase("rejects malformed HELLO payloads", () : void => {
     const payloads: Buffer[] = [Buffer.alloc(0), Buffer.from([2, 1, 0]), helloPayload().subarray(0, 13), Buffer.concat([helloPayload(), Buffer.from([0])]), helloPayload(7n, 1, 2)];

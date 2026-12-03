@@ -141,9 +141,7 @@ function sizeSuffix(match: RegExpExecArray): string {
  * @returns
  */
 export function parseSize(value: string): number {
-  if (typeof value !== "string" || value.length === 0) {
-    throw new FsError("size is empty.", "invalid");
-  }
+  if (value.length === 0) throw new FsError("size is empty.", "invalid");
   const match: RegExpExecArray | null = /^([+-]?)(\d+(?:\.\d+)?)([KMGTPE]?)(?:i?B)?$/i.exec(value.trim());
   if (!match) throw new FsError(`Invalid size: ${value}`, "invalid");
   const sign: 1 | -1 = match[1] === "-" ? -1 : 1;

@@ -65,6 +65,9 @@ function emptyReport(): RemovalReport {
   return { removed: [], warnings: [] };
 }
 
+/** One per-path action with its position. */
+type PathAction = (requested: string, index: number) => Promise<void>;
+
 /**
  * Runs an action for each path in order.
  *
@@ -72,11 +75,8 @@ function emptyReport(): RemovalReport {
  * @param action - Action for one path.
  * @returns Resolves once every action is done.
  */
-export async function eachPath(
-  paths: readonly string[],
-  action: (requested: string) => Promise<void>,
-): Promise<void> {
-  for (const requested of paths) await action(requested);
+export async function eachPath(paths: readonly string[], action: PathAction): Promise<void> {
+  for (const [index, requested] of paths.entries()) await action(requested, index);
 }
 
 /**

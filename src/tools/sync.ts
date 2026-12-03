@@ -49,7 +49,7 @@ export const syncTool: ToolSpec<Input> = mutationTool("sync", "Flush file or dir
       } catch (error: unknown) {
         throw fromErrno(error);
       } finally {
-        await handle?.close();
+        if (handle) await handle.close();
       }
     },
     ctx.signal,
