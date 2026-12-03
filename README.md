@@ -895,8 +895,8 @@ Run `npm ci` once, then use the `code:*` gates:
 `code:all` runs the checks in order; `code:test` is the single test gate and runs
 with coverage. `npm run code:test` enforces 100% statements, branches, functions
 and lines and writes its reports to `tmp/coverage/`. Every branch is exercised
-deterministically. Plugin conformance cases under `test/conformance/` drive the
-real registered tools through `plugin.setup` and `execute`, and the schema gate
+deterministically. Plugin conformance cases under `test/conformance/` drive every
+registered tool through `plugin.setup` and `execute`, and the schema gate
 enforces field, boundary, field-pair, pipe, background and denial coverage.
 `code:dry` runs last and fails on any clone.
 

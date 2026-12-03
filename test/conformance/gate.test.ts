@@ -7,7 +7,6 @@ import { commandTool } from "../../src/tools/command.js";
 import { cpTool } from "../../src/tools/cp.js";
 import { makePluginHarness, makeRoot } from "../helpers.js";
 import { MANIFESTS } from "./manifests/index.js";
-import { PENDING_TOOLS } from "./pending.js";
 import { manifestCases } from "./types.js";
 import type { ConformanceCase, ConformanceManifest } from "./types.js";
 
@@ -183,6 +182,7 @@ const AUDIT = {
   },
 
   background(audit: Audit, field: string): void {
+    if (audit.tool.input.properties?.[field] === undefined) return;
     if (!audit.cases.some((item) : boolean => item.input[field] === true)) audit.problems.push(`${audit.tool.name}: no background case`);
     if (!audit.cases.some((item) : boolean => item.input[field] === false)) audit.problems.push(`${audit.tool.name}: no foreground case`);
   },
@@ -231,12 +231,8 @@ describe("conformance registry gate", () : void => {
   it("accounts for every registered tool", () : void => {
     const manifestNames: readonly string[] = MANIFESTS.map((manifest: ConformanceManifest) : string => manifest.tool);
     const registered: readonly string[] = [...toolsByName.keys()];
-    const accounted = new Set<string>([...manifestNames, ...PENDING_TOOLS]);
     expect(new Set(manifestNames).size).toBe(manifestNames.length);
-    expect(new Set(PENDING_TOOLS).size).toBe(PENDING_TOOLS.length);
-    expect(registered.filter((name: string) : boolean => !accounted.has(name))).toEqual([]);
-    expect([...accounted].filter((name: string) : boolean => !toolsByName.has(name))).toEqual([]);
-    expect(manifestNames.filter((name: string) : boolean => PENDING_TOOLS.includes(name))).toEqual([]);
+    expect([...manifestNames].sort()).toEqual([...registered].sort());
   });
 
   it("enforces the manifest schema surface", () : void => {

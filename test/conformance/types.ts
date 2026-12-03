@@ -8,7 +8,8 @@ export type FixtureOp =
   | { readonly op: "symlink"; readonly path: string; readonly target: string }
   | { readonly op: "chmod"; readonly path: string; readonly mode: number }
   | { readonly op: "utimes"; readonly path: string; readonly atime: number; readonly mtime: number }
-  | { readonly op: "tool"; readonly tool: string; readonly input: Readonly<Record<string, unknown>> };
+  | { readonly op: "tool"; readonly tool: string; readonly input: Readonly<Record<string, unknown>> }
+  | { readonly op: "job"; readonly tool: string; readonly input: Readonly<Record<string, unknown>> };
 
 /** One expected permission request. */
 interface PermissionExpectation {
@@ -78,13 +79,17 @@ interface ConformanceMatrix {
 /** One tool's conformance manifest. */
 export interface ConformanceManifest {
   readonly tool: string;
+  readonly cases: readonly ConformanceCase[];
+  readonly setup?: readonly FixtureOp[];
+  /** Start a local HTTP fixture server and expose `{{base}}`. */
+  readonly server?: boolean;
   /** Plugin options, such as command allowlists, used for every case. */
   readonly options?: Readonly<Record<string, unknown>>;
-  readonly setup?: readonly FixtureOp[];
-  readonly cases: readonly ConformanceCase[];
-  readonly matrices?: readonly ConformanceMatrix[];
+  /** Extra runtime environment entries for every case. */
+  readonly env?: Readonly<Record<string, string>>;
   /** Field pairs that must only appear together on the rejection path. */
   readonly exclusive?: readonly (readonly [string, string])[];
+  readonly matrices?: readonly ConformanceMatrix[];
 }
 
 /**

@@ -1,0 +1,516 @@
+{
+  "tool": "curl",
+  "server": true,
+  "setup": [
+    {
+      "op": "write",
+      "path": "input.txt",
+      "content": "alpha\n"
+    },
+    {
+      "op": "write",
+      "path": "trash-me.txt",
+      "content": "trash\n"
+    },
+    {
+      "op": "write",
+      "path": "force-me.txt",
+      "content": "force\n"
+    },
+    {
+      "op": "write",
+      "path": "all-me.txt",
+      "content": "all\n"
+    },
+    {
+      "op": "write",
+      "path": "bg-me.txt",
+      "content": "bg\n"
+    },
+    {
+      "op": "write",
+      "path": "one.txt",
+      "content": "one\n"
+    },
+    {
+      "op": "write",
+      "path": "two.txt",
+      "content": "two\n"
+    }
+  ],
+  "cases": [
+    {
+      "name": "fetches text",
+      "input": {
+        "url": "{{base}}/text"
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        },
+        "contentEquals": "hello\n"
+      }
+    },
+    {
+      "name": "uses GET",
+      "input": {
+        "url": "{{base}}/text",
+        "method": "GET"
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "uses POST",
+      "input": {
+        "url": "{{base}}/text",
+        "method": "POST",
+        "body": "payload"
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "uses PUT",
+      "input": {
+        "url": "{{base}}/text",
+        "method": "PUT",
+        "body": "payload"
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "uses PATCH",
+      "input": {
+        "url": "{{base}}/text",
+        "method": "PATCH",
+        "body": "payload"
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "uses DELETE",
+      "input": {
+        "url": "{{base}}/text",
+        "method": "DELETE"
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "uses HEAD",
+      "input": {
+        "url": "{{base}}/text",
+        "method": "HEAD"
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "sends headers",
+      "input": {
+        "url": "{{base}}/text",
+        "headers": {
+          "X-Test": "yes"
+        }
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "sends JSON",
+      "input": {
+        "url": "{{base}}/text",
+        "method": "POST",
+        "json": {
+          "ok": true
+        }
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "writes output",
+      "input": {
+        "url": "{{base}}/text",
+        "output": "body.txt"
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        },
+        "files": [
+          {
+            "path": "body.txt",
+            "content": "hello\n"
+          }
+        ]
+      }
+    },
+    {
+      "name": "verifies a checksum",
+      "input": {
+        "url": "{{base}}/text",
+        "checksum": "sha256:5891b5b522d5df086d0ff0b110fbd9d21bb4fc7163af34d08286a2e846f6be03"
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "limits bytes",
+      "input": {
+        "url": "{{base}}/text",
+        "maxBytes": 1000
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "sets a timeout",
+      "input": {
+        "url": "{{base}}/text",
+        "timeoutMs": 100
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "allows failing statuses",
+      "input": {
+        "url": "{{base}}/missing",
+        "failOnError": false
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "follows redirects",
+      "input": {
+        "url": "{{base}}/redirect",
+        "followRedirects": true
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        },
+        "contentEquals": "hello\n"
+      }
+    },
+    {
+      "name": "limits redirects",
+      "input": {
+        "url": "{{base}}/redirect",
+        "maxRedirects": 5
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "covers every field",
+      "input": {
+        "url": "{{base}}/text",
+        "method": "POST",
+        "headers": {
+          "X-Test": "yes"
+        },
+        "json": {
+          "ok": true
+        },
+        "output": "all.txt",
+        "checksum": "sha256:5891b5b522d5df086d0ff0b110fbd9d21bb4fc7163af34d08286a2e846f6be03",
+        "maxBytes": 1000,
+        "timeoutMs": 100,
+        "failOnError": false,
+        "followRedirects": true,
+        "maxRedirects": 5,
+        "background": false
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "runs in the background",
+      "input": {
+        "url": "{{base}}/text",
+        "background": true
+      },
+      "expect": {
+        "metadata": {
+          "state": "completed"
+        }
+      }
+    },
+    {
+      "name": "denies before fetching",
+      "input": {
+        "url": "{{base}}/text",
+        "output": "denied.txt"
+      },
+      "deny": true,
+      "expect": {
+        "files": [
+          {
+            "path": "denied.txt",
+            "exists": false
+          }
+        ]
+      }
+    },
+    {
+      "name": "accepts the minimum maxBytes",
+      "input": {
+        "url": "{{base}}/text",
+        "maxBytes": 1
+      },
+      "expect": {
+        "metadata": {
+          "ok": false
+        }
+      }
+    },
+    {
+      "name": "accepts the minimum timeout",
+      "input": {
+        "url": "{{base}}/text",
+        "timeoutMs": 100
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "accepts the maximum timeout",
+      "input": {
+        "url": "{{base}}/text",
+        "timeoutMs": 600000
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "accepts the minimum maxRedirects",
+      "input": {
+        "url": "{{base}}/text",
+        "maxRedirects": 0
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "accepts the maximum maxRedirects",
+      "input": {
+        "url": "{{base}}/text",
+        "maxRedirects": 20
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "requires url",
+      "input": {},
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects an empty url",
+      "input": {
+        "url": ""
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects a maxBytes below the minimum",
+      "input": {
+        "url": "{{base}}/text",
+        "maxBytes": 0
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects a timeout below the minimum",
+      "input": {
+        "url": "{{base}}/text",
+        "timeoutMs": 99
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects a timeout above the maximum",
+      "input": {
+        "url": "{{base}}/text",
+        "timeoutMs": 600001
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects a maxRedirects below the minimum",
+      "input": {
+        "url": "{{base}}/text",
+        "maxRedirects": -1
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects a maxRedirects above the maximum",
+      "input": {
+        "url": "{{base}}/text",
+        "maxRedirects": 21
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects an invalid checksum",
+      "input": {
+        "url": "{{base}}/text",
+        "checksum": "nope"
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects an unknown property",
+      "input": {
+        "url": "{{base}}/text",
+        "extra": true
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "covers every field with a body",
+      "input": {
+        "url": "{{base}}/text",
+        "method": "POST",
+        "headers": {
+          "X-Test": "yes"
+        },
+        "body": "payload",
+        "output": "body-all.txt",
+        "checksum": "sha256:5891b5b522d5df086d0ff0b110fbd9d21bb4fc7163af34d08286a2e846f6be03",
+        "maxBytes": 1000,
+        "timeoutMs": 100,
+        "failOnError": false,
+        "followRedirects": true,
+        "maxRedirects": 5,
+        "background": false
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "rejects json together with body",
+      "input": {
+        "url": "{{base}}/text",
+        "method": "POST",
+        "json": {
+          "ok": true
+        },
+        "body": "payload"
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "fails on an error status",
+      "input": {
+        "url": "{{base}}/missing",
+        "failOnError": true
+      },
+      "expect": {
+        "code": "io"
+      }
+    },
+    {
+      "name": "does not follow redirects",
+      "input": {
+        "url": "{{base}}/redirect",
+        "followRedirects": false
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    }
+  ],
+  "exclusive": [
+    [
+      "json",
+      "body"
+    ]
+  ]
+}

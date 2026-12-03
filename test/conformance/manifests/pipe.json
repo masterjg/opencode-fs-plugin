@@ -1,0 +1,232 @@
+{
+  "tool": "pipe",
+  "setup": [
+    {
+      "op": "write",
+      "path": "input.txt",
+      "content": "alpha\nbeta\n"
+    },
+    {
+      "op": "write",
+      "path": "target.txt",
+      "content": "target\n"
+    },
+    {
+      "op": "write",
+      "path": "dir/child.txt",
+      "content": "child\n"
+    },
+    {
+      "op": "write",
+      "path": "delete-me.txt",
+      "content": "delete\n"
+    }
+  ],
+  "cases": [
+    {
+      "name": "runs one stage",
+      "input": {
+        "stages": [
+          {
+            "tool": "sort"
+          }
+        ],
+        "input": "b\na\n"
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        },
+        "contentEquals": "a\nb\n"
+      }
+    },
+    {
+      "name": "runs multiple stages",
+      "input": {
+        "stages": [
+          {
+            "tool": "sort"
+          },
+          {
+            "tool": "uniq"
+          }
+        ],
+        "input": "b\na\na\n"
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        },
+        "contentEquals": "a\nb\n"
+      }
+    },
+    {
+      "name": "passes stage args",
+      "input": {
+        "stages": [
+          {
+            "tool": "head",
+            "args": {
+              "lines": 1
+            }
+          }
+        ],
+        "input": "a\nb\n"
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        },
+        "contentContains": "a"
+      }
+    },
+    {
+      "name": "writes output",
+      "input": {
+        "stages": [
+          {
+            "tool": "sort"
+          }
+        ],
+        "input": "b\na\n",
+        "output": "sorted.txt"
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        },
+        "files": [
+          {
+            "path": "sorted.txt",
+            "content": "a\nb\n"
+          }
+        ]
+      }
+    },
+    {
+      "name": "appends output",
+      "input": {
+        "stages": [
+          {
+            "tool": "sort"
+          }
+        ],
+        "input": "b\na\n",
+        "output": "sorted.txt",
+        "append": true
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        },
+        "files": [
+          {
+            "path": "sorted.txt",
+            "content": "a\nb\n"
+          }
+        ]
+      }
+    },
+    {
+      "name": "covers every field",
+      "input": {
+        "stages": [
+          {
+            "tool": "sort"
+          }
+        ],
+        "input": "b\na\n",
+        "output": "all.txt",
+        "append": false,
+        "background": false
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "runs in the background",
+      "input": {
+        "stages": [
+          {
+            "tool": "sort"
+          }
+        ],
+        "input": "b\na\n",
+        "background": true
+      },
+      "expect": {
+        "metadata": {
+          "state": "completed"
+        }
+      }
+    },
+    {
+      "name": "denies a stage",
+      "input": {
+        "stages": [
+          {
+            "tool": "sort"
+          }
+        ],
+        "input": "b\na\n",
+        "output": "denied.txt"
+      },
+      "deny": true,
+      "expect": {
+        "files": [
+          {
+            "path": "denied.txt",
+            "exists": false
+          }
+        ]
+      }
+    },
+    {
+      "name": "requires stages",
+      "input": {},
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects an empty stages array",
+      "input": {
+        "stages": []
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects an unknown stage property",
+      "input": {
+        "stages": [
+          {
+            "tool": "sort",
+            "extra": true
+          }
+        ]
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects an unknown property",
+      "input": {
+        "stages": [
+          {
+            "tool": "sort"
+          }
+        ],
+        "extra": true
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    }
+  ]
+}

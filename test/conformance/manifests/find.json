@@ -1,0 +1,755 @@
+{
+  "tool": "find",
+  "setup": [
+    {
+      "op": "write",
+      "path": "input.txt",
+      "content": "alpha\nbeta\n"
+    },
+    {
+      "op": "write",
+      "path": "target.txt",
+      "content": "target\n"
+    },
+    {
+      "op": "write",
+      "path": "dir/child.txt",
+      "content": "child\n"
+    },
+    {
+      "op": "write",
+      "path": "delete-me.txt",
+      "content": "delete\n"
+    },
+    {
+      "op": "mkdir",
+      "path": "emptydir"
+    }
+  ],
+  "cases": [
+    {
+      "name": "prints matches",
+      "input": {
+        "paths": [
+          "."
+        ],
+        "name": "target.txt"
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        },
+        "contentContains": "target.txt"
+      }
+    },
+    {
+      "name": "prints NUL-separated matches",
+      "input": {
+        "paths": [
+          "."
+        ],
+        "name": "target.txt",
+        "print0": true
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "deletes matches",
+      "input": {
+        "paths": [
+          "."
+        ],
+        "name": "delete-me.txt",
+        "action": "delete"
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        },
+        "files": [
+          {
+            "path": "delete-me.txt",
+            "exists": false
+          }
+        ]
+      }
+    },
+    {
+      "name": "trashes no matches",
+      "input": {
+        "paths": [
+          "."
+        ],
+        "name": "none",
+        "action": "trash"
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "finds directories",
+      "input": {
+        "paths": [
+          "."
+        ],
+        "type": "d"
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "finds files",
+      "input": {
+        "paths": [
+          "."
+        ],
+        "type": "f"
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "finds links",
+      "input": {
+        "paths": [
+          "."
+        ],
+        "type": "l"
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "finds fifos",
+      "input": {
+        "paths": [
+          "."
+        ],
+        "type": "p"
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "finds sockets",
+      "input": {
+        "paths": [
+          "."
+        ],
+        "type": "s"
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "matches case-insensitively",
+      "input": {
+        "paths": [
+          "."
+        ],
+        "iname": "TARGET.TXT"
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "matches a path pattern",
+      "input": {
+        "paths": [
+          "."
+        ],
+        "pathPattern": "*target*"
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "matches a regex",
+      "input": {
+        "paths": [
+          "."
+        ],
+        "regex": ".*target.*"
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "matches an extended regex",
+      "input": {
+        "paths": [
+          "."
+        ],
+        "iregex": ".*TARGET.*"
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "matches a size",
+      "input": {
+        "paths": [
+          "."
+        ],
+        "size": "+0c"
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "matches a modification time",
+      "input": {
+        "paths": [
+          "."
+        ],
+        "mtime": "-1"
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "matches minutes",
+      "input": {
+        "paths": [
+          "."
+        ],
+        "mmin": "-1"
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "matches empty entries",
+      "input": {
+        "paths": [
+          "."
+        ],
+        "empty": false
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "matches permissions",
+      "input": {
+        "paths": [
+          "."
+        ],
+        "perm": "644"
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "matches a user",
+      "input": {
+        "paths": [
+          "."
+        ],
+        "user": "{{user}}"
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "matches a group",
+      "input": {
+        "paths": [
+          "."
+        ],
+        "group": "{{gidText}}"
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "matches link counts",
+      "input": {
+        "paths": [
+          "."
+        ],
+        "links": "1"
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "matches an inode",
+      "input": {
+        "paths": [
+          "."
+        ],
+        "inum": 1
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "matches a same file",
+      "input": {
+        "paths": [
+          "."
+        ],
+        "samefile": "input.txt"
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "matches a filesystem type",
+      "input": {
+        "paths": [
+          "."
+        ],
+        "fstype": "overlay"
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "matches a newer file",
+      "input": {
+        "paths": [
+          "."
+        ],
+        "newer": "input.txt"
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "matches newerXY",
+      "input": {
+        "paths": [
+          "."
+        ],
+        "newerXY": "am"
+      },
+      "expect": {}
+    },
+    {
+      "name": "uses printf",
+      "input": {
+        "paths": [
+          "."
+        ],
+        "printf": "%p\n"
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "follows links",
+      "input": {
+        "paths": [
+          "."
+        ],
+        "follow": true
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "sorts output",
+      "input": {
+        "paths": [
+          "."
+        ],
+        "sort": true
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "matches a max depth",
+      "input": {
+        "paths": [
+          "."
+        ],
+        "maxDepth": 1
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "matches a min depth",
+      "input": {
+        "paths": [
+          "."
+        ],
+        "minDepth": 0
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "matches a uid",
+      "input": {
+        "paths": [
+          "."
+        ],
+        "uid": "{{uid}}"
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "matches a gid",
+      "input": {
+        "paths": [
+          "."
+        ],
+        "gid": "{{gid}}"
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "covers every field",
+      "input": {
+        "action": "print",
+        "recursive": false,
+        "path": ".",
+        "paths": [
+          "."
+        ],
+        "name": "*.txt",
+        "iname": "*.txt",
+        "pathPattern": "*",
+        "lname": "*",
+        "ilname": "*",
+        "regex": ".*",
+        "iregex": ".*",
+        "type": "f",
+        "size": "+0c",
+        "mtime": "-1",
+        "mmin": "-1",
+        "maxDepth": 2,
+        "minDepth": 0,
+        "empty": false,
+        "perm": "644",
+        "uid": "{{uid}}",
+        "gid": "{{gid}}",
+        "user": "{{user}}",
+        "group": "{{gidText}}",
+        "links": "1",
+        "inum": 1,
+        "samefile": "input.txt",
+        "fstype": "overlay",
+        "newer": "input.txt",
+        "newerXY": "am",
+        "printf": "%p\n",
+        "follow": false,
+        "print0": false,
+        "sort": false,
+        "background": false
+      },
+      "expect": {}
+    },
+    {
+      "name": "runs in the background",
+      "input": {
+        "paths": [
+          "."
+        ],
+        "name": "target.txt",
+        "background": true
+      },
+      "expect": {
+        "metadata": {
+          "state": "completed"
+        }
+      }
+    },
+    {
+      "name": "denies before deleting",
+      "input": {
+        "paths": [
+          "."
+        ],
+        "name": "delete-me.txt",
+        "action": "delete"
+      },
+      "deny": true,
+      "expect": {
+        "files": [
+          {
+            "path": "delete-me.txt",
+            "exists": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "finds across multiple paths",
+      "input": {
+        "paths": [
+          ".",
+          "dir"
+        ]
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "rejects an empty path entry",
+      "input": {
+        "paths": [
+          ""
+        ]
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects a negative maxDepth",
+      "input": {
+        "paths": [
+          "."
+        ],
+        "maxDepth": -1
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects a negative minDepth",
+      "input": {
+        "paths": [
+          "."
+        ],
+        "minDepth": -1
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects a negative uid",
+      "input": {
+        "paths": [
+          "."
+        ],
+        "uid": -1
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects a negative gid",
+      "input": {
+        "paths": [
+          "."
+        ],
+        "gid": -1
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects a negative inum",
+      "input": {
+        "paths": [
+          "."
+        ],
+        "inum": -1
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects an unknown property",
+      "input": {
+        "paths": [
+          "."
+        ],
+        "extra": true
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "accepts an empty paths array",
+      "input": {
+        "paths": []
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "recurses",
+      "input": {
+        "paths": [
+          "."
+        ],
+        "name": "none",
+        "action": "delete",
+        "recursive": true
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "matches empty files",
+      "input": {
+        "paths": [
+          "."
+        ],
+        "empty": true
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "covers every field with recursive delete",
+      "input": {
+        "action": "delete",
+        "recursive": true,
+        "path": "emptydir",
+        "paths": [
+          "emptydir"
+        ],
+        "name": "definitely-none",
+        "iname": "*.txt",
+        "pathPattern": "*",
+        "lname": "*",
+        "ilname": "*",
+        "regex": ".*",
+        "iregex": ".*",
+        "type": "f",
+        "size": "+0c",
+        "mtime": "-1",
+        "mmin": "-1",
+        "maxDepth": 2,
+        "minDepth": 0,
+        "empty": false,
+        "perm": "644",
+        "uid": "{{uid}}",
+        "gid": "{{gid}}",
+        "user": "{{user}}",
+        "group": "{{gidText}}",
+        "links": "1",
+        "inum": 1,
+        "samefile": "input.txt",
+        "fstype": "overlay",
+        "newer": "input.txt",
+        "newerXY": "am",
+        "printf": "%p\n",
+        "follow": false,
+        "print0": false,
+        "sort": false,
+        "background": false
+      },
+      "expect": {}
+    }
+  ]
+}

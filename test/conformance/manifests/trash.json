@@ -1,0 +1,177 @@
+{
+  "tool": "trash",
+  "setup": [
+    {
+      "op": "write",
+      "path": "input.txt",
+      "content": "alpha\n"
+    },
+    {
+      "op": "write",
+      "path": "trash-me.txt",
+      "content": "trash\n"
+    },
+    {
+      "op": "write",
+      "path": "force-me.txt",
+      "content": "force\n"
+    },
+    {
+      "op": "write",
+      "path": "all-me.txt",
+      "content": "all\n"
+    },
+    {
+      "op": "write",
+      "path": "bg-me.txt",
+      "content": "bg\n"
+    },
+    {
+      "op": "write",
+      "path": "one.txt",
+      "content": "one\n"
+    },
+    {
+      "op": "write",
+      "path": "two.txt",
+      "content": "two\n"
+    }
+  ],
+  "env": {
+    "XDG_DATA_HOME": "{{root}}/.data"
+  },
+  "cases": [
+    {
+      "name": "trashes a file",
+      "input": {
+        "paths": [
+          "trash-me.txt"
+        ]
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        },
+        "files": [
+          {
+            "path": "trash-me.txt",
+            "exists": false
+          }
+        ]
+      }
+    },
+    {
+      "name": "forces trashing",
+      "input": {
+        "paths": [
+          "force-me.txt"
+        ],
+        "force": true
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "covers every field",
+      "input": {
+        "paths": [
+          "all-me.txt"
+        ],
+        "force": false,
+        "background": false
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "runs in the background",
+      "input": {
+        "paths": [
+          "bg-me.txt"
+        ],
+        "background": true
+      },
+      "expect": {
+        "metadata": {
+          "state": "completed"
+        }
+      }
+    },
+    {
+      "name": "trashes multiple files",
+      "input": {
+        "paths": [
+          "one.txt",
+          "two.txt"
+        ]
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "denies before trashing",
+      "input": {
+        "paths": [
+          "trash-me.txt"
+        ]
+      },
+      "deny": true,
+      "expect": {
+        "files": [
+          {
+            "path": "trash-me.txt",
+            "exists": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "requires paths",
+      "input": {},
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects an empty paths array",
+      "input": {
+        "paths": []
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects an empty path entry",
+      "input": {
+        "paths": [
+          ""
+        ]
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects an unknown property",
+      "input": {
+        "paths": [
+          "trash-me.txt"
+        ],
+        "extra": true
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    }
+  ]
+}

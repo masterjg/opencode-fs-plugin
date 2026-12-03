@@ -109,10 +109,9 @@ Plugin conformance cases live in `test/conformance/`: JSON manifests under
 `manifests/`, named assertions in `checks.ts`, and the real registration
 `execute` path in `harness.ts`. The JSON matrix rows are generated data and are
 not linted or typechecked; `gate.test.ts` derives the live schema and fails when
-a tool is neither manifested nor listed in `pending.ts`, or when a schema field,
-boolean state, boundary, field pair, pipe stage, background run, or permission
-denial has no case. Add a manifest when migrating a tool and remove it from
-`pending.ts`; never add a new tool to `pending.ts` without a manifest.
+a registered tool has no manifest, or when a schema field, boolean state,
+boundary, field pair, pipe stage, background run, or permission denial has no
+case. Every registered tool must have a manifest before it lands.
 
 ## Validation and self-review
 

@@ -1,5 +1,8 @@
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
+import { createServer, type Server } from "node:http";
+import type { AddressInfo } from "node:net";
+import { getRuntime, withRuntime } from "../../src/core/runtime.js";
 import * as path from "node:path";
 import plugin from "../../src/index.js";
 import type { FakeEditor, FakeToolContext } from "../helpers.js";
@@ -107,10 +110,11 @@ const executeRendered = async (name: string, input: unknown, editor: FakeEditor,
  *
  * @param value - Raw manifest value.
  * @param root - Sandbox root.
+ * @param tokens - Runtime token values.
  * @returns Value with runtime tokens resolved.
  */
-function resolveString(value: string, root: string): string {
-  return value.replaceAll("{{uidText}}", String(process.getuid?.() ?? 0)).replaceAll("{{gidText}}", String(process.getgid?.() ?? 0)).replaceAll("{{user}}", os.userInfo().username).replaceAll("{{root}}", root);
+function resolveString(value: string, root: string, tokens: Readonly<Record<string, string>>): string {
+  return value.replaceAll("{{uidText}}", String(process.getuid?.() ?? 0)).replaceAll("{{gidText}}", String(process.getgid?.() ?? 0)).replaceAll("{{user}}", os.userInfo().username).replaceAll("{{root}}", root).replaceAll("{{job}}", tokens.job ?? "").replaceAll("{{base}}", tokens.base ?? "");
 }
 
 /**
@@ -118,10 +122,11 @@ function resolveString(value: string, root: string): string {
  *
  * @param value - Record to traverse.
  * @param root - Sandbox root.
+ * @param tokens - Runtime token values.
  * @returns A record with tokens resolved.
  */
-function resolveRecord(value: object, root: string): Record<string, unknown> {
-  return Object.fromEntries(Object.entries(value).map(([key, entry]) : [string, unknown] => [key, resolveTokens(entry, root)]));
+function resolveRecord(value: object, root: string, tokens: Readonly<Record<string, string>>): Record<string, unknown> {
+  return Object.fromEntries(Object.entries(value).map(([key, entry]) : [string, unknown] => [key, resolveTokens(entry, root, tokens)]));
 }
 
 /**
@@ -129,12 +134,13 @@ function resolveRecord(value: object, root: string): Record<string, unknown> {
  *
  * @param value - Raw manifest value.
  * @param root - Sandbox root.
+ * @param tokens - Runtime token values.
  * @returns Value with runtime tokens resolved.
  */
-function resolveTokens(value: unknown, root: string): unknown {
-  if (typeof value === "string") return NUMERIC_TOKENS[value] ?? resolveString(value, root);
-  if (Array.isArray(value)) return value.map((entry: unknown) : unknown => resolveTokens(entry, root));
-  if (value !== null && typeof value === "object") return resolveRecord(value, root);
+function resolveTokens(value: unknown, root: string, tokens: Readonly<Record<string, string>>): unknown {
+  if (typeof value === "string") return NUMERIC_TOKENS[value] ?? resolveString(value, root, tokens);
+  if (Array.isArray(value)) return value.map((entry: unknown) : unknown => resolveTokens(entry, root, tokens));
+  if (value !== null && typeof value === "object") return resolveRecord(value, root, tokens);
   return value;
 }
 
@@ -149,9 +155,24 @@ export async function createSession(manifest: ConformanceManifest): Promise<Conf
   runtimeRoots().push(root);
   const harness = makePluginHarness(root, manifest.options === undefined ? {} : { ...manifest.options });
   const dispose: unknown = await plugin.setup(harness.context as never);
+  const tokens: Record<string, string> = {};
+  let server: Server | undefined;
+  if (manifest.server === true) {
+    server = createServer((request, response) : void => {
+      if (request.url === "/text") { response.writeHead(200, { "content-type": "text/plain" }); response.end("hello\n"); return; }
+      if (request.url === "/redirect") { response.writeHead(302, { location: "/text" }); response.end(); return; }
+      response.writeHead(404, { "content-type": "text/plain" }); response.end("nope\n");
+    });
+    await new Promise<void>((resolve) : void => { server?.listen(0, "127.0.0.1", () : void => resolve()); });
+    tokens.base = `http://127.0.0.1:${String((server.address() as AddressInfo).port)}`;
+  }
   for (const fixture of manifest.setup ?? []) {
-    if (fixture.op === "tool") await executeRendered(fixture.tool, resolveTokens(fixture.input, root), harness.editor, makeToolContext());
-    else await applyFixture(fixture, root);
+    if (fixture.op === "tool") await executeRendered(fixture.tool, resolveTokens(fixture.input, root, tokens), harness.editor, makeToolContext());
+    else if (fixture.op === "job") {
+      const handle: RenderedToolResult = await sessionTool(harness.editor, fixture.tool).execute({ ...fixture.input, background: true }, makeToolContext()) as RenderedToolResult;
+      tokens.job = String((JSON.parse(handle.content) as { jobId?: unknown }).jobId);
+      await sessionTool(harness.editor, "job").execute({ id: tokens.job, wait: true }, makeToolContext());
+    } else await applyFixture(fixture, root);
   }
 
   /**
@@ -171,9 +192,18 @@ export async function createSession(manifest: ConformanceManifest): Promise<Conf
     }
     const context: FakeToolContext = makeToolContext();
     try {
-      const rendered: RenderedToolResult = item.pipeInput === undefined
-        ? await executeRendered(manifest.tool, resolveTokens(item.input, root), harness.editor, context)
-        : await executeRendered("pipe", { input: item.pipeInput, stages: [{ tool: manifest.tool, args: resolveTokens(item.input, root) }] }, harness.editor, context);
+      /**
+       *
+       */
+      /**
+       * Invokes the tool under the optional manifest runtime.
+       *
+       * @returns The rendered result.
+       */
+      const invoke = async () : Promise<RenderedToolResult> => item.pipeInput === undefined
+        ? await executeRendered(manifest.tool, resolveTokens(item.input, root, tokens), harness.editor, context)
+        : await executeRendered("pipe", { input: item.pipeInput, stages: [{ tool: manifest.tool, args: resolveTokens(item.input, root, tokens) }] }, harness.editor, context);
+      const rendered: RenderedToolResult = manifest.env === undefined ? await invoke() : await withRuntime({ ...getRuntime(), env: { ...getRuntime().env, ...Object.fromEntries(Object.entries(manifest.env).map(([key, value]) : [string, string] => [key, resolveString(value, root, tokens)])) } }, invoke);
       return {
         content: rendered.content,
         metadata: rendered.metadata,
@@ -197,6 +227,7 @@ export async function createSession(manifest: ConformanceManifest): Promise<Conf
    */
   const cleanup = async (): Promise<void> => {
     if (typeof dispose === "function") (dispose as () => void)();
+    if (server !== undefined) await new Promise<void>((resolve) : void => { server?.close(() : void => resolve()); });
     await fs.rm(root, { recursive: true, force: true });
   };
   return { root, editor: harness.editor, run, cleanup };

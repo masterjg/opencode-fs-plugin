@@ -1,0 +1,204 @@
+{
+  "tool": "job",
+  "setup": [
+    {
+      "op": "write",
+      "path": "input.txt",
+      "content": "x"
+    },
+    {
+      "op": "job",
+      "tool": "mkdir",
+      "input": {
+        "path": "job-dir"
+      }
+    }
+  ],
+  "cases": [
+    {
+      "name": "lists jobs",
+      "input": {
+        "list": true
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "reports job status",
+      "input": {
+        "id": "{{job}}"
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "waits for a job",
+      "input": {
+        "id": "{{job}}",
+        "wait": true,
+        "timeoutMs": 600000
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "cancels a job",
+      "input": {
+        "id": "{{job}}",
+        "cancel": true
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "covers every field",
+      "input": {
+        "id": "{{job}}",
+        "wait": true,
+        "timeoutMs": 600000,
+        "cancel": false,
+        "list": false
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "lists with a timeout",
+      "input": {
+        "list": true,
+        "timeoutMs": 600000
+      },
+      "expect": {}
+    },
+    {
+      "name": "reports a missing job",
+      "input": {
+        "id": "missing",
+        "wait": false,
+        "cancel": false
+      },
+      "expect": {
+        "metadata": {
+          "ok": false
+        }
+      }
+    },
+    {
+      "name": "accepts the minimum timeout",
+      "input": {
+        "id": "{{job}}",
+        "wait": true,
+        "timeoutMs": 1
+      },
+      "expect": {}
+    },
+    {
+      "name": "accepts the maximum timeout",
+      "input": {
+        "id": "{{job}}",
+        "wait": true,
+        "timeoutMs": 600000
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "rejects list together with id",
+      "input": {
+        "list": true,
+        "id": "{{job}}"
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects list together with wait",
+      "input": {
+        "list": true,
+        "wait": true
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects list together with cancel",
+      "input": {
+        "list": true,
+        "cancel": true
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects cancel together with wait",
+      "input": {
+        "id": "{{job}}",
+        "cancel": true,
+        "wait": true
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects a missing id",
+      "input": {
+        "wait": true
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects a timeout below the minimum",
+      "input": {
+        "list": true,
+        "timeoutMs": 0
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects a timeout above the maximum",
+      "input": {
+        "list": true,
+        "timeoutMs": 600001
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects an unknown property",
+      "input": {
+        "list": true,
+        "extra": true
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    }
+  ]
+}

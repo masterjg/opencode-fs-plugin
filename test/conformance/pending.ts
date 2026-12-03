@@ -1,8 +1,0 @@
-/**
- * Registered tools still waiting for a conformance manifest.
- *
- * The gate fails when a registered tool is in neither MANIFESTS nor this list,
- * so new tools cannot silently skip conformance coverage. Remove entries here
- * as their manifests land.
- */
-export const PENDING_TOOLS: readonly string[] = ["trash", "find", "curl", "pipe", "job"];
