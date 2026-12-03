@@ -1,0 +1,275 @@
+{
+  "tool": "split",
+  "setup": [
+    {
+      "op": "write",
+      "path": "input.txt",
+      "content": "alpha\nbeta\n"
+    },
+    {
+      "op": "write",
+      "path": "second.txt",
+      "content": "one\ntwo\n"
+    },
+    {
+      "op": "write",
+      "path": "mode.txt",
+      "content": "mode\n",
+      "mode": 384
+    },
+    {
+      "op": "write",
+      "path": "touch.txt",
+      "content": "touch\n"
+    },
+    {
+      "op": "write",
+      "path": "split.txt",
+      "content": "a\nb\nc\n"
+    },
+    {
+      "op": "write",
+      "path": "dd.txt",
+      "content": "abcdef"
+    }
+  ],
+  "cases": [
+    {
+      "name": "splits by lines",
+      "input": {
+        "input": "split.txt",
+        "prefix": "part",
+        "lines": 1
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "splits by bytes",
+      "input": {
+        "input": "split.txt",
+        "prefix": "byte",
+        "bytes": 1
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "uses a numeric suffix",
+      "input": {
+        "input": "split.txt",
+        "prefix": "num",
+        "lines": 1,
+        "numeric": true
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "uses a suffix length",
+      "input": {
+        "input": "split.txt",
+        "prefix": "suf",
+        "lines": 1,
+        "suffixLength": 2
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "uses an additional suffix",
+      "input": {
+        "input": "split.txt",
+        "prefix": "add",
+        "lines": 1,
+        "additionalSuffix": ".txt"
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "covers every lines field",
+      "input": {
+        "input": "split.txt",
+        "prefix": "all-lines",
+        "lines": 1,
+        "suffixLength": 2,
+        "numeric": false,
+        "additionalSuffix": "x",
+        "background": false
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "covers every bytes field",
+      "input": {
+        "input": "split.txt",
+        "prefix": "all-bytes",
+        "bytes": 1,
+        "suffixLength": 2,
+        "numeric": false,
+        "additionalSuffix": "x",
+        "background": false
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "runs in the background",
+      "input": {
+        "input": "split.txt",
+        "prefix": "bg",
+        "lines": 1,
+        "background": true
+      },
+      "expect": {
+        "metadata": {
+          "state": "completed"
+        }
+      }
+    },
+    {
+      "name": "denies before writing",
+      "input": {
+        "input": "split.txt",
+        "prefix": "denied",
+        "lines": 1
+      },
+      "deny": true,
+      "expect": {
+        "files": [
+          {
+            "path": "deniedaa",
+            "exists": false
+          }
+        ]
+      }
+    },
+    {
+      "name": "accepts the minimum suffix length",
+      "input": {
+        "input": "split.txt",
+        "prefix": "min",
+        "lines": 1,
+        "suffixLength": 1
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "accepts the maximum suffix length",
+      "input": {
+        "input": "split.txt",
+        "prefix": "max",
+        "lines": 1,
+        "suffixLength": 16
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "rejects lines together with bytes",
+      "input": {
+        "input": "split.txt",
+        "prefix": "bad",
+        "lines": 1,
+        "bytes": 1
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects a suffix length below the minimum",
+      "input": {
+        "input": "split.txt",
+        "prefix": "bad",
+        "lines": 1,
+        "suffixLength": 0
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects a suffix length above the maximum",
+      "input": {
+        "input": "split.txt",
+        "prefix": "bad",
+        "lines": 1,
+        "suffixLength": 17
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects a lines value below the minimum",
+      "input": {
+        "input": "split.txt",
+        "prefix": "bad",
+        "lines": 0
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects a bytes value below the minimum",
+      "input": {
+        "input": "split.txt",
+        "prefix": "bad",
+        "bytes": 0
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects an unknown property",
+      "input": {
+        "input": "split.txt",
+        "prefix": "bad",
+        "lines": 1,
+        "extra": true
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    }
+  ],
+  "exclusive": [
+    [
+      "lines",
+      "bytes"
+    ]
+  ]
+}

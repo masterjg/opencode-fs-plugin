@@ -1,10 +1,14 @@
 import * as fs from "node:fs/promises";
+import * as os from "node:os";
 import * as path from "node:path";
 import plugin from "../../src/index.js";
 import type { FakeEditor, FakeToolContext } from "../helpers.js";
 import { makePluginHarness, makeRoot, makeToolContext } from "../helpers.js";
 import { runtimeRoots } from "../setup-runtime.js";
 import type { ConformanceCase, ConformanceManifest, ConformanceResult, FixtureOp } from "./types.js";
+
+/** Exact numeric runtime tokens. */
+const NUMERIC_TOKENS: Readonly<Record<string, number>> = { "{{uid}}": process.getuid?.() ?? 0, "{{gid}}": process.getgid?.() ?? 0, "{{pid}}": process.pid };
 
 /** The rendered shape every registered tool returns. */
 interface RenderedToolResult {
@@ -94,7 +98,7 @@ const executeRendered = async (name: string, input: unknown, editor: FakeEditor,
  * @returns Value with runtime tokens resolved.
  */
 function resolveString(value: string, root: string): string {
-  return value.replaceAll("{{uid}}", String(process.getuid?.() ?? 0)).replaceAll("{{gid}}", String(process.getgid?.() ?? 0)).replaceAll("{{pid}}", String(process.pid)).replaceAll("{{root}}", root);
+  return value.replaceAll("{{uidText}}", String(process.getuid?.() ?? 0)).replaceAll("{{gidText}}", String(process.getgid?.() ?? 0)).replaceAll("{{user}}", os.userInfo().username).replaceAll("{{root}}", root);
 }
 
 /**
@@ -116,7 +120,7 @@ function resolveRecord(value: object, root: string): Record<string, unknown> {
  * @returns Value with runtime tokens resolved.
  */
 function resolveTokens(value: unknown, root: string): unknown {
-  if (typeof value === "string") return resolveString(value, root);
+  if (typeof value === "string") return NUMERIC_TOKENS[value] ?? resolveString(value, root);
   if (Array.isArray(value)) return value.map((entry: unknown) : unknown => resolveTokens(entry, root));
   if (value !== null && typeof value === "object") return resolveRecord(value, root);
   return value;

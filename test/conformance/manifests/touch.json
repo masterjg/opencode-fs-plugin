@@ -1,0 +1,254 @@
+{
+  "tool": "touch",
+  "setup": [
+    {
+      "op": "write",
+      "path": "input.txt",
+      "content": "alpha\nbeta\n"
+    },
+    {
+      "op": "write",
+      "path": "second.txt",
+      "content": "one\ntwo\n"
+    },
+    {
+      "op": "write",
+      "path": "mode.txt",
+      "content": "mode\n",
+      "mode": 384
+    },
+    {
+      "op": "write",
+      "path": "touch.txt",
+      "content": "touch\n"
+    },
+    {
+      "op": "write",
+      "path": "split.txt",
+      "content": "a\nb\nc\n"
+    },
+    {
+      "op": "write",
+      "path": "dd.txt",
+      "content": "abcdef"
+    }
+  ],
+  "cases": [
+    {
+      "name": "updates times",
+      "input": {
+        "paths": [
+          "touch.txt"
+        ]
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "changes only access time",
+      "input": {
+        "paths": [
+          "touch.txt"
+        ],
+        "accessOnly": true
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "changes only modification time",
+      "input": {
+        "paths": [
+          "touch.txt"
+        ],
+        "modifyOnly": true
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "accepts a date",
+      "input": {
+        "paths": [
+          "touch.txt"
+        ],
+        "date": "2020-01-01T00:00:00Z"
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "accepts a timestamp",
+      "input": {
+        "paths": [
+          "touch.txt"
+        ],
+        "timestamp": "202001010000"
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "uses a reference",
+      "input": {
+        "paths": [
+          "touch.txt"
+        ],
+        "reference": "input.txt"
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "does not create",
+      "input": {
+        "paths": [
+          "missing.txt"
+        ],
+        "noCreate": true
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "does not dereference",
+      "input": {
+        "paths": [
+          "touch.txt"
+        ],
+        "noDereference": true
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "covers every field",
+      "input": {
+        "paths": [
+          "touch.txt"
+        ],
+        "accessOnly": false,
+        "modifyOnly": false,
+        "noCreate": false,
+        "date": "2020-01-01T00:00:00Z",
+        "timestamp": "202001010000",
+        "reference": "input.txt",
+        "noDereference": false,
+        "background": false
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "runs in the background",
+      "input": {
+        "paths": [
+          "touch.txt"
+        ],
+        "background": true
+      },
+      "expect": {
+        "metadata": {
+          "state": "completed"
+        }
+      }
+    },
+    {
+      "name": "denies before updating",
+      "input": {
+        "paths": [
+          "touch.txt"
+        ]
+      },
+      "deny": true,
+      "expect": {
+        "files": [
+          {
+            "path": "touch.txt",
+            "exists": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "touches multiple paths",
+      "input": {
+        "paths": [
+          "touch.txt",
+          "input.txt"
+        ]
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "requires paths",
+      "input": {},
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects an empty paths array",
+      "input": {
+        "paths": []
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects an empty path entry",
+      "input": {
+        "paths": [
+          ""
+        ]
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects an unknown property",
+      "input": {
+        "paths": [
+          "touch.txt"
+        ],
+        "extra": true
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    }
+  ]
+}

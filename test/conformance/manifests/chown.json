@@ -1,0 +1,312 @@
+{
+  "tool": "chown",
+  "setup": [
+    {
+      "op": "write",
+      "path": "input.txt",
+      "content": "alpha\nbeta\n"
+    },
+    {
+      "op": "write",
+      "path": "second.txt",
+      "content": "one\ntwo\n"
+    },
+    {
+      "op": "write",
+      "path": "mode.txt",
+      "content": "mode\n",
+      "mode": 384
+    },
+    {
+      "op": "write",
+      "path": "touch.txt",
+      "content": "touch\n"
+    },
+    {
+      "op": "write",
+      "path": "split.txt",
+      "content": "a\nb\nc\n"
+    },
+    {
+      "op": "write",
+      "path": "dd.txt",
+      "content": "abcdef"
+    },
+    {
+      "op": "mkdir",
+      "path": "dir"
+    },
+    {
+      "op": "write",
+      "path": "dir/file.txt",
+      "content": "x"
+    }
+  ],
+  "cases": [
+    {
+      "name": "changes the uid and gid",
+      "input": {
+        "paths": [
+          "mode.txt"
+        ],
+        "uid": "{{uid}}",
+        "gid": "{{gid}}"
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "changes the user and group",
+      "input": {
+        "paths": [
+          "mode.txt"
+        ],
+        "user": "{{user}}",
+        "group": "{{gidText}}"
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "changes recursively",
+      "input": {
+        "paths": [
+          "dir"
+        ],
+        "uid": "{{uid}}",
+        "gid": "{{gid}}",
+        "recursive": true
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "does not dereference",
+      "input": {
+        "paths": [
+          "mode.txt"
+        ],
+        "uid": "{{uid}}",
+        "gid": "{{gid}}",
+        "noDereference": true
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "covers every field",
+      "input": {
+        "paths": [
+          "mode.txt"
+        ],
+        "uid": "{{uid}}",
+        "gid": "{{gid}}",
+        "recursive": false,
+        "noDereference": false,
+        "background": false
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "runs in the background",
+      "input": {
+        "paths": [
+          "mode.txt"
+        ],
+        "uid": "{{uid}}",
+        "gid": "{{gid}}",
+        "background": true
+      },
+      "expect": {
+        "metadata": {
+          "state": "completed"
+        }
+      }
+    },
+    {
+      "name": "denies before changing",
+      "input": {
+        "paths": [
+          "mode.txt"
+        ],
+        "uid": "{{uid}}",
+        "gid": "{{gid}}"
+      },
+      "deny": true,
+      "expect": {
+        "files": [
+          {
+            "path": "mode.txt",
+            "exists": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "changes multiple paths",
+      "input": {
+        "paths": [
+          "mode.txt",
+          "input.txt"
+        ],
+        "uid": "{{uid}}",
+        "gid": "{{gid}}"
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "requires paths",
+      "input": {
+        "uid": "{{uid}}"
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects an empty paths array",
+      "input": {
+        "paths": [],
+        "uid": "{{uid}}"
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects an empty path entry",
+      "input": {
+        "paths": [
+          ""
+        ],
+        "uid": "{{uid}}"
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects an unknown property",
+      "input": {
+        "paths": [
+          "mode.txt"
+        ],
+        "uid": "{{uid}}",
+        "extra": true
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "covers user and group fields",
+      "input": {
+        "paths": [
+          "mode.txt"
+        ],
+        "user": "{{user}}",
+        "group": "{{gidText}}",
+        "recursive": false,
+        "noDereference": false,
+        "background": false
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "covers uid and group fields",
+      "input": {
+        "paths": [
+          "mode.txt"
+        ],
+        "uid": "{{uid}}",
+        "group": "{{gidText}}",
+        "recursive": false,
+        "noDereference": false,
+        "background": false
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "covers user and gid fields",
+      "input": {
+        "paths": [
+          "mode.txt"
+        ],
+        "user": "{{user}}",
+        "gid": "{{gid}}",
+        "recursive": false,
+        "noDereference": false,
+        "background": false
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "rejects user together with uid",
+      "input": {
+        "paths": [
+          "mode.txt"
+        ],
+        "user": "{{user}}",
+        "uid": "{{uid}}"
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects group together with gid",
+      "input": {
+        "paths": [
+          "mode.txt"
+        ],
+        "group": "{{gidText}}",
+        "gid": "{{gid}}"
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    }
+  ],
+  "exclusive": [
+    [
+      "user",
+      "uid"
+    ],
+    [
+      "group",
+      "gid"
+    ]
+  ]
+}

@@ -36,9 +36,19 @@ import mvData from "./mv.json";
 import rmData from "./rm.json";
 import rmdirData from "./rmdir.json";
 import teeData from "./tee.json";
+import diffData from "./diff.json";
+import headData from "./head.json";
+import mktempData from "./mktemp.json";
+import odData from "./od.json";
+import truncateData from "./truncate.json";
+import chmodData from "./chmod.json";
+import chownData from "./chown.json";
+import ddData from "./dd.json";
+import splitData from "./split.json";
+import touchData from "./touch.json";
 import wcData from "./wc.json";
 
-const DATA: Record<string, ConformanceManifest> = { base64: base64Data, cat: catData, comm: commData, command: commandData, cp: cpData, cut: cutData, fold: foldData, grep: grepData, nl: nlData, paste: pasteData, rev: revData, sed: sedData, shuf: shufData, sort: sortData, strings: stringsData, tac: tacData, tail: tailData, tr: trData, uniq: uniqData, wc: wcData, date: dateData, df: dfData, du: duData, file: fileData, hash: hashData, id: idData, ls: lsData, readlink: readlinkData, stat: statData, sync: syncData, uname: unameData, uptime: uptimeData, ln: lnData, mkdir: mkdirData, mv: mvData, rm: rmData, rmdir: rmdirData, tee: teeData };
-export const { base64: base64Manifest, cat: catManifest, comm: commManifest, command: commandManifest, cp: cpManifest, cut: cutManifest, fold: foldManifest, grep: grepManifest, nl: nlManifest, paste: pasteManifest, rev: revManifest, sed: sedManifest, shuf: shufManifest, sort: sortManifest, strings: stringsManifest, tac: tacManifest, tail: tailManifest, tr: trManifest, uniq: uniqManifest, wc: wcManifest, date: dateManifest, df: dfManifest, du: duManifest, file: fileManifest, hash: hashManifest, id: idManifest, ls: lsManifest, readlink: readlinkManifest, stat: statManifest, sync: syncManifest, uname: unameManifest, uptime: uptimeManifest, ln: lnManifest, mkdir: mkdirManifest, mv: mvManifest, rm: rmManifest, rmdir: rmdirManifest, tee: teeManifest } = DATA;
+const DATA: Record<string, ConformanceManifest> = { base64: base64Data, cat: catData, comm: commData, command: commandData, cp: cpData, cut: cutData, fold: foldData, grep: grepData, nl: nlData, paste: pasteData, rev: revData, sed: sedData, shuf: shufData, sort: sortData, strings: stringsData, tac: tacData, tail: tailData, tr: trData, uniq: uniqData, wc: wcData, date: dateData, df: dfData, du: duData, file: fileData, hash: hashData, id: idData, ls: lsData, readlink: readlinkData, stat: statData, sync: syncData, uname: unameData, uptime: uptimeData, ln: lnData, mkdir: mkdirData, mv: mvData, rm: rmData, rmdir: rmdirData, tee: teeData, diff: diffData, head: headData, mktemp: mktempData, od: odData, truncate: truncateData, chmod: chmodData, chown: chownData, dd: ddData, split: splitData, touch: touchData };
+export const { base64: base64Manifest, cat: catManifest, comm: commManifest, command: commandManifest, cp: cpManifest, cut: cutManifest, fold: foldManifest, grep: grepManifest, nl: nlManifest, paste: pasteManifest, rev: revManifest, sed: sedManifest, shuf: shufManifest, sort: sortManifest, strings: stringsManifest, tac: tacManifest, tail: tailManifest, tr: trManifest, uniq: uniqManifest, wc: wcManifest, date: dateManifest, df: dfManifest, du: duManifest, file: fileManifest, hash: hashManifest, id: idManifest, ls: lsManifest, readlink: readlinkManifest, stat: statManifest, sync: syncManifest, uname: unameManifest, uptime: uptimeManifest, ln: lnManifest, mkdir: mkdirManifest, mv: mvManifest, rm: rmManifest, rmdir: rmdirManifest, tee: teeManifest, diff: diffManifest, head: headManifest, mktemp: mktempManifest, od: odManifest, truncate: truncateManifest, chmod: chmodManifest, chown: chownManifest, dd: ddManifest, split: splitManifest, touch: touchManifest } = DATA;
 /** Every tool with a conformance manifest. */
 export const MANIFESTS: readonly ConformanceManifest[] = Object.values(DATA);

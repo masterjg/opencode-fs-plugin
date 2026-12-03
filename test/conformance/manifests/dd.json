@@ -1,0 +1,292 @@
+{
+  "tool": "dd",
+  "setup": [
+    {
+      "op": "write",
+      "path": "input.txt",
+      "content": "alpha\nbeta\n"
+    },
+    {
+      "op": "write",
+      "path": "second.txt",
+      "content": "one\ntwo\n"
+    },
+    {
+      "op": "write",
+      "path": "mode.txt",
+      "content": "mode\n",
+      "mode": 384
+    },
+    {
+      "op": "write",
+      "path": "touch.txt",
+      "content": "touch\n"
+    },
+    {
+      "op": "write",
+      "path": "split.txt",
+      "content": "a\nb\nc\n"
+    },
+    {
+      "op": "write",
+      "path": "dd.txt",
+      "content": "abcdef"
+    }
+  ],
+  "cases": [
+    {
+      "name": "copies bytes",
+      "input": {
+        "input": "dd.txt",
+        "output": "out.bin",
+        "blockSize": 1,
+        "count": 3
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        },
+        "files": [
+          {
+            "path": "out.bin",
+            "content": "abc"
+          }
+        ]
+      }
+    },
+    {
+      "name": "skips input bytes",
+      "input": {
+        "input": "dd.txt",
+        "output": "skip.bin",
+        "blockSize": 1,
+        "count": 1,
+        "skip": 1
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "seeks output bytes",
+      "input": {
+        "input": "dd.txt",
+        "output": "seek.bin",
+        "blockSize": 1,
+        "count": 1,
+        "seek": 1
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "prints status",
+      "input": {
+        "input": "dd.txt",
+        "output": "status.bin",
+        "blockSize": 1,
+        "count": 1,
+        "status": true
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "covers every field",
+      "input": {
+        "input": "dd.txt",
+        "output": "all.bin",
+        "blockSize": 1,
+        "count": 1,
+        "skip": 0,
+        "seek": 0,
+        "status": false,
+        "background": false
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "runs in the background",
+      "input": {
+        "input": "dd.txt",
+        "output": "bg.bin",
+        "blockSize": 1,
+        "count": 1,
+        "background": true
+      },
+      "expect": {
+        "metadata": {
+          "state": "completed"
+        }
+      }
+    },
+    {
+      "name": "denies before writing",
+      "input": {
+        "input": "dd.txt",
+        "output": "denied.bin",
+        "blockSize": 1,
+        "count": 1
+      },
+      "deny": true,
+      "expect": {
+        "files": [
+          {
+            "path": "denied.bin",
+            "exists": false
+          }
+        ]
+      }
+    },
+    {
+      "name": "accepts the minimum block size",
+      "input": {
+        "input": "dd.txt",
+        "output": "min.bin",
+        "blockSize": 1,
+        "count": 1
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "accepts the maximum block size",
+      "input": {
+        "input": "dd.txt",
+        "output": "max.bin",
+        "blockSize": 16777216,
+        "count": 1
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "accepts the minimum count",
+      "input": {
+        "input": "dd.txt",
+        "output": "count.bin",
+        "blockSize": 1,
+        "count": 1
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "accepts the minimum skip",
+      "input": {
+        "input": "dd.txt",
+        "output": "skip0.bin",
+        "blockSize": 1,
+        "count": 1,
+        "skip": 0
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "accepts the minimum seek",
+      "input": {
+        "input": "dd.txt",
+        "output": "seek0.bin",
+        "blockSize": 1,
+        "count": 1,
+        "seek": 0
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "rejects a block size below the minimum",
+      "input": {
+        "input": "dd.txt",
+        "output": "bad.bin",
+        "blockSize": 0
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects a block size above the maximum",
+      "input": {
+        "input": "dd.txt",
+        "output": "bad.bin",
+        "blockSize": 16777217
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects a count below the minimum",
+      "input": {
+        "input": "dd.txt",
+        "output": "bad.bin",
+        "count": 0
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects a negative skip",
+      "input": {
+        "input": "dd.txt",
+        "output": "bad.bin",
+        "skip": -1
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects a negative seek",
+      "input": {
+        "input": "dd.txt",
+        "output": "bad.bin",
+        "seek": -1
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects an unknown property",
+      "input": {
+        "input": "dd.txt",
+        "output": "bad.bin",
+        "extra": true
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    }
+  ]
+}

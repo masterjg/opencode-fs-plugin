@@ -1,0 +1,201 @@
+{
+  "tool": "truncate",
+  "setup": [
+    {
+      "op": "write",
+      "path": "input.txt",
+      "content": "alpha\nbeta\n"
+    },
+    {
+      "op": "write",
+      "path": "second.txt",
+      "content": "one\ntwo\n"
+    },
+    {
+      "op": "write",
+      "path": "other.txt",
+      "content": "alpha\ngamma\n"
+    },
+    {
+      "op": "write",
+      "path": "trunc.txt",
+      "content": "abcdefghij"
+    }
+  ],
+  "cases": [
+    {
+      "name": "truncates to a size",
+      "input": {
+        "paths": [
+          "trunc.txt"
+        ],
+        "size": "5"
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        },
+        "files": [
+          {
+            "path": "trunc.txt",
+            "content": "abcde"
+          }
+        ]
+      }
+    },
+    {
+      "name": "uses a reference",
+      "input": {
+        "paths": [
+          "trunc.txt"
+        ],
+        "reference": "input.txt"
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "skips missing files",
+      "input": {
+        "paths": [
+          "missing.txt"
+        ],
+        "size": "5",
+        "noCreate": true
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "does not dereference",
+      "input": {
+        "paths": [
+          "trunc.txt"
+        ],
+        "size": "3",
+        "noDereference": true
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "covers every field",
+      "input": {
+        "paths": [
+          "trunc.txt"
+        ],
+        "size": "5",
+        "reference": "input.txt",
+        "noCreate": false,
+        "noDereference": false,
+        "background": false
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "runs in the background",
+      "input": {
+        "paths": [
+          "trunc.txt"
+        ],
+        "size": "5",
+        "background": true
+      },
+      "expect": {
+        "metadata": {
+          "state": "completed"
+        }
+      }
+    },
+    {
+      "name": "denies before truncating",
+      "input": {
+        "paths": [
+          "trunc.txt"
+        ],
+        "size": "5"
+      },
+      "deny": true,
+      "expect": {
+        "files": [
+          {
+            "path": "trunc.txt",
+            "exists": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "truncates multiple paths",
+      "input": {
+        "paths": [
+          "trunc.txt",
+          "second.txt"
+        ],
+        "size": "1"
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "requires paths",
+      "input": {
+        "size": "5"
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects an empty paths array",
+      "input": {
+        "paths": [],
+        "size": "5"
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects an empty path entry",
+      "input": {
+        "paths": [
+          ""
+        ],
+        "size": "5"
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects an unknown property",
+      "input": {
+        "paths": [
+          "trunc.txt"
+        ],
+        "size": "5",
+        "extra": true
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    }
+  ]
+}

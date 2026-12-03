@@ -1,0 +1,281 @@
+{
+  "tool": "chmod",
+  "setup": [
+    {
+      "op": "write",
+      "path": "input.txt",
+      "content": "alpha\nbeta\n"
+    },
+    {
+      "op": "write",
+      "path": "second.txt",
+      "content": "one\ntwo\n"
+    },
+    {
+      "op": "write",
+      "path": "mode.txt",
+      "content": "mode\n",
+      "mode": 384
+    },
+    {
+      "op": "write",
+      "path": "touch.txt",
+      "content": "touch\n"
+    },
+    {
+      "op": "write",
+      "path": "split.txt",
+      "content": "a\nb\nc\n"
+    },
+    {
+      "op": "write",
+      "path": "dd.txt",
+      "content": "abcdef"
+    },
+    {
+      "op": "mkdir",
+      "path": "dir"
+    },
+    {
+      "op": "write",
+      "path": "dir/file.txt",
+      "content": "x"
+    }
+  ],
+  "cases": [
+    {
+      "name": "changes the mode",
+      "input": {
+        "paths": [
+          "mode.txt"
+        ],
+        "mode": "640"
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        },
+        "files": [
+          {
+            "path": "mode.txt",
+            "mode": 416
+          }
+        ]
+      }
+    },
+    {
+      "name": "uses a reference",
+      "input": {
+        "paths": [
+          "mode.txt"
+        ],
+        "reference": "input.txt"
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "changes recursively",
+      "input": {
+        "paths": [
+          "dir"
+        ],
+        "mode": "700",
+        "recursive": true
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "does not dereference",
+      "input": {
+        "paths": [
+          "mode.txt"
+        ],
+        "mode": "600",
+        "noDereference": true
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "reports verbose output",
+      "input": {
+        "paths": [
+          "mode.txt"
+        ],
+        "mode": "600",
+        "verbose": true
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "reports only changes",
+      "input": {
+        "paths": [
+          "mode.txt"
+        ],
+        "mode": "600",
+        "changes": true
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "suppresses errors",
+      "input": {
+        "paths": [
+          "missing.txt"
+        ],
+        "mode": "600",
+        "silent": true
+      },
+      "expect": {
+        "metadata": {
+          "ok": false
+        }
+      }
+    },
+    {
+      "name": "covers every field",
+      "input": {
+        "paths": [
+          "mode.txt"
+        ],
+        "mode": "600",
+        "reference": "input.txt",
+        "recursive": false,
+        "noDereference": false,
+        "verbose": false,
+        "changes": false,
+        "silent": false,
+        "background": false
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "runs in the background",
+      "input": {
+        "paths": [
+          "mode.txt"
+        ],
+        "mode": "600",
+        "background": true
+      },
+      "expect": {
+        "metadata": {
+          "state": "completed"
+        }
+      }
+    },
+    {
+      "name": "denies before changing",
+      "input": {
+        "paths": [
+          "mode.txt"
+        ],
+        "mode": "600"
+      },
+      "deny": true,
+      "expect": {
+        "files": [
+          {
+            "path": "mode.txt",
+            "mode": 384
+          }
+        ]
+      }
+    },
+    {
+      "name": "changes multiple paths",
+      "input": {
+        "paths": [
+          "mode.txt",
+          "input.txt"
+        ],
+        "mode": "600"
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "requires paths",
+      "input": {
+        "mode": "600"
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects an empty paths array",
+      "input": {
+        "paths": [],
+        "mode": "600"
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects an empty path entry",
+      "input": {
+        "paths": [
+          ""
+        ],
+        "mode": "600"
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects an empty mode",
+      "input": {
+        "paths": [
+          "mode.txt"
+        ],
+        "mode": ""
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects an unknown property",
+      "input": {
+        "paths": [
+          "mode.txt"
+        ],
+        "mode": "600",
+        "extra": true
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    }
+  ]
+}

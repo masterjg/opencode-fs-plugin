@@ -1,0 +1,226 @@
+{
+  "tool": "diff",
+  "setup": [
+    {
+      "op": "write",
+      "path": "input.txt",
+      "content": "alpha\nbeta\n"
+    },
+    {
+      "op": "write",
+      "path": "second.txt",
+      "content": "one\ntwo\n"
+    },
+    {
+      "op": "write",
+      "path": "other.txt",
+      "content": "alpha\ngamma\n"
+    },
+    {
+      "op": "write",
+      "path": "trunc.txt",
+      "content": "abcdefghij"
+    }
+  ],
+  "cases": [
+    {
+      "name": "diffs two files",
+      "input": {
+        "left": "input.txt",
+        "right": "other.txt"
+      },
+      "expect": {
+        "metadata": {
+          "ok": false
+        },
+        "contentContains": "beta"
+      }
+    },
+    {
+      "name": "prints a brief result",
+      "input": {
+        "left": "input.txt",
+        "right": "other.txt",
+        "brief": true
+      },
+      "expect": {
+        "metadata": {
+          "ok": false
+        }
+      }
+    },
+    {
+      "name": "diffs recursively",
+      "input": {
+        "left": ".",
+        "right": ".",
+        "recursive": true
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "ignores whitespace",
+      "input": {
+        "left": "input.txt",
+        "right": "other.txt",
+        "ignoreWhitespace": true
+      },
+      "expect": {
+        "metadata": {
+          "ok": false
+        }
+      }
+    },
+    {
+      "name": "ignores case",
+      "input": {
+        "left": "input.txt",
+        "right": "other.txt",
+        "ignoreCase": true
+      },
+      "expect": {
+        "metadata": {
+          "ok": false
+        }
+      }
+    },
+    {
+      "name": "uses a unified context",
+      "input": {
+        "left": "input.txt",
+        "right": "other.txt",
+        "unified": 0
+      },
+      "expect": {
+        "metadata": {
+          "ok": false
+        }
+      }
+    },
+    {
+      "name": "covers every field",
+      "input": {
+        "left": "input.txt",
+        "right": "other.txt",
+        "unified": 0,
+        "brief": false,
+        "recursive": false,
+        "ignoreWhitespace": false,
+        "ignoreCase": false,
+        "exclude": [
+          "none",
+          "*.md"
+        ],
+        "background": false
+      },
+      "expect": {
+        "metadata": {
+          "ok": false
+        }
+      }
+    },
+    {
+      "name": "runs in the background",
+      "input": {
+        "left": "input.txt",
+        "right": "other.txt",
+        "background": true
+      },
+      "expect": {
+        "metadata": {
+          "state": "completed"
+        }
+      }
+    },
+    {
+      "name": "accepts the minimum unified value",
+      "input": {
+        "left": "input.txt",
+        "right": "other.txt",
+        "unified": 0
+      },
+      "expect": {
+        "metadata": {
+          "ok": false
+        }
+      }
+    },
+    {
+      "name": "requires left",
+      "input": {
+        "right": "other.txt"
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "requires right",
+      "input": {
+        "left": "input.txt"
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects an empty left",
+      "input": {
+        "left": "",
+        "right": "other.txt"
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects an empty right",
+      "input": {
+        "left": "input.txt",
+        "right": ""
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects a unified value below the minimum",
+      "input": {
+        "left": "input.txt",
+        "right": "other.txt",
+        "unified": -1
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects an empty exclude entry",
+      "input": {
+        "left": "input.txt",
+        "right": "other.txt",
+        "exclude": [
+          ""
+        ]
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    },
+    {
+      "name": "rejects an unknown property",
+      "input": {
+        "left": "input.txt",
+        "right": "other.txt",
+        "extra": true
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    }
+  ]
+}

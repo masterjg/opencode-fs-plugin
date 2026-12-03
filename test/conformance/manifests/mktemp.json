@@ -1,0 +1,133 @@
+{
+  "tool": "mktemp",
+  "setup": [
+    {
+      "op": "write",
+      "path": "input.txt",
+      "content": "alpha\nbeta\n"
+    },
+    {
+      "op": "write",
+      "path": "second.txt",
+      "content": "one\ntwo\n"
+    },
+    {
+      "op": "write",
+      "path": "other.txt",
+      "content": "alpha\ngamma\n"
+    },
+    {
+      "op": "write",
+      "path": "trunc.txt",
+      "content": "abcdefghij"
+    }
+  ],
+  "cases": [
+    {
+      "name": "creates a temporary file",
+      "input": {},
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "creates a temporary directory",
+      "input": {
+        "directory": true
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "uses a template",
+      "input": {
+        "template": "tmp-XXXXXX"
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "uses a suffix",
+      "input": {
+        "template": "tmp-XXXXXX",
+        "suffix": ".tmp"
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "uses a tmpdir",
+      "input": {
+        "template": "tmp-XXXXXX",
+        "tmpdir": "."
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "covers every field",
+      "input": {
+        "template": "tmp-XXXXXX",
+        "directory": false,
+        "tmpdir": ".",
+        "suffix": ".tmp",
+        "background": false
+      },
+      "expect": {
+        "metadata": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "runs in the background",
+      "input": {
+        "template": "tmp-XXXXXX",
+        "background": true
+      },
+      "expect": {
+        "metadata": {
+          "state": "completed"
+        }
+      }
+    },
+    {
+      "name": "denies before creating",
+      "input": {
+        "template": "denied-XXXXXX"
+      },
+      "deny": true,
+      "expect": {
+        "files": [
+          {
+            "path": "input.txt",
+            "exists": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "rejects an unknown property",
+      "input": {
+        "extra": true
+      },
+      "expect": {
+        "code": "invalid"
+      }
+    }
+  ]
+}
