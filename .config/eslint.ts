@@ -5,18 +5,34 @@ import unicorn from "eslint-plugin-unicorn";
 import tsdoc from "eslint-plugin-tsdoc";
 import tseslint from "typescript-eslint";
 import { defineConfig } from "eslint/config";
+import type { Linter } from "eslint";
 import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const UNICORN_RULES = ["prefer-array-flat-map", "prefer-at", "prefer-date-now", "prefer-default-parameters", "prefer-includes", "prefer-logical-operator-over-ternary", "prefer-math-trunc", "prefer-negative-index", "prefer-node-protocol", "prefer-number-properties", "prefer-object-from-entries", "prefer-optional-catch-binding", "prefer-spread", "prefer-string-repeat", "prefer-string-replace-all", "prefer-type-error"];
-const configDir = dirname(dirname(fileURLToPath(import.meta.url)));
-const TS_FILES = ["src/**/*.ts", "test/**/*.ts", ".config/*.ts"];
-const PROJECT = { parserOptions: { project: ["./tsconfig.json"], tsconfigRootDir: configDir } };
-const PADDING = [["always", "import", "*"], ["any", "import", "import"], ["always", "*", "function"], ["always", "function", "*"], ["always", "*", "class"], ["always", "class", "*"]];
-const JSDOC_REQUIRED_NODES = ["ArrowFunctionExpression", "ClassDeclaration", "ClassExpression", "FunctionDeclaration", "FunctionExpression", "MethodDefinition"];
-const SYNC_MESSAGE = "Use the async filesystem or process API.";
-const SYNC_SELECTORS = ["property.name", "name"].map((callee) => ({ selector: `CallExpression[callee.${callee}=/Sync$/]`, message: SYNC_MESSAGE }));
-const TEST_RULES = { "no-restricted-syntax": ["error", ...SYNC_SELECTORS] };
+interface ProjectOptions {
+  [key: string]: unknown;
+  parserOptions: {
+    project: string[];
+    tsconfigRootDir: string;
+  };
+}
+
+interface SyncSelector {
+  selector: string;
+  message: string;
+}
+
+type PaddingRule = readonly [blankLine: "always" | "any" | "never", prev: string, next: string];
+
+const UNICORN_RULES: readonly string[] = ["prefer-array-flat-map", "prefer-at", "prefer-date-now", "prefer-default-parameters", "prefer-includes", "prefer-logical-operator-over-ternary", "prefer-math-trunc", "prefer-negative-index", "prefer-node-protocol", "prefer-number-properties", "prefer-object-from-entries", "prefer-optional-catch-binding", "prefer-spread", "prefer-string-repeat", "prefer-string-replace-all", "prefer-type-error"];
+const configDir: string = dirname(dirname(fileURLToPath(import.meta.url)));
+const TS_FILES: string[] = ["src/**/*.ts", "test/**/*.ts", ".config/*.ts"];
+const PROJECT: ProjectOptions = { parserOptions: { project: ["./tsconfig.json"], tsconfigRootDir: configDir } };
+const PADDING: readonly PaddingRule[] = [["always", "import", "*"], ["any", "import", "import"], ["always", "*", "function"], ["always", "function", "*"], ["always", "*", "class"], ["always", "class", "*"]];
+const JSDOC_REQUIRED_NODES: readonly string[] = ["ArrowFunctionExpression", "ClassDeclaration", "ClassExpression", "FunctionDeclaration", "FunctionExpression", "MethodDefinition"];
+const SYNC_MESSAGE: string = "Use the async filesystem or process API.";
+const SYNC_SELECTORS: readonly SyncSelector[] = ["property.name", "name"].map((callee: string): SyncSelector => ({ selector: `CallExpression[callee.${callee}=/Sync$/]`, message: SYNC_MESSAGE }));
+const TEST_RULES: Linter.RulesRecord = { "no-restricted-syntax": ["error", ...SYNC_SELECTORS] };
 
 /**
  * ESLint configuration for the plugin.
@@ -31,7 +47,19 @@ export default defineConfig([
   n.configs["flat/recommended-module"],
   { files: ["src/**/*.ts"], languageOptions: PROJECT },
   { files: ["test/**/*.ts"], ...tseslint.configs.disableTypeChecked },
-  { files: [".config/*.ts"], languageOptions: PROJECT },
+  {
+    files: [".config/*.ts"],
+    languageOptions: PROJECT,
+    rules: {
+      "@typescript-eslint/typedef": ["error", {
+        arrayDestructuring: true,
+        arrowParameter: true,
+        objectDestructuring: true,
+        parameter: true,
+        variableDeclaration: true,
+      }],
+    },
+  },
   {
     files: TS_FILES,
     plugins: { jsdoc, tsdoc },
@@ -42,7 +70,7 @@ export default defineConfig([
       "jsdoc/check-param-names": "off",
       "jsdoc/check-types": "off",
       "jsdoc/require-jsdoc": ["error", {
-        require: Object.fromEntries(JSDOC_REQUIRED_NODES.map((node) => [node, false])),
+        require: Object.fromEntries(JSDOC_REQUIRED_NODES.map((node: string) => [node, false])),
         contexts: [
           "FunctionDeclaration",
           "ClassDeclaration",
@@ -76,10 +104,10 @@ export default defineConfig([
       "no-unused-private-class-members": "error",
       "object-curly-spacing": ["error", "always"],
       "padded-blocks": ["error", "never"],
-      "padding-line-between-statements": ["error", ...PADDING.map(([blankLine, prev, next]) => ({ blankLine, prev, next }))],
+      "padding-line-between-statements": ["error", ...PADDING.map(([blankLine, prev, next]: PaddingRule) => ({ blankLine, prev, next }))],
       "space-before-blocks": "error",
       "space-infix-ops": "error",
-      ...Object.fromEntries(UNICORN_RULES.map((rule) => [`unicorn/${rule}`, "error"])),
+      ...Object.fromEntries(UNICORN_RULES.map((rule: string) => [`unicorn/${rule}`, "error"])),
     },
   },
   {
