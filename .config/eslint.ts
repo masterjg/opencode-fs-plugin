@@ -21,8 +21,8 @@ const TEST_RULES = { "no-restricted-syntax": ["error", ...SYNC_SELECTORS] };
 /**
  * ESLint configuration for the plugin.
  *
+ * @public
  */
-// @public
 export default defineConfig([
   { ignores: ["tmp/**", "node_modules/**", ".npm-cache/**"] },
   js.configs.recommended,
