@@ -129,9 +129,10 @@ npm ci
 npm run code:all
 ```
 
-`code:all` runs `code:lint`, `code:types`, `code:test`, `code:dead`,
-`code:build`, `code:security`, and `code:dry` last; `code:test`
-is the single test gate and runs with the 100% coverage thresholds.
+`code:all` runs the fast static and packaging gates first: `code:lint`,
+`code:types`, `code:dead`, `code:build`, and `code:security`. The heavier
+`code:test` suite runs next with the 100% coverage thresholds, and `code:dry`
+runs last.
 `code:dry` runs last so its current clone backlog does not hide the other
 gates. `code:types` checks the single strict project in `tsconfig.json`, which
 covers source, tests and configuration files, including JavaScript through

@@ -30,7 +30,7 @@
     "INSTALL.md"
   ],
   "scripts": {
-    "code:all": "npm run code:lint && npm run code:types && npm run code:test && npm run code:dead && npm run code:build && npm run code:security && npm run code:dry",
+    "code:all": "npm run code:lint && npm run code:types && npm run code:dead && npm run code:build && npm run code:security && npm run code:test && npm run code:dry",
     "code:build": "npm pack --dry-run",
     "code:test": "vitest run --coverage --config .config/vitest.ts",
     "code:dead": "knip --config .config/knip.json && jscpd --dead-code",
