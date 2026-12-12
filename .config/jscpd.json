@@ -1,5 +1,5 @@
 {
-  "format": ["typescript", "javascript"],
+  "format": ["typescript"],
   "mode": "weak",
   "minLines": 4,
   "minTokens": 20,
