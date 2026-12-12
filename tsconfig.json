@@ -18,15 +18,12 @@
     "isolatedModules": true,
     "verbatimModuleSyntax": true,
     "skipLibCheck": true,
-    "noEmit": true,
-    "allowJs": true,
-    "checkJs": true
+    "noEmit": true
   },
   "include": [
     "src/**/*.ts",
     "test/**/*.ts",
-    ".config/**/*.ts",
-    "*.js"
+    ".config/**/*.ts"
   ],
   "exclude": ["node_modules"]
 }

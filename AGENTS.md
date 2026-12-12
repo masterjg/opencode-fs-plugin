@@ -63,10 +63,10 @@ the types. ESLint enforces `tsdoc/syntax` plus JSDoc presence, parameter names,
 alignment and indentation. Explicit type annotations are the project style.
 
 Formatting, blank lines, trailing commas, spacing, and collection layout are
-enforced by the ESLint rules in `eslint.config.js`. typescript-eslint runs
+enforced by the ESLint rules in `.config/eslint.ts`. typescript-eslint runs
 `strictTypeChecked` and `stylisticTypeChecked` over `src` with type information;
 `test` uses the same rules without type-aware checks, preserving fast test
-iteration. Root config files (`eslint.config.js`, `.config/vitest.ts`) are
+iteration. Configuration files (`.config/eslint.ts`, `.config/vitest.ts`) are
 included in ESLint with type information, `tsc`, and knip. The knip
 configuration lives in `.config/knip.json`.
 Complexity above 7 is enforced per function with no suppressions. jscpd scans
@@ -135,8 +135,8 @@ npm run code:all
 runs last.
 `code:dry` runs last so its current clone backlog does not hide the other
 gates. `code:types` checks the single strict project in `tsconfig.json`, which
-covers source, tests and configuration files, including JavaScript through
-`checkJs`, so editor diagnostics and CI agree on every file.
+covers source, tests and configuration files, so editor diagnostics and CI
+agree on every file.
 `code:build` is `npm pack --dry-run`, the truthful package check for a
 source-exporting TypeScript package. `code:security` is
 `npm audit --omit=dev --audit-level=info`, the production dependency audit at

@@ -1,13 +1,11 @@
 {
   "entry": [
     "test/**/*.test.ts",
-    "*.config.js",
     ".config/*.ts"
   ],
   "project": [
     "src/**/*.ts",
     "test/**/*.ts",
-    "*.config.js",
     ".config/*.ts"
   ],
   "treatConfigHintsAsErrors": true,
