@@ -5,10 +5,10 @@ import unicorn from "eslint-plugin-unicorn";
 import tsdoc from "eslint-plugin-tsdoc";
 import tseslint from "typescript-eslint";
 import { defineConfig } from "eslint/config";
-import { UNICORN_RULES } from "./eslint.unicorn.js";
 import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 
+const UNICORN_RULES = ["prefer-array-flat-map", "prefer-at", "prefer-date-now", "prefer-default-parameters", "prefer-includes", "prefer-logical-operator-over-ternary", "prefer-math-trunc", "prefer-negative-index", "prefer-node-protocol", "prefer-number-properties", "prefer-object-from-entries", "prefer-optional-catch-binding", "prefer-spread", "prefer-string-repeat", "prefer-string-replace-all", "prefer-type-error"];
 const configDir = dirname(fileURLToPath(import.meta.url));
 const TS_FILES = ["src/**/*.ts", "test/**/*.ts", "*.config.js", "*.config.ts", ".config/*.ts"];
 const PROJECT = { parserOptions: { project: ["./tsconfig.json"], tsconfigRootDir: configDir } };

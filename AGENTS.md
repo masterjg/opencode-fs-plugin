@@ -66,9 +66,9 @@ Formatting, blank lines, trailing commas, spacing, and collection layout are
 enforced by the ESLint rules in `eslint.config.js`. typescript-eslint runs
 `strictTypeChecked` and `stylisticTypeChecked` over `src` with type information;
 `test` uses the same rules without type-aware checks, preserving fast test
-iteration. Root config files (`eslint.config.js`, `eslint.refurb.config.js`,
-`.config/vitest.ts`) are included in ESLint with type information, `tsc`, knip
-and the refurb gate. The knip configuration lives in `.config/knip.json`.
+iteration. Root config files (`eslint.config.js`, `.config/vitest.ts`) are
+included in ESLint with type information, `tsc`, and knip. The knip
+configuration lives in `.config/knip.json`.
 Complexity above 7 is enforced per function with no suppressions. jscpd scans
 the tree, excluding `.gitignore` entries, and compares every TypeScript and
 JavaScript file at four lines and 20 tokens with `mode: "weak"`, import
@@ -130,7 +130,7 @@ npm run code:all
 ```
 
 `code:all` runs `code:lint`, `code:types`, `code:test`, `code:dead`,
-`code:build`, `code:security`, `code:refurb`, and `code:dry` last; `code:test`
+`code:build`, `code:security`, and `code:dry` last; `code:test`
 is the single test gate and runs with the 100% coverage thresholds.
 `code:dry` runs last so its current clone backlog does not hide the other
 gates. `code:types` checks the single strict project in `tsconfig.json`, which
@@ -144,7 +144,6 @@ knip with `.config/knip.json` and `jscpd --dead-code` at `minConfidence: 0`:
 knip honors `@public` on an exported declaration for intentional external entry
 points, but jscpd ignores that tag and fails on any production-dead export,
 including one only tests reference; remove the export or use it in production.
-`code:refurb` runs the Unicorn modernization subset and fails on any violation.
 `code:standards` and `code:upgrade` are reserved placeholders: they print a
 notice and exit 1, and are not part of `code:all`.
 

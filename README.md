@@ -885,7 +885,6 @@ Run `npm ci` once, then use the `code:*` gates:
 | `code:dead` | Knip plus jscpd production dead code at zero confidence (test-only exports included) |
 | `code:dry` | jscpd clone gate: four lines / 20 tokens, comments and imports ignored, identifiers/literals/case normalized, whole-function similarity at 0.75; fails on any clone |
 | `code:lint` | ESLint with typescript-eslint, Unicorn, Node, TSDoc/JSDoc, complexity and formatting rules |
-| `code:refurb` | The Unicorn modernization subset; fails on any nonconforming source |
 | `code:security` | Production dependency audit at every severity: `npm audit --omit=dev --audit-level=info` |
 | `code:standards` | Placeholder; the standards checker is not implemented |
 | `code:test` | Vitest with the 100% statement, branch, function and line thresholds |
