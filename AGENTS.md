@@ -69,12 +69,13 @@ enforced by the ESLint rules in `.config/eslint.ts`. typescript-eslint runs
 iteration. Configuration files (`.config/eslint.ts`, `.config/vitest.ts`) are
 included in ESLint with type information, `tsc`, and knip. The knip
 configuration lives in `.config/knip.json`.
-When configuring a rule in `.config/eslint.ts`, first check whether
-`tseslint.configs.all` supersedes the core rule with an
-`@typescript-eslint/*` replacement or disables it through its bundled
-`eslint-recommended` entry. Override the superseding rule with equivalent
-options (check option mapping, such as `max-params` `countThis` to
-`countVoidThis`) rather than re-enabling the core rule.
+When configuring a rule in `.config/eslint.ts`, check against the active
+`all` presets: `js.configs.all` enables every core rule, while
+`tseslint.configs.all` (base, bundled `eslint-recommended` and `all` entries)
+may supersede a core rule with an `@typescript-eslint/*` replacement or
+disable it. Override the superseding rule with equivalent options (check
+option mapping, such as `max-params` `countThis` to `countVoidThis`) rather
+than re-enabling the core rule.
 Complexity above 7 is enforced per function with no suppressions. jscpd scans
 the tree, excluding `.gitignore` entries, and compares every TypeScript and
 JavaScript file at four lines and 20 tokens with `mode: "weak"`, import
