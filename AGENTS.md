@@ -75,7 +75,9 @@ When configuring a rule in `.config/eslint.ts`, check against the active
 may supersede a core rule with an `@typescript-eslint/*` replacement or
 disable it. Override the superseding rule with equivalent options (check
 option mapping, such as `max-params` `countThis` to `countVoidThis`) rather
-than re-enabling the core rule.
+than re-enabling the core rule. Add only settings that are not default values:
+leave default option values implicit and omit overrides that merely restate
+defaults.
 Complexity above 7 is enforced per function with no suppressions. jscpd scans
 the tree, excluding `.gitignore` entries, and compares every TypeScript and
 JavaScript file at four lines and 20 tokens with `mode: "weak"`, import
