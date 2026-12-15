@@ -252,7 +252,9 @@ export default defineConfig([
           "protected-constructors",
         ],
       }],
-      "@typescript-eslint/no-invalid-this": ["error", { capIsConstructor: false }],
+      "@typescript-eslint/no-floating-promises": ["error", { checkThenables: true, ignoreVoid: false }],
+      "@typescript-eslint/no-inferrable-types": "off",
+      "@typescript-eslint/no-invalid-this": "off",
       "@typescript-eslint/no-magic-numbers": ["error", {
         detectObjects: true,
         ignoreEnums: true,
