@@ -876,7 +876,12 @@ core-count concurrency, where every independent operation must be
 parallelized, and the per-test runtime helpers used because tests run
 concurrently and shuffled.
 
-Run `npm ci` once, then use the `code:*` gates:
+Run `npm ci --include=dev` once, then use the `code:*` gates. The project
+`.npmrc` sets `omit=dev` and `audit-level=info`: `npm audit` (including
+`code:security`) checks production dependencies at every severity, but
+`omit=dev` applies to every npm command, so dev tooling requires
+`npm ci --include=dev` (or `npm install --include=dev`), and dev dependency
+advice needs `npm audit --include=dev`.
 
 | Script | Purpose |
 |---|---|
@@ -885,7 +890,7 @@ Run `npm ci` once, then use the `code:*` gates:
 | `code:dead` | Knip plus jscpd production dead code at zero confidence (test-only exports included) |
 | `code:dry` | jscpd clone gate: four lines / 20 tokens, comments and imports ignored, identifiers/literals/case normalized, whole-function similarity at 0.75; fails on any clone |
 | `code:lint` | ESLint with typescript-eslint, Unicorn, Node, TSDoc/JSDoc, complexity and formatting rules |
-| `code:security` | Production dependency audit at every severity: `npm audit --omit=dev --audit-level=info` |
+| `code:security` | Production dependency audit at every severity: `npm audit` (uses `.npmrc` `omit=dev` and `audit-level=info`) |
 | `code:standards` | Placeholder; the standards checker is not implemented |
 | `code:test` | Vitest with the 100% statement, branch, function and line thresholds |
 | `code:types` | `tsc --noEmit` over the single strict project (source, tests, configs) |

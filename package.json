@@ -36,7 +36,7 @@
     "code:dead": "knip --config .config/knip.json && jscpd --dead-code",
     "code:dry": "jscpd",
     "code:lint": "eslint . --config .config/eslint.ts",
-    "code:security": "npm audit --omit=dev --audit-level=info",
+    "code:security": "npm audit",
     "code:standards": "echo \"code:standards is a placeholder; no standards checker yet\" && exit 1",
     "code:types": "tsc --noEmit",
     "code:upgrade": "echo \"code:upgrade is a placeholder; no upgrade checker yet\" && exit 1"
