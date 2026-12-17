@@ -1,0 +1,7 @@
+{
+    "js/ts.implementationsCodeLens.enabled": true,
+    "eslint.workingDirectories": [{ "mode": "location" }],
+    "eslint.options": {
+        "overrideConfigFile": ".config/eslint.ts"
+    }
+}
