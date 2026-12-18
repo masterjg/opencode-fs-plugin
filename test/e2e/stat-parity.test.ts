@@ -1,43 +1,44 @@
-import { describe, expect, it } from "vitest";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
+import { describe, expect, it } from "vitest";
+import { magic0, magic15, magic2 } from "../magic-numbers.js";
+import { makeSandbox, runSpec, type RunSpecResult } from "../helpers.js";
 import type { Sandbox } from "../../src/core/sandbox.js";
 import { statTool } from "../../src/tools/stat.js";
-import { makeSandbox, runSpec, type RunSpecResult } from "../helpers.js";
 
-interface StatInput { paths?: readonly string[]; path?: string; follow?: boolean; format?: string; terse?: boolean; filesystem?: boolean; }
+interface StatInput { filesystem?: boolean; follow?: boolean; format?: string; path?: string; paths?: readonly string[]; terse?: boolean; }
 
 interface Fixture { readonly root: string; readonly sb: Sandbox; }
 interface BaseRow { readonly name: string; }
-interface TokenRow extends BaseRow { readonly kind: "tokens"; readonly format: string; }
-interface EscapeRow extends BaseRow { readonly kind: "escape"; readonly format: string; readonly expected: string; }
-interface TerseRow extends BaseRow { readonly kind: "terse"; readonly fields: number; }
+interface TokenRow extends BaseRow { readonly format: string; readonly kind: "tokens"; }
+interface EscapeRow extends BaseRow { readonly expected: string; readonly format: string; readonly kind: "escape"; }
+interface TerseRow extends BaseRow { readonly fields: number; readonly kind: "terse"; }
 type Row = TokenRow | EscapeRow | TerseRow;
 
 describe("stat parity tokens", () : void => {
   const rows: Row[] = [
-    { kind: "tokens", name: "formats mount point, raw mode, device and birth-time tokens", format: "%n|%m|%r|%f|%w|%W|%C|%L" },
-    { kind: "escape", name: "decodes escapes in the format string", format: "x\\ty\\", expected: "x\ty\\" },
-    { kind: "escape", name: "keeps unknown escapes literal", format: "x\\qy", expected: "x\\qy" },
-    { kind: "terse", name: "supports terse output", fields: 15 },
+    { format: "%n|%m|%r|%f|%w|%W|%C|%L", kind: "tokens", name: "formats mount point, raw mode, device and birth-time tokens" },
+    { expected: "x\ty\\", format: "x\\ty\\", kind: "escape", name: "decodes escapes in the format string" },
+    { expected: "x\\qy", format: "x\\qy", kind: "escape", name: "keeps unknown escapes literal" },
+    { fields: magic15, kind: "terse", name: "supports terse output" },
   ];
   it.each(rows)("$name", async (row: Row) : Promise<void> => {
     const made: Fixture = await makeSandbox("fs-stat-parity-");
     const target: string = path.join(made.root, "a");
     await fs.writeFile(target, "hello");
     if (row.kind === "tokens") {
-      const result: RunSpecResult<StatInput> = await runSpec(statTool, { paths: ["a", "a"], format: row.format }, made.sb);
+      const result: RunSpecResult<StatInput> = await runSpec(statTool, { format: row.format, paths: ["a", "a"] }, made.sb);
       const text: string = result.result.stdout.toString();
       expect(text).toContain(target);
       expect(text).toContain("|?|");
-      expect(text.split("\n")).toHaveLength(2);
+      expect(text.split("\n")).toHaveLength(magic2);
     } else if (row.kind === "escape") {
-      const result: RunSpecResult<StatInput> = await runSpec(statTool, { paths: ["a"], format: row.format }, made.sb);
+      const result: RunSpecResult<StatInput> = await runSpec(statTool, { format: row.format, paths: ["a"] }, made.sb);
       expect(result.result.stdout.toString()).toBe(row.expected);
     } else {
       const result: RunSpecResult<StatInput> = await runSpec(statTool, { paths: ["a"], terse: true }, made.sb);
       const fields: string[] = result.result.stdout.toString().trim().split(" ");
-      expect(fields[0]).toBe("a");
+      expect(fields[magic0]).toBe("a");
       expect(fields.length).toBe(row.fields);
     }
   });

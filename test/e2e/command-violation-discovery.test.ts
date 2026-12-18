@@ -1,162 +1,41 @@
-import { aroundEach, describe, expect, it, vi } from "vitest";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import { type Sandbox } from "../../src/core/sandbox.js";
+import { aroundEach, describe, expect, it, vi } from "vitest";
+import { emptyState, violationState } from "./command-relay-support-violation-state.js";
+import { getRuntime, withRuntime } from "../../src/core/runtime.js";
+import { magic0, magic1 } from "../magic-numbers.js";
+import { makeSandbox, runSpec, type RunSpecOptions, type RunSpecResult } from "../helpers.js";
+import { namedKey28, namedKey29, namedKey59 } from "../named-keys.js";
+import { type PreparedTarget, REJECTION_SCENARIOS, type RejectionScenario, type RequestCheck, VIOLATION_SCENARIOS, type ViolationScenario } from "./command-relay-support-violation-scenarios.js";
 import { commandTool } from "../../src/tools/command.js";
-import { getRuntime, withRuntime, type Runtime } from "../../src/core/runtime.js";
-import { makeSandbox, makeOutside, runSpec, type RunSpecOptions } from "../helpers.js";
-import { runtimeRoots } from "../setup-runtime.js";
+import type { DeepReadonly } from "../../src/core/readonly.js";
+import { jsonRecordOf } from "../values.js";
+import { NO_VALUE } from "../../src/core/absent.js";
 import type { PermissionAssertInput } from "../../src/core/permissions.js";
+import type { Sandbox } from "../../src/core/sandbox.js";
 
-interface ViolationLike {
-  pid: number;
-  process: string;
-  operation: string;
-  target: string | null;
-  deniedBy: string;
-  repeats: number;
-  message: string;
-}
+type TestBody = () => Promise<void>;
 
-interface MockState {
-  violations: ViolationLike[];
-  abortInCage?: AbortController;
-  rejectCage?: boolean;
-  gapOnFirst?: boolean;
-  kill: number;
-  closed: number;
-  spawns: number;
-  calls: Record<string, unknown>[];
-}
-
-vi.mock("procage", async () => {
-  const runtimeApi = await import("../../src/core/runtime.js");
-
-  /**
-   * Returns the current test's violation mock state.
-   *
-   * @returns The per-test state.
-   */
-  function runtimeState(): MockState {
-    return (runtimeApi.getRuntime() as ViolationRuntime).violationState;
-  }
-
-  /** Capability gap error with its reported constructs. */
-  class CapabilityGapError extends Error {
-    /**
-     * Stores the message and the gaps as a parameter property.
-     *
-     * @param message - Gap summary.
-     * @param gaps - Reported constructs.
-     */
-    constructor(message: string, public readonly gaps: { construct: string; kind: string }[]) {
-      super(message);
-    }
-  }
-
-  const relayGap: { construct: string; kind: string } = { construct: "net-relay", kind: "unsupported" };
-  const policyDocument: { fs: never[]; net: string; ipc: { unix_sockets: never[] } } = {
-    ipc: { unix_sockets: [] },
-    net: "none",
-    fs: [],
-  };
-
-  const Policy: {
-    preset: () => { toJSON: () => { fs: never[]; net: string; ipc: { unix_sockets: never[] } } };
-    fromJSON: () => Record<string, never>;
-  } = {
-    fromJSON: (): Record<string, never> => ({}),
-    preset: (): { toJSON: () => { fs: never[]; net: string; ipc: { unix_sockets: never[] } } } => ({
-      toJSON: (): { fs: never[]; net: string; ipc: { unix_sockets: never[] } } => policyDocument,
-    }),
-  };
-
-  /** Cage mock that applies the configured construction failure mode. */
-  class Cage {
-    /**
-     * Records the options and optionally fails or aborts during construction.
-     *
-     * @param _policy - Ignored policy document.
-     * @param options - Cage options passed by the tool.
-     */
-    constructor(_policy: unknown, options?: Record<string, unknown>) {
-      const current: MockState = runtimeState();
-      current.calls.push(options ?? {});
-      const firstAttempt: boolean = current.calls.length === 1;
-      if (firstAttempt && current.gapOnFirst === true) {
-        throw new CapabilityGapError("capability gaps: net-relay unsupported", [relayGap]);
-      }
-      if (current.rejectCage === true) throw new Error("bad policy");
-      current.abortInCage?.abort();
-    }
-
-    /**
-     * Yields a child handle whose hooks reflect the configured state.
-     *
-     * @returns The mocked child handle.
-     */
-    async spawn() {
-      const current: MockState = runtimeState();
-      current.spawns += 1;
-      return {
-        violations: async () : Promise<ViolationLike[]> => current.violations,
-        output: async () : Promise<{ stdout: Buffer<ArrayBuffer>; stderr: Buffer<ArrayBuffer>; exitCode: number; signal: null; timedOut: false; }> => ({
-          timedOut: false,
-          signal: null,
-          exitCode: 0,
-          stderr: Buffer.alloc(0),
-          stdout: Buffer.alloc(0),
-        }),
-        close: () : void => {
-          current.closed += 1;
-        },
-        kill: () : void => {
-          current.kill += 1;
-        },
-      };
-    }
-  }
-
-  const procageMock = { Policy, Cage, CapabilityGapError };
-  return procageMock;
+vi.mock("procage", async (): Promise<Record<string, unknown>> => {
+  const { Cage: cage } = await import("./command-relay-support-violation-cage.js");
+  const { CapabilityGapError: gapError, POLICY_MOCK } = await import("./command-relay-support-violation-gap-policy.js");
+  return { [namedKey28]: cage, [namedKey29]: gapError, [namedKey59]: POLICY_MOCK };
 });
 
-interface ViolationRuntime extends Runtime {
-  violationState: MockState;
-}
-
-/**
- * Builds a fresh mock state for one test.
- *
- * @returns The initial state.
- */
-const emptyState = (): MockState => ({ calls: [], kill: 0, closed: 0, spawns: 0, violations: [] });
-
-aroundEach((runTest: () => Promise<void>) : Promise<void> =>
-  withRuntime(
-    { ...getRuntime(), violationState: emptyState() } as ViolationRuntime,
-    runTest,
-  ));
-
-/**
- * Returns the current test's violation mock state.
- *
- * @returns The per-test state.
- */
-function state(): MockState {
-  const { violationState }: ViolationRuntime = getRuntime() as ViolationRuntime;
-  return violationState;
-}
+aroundEach(async (runTest: TestBody): Promise<void> => {
+  const runtime = { ...getRuntime(), violationState: emptyState() };
+  await withRuntime(runtime, runTest);
+});
 
 /**
  * Parses the tool stdout as JSON.
  *
- * @param result - Tool result wrapper.
+ * @param result - Completed tool run.
  * @returns The parsed body.
  */
-function parsed(result: { result: { stdout: Buffer } }): Record<string, unknown> {
-  return JSON.parse(result.result.stdout.toString()) as Record<string, unknown>;
-}
+const parsed = function parsed(result: DeepReadonly<RunSpecResult<unknown>>): Record<string, unknown> {
+  return jsonRecordOf(result.result.stdout.toString(), "command output");
+};
 
 /**
  * Runs `node -e ""` against a sandbox with `node` allowed.
@@ -165,74 +44,30 @@ function parsed(result: { result: { stdout: Buffer } }): Record<string, unknown>
  * @param extra - Additional run options.
  * @returns The tool result.
  */
-async function runNodeCommand(sb: Sandbox, extra: RunSpecOptions = {}) {
-  const input: { command: string; args: string[] } = { command: "node", args: ["-e", ""] };
+const runNodeCommand = async function runNodeCommand(sb: DeepReadonly<Sandbox>, extra: DeepReadonly<RunSpecOptions> = {}): Promise<RunSpecResult<unknown>> {
+  const input: { args: string[]; command: string } = { args: ["-e", ""], command: "node" };
   const options: RunSpecOptions = { allowCommands: ["node"], ...extra };
   return await runSpec(commandTool, input, sb, options);
-}
+};
 
 /**
- * Builds a relay denial violation fixture.
+ * Asserts the optional external_directory request outcome for a scenario.
  *
- * @param target - Denied target.
- * @returns The fixture.
+ * @param result - Completed tool run.
+ * @param requestCheck - Expected request shape.
+ * @param prepared - Prepared target for the scenario.
+ * @returns Nothing after the assertions pass.
  */
-const relayDenial: (target: string) => ViolationLike = (target: string): ViolationLike => ({
-  message: `relay denied ${target}`,
-  repeats: 1,
-  deniedBy: "permission denied",
-  target,
-  operation: "network-outbound",
-  process: "relay",
-  pid: 0,
-});
-
-/**
- * Builds a filesystem denial violation fixture.
- *
- * @param target - Denied target.
- * @param operation - Denied operation.
- * @returns The fixture.
- */
-const filesystemDenial: (target: string, operation?: string) => ViolationLike = (target: string, operation: string = "file-write-data"): ViolationLike => ({
-  message: `node denied ${operation} ${target}`,
-  repeats: 1,
-  deniedBy: "seatbelt",
-  target,
-  operation,
-  process: "node",
-  pid: 123,
-});
-
-interface PreparedTarget {
-  target: string;
-  directory?: string;
-}
-
-interface ScenarioChecks {
-  external: "none" | "directory";
-  sandboxBlocked?: boolean;
-  violationCount?: number;
-  violation?: { operation: string; target: string };
-  request?: { needle: (prepared: PreparedTarget) => string; granted: boolean; exact?: boolean };
-  calls: number;
-}
-
-interface ViolationScenario {
-  name: string;
-  prepare: () => Promise<PreparedTarget>;
-  violations: (target: string) => ViolationLike[];
-  checks: ScenarioChecks;
-}
-
-const violationScenarios = [
-  { name: "reports a path-like relay target without granting it as a path", prepare: async () : Promise<PreparedTarget> => ({ target: "/home/marius/private.example" }), violations: (target: string) : ViolationLike[] => [relayDenial(target)], checks: { external: "none", sandboxBlocked: true, violation: { operation: "network-outbound", target: "/home/marius/private.example" }, request: { needle: (): string => "private.example", granted: false }, calls: 1 } },
-  { name: "auto-approves a structured filesystem violation", prepare: async () : Promise<PreparedTarget> => { const outside: { dir: string; file: string } = await makeOutside(); runtimeRoots().push(outside.dir); const file: string = path.join(outside.dir, "granted.txt"); await fs.writeFile(file, "x"); return { target: file, directory: outside.dir }; }, violations: (target: string) : ViolationLike[] => [filesystemDenial(target)], checks: { external: "directory", request: { needle: (prepared: PreparedTarget): string => `${prepared.directory ?? ""}/*`, granted: true, exact: true }, calls: 2 } },
-  { name: "auto-approves the nearest existing ancestor of a structured missing path", prepare: async () : Promise<PreparedTarget> => { const outside: { dir: string; file: string } = await makeOutside(); runtimeRoots().push(outside.dir); return { target: path.join(outside.dir, "missing", "nested", "file.txt"), directory: outside.dir }; }, violations: (target: string) : ViolationLike[] => [filesystemDenial(target)], checks: { external: "directory", calls: 2 } },
-  { name: "skips a structured target whose stat fails", prepare: async () : Promise<PreparedTarget> => { const outside: { dir: string; file: string } = await makeOutside(); runtimeRoots().push(outside.dir); const link: string = path.join(outside.dir, "dangling"); await fs.symlink("missing-target", link); return { target: link, directory: outside.dir }; }, violations: (target: string) : ViolationLike[] => [filesystemDenial(target)], checks: { external: "none", request: { needle: (prepared: PreparedTarget): string => prepared.directory ?? "", granted: false }, calls: 1 } },
-  { name: "ignores a structured target whose only ancestor is the filesystem root", prepare: async () : Promise<PreparedTarget> => ({ target: `/oc-fs-command-missing-${process.pid}/file.txt` }), violations: (target: string) : ViolationLike[] => [filesystemDenial(target)], checks: { external: "none", request: { needle: (): string => "oc-fs-command-missing", granted: false }, calls: 1 } },
-  { name: "does not grant write access for read or exec path violations", prepare: async () : Promise<PreparedTarget> => { const outside: { dir: string; file: string } = await makeOutside(); runtimeRoots().push(outside.dir); return { target: `${outside.dir}/secret.txt`, directory: outside.dir }; }, violations: (target: string) : ViolationLike[] => [filesystemDenial(target, "file-read-data"), filesystemDenial(target, "process-exec"), filesystemDenial(target, "network-outbound"), filesystemDenial(target, "unknown-operation")], checks: { external: "none", violationCount: 4, request: { needle: (prepared: PreparedTarget): string => prepared.directory ?? "", granted: false }, calls: 1 } },
-] satisfies readonly ViolationScenario[];
+const checkRequest = function checkRequest(
+  result: DeepReadonly<RunSpecResult<unknown>>,
+  requestCheck: DeepReadonly<RequestCheck>,
+  prepared: DeepReadonly<PreparedTarget>,
+): void {
+  const needle: string = requestCheck.needle(prepared);
+  const granted: boolean = result.requests.some((request: DeepReadonly<PermissionAssertInput>): boolean =>
+    request.action === "external_directory" && ((requestCheck.exact ?? false) ? request.resources.includes(needle) : request.resources.some((resource: string): boolean => resource.includes(needle))));
+  expect(granted).toBe(requestCheck.granted);
+};
 
 /**
  * Exercises one violation scenario and applies its generic and optional checks.
@@ -240,38 +75,20 @@ const violationScenarios = [
  * @param scenario - Scenario row.
  * @returns Nothing after the checks pass.
  */
-async function runViolationScenario(scenario: ViolationScenario): Promise<void> {
+const runViolationScenario = async function runViolationScenario(scenario: DeepReadonly<ViolationScenario>): Promise<void> {
   const prepared: PreparedTarget = await scenario.prepare();
-  state().violations = scenario.violations(prepared.target);
+  violationState().violations = scenario.violations(prepared.target);
   const { sb }: { sb: Sandbox } = await makeSandbox("fs-command-violation-");
-  const result = await runNodeCommand(sb);
+  const result: DeepReadonly<RunSpecResult<unknown>> = await runNodeCommand(sb);
   const body: Record<string, unknown> = parsed(result);
   const paths: string[] = scenario.checks.external === "directory" ? [prepared.directory ?? ""] : [];
   expect(body.externalPaths).toEqual(paths);
-  if (scenario.checks.sandboxBlocked !== undefined) expect(body.sandboxBlocked).toBe(scenario.checks.sandboxBlocked);
-  if (scenario.checks.violationCount !== undefined) expect(body.violations).toHaveLength(scenario.checks.violationCount);
-  if (scenario.checks.violation !== undefined) {
-    expect(body.violations).toContainEqual(expect.objectContaining(scenario.checks.violation));
-  }
-  if (scenario.checks.request !== undefined) {
-    const requestCheck = scenario.checks.request;
-    const needle: string = requestCheck.needle(prepared);
-    const granted: boolean = result.requests.some((request: PermissionAssertInput) : boolean => request.action === "external_directory" && (requestCheck.exact === true ? request.resources.includes(needle) : request.resources.some((resource: string) : boolean => resource.includes(needle))));
-    expect(granted).toBe(requestCheck.granted);
-  }
-  expect(state().calls).toHaveLength(scenario.checks.calls);
-}
-
-interface RejectionScenario {
-  name: string;
-  arrange: () => void;
-  verify?: (calls: Record<string, unknown>[]) => void;
-}
-
-const rejectionScenarios: readonly RejectionScenario[] = [
-  { name: "surfaces a policy rejection instead of hiding it behind the relay", arrange: () : void => { state().rejectCage = true; } },
-  { name: "surfaces a policy rejection on the networking-off fallback too", arrange: () : void => { state().gapOnFirst = true; state().rejectCage = true; }, verify: (calls: Record<string, unknown>[]) : void => { expect(calls).toHaveLength(2); expect(calls[0]).toHaveProperty("relay_control_socket"); expect(calls[1]).not.toHaveProperty("relay_control_socket"); } },
-];
+  if (scenario.checks.sandboxBlocked !== NO_VALUE) {expect(body.sandboxBlocked).toBe(scenario.checks.sandboxBlocked);}
+  if (scenario.checks.violationCount !== NO_VALUE) {expect(body.violations).toHaveLength(scenario.checks.violationCount);}
+  if (scenario.checks.violation !== NO_VALUE) {expect(body.violations).toContainEqual(expect.objectContaining(scenario.checks.violation));}
+  if (scenario.checks.request !== NO_VALUE) {checkRequest(result, scenario.checks.request, prepared);}
+  expect(violationState().calls).toHaveLength(scenario.checks.calls);
+};
 
 /**
  * Applies one rejection scenario and checks the policy error and cage calls.
@@ -279,52 +96,56 @@ const rejectionScenarios: readonly RejectionScenario[] = [
  * @param scenario - Rejection row.
  * @returns Nothing after the checks pass.
  */
-async function runRejectionScenario(scenario: RejectionScenario): Promise<void> {
+const runRejectionScenario = async function runRejectionScenario(scenario: DeepReadonly<RejectionScenario>): Promise<void> {
   scenario.arrange();
   const { sb }: { sb: Sandbox } = await makeSandbox("fs-command-violation-");
-  await expect(runNodeCommand(sb)).rejects.toMatchObject({
-    code: "unsupported",
-    message: expect.stringMatching(/exec policy rejected/),
-  });
-  scenario.verify?.(state().calls);
-}
+  const run: Promise<RunSpecResult<unknown>> = runNodeCommand(sb);
+  await expect(run).rejects.toMatchObject({ code: "unsupported" });
+  await expect(run).rejects.toThrow(/exec policy rejected/u);
+  scenario.verify?.(violationState().calls);
+};
 
-describe("command relay violation discovery", () : void => {
-  for (const scenario of violationScenarios) it(scenario.name, (): Promise<void> => runViolationScenario(scenario));
+/**
+ * Asserts an abort before spawn fails as interrupted without a child.
+ *
+ * @returns Resolves once the assertions pass.
+ */
+const runAbortBeforeSpawn = async function runAbortBeforeSpawn(): Promise<void> {
+  const controller: AbortController = new AbortController();
+  violationState().abortInCage = controller;
+  const { sb }: { sb: Sandbox } = await makeSandbox("fs-command-violation-");
+  await expect(runNodeCommand(sb, { signal: controller.signal })).rejects.toMatchObject({ code: "interrupted" });
+  expect(violationState()).toMatchObject({ closed: magic0, kill: magic0, spawns: magic0 });
+};
 
-  it("fails as interrupted when the abort arrived before the spawn", async () : Promise<void> => {
-    const controller: AbortController = new AbortController();
-    state().abortInCage = controller;
-    const { sb }: { sb: Sandbox } = await makeSandbox("fs-command-violation-");
-    await expect(runNodeCommand(sb, { signal: controller.signal })).rejects.toMatchObject({ code: "interrupted" });
-
-    expect(state()).toMatchObject({ spawns: 0, kill: 0, closed: 0 });
-  });
-
-  for (const scenario of rejectionScenarios) it(scenario.name, (): Promise<void> => runRejectionScenario(scenario));
-
-  it.runIf(process.platform === "linux")(
-    "runs with networking off when the relay control server cannot start",
-    async () : Promise<void> => {
-      const { root, sb }: { root: string; sb: Sandbox } = await makeSandbox("fs-command-violation-");
-      const blocker: string = path.join(root, "not-a-directory");
-      await fs.writeFile(blocker, "x");
-      const blockedTmp: string = path.join(blocker, "nested");
-      const result = await withRuntime(
-        { ...getRuntime(), tmpdir: (): string => blockedTmp },
-        async () => await runNodeCommand(sb, { tmpdir: root }),
-      );
-      const body: Record<string, unknown> = parsed(result);
-
-      expect(body).toMatchObject({
-        exitCode: 0,
-        network: false,
-        networkMode: "disabled",
-      });
-      expect(body.networkReason).toMatch(/relay control server failed to start/);
-      expect(state().calls).toHaveLength(1);
-      expect(state().calls[0]).not.toHaveProperty("relay_control_socket");
-      expect(state().calls[0]).not.toHaveProperty("relay_run_id");
-    },
+/**
+ * Asserts relay control startup failure falls back to networking off.
+ *
+ * @returns Resolves once the assertions pass.
+ */
+const runBlockedRelayStart = async function runBlockedRelayStart(): Promise<void> {
+  const { root, sb }: { root: string; sb: Sandbox } = await makeSandbox("fs-command-violation-");
+  const blocker: string = path.join(root, "not-a-directory");
+  await fs.writeFile(blocker, "x");
+  const blockedTmp: string = path.join(blocker, "nested");
+  const result: DeepReadonly<RunSpecResult<unknown>> = await withRuntime(
+    { ...getRuntime(), tmpdir: (): string => blockedTmp },
+    async (): Promise<RunSpecResult<unknown>> => await runNodeCommand(sb, { tmpdir: root }),
   );
+  const body: Record<string, unknown> = parsed(result);
+  expect(body).toMatchObject({ exitCode: magic0, network: false, networkMode: "disabled" });
+  expect(body.networkReason).toMatch(/relay control server failed to start/u);
+  expect(violationState().calls).toHaveLength(magic1);
+  expect(violationState().calls[magic0]).not.toHaveProperty("relay_control_socket");
+  expect(violationState().calls[magic0]).not.toHaveProperty("relay_run_id");
+};
+
+describe("command relay violation discovery", (): void => {
+  for (const scenario of VIOLATION_SCENARIOS) {it(scenario.name, async (): Promise<void> => await runViolationScenario(scenario));}
+
+  it("fails as interrupted when the abort arrived before the spawn", runAbortBeforeSpawn);
+
+  for (const scenario of REJECTION_SCENARIOS) {it(scenario.name, async (): Promise<void> => await runRejectionScenario(scenario));}
+
+  it.runIf(process.platform === "linux")("runs with networking off when the relay control server cannot start", runBlockedRelayStart);
 });

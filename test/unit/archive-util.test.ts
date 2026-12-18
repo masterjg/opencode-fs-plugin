@@ -1,21 +1,48 @@
-import { describe, expect, it } from "vitest";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import { materializeArchiveEntry } from "../../src/core/archive-util.js";
-import type { ResolvedTarget } from "../../src/core/sandbox.js";
-import type { RunContext } from "../../src/core/types.js";
+import { describe, expect, it } from "vitest";
+import { magic0o644, magic0o777, magic1 } from "../magic-numbers.js";
+import type { ResolvedTarget, Sandbox } from "../../src/core/sandbox.js";
+import type { DeepReadonly } from "../../src/core/readonly.js";
 import { makeSandbox } from "../helpers.js";
+import { materializeArchiveEntry } from "../../src/core/archive-util.js";
+import { PermissionGate } from "../../src/core/permissions.js";
+import type { RunContext } from "../../src/core/types.js";
 
-const ctx: RunContext = { signal: new AbortController().signal } as unknown as RunContext;
+/**
+ * Builds a minimal run context for archive materialization.
+ *
+ * @param sb - Sandbox used by the permission gate.
+ * @returns A run context with only the signal required by these calls.
+ */
+const makeContext = function makeContext(sb: DeepReadonly<Sandbox>): RunContext {
+  const gate: PermissionGate = new PermissionGate(
+    { agent: "worker", id: "call_test", messageID: "msg_test", sessionID: "ses_test" },
+    "fs_pipe",
+    (full: string) : string => sb.resource(full),
+    async (): Promise<void> => await Promise.resolve(),
+  );
+  return {
+    commandEnvFiles: [],
+    commandEnvVars: {},
+    commandPaths: [],
+    concurrency: magic1,
+    permission: gate,
+    permissionFor: (): PermissionGate => gate,
+    sandbox: sb,
+    signal: new AbortController().signal,
+    tmpdir: "/tmp/opencode",
+  };
+};
 
 /**
  * Creates an empty sandbox and returns its root.
  *
  * @returns Sandbox root.
  */
-async function emptyRoot(): Promise<string> {
+const emptyRoot = async function emptyRoot(): Promise<string> {
   return (await makeSandbox("fs-archive-util-")).root;
-}
+};
 
 /**
  * Builds one resolved target.
@@ -24,21 +51,23 @@ async function emptyRoot(): Promise<string> {
  * @param name - Entry name.
  * @returns A resolved target.
  */
-function target(root: string, name: string): ResolvedTarget {
-  return { full: path.join(root, name) } as unknown as ResolvedTarget;
-}
+const target = function target(root: string, name: string): ResolvedTarget {
+  const full: string = path.join(root, name);
+  return { full, outside: false, realAncestor: root, requested: name };
+};
 
 describe("archive materialization", () : void => {
   it("writes an empty file when no payload is supplied", async () : Promise<void> => {
-    const root: string = await emptyRoot();
+    const { root, sb }: { root: string; sb: Sandbox } = await makeSandbox("fs-archive-util-");
     const full: string = path.join(root, "file");
-    await materializeArchiveEntry(ctx, { target: target(root, "file"), kind: "file", mode: 0o644 });
+    await materializeArchiveEntry(makeContext(sb), { kind: "file", mode: magic0o644, target: target(root, "file") });
     expect(await fs.readFile(full, "utf8")).toBe("");
   });
 
   it("rejects an empty symlink target", async () : Promise<void> => {
+    const { sb }: { root: string; sb: Sandbox } = await makeSandbox("fs-archive-util-");
     await expect(
-      materializeArchiveEntry(ctx, { target: target(await emptyRoot(), "link"), kind: "symlink", mode: 0o777 }),
+      materializeArchiveEntry(makeContext(sb), { kind: "symlink", mode: magic0o777, target: target(await emptyRoot(), "link") }),
     ).rejects.toThrow();
   });
 });

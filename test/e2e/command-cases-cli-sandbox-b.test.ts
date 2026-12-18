@@ -1,0 +1,51 @@
+import type * as Procage from "procage";
+import { blockedHint, filterViolations, isSandboxBlocked, relayGapReason } from "../../src/tools/command.js";
+import { capabilityGap, outcome, violation } from "./command-support-cli-outcome.js";
+import { type CaseRow, register } from "./command-support-cli-runner.js";
+import { magic0, magic1 } from "../magic-numbers.js";
+import type { DeepReadonly } from "../../src/core/readonly.js";
+import { expect } from "vitest";
+
+const ROWS: readonly CaseRow[] = [
+  ["command sandbox helpers", "classifies blocked results", async (): Promise<void> => {
+    await Promise.resolve();
+    expect(isSandboxBlocked(outcome({ violations: [violation("/home/a")] }))).toBe(true);
+    expect(isSandboxBlocked(outcome({ exitCode: magic1, stderr: Buffer.from("EACCES") }))).toBe(true);
+    expect(isSandboxBlocked(outcome())).toBe(false);
+  }],
+  ["command sandbox helpers", "keeps actionable violations only", async (): Promise<void> => {
+    await Promise.resolve();
+    const base = { deniedBy: "not granted", message: "denied", operation: "openat", pid: magic1, process: "node", repeats: magic1 };
+    const kept: Procage.Violation[] = filterViolations([
+      { ...base, target: "/home/user/secret" },
+      { ...base, operation: "socket", target: "family AF_INET" },
+      { ...base, operation: "network-outbound", pid: magic0, process: "relay", target: 'Domain("example.org"):443 from 10.10.0.2 (permission denied)' },
+      { ...base, target: null },
+      { ...base, target: "family AF_NETLINK" },
+    ]);
+    expect(kept.map((item: DeepReadonly<Procage.Violation>): string | null => item.target)).toEqual([
+      "/home/user/secret",
+      "family AF_INET",
+      'Domain("example.org"):443 from 10.10.0.2 (permission denied)',
+    ]);
+  }],
+  ["command sandbox helpers", "recognizes only an unsupported net-relay gap", async (): Promise<void> => {
+    const api: typeof Procage = await import("procage");
+    const makeGapError = (message: string, construct: string, kind: string): unknown => {
+      const error: unknown = Reflect.construct(api.CapabilityGapError, [message, [capabilityGap(construct, kind)]]);
+      return error;
+    };
+    expect(relayGapReason(new Error("x"), api)).toBeUndefined();
+    expect(relayGapReason(makeGapError("net-ip", "net-ip", "unsupported"), api)).toBeUndefined();
+    expect(relayGapReason(makeGapError("net-relay", "net-relay", "approximation"), api)).toBeUndefined();
+    expect(relayGapReason(makeGapError("capability gaps: net-relay on tier t2", "net-relay", "unsupported"), api)).toBe("capability gaps: net-relay on tier t2");
+    expect(relayGapReason(makeGapError("", "net-relay", "unsupported"), api)).toBe("the transparent relay is unavailable on this host");
+  }],
+  ["command sandbox helpers", "explains a blocked run for each network mode", async (): Promise<void> => {
+    await Promise.resolve();
+    expect(blockedHint("relay")).toMatch(/fs_command_network/u);
+    expect(blockedHint("disabled")).toMatch(/Networking is disabled/u);
+  }],
+];
+
+register(ROWS);

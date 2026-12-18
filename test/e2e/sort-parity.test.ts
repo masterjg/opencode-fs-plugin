@@ -1,8 +1,12 @@
+import { bufferStream, makeRoot, runSpec, type RunSpecResult } from "../helpers.js";
 import { describe, expect, it } from "vitest";
+import { magic0, magic1, magic3 } from "../magic-numbers.js";
+import { namedKey147, namedKey148, namedKey158, namedKey159, namedKey160, namedKey166, namedKey82 } from "../named-keys.js";
+import type { DeepReadonly } from "../../src/core/readonly.js";
+import { eachSequential } from "../../src/core/sequential.js";
+import { runtimeRoots } from "../setup-runtime.js";
 import { Sandbox } from "../../src/core/sandbox.js";
 import { sortTool } from "../../src/tools/sort.js";
-import { bufferStream, makeRoot, runSpec, type RunSpecResult } from "../helpers.js";
-import { runtimeRoots } from "../setup-runtime.js";
 
 type Args = Record<string, unknown>;
 
@@ -13,16 +17,16 @@ type Args = Record<string, unknown>;
  * @param text -
  * @returns
  */
-async function run(input: Args, text: string): Promise<RunSpecResult<unknown>> {
+const run = async function run(input: DeepReadonly<Args>, text: string): Promise<RunSpecResult<unknown>> {
   const root: string = await makeRoot("fs-sort-parity-");
   runtimeRoots().push(root);
-  return runSpec(
+  return await runSpec(
     sortTool,
     input,
     await Sandbox.create(root),
     { stdin: bufferStream(text) },
   );
-}
+};
 
 /**
  * Decodes the stdout of a completed sort run.
@@ -30,9 +34,9 @@ async function run(input: Args, text: string): Promise<RunSpecResult<unknown>> {
  * @param result -
  * @returns
  */
-function stdoutOf<T>(result: RunSpecResult<T>): string {
+const stdoutOf = function stdoutOf<T>(result: DeepReadonly<RunSpecResult<T>>): string {
   return Buffer.from(result.result.stdout).toString("utf8");
-}
+};
 
 /**
  * Runs one version-sorted input.
@@ -40,40 +44,46 @@ function stdoutOf<T>(result: RunSpecResult<T>): string {
  * @param feed -
  * @returns
  */
-async function versioned(feed: string): Promise<string> {
+const versioned = async function versioned(feed: string): Promise<string> {
   return stdoutOf(await run({ version: true }, feed));
-}
+};
 
 const PARITY: Readonly<Record<string, () => Promise<void>>> = {
-  "supports dictionary and non-printing filters": async (): Promise<void> => {
-    const filters: readonly (readonly [Args, string])[] = [
-      [{ dictionary: true }, "a-b\nab\n"],
-      [{ ignoreNonPrinting: true }, "a\x01b\nab\n"],
-    ];
-    for (const [flags, feed] of filters) expect(stdoutOf(await run(flags, feed))).toBe(feed);
+  // Cases run in definition order.
+  [namedKey82]: async (): Promise<void> => {
+    const ordered = await run({ check: true }, "a\nb\n");
+    expect(ordered.result).toMatchObject({ exitCode: magic0, metadata: { checked: true } });
+
+    const disorder = await run({ check: true }, "b\na\n");
+    expect(disorder.result.exitCode).toBe(magic1);
+    expect(stdoutOf(disorder)).toContain("disorder at line 2");
+
+    const quiet = await run({ checkQuiet: true }, "b\na\n");
+    expect(quiet.result).toMatchObject({ exitCode: magic1 });
+    expect(quiet.result.stdout.length).toBe(magic0);
   },
-  "sorts general numeric and human sizes": async (): Promise<void> => {
+  [namedKey147]: async (): Promise<void> => {
     const readings = [
-      { flags: { generalNumeric: true }, feed: "1e2\n20\n3\n", want: "3\n20\n1e2\n" },
-      { flags: { humanNumeric: true }, feed: "1M\n500\n2K\n", want: "500\n2K\n1M\n" },
-      { flags: { humanNumeric: true }, feed: "abc\n1K\n", want: "abc\n1K\n" },
+      { feed: "1e2\n20\n3\n", flags: { generalNumeric: true }, want: "3\n20\n1e2\n" },
+      { feed: "1M\n500\n2K\n", flags: { humanNumeric: true }, want: "500\n2K\n1M\n" },
+      { feed: "abc\n1K\n", flags: { humanNumeric: true }, want: "abc\n1K\n" },
     ];
     const outputs: readonly string[] = await Promise.all(
-      readings.map(async ({ flags, feed }): Promise<string> => stdoutOf(await run(flags, feed))),
+      readings.map(async ({ flags, feed }: DeepReadonly<{ feed: string; flags: { generalNumeric: boolean; humanNumeric?: never; }; want: string; } | { feed: string; flags: { generalNumeric?: never; humanNumeric: boolean; }; want: string; }>): Promise<string> => stdoutOf(await run(flags, feed))),
     );
-    expect(outputs).toEqual(readings.map(({ want }): string => want));
+    expect(outputs).toEqual(readings.map(({ want }: DeepReadonly<{ feed: string; flags: { generalNumeric: boolean; humanNumeric?: never; }; want: string; } | { feed: string; flags: { generalNumeric?: never; humanNumeric: boolean; }; want: string; }>): string => want));
   },
-  "sorts versions naturally": async (): Promise<void> => {
+  [namedKey148]: async (): Promise<void> => {
     const ordered: readonly [string, string] = ["v1.10\nv1.2\nv1.2.1\n", "v1.2\nv1.2.1\nv1.10\n"];
-    expect(await versioned(ordered[0])).toBe(ordered[1]);
+    expect(await versioned(ordered[magic0])).toBe(ordered[magic1]);
 
     const pairs: readonly (readonly [string, string])[] = [
       ["b1\na1\n", "a1\nb1\n"],
       ["v1.2\nv1.2\n", "v1.2\nv1.2\n"],
     ];
-    for (const [feed, wanted] of pairs) {
+    await eachSequential(pairs, async ([feed, wanted]): Promise<void> => {
       expect(await versioned(feed)).toBe(wanted);
-    }
+    });
 
     const stable: readonly string[] = [
       "\n\n1\n",
@@ -86,37 +96,26 @@ const PARITY: Readonly<Record<string, () => Promise<void>>> = {
       "a\na1\n",
     ]);
   },
-  "uses a stable sort when requested": async (): Promise<void> => {
-    const keyed = { field: 1, separator: ":" };
-    const rows = [
-      { flags: keyed, feed: "a:2\na:1\n", wanted: "a:1\na:2\n" },
-      { flags: { ...keyed, stable: true }, feed: "a:2\na:1\n", wanted: "a:2\na:1\n" },
-      { flags: { field: 3 }, feed: "a b\nc d\n", wanted: "a b\nc d\n" },
-    ];
-    for (const row of rows) {
-      expect(stdoutOf(await run(row.flags, row.feed))).toBe(row.wanted);
-    }
-  },
-  "supports GNU key ranges and modifiers": async (): Promise<void> => {
+  [namedKey158]: async (): Promise<void> => {
     const numeric: readonly (readonly [readonly string[], string, string])[] = [
       [["2,2n"], "x 10\ny 2\n", "y 2\nx 10\n"],
       [["2,2nr"], "x 10\ny 2\n", "x 10\ny 2\n"],
       [["2.1,2.2"], "x ac\ny ab\n", "y ab\nx ac\n"],
     ];
     const numericOutputs = await Promise.all(
-      numeric.map(async ([keys, feed]) => stdoutOf(await run({ keys }, feed))),
+      numeric.map(async ([keys, feed]) : Promise<string> => stdoutOf(await run({ keys }, feed))),
     );
-    expect(numericOutputs).toEqual(numeric.map(([, , wanted]) => wanted));
+    expect(numericOutputs).toEqual(numeric.map(([, , wanted]) : string => wanted));
 
     const selectors = [
-      { keys: ["1,1", "2,2n"], feed: "b 1\na 2\na 1\n", wanted: "a 1\na 2\nb 1\n" },
-      { keys: ["2"], feed: "x 2\ny 10\n", wanted: "y 10\nx 2\n" },
-      { keys: ["2b"], feed: "x  b\ny a\n", wanted: "y a\nx  b\n" },
-      { keys: ["1,1"], feed: "a 2\na 1\n", wanted: "a 1\na 2\n" },
+      { feed: "b 1\na 2\na 1\n", keys: ["1,1", "2,2n"], wanted: "a 1\na 2\nb 1\n" },
+      { feed: "x 2\ny 10\n", keys: ["2"], wanted: "y 10\nx 2\n" },
+      { feed: "x  b\ny a\n", keys: ["2b"], wanted: "y a\nx  b\n" },
+      { feed: "a 2\na 1\n", keys: ["1,1"], wanted: "a 1\na 2\n" },
     ];
-    for (const { keys, feed, wanted } of selectors) {
+    await eachSequential(selectors, async ({ keys, feed, wanted }): Promise<void> => {
       expect(stdoutOf(await run({ keys }, feed))).toBe(wanted);
-    }
+    });
 
     const separated = await run({ keys: ["2,2n"], separator: ":" }, "x:10\ny:2\n");
     expect(stdoutOf(separated)).toBe("y:2\nx:10\n");
@@ -126,26 +125,32 @@ const PARITY: Readonly<Record<string, () => Promise<void>>> = {
 
     await expect(run({ keys: ["bad"] }, "a\n")).rejects.toMatchObject({ code: "invalid" });
   },
-  "supports NUL-separated input and output": async (): Promise<void> => {
+  [namedKey159]: async (): Promise<void> => {
     const sealed = await run({ zeroTerminated: true }, "b\0a");
     expect(stdoutOf(sealed)).toBe("a\0b\0");
   },
-  "checks sorted and unsorted input": async (): Promise<void> => {
-    const ordered = await run({ check: true }, "a\nb\n");
-    expect(ordered.result).toMatchObject({ exitCode: 0, metadata: { checked: true } });
-
-    const disorder = await run({ check: true }, "b\na\n");
-    expect(disorder.result.exitCode).toBe(1);
-    expect(stdoutOf(disorder)).toContain("disorder at line 2");
-
-    const quiet = await run({ checkQuiet: true }, "b\na\n");
-    expect(quiet.result).toMatchObject({ exitCode: 1 });
-    expect(quiet.result.stdout.length).toBe(0);
+  [namedKey160]: async (): Promise<void> => {
+    const filters: readonly (readonly [Args, string])[] = [
+      [{ dictionary: true }, "a-b\nab\n"],
+      [{ ignoreNonPrinting: true }, "a\x01b\nab\n"],
+    ];
+    await eachSequential(filters, async ([flags, feed]): Promise<void> => {expect(stdoutOf(await run(flags, feed))).toBe(feed);});
+  },
+  [namedKey166]: async (): Promise<void> => {
+    const keyed = { field: magic1, separator: ":" };
+    const rows = [
+      { feed: "a:2\na:1\n", flags: keyed, wanted: "a:1\na:2\n" },
+      { feed: "a:2\na:1\n", flags: { ...keyed, stable: true }, wanted: "a:2\na:1\n" },
+      { feed: "a b\nc d\n", flags: { field: magic3 }, wanted: "a b\nc d\n" },
+    ];
+    await eachSequential(rows, async (row): Promise<void> => {
+      expect(stdoutOf(await run(row.flags, row.feed))).toBe(row.wanted);
+    });
   },
 };
 
 describe("sort parity flags", () : void => {
-  Object.entries(PARITY).forEach(([name, body]): void => {
+  Object.entries(PARITY).forEach(([name, body]: readonly [string, () => Promise<void>]): void => {
     it(name, body);
   });
 });

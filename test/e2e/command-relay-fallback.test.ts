@@ -1,182 +1,144 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import type * as NodeFs from "node:fs";
 import * as fs from "node:fs/promises";
-import { type Sandbox } from "../../src/core/sandbox.js";
-import { commandTool } from "../../src/tools/command.js";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { type CageCall, state } from "./command-relay-support-fallback-state.js";
+import { jsonRecordOf, stringOf } from "../values.js";
+import { magic0, magic0n, magic0xffffffffffffffffn, magic1, magic2 } from "../magic-numbers.js";
 import { makeSandbox, runSpec, type RunSpecResult } from "../helpers.js";
+import { namedKey136, namedKey137, namedKey28, namedKey29, namedKey59 } from "../named-keys.js";
+import { commandTool } from "../../src/tools/command.js";
+import type { DeepReadonly } from "../../src/core/readonly.js";
+import { NO_VALUE } from "../../src/core/absent.js";
 import type { PermissionAssertInput } from "../../src/core/permissions.js";
+import type { Sandbox } from "../../src/core/sandbox.js";
 
-interface CageCall {
-  relay?: unknown;
-  relay_run_id?: unknown;
-  relay_control_socket?: unknown;
-  [key: string]: unknown;
-}
-
-interface MockState {
-  calls: CageCall[];
-  socketExisted: boolean[];
-  docs: { net?: unknown; ipc?: { unix_sockets?: unknown[] } }[];
-  spawns: number;
-  closed: number;
-}
-
-const state: MockState = vi.hoisted<MockState>(() : { calls: never[]; socketExisted: never[]; docs: never[]; spawns: number; closed: number; } => ({
-  calls: [],
-  socketExisted: [],
-  docs: [],
-  spawns: 0,
-  closed: 0,
-}));
-
-vi.mock("procage", async () => {
-  const { existsSync: socketExists }: typeof NodeFs = await import("node:fs");
-
-  /** Mock capability error carrying the reported gaps. */
-  class CapabilityGapError extends Error {
-    /**
-     * Stores the message and gaps.
-     *
-     * @param message -
-     * @param gaps -
-     */
-    constructor(message: string, readonly gaps: { construct: string; kind: string }[]) {
-      super(message);
-      this.name = "CapabilityGapError";
-    }
-  }
-
-  const Policy: {
-    preset: () => { toJSON: () => { fs: never[]; net: string; ipc: { unix_sockets: never[] } } };
-    fromJSON: (doc: { net?: unknown; ipc?: { unix_sockets?: unknown[] } }) => Record<string, never>;
-  } = {
-    preset: (): { toJSON: () => { fs: never[]; net: string; ipc: { unix_sockets: never[] } } } => ({
-      toJSON: (): { fs: never[]; net: string; ipc: { unix_sockets: never[] } } => ({
-        fs: [],
-        net: "none",
-        ipc: { unix_sockets: [] },
-      }),
-    }),
-    fromJSON: (doc: { net?: unknown; ipc?: { unix_sockets?: unknown[] } }): Record<string, never> => {
-      state.docs.push(doc);
-      return {};
-    },
-  };
-
-  /** Mock cage that fails its first construction with a capability gap. */
-  class Cage {
-    /**
-     * Records the call and throws a capability gap on the first attempt.
-     *
-     * @param _policy -
-     * @param options -
-     */
-    constructor(_policy: unknown, options: CageCall = {}) {
-      state.calls.push(options);
-      state.socketExisted.push(
-        typeof options.relay_control_socket === "string" && socketExists(options.relay_control_socket),
-      );
-      if (state.calls.length === 1) {
-        throw new CapabilityGapError("capability gaps: net-relay on linux tier t2: no network namespace", [
-          { construct: "net-relay", kind: "unsupported" },
-        ]);
-      }
-    }
-
-    /**
-     * Returns a canned fallback child result.
-     *
-     * @returns
-     */
-    async spawn(): Promise<{ output: () => Promise<{ stdout: Buffer<ArrayBuffer>; stderr: Buffer<ArrayBuffer>; exitCode: number; signal: null; timedOut: boolean; }>; violations: () => Promise<never[]>; kill: () => void; close: () => void; }> {
-      state.spawns++;
-      return {
-        output: async () : Promise<{ stdout: Buffer<ArrayBuffer>; stderr: Buffer<ArrayBuffer>; exitCode: number; signal: null; timedOut: false; }> => ({
-          stdout: Buffer.from("fallback"),
-          stderr: Buffer.alloc(0),
-          timedOut: false,
-          signal: null,
-          exitCode: 0,
-        }),
-        violations: async () : Promise<never[]> => [],
-        kill: () : void => {
-          return;
-        },
-        close: () : void => {
-          state.closed++;
-        },
-      };
-    }
-  }
-
-  return {
-    Policy,
-    Cage,
-    CapabilityGapError,
-  };
+vi.mock("procage", async (): Promise<Record<string, unknown>> => {
+  const { Cage: cage } = await import("./command-relay-support-fallback-cage.js");
+  const { CapabilityGapError: gapError, POLICY_MOCK } = await import("./command-relay-support-fallback-gap-policy.js");
+  return { [namedKey28]: cage, [namedKey29]: gapError, [namedKey59]: POLICY_MOCK };
 });
 
-beforeEach(() : void => {
-  state.calls.length = 0;
-  state.socketExisted.length = 0;
-  state.docs.length = 0;
-  state.spawns = 0;
-  state.closed = 0;
+beforeEach((): void => {
+  state.calls.length = magic0;
+  state.socketExisted.length = magic0;
+  state.docs.length = magic0;
+  state.spawns = magic0;
+  state.closed = magic0;
 });
 
-describe("command relay fallback", () : void => {
+/**
+ * Runs the command tool on a fresh sandbox with only node allowed.
+ *
+ * @returns The tool result.
+ */
+const launchFallback = async function launchFallback(): Promise<RunSpecResult<unknown>> {
+  const { sb }: { sb: Sandbox } = await makeSandbox("fs-command-relay-fallback-");
+  return await runSpec(
+    commandTool,
+    { args: ["-e", "process.stdout.write('ignored')"], command: "node" },
+    sb,
+    { allowCommands: ["node"] },
+  );
+};
+
+/**
+ * Asserts the fallback output body.
+ *
+ * @param result - Completed command run.
+ * @returns Nothing after the assertions pass.
+ */
+const assertFallbackBody = function assertFallbackBody(result: DeepReadonly<RunSpecResult<unknown>>): void {
+  const body: Record<string, unknown> = jsonRecordOf(result.result.stdout.toString(), "fallback output");
+  expect(body).toMatchObject({ exitCode: magic0, network: false, networkMode: "disabled", stdout: "fallback" });
+  expect(body.networkReason).toMatch(/net-relay/u);
+};
+
+/**
+ * Returns the first recorded cage call.
+ *
+ * @returns The first call.
+ */
+const firstCall = function firstCall(): DeepReadonly<CageCall> {
+  const first: DeepReadonly<CageCall> | undefined = state.calls[magic0];
+  if (first === NO_VALUE) {throw new Error("missing first cage call");}
+  return first;
+};
+
+/**
+ * Asserts the first cage call carried the relay endpoint and run id.
+ *
+ * @param first - First cage call.
+ * @returns Nothing after the assertions pass.
+ */
+const assertRelayEndpoint = function assertRelayEndpoint(first: DeepReadonly<CageCall>): void {
+  const socket: string = stringOf(first[namedKey136], namedKey136);
+  const runIdText: string = stringOf(first[namedKey137], namedKey137);
+  expect(socket).toEqual(expect.any(String));
+  expect(runIdText).toEqual(expect.stringMatching(/^\d+$/u));
+  expect(state.socketExisted[magic0]).toBe(true);
+  const runId: bigint = BigInt(runIdText);
+  expect(runId).toBeGreaterThanOrEqual(magic0n);
+  expect(runId).toBeLessThanOrEqual(magic0xffffffffffffffffn);
+};
+
+/**
+ * Asserts the second cage call dropped relay options.
+ *
+ * @returns Nothing after the assertions pass.
+ */
+const assertSecondCall = function assertSecondCall(): void {
+  const second: DeepReadonly<CageCall> | undefined = state.calls[magic1];
+  if (second === NO_VALUE) {throw new Error("missing second cage call");}
+  expect(second).not.toHaveProperty(namedKey136);
+  expect(Object.hasOwn(second, namedKey137)).toBe(false);
+};
+
+/**
+ * Asserts both attempts lowered networking-off policies.
+ *
+ * @param first - First cage call.
+ * @returns Nothing after the assertions pass.
+ */
+const assertPolicies = function assertPolicies(first: DeepReadonly<CageCall>): void {
+  expect(state.docs).toHaveLength(magic2);
+  for (const doc of state.docs) {
+    expect(doc.net).toBe("none");
+    expect(doc.ipc?.unix_sockets).toEqual([]);
+  }
+  expect(Object.hasOwn(first, "relay_dns_upstream")).toBe(false);
+  expect(first).not.toHaveProperty("relay_resolv_conf");
+};
+
+/**
+ * Asserts child cleanup and that no network request was recorded.
+ *
+ * @param result - Completed command run.
+ * @param first - First cage call.
+ * @returns Resolves once the assertions pass.
+ */
+const assertCleanup = async function assertCleanup(result: DeepReadonly<RunSpecResult<unknown>>, first: DeepReadonly<CageCall>): Promise<void> {
+  expect(state.spawns).toBe(magic1);
+  expect(state.closed).toBe(magic1);
+  await expect(fs.access(stringOf(first[namedKey136], namedKey136))).rejects.toThrow();
+  const granted: boolean = result.requests.some((request: PermissionAssertInput): boolean => request.action === "fs_command_network");
+  expect(granted).toBe(false);
+};
+
+describe("command relay fallback", (): void => {
   /**
    * Starts the relay first and retries with networking disabled.
    *
    * @returns Nothing.
    */
-  async function startsRelayFirst(): Promise<void> {
-    const sb: Sandbox = (await makeSandbox("fs-command-relay-fallback-")).sb;
-    const result: RunSpecResult<{ timeoutMs?: number; args?: string[]; cwd?: string; stdin?: string; envVars?: Record<string, unknown>; command: string; }> = await runSpec(
-      commandTool,
-      { command: "node", args: ["-e", "process.stdout.write('ignored')"] },
-      sb,
-      { allowCommands: ["node"] },
-    );
-    const body: Record<string, unknown> = JSON.parse(result.result.stdout.toString()) as Record<string, unknown>;
-
-    expect(body).toMatchObject({
-      stdout: "fallback",
-      exitCode: 0,
-      networkMode: "disabled",
-      network: false,
-    });
-    expect(body.networkReason).toMatch(/net-relay/);
-
-    expect(state.calls).toHaveLength(2);
-    const first: CageCall | undefined = state.calls[0];
-    if (first === undefined) throw new Error("missing first cage call");
-    expect(first.relay_control_socket).toEqual(expect.any(String));
-    expect(first.relay_run_id).toEqual(expect.stringMatching(/^\d+$/));
-    expect(state.socketExisted[0]).toBe(true);
-    const runId: bigint = BigInt(first.relay_run_id as string);
-    expect(runId).toBeGreaterThanOrEqual(0n);
-    expect(runId).toBeLessThanOrEqual(0xffff_ffff_ffff_ffffn);
-    const second: CageCall = state.calls[1] as CageCall;
-    expect(second).not.toHaveProperty("relay_control_socket");
-    expect(Object.hasOwn(second, "relay_run_id")).toBe(false);
-
-    // Both attempts lower a policy with networking off: the relay attempt is
-    // replaced by procage, and the fallback keeps Network::None. Neither
-    // grants resolver sockets or a macOS resolver exception.
-    expect(state.docs).toHaveLength(2);
-    for (const doc of state.docs) {
-      expect(doc.net).toBe("none");
-      expect(doc.ipc?.unix_sockets).toEqual([]);
-    }
-    expect(Object.hasOwn(first, "relay_dns_upstream")).toBe(false);
-    expect(first).not.toHaveProperty("relay_resolv_conf");
-
-    expect(state.spawns).toBe(1);
-    expect(state.closed).toBe(1);
-    await expect(fs.access(first.relay_control_socket as string)).rejects.toThrow();
-    expect(result.requests.some((request: PermissionAssertInput) : boolean => request.action === "fs_command_network")).toBe(false);
-  }
+  const startsRelayFirst = async function startsRelayFirst(): Promise<void> {
+    const result: RunSpecResult<unknown> = await launchFallback();
+    assertFallbackBody(result);
+    expect(state.calls).toHaveLength(magic2);
+    const first: DeepReadonly<CageCall> = firstCall();
+    assertRelayEndpoint(first);
+    assertSecondCall();
+    assertPolicies(first);
+    await assertCleanup(result, first);
+  };
 
   it("starts the relay first, then retries with networking disabled on an unsupported backend", startsRelayFirst);
 });
