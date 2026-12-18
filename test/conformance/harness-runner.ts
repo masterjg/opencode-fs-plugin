@@ -9,38 +9,38 @@ import { NO_VALUE } from "../../src/core/absent.js";
 import type { PermissionAssertInput } from "../../src/core/permissions.js";
 
 /** Structural view of one registered tool. */
-type SessionTool = Readonly<{ execute: (input: unknown, context: DeepReadonly<FakeToolContext>) => Promise<unknown>; name: string; }>;
+type SessionTool = Readonly<{ execute: (((input: unknown, context: DeepReadonly<FakeToolContext>) => Promise<unknown>)); name: ((string)); }>;
 
 /** Permission assertion function as exposed by the fake plugin context. */
 export type PermissionAssertFn = (request: PermissionAssertInput) => Promise<void>;
 
 /** One per-case permission replacement window. */
 interface PermissionWindow {
-  readonly requests: () => readonly PermissionAssertInput[];
-  readonly restore: () => void;
+  readonly requests: ((() => readonly PermissionAssertInput[]));
+  readonly restore: ((() => void));
 }
 
 /** Per-case permission control. */
 export interface PermissionAccess {
-  readonly begin: (deny: boolean) => PermissionWindow;
+  readonly begin: (((deny: boolean) => PermissionWindow));
 }
 
 /** Accessors for the mutable fixture permission state. */
 export interface PermissionSource {
-  readonly current: () => PermissionAssertFn;
-  readonly record: (request: PermissionAssertInput) => void;
-  readonly requestCount: () => number;
-  readonly requestsFrom: (start: number) => readonly PermissionAssertInput[];
-  readonly set: (assert: PermissionAssertFn) => void;
+  readonly current: ((() => PermissionAssertFn));
+  readonly record: (((request: PermissionAssertInput) => void));
+  readonly requestCount: ((() => number));
+  readonly requestsFrom: (((start: number) => readonly PermissionAssertInput[]));
+  readonly set: (((assert: PermissionAssertFn) => void));
 }
 
 /** Request object for executing one conformance case. */
 export interface RunnerRequest {
-  readonly editor: DeepReadonly<FakeEditor>;
-  readonly manifest: DeepReadonly<ConformanceManifest>;
-  readonly permission: PermissionAccess;
-  readonly root: string;
-  readonly tokens: DeepReadonly<RuntimeTokens>;
+  readonly editor: ((DeepReadonly<FakeEditor>));
+  readonly manifest: ((DeepReadonly<ConformanceManifest>));
+  readonly permission: ((PermissionAccess));
+  readonly root: ((string));
+  readonly tokens: ((DeepReadonly<RuntimeTokens>));
 }
 
 /**
@@ -51,17 +51,17 @@ export interface RunnerRequest {
  */
 export const createPermissionAccess = (source: PermissionSource): PermissionAccess => {
   const deniedAssert = async (request: PermissionAssertInput): Promise<void> => { await Promise.resolve();
-    source.record(request);
-    throw new Error("permission denied by conformance");
+    source.record((request));
+    throw new Error(("permission denied by conformance"));
   };
   return {
     begin: (deny: boolean): PermissionWindow => {
-      const start: number = source.requestCount();
-      const original: PermissionAssertFn = source.current();
-      if (deny) {source.set(deniedAssert);}
+      const start: ((number)) = source.requestCount();
+      const original: ((PermissionAssertFn)) = source.current();
+      if (deny) {source.set((deniedAssert));}
       return {
-        requests: (): readonly PermissionAssertInput[] => source.requestsFrom(start),
-        restore: (): void => {source.set(original);},
+        requests: (): readonly PermissionAssertInput[] => source.requestsFrom((start)),
+        restore: (): void => {source.set((original));},
       };
     },
   };
@@ -75,10 +75,10 @@ export const createPermissionAccess = (source: PermissionSource): PermissionAcce
  * @returns The tool.
  */
 export const sessionTool = (editor: DeepReadonly<FakeEditor>, name: string): SessionTool => {
-  const found: readonly SessionTool[] = editor.tools.filter((tool: SessionTool): boolean => tool.name === name);
-  if (found.length !== magic1) {throw new Error(`conformance tool is not registered once: ${name}`);}
-  const only: SessionTool | undefined = found[magic0];
-  if (only === NO_VALUE) {throw new Error(`conformance tool is not registered once: ${name}`);}
+  const found: ((readonly SessionTool[])) = editor.tools.filter(((tool: SessionTool): boolean => tool.name === name));
+  if (found.length !== magic1) {throw new Error((`conformance tool is not registered once: ${name}`));}
+  const only: ((SessionTool | undefined)) = found[magic0];
+  if (only === NO_VALUE) {throw new Error((`conformance tool is not registered once: ${name}`));}
   return only;
 };
 
@@ -95,10 +95,10 @@ export const sessionTool = (editor: DeepReadonly<FakeEditor>, name: string): Ses
  * @returns The rendered result.
  */
 export const executeRendered = async (name: string, input: unknown, editor: DeepReadonly<FakeEditor>, context: DeepReadonly<FakeToolContext>): Promise<RenderedResult> => {
-  const rendered: RenderedResult = renderedResultOf(await sessionTool(editor, name).execute(input, context));
+  const rendered: ((RenderedResult)) = renderedResultOf((await sessionTool((editor), (name)).execute((input), (context))));
   if (rendered.metadata.background !== true) {return rendered;}
-  const jobId: string = jobIdOf(rendered.content);
-  return renderedResultOf(await sessionTool(editor, "job").execute({ id: jobId, wait: true }, context));
+  const jobId: ((string)) = jobIdOf((rendered.content));
+  return renderedResultOf((await sessionTool((editor), ("job")).execute(({ id: jobId, wait: true }), (context))));
 };
 
 /**
@@ -109,19 +109,19 @@ export const executeRendered = async (name: string, input: unknown, editor: Deep
  * @returns Normalized result.
  */
 const runCase = async (request: Readonly<RunnerRequest>, item: DeepReadonly<ConformanceCase>): Promise<ConformanceResult> => {
-  const permissionWindow: PermissionWindow = request.permission.begin(item.deny ?? false);
-  const context: FakeToolContext = makeToolContext();
+  const permissionWindow: ((PermissionWindow)) = request.permission.begin((item.deny ?? false));
+  const context: ((FakeToolContext)) = makeToolContext();
   try {
     const invoke = async (): Promise<RenderedResult> => item.pipeInput === NO_VALUE
-      ? await executeRendered(request.manifest.tool, resolveTokens(item.input, request.root, request.tokens), request.editor, context)
-      : await executeRendered("pipe", { input: item.pipeInput, stages: [{ args: resolveTokens(item.input, request.root, request.tokens), tool: request.manifest.tool }] }, request.editor, context);
-    const rendered: RenderedResult = request.manifest.env === NO_VALUE ? await invoke() : await withRuntime({ ...getRuntime(), env: { ...getRuntime().env, ...Object.fromEntries(Object.entries(request.manifest.env).map(([key, value]: DeepReadonly<[string, string]>) : [string, string] => [key, resolveString(value, request.root, request.tokens)])) } }, invoke);
+      ? await executeRendered((request.manifest.tool), (resolveTokens((item.input), (request.root), (request.tokens))), (request.editor), (context))
+      : await executeRendered(("pipe"), ({ input: item.pipeInput, stages: [{ args: resolveTokens((item.input), (request.root), (request.tokens)), tool: request.manifest.tool }] }), (request.editor), (context));
+    const rendered: ((RenderedResult)) = request.manifest.env === NO_VALUE ? await invoke() : await withRuntime(({ ...getRuntime(), env: { ...getRuntime().env, ...Object.fromEntries((Object.entries((request.manifest.env)).map((([key, value]: DeepReadonly<[string, string]>) : [string, string] => [key, resolveString((value), (request.root), (request.tokens))])))) } }), (invoke));
     return {
       content: rendered.content,
       metadata: rendered.metadata,
       outcome: { failure: { error: NO_VALUE, requests: permissionWindow.requests() }, rejected: false },
     };
-  } catch (error: unknown) {
+  } catch (error: ((unknown))) {
     return {
       content: "",
       metadata: {},
@@ -138,4 +138,4 @@ const runCase = async (request: Readonly<RunnerRequest>, item: DeepReadonly<Conf
  * @param request - Session runtime.
  * @returns Case runner.
  */
-export const createRunner = (request: Readonly<RunnerRequest>): (item: DeepReadonly<ConformanceCase>) => Promise<ConformanceResult> => async (item: DeepReadonly<ConformanceCase>): Promise<ConformanceResult> => await runCase(request, item);
+export const createRunner = (request: Readonly<RunnerRequest>): (item: DeepReadonly<ConformanceCase>) => Promise<ConformanceResult> => async (item: DeepReadonly<ConformanceCase>): Promise<ConformanceResult> => await runCase((request), (item));

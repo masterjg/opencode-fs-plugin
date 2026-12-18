@@ -7,9 +7,9 @@ export class CapabilityGapError extends Error {}
 
 /** Preset policy document shape returned by the mocked procage API. */
 interface PresetPolicy {
-  fs: never[];
-  ipc: { [namedKey165]: never[] };
-  net: string;
+  fs: ((never[]));
+  ipc: (({ [namedKey165]: ((never[])) }));
+  net: ((string));
 }
 
 /**
@@ -32,7 +32,7 @@ const isPolicyRule = function isPolicyRule(value: unknown): value is PolicyRule 
  */
 const hasValidRules = function hasValidRules(value: unknown): boolean {
   if (!Array.isArray(value)) {return false;}
-  const rules: unknown[] = arrayOf(value, "policy.fs");
+  const rules: ((unknown[])) = arrayOf(value, "policy.fs");
   return rules.every((rule: unknown): boolean => isPolicyRule(rule));
 };
 
@@ -44,7 +44,7 @@ const hasValidRules = function hasValidRules(value: unknown): boolean {
  */
 const isMockPolicy = function isMockPolicy(value: unknown): value is MockPolicy {
   if (!isRecord(value)) {return false;}
-  const ipc: unknown = value.ipc;
+  const ipc: ((unknown)) = value.ipc;
   return hasValidRules(value.fs) && isRecord(ipc) && Array.isArray(ipc[namedKey165]) && typeof value.net === "string";
 };
 
@@ -55,7 +55,7 @@ export const POLICY_MOCK = {
     relayState().policy = document;
     return {};
   },
-  preset: (): { toJSON: () => PresetPolicy } => ({
+  preset: (): { toJSON: ((() => PresetPolicy)) } => ({
     toJSON: (): PresetPolicy => ({
       fs: [],
       ipc: { [namedKey165]: [] },

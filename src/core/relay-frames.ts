@@ -4,7 +4,7 @@ import { assertFrameLength } from "./relay-validate.js";
 import type { DeepReadonly } from "./readonly.js";
 import { RelayProtocolError } from "./relay-errors.js";
 
-const HELLO_ACK_HEAD: Buffer = Buffer.from([WIRE.frame.ack, WIRE.version.message, ZERO, ZERO, ZERO, WIRE.version.protocol]);
+const HELLO_ACK_HEAD: Buffer = Buffer.from(([WIRE.frame.ack, WIRE.version.message, ZERO, ZERO, ZERO, WIRE.version.protocol]));
 /**
  * Wrap one payload in the length prefix.
  *
@@ -12,10 +12,10 @@ const HELLO_ACK_HEAD: Buffer = Buffer.from([WIRE.frame.ack, WIRE.version.message
  * @returns The framed payload.
  */
 export const encodeFrame = function encodeFrame(payload: DeepReadonly<Buffer>): Buffer {
-  assertFrameLength(payload.length);
-  const frame: Buffer<ArrayBuffer> = Buffer.allocUnsafe(FOUR + payload.length);
-  frame.writeUInt32BE(payload.length, ZERO);
-  payload.copy(frame, FOUR);
+  assertFrameLength((payload.length));
+  const frame: Buffer<ArrayBuffer> = Buffer.allocUnsafe((FOUR + payload.length));
+  frame.writeUInt32BE((payload.length), (ZERO));
+  payload.copy((frame), (FOUR));
   return frame;
 };
 
@@ -27,10 +27,10 @@ export const encodeFrame = function encodeFrame(payload: DeepReadonly<Buffer>): 
  */
 export const readFrameLength = function readFrameLength(header: DeepReadonly<Buffer>): number {
   if (header.length < FOUR) {
-    throw new RelayProtocolError("relay frame header is incomplete");
+    throw new RelayProtocolError(("relay frame header is incomplete"));
   }
-  const length: number = header.readUInt32BE(ZERO);
-  assertFrameLength(length);
+  const length: number = header.readUInt32BE((ZERO));
+  assertFrameLength((length));
   return length;
 };
 
@@ -39,21 +39,21 @@ export const readFrameLength = function readFrameLength(header: DeepReadonly<Buf
  * number of chunks, and several frames may arrive in one chunk.
  */
 export class RelayFrameReader {
-  private buffer: Buffer = Buffer.alloc(ZERO);
+  private buffer: Buffer = Buffer.alloc((ZERO));
 
   /**
    * @param chunk - Bytes just read from the socket.
    * @returns Every frame that is now complete, in arrival order.
    */
   public push(chunk: DeepReadonly<Buffer>): Buffer[] {
-    this.buffer = this.buffer.length === ZERO ? chunk : Buffer.concat([this.buffer, chunk]);
+    this.buffer = this.buffer.length === ZERO ? chunk : Buffer.concat(([this.buffer, chunk]));
     const frames: Buffer[] = [];
     for (;;) {
       if (this.buffer.length < FOUR) {break;}
-      const length: number = readFrameLength(this.buffer.subarray(ZERO, FOUR));
+      const length: number = readFrameLength((this.buffer.subarray((ZERO), (FOUR))));
       if (this.buffer.length < length + FOUR) {break;}
-      frames.push(this.buffer.subarray(FOUR, length + FOUR));
-      this.buffer = this.buffer.subarray(length + FOUR);
+      frames.push((this.buffer.subarray((FOUR), (length + FOUR))));
+      this.buffer = this.buffer.subarray((length + FOUR));
     }
     return frames;
   }
@@ -67,19 +67,19 @@ export class RelayFrameReader {
  * @returns The announced version, run id, and pid.
  */
 export const decodeHello = function decodeHello(payload: DeepReadonly<Buffer>): RelayHello {
-  if (payload.length === ZERO || payload.readUInt8(ZERO) !== RELAY_HELLO) {
-    throw new RelayProtocolError("HELLO payload has an unexpected message type");
+  if (payload.length === ZERO || payload.readUInt8((ZERO)) !== RELAY_HELLO) {
+    throw new RelayProtocolError(("HELLO payload has an unexpected message type"));
   }
   if (payload.length !== FOURTEEN) {
-    throw new RelayProtocolError(`HELLO payload length is ${String(payload.length)}, expected 14`);
+    throw new RelayProtocolError((`HELLO payload length is ${String((payload.length))}, expected 14`));
   }
-  const version: number = payload.readUInt8(ONE);
+  const version: number = payload.readUInt8((ONE));
   if (version !== RELAY_MESSAGE_VERSION) {
-    throw new RelayProtocolError(`unsupported relay message version: ${String(version)}`);
+    throw new RelayProtocolError((`unsupported relay message version: ${String((version))}`));
   }
   return {
-    pid: payload.readUInt32BE(TEN),
-    runId: payload.readBigUInt64BE(TWO),
+    pid: payload.readUInt32BE((TEN)),
+    runId: payload.readBigUInt64BE((TWO)),
     version,
   };
 };
@@ -92,9 +92,9 @@ export const decodeHello = function decodeHello(payload: DeepReadonly<Buffer>): 
  * @returns The framed HELLO_ACK payload.
  */
 export const encodeHelloAck = function encodeHelloAck(runId: bigint, maxInflight: number): Buffer {
-  const payload: Buffer<ArrayBuffer> = Buffer.allocUnsafe(EIGHTEEN);
-  HELLO_ACK_HEAD.copy(payload, ZERO);
-  payload.writeUInt32BE(maxInflight, SIX);
-  payload.writeBigUInt64BE(runId, TEN);
-  return encodeFrame(payload);
+  const payload: Buffer<ArrayBuffer> = Buffer.allocUnsafe((EIGHTEEN));
+  HELLO_ACK_HEAD.copy((payload), (ZERO));
+  payload.writeUInt32BE((maxInflight), (SIX));
+  payload.writeBigUInt64BE((runId), (TEN));
+  return encodeFrame((payload));
 };

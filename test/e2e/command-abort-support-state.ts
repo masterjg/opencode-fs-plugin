@@ -46,8 +46,8 @@ const isAbortRuntime = (value: unknown): value is AbortRuntime => typeof value =
  */
 export const abortRuntime = (): ((AbortRuntime)) => {
   const runtime: Runtime = getRuntime();
-  if (!isAbortRuntime(runtime)) {throw new Error("abort test runtime state is unavailable");}
-  return runtime;
+  if ((!isAbortRuntime(runtime))) {throw new Error("abort test runtime state is unavailable");}
+  return (runtime);
 };
 
 /**
@@ -69,5 +69,5 @@ export const freshState = (): ((AbortState)) => {
     startAborts: false,
     startThrows: false,
   };
-  return initial;
+  return (initial);
 };

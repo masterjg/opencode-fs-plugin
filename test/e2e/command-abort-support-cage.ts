@@ -18,13 +18,13 @@ interface AbortChildHandle {
   violations: () => Promise<never[]>;
 }
 
-const EMPTY_OUTPUT: AbortChildOutput = {
+const EMPTY_OUTPUT: AbortChildOutput = ({
   exitCode: magic0,
   signal: null,
-  stderr: Buffer.alloc(magic0),
-  stdout: Buffer.alloc(magic0),
+  stderr: (Buffer.alloc((magic0))),
+  stdout: (Buffer.alloc((magic0))),
   timedOut: false,
-};
+});
 
 /** Mock cage that aborts or throws at the configured stage. */
 export class Cage {
@@ -40,19 +40,19 @@ export class Cage {
    *
    * @returns Child handle used by the command tool.
    */
-  public readonly spawn = async (): Promise<AbortChildHandle> => { await Promise.resolve();
+  public readonly spawn = async (): Promise<AbortChildHandle> => { (await (Promise.resolve()));
     const state = this.runtime.abortState;
     state.spawns += magic1;
-    if (state.spawnAborts) {state.controller?.abort();}
-    if (state.spawnThrows) {throw new Error("spawn failed");}
-    const output = async (): Promise<AbortChildOutput> => { await Promise.resolve();
-      if (state.outputAborts) {state.controller?.abort();}
-      if (state.outputThrows) {throw new Error("output failed");}
+    if (state.spawnAborts) {(state.controller?.abort());}
+    if (state.spawnThrows) {throw (new Error(("spawn failed")));}
+    const output = async (): Promise<AbortChildOutput> => { (await (Promise.resolve()));
+      if (state.outputAborts) {(state.controller?.abort());}
+      if (state.outputThrows) {throw (new Error(("output failed")));}
       return EMPTY_OUTPUT;
     };
-    const close = (): void => { Reflect.get(state, "closed"); };
+    const close = (): void => { (Reflect.get((state), ("closed"))); };
     const kill = (): void => { state.kills += magic1; };
-    const violations = async (): Promise<never[]> => { await Promise.resolve(); return []; };
-    return { close, kill, output, violations };
+    const violations = async (): Promise<never[]> => { (await (Promise.resolve())); return ([]); };
+    return ({ close, kill, output, violations });
   };
 }

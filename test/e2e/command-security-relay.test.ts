@@ -12,11 +12,11 @@ import { temp } from "./command-security-support-env.js";
 
 /** Relay control server plus the network resources it asked for. */
 interface RelayLab {
-  readonly seen: () => readonly string[];
-  readonly server: RelayControlServer;
+  readonly seen: ((() => readonly string[]));
+  readonly server: ((RelayControlServer));
 }
 
-const REJECTED: readonly string[] = String.raw`*
+const REJECTED: ((readonly string[])) = String.raw`*
 *.example.com
 a?b
 a{b}
@@ -57,7 +57,7 @@ a#b`.split("\n");
  * @returns The decoded resource.
  */
 const decoded = function decoded(resource: string): string {
-  const frame: Buffer = encodeDecisionRequest({
+  const frame: ((Buffer)) = encodeDecisionRequest({
     id: magic1n,
     port: magic443,
     proto: magic1,
@@ -73,11 +73,11 @@ const decoded = function decoded(resource: string): string {
  * @returns The server and seen resources.
  */
 const relayLab = async function relayLab(baseDir: string): Promise<RelayLab> {
-  let seen: string[] = [];
-  const server: RelayControlServer = new RelayControlServer({
+  let seen: ((string[])) = [];
+  const server: ((RelayControlServer)) = new RelayControlServer({
     assertNetwork: async (value: string): Promise<void> => {
       await Promise.resolve();
-      seen = [...seen, value];
+      seen = [...seen, (value)];
     },
     baseDir,
     runId: magic7n,
@@ -93,7 +93,7 @@ const relayLab = async function relayLab(baseDir: string): Promise<RelayLab> {
  * @returns The connected socket.
  */
 const controlSocket = async function controlSocket(socketPath: string): Promise<net.Socket> {
-  const socket: net.Socket = net.createConnection(socketPath);
+  const socket: ((net.Socket)) = net.createConnection(socketPath);
   socket.on("error", (): void => {
     // Expected on teardown.
   });
@@ -108,8 +108,8 @@ const controlSocket = async function controlSocket(socketPath: string): Promise<
  * @returns Nothing.
  */
 const sendHello = async function sendHello(socket: DeepReadonly<net.Socket>): Promise<void> {
-  const hello: Buffer = Buffer.alloc(magic14);
-  hello.set([RELAY_HELLO, magic1], magic0);
+  const hello: ((Buffer)) = Buffer.alloc(magic14);
+  hello.set([(RELAY_HELLO), (magic1)], magic0);
   hello.writeBigUInt64BE(magic7n, magic2);
   hello.writeUInt32BE(magic4242, magic10);
   socket.write(encodeFrame(hello));
@@ -124,7 +124,7 @@ const sendHello = async function sendHello(socket: DeepReadonly<net.Socket>): Pr
  */
 const awaitClose = async function awaitClose(socket: DeepReadonly<net.Socket>): Promise<void> {
   await new Promise<void>((resolve, reject): void => {
-    const timer: NodeJS.Timeout = setTimeout((): void => {
+    const timer: ((NodeJS.Timeout)) = setTimeout((): void => {
       reject(new Error("relay did not close"));
     }, magic3000);
     timer.unref();
@@ -142,10 +142,10 @@ const awaitClose = async function awaitClose(socket: DeepReadonly<net.Socket>): 
  * @returns Nothing.
  */
 const runGlob = async function runGlob(resource: string): Promise<void> {
-  const baseDir: string = await temp("fs-relay-glob-");
-  const lab: RelayLab = await relayLab(baseDir);
+  const baseDir: ((string)) = await temp("fs-relay-glob-");
+  const lab: ((RelayLab)) = await relayLab(baseDir);
   try {
-    const socket: net.Socket = await controlSocket(lab.server.socketPath);
+    const socket: ((net.Socket)) = await controlSocket(lab.server.socketPath);
     await sendHello(socket);
     socket.write(encodeDecisionRequest({ id: magic1n, port: magic443, proto: magic1, resource }));
     await awaitClose(socket);
@@ -155,9 +155,9 @@ const runGlob = async function runGlob(resource: string): Promise<void> {
   }
 };
 
-const CASES: readonly SuiteCase[] = [
-  ["accepts DNS, host:port, IPv4, bare IPv6 and bracketed IPv6 Host forms", (): void => {
-    const accepted: readonly string[] = [...String.raw`example.com
+const CASES: ((readonly SuiteCase[])) = [
+  ([("accepts DNS, host:port, IPv4, bare IPv6 and bracketed IPv6 Host forms"), ((): void => {
+    const accepted: ((readonly string[])) = [...String.raw`example.com
 example.com.
 example.com:443
 example.com:65535
@@ -173,19 +173,19 @@ localhost:8080
 [::ffff:192.0.2.1]
 _service._tcp.example.com
 xn--bcher-kva.example
-EXAMPLE.COM`.split("\n"), "a".repeat(magic255)];
+EXAMPLE.COM`.split("\n"), ("a".repeat(magic255))];
     for (const resource of accepted) {expect(decoded(resource)).toBe(resource);}
-  }],
-  ["rejects glob and malformed resource syntax", (): void => {
+  })]),
+  ([("rejects glob and malformed resource syntax"), ((): void => {
     for (const resource of REJECTED) {
       expect((): string => decoded(resource)).toThrow(RelayProtocolError);
     }
-  }],
-  ["closes the control link without asking for a wildcard grant", async (): Promise<void> => {
-    await eachSequential(["*", "*.example.com"], async (resource: string): Promise<void> => {
+  })]),
+  ([("closes the control link without asking for a wildcard grant"), (async (): Promise<void> => {
+    await eachSequential([("*"), ("*.example.com")], async (resource: string): Promise<void> => {
       await runGlob(resource);
     });
-  }],
+  })]),
 ];
 
 describe("relay resource validation", (): void => {

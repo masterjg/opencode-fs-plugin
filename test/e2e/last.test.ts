@@ -28,33 +28,33 @@ type Before = (context: DeepReadonly<CaseContext>) => Promise<void>;
  */
 const seed = function seed(files: Readonly<Record<string, string>>): Before {
   return async ({ root }: DeepReadonly<CaseContext>) : Promise<void> => {
-    await Promise.all(Object.entries(files).map(async ([name, content]: readonly [string, string]) : Promise<void> => {
-      const target: string = path.join(root, name);
-      await fs.mkdir(path.dirname(target), { recursive: true });
-      await fs.writeFile(target, content);
-    }));
+    await Promise.all((Object.entries((files)).map((async ([name, content]: readonly [string, string]) : Promise<void> => {
+      const target: string = path.join((root), (name));
+      await fs.mkdir((path.dirname((target))), ({ recursive: true }));
+      await fs.writeFile((target), (content));
+    }))));
   };
 };
 
-defineToolCases("remaining option branches", makeSandbox, [
-  toolCase("covers cat delete marker and cut file paths", catTool, { showNonPrinting: true }, { stdin: "\u007f\n", stdoutContains: "^?" }),
-  toolCase("cuts a field from a file", cutTool, { delimiter: ":", fields: "2", paths: ["cut"] }, { before: seed({ cut: "a:b:c" }), stdoutEquals: "b\n" }),
-  toolCase("covers diff file-versus-directory and directory recursion", diffTool, { left: "dir", recursive: true, right: "file" }, {
+defineToolCases(("remaining option branches"), (makeSandbox), ([
+  toolCase(("covers cat delete marker and cut file paths"), (catTool), ({ showNonPrinting: true }), ({ stdin: "\u007f\n", stdoutContains: "^?" })),
+  toolCase(("cuts a field from a file"), (cutTool), ({ delimiter: ":", fields: "2", paths: ["cut"] }), ({ before: seed(({ cut: "a:b:c" })), stdoutEquals: "b\n" })),
+  toolCase(("covers diff file-versus-directory and directory recursion"), (diffTool), ({ left: "dir", recursive: true, right: "file" }), ({
     before: async ({ root }: DeepReadonly<CaseContext>) : Promise<void> => {
-      await fs.mkdir(path.join(root, "dir"));
-      await fs.writeFile(path.join(root, "file"), "x");
+      await fs.mkdir((path.join((root), ("dir"))));
+      await fs.writeFile((path.join((root), ("file"))), ("x"));
     },
     stdoutContains: "directory",
-  }),
-  toolCase("reports differing files while recursing", diffTool, { left: "dir", recursive: true, right: "dir2" }, { before: seed({ [namedKey106]: "a", [namedKey112]: "b" }), exitCode: magic1 }),
-  toolCase("covers find with a file root", findTool, { paths: ["a"], type: "f" }, { before: seed({ "a": "x" }), stdoutContains: "a" }),
-  toolCase("covers grep missing stdin and no-match outcomes", grepTool, { pattern: "x" }, "invalid"),
-  toolCase("exits nonzero without a match", grepTool, { pattern: "zzz" }, { exitCode: magic1, stdin: "a\n" }),
-  toolCase("covers ln verbose and sort/uniq/tail no-input errors", lnTool, { destination: "b", sources: ["a"], symbolic: true, verbose: true }, { before: seed({ "a": "a" }), stdoutContains: "created" }),
-  toolCase("rejects sort without input", sortTool, {}, "invalid"),
-  toolCase("rejects uniq without input", uniqTool, {}, "invalid"),
-  toolCase("rejects tail without input", tailTool, {}, "invalid"),
-  toolCase("covers tr backslash escapes and invalid ranges", trTool, { set1: "\\\\", set2: "x" }, { stdin: "a\\b\n", stdoutContains: "axb" }),
-  toolCase("translates escape sequences", trTool, { set1: "\\n\\t\\r", set2: "x" }, { stdin: "a\tb\n", stdoutEquals: "axb\n" }),
-  toolCase("accepts a trailing range dash", trTool, { set1: "a-", set2: "x" }, { check: (result) : void => { expect(result.result.exitCode).toBe(magic0); }, stdin: "a" }),
-]);
+  })),
+  toolCase(("reports differing files while recursing"), (diffTool), ({ left: "dir", recursive: true, right: "dir2" }), ({ before: seed(({ [namedKey106]: "a", [namedKey112]: "b" })), exitCode: magic1 })),
+  toolCase(("covers find with a file root"), (findTool), ({ paths: ["a"], type: "f" }), ({ before: seed(({ "a": "x" })), stdoutContains: "a" })),
+  toolCase(("covers grep missing stdin and no-match outcomes"), (grepTool), ({ pattern: "x" }), ("invalid")),
+  toolCase(("exits nonzero without a match"), (grepTool), ({ pattern: "zzz" }), ({ exitCode: magic1, stdin: "a\n" })),
+  toolCase(("covers ln verbose and sort/uniq/tail no-input errors"), (lnTool), ({ destination: "b", sources: ["a"], symbolic: true, verbose: true }), ({ before: seed(({ "a": "a" })), stdoutContains: "created" })),
+  toolCase(("rejects sort without input"), (sortTool), ({}), ("invalid")),
+  toolCase(("rejects uniq without input"), (uniqTool), ({}), ("invalid")),
+  toolCase(("rejects tail without input"), (tailTool), ({}), ("invalid")),
+  toolCase(("covers tr backslash escapes and invalid ranges"), (trTool), ({ set1: "\\\\", set2: "x" }), ({ stdin: "a\\b\n", stdoutContains: "axb" })),
+  toolCase(("translates escape sequences"), (trTool), ({ set1: "\\n\\t\\r", set2: "x" }), ({ stdin: "a\tb\n", stdoutEquals: "axb\n" })),
+  toolCase(("accepts a trailing range dash"), (trTool), ({ set1: "a-", set2: "x" }), ({ check: (result) : void => { expect((result.result.exitCode)).toBe((magic0)); }, stdin: "a" })),
+]));

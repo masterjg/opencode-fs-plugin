@@ -24,8 +24,8 @@ const loadProcageApi = async (): Promise<typeof Procage> => {
     throw new FsError(`exec sandbox is unavailable: ${errorMessage(error)}`, "unsupported");
   }
 };
-export const isAborted = (signal: (DeepReadonly<AbortSignal>)): boolean => signal.aborted;
-export const buildChildEnv = ({ ctx, input }: (DeepReadonly<CagedPlan>)): Record<string, string> => {
+export const isAborted = (signal: (((DeepReadonly<AbortSignal>)))): boolean => signal.aborted;
+export const buildChildEnv = ({ ctx, input }: (((DeepReadonly<CagedPlan>)))): Record<string, string> => {
   const envEntries: [string, string][] = [["TMPDIR", input.tempDir]];
   for (const name of EXEC_PROXY_ENV) {
     const value: string | undefined = getRuntime().env[name];
@@ -33,7 +33,7 @@ export const buildChildEnv = ({ ctx, input }: (DeepReadonly<CagedPlan>)): Record
   }
   // Prepend configured roots; leave the preset PATH untouched when empty.
   if (input.commandPaths.length > ZERO) {
-    envEntries.push(["PATH", [...input.commandPaths, getRuntime().env.PATH ?? ""].filter((entry: (string)) : boolean => entry.length > ZERO).join(path.delimiter)]);
+    envEntries.push(["PATH", [...input.commandPaths, getRuntime().env.PATH ?? ""].filter((entry: (((string)))) : boolean => entry.length > ZERO).join(path.delimiter)]);
   }
   const mergedEnvVars: [string, string][] = Object.entries({ ...ctx.commandEnvVars, ...input.fileEnvVars, ...input.envVars });
   for (const [name, value] of mergedEnvVars) {
@@ -42,8 +42,8 @@ export const buildChildEnv = ({ ctx, input }: (DeepReadonly<CagedPlan>)): Record
   return Object.fromEntries(envEntries);
 };
 const buildPolicy = function buildPolicy(
-  input: (DeepReadonly<CagedInput>),
-  presetJson: (unknown),
+  input: (((DeepReadonly<CagedInput>))),
+  presetJson: (((unknown))),
 ): PolicyDocument {
   if (!isPolicyDocument(presetJson)) {throw new FsError("Invalid procage policy document.", "unsupported");}
   // Networking stays off unless procage's relay replaces this value.
@@ -58,12 +58,12 @@ const buildPolicy = function buildPolicy(
   addRules(doc, "exec", execRoots);
   // Command roots are read+exec only; never widen the writable workspace.
   addCommandRoots(doc, input.commandPaths);
-  const writeRoots: string[] = [input.tempDir, input.cwd, ...input.allowed.map((entry: (DeepReadonly<{ full: string }>)) : string => entry.full)];
+  const writeRoots: string[] = [input.tempDir, input.cwd, ...input.allowed.map((entry: (((DeepReadonly<{ full: string }>)))) : string => entry.full)];
   addRules(doc, "write", writeRoots);
   return doc;
 };
 
-const cageOptionsFor = (input: (DeepReadonly<CagedInput>)): CageOptions => {
+const cageOptionsFor = (input: (((DeepReadonly<CagedInput>)))): CageOptions => {
   const relax: Relaxation[] = ["waive:trust-handoff", "signals-same-user", "no-unix-sockets"];
   return {
     acceptSpawnSnapshot: true,
@@ -76,7 +76,7 @@ const cageOptionsFor = (input: (DeepReadonly<CagedInput>)): CageOptions => {
   };
 };
 
-export const createCage = async ({ ctx, input }: (DeepReadonly<CagedPlan>)): Promise<CageInstance> => {
+export const createCage = async ({ ctx, input }: (((DeepReadonly<CagedPlan>)))): Promise<CageInstance> => {
   const api: typeof Procage = await loadProcageApi();
   const presetJson: unknown = api.Policy.preset("agent_workspace", THREE, { workspace: ctx.sandbox.root }).toJSON();
   const doc: PolicyDocument = buildPolicy(input, presetJson);

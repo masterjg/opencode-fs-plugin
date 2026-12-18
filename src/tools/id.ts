@@ -22,10 +22,10 @@ interface IdState { gid: number; groups: { gid: number; name: string }[]; uid: n
  * @param groups - Group memberships.
  * @returns Command result.
  */
-const onlyResult = ((only: IdClass, uid: number, gid: number, groups: DeepReadonly<{ gid: number; name: string; }[]>): ToolResult => {
+const onlyResult = ((only: IdClass, uid: number, gid: number, groups: DeepReadonly<{ gid: number; name: string; }[]>): ((ToolResult)) => {
   if (only === "user") {return textResult(`${String(uid)}\n`, { uid });}
   if (only === "group") {return textResult(`${String(gid)}\n`, { gid });}
-  return textResult(`${groups.map((entry: DeepReadonly<{ gid: number; name: string; }>): number => entry.gid).join(" ")}\n`, { groups });
+  return textResult(`${groups.map((entry: DeepReadonly<{ gid: number; name: string; }>): ((number)) => entry.gid).join(" ")}\n`, { groups });
 });
 /**
  * Prints the full uid, gid and group line.
@@ -33,9 +33,9 @@ const onlyResult = ((only: IdClass, uid: number, gid: number, groups: DeepReadon
  * @param state - Resolved identity.
  * @returns Command result.
  */
-const fullResult = (async (state: DeepReadonly<IdState>): Promise<ToolResult> => {
+const fullResult = (async (state: DeepReadonly<IdState>): ((Promise<ToolResult>)) => {
   const group: string = await lookupGroup(state.gid);
-  const members: string = state.groups.map((entry: DeepReadonly<{ gid: number; name: string; }>): string => `${String(entry.gid)}(${entry.name})`).join(",");
+  const members: string = state.groups.map((entry: DeepReadonly<{ gid: number; name: string; }>): ((string)) => `${String(entry.gid)}(${entry.name})`).join(",");
   return textResult(
     `uid=${String(state.uid)}(${state.user}) gid=${String(state.gid)}(${group}) groups=${members}\n`,
     { gid: state.gid, groups: state.groups, uid: state.uid },
@@ -48,10 +48,10 @@ const fullResult = (async (state: DeepReadonly<IdState>): Promise<ToolResult> =>
  * @param primary - Primary group id.
  * @returns Group ids and names sorted by id.
  */
-const groupsFor = (async (user: string, primary: number): Promise<{ gid: number; name: string }[]> => {
+const groupsFor = (async (user: string, primary: number): ((Promise<{ gid: number; name: string }[]>)) => {
   const entries: Map<number, string> = new Map<number, string>();
-  const text: string = await fs.readFile("/etc/group", "utf8").catch((): string => "");
-  const rows: string[][] = text.split("\n").map((line: string): string[] => line.split(":"));
+  const text: string = await fs.readFile("/etc/group", "utf8").catch((): ((string)) => "");
+  const rows: string[][] = text.split("\n").map((line: string): ((string[])) => line.split(":"));
   for (const fields of rows) {
     if (fields.length < FOUR) {continue;}
     const gid: number = Number(fields[TWO]);
@@ -59,10 +59,10 @@ const groupsFor = (async (user: string, primary: number): Promise<{ gid: number;
   }
   if (!entries.has(primary)) {entries.set(primary, await lookupGroup(primary));}
   return [...entries.entries()]
-    .sort((left: DeepReadonly<[number, string]>, right: DeepReadonly<[number, string]>): number => left[ZERO] - right[ZERO])
-    .map(([gid, name]: DeepReadonly<[number, string]>): { gid: number; name: string; } => ({ gid, name }));
+    .sort((left: DeepReadonly<[number, string]>, right: DeepReadonly<[number, string]>): ((number)) => left[ZERO] - right[ZERO])
+    .map(([gid, name]: DeepReadonly<[number, string]>): (({ gid: number; name: string; })) => ({ gid, name }));
 });
-export const idTool: ToolSpec<Input> = readTool<Input>("id", "Print the current uid, gid, and group memberships with names (`-u`, `-g`, `-G`).", inputSchema, async (ctx: DeepReadonly<RunContext>, input: DeepReadonly<Input>): Promise<ToolResult> => {
+export const idTool: ToolSpec<Input> = readTool<Input>("id", "Print the current uid, gid, and group memberships with names (`-u`, `-g`, `-G`).", inputSchema, async (ctx: DeepReadonly<RunContext>, input: DeepReadonly<Input>): ((Promise<ToolResult>)) => {
   await ctx.permission.assertTrusted(["*"]);
   const uid: number = process.getuid?.() ?? os.userInfo().uid;
   const gid: number = process.getgid?.() ?? os.userInfo().gid;

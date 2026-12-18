@@ -12,7 +12,7 @@ import type { Sandbox } from "../../src/core/sandbox.js";
 
 /** A single ls invocation with the expectations applied to its output. */
 interface LsRow {
-  check?: (stdout: string, outputs: Readonly<Record<string, string>>) => void;
+  check?: (stdout: string, outputs: Readonly<Record<string, string>>) => ((void));
   contains?: string;
   excludes?: string;
   flags: Readonly<Record<string, unknown>>;
@@ -34,8 +34,8 @@ interface LsSuite {
  * @param value -
  * @returns
  */
-const fieldCount = (value: string): number => {
-  const line: string | undefined = value.split("\n").find((entry: string) : boolean => !entry.startsWith("total "));
+const fieldCount = (value: string): ((number)) => {
+  const line: string | undefined = value.split("\n").find((entry: string) : ((boolean)) => !entry.startsWith("total "));
   if (line === NO_VALUE) {throw new Error("expected a non-total line");}
   return line.trim().split(/\s+/u).length;
 };
@@ -47,7 +47,7 @@ const fieldCount = (value: string): number => {
  * @param name -
  * @returns
  */
-const lineIndex = (stdout: string, name: string): number => stdout.trim().split("\n").indexOf(name);
+const lineIndex = (stdout: string, name: string): ((number)) => stdout.trim().split("\n").indexOf(name);
 
 /**
  * Asserts that an output omits one owner/group field of the long listing.
@@ -56,7 +56,7 @@ const lineIndex = (stdout: string, name: string): number => stdout.trim().split(
  * @param outputs -
  * @returns
  */
-const fewerFieldsThanLong = (stdout: string, outputs: Readonly<Record<string, string>>): void => {
+const fewerFieldsThanLong = (stdout: string, outputs: Readonly<Record<string, string>>): ((void)) => {
   expect(fieldCount(stdout)).toBeLessThan(fieldCount(outputs.long ?? ""));
 };
 
@@ -66,14 +66,14 @@ const fewerFieldsThanLong = (stdout: string, outputs: Readonly<Record<string, st
  * @param stdout -
  * @returns
  */
-const versionOrder = (stdout: string): void => {
+const versionOrder = (stdout: string): ((void)) => {
   expect(lineIndex(stdout, "v1.2")).toBeLessThan(lineIndex(stdout, "v1.10"));
   expect(lineIndex(stdout, "a1")).toBeLessThan(lineIndex(stdout, "b1"));
 };
 
 const OMITTED_FIELDS: readonly ("noOwner" | "noGroup")[] = ["noOwner", "noGroup"];
 
-const omissionRows: readonly LsRow[] = OMITTED_FIELDS.map((flag: "noOwner" | "noGroup") : LsRow => ({
+const omissionRows: readonly LsRow[] = OMITTED_FIELDS.map((flag: "noOwner" | "noGroup") : ((LsRow)) => ({
   check: fewerFieldsThanLong,
   flags: { [flag]: true, long: true },
   id: flag,
@@ -85,7 +85,7 @@ const omissionRows: readonly LsRow[] = OMITTED_FIELDS.map((flag: "noOwner" | "no
  * @param files - Extra entries keyed by fixture name.
  * @returns The sandbox.
  */
-const setup = async (files: Readonly<Record<string, string>> = {}): Promise<Sandbox> => {
+const setup = async (files: Readonly<Record<string, string>> = {}): ((Promise<Sandbox>)) => {
   const { root, sb } = await makeSandbox("fs-ls-parity-");
   const entries: Record<string, string> = {
     a1: "x",
@@ -97,7 +97,7 @@ const setup = async (files: Readonly<Record<string, string>> = {}): Promise<Sand
     ...files,
   };
   await fs.mkdir(path.join(root, "dir"));
-  await Promise.all(Object.entries(entries).map(async ([name, body]: DeepReadonly<[string, string]>) : Promise<void> => {
+  await Promise.all(Object.entries(entries).map(async ([name, body]: DeepReadonly<[string, string]>) : ((Promise<void>)) => {
     await fs.writeFile(path.join(root, name), body);
   }));
   await fs.symlink("a.log", path.join(root, "link"));
@@ -112,7 +112,7 @@ const setup = async (files: Readonly<Record<string, string>> = {}): Promise<Sand
  * @param files - Extra fixture entries keyed by name.
  * @returns The suite.
  */
-const suite = (name: string, rows: DeepReadonly<readonly LsRow[]>, files?: Readonly<Record<string, string>>): LsSuite => files === NO_VALUE ? { name, rows } : { files, name, rows };
+const suite = (name: string, rows: DeepReadonly<readonly LsRow[]>, files?: Readonly<Record<string, string>>): ((LsSuite)) => files === NO_VALUE ? { name, rows } : { files, name, rows };
 
 /**
  * Registers every parity suite as a test.
@@ -120,10 +120,10 @@ const suite = (name: string, rows: DeepReadonly<readonly LsRow[]>, files?: Reado
  * @param suites -
  * @returns
  */
-const runLsSuite = async (entry: DeepReadonly<LsSuite>): Promise<void> => {
+const runLsSuite = async (entry: DeepReadonly<LsSuite>): ((Promise<void>)) => {
   const sb: Sandbox = await setup(entry.files);
   const outputs: Record<string, string> = {};
-  await eachSequential(entry.rows, async (row): Promise<void> => {
+  await eachSequential(entry.rows, async (row): ((Promise<void>)) => {
     const { result } = await runSpec(lsTool, row.flags, sb);
     const stdout: string = result.stdout.toString();
     outputs[row.id] = stdout;
@@ -134,10 +134,10 @@ const runLsSuite = async (entry: DeepReadonly<LsSuite>): Promise<void> => {
   });
 };
 
-const describeSuites = (suites: DeepReadonly<readonly LsSuite[]>): void => {
-  describe("ls parity flags", () : void => {
-    suites.forEach((entry: DeepReadonly<LsSuite>) : void => {
-      it(entry.name, async () : Promise<void> => await runLsSuite(entry));
+const describeSuites = (suites: DeepReadonly<readonly LsSuite[]>): ((void)) => {
+  describe("ls parity flags", () : ((void)) => {
+    suites.forEach((entry: DeepReadonly<LsSuite>) : ((void)) => {
+      it(entry.name, async () : ((Promise<void>)) => await runLsSuite(entry));
     });
   });
 };
@@ -163,10 +163,10 @@ const SUITES: readonly LsSuite[] = [
     [
       { contains: "dir/", flags: { slash: true }, id: "slash" },
       { check: versionOrder, flags: { versionSort: true }, id: "version" },
-      { check: (stdout: string) : void => {
+      { check: (stdout: string) : ((void)) => {
         expect(lineIndex(stdout, "z.md")).toBeLessThan(lineIndex(stdout, "b.txt"));
       }, flags: { extensionSort: true }, id: "extension" },
-      { check: (stdout: string) : void => {
+      { check: (stdout: string) : ((void)) => {
         expect(stdout.split("\n")[magic0]).toBe("dir");
       }, flags: { groupDirectoriesFirst: true }, id: "grouped" },
     ],

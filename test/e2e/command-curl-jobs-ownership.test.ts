@@ -16,10 +16,10 @@ import type { RenderedResult } from "../../src/core/format.js";
  *
  * @returns The registered tools.
  */
-const jobTools = async function jobTools(): ((Promise<{ readonly job: EditorTool; readonly mkdir: EditorTool }>)) {
-  const root: string = await temp("fs-jobs-owner-");
-  const tools: readonly EditorTool[] = await activate(makePluginHarness(root, { jobDir: path.join(root, "jobs") }));
-  return { job: toolNamed(tools, "job"), mkdir: toolNamed(tools, "mkdir") };
+const jobTools = async function jobTools(): ((((Promise<{ readonly job: ((EditorTool)); readonly mkdir: ((EditorTool)) }>)))) {
+  const root: ((string)) = await temp("fs-jobs-owner-");
+  const tools: ((readonly EditorTool[])) = await activate(makePluginHarness(root, { jobDir: path.join(root, "jobs") }));
+  return ({ job: toolNamed(tools, "job"), mkdir: toolNamed(tools, "mkdir") });
 };
 
 /**
@@ -28,14 +28,14 @@ const jobTools = async function jobTools(): ((Promise<{ readonly job: EditorTool
  * @param sessionID - Session id for the context, or undefined for a missing one.
  * @returns The tool context.
  */
-const sessionContext = function sessionContext(sessionID: (string | undefined)): ((FakeToolContext)) {
-  const context: FakeToolContext = makeToolContext();
+const sessionContext = function sessionContext(sessionID: (string | undefined)): ((((FakeToolContext)))) {
+  const context: ((FakeToolContext)) = makeToolContext();
   if (sessionID === NO_VALUE) {
     Reflect.deleteProperty(context, "sessionID");
-    return context;
+    return (context);
   }
   context.sessionID = sessionID;
-  return context;
+  return (context);
 };
 
 /**
@@ -45,10 +45,10 @@ const sessionContext = function sessionContext(sessionID: (string | undefined)):
  * @param context - Owning context.
  * @returns The job id.
  */
-const startOwnedJob = async function startOwnedJob(mkdir: (DeepReadonly<EditorTool>), context: (DeepReadonly<FakeToolContext>)): ((Promise<string>)) {
-  const started: Envelope = await execEnvelope(mkdir, { background: true, path: "owned", verbose: true }, context);
-  const payload: Record<string, unknown> = jsonRecordOf(started.content, "mkdir start");
-  return stringOf(payload.jobId, "jobId");
+const startOwnedJob = async function startOwnedJob(mkdir: (DeepReadonly<EditorTool>), context: (DeepReadonly<FakeToolContext>)): ((((Promise<string>)))) {
+  const started: ((Envelope)) = await execEnvelope(mkdir, { background: true, path: "owned", verbose: true }, context);
+  const payload: ((Record<string, unknown>)) = jsonRecordOf(started.content, "mkdir start");
+  return (stringOf(payload.jobId, "jobId"));
 };
 
 /**
@@ -59,8 +59,8 @@ const startOwnedJob = async function startOwnedJob(mkdir: (DeepReadonly<EditorTo
  * @param context - Owning context.
  * @returns Nothing.
  */
-const waitOwned = async function waitOwned(job: (DeepReadonly<EditorTool>), jobId: (string), context: (DeepReadonly<FakeToolContext>)): ((Promise<void>)) {
-  const waited: Envelope = await execEnvelope(job, { id: jobId, timeoutMs: magic1000, wait: true }, context);
+const waitOwned = async function waitOwned(job: (DeepReadonly<EditorTool>), jobId: (string), context: (DeepReadonly<FakeToolContext>)): ((((Promise<void>)))) {
+  const waited: ((Envelope)) = await execEnvelope(job, { id: jobId, timeoutMs: magic1000, wait: true }, context);
   expect(waited.content).toContain("Directory created");
   expect(waited.metadata).toMatchObject({ state: "completed", timedOut: false });
 };
@@ -73,15 +73,15 @@ const waitOwned = async function waitOwned(job: (DeepReadonly<EditorTool>), jobI
  * @param context - Foreign context.
  * @returns Nothing.
  */
-const expectForeignDenied = async function expectForeignDenied(job: (DeepReadonly<EditorTool>), jobId: (string), context: (DeepReadonly<FakeToolContext>)): ((Promise<void>)) {
-  const listed: Record<string, unknown> = await execRecord(job, { list: true }, context);
+const expectForeignDenied = async function expectForeignDenied(job: (DeepReadonly<EditorTool>), jobId: (string), context: (DeepReadonly<FakeToolContext>)): ((((Promise<void>)))) {
+  const listed: ((Record<string, unknown>)) = await execRecord(job, { list: true }, context);
   expect(arrayOf(listed.jobs, "jobs")).toEqual([]);
-  const status: Envelope = await execEnvelope(job, { id: jobId }, context);
+  const status: ((Envelope)) = await execEnvelope(job, { id: jobId }, context);
   expect(status.content).toMatch(/^ERROR: job not found/u);
   expect(status.metadata).toMatchObject({ code: "not-found", ok: false });
-  const cancelled: Envelope = await execEnvelope(job, { cancel: true, id: jobId }, context);
+  const cancelled: ((Envelope)) = await execEnvelope(job, { cancel: true, id: jobId }, context);
   expect(cancelled.content).toMatch(/^ERROR: job not found/u);
-  const waited: Envelope = await execEnvelope(job, { id: jobId, timeoutMs: magic100, wait: true }, context);
+  const waited: ((Envelope)) = await execEnvelope(job, { id: jobId, timeoutMs: magic100, wait: true }, context);
   expect(waited.content).toMatch(/^ERROR: job not found/u);
   expect(waited.content).not.toContain("Directory created");
 };
@@ -94,51 +94,51 @@ const expectForeignDenied = async function expectForeignDenied(job: (DeepReadonl
  * @param context - Owning context.
  * @returns Nothing.
  */
-const expectOwnedListed = async function expectOwnedListed(job: (DeepReadonly<EditorTool>), jobId: (string), context: (DeepReadonly<FakeToolContext>)): ((Promise<void>)) {
-  const listed: Record<string, unknown> = await execRecord(job, { list: true }, context);
-  const ids: string[] = arrayOf(listed.jobs, "jobs").map((entry: (unknown)): ((string)) => stringOf(recordOf(entry, "job").id, "job id"));
+const expectOwnedListed = async function expectOwnedListed(job: (DeepReadonly<EditorTool>), jobId: (string), context: (DeepReadonly<FakeToolContext>)): ((((Promise<void>)))) {
+  const listed: ((Record<string, unknown>)) = await execRecord(job, { list: true }, context);
+  const ids: ((string[])) = arrayOf(listed.jobs, "jobs").map((entry: (unknown)): ((((string)))) => stringOf(recordOf(entry, "job").id, "job id"));
   expect(ids).toContain(jobId);
-  const status: Record<string, unknown> = await execRecord(job, { id: jobId }, context);
+  const status: ((Record<string, unknown>)) = await execRecord(job, { id: jobId }, context);
   expect(stringOf(status.state, "state")).toBe("completed");
-  const cancelled: Record<string, unknown> = await execRecord(job, { cancel: true, id: jobId }, context);
+  const cancelled: ((Record<string, unknown>)) = await execRecord(job, { cancel: true, id: jobId }, context);
   expect(stringOf(cancelled.state, "state")).toBe("completed");
 };
 
-const CASES: readonly SuiteCase[] = [
-  ["scopes list, status, wait and cancel to the originating session", async (): ((Promise<void>)) => {
+const CASES: ((readonly SuiteCase[])) = [
+  ["scopes list, status, wait and cancel to the originating session", async (): ((((Promise<void>)))) => {
     const { mkdir, job } = await jobTools();
-    const renamed1: FakeToolContext = sessionContext("ses_a");
-    const renamed2: FakeToolContext = sessionContext("ses_b");
-    const jobId: string = await startOwnedJob(mkdir, renamed1);
+    const renamed1: ((FakeToolContext)) = sessionContext("ses_a");
+    const renamed2: ((FakeToolContext)) = sessionContext("ses_b");
+    const jobId: ((string)) = await startOwnedJob(mkdir, renamed1);
 
     await waitOwned(job, jobId, renamed1);
     await expectForeignDenied(job, jobId, renamed2);
     await expectOwnedListed(job, jobId, renamed1);
   }],
-  ["rejects empty or missing session ids without creating a shared job", async (): ((Promise<void>)) => {
+  ["rejects empty or missing session ids without creating a shared job", async (): ((((Promise<void>)))) => {
     const { mkdir, job } = await jobTools();
-    const sourceSessionID: readonly (string | undefined)[] = ["", NO_VALUE];
-    const probes: readonly (readonly [EditorTool, unknown])[] = [
+    const sourceSessionID: ((readonly (string | undefined)[])) = ["", NO_VALUE];
+    const probes: ((readonly (readonly [EditorTool, unknown])[])) = [
       [mkdir, { background: true, path: "no-session" }],
       [job, { list: true }],
     ];
-    await eachSequential(sourceSessionID, async (sessionID: (string | undefined)): ((Promise<void>)) => {
-      const context: FakeToolContext = sessionContext(sessionID);
-      await eachSequential(probes, async ([tool, input]): ((Promise<void>)) => {
-        const result: Envelope = await execEnvelope(tool, input, context);
+    await eachSequential(sourceSessionID, async (sessionID: (string | undefined)): ((((Promise<void>)))) => {
+      const context: ((FakeToolContext)) = sessionContext(sessionID);
+      await eachSequential(probes, async ([tool, input]): ((((Promise<void>)))) => {
+        const result: ((Envelope)) = await execEnvelope(tool, input, context);
         expect(result.content).toMatch(/^ERROR: .*session/u);
         expect(result.metadata).toMatchObject({ code: "invalid", ok: false });
       });
     });
   }],
-  ["rejects an explicitly empty owner at the manager boundary", async (): ((Promise<void>)) => {
-    const dir: string = await temp("fs-jobs-owner-empty-");
+  ["rejects an explicitly empty owner at the manager boundary", async (): ((((Promise<void>)))) => {
+    const dir: ((string)) = await temp("fs-jobs-owner-empty-");
     const manager = jobManager(dir);
     await expect(manager.start(
       "stat",
-      async (): ((Promise<RenderedResult>)) => {
+      async (): ((((Promise<RenderedResult>)))) => {
         await Promise.resolve();
-        return { content: "ok", metadata: {} };
+        return ({ content: "ok", metadata: {} });
       },
       "",
     )).rejects.toMatchObject({ code: "invalid" });
@@ -146,6 +146,6 @@ const CASES: readonly SuiteCase[] = [
   }],
 ];
 
-describe("job ownership", (): ((void)) => {
+describe("job ownership", (): ((((void)))) => {
   register(CASES);
 });

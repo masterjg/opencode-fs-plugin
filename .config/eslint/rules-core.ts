@@ -12,7 +12,7 @@ const MAX_STATEMENTS = 20;
  *
  * @public
  */
-export const CORE_RULES: readonly (readonly [string, Linter.RuleEntry])[] = [
+export const CORE_RULES: ((readonly (readonly [string, Linter.RuleEntry])[])) = [
   ["accessor-pairs", ["error", { enforceForTSTypes: true }]],
   [ "array-callback-return", ["error", { checkForEach: true }], ],
   ["complexity", ["error", { max: MAX_COMPLEXITY, variant: "modified" }]],

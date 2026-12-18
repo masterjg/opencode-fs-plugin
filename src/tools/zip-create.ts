@@ -27,12 +27,12 @@ export const createFromStream = (async ({
   input,
   io,
   archive,
-}: DeepReadonly<{
+}: ((DeepReadonly<{
   readonly archive: ResolvedTarget;
   readonly ctx: RunContext;
   readonly input: ZipInput;
   readonly io: IO;
-}>): Promise<ToolResult> => {
+}>))): Promise<ToolResult> => {
   const data: Buffer = await requireToolInput(input, io);
   const name: string | undefined = safeMemberPath(input.member ?? "stdin");
   if (typeof name === "undefined") {throw new FsError("member must not be empty.", "invalid");}
@@ -50,7 +50,7 @@ export const createFromStream = (async ({
     },
   );
   await writeArchiveOutput(ctx, archive.full, await finishZip(writer));
-  return textResult("", { archive: input.archive, members: ONE });
+  return (textResult("", { archive: input.archive, members: ONE }));
 });
 /** Collects requested paths and their directory descendants as members.
  *
@@ -59,7 +59,7 @@ export const createFromStream = (async ({
  * @returns Collected members in walk order.
  * @remarks Directory sources are walked with hidden entries included.
  */
-const collectRequested = (async function collectRequested(ctx: DeepReadonly<RunContext>, requestedPaths: DeepReadonly<string[]>): Promise<Member[]> {
+const collectRequested = (async function collectRequested(ctx: ((DeepReadonly<RunContext>)), requestedPaths: ((DeepReadonly<string[]>))): Promise<Member[]> {
   throwIfAborted(ctx.signal);
   const members: Member[] = [];
   await eachSequential(requestedPaths, async (requested): Promise<void> => {
@@ -75,7 +75,7 @@ const collectRequested = (async function collectRequested(ctx: DeepReadonly<RunC
       signal: ctx.signal,
     }));
   });
-  return members;
+  return (members);
 });
 /**
  * Adds one directory entry to a ZIP writer.
@@ -83,7 +83,7 @@ const collectRequested = (async function collectRequested(ctx: DeepReadonly<RunC
  * @param writer - ZIP writer.
  * @param member - Directory member.
  */
-const addDirectory = (function addDirectory(writer: DeepReadonly<ZipWriter>, member: DeepReadonly<Member>): void {
+const addDirectory = (function addDirectory(writer: ((DeepReadonly<ZipWriter>)), member: ((DeepReadonly<Member>))): void {
   const name: string = archiveName(member.name);
   writer.addEmptyDirectory(`${name}/`, {
     mode: bitwiseAnd(Number(member.stats.mode), OCTAL_7777),
@@ -97,7 +97,7 @@ const addDirectory = (function addDirectory(writer: DeepReadonly<ZipWriter>, mem
  * @param member - Symlink member.
  * @returns Nothing.
  */
-const addSymlink = (async (writer: DeepReadonly<ZipWriter>, member: DeepReadonly<Member>): Promise<void> => {
+const addSymlink = (async (writer: ((DeepReadonly<ZipWriter>)), member: ((DeepReadonly<Member>))): Promise<void> => {
   const name: string = archiveName(member.name);
   writer.addBuffer(
     Buffer.from(await fs.readlink(member.full)),
@@ -116,7 +116,7 @@ const addSymlink = (async (writer: DeepReadonly<ZipWriter>, member: DeepReadonly
  * @param member - File member.
  * @param level - Compression level.
  */
-const addFile = (function addFile(writer: DeepReadonly<ZipWriter>, member: DeepReadonly<Member>, level: number): void {
+const addFile = (function addFile(writer: ((DeepReadonly<ZipWriter>)), member: ((DeepReadonly<Member>)), level: ((number))): void {
   const name: string = archiveName(member.name);
   writer.addFile(
     member.full,
@@ -138,7 +138,7 @@ const addFile = (function addFile(writer: DeepReadonly<ZipWriter>, member: DeepR
  * @returns Nothing.
  * @remarks Entries are appended in collection order.
  */
-const addMembers = (async (ctx: DeepReadonly<RunContext>, writer: DeepReadonly<ZipWriter>, members: DeepReadonly<Member[]>, level: number): Promise<void> => {
+const addMembers = (async (ctx: ((DeepReadonly<RunContext>)), writer: ((DeepReadonly<ZipWriter>)), members: ((DeepReadonly<Member[]>)), level: ((number))): Promise<void> => {
   await eachSequential(members, async (member): Promise<void> => {
     throwIfAborted(ctx.signal);
     if (member.stats.isDirectory()) {
@@ -163,10 +163,10 @@ const addMembers = (async (ctx: DeepReadonly<RunContext>, writer: DeepReadonly<Z
  * @returns The tool result.
  */
 export const createFromPaths = (async (
-  ctx: DeepReadonly<RunContext>,
-  input: DeepReadonly<ZipInput>,
-  requestedPaths: DeepReadonly<string[]>,
-  archive: DeepReadonly<ResolvedTarget>,
+  ctx: ((DeepReadonly<RunContext>)),
+  input: ((DeepReadonly<ZipInput>)),
+  requestedPaths: ((DeepReadonly<string[]>)),
+  archive: ((DeepReadonly<ResolvedTarget>)),
 ): Promise<ToolResult> => {
   const members: Member[] = await collectRequested(ctx, requestedPaths);
   await assertArchiveSourcePermissions(ctx, members, archive);
@@ -178,5 +178,5 @@ export const createFromPaths = (async (
     input.level ?? SIX,
   );
   await writeArchiveOutput(ctx, archive.full, await finishZip(writer));
-  return textResult("", { archive: input.archive, members: members.length });
+  return (textResult("", { archive: input.archive, members: members.length }));
 });

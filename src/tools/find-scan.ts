@@ -21,7 +21,7 @@ import { ZERO } from "../core/numbers.js";
  * @returns
  */
 const hasPrintModifier = function hasPrintModifier(input: DeepReadonly<Input>): boolean {
-  return typeof input.printf !== "undefined" || (input.print0 ?? false);
+  return (typeof input.printf !== "undefined" || (input.print0 ?? false));
 };
 
 export const assertActionCombination = (input: DeepReadonly<Input>, action: MatchAction): void => {
@@ -37,8 +37,8 @@ export const assertActionCombination = (input: DeepReadonly<Input>, action: Matc
  */
 type GlobOptions = DeepReadonly<{ basename?: boolean; bash?: boolean; dot: boolean; nocase?: boolean }>;
 const globFor = (pattern: string | undefined, options: GlobOptions): ((value: string) => boolean) | undefined => {
-  if (typeof pattern === "undefined") {return NO_VALUE;}
-  return picomatch(pattern, { ...options });
+  if (typeof pattern === "undefined") {return (NO_VALUE);}
+  return (picomatch(pattern, { ...options }));
 };
 /**
  * Compile every name, path and regex predicate once.
@@ -73,7 +73,7 @@ const walkedMatches = async (walkEntries: DeepReadonly<WalkEntry[]>, root: strin
     if (typeof scan.input.minDepth !== "undefined" && depth < scan.input.minDepth) {return;}
     if (await matches(entry.path, entry.stats, scan)) {found.push({ depth, full: entry.path, isRoot: false, requested: entry.path, root, stats: entry.stats });}
   });
-  return found;
+  return (found);
 };
 /**
  * Walk one starting path and collect its matches.
@@ -88,9 +88,9 @@ const rootStatsFor = async function rootStatsFor(
   target: DeepReadonly<ResolvedTarget>,
   requested: string,
 ): Promise<FileStats> {
-  return (input.follow ?? false)
+  return ((input.follow ?? false)
     ? await ctx.sandbox.stat(target.full, requested)
-    : await ctx.sandbox.lstat(target.full, requested);
+    : await ctx.sandbox.lstat(target.full, requested));
 };
 
 const rootOnlyMatch = async function rootOnlyMatch(
@@ -100,7 +100,7 @@ const rootOnlyMatch = async function rootOnlyMatch(
   requested: string,
 ): Promise<Match[]> {
   const rootMatch: Match = { depth: ZERO, full: target.full, isRoot: true, requested, root: target.full, stats: rootStats };
-  return await matches(target.full, rootStats, scan) ? [rootMatch] : [];
+  return (await matches(target.full, rootStats, scan) ? [rootMatch] : []);
 };
 
 export const scanRoot = async function scanRoot(scan: DeepReadonly<Scan>, requested: string): Promise<Match[]> {
@@ -109,10 +109,10 @@ export const scanRoot = async function scanRoot(scan: DeepReadonly<Scan>, reques
   await ctx.permission.assert([{ boundary: target.full, target }]);
   const rootStats: FileStats = await rootStatsFor(ctx, input, target, requested);
   if (!rootStats.isDirectory() || input.maxDepth === ZERO) {
-    return await rootOnlyMatch(scan, target, rootStats, requested);
+    return (await rootOnlyMatch(scan, target, rootStats, requested));
   }
   const walkEntries: WalkEntry[] = await walkAll(target.full, { followSymlinks: input.follow ?? false, recursive: true, ...(typeof input.maxDepth === "undefined" ? {} : { maxDepth: input.maxDepth }), concurrency: ctx.concurrency, includeHidden: true, signal: ctx.signal });
-  return await walkedMatches(walkEntries, target.full, scan);
+  return (await walkedMatches(walkEntries, target.full, scan));
 };
 /**
  * Deduplicate matches and order them deepest-first for removal.
@@ -123,9 +123,9 @@ export const scanRoot = async function scanRoot(scan: DeepReadonly<Scan>, reques
 const removalTargets = (found: DeepReadonly<Match[]>): Match[] => {
   const targets: Match[] = found.filter((match: DeepReadonly<Match>): boolean => !(match.isRoot && match.stats.isDirectory())).sort((left: DeepReadonly<Match>, right: DeepReadonly<Match>): number => {
     const depthOrder: number = right.depth - left.depth;
-    return depthOrder === ZERO ? left.full.localeCompare(right.full) : depthOrder;
+    return (depthOrder === ZERO ? left.full.localeCompare(right.full) : depthOrder);
   });
-  return [...new Map(targets.map((match: DeepReadonly<Match>): [string, Match] => [match.full, match])).values()];
+  return ([...new Map(targets.map((match: DeepReadonly<Match>): [string, Match] => [match.full, match])).values()]);
 };
 /**
  * Delete or trash the matched entries through the sibling tools.
@@ -136,11 +136,11 @@ const removalTargets = (found: DeepReadonly<Match[]>): Match[] => {
 export const applyAction = async ({ scan, found, action }: DeepReadonly<Readonly<{ action: MatchAction ;found: Match[]; scan: Scan; }>>): Promise<ToolResult> => {
   const { ctx, input } = scan;
   const unique: Match[] = removalTargets(found);
-  if (unique.length === ZERO) {return textResult("", { action, found: found.length, ...(action === "delete" ? { removed: [] } : { trashed: [] }) });}
+  if (unique.length === ZERO) {return (textResult("", { action, found: found.length, ...(action === "delete" ? { removed: [] } : { trashed: [] }) }));}
   const pathsToChange: string[] = unique.map((match: DeepReadonly<Match>): string => match.full);
   const gated: RunContext = { ...ctx, permission: ctx.permissionFor(action === "delete" ? "fs_rm" : "fs_trash") };
   const result: ToolResult = action === "delete" ? await rmTool.run(gated, { force: true, paths: pathsToChange, recursive: input.recursive ?? false }, {}) : await trashTool.run(gated, { paths: pathsToChange }, {});
-  return textResult("", { action, found: found.length, ...result.metadata });
+  return (textResult("", { action, found: found.length, ...result.metadata }));
 };
 /**
  * Render every match through the printf formatter.
@@ -153,7 +153,7 @@ export const renderResults = async (found: DeepReadonly<Match[]>, scan: DeepRead
   const results: string[] = [];
   await eachSequential(found, async (match): Promise<void> => {results.push(await renderMatch({ depth: match.depth, display: match.requested, full: match.full, input: scan.input, patterns: scan.patterns, root: match.root, stats: match.stats }));});
   if (scan.input.sort ?? true) {results.sort((left: string, right: string): number => left.localeCompare(right));}
-  return results;
+  return (results);
 };
 /**
  * Join rendered matches with the requested terminator.
@@ -163,7 +163,7 @@ export const renderResults = async (found: DeepReadonly<Match[]>, scan: DeepRead
  * @returns The find result.
  */
 export const printResults = (results: DeepReadonly<string[]>, input: DeepReadonly<Input>): ToolResult => {
-  if (typeof input.printf !== "undefined") {return textResult(results.join(""), { found: results.length });}
+  if (typeof input.printf !== "undefined") {return (textResult(results.join(""), { found: results.length }));}
   const separator: "\n" | "\0" = (input.print0 ?? false) ? "\0" : "\n";
-  return textResult(results.length === ZERO ? "" : results.join(separator) + separator, { found: results.length });
+  return (textResult(results.length === ZERO ? "" : results.join(separator) + separator, { found: results.length }));
 };

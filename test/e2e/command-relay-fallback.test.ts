@@ -14,7 +14,7 @@ import type { Sandbox } from "../../src/core/sandbox.js";
 vi.mock("procage", async (): Promise<Record<string, unknown>> => {
   const { Cage: cage } = await import("./command-relay-support-fallback-cage.js");
   const { CapabilityGapError: gapError, POLICY_MOCK } = await import("./command-relay-support-fallback-gap-policy.js");
-  return { [namedKey28]: cage, [namedKey29]: gapError, [namedKey59]: POLICY_MOCK };
+  return ({ [namedKey28]: cage, [namedKey29]: gapError, [namedKey59]: POLICY_MOCK });
 });
 
 beforeEach((): void => {
@@ -32,12 +32,12 @@ beforeEach((): void => {
  */
 const launchFallback = async (): Promise<RunSpecResult<unknown>> => {
   const { sb }: { sb: Sandbox } = await makeSandbox("fs-command-relay-fallback-");
-  return await runSpec(
+  return (await runSpec(
     commandTool,
     { args: ["-e", "process.stdout.write('ignored')"], command: "node" },
     sb,
     { allowCommands: ["node"] },
-  );
+  ));
 };
 
 /**
@@ -60,7 +60,7 @@ const assertFallbackBody = (result: DeepReadonly<RunSpecResult<unknown>>): void 
 const firstCall = (): DeepReadonly<CageCall> => {
   const first: DeepReadonly<CageCall> | undefined = state.calls[magic0];
   if (first === NO_VALUE) {throw new Error("missing first cage call");}
-  return first;
+  return (first);
 };
 
 /**

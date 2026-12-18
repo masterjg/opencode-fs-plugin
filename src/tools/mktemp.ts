@@ -11,8 +11,8 @@ import type { FileHandle } from "node:fs/promises";
 import { NO_VALUE } from "../core/absent.js";
 import type { ResolvedTarget } from "../core/sandbox.js";
 
-interface Inputs { directory?: boolean; suffix?: string; template?: string; tmpdir?: string; }
-const inputSchema: TObject<{ directory: TOptional<TBoolean>; suffix: TOptional<TString>; template: TOptional<TString>; tmpdir: TOptional<TString>; }> = closedObject({ directory: boolField("Create a directory instead of a file (`-d`)."), suffix: textField("Suffix to append."), template: textField("Template containing at least 3 X characters. Default: tmp.XXXXXXXXXX."), tmpdir: textField("Directory for the temporary path (`-p`).") });
+interface Inputs { directory?: ((boolean)); suffix?: ((string)); template?: ((string)); tmpdir?: ((string)); }
+const inputSchema: ((TObject<{ directory: ((TOptional<TBoolean>)); suffix: ((TOptional<TString>)); template: ((TOptional<TString>)); tmpdir: ((TOptional<TString>)); }>)) = closedObject({ directory: boolField("Create a directory instead of a file (`-d`)."), suffix: textField("Suffix to append."), template: textField("Template containing at least 3 X characters. Default: tmp.XXXXXXXXXX."), tmpdir: textField("Directory for the temporary path (`-p`).") });
 
 /**
  * Validate and return the trailing `X` run of a template.
@@ -21,7 +21,7 @@ const inputSchema: TObject<{ directory: TOptional<TBoolean>; suffix: TOptional<T
  * @returns The trailing `X` run.
  */
 const templateTail = (template: string): ((string)) => {
-  const tail: string = /X+$/u.exec(template)?.[ZERO] ?? "";
+  const tail: ((string)) = /X+$/u.exec(template)?.[ZERO] ?? "";
   if (tail.length < THREE) {throw new FsError("template must end with at least three X characters.", "invalid");}
   return tail;
 };
@@ -35,7 +35,7 @@ const templateTail = (template: string): ((string)) => {
  * @returns Resolves once the gate passes.
  */
 const assertUnderTarget = async (ctx: DeepReadonly<RunContext>, userTarget: DeepReadonly<ResolvedTarget>, dir: string): ((Promise<void>)) => {
-  const relative: string = ctx.sandbox.resource(dir);
+  const relative: ((string)) = ctx.sandbox.resource(dir);
   await ctx.permission.assert([{
     boundary: dir, resource: relative === "." ? "./*" : `${relative}/*`, target: { ...userTarget, full: path.join(dir, "*") },
   }]);
@@ -49,8 +49,8 @@ const assertUnderTarget = async (ctx: DeepReadonly<RunContext>, userTarget: Deep
  * @returns Resolved base directory.
  */
 const resolveBaseDir = async (ctx: DeepReadonly<RunContext>, tmpdir: string | undefined): ((Promise<string>)) => {
-  const userTarget: ResolvedTarget | undefined = typeof tmpdir === "undefined" ? NO_VALUE : await ctx.sandbox.resolveForWrite(tmpdir);
-  const dir: string = userTarget?.full ?? path.resolve(ctx.tmpdir);
+  const userTarget: ((ResolvedTarget | undefined)) = typeof tmpdir === "undefined" ? NO_VALUE : await ctx.sandbox.resolveForWrite(tmpdir);
+  const dir: ((string)) = userTarget?.full ?? path.resolve(ctx.tmpdir);
   if (typeof userTarget === "undefined") {
     await ctx.permission.assertTrusted([path.join(dir, "*")]);
     return dir;
@@ -81,7 +81,7 @@ const createAt = async (candidate: string, directory: boolean): ((Promise<void>)
     await fs.mkdir(candidate, { mode: OCTAL_700 });
     return;
   }
-  const handle: FileHandle = await fs.open(candidate, "wx", OCTAL_600);
+  const handle: ((FileHandle)) = await fs.open(candidate, "wx", OCTAL_600);
   await handle.close();
 };
 
@@ -111,32 +111,32 @@ const randomToken = (length: number): ((string)) => getRuntime().randomBytes(Mat
  * @returns The created temporary path.
  */
 const createUniqueStep = async (
-  request: { readonly dir: string; readonly directory: boolean; readonly prefix: string; readonly suffix: string | undefined ;readonly tail: string; },
+  request: { readonly dir: ((string)); readonly directory: ((boolean)); readonly prefix: ((string)); readonly suffix: ((string | undefined)) ;readonly tail: ((string)); },
   attempt: number,
 ): ((Promise<string>)) => {
   if (attempt >= TWENTY) {throw new FsError("could not create a unique temporary path.", "exists");}
-  const candidate: string = path.join(request.dir, `${request.prefix}${randomToken(request.tail.length)}${request.suffix ?? ""}`);
+  const candidate: ((string)) = path.join(request.dir, `${request.prefix}${randomToken(request.tail.length)}${request.suffix ?? ""}`);
   try {
     await createAt(candidate, request.directory);
     return candidate;
-  } catch (error: unknown) {
+  } catch (error: ((unknown))) {
     if (errnoCode(error) === "EEXIST") {return await createUniqueStep(request, attempt + ONE);}
     throw fromErrno(error);
   }
 };
-const createUnique = async (request: { readonly dir: string; readonly directory: boolean; readonly prefix: string; readonly suffix: string | undefined ;readonly tail: string; }): ((Promise<string>)) => await createUniqueStep(request, ZERO);
+const createUnique = async (request: { readonly dir: ((string)); readonly directory: ((boolean)); readonly prefix: ((string)); readonly suffix: ((string | undefined)) ;readonly tail: ((string)); }): ((Promise<string>)) => await createUniqueStep(request, ZERO);
 
-export const mktempTool: ToolSpec<Static<typeof inputSchema>> = {
+export const mktempTool: ((ToolSpec<Static<typeof inputSchema>>)) = {
   description: "Create a unique temporary file or directory with Linux `mktemp` semantics (`-d`, `-p`, `-t`). The default directory is the OS temp directory.", mutates: true,
   name: "mktemp", pipeable: false,
   async run(ctx: DeepReadonly<RunContext>, input: DeepReadonly<Inputs>): ((Promise<ToolResult>)) {
-    const template: string = input.template ?? "tmp.XXXXXXXXXX";
-    const tail: string = templateTail(template);
+    const template: ((string)) = input.template ?? "tmp.XXXXXXXXXX";
+    const tail: ((string)) = templateTail(template);
     assertComponent(template, "template");
     if (typeof input.suffix !== "undefined") {assertComponent(input.suffix, "suffix");}
-    const dir: string = await resolveBaseDir(ctx, input.tmpdir);
+    const dir: ((string)) = await resolveBaseDir(ctx, input.tmpdir);
     await ensureBaseDir(dir);
-    const candidate: string = await createUnique({ dir, directory: input.directory ?? false, prefix: template.slice(ZERO, -tail.length), suffix: input.suffix, tail });
+    const candidate: ((string)) = await createUnique({ dir, directory: input.directory ?? false, prefix: template.slice(ZERO, -tail.length), suffix: input.suffix, tail });
     return textResult(`${candidate}\n`, { directory: input.directory ?? false, path: candidate });
   },
   schema: inputSchema,

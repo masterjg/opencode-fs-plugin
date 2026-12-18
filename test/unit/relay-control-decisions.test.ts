@@ -11,22 +11,22 @@ const allowedDecisionsCase = async (): Promise<void> => {
     assertNetwork: async (resource: string): Promise<void> => {
       await Promise.resolve();
       seen.push(resource);
-      if (resource === "blocked.test") {throw new Error("blocked by policy");}
-      if (resource === "empty.test") {throw Object.assign(new Error(""), { name: "" });}
+      if (resource === ("blocked.test")) {throw new Error(("blocked by policy"));}
+      if (resource === ("empty.test")) {throw Object.assign(new Error(("")), { name: ("") });}
     },
   });
   const rulings: readonly (readonly [bigint, string, number, string, number, typeof magic1 | typeof magic2])[] = [
-    [magic1n, "example.com", magic1, "allowed", magic443, magic1],
-    [magic2n, "blocked.test", magic0, "blocked by policy", magic443, magic1],
-    [magic3n, "empty.test", magic0, "permission denied", magic53, magic2],
-    [magic4n, "2001:db8::1", magic1, "allowed", magic443, magic1],
-    [magic5n, "registry.npmjs.org", magic1, "allowed", magic53, magic2],
+    [magic1n, ("example.com"), magic1, ("allowed"), magic443, magic1],
+    [magic2n, ("blocked.test"), magic0, ("blocked by policy"), magic443, magic1],
+    [magic3n, ("empty.test"), magic0, ("permission denied"), magic53, magic2],
+    [magic4n, ("2001:db8::1"), magic1, ("allowed"), magic443, magic1],
+    [magic5n, ("registry.npmjs.org"), magic1, ("allowed"), magic53, magic2],
   ];
   await eachSequential(rulings, async ([id, resource, verdict, reason, port, proto]): Promise<void> => {
     opened.client.send(request(id, resource, port, proto));
     await expectDecision(opened.client, id, verdict, reason);
   });
-  expect(seen).toEqual(["example.com", "blocked.test", "empty.test", "2001:db8::1", "registry.npmjs.org"]);
+  expect(seen).toEqual([("example.com"), ("blocked.test"), ("empty.test"), ("2001:db8::1"), ("registry.npmjs.org")]);
   expect(opened.server.pendingCount).toStrictEqual(magic0);
   expect(opened.server.decidedCount).toBe(magic5);
 };
@@ -34,13 +34,13 @@ const allowedDecisionsCase = async (): Promise<void> => {
 const concurrentCase = async (): Promise<void> => {
   const gates: Map<string, Deferred<void>> = new Map<string, Deferred<void>>();
   const { server, client } = await session({ assertNetwork: gatedNetwork(gates) });
-  client.send(Buffer.concat([request(magic10n, "a.test"), request(magic20n, "b.test")]));
+  client.send(Buffer.concat([request(magic10n, ("a.test")), request(magic20n, ("b.test"))]));
   await eventually((): boolean => gates.size === magic2);
   expect(server.pendingCount).toStrictEqual(magic2);
-  gateFor(gates, "b.test").resolve();
-  await expectDecision(client, magic20n, magic1, "allowed");
-  gateFor(gates, "a.test").reject(new Error("nope"));
-  await expectDecision(client, magic10n, magic0, "nope");
+  gateFor(gates, ("b.test")).resolve();
+  await expectDecision(client, magic20n, magic1, ("allowed"));
+  gateFor(gates, ("a.test")).reject(new Error(("nope")));
+  await expectDecision(client, magic10n, magic0, ("nope"));
   expect(server.pendingCount).toBe(magic0);
 };
 
@@ -48,20 +48,20 @@ const boundsInflightCase = async (): Promise<void> => {
   const gates: Map<string, Deferred<void>> = new Map<string, Deferred<void>>();
   const seen: string[] = [];
   const { server, client } = await session({ assertNetwork: gatedNetwork(gates, (resource: string): void => { seen.push(resource); }), maxInflight: magic1 });
-  await sendPending(client, server, magic1n, "first.test");
-  client.send(request(magic2n, "second.test"));
-  await expectDecision(client, magic2n, magic0, "inflight limit");
-  expect(seen).toEqual(["first.test"]);
-  const firstGate: Deferred<void> = gateFor(gates, "first.test");
+  await sendPending(client, server, magic1n, ("first.test"));
+  client.send(request(magic2n, ("second.test")));
+  await expectDecision(client, magic2n, magic0, ("inflight limit"));
+  expect(seen).toEqual([("first.test")]);
+  const firstGate: Deferred<void> = gateFor(gates, ("first.test"));
   firstGate.resolve();
-  await expectDecision(client, magic1n, magic1, "allowed");
+  await expectDecision(client, magic1n, magic1, ("allowed"));
 };
 
 const timeoutCase = async (): Promise<void> => {
   const slow: Deferred<void> = deferred();
   const { server, client } = await session({
     assertNetwork: async (resource: string): Promise<void> => {
-      if (resource === "slow.test") {
+      if (resource === ("slow.test")) {
         await slow.promise;
         return;
       }
@@ -69,33 +69,33 @@ const timeoutCase = async (): Promise<void> => {
     },
     requestTimeoutMs: magic20,
   });
-  client.send(request(magic1n, "slow.test"));
-  await expectDecision(client, magic1n, magic0, "decision timeout");
+  client.send(request(magic1n, ("slow.test")));
+  await expectDecision(client, magic1n, magic0, ("decision timeout"));
   slow.resolve();
   await delay(magic10);
   expect(client.pendingFrames).toStrictEqual(magic0);
   expect(server.pendingCount).toBe(magic0);
-  client.send(request(magic2n, "fast.test"));
-  await expectDecision(client, magic2n, magic1, "allowed");
+  client.send(request(magic2n, ("fast.test")));
+  await expectDecision(client, magic2n, magic1, ("allowed"));
 };
 
 const duplicateStaleCase = async (): Promise<void> => {
   const { gate, server, client } = await gatedSession();
-  await sendPending(client, server, magic1n, "first.test");
-  const duplicate: Buffer = request(magic1n, "first.test");
+  await sendPending(client, server, magic1n, ("first.test"));
+  const duplicate: Buffer = request(magic1n, ("first.test"));
   client.send(duplicate);
   await client.expectClose();
   await settle(gate, server);
   const stale = await session();
-  stale.client.send(request(magic9n, "once.test"));
-  await expectDecision(stale.client, magic9n, magic1, "allowed");
-  stale.client.send(request(magic9n, "once.test"));
+  stale.client.send(request(magic9n, ("once.test")));
+  await expectDecision(stale.client, magic9n, magic1, ("allowed"));
+  stale.client.send(request(magic9n, ("once.test")));
   await stale.client.expectClose();
 };
 
 const lostLinkCase = async (): Promise<void> => {
   const run = await gatedSession();
-  await sendPending(run.client, run.server, magic1n, "pending.test");
+  await sendPending(run.client, run.server, magic1n, ("pending.test"));
   run.client.destroy();
   await run.client.expectClose();
   await eventually((): boolean => run.server.pendingCount === magic0);
@@ -103,14 +103,14 @@ const lostLinkCase = async (): Promise<void> => {
 };
 
 const CASES: readonly (readonly [string, () => Promise<void>])[] = [
-  ["allows and denies decisions using only the resource", allowedDecisionsCase],
-  ["handles concurrent out-of-order decisions", concurrentCase],
-  ["bounds in-flight decisions", boundsInflightCase],
-  ["denies on timeout and ignores a late permission result", timeoutCase],
-  ["rejects duplicate in-flight and stale decision ids", duplicateStaleCase],
-  ["denies pending decisions when the control link is lost", lostLinkCase],
+  [("allows and denies decisions using only the resource"), allowedDecisionsCase],
+  [("handles concurrent out-of-order decisions"), concurrentCase],
+  [("bounds in-flight decisions"), boundsInflightCase],
+  [("denies on timeout and ignores a late permission result"), timeoutCase],
+  [("rejects duplicate in-flight and stale decision ids"), duplicateStaleCase],
+  [("denies pending decisions when the control link is lost"), lostLinkCase],
 ];
 
-describe("RelayControlServer decisions", () : void => {
+describe(("RelayControlServer decisions"), () : void => {
   for (const [name, run] of CASES) {it(name, run);}
 });

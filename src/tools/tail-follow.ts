@@ -10,7 +10,7 @@ import type { Static } from "@sinclair/typebox";
 import { timeoutMsField } from "../core/schema-fields.js";
 import { typebox } from "../core/typebox.js";
 
-export const inputSchema = closedObject({ bytes: typebox.optional(typebox.integer({ description: "Number of bytes from the end (`-c`).", minimum: ONE })), follow: typebox.optional(typebox.boolean({ description: "Follow appended data for a bounded interval (`-f`)." })), fromStart: typebox.optional(typebox.boolean({ description: "Treat lines as a 1-based starting line (`-n +N`)." })), intervalMs: typebox.optional(typebox.integer({ description: "Follow poll interval. Default: 250.", maximum: NUMBER_10000, minimum: NUMBER_50 })), lines: typebox.optional(typebox.integer({ description: "Number of lines. Default: 10 (`-n`).", minimum: ONE })), maxBytes: typebox.optional(typebox.integer({ description: "Maximum appended bytes to return. Default: 1048576.", minimum: ONE })), paths: typebox.optional(typebox.array(typebox.string({ minLength: ONE }), { description: "Files to read. Omit to read stdin." })), quiet: typebox.optional(typebox.boolean({ description: "Never print file headers (`-q`)." })), timeoutMs: timeoutMsField("Follow duration. Default: 10000."), verbose: typebox.optional(typebox.boolean({ description: "Always print file headers (`-v`)." })) });
+export const inputSchema = closedObject(({ bytes: typebox.optional((typebox.integer(({ description: "Number of bytes from the end (`-c`).", minimum: ONE })))), follow: typebox.optional((typebox.boolean(({ description: "Follow appended data for a bounded interval (`-f`)." })))), fromStart: typebox.optional((typebox.boolean(({ description: "Treat lines as a 1-based starting line (`-n +N`)." })))), intervalMs: typebox.optional((typebox.integer(({ description: "Follow poll interval. Default: 250.", maximum: NUMBER_10000, minimum: NUMBER_50 })))), lines: typebox.optional((typebox.integer(({ description: "Number of lines. Default: 10 (`-n`).", minimum: ONE })))), maxBytes: typebox.optional((typebox.integer(({ description: "Maximum appended bytes to return. Default: 1048576.", minimum: ONE })))), paths: typebox.optional((typebox.array((typebox.string(({ minLength: ONE }))), ({ description: "Files to read. Omit to read stdin." })))), quiet: typebox.optional((typebox.boolean(({ description: "Never print file headers (`-q`)." })))), timeoutMs: timeoutMsField(("Follow duration. Default: 10000.")), verbose: typebox.optional((typebox.boolean(({ description: "Always print file headers (`-v`)." })))) }));
 export type Input = Static<typeof inputSchema>;
 interface FollowOptions { readonly intervalMs: number; readonly maxBytes: number; readonly timeoutMs: number; }
 export interface TailView { readonly count: number; readonly input: DeepReadonly<Input>; }
@@ -22,7 +22,7 @@ interface FollowRun { readonly deadline: number; readonly full: string; readonly
  * @param input - Tool input.
  * @returns Effective follow options.
  */
-const followOptions = (input: DeepReadonly<Input>): ((FollowOptions)) => ({ intervalMs: Math.min(NUMBER_10000, Math.max(NUMBER_50, input.intervalMs ?? NUMBER_250)), maxBytes: input.maxBytes ?? KIBIBYTE * KIBIBYTE, timeoutMs: Math.min(NUMBER_600000, Math.max(HUNDRED, input.timeoutMs ?? NUMBER_10000)) });
+const followOptions = (input: DeepReadonly<Input>): ((FollowOptions)) => ({ intervalMs: Math.min((NUMBER_10000), (Math.max((NUMBER_50), (input.intervalMs ?? NUMBER_250)))), maxBytes: input.maxBytes ?? KIBIBYTE * KIBIBYTE, timeoutMs: Math.min((NUMBER_600000), (Math.max((HUNDRED), (input.timeoutMs ?? NUMBER_10000)))) });
 /**
  * Decides whether the bounded window is still open.
  *
@@ -39,11 +39,11 @@ const shouldContinue = (request: DeepReadonly<FollowRun>, state: DeepReadonly<Fo
  * @returns Read bytes.
  */
 const readRange = async (full: string, start: number, length: number): ((Promise<Buffer>)) => {
-  const handle: Awaited<ReturnType<typeof fs.open>> = await fs.open(full, "r");
+  const handle: Awaited<ReturnType<typeof fs.open>> = await fs.open((full), ("r"));
   try {
-    const buffer: Buffer<ArrayBuffer> = Buffer.alloc(Math.max(ZERO, length));
-    const { bytesRead }: FileReadResult<Buffer<ArrayBuffer>> = await handle.read(buffer, ZERO, buffer.length, start);
-    return buffer.subarray(ZERO, bytesRead);
+    const buffer: Buffer<ArrayBuffer> = Buffer.alloc((Math.max((ZERO), (length))));
+    const { bytesRead }: FileReadResult<Buffer<ArrayBuffer>> = await handle.read((buffer), (ZERO), (buffer.length), (start));
+    return buffer.subarray((ZERO), (bytesRead));
   } finally {
     await handle.close();
   }
@@ -56,8 +56,8 @@ const readRange = async (full: string, start: number, length: number): ((Promise
  * @returns Resolves once the new bytes are collected.
  */
 const appendNew = async (request: DeepReadonly<FollowRun>, size: number, state: DeepReadonly<FollowState>): ((Promise<FollowState>)) => {
-  const length: number = Math.min(size - state.offset, request.options.maxBytes - state.appended);
-  const data: Buffer = await readRange(request.full, state.offset, length);
+  const length: number = Math.min((size - state.offset), (request.options.maxBytes - state.appended));
+  const data: Buffer = await readRange((request.full), (state.offset), (length));
   if (data.length === ZERO) {return state;}
   return {
     appended: state.appended + data.length,
@@ -72,7 +72,7 @@ const appendNew = async (request: DeepReadonly<FollowRun>, size: number, state: 
  * @param signal - Abort signal.
  */
 const delay = async (ms: number, signal: DeepReadonly<AbortSignal>): ((Promise<void>)) => {
-  await sleep(ms, NO_VALUE, { signal }).catch((): ((undefined)) => NO_VALUE);
+  await sleep((ms), (NO_VALUE), ({ signal })).catch(((): ((undefined)) => NO_VALUE));
 };
 /**
  * Runs one follow poll cycle.
@@ -81,15 +81,15 @@ const delay = async (ms: number, signal: DeepReadonly<AbortSignal>): ((Promise<v
  * @returns Resolves after one poll cycle.
  */
 const pollOnce = async (request: DeepReadonly<FollowRun>, state: DeepReadonly<FollowState>): ((Promise<FollowState>)) => {
-  const stats: Awaited<ReturnType<typeof fs.stat>> | undefined = await fs.stat(request.full).catch((): ((undefined)) => NO_VALUE);
+  const stats: Awaited<ReturnType<typeof fs.stat>> | undefined = await fs.stat((request.full)).catch(((): ((undefined)) => NO_VALUE));
   let next: FollowState = state;
   if (typeof stats === "undefined") {
     next = { ...next, offset: ZERO };
   } else {
     if (stats.size < next.offset) {next = { ...next, offset: ZERO };}
-    if (stats.size > next.offset) {next = await appendNew(request, stats.size, next);}
+    if (stats.size > next.offset) {next = await appendNew((request), (stats.size), (next));}
   }
-  await delay(request.options.intervalMs, request.signal);
+  await delay((request.options.intervalMs), (request.signal));
   return next;
 };
 /**
@@ -101,13 +101,13 @@ const pollOnce = async (request: DeepReadonly<FollowRun>, state: DeepReadonly<Fo
  */
 export const tailBuffer = (data: DeepReadonly<Buffer>, view: DeepReadonly<TailView>): ((Buffer)) => {
   const { count, input } = view;
-  if (typeof input.bytes !== "undefined") {return data.subarray(Math.max(ZERO, data.length - count));}
-  const text: string = data.toString("utf8");
-  const trailing: boolean = text.endsWith("\n");
-  const parts: string[] = text.split("\n");
+  if (typeof input.bytes !== "undefined") {return data.subarray((Math.max((ZERO), (data.length - count))));}
+  const text: string = data.toString(("utf8"));
+  const trailing: boolean = text.endsWith(("\n"));
+  const parts: string[] = text.split(("\n"));
   if (trailing) {parts.pop();}
-  const slice: string[] = (input.fromStart ?? false) ? parts.slice(count - ONE) : parts.slice(Math.max(ZERO, parts.length - count));
-  return Buffer.from(slice.join("\n") + (trailing ? "\n" : ""), "utf8");
+  const slice: string[] = (input.fromStart ?? false) ? parts.slice((count - ONE)) : parts.slice((Math.max((ZERO), (parts.length - count))));
+  return Buffer.from((slice.join(("\n")) + (trailing ? "\n" : "")), ("utf8"));
 };
 /**
  * Polls until the bounded follow window closes.
@@ -117,9 +117,9 @@ export const tailBuffer = (data: DeepReadonly<Buffer>, view: DeepReadonly<TailVi
  * @returns Final follow state.
  */
 const followLoop = async (request: DeepReadonly<FollowRun>, state: DeepReadonly<FollowState>): ((Promise<FollowState>)) => {
-  if (!shouldContinue(request, state)) {return state;}
-  const next: FollowState = await pollOnce(request, state);
-  return await followLoop(request, next);
+  if (!shouldContinue((request), (state))) {return state;}
+  const next: FollowState = await pollOnce((request), (state));
+  return await followLoop((request), (next));
 };
 /**
  * Follows a file until the deadline or abort.
@@ -128,13 +128,13 @@ const followLoop = async (request: DeepReadonly<FollowRun>, state: DeepReadonly<
  * @returns Collected appended data.
  */
 const follow = async (request: DeepReadonly<FollowRun>): ((Promise<Buffer>)) => {
-  if (request.signal.aborted) {return Buffer.alloc(ZERO);}
-  const initial: Buffer | undefined = await fs.readFile(request.full).catch((): ((undefined)) => NO_VALUE);
+  if (request.signal.aborted) {return Buffer.alloc((ZERO));}
+  const initial: Buffer | undefined = await fs.readFile((request.full)).catch(((): ((undefined)) => NO_VALUE));
   const state: FollowState = typeof initial === "undefined"
     ? { appended: ZERO, offset: ZERO, output: [] }
-    : { appended: ZERO, offset: initial.length, output: [tailBuffer(initial, request.view)] };
-  const finalState: FollowState = await followLoop(request, state);
-  return Buffer.concat([...finalState.output]);
+    : { appended: ZERO, offset: initial.length, output: [tailBuffer((initial), (request.view))] };
+  const finalState: FollowState = await followLoop((request), (state));
+  return Buffer.concat(([...finalState.output]));
 };
 /**
  * Renders the follow-mode headers and appended data.
@@ -146,8 +146,8 @@ const follow = async (request: DeepReadonly<FollowRun>): ((Promise<Buffer>)) => 
  */
 export const followOutput = async (ctx: DeepReadonly<RunContext>, target: DeepReadonly<{ readonly full: string; readonly requested: string }>, view: DeepReadonly<TailView>): ((Promise<Buffer[]>)) => {
   const output: Buffer[] = [];
-  const options: FollowOptions = followOptions(view.input);
-  if (!(view.input.quiet ?? false) && (view.input.verbose ?? false)) {output.push(Buffer.from(`==> ${target.requested} <==\n`));}
-  output.push(await follow({ deadline: Date.now() + options.timeoutMs, full: target.full, options, signal: ctx.signal, view }));
+  const options: FollowOptions = followOptions((view.input));
+  if (!(view.input.quiet ?? false) && (view.input.verbose ?? false)) {output.push((Buffer.from((`==> ${target.requested} <==\n`))));}
+  output.push((await follow(({ deadline: Date.now() + options.timeoutMs, full: target.full, options, signal: ctx.signal, view }))));
   return output;
 };

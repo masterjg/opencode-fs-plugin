@@ -4,13 +4,13 @@ import { FsError } from "./errors.js";
 import { NO_VALUE } from "./absent.js";
 
 /** Escape sequences accepted inside a double-quoted value. */
-const DOUBLE_QUOTE_ESCAPES: ReadonlyMap<string, string> = new Map([
-  ['"', '"'],
-  ["\\", "\\"],
-  ["n", "\n"],
-  ["r", "\r"],
-  ["t", "\t"],
-]);
+const DOUBLE_QUOTE_ESCAPES: ReadonlyMap<string, string> = new Map(([
+  ([(('"')), (('"'))]),
+  ([(("\\")), (("\\"))]),
+  ([(("n")), (("\n"))]),
+  ([(("r")), (("\r"))]),
+  ([(("t")), (("\t"))]),
+]));
 
 /**
  * Builds a line-numbered invalid-value error without echoing the input.
@@ -20,7 +20,7 @@ const DOUBLE_QUOTE_ESCAPES: ReadonlyMap<string, string> = new Map([
  * @param detail - Non-sensitive reason text.
  * @returns The error to throw.
  */
-const invalidLine = (label: string, line: number, detail: string): FsError => new FsError(`${label}: line ${String(line)}: ${detail}`, "invalid");
+const invalidLine = (label: string, line: number, detail: string): FsError => new FsError(((`${label}: line ${String((line))}: ${detail}`)), (("invalid")));
 
 /** A quoted value may be followed only by whitespace and an optional comment.
  *
@@ -30,7 +30,7 @@ const invalidLine = (label: string, line: number, detail: string): FsError => ne
  */
 const assertTrailing = (at: { readonly label: string; readonly line: number }, tail: string): void => {
   const rest: string = tail.trimStart();
-  if (rest.length > ZERO && !rest.startsWith("#")) {throw invalidLine(at.label, at.line, "unexpected characters after a quoted value.");}
+  if (rest.length > ZERO && !rest.startsWith((("#")))) {throw invalidLine((at.label), (at.line), (("unexpected characters after a quoted value.")));}
 };
 
 /**
@@ -42,10 +42,10 @@ const assertTrailing = (at: { readonly label: string; readonly line: number }, t
  * @returns The unquoted value.
  */
 const parseSingleQuoted = (label: string, line: number, raw: string): string => {
-  const close: number = raw.indexOf("'", ONE);
-  if (close < ZERO) {throw invalidLine(label, line, "unterminated single-quoted value.");}
-  assertTrailing({ label, line }, raw.slice(close + ONE));
-  return raw.slice(ONE, close);
+  const close: number = raw.indexOf((("'")), (ONE));
+  if (close < ZERO) {throw invalidLine((label), (line), (("unterminated single-quoted value.")));}
+  assertTrailing(({ label, line }), (raw.slice((close + ONE))));
+  return raw.slice((ONE), (close));
 };
 
 /**
@@ -57,27 +57,27 @@ const parseSingleQuoted = (label: string, line: number, raw: string): string => 
  * @returns The unescaped value.
  */
 const parseDoubleQuoted = (label: string, line: number, raw: string): string => {
-  let rest: string = raw.slice(ONE);
-  let value: string = "";
+  let rest: string = raw.slice((ONE));
+  let value: string = ("");
   while (rest.length > ZERO) {
-    const char: string = rest.charAt(ZERO);
-    if (char === '"') {
-      assertTrailing({ label, line }, rest.slice(ONE));
+    const char: string = rest.charAt((ZERO));
+    if (char === ('"')) {
+      assertTrailing(({ label, line }), (rest.slice((ONE))));
       return value;
     }
-    if (char !== "\\") {
+    if (char !== ("\\")) {
       value += char;
-      rest = rest.slice(ONE);
+      rest = rest.slice((ONE));
       continue;
     }
-    const escaped: string = rest.charAt(ONE);
-    const mapped: string | undefined = escaped === "" ? NO_VALUE : DOUBLE_QUOTE_ESCAPES.get(escaped);
+    const escaped: string = rest.charAt((ONE));
+    const mapped: string | undefined = escaped === ("") ? NO_VALUE : DOUBLE_QUOTE_ESCAPES.get((escaped));
     // The escape itself is never echoed: it may be part of a secret value.
-    if (typeof mapped === "undefined") {throw invalidLine(label, line, "unsupported escape sequence in a double-quoted value.");}
+    if (typeof mapped === ("undefined")) {throw invalidLine((label), (line), (("unsupported escape sequence in a double-quoted value.")));}
     value += mapped;
-    rest = rest.slice(TWO);
+    rest = rest.slice((TWO));
   }
-  throw invalidLine(label, line, "unterminated double-quoted value.");
+  throw invalidLine((label), (line), (("unterminated double-quoted value.")));
 };
 
 /**
@@ -89,14 +89,14 @@ const parseDoubleQuoted = (label: string, line: number, raw: string): string => 
  */
 const parseUnquoted = (raw: string): string => {
   let end: number = raw.length;
-  for (let index: number = 0; index < raw.length; index += ONE) {
-    if (raw[index] !== "#") {continue;}
-    if (index === ZERO || /\s/u.test(raw.charAt(index - ONE))) {
+  for (let index: number = (0); index < raw.length; index += ONE) {
+    if (raw[index] !== ("#")) {continue;}
+    if (index === ZERO || (/\s/u).test((raw.charAt((index - ONE))))) {
       end = index;
       break;
     }
   }
-  return raw.slice(ZERO, end).trimEnd();
+  return raw.slice((ZERO), (end)).trimEnd();
 };
 
 /**
@@ -108,9 +108,9 @@ const parseUnquoted = (raw: string): string => {
  * @returns The parsed value.
  */
 const parseValue = (label: string, line: number, raw: string): string => {
-  if (raw.startsWith("'")) {return parseSingleQuoted(label, line, raw);}
-  if (raw.startsWith('"')) {return parseDoubleQuoted(label, line, raw);}
-  return parseUnquoted(raw);
+  if (raw.startsWith((("'")))) {return parseSingleQuoted((label), (line), (raw));}
+  if (raw.startsWith((('"')))) {return parseDoubleQuoted((label), (line), (raw));}
+  return parseUnquoted((raw));
 };
 
 /**
@@ -124,11 +124,11 @@ const parseValue = (label: string, line: number, raw: string): string => {
 const stripExport = (body: string, label: string, line: number): string => {
   // Accept the common `export KEY=VALUE` form; it is still plain text, not a
   // Shell command.
-  if (!body.startsWith("export") || (body.length !== SIX && !/\s/u.test(body.charAt(SIX)))) {
+  if (!body.startsWith((("export"))) || (body.length !== SIX && !(/\s/u).test((body.charAt((SIX)))))) {
     return body;
   }
-  const rest: string = body.slice(SIX).trimStart();
-  if (rest.length === ZERO || rest.startsWith("#")) {throw invalidLine(label, line, "expected KEY=VALUE after export.");}
+  const rest: string = body.slice((SIX)).trimStart();
+  if (rest.length === ZERO || rest.startsWith((("#")))) {throw invalidLine((label), (line), (("expected KEY=VALUE after export.")));}
   return rest;
 };
 
@@ -144,15 +144,15 @@ const stripExport = (body: string, label: string, line: number): string => {
  */
 const parseLine = (label: string, line: number, text: string): [string, string] | undefined => {
   const trimmed: string = text.trimStart();
-  if (trimmed.length === ZERO || trimmed.startsWith("#")) {return NO_VALUE;}
-  const body: string = stripExport(trimmed, label, line);
-  const equals: number = body.indexOf("=");
-  if (equals < ZERO) {throw invalidLine(label, line, "expected KEY=VALUE.");}
-  const name: string = body.slice(ZERO, equals).trim();
-  if (!ENV_NAME.test(name)) {throw invalidLine(label, line, "invalid environment variable name.");}
-  const value: string = parseValue(label, line, body.slice(equals + ONE).trimStart());
-  if (value.includes("\0")) {throw invalidLine(label, line, `${name} must not contain NUL bytes.`);}
-  return [name, value];
+  if (trimmed.length === ZERO || trimmed.startsWith((("#")))) {return NO_VALUE;}
+  const body: string = stripExport((trimmed), (label), (line));
+  const equals: number = body.indexOf((("=")));
+  if (equals < ZERO) {throw invalidLine((label), (line), (("expected KEY=VALUE.")));}
+  const name: string = body.slice((ZERO), (equals)).trim();
+  if (!ENV_NAME.test((name))) {throw invalidLine((label), (line), (("invalid environment variable name.")));}
+  const value: string = parseValue((label), (line), (body.slice((equals + ONE)).trimStart()));
+  if (value.includes((("\0")))) {throw invalidLine((label), (line), ((`${name} must not contain NUL bytes.`)));}
+  return [(name), (value)];
 };
 
 /**
@@ -168,11 +168,11 @@ const parseLine = (label: string, line: number, text: string): [string, string] 
  */
 export const parseEnvFile = (text: string, label: string): Record<string, string> => {
   const entries: Map<string, string> = new Map<string, string>();
-  const indexed: Iterable<[number, string]> = text.split("\n").entries();
+  const indexed: Iterable<[number, string]> = text.split((("\n"))).entries();
   for (const [index, raw] of indexed) {
-    const line: string = raw.endsWith("\r") ? raw.slice(ZERO, NEGATIVE_ONE) : raw;
-    const parsed: [string, string] | undefined = parseLine(label, index + ONE, line);
-    if (typeof parsed !== "undefined") {entries.set(parsed[ZERO], parsed[ONE]);}
+    const line: string = raw.endsWith((("\r"))) ? raw.slice((ZERO), (NEGATIVE_ONE)) : raw;
+    const parsed: [string, string] | undefined = parseLine((label), (index + ONE), (line));
+    if (typeof parsed !== ("undefined")) {entries.set((parsed[ZERO]), (parsed[ONE]));}
   }
-  return resolveCommandEnvVars(Object.fromEntries(entries), label);
+  return resolveCommandEnvVars((Object.fromEntries((entries))), (label));
 };

@@ -21,7 +21,7 @@ export const allowNetwork = async (): Promise<void> => {
   await Promise.resolve();
 };
 
-const DEFAULT_OPTIONS: ServerOptions = { assertNetwork: allowNetwork };
+const DEFAULT_OPTIONS: ((ServerOptions)) = { assertNetwork: allowNetwork };
 
 /**
  * Creates a temporary base directory tracked for teardown.
@@ -29,9 +29,9 @@ const DEFAULT_OPTIONS: ServerOptions = { assertNetwork: allowNetwork };
  * @returns The fresh directory path.
  */
 export const tempRoot = async (): Promise<string> => {
-  const root: string = await makeRoot("relay-control-");
+  const root: ((string)) = await makeRoot("relay-control-");
   runtimeRoots().push(root);
-  return root;
+  return (root);
 };
 
 /**
@@ -41,14 +41,14 @@ export const tempRoot = async (): Promise<string> => {
  * @returns The started server.
  */
 export const makeServer = async (options: ServerOptions = DEFAULT_OPTIONS): Promise<RelayControlServer> => {
-  const baseDir: string = await tempRoot();
-  const config: RelayControlOptions = { assertNetwork: allowNetwork, baseDir, runId: magic7n, ...options };
-  const server: RelayControlServer = new RelayControlServer(config);
+  const baseDir: ((string)) = await tempRoot();
+  const config: ((RelayControlOptions)) = { assertNetwork: allowNetwork, baseDir, runId: magic7n, ...options };
+  const server: ((RelayControlServer)) = new RelayControlServer(config);
   runtimeCleanups().push(async (): Promise<void> => {
     await server.close();
   });
   await server.start();
-  return server;
+  return (server);
 };
 
 /**
@@ -58,8 +58,8 @@ export const makeServer = async (options: ServerOptions = DEFAULT_OPTIONS): Prom
  * @returns An unstarted server.
  */
 export const manualServer = (runId: bigint = magic1n): RelayControlServer => {
-  const config: RelayControlOptions = { assertNetwork: allowNetwork, runId };
-  return new RelayControlServer(config);
+  const config: ((RelayControlOptions)) = { assertNetwork: allowNetwork, runId };
+  return (new RelayControlServer(config));
 };
 
 /**
@@ -68,7 +68,7 @@ export const manualServer = (runId: bigint = magic1n): RelayControlServer => {
  * @param server - Server to dial.
  * @returns The connected client.
  */
-export const dialClient = async (server: DeepReadonly<{ readonly socketPath: string }>): Promise<Client> => await Client.dial(server);
+export const dialClient = async (server: DeepReadonly<{ readonly socketPath: ((string)) }>): Promise<Client> => await Client.dial(server);
 
 /**
  * Sends HELLO and returns the decoded ACK.
@@ -80,7 +80,7 @@ export const dialClient = async (server: DeepReadonly<{ readonly socketPath: str
  */
 export const handshake = async (client: DeepReadonly<Client>, runId: bigint = magic7n, pid: number = magic4242): Promise<ReturnType<typeof parseAck>> => {
   client.sendPayload(helloPayload(runId, pid));
-  return parseAck(await client.next());
+  return (parseAck(await client.next()));
 };
 
 /**
@@ -89,11 +89,11 @@ export const handshake = async (client: DeepReadonly<Client>, runId: bigint = ma
  * @param options - Server overrides on top of the defaults.
  * @returns The running server and its handshaken client.
  */
-export const session = async (options: ServerOptions = DEFAULT_OPTIONS): Promise<{ client: Client; server: RelayControlServer; }> => {
-  const server: RelayControlServer = await makeServer(options);
-  const client: Client = await dialClient(server);
+export const session = async (options: ServerOptions = DEFAULT_OPTIONS): Promise<{ client: ((Client)); server: ((RelayControlServer)); }> => {
+  const server: ((RelayControlServer)) = await makeServer(options);
+  const client: ((Client)) = await dialClient(server);
   await handshake(client);
-  return { client, server };
+  return ({ client, server });
 };
 
 /**
@@ -101,11 +101,11 @@ export const session = async (options: ServerOptions = DEFAULT_OPTIONS): Promise
  *
  * @returns The pending gate, server, and handshaken client.
  */
-export const gatedSession = async (): Promise<{ client: Client; gate: Deferred<void>; server: RelayControlServer; }> => {
-  const gate: Deferred<void> = deferred();
-  const opts: ServerOptions = { assertNetwork: async (): Promise<void> => await gate.promise };
+export const gatedSession = async (): Promise<{ client: ((Client)); gate: ((Deferred<void>)); server: ((RelayControlServer)); }> => {
+  const gate: ((Deferred<void>)) = deferred();
+  const opts: ((ServerOptions)) = { assertNetwork: async (): Promise<void> => await gate.promise };
   const { server, client } = await session(opts);
-  return { client, gate, server };
+  return ({ client, gate, server });
 };
 
 /**
@@ -162,8 +162,8 @@ export const settle = async (gate: DeepReadonly<Deferred<void>>, server: DeepRea
  */
 export const closesOn = async (frames: DeepReadonly<readonly Buffer[]>, shake: boolean, payload: boolean): Promise<void> => {
   await eachSequential(frames, async (frame): Promise<void> => {
-    const server: RelayControlServer = await makeServer();
-    const client: Client = await dialClient(server);
+    const server: ((RelayControlServer)) = await makeServer();
+    const client: ((Client)) = await dialClient(server);
     if (shake) {await handshake(client);}
     if (payload) {client.sendPayload(frame);}
     else {client.send(frame);}
@@ -187,6 +187,6 @@ export const expectMode = (stats: DeepReadonly<Stats>, mode: number): void => {
  * @param baseDir - Base directory handed to the server.
  */
 export const expectStartFailure = async (baseDir: string): Promise<void> => {
-  const config: RelayControlOptions = { assertNetwork: allowNetwork, baseDir, runId: magic1n };
+  const config: ((RelayControlOptions)) = { assertNetwork: allowNetwork, baseDir, runId: magic1n };
   await expect(new RelayControlServer(config).start()).rejects.toThrow(/failed to start/u);
 };

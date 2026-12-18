@@ -11,10 +11,10 @@ import type { RegisteredTool } from "./gate-schema.js";
 
 let toolsByName: ReadonlyMap<string, RegisteredTool> = new Map();
 let dispose: unknown = NO_VALUE;
-let gateRoot: string = "";
+let gateRoot: string = ("");
 
 beforeAll(async () : Promise<void> => {
-  gateRoot = await makeRoot("fs-conformance-gate-");
+  gateRoot = await makeRoot(("fs-conformance-gate-"));
   const harness = makePluginHarness(gateRoot);
   dispose = await setupPlugin(harness.context);
   toolsByName = registeredTools(harness.editor);
@@ -22,18 +22,18 @@ beforeAll(async () : Promise<void> => {
 
 afterAll(async () : Promise<void> => {
   disposePluginSetup(dispose);
-  await fs.rm(gateRoot, { force: true, recursive: true });
+  await fs.rm(gateRoot, { force: (true), recursive: (true) });
 });
 
-describe("conformance registry gate", () : void => {
-  it("accounts for every registered tool", () : void => {
+describe(("conformance registry gate"), () : void => {
+  it(("accounts for every registered tool"), () : void => {
     const manifestNames: readonly string[] = MANIFESTS.map((manifest: DeepReadonly<ConformanceManifest>) : string => manifest.tool);
     const registered: readonly string[] = [...toolsByName.keys()];
     expect(new Set(manifestNames).size).toBe(manifestNames.length);
     expect([...manifestNames].sort()).toEqual([...registered].sort());
   });
 
-  it("enforces the manifest schema surface", () : void => {
+  it(("enforces the manifest schema surface"), () : void => {
     expect(manifestProblems(toolsByName)).toEqual([]);
   });
 });

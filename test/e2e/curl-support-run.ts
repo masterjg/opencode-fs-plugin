@@ -16,7 +16,7 @@ export type CurlRun = { root: string } & RunSpecResult<unknown>;
  * @returns The sandbox root and handle.
  */
 export const setup = async function setup(): ((Promise<{ root: string; sb: Sandbox }>)) {
-  return await makeSandbox("fs-curl-");
+  return (await makeSandbox("fs-curl-"));
 };
 
 /**
@@ -28,7 +28,7 @@ export const setup = async function setup(): ((Promise<{ root: string; sb: Sandb
 export const run = async function run(input: DeepReadonly<Record<string, unknown>>): ((Promise<CurlRun>)) {
   const made: { root: string; sb: Sandbox } = await setup();
   const result: RunSpecResult<unknown> = await runSpec(curlTool, input, made.sb);
-  return { root: made.root, ...result };
+  return ({ root: made.root, ...result });
 };
 
 /**
@@ -80,7 +80,7 @@ export const rejectionMessage = async function rejectionMessage(promise: DeepRea
   try {
     await promise;
   } catch (error: unknown) {
-    return errorOf(error).message;
+    return (errorOf(error).message);
   }
   throw new Error("expected rejection");
 };
@@ -94,5 +94,5 @@ export const rejectionMessage = async function rejectionMessage(promise: DeepRea
  */
 export const echoJson = async (url: UrlBuilder, input: DeepReadonly<Record<string, unknown>>): ((Promise<Record<string, unknown>>)) => {
   const result: CurlRun = await run({ url: url("/echo"), ...input });
-  return jsonRecordOf(payload(result));
+  return (jsonRecordOf(payload(result)));
 };

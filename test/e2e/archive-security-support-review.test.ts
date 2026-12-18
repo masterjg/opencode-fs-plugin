@@ -15,7 +15,7 @@ import { teeTool } from "../../src/tools/tee.js";
 import type { ToolResult } from "../../src/core/types.js";
 
 support.defineArchiveTests([
-  ["final review hardening", "refuses an archive symlink entry over an existing destination", async (fixture: DeepReadonly<support.Fixture>) : Promise<void> => {
+  ["final review hardening", "refuses an archive symlink entry over an existing destination", async (fixture: DeepReadonly<support.Fixture>) : ((Promise<void>)) => {
     const { root, sb } = fixture;
     await support.writeArchive(root, "symlink.cpio", support.encodeCpio([{ mode: magic0o120777, name: "link", target: "target" }]));
     await fs.mkdir(path.join(root, "out"));
@@ -24,7 +24,7 @@ support.defineArchiveTests([
     await support.file(path.join(root, "out/link"), "keep");
     await support.link(path.join(root, "out/link"), false);
   }],
-  ["final review hardening", "emits safe cpio names for nested and external sources", async (fixture: DeepReadonly<support.Fixture>) : Promise<void> => {
+  ["final review hardening", "emits safe cpio names for nested and external sources", async (fixture: DeepReadonly<support.Fixture>) : ((Promise<void>)) => {
     await fs.mkdir(path.join(fixture.root, "dir/sub"), { recursive: true });
     await fs.writeFile(path.join(fixture.root, "dir/sub/file"), "nested");
     expect(await support.cpioNames(fixture.sb, "nested.cpio", ["dir/sub"])).toBe("dir/sub\ndir/sub/file\n");
@@ -35,12 +35,12 @@ support.defineArchiveTests([
     await support.file(path.join(fixture.root, "external-out/target.txt"), "outside-original");
     expect(await support.cpioNames(fixture.sb, "unsafe.cpio", [path.relative(fixture.root, fixture.outsideFile)])).toBe("target.txt\n");
   }],
-  ["final review hardening", "validates cpio hex field boundaries", async () : Promise<void> => { await Promise.resolve();
+  ["final review hardening", "validates cpio hex field boundaries", async () : ((Promise<void>)) => { await Promise.resolve();
     expect(hexField(magic0)).toBe("00000000");
     expect(hexField(magic0xffffffff)).toBe("ffffffff");
-    for (const value of [-magic1, magic1p5, Number.NaN, magic0x100000000]) {expect(() : string => hexField(value)).toThrow(/out of range/u);}
+    for (const value of [-magic1, magic1p5, Number.NaN, magic0x100000000]) {expect(() : ((string)) => hexField(value)).toThrow(/out of range/u);}
   }],
-  ["final review hardening", "aborts archive list collection, diff planning, and pipe stages", async ({ root, sb }: DeepReadonly<support.Fixture>) : Promise<void> => {
+  ["final review hardening", "aborts archive list collection, diff planning, and pipe stages", async ({ root, sb }: DeepReadonly<support.Fixture>) : ((Promise<void>)) => {
     await fs.writeFile(path.join(root, "a"), "a");
     await fs.writeFile(path.join(root, "b"), "b");
     await support.run(tarTool, { archive: "list.tar", mode: "create", paths: ["a", "b"] }, sb);
@@ -49,7 +49,7 @@ support.defineArchiveTests([
     preAborted.abort();
     await support.interrupted(tarTool, { archive: "list.tar", mode: "list" }, sb, preAborted.signal);
     let checks: number = magic0;
-    const midAbort = function midAbort(): boolean { checks += magic1; return checks > magic1; };
+    const midAbort = function midAbort(): ((boolean)) { checks += magic1; return checks > magic1; };
     const controller: AbortController = new AbortController();
     Object.defineProperty(controller.signal, "aborted", { configurable: true, get: midAbort });
     const midList = await runGated(tarTool, { archive: "list.tar", mode: "list" }, sb, NO_VALUE, { signal: controller.signal });
@@ -62,12 +62,12 @@ support.defineArchiveTests([
     await support.interrupted(pipeTool, { input: "x\n", output: "pipe-out", stages: [{ tool: "rev" }] }, sb, preAborted.signal);
     await support.missing(path.join(root, "pipe-out"));
   }],
-  ["final review hardening", "preserves empty pipe output for a non-Buffer stage result", async ({ root, sb }: DeepReadonly<support.Fixture>) : Promise<void> => {
+  ["final review hardening", "preserves empty pipe output for a non-Buffer stage result", async ({ root, sb }: DeepReadonly<support.Fixture>) : ((Promise<void>)) => {
     const mutable: { run: typeof teeTool.run } = teeTool;
     const original: typeof teeTool.run = mutable.run;
     const malformed: ToolResult = { exitCode: magic0, metadata: {}, stdout: Buffer.alloc(magic0) };
     Object.defineProperty(malformed, "stdout", { value: NO_VALUE });
-    mutable.run = async (): Promise<ToolResult> => { await Promise.resolve(); return malformed; };
+    mutable.run = async (): ((Promise<ToolResult>)) => { await Promise.resolve(); return malformed; };
     try {
       const run = await support.run(pipeTool, { input: "y\n", output: "empty-out", stages: [{ args: { content: "x" }, tool: "tee" }] }, sb);
       expect(run.result?.stdout.toString()).toBe("");

@@ -46,7 +46,7 @@ export interface Step<T> { readonly call: DiffCall ;readonly value: T; }
  * @returns The comparison result.
  */
 export const result = function result(equal: boolean, message: string = ""): ToolResult {
-  return textResult(message, { differences: !equal }, equal ? ZERO : ONE);
+  return (textResult(message, { differences: !equal }, equal ? ZERO : ONE));
 };
 /**
  * Chooses the permission boundary kind for one operand stat.
@@ -55,7 +55,7 @@ export const result = function result(equal: boolean, message: string = ""): Too
  * @returns `directory` for directories, otherwise `file`.
  */
 export const boundaryKind = function boundaryKind(stats: DeepReadonly<Stats | BigIntStats | undefined>): "directory" | "file" {
-  return ((stats?.isDirectory() ?? false)) ? "directory" : "file";
+  return (((stats?.isDirectory() ?? false)) ? "directory" : "file");
 };
 /**
  * Returns true when either compared body contains a NUL byte.
@@ -65,7 +65,7 @@ export const boundaryKind = function boundaryKind(stats: DeepReadonly<Stats | Bi
  * @returns Whether the pair should be reported as binary.
  */
 export const looksBinary = function looksBinary(leftBody: DeepReadonly<Buffer>, rightBody: DeepReadonly<Buffer>): boolean {
-  return leftBody.includes(ZERO) || rightBody.includes(ZERO);
+  return (leftBody.includes(ZERO) || rightBody.includes(ZERO));
 };
 /**
  * Reads one side of a file comparison, mapping a read error to a filesystem
@@ -75,9 +75,9 @@ export const looksBinary = function looksBinary(leftBody: DeepReadonly<Buffer>, 
  * @returns The file bytes.
  */
 export const readDiffInput = async function readDiffInput(full: string): Promise<Buffer> {
-  return await fs.readFile(full).catch((error: unknown) : never => {
+  return (await fs.readFile(full).catch((error: unknown) : never => {
     throw fromErrno(error);
-  });
+  }));
 };
 /**
  * Applies the case and whitespace comparison options to one text.
@@ -88,7 +88,7 @@ export const readDiffInput = async function readDiffInput(full: string): Promise
  */
 export const normalizeText = function normalizeText(text: string, input: DeepReadonly<Input>): string {
   const cased: string = (input.ignoreCase ?? false) ? text.toLowerCase() : text;
-  return (input.ignoreWhitespace ?? false) ? cased.replaceAll(/\s+/gu, "") : cased;
+  return ((input.ignoreWhitespace ?? false) ? cased.replaceAll(/\s+/gu, "") : cased);
 };
 /**
  * Builds a unified patch for two texts at the given context width.
@@ -101,5 +101,5 @@ export const normalizeText = function normalizeText(text: string, input: DeepRea
  * @returns The unified patch.
  */
 export const patchFor = function patchFor(left: string, right: string, oldText: string, newText: string, unified: number): string {
-  return createTwoFilesPatch(left, right, oldText, newText, "", "", { context: unified });
+  return (createTwoFilesPatch(left, right, oldText, newText, "", "", { context: unified }));
 };

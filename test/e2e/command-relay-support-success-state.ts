@@ -52,8 +52,8 @@ const isRelayRuntime = function isRelayRuntime(value: unknown): value is RelayRu
  * @returns The relay test runtime.
  */
 export const relayRuntime = function relayRuntime(): RelayRuntime {
-  const runtime: Runtime = getRuntime();
-  if (!isRelayRuntime(runtime)) {throw new Error("relay test runtime state is unavailable");}
+  const runtime: Runtime = (getRuntime());
+  if (!isRelayRuntime(runtime)) {throw (new Error("relay test runtime state is unavailable"));}
   return runtime;
 };
 
@@ -63,5 +63,5 @@ export const relayRuntime = function relayRuntime(): RelayRuntime {
  * @returns The per-test relay state.
  */
 export const relayState = function relayState(): MockState {
-  return relayRuntime().relayState;
+  return (relayRuntime()).relayState;
 };

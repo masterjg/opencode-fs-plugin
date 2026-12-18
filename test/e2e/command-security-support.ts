@@ -21,7 +21,7 @@ export interface Envelope {
  * @param cases - Named handlers.
  */
 export const register = ((cases: readonly SuiteCase[]): void => {
-  for (const [name, run] of cases) {it(name, run);}
+  for (const [name, run] of cases) {it((name), (run));}
 });
 
 /**
@@ -37,10 +37,10 @@ export const execEnvelope = (async function execEnvelope(
   input: unknown,
   context: DeepReadonly<FakeToolContext>,
 ): Promise<Envelope> {
-  const raw: unknown = await tool.execute(input, context);
-  const record: Record<string, unknown> = recordOf(raw, "tool result");
-  const metadata: Record<string, unknown> = recordOf(record.metadata, "tool metadata");
-  return { content: stringOf(record.content, "tool content"), metadata };
+  const raw: unknown = await tool.execute((input), (context));
+  const record: Record<string, unknown> = recordOf((raw), ("tool result"));
+  const metadata: Record<string, unknown> = recordOf((record.metadata), ("tool metadata"));
+  return { content: stringOf((record.content), ("tool content")), metadata };
 });
 
 /**
@@ -56,5 +56,5 @@ export const execRecord = (async function execRecord(
   input: unknown,
   context: DeepReadonly<FakeToolContext>,
 ): Promise<Record<string, unknown>> {
-  return jsonRecordOf((await execEnvelope(tool, input, context)).content);
+  return jsonRecordOf(((await execEnvelope((tool), (input), (context))).content));
 });

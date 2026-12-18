@@ -31,11 +31,11 @@ export const trailerMember = (((data: (DeepReadonly<Buffer>), end: (number), rad
   if (data.subarray(end).some((byte: (number)) : boolean => byte !== ZERO)) {
     throw new FsError("Trailing cpio data.", "archive");
   }
-  return {
+  return ({
     entry: NO_VALUE,
     next: end,
     radix,
-  };
+  });
 }));
 
 /**
@@ -49,7 +49,7 @@ export const trailerMember = (((data: (DeepReadonly<Buffer>), end: (number), rad
  */
 export const nextMemberOffset = (((length: (number), offset: (number), next: (number)): number => {
   if (next > length || next <= offset) {throw new FsError("Truncated cpio member.", "archive");}
-  return next;
+  return (next);
 }));
 
 /**
@@ -64,14 +64,14 @@ export const nextMemberOffset = (((length: (number), offset: (number), next: (nu
  */
 export const entryFrom = (((name: (string), fields: (CpioFields), data: (DeepReadonly<Buffer>), span: (MemberSpan), size: (number)): Entry => {
   const [, mode, uid, gid, , mtime] = fields;
-  return {
+  return ({
     data: data.subarray(span.dataStart, span.dataStart + size),
     gid,
     mode,
     mtime,
     name,
     uid,
-  };
+  });
 }));
 
 /** Slices one eight-byte numeric field as ASCII text.
@@ -94,7 +94,7 @@ const rawField = (((data: (DeepReadonly<Buffer>), offset: (number), index: (numb
  */
 export const nameFits = (((data: (DeepReadonly<Buffer>), offset: (number), size: (number)): boolean => {
   const start: number = offset + NUMBER_110;
-  return size >= ONE && start + size <= data.length && data[start + size - ONE] === ZERO;
+  return (size >= ONE && start + size <= data.length && data[start + size - ONE] === ZERO);
 }));
 
 /** Parses one eight-digit numeric field in the requested radix.
@@ -106,7 +106,7 @@ export const nameFits = (((data: (DeepReadonly<Buffer>), offset: (number), size:
 const parseField = (((text: (string), radix: (typeof EIGHT | typeof SIXTEEN)): number => {
   const valid: boolean = radix === SIXTEEN ? /^[0-9a-fA-F]{8}$/u.test(text) : /^[0-7]{8}$/u.test(text);
   if (!valid) {throw new FsError("Invalid cpio numeric field.", "archive");}
-  return Number.parseInt(text, radix);
+  return (Number.parseInt(text, radix));
 }));
 
 /**
@@ -120,9 +120,9 @@ const parseField = (((text: (string), radix: (typeof EIGHT | typeof SIXTEEN)): n
 const zeroModeRadix = (((data: (DeepReadonly<Buffer>), offset: (number)): typeof EIGHT | typeof SIXTEEN => {
   const nameText: string = rawField(data, offset, ELEVEN);
   const hexName: number = parseField(nameText, SIXTEEN);
-  if (nameFits(data, offset, hexName)) {return SIXTEEN;}
+  if (nameFits(data, offset, hexName)) {return (SIXTEEN);}
   const octalName: number | undefined = /^[0-7]{8}$/u.test(nameText) ? Number.parseInt(nameText, 8) : NO_VALUE;
-  if (typeof octalName !== "undefined" && nameFits(data, offset, octalName)) {return EIGHT;}
+  if (typeof octalName !== "undefined" && nameFits(data, offset, octalName)) {return (EIGHT);}
   throw new FsError("Truncated cpio name.", "archive");
 }));
 
@@ -135,13 +135,13 @@ const zeroModeRadix = (((data: (DeepReadonly<Buffer>), offset: (number)): typeof
 const detectRadix = (((data: (DeepReadonly<Buffer>), offset: (number)): typeof EIGHT | typeof SIXTEEN => {
   const modeText: string = rawField(data, offset, ONE);
   const hexMode: number = parseField(modeText, SIXTEEN);
-  if (bitwiseAnd(hexMode, HEX_F000) !== ZERO) {return SIXTEEN;}
+  if (bitwiseAnd(hexMode, HEX_F000) !== ZERO) {return (SIXTEEN);}
   const octalMode: number = parseField(modeText, EIGHT);
   if (hexMode !== ZERO || octalMode !== ZERO) {
-    if (bitwiseAnd(octalMode, OCTAL_170000) !== ZERO) {return EIGHT;}
+    if (bitwiseAnd(octalMode, OCTAL_170000) !== ZERO) {return (EIGHT);}
     throw new FsError("Invalid cpio mode field.", "archive");
   }
-  return zeroModeRadix(data, offset);
+  return (zeroModeRadix(data, offset));
 }));
 
 /**
@@ -182,5 +182,5 @@ export const decodeFields = (((
     parse(ELEVEN),
     parse(TWELVE),
   ];
-  return { fields, radix };
+  return ({ fields, radix });
 }));

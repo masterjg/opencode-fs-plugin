@@ -8,9 +8,9 @@ import { once } from "node:events";
 import { runtimeCleanups } from "../setup-runtime.js";
 
 interface FrameWaiter {
-  reject: (error: DeepReadonly<Error>) => ((void));
-  resolve: (frame: DeepReadonly<Buffer>) => ((void));
-  timer: NodeJS.Timeout;
+  reject: (((error: DeepReadonly<Error>) => ((void))));
+  resolve: (((frame: DeepReadonly<Buffer>) => ((void))));
+  timer: ((NodeJS.Timeout));
 }
 
 /**
@@ -24,13 +24,13 @@ const ignoreError = function ignoreError(): ((undefined)) {
 
 /** Test client for the relay control socket. */
 export class Client {
-  private buffer: Buffer<ArrayBuffer> = Buffer.alloc(magic0);
-  private closed: boolean = false;
-  private readonly closePromise: Promise<void>;
-  private readonly frames: Buffer[] = [];
-  private readonly resolveClose: () => ((void));
-  private readonly socket: DeepReadonly<net.Socket>;
-  private waiters: FrameWaiter[] = [];
+  private buffer: ((Buffer<ArrayBuffer>)) = Buffer.alloc(magic0);
+  private closed: ((boolean)) = false;
+  private readonly closePromise: ((Promise<void>));
+  private readonly frames: ((Buffer[])) = [];
+  private readonly resolveClose: ((() => ((void))));
+  private readonly socket: ((DeepReadonly<net.Socket>));
+  private waiters: ((FrameWaiter[])) = [];
 
   /**
    * Wraps a connected socket.
@@ -39,7 +39,7 @@ export class Client {
    */
   private constructor(socket: DeepReadonly<net.Socket>) {
     this.socket = socket;
-    const close: PromiseWithResolvers<void> = Promise.withResolvers();
+    const close: ((PromiseWithResolvers<void>)) = Promise.withResolvers();
     this.closePromise = close.promise;
     this.resolveClose = close.resolve;
     socket.on("data", (chunk: DeepReadonly<Buffer>): ((void)) => { this.onData(chunk); });
@@ -59,8 +59,8 @@ export class Client {
    * @returns The connected client.
    */
   public static async connect(socketPath: string): ((Promise<Client>)) {
-    const socket: net.Socket = net.createConnection(socketPath);
-    const client: Client = new Client(socket);
+    const socket: ((net.Socket)) = net.createConnection(socketPath);
+    const client: ((Client)) = new Client(socket);
     await once(socket, "connect");
     return client;
   }
@@ -71,8 +71,8 @@ export class Client {
    * @param server - Server to dial.
    * @returns The connected, cleanup-tracked client.
    */
-  public static async dial(server: DeepReadonly<{ readonly socketPath: string }>): ((Promise<Client>)) {
-    const client: Client = await Client.connect(server.socketPath);
+  public static async dial(server: DeepReadonly<{ readonly socketPath: ((string)) }>): ((Promise<Client>)) {
+    const client: ((Client)) = await Client.connect(server.socketPath);
     runtimeCleanups().push((): ((void)) => { client.destroy(); });
     return client;
   }
@@ -91,7 +91,7 @@ export class Client {
    */
   public async expectClose(timeoutMs: number = magic1000): ((Promise<void>)) {
     if (this.closed) {return;}
-    const timer: PromiseWithResolvers<never> = Promise.withResolvers<never>();
+    const timer: ((PromiseWithResolvers<never>)) = Promise.withResolvers<never>();
     setTimeout((): ((void)) => timer.reject(new Error("control link did not close")), timeoutMs).unref();
     await Promise.race([this.closePromise, timer.promise]);
   }
@@ -103,7 +103,7 @@ export class Client {
    * @returns The next control frame.
    */
   public async next(timeoutMs: number = magic1000): ((Promise<Buffer>)) {
-    const buffered: Buffer | undefined = this.frames.shift();
+    const buffered: ((Buffer | undefined)) = this.frames.shift();
     if (buffered !== NO_VALUE) {return buffered;}
     if (this.closed) {throw new Error("control link closed");}
     return await this.waitFrame(timeoutMs);
@@ -133,7 +133,7 @@ export class Client {
   private handleClose(): ((void)) {
     this.closed = true;
     this.resolveClose();
-    const sourceWaiters: FrameWaiter[] = this.waiters.splice(magic0);
+    const sourceWaiters: ((FrameWaiter[])) = this.waiters.splice(magic0);
     for (const waiter of sourceWaiters) {
       clearTimeout(waiter.timer);
       waiter.reject(new Error("control link closed"));
@@ -148,11 +148,11 @@ export class Client {
   private onData(chunk: DeepReadonly<Buffer>): ((void)) {
     this.buffer = Buffer.concat([this.buffer, chunk]);
     while (this.buffer.length >= magic4) {
-      const length: number = this.buffer.readUInt32BE(magic0);
+      const length: ((number)) = this.buffer.readUInt32BE(magic0);
       if (this.buffer.length < length + magic4) {break;}
-      const frame: Buffer<ArrayBuffer> = this.buffer.subarray(magic4, length + magic4);
+      const frame: ((Buffer<ArrayBuffer>)) = this.buffer.subarray(magic4, length + magic4);
       this.buffer = this.buffer.subarray(length + magic4);
-      const waiter: FrameWaiter | undefined = this.waiters.shift();
+      const waiter: ((FrameWaiter | undefined)) = this.waiters.shift();
       if (waiter === NO_VALUE) {
         this.frames.push(frame);
       } else {
@@ -169,8 +169,8 @@ export class Client {
    * @returns The frame delivered to the waiter.
    */
   private async waitFrame(timeoutMs: number): ((Promise<Buffer>)) {
-    const pending: Deferred<Buffer> = deferred<Buffer>();
-    const waiter: FrameWaiter = {
+    const pending: ((Deferred<Buffer>)) = deferred<Buffer>();
+    const waiter: ((FrameWaiter)) = {
       reject: pending.reject,
       resolve: pending.resolve,
       timer: setTimeout((): ((void)) => {

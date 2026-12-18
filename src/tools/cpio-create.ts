@@ -27,15 +27,15 @@ interface CollectedEntry {
  * @remarks The default member name is `stdin`.
  */
 const stdinEntry = async (...[input, io]: DeepReadonly<[CpioInput, IO]>): Promise<Entry> => {
-  const data: Buffer = await requireToolInput(input, io);
-  return {
+  const data: Buffer = (await (requireToolInput(input, io)));
+  return ({
     data,
     gid: ZERO,
     mode: OCTAL_100644,
-    mtime: Math.floor(Date.now() / THOUSAND),
-    name: safeMemberName(input.member ?? "stdin"),
+    mtime: (Math.floor((Date.now()) / THOUSAND)),
+    name: (safeMemberName(input.member ?? "stdin")),
     uid: ZERO,
-  };
+  });
 };
 /** Resolves the directory that anchors created member names.
  *
@@ -46,7 +46,7 @@ const stdinEntry = async (...[input, io]: DeepReadonly<[CpioInput, IO]>): Promis
 const sourceBase = async (ctx: DeepReadonly<RunContext>, directory: string | undefined): Promise<string> =>
   typeof directory === "undefined"
     ? ctx.sandbox.root
-    : (await ctx.sandbox.resolveExisting(directory, { allowRoot: true })).full;
+    : ((await (ctx.sandbox.resolveExisting(directory, ({ allowRoot: true }))))).full;
 /** Reads one filesystem entry into a cpio member record.
  *
  * @param full - Absolute source path.
@@ -60,17 +60,17 @@ const entryFor = async (
   stats: DeepReadonly<Awaited<ReturnType<typeof fs.lstat>>>,
 ): Promise<Entry> => {
   let data: Buffer<ArrayBuffer>;
-  if (stats.isSymbolicLink()) {data = Buffer.from(await fs.readlink(full), "utf8");}
-  else if (stats.isFile()) {data = await fs.readFile(full);}
-  else {data = Buffer.alloc(ZERO);}
-  return {
+  if ((stats.isSymbolicLink())) {data = (Buffer.from((await (fs.readlink(full))), "utf8"));}
+  else if ((stats.isFile())) {data = (await (fs.readFile(full)));}
+  else {data = (Buffer.alloc(ZERO));}
+  return ({
     data,
-    gid: Number(stats.gid),
-    mode: Number(stats.mode),
-    mtime: Math.floor(num(stats.mtimeMs) / THOUSAND),
-    name: archiveName(name),
-    uid: Number(stats.uid),
-  };
+    gid: (Number(stats.gid)),
+    mode: (Number(stats.mode)),
+    mtime: (Math.floor((num(stats.mtimeMs)) / THOUSAND)),
+    name: (archiveName(name)),
+    uid: (Number(stats.uid)),
+  });
 };
 /**
  * Resolves and reads one requested source path.
@@ -83,20 +83,20 @@ const entryFor = async (
  * @remarks Permission is asserted before the file is read.
  */
 const collectEntry = async (...[ctx, base, requested]: DeepReadonly<[RunContext, string, string]>): Promise<CollectedEntry> => {
-  throwIfAborted(ctx.signal);
-  const target: ResolvedTarget = await ctx.sandbox.resolveExisting(requested, { allowRoot: true });
-  const stats: Stats | BigIntStats = await ctx.sandbox.lstat(target.full, requested);
-  await ctx.permission.assert([{
-    boundary: ctx.sandbox.boundaryFor(target.full, stats.isDirectory() ? "directory" : "file"),
+  (throwIfAborted(ctx.signal));
+  const target: ResolvedTarget = (await (ctx.sandbox.resolveExisting(requested, ({ allowRoot: true }))));
+  const stats: Stats | BigIntStats = (await (ctx.sandbox.lstat(target.full, requested)));
+  (await (ctx.permission.assert(([({
+    boundary: (ctx.sandbox.boundaryFor(target.full, ((stats.isDirectory()) ? "directory" : "file"))),
     target,
-  }]);
+  })]))));
   const sandboxRoot: string = ctx.sandbox.root;
-  const name: string = archiveSourceName(requested, target.full, base, sandboxRoot);
-  return {
-    directory: stats.isDirectory(),
-    entry: await entryFor(target.full, name, stats),
+  const name: string = (archiveSourceName(requested, target.full, base, sandboxRoot));
+  return ({
+    directory: (stats.isDirectory()),
+    entry: (await (entryFor(target.full, name, stats))),
     target,
-  };
+  });
 };
 /** Reads every descendant of a directory as an archive member.
  *
@@ -106,15 +106,15 @@ const collectEntry = async (...[ctx, base, requested]: DeepReadonly<[RunContext,
  * @returns Descendant records in walk order.
  */
 const directoryChildren = async (ctx: DeepReadonly<RunContext>, target: DeepReadonly<ResolvedTarget>, name: string): Promise<Entry[]> => {
-  const children: SourceMember[] = await walkArchiveMembers(target.full, name, {
+  const children: SourceMember[] = (await (walkArchiveMembers(target.full, name, ({
     concurrency: ctx.concurrency,
     signal: ctx.signal,
-  });
-  const entries: Entry[] = [];
-  await eachSequential(children, async (child): Promise<void> => {
-    throwIfAborted(ctx.signal);
-    entries.push(await entryFor(child.full, child.name, child.stats));
-  });
+  }))));
+  const entries: Entry[] = ([]);
+  (await (eachSequential(children, async (child): Promise<void> => {
+    (throwIfAborted(ctx.signal));
+    (entries.push((await (entryFor(child.full, child.name, child.stats)))));
+  })));
   return entries;
 };
 /**
@@ -129,17 +129,17 @@ const directoryChildren = async (ctx: DeepReadonly<RunContext>, target: DeepRead
  */
 const collectEntries = async (ctx: DeepReadonly<RunContext>, io: DeepReadonly<IO>, input: DeepReadonly<CpioInput>): Promise<Entry[]> => {
   if (typeof input.paths === "undefined" || input.paths.length === ZERO) {
-    return [await stdinEntry(input, io)];
+    return ([(await (stdinEntry(input, io)))]);
   }
-  const base: string = await sourceBase(ctx, input.directory);
-  const entries: Entry[] = [];
-  await eachSequential(input.paths, async (requested): Promise<void> => {
-    const source: CollectedEntry = await collectEntry(ctx, base, requested);
-    entries.push(source.entry);
+  const base: string = (await (sourceBase(ctx, input.directory)));
+  const entries: Entry[] = ([]);
+  (await (eachSequential(input.paths, async (requested): Promise<void> => {
+    const source: CollectedEntry = (await (collectEntry(ctx, base, requested)));
+    (entries.push(source.entry));
     if (source.directory) {
-      entries.push(...await directoryChildren(ctx, source.target, source.entry.name));
+      (entries.push(...(await (directoryChildren(ctx, source.target, source.entry.name)))));
     }
-  });
+  })));
   return entries;
 };
 /**
@@ -154,12 +154,12 @@ const collectEntries = async (ctx: DeepReadonly<RunContext>, io: DeepReadonly<IO
 export const writeCpio = async (
   ...[ctx, input, io, archive]: DeepReadonly<[RunContext, CpioInput, IO, ResolvedTarget]>
 ): Promise<ToolResult> => {
-  const entries: Entry[] = await collectEntries(ctx, io, input);
-  throwIfAborted(ctx.signal);
-  await writeArchiveOutput(ctx, archive.full, encode(entries));
-  const names: string[] = entries.map((entry: DeepReadonly<Entry>) : string => entry.name);
-  return textResult(
-    (input.verbose ?? false) ? `${names.join("\n")}\n` : "",
-    { archive: input.archive, members: names.length },
-  );
+  const entries: Entry[] = (await (collectEntries(ctx, io, input)));
+  (throwIfAborted(ctx.signal));
+  (await (writeArchiveOutput(ctx, archive.full, (encode(entries)))));
+  const names: string[] = (entries.map((entry: DeepReadonly<Entry>) : string => entry.name));
+  return (textResult(
+    ((input.verbose ?? false) ? `${(names.join("\n"))}\n` : ""),
+    ({ archive: input.archive, members: names.length }),
+  ));
 };

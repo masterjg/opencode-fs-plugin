@@ -29,10 +29,10 @@ const createFromStream = async (
   const header: tar.Header = streamHeader(name, data.length);
   pack.entry(header, data);
   await finalizedArchive(ctx, plan, pack);
-  return textResult((input.verbose ?? false) ? `${header.name}\n` : "", {
+  return (textResult((input.verbose ?? false) ? `${header.name}\n` : "", {
     archive: input.archive,
     members: [header.name],
-  });
+  }));
 };
 /** Creates an archive from the requested filesystem paths.
  *
@@ -55,7 +55,7 @@ const createFromPaths = async (ctx: DeepReadonly<RunContext>, input: DeepReadonl
   const pack: tar.Pack = tar.pack();
   const names: string[] = await appendMembers(pack, members);
   await finalizedArchive(ctx, plan, pack);
-  return archiveResult(input.archive, names, input.verbose ?? false);
+  return (archiveResult(input.archive, names, input.verbose ?? false));
 };
 /**
  * Executes one tar request.
@@ -70,15 +70,15 @@ const runTar = async (ctx: DeepReadonly<RunContext>, input: DeepReadonly<Input>,
   if (input.mode === "create") {
     const paths: readonly string[] | undefined = input.paths;
     if (typeof paths === "undefined" || paths.length === ZERO) {
-      return await createFromStream(ctx, input, io, plan);
+      return (await createFromStream(ctx, input, io, plan));
     }
-    return await createFromPaths(ctx, input, plan, paths);
+    return (await createFromPaths(ctx, input, plan, paths));
   }
   const buffer: Buffer = await readArchive(plan.archive.full, plan.useGzip);
   if (input.mode === "list") {
-    return await listArchive({ buffer, ctx, input });
+    return (await listArchive({ buffer, ctx, input }));
   }
-  return await extractArchive(ctx, input, buffer);
+  return (await extractArchive(ctx, input, buffer));
 };
 const tarDescriptor = {
   description:

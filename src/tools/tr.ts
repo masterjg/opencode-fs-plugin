@@ -21,9 +21,9 @@ interface TranslateOptions {
  */
 const mapChar = (char: string, source: DeepReadonly<string[]>, replacement: DeepReadonly<string[]>): string => {
   const index: number = source.indexOf(char);
-  if (index < ZERO) {return char;}
+  if (index < ZERO) {return (char);}
   const mapped: string | undefined = replacement[Math.min(index, replacement.length - ONE)];
-  return mapped ?? char;
+  return (mapped ?? char);
 };
 /**
  * Applies the translate, delete and squeeze rules to one line.
@@ -48,7 +48,7 @@ const translateLine = (text: string, source: DeepReadonly<string[]>, replacement
     output += mapped;
     previous = mapped;
   }
-  return output;
+  return (output);
 };
 /**
  * Resolves the character behind one backslash escape.
@@ -60,10 +60,10 @@ const translateLine = (text: string, source: DeepReadonly<string[]>, replacement
 const escapeAt = (value: string, index: number): string => {
   const next: string | undefined = value[index + ONE];
   if (typeof next === "undefined") {throw new FsError("trailing escape in set.", "invalid");}
-  if (next === "n") {return "\n";}
-  if (next === "t") {return "\t";}
-  if (next === "r") {return "\r";}
-  return next;
+  if (next === "n") {return ("\n");}
+  if (next === "t") {return ("\t");}
+  if (next === "r") {return ("\r");}
+  return (next);
 };
 /**
  * Builds a code point range for the expanded set.
@@ -76,7 +76,7 @@ const expandRange = (start: number, end: number): string[] => {
   if (end < start) {throw new FsError("invalid set range.", "invalid");}
   const output: string[] = [];
   for (let code: number = start; code <= end; code += ONE) {output.push(String.fromCodePoint(code));}
-  return output;
+  return (output);
 };
 /**
  * Expands one named character class.
@@ -99,7 +99,7 @@ const characterClass = (name: string): string[] => {
     if (name === "alpha" && code > NUMBER_90 && code < NUMBER_97) {continue;}
     output.push(String.fromCharCode(code));
   }
-  return output;
+  return (output);
 };
 /**
  * Expands the set element at one index and reports its source length.
@@ -111,17 +111,17 @@ const characterClass = (name: string): string[] => {
 const expandAt = (value: string, index: number): { readonly chars: string[]; readonly consumed: number } => {
   const char: string = value.charAt(index);
   if (char === "\\") {
-    return { chars: [escapeAt(value, index)], consumed: TWO };
+    return ({ chars: [escapeAt(value, index)], consumed: TWO });
   }
   if (char === "[" && value[index + ONE] === ":") {
     const end: number = value.indexOf(":]", index + TWO);
     if (end < ZERO) {throw new FsError("unterminated character class.", "invalid");}
-    return { chars: characterClass(value.slice(index + TWO, end)), consumed: end + TWO - index };
+    return ({ chars: characterClass(value.slice(index + TWO, end)), consumed: end + TWO - index });
   }
   if (value[index + ONE] === "-" && typeof value[index + TWO] !== "undefined") {
-    return { chars: expandRange(Number(value.codePointAt(index)), Number(value.codePointAt(index + TWO))), consumed: THREE };
+    return ({ chars: expandRange(Number(value.codePointAt(index)), Number(value.codePointAt(index + TWO))), consumed: THREE });
   }
-  return { chars: [char], consumed: ONE };
+  return ({ chars: [char], consumed: ONE });
 };
 /**
  * Expands a tr character set expression.
@@ -137,7 +137,7 @@ const expandSet = (value: string): string[] => {
     output.push(...element.chars);
     index += element.consumed;
   }
-  return output;
+  return (output);
 };
 /**
  * Builds the 8-bit set complement.
@@ -151,7 +151,7 @@ const complement = (set: DeepReadonly<string[]>): string[] => {
     const char: string = String.fromCharCode(code);
     if (!set.includes(char)) {output.push(char);}
   }
-  return output;
+  return (output);
 };
 export const trTool = defineTool("filter", "tr", "Translate or delete characters with Linux `tr` semantics (`-d`, `-s`, `-c`) and simple ranges/classes.", inputSchema, async (ctx, input, io) => {
   const source: string[] = (input.complement ?? false) ? complement(expandSet(input.set1)) : expandSet(input.set1);
@@ -162,5 +162,5 @@ export const trTool = defineTool("filter", "tr", "Translate or delete characters
   };
   const { stream } = await readInputLines(ctx, input.paths ?? [], io.stdin);
   const rows: string[] = await mapLines(stream, (line: TextLine): string => translateLine(line.text, source, replacement, options));
-  return newlineResult(rows);
+  return (newlineResult(rows));
 });

@@ -17,7 +17,7 @@ import { OCTAL_170000 } from "../core/numbers-base.js";
  * @param legacyNamePadding - Whether to use legacy name padding.
  * @returns The payload span.
  */
-const memberSpan = (data: DeepReadonly<Buffer>, offset: number, nameSize: number, size: number, legacyNamePadding: boolean): MemberSpan => {
+const memberSpan = (data: ((DeepReadonly<Buffer>)), offset: ((number)), nameSize: ((number)), size: ((number)), legacyNamePadding: ((boolean))): MemberSpan => {
   const nameStart: number = offset + NUMBER_110;
   const namePadding: number = legacyNamePadding ? align4(nameSize) : align4(nameStart + nameSize);
   const dataStart: number = nameStart + nameSize + namePadding;
@@ -47,10 +47,10 @@ interface DecodedHeader {
 }
 
 const decodeHeader = (
-  data: DeepReadonly<Buffer>,
-  offset: number,
-  legacyNamePadding: boolean,
-  preferred: typeof EIGHT | typeof SIXTEEN | undefined,
+  data: ((DeepReadonly<Buffer>)),
+  offset: ((number)),
+  legacyNamePadding: ((boolean)),
+  preferred: ((typeof EIGHT | typeof SIXTEEN | undefined)),
 ): DecodedHeader => {
   assertHeaderStart(data, offset);
   const decoded: { fields: CpioFields; radix: typeof EIGHT | typeof SIXTEEN } = decodeFields(data, offset, preferred);
@@ -64,7 +64,7 @@ const decodeHeader = (
   return { end: span.dataStart + size + span.dataPadding, fields, mode: fields[ONE], name, radix: decoded.radix, size, span };
 };
 
-const decodeMember = (data: DeepReadonly<Buffer>, offset: number, legacyNamePadding: boolean, preferred?: typeof EIGHT | typeof SIXTEEN): DecodedMember => {
+const decodeMember = (data: ((DeepReadonly<Buffer>)), offset: ((number)), legacyNamePadding: ((boolean)), preferred?: ((typeof EIGHT | typeof SIXTEEN))): DecodedMember => {
   const header: DecodedHeader = decodeHeader(data, offset, legacyNamePadding, preferred);
   if (header.name === "TRAILER!!!") {return trailerMember(data, header.end, header.radix);}
   if (bitwiseAnd(header.mode, OCTAL_170000) === ZERO) {throw new FsError("Invalid cpio mode field.", "archive");}
@@ -81,7 +81,7 @@ const decodeMember = (data: DeepReadonly<Buffer>, offset: number, legacyNamePadd
  * @param legacyNamePadding - Whether to pad names relative to their own length.
  * @returns Decoded members.
  */
-const decodeWithPadding = (data: DeepReadonly<Buffer>, legacyNamePadding: boolean): Entry[] => {
+const decodeWithPadding = (data: ((DeepReadonly<Buffer>)), legacyNamePadding: ((boolean))): Entry[] => {
   const entries: Entry[] = [];
   let offset: number = 0;
   let radix: typeof EIGHT | typeof SIXTEEN | undefined;
@@ -106,7 +106,7 @@ const decodeWithPadding = (data: DeepReadonly<Buffer>, legacyNamePadding: boolea
  * @param data - Archive bytes.
  * @returns Decoded members.
  */
-export const decode = (data: DeepReadonly<Buffer>): Entry[] => {
+export const decode = (data: ((DeepReadonly<Buffer>))): Entry[] => {
   let firstError: unknown;
   try {
     return decodeWithPadding(data, false);

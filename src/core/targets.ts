@@ -19,7 +19,7 @@ export interface InputTarget {
  * @param input - Resolved input target.
  * @returns Permission entry for the full input path.
  */
-const permissionEntry = function permissionEntry({ target }: DeepReadonly<InputTarget>): { boundary: string ;target: ResolvedTarget; } {
+const permissionEntry = function permissionEntry({ target }: ((DeepReadonly<InputTarget>))): { boundary: string ;target: ResolvedTarget; } {
   return { boundary: target.full, target };
 };
 
@@ -33,11 +33,11 @@ const permissionEntry = function permissionEntry({ target }: DeepReadonly<InputT
  * @param paths - Requested paths.
  * @returns Resolved targets.
  */
-export const resolveReadTargets = async function resolveReadTargets(ctx: DeepReadonly<RunContext>, paths: readonly string[]): Promise<InputTarget[]> {
+export const resolveReadTargets = async function resolveReadTargets(ctx: ((DeepReadonly<RunContext>)), paths: ((readonly string[]))): Promise<InputTarget[]> {
   const targets: InputTarget[] = await mapLimit(
     paths,
     ctx.concurrency,
-    async (requested: string) : Promise<InputTarget> => {
+    async (requested: ((string))) : Promise<InputTarget> => {
       const target: ResolvedTarget = await ctx.sandbox.resolveFollow(requested);
       const full: string = target.full;
       return { full, requested, target };

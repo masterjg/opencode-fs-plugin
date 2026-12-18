@@ -14,13 +14,13 @@ import { withRuntime } from "../../src/core/runtime.js";
  *
  * @returns The fault-injection runtime.
  */
-const makeRuntime = (): ((FaultRuntime)) => ({
+const makeRuntime = ((): ((FaultRuntime)) => ({
     clearTimeout: (handle: DeepReadonly<NodeJS.Timeout | undefined>): ((void)) => globalThis.clearTimeout(handle),
     env: { ...process.env },
     faults: [],
     fetch: async (): ((Promise<Response>)) => {
       await Promise.resolve();
-      const next: Response | undefined = faultRuntime().fetchResponses.shift();
+      const next: Response | undefined = (faultRuntime().fetchResponses.shift());
       if (next === NO_VALUE) {throw new Error("unexpected fetch");}
       return next;
     },
@@ -33,39 +33,39 @@ const makeRuntime = (): ((FaultRuntime)) => ({
     setTimeout: (callback: () => ((void)), ms?: number): ((NodeJS.Timeout)) => globalThis.setTimeout(callback, ms),
     tmpdir: (): ((string)) => os.tmpdir(),
     umask: (): ((number)) => magic0o022,
-  });
+  }));
 
 /**
  * Registers aroundEach with the fault runtime.
  */
-export const installFaultRuntime = (): ((void)) => {
+export const installFaultRuntime = ((): ((void)) => {
   aroundEach(async (runTest: () => ((Promise<void>))): ((Promise<void>)) => {
-    const runtime: FaultRuntime = makeRuntime();
+    const runtime: FaultRuntime = (makeRuntime());
     try {
       await withRuntime(runtime, runTest);
     } finally {
       await harness.clean(runtime.roots);
     }
   });
-};
+});
 
 /**
  * Registers one group of tool case rows.
  *
  * @param groups - Title and rows per group.
  */
-export const defineFaultGroups = (groups: DeepReadonly<readonly (readonly [string, readonly Row[]])[]>): ((void)) => {
+export const defineFaultGroups = ((groups: DeepReadonly<readonly (readonly [string, readonly Row[]])[]>): ((void)) => {
   groups.forEach(([title, rows]: DeepReadonly<readonly [string, readonly Row[]]>) : ((void)) => {
     defineToolCases(title, async () => await harness.setup(), rows.map((row: DeepReadonly<Row>): ((ToolCase)) => harness.case(row)));
   });
-};
+});
 
 /**
  * Registers one group of named scenarios.
  *
  * @param groups - Title and scenarios per group.
  */
-export const defineScenarioGroups = (groups: DeepReadonly<readonly (readonly [string, readonly Scenario[]])[]>): ((void)) => {
+export const defineScenarioGroups = ((groups: DeepReadonly<readonly (readonly [string, readonly Scenario[]])[]>): ((void)) => {
   for (const [title, scenarios] of groups) {
     describe(title, () : ((void)) => {
       for (const [name, body] of scenarios) {
@@ -75,4 +75,4 @@ export const defineScenarioGroups = (groups: DeepReadonly<readonly (readonly [st
       }
     });
   }
-};
+});

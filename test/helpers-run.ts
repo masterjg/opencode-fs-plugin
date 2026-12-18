@@ -67,13 +67,13 @@ const runDefaults = ((options: DeepReadonly<RunSpecOptions>): RunDefaults => {
   const concurrency: number = options.concurrency ?? magic4;
   const tmpdir: string = options.tmpdir ?? os.tmpdir();
   const signal: AbortSignal = options.signal ?? new AbortController().signal;
-  return {
+  return ({
     commandEnvFiles: options.commandEnvFiles ?? [],
     commandEnvVars: options.commandEnvVars ?? {},
     concurrency,
     signal,
     tmpdir,
-  };
+  });
 });
 
 /**
@@ -116,7 +116,7 @@ export const prepareRun = (function prepareRun<I>(
     requests.push(request);
     if (deny !== NO_VALUE && deny(request)) {throw new Error("permission denied by test");}
   });
-  return { gateFor: (action: string): PermissionGate => permissionGate(sandbox, action, assertPermission), input, requests };
+  return ({ gateFor: (action: string): PermissionGate => permissionGate(sandbox, action, assertPermission), input, requests });
 });
 
 type DenialRule = (options: DeepReadonly<RunSpecOptions>, action: string) => boolean;
@@ -136,10 +136,10 @@ const DENIAL_RULES: readonly DenialRule[] = [
  * @returns True when the request must be denied.
  */
 const denied = ((options: DeepReadonly<RunSpecOptions>, action: string, resources: readonly string[]): boolean => {
-  if (DENIAL_RULES.some((rule: DenialRule) : boolean => rule(options, action))) {return true;}
-  if (action !== "fs_command" || options.allowCommands === NO_VALUE) {return false;}
+  if (DENIAL_RULES.some((rule: DenialRule) : boolean => rule(options, action))) {return (true);}
+  if (action !== "fs_command" || options.allowCommands === NO_VALUE) {return (false);}
   const allowed: readonly string[] = options.allowCommands;
-  return resources.some((resource: string) : boolean => !allowed.includes(resource));
+  return (resources.some((resource: string) : boolean => !allowed.includes(resource)));
 });
 
 /**
@@ -158,7 +158,7 @@ export const invokeToolSpec = (async function invokeToolSpec<I>(
   stdio: DeepReadonly<{ stdin?: AsyncIterable<Buffer> }>,
 ): Promise<ToolResult> {
   const raw: unknown = Reflect.apply(spec.run, NO_VALUE, [context, input, stdio]);
-  return toolResultOf(await raw);
+  return (toolResultOf(await raw));
 });
 
 /**
@@ -190,5 +190,5 @@ export const runSpec = (async function runSpec<I>(
   const result: ToolResult = options.runtime === NO_VALUE
     ? await invokeToolSpec(spec, context, input, stdio)
     : await withRuntime(options.runtime, async (): Promise<ToolResult> => await invokeToolSpec(spec, context, input, stdio));
-  return { commandPaths, input, requests, result };
+  return ({ commandPaths, input, requests, result });
 });

@@ -18,7 +18,7 @@ export { renderMatch };
  * @param cache - Per-run device-to-name cache.
  * @returns True when the device resolves to the requested name.
  */
-const fsTypeMatches = async function fsTypeMatches(full: string, stats: DeepReadonly<EntryStats>, fstype: string, cache: DeepReadonly<Map<string, string>>): Promise<boolean> {
+const fsTypeMatches = async function fsTypeMatches(full: ((string)), stats: ((DeepReadonly<EntryStats>)), fstype: ((string)), cache: ((DeepReadonly<Map<string, string>>))): Promise<boolean> {
   const type: string = await filesystemType(full, cache, num(stats.dev));
   return type === fstype;
 };
@@ -30,7 +30,7 @@ const fsTypeMatches = async function fsTypeMatches(full: string, stats: DeepRead
  * @param settings - Per-entry input and resolved predicates.
  * @returns True when the content predicates pass.
  */
-const contentMatches = async function contentMatches(full: string, stats: DeepReadonly<EntryStats>, { input, patterns }: DeepReadonly<ScanSettings>): Promise<boolean> {
+const contentMatches = async function contentMatches(full: ((string)), stats: ((DeepReadonly<EntryStats>)), { input, patterns }: ((DeepReadonly<ScanSettings>))): Promise<boolean> {
   if ((input.empty ?? false) && !await isEmpty(full, stats)) {return false;}
   if (!await targetMatches(full, stats, [patterns.lnameMatch, patterns.ilnameMatch])) {return false;}
   if (typeof patterns.fstype === "undefined") {return true;}
@@ -45,9 +45,9 @@ const contentMatches = async function contentMatches(full: string, stats: DeepRe
  * @returns True when every predicate passes.
  */
 export const matches = async function matches(
-  full: string,
-  stats: DeepReadonly<EntryStats>,
-  settings: DeepReadonly<ScanSettings>,
+  full: ((string)),
+  stats: ((DeepReadonly<EntryStats>)),
+  settings: ((DeepReadonly<ScanSettings>)),
 ): Promise<boolean> {
   const base: string = path.basename(full);
   if (!stringMatches(full, base, settings.patterns)) {return false;}

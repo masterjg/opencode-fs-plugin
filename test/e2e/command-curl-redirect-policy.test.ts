@@ -23,7 +23,7 @@ interface RedirectRefusal {
   readonly to?: string;
 }
 
-const source: URL = new URL("https://a.test/one");
+const source: URL = new URL(("https://a.test/one"));
 
 const REFUSALS: readonly RefusalRow[] = [
   { input: { headers: { [namedKey25]: "Bearer secret", [namedKey65]: "secret" } }, name: "rejects a cross-origin redirect carrying custom credentials", status: magic302 },
@@ -47,20 +47,20 @@ const REFUSED: readonly RedirectRefusal[] = [
  * @param row - Refusal row.
  */
 const expectHeaderRefusal = function expectHeaderRefusal(row: DeepReadonly<RedirectRefusal>): void {
-  expect((): Record<string, string> => headersForRedirect(
-    row.headers ?? {},
-    source,
-    new URL(row.to ?? "https://b.test/two"),
-    row.method ?? "GET",
-    row.body ?? false,
-  )).toThrow(row.error);
+  expect(((): Record<string, string> => headersForRedirect(
+    (row.headers ?? {}),
+    (source),
+    (new URL((row.to ?? "https://b.test/two"))),
+    (row.method ?? "GET"),
+    (row.body ?? false),
+  ))).toThrow((row.error));
 };
 
-const REFUSAL_CASES: readonly SuiteCase[] = REFUSALS.map((item: DeepReadonly<RefusalRow>): SuiteCase => [item.name, async (): Promise<void> => {
-  const lab = await crossLab(item.status);
-  await expect(runSpec(curlTool, { url: `${lab.source.url}/start`, ...item.input }, lab.sb)).rejects.toMatchObject({ code: "unsupported" });
-  expect(lab.target.hits).toBe(magic0);
-}]);
+const REFUSAL_CASES: readonly SuiteCase[] = REFUSALS.map(((item: DeepReadonly<RefusalRow>): SuiteCase => [item.name, async (): Promise<void> => {
+  const lab = await crossLab((item.status));
+  await expect((runSpec((curlTool), ({ url: `${lab.source.url}/start`, ...item.input }), (lab.sb)))).rejects.toMatchObject(({ code: "unsupported" }));
+  expect((lab.target.hits)).toBe((magic0));
+}]));
 
 const CASES: readonly SuiteCase[] = [
   ...REFUSAL_CASES,
@@ -71,35 +71,35 @@ const CASES: readonly SuiteCase[] = [
       [namedKey60]: "Basic x",
       [namedKey66]: "keep",
     };
-    const same: Record<string, string> = headersForRedirect(headers, source, new URL("https://a.test/two"), "GET", false);
-    expect(same).toBe(headers);
+    const same: Record<string, string> = headersForRedirect((headers), (source), (new URL(("https://a.test/two"))), ("GET"), (false));
+    expect((same)).toBe((headers));
   }],
   ["rejects cross-origin redirects with credentials, unsafe methods or a body", (): void => {
-    for (const row of REFUSED) {expectHeaderRefusal(row);}
-    expect(headersForRedirect(
-      { [namedKey24]: "text/plain" },
-      source,
-      new URL("https://b.test/two"),
-      "GET",
-      false,
-    )).toEqual({ [namedKey24]: "text/plain" });
+    for (const row of REFUSED) {expectHeaderRefusal((row));}
+    expect((headersForRedirect(
+      ({ [namedKey24]: "text/plain" }),
+      (source),
+      (new URL(("https://b.test/two"))),
+      ("GET"),
+      (false),
+    ))).toEqual(({ [namedKey24]: "text/plain" }));
   }],
   ["rejects an HTTPS to HTTP downgrade", (): void => {
-    expect((): Record<string, string> => headersForRedirect({}, new URL("https://a.test/"), new URL("http://a.test/"), "GET", false))
-      .toThrow(/HTTPS to HTTP/u);
+    expect(((): Record<string, string> => headersForRedirect(({}), (new URL(("https://a.test/"))), (new URL(("http://a.test/"))), ("GET"), (false))))
+      .toThrow((/HTTPS to HTTP/u));
   }],
   ["writes partial chunks fully and rejects zero progress", async (): Promise<void> => {
     const written: Buffer[] = [];
     const partial: { write: (buffer: DeepReadonly<Buffer>, offset: number, length: number) => Promise<{ bytesWritten: number }> } = {
       async write(buffer: DeepReadonly<Buffer>, offset: number, length: number): Promise<{ bytesWritten: number }> {
         await Promise.resolve();
-        const bytesWritten: number = Math.min(magic2, length);
-        written.push(buffer.subarray(offset, offset + bytesWritten));
+        const bytesWritten: number = Math.min((magic2), (length));
+        written.push((buffer.subarray((offset), (offset + bytesWritten))));
         return { bytesWritten };
       },
     };
-    await writeChunkFully(partial, Buffer.from("abcdef"));
-    expect(Buffer.concat(written).toString("utf8")).toBe("abcdef");
+    await writeChunkFully((partial), (Buffer.from(("abcdef"))));
+    expect((Buffer.concat((written)).toString(("utf8")))).toBe(("abcdef"));
 
     const zero: { write: () => Promise<{ bytesWritten: number }> } = {
       async write(): Promise<{ bytesWritten: number }> {
@@ -107,10 +107,10 @@ const CASES: readonly SuiteCase[] = [
         return { bytesWritten: magic0 };
       },
     };
-    await expect(writeChunkFully(zero, Buffer.from("x"))).rejects.toMatchObject({ code: "io" });
+    await expect((writeChunkFully((zero), (Buffer.from(("x")))))).rejects.toMatchObject(({ code: "io" }));
   }],
 ];
 
-describe("curl redirect security", (): void => {
-  register(CASES);
-});
+describe(("curl redirect security"), ((): void => {
+  register((CASES));
+}));

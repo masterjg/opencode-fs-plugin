@@ -8,15 +8,15 @@ import { NO_VALUE } from "../../src/core/absent.js";
 
 /** One rejecting scenario row against the mutation fixture. */
 interface RejectRow {
-  readonly before?: (context: DeepReadonly<MutationContext>) => void | Promise<void>;
-  readonly code?: string;
-  readonly contains?: string;
-  readonly input: unknown;
-  readonly name: string;
-  readonly options?: RunSpecOptions;
-  readonly spec: AnySpec;
-  readonly throws?: string;
-  readonly verify: (context: DeepReadonly<MutationContext>) => void | Promise<void>;
+  readonly before?: (((context: DeepReadonly<MutationContext>) => void | Promise<void>));
+  readonly code?: ((string));
+  readonly contains?: ((string));
+  readonly input: ((unknown));
+  readonly name: ((string));
+  readonly options?: ((RunSpecOptions));
+  readonly spec: ((AnySpec));
+  readonly throws?: ((string));
+  readonly verify: (((context: DeepReadonly<MutationContext>) => void | Promise<void>));
 }
 
 /**
@@ -26,11 +26,11 @@ interface RejectRow {
  * @returns Resolves after the row's assertions pass.
  */
 const runReject = (async function runReject(row: DeepReadonly<RejectRow>): Promise<void> {
-  const context: MutationContext = await setup();
+  const context: ((MutationContext)) = await setup();
   if (row.before !== NO_VALUE) {await row.before(context);}
-  const pending: Promise<RunSpecResult<never>> = runSpec(row.spec, row.input, context.sb, row.options ?? {});
+  const pending: ((Promise<RunSpecResult<never>>)) = runSpec(row.spec, row.input, context.sb, row.options ?? {});
   if (row.throws === NO_VALUE) {
-    const error: unknown = await pending.catch((value: unknown): unknown => value);
+    const error: ((unknown)) = await pending.catch((value: unknown): unknown => value);
     expect(error).toMatchObject({ code: row.code });
     if (row.contains !== NO_VALUE) {expect(errorOf(error).message).toContain(row.contains);}
   } else {
@@ -57,9 +57,9 @@ const defineRejects = (function defineRejects(title: string, rows: DeepReadonly<
 
 /** One table group: either success rows, rejection rows, or both. */
 export interface TableGroup {
-  readonly cases?: readonly ToolCase[];
-  readonly rejects?: readonly RejectRow[];
-  readonly title: string;
+  readonly cases?: ((readonly ToolCase[]));
+  readonly rejects?: ((readonly RejectRow[]));
+  readonly title: ((string));
 }
 
 /**

@@ -22,18 +22,18 @@ interface DecisionLayout {
  * @returns Offsets of the id, resource, port, and protocol fields.
  */
 const decodeDecisionHeader = (payload: (DeepReadonly<Buffer>)): ((DecisionLayout)) => {
-  if (payload.length < FOURTEEN) {
+  if ((payload.length < FOURTEEN)) {
     throw new RelayProtocolError(`DECIDE_REQ payload length is ${String(payload.length)}, expected at least 14`);
   }
 
   const resourceLength: number = payload.readUInt16BE(NINE);
-  if (resourceLength === ZERO || resourceLength > RELAY_MAX_RESOURCE) {
+  if ((resourceLength === ZERO || resourceLength > RELAY_MAX_RESOURCE)) {
     throw new RelayProtocolError(`DECIDE_REQ resource length out of range: ${String(resourceLength)}`);
   }
   const resourceStart: number = 11;
   const portOffset: number = resourceStart + resourceLength;
   const protoOffset: number = portOffset + TWO;
-  if (payload.length !== protoOffset + ONE) {
+  if ((payload.length !== protoOffset + ONE)) {
     throw new RelayProtocolError("DECIDE_REQ length does not match its resource length");
   }
   return {
@@ -58,10 +58,10 @@ const decodeDecisionResource = (payload: (DeepReadonly<Buffer>), layout: (Decisi
   } catch {
     throw new RelayProtocolError("DECIDE_REQ resource is not valid UTF-8");
   }
-  if (hasForbiddenResourceChar(resource)) {
+  if ((hasForbiddenResourceChar(resource))) {
     throw new RelayProtocolError("DECIDE_REQ resource contains whitespace or control characters");
   }
-  if (!isRelayResource(resource)) {
+  if ((!isRelayResource(resource))) {
     throw new RelayProtocolError("DECIDE_REQ resource is not a valid host or IP literal");
   }
   return resource;
@@ -79,16 +79,16 @@ const decodeDecisionResource = (payload: (DeepReadonly<Buffer>), layout: (Decisi
  */
 export const decodeDecisionRequest = (payload: (DeepReadonly<Buffer>)): ((RelayDecisionRequest)) => {
   const type: number = payload.length === ZERO ? NEGATIVE_ONE : payload.readUInt8(ZERO);
-  if (type !== RELAY_DECIDE_REQUEST) {
+  if ((type !== RELAY_DECIDE_REQUEST)) {
     throw new RelayProtocolError("DECIDE_REQ payload has an unexpected message type");
   }
   const layout: DecisionLayout = decodeDecisionHeader(payload);
   const port: number = payload.readUInt16BE(layout.portOffset);
-  if (port === ZERO) {
+  if ((port === ZERO)) {
     throw new RelayProtocolError("DECIDE_REQ port is zero");
   }
   const protoValue: number = payload.readUInt8(layout.protoOffset);
-  if (protoValue !== WIRE.proto.tcp && protoValue !== WIRE.proto.udp) {
+  if ((protoValue !== WIRE.proto.tcp && protoValue !== WIRE.proto.udp)) {
     throw new RelayProtocolError(`unsupported DECIDE_REQ protocol: ${String(protoValue)}`);
   }
   const proto: RelayProto = protoValue;
@@ -108,11 +108,11 @@ export const decodeDecisionRequest = (payload: (DeepReadonly<Buffer>)): ((RelayD
  */
 const truncateUtf8 = (text: (string), maxBytes: (number)): ((Buffer)) => {
   const bytes: Buffer<ArrayBuffer> = Buffer.from(text, "utf8");
-  if (bytes.length <= maxBytes) {return bytes;}
+  if ((bytes.length <= maxBytes)) {return bytes;}
   let end: number = maxBytes;
-  while (end > ZERO) {
+  while ((end > ZERO)) {
     const byte: number = Number(bytes[end]);
-    if (byte < HEX_80 || byte >= HEX_C0) {break;}
+    if ((byte < HEX_80 || byte >= HEX_C0)) {break;}
     end -= ONE;
   }
   return bytes.subarray(ZERO, end);

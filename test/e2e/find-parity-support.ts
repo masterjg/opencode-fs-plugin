@@ -14,27 +14,27 @@ import { findTool } from "../../src/tools/find.js";
 export type Check = NonNullable<CaseExpectation["check"]>;
 
 export interface Owner {
-  readonly gid: number;
-  readonly name: string;
-  readonly uid: number;
+  readonly gid: ((number));
+  readonly name: ((string));
+  readonly uid: ((number));
 }
 
-const OWNER: Owner = {
-  gid: process.getgid?.() ?? magic0,
-  name: os.userInfo().username,
-  uid: process.getuid?.() ?? magic0,
+const OWNER: ((Owner)) = {
+  gid: (process.getgid?.() ?? magic0),
+  name: (os.userInfo().username),
+  uid: (process.getuid?.() ?? magic0),
 };
-export const OWNER_INFO: Owner = OWNER;
-const FS_STATS: StatsFs = await fs.statfs(os.tmpdir());
-const FS_NAMES: Record<number, string> = {
-  [namedKey16]: "xfs",
-  [namedKey17]: "tmpfs",
-  [namedKey19]: "overlay",
-  [namedKey20]: "btrfs",
-  [namedKey21]: "ext4",
+export const OWNER_INFO: ((Owner)) = OWNER;
+const FS_STATS: ((StatsFs)) = await fs.statfs(os.tmpdir());
+const FS_NAMES: ((Record<number, string>)) = {
+  [namedKey16]: ("xfs"),
+  [namedKey17]: ("tmpfs"),
+  [namedKey19]: ("overlay"),
+  [namedKey20]: ("btrfs"),
+  [namedKey21]: ("ext4"),
 };
-export const FS_TYPE: string = FS_NAMES[FS_STATS.type] ?? `0x${FS_STATS.type.toString(magic16)}`;
-export const PRINTF_FORMAT: string = "%p|%f|%h|%P|%s|%m|%M|%u|%U|%g|%G|%y|%Y|%i|%n|%d|%l|%b|%k|%D|%F|%a|%A|%c|%C|%t|%T|%%|%Q|%T@|%A@|%C@|\\t|\\0|\\\\|\\q|%";
+export const FS_TYPE: ((string)) = FS_NAMES[FS_STATS.type] ?? `0x${FS_STATS.type.toString(magic16)}`;
+export const PRINTF_FORMAT: ((string)) = "%p|%f|%h|%P|%s|%m|%M|%u|%U|%g|%G|%y|%Y|%i|%n|%d|%l|%b|%k|%D|%F|%a|%A|%c|%C|%t|%T|%%|%Q|%T@|%A@|%C@|\\t|\\0|\\\\|\\q|%";
 
 /**
  * Seeds one file under the fixture root.
@@ -54,7 +54,7 @@ export const seedFile = async ({ root }: DeepReadonly<CaseContext>, name: string
  * @returns The shared fixture context.
  */
 export const setup = async (): Promise<CaseContext> => {
-  const context: CaseContext = await makeSandbox("fs-find-parity-");
+  const context: ((CaseContext)) = await makeSandbox("fs-find-parity-");
   await fs.mkdir(path.join(context.root, "sub"));
   await seedFile(context, "a.txt", "alpha");
   await seedFile(context, "b.log", "beta");
@@ -73,7 +73,7 @@ export const setup = async (): Promise<CaseContext> => {
  * @returns The non-empty output lines.
  */
 export const lines = (result: DeepReadonly<RunSpecResult<unknown>>): string[] => {
-  const output: string = result.result.stdout.toString().trim();
+  const output: ((string)) = result.result.stdout.toString().trim();
   return output === "" ? [] : output.split("\n").filter((line: string) : boolean => line.length > magic0);
 };
 
@@ -141,8 +141,8 @@ export const expectAtLeastOne = (result: DeepReadonly<RunSpecResult<unknown>>): 
  */
 export const inodeCountsTwo = async (placeholder: DeepReadonly<RunSpecResult<unknown>>, context: DeepReadonly<CaseContext>): Promise<void> => {
   expect(placeholder).toBeDefined();
-  const inode: Stats = await fs.lstat(path.join(context.root, "a.txt"));
-  const result: RunSpecResult<unknown> = await runSpec(findTool, { inum: inode.ino, paths: ["."] }, context.sb);
+  const inode: ((Stats)) = await fs.lstat(path.join(context.root, "a.txt"));
+  const result: ((RunSpecResult<unknown>)) = await runSpec(findTool, { inum: (inode.ino), paths: (["."]) }, context.sb);
   expectCount(result, magic2);
 };
 
@@ -154,7 +154,7 @@ export const inodeCountsTwo = async (placeholder: DeepReadonly<RunSpecResult<unk
  * @returns Resolves when the assertion completes.
  */
 export const tmpfsOnly = async (result: DeepReadonly<RunSpecResult<unknown>>, { root }: DeepReadonly<CaseContext>): Promise<void> => {
-  const stats: StatsFs = await fs.statfs(root);
+  const stats: ((StatsFs)) = await fs.statfs(root);
   if (stats.type === magic0x01021994) {
     expectAtLeastOne(result);
   }
@@ -174,7 +174,7 @@ export const foundAtLeastZero = (result: DeepReadonly<RunSpecResult<unknown>>): 
  * @returns Resolves once the reference exists.
  */
 export const seedReference = async (context: DeepReadonly<CaseContext>): Promise<void> => {
-  const reference: string = path.join(context.root, "reference");
+  const reference: ((string)) = path.join(context.root, "reference");
   await fs.writeFile(reference, "old");
   await fs.utimes(reference, magic1577836800, magic1577836800);
 };

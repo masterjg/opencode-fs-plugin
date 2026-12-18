@@ -8,7 +8,7 @@ import type { RunContext } from "../../src/core/types.js";
 import type { Sandbox } from "../../src/core/sandbox.js";
 
 /** An empty result buffer shared by the fixture builders. */
-const EMPTY: Buffer = Buffer.alloc(magic0);
+const EMPTY: ((Buffer)) = Buffer.alloc(magic0);
 
 /**
  * Builds an exec outcome with defaults.
@@ -17,8 +17,8 @@ const EMPTY: Buffer = Buffer.alloc(magic0);
  * @returns The outcome fixture.
  */
 export const outcome = ((overrides: DeepReadonly<Partial<ExecOutcome>> = {}): ExecOutcome => {
-  const base: ExecOutcome = { aborted: false, exitCode: magic0, networkMode: "disabled", signal: null, stderr: EMPTY, stdout: EMPTY, timedOut: false, violations: [] };
-  const violations: ExecOutcome["violations"] = overrides.violations === NO_VALUE
+  const base: ((ExecOutcome)) = { aborted: false, exitCode: magic0, networkMode: "disabled", signal: null, stderr: EMPTY, stdout: EMPTY, timedOut: false, violations: [] };
+  const violations: ((ExecOutcome["violations"])) = overrides.violations === NO_VALUE
     ? base.violations
     : overrides.violations.map((entry: DeepReadonly<ExecOutcome["violations"][number]>): ExecOutcome["violations"][number] => ({ ...entry }));
   return { ...base, ...overrides, violations };
@@ -56,7 +56,7 @@ export const capabilityGap = ((construct: string, kind: string): Procage.Gap => 
  * @returns A run context with an inert permission gate.
  */
 export const runContext = ((sandbox: DeepReadonly<Sandbox>): RunContext => {
-  const gate: PermissionGate = new PermissionGate(
+  const gate: ((PermissionGate)) = new PermissionGate(
     { agent: "worker", id: "call_test", messageID: "msg_test", sessionID: "ses_test" },
     "fs_command",
     (full: string): string => full,

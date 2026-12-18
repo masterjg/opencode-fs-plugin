@@ -22,34 +22,34 @@ export {
 } from "./text-tool.js";
 /** One archive member: name, mode, ownership, mtime, and payload. */
 export interface ArchiveMember {
-  readonly data: Buffer;
-  readonly gid: number;
-  readonly mode: number;
-  readonly mtime: number;
-  readonly name: string;
-  readonly uid: number;
+  readonly data: ((Buffer));
+  readonly gid: ((number));
+  readonly mode: ((number));
+  readonly mtime: ((number));
+  readonly name: ((string));
+  readonly uid: ((number));
 }
 /** Stats returned for one filesystem source member. */
 type FileStats = Awaited<ReturnType<typeof fs.lstat>>;
 /** A filesystem source selected for archive creation. */
 export interface SourceMember {
-  full: string;
-  name: string;
-  stats: FileStats;
+  full: ((string));
+  name: ((string));
+  stats: ((FileStats));
 }
 /** Options for collecting a directory's descendants as source members. */
 export interface ArchiveWalkOptions {
-  readonly concurrency: number;
-  readonly include?: ((entry: DeepReadonly<WalkEntry>, member: string) => boolean) | undefined;
-  readonly signal: AbortSignal;
+  readonly concurrency: ((number));
+  readonly include?: ((((entry: DeepReadonly<WalkEntry>, member: string) => boolean) | undefined));
+  readonly signal: ((AbortSignal));
 }
 /** A fully resolved extraction entry ready to be written. */
 export interface MaterializedEntry {
-  readonly data?: Buffer | undefined;
-  readonly kind: ArchiveEntryKind;
-  readonly linkname?: string | undefined;
-  readonly mode: number;
-  readonly target: ResolvedTarget;
+  readonly data?: ((Buffer | undefined));
+  readonly kind: ((ArchiveEntryKind));
+  readonly linkname?: ((string | undefined));
+  readonly mode: ((number));
+  readonly target: ((ResolvedTarget));
 }
 /**
  * Builds the required archive path field.
@@ -85,12 +85,12 @@ export const readArchiveFile = async (full: string): Promise<Buffer> => await wi
  * @param members - Requested names, or undefined for all.
  * @returns Selected entries in their original order.
  */
-export const selectNamed = function selectNamed<T extends { readonly name: string }>(
+export const selectNamed = function selectNamed<T extends { readonly name: ((string)) }>(
   all: readonly T[],
   members: readonly string[] | undefined,
 ): T[] {
   if (typeof members === "undefined") {return [...all];}
-  const wanted: Set<string> = new Set<string>(members);
+  const wanted: ((Set<string>)) = new Set<string>(members);
   return all.filter((entry: T) : boolean => wanted.has(entry.name));
 };
 /**
@@ -100,8 +100,8 @@ export const selectNamed = function selectNamed<T extends { readonly name: strin
  * @returns A safe relative path.
  */
 export const safeMemberName = (name: string): string => {
-  const normalized: string = name.replaceAll("\\", "/").replace(/^\/+/u, "");
-  const parts: string[] = normalized.split("/").filter((part: string) : boolean => part !== "" && part !== ".");
+  const normalized: ((string)) = name.replaceAll("\\", "/").replace(/^\/+/u, "");
+  const parts: ((string[])) = normalized.split("/").filter((part: string) : boolean => part !== "" && part !== ".");
   if (parts.length === ZERO || parts.includes("..")) {
     throw new FsError(`Unsafe archive member: "${name}".`, "archive");
   }
@@ -116,9 +116,9 @@ export const safeMemberName = (name: string): string => {
  */
 export const safeMemberPath = (name: string, strip: number = ZERO): string | undefined => {
   if (name.includes("\0") || path.isAbsolute(name)) {throw new FsError(`Blocked archive path: ${name}`, "archive");}
-  const parts: string[] = name.split("/").filter((part: string) : boolean => part.length > ZERO);
+  const parts: ((string[])) = name.split("/").filter((part: string) : boolean => part.length > ZERO);
   if (parts.includes("..")) {throw new FsError(`Blocked archive path: ${name}`, "archive");}
-  const stripped: string[] = parts.slice(strip);
+  const stripped: ((string[])) = parts.slice(strip);
   return stripped.length === ZERO ? NO_VALUE : stripped.join(path.sep);
 };
 /**
@@ -146,7 +146,7 @@ export const archiveKindFromMode = (mode: number): ArchiveEntryKind => {
  * @param io - Tool IO.
  * @returns Input bytes.
  */
-export const requireToolInput = async (input: { readonly input?: unknown }, io: DeepReadonly<IO>): Promise<Buffer> => {
+export const requireToolInput = async (input: { readonly input?: ((unknown)) }, io: DeepReadonly<IO>): Promise<Buffer> => {
   if (typeof input.input === "undefined" && typeof io.stdin === "undefined") {
     throw new FsError("create requires paths, input, or stdin.", "invalid");
   }

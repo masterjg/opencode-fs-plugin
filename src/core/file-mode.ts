@@ -17,13 +17,13 @@ import { rethrow } from "./file-output.js";
  */
 const chmodUnreadableDirectory = async (full: string, mode: number): Promise<void> => {
   try {
-    const stats: Stats = await fs.lstat(full);
+    const stats: Stats = (await (fs.lstat(full)));
     if (!stats.isDirectory()) {
-      throw new FsError(`Blocked directory mode: "${full}" is not a directory.`, "archive");
+      throw (new FsError(`Blocked directory mode: "${full}" is not a directory.`, "archive"));
     }
-    await fs.chmod(full, mode);
+    (await (fs.chmod(full, mode)));
   } catch (error: unknown) {
-    rethrow(error);
+    (rethrow(error));
   }
 };
 
@@ -39,16 +39,16 @@ const chmodUnreadableDirectory = async (full: string, mode: number): Promise<voi
 export const chmodDirectoryNoFollow = async (full: string, mode: number): Promise<void> => {
   let handle: FileHandle | undefined;
   try {
-    handle = await fs.open(
+    handle = (await (fs.open(
       full,
       constants.O_RDONLY + constants.O_DIRECTORY + constants.O_NOFOLLOW,
-    );
-    await handle.chmod(mode);
+    )));
+    (await (handle.chmod(mode)));
   } catch (error: unknown) {
-    if (errnoCode(error) !== "EACCES") {throw fromErrno(error);}
-    await chmodUnreadableDirectory(full, mode);
+    if ((errnoCode(error)) !== "EACCES") {throw (fromErrno(error));}
+    (await (chmodUnreadableDirectory(full, mode)));
   } finally {
-    await handle?.close();
+    (await (handle?.close()));
   }
 };
 
@@ -58,7 +58,7 @@ export const chmodDirectoryNoFollow = async (full: string, mode: number): Promis
  * @param umask -
  * @returns
  */
-export const safeMode = (mode: number, umask: number = getRuntime().umask()): number => bitwiseAnd(bitwiseAnd(mode, OCTAL_777), bitwiseComplement(umask, OCTAL_777));
+export const safeMode = (mode: number, umask: number = ((getRuntime()).umask())): number => bitwiseAnd((bitwiseAnd(mode, OCTAL_777)), (bitwiseComplement(umask, OCTAL_777)));
 
 /** Directory bits: strip suid/sgid, preserve sticky, then respect umask.
  *
@@ -66,4 +66,4 @@ export const safeMode = (mode: number, umask: number = getRuntime().umask()): nu
  * @param umask -
  * @returns
  */
-export const safeDirectoryMode = (mode: number, umask: number = getRuntime().umask()): number => bitwiseOr(bitwiseAnd(mode, OCTAL_1000), safeMode(mode, umask));
+export const safeDirectoryMode = (mode: number, umask: number = ((getRuntime()).umask())): number => bitwiseOr((bitwiseAnd(mode, OCTAL_1000)), (safeMode(mode, umask)));

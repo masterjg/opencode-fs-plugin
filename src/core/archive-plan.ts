@@ -18,9 +18,9 @@ export type ArchiveEntryKind = "file" | "directory" | "symlink";
  * @param stats -
  */
 const assertArchiveTargetKind = ((
-  destination: (string),
-  kind: (ArchiveEntryKind),
-  stats: (DeepReadonly<Awaited<ReturnType<typeof fs.lstat>> | undefined>),
+  destination: (((string))),
+  kind: (((ArchiveEntryKind))),
+  stats: (((DeepReadonly<Awaited<ReturnType<typeof fs.lstat>> | undefined>))),
 ): void => {
   if (typeof stats === "undefined") {return;}
   if (stats.isSymbolicLink()) {
@@ -44,7 +44,7 @@ const assertArchiveTargetKind = ((
  * @returns
  */
 export const resolveArchiveTarget = (async (
-  sandbox: (DeepReadonly<Sandbox>), root: (string), destination: (string), kind: (ArchiveEntryKind),
+  sandbox: (((DeepReadonly<Sandbox>))), root: (((string))), destination: (((string))), kind: (((ArchiveEntryKind))),
 ): Promise<ResolvedTarget> => {
   const target: ResolvedTarget = await sandbox.resolveForCreate(destination);
   assertArchiveTargetKind(
@@ -71,11 +71,11 @@ export interface ArchivePlan {
  * @returns
  */
 export const assertArchivePlan = (async (
-  gate: (DeepReadonly<PermissionGate>),
-  plans: (DeepReadonly<readonly ArchivePlan[]>),
-  root: (DeepReadonly<{ boundary: string ;target: ResolvedTarget; }>),
+  gate: (((DeepReadonly<PermissionGate>))),
+  plans: (((DeepReadonly<readonly ArchivePlan[]>))),
+  root: (((DeepReadonly<{ boundary: string ;target: ResolvedTarget; }>))),
 ): Promise<void> => {
-  const entries: { boundary: string; target: ResolvedTarget; }[] = plans.map(({ target, kind }: (DeepReadonly<ArchivePlan>)) : { boundary: string; target: ResolvedTarget; } => ({
+  const entries: { boundary: string; target: ResolvedTarget; }[] = plans.map(({ target, kind }: (((DeepReadonly<ArchivePlan>)))) : { boundary: string; target: ResolvedTarget; } => ({
     boundary: kind === "directory" ? target.full : outputBoundary(target.full),
     target,
   }));
@@ -91,14 +91,14 @@ export const assertArchivePlan = (async (
  * @returns
  */
 export const finalDirectoryPlans = (function finalDirectoryPlans<T extends { kind: ArchiveEntryKind ;target: ResolvedTarget; }>(
-  plans: (readonly T[]),
+  plans: (((readonly T[]))),
 ): T[] {
   const last: Map<string, T> = new Map<string, T>();
   for (const plan of plans) {
     if (plan.kind === "directory") {last.set(plan.target.full, plan);}
   }
   return [...last.values()].sort(
-    (left: (T), right: (T)) : number => right.target.full.split(path.sep).length - left.target.full.split(path.sep).length,
+    (left: (((T))), right: (((T)))) : number => right.target.full.split(path.sep).length - left.target.full.split(path.sep).length,
   );
 });
 
@@ -108,8 +108,8 @@ export const finalDirectoryPlans = (function finalDirectoryPlans<T extends { kin
  * @param plans -
  * @returns
  */
-const symlinkTargets = ((plans: (DeepReadonly<readonly ArchivePlan[]>)): Set<string> => new Set(
-    plans.filter((plan: (DeepReadonly<ArchivePlan>)) : boolean => plan.kind === "symlink").map((plan: (DeepReadonly<ArchivePlan>)) : string => plan.target.full),
+const symlinkTargets = ((plans: (((DeepReadonly<readonly ArchivePlan[]>)))): Set<string> => new Set(
+    plans.filter((plan: (((DeepReadonly<ArchivePlan>)))) : boolean => plan.kind === "symlink").map((plan: (((DeepReadonly<ArchivePlan>)))) : string => plan.target.full),
   ));
 
 /**
@@ -120,9 +120,9 @@ const symlinkTargets = ((plans: (DeepReadonly<readonly ArchivePlan[]>)): Set<str
  * @param seenLinks -
  */
 const assertSymlinkMember = ((
-  plan: (DeepReadonly<ArchivePlan>),
-  links: (DeepReadonly<ReadonlySet<string>>),
-  seenLinks: (DeepReadonly<Set<string>>),
+  plan: (((DeepReadonly<ArchivePlan>))),
+  links: (((DeepReadonly<ReadonlySet<string>>))),
+  seenLinks: (((DeepReadonly<Set<string>>))),
 ): void => {
   const full: string = plan.target.full;
   if (links.has(full)) {
@@ -145,7 +145,7 @@ const assertSymlinkMember = ((
  *
  * @param plans -
  */
-export const assertArchiveSymlinkPlan = ((plans: (DeepReadonly<readonly ArchivePlan[]>)): void => {
+export const assertArchiveSymlinkPlan = ((plans: (((DeepReadonly<readonly ArchivePlan[]>)))): void => {
   const links: Set<string> = symlinkTargets(plans);
   if (links.size === ZERO) {return;}
   const seenLinks: Set<string> = new Set<string>();

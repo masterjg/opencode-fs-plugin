@@ -42,7 +42,7 @@ export const jobManager = (dir: string, extra: DeepReadonly<JobCaps> = {}): JobM
     ...extra,
   });
   runtimeCleanups().push((): void => manager.dispose());
-  return manager;
+  return (manager);
 };
 
 /**
@@ -54,10 +54,10 @@ export const jobManager = (dir: string, extra: DeepReadonly<JobCaps> = {}): JobM
 export const finished = async (manager: DeepReadonly<JobManager>): Promise<string> => {
   const job: JobStatus = await manager.start("stat", async (): Promise<RenderedResult> => {
     await Promise.resolve();
-    return { content: "ok", metadata: { ok: true } };
+    return ({ content: "ok", metadata: { ok: true } });
   });
   await manager.wait(job.id, magic1000);
-  return job.id;
+  return (job.id);
 };
 
 /**
@@ -73,7 +73,7 @@ const deferredRun = (): DeferredRun => {
   const release = (value: DeepReadonly<RenderedResult>): void => {
     if (resolver !== NO_VALUE) {resolver(value);}
   };
-  return { release, run };
+  return ({ release, run });
 };
 
 /**
@@ -93,7 +93,7 @@ export const deferredRuns = (count: number): DeferredRun[] => Array.from({ lengt
 export const paused = async (manager: DeepReadonly<JobManager>): Promise<PausedJob> => {
   const deferred: DeferredRun = deferredRun();
   const job: JobStatus = await manager.start("cp", deferred.run);
-  return { job, release: deferred.release };
+  return ({ job, release: deferred.release });
 };
 
 /**
@@ -111,7 +111,7 @@ export const splitSettled = (
     if (result.status === "fulfilled") {fulfilled.push(result.value);}
     else {rejected.push(result.reason);}
   }
-  return { fulfilled, rejected };
+  return ({ fulfilled, rejected });
 };
 
 /**
@@ -124,5 +124,5 @@ export const splitSettled = (
 export const expectRefused = async (manager: DeepReadonly<JobManager>, pattern: DeepReadonly<RegExp>): Promise<void> =>
   await expect(manager.start("stat", async (): Promise<RenderedResult> => {
     await Promise.resolve();
-    return { content: "ok", metadata: {} };
+    return ({ content: "ok", metadata: {} });
   })).rejects.toThrow(pattern);

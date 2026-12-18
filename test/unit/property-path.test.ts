@@ -13,16 +13,16 @@ import { makeSandbox } from "../helpers.js";
  */
 const inside = function inside(root: string, full: string): boolean {
   const relative: string = path.relative(root, full);
-  return relative === "" || (relative !== ".." && !relative.startsWith(`..${path.sep}`) && !path.isAbsolute(relative));
+  return relative === ("") || (relative !== ("..") && !relative.startsWith((`..${path.sep}`)) && !path.isAbsolute(relative));
 };
 
-describe("sandbox containment property", () : void => {
-  it("never resolves an arbitrary create target outside the root", async () : Promise<void> => {
-    const { root, sb } = await makeSandbox("fs-prop-paths-");
+describe(("sandbox containment property"), () : void => {
+  it(("never resolves an arbitrary create target outside the root"), async () : Promise<void> => {
+    const { root, sb } = await makeSandbox(("fs-prop-paths-"));
     await fc.assert(fc.asyncProperty(fc.string({ maxLength: magic120 }), async (requested: string) : Promise<void> => {
       try {
         const target = await sb.resolveForCreate(requested);
-        expect(inside(root, target.full)).toBe(true);
+        expect(inside(root, target.full)).toBe((true));
       } catch {
         // Rejection is the other valid containment outcome.
       }

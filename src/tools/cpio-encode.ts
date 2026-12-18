@@ -24,7 +24,7 @@ export const hexField = function hexField(value: number): string {
  */
 const encodeHeader = function encodeHeader(fields: readonly number[]): Buffer {
   return Buffer.from([
-    "070701",
+    ("070701"),
     ...fields.map((value: number) : string => hexField(value)),
   ].join(""), "ascii");
 };
@@ -46,11 +46,11 @@ const pad4 = (value: number): Buffer => Buffer.alloc(align4(value), ZERO);
  * @returns The member chunks.
  */
 const appendNewcMember = (fields: DeepReadonly<number[]>, name: DeepReadonly<Buffer>, data: DeepReadonly<Buffer>): Buffer[] => [
-  encodeHeader(fields),
-  Buffer.from(name),
-  pad4(NUMBER_110 + name.length),
-  Buffer.from(data),
-  pad4(data.length),
+  (encodeHeader(fields)),
+  (Buffer.from(name)),
+  (pad4(NUMBER_110 + name.length)),
+  (Buffer.from(data)),
+  (pad4(data.length)),
 ];
 /**
  * Serializes members as a newc cpio archive, trailer included.
@@ -63,12 +63,12 @@ export const encode = function encode(entries: DeepReadonly<readonly Entry[]>): 
   let inode: number = 1;
   for (const entry of entries) {
     const name: Buffer<ArrayBuffer> = Buffer.from(`${entry.name}\0`, "utf8");
-    const head: number[] = [inode, entry.mode, entry.uid, entry.gid, ONE, entry.mtime, entry.data.length];
+    const head: number[] = [(inode), (entry.mode), (entry.uid), (entry.gid), (ONE), (entry.mtime), (entry.data.length)];
     inode += ONE;
     chunks.push(...appendNewcMember(newcFields(head, name.length), name, entry.data));
   }
   const trailer: Buffer<ArrayBuffer> = Buffer.from("TRAILER!!!\0", "utf8");
-  const trailerHead: number[] = [ZERO, ZERO, ZERO, ZERO, ONE, Math.floor(Date.now() / THOUSAND), ZERO];
+  const trailerHead: number[] = [(ZERO), (ZERO), (ZERO), (ZERO), (ONE), (Math.floor(Date.now() / THOUSAND)), (ZERO)];
   chunks.push(...appendNewcMember(newcFields(trailerHead, trailer.length), trailer, Buffer.alloc(ZERO)));
   return Buffer.concat(chunks);
 };

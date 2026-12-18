@@ -16,7 +16,7 @@ import type { ResolvedTarget } from "../core/sandbox.js";
  *
  * @returns Empty removed-path and warning arrays.
  */
-const emptyReport = (): ((RemovalReport)) => ({ removed: [], warnings: [] });
+const emptyReport = (): ((RemovalReport)) => ({ removed: ([]), warnings: ([]) });
 /**
  * Resolves a path, treating a missing target as a no-op under `-f`.
  *
@@ -39,11 +39,11 @@ const resolveRemoval = async (
 };
 type Input = Static<typeof inputSchema>;
 const inputSchema: TObject<{ dir: TOptional<TBoolean>; force: TOptional<TBoolean>; paths: TArray<TString>; recursive: TOptional<TBoolean>; verbose: TOptional<TBoolean>; }> = closedObject({
-  dir: flagField("Remove empty directories like `rm -d`."),
-  force: flagField("Ignore missing files and never prompt (`-f`)."),
-  paths: pathList("Files, symlinks or directories to remove, like `rm FILE...`."),
-  recursive: flagField("Remove directories and their contents recursively (`-r`, `-R`)."),
-  verbose: flagField("Report each removed path like `rm -v`."),
+  dir: (flagField("Remove empty directories like `rm -d`.")),
+  force: (flagField("Ignore missing files and never prompt (`-f`).")),
+  paths: (pathList("Files, symlinks or directories to remove, like `rm FILE...`.")),
+  recursive: (flagField("Remove directories and their contents recursively (`-r`, `-R`).")),
+  verbose: (flagField("Report each removed path like `rm -v`.")),
 });
 /**
  * Pick the permission boundary for a removal target.
@@ -69,7 +69,7 @@ const unlinkOrRemove = async (task: (DeepReadonly<RemovalTask>)): ((Promise<void
     return;
   }
   if ((task.input.recursive ?? false)) {
-    await fs.rm(task.target.full, { force: false, recursive: true });
+    await fs.rm(task.target.full, { force: (false), recursive: (true) });
     return;
   }
   if (!(task.input.dir ?? false)) {
@@ -87,7 +87,7 @@ const unlinkOrRemove = async (task: (DeepReadonly<RemovalTask>)): ((Promise<void
  * @returns Removed paths and warnings.
  */
 const removalFailure = (task: (DeepReadonly<RemovalTask>), error: (unknown)): ((RemovalOutcome)) => {
-  if ((task.input.force ?? false) && isMissing(error)) {return { removed: [], warnings: [] };}
+  if ((task.input.force ?? false) && isMissing(error)) {return { removed: ([]), warnings: ([]) };}
   if (error instanceof FsError) {throw error;}
   throw fromErrno(error);
 };
@@ -100,7 +100,7 @@ const removeEntry = async (task: (DeepReadonly<RemovalTask>)): ((Promise<Removal
   } catch (error: unknown) {
     return removalFailure(task, error);
   }
-  return { removed: [task.requested], warnings: removedWarnings(task) };
+  return { removed: ([task.requested]), warnings: (removedWarnings(task)) };
 };
 /**
  * Remove one requested path unless the force rules skip it.
@@ -114,7 +114,7 @@ const removeOne = async (request: (DeepReadonly<RemovalRequest>)): ((Promise<Rem
     request.requested,
     request.input.force ?? false,
   );
-  if (typeof target === "undefined") {return { removed: [], warnings: [] };}
+  if (typeof target === "undefined") {return { removed: ([]), warnings: ([]) };}
   request.ctx.sandbox.assertSafeToDelete(target.full);
   const stats: Stats | BigIntStats = await request.ctx.sandbox.lstat(target.full, request.requested);
   await request.ctx.permission.assert([
@@ -129,5 +129,5 @@ export const rmTool: ToolSpec<Input> = mutationTool("rm", "Remove files, symlink
     report.removed.push(...outcome.removed);
     report.warnings.push(...outcome.warnings);
   });
-  return textResult(reportText(report.warnings, input.verbose), { removed: report.removed });
+  return textResult(reportText(report.warnings, input.verbose), { removed: (report.removed) });
 });

@@ -15,7 +15,7 @@ export interface ZipContents {
  * @returns The open file and its entries.
  */
 export const openZip = async function openZip(buffer: (DeepReadonly<Buffer>)): Promise<ZipContents> {
-  return await new Promise((resolve: ((value: (DeepReadonly<ZipContents | PromiseLike<ZipContents>>)) => void), reject: ((reason?: (unknown)) => void)) : void => {
+  return (await new Promise((resolve: ((value: (DeepReadonly<ZipContents | PromiseLike<ZipContents>>)) => void), reject: ((reason?: (unknown)) => void)) : void => {
     yauzl.fromBuffer(
       buffer,
       { lazyEntries: true },
@@ -34,7 +34,7 @@ export const openZip = async function openZip(buffer: (DeepReadonly<Buffer>)): P
       file.readEntry();
     },
     );
-  });
+  }));
 };
 /**
  * Opens the decompressed byte stream for one ZIP entry.
@@ -45,7 +45,7 @@ export const openZip = async function openZip(buffer: (DeepReadonly<Buffer>)): P
  */
 export const openEntry = async function openEntry(file: (DeepReadonly<yauzl.ZipFile>), entry: (DeepReadonly<yauzl.Entry>)): Promise<AsyncIterable<Buffer>> {
   if (!(entry instanceof yauzl.Entry)) {throw new FsError("Invalid ZIP entry.", "archive");}
-  return await new Promise((resolve: ((value: (DeepReadonly<AsyncIterable<Buffer> | PromiseLike<AsyncIterable<Buffer>>>)) => void), reject: ((reason?: (unknown)) => void)) : void => {
+  return (await new Promise((resolve: ((value: (DeepReadonly<AsyncIterable<Buffer> | PromiseLike<AsyncIterable<Buffer>>>)) => void), reject: ((reason?: (unknown)) => void)) : void => {
     file.openReadStream(entry, (error: (DeepReadonly<Error | null>), stream: (DeepReadonly<Readable>)) : void => {
       if (error === null) {
         resolve(stream);
@@ -53,7 +53,7 @@ export const openEntry = async function openEntry(file: (DeepReadonly<yauzl.ZipF
         reject(fromErrno(error));
       }
     });
-  });
+  }));
 };
 /**
  * Reads and validates the target stored in a symlink entry.
@@ -65,5 +65,5 @@ export const openEntry = async function openEntry(file: (DeepReadonly<yauzl.ZipF
 export const readLinkname = async (file: (DeepReadonly<yauzl.ZipFile>), entry: (DeepReadonly<yauzl.Entry>)): Promise<string> => {
   const linkname: string = (await collect(await openEntry(file, entry))).toString("utf8");
   assertSafeLinkTarget(linkname);
-  return linkname;
+  return (linkname);
 };

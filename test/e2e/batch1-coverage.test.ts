@@ -27,13 +27,13 @@ import { tacTool } from "../../src/tools/tac.js";
  *
  */
 /** @returns A fresh fixture context. */
-const setup: () => Promise<CaseContext> = async () : Promise<CaseContext> => await makeSandbox("fs-batch1-cov-");
+const setup: ((() => Promise<CaseContext>)) = async () : Promise<CaseContext> => await makeSandbox("fs-batch1-cov-");
 
-const FIXTURES: {
-  readonly archive: (context: DeepReadonly<CaseContext>) => Promise<void>;
-  readonly one: (name: string, content: DeepReadonly<string | Buffer>) => (context: DeepReadonly<CaseContext>) => Promise<void>;
-  readonly pair: (context: DeepReadonly<CaseContext>) => Promise<void>;
-} = {
+const FIXTURES: (({
+  readonly archive: (((context: DeepReadonly<CaseContext>) => Promise<void>));
+  readonly one: (((name: string, content: DeepReadonly<string | Buffer>) => (context: DeepReadonly<CaseContext>) => Promise<void>));
+  readonly pair: (((context: DeepReadonly<CaseContext>) => Promise<void>));
+})) = {
   archive: async (context: DeepReadonly<CaseContext>) : Promise<void> => {
     await FIXTURES.one("seed", "x")(context);
     await runSpec(cpioTool, { archive: "a.cpio", input: "x", member: "m", mode: "create" }, context.sb);
@@ -46,7 +46,7 @@ const FIXTURES: {
   },
 };
 
-const SUITES: readonly (readonly [string, readonly ToolCase[]])[] = [
+const SUITES: ((readonly (readonly [string, readonly ToolCase[]])[])) = [
   ["path inputs for filters", [
     toolCase("reads files for tac, rev, nl, fold, shuf and strings: tac", tacTool, { paths: ["a"] }, { before: FIXTURES.one("a", "aa\nbb\n"), stdoutEquals: "bb\naa\n" }),
     toolCase("reads files for tac, rev, nl, fold, shuf and strings: rev", revTool, { paths: ["a"] }, { before: FIXTURES.one("a", "aa\nbb\n"), stdoutEquals: "aa\nbb\n" }),

@@ -19,7 +19,7 @@ type StatReader = (full: string, follow: boolean) => Promise<Stats>;
  * @param signal -
  */
 export const assertNotAborted = (signal: DeepReadonly<AbortSignal | undefined>): void => {
-  if ((signal?.aborted ?? false)) {throw new FsError("Operation interrupted.", "interrupted");}
+  if ((signal?.aborted ?? false)) {throw new FsError(("Operation interrupted."), ("interrupted"));}
 };
 
 /**
@@ -34,9 +34,9 @@ const readVisibleEntries = async (read: DirReader, options: DeepReadonly<WalkOpt
   try {
     entries = await read();
   } catch (error: unknown) {
-    throw fromErrno(error, "access");
+    throw fromErrno((error), ("access"));
   }
-  return (options.includeHidden ?? false) ? entries : entries.filter((dirent: DeepReadonly<Dirent>) : boolean => !dirent.name.startsWith("."));
+  return (options.includeHidden ?? false) ? entries : entries.filter(((dirent: DeepReadonly<Dirent>) : boolean => !dirent.name.startsWith(("."))));
 };
 
 /**
@@ -54,17 +54,17 @@ const statEntry = async (
   options: DeepReadonly<WalkOptions>,
   stat: StatReader,
 ): Promise<WalkEntry | undefined> => {
-  const full: string = path.join(current, dirent.name);
+  const full: string = path.join((current), (dirent.name));
   try {
-    const stats: Stats = await stat(full, options.followSymlinks ?? false);
+    const stats: Stats = await stat((full), (options.followSymlinks ?? false));
     return {
       name: dirent.name,
       path: full,
       stats,
     };
   } catch (error: unknown) {
-    if (isMissing(error)) {return NO_VALUE;}
-    throw fromErrno(error, "access");
+    if (isMissing((error))) {return NO_VALUE;}
+    throw fromErrno((error), ("access"));
   }
 };
 
@@ -83,7 +83,7 @@ const mergeSubtrees = (
   for (let index: number = 0; index < resolved.length; index += ONE) {
     const entry: WalkEntry | undefined = resolved[index];
     if (typeof entry === "undefined") {continue;}
-    output.push(entry);
+    output.push((entry));
     const subtree: DeepReadonly<WalkEntry[]> | undefined = subtrees[index];
     if (typeof subtree !== "undefined") {output.push(...subtree);}
   }
@@ -116,10 +116,10 @@ const resolveEntries = async (
   stat: StatReader,
 ): Promise<(WalkEntry | undefined)[]> => {
   const visible: Dirent[] = await readVisibleEntries(
-    async () : Promise<Dirent[]> => await gate(async () : Promise<Dirent[]> => await fs.readdir(current, { withFileTypes: true })),
-    options,
+    (async () : Promise<Dirent[]> => await gate((async () : Promise<Dirent[]> => await fs.readdir((current), ({ withFileTypes: true }))))),
+    (options),
   );
-  return await Promise.all(visible.map(async (dirent: DeepReadonly<Dirent>): Promise<WalkEntry | undefined> => await statEntry(current, dirent, options, stat)));
+  return await Promise.all((visible.map((async (dirent: DeepReadonly<Dirent>): Promise<WalkEntry | undefined> => await statEntry((current), (dirent), (options), (stat))))));
 };
 
 export const walkDir = async (
@@ -129,15 +129,15 @@ export const walkDir = async (
   options: DeepReadonly<WalkOptions>,
   gate: <T>(fn: () => Promise<T>) => Promise<T>,
 ): Promise<WalkEntry[]> => {
-  assertNotAborted(options.signal);
-  const stat: StatReader = async (full: string, follow: boolean): Promise<Stats> => await gate(async () : Promise<Stats> => (follow ? await fs.stat(full) : await fs.lstat(full)));
-  const resolved: (WalkEntry | undefined)[] = await resolveEntries(current, options, gate, stat);
+  assertNotAborted((options.signal));
+  const stat: StatReader = async (full: string, follow: boolean): Promise<Stats> => await gate((async () : Promise<Stats> => (follow ? await fs.stat((full)) : await fs.lstat((full)))));
+  const resolved: (WalkEntry | undefined)[] = await resolveEntries((current), (options), (gate), (stat));
   const subtrees: readonly (WalkEntry[] | undefined)[] = await Promise.all(
-    resolved.map(async (entry: DeepReadonly<WalkEntry | undefined>): Promise<WalkEntry[] | undefined> =>
+    (resolved.map((async (entry: DeepReadonly<WalkEntry | undefined>): Promise<WalkEntry[] | undefined> =>
       typeof entry === "undefined" || depth + ONE >= maxDepth || !entry.stats.isDirectory()
         ? NO_VALUE
-        : await walkDir(entry.path, depth + ONE, maxDepth, options, gate),
-    ),
+        : await walkDir((entry.path), (depth + ONE), (maxDepth), (options), (gate))),
+    )),
   );
-  return mergeSubtrees(resolved, subtrees);
+  return mergeSubtrees((resolved), (subtrees));
 };

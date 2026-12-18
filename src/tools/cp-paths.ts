@@ -54,7 +54,7 @@ export const resolveSource = async (ctx: (DeepReadonly<RunContext>), requested: 
   const stats: Stats | BigIntStats = dereference
     ? await ctx.sandbox.stat(target.full, requested)
     : await ctx.sandbox.lstat(target.full, requested);
-  return { stats, target };
+  return ({ stats, target });
 };
 /**
  * Resolves a destination directory and enforces the multiple-source rule.
@@ -68,7 +68,7 @@ export const destinationDirectory = async (full: (string), sourceCount: (number)
   if (sourceCount > ONE && !directory) {
     throw new FsError("Multiple sources require an existing directory destination.", "not-directory");
   }
-  return directory;
+  return (directory);
 };
 /**
  * Joins a source name under a directory destination.
@@ -121,7 +121,7 @@ const resolvePreparedTarget = async (ctx: (DeepReadonly<RunContext>), requested:
 
 const preparedBoundary = (ctx: (DeepReadonly<RunContext>), target: (DeepReadonly<ResolvedTarget>), stats: (DeepReadonly<Stats | BigIntStats | undefined>)): string => {
   const kind: "directory" | "file" = (stats?.isDirectory() ?? false) ? "directory" : "file";
-  return ctx.sandbox.boundaryFor(target.full, kind);
+  return (ctx.sandbox.boundaryFor(target.full, kind));
 };
 
 const createPreparedTarget = async (
@@ -130,8 +130,8 @@ const createPreparedTarget = async (
   requested: (string),
   noCreate: (boolean),
 ): Promise<Stats | BigIntStats | undefined> => {
-  if (noCreate) {return NO_VALUE;}
-  return await createFileTarget(ctx, target.full, requested);
+  if (noCreate) {return (NO_VALUE);}
+  return (await createFileTarget(ctx, target.full, requested));
 };
 
 export const withPreparedTarget = async (
@@ -145,8 +145,8 @@ export const withPreparedTarget = async (
   await ctx.permission.assert([{ boundary: preparedBoundary(ctx, target, stats), target }]);
   if (typeof stats === "undefined") {
     stats = await createPreparedTarget(ctx, target, requested, options.noCreate ?? false);
-    if (typeof stats === "undefined") {return false;}
+    if (typeof stats === "undefined") {return (false);}
   }
   await run(target, stats);
-  return true;
+  return (true);
 };

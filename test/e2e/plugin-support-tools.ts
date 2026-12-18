@@ -14,7 +14,7 @@ import plugin from "../../src/index.js";
  * @param name - Registered tool name.
  * @returns The tool, when present.
  */
-export const findTool = (editor: DeepReadonly<FakeEditor>, name: string): Tool | undefined => editor.tools.find((entry: DeepReadonly<Tool>): boolean => entry.name === name);
+export const findTool = (editor: ((DeepReadonly<FakeEditor>)), name: ((string))): Tool | undefined => editor.tools.find((entry: ((DeepReadonly<Tool>))): boolean => entry.name === name);
 
 /**
  * Executes a registered tool with the fake tool context.
@@ -24,7 +24,7 @@ export const findTool = (editor: DeepReadonly<FakeEditor>, name: string): Tool |
  * @param input - Tool input.
  * @returns The rendered result.
  */
-export const runTool = async (editor: DeepReadonly<FakeEditor>, name: string, input: unknown): Promise<ToolResult> => {
+export const runTool = async (editor: ((DeepReadonly<FakeEditor>)), name: ((string)), input: ((unknown))): Promise<ToolResult> => {
   const tool: Tool | undefined = findTool(editor, name);
   return renderedOf(await tool?.execute(input, makeToolContext()));
 };
@@ -36,7 +36,7 @@ export const runTool = async (editor: DeepReadonly<FakeEditor>, name: string, in
  * @param script - Node script.
  * @returns The rendered result.
  */
-export const runNode = async (editor: DeepReadonly<FakeEditor>, script: string): Promise<ToolResult> => await runTool(editor, "command", { args: ["-e", script], command: "node" });
+export const runNode = async (editor: ((DeepReadonly<FakeEditor>)), script: ((string))): Promise<ToolResult> => await runTool(editor, "command", { args: ["-e", script], command: "node" });
 
 /**
  * Waits for a background job to finish.
@@ -45,7 +45,7 @@ export const runNode = async (editor: DeepReadonly<FakeEditor>, script: string):
  * @param jobId - Job id.
  * @returns The rendered result.
  */
-export const waitJob = async (editor: DeepReadonly<FakeEditor>, jobId: string): Promise<ToolResult> => {
+export const waitJob = async (editor: ((DeepReadonly<FakeEditor>)), jobId: ((string))): Promise<ToolResult> => {
   const tool: Tool | undefined = findTool(editor, "job");
   return renderedOf(await tool?.execute({ id: jobId, timeoutMs: magic5000, wait: true }, makeToolContext()));
 };
@@ -58,9 +58,9 @@ export const waitJob = async (editor: DeepReadonly<FakeEditor>, jobId: string): 
  * @param pattern - Expected rejection message pattern.
  */
 export const expectSetupRejection = async (
-  root: string,
-  options: DeepReadonly<Record<string, unknown>>,
-  pattern: DeepReadonly<RegExp>,
+  root: ((string)),
+  options: ((DeepReadonly<Record<string, unknown>>)),
+  pattern: ((DeepReadonly<RegExp>)),
 ): Promise<void> => {
   const harness = makePluginHarness(root, options);
   await expect(plugin.setup(setupContext(harness.context))).rejects.toThrow(pattern);
@@ -75,12 +75,12 @@ export const expectSetupRejection = async (
  * @param pattern - Expected rejection message pattern.
  */
 export const expectOptionRejections = async (
-  root: string,
-  option: string,
-  values: DeepReadonly<Iterable<unknown>>,
-  pattern: DeepReadonly<RegExp>,
+  root: ((string)),
+  option: ((string)),
+  values: ((DeepReadonly<Iterable<unknown>>)),
+  pattern: ((DeepReadonly<RegExp>)),
 ): Promise<void> => {
-  await eachSequential(values, async (value: unknown): Promise<void> => {
+  await eachSequential(values, async (value: ((unknown))): Promise<void> => {
     await expectSetupRejection(root, { [option]: value }, pattern);
   });
 };
@@ -93,7 +93,7 @@ export const expectOptionRejections = async (
  * @param extra - Additional options.
  * @returns The plugin options.
  */
-export const jobOptions = (root: string, dir: string, extra: DeepReadonly<Record<string, unknown>> = {}): Record<string, unknown> => ({
+export const jobOptions = (root: ((string)), dir: ((string)), extra: ((DeepReadonly<Record<string, unknown>>)) = {}): Record<string, unknown> => ({
     commandPaths: [dir],
     jobDir: path.join(root, "jobs"),
     ...extra,
@@ -104,7 +104,7 @@ export const jobOptions = (root: string, dir: string, extra: DeepReadonly<Record
  *
  * @param cases - Test cases.
  */
-export const register = (cases: DeepReadonly<Iterable<TestCase>>): void => {
+export const register = (cases: ((DeepReadonly<Iterable<TestCase>>))): void => {
   for (const testCase of cases) {
     it(testCase.name, testCase.run);
   }

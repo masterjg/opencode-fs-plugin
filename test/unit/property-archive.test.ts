@@ -19,20 +19,20 @@ interface ZipFileSpec {
  * @returns Resolves when the round trip succeeds.
  */
 const verifyZipRoundtrip = async function verifyZipRoundtrip(files: readonly ZipFileSpec[]): Promise<void> {
-  const { root, sb } = await makeSandbox("fs-prop-zip-");
-  const unique: readonly ZipFileSpec[] = files.filter((file: ZipFileSpec, index: number) : boolean => files.findIndex((other: ZipFileSpec) : boolean => other.name === file.name) === index);
-  await eachSequential(unique, async (file): Promise<void> => {await fs.writeFile(path.join(root, `${String(file.name)}.txt`), file.body);});
-  const paths: readonly string[] = unique.map((file: ZipFileSpec) : string => `${String(file.name)}.txt`);
-  await runSpec(zipTool, { archive: "archive.zip", paths }, sb);
-  await runSpec(unzipTool, { archive: "archive.zip", directory: "out", mode: "extract" }, sb);
-  await eachSequential(unique, async (file): Promise<void> => {expect(await fs.readFile(path.join(root, "out", `${String(file.name)}.txt`), "utf8")).toBe(file.body);});
+  const { root, sb } = await makeSandbox(("fs-prop-zip-"));
+  const unique: readonly ZipFileSpec[] = files.filter(((file: ZipFileSpec, index: number) : boolean => files.findIndex(((other: ZipFileSpec) : boolean => other.name === file.name)) === index));
+  await eachSequential((unique), (async (file): Promise<void> => {await fs.writeFile((path.join((root), (`${String((file.name))}.txt`))), (file.body));}));
+  const paths: readonly string[] = unique.map(((file: ZipFileSpec) : string => `${String((file.name))}.txt`));
+  await runSpec((zipTool), ({ archive: "archive.zip", paths }), (sb));
+  await runSpec((unzipTool), ({ archive: "archive.zip", directory: "out", mode: "extract" }), (sb));
+  await eachSequential((unique), (async (file): Promise<void> => {expect((await fs.readFile((path.join((root), ("out"), (`${String((file.name))}.txt`))), ("utf8")))).toBe((file.body));}));
 };
 
-describe("ZIP roundtrip property", () : void => {
-  it("preserves arbitrary file contents", async () : Promise<void> => {
-    await fc.assert(fc.asyncProperty(
-      fc.array(fc.record({ body: fc.string({ maxLength: magic500 }), name: fc.integer({ max: magic1000, min: magic0 }) }), { maxLength: magic3, minLength: magic1 }),
-      verifyZipRoundtrip,
-    ), { numRuns: magic15, seed: magic42 });
-  }, magic120000);
-});
+describe(("ZIP roundtrip property"), (() : void => {
+  it(("preserves arbitrary file contents"), (async () : Promise<void> => {
+    await fc.assert((fc.asyncProperty(
+      (fc.array((fc.record(({ body: fc.string(({ maxLength: magic500 })), name: fc.integer(({ max: magic1000, min: magic0 })) }))), ({ maxLength: magic3, minLength: magic1 }))),
+      (verifyZipRoundtrip),
+    )), ({ numRuns: magic15, seed: magic42 }));
+  }), (magic120000));
+}));

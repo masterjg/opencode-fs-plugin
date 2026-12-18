@@ -19,17 +19,17 @@ interface Reply {
 const REPLIES: Readonly<Record<string, Reply>> = {
   [namedKey1]: { headers: { location: "http://[bad" }, status: magic302 },
   [namedKey2]: { headers: { location: "ftp://example.com/file" }, status: magic302 },
-  [namedKey3]: { body: "0123456789".repeat(magic10), headers: { [namedKey86]: "text/plain" }, status: magic200 },
-  [namedKey4]: { body: Buffer.from([
+  [namedKey3]: { body: "0123456789".repeat((magic10)), headers: { [namedKey86]: "text/plain" }, status: magic200 },
+  [namedKey4]: { body: Buffer.from(([
     magic0x00,
     magic0x01,
     magic0xff,
     magic0xfe,
-  ]), headers: { [namedKey86]: "application/octet-stream" }, status: magic200 },
-  [namedKey7]: { body: JSON.stringify({ ok: true }), headers: { [namedKey86]: "application/json" }, status: magic200 },
+  ])), headers: { [namedKey86]: "application/octet-stream" }, status: magic200 },
+  [namedKey7]: { body: JSON.stringify(({ ok: true })), headers: { [namedKey86]: "application/json" }, status: magic200 },
   [namedKey8]: { headers: { location: "/loop" }, status: magic302 },
   [namedKey9]: { body: "nope\n", headers: { [namedKey86]: "text/plain" }, status: magic404 },
-  [namedKey10]: { body: "x".repeat(magic5000), headers: { [namedKey86]: "text/plain" }, status: magic404 },
+  [namedKey10]: { body: "x".repeat((magic5000)), headers: { [namedKey86]: "text/plain" }, status: magic404 },
   [namedKey11]: { status: magic404 },
   [namedKey12]: { headers: { location: "/text" }, status: magic302 },
   [namedKey13]: { headers: { location: "/text" }, status: magic303 },
@@ -38,31 +38,31 @@ const REPLIES: Readonly<Record<string, Reply>> = {
 
 const CUSTOM: Readonly<Record<string, CustomHandler>> = {
   [namedKey5]: (response: (DeepReadonly<ServerResponse>)) : void => {
-    response.writeHead(magic200, { [namedKey85]: "100", [namedKey86]: "text/plain" });
+    response.writeHead((magic200), ({ [namedKey85]: "100", [namedKey86]: "text/plain" }));
     response.flushHeaders();
-    response.write("partial");
-    setTimeout(() : void => { response.destroy(); }, magic20);
+    response.write(("partial"));
+    setTimeout((() : void => { response.destroy(); }), (magic20));
   },
   [namedKey6]: (response: (DeepReadonly<ServerResponse>), request: (DeepReadonly<IncomingMessage>)) : void => {
     const chunks: Buffer[] = [];
-    request.on("data", (chunk: (DeepReadonly<Buffer>)) : void => { chunks.push(chunk); });
-    request.on("end", () : void => {
-      bodies.set("echo", Buffer.concat(chunks).toString("utf8"));
-      response.writeHead(magic200, { [namedKey86]: "application/json" });
+    request.on(("data"), ((chunk: (DeepReadonly<Buffer>)) : void => { chunks.push((chunk)); }));
+    request.on(("end"), (() : void => {
+      bodies.set(("echo"), (Buffer.concat((chunks)).toString(("utf8"))));
+      response.writeHead((magic200), ({ [namedKey86]: "application/json" }));
       response.end(
-        JSON.stringify({
-          body: bodies.get("echo"),
+        (JSON.stringify(({
+          body: bodies.get(("echo")),
           contentType: request.headers["content-type"] ?? null,
           method: request.method,
-        }),
+        }))),
       );
-    });
+    }));
   },
   [namedKey14]: (response: (DeepReadonly<ServerResponse>)) : void => {
-    setTimeout(() : void => {
-      response.writeHead(magic200, { [namedKey86]: "text/plain" });
-      response.end("slow\n");
-    }, magic400);
+    setTimeout((() : void => {
+      response.writeHead((magic200), ({ [namedKey86]: "text/plain" }));
+      response.end(("slow\n"));
+    }), (magic400));
   },
 };
 
@@ -73,20 +73,20 @@ const CUSTOM: Readonly<Record<string, CustomHandler>> = {
  * @param response - Response to complete.
  */
 const route: Handler = (request: (DeepReadonly<IncomingMessage>), response: (DeepReadonly<ServerResponse>)): void => {
-  const pathname: string = new URL(request.url ?? "/", "http://127.0.0.1").pathname;
+  const pathname: string = new URL((request.url ?? "/"), ("http://127.0.0.1")).pathname;
   const reply: Reply | undefined = REPLIES[pathname];
   if (reply !== NO_VALUE) {
-    response.writeHead(reply.status, reply.headers);
-    response.end(reply.body);
+    response.writeHead((reply.status), (reply.headers));
+    response.end((reply.body));
     return;
   }
   const custom: CustomHandler | undefined = CUSTOM[pathname];
   if (custom !== NO_VALUE) {
-    custom(response, request);
+    custom((response), (request));
     return;
   }
-  response.writeHead(magic200, { [namedKey86]: "text/plain" });
-  response.end("head\n");
+  response.writeHead((magic200), ({ [namedKey86]: "text/plain" }));
+  response.end(("head\n"));
 };
 
 /**
@@ -95,14 +95,14 @@ const route: Handler = (request: (DeepReadonly<IncomingMessage>), response: (Dee
  * @returns The base URL and server handle.
  */
 export const startCurlServer = async (): Promise<{ base: string; server: Server }> => {
-  const server: Server = createServer((request: (DeepReadonly<IncomingMessage>), response: (DeepReadonly<ServerResponse>)) : void => {
-    route(request, response);
-  });
-  await new Promise<void>((resolve: (() => void)) : void => {
-    server.listen(magic0, "127.0.0.1", resolve);
-  });
+  const server: Server = createServer(((request: (DeepReadonly<IncomingMessage>), response: (DeepReadonly<ServerResponse>)) : void => {
+    route((request), (response));
+  }));
+  await new Promise<void>(((resolve: (() => void)) : void => {
+    server.listen((magic0), ("127.0.0.1"), (resolve));
+  }));
   const address: ReturnType<Server["address"]> = server.address();
-  if (address === null || typeof address === "string") {throw new Error("no server address");}
+  if (address === null || typeof address === "string") {throw new Error(("no server address"));}
   return { base: `http://127.0.0.1:${address.port}`, server };
 };
 
@@ -113,10 +113,10 @@ export const startCurlServer = async (): Promise<{ base: string; server: Server 
  * @returns Resolves once the server closes.
  */
 export const stopCurlServer = async (server: (DeepReadonly<Server>)): Promise<void> => {
-  await new Promise<void>((resolve: (() => void), reject: ((reason?: (unknown)) => void)) : void => {
-    server.close((error: (DeepReadonly<Error | undefined>)) : void => {
+  await new Promise<void>(((resolve: (() => void), reject: ((reason?: (unknown)) => void)) : void => {
+    server.close(((error: (DeepReadonly<Error | undefined>)) : void => {
       if (error === NO_VALUE) {resolve();}
-      else {reject(errorOf(error));}
-    });
-  });
+      else {reject((errorOf((error))));}
+    }));
+  }));
 };

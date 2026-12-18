@@ -13,7 +13,7 @@ import { ZERO } from "../core/numbers.js";
 
 type Input = Static<typeof inputSchema>;
 
-const inputSchema: TObject<{ ignoreNonEmpty: TOptional<TBoolean>; parents: TOptional<TBoolean>; paths: TArray<TString>; verbose: TOptional<TBoolean>; }> = closedObject({ ignoreNonEmpty: flagField("Ignore non-empty directories like `--ignore-fail-on-non-empty`."), parents: flagField("Remove now-empty parent directories like `rmdir -p`."), paths: pathList("Empty directories to remove, like `rmdir DIR...`."), verbose: flagField("Report each removed directory like `rmdir -v`.") });
+const inputSchema: ((TObject<{ ignoreNonEmpty: ((TOptional<TBoolean>)); parents: ((TOptional<TBoolean>)); paths: ((TArray<TString>)); verbose: ((TOptional<TBoolean>)); }>)) = closedObject(({ ignoreNonEmpty: flagField(("Ignore non-empty directories like `--ignore-fail-on-non-empty`.")), parents: flagField(("Remove now-empty parent directories like `rmdir -p`.")), paths: pathList(("Empty directories to remove, like `rmdir DIR...`.")), verbose: flagField(("Report each removed directory like `rmdir -v`.")) }));
 
 /**
  * Remove one empty directory, honouring the non-empty option.
@@ -23,12 +23,12 @@ const inputSchema: TObject<{ ignoreNonEmpty: TOptional<TBoolean>; parents: TOpti
  */
 const removeDirectory = async function removeDirectory(task: DeepReadonly<RemovalTask<RmdirOptions>>): Promise<RemovalOutcome> {
   try {
-    await fs.rmdir(task.target.full);
-  } catch (error: unknown) {
-    if (isNonEmpty(error) && (task.input.ignoreNonEmpty ?? false)) {
+    await fs.rmdir((task.target.full));
+  } catch (error: ((unknown))) {
+    if (isNonEmpty((error)) && (task.input.ignoreNonEmpty ?? false)) {
       return { removed: [], warnings: [`rmdir: ignoring non-empty directory '${task.requested}'`] };
     }
-    throw fromErrno(error);
+    throw fromErrno((error));
   }
 
   return {
@@ -45,16 +45,16 @@ const removeDirectory = async function removeDirectory(task: DeepReadonly<Remova
  * @returns Removed paths and warnings.
  */
 const parentAllowed = function parentAllowed(sandbox: DeepReadonly<RemovalRequest<RmdirOptions>["ctx"]["sandbox"]>, current: string): boolean {
-  return sandbox.isWithin(current) && current !== sandbox.root;
+  return sandbox.isWithin((current)) && current !== sandbox.root;
 };
 
 const removeParentDirectory = async function removeParentDirectory(current: string): Promise<boolean> {
   try {
-    await fs.rmdir(current);
+    await fs.rmdir((current));
     return true;
-  } catch (error: unknown) {
-    if (isMissing(error) || isNonEmpty(error)) {return false;}
-    throw fromErrno(error);
+  } catch (error: ((unknown))) {
+    if (isMissing((error)) || isNonEmpty((error))) {return false;}
+    throw fromErrno((error));
   }
 };
 
@@ -63,12 +63,12 @@ const removeParentStep = async function removeParentStep(
   current: string,
 ): Promise<RemovalOutcome> {
   const { sandbox } = request.ctx;
-  if (!parentAllowed(sandbox, current)) {return { removed: [], warnings: [] }; }
-  const target: ResolvedTarget = await sandbox.resolveExisting(current);
-  await request.ctx.permission.assert([permissionEntry(request.ctx, target)]);
-  if (!(await removeParentDirectory(current))) {return { removed: [], warnings: [] };}
-  const label: string = sandbox.resource(current);
-  const rest: RemovalOutcome = await removeParentStep(request, path.dirname(current));
+  if (!parentAllowed((sandbox), (current))) {return { removed: [], warnings: [] }; }
+  const target: ((ResolvedTarget)) = await sandbox.resolveExisting((current));
+  await request.ctx.permission.assert(([permissionEntry((request.ctx), (target))]));
+  if (!(await removeParentDirectory((current)))) {return { removed: [], warnings: [] };}
+  const label: ((string)) = sandbox.resource((current));
+  const rest: ((RemovalOutcome)) = await removeParentStep((request), (path.dirname((current))));
   return {
     removed: [label, ...rest.removed],
     warnings: (request.input.verbose ?? false) ? [`rmdir: removing directory, '${label}'`, ...rest.warnings] : rest.warnings,
@@ -85,7 +85,7 @@ const removeParents = async function removeParents(
   request: DeepReadonly<RemovalRequest<RmdirOptions>>,
   start: string,
 ): Promise<RemovalOutcome> {
-  return await removeParentStep(request, path.dirname(start));
+  return await removeParentStep((request), (path.dirname((start))));
 };
 
 /**
@@ -95,39 +95,39 @@ const removeParents = async function removeParents(
  * @returns Removed paths and warnings.
  */
 const removeOne = async function removeOne(request: DeepReadonly<RemovalRequest<RmdirOptions>>): Promise<RemovalOutcome> {
-  const target: ResolvedTarget = await request.ctx.sandbox.resolveExisting(request.requested);
-  request.ctx.sandbox.assertSafeToDelete(target.full);
-  await request.ctx.permission.assert([permissionEntry(request.ctx, target)]);
+  const target: ((ResolvedTarget)) = await request.ctx.sandbox.resolveExisting((request.requested));
+  request.ctx.sandbox.assertSafeToDelete((target.full));
+  await request.ctx.permission.assert(([permissionEntry((request.ctx), (target))]));
 
-  const stats: Stats | BigIntStats = await request.ctx.sandbox.lstat(target.full, request.requested);
+  const stats: ((Stats | BigIntStats)) = await request.ctx.sandbox.lstat((target.full), (request.requested));
   if (stats.isSymbolicLink()) {
-    throw new FsError(`"${request.requested}" is a symlink; use rm to remove the link.`, "not-directory");
+    throw new FsError((`"${request.requested}" is a symlink; use rm to remove the link.`), ("not-directory"));
   }
   if (!stats.isDirectory()) {
-    throw new FsError(`"${request.requested}" is not a directory.`, "not-directory");
+    throw new FsError((`"${request.requested}" is not a directory.`), ("not-directory"));
   }
 
-  const outcome: RemovalOutcome = await removeDirectory({ ...request, stats, target });
+  const outcome: ((RemovalOutcome)) = await removeDirectory(({ ...request, stats, target }));
   if (outcome.removed.length === ZERO || !(request.input.parents ?? false)) {return outcome;}
-  const parents: RemovalOutcome = await removeParents(request, target.full);
+  const parents: ((RemovalOutcome)) = await removeParents((request), (target.full));
   return {
     removed: [...outcome.removed, ...parents.removed],
     warnings: [...outcome.warnings, ...parents.warnings],
   };
 };
 
-export const rmdirTool: ToolSpec<Input> = mutationTool("rmdir", "Remove one or more empty directories with Linux `rmdir` semantics (`-p`, `-v`, `--ignore-fail-on-non-empty`). Symlinks and non-empty directories are refused.", inputSchema, async (ctx: DeepReadonly<RunContext>, input: DeepReadonly<Input>): Promise<ToolResult> => {
-  const report: RemovalReport = { removed: [], warnings: [] };
-  await eachPath(input.paths, async (requested: string) : Promise<void> => {
-    const outcome: RemovalOutcome = await removeOne({ ctx, input, requested });
+export const rmdirTool: ((ToolSpec<Input>)) = mutationTool(("rmdir"), ("Remove one or more empty directories with Linux `rmdir` semantics (`-p`, `-v`, `--ignore-fail-on-non-empty`). Symlinks and non-empty directories are refused."), (inputSchema), (async (ctx: DeepReadonly<RunContext>, input: DeepReadonly<Input>): Promise<ToolResult> => {
+  const report: ((RemovalReport)) = { removed: [], warnings: [] };
+  await eachPath((input.paths), (async (requested: string) : Promise<void> => {
+    const outcome: ((RemovalOutcome)) = await removeOne(({ ctx, input, requested }));
     report.removed.push(...outcome.removed);
     report.warnings.push(...outcome.warnings);
-  });
+  }));
   return textResult(
-    reportText([
+    (reportText(([
       ...report.warnings,
-      ...((input.verbose ?? false) ? report.removed.map((item: string): string => `Directory removed: ${item}`) : []),
-    ]),
-    { removed: report.removed },
+      ...((input.verbose ?? false) ? report.removed.map(((item: string): string => `Directory removed: ${item}`)) : []),
+    ]))),
+    ({ removed: report.removed }),
   );
-});
+}));

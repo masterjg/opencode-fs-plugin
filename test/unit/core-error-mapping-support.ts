@@ -12,21 +12,21 @@ import type { RenderedResult } from "../../src/core/format.js";
 import { withRuntime } from "../../src/core/runtime.js";
 
 export interface Case {
-  readonly check: () => Promise<void>;
-  readonly name: string;
+  readonly check: ((() => Promise<void>));
+  readonly name: ((string));
 }
 
 interface JobLimits {
-  readonly retainedLimit?: number;
-  readonly ttlMs?: number;
+  readonly retainedLimit?: ((number));
+  readonly ttlMs?: ((number));
 }
 
 export interface JobBody {
-  readonly body: (jobManager: DeepReadonly<JobManager>, jobDir: string) => Promise<void>;
-  readonly options: JobLimits;
+  readonly body: (((jobManager: DeepReadonly<JobManager>, jobDir: string) => Promise<void>));
+  readonly options: ((JobLimits));
 }
 
-export const ok: RenderedResult = { content: "ok", metadata: { ok: true } };
+export const ok: ((RenderedResult)) = { content: ("ok"), metadata: ({ ok: (true) }) };
 
 /**
  * Builds the per-test runtime with mutable fault and root lists.
@@ -34,18 +34,18 @@ export const ok: RenderedResult = { content: "ok", metadata: { ok: true } };
  * @returns The fault-injection runtime.
  */
 const testRuntime = ((): FaultRuntime => ({
-    clearTimeout: (handle: DeepReadonly<NodeJS.Timeout | undefined>): void => globalThis.clearTimeout(handle),
-    env: { ...process.env },
-    faults: [],
-    fetch: globalThis.fetch,
+    clearTimeout: ((handle: DeepReadonly<NodeJS.Timeout | undefined>): void => globalThis.clearTimeout(handle)),
+    env: ({ ...process.env }),
+    faults: ([]),
+    fetch: (globalThis.fetch),
     fs,
-    homedir: os.homedir,
-    now: Date.now,
-    randomBytes: (size: number): Buffer => Buffer.alloc(size),
-    roots: [],
-    setTimeout: (callback: () => void, ms?: number): NodeJS.Timeout => globalThis.setTimeout(callback, ms),
-    tmpdir: os.tmpdir,
-    umask: (): number => magic0o022,
+    homedir: (os.homedir),
+    now: (Date.now),
+    randomBytes: ((size: number): Buffer => Buffer.alloc(size)),
+    roots: ([]),
+    setTimeout: ((callback: () => void, ms?: number): NodeJS.Timeout => globalThis.setTimeout(callback, ms)),
+    tmpdir: (os.tmpdir),
+    umask: ((): number => magic0o022),
   }));
 
 /**
@@ -55,7 +55,7 @@ const testRuntime = ((): FaultRuntime => ({
  * @returns Resolves after removal.
  */
 const dropRoots = (async (roots: readonly string[]): Promise<void> => {
-  await eachSequential(roots, async (root: string): Promise<void> => {await fs.rm(root, { force: true, recursive: true });});
+  await eachSequential(roots, async (root: string): Promise<void> => {await fs.rm(root, { force: (true), recursive: (true) });});
 });
 
 /**
@@ -65,7 +65,7 @@ const dropRoots = (async (roots: readonly string[]): Promise<void> => {
  * @returns Resolves when the test and cleanup finish.
  */
 export const aroundFaults = (async (runTest: () => Promise<void>): Promise<void> => {
-  const runtime: FaultRuntime = testRuntime();
+  const runtime: ((FaultRuntime)) = testRuntime();
   try {
     await withRuntime(runtime, runTest);
   } finally {
@@ -107,7 +107,7 @@ export const scratch = (async (): Promise<string> => track(await makeRoot()));
  * @returns The full file path.
  */
 export const fixture = (async (root: string, entry: readonly [string, string]): Promise<string> => {
-  const full: string = path.join(root, entry[magic0]);
+  const full: ((string)) = path.join(root, entry[magic0]);
   await fs.writeFile(full, entry[magic1]);
   return full;
 });
@@ -117,7 +117,7 @@ export const fixture = (async (root: string, entry: readonly [string, string]): 
  *
  * @param setup - Fault, matcher, and operation.
  */
-export const rejectAs = (async ({ fault, match, run }: DeepReadonly<{ fault: Fault; match: Record<string, unknown>; run: () => Promise<unknown> }>): Promise<void> => {
+export const rejectAs = (async ({ fault, match, run }: DeepReadonly<{ fault: ((Fault)); match: ((Record<string, unknown>)); run: ((() => Promise<unknown>)) }>): Promise<void> => {
   inject(fault);
   await expect(run()).rejects.toMatchObject(match);
 });
@@ -128,7 +128,7 @@ export const rejectAs = (async ({ fault, match, run }: DeepReadonly<{ fault: Fau
  * @param job - Job whose status file cannot be removed.
  */
 export const failStatusRemoval = ((job: JobStatus): void => {
-  inject({ code: "EACCES", op: "rm", path: job.statusPath });
+  inject({ code: ("EACCES"), op: ("rm"), path: (job.statusPath) });
 });
 
 /**
@@ -137,8 +137,8 @@ export const failStatusRemoval = ((job: JobStatus): void => {
  * @param setup - Manager and tool name.
  * @returns The settled job status.
  */
-export const settledJob = (async ({ manager, tool }: DeepReadonly<{ manager: JobManager; tool: string }>): Promise<JobStatus> => {
-  const job: JobStatus = await manager.start(tool, async (): Promise<RenderedResult> => {
+export const settledJob = (async ({ manager, tool }: DeepReadonly<{ manager: ((JobManager)); tool: ((string)) }>): Promise<JobStatus> => {
+  const job: ((JobStatus)) = await manager.start(tool, async (): Promise<RenderedResult> => {
     await Promise.resolve();
     return ok;
   });
@@ -152,8 +152,8 @@ export const settledJob = (async ({ manager, tool }: DeepReadonly<{ manager: Job
  * @param setup - Job manager options and test body.
  */
 export const withJobs = (async ({ body, options }: DeepReadonly<JobBody>): Promise<void> => {
-  const jobDir: string = path.join(await scratch(), "jobs");
-  const jobManager: JobManager = new JobManager({ dir: jobDir, ...options });
+  const jobDir: ((string)) = path.join(await scratch(), "jobs");
+  const jobManager: ((JobManager)) = new JobManager({ dir: (jobDir), ...options });
   try {
     await body(jobManager, jobDir);
   } finally {

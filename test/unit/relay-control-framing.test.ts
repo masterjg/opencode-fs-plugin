@@ -33,10 +33,10 @@ const splitFramesCase = async function splitFramesCase(): ((Promise<void>)) {
   const { client } = await session();
   const frame: Buffer = request(magic9n, "partial.test");
   const chunks: Buffer[] = [
-    frame.subarray(magic0, magic1),
-    frame.subarray(magic1, magic4),
-    frame.subarray(magic4, -magic1),
-    frame.subarray(-magic1),
+    (frame.subarray(magic0, magic1)),
+    (frame.subarray(magic1, magic4)),
+    (frame.subarray(magic4, -magic1)),
+    (frame.subarray(-magic1)),
   ];
   await eachSequential(chunks.slice(magic0, -magic1), async (chunk): ((Promise<void>)) => {
     client.send(chunk);
@@ -47,9 +47,9 @@ const splitFramesCase = async function splitFramesCase(): ((Promise<void>)) {
 };
 
 const CASES: readonly (readonly [string, () => ((Promise<void>))])[] = [
-  ["accepts only one control connection for the run", singleConnectionCase],
-  ["closes cleanly with a pending decision", cleanCloseCase],
-  ["handles frames split across socket chunks", splitFramesCase],
+  ([("accepts only one control connection for the run"), (singleConnectionCase)]),
+  ([("closes cleanly with a pending decision"), (cleanCloseCase)]),
+  ([("handles frames split across socket chunks"), (splitFramesCase)]),
 ];
 
 describe("RelayControlServer framing", () : ((void)) => {

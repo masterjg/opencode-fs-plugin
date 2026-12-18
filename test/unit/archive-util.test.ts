@@ -20,21 +20,21 @@ import type { RunContext } from "../../src/core/types.js";
  */
 const makeContext = function makeContext(sb: DeepReadonly<Sandbox>): RunContext {
   const gate: PermissionGate = new PermissionGate(
-    { agent: "worker", id: "call_test", messageID: "msg_test", sessionID: "ses_test" },
+    { agent: ("worker"), id: ("call_test"), messageID: ("msg_test"), sessionID: ("ses_test") },
     "fs_pipe",
     (full: string) : string => sb.resource(full),
     async (): Promise<void> => await Promise.resolve(),
   );
   return {
-    commandEnvFiles: [],
-    commandEnvVars: {},
-    commandPaths: [],
-    concurrency: magic1,
-    permission: gate,
-    permissionFor: (): PermissionGate => gate,
-    sandbox: sb,
-    signal: new AbortController().signal,
-    tmpdir: "/tmp/opencode",
+    commandEnvFiles: ([]),
+    commandEnvVars: ({}),
+    commandPaths: ([]),
+    concurrency: (magic1),
+    permission: (gate),
+    permissionFor: ((): PermissionGate => gate),
+    sandbox: (sb),
+    signal: (new AbortController().signal),
+    tmpdir: ("/tmp/opencode"),
   };
 };
 
@@ -56,27 +56,27 @@ const emptyRoot = async function emptyRoot(): Promise<string> {
  */
 const target = function target(root: string, name: string): ResolvedTarget {
   const full: string = path.join(root, name);
-  return { full, outside: false, realAncestor: root, requested: name };
+  return { full, outside: (false), realAncestor: (root), requested: (name) };
 };
 
 describe("archive materialization", () : void => {
   it("writes an empty file when no payload is supplied", async () : Promise<void> => {
     const { root, sb }: { root: string; sb: Sandbox } = await makeSandbox("fs-archive-util-");
     const full: string = path.join(root, "file");
-    await materializeArchiveEntry(makeContext(sb), { kind: "file", mode: magic0o644, target: target(root, "file") });
+    await materializeArchiveEntry(makeContext(sb), { kind: ("file"), mode: (magic0o644), target: (target(root, "file")) });
     expect(await fs.readFile(full, "utf8")).toBe("");
   });
 
   it("rejects an empty symlink target", async () : Promise<void> => {
     const { sb }: { root: string; sb: Sandbox } = await makeSandbox("fs-archive-util-");
     await expect(
-      materializeArchiveEntry(makeContext(sb), { kind: "symlink", mode: magic0o777, target: target(await emptyRoot(), "link") }),
+      materializeArchiveEntry(makeContext(sb), { kind: ("symlink"), mode: (magic0o777), target: (target(await emptyRoot(), "link")) }),
     ).rejects.toThrow();
   });
 
   it("rejects non-string inline input and invalid ZIP entries", async () : Promise<void> => {
-    await expect(requireToolInput({ input: magic1 }, {})).rejects.toMatchObject({ code: "invalid" });
+    await expect(requireToolInput({ input: (magic1) }, {})).rejects.toMatchObject({ code: ("invalid") });
     const invalid: unknown = {};
-    await expect(Reflect.apply(openEntry, NO_VALUE, [invalid, invalid])).rejects.toMatchObject({ code: "archive" });
+    await expect(Reflect.apply(openEntry, NO_VALUE, [invalid, invalid])).rejects.toMatchObject({ code: ("archive") });
   });
 });

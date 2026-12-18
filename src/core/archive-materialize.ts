@@ -13,7 +13,7 @@ import { ZERO } from "./numbers.js";
  * @param full - Directory path.
  * @returns Nothing.
  */
-const makeArchiveDirectory = ((async (full: string): Promise<void> => {
+const makeArchiveDirectory = ((async (full: ((string))): Promise<void> => {
   await withFsErrors(async () : Promise<unknown> => await fs.mkdir(full, { recursive: true }));
 }));
 /**
@@ -25,9 +25,9 @@ const makeArchiveDirectory = ((async (full: string): Promise<void> => {
  * @returns Nothing.
  */
 export const writeArchiveOutput = ((async (
-  ctx: DeepReadonly<RunContext>,
-  full: string,
-  data: DeepReadonly<Buffer>,
+  ctx: ((DeepReadonly<RunContext>)),
+  full: ((string)),
+  data: ((DeepReadonly<Buffer>)),
 ): Promise<void> => {
   await writeOutput(full, data, { mode: OCTAL_666, signal: ctx.signal });
 }));
@@ -40,11 +40,11 @@ export const writeArchiveOutput = ((async (
  * @returns The tool result.
  */
 export const archiveResult = (((
-  archive: string,
-  names: readonly string[],
-  list: boolean = false,
+  archive: ((string)),
+  names: ((readonly string[])),
+  list: ((boolean)) = false,
 ): ToolResult => {
-  const text: string = list ? names.map((name: string) : string => `${name}\n`).join("") : "";
+  const text: string = list ? names.map((name: ((string))) : string => `${name}\n`).join("") : "";
   return textResult(text, { archive, members: names });
 }));
 /**
@@ -57,10 +57,10 @@ export const archiveResult = (((
  * @returns Nothing.
  */
 export const writeArchiveFile = ((async (
-  ctx: DeepReadonly<RunContext>,
-  full: string,
-  data: DeepReadonly<Buffer>,
-  mode: number,
+  ctx: ((DeepReadonly<RunContext>)),
+  full: ((string)),
+  data: ((DeepReadonly<Buffer>)),
+  mode: ((number)),
 ): Promise<void> => {
   await makeArchiveDirectory(path.dirname(full));
   const permissions: number = safeMode(mode);
@@ -73,7 +73,7 @@ export const writeArchiveFile = ((async (
  * @param linkname - Symlink target.
  * @returns Nothing.
  */
-const writeArchiveSymlink = ((async (full: string, linkname: string): Promise<void> => {
+const writeArchiveSymlink = ((async (full: ((string)), linkname: ((string))): Promise<void> => {
   await makeArchiveDirectory(path.dirname(full));
   await withFsErrors(async () : Promise<void> => {
     await fs.symlink(linkname, full);
@@ -87,8 +87,8 @@ const writeArchiveSymlink = ((async (full: string, linkname: string): Promise<vo
  * @returns Nothing.
  */
 export const materializeArchiveEntry = ((async (
-  ctx: DeepReadonly<RunContext>,
-  entry: DeepReadonly<MaterializedEntry>,
+  ctx: ((DeepReadonly<RunContext>)),
+  entry: ((DeepReadonly<MaterializedEntry>)),
 ): Promise<void> => {
   if (entry.kind === "directory") {
     await makeArchiveDirectory(entry.target.full);

@@ -16,7 +16,7 @@ import { NO_VALUE } from "../../src/core/absent.js";
 export interface RuntimeTokens { base: string; job: string; tlsBase: string; }
 
 /** Closeable fixture server. */
-export type FixtureServer = Readonly<{ close: (callback: () => void) => void }>;
+export type FixtureServer = Readonly<{ close: (callback: ((() => void))) => void }>;
 
 /** Fixture servers and their resolved runtime tokens. */
 export type StartedFixtures = Readonly<{ servers: readonly FixtureServer[]; tokens: RuntimeTokens }>;
@@ -31,7 +31,7 @@ const NUMERIC_TOKENS: Readonly<Record<string, number>> = { [namedKey175]: proces
  * @param full - Absolute destination path.
  * @returns Resolves once written.
  */
-const writeFixture = async function writeFixture({ fixture, full }: Readonly<{ fixture: Extract<FixtureOp, { op: "write" | "writeBase64" }>; full: string }>): Promise<void> {
+const writeFixture = async function writeFixture({ fixture, full }: ((Readonly<{ fixture: Extract<FixtureOp, { op: "write" | "writeBase64" }>; full: string }>))): Promise<void> {
   const data: string | Buffer = fixture.op === "write" ? fixture.content : Buffer.from(fixture.data, "base64");
   await fs.writeFile(full, data);
   if (fixture.mode !== NO_VALUE) {await fs.chmod(full, fixture.mode);}
@@ -44,7 +44,7 @@ const writeFixture = async function writeFixture({ fixture, full }: Readonly<{ f
  * @param root - Sandbox root.
  * @returns Resolves once the fixture exists.
  */
-export const applyFixture = async function applyFixture(fixture: Exclude<FixtureOp, { op: "tool" | "job" }>, root: string): Promise<void> {
+export const applyFixture = async function applyFixture(fixture: ((Exclude<FixtureOp, { op: "tool" | "job" }>)), root: ((string))): Promise<void> {
   const full: string = path.join(root, fixture.path);
   if (fixture.op === "mkdir") {
     await fs.mkdir(full, { recursive: true });
@@ -74,9 +74,9 @@ export const applyFixture = async function applyFixture(fixture: Exclude<Fixture
  * @param tokens - Runtime token values.
  * @returns String with runtime tokens resolved.
  */
-export const resolveString = function resolveString(value: string, root: string, tokens: DeepReadonly<RuntimeTokens>): string {
+export const resolveString = function resolveString(value: ((string)), root: ((string)), tokens: ((DeepReadonly<RuntimeTokens>))): string {
   const entries: Record<string, string> = { [namedKey173]: tokens.base, [namedKey174]: String(process.getgid?.() ?? magic0), [namedKey176]: tokens.job, [namedKey178]: root, [namedKey179]: tokens.tlsBase, [namedKey180]: String(process.getuid?.() ?? magic0), [namedKey182]: os.userInfo().username };
-  return Object.entries(entries).reduce((text: string, [token, replacement]: readonly [string, string]) : string => text.replaceAll(token, replacement), value);
+  return (Object.entries(entries).reduce((text: ((string)), [token, replacement]: ((readonly [string, string]))) : string => text.replaceAll(token, replacement), value));
 };
 
 /**
@@ -87,11 +87,11 @@ export const resolveString = function resolveString(value: string, root: string,
  * @param tokens - Runtime token values.
  * @returns Value with runtime tokens resolved.
  */
-export const resolveTokens = function resolveTokens(value: unknown, root: string, tokens: DeepReadonly<RuntimeTokens>): unknown {
-  if (typeof value === "string") {return NUMERIC_TOKENS[value] ?? resolveString(value, root, tokens);}
-  if (Array.isArray(value)) {return value.map((entry: unknown) : unknown => resolveTokens(entry, root, tokens));}
-  if (isRecord(value)) {return Object.fromEntries(Object.entries(value).map(([key, entry]: readonly [string, unknown]) : [string, unknown] => [key, resolveTokens(entry, root, tokens)]));}
-  return value;
+export const resolveTokens = function resolveTokens(value: ((unknown)), root: ((string)), tokens: ((DeepReadonly<RuntimeTokens>))): unknown {
+  if (typeof value === "string") {return (NUMERIC_TOKENS[value] ?? resolveString(value, root, tokens));}
+  if (Array.isArray(value)) {return (value.map((entry: ((unknown))) : unknown => resolveTokens(entry, root, tokens)));}
+  if (isRecord(value)) {return (Object.fromEntries(Object.entries(value).map(([key, entry]: ((readonly [string, unknown]))) : [string, unknown] => [key, resolveTokens(entry, root, tokens)])));}
+  return (value);
 };
 
 /**
@@ -100,7 +100,7 @@ export const resolveTokens = function resolveTokens(value: unknown, root: string
  * @param request - Incoming request.
  * @param response - Response to complete.
  */
-const fixtureHandler = function fixtureHandler(request: DeepReadonly<IncomingMessage>, response: DeepReadonly<ServerResponse>): void {
+const fixtureHandler = function fixtureHandler(request: ((DeepReadonly<IncomingMessage>)), response: ((DeepReadonly<ServerResponse>))): void {
   if (request.url === "/text") { response.writeHead(magic200, { [namedKey86]: "text/plain" }); response.end("hello\n"); return; }
   if (request.url === "/redirect") { response.writeHead(magic302, { location: "/text" }); response.end(); return; }
   response.writeHead(magic404, { [namedKey86]: "text/plain" }); response.end("nope\n");
@@ -112,7 +112,7 @@ const fixtureHandler = function fixtureHandler(request: DeepReadonly<IncomingMes
  * @param server - Server to start.
  * @returns Resolves once listening.
  */
-const listenOnRandomPort = async function listenOnRandomPort(server: DeepReadonly<{ listen: (port: number, host: string, callback: () => void) => unknown }>): Promise<void> {
+const listenOnRandomPort = async function listenOnRandomPort(server: ((DeepReadonly<{ listen: (port: ((number)), host: ((string)), callback: ((() => void))) => unknown }>))): Promise<void> {
   await new Promise<void>((resolve) : void => { server.listen(magic0, "127.0.0.1", () : void => resolve()); });
 };
 
@@ -122,10 +122,10 @@ const listenOnRandomPort = async function listenOnRandomPort(server: DeepReadonl
  * @param server - Listening server.
  * @returns Bound port.
  */
-const portOf = function portOf(server: DeepReadonly<{ address: () => AddressInfo | string | null }>): number {
+const portOf = function portOf(server: ((DeepReadonly<{ address: () => AddressInfo | string | null }>))): number {
   const address: AddressInfo | string | null = server.address();
   if (address === null || typeof address === "string") {throw new Error("fixture server has no numeric address");}
-  return address.port;
+  return (address.port);
 };
 
 /**
@@ -136,7 +136,7 @@ const portOf = function portOf(server: DeepReadonly<{ address: () => AddressInfo
 const startHttpFixture = async function startHttpFixture(): Promise<Readonly<{ base: string; server: FixtureServer }>> {
   const server = createServer(fixtureHandler);
   await listenOnRandomPort(server);
-  return { base: `http://127.0.0.1:${String(portOf(server))}`, server };
+  return ({ base: `http://127.0.0.1:${String(portOf(server))}`, server });
 };
 
 /**
@@ -150,7 +150,7 @@ const startHttpsFixture = async function startHttpsFixture(): Promise<Readonly<{
   setDefaultCACertificates([...rootCertificates, cert.toString("utf8")]);
   const server = createHttpsServer({ cert, key }, fixtureHandler);
   await listenOnRandomPort(server);
-  return { base: `https://127.0.0.1:${String(portOf(server))}`, server };
+  return ({ base: `https://127.0.0.1:${String(portOf(server))}`, server });
 };
 
 /**
@@ -159,15 +159,15 @@ const startHttpsFixture = async function startHttpsFixture(): Promise<Readonly<{
  * @param request - Server switch and base tokens.
  * @returns Servers and tokens with their URLs assigned.
  */
-export const startFixtures = async function startFixtures(request: DeepReadonly<{ enabled: boolean; tokens: DeepReadonly<RuntimeTokens> }>): Promise<StartedFixtures> {
+export const startFixtures = async function startFixtures(request: ((DeepReadonly<{ enabled: boolean; tokens: DeepReadonly<RuntimeTokens> }>))): Promise<StartedFixtures> {
   const tokens: RuntimeTokens = { ...request.tokens };
   const servers: FixtureServer[] = [];
-  if (!request.enabled) {return { servers, tokens };}
+  if (!request.enabled) {return ({ servers, tokens });}
   const http = await startHttpFixture();
   servers.push(http.server);
   tokens.base = http.base;
   const secure = await startHttpsFixture();
   servers.push(secure.server);
   tokens.tlsBase = secure.base;
-  return { servers, tokens };
+  return ({ servers, tokens });
 };

@@ -57,10 +57,10 @@ export type MatchView<I extends FindInput = FindInput> = ScanSettings<I> & Reado
   stats: EntryStats;
 }>;
 const TIME_FIELDS: ReadonlyMap<string, "atimeMs" | "birthtimeMs" | "ctimeMs" | "mtimeMs"> = new Map([
-  ["a", "atimeMs"],
-  ["B", "birthtimeMs"],
-  ["c", "ctimeMs"],
-  ["m", "mtimeMs"],
+  ([("a"), ("atimeMs")]),
+  ([("B"), ("birthtimeMs")]),
+  ([("c"), ("ctimeMs")]),
+  ([("m"), ("mtimeMs")]),
 ]);
 /**
  * Reads one of the four GNU time fields as a numeric timestamp.

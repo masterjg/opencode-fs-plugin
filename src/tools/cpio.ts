@@ -19,20 +19,20 @@ export { hexField };
  * @remarks Stdin is read only for create requests without paths.
  */
 const runCpio = async function runCpio(...[ctx, input, io]: DeepReadonly<[RunContext, CpioInput, IO, AbortSignal?]>): Promise<ToolResult> {
-  const archive: ResolvedTarget = await resolveArchiveInput(ctx, input.mode, input.archive);
-  await ctx.permission.assert([{ boundary: outputBoundary(archive.full), target: archive }]);
-  if (input.mode === "create") {return await writeCpio(ctx, input, io, archive);}
-  const stored: Entry[] = decode(await readArchiveFile(archive.full));
-  throwIfAborted(ctx.signal);
-  const selected: Entry[] = selectNamed(stored, input.members);
-  if (input.mode === "list") {return listCpio(input.archive, selected);}
-  await extractEntries(ctx, selected, input.directory);
-  return textResult(
-    (input.verbose ?? false) ? `${selected.map((entry: DeepReadonly<Entry>) : string => entry.name).join("\n")}\n` : "",
-    { extracted: selected.length },
-  );
+  const archive: ResolvedTarget = (await (resolveArchiveInput(ctx, input.mode, input.archive)));
+  (await (ctx.permission.assert(([({ boundary: (outputBoundary(archive.full)), target: archive })]))));
+  if (input.mode === "create") {return (await (writeCpio(ctx, input, io, archive)));}
+  const stored: Entry[] = (decode((await (readArchiveFile(archive.full)))));
+  (throwIfAborted(ctx.signal));
+  const selected: Entry[] = (selectNamed(stored, input.members));
+  if (input.mode === "list") {return (listCpio(input.archive, selected));}
+  (await (extractEntries(ctx, selected, input.directory)));
+  return (textResult(
+    ((input.verbose ?? false) ? `${((selected.map((entry: DeepReadonly<Entry>) : string => entry.name)).join("\n"))}\n` : ""),
+    ({ extracted: selected.length }),
+  ));
 };
-export const cpioTool = {
+export const cpioTool = ({
   description:
     "Create, list, or extract newc cpio archives (`-o`, `-t`, `-i`); supports stdin create and traversal-safe extraction.",
   mutates: true,
@@ -40,4 +40,4 @@ export const cpioTool = {
   pipeable: "sink",
   run: runCpio,
   schema: cpioSchema,
-} satisfies ToolSpec<CpioInput>;
+}) satisfies ToolSpec<CpioInput>;

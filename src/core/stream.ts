@@ -11,7 +11,7 @@ import { NO_VALUE } from "./absent.js";
  * @param value - Chunk emitted by a stream.
  * @returns The chunk as a buffer.
  */
-export const asBufferChunk = ((value: unknown): Buffer => {
+export const asBufferChunk = ((value: ((unknown))): Buffer => {
   if (Buffer.isBuffer(value)) {return value;}
   if (typeof value === "string") {return Buffer.from(value);}
   throw new FsError("Expected a Buffer chunk.", "io");
@@ -22,7 +22,7 @@ export const asBufferChunk = ((value: unknown): Buffer => {
  * @param paths -
  * @returns
  */
-const streamFile = (async function* streamFile(file: string): AsyncGenerator<Buffer> {
+const streamFile = (async function* streamFile(file: ((string))): AsyncGenerator<Buffer> {
   const stream: ReadStream = createReadStream(file);
   try {
     for await (const chunk of stream) {yield asBufferChunk(chunk);}
@@ -30,7 +30,7 @@ const streamFile = (async function* streamFile(file: string): AsyncGenerator<Buf
     throw fromErrno(error);
   }
 });
-export const readFiles = (async function* readFiles(paths: readonly string[]): AsyncGenerator<Buffer> {
+export const readFiles = (async function* readFiles(paths: ((readonly string[]))): AsyncGenerator<Buffer> {
   for (const file of paths) {
     yield* streamFile(file);
   }
@@ -44,8 +44,8 @@ export const readFiles = (async function* readFiles(paths: readonly string[]): A
  * @returns
  */
 export const inputStream = (async function* inputStream(
-  paths: readonly string[],
-  stdin: DeepReadonly<AsyncIterable<Buffer> | undefined>,
+  paths: ((readonly string[])),
+  stdin: ((DeepReadonly<AsyncIterable<Buffer> | undefined>)),
 ): AsyncGenerator<Buffer> {
   if (paths.length > ZERO) {
     yield* readFiles(paths);
@@ -61,7 +61,7 @@ export const inputStream = (async function* inputStream(
  * @param data -
  * @returns
  */
-export const singleChunk = ((data: DeepReadonly<Buffer>): AsyncIterable<Buffer> => ({
+export const singleChunk = ((data: ((DeepReadonly<Buffer>))): AsyncIterable<Buffer> => ({
     [Symbol.asyncIterator]: (): AsyncIterator<Buffer> => {
       let sent: boolean = false;
       return {
@@ -82,8 +82,8 @@ export const singleChunk = ((data: DeepReadonly<Buffer>): AsyncIterable<Buffer> 
  * @returns
  */
 export const collect = (async (
-  stream: DeepReadonly<AsyncIterable<unknown>>,
-  limit: number = Number.POSITIVE_INFINITY,
+  stream: ((DeepReadonly<AsyncIterable<unknown>>)),
+  limit: ((number)) = Number.POSITIVE_INFINITY,
 ): Promise<Buffer> => {
   const chunks: Buffer[] = [];
   let total: number = 0;
@@ -106,7 +106,7 @@ export const collect = (async (
  * @returns
  */
 export const lines = (async function* lines(
-  stream: DeepReadonly<AsyncIterable<Buffer>>,
+  stream: ((DeepReadonly<AsyncIterable<Buffer>>)),
 ): AsyncGenerator<{ newline: boolean ;text: string; }> {
   let buffer: string = "";
   for await (const chunk of stream) {
@@ -129,7 +129,7 @@ export const lines = (async function* lines(
  * @param append -
  * @returns
  */
-export const writeAll = (async (path: string, data: DeepReadonly<AsyncIterable<Buffer> | Buffer>, append?: boolean): Promise<void> => {
+export const writeAll = (async (path: ((string)), data: ((DeepReadonly<AsyncIterable<Buffer> | Buffer>)), append?: ((boolean))): Promise<void> => {
   let handle: Awaited<ReturnType<typeof fs.open>> | undefined;
   try {
     handle = await fs.open(path, (append ?? false) ? "a" : "w");
