@@ -17,11 +17,11 @@ import { ZERO } from "../core/numbers.js";
  * @param useGzip - Whether to gunzip the bytes.
  * @returns Archive bytes.
  */
-export const readArchive = async function readArchive(full: string, useGzip: boolean): Promise<Buffer> {
-  const raw: Buffer = await fs.readFile(full).catch((error: unknown) : never => {
+export const readArchive = async function readArchive(full: (string), useGzip: (boolean)): ((Promise<Buffer>)) {
+  const raw: Buffer = await fs.readFile(full).catch((error: (unknown)) : ((never)) => {
     throw fromErrno(error);
   });
-  const buffer: Buffer = useGzip ? await gunzipAsync(raw).catch((error: unknown) : never => {
+  const buffer: Buffer = useGzip ? await gunzipAsync(raw).catch((error: (unknown)) : ((never)) => {
     throw fromErrno(error);
   }) : raw;
   return buffer;
@@ -34,8 +34,8 @@ export const readArchive = async function readArchive(full: string, useGzip: boo
  * @returns The listing result.
  */
 export const listArchive = async function listArchive(
-  { ctx, input, buffer }: DeepReadonly<{ readonly buffer: Buffer ;readonly ctx: RunContext; readonly input: Input; }>,
-): Promise<ToolResult> {
+  { ctx, input, buffer }: (DeepReadonly<{ readonly buffer: Buffer ;readonly ctx: RunContext; readonly input: Input; }>),
+): ((Promise<ToolResult>)) {
   const names: string[] = [];
   const extract: tar.Extract = tar.extract();
   extract.end(buffer);
@@ -52,7 +52,7 @@ export const listArchive = async function listArchive(
  * @param header - Tar header.
  * @returns The entry kind.
  */
-const entryKind = function entryKind(header: DeepReadonly<tar.Header>): "file" | "directory" | "symlink" {
+const entryKind = function entryKind(header: (DeepReadonly<tar.Header>)): (("file" | "directory" | "symlink")) {
   if (header.type === "directory") {return "directory";}
   if (header.type === "symlink") {return "symlink";}
   return "file";
@@ -67,12 +67,12 @@ const entryKind = function entryKind(header: DeepReadonly<tar.Header>): "file" |
  * @remarks Entry data streams through tar-stream as it is parsed.
  */
 const plannedEntry = async function plannedEntry(
-  ctx: DeepReadonly<RunContext>,
-  destRoot: string,
-  header: DeepReadonly<tar.Header>,
-  data: DeepReadonly<Buffer>,
-  input: DeepReadonly<Input>,
-): Promise<PlannedEntry | undefined> {
+  ctx: (DeepReadonly<RunContext>),
+  destRoot: (string),
+  header: (DeepReadonly<tar.Header>),
+  data: (DeepReadonly<Buffer>),
+  input: (DeepReadonly<Input>),
+): ((Promise<PlannedEntry | undefined>)) {
   const name: string | undefined = safeMemberPath(header.name, input.stripComponents ?? ZERO);
   if (typeof name === "undefined") {return NO_VALUE;}
   const kind: "file" | "directory" | "symlink" = entryKind(header);
@@ -81,11 +81,11 @@ const plannedEntry = async function plannedEntry(
 };
 
 const planEntries = async function planEntries(
-  ctx: DeepReadonly<RunContext>,
-  destRoot: string,
-  buffer: DeepReadonly<Buffer>,
-  input: DeepReadonly<Input>,
-): Promise<PlannedEntry[]> {
+  ctx: (DeepReadonly<RunContext>),
+  destRoot: (string),
+  buffer: (DeepReadonly<Buffer>),
+  input: (DeepReadonly<Input>),
+): ((Promise<PlannedEntry[]>)) {
   const planned: PlannedEntry[] = [];
   const extract: tar.Extract = tar.extract();
   extract.end(buffer);
@@ -103,8 +103,8 @@ const planEntries = async function planEntries(
  * @param destRoot - Extraction root path.
  * @returns Nothing.
  */
-const ensureDirectory = async (ctx: DeepReadonly<RunContext>, destRoot: string): Promise<void> => {
-  await ctx.sandbox.lstat(destRoot).catch(async () : Promise<void> => {
+const ensureDirectory = async (ctx: (DeepReadonly<RunContext>), destRoot: (string)): ((Promise<void>)) => {
+  await ctx.sandbox.lstat(destRoot).catch(async () : ((Promise<void>)) => {
     await fs.mkdir(destRoot, { recursive: true });
   });
 };
@@ -117,7 +117,7 @@ const ensureDirectory = async (ctx: DeepReadonly<RunContext>, destRoot: string):
  * @param buffer - Archive bytes.
  * @returns The extraction result.
  */
-export const extractArchive = async (...[ctx, input, buffer]: DeepReadonly<[RunContext, Input, Buffer]>): Promise<ToolResult> => {
+export const extractArchive = async (...[ctx, input, buffer]: (DeepReadonly<[RunContext, Input, Buffer]>)): ((Promise<ToolResult>)) => {
   const destTarget: ResolvedTarget = await extractionRoot(ctx, input.directory);
   const destRoot: string = destTarget.full;
   const planned: PlannedEntry[] = await planEntries(
@@ -127,13 +127,13 @@ export const extractArchive = async (...[ctx, input, buffer]: DeepReadonly<[RunC
     input,
   );
   const names: string[] = await runArchiveExtraction(ctx, {
-    modeOf: (item: DeepReadonly<PlannedEntry>) : number => item.header.mode,
-    nameOf: (item: DeepReadonly<PlannedEntry>) : string => item.name,
-    plan: async (item: DeepReadonly<PlannedEntry>) : Promise<PlannedEntry> => await Promise.resolve(item),
-    prepare: async () : Promise<void> => await ensureDirectory(ctx, destRoot),
+    modeOf: (item: (DeepReadonly<PlannedEntry>)) : ((number)) => item.header.mode,
+    nameOf: (item: (DeepReadonly<PlannedEntry>)) : ((string)) => item.name,
+    plan: async (item: (DeepReadonly<PlannedEntry>)) : ((Promise<PlannedEntry>)) => await Promise.resolve(item),
+    prepare: async () : ((Promise<void>)) => await ensureDirectory(ctx, destRoot),
     root: destTarget,
     sources: planned,
-    write: async (item: DeepReadonly<PlannedEntry>) : Promise<void> => {
+    write: async (item: (DeepReadonly<PlannedEntry>)) : ((Promise<void>)) => {
       await materializeArchiveEntry(ctx, {
         data: item.data,
         kind: item.kind,

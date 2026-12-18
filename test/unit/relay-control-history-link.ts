@@ -8,13 +8,13 @@ import { setTimeout as sleep } from "node:timers/promises";
 /** A connected control socket that surfaces length-prefixed server frames. */
 export interface FrameLink {
   destroy: () => void;
-  nextFrame: (timeoutMs?: number) => Promise<Buffer>;
-  send: (bytes: DeepReadonly<Buffer>) => void;
-  waitClosed: (timeoutMs?: number) => Promise<void>;
+  nextFrame: (timeoutMs?: (number)) => Promise<Buffer>;
+  send: (bytes: (DeepReadonly<Buffer>)) => void;
+  waitClosed: (timeoutMs?: (number)) => Promise<void>;
 }
 
 /** Consumes the next buffered frame, or undefined once the link ends. */
-type FrameSink = (frame: DeepReadonly<Buffer | undefined>) => void;
+type FrameSink = (frame: (DeepReadonly<Buffer | undefined>)) => void;
 
 /**
  * Marries a pending promise to a deadline.
@@ -24,7 +24,7 @@ type FrameSink = (frame: DeepReadonly<Buffer | undefined>) => void;
  * @param reason - Error message on timeout.
  * @returns The operation result.
  */
-const within = async function within<T>(pending: DeepReadonly<Promise<T>>, timeoutMs: number, reason: string): Promise<T> {
+const within = async function within<T>(pending: (DeepReadonly<Promise<T>>), timeoutMs: (number), reason: (string)): Promise<T> {
   return await Promise.race([
     pending,
     sleep(timeoutMs, NO_VALUE, { ref: false }).then((): never => {
@@ -47,9 +47,9 @@ class ControlLink implements FrameLink {
    *
    * @param socket - Connected control socket.
    */
-  public constructor(socket: DeepReadonly<net.Socket>) {
+  public constructor(socket: (DeepReadonly<net.Socket>)) {
     this.socket = socket;
-    socket.on("data", (piece: DeepReadonly<Buffer>): void => { this.pushPiece(piece); });
+    socket.on("data", (piece: (DeepReadonly<Buffer>)): void => { this.pushPiece(piece); });
     socket.on("close", (): void => { this.onClose(); });
     socket.on("error", (): void => {
       // Socket errors surface as the close event.
@@ -67,13 +67,13 @@ class ControlLink implements FrameLink {
    * @param timeoutMs - Deadline in milliseconds.
    * @returns The next frame.
    */
-  public async nextFrame(timeoutMs: number = magic2000): Promise<Buffer> {
+  public async nextFrame(timeoutMs: (number) = magic2000): Promise<Buffer> {
     const cached: Buffer<ArrayBuffer> | undefined = this.buffered.shift();
     if (cached !== NO_VALUE) {return cached;}
     if (this.ended) {throw new Error("control link closed");}
     let waiter!: FrameSink;
-    const frame: Promise<Buffer> = new Promise<Buffer>((resolve: (value: DeepReadonly<Buffer>) => void, reject: (reason?: unknown) => void) : void => {
-      waiter = (incoming: DeepReadonly<Buffer | undefined>): void => {
+    const frame: Promise<Buffer> = new Promise<Buffer>((resolve: ((value: (DeepReadonly<Buffer>)) => void), reject: ((reason?: (unknown)) => void)) : void => {
+      waiter = (incoming: (DeepReadonly<Buffer | undefined>)): void => {
         if (incoming === NO_VALUE) {reject(new Error("control link closed"));}
         else {resolve(incoming);}
       };
@@ -92,7 +92,7 @@ class ControlLink implements FrameLink {
    *
    * @param bytes - Bytes to send.
    */
-  public send(bytes: DeepReadonly<Buffer>): void {
+  public send(bytes: (DeepReadonly<Buffer>)): void {
     this.socket.write(bytes);
   }
 
@@ -101,7 +101,7 @@ class ControlLink implements FrameLink {
    *
    * @param timeoutMs - Deadline in milliseconds.
    */
-  public async waitClosed(timeoutMs: number = magic1000): Promise<void> {
+  public async waitClosed(timeoutMs: (number) = magic1000): Promise<void> {
     if (this.ended) {return;}
     await within(this.close.promise, timeoutMs, "control link did not close");
   }
@@ -118,7 +118,7 @@ class ControlLink implements FrameLink {
    *
    * @param piece - Newly received bytes.
    */
-  private pushPiece(piece: DeepReadonly<Buffer>): void {
+  private pushPiece(piece: (DeepReadonly<Buffer>)): void {
     const view: Buffer<ArrayBuffer> = Buffer.concat([this.carry, piece]);
     let cursor: number = 0;
     while (view.length - cursor >= magic4) {
@@ -141,7 +141,7 @@ class ControlLink implements FrameLink {
  * @param socketPath - Control socket path.
  * @returns The frame link.
  */
-export const connectLink = async function connectLink(socketPath: string): Promise<FrameLink> {
+export const connectLink = async function connectLink(socketPath: (string)): Promise<FrameLink> {
   const socket: net.Socket = net.createConnection(socketPath);
   const link: FrameLink = new ControlLink(socket);
   await once(socket, "connect");

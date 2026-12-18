@@ -23,7 +23,7 @@ interface Times {
  * @param noDereference -
  * @returns
  */
-const setTimes = async function setTimes(full: string, atime: DeepReadonly<Date>, mtime: DeepReadonly<Date>, noDereference: boolean): Promise<void> {
+const setTimes = async function setTimes(full: (string), atime: (DeepReadonly<Date>), mtime: (DeepReadonly<Date>), noDereference: (boolean)): Promise<void> {
   try {
     if (noDereference) {
       await fs.lutimes(
@@ -48,7 +48,7 @@ const setTimes = async function setTimes(full: string, atime: DeepReadonly<Date>
  * @param value -
  * @returns
  */
-const parseDate = function parseDate(value: string): Date {
+const parseDate = function parseDate(value: (string)): Date {
   if (value.startsWith("@")) {
     const seconds: number = Number(value.slice(ONE));
     if (!Number.isFinite(seconds)) {throw new FsError(`Invalid date: ${value}`, "invalid");}
@@ -62,7 +62,7 @@ const parseDate = function parseDate(value: string): Date {
  * @param groups - Named timestamp groups.
  * @returns
  */
-const resolveYear = function resolveYear(groups: DeepReadonly<Record<string, string>>): number {
+const resolveYear = function resolveYear(groups: (DeepReadonly<Record<string, string>>)): number {
   const century: string | undefined = groups.century;
   const twoDigitYear: string | undefined = groups.year ?? groups.shortYear;
   if (typeof century !== "undefined" && typeof twoDigitYear !== "undefined") {
@@ -79,7 +79,7 @@ const resolveYear = function resolveYear(groups: DeepReadonly<Record<string, str
  * @param value -
  * @returns
  */
-const parseGnuTimestamp = function parseGnuTimestamp(value: string): Date {
+const parseGnuTimestamp = function parseGnuTimestamp(value: (string)): Date {
   const match: RegExpExecArray | null = /^(?:(?<century>\d{2})(?<year>\d{2})|(?<shortYear>\d{2}))?(?<month>\d{2})(?<day>\d{2})(?<hour>\d{2})(?<minute>\d{2})(?:\.(?<second>\d{2}))?$/u.exec(value);
   if (match === null) {throw new FsError(`Invalid timestamp: ${value}`, "invalid");}
   const groups: Record<string, string> = matchGroups(match);
@@ -104,7 +104,7 @@ const parseGnuTimestamp = function parseGnuTimestamp(value: string): Date {
  * @param input -
  * @returns
  */
-const resolveTimes = async function resolveTimes(ctx: DeepReadonly<RunContext>, input: DeepReadonly<Input>): Promise<Times> {
+const resolveTimes = async function resolveTimes(ctx: (DeepReadonly<RunContext>), input: (DeepReadonly<Input>)): Promise<Times> {
   if (typeof input.reference !== "undefined") {
     const stats: Stats | BigIntStats = await referenceStats(ctx, input.reference);
     return { atime: stats.atime, mtime: stats.mtime };
@@ -119,9 +119,9 @@ const resolveTimes = async function resolveTimes(ctx: DeepReadonly<RunContext>, 
   const now: Date = new Date();
   return { atime: now, mtime: now };
 };
-export const touchTool: ToolSpec<Input> = mutationTool("touch", "Create empty files or update access/modification times with Linux `touch` semantics (`-a`, `-m`, `-c`, `-d`, `-t`, `-r`, `-h`).", inputSchema, async (ctx: DeepReadonly<RunContext>, input: DeepReadonly<Input>) : Promise<ToolResult> => {
+export const touchTool: ToolSpec<Input> = mutationTool("touch", "Create empty files or update access/modification times with Linux `touch` semantics (`-a`, `-m`, `-c`, `-d`, `-t`, `-r`, `-h`).", inputSchema, async (ctx: (DeepReadonly<RunContext>), input: (DeepReadonly<Input>)) : Promise<ToolResult> => {
   const base: Times = await resolveTimes(ctx, input);
-  const changed: string[] = await changedPaths(input.paths, async (requested: string) : Promise<boolean> => await withPreparedTarget(ctx, requested, input, async (target: DeepReadonly<ResolvedTarget>, stats: DeepReadonly<Stats | BigIntStats>) : Promise<void> => {
+  const changed: string[] = await changedPaths(input.paths, async (requested: (string)) : Promise<boolean> => await withPreparedTarget(ctx, requested, input, async (target: (DeepReadonly<ResolvedTarget>), stats: (DeepReadonly<Stats | BigIntStats>)) : Promise<void> => {
     const atime: Date = (input.modifyOnly ?? false) ? stats.atime : base.atime;
     const mtime: Date = (input.accessOnly ?? false) ? stats.mtime : base.mtime;
     await setTimes(target.full, atime, mtime, input.noDereference ?? false);

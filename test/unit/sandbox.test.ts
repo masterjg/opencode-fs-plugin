@@ -18,22 +18,22 @@ import { runtimeRoots } from "../setup-runtime.js";
  * @param code - Expected error code.
  * @returns Resolves once the rejection matches.
  */
-const requireCode = async function requireCode(operation: DeepReadonly<Promise<unknown>>, code: string): Promise<void> {
+const requireCode = async function requireCode(operation: DeepReadonly<Promise<unknown>>, code: string): ((Promise<void>)) {
   const [settled] = await Promise.allSettled([operation]);
   expect(settled).toMatchObject({ reason: { code }, status: "rejected" });
 };
 
 /** One named sandbox body, registered as a test in insertion order. */
-type SandboxCase = () => Promise<void>;
+type SandboxCase = () => ((Promise<void>));
 
 const CASES: Readonly<Record<string, SandboxCase>> = {
-  async [namedKey78]() : Promise<void> {
+  async [namedKey78]() : ((Promise<void>)) {
     const { sb } = await makeSandbox();
     const stops: readonly string[] = [sb.root, path.dirname(sb.root), "/", "/etc"];
-    for (const target of stops) {expect(() : void => sb.assertSafeToDelete(target)).toThrow(FsError);}
-    expect(() : void => sb.assertSafeToDelete(path.join(sb.root, "ok"))).not.toThrow();
+    for (const target of stops) {expect(() : ((void)) => sb.assertSafeToDelete(target)).toThrow(FsError);}
+    expect(() : ((void)) => sb.assertSafeToDelete(path.join(sb.root, "ok"))).not.toThrow();
   },
-  async [namedKey88]() : Promise<void> {
+  async [namedKey88]() : ((Promise<void>)) {
     const root: string = await makeRoot();
     runtimeRoots().push(root);
     const sb: Sandbox = await Sandbox.create(root);
@@ -42,7 +42,7 @@ const CASES: Readonly<Record<string, SandboxCase>> = {
     expect(nested.outside).toBe(false);
     expect(nested.full).toBe(expected);
   },
-  async [namedKey95]() : Promise<void> {
+  async [namedKey95]() : ((Promise<void>)) {
     const pair = await makeSandbox();
     const outside: { dir: string; file: string } = await makeOutside();
     runtimeRoots().push(outside.dir);
@@ -57,13 +57,13 @@ const CASES: Readonly<Record<string, SandboxCase>> = {
     expect(viaLink.outside).toBe(true);
     expect(viaLink.full).toBe(path.join(outside.dir, "new"));
   },
-  async [namedKey116]() : Promise<void> {
+  async [namedKey116]() : ((Promise<void>)) {
     const missing: string = path.join(await makeRoot(), "missing");
     runtimeRoots().push(missing);
     const lexical: Sandbox = await Sandbox.create(missing);
     expect(lexical.root).toBe(missing);
   },
-  [namedKey124]: async () : Promise<void> => {
+  [namedKey124]: async () : ((Promise<void>)) => {
     const root: string = await makeRoot();
     runtimeRoots().push(root);
     const sb: Sandbox = await Sandbox.create(root);
@@ -79,62 +79,62 @@ const CASES: Readonly<Record<string, SandboxCase>> = {
     expect(target.full).toBe(path.join(absent, "a"));
     expect(target.outside).toBe(true);
   },
-  [namedKey125]: async () : Promise<void> => {
+  [namedKey125]: async () : ((Promise<void>)) => {
     const { sb }: { sb: Sandbox } = await makeSandbox();
     const name: string = path.join(sb.root, "nope");
-    const probes: readonly { code: string; probe: () => Promise<unknown>; }[] = [
-      { code: "not-found", probe: async () : Promise<unknown> => await sb.lstat(name) },
-      { code: "not-found", probe: async () : Promise<unknown> => await sb.stat(name) },
-      { code: "not-found", probe: async () : Promise<unknown> => await sb.resolveFollow(name) },
+    const probes: readonly { code: string; probe: () => ((Promise<unknown>)); }[] = [
+      { code: "not-found", probe: async () : ((Promise<unknown>)) => await sb.lstat(name) },
+      { code: "not-found", probe: async () : ((Promise<unknown>)) => await sb.stat(name) },
+      { code: "not-found", probe: async () : ((Promise<unknown>)) => await sb.resolveFollow(name) },
     ];
-    await eachSequential(probes, async (row): Promise<void> => {await requireCode(row.probe(), row.code);});
+    await eachSequential(probes, async (row): ((Promise<void>)) => {await requireCode(row.probe(), row.code);});
   },
-  async [namedKey126]() : Promise<void> {
+  async [namedKey126]() : ((Promise<void>)) {
     const sb: Sandbox = (await makeSandbox()).sb;
     const root: string = sb.root;
     const loop: string = `${root  }/loop`;
     await fs.symlink("loop", loop);
     const file: string = path.join(root, "plain.txt");
     await fs.writeFile(file, "x");
-    const failures: readonly [() => Promise<unknown>, string][] = [
-      [async () : Promise<unknown> => await sb.resolveFollow("loop/inner"), "access"],
-      [async () : Promise<unknown> => await sb.resolveExisting("loop/inner"), "access"],
-      [async () : Promise<unknown> => await sb.resolveForWrite("loop/inner"), "access"],
-      [async () : Promise<unknown> => await sb.stat(path.join(root, "loop/inner")), "access"],
-      [async () : Promise<unknown> => await sb.exists(path.join(root, "loop/inner")), "access"],
-      [async () : Promise<unknown> => await sb.readdir(file), "not-found"],
+    const failures: readonly [() => ((Promise<unknown>)), string][] = [
+      [async () : ((Promise<unknown>)) => await sb.resolveFollow("loop/inner"), "access"],
+      [async () : ((Promise<unknown>)) => await sb.resolveExisting("loop/inner"), "access"],
+      [async () : ((Promise<unknown>)) => await sb.resolveForWrite("loop/inner"), "access"],
+      [async () : ((Promise<unknown>)) => await sb.stat(path.join(root, "loop/inner")), "access"],
+      [async () : ((Promise<unknown>)) => await sb.exists(path.join(root, "loop/inner")), "access"],
+      [async () : ((Promise<unknown>)) => await sb.readdir(file), "not-found"],
     ];
-    await eachSequential(failures, async ([failure, code]): Promise<void> => {await requireCode(failure(), code);});
+    await eachSequential(failures, async ([failure, code]): ((Promise<void>)) => {await requireCode(failure(), code);});
   },
-  async [namedKey133]() : Promise<void> {
+  async [namedKey133]() : ((Promise<void>)) {
     const { sb }: { sb: Sandbox } = await makeSandbox();
-    const refusals: readonly (readonly [() => Promise<ResolvedTarget>, string])[] = [
-      [async () : Promise<ResolvedTarget> => await sb.resolveExisting("."), "outside"],
-      [async () : Promise<ResolvedTarget> => await sb.resolveExisting("missing"), "not-found"],
+    const refusals: readonly (readonly [() => ((Promise<ResolvedTarget>)), string])[] = [
+      [async () : ((Promise<ResolvedTarget>)) => await sb.resolveExisting("."), "outside"],
+      [async () : ((Promise<ResolvedTarget>)) => await sb.resolveExisting("missing"), "not-found"],
     ];
-    await eachSequential(refusals, async (refusal): Promise<void> => {await requireCode(refusal[magic0](), refusal[magic1]);});
+    await eachSequential(refusals, async (refusal): ((Promise<void>)) => {await requireCode(refusal[magic0](), refusal[magic1]);});
   },
-  [namedKey134]: async function rejectsEmptyAndNulPaths() : Promise<void> {
+  [namedKey134]: async function rejectsEmptyAndNulPaths() : ((Promise<void>)) {
     const { sb } = await makeSandbox();
-    const attempts: readonly { code: string; run: () => Promise<ResolvedTarget>; }[] = [
-      { code: "empty", run: async () : Promise<ResolvedTarget> => await sb.resolveForCreate("") },
-      { code: "invalid", run: async () : Promise<ResolvedTarget> => await sb.resolveForCreate("a\0b") },
-      { code: "empty", run: async () : Promise<ResolvedTarget> => await sb.resolveExisting("") },
+    const attempts: readonly { code: string; run: () => ((Promise<ResolvedTarget>)); }[] = [
+      { code: "empty", run: async () : ((Promise<ResolvedTarget>)) => await sb.resolveForCreate("") },
+      { code: "invalid", run: async () : ((Promise<ResolvedTarget>)) => await sb.resolveForCreate("a\0b") },
+      { code: "empty", run: async () : ((Promise<ResolvedTarget>)) => await sb.resolveExisting("") },
     ];
-    await eachSequential(attempts, async ({ run, code }): Promise<void> => {await requireCode(run(), code);});
+    await eachSequential(attempts, async ({ run, code }): ((Promise<void>)) => {await requireCode(run(), code);});
   },
-  [namedKey135]: async () : Promise<void> => {
+  [namedKey135]: async () : ((Promise<void>)) => {
     const empty: Promise<Sandbox> = Sandbox.create("");
     await requireCode(empty, "empty");
   },
-  [namedKey138]: async () : Promise<void> => {
+  [namedKey138]: async () : ((Promise<void>)) => {
     const fixture = await makeSandbox();
     const link: string = path.join(fixture.root, "broken");
     await fs.symlink(path.join(fixture.root, "missing"), link);
     await requireCode(fixture.sb.resolveFollow("broken"), "not-found");
     expect(await fixture.sb.exists(link)).toBe(true);
   },
-  [namedKey139]: async function resolvesCreateTargets() : Promise<void> {
+  [namedKey139]: async function resolvesCreateTargets() : ((Promise<void>)) {
     const pair: { root: string; sb: Sandbox } = await makeSandbox();
     const target: ResolvedTarget = await pair.sb.resolveForCreate("build/nested");
     expect(target.full).toBe(path.join(pair.root, "build/nested"));
@@ -142,7 +142,7 @@ const CASES: Readonly<Record<string, SandboxCase>> = {
     expect(pair.sb.resource(target.full)).toBe("build/nested");
     expect(pair.sb.resource(pair.sb.root)).toBe(".");
   },
-  [namedKey140]: async () : Promise<void> => {
+  [namedKey140]: async () : ((Promise<void>)) => {
     const { root, sb }: { root: string; sb: Sandbox } = await makeSandbox();
     const link: string = path.join(root, "filelink");
     const outside: { dir: string; file: string } = await makeOutside();
@@ -155,19 +155,19 @@ const CASES: Readonly<Record<string, SandboxCase>> = {
     expect(followed.full).toBe(outside.file);
     expect(followed.outside).toBe(true);
   },
-  [namedKey141]: async () : Promise<void> => {
+  [namedKey141]: async () : ((Promise<void>)) => {
     const pair = await makeSandbox();
     const parent: ResolvedTarget = await pair.sb.resolveParent("a/b/c");
     expect(parent.full).toBe(path.join(pair.root, "a/b"));
     expect(parent.outside).toBe(false);
   },
-  async [namedKey161]() : Promise<void> {
+  async [namedKey161]() : ((Promise<void>)) {
     const pair: { root: string; sb: Sandbox } = await makeSandbox();
     const file: string = path.join(pair.root, "a.txt");
     await fs.writeFile(file, "hello");
     expect((await pair.sb.lstat(file)).isFile()).toBe(true);
     expect((await pair.sb.stat(file)).size).toBe(magic5);
-    expect((await pair.sb.readdir(pair.root)).map((entry: DeepReadonly<Dirent>) : string => entry.name)).toContain("a.txt");
+    expect((await pair.sb.readdir(pair.root)).map((entry: DeepReadonly<Dirent>) : ((string)) => entry.name)).toContain("a.txt");
     expect(await pair.sb.exists(file)).toBe(true);
     expect(await pair.sb.exists(path.join(pair.root, "no"))).toBe(false);
     expect(pair.sb.boundaryFor(file, "file")).toBe(pair.root);
@@ -175,6 +175,6 @@ const CASES: Readonly<Record<string, SandboxCase>> = {
   },
 };
 
-describe("Sandbox", () : void => {
+describe("Sandbox", () : ((void)) => {
   for (const name of Object.keys(CASES)) {it(name, CASES[name]);}
 });

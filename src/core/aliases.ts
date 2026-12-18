@@ -12,7 +12,7 @@ interface PathInput { path?: string; paths?: string[] }
  * @param value - Singular alias value.
  * @returns A one-element array, or undefined when unset.
  */
-const one = function one(value: string | undefined): string[] | undefined {
+const one = function one(value: string | undefined): ((string[] | undefined)) {
   return typeof value === "undefined" ? NO_VALUE : [value];
 };
 
@@ -21,7 +21,7 @@ const one = function one(value: string | undefined): string[] | undefined {
  * @param input - Tool input.
  * @returns The alias list, or undefined when neither field is set.
  */
-export const pathsFrom = (input: DeepReadonly<PathInput>): string[] | undefined => typeof input.paths === "undefined" ? one(input.path) : [...input.paths];
+export const pathsFrom = (input: DeepReadonly<PathInput>): ((string[] | undefined)) => typeof input.paths === "undefined" ? one(input.path) : [...input.paths];
 
 /**
  * Resolves the non-empty path list a tool call requires.
@@ -30,7 +30,7 @@ export const pathsFrom = (input: DeepReadonly<PathInput>): string[] | undefined 
  * @param tool - Tool name used in the error.
  * @returns The non-empty path list.
  */
-export const requiredPaths = (input: DeepReadonly<PathInput>, tool: string): string[] => {
+export const requiredPaths = (input: DeepReadonly<PathInput>, tool: string): ((string[])) => {
   const paths: string[] | undefined = pathsFrom(input);
   if (typeof paths === "undefined" || paths.length === ZERO) {throw new FsError(`${tool} needs paths: [...]`, "invalid");}
   return paths;
@@ -41,28 +41,28 @@ export const requiredPaths = (input: DeepReadonly<PathInput>, tool: string): str
  * @param input - Tool input.
  * @returns The source list; empty when neither field is set.
  */
-export const sourcesFrom = (input: DeepReadonly<{ source?: string; sources?: string[] }>): string[] => typeof input.sources === "undefined" ? one(input.source) ?? [] : [...input.sources];
+export const sourcesFrom = (input: DeepReadonly<{ source?: string; sources?: string[] }>): ((string[])) => typeof input.sources === "undefined" ? one(input.source) ?? [] : [...input.sources];
 
 /** Accept a singular `expression` beside the canonical `expressions` array.
  *
  * @param input - Tool input.
  * @returns The expression list; empty when neither field is set.
  */
-export const expressionsFrom = (input: DeepReadonly<{ expression?: string; expressions?: string[] }>): string[] => typeof input.expressions === "undefined" ? one(input.expression) ?? [] : [...input.expressions];
+export const expressionsFrom = (input: DeepReadonly<{ expression?: string; expressions?: string[] }>): ((string[])) => typeof input.expressions === "undefined" ? one(input.expression) ?? [] : [...input.expressions];
 
 /** Accept `paths` as an alias for `files`; canonical `files` wins.
  *
  * @param input - Tool input.
  * @returns The file list, or undefined when no alias is set.
  */
-export const filesFrom = (input: DeepReadonly<{ files?: string[]; path?: string; paths?: string[] }>): string[] | undefined => typeof input.files === "undefined" ? pathsFrom(input) : [...input.files];
+export const filesFrom = (input: DeepReadonly<{ files?: string[]; path?: string; paths?: string[] }>): ((string[] | undefined)) => typeof input.files === "undefined" ? pathsFrom(input) : [...input.files];
 
 /** `mkdir` accepts one `path` or a `paths` array, but not both.
  *
  * @param input - Tool input.
  * @returns The non-empty directory path list.
  */
-export const directoryPaths = (input: DeepReadonly<PathInput>): string[] => {
+export const directoryPaths = (input: DeepReadonly<PathInput>): ((string[])) => {
   if (typeof input.path !== "undefined" && typeof input.paths !== "undefined") {throw new FsError("mkdir accepts path or paths, not both", "invalid");}
   const paths: string[] | undefined = pathsFrom(input);
   if (typeof paths === "undefined" || paths.length === ZERO) {throw new FsError("mkdir needs path or paths", "invalid");}

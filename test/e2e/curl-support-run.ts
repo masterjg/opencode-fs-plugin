@@ -6,7 +6,7 @@ import { expect } from "vitest";
 import type { Sandbox } from "../../src/core/sandbox.js";
 
 /** Builds an absolute fixture URL from a path suffix. */
-export type UrlBuilder = (suffix: string) => string;
+export type UrlBuilder = (suffix: string) => ((string));
 
 export type CurlRun = { root: string } & RunSpecResult<unknown>;
 
@@ -15,7 +15,7 @@ export type CurlRun = { root: string } & RunSpecResult<unknown>;
  *
  * @returns The sandbox root and handle.
  */
-export const setup = async function setup(): Promise<{ root: string; sb: Sandbox }> {
+export const setup = async function setup(): ((Promise<{ root: string; sb: Sandbox }>)) {
   return await makeSandbox("fs-curl-");
 };
 
@@ -25,7 +25,7 @@ export const setup = async function setup(): Promise<{ root: string; sb: Sandbox
  * @param input - Tool input.
  * @returns The completed run and its root.
  */
-export const run = async function run(input: DeepReadonly<Record<string, unknown>>): Promise<CurlRun> {
+export const run = async function run(input: DeepReadonly<Record<string, unknown>>): ((Promise<CurlRun>)) {
   const made: { root: string; sb: Sandbox } = await setup();
   const result: RunSpecResult<unknown> = await runSpec(curlTool, input, made.sb);
   return { root: made.root, ...result };
@@ -39,7 +39,7 @@ export const run = async function run(input: DeepReadonly<Record<string, unknown
  * @param options - Run options.
  * @returns The completed run.
  */
-export const runIn = async (sb: DeepReadonly<Sandbox>, input: DeepReadonly<Record<string, unknown>>, options: DeepReadonly<RunSpecOptions> = {}): Promise<RunSpecResult<unknown>> =>
+export const runIn = async (sb: DeepReadonly<Sandbox>, input: DeepReadonly<Record<string, unknown>>, options: DeepReadonly<RunSpecOptions> = {}): ((Promise<RunSpecResult<unknown>>)) =>
   await runSpec(curlTool, input, sb, options);
 
 /**
@@ -48,7 +48,7 @@ export const runIn = async (sb: DeepReadonly<Sandbox>, input: DeepReadonly<Recor
  * @param result - Completed tool run.
  * @returns The decoded standard output.
  */
-export const payload = (result: DeepReadonly<RunSpecResult<unknown>>): string => result.result.stdout.toString();
+export const payload = (result: DeepReadonly<RunSpecResult<unknown>>): ((string)) => result.result.stdout.toString();
 
 /**
  * Asserts that a promise rejects with the given error code.
@@ -56,7 +56,7 @@ export const payload = (result: DeepReadonly<RunSpecResult<unknown>>): string =>
  * @param promise - Promise expected to reject.
  * @param code - Expected error code.
  */
-export const fails = async (promise: DeepReadonly<Promise<unknown>>, code: string): Promise<void> => {
+export const fails = async (promise: DeepReadonly<Promise<unknown>>, code: string): ((Promise<void>)) => {
   await expect(promise).rejects.toMatchObject({ code });
 };
 
@@ -67,7 +67,7 @@ export const fails = async (promise: DeepReadonly<Promise<unknown>>, code: strin
  * @param name - Header name.
  * @returns The header value.
  */
-export const headerOf = (metadata: DeepReadonly<Record<string, unknown>>, name: string): unknown =>
+export const headerOf = (metadata: DeepReadonly<Record<string, unknown>>, name: string): ((unknown)) =>
   recordOf(metadata.headers, "headers")[name];
 
 /**
@@ -76,7 +76,7 @@ export const headerOf = (metadata: DeepReadonly<Record<string, unknown>>, name: 
  * @param promise - Promise expected to reject.
  * @returns The rejection message.
  */
-export const rejectionMessage = async function rejectionMessage(promise: DeepReadonly<Promise<unknown>>): Promise<string> {
+export const rejectionMessage = async function rejectionMessage(promise: DeepReadonly<Promise<unknown>>): ((Promise<string>)) {
   try {
     await promise;
   } catch (error: unknown) {
@@ -92,7 +92,7 @@ export const rejectionMessage = async function rejectionMessage(promise: DeepRea
  * @param input - Extra request fields.
  * @returns The parsed response body.
  */
-export const echoJson = async (url: UrlBuilder, input: DeepReadonly<Record<string, unknown>>): Promise<Record<string, unknown>> => {
+export const echoJson = async (url: UrlBuilder, input: DeepReadonly<Record<string, unknown>>): ((Promise<Record<string, unknown>>)) => {
   const result: CurlRun = await run({ url: url("/echo"), ...input });
   return jsonRecordOf(payload(result));
 };

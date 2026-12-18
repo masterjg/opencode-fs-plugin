@@ -12,9 +12,9 @@ const POLICY_DOCUMENT: AbortPolicyDocument = { fs: [], ipc: { [namedKey165]: [] 
 
 /** Minimal policy factory accepted by the command tool. */
 export const POLICY_MOCK = {
-  fromJSON: (): Record<string, never> => ({}),
-  preset: (): { toJSON: () => unknown } => ({
-    toJSON: (): unknown => abortRuntime().abortState.invalidPolicy ? {} : POLICY_DOCUMENT,
+  fromJSON: (): ((Record<string, never>)) => ({}),
+  preset: (): (({ toJSON: () => ((unknown)) })) => ({
+    toJSON: (): ((unknown)) => abortRuntime().abortState.invalidPolicy ? {} : POLICY_DOCUMENT,
   }),
 };
 

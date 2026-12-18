@@ -16,7 +16,7 @@ import type { ResolvedTarget } from "../core/sandbox.js";
  *
  * @returns Empty removed-path and warning arrays.
  */
-const emptyReport = (): RemovalReport => ({ removed: [], warnings: [] });
+const emptyReport = (): ((RemovalReport)) => ({ removed: [], warnings: [] });
 /**
  * Resolves a path, treating a missing target as a no-op under `-f`.
  *
@@ -26,10 +26,10 @@ const emptyReport = (): RemovalReport => ({ removed: [], warnings: [] });
  * @returns Resolved target, if it exists.
  */
 const resolveRemoval = async (
-  ctx: DeepReadonly<RunContext>,
-  requested: string,
-  force: boolean,
-): Promise<ResolvedTarget | undefined> => {
+  ctx: (DeepReadonly<RunContext>),
+  requested: (string),
+  force: (boolean),
+): ((Promise<ResolvedTarget | undefined>)) => {
   try {
     return await ctx.sandbox.resolveExisting(requested);
   } catch (error: unknown) {
@@ -53,7 +53,7 @@ const inputSchema: TObject<{ dir: TOptional<TBoolean>; force: TOptional<TBoolean
  * @param stats - Target stats.
  * @returns Permission boundary.
  */
-const entryBoundary = (ctx: DeepReadonly<RunContext>, target: DeepReadonly<ResolvedTarget>, stats: DeepReadonly<Stats | BigIntStats>): string => {
+const entryBoundary = (ctx: (DeepReadonly<RunContext>), target: (DeepReadonly<ResolvedTarget>), stats: (DeepReadonly<Stats | BigIntStats>)): ((string)) => {
   if (stats.isDirectory() && !stats.isSymbolicLink()) {return target.full;}
   return ctx.sandbox.boundaryFor(target.full, "file");
 };
@@ -63,7 +63,7 @@ const entryBoundary = (ctx: DeepReadonly<RunContext>, target: DeepReadonly<Resol
  * @param task - Removal task.
  * @returns Resolves once the entry is gone.
  */
-const unlinkOrRemove = async (task: DeepReadonly<RemovalTask>): Promise<void> => {
+const unlinkOrRemove = async (task: (DeepReadonly<RemovalTask>)): ((Promise<void>)) => {
   if (!task.stats.isDirectory() || task.stats.isSymbolicLink()) {
     await fs.unlink(task.target.full);
     return;
@@ -86,15 +86,15 @@ const unlinkOrRemove = async (task: DeepReadonly<RemovalTask>): Promise<void> =>
  * @param task - Removal task.
  * @returns Removed paths and warnings.
  */
-const removalFailure = (task: DeepReadonly<RemovalTask>, error: unknown): RemovalOutcome => {
+const removalFailure = (task: (DeepReadonly<RemovalTask>), error: (unknown)): ((RemovalOutcome)) => {
   if ((task.input.force ?? false) && isMissing(error)) {return { removed: [], warnings: [] };}
   if (error instanceof FsError) {throw error;}
   throw fromErrno(error);
 };
 
-const removedWarnings = (task: DeepReadonly<RemovalTask>): string[] => (task.input.verbose ?? false) ? [`removed '${task.requested}'`] : [];
+const removedWarnings = (task: (DeepReadonly<RemovalTask>)): ((string[])) => (task.input.verbose ?? false) ? [`removed '${task.requested}'`] : [];
 
-const removeEntry = async (task: DeepReadonly<RemovalTask>): Promise<RemovalOutcome> => {
+const removeEntry = async (task: (DeepReadonly<RemovalTask>)): ((Promise<RemovalOutcome>)) => {
   try {
     await unlinkOrRemove(task);
   } catch (error: unknown) {
@@ -108,7 +108,7 @@ const removeEntry = async (task: DeepReadonly<RemovalTask>): Promise<RemovalOutc
  * @param request - Removal request.
  * @returns Removed paths and warnings.
  */
-const removeOne = async (request: DeepReadonly<RemovalRequest>): Promise<RemovalOutcome> => {
+const removeOne = async (request: (DeepReadonly<RemovalRequest>)): ((Promise<RemovalOutcome>)) => {
   const target: ResolvedTarget | undefined = await resolveRemoval(
     request.ctx,
     request.requested,
@@ -122,9 +122,9 @@ const removeOne = async (request: DeepReadonly<RemovalRequest>): Promise<Removal
   ]);
   return await removeEntry({ ...request, stats, target });
 };
-export const rmTool: ToolSpec<Input> = mutationTool("rm", "Remove files, symlinks or directories with Linux `rm` semantics (`-r`, `-f`, `-d`, `-v`). Symlinks are removed as links; their targets are never touched. The project root is a hard stop.", inputSchema, async (ctx: DeepReadonly<RunContext>, input: DeepReadonly<Input>): Promise<ToolResult> => {
+export const rmTool: ToolSpec<Input> = mutationTool("rm", "Remove files, symlinks or directories with Linux `rm` semantics (`-r`, `-f`, `-d`, `-v`). Symlinks are removed as links; their targets are never touched. The project root is a hard stop.", inputSchema, async (ctx: (DeepReadonly<RunContext>), input: (DeepReadonly<Input>)): ((Promise<ToolResult>)) => {
   const report: RemovalReport = emptyReport();
-  await eachSequential(input.paths, async (requested): Promise<void> => {
+  await eachSequential(input.paths, async (requested): ((Promise<void>)) => {
     const outcome: RemovalOutcome = await removeOne({ ctx, input, requested });
     report.removed.push(...outcome.removed);
     report.warnings.push(...outcome.warnings);

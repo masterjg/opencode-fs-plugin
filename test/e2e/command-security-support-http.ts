@@ -18,8 +18,8 @@ interface ProbeValue {
 
 /** A live request probe whose state is read through a function. */
 export interface Probe {
-  readonly record: (request: DeepReadonly<IncomingMessage>) => void;
-  readonly value: () => ProbeValue;
+  readonly record: (request: DeepReadonly<IncomingMessage>) => ((void));
+  readonly value: () => ((ProbeValue));
 }
 
 /** Loopback HTTP fixture server and its request count. */
@@ -42,25 +42,25 @@ interface SameLab {
 }
 
 /** A loopback request handler. */
-type FixtureHandler = (request: DeepReadonly<IncomingMessage>, response: DeepReadonly<ServerResponse>) => void;
+type FixtureHandler = (request: DeepReadonly<IncomingMessage>, response: DeepReadonly<ServerResponse>) => ((void));
 
 /**
  * Creates an empty request probe.
  *
  * @returns The probe.
  */
-export const makeProbe = (): Probe => {
+export const makeProbe = (): ((Probe)) => {
   let state: { body?: string; headers?: DeepReadonly<IncomingHttpHeaders>; method?: string } = {};
-  const record = (request: DeepReadonly<IncomingMessage>): void => {
+  const record = (request: DeepReadonly<IncomingMessage>): ((void)) => {
     let body: string = "";
     if (request.method !== NO_VALUE) {state = { ...state, method: request.method };}
     state = { ...state, body, headers: request.headers };
-    request.on("data", (chunk: DeepReadonly<Buffer>): void => {
+    request.on("data", (chunk: DeepReadonly<Buffer>): ((void)) => {
       body += chunk.toString("utf8");
       state = { ...state, body };
     });
   };
-  return { record, value: (): ProbeValue => ({ ...state }) };
+  return { record, value: (): ((ProbeValue)) => ({ ...state }) };
 };
 
 /**
@@ -69,7 +69,7 @@ export const makeProbe = (): Probe => {
  * @param response - Response to complete.
  * @param body - Response body.
  */
-const reply = (response: DeepReadonly<ServerResponse>, body: string): void => {
+const reply = (response: DeepReadonly<ServerResponse>, body: string): ((void)) => {
   response.writeHead(magic200, { [namedKey86]: "text/plain" });
   response.end(body);
 };
@@ -80,17 +80,17 @@ const reply = (response: DeepReadonly<ServerResponse>, body: string): void => {
  * @param handler - Request handler.
  * @returns The fixture URL and hit count.
  */
-const serve = async (handler: FixtureHandler): Promise<Fixture> => {
+const serve = async (handler: FixtureHandler): ((Promise<Fixture>)) => {
   const fixture: Fixture = { hits: magic0, url: "" };
   const server: Server = createServer(
-    (request: DeepReadonly<IncomingMessage>, response: DeepReadonly<ServerResponse>): void => {
+    (request: DeepReadonly<IncomingMessage>, response: DeepReadonly<ServerResponse>): ((void)) => {
       fixture.hits += magic1;
       handler(request, response);
     },
   );
   server.listen(magic0, "127.0.0.1");
   await once(server, "listening");
-  runtimeCleanups().push(async (): Promise<void> => {
+  runtimeCleanups().push(async (): ((Promise<void>)) => {
     server.close();
     await once(server, "close");
   });
@@ -107,13 +107,13 @@ const serve = async (handler: FixtureHandler): Promise<Fixture> => {
  * @param probe - Optional request record.
  * @returns The request handler.
  */
-const bodyHandler = (body: string, probe?: Probe): FixtureHandler => (request: DeepReadonly<IncomingMessage>, response: DeepReadonly<ServerResponse>): void => {
+const bodyHandler = (body: string, probe?: Probe): ((FixtureHandler)) => (request: DeepReadonly<IncomingMessage>, response: DeepReadonly<ServerResponse>): ((void)) => {
     if (probe === NO_VALUE) {
       reply(response, body);
       return;
     }
     probe.record(request);
-    request.on("end", (): void => reply(response, body));
+    request.on("end", (): ((void)) => reply(response, body));
   };
 
 /**
@@ -123,7 +123,7 @@ const bodyHandler = (body: string, probe?: Probe): FixtureHandler => (request: D
  * @param probe - Optional request record.
  * @returns The fixture.
  */
-export const textServer = async (body: string, probe?: Probe): Promise<Fixture> => await serve(bodyHandler(body, probe));
+export const textServer = async (body: string, probe?: Probe): ((Promise<Fixture>)) => await serve(bodyHandler(body, probe));
 
 /**
  * Starts a server that answers every request with one redirect status.
@@ -132,7 +132,7 @@ export const textServer = async (body: string, probe?: Probe): Promise<Fixture> 
  * @param location - Redirect target.
  * @returns The fixture.
  */
-const bounce = async (status: number, location: string): Promise<Fixture> => await serve((request: DeepReadonly<IncomingMessage>, response: DeepReadonly<ServerResponse>): void => {
+const bounce = async (status: number, location: string): ((Promise<Fixture>)) => await serve((request: DeepReadonly<IncomingMessage>, response: DeepReadonly<ServerResponse>): ((void)) => {
     request.resume();
     response.writeHead(status, { location });
     response.end();
@@ -148,7 +148,7 @@ const bounce = async (status: number, location: string): Promise<Fixture> => awa
 export const crossLab = async (
   status: number,
   options: DeepReadonly<{ readonly body?: string; readonly probe?: Probe }> = {},
-): Promise<CrossLab> => {
+): ((Promise<CrossLab>)) => {
   const target: Fixture = await textServer(options.body ?? "should not run", options.probe);
   const source: Fixture = await bounce(status, `${target.url}/capture`);
   return { sb: await labSandbox(), source, target };
@@ -162,9 +162,9 @@ export const crossLab = async (
  * @param location - Redirect target path.
  * @returns The fixture.
  */
-export const sameFixture = async (status: number, probe?: Probe, location: string = "/capture"): Promise<Fixture> => {
+export const sameFixture = async (status: number, probe?: Probe, location: string = "/capture"): ((Promise<Fixture>)) => {
   const collect: FixtureHandler = bodyHandler("ok", probe);
-  return await serve((request: DeepReadonly<IncomingMessage>, response: DeepReadonly<ServerResponse>): void => {
+  return await serve((request: DeepReadonly<IncomingMessage>, response: DeepReadonly<ServerResponse>): ((void)) => {
     if (request.url === "/start") {
       response.writeHead(status, { location });
       response.end();
@@ -181,4 +181,4 @@ export const sameFixture = async (status: number, probe?: Probe, location: strin
  * @param probe - Optional request record.
  * @returns The sandbox and fixture.
  */
-export const sameLab = async (status: number, probe?: Probe): Promise<SameLab> => ({ fixture: await sameFixture(status, probe), sb: await labSandbox() });
+export const sameLab = async (status: number, probe?: Probe): ((Promise<SameLab>)) => ({ fixture: await sameFixture(status, probe), sb: await labSandbox() });

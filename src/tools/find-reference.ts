@@ -19,7 +19,7 @@ const NAME_MAP_CACHE: Map<string, Promise<Map<string, number>>> = new Map();
  * @param reference - Reference path.
  * @returns The reference stats.
  */
-const referenceStats = async ({ ctx, reference }: DeepReadonly<ReferenceRequest>): Promise<FileStats> => {
+const referenceStats = async ({ ctx, reference }: DeepReadonly<ReferenceRequest>): ((Promise<FileStats>)) => {
   const target: ResolvedTarget = await ctx.sandbox.resolveExisting(reference, { allowRoot: true });
   await ctx.permission.assert([{ boundary: target.full, target }]);
   return await ctx.sandbox.lstat(target.full, reference);
@@ -37,7 +37,7 @@ const LETTERS: ReadonlyMap<string, NewerXY["xLetter"]> = new Map([
   ["c", "c"],
   ["m", "m"],
 ]);
-const parseNewerXY = async function parseNewerXY(ctx: DeepReadonly<Pick<RunContext, "permission" | "sandbox">>, expression: string): Promise<NewerXY> {
+const parseNewerXY = async function parseNewerXY(ctx: DeepReadonly<Pick<RunContext, "permission" | "sandbox">>, expression: string): ((Promise<NewerXY>)) {
   const match: RegExpExecArray | null = /^(?<x>[acmB])(?<y>[acmB]):(?<reference>.+)$/u.exec(expression);
   if (match === null) {throw new FsError("newerXY must look like mm:/path.", "invalid");}
   const groups: DeepReadonly<Record<string, string>> = matchGroups(match);
@@ -52,9 +52,9 @@ const parseNewerXY = async function parseNewerXY(ctx: DeepReadonly<Pick<RunConte
  * @param file - Source file.
  * @returns The parsed map.
  */
-const loadNameMap = async (file: string): Promise<Map<string, number>> => {
+const loadNameMap = async (file: string): ((Promise<Map<string, number>>)) => {
   const map: Map<string, number> = new Map();
-  const text: string = await fs.readFile(file, "utf8").catch((): string => "");
+  const text: string = await fs.readFile(file, "utf8").catch((): ((string)) => "");
   for (const line of text.split("\n")) {
     const fields: string[] = line.split(":");
     if (fields.length > TWO) {map.set(String(fields[ZERO]), Number(fields[TWO]));}
@@ -67,7 +67,7 @@ const loadNameMap = async (file: string): Promise<Map<string, number>> => {
  * @param kind - Which name map to load.
  * @returns The cached map.
  */
-const loadNameCache = async function loadNameCache(kind: "user" | "group"): Promise<Map<string, number>> {
+const loadNameCache = async function loadNameCache(kind: "user" | "group"): ((Promise<Map<string, number>>)) {
   const cached: Promise<Map<string, number>> | undefined = NAME_MAP_CACHE.get(kind);
   if (typeof cached !== "undefined") {return await cached;}
   const source: string = kind === "user" ? "/etc/passwd" : "/etc/group";
@@ -82,7 +82,7 @@ const loadNameCache = async function loadNameCache(kind: "user" | "group"): Prom
  * @param kind - Which id namespace to use.
  * @returns The id, null for an unknown name, or undefined when unused.
  */
-const resolveId = async (value: string | undefined, kind: "user" | "group"): Promise<number | null | undefined> => {
+const resolveId = async (value: string | undefined, kind: "user" | "group"): ((Promise<number | null | undefined>)) => {
   if (typeof value === "undefined") {return NO_VALUE;}
   if (/^\d+$/u.test(value)) {return Number(value);}
   return (await loadNameCache(kind)).get(value) ?? null;
@@ -93,7 +93,7 @@ const resolveId = async (value: string | undefined, kind: "user" | "group"): Pro
  * @param scan - Run context, tool input and base predicates.
  * @returns Predicates with reference and owner values filled in.
  */
-export const resolveReferences = async (scan: DeepReadonly<Scan>): Promise<Patterns> => {
+export const resolveReferences = async (scan: DeepReadonly<Scan>): ((Promise<Patterns>)) => {
   const { ctx, input, patterns } = scan;
   const newer: number | undefined = typeof input.newer === "undefined" ? patterns.newer : num((await referenceStats({ ctx, reference: input.newer })).mtimeMs);
   const newerXY: NewerXY | undefined = typeof input.newerXY === "undefined" ? patterns.newerXY : await parseNewerXY(ctx, input.newerXY);

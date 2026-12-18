@@ -7,7 +7,7 @@ import { isRecord } from "../values.js";
 /** Per-test instrumentation state for copy and rename calls. */
 export interface CopyState {
   active: number;
-  beforeRename: null | ((source: string, destination: string) => Promise<void> | void);
+  beforeRename: null | ((source: string, destination: string) => ((Promise<void> | void)));
   calls: number;
   max: number;
   renameError: boolean;
@@ -42,7 +42,7 @@ const isMutationRuntime = ((value: DeepReadonly<Runtime>): value is MutationRunt
  *
  * @returns The shared copy state.
  */
-export const mutationState = ((): CopyState => {
+export const mutationState = ((): ((CopyState)) => {
   const runtime: Runtime = getRuntime();
   const inspected: DeepReadonly<Runtime> = runtime;
   if (!isMutationRuntime(inspected)) {throw new Error("mutation runtime state is unavailable");}
@@ -54,7 +54,7 @@ export const mutationState = ((): CopyState => {
  *
  * @param yieldCopies - Whether copy calls should yield before completing.
  */
-export const resetInstrumentation = ((yieldCopies: boolean): void => {
+export const resetInstrumentation = ((yieldCopies: boolean): ((void)) => {
   const state: CopyState = mutationState();
   state.active = magic0;
   state.max = magic0;
@@ -67,8 +67,8 @@ export const resetInstrumentation = ((yieldCopies: boolean): void => {
  *
  * @returns Resolves on the next immediate callback.
  */
-const yieldImmediate = (async (): Promise<void> => {
-  await new Promise<void>((resolve: (value: DeepReadonly<void | PromiseLike<void>>) => void): void => {
+const yieldImmediate = (async (): ((Promise<void>)) => {
+  await new Promise<void>((resolve: (value: DeepReadonly<void | PromiseLike<void>>) => ((void))): ((void)) => {
     setImmediate(resolve);
   });
 });
@@ -79,7 +79,7 @@ const yieldImmediate = (async (): Promise<void> => {
  * @param target - Filesystem implementation to delegate to.
  * @returns The instrumented copyFile function.
  */
-const instrumentCopyFile = ((target: DeepReadonly<typeof fs>): (...args: DeepReadonly<Parameters<typeof fs.copyFile>>) => Promise<void> => async (...args: DeepReadonly<Parameters<typeof fs.copyFile>>): Promise<void> => {
+const instrumentCopyFile = ((target: DeepReadonly<typeof fs>): (((...args: DeepReadonly<Parameters<typeof fs.copyFile>>) => ((Promise<void>)))) => async (...args: DeepReadonly<Parameters<typeof fs.copyFile>>): ((Promise<void>)) => {
     const state: CopyState = mutationState();
     state.active += magic1;
     state.max = Math.max(state.max, state.active);
@@ -98,7 +98,7 @@ const instrumentCopyFile = ((target: DeepReadonly<typeof fs>): (...args: DeepRea
  * @param target - Filesystem implementation to delegate to.
  * @returns The instrumented rename function.
  */
-const instrumentRename = ((target: DeepReadonly<typeof fs>): (...args: DeepReadonly<Parameters<typeof fs.rename>>) => Promise<void> => async (...args: DeepReadonly<Parameters<typeof fs.rename>>): Promise<void> => {
+const instrumentRename = ((target: DeepReadonly<typeof fs>): (((...args: DeepReadonly<Parameters<typeof fs.rename>>) => ((Promise<void>)))) => async (...args: DeepReadonly<Parameters<typeof fs.rename>>): ((Promise<void>)) => {
     const { beforeRename }: CopyState = mutationState();
     if (beforeRename !== null) {await beforeRename(String(args[magic0]), String(args[magic1]));}
     if (mutationState().renameError) {throw Object.assign(new Error("EXDEV"), { code: "EXDEV" });}
@@ -111,7 +111,7 @@ const instrumentRename = ((target: DeepReadonly<typeof fs>): (...args: DeepReado
  * @param size - Byte count.
  * @returns A zero-filled buffer.
  */
-const zeroRandomBytes = ((size: number): Buffer => Buffer.alloc(size));
+const zeroRandomBytes = ((size: number): ((Buffer)) => Buffer.alloc(size));
 
 /**
  * Wraps a filesystem implementation with copy and rename instrumentation.
@@ -119,9 +119,9 @@ const zeroRandomBytes = ((size: number): Buffer => Buffer.alloc(size));
  * @param base - Filesystem implementation to wrap.
  * @returns The proxied filesystem.
  */
-const wrapFs = ((base: DeepReadonly<typeof fs>): typeof fs => {
+const wrapFs = ((base: DeepReadonly<typeof fs>): ((typeof fs)) => {
   const wrapped: typeof fs = new Proxy(base, {
-    get: (target: DeepReadonly<typeof fs>, property: string | symbol): unknown => {
+    get: (target: DeepReadonly<typeof fs>, property: string | symbol): ((unknown)) => {
       if (property === "copyFile") {return instrumentCopyFile(target);}
       if (property === "rename") {return instrumentRename(target);}
       return Reflect.get(target, property);
@@ -136,7 +136,7 @@ const wrapFs = ((base: DeepReadonly<typeof fs>): typeof fs => {
  * @param runTest - Test callback to run under the runtime.
  * @returns Resolves when the test finishes.
  */
-export const installMutationRuntime = (async (runTest: () => Promise<void>): Promise<void> => {
+export const installMutationRuntime = (async (runTest: () => ((Promise<void>))): ((Promise<void>)) => {
   const base: Runtime = getRuntime();
   const copyState: CopyState = { active: magic0, beforeRename: null, calls: magic0, max: magic0, renameError: false, yield: false };
   const wrapped: typeof fs = wrapFs(base.fs);

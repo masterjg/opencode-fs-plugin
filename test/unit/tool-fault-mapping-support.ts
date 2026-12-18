@@ -14,11 +14,11 @@ import { withRuntime } from "../../src/core/runtime.js";
  *
  * @returns The fault-injection runtime.
  */
-const makeRuntime = (): FaultRuntime => ({
-    clearTimeout: (handle: DeepReadonly<NodeJS.Timeout | undefined>): void => globalThis.clearTimeout(handle),
+const makeRuntime = (): ((FaultRuntime)) => ({
+    clearTimeout: (handle: DeepReadonly<NodeJS.Timeout | undefined>): ((void)) => globalThis.clearTimeout(handle),
     env: { ...process.env },
     faults: [],
-    fetch: async (): Promise<Response> => {
+    fetch: async (): ((Promise<Response>)) => {
       await Promise.resolve();
       const next: Response | undefined = faultRuntime().fetchResponses.shift();
       if (next === NO_VALUE) {throw new Error("unexpected fetch");}
@@ -26,20 +26,20 @@ const makeRuntime = (): FaultRuntime => ({
     },
     fetchResponses: [],
     fs,
-    homedir: (): string => os.homedir(),
-    now: (): number => Date.now(),
-    randomBytes: (size: number): Buffer => Buffer.alloc(size),
+    homedir: (): ((string)) => os.homedir(),
+    now: (): ((number)) => Date.now(),
+    randomBytes: (size: number): ((Buffer)) => Buffer.alloc(size),
     roots: [],
-    setTimeout: (callback: () => void, ms?: number): NodeJS.Timeout => globalThis.setTimeout(callback, ms),
-    tmpdir: (): string => os.tmpdir(),
-    umask: (): number => magic0o022,
+    setTimeout: (callback: () => ((void)), ms?: number): ((NodeJS.Timeout)) => globalThis.setTimeout(callback, ms),
+    tmpdir: (): ((string)) => os.tmpdir(),
+    umask: (): ((number)) => magic0o022,
   });
 
 /**
  * Registers aroundEach with the fault runtime.
  */
-export const installFaultRuntime = (): void => {
-  aroundEach(async (runTest: () => Promise<void>): Promise<void> => {
+export const installFaultRuntime = (): ((void)) => {
+  aroundEach(async (runTest: () => ((Promise<void>))): ((Promise<void>)) => {
     const runtime: FaultRuntime = makeRuntime();
     try {
       await withRuntime(runtime, runTest);
@@ -54,9 +54,9 @@ export const installFaultRuntime = (): void => {
  *
  * @param groups - Title and rows per group.
  */
-export const defineFaultGroups = (groups: DeepReadonly<readonly (readonly [string, readonly Row[]])[]>): void => {
-  groups.forEach(([title, rows]: DeepReadonly<readonly [string, readonly Row[]]>) : void => {
-    defineToolCases(title, async () => await harness.setup(), rows.map((row: DeepReadonly<Row>): ToolCase => harness.case(row)));
+export const defineFaultGroups = (groups: DeepReadonly<readonly (readonly [string, readonly Row[]])[]>): ((void)) => {
+  groups.forEach(([title, rows]: DeepReadonly<readonly [string, readonly Row[]]>) : ((void)) => {
+    defineToolCases(title, async () => await harness.setup(), rows.map((row: DeepReadonly<Row>): ((ToolCase)) => harness.case(row)));
   });
 };
 
@@ -65,11 +65,11 @@ export const defineFaultGroups = (groups: DeepReadonly<readonly (readonly [strin
  *
  * @param groups - Title and scenarios per group.
  */
-export const defineScenarioGroups = (groups: DeepReadonly<readonly (readonly [string, readonly Scenario[]])[]>): void => {
+export const defineScenarioGroups = (groups: DeepReadonly<readonly (readonly [string, readonly Scenario[]])[]>): ((void)) => {
   for (const [title, scenarios] of groups) {
-    describe(title, () : void => {
+    describe(title, () : ((void)) => {
       for (const [name, body] of scenarios) {
-        it(name, async (): Promise<void> => {
+        it(name, async (): ((Promise<void>)) => {
           await body(await harness.setup());
         });
       }

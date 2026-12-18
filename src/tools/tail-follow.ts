@@ -22,14 +22,14 @@ interface FollowRun { readonly deadline: number; readonly full: string; readonly
  * @param input - Tool input.
  * @returns Effective follow options.
  */
-const followOptions = (input: DeepReadonly<Input>): FollowOptions => ({ intervalMs: Math.min(NUMBER_10000, Math.max(NUMBER_50, input.intervalMs ?? NUMBER_250)), maxBytes: input.maxBytes ?? KIBIBYTE * KIBIBYTE, timeoutMs: Math.min(NUMBER_600000, Math.max(HUNDRED, input.timeoutMs ?? NUMBER_10000)) });
+const followOptions = (input: DeepReadonly<Input>): ((FollowOptions)) => ({ intervalMs: Math.min(NUMBER_10000, Math.max(NUMBER_50, input.intervalMs ?? NUMBER_250)), maxBytes: input.maxBytes ?? KIBIBYTE * KIBIBYTE, timeoutMs: Math.min(NUMBER_600000, Math.max(HUNDRED, input.timeoutMs ?? NUMBER_10000)) });
 /**
  * Decides whether the bounded window is still open.
  *
  * @param request - Follow target, options, state and cancellation.
  * @returns True while the bounded window is open.
  */
-const shouldContinue = (request: DeepReadonly<FollowRun>, state: DeepReadonly<FollowState>): boolean => Date.now() < request.deadline && !request.signal.aborted && state.appended < request.options.maxBytes;
+const shouldContinue = (request: DeepReadonly<FollowRun>, state: DeepReadonly<FollowState>): ((boolean)) => Date.now() < request.deadline && !request.signal.aborted && state.appended < request.options.maxBytes;
 /**
  * Reads a byte range from a file.
  *
@@ -38,7 +38,7 @@ const shouldContinue = (request: DeepReadonly<FollowRun>, state: DeepReadonly<Fo
  * @param length - Number of bytes.
  * @returns Read bytes.
  */
-const readRange = async (full: string, start: number, length: number): Promise<Buffer> => {
+const readRange = async (full: string, start: number, length: number): ((Promise<Buffer>)) => {
   const handle: Awaited<ReturnType<typeof fs.open>> = await fs.open(full, "r");
   try {
     const buffer: Buffer<ArrayBuffer> = Buffer.alloc(Math.max(ZERO, length));
@@ -55,7 +55,7 @@ const readRange = async (full: string, start: number, length: number): Promise<B
  * @param size - Current file size.
  * @returns Resolves once the new bytes are collected.
  */
-const appendNew = async (request: DeepReadonly<FollowRun>, size: number, state: DeepReadonly<FollowState>): Promise<FollowState> => {
+const appendNew = async (request: DeepReadonly<FollowRun>, size: number, state: DeepReadonly<FollowState>): ((Promise<FollowState>)) => {
   const length: number = Math.min(size - state.offset, request.options.maxBytes - state.appended);
   const data: Buffer = await readRange(request.full, state.offset, length);
   if (data.length === ZERO) {return state;}
@@ -71,8 +71,8 @@ const appendNew = async (request: DeepReadonly<FollowRun>, size: number, state: 
  * @param ms - Delay milliseconds.
  * @param signal - Abort signal.
  */
-const delay = async (ms: number, signal: DeepReadonly<AbortSignal>): Promise<void> => {
-  await sleep(ms, NO_VALUE, { signal }).catch((): undefined => NO_VALUE);
+const delay = async (ms: number, signal: DeepReadonly<AbortSignal>): ((Promise<void>)) => {
+  await sleep(ms, NO_VALUE, { signal }).catch((): ((undefined)) => NO_VALUE);
 };
 /**
  * Runs one follow poll cycle.
@@ -80,8 +80,8 @@ const delay = async (ms: number, signal: DeepReadonly<AbortSignal>): Promise<voi
  * @param request - Follow target, options, state and cancellation.
  * @returns Resolves after one poll cycle.
  */
-const pollOnce = async (request: DeepReadonly<FollowRun>, state: DeepReadonly<FollowState>): Promise<FollowState> => {
-  const stats: Awaited<ReturnType<typeof fs.stat>> | undefined = await fs.stat(request.full).catch((): undefined => NO_VALUE);
+const pollOnce = async (request: DeepReadonly<FollowRun>, state: DeepReadonly<FollowState>): ((Promise<FollowState>)) => {
+  const stats: Awaited<ReturnType<typeof fs.stat>> | undefined = await fs.stat(request.full).catch((): ((undefined)) => NO_VALUE);
   let next: FollowState = state;
   if (typeof stats === "undefined") {
     next = { ...next, offset: ZERO };
@@ -99,7 +99,7 @@ const pollOnce = async (request: DeepReadonly<FollowRun>, state: DeepReadonly<Fo
  * @param view - Output settings.
  * @returns Selected bytes.
  */
-export const tailBuffer = (data: DeepReadonly<Buffer>, view: DeepReadonly<TailView>): Buffer => {
+export const tailBuffer = (data: DeepReadonly<Buffer>, view: DeepReadonly<TailView>): ((Buffer)) => {
   const { count, input } = view;
   if (typeof input.bytes !== "undefined") {return data.subarray(Math.max(ZERO, data.length - count));}
   const text: string = data.toString("utf8");
@@ -116,7 +116,7 @@ export const tailBuffer = (data: DeepReadonly<Buffer>, view: DeepReadonly<TailVi
  * @param state - Latest collected follow state.
  * @returns Final follow state.
  */
-const followLoop = async (request: DeepReadonly<FollowRun>, state: DeepReadonly<FollowState>): Promise<FollowState> => {
+const followLoop = async (request: DeepReadonly<FollowRun>, state: DeepReadonly<FollowState>): ((Promise<FollowState>)) => {
   if (!shouldContinue(request, state)) {return state;}
   const next: FollowState = await pollOnce(request, state);
   return await followLoop(request, next);
@@ -127,9 +127,9 @@ const followLoop = async (request: DeepReadonly<FollowRun>, state: DeepReadonly<
  * @param request - Follow target, options, state and cancellation.
  * @returns Collected appended data.
  */
-const follow = async (request: DeepReadonly<FollowRun>): Promise<Buffer> => {
+const follow = async (request: DeepReadonly<FollowRun>): ((Promise<Buffer>)) => {
   if (request.signal.aborted) {return Buffer.alloc(ZERO);}
-  const initial: Buffer | undefined = await fs.readFile(request.full).catch((): undefined => NO_VALUE);
+  const initial: Buffer | undefined = await fs.readFile(request.full).catch((): ((undefined)) => NO_VALUE);
   const state: FollowState = typeof initial === "undefined"
     ? { appended: ZERO, offset: ZERO, output: [] }
     : { appended: ZERO, offset: initial.length, output: [tailBuffer(initial, request.view)] };
@@ -144,7 +144,7 @@ const follow = async (request: DeepReadonly<FollowRun>): Promise<Buffer> => {
  * @param view - Output settings.
  * @returns Rendered headers and appended data.
  */
-export const followOutput = async (ctx: DeepReadonly<RunContext>, target: DeepReadonly<{ readonly full: string; readonly requested: string }>, view: DeepReadonly<TailView>): Promise<Buffer[]> => {
+export const followOutput = async (ctx: DeepReadonly<RunContext>, target: DeepReadonly<{ readonly full: string; readonly requested: string }>, view: DeepReadonly<TailView>): ((Promise<Buffer[]>)) => {
   const output: Buffer[] = [];
   const options: FollowOptions = followOptions(view.input);
   if (!(view.input.quiet ?? false) && (view.input.verbose ?? false)) {output.push(Buffer.from(`==> ${target.requested} <==\n`));}

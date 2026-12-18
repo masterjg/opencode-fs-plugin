@@ -6,7 +6,7 @@ import { eachSequential } from "../../src/core/sequential.js";
 import { pathExists } from "../helpers.js";
 import { request } from "./relay-control-codec.js";
 
-const singleConnectionCase = async function singleConnectionCase(): Promise<void> {
+const singleConnectionCase = async function singleConnectionCase(): ((Promise<void>)) {
   const { server, client: first } = await session();
   const second = await dialClient(server);
   await second.expectClose();
@@ -18,7 +18,7 @@ const singleConnectionCase = async function singleConnectionCase(): Promise<void
   await (await dialClient(server)).expectClose();
 };
 
-const cleanCloseCase = async function cleanCloseCase(): Promise<void> {
+const cleanCloseCase = async function cleanCloseCase(): ((Promise<void>)) {
   const { gate, server, client } = await gatedSession();
   const socketPath: string = server.socketPath;
   await sendPending(client, server, magic1n, "pending.test");
@@ -29,7 +29,7 @@ const cleanCloseCase = async function cleanCloseCase(): Promise<void> {
   await server.close();
 };
 
-const splitFramesCase = async function splitFramesCase(): Promise<void> {
+const splitFramesCase = async function splitFramesCase(): ((Promise<void>)) {
   const { client } = await session();
   const frame: Buffer = request(magic9n, "partial.test");
   const chunks: Buffer[] = [
@@ -38,7 +38,7 @@ const splitFramesCase = async function splitFramesCase(): Promise<void> {
     frame.subarray(magic4, -magic1),
     frame.subarray(-magic1),
   ];
-  await eachSequential(chunks.slice(magic0, -magic1), async (chunk): Promise<void> => {
+  await eachSequential(chunks.slice(magic0, -magic1), async (chunk): ((Promise<void>)) => {
     client.send(chunk);
     await delay(magic5);
   });
@@ -46,12 +46,12 @@ const splitFramesCase = async function splitFramesCase(): Promise<void> {
   await expectDecision(client, magic9n, magic1, "allowed");
 };
 
-const CASES: readonly (readonly [string, () => Promise<void>])[] = [
+const CASES: readonly (readonly [string, () => ((Promise<void>))])[] = [
   ["accepts only one control connection for the run", singleConnectionCase],
   ["closes cleanly with a pending decision", cleanCloseCase],
   ["handles frames split across socket chunks", splitFramesCase],
 ];
 
-describe("RelayControlServer framing", () : void => {
+describe("RelayControlServer framing", () : ((void)) => {
   for (const [name, run] of CASES) {it(name, run);}
 });

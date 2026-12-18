@@ -13,10 +13,10 @@ import { runtimeRoots } from "../setup-runtime.js";
 
 /** One started plugin instance used by conformance cases. */
 export type ConformanceSession = Readonly<{
-  cleanup: () => Promise<void>;
+  cleanup: () => ((Promise<void>));
   editor: FakeEditor;
   root: string;
-  run: (item: DeepReadonly<ConformanceCase>) => Promise<ConformanceResult>;
+  run: (item: DeepReadonly<ConformanceCase>) => ((Promise<ConformanceResult>));
 }>;
 
 /** Request object for applying manifest fixtures. */
@@ -40,9 +40,9 @@ interface CleanupRequest {
  * @param request - Fixture setup request.
  * @returns Tokens after fixture execution.
  */
-const applySetup = (async (request: Readonly<SetupRequest>): Promise<RuntimeTokens> => {
+const applySetup = (async (request: Readonly<SetupRequest>): ((Promise<RuntimeTokens>)) => {
   const tokens: RuntimeTokens = { ...request.tokens };
-  await eachSequential(request.fixtures, async (fixture: DeepReadonly<FixtureOp>): Promise<void> => {
+  await eachSequential(request.fixtures, async (fixture: DeepReadonly<FixtureOp>): ((Promise<void>)) => {
     if (fixture.op === "tool") {
       await executeRendered(fixture.tool, resolveTokens(fixture.input, request.root, tokens), request.editor, makeToolContext());
       return;
@@ -64,10 +64,10 @@ const applySetup = (async (request: Readonly<SetupRequest>): Promise<RuntimeToke
  * @param request - Cleanup request.
  * @returns Cleanup function.
  */
-const createCleanup = ((request: Readonly<CleanupRequest>): () => Promise<void> => async function cleanup(): Promise<void> {
+const createCleanup = ((request: Readonly<CleanupRequest>): ((() => ((Promise<void>)))) => async function cleanup(): ((Promise<void>)) {
     disposePluginSetup(request.dispose);
-    await eachSequential(request.servers, async (server: FixtureServer): Promise<void> => {
-      await new Promise<void>((resolve) : void => { server.close(() : void => resolve()); });
+    await eachSequential(request.servers, async (server: FixtureServer): ((Promise<void>)) => {
+      await new Promise<void>((resolve) : ((void)) => { server.close(() : ((void)) => resolve()); });
     });
     await fs.rm(request.root, { force: true, recursive: true });
   });
@@ -78,7 +78,7 @@ const createCleanup = ((request: Readonly<CleanupRequest>): () => Promise<void> 
  * @param manifest - Tool manifest.
  * @returns The started session.
  */
-export const createSession = (async (manifest: DeepReadonly<ConformanceManifest>): Promise<ConformanceSession> => {
+export const createSession = (async (manifest: DeepReadonly<ConformanceManifest>): ((Promise<ConformanceSession>)) => {
   const root: string = await makeRoot(`fs-conformance-${manifest.tool}-`);
   runtimeRoots().push(root);
   const harness = makePluginHarness(root, manifest.options === NO_VALUE ? {} : { ...manifest.options });
@@ -87,10 +87,10 @@ export const createSession = (async (manifest: DeepReadonly<ConformanceManifest>
   const tokens: RuntimeTokens = await applySetup({ editor: harness.editor, fixtures: manifest.setup ?? [], root, tokens: started.tokens });
   const permission: PermissionAccess = createPermissionAccess({
     current: () => harness.context.permission.assert,
-    record: (request: PermissionAssertInput): void => { harness.permissionRequests.push(request); },
-    requestCount: (): number => harness.permissionRequests.length,
-    requestsFrom: (start: number): readonly PermissionAssertInput[] => harness.permissionRequests.slice(start),
-    set: (assert: PermissionAssertFn): void => { harness.context.permission.assert = assert; },
+    record: (request: PermissionAssertInput): ((void)) => { harness.permissionRequests.push(request); },
+    requestCount: (): ((number)) => harness.permissionRequests.length,
+    requestsFrom: (start: number): ((readonly PermissionAssertInput[])) => harness.permissionRequests.slice(start),
+    set: (assert: PermissionAssertFn): ((void)) => { harness.context.permission.assert = assert; },
   });
   const run = createRunner({ editor: harness.editor, manifest, permission, root, tokens });
   const cleanup = createCleanup({ dispose, root, servers: started.servers });

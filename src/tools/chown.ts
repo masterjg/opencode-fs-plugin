@@ -38,7 +38,7 @@ interface ChownEntry { readonly directory: boolean; readonly full: string; reado
  * @param namedLabel -
  * @param numericLabel -
  */
-const assertExclusive = function assertExclusive(named: string | undefined, numeric: number | undefined, namedLabel: string, numericLabel: string): void {
+const assertExclusive = function assertExclusive(named: (string | undefined), numeric: (number | undefined), namedLabel: (string), numericLabel: (string)): ((void)) {
   if (typeof named !== "undefined" && typeof numeric !== "undefined") {
     throw new FsError(`${namedLabel} and ${numericLabel} are mutually exclusive.`, "invalid");
   }
@@ -49,7 +49,7 @@ const assertExclusive = function assertExclusive(named: string | undefined, nume
  * @param resolveName -
  * @returns
  */
-const resolveOne = async function resolveOne(numeric: number | undefined, named: string | undefined, resolveName: (value: string) => Promise<number>): Promise<number | undefined> {
+const resolveOne = async function resolveOne(numeric: (number | undefined), named: (string | undefined), resolveName: ((value: (string)) => ((Promise<number>)))): ((Promise<number | undefined>)) {
   if (typeof numeric !== "undefined") {return numeric;}
   return typeof named === "undefined" ? NO_VALUE : await resolveName(named);
 };
@@ -57,7 +57,7 @@ const resolveOne = async function resolveOne(numeric: number | undefined, named:
  * @param input -
  * @returns
  */
-const resolveOwnership = async function resolveOwnership(input: DeepReadonly<Input>): Promise<Ownership> {
+const resolveOwnership = async function resolveOwnership(input: (DeepReadonly<Input>)): ((Promise<Ownership>)) {
   assertExclusive(
     input.user,
     input.uid,
@@ -83,9 +83,9 @@ const resolveOwnership = async function resolveOwnership(input: DeepReadonly<Inp
  * @param input -
  * @returns
  */
-const collectEntries = async function collectEntries(ctx: DeepReadonly<RunContext>, targets: DeepReadonly<readonly OwnedTarget[]>, input: DeepReadonly<Input>): Promise<ChownEntry[]> {
+const collectEntries = async function collectEntries(ctx: (DeepReadonly<RunContext>), targets: (DeepReadonly<readonly OwnedTarget[]>), input: (DeepReadonly<Input>)): ((Promise<ChownEntry[]>)) {
   const entries: ChownEntry[] = [];
-  await eachSequential(targets, async ({ requested, target }): Promise<void> => {
+  await eachSequential(targets, async ({ requested, target }): ((Promise<void>)) => {
     const stats: Stats | BigIntStats = await ctx.sandbox.lstat(target.full, requested);
     entries.push({
       directory: stats.isDirectory(),
@@ -102,8 +102,8 @@ const collectEntries = async function collectEntries(ctx: DeepReadonly<RunContex
       });
       // Traversal symlinks are skipped: their targets were never resolved or gated.
       entries.push(...walkEntries
-        .filter((entry: DeepReadonly<WalkEntry>) : boolean => (input.noDereference ?? false) || !entry.stats.isSymbolicLink())
-        .map((entry: DeepReadonly<WalkEntry>) : ChownEntry => ({
+        .filter((entry: (DeepReadonly<WalkEntry>)) : ((boolean)) => (input.noDereference ?? false) || !entry.stats.isSymbolicLink())
+        .map((entry: (DeepReadonly<WalkEntry>)) : ((ChownEntry)) => ({
           directory: entry.stats.isDirectory(),
           full: entry.path,
           outside: target.outside,
@@ -118,8 +118,8 @@ const collectEntries = async function collectEntries(ctx: DeepReadonly<RunContex
  * @param entries -
  * @returns
  */
-const permissionEntries = function permissionEntries(ctx: DeepReadonly<RunContext>, entries: readonly ChownEntry[]): { boundary: string ;target: ResolvedTarget; }[] {
-  return entries.map((entry: ChownEntry) : { boundary: string; target: ResolvedTarget; } => ({
+const permissionEntries = function permissionEntries(ctx: (DeepReadonly<RunContext>), entries: (readonly ChownEntry[])): (({ boundary: string ;target: ResolvedTarget; }[])) {
+  return entries.map((entry: (ChownEntry)) : (({ boundary: string; target: ResolvedTarget; })) => ({
     boundary: ctx.sandbox.boundaryFor(entry.full, entry.directory ? "directory" : "file"),
     target: {
       full: entry.full,
@@ -135,7 +135,7 @@ const permissionEntries = function permissionEntries(ctx: DeepReadonly<RunContex
  * @param noDereference -
  * @returns
  */
-const changeOwner = async function changeOwner(entry: ChownEntry, ownership: Ownership, noDereference: boolean): Promise<void> {
+const changeOwner = async function changeOwner(entry: (ChownEntry), ownership: (Ownership), noDereference: (boolean)): ((Promise<void>)) {
   try {
     const stats: Stats = await fs.lstat(entry.full);
     const nextUid: number = ownership.uid ?? stats.uid;
@@ -154,7 +154,7 @@ const changeOwner = async function changeOwner(entry: ChownEntry, ownership: Own
     throw fromErrno(error);
   }
 };
-const resolveTarget = async function resolveTarget(ctx: DeepReadonly<RunContext>, requested: string, noDereference: boolean): Promise<ResolvedTarget> {
+const resolveTarget = async function resolveTarget(ctx: (DeepReadonly<RunContext>), requested: (string), noDereference: (boolean)): ((Promise<ResolvedTarget>)) {
   const target: ResolvedTarget = noDereference
     ? await ctx.sandbox.resolveForCreate(requested)
     : await ctx.sandbox.resolveFollow(requested);
@@ -162,10 +162,10 @@ const resolveTarget = async function resolveTarget(ctx: DeepReadonly<RunContext>
   return target;
 };
 
-const chownToolRun = async function chownToolRun(ctx: DeepReadonly<RunContext>, input: DeepReadonly<Input>): Promise<ToolResult> {
+const chownToolRun = async function chownToolRun(ctx: (DeepReadonly<RunContext>), input: (DeepReadonly<Input>)): ((Promise<ToolResult>)) {
   const ownership: Ownership = await resolveOwnership(input);
   const targets: OwnedTarget[] = [];
-  await eachSequential(input.paths, async (requested): Promise<void> => {
+  await eachSequential(input.paths, async (requested): ((Promise<void>)) => {
     const target: ResolvedTarget = await resolveTarget(ctx, requested, input.noDereference ?? false);
     targets.push({ requested, target });
   });
@@ -174,7 +174,7 @@ const chownToolRun = async function chownToolRun(ctx: DeepReadonly<RunContext>, 
   await mapLimit(
     entries,
     ctx.concurrency,
-    async (entry: ChownEntry) : Promise<void> => await changeOwner(entry, ownership, input.noDereference ?? false),
+    async (entry: (ChownEntry)) : ((Promise<void>)) => await changeOwner(entry, ownership, input.noDereference ?? false),
     ctx.signal,
   );
   return textResult("", {

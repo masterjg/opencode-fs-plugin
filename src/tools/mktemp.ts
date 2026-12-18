@@ -20,7 +20,7 @@ const inputSchema: TObject<{ directory: TOptional<TBoolean>; suffix: TOptional<T
  * @param template - Requested template.
  * @returns The trailing `X` run.
  */
-const templateTail = (template: string): string => {
+const templateTail = (template: string): ((string)) => {
   const tail: string = /X+$/u.exec(template)?.[ZERO] ?? "";
   if (tail.length < THREE) {throw new FsError("template must end with at least three X characters.", "invalid");}
   return tail;
@@ -34,7 +34,7 @@ const templateTail = (template: string): string => {
  * @param dir - Base directory path.
  * @returns Resolves once the gate passes.
  */
-const assertUnderTarget = async (ctx: DeepReadonly<RunContext>, userTarget: DeepReadonly<ResolvedTarget>, dir: string): Promise<void> => {
+const assertUnderTarget = async (ctx: DeepReadonly<RunContext>, userTarget: DeepReadonly<ResolvedTarget>, dir: string): ((Promise<void>)) => {
   const relative: string = ctx.sandbox.resource(dir);
   await ctx.permission.assert([{
     boundary: dir, resource: relative === "." ? "./*" : `${relative}/*`, target: { ...userTarget, full: path.join(dir, "*") },
@@ -48,7 +48,7 @@ const assertUnderTarget = async (ctx: DeepReadonly<RunContext>, userTarget: Deep
  * @param tmpdir - Requested base directory.
  * @returns Resolved base directory.
  */
-const resolveBaseDir = async (ctx: DeepReadonly<RunContext>, tmpdir: string | undefined): Promise<string> => {
+const resolveBaseDir = async (ctx: DeepReadonly<RunContext>, tmpdir: string | undefined): ((Promise<string>)) => {
   const userTarget: ResolvedTarget | undefined = typeof tmpdir === "undefined" ? NO_VALUE : await ctx.sandbox.resolveForWrite(tmpdir);
   const dir: string = userTarget?.full ?? path.resolve(ctx.tmpdir);
   if (typeof userTarget === "undefined") {
@@ -65,8 +65,8 @@ const resolveBaseDir = async (ctx: DeepReadonly<RunContext>, tmpdir: string | un
  * @param dir - Base directory path.
  * @returns Resolves once the directory exists.
  */
-const ensureBaseDir = async (dir: string): Promise<void> => {
-  await fs.mkdir(dir, { recursive: true }).catch((error: unknown): never => { throw fromErrno(error); });
+const ensureBaseDir = async (dir: string): ((Promise<void>)) => {
+  await fs.mkdir(dir, { recursive: true }).catch((error: unknown): ((never)) => { throw fromErrno(error); });
 };
 
 /**
@@ -76,7 +76,7 @@ const ensureBaseDir = async (dir: string): Promise<void> => {
  * @param directory - Whether to create a directory.
  * @returns Resolves once the path exists.
  */
-const createAt = async (candidate: string, directory: boolean): Promise<void> => {
+const createAt = async (candidate: string, directory: boolean): ((Promise<void>)) => {
   if (directory) {
     await fs.mkdir(candidate, { mode: OCTAL_700 });
     return;
@@ -92,7 +92,7 @@ const createAt = async (candidate: string, directory: boolean): Promise<void> =>
  * @param label - Field name used in the error.
  * @returns Nothing; throws on a separator or traversal value.
  */
-const assertComponent = (value: string, label: string): void => {
+const assertComponent = (value: string, label: string): ((void)) => {
   if (value === "." || value === ".." || value.includes("\0") || value.includes("/") || value.includes("\\")) {throw new FsError(`${label} must be a single path component.`, "invalid");}
 };
 
@@ -102,7 +102,7 @@ const assertComponent = (value: string, label: string): void => {
  * @param length - Number of X characters to replace.
  * @returns Lowercase hex characters of the requested length.
  */
-const randomToken = (length: number): string => getRuntime().randomBytes(Math.ceil(length / TWO)).toString("hex").slice(ZERO, length);
+const randomToken = (length: number): ((string)) => getRuntime().randomBytes(Math.ceil(length / TWO)).toString("hex").slice(ZERO, length);
 
 /**
  * Create a unique file or directory inside the base directory.
@@ -113,7 +113,7 @@ const randomToken = (length: number): string => getRuntime().randomBytes(Math.ce
 const createUniqueStep = async (
   request: { readonly dir: string; readonly directory: boolean; readonly prefix: string; readonly suffix: string | undefined ;readonly tail: string; },
   attempt: number,
-): Promise<string> => {
+): ((Promise<string>)) => {
   if (attempt >= TWENTY) {throw new FsError("could not create a unique temporary path.", "exists");}
   const candidate: string = path.join(request.dir, `${request.prefix}${randomToken(request.tail.length)}${request.suffix ?? ""}`);
   try {
@@ -124,12 +124,12 @@ const createUniqueStep = async (
     throw fromErrno(error);
   }
 };
-const createUnique = async (request: { readonly dir: string; readonly directory: boolean; readonly prefix: string; readonly suffix: string | undefined ;readonly tail: string; }): Promise<string> => await createUniqueStep(request, ZERO);
+const createUnique = async (request: { readonly dir: string; readonly directory: boolean; readonly prefix: string; readonly suffix: string | undefined ;readonly tail: string; }): ((Promise<string>)) => await createUniqueStep(request, ZERO);
 
 export const mktempTool: ToolSpec<Static<typeof inputSchema>> = {
   description: "Create a unique temporary file or directory with Linux `mktemp` semantics (`-d`, `-p`, `-t`). The default directory is the OS temp directory.", mutates: true,
   name: "mktemp", pipeable: false,
-  async run(ctx: DeepReadonly<RunContext>, input: DeepReadonly<Inputs>): Promise<ToolResult> {
+  async run(ctx: DeepReadonly<RunContext>, input: DeepReadonly<Inputs>): ((Promise<ToolResult>)) {
     const template: string = input.template ?? "tmp.XXXXXXXXXX";
     const tail: string = templateTail(template);
     assertComponent(template, "template");

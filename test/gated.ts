@@ -27,10 +27,10 @@ export const runGated = async function runGated<I>(
   spec: DeepReadonly<ToolSpec<I>>,
   raw: unknown,
   sandbox: DeepReadonly<Sandbox>,
-  deny?: (request: PermissionAssertInput) => boolean,
+  deny?: (request: PermissionAssertInput) => ((boolean)),
   options: DeepReadonly<Readonly<{ signal?: AbortSignal }>> = {},
-): Promise<GatedRun> {
-  const { input, requests, gateFor }: { gateFor: (action: string) => PermissionGate; input: I; requests: PermissionAssertInput[] } = prepareRun(spec, raw, sandbox, deny);
+): ((Promise<GatedRun>)) {
+  const { input, requests, gateFor }: { gateFor: (action: string) => ((PermissionGate)); input: I; requests: PermissionAssertInput[] } = prepareRun(spec, raw, sandbox, deny);
   try {
     const result: ToolResult = await invokeToolSpec(
       spec,

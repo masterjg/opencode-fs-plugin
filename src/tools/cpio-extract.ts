@@ -19,8 +19,8 @@ interface ExtractPlan {
  * @param selected - Selected members.
  * @returns The listing result.
  */
-export const listCpio = function listCpio(archive: string, selected: DeepReadonly<readonly Entry[]>): ToolResult {
-  const names: string[] = selected.map((entry: DeepReadonly<Entry>) : string => entry.name);
+export const listCpio = function listCpio(archive: (string), selected: (DeepReadonly<readonly Entry[]>)): ToolResult {
+  const names: string[] = selected.map((entry: (DeepReadonly<Entry>)) : string => entry.name);
   return textResult(`${names.join("\n")}\n`, { archive, members: names.length });
 };
 /** Materializes one planned cpio member.
@@ -29,7 +29,7 @@ export const listCpio = function listCpio(archive: string, selected: DeepReadonl
  * @param item - Planned member.
  * @returns Nothing.
  */
-const writePlanned = async (ctx: DeepReadonly<RunContext>, item: DeepReadonly<ExtractPlan>): Promise<void> => {
+const writePlanned = async (ctx: (DeepReadonly<RunContext>), item: (DeepReadonly<ExtractPlan>)): Promise<void> => {
   throwIfAborted(ctx.signal);
   await materializeArchiveEntry(ctx, {
     data: item.entry.data,
@@ -46,12 +46,12 @@ const writePlanned = async (ctx: DeepReadonly<RunContext>, item: DeepReadonly<Ex
  * @param directory - Destination directory, or undefined for the current one.
  * @returns Nothing.
  */
-export const extractEntries = async (ctx: DeepReadonly<RunContext>, selected: DeepReadonly<readonly Entry[]>, directory: string | undefined): Promise<void> => {
+export const extractEntries = async (ctx: (DeepReadonly<RunContext>), selected: (DeepReadonly<readonly Entry[]>), directory: (string | undefined)): Promise<void> => {
   const root: ResolvedTarget = await extractionRoot(ctx, directory);
   await runArchiveExtraction(ctx, {
-    modeOf: (item: DeepReadonly<ExtractPlan>) : number => item.entry.mode,
-    nameOf: (item: DeepReadonly<ExtractPlan>) : string => item.name,
-    plan: async (entry: DeepReadonly<Entry>) : Promise<ExtractPlan> => {
+    modeOf: (item: (DeepReadonly<ExtractPlan>)) : number => item.entry.mode,
+    nameOf: (item: (DeepReadonly<ExtractPlan>)) : string => item.name,
+    plan: async (entry: (DeepReadonly<Entry>)) : Promise<ExtractPlan> => {
       const name: string = safeMemberName(entry.name);
       const kind: "file" | "directory" | "symlink" = archiveKindFromMode(entry.mode);
       return {
@@ -63,6 +63,6 @@ export const extractEntries = async (ctx: DeepReadonly<RunContext>, selected: De
     },
     root,
     sources: selected,
-    write: async (item: DeepReadonly<ExtractPlan>) : Promise<void> => await writePlanned(ctx, item),
+    write: async (item: (DeepReadonly<ExtractPlan>)) : Promise<void> => await writePlanned(ctx, item),
   });
 };

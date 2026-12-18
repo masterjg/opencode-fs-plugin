@@ -34,7 +34,7 @@ interface LinkSource {
  * @param full - Destination path.
  * @returns True for an existing directory.
  */
-const isDirectory = async (full: string): Promise<boolean> => {
+const isDirectory = async (full: (string)): Promise<boolean> => {
   try {
     return (await fs.lstat(full)).isDirectory();
   } catch (error: unknown) {
@@ -52,10 +52,10 @@ const isDirectory = async (full: string): Promise<boolean> => {
  * @returns Symbolic target text without extra permission entries.
  */
 const symbolicSource = (
-  ctx: DeepReadonly<RunContext>,
-  requested: string,
-  linkFull: string,
-  input: DeepReadonly<LinkOptions>,
+  ctx: (DeepReadonly<RunContext>),
+  requested: (string),
+  linkFull: (string),
+  input: (DeepReadonly<LinkOptions>),
 ): LinkSource => {
   const text: string = (input.relative ?? false)
     ? path.relative(path.dirname(linkFull), path.resolve(ctx.sandbox.root, requested))
@@ -71,9 +71,9 @@ const symbolicSource = (
  * @returns Source path and permission entry.
  */
 const hardLinkSource = async (
-  ctx: DeepReadonly<RunContext>,
-  requested: string,
-  input: DeepReadonly<LinkOptions>,
+  ctx: (DeepReadonly<RunContext>),
+  requested: (string),
+  input: (DeepReadonly<LinkOptions>),
 ): Promise<LinkSource> => {
   const source: ResolvedTarget = (input.noDereference ?? false)
     ? await ctx.sandbox.resolveExisting(requested)
@@ -89,7 +89,7 @@ const hardLinkSource = async (
  * @param full - Link path.
  * @returns Resolves once the path is gone or was already missing.
  */
-const removeExisting = async (full: string): Promise<void> => {
+const removeExisting = async (full: (string)): Promise<void> => {
   try {
     await fs.unlink(full);
   } catch (error: unknown) {
@@ -105,9 +105,9 @@ const removeExisting = async (full: string): Promise<void> => {
  * @returns Resolves once the link exists.
  */
 const makeLink = async (
-  linkFull: string,
-  text: string,
-  symbolic: boolean,
+  linkFull: (string),
+  text: (string),
+  symbolic: (boolean),
 ): Promise<void> => {
   try {
     if (symbolic) {
@@ -129,7 +129,7 @@ const makeLink = async (
  * @param input - Tool input.
  * @returns Created link path.
  */
-const linkPathFor = (requested: string, destFull: string, joinInto: boolean): string => joinInto ? path.join(destFull, path.basename(path.resolve(requested))) : destFull;
+const linkPathFor = (requested: (string), destFull: (string), joinInto: (boolean)): string => joinInto ? path.join(destFull, path.basename(path.resolve(requested))) : destFull;
 
 /**
  * Resolves the link target and permission entries for one source.
@@ -141,20 +141,20 @@ const linkPathFor = (requested: string, destFull: string, joinInto: boolean): st
  * @returns The link source.
  */
 const linkSourceFor = async (
-  ctx: DeepReadonly<RunContext>,
-  requested: string,
-  linkFull: string,
-  input: DeepReadonly<LinkOptions>,
+  ctx: (DeepReadonly<RunContext>),
+  requested: (string),
+  linkFull: (string),
+  input: (DeepReadonly<LinkOptions>),
 ): Promise<LinkSource> => (input.symbolic ?? false)
     ? symbolicSource(ctx, requested, linkFull, input)
     : await hardLinkSource(ctx, requested, input);
 
 const createLink = async (
-  ctx: DeepReadonly<RunContext>,
-  requested: string,
-  destFull: string,
-  joinInto: boolean,
-  input: DeepReadonly<LinkOptions>,
+  ctx: (DeepReadonly<RunContext>),
+  requested: (string),
+  destFull: (string),
+  joinInto: (boolean),
+  input: (DeepReadonly<LinkOptions>),
 ): Promise<string> => {
   const link: string = linkPathFor(requested, destFull, joinInto);
   const linkTarget: ResolvedTarget = await ctx.sandbox.resolveForCreate(link);
@@ -166,7 +166,7 @@ const createLink = async (
   await makeLink(linkTarget.full, source.text, input.symbolic ?? false);
   return link;
 };
-export const lnTool: ToolSpec<Input> = mutationTool("ln", "Create hard or symbolic links with Linux `ln` semantics (`-s`, `-f`, `-P`, `-r`, `-v`). Symbolic targets may be dangling; hard-link sources must exist.", inputSchema, async (ctx: DeepReadonly<RunContext>, input: DeepReadonly<Input>): Promise<ToolResult> => {
+export const lnTool: ToolSpec<Input> = mutationTool("ln", "Create hard or symbolic links with Linux `ln` semantics (`-s`, `-f`, `-P`, `-r`, `-v`). Symbolic targets may be dangling; hard-link sources must exist.", inputSchema, async (ctx: (DeepReadonly<RunContext>), input: (DeepReadonly<Input>)): Promise<ToolResult> => {
   const sourcePaths: string[] = sourcesFrom(input);
   if (sourcePaths.length === ZERO) {throw new FsError("ln needs sources: [...]", "invalid");}
   const destTarget: ResolvedTarget = await ctx.sandbox.resolveForCreate(input.destination);
@@ -185,7 +185,7 @@ export const lnTool: ToolSpec<Input> = mutationTool("ln", "Create hard or symbol
       input,
     ));
   });
-  return textResult(reportText(created.map((item: string): string => `'${item}' created`), input.verbose), {
+  return textResult(reportText(created.map((item: (string)): string => `'${item}' created`), input.verbose), {
     created,
   });
 });

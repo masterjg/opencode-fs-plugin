@@ -41,7 +41,7 @@ type ArInput = Static<typeof arSchema>;
  * @param archive - Resolved archive path.
  * @returns Nothing.
  */
-const grantArTarget = ((async (ctx: DeepReadonly<RunContext>, archive: DeepReadonly<ResolvedTarget>): Promise<void> => {
+const grantArTarget = ((async (ctx: (DeepReadonly<RunContext>), archive: (DeepReadonly<ResolvedTarget>)): Promise<void> => {
   const grant = { boundary: outputBoundary(archive.full), target: archive };
   const grants = [grant];
   await ctx.permission.assert(grants);
@@ -52,8 +52,8 @@ const grantArTarget = ((async (ctx: DeepReadonly<RunContext>, archive: DeepReado
  * @param members - Selected members.
  * @returns The listing result.
  */
-const listMembers = (((members: DeepReadonly<readonly Member[]>): ToolResult => {
-  const lines: string[] = members.map((member: DeepReadonly<Member>) : string => `${member.name}\n`);
+const listMembers = (((members: (DeepReadonly<readonly Member[]>)): ToolResult => {
+  const lines: string[] = members.map((member: (DeepReadonly<Member>)) : string => `${member.name}\n`);
   return textResult(lines.join(""), { members: lines.length });
 }));
 /**
@@ -63,7 +63,7 @@ const listMembers = (((members: DeepReadonly<readonly Member[]>): ToolResult => 
  * @param requested - Source path to read.
  * @returns The member record.
  */
-const memberFor = ((async (ctx: DeepReadonly<RunContext>, requested: string): Promise<Member> => {
+const memberFor = ((async (ctx: (DeepReadonly<RunContext>), requested: (string)): Promise<Member> => {
   const target: ResolvedTarget = await ctx.sandbox.resolveFollow(requested);
   const boundary: string = outputBoundary(target.full);
   await ctx.permission.assert([{ boundary, target }]);
@@ -74,7 +74,7 @@ const memberFor = ((async (ctx: DeepReadonly<RunContext>, requested: string): Pr
     throw new FsError(`Member name too long for the short ar format: "${name}".`, "invalid");
   }
   return {
-    data: await fs.readFile(target.full).catch((error: unknown) : never => {
+    data: await fs.readFile(target.full).catch((error: (unknown)) : never => {
       throw fromErrno(error);
     }),
     gid: Number(stats.gid),
@@ -92,8 +92,8 @@ const memberFor = ((async (ctx: DeepReadonly<RunContext>, requested: string): Pr
  * @returns Members in request order.
  */
 const createMembers = ((async (
-  ctx: DeepReadonly<RunContext>,
-  paths: (readonly string[]) | undefined,
+  ctx: (DeepReadonly<RunContext>),
+  paths: ((readonly string[]) | undefined),
 ): Promise<Member[]> => {
   const requestedPaths: readonly string[] = paths ?? [];
   if (requestedPaths.length === ZERO) {throw new FsError("create requires paths.", "invalid");}
@@ -114,21 +114,21 @@ const createMembers = ((async (
  * @returns Nothing.
  */
 const extractMembers = ((async (
-  ctx: DeepReadonly<RunContext>,
-  members: DeepReadonly<readonly Member[]>,
-  directory: string | undefined,
+  ctx: (DeepReadonly<RunContext>),
+  members: (DeepReadonly<readonly Member[]>),
+  directory: (string | undefined),
 ): Promise<void> => {
   const root: ResolvedTarget = await extractionRoot(ctx, directory);
   await runArchiveExtraction(ctx, {
-    nameOf: (item: DeepReadonly<PlannedMember>) : string => item.member.name,
-    plan: async (member: DeepReadonly<Member>) : Promise<PlannedMember> => ({
+    nameOf: (item: (DeepReadonly<PlannedMember>)) : string => item.member.name,
+    plan: async (member: (DeepReadonly<Member>)) : Promise<PlannedMember> => ({
       kind: "file",
       member,
       target: await planArchiveTarget(ctx, root.full, safeMemberName(member.name), "file"),
     }),
     root,
     sources: members,
-    write: async (item: DeepReadonly<PlannedMember>) : Promise<void> => {
+    write: async (item: (DeepReadonly<PlannedMember>)) : Promise<void> => {
       await writeArchiveFile(ctx, item.target.full, item.member.data, item.member.mode);
     },
   });
@@ -140,14 +140,14 @@ const extractMembers = ((async (
  * @param input - Validated ar input.
  * @returns The tool result.
  */
-const runAr = ((async (ctx: DeepReadonly<RunContext>, input: DeepReadonly<ArInput>): Promise<ToolResult> => {
+const runAr = ((async (ctx: (DeepReadonly<RunContext>), input: (DeepReadonly<ArInput>)): Promise<ToolResult> => {
   const archive: ResolvedTarget = await resolveArchiveInput(ctx, input.mode, input.archive);
   await grantArTarget(ctx, archive);
   if (input.mode === "create") {
     const members: Member[] = await createMembers(ctx, input.paths);
     throwIfAborted(ctx.signal);
     await writeArchiveOutput(ctx, archive.full, encode(members));
-    return archiveResult(input.archive, members.map((member: DeepReadonly<Member>) : string => member.name));
+    return archiveResult(input.archive, members.map((member: (DeepReadonly<Member>)) : string => member.name));
   }
   const stored: Member[] = decode(await readArchiveFile(archive.full));
   const chosen: Member[] = selectNamed(stored, input.members);

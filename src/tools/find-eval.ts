@@ -12,7 +12,7 @@ import { num } from "../core/fsutil.js";
  * @param patterns - Compiled matchers.
  * @returns True when every string predicate accepts the entry.
  */
-export const stringMatches = (full: string, base: string, patterns: DeepReadonly<Patterns>): boolean => {
+export const stringMatches = (full: (string), base: (string), patterns: (DeepReadonly<Patterns>)): boolean => {
   const baseChecks: boolean[] = [
     typeof patterns.nameMatch === "undefined" || patterns.nameMatch(base),
     typeof patterns.inameMatch === "undefined" || patterns.inameMatch(base),
@@ -33,7 +33,7 @@ export const stringMatches = (full: string, base: string, patterns: DeepReadonly
  * @param expected - Parsed threshold.
  * @returns True when the signed comparison holds.
  */
-export const compareSigned = (sign: typeof ZERO | typeof ONE | typeof NEGATIVE_ONE, actual: number, expected: number): boolean => {
+export const compareSigned = (sign: (typeof ZERO | typeof ONE | typeof NEGATIVE_ONE), actual: (number), expected: (number)): boolean => {
   if (sign === ONE) {return actual > expected;}
   if (sign === NEGATIVE_ONE) {return actual < expected;}
   return actual === expected;
@@ -46,7 +46,7 @@ export const compareSigned = (sign: typeof ZERO | typeof ONE | typeof NEGATIVE_O
  * @param actual - Entry id.
  * @returns True when the id predicate is absent or equal.
  */
-const idMatches = (expected: number | null | undefined, actual: number): boolean => {
+const idMatches = (expected: (number | null | undefined), actual: (number)): boolean => {
   if (typeof expected === "undefined") {return true;}
   if (expected === null) {return false;}
   return actual === expected;
@@ -59,7 +59,7 @@ const idMatches = (expected: number | null | undefined, actual: number): boolean
  * @param patterns - Resolved predicates.
  * @returns True when the identity predicates accept the entry.
  */
-export const ownerMatches = (stats: DeepReadonly<EntryStats>, patterns: DeepReadonly<Patterns>): boolean => {
+export const ownerMatches = (stats: (DeepReadonly<EntryStats>), patterns: (DeepReadonly<Patterns>)): boolean => {
   if (typeof patterns.samefile !== "undefined") {
     if (num(stats.dev) !== patterns.samefile.dev || num(stats.ino) !== patterns.samefile.ino) {return false;}
   }
@@ -75,7 +75,7 @@ export const ownerMatches = (stats: DeepReadonly<EntryStats>, patterns: DeepRead
  * @param stats - Entry stats.
  * @returns True when the entry is empty.
  */
-export const isEmpty = async (full: string, stats: DeepReadonly<EntryStats>): Promise<boolean> => {
+export const isEmpty = async (full: (string), stats: (DeepReadonly<EntryStats>)): Promise<boolean> => {
   if (stats.isDirectory()) {return (await fs.readdir(full)).length === ZERO;}
   return num(stats.size) === ZERO;
 };
@@ -88,11 +88,11 @@ export const isEmpty = async (full: string, stats: DeepReadonly<EntryStats>): Pr
  * @param matchers - Symlink-target glob matchers.
  * @returns True when no target predicate is set or the target matches.
  */
-export const targetMatches = async (full: string, stats: DeepReadonly<EntryStats>, matchers: readonly Matcher[]): Promise<boolean> => {
-  if (matchers.every((matcher: Matcher): boolean => typeof matcher === "undefined")) {return true;}
+export const targetMatches = async (full: (string), stats: (DeepReadonly<EntryStats>), matchers: (readonly Matcher[])): Promise<boolean> => {
+  if (matchers.every((matcher: (Matcher)): boolean => typeof matcher === "undefined")) {return true;}
   if (!stats.isSymbolicLink()) {return false;}
   const target: string = await fs.readlink(full).catch((): string => "");
-  return matchers.every((matcher: Matcher): boolean => typeof matcher === "undefined" || matcher(target));
+  return matchers.every((matcher: (Matcher)): boolean => typeof matcher === "undefined" || matcher(target));
 };
 /**
  * Checks the `-newer` and `-newerXY` reference-time predicates.
@@ -101,7 +101,7 @@ export const targetMatches = async (full: string, stats: DeepReadonly<EntryStats
  * @param patterns - Resolved predicates.
  * @returns True when the entry is newer than every reference.
  */
-export const newerMatches = (stats: DeepReadonly<EntryStats>, { newer, newerXY }: DeepReadonly<Patterns>): boolean => {
+export const newerMatches = (stats: (DeepReadonly<EntryStats>), { newer, newerXY }: (DeepReadonly<Patterns>)): boolean => {
   if (typeof newer !== "undefined" && num(stats.mtimeMs) <= newer) {return false;}
   if (typeof newerXY !== "undefined" && timeValue(stats, newerXY.xLetter) <= newerXY.value) {return false;}
   return true;

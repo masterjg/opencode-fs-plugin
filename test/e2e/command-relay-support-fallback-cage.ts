@@ -15,10 +15,10 @@ interface FallbackOutput {
 
 /** Child hooks exposed by the fallback mock cage. */
 interface FallbackChildHandle {
-  close: () => void;
-  kill: () => void;
-  output: () => Promise<FallbackOutput>;
-  violations: () => Promise<never[]>;
+  close: () => ((void));
+  kill: () => ((void));
+  output: () => ((Promise<FallbackOutput>));
+  violations: () => ((Promise<never[]>));
 }
 
 /** Mock cage that fails its first construction with a capability gap. */
@@ -49,23 +49,23 @@ export class Cage {
    *
    * @returns The canned child handle.
    */
-  public readonly spawn = async (): Promise<FallbackChildHandle> => { await Promise.resolve();
+  public readonly spawn = async (): ((Promise<FallbackChildHandle>)) => { await Promise.resolve();
     this.recorded.spawns += magic1;
     return {
-      close: (): void => {
+      close: (): ((void)) => {
         this.recorded.closed += magic1;
       },
-      kill: (): void => {
+      kill: (): ((void)) => {
         Reflect.get(this.recorded, "spawns");
       },
-      output: async (): Promise<FallbackOutput> => { await Promise.resolve(); return {
+      output: async (): ((Promise<FallbackOutput>)) => { await Promise.resolve(); return {
         exitCode: magic0,
         signal: null,
         stderr: Buffer.alloc(magic0),
         stdout: Buffer.from("fallback"),
         timedOut: false,
       }; },
-      violations: async (): Promise<never[]> => { await Promise.resolve(); return []; },
+      violations: async (): ((Promise<never[]>)) => { await Promise.resolve(); return []; },
     };
   };
 }

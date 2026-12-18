@@ -26,7 +26,7 @@ const MOUNT_STATE: Readonly<{ no: string ;yes: string; }> = { no: "not a", yes: 
  * @param quiet - Whether output is suppressed.
  * @returns Report line, or undefined when quiet.
  */
-const reportLine = (((requested: string, mounted: boolean, quiet: boolean): string | undefined => {
+const reportLine = (((requested: (string), mounted: (boolean), quiet: (boolean)): string | undefined => {
   if (quiet) {return NO_VALUE;}
   return `${requested} is ${mounted ? MOUNT_STATE.yes : MOUNT_STATE.no} mountpoint`;
 }));
@@ -37,7 +37,7 @@ const reportLine = (((requested: string, mounted: boolean, quiet: boolean): stri
  * @param allMounted - Whether every path is a mount point.
  * @returns Command result.
  */
-const mountResult = (((lines: DeepReadonly<string[]>, allMounted: boolean): ToolResult => textResult(
+const mountResult = (((lines: (DeepReadonly<string[]>), allMounted: (boolean)): ToolResult => textResult(
   lines.length > ZERO ? `${lines.join("\n")}\n` : "",
   { mountpoints: allMounted },
   allMounted ? ZERO : ONE,
@@ -48,7 +48,7 @@ const mountResult = (((lines: DeepReadonly<string[]>, allMounted: boolean): Tool
  * @param full - Resolved absolute path.
  * @returns True when the path is a mount point.
  */
-const isMountPoint = ((async (full: string): Promise<boolean> => {
+const isMountPoint = ((async (full: (string)): Promise<boolean> => {
   if (full === path.parse(full).root) {return true;}
   try {
     const [stats, parent]: [Stats, Stats] = await Promise.all([fs.stat(full), fs.stat(path.dirname(full))]);
@@ -65,7 +65,7 @@ const isMountPoint = ((async (full: string): Promise<boolean> => {
  * @param follow - Whether to follow a final symlink.
  * @returns The resolved sandbox target.
  */
-const resolveTarget = ((async (ctx: DeepReadonly<RunContext>, requested: string, follow: boolean): Promise<ResolvedTarget> => follow
+const resolveTarget = ((async (ctx: (DeepReadonly<RunContext>), requested: (string), follow: (boolean)): Promise<ResolvedTarget> => follow
   ? await ctx.sandbox.resolveFollow(requested)
   : await ctx.sandbox.resolveExisting(requested, { allowRoot: true })));
 /**
@@ -76,16 +76,16 @@ const resolveTarget = ((async (ctx: DeepReadonly<RunContext>, requested: string,
  * @param follow - Whether to follow a final symlink.
  * @returns The resolved paths in caller order.
  */
-export const checkPaths = ((async (ctx: DeepReadonly<RunContext>, requested: readonly string[], follow: boolean): Promise<CheckedPath[]> => {
+export const checkPaths = ((async (ctx: (DeepReadonly<RunContext>), requested: (readonly string[]), follow: (boolean)): Promise<CheckedPath[]> => {
   const entries: CheckedPath[] = [];
   await eachSequential(requested, async (item): Promise<void> => {
     const target: ResolvedTarget = await resolveTarget(ctx, item, follow);
     entries.push({ full: target.full, requested: item, target });
   });
-  await ctx.permission.assert(entries.map(({ target, full }: DeepReadonly<CheckedPath>): { boundary: string; target: ResolvedTarget; } => ({ boundary: full, target })));
+  await ctx.permission.assert(entries.map(({ target, full }: (DeepReadonly<CheckedPath>)): { boundary: string; target: ResolvedTarget; } => ({ boundary: full, target })));
   return entries;
 }));
-export const mountpointTool: ToolSpec<Input> = readTool<Input>("mountpoint", "Report whether paths are mount points by comparing device ids with their parent (`-q`).", inputSchema, async (ctx: DeepReadonly<RunContext>, input: DeepReadonly<Input>): Promise<ToolResult> => {
+export const mountpointTool: ToolSpec<Input> = readTool<Input>("mountpoint", "Report whether paths are mount points by comparing device ids with their parent (`-q`).", inputSchema, async (ctx: (DeepReadonly<RunContext>), input: (DeepReadonly<Input>)): Promise<ToolResult> => {
   const targets: CheckedPath[] = await checkPaths(ctx, input.paths, false);
   const lines: string[] = [];
   let allMounted: boolean = true;
@@ -105,7 +105,7 @@ export const mountpointTool: ToolSpec<Input> = readTool<Input>("mountpoint", "Re
  * @param follow - Whether to follow a final symlink.
  * @returns The resolved path.
  */
-export const checkPath = ((async (ctx: DeepReadonly<RunContext>, requested: string, follow: boolean): Promise<CheckedPath> => {
+export const checkPath = ((async (ctx: (DeepReadonly<RunContext>), requested: (string), follow: (boolean)): Promise<CheckedPath> => {
   const target: ResolvedTarget = await resolveTarget(ctx, requested, follow);
   await ctx.permission.assert([{ boundary: target.full, target }]);
   return { full: target.full, requested, target };

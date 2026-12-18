@@ -12,7 +12,7 @@ import { NO_VALUE } from "../core/absent.js";
  * @param data - Archive bytes.
  * @param offset - Header offset.
  */
-export const assertHeaderStart = (((data: DeepReadonly<Buffer>, offset: number): void => {
+export const assertHeaderStart = (((data: (DeepReadonly<Buffer>), offset: (number)): void => {
   if (offset + NUMBER_110 > data.length) {throw new FsError("Truncated cpio header.", "archive");}
   if (data.subarray(offset, offset + SIX).toString("ascii") !== "070701") {
     throw new FsError("Unsupported cpio format.", "archive");
@@ -27,8 +27,8 @@ export const assertHeaderStart = (((data: DeepReadonly<Buffer>, offset: number):
  * @param radix - Radix used by the trailer header.
  * @returns The terminal decoded member.
  */
-export const trailerMember = (((data: DeepReadonly<Buffer>, end: number, radix: typeof EIGHT | typeof SIXTEEN): DecodedMember => {
-  if (data.subarray(end).some((byte: number) : boolean => byte !== ZERO)) {
+export const trailerMember = (((data: (DeepReadonly<Buffer>), end: (number), radix: (typeof EIGHT | typeof SIXTEEN)): DecodedMember => {
+  if (data.subarray(end).some((byte: (number)) : boolean => byte !== ZERO)) {
     throw new FsError("Trailing cpio data.", "archive");
   }
   return {
@@ -47,7 +47,7 @@ export const trailerMember = (((data: DeepReadonly<Buffer>, end: number, radix: 
  * @param next - Proposed next offset.
  * @returns The validated next offset.
  */
-export const nextMemberOffset = (((length: number, offset: number, next: number): number => {
+export const nextMemberOffset = (((length: (number), offset: (number), next: (number)): number => {
   if (next > length || next <= offset) {throw new FsError("Truncated cpio member.", "archive");}
   return next;
 }));
@@ -62,7 +62,7 @@ export const nextMemberOffset = (((length: number, offset: number, next: number)
  * @param size - Payload length.
  * @returns The member record.
  */
-export const entryFrom = (((name: string, fields: CpioFields, data: DeepReadonly<Buffer>, span: MemberSpan, size: number): Entry => {
+export const entryFrom = (((name: (string), fields: (CpioFields), data: (DeepReadonly<Buffer>), span: (MemberSpan), size: (number)): Entry => {
   const [, mode, uid, gid, , mtime] = fields;
   return {
     data: data.subarray(span.dataStart, span.dataStart + size),
@@ -81,7 +81,7 @@ export const entryFrom = (((name: string, fields: CpioFields, data: DeepReadonly
  * @param index - Field index in newc order.
  * @returns The raw field text.
  */
-const rawField = (((data: DeepReadonly<Buffer>, offset: number, index: number): string => data.subarray(offset + SIX + index * EIGHT, offset + FOURTEEN + index * EIGHT).toString("ascii")));
+const rawField = (((data: (DeepReadonly<Buffer>), offset: (number), index: (number)): string => data.subarray(offset + SIX + index * EIGHT, offset + FOURTEEN + index * EIGHT).toString("ascii")));
 
 /**
  * Checks that a declared name length fits and ends with a NUL byte.
@@ -92,7 +92,7 @@ const rawField = (((data: DeepReadonly<Buffer>, offset: number, index: number): 
  * @param size - Declared name length.
  * @returns Whether the name fits.
  */
-export const nameFits = (((data: DeepReadonly<Buffer>, offset: number, size: number): boolean => {
+export const nameFits = (((data: (DeepReadonly<Buffer>), offset: (number), size: (number)): boolean => {
   const start: number = offset + NUMBER_110;
   return size >= ONE && start + size <= data.length && data[start + size - ONE] === ZERO;
 }));
@@ -103,7 +103,7 @@ export const nameFits = (((data: DeepReadonly<Buffer>, offset: number, size: num
  * @param radix - Field radix.
  * @returns The parsed value.
  */
-const parseField = (((text: string, radix: typeof EIGHT | typeof SIXTEEN): number => {
+const parseField = (((text: (string), radix: (typeof EIGHT | typeof SIXTEEN)): number => {
   const valid: boolean = radix === SIXTEEN ? /^[0-9a-fA-F]{8}$/u.test(text) : /^[0-7]{8}$/u.test(text);
   if (!valid) {throw new FsError("Invalid cpio numeric field.", "archive");}
   return Number.parseInt(text, radix);
@@ -117,7 +117,7 @@ const parseField = (((text: string, radix: typeof EIGHT | typeof SIXTEEN): numbe
  * @param offset - Header offset.
  * @returns The field radix.
  */
-const zeroModeRadix = (((data: DeepReadonly<Buffer>, offset: number): typeof EIGHT | typeof SIXTEEN => {
+const zeroModeRadix = (((data: (DeepReadonly<Buffer>), offset: (number)): typeof EIGHT | typeof SIXTEEN => {
   const nameText: string = rawField(data, offset, ELEVEN);
   const hexName: number = parseField(nameText, SIXTEEN);
   if (nameFits(data, offset, hexName)) {return SIXTEEN;}
@@ -132,7 +132,7 @@ const zeroModeRadix = (((data: DeepReadonly<Buffer>, offset: number): typeof EIG
  * @param offset - Header offset.
  * @returns The field radix.
  */
-const detectRadix = (((data: DeepReadonly<Buffer>, offset: number): typeof EIGHT | typeof SIXTEEN => {
+const detectRadix = (((data: (DeepReadonly<Buffer>), offset: (number)): typeof EIGHT | typeof SIXTEEN => {
   const modeText: string = rawField(data, offset, ONE);
   const hexMode: number = parseField(modeText, SIXTEEN);
   if (bitwiseAnd(hexMode, HEX_F000) !== ZERO) {return SIXTEEN;}
@@ -155,9 +155,9 @@ const detectRadix = (((data: DeepReadonly<Buffer>, offset: number): typeof EIGHT
  * @returns Decoded fields and the radix used.
  */
 export const decodeFields = (((
-  data: DeepReadonly<Buffer>,
-  offset: number,
-  preferred?: typeof EIGHT | typeof SIXTEEN,
+  data: (DeepReadonly<Buffer>),
+  offset: (number),
+  preferred?: (typeof EIGHT | typeof SIXTEEN),
 ): { fields: CpioFields; radix: typeof EIGHT | typeof SIXTEEN } => {
   const radix: typeof EIGHT | typeof SIXTEEN = preferred ?? detectRadix(data, offset);
   /**
@@ -166,7 +166,7 @@ export const decodeFields = (((
    * @param index - Field index in newc order.
    * @returns The numeric field value.
    */
-  const parse: (index: number) => number = (((index: number): number => parseField(rawField(data, offset, index), radix)));
+  const parse: (index: (number)) => number = (((index: (number)): number => parseField(rawField(data, offset, index), radix)));
   const fields: CpioFields = [
     parse(ZERO),
     parse(ONE),

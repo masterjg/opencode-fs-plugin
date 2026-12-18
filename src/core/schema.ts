@@ -16,11 +16,11 @@ const DEFAULT_LABEL: string = "input";
  * @param schema - Read-only schema.
  * @returns Mutable schema with a copied parameter list.
  */
-const isUnknownArray = (input: unknown): input is unknown[] => Array.isArray(input);
+const isUnknownArray = (input: (unknown)): input is unknown[] => Array.isArray(input);
 
-const copyParams = (input: unknown): unknown[] => isUnknownArray(input) ? input.map((item: unknown): unknown => item) : [];
+const copyParams = (input: (unknown)): unknown[] => isUnknownArray(input) ? input.map((item: (unknown)): unknown => item) : [];
 
-export const mutableSchema = (schema: DeepReadonly<TSchema>): TSchema => ({ ...schema, params: copyParams(schema.params) });
+export const mutableSchema = (schema: (DeepReadonly<TSchema>)): TSchema => ({ ...schema, params: copyParams(schema.params) });
 /**
  * Validates input against a TypeBox schema.
  *
@@ -34,7 +34,7 @@ export const mutableSchema = (schema: DeepReadonly<TSchema>): TSchema => ({ ...s
  * @param schema -
  * @returns
  */
-const matchesSchema = function matchesSchema<T>(input: unknown, schema: DeepReadonly<ValidatedSchema<T>>): input is T {
+const matchesSchema = function matchesSchema<T>(input: (unknown), schema: (DeepReadonly<ValidatedSchema<T>>)): input is T {
   return value.check(mutableSchema(schema), input);
 };
 /**
@@ -45,12 +45,12 @@ const matchesSchema = function matchesSchema<T>(input: unknown, schema: DeepRead
  * @param label -
  * @returns
  */
-export const parseSchema = function parseSchema<T>(schema: DeepReadonly<ValidatedSchema<T>>, input: unknown, label: string = DEFAULT_LABEL): T {
+export const parseSchema = function parseSchema<T>(schema: (DeepReadonly<ValidatedSchema<T>>), input: (unknown), label: (string) = DEFAULT_LABEL): T {
   if (!matchesSchema<T>(input, schema)) {
     const checkedSchema: TSchema = mutableSchema(schema);
     const details: string = Array.from(value.errors(checkedSchema, input))
       .slice(ZERO, ONE)
-      .map((first: DeepReadonly<ValueError>): string => `: ${first.path}: ${first.message}`)
+      .map((first: (DeepReadonly<ValueError>)): string => `: ${first.path}: ${first.message}`)
       .join("");
     throw new FsError(`Invalid ${label}${details}`, "invalid");
   }

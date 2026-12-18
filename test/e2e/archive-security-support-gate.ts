@@ -17,7 +17,7 @@ import type { Sandbox } from "../../src/core/sandbox.js";
  * @param sb - Sandbox.
  * @returns The gated run.
  */
-export const deniedRun = async (spec: DeepReadonly<AnySpec>, input: unknown, sb: DeepReadonly<Sandbox>): Promise<GatedRun> => await runGated(spec, input, sb, (request: PermissionAssertInput): boolean => request.action === "external_directory");
+export const deniedRun = async (spec: (DeepReadonly<AnySpec>), input: (unknown), sb: (DeepReadonly<Sandbox>)): Promise<GatedRun> => await runGated(spec, input, sb, (request: (PermissionAssertInput)): boolean => request.action === "external_directory");
 
 /**
  * Runs a spec that must be denied and leaves the fixture untouched.
@@ -28,9 +28,9 @@ export const deniedRun = async (spec: DeepReadonly<AnySpec>, input: unknown, sb:
  * @returns The gated run.
  */
 export const untouched = async (
-  spec: DeepReadonly<AnySpec>,
-  input: unknown,
-  fixture: DeepReadonly<Fixture>,
+  spec: (DeepReadonly<AnySpec>),
+  input: (unknown),
+  fixture: (DeepReadonly<Fixture>),
 ): Promise<GatedRun> => {
   const runResult: GatedRun = await deniedRun(spec, input, fixture.sb);
   external(runResult, fixture.outside);
@@ -46,8 +46,8 @@ export const untouched = async (
  * @returns Resolves after all runs.
  */
 export const allUntouched = async (
-  pairs: DeepReadonly<readonly (readonly [AnySpec, Record<string, unknown>])[]>,
-  fixture: DeepReadonly<Fixture>,
+  pairs: (DeepReadonly<readonly (readonly [AnySpec, Record<string, unknown>])[]>),
+  fixture: (DeepReadonly<Fixture>),
 ): Promise<void> => {
   await eachSequential(pairs, async ([spec, input]): Promise<void> => {
     await untouched(spec, input, fixture);
@@ -63,7 +63,7 @@ export const allUntouched = async (
  * @param code - Expected error code, when provided.
  * @returns The gated run.
  */
-export const run = async (spec: DeepReadonly<AnySpec>, input: unknown, sb: DeepReadonly<Sandbox>, code?: string): Promise<GatedRun> => {
+export const run = async (spec: (DeepReadonly<AnySpec>), input: (unknown), sb: (DeepReadonly<Sandbox>), code?: (string)): Promise<GatedRun> => {
   const result: GatedRun = await runGated(spec, input, sb);
   if (code === NO_VALUE) {ok(result);}
   else {err(result, code);}
@@ -80,10 +80,10 @@ export const run = async (spec: DeepReadonly<AnySpec>, input: unknown, sb: DeepR
  * @returns Resolves after checking.
  */
 export const interrupted = async (
-  spec: DeepReadonly<AnySpec>,
-  input: unknown,
-  sb: DeepReadonly<Sandbox>,
-  signal: DeepReadonly<AbortSignal>,
+  spec: (DeepReadonly<AnySpec>),
+  input: (unknown),
+  sb: (DeepReadonly<Sandbox>),
+  signal: (DeepReadonly<AbortSignal>),
 ): Promise<void> => {
   expect((await runGated(spec, input, sb, NO_VALUE, { signal })).error).toMatchObject({ code: "interrupted" });
 };

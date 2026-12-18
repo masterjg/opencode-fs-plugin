@@ -32,11 +32,11 @@ interface RowFilters {
  * @param filters - Active filters.
  * @returns Matching rows.
  */
-const selectRows = function selectRows(rows: DeepReadonly<ProcessInfo[]>, filters: DeepReadonly<RowFilters>): ProcessInfo[] {
+const selectRows = function selectRows(rows: (DeepReadonly<ProcessInfo[]>), filters: (DeepReadonly<RowFilters>)): ProcessInfo[] {
   return rows
-    .filter((row: ProcessInfo): boolean => typeof filters.pids === "undefined" || filters.pids.has(row.pid))
-    .filter((row: ProcessInfo): boolean => typeof filters.uid === "undefined" || row.uid === filters.uid)
-    .filter((row: ProcessInfo): boolean => typeof filters.regex === "undefined" || filters.regex.test(row.command));
+    .filter((row: (ProcessInfo)): boolean => typeof filters.pids === "undefined" || filters.pids.has(row.pid))
+    .filter((row: (ProcessInfo)): boolean => typeof filters.uid === "undefined" || row.uid === filters.uid)
+    .filter((row: (ProcessInfo)): boolean => typeof filters.regex === "undefined" || filters.regex.test(row.command));
 };
 /**
  * Sort rows by the requested key.
@@ -45,14 +45,14 @@ const selectRows = function selectRows(rows: DeepReadonly<ProcessInfo[]>, filter
  * @param sortBy - Sort key.
  * @returns Sorted rows.
  */
-const compareRows = function compareRows(left: DeepReadonly<ProcessInfo>, right: DeepReadonly<ProcessInfo>, sortBy: "start" | "pid" | "rss"): number {
+const compareRows = function compareRows(left: (DeepReadonly<ProcessInfo>), right: (DeepReadonly<ProcessInfo>), sortBy: ("start" | "pid" | "rss")): number {
   if (sortBy === "rss") {return right.rssBytes - left.rssBytes;}
   if (sortBy === "start") {return left.startTime - right.startTime;}
   return left.pid - right.pid;
 };
-const sortRows = function sortRows(rows: DeepReadonly<ProcessInfo[]>, sortBy: "start" | "pid" | "rss"): ProcessInfo[] {
-  const sorted: ProcessInfo[] = rows.map((row: DeepReadonly<ProcessInfo>): ProcessInfo => ({ ...row }));
-  return sorted.sort((left: ProcessInfo, right: ProcessInfo): number => compareRows(left, right, sortBy));
+const sortRows = function sortRows(rows: (DeepReadonly<ProcessInfo[]>), sortBy: ("start" | "pid" | "rss")): ProcessInfo[] {
+  const sorted: ProcessInfo[] = rows.map((row: (DeepReadonly<ProcessInfo>)): ProcessInfo => ({ ...row }));
+  return sorted.sort((left: (ProcessInfo), right: (ProcessInfo)): number => compareRows(left, right, sortBy));
 };
 /**
  * Attach the resolved user name to every row.
@@ -60,9 +60,9 @@ const sortRows = function sortRows(rows: DeepReadonly<ProcessInfo[]>, sortBy: "s
  * @param rows - Process rows.
  * @returns Rows with owner names.
  */
-const withOwners = async function withOwners(rows: DeepReadonly<ProcessInfo[]>): Promise<ProcessRow[]> {
+const withOwners = async function withOwners(rows: (DeepReadonly<ProcessInfo[]>)): Promise<ProcessRow[]> {
   return await Promise.all(
-    rows.map(async (row: ProcessInfo): Promise<ProcessRow> => ({ ...row, user: await lookupUser(row.uid) })),
+    rows.map(async (row: (ProcessInfo)): Promise<ProcessRow> => ({ ...row, user: await lookupUser(row.uid) })),
   );
 };
 /**
@@ -71,7 +71,7 @@ const withOwners = async function withOwners(rows: DeepReadonly<ProcessInfo[]>):
  * @param rows - Process rows.
  * @returns Command result.
  */
-const jsonResult = function jsonResult(rows: DeepReadonly<ProcessRow[]>): ToolResult {
+const jsonResult = function jsonResult(rows: (DeepReadonly<ProcessRow[]>)): ToolResult {
   return textResult(`${JSON.stringify(
     rows,
     null,
@@ -85,8 +85,8 @@ const jsonResult = function jsonResult(rows: DeepReadonly<ProcessRow[]>): ToolRe
  * @param noHeader - Whether the header row is omitted.
  * @returns Command result.
  */
-const tableResult = function tableResult(rows: DeepReadonly<ProcessRow[]>, noHeader: boolean): ToolResult {
-  const table: string[] = rows.map((row: DeepReadonly<ProcessRow>): string => [
+const tableResult = function tableResult(rows: (DeepReadonly<ProcessRow[]>), noHeader: (boolean)): ToolResult {
+  const table: string[] = rows.map((row: (DeepReadonly<ProcessRow>)): string => [
     String(row.pid).padStart(SIX),
     String(row.ppid).padStart(SIX),
     row.user.padEnd(TEN),
@@ -109,7 +109,7 @@ const tableResult = function tableResult(rows: DeepReadonly<ProcessRow[]>, noHea
  * @param pattern -
  * @returns
  */
-const compile = function compile(pattern: string): RegExp {
+const compile = function compile(pattern: (string)): RegExp {
   try {
     return new RegExp(pattern, "u");
   } catch (error: unknown) {
@@ -118,14 +118,14 @@ const compile = function compile(pattern: string): RegExp {
 };
 interface SelectionOptions { readonly pids: DeepReadonly<Set<number>> | undefined; readonly regex: RegExp | undefined; readonly uid: number | undefined }
 
-const selectionOptions = async function selectionOptions(input: DeepReadonly<Static<typeof inputSchema>>): Promise<SelectionOptions> {
+const selectionOptions = async function selectionOptions(input: (DeepReadonly<Static<typeof inputSchema>>)): Promise<SelectionOptions> {
   const uid: number | undefined = typeof input.user === "undefined" ? NO_VALUE : await resolveUid(input.user);
   const regex: RegExp | undefined = typeof input.command === "undefined" ? NO_VALUE : compile(input.command);
   const pids: Set<number> | undefined = typeof input.pids === "undefined" ? NO_VALUE : new Set(input.pids);
   return { pids, regex, uid };
 };
 
-const limitRows = function limitRows(rows: DeepReadonly<ProcessInfo[]>, limit: number | undefined): ProcessInfo[] {
+const limitRows = function limitRows(rows: (DeepReadonly<ProcessInfo[]>), limit: (number | undefined)): ProcessInfo[] {
   return typeof limit === "undefined" ? [...rows] : rows.slice(ZERO, limit);
 };
 
@@ -134,7 +134,7 @@ export const psTool: ToolSpec<Static<typeof inputSchema>> = {
   mutates: false,
   name: "ps",
   pipeable: false,
-  async run(ctx: DeepReadonly<RunContext>, input: DeepReadonly<Static<typeof inputSchema>>): Promise<ToolResult> {
+  async run(ctx: (DeepReadonly<RunContext>), input: (DeepReadonly<Static<typeof inputSchema>>)): Promise<ToolResult> {
     await ctx.permission.assertTrusted(["*"]);
     const options: SelectionOptions = await selectionOptions(input);
     const rows: ProcessInfo[] = await listProcesses(ctx.concurrency, ctx.signal);

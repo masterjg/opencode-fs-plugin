@@ -12,11 +12,11 @@ const tail: string = "S 1 1 1 0 -1 4194560 0 0 0 0 0 0 0 0 20 0 4 0 12345 100000
  * @param comm - Command name.
  * @returns The stat row text.
  */
-const row = function row(pid: number, comm: string): string {
+const row = function row(pid: number, comm: string): ((string)) {
   return `${pid} (${comm}) ${tail}`;
 };
 
-const commCase = async function commCase(): Promise<void> {
+const commCase = async function commCase(): ((Promise<void>)) {
   expect(parseStat(magic7, row(magic7, "solo"), NO_VALUE, magic0)?.command).toBe("solo");
   expect(parseStat(magic7, row(magic7, "empty"), Buffer.alloc(magic0), magic0)?.command).toBe("empty");
   const malformed: readonly [string, Buffer | undefined][] = [
@@ -27,7 +27,7 @@ const commCase = async function commCase(): Promise<void> {
   await expect(readProcess(magic999999)).resolves.toBeUndefined();
 };
 
-const commandLineCase = function commandLineCase(): void {
+const commandLineCase = function commandLineCase(): ((void)) {
   const parsed: ProcessInfo | undefined = parseStat(
     magic42,
     row(magic42, "a b"),
@@ -47,7 +47,7 @@ const commandLineCase = function commandLineCase(): void {
   });
 };
 
-describe("procfs stat parsing", () : void => {
+describe("procfs stat parsing", () : ((void)) => {
   it("falls back to comm and rejects malformed rows", commCase);
   it("parses comm with spaces and command lines", commandLineCase);
 });

@@ -44,7 +44,7 @@ const isAbortRuntime = (value: unknown): value is AbortRuntime => typeof value =
  *
  * @returns The abort test runtime.
  */
-export const abortRuntime = (): AbortRuntime => {
+export const abortRuntime = (): ((AbortRuntime)) => {
   const runtime: Runtime = getRuntime();
   if (!isAbortRuntime(runtime)) {throw new Error("abort test runtime state is unavailable");}
   return runtime;
@@ -55,7 +55,7 @@ export const abortRuntime = (): AbortRuntime => {
  *
  * @returns Abort mock state.
  */
-export const freshState = (): AbortState => {
+export const freshState = (): ((AbortState)) => {
   const initial: AbortState = {
     cages: magic0,
     closed: magic0,

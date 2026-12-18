@@ -11,7 +11,7 @@ import { randomBytes as nodeRandomBytes } from "node:crypto";
  * Per-test runtime with its temporary roots.
  */
 export interface TestRuntime extends Runtime {
-  cleanups: (() => void | Promise<void>)[];
+  cleanups: (() => ((void | Promise<void>)))[];
   roots: string[];
 }
 
@@ -28,16 +28,16 @@ const isTestRuntime = (value: unknown): value is TestRuntime => typeof value ===
  *
  * @returns The per-test runtime.
  */
-const testRuntime = (): TestRuntime => {
+const testRuntime = (): ((TestRuntime)) => {
   const runtime: Runtime = getRuntime();
   if (!isTestRuntime(runtime)) {throw new Error("test runtime state is unavailable");}
   return runtime;
 };
 
-aroundEach(async (runTest: () => Promise<void>) : Promise<void> => {
+aroundEach(async (runTest: () => ((Promise<void>))) : ((Promise<void>)) => {
   const runtime: TestRuntime = {
     cleanups: [],
-    clearTimeout: (handle: DeepReadonly<NodeJS.Timeout | undefined>): void => globalThis.clearTimeout(handle),
+    clearTimeout: (handle: DeepReadonly<NodeJS.Timeout | undefined>): ((void)) => globalThis.clearTimeout(handle),
     env: { ...process.env },
     fetch: globalThis.fetch,
     fs,
@@ -45,15 +45,15 @@ aroundEach(async (runTest: () => Promise<void>) : Promise<void> => {
     now: Date.now,
     randomBytes: nodeRandomBytes,
     roots: [],
-    setTimeout: (callback: () => void, ms?: number): NodeJS.Timeout => globalThis.setTimeout(callback, ms),
+    setTimeout: (callback: () => ((void)), ms?: number): ((NodeJS.Timeout)) => globalThis.setTimeout(callback, ms),
     tmpdir: os.tmpdir,
-    umask: (): number => magic0o022,
+    umask: (): ((number)) => magic0o022,
   };
   try {
     await withRuntime(runtime, runTest);
   } finally {
-    await eachSequential(runtime.cleanups.reverse(), async (cleanup): Promise<void> => {await cleanup();});
-    await Promise.all(runtime.roots.map(async (root: string) : Promise<void> => await fs.rm(root, { force: true, recursive: true })));
+    await eachSequential(runtime.cleanups.reverse(), async (cleanup): ((Promise<void>)) => {await cleanup();});
+    await Promise.all(runtime.roots.map(async (root: string) : ((Promise<void>)) => await fs.rm(root, { force: true, recursive: true })));
   }
 });
 
@@ -62,18 +62,18 @@ aroundEach(async (runTest: () => Promise<void>) : Promise<void> => {
  *
  * @returns The current environment map.
  */
-export const runtimeEnv = (): NodeJS.ProcessEnv => getRuntime().env;
+export const runtimeEnv = (): ((NodeJS.ProcessEnv)) => getRuntime().env;
 
 /**
  * Returns the current test runtime's temporary roots.
  *
  * @returns The mutable temporary root list.
  */
-export const runtimeRoots = (): string[] => testRuntime().roots;
+export const runtimeRoots = (): ((string[])) => testRuntime().roots;
 
 /**
  * Returns the current test runtime's cleanup callbacks.
  *
  * @returns The mutable cleanup callback list.
  */
-export const runtimeCleanups = (): (() => void | Promise<void>)[] => testRuntime().cleanups;
+export const runtimeCleanups = (): (((() => ((void | Promise<void>)))[])) => testRuntime().cleanups;

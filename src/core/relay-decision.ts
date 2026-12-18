@@ -21,7 +21,7 @@ interface DecisionLayout {
  * @param payload - DECIDE_REQ payload.
  * @returns Offsets of the id, resource, port, and protocol fields.
  */
-const decodeDecisionHeader = (payload: DeepReadonly<Buffer>): DecisionLayout => {
+const decodeDecisionHeader = (payload: (DeepReadonly<Buffer>)): ((DecisionLayout)) => {
   if (payload.length < FOURTEEN) {
     throw new RelayProtocolError(`DECIDE_REQ payload length is ${String(payload.length)}, expected at least 14`);
   }
@@ -51,7 +51,7 @@ const decodeDecisionHeader = (payload: DeepReadonly<Buffer>): DecisionLayout => 
  * @param layout - Validated field offsets.
  * @returns The validated resource string.
  */
-const decodeDecisionResource = (payload: DeepReadonly<Buffer>, layout: DecisionLayout): string => {
+const decodeDecisionResource = (payload: (DeepReadonly<Buffer>), layout: (DecisionLayout)): ((string)) => {
   let resource: string;
   try {
     resource = UTF8.decode(payload.subarray(layout.resourceStart, layout.portOffset));
@@ -77,7 +77,7 @@ const decodeDecisionResource = (payload: DeepReadonly<Buffer>, layout: DecisionL
  * @param payload - Complete DECIDE_REQ payload.
  * @returns The validated id, resource, port, and transport protocol.
  */
-export const decodeDecisionRequest = (payload: DeepReadonly<Buffer>): RelayDecisionRequest => {
+export const decodeDecisionRequest = (payload: (DeepReadonly<Buffer>)): ((RelayDecisionRequest)) => {
   const type: number = payload.length === ZERO ? NEGATIVE_ONE : payload.readUInt8(ZERO);
   if (type !== RELAY_DECIDE_REQUEST) {
     throw new RelayProtocolError("DECIDE_REQ payload has an unexpected message type");
@@ -106,7 +106,7 @@ export const decodeDecisionRequest = (payload: DeepReadonly<Buffer>): RelayDecis
  * @param maxBytes - Maximum bytes to keep.
  * @returns The truncated UTF-8 bytes.
  */
-const truncateUtf8 = (text: string, maxBytes: number): Buffer => {
+const truncateUtf8 = (text: (string), maxBytes: (number)): ((Buffer)) => {
   const bytes: Buffer<ArrayBuffer> = Buffer.from(text, "utf8");
   if (bytes.length <= maxBytes) {return bytes;}
   let end: number = maxBytes;
@@ -124,7 +124,7 @@ const truncateUtf8 = (text: string, maxBytes: number): Buffer => {
  * @param response - Decision id, verdict, and diagnostic reason.
  * @returns The framed DECIDE_RESP payload.
  */
-export const encodeDecisionResponse = (response: RelayDecisionResponse): Buffer => {
+export const encodeDecisionResponse = (response: (RelayDecisionResponse)): ((Buffer)) => {
   const reason: Buffer = truncateUtf8(response.reason, WIRE.bound.reason);
   const payload: Buffer<ArrayBuffer> = Buffer.allocUnsafe(TWELVE + reason.length);
   payload.writeUInt8(WIRE.frame.response, ZERO);

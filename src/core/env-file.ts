@@ -24,10 +24,10 @@ export interface EnvFileSource {
 /** The subset of `FileHandle` needed for a bounded read. */
 export interface EnvFileReader {
   read: (
-    buffer: DeepReadonly<Buffer>,
-    offset: number,
-    length: number,
-    position: number,
+    buffer: (DeepReadonly<Buffer>),
+    offset: (number),
+    length: (number),
+    position: (number),
   ) => Promise<{ bytesRead: number }>;
 }
 
@@ -42,9 +42,9 @@ export interface EnvFileReader {
  * @returns
  */
 const readEnvChunk = ((async (
-  handle: DeepReadonly<EnvFileReader>,
-  buffer: DeepReadonly<Buffer>,
-  total: number,
+  handle: (DeepReadonly<EnvFileReader>),
+  buffer: (DeepReadonly<Buffer>),
+  total: (number),
 ): Promise<number> => {
   if (total >= buffer.length) {return total;}
   const { bytesRead }: { bytesRead: number; } = await handle.read(
@@ -57,9 +57,9 @@ const readEnvChunk = ((async (
   return await readEnvChunk(handle, buffer, total + bytesRead);
 }));
 export const readEnvFileBytes = ((async (
-  handle: DeepReadonly<EnvFileReader>,
-  maxBytes: number,
-  label: string,
+  handle: (DeepReadonly<EnvFileReader>),
+  maxBytes: (number),
+  label: (string),
 ): Promise<Buffer> => {
   const buffer: Buffer<ArrayBuffer> = Buffer.allocUnsafe(maxBytes + ONE);
   const total: number = await readEnvChunk(handle, buffer, ZERO);
@@ -76,7 +76,7 @@ export const readEnvFileBytes = ((async (
  * @param label - Display name for decode errors.
  * @returns The decoded file text.
  */
-const readEnvText = ((async (handle: DeepReadonly<FileHandle>, label: string): Promise<string> => {
+const readEnvText = ((async (handle: (DeepReadonly<FileHandle>), label: (string)): Promise<string> => {
   const stats: Stats = await handle.stat();
   if (!stats.isFile()) {throw new FsError(`${label}: env file is not a regular file.`, "not-file");}
   if (stats.size > MAX_ENV_FILE_BYTES) {throw new FsError(`${label}: env file exceeds ${String(MAX_ENV_FILE_BYTES)} bytes.`, "invalid");}
@@ -105,12 +105,12 @@ const readEnvText = ((async (handle: DeepReadonly<FileHandle>, label: string): P
  * @param label - Source name for open and parse failures.
  * @returns The parsed environment entries.
  */
-export const loadEnvFile = ((async function loadEnvFile(file: string, label: string): Promise<Record<string, string>> {
-  const real: string = await fs.realpath(file).catch((error: unknown): never => {
+export const loadEnvFile = ((async function loadEnvFile(file: (string), label: (string)): Promise<Record<string, string>> {
+  const real: string = await fs.realpath(file).catch((error: (unknown)): never => {
     if (isMissing(error)) {throw new FsError(`${label}: env file not found.`, "not-found");}
     throw new FsError(`${label}: cannot resolve env file: ${errorMessage(error)}`, "access");
   });
-  const handle: FileHandle = await fs.open(real, fsConstants.O_RDONLY + fsConstants.O_NOFOLLOW + fsConstants.O_NONBLOCK).catch((error: unknown): never => {
+  const handle: FileHandle = await fs.open(real, fsConstants.O_RDONLY + fsConstants.O_NOFOLLOW + fsConstants.O_NONBLOCK).catch((error: (unknown)): never => {
     // The path resolved a moment ago, so this is a concurrent unlink/rename;
     // It cannot be produced deterministically.
     if (isMissing(error)) {throw new FsError(`${label}: env file disappeared while opening.`, "not-found");}
@@ -140,14 +140,14 @@ type EnvFileResult =
  * @returns The merged entries, or the first configured error.
  */
 export const loadEnvFiles = ((async (
-  files: readonly EnvFileSource[],
-  concurrency: number,
-  signal?: DeepReadonly<AbortSignal>,
+  files: (readonly EnvFileSource[]),
+  concurrency: (number),
+  signal?: (DeepReadonly<AbortSignal>),
 ): Promise<Record<string, string>> => {
   const results: EnvFileResult[] = await mapLimit(
     files,
     concurrency,
-    async (source: EnvFileSource): Promise<EnvFileResult> => {
+    async (source: (EnvFileSource)): Promise<EnvFileResult> => {
       const label: string = `commandEnvFiles[${String(source.index)}] ("${source.path}")`;
       try {
         return { entries: await loadEnvFile(source.path, label), ok: true };

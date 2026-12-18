@@ -13,7 +13,7 @@ import type { RenderedResult } from "../../src/core/format.js";
 
 type FsModule = typeof fs;
 
-vi.mock("node:fs/promises", async (importOriginal: <T = unknown>() => Promise<T>): Promise<FsModule> => {
+vi.mock("node:fs/promises", async (importOriginal: (<T = unknown>() => Promise<T>)): Promise<FsModule> => {
   const { wrapFs } = await import("./core-error-mapping-proxy.js");
   const actual: FsModule = await importOriginal<FsModule>();
   return wrapFs(actual);
@@ -64,7 +64,7 @@ const preserveFailureCase = (async (): Promise<void> => {
 const idFallbackCase = (async (): Promise<void> => {
   inject({ code: "EACCES", op: "readFile", path: "/etc/passwd" });
   vi.resetModules();
-  const fresh: { lookupUser: (uid: number) => Promise<string>; resolveUid: (value: string) => Promise<number>; } = await import("../../src/core/fsutil.js");
+  const fresh: { lookupUser: (uid: (number)) => Promise<string>; resolveUid: (value: (string)) => Promise<number>; } = await import("../../src/core/fsutil.js");
   expect(await fresh.lookupUser(magic0)).toBe("0");
   inject({ code: "EACCES", op: "readFile", path: "/etc/passwd" });
   await expect(fresh.resolveUid("root")).rejects.toMatchObject({ code: "invalid" });
@@ -102,7 +102,7 @@ const realpathFailureCase = (async (): Promise<void> => {
 
 const finalStatusWriteCase = (async (): Promise<void> => {
   await withJobs({
-    body: async (manager: DeepReadonly<JobManager>, dir: string): Promise<void> => {
+    body: async (manager: (DeepReadonly<JobManager>), dir: (string)): Promise<void> => {
       const gate: PromiseWithResolvers<RenderedResult> = Promise.withResolvers<RenderedResult>();
       const job: JobStatus = await manager.start("cp", async (): Promise<RenderedResult> => await gate.promise);
       inject({ code: "EACCES", op: "writeFile", path: dir });
@@ -117,14 +117,14 @@ const finalStatusWriteCase = (async (): Promise<void> => {
 
 const retainedCleanupCase = (async (): Promise<void> => {
   await withJobs({
-    body: async (manager: DeepReadonly<JobManager>): Promise<void> => {
+    body: async (manager: (DeepReadonly<JobManager>)): Promise<void> => {
       const first: JobStatus = await settledJob({ manager, tool: "cp" });
       failStatusRemoval(first);
       const second: JobStatus = await manager.start("stat", async (): Promise<RenderedResult> => {
         await Promise.resolve();
         return ok;
       });
-      expect(manager.list().map((job: JobStatus): string => job.id)).toEqual([second.id]);
+      expect(manager.list().map((job: (JobStatus)): string => job.id)).toEqual([second.id]);
       await manager.wait(second.id, magic1000);
     },
     options: { retainedLimit: magic1, ttlMs: magic60000 },
@@ -133,10 +133,10 @@ const retainedCleanupCase = (async (): Promise<void> => {
 
 const ttlCleanupCase = (async (): Promise<void> => {
   await withJobs({
-    body: async (manager: DeepReadonly<JobManager>): Promise<void> => {
+    body: async (manager: (DeepReadonly<JobManager>)): Promise<void> => {
       const job: JobStatus = await settledJob({ manager, tool: "stat" });
       failStatusRemoval(job);
-      await new Promise<void>((resolve: () => void): void => {
+      await new Promise<void>((resolve: (() => void)): void => {
         setTimeout(resolve, magic200);
       });
       expect(manager.list()).toEqual([]);
@@ -161,7 +161,7 @@ const injectedCases: readonly Case[] = [
 ];
 
 describe("injected filesystem faults", () : void => {
-  injectedCases.forEach(({ name, check }: Case): void => { it(name, check); });
+  injectedCases.forEach(({ name, check }: (Case)): void => { it(name, check); });
 });
 
 const errnoCase = (async (): Promise<void> => {

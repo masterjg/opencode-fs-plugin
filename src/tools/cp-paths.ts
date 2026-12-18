@@ -22,7 +22,7 @@ export interface CopySettings {
   readonly update: boolean;
 }
 /** Bounds one filesystem operation. */
-export type Limiter = <T>(fn: () => Promise<T>) => Promise<T>;
+export type Limiter = <T>(fn: (() => Promise<T>)) => Promise<T>;
 export interface CopyFlags {
   readonly dereference: boolean;
   readonly preserve: boolean;
@@ -47,7 +47,7 @@ export interface PermissionEntry { readonly boundary: string; readonly target: R
  * @param dereference - Whether to follow a symlink.
  * @returns The resolved source.
  */
-export const resolveSource = async (ctx: DeepReadonly<RunContext>, requested: string, dereference: boolean): Promise<ResolvedSource> => {
+export const resolveSource = async (ctx: (DeepReadonly<RunContext>), requested: (string), dereference: (boolean)): Promise<ResolvedSource> => {
   const target: ResolvedTarget = dereference
     ? await ctx.sandbox.resolveFollow(requested)
     : await ctx.sandbox.resolveExisting(requested);
@@ -63,7 +63,7 @@ export const resolveSource = async (ctx: DeepReadonly<RunContext>, requested: st
  * @param sourceCount - Number of sources.
  * @returns True when the destination is an existing directory.
  */
-export const destinationDirectory = async (full: string, sourceCount: number): Promise<boolean> => {
+export const destinationDirectory = async (full: (string), sourceCount: (number)): Promise<boolean> => {
   const directory: boolean = ((await optionalLstat(full))?.isDirectory()) ?? false;
   if (sourceCount > ONE && !directory) {
     throw new FsError("Multiple sources require an existing directory destination.", "not-directory");
@@ -77,7 +77,7 @@ export const destinationDirectory = async (full: string, sourceCount: number): P
  * @param requested - Requested source path.
  * @returns The joined destination path.
  */
-export const joinDestination = (destination: string, requested: string): string => path.join(destination, path.basename(path.resolve(requested)));
+export const joinDestination = (destination: (string), requested: (string)): string => path.join(destination, path.basename(path.resolve(requested)));
 /**
  * Reports whether stats name one device and inode.
  *
@@ -86,7 +86,7 @@ export const joinDestination = (destination: string, requested: string): string 
  * @param ino - Inode number.
  * @returns True when both numbers match.
  */
-export const sameInode = (stats: DeepReadonly<Stats | BigIntStats>, dev: number, ino: number): boolean => num(stats.dev) === dev && num(stats.ino) === ino;
+export const sameInode = (stats: (DeepReadonly<Stats | BigIntStats>), dev: (number), ino: (number)): boolean => num(stats.dev) === dev && num(stats.ino) === ino;
 /**
  * Builds the copy switches shared by cp and mv.
  *
@@ -96,9 +96,9 @@ export const sameInode = (stats: DeepReadonly<Stats | BigIntStats>, dev: number,
  * @returns Copy switches for a copy call.
  */
 export const copySettings = (
-  ctx: DeepReadonly<RunContext>,
-  input: { readonly noClobber?: boolean; readonly update?: boolean },
-  limiter: Limiter,
+  ctx: (DeepReadonly<RunContext>),
+  input: ({ readonly noClobber?: boolean; readonly update?: boolean }),
+  limiter: (Limiter),
 ): CopySettings => ({
     concurrency: ctx.concurrency,
     limiter,
@@ -115,30 +115,30 @@ export const copySettings = (
  * @param run - Mutation applied to the prepared target.
  * @returns True when the target existed or was created.
  */
-const resolvePreparedTarget = async (ctx: DeepReadonly<RunContext>, requested: string, noDereference: boolean): Promise<ResolvedTarget> => noDereference
+const resolvePreparedTarget = async (ctx: (DeepReadonly<RunContext>), requested: (string), noDereference: (boolean)): Promise<ResolvedTarget> => noDereference
     ? await ctx.sandbox.resolveForCreate(requested)
     : await ctx.sandbox.resolveForWrite(requested);
 
-const preparedBoundary = (ctx: DeepReadonly<RunContext>, target: DeepReadonly<ResolvedTarget>, stats: DeepReadonly<Stats | BigIntStats | undefined>): string => {
+const preparedBoundary = (ctx: (DeepReadonly<RunContext>), target: (DeepReadonly<ResolvedTarget>), stats: (DeepReadonly<Stats | BigIntStats | undefined>)): string => {
   const kind: "directory" | "file" = (stats?.isDirectory() ?? false) ? "directory" : "file";
   return ctx.sandbox.boundaryFor(target.full, kind);
 };
 
 const createPreparedTarget = async (
-  ctx: DeepReadonly<RunContext>,
-  target: DeepReadonly<ResolvedTarget>,
-  requested: string,
-  noCreate: boolean,
+  ctx: (DeepReadonly<RunContext>),
+  target: (DeepReadonly<ResolvedTarget>),
+  requested: (string),
+  noCreate: (boolean),
 ): Promise<Stats | BigIntStats | undefined> => {
   if (noCreate) {return NO_VALUE;}
   return await createFileTarget(ctx, target.full, requested);
 };
 
 export const withPreparedTarget = async (
-  ctx: DeepReadonly<RunContext>,
-  requested: string,
-  options: { readonly noCreate?: boolean ;readonly noDereference?: boolean; },
-  run: (resolvedTarget: DeepReadonly<ResolvedTarget>, resolvedStats: DeepReadonly<Stats | BigIntStats>) => Promise<void>,
+  ctx: (DeepReadonly<RunContext>),
+  requested: (string),
+  options: ({ readonly noCreate?: boolean ;readonly noDereference?: boolean; }),
+  run: ((resolvedTarget: (DeepReadonly<ResolvedTarget>), resolvedStats: (DeepReadonly<Stats | BigIntStats>)) => Promise<void>),
 ): Promise<boolean> => {
   const target: ResolvedTarget = await resolvePreparedTarget(ctx, requested, options.noDereference ?? false);
   let stats: Stats | BigIntStats | undefined = await sandboxLstatOptional(ctx, target.full, requested);

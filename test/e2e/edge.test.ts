@@ -41,8 +41,8 @@ const DIFF_FIXTURE: Readonly<Record<string, Fixture>> = {
 /** Diff table. */
 const DIFF_CASES: readonly ToolCase[] = [
   toolCase("covers directories, ignores, binary and brief modes", diffTool, { left: "left", recursive: true, right: "right" }, {
-    before: async ({ root }: DeepReadonly<CaseContext>) : Promise<void> => await seed(root, DIFF_FIXTURE),
-    check: async (result, { sb }) : Promise<void> => {
+    before: async ({ root }: DeepReadonly<CaseContext>) : ((Promise<void>)) => await seed(root, DIFF_FIXTURE),
+    check: async (result, { sb }) : ((Promise<void>)) => {
       expect(stdoutOf(result)).toContain("left/sub/a");
       expect(stdoutOf(result)).toContain("directory");
       await expect(runSpec(diffTool, { left: "left", right: "right" }, sb)).resolves.toBeTruthy();
@@ -53,7 +53,7 @@ const DIFF_CASES: readonly ToolCase[] = [
     },
   }),
   toolCase("covers excluded directory names", diffTool, { exclude: ["*.log"], left: "a", recursive: true, right: "b" }, {
-    before: async ({ root }) : Promise<void> => await seed(root, { [namedKey71]: "a", [namedKey75]: "b" }),
+    before: async ({ root }) : ((Promise<void>)) => await seed(root, { [namedKey71]: "a", [namedKey75]: "b" }),
     stdoutEquals: "",
   }),
 ];
@@ -61,12 +61,12 @@ const DIFF_CASES: readonly ToolCase[] = [
 /** Cross-device table. */
 const MOVED_CASES = [
   toolCase("falls back to copy-and-remove across filesystems", mvTool, { destination: MOVED, sources: ["a"] }, {
-    before: async ({ root }) : Promise<void> => {
+    before: async ({ root }) : ((Promise<void>)) => {
       runtimeRoots().push(MOVED);
       await fs.rm(MOVED, { force: true });
       await seed(root, { "a": "a" });
     },
-    check: async (result, { root }) : Promise<void> => {
+    check: async (result, { root }) : ((Promise<void>)) => {
       expect(result).toBeDefined();
       expect(await pathExists(path.join(root, "a"))).toBe(false);
       expect(await fs.readFile(MOVED, "utf8")).toBe("a");
@@ -74,7 +74,7 @@ const MOVED_CASES = [
     },
   }),
   toolCase("reports cross-device trash failures", trashTool, { paths: ["a"] }, {
-    before: async ({ root }) : Promise<void> => {
+    before: async ({ root }) : ((Promise<void>)) => {
       runtimeRoots().push(TRASH_DATA);
       await fs.rm(TRASH_DATA, { force: true, recursive: true });
       runtimeEnv().XDG_DATA_HOME = TRASH_DATA;
@@ -87,11 +87,11 @@ const MOVED_CASES = [
 /** Archive table. */
 const ARCHIVE_CASES: ToolCase[] = [
   toolCase("covers tar verbose, exclude, strip and symlinks", tarTool, { archive: "a.tar", mode: "list" }, {
-    before: async ({ root, sb }) : Promise<void> => {
+    before: async ({ root, sb }) : ((Promise<void>)) => {
       await seed(root, { [namedKey104]: { symlink: "sub/a" }, [namedKey106]: "a", [namedKey111]: "x" });
       expect(stdoutOf(await runSpec(tarTool, { archive: "a.tar", exclude: ["*.log"], mode: "create", paths: ["dir"], verbose: true }, sb))).toContain("dir/sub/a");
     },
-    check: async (result, { root, sb }) : Promise<void> => {
+    check: async (result, { root, sb }) : ((Promise<void>)) => {
       expect(stdoutOf(result)).not.toContain("skip.log");
       await fs.mkdir(path.join(root, "out"));
       await runSpec(tarTool, { archive: "a.tar", directory: "out", mode: "extract", stripComponents: magic1 }, sb);
@@ -100,7 +100,7 @@ const ARCHIVE_CASES: ToolCase[] = [
     },
   }),
   toolCase("rejects tar path traversal and symlink escapes", tarTool, { archive: "link.tar", mode: "extract" }, {
-    before: async ({ root, sb }) : Promise<void> => {
+    before: async ({ root, sb }) : ((Promise<void>)) => {
       await Promise.all([
         fs.writeFile(path.join(root, "evil.tar"), await tarBytes([[{ name: "../evil" }, "x"]])),
         fs.writeFile(path.join(root, "link.tar"), await tarBytes([[{ linkname: "/etc/passwd", name: "link", type: "symlink" }]])),
@@ -110,11 +110,11 @@ const ARCHIVE_CASES: ToolCase[] = [
     error: "archive",
   }),
   toolCase("covers zip symlinks and lazy list extraction", unzipTool, { archive: "a.zip", mode: "list" }, {
-    before: async ({ root, sb }) : Promise<void> => {
+    before: async ({ root, sb }) : ((Promise<void>)) => {
       await seed(root, { [namedKey98]: "a", [namedKey104]: { symlink: "a" } });
       await runSpec(zipTool, { archive: "a.zip", paths: ["dir"] }, sb);
     },
-    check: async (result, { root, sb }) : Promise<void> => {
+    check: async (result, { root, sb }) : ((Promise<void>)) => {
       expect(result).toBeDefined();
       await fs.mkdir(path.join(root, "out"));
       await runSpec(unzipTool, { archive: "a.zip", directory: "out" }, sb);
@@ -129,7 +129,7 @@ const ARCHIVE_CASES: ToolCase[] = [
 /** Misc table. */
 const MISC_CASES: readonly ToolCase[] = [
   toolCase("covers mv, ln, readlink, pipe, sed and uniq errors", pipeTool, { stages: [{ tool: "hash" }] }, {
-    before: async ({ root, sb }) : Promise<void> => {
+    before: async ({ root, sb }) : ((Promise<void>)) => {
       await seed(root, { "a": "a", broken: { symlink: "missing" } });
       await failAll(sb, [
         [lnTool, { destination: "a", sources: ["a"] }, "exists"],
@@ -144,7 +144,7 @@ const MISC_CASES: readonly ToolCase[] = [
     error: "invalid",
   }),
   toolCase("covers cut, tr, gzip and du branches", findTool, { paths: ["a"], type: "f" }, {
-    before: async ({ root, sb }) : Promise<void> => {
+    before: async ({ root, sb }) : ((Promise<void>)) => {
       await seed(root, { "a": "a" });
       await fails(cutTool, { fields: "" }, sb, "invalid", { stdin: bufferStream("x") });
       await fails(trTool, { set1: "\\" }, sb, "invalid", { stdin: bufferStream("x") });
@@ -154,7 +154,7 @@ const MISC_CASES: readonly ToolCase[] = [
     stdoutContains: "a",
   }),
   toolCase("covers touch timestamp variants and stat unknown tokens", statTool, { format: "%q", paths: ["a"] }, {
-    before: async ({ root, sb }) : Promise<void> => {
+    before: async ({ root, sb }) : ((Promise<void>)) => {
       const file: string = path.join(root, "a");
       await seed(root, { "a": "a" });
       await runSpec(touchTool, { paths: ["a"], timestamp: "0102030405" }, sb);
@@ -171,7 +171,7 @@ const MISC_CASES: readonly ToolCase[] = [
 ];
 
 
-const TABLES: readonly (readonly [string, () => Promise<CaseContext>, readonly ToolCase[]])[] = [
+const TABLES: readonly (readonly [string, () => ((Promise<CaseContext>)), readonly ToolCase[]])[] = [
   ["diff edge cases", setup, DIFF_CASES],
   ["mv and trash cross-device paths", shmSetup, MOVED_CASES],
   ["archive edge cases", setup, [...ARCHIVE_CASES]],

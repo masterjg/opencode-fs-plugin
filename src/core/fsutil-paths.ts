@@ -11,7 +11,7 @@ import type { RunContext } from "./types.js";
  * @param target - Path to test.
  * @returns Whether the path exists.
  */
-export const pathExists = ((async (target: string): Promise<boolean> => {
+export const pathExists = ((async (target: (string)): Promise<boolean> => {
   try {
     await fs.lstat(target);
     return true;
@@ -26,7 +26,7 @@ export const pathExists = ((async (target: string): Promise<boolean> => {
  * @param run - Callback.
  * @returns Its result.
  */
-const runOptional = ((async function runOptional<T>(run: () => Promise<T>): Promise<T | undefined> {
+const runOptional = ((async function runOptional<T>(run: (() => Promise<T>)): Promise<T | undefined> {
   try {
     return await run();
   } catch (error: unknown) {
@@ -42,7 +42,7 @@ const runOptional = ((async function runOptional<T>(run: () => Promise<T>): Prom
  * @param reference - Reference path.
  * @returns Reference stats.
  */
-export const referenceStats = ((async (ctx: DeepReadonly<RunContext>, reference: string): Promise<FileStats> => {
+export const referenceStats = ((async (ctx: (DeepReadonly<RunContext>), reference: (string)): Promise<FileStats> => {
   const target: FollowedTarget = await ctx.sandbox.resolveFollow(reference);
   await ctx.permission.assert([{ boundary: ctx.sandbox.boundaryFor(target.full, "file"), target }]);
   return await ctx.sandbox.lstat(target.full, reference);
@@ -55,7 +55,7 @@ export const referenceStats = ((async (ctx: DeepReadonly<RunContext>, reference:
  * @param requested - Requested symlink path.
  * @returns Device and inode numbers.
  */
-export const symlinkReferent = ((async (ctx: DeepReadonly<RunContext>, requested: string): Promise<{ dev: number; ino: number } | undefined> => {
+export const symlinkReferent = ((async (ctx: (DeepReadonly<RunContext>), requested: (string)): Promise<{ dev: number; ino: number } | undefined> => {
   const stats: Awaited<ReturnType<typeof fs.stat>> | undefined = await runOptional(async () : Promise<Awaited<ReturnType<typeof fs.stat>>> => {
     const followed: FollowedTarget = await ctx.sandbox.resolveFollow(requested);
     return await ctx.sandbox.stat(followed.full, requested);
@@ -72,7 +72,7 @@ export const symlinkReferent = ((async (ctx: DeepReadonly<RunContext>, requested
  * @param requested - Original requested path.
  * @returns Stats or undefined.
  */
-export const sandboxLstatOptional = ((async (ctx: DeepReadonly<Pick<RunContext, "sandbox">>, full: string, requested: string): Promise<FileStats | undefined> => await runOptional(async () : Promise<FileStats> => await ctx.sandbox.lstat(full, requested))));
+export const sandboxLstatOptional = ((async (ctx: (DeepReadonly<Pick<RunContext, "sandbox">>), full: (string), requested: (string)): Promise<FileStats | undefined> => await runOptional(async () : Promise<FileStats> => await ctx.sandbox.lstat(full, requested))));
 
 /**
  * Creates a file when missing and returns its stats.
@@ -82,7 +82,7 @@ export const sandboxLstatOptional = ((async (ctx: DeepReadonly<Pick<RunContext, 
  * @param requested - Original requested path.
  * @returns Target stats.
  */
-export const createFileTarget = ((async (ctx: DeepReadonly<RunContext>, full: string, requested: string): Promise<FileStats> => await syscall(async () : Promise<FileStats> => {
+export const createFileTarget = ((async (ctx: (DeepReadonly<RunContext>), full: (string), requested: (string)): Promise<FileStats> => await syscall(async () : Promise<FileStats> => {
     const handle: Awaited<ReturnType<typeof fs.open>> = await fs.open(full, "a");
     await handle.close();
     return await ctx.sandbox.lstat(full, requested);

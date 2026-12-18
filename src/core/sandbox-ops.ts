@@ -12,27 +12,27 @@ interface SandboxRoots {
   readonly root: string;
   readonly rootSep: string;
 }
-const absoluteFor = function absoluteFor(sandbox: DeepReadonly<SandboxRoots>, target: string): string {
+const absoluteFor = function absoluteFor(sandbox: (DeepReadonly<SandboxRoots>), target: (string)): string {
   assertTarget(target);
   return path.resolve(sandbox.root, target);
 };
-const isWithinRoot = function isWithinRoot(sandbox: DeepReadonly<SandboxRoots>, candidate: string): boolean {
+const isWithinRoot = function isWithinRoot(sandbox: (DeepReadonly<SandboxRoots>), candidate: (string)): boolean {
   return candidate === sandbox.root || candidate.startsWith(sandbox.rootSep);
 };
 const resolvedTarget = function resolvedTarget(
-  sandbox: DeepReadonly<SandboxRoots>,
-  full: string,
-  target: string,
-  realAncestor: string,
-  outside: boolean = !isWithinRoot(sandbox, realAncestor),
+  sandbox: (DeepReadonly<SandboxRoots>),
+  full: (string),
+  target: (string),
+  realAncestor: (string),
+  outside: (boolean) = !isWithinRoot(sandbox, realAncestor),
 ): ResolvedTarget {
   return { full, outside, realAncestor, requested: target };
 };
-const canonicalTarget = async function canonicalTarget(sandbox: DeepReadonly<SandboxRoots>, node: string, target: string): Promise<ResolvedTarget> {
+const canonicalTarget = async function canonicalTarget(sandbox: (DeepReadonly<SandboxRoots>), node: (string), target: (string)): Promise<ResolvedTarget> {
   const real: string = await syscall(async () : Promise<string> => await fs.realpath(node), "access");
   return resolvedTarget(sandbox, real, target, real);
 };
-const createTarget = async function createTarget(sandbox: DeepReadonly<SandboxRoots>, target: string, base: string, allowRoot: boolean): Promise<ResolvedTarget> {
+const createTarget = async function createTarget(sandbox: (DeepReadonly<SandboxRoots>), target: (string), base: (string), allowRoot: (boolean)): Promise<ResolvedTarget> {
   assertTarget(target);
   const abs: string = path.resolve(base, target);
   if (allowRoot && abs === base) {return resolvedTarget(sandbox, base, target, base, false);}
@@ -41,10 +41,10 @@ const createTarget = async function createTarget(sandbox: DeepReadonly<SandboxRo
   return resolvedTarget(sandbox, full, target, real);
 };
 const resolveForWriteStep = async function resolveForWriteStep(
-  sandbox: DeepReadonly<SandboxRoots>,
-  node: string,
-  target: string,
-  hops: number,
+  sandbox: (DeepReadonly<SandboxRoots>),
+  node: (string),
+  target: (string),
+  hops: (number),
 ): Promise<ResolvedTarget> {
   const stats: Awaited<ReturnType<typeof fs.lstat>> | undefined = await optionalLstat(node);
   if (typeof stats === "undefined") {
@@ -65,9 +65,9 @@ const resolveForWriteStep = async function resolveForWriteStep(
  * @returns Resolved target.
  */
 export const resolveExistingTarget = async function resolveExistingTarget(
-  sandbox: DeepReadonly<SandboxRoots>,
-  target: string,
-  options: DeepReadonly<ResolveOptions> = {},
+  sandbox: (DeepReadonly<SandboxRoots>),
+  target: (string),
+  options: (DeepReadonly<ResolveOptions>) = {},
 ): Promise<ResolvedTarget> {
   const abs: string = absoluteFor(sandbox, target);
   if (!(options.allowRoot ?? false) && abs === sandbox.root) {
@@ -84,7 +84,7 @@ export const resolveExistingTarget = async function resolveExistingTarget(
  * @param target - Requested path.
  * @returns Resolved target.
  */
-export const resolveFollowTarget = async function resolveFollowTarget(sandbox: DeepReadonly<SandboxRoots>, target: string): Promise<ResolvedTarget> {
+export const resolveFollowTarget = async function resolveFollowTarget(sandbox: (DeepReadonly<SandboxRoots>), target: (string)): Promise<ResolvedTarget> {
   const real: string = await readStats<string>(fs.realpath, absoluteFor(sandbox, target), target);
   return resolvedTarget(sandbox, real, target, real);
 };
@@ -95,7 +95,7 @@ export const resolveFollowTarget = async function resolveFollowTarget(sandbox: D
  * @param target - Requested path.
  * @returns Resolved target.
  */
-export const resolveForCreateTarget = async function resolveForCreateTarget(sandbox: DeepReadonly<SandboxRoots>, target: string): Promise<ResolvedTarget> {
+export const resolveForCreateTarget = async function resolveForCreateTarget(sandbox: (DeepReadonly<SandboxRoots>), target: (string)): Promise<ResolvedTarget> {
   return await createTarget(sandbox, target, sandbox.root, true);
 };
 /**
@@ -105,7 +105,7 @@ export const resolveForCreateTarget = async function resolveForCreateTarget(sand
  * @param target - Requested path.
  * @returns Resolved target.
  */
-export const resolveForWriteTarget = async function resolveForWriteTarget(sandbox: DeepReadonly<SandboxRoots>, target: string): Promise<ResolvedTarget> {
+export const resolveForWriteTarget = async function resolveForWriteTarget(sandbox: (DeepReadonly<SandboxRoots>), target: (string)): Promise<ResolvedTarget> {
   return await resolveForWriteStep(sandbox, absoluteFor(sandbox, target), target, ZERO);
 };
 /**
@@ -115,7 +115,7 @@ export const resolveForWriteTarget = async function resolveForWriteTarget(sandbo
  * @param target - Requested path.
  * @returns Resolved target.
  */
-export const resolveParentTarget = async function resolveParentTarget(sandbox: DeepReadonly<SandboxRoots>, target: string): Promise<ResolvedTarget> {
+export const resolveParentTarget = async function resolveParentTarget(sandbox: (DeepReadonly<SandboxRoots>), target: (string)): Promise<ResolvedTarget> {
   const { real, tail }: { real: string; tail: string[]; } = await deepestExistingAncestor(path.dirname(absoluteFor(sandbox, target)));
   const parent: string = tail.length > ZERO ? path.join(real, ...tail) : real;
   return resolvedTarget(sandbox, parent, target, real);

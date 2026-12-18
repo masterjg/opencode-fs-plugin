@@ -25,7 +25,7 @@ interface StatView { readonly full: string; readonly input: Input; readonly link
  * @param path - Entry path and stats.
  * @returns Link target, or undefined.
  */
-const readLink = async (path: DeepReadonly<Pick<StatView, "full" | "stats">>): Promise<string | undefined> => {
+const readLink = async (path: (DeepReadonly<Pick<StatView, "full" | "stats">>)): Promise<string | undefined> => {
   if (!path.stats.isSymbolicLink()) {return NO_VALUE;}
   return await fs.readlink(path.full).catch((): undefined => NO_VALUE);
 };
@@ -35,7 +35,7 @@ const readLink = async (path: DeepReadonly<Pick<StatView, "full" | "stats">>): P
  * @param view - Requested path, stats and link target.
  * @returns Default multi-line output.
  */
-const defaultFormat = async (view: DeepReadonly<StatView>): Promise<string> => {
+const defaultFormat = async (view: (DeepReadonly<StatView>)): Promise<string> => {
   const { requested, stats, link } = view;
   const user: string = await lookupUser(num(stats.uid));
   const group: string = await lookupGroup(num(stats.gid));
@@ -58,7 +58,7 @@ const defaultFormat = async (view: DeepReadonly<StatView>): Promise<string> => {
  * @param escaped - Escaped character, or undefined at the end.
  * @returns Decoded text.
  */
-const decodeEscape = (escaped: string): string => {
+const decodeEscape = (escaped: (string)): string => {
   if (escaped === "n") {return "\n";}
   if (escaped === "t") {return "\t";}
   if (escaped === "\\") {return "\\";}
@@ -71,7 +71,7 @@ const decodeEscape = (escaped: string): string => {
  * @param values - Token values.
  * @returns Expanded text.
  */
-const renderFormat = (format: string, values: DeepReadonly<ReadonlyMap<string, string>>): string => format.replaceAll(/\\(?<escaped>[\s\S])|%(?<token>[\s\S])?/gu, (...args: DeepReadonly<[string, string | undefined, string | undefined]>): string => {
+const renderFormat = (format: (string), values: (DeepReadonly<ReadonlyMap<string, string>>)): string => format.replaceAll(/\\(?<escaped>[\s\S])|%(?<token>[\s\S])?/gu, (...args: (DeepReadonly<[string, string | undefined, string | undefined]>)): string => {
     const escaped: string | undefined = args[ONE];
     const token: string | undefined = args[TWO];
     if (typeof escaped !== "undefined") {return decodeEscape(escaped);}
@@ -84,7 +84,7 @@ const renderFormat = (format: string, values: DeepReadonly<ReadonlyMap<string, s
  * @param view - Requested path and stats.
  * @returns One space-separated line.
  */
-const terseFormat = (view: DeepReadonly<StatView>): string => {
+const terseFormat = (view: (DeepReadonly<StatView>)): string => {
   const { requested, stats } = view;
   return [requested, num(stats.size), num(stats.blocks), num(stats.mode).toString(SIXTEEN), num(stats.uid), num(stats.gid), num(stats.dev), num(stats.ino), num(stats.nlink), num(stats.rdev).toString(SIXTEEN), Math.floor(num(stats.atimeMs) / THOUSAND), Math.floor(num(stats.mtimeMs) / THOUSAND), Math.floor(num(stats.ctimeMs) / THOUSAND), Math.floor(num(stats.birthtimeMs) / THOUSAND), num(stats.blksize)].join(" ");
 };
@@ -96,9 +96,9 @@ const mountPointCache: WeakMap<Runtime, Promise<string[]>> = new WeakMap<Runtime
  */
 const loadMountPoints = async (): Promise<string[]> => {
   const text: string = await fs.readFile("/proc/self/mountinfo", "utf8").catch((): string => "");
-  return text.split("\n").flatMap((line: string): string[] => {
+  return text.split("\n").flatMap((line: (string)): string[] => {
     const point: string | undefined = line.split(" ")[FOUR];
-    return typeof point === "undefined" ? [] : [point.replaceAll(/\\(?<octal>[0-7]{3})/gu, (...args: DeepReadonly<[string, string]>): string => String.fromCharCode(Number.parseInt(args[ONE], 8)))];
+    return typeof point === "undefined" ? [] : [point.replaceAll(/\\(?<octal>[0-7]{3})/gu, (...args: (DeepReadonly<[string, string]>)): string => String.fromCharCode(Number.parseInt(args[ONE], 8)))];
   });
 };
 /**
@@ -107,7 +107,7 @@ const loadMountPoints = async (): Promise<string[]> => {
  * @param full - Absolute path.
  * @returns Deepest covering mount point.
  */
-const mountPoint = async (full: string): Promise<string> => {
+const mountPoint = async (full: (string)): Promise<string> => {
   const runtime: Runtime = getRuntime();
   const pending: Promise<string[]> = mountPointCache.get(runtime) ?? loadMountPoints();
   mountPointCache.set(runtime, pending);
@@ -121,7 +121,7 @@ const mountPoint = async (full: string): Promise<string> => {
  * @param view - Requested path, resolved path, stats and link target.
  * @returns Format token values.
  */
-const formatValues = async (view: DeepReadonly<StatView>): Promise<ReadonlyMap<string, string>> => {
+const formatValues = async (view: (DeepReadonly<StatView>)): Promise<ReadonlyMap<string, string>> => {
   const { full, link, requested, stats } = view;
   const group: string = await lookupGroup(num(stats.gid));
   const user: string = await lookupUser(num(stats.uid));
@@ -146,7 +146,7 @@ const formatValues = async (view: DeepReadonly<StatView>): Promise<ReadonlyMap<s
  * @param view - Requested path, resolved path, stats and link target.
  * @returns Formatted output.
  */
-const formatEntry = async (view: DeepReadonly<StatView>): Promise<string> => {
+const formatEntry = async (view: (DeepReadonly<StatView>)): Promise<string> => {
   if (typeof view.input.format === "undefined") {
     return (view.input.terse ?? false) ? terseFormat(view) : await defaultFormat(view);
   }
@@ -159,8 +159,8 @@ const formatEntry = async (view: DeepReadonly<StatView>): Promise<string> => {
  * @param full - Resolved path.
  * @returns Filesystem status block.
  */
-const formatFilesystem = async (requested: string, full: string): Promise<string> => {
-  const stats: StatsFs = await fs.statfs(full).catch((error: unknown): never => { throw fromErrno(error, "access"); });
+const formatFilesystem = async (requested: (string), full: (string)): Promise<string> => {
+  const stats: StatsFs = await fs.statfs(full).catch((error: (unknown)): never => { throw fromErrno(error, "access"); });
   return [
     `  File: "${requested}"`,
     `    ID: ${num(stats.type).toString(SIXTEEN)} Namelen: 255 Type: ${num(stats.type).toString(SIXTEEN)}`,
@@ -176,7 +176,7 @@ const formatFilesystem = async (requested: string, full: string): Promise<string
  * @param input - Tool input.
  * @returns Joined status blocks.
  */
-const run = async ({ ctx, input }: DeepReadonly<{ ctx: RunContext; input: Input }>): Promise<ToolResult> => {
+const run = async ({ ctx, input }: (DeepReadonly<{ ctx: RunContext; input: Input }>)): Promise<ToolResult> => {
   const blocks: string[] = [];
   const paths: string[] = requiredPaths(input, "stat");
   await eachSequential(paths, async (requested): Promise<void> => {
@@ -189,4 +189,4 @@ const run = async ({ ctx, input }: DeepReadonly<{ ctx: RunContext; input: Input 
   });
   return textResult(blocks.join("\n"), { paths });
 };
-export const statTool = { description: "Display file or filesystem status with Linux `stat` semantics (`-L`, `-c`, `-t`, `-f`). Supports common and extended tokens for path, size, type, mode, owner, times, birth time, device, inode, mount point, filesystem type and SELinux context.", mutates: false, name: "stat", pipeable: false, run: async (ctx: DeepReadonly<RunContext>, input: DeepReadonly<Input>): Promise<ToolResult> => await run({ ctx, input }), schema: inputSchema } satisfies ToolSpec<Input>;
+export const statTool = { description: "Display file or filesystem status with Linux `stat` semantics (`-L`, `-c`, `-t`, `-f`). Supports common and extended tokens for path, size, type, mode, owner, times, birth time, device, inode, mount point, filesystem type and SELinux context.", mutates: false, name: "stat", pipeable: false, run: async (ctx: (DeepReadonly<RunContext>), input: (DeepReadonly<Input>)): Promise<ToolResult> => await run({ ctx, input }), schema: inputSchema } satisfies ToolSpec<Input>;

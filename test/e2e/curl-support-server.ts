@@ -7,8 +7,8 @@ import { NO_VALUE } from "../../src/core/absent.js";
 
 const bodies: Map<string, string> = new Map<string, string>();
 
-type Handler = (request: DeepReadonly<IncomingMessage>, response: DeepReadonly<ServerResponse>) => void;
-type CustomHandler = (response: DeepReadonly<ServerResponse>, request: DeepReadonly<IncomingMessage>) => void;
+type Handler = (request: (DeepReadonly<IncomingMessage>), response: (DeepReadonly<ServerResponse>)) => void;
+type CustomHandler = (response: (DeepReadonly<ServerResponse>), request: (DeepReadonly<IncomingMessage>)) => void;
 
 interface Reply {
   readonly body?: string | Buffer;
@@ -37,15 +37,15 @@ const REPLIES: Readonly<Record<string, Reply>> = {
 };
 
 const CUSTOM: Readonly<Record<string, CustomHandler>> = {
-  [namedKey5]: (response: DeepReadonly<ServerResponse>) : void => {
+  [namedKey5]: (response: (DeepReadonly<ServerResponse>)) : void => {
     response.writeHead(magic200, { [namedKey85]: "100", [namedKey86]: "text/plain" });
     response.flushHeaders();
     response.write("partial");
     setTimeout(() : void => { response.destroy(); }, magic20);
   },
-  [namedKey6]: (response: DeepReadonly<ServerResponse>, request: DeepReadonly<IncomingMessage>) : void => {
+  [namedKey6]: (response: (DeepReadonly<ServerResponse>), request: (DeepReadonly<IncomingMessage>)) : void => {
     const chunks: Buffer[] = [];
-    request.on("data", (chunk: DeepReadonly<Buffer>) : void => { chunks.push(chunk); });
+    request.on("data", (chunk: (DeepReadonly<Buffer>)) : void => { chunks.push(chunk); });
     request.on("end", () : void => {
       bodies.set("echo", Buffer.concat(chunks).toString("utf8"));
       response.writeHead(magic200, { [namedKey86]: "application/json" });
@@ -58,7 +58,7 @@ const CUSTOM: Readonly<Record<string, CustomHandler>> = {
       );
     });
   },
-  [namedKey14]: (response: DeepReadonly<ServerResponse>) : void => {
+  [namedKey14]: (response: (DeepReadonly<ServerResponse>)) : void => {
     setTimeout(() : void => {
       response.writeHead(magic200, { [namedKey86]: "text/plain" });
       response.end("slow\n");
@@ -72,7 +72,7 @@ const CUSTOM: Readonly<Record<string, CustomHandler>> = {
  * @param request - Incoming request.
  * @param response - Response to complete.
  */
-const route: Handler = (request: DeepReadonly<IncomingMessage>, response: DeepReadonly<ServerResponse>): void => {
+const route: Handler = (request: (DeepReadonly<IncomingMessage>), response: (DeepReadonly<ServerResponse>)): void => {
   const pathname: string = new URL(request.url ?? "/", "http://127.0.0.1").pathname;
   const reply: Reply | undefined = REPLIES[pathname];
   if (reply !== NO_VALUE) {
@@ -95,10 +95,10 @@ const route: Handler = (request: DeepReadonly<IncomingMessage>, response: DeepRe
  * @returns The base URL and server handle.
  */
 export const startCurlServer = async (): Promise<{ base: string; server: Server }> => {
-  const server: Server = createServer((request: DeepReadonly<IncomingMessage>, response: DeepReadonly<ServerResponse>) : void => {
+  const server: Server = createServer((request: (DeepReadonly<IncomingMessage>), response: (DeepReadonly<ServerResponse>)) : void => {
     route(request, response);
   });
-  await new Promise<void>((resolve: () => void) : void => {
+  await new Promise<void>((resolve: (() => void)) : void => {
     server.listen(magic0, "127.0.0.1", resolve);
   });
   const address: ReturnType<Server["address"]> = server.address();
@@ -112,9 +112,9 @@ export const startCurlServer = async (): Promise<{ base: string; server: Server 
  * @param server - Server handle.
  * @returns Resolves once the server closes.
  */
-export const stopCurlServer = async (server: DeepReadonly<Server>): Promise<void> => {
-  await new Promise<void>((resolve: () => void, reject: (reason?: unknown) => void) : void => {
-    server.close((error: DeepReadonly<Error | undefined>) : void => {
+export const stopCurlServer = async (server: (DeepReadonly<Server>)): Promise<void> => {
+  await new Promise<void>((resolve: (() => void), reject: ((reason?: (unknown)) => void)) : void => {
+    server.close((error: (DeepReadonly<Error | undefined>)) : void => {
       if (error === NO_VALUE) {resolve();}
       else {reject(errorOf(error));}
     });

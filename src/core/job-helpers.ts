@@ -77,7 +77,7 @@ export const ignoreCleanupError= (): undefined => NO_VALUE;
  * @param job -
  * @returns
  */
-export const snapshot= function snapshot(job: DeepReadonly<JobRecord>): JobStatus {
+export const snapshot= function snapshot(job: (DeepReadonly<JobRecord>)): JobStatus {
   return {
     id: job.id, startedAt: job.startedAt, state: job.state, statusPath: job.statusPath, tool: job.tool,
     ...(typeof job.finishedAt === "undefined" ? {} : { finishedAt: job.finishedAt }), ...(typeof job.error === "undefined" ? {} : { error: job.error }),
@@ -91,7 +91,7 @@ export const snapshot= function snapshot(job: DeepReadonly<JobRecord>): JobStatu
  * @param timedOut - Whether the wait timed out.
  * @returns The wait outcome with the rendered result when present.
  */
-export const waitResult= function waitResult(job: DeepReadonly<JobRecord>, timedOut: boolean): JobWait {
+export const waitResult= function waitResult(job: (DeepReadonly<JobRecord>), timedOut: (boolean)): JobWait {
   return { status: snapshot(job), timedOut, ...(isTruthy(job.result) ? { result: job.result } : {}) };
 };
 
@@ -116,7 +116,7 @@ export const defaultJobDir= function defaultJobDir(): string {
  * @param options -
  * @returns
  */
-export const resolveJobLimits= (options: JobManagerOptions): JobLimits => ({ limit: options.limit ?? DEFAULT_LIMIT, maxResultBytes: options.maxResultBytes ?? DEFAULT_MAX_RESULT_BYTES, now: options.now ?? Date.now, retainedLimit: options.retainedLimit ?? DEFAULT_MAX_RETAINED_JOBS, ttlMs: options.ttlMs ?? DEFAULT_TTL_MS });
+export const resolveJobLimits= (options: (JobManagerOptions)): JobLimits => ({ limit: options.limit ?? DEFAULT_LIMIT, maxResultBytes: options.maxResultBytes ?? DEFAULT_MAX_RESULT_BYTES, now: options.now ?? Date.now, retainedLimit: options.retainedLimit ?? DEFAULT_MAX_RETAINED_JOBS, ttlMs: options.ttlMs ?? DEFAULT_TTL_MS });
 
 /**
  * Rejects a job directory component that is a symlink or not a directory.
@@ -124,7 +124,7 @@ export const resolveJobLimits= (options: JobManagerOptions): JobLimits => ({ lim
  * @param current -
  * @returns true when the component does not exist yet
  */
-const checkComponent = async function checkComponent(current: string): Promise<boolean> {
+const checkComponent = async function checkComponent(current: (string)): Promise<boolean> {
   let stats: Awaited<ReturnType<typeof fs.lstat>>;
   try {
     stats = await fs.lstat(current);
@@ -149,7 +149,7 @@ const checkComponent = async function checkComponent(current: string): Promise<b
  * @param index - Component index.
  * @returns True when any component is missing.
  */
-const checkMissing = async function checkMissing(current: string, parts: DeepReadonly<string[]>, index: number): Promise<boolean> {
+const checkMissing = async function checkMissing(current: (string), parts: (DeepReadonly<string[]>), index: (number)): Promise<boolean> {
   const part: string | undefined = parts[index];
   if (typeof part === "undefined") {return false;}
   const next: string = path.join(current, part);
@@ -164,7 +164,7 @@ const checkMissing = async function checkMissing(current: string, parts: DeepRea
  * @param absolute - Absolute directory path.
  * @returns True when a component is missing.
  */
-export const missingComponents= async function missingComponents(root: string, absolute: string): Promise<boolean> {
+export const missingComponents= async function missingComponents(root: (string), absolute: (string)): Promise<boolean> {
   const parts: string[] = path.relative(root, absolute).split(path.sep);
   return await checkMissing(root, parts, ZERO);
 };
@@ -174,7 +174,7 @@ export const missingComponents= async function missingComponents(root: string, a
  * @param maxBytes -
  * @returns
  */
-export const truncateUtf8= function truncateUtf8(text: string, maxBytes: number): string {
+export const truncateUtf8= function truncateUtf8(text: (string), maxBytes: (number)): string {
   const bytes: Buffer<ArrayBuffer> = Buffer.from(text, "utf8");
   let end: number = Math.min(bytes.length, maxBytes);
   while (end > ZERO) {
