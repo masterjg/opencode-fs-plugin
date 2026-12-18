@@ -6,6 +6,7 @@ import { type RunContext, textResult, type ToolResult, type ToolSpec } from "../
 import type { Static, TArray, TBoolean, TObject, TOptional, TString } from "@sinclair/typebox";
 import type { DeepReadonly } from "../core/readonly.js";
 import { fs } from "../core/runtime.js";
+import { matchGroups } from "../core/regex-groups.js";
 import { referenceStats } from "../core/fsutil.js";
 import type { ResolvedTarget } from "../core/sandbox.js";
 import { typebox } from "../core/typebox.js";
@@ -81,7 +82,7 @@ const resolveYear = function resolveYear(groups: DeepReadonly<Record<string, str
 const parseGnuTimestamp = function parseGnuTimestamp(value: string): Date {
   const match: RegExpExecArray | null = /^(?:(?<century>\d{2})(?<year>\d{2})|(?<shortYear>\d{2}))?(?<month>\d{2})(?<day>\d{2})(?<hour>\d{2})(?<minute>\d{2})(?:\.(?<second>\d{2}))?$/u.exec(value);
   if (match === null) {throw new FsError(`Invalid timestamp: ${value}`, "invalid");}
-  const groups: Record<string, string> = match.groups ?? {};
+  const groups: Record<string, string> = matchGroups(match);
   const year: number = resolveYear(groups);
   const month: number = Number(groups.month) - ONE;
   const day: number = Number(groups.day);

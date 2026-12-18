@@ -7,7 +7,7 @@ import { errorOf } from "../values.js";
 import { NO_VALUE } from "../../src/core/absent.js";
 
 /** One rejecting scenario row against the mutation fixture. */
-export interface RejectRow {
+interface RejectRow {
   readonly before?: (context: DeepReadonly<MutationContext>) => void | Promise<void>;
   readonly code?: string;
   readonly contains?: string;
@@ -25,7 +25,7 @@ export interface RejectRow {
  * @param row - Rejection table row.
  * @returns Resolves after the row's assertions pass.
  */
-export const runReject = async function runReject(row: DeepReadonly<RejectRow>): Promise<void> {
+const runReject = async function runReject(row: DeepReadonly<RejectRow>): Promise<void> {
   const context: MutationContext = await setup();
   if (row.before !== NO_VALUE) {await row.before(context);}
   const pending: Promise<RunSpecResult<never>> = runSpec(row.spec, row.input, context.sb, row.options ?? {});
@@ -45,7 +45,7 @@ export const runReject = async function runReject(row: DeepReadonly<RejectRow>):
  * @param title - Describe title.
  * @param rows - Rejection table.
  */
-export const defineRejects = function defineRejects(title: string, rows: DeepReadonly<readonly RejectRow[]>): void {
+const defineRejects = function defineRejects(title: string, rows: DeepReadonly<readonly RejectRow[]>): void {
   describe(title, () : void => {
     rows.forEach((row: DeepReadonly<RejectRow>) : void => {
       it(row.name, async () : Promise<void> => {

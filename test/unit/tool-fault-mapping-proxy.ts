@@ -38,7 +38,7 @@ const hasFaultState = function hasFaultState(value: DeepReadonly<Record<string, 
  * @param value - Candidate runtime.
  * @returns True when the value is a fault runtime.
  */
-export const isFaultRuntime = function isFaultRuntime(value: unknown): value is FaultRuntime {
+const isFaultRuntime = function isFaultRuntime(value: unknown): value is FaultRuntime {
   return isRecord(value) && hasFaultState(value);
 };
 

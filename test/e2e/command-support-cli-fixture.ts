@@ -64,7 +64,7 @@ export const resolvePaths = async function resolvePaths(root: string, value: unk
  *
  * @param entries - Name/value pairs; `undefined` deletes the name.
  */
-export const applyEnv = function applyEnv(entries: DeepReadonly<Iterable<readonly [string, string | undefined]>>): void {
+const applyEnv = function applyEnv(entries: DeepReadonly<Iterable<readonly [string, string | undefined]>>): void {
   const env: NodeJS.ProcessEnv = runtimeEnv();
   for (const [name, value] of entries) {
     if (value === NO_VALUE) {

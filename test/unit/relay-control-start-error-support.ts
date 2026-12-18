@@ -22,7 +22,7 @@ export interface FakeState {
   sockets: FakeSocket[];
 }
 
-export interface FakeServer {
+interface FakeServer {
   close: (callback?: () => void) => FakeServer;
   listen: (socketPath: string, callback?: () => void) => FakeServer;
   off: () => FakeServer;

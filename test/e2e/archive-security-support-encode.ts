@@ -10,7 +10,7 @@ import { promisify } from "node:util";
  * @param value - Byte length.
  * @returns Padding buffer.
  */
-export const pad4 = function pad4(value: number): Buffer {
+const pad4 = function pad4(value: number): Buffer {
   return Buffer.alloc((magic4 - (value % magic4)) % magic4);
 };
 
@@ -22,7 +22,7 @@ export const pad4 = function pad4(value: number): Buffer {
  * @param data - Member data.
  * @returns The encoded record.
  */
-export const newcRecord = function newcRecord(name: string, fields: readonly number[], data: DeepReadonly<Buffer>): Buffer {
+const newcRecord = function newcRecord(name: string, fields: readonly number[], data: DeepReadonly<Buffer>): Buffer {
   const nameBytes: Buffer = Buffer.from(`${name}\0`, "utf8");
   const header: Buffer = Buffer.from(`070701${fields.map((value: number) : string => value.toString(magic16).padStart(magic8, "0")).join("")}`, "ascii");
   return Buffer.concat([header, nameBytes, pad4(header.length + nameBytes.length), data, pad4(data.length)]);
@@ -45,7 +45,7 @@ export const newcEntry = function newcEntry(name: string, data: DeepReadonly<Buf
  *
  * @returns The encoded trailer.
  */
-export const newcTrailer = function newcTrailer(): Buffer {
+const newcTrailer = function newcTrailer(): Buffer {
   return newcRecord("TRAILER!!!", [magic0, magic0, magic0, magic0, magic1, magic0, magic0, magic0, magic0, magic0, magic0, "TRAILER!!!".length + magic1, magic0], Buffer.alloc(magic0));
 };
 

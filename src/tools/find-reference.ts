@@ -1,9 +1,11 @@
 import type { FileStats, ReferenceRequest, Scan } from "./find-types.js";
+import { groupText, matchGroups } from "../core/regex-groups.js";
 import { type NewerXY, type Patterns, timeValue } from "./find-match.js";
 import { TWO, ZERO } from "../core/numbers.js";
 import type { DeepReadonly } from "../core/readonly.js";
 import { fs } from "../core/runtime.js";
 import { FsError } from "../core/errors.js";
+import { mapValue } from "../core/collection.js";
 import { NO_VALUE } from "../core/absent.js";
 import { num } from "../core/fsutil.js";
 import type { ResolvedTarget } from "../core/sandbox.js";
@@ -29,17 +31,19 @@ const referenceStats = async ({ ctx, reference }: DeepReadonly<ReferenceRequest>
  * @param expression - Raw `XY:path` expression.
  * @returns The parsed predicate.
  */
-const fieldLetter = function fieldLetter(value: string | undefined): NewerXY["xLetter"] {
-  if (value === "a" || value === "c" || value === "m" || value === "B") {return value;}
-  throw new FsError("newerXY must look like mm:/path.", "invalid");
-};
+const LETTERS: ReadonlyMap<string, NewerXY["xLetter"]> = new Map([
+  ["a", "a"],
+  ["B", "B"],
+  ["c", "c"],
+  ["m", "m"],
+]);
 const parseNewerXY = async function parseNewerXY(ctx: DeepReadonly<Pick<RunContext, "permission" | "sandbox">>, expression: string): Promise<NewerXY> {
   const match: RegExpExecArray | null = /^(?<x>[acmB])(?<y>[acmB]):(?<reference>.+)$/u.exec(expression);
   if (match === null) {throw new FsError("newerXY must look like mm:/path.", "invalid");}
-  const groups: Record<string, string> = match.groups ?? {};
-  const reference: FileStats = await referenceStats({ ctx, reference: groups.reference ?? "" });
-  const xLetter: NewerXY["xLetter"] = fieldLetter(groups.x);
-  const yLetter: NewerXY["yLetter"] = fieldLetter(groups.y);
+  const groups: DeepReadonly<Record<string, string>> = matchGroups(match);
+  const reference: FileStats = await referenceStats({ ctx, reference: groupText(groups, "reference", "") });
+  const xLetter: NewerXY["xLetter"] = mapValue(LETTERS, groupText(groups, "x", ""), "m");
+  const yLetter: NewerXY["yLetter"] = mapValue(LETTERS, groupText(groups, "y", ""), "m");
   return { value: timeValue(reference, yLetter), xLetter, yLetter };
 };
 /**

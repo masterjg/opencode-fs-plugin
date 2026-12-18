@@ -1,12 +1,12 @@
 import * as path from "node:path";
-import { type EntryStats, type MatchView, type NewerXY, type Patterns, type ScanSettings, timeValue } from "./find-match-types.js";
+import { type EntryStats, type NewerXY, type Patterns, type ScanSettings, timeValue } from "./find-match-types.js";
 import { filesystemType, renderMatch } from "./find-printf.js";
 import { isEmpty, stringMatches, targetMatches } from "./find-eval.js";
 import type { DeepReadonly } from "../core/readonly.js";
 import { metadataMatches } from "./find-checks.js";
 import { num } from "../core/fsutil.js";
 export { timeValue };
-export type { MatchView, NewerXY, Patterns, ScanSettings };
+export type { NewerXY, Patterns, ScanSettings };
 export { renderMatch };
 
 /**

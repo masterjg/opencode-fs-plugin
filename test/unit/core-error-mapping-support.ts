@@ -16,7 +16,7 @@ export interface Case {
   readonly name: string;
 }
 
-export interface JobLimits {
+interface JobLimits {
   readonly retainedLimit?: number;
   readonly ttlMs?: number;
 }
@@ -89,7 +89,7 @@ export const inject = function inject(...faults: DeepReadonly<Fault[]>): void {
  *
  * @returns The temporary directory.
  */
-export const track = function track(root: string): string {
+const track = function track(root: string): string {
   faultRuntime().roots.push(root);
   return root;
 };

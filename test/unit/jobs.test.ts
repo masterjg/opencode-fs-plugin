@@ -1,16 +1,14 @@
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
 import { describe, expect, it } from "vitest";
-import {
-  JobManager,
-  type JobManagerOptions,
-  type JobStatus,
-  type JobWait,
-} from "../../src/core/jobs.js";
-import { magic0o000, magic0o700, magic1, magic10, magic20, magic60, magic60000 } from "../magic-numbers.js";
+import { JobManager, type JobManagerOptions, type JobStatus, type JobWait } from "../../src/core/jobs.js";
+import { magic0, magic0o000, magic0o700, magic1, magic10, magic20, magic60, magic60000 } from "../magic-numbers.js";
 import { runtimeCleanups, runtimeRoots } from "../setup-runtime.js";
+import { armRunningDeadline } from "../../src/core/job-store-ops.js";
 import type { DeepReadonly } from "../../src/core/readonly.js";
+import { executeJob } from "../../src/core/job-exec-ops.js";
 import { FsError } from "../../src/core/errors.js";
+import type { JobRecord } from "../../src/core/job-helpers.js";
 import { jsonRecordOf } from "../values.js";
 import { makeRoot } from "../helpers.js";
 import type { RenderedResult } from "../../src/core/format.js";
@@ -109,6 +107,12 @@ const CASES: Map<string, () => Promise<void>> = new Map([
   ["returns a timeout before the job finishes and can be waited again", async () : Promise<void> => { const { manager } = await jobFixture("fs-jobs-test-", {}); const gate: HeldResult = hold(); const job: JobStatus = await manager.start("tar", async () : Promise<RenderedResult> => await gate.promise); const before: JobWait = await manager.wait(job.id, magic10); expect(before).toMatchObject({ status: { state: "running" }, timedOut: true }); gate.release(ok); const after: JobWait = await manager.wait(job.id, FINISH_TIMEOUT); expect(after.timedOut).toBe(false); expect(after.status.state).toBe("completed"); expect(after.result).toEqual(ok); }],
   ["enforces the concurrency limit", async () : Promise<void> => { const gate: HeldResult = hold(); const { manager }: JobFixture = await jobFixture("fs-jobs-limit-", { limit: magic1 }); const first: JobStatus = await manager.start("cp", async () : Promise<RenderedResult> => await gate.promise); const blocked: Promise<JobStatus> = manager.start("cp", async () : Promise<RenderedResult> => { await Promise.resolve(); return (ok); }); await expect(blocked).rejects.toMatchObject({ code: "busy" }); gate.release(ok); await manager.wait(first.id, FINISH_TIMEOUT); const second: JobWait = await settle(manager, "cp"); expect(second.status.state).toBe("completed"); }],
   ["reports a missing job", async () : Promise<void> => { const {manager} = await jobFixture("fs-jobs-test-", {}); expect(() : JobStatus => manager.status("missing")).toThrow(FsError); expect(() : JobStatus => manager.cancel("missing")).toThrow(FsError); const missing: Promise<JobWait> = manager.wait("missing", magic10); await expect(missing).rejects.toMatchObject({ code: "not-found" }); }],
+  ["ignores missing jobs in execution and deadline helpers", async () : Promise<void> => {
+    const jobs: Map<string, JobRecord> = new Map();
+    await executeJob(jobs, "missing", async () : Promise<RenderedResult> => { await Promise.resolve(); return ok; }, { dir: "", maxResultBytes: magic1, now: (): number => magic0, ttlMs: magic1 });
+    armRunningDeadline(jobs, "missing", magic1);
+    expect(jobs.size).toBe(magic0);
+  }],
   ["fails to start when the status directory cannot be created", async () : Promise<void> => { const dir: string = trackRoot(await makeRoot("fs-jobs-file-")); const file: string = `${dir}/not-a-dir`; await fs.writeFile(file, "x"); const manager: JobManager = new JobManager({ dir: file }); track(manager); const rejected: Promise<JobStatus> = manager.start("cp", async () : Promise<RenderedResult> => { await Promise.resolve(); return (ok); }); await expect(rejected).rejects.toThrow(); expect(manager.list()).toEqual([]); }],
   ["reports an inaccessible status directory component", async () : Promise<void> => { const base: string = await makeRoot("fs-jobs-locked-"); runtimeRoots().push(base); const locked: string = path.join(base, "locked"); await fs.mkdir(locked); await fs.chmod(locked, magic0o000); const manager: JobManager = new JobManager({ dir: path.join(locked, "jobs") }); track(manager); try { await expect(manager.start("cp", async () : Promise<RenderedResult> => { await Promise.resolve(); return (ok); })).rejects.toMatchObject({ code: "access" }); expect(manager.list()).toEqual([]); } catch (error: unknown) { await fs.chmod(locked, magic0o700); throw error; } await fs.chmod(locked, magic0o700); }],
   ["aborts a job that exceeds the running TTL", async () : Promise<void> => { const active: JobManager = (await jobFixture("fs-jobs-running-ttl-", { ttlMs: magic20 })).manager; const job: JobStatus = await active.start("cp", async (signal: DeepReadonly<AbortSignal>) : Promise<RenderedResult> => await abortOnSignal(signal, "ttl")); const outcome: JobWait = await active.wait(job.id, FINISH_TIMEOUT); expect(outcome.status.state).toBe("cancelled"); expect(outcome.status.error).toBe("ttl"); }],

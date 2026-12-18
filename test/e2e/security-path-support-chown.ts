@@ -12,7 +12,7 @@ export interface ChownCall {
   uid: number;
 }
 
-export interface ChownRuntime extends Runtime {
+interface ChownRuntime extends Runtime {
   chownCalls: ChownCall[];
 }
 

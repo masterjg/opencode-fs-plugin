@@ -6,7 +6,10 @@ import type { ResolvedTarget, Sandbox } from "../../src/core/sandbox.js";
 import type { DeepReadonly } from "../../src/core/readonly.js";
 import { makeSandbox } from "../helpers.js";
 import { materializeArchiveEntry } from "../../src/core/archive-util.js";
+import { NO_VALUE } from "../../src/core/absent.js";
+import { openEntry } from "../../src/tools/zip-entry.js";
 import { PermissionGate } from "../../src/core/permissions.js";
+import { requireToolInput } from "../../src/core/archive-common.js";
 import type { RunContext } from "../../src/core/types.js";
 
 /**
@@ -69,5 +72,11 @@ describe("archive materialization", () : void => {
     await expect(
       materializeArchiveEntry(makeContext(sb), { kind: "symlink", mode: magic0o777, target: target(await emptyRoot(), "link") }),
     ).rejects.toThrow();
+  });
+
+  it("rejects non-string inline input and invalid ZIP entries", async () : Promise<void> => {
+    await expect(requireToolInput({ input: magic1 }, {})).rejects.toMatchObject({ code: "invalid" });
+    const invalid: unknown = {};
+    await expect(Reflect.apply(openEntry, NO_VALUE, [invalid, invalid])).rejects.toMatchObject({ code: "archive" });
   });
 });

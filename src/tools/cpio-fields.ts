@@ -81,7 +81,7 @@ export const entryFrom = function entryFrom(name: string, fields: CpioFields, da
  * @param index - Field index in newc order.
  * @returns The raw field text.
  */
-export const rawField = (data: DeepReadonly<Buffer>, offset: number, index: number): string => data.subarray(offset + SIX + index * EIGHT, offset + FOURTEEN + index * EIGHT).toString("ascii");
+const rawField = (data: DeepReadonly<Buffer>, offset: number, index: number): string => data.subarray(offset + SIX + index * EIGHT, offset + FOURTEEN + index * EIGHT).toString("ascii");
 
 /**
  * Checks that a declared name length fits and ends with a NUL byte.
@@ -103,7 +103,7 @@ export const nameFits = (data: DeepReadonly<Buffer>, offset: number, size: numbe
  * @param radix - Field radix.
  * @returns The parsed value.
  */
-export const parseField = (text: string, radix: typeof EIGHT | typeof SIXTEEN): number => {
+const parseField = (text: string, radix: typeof EIGHT | typeof SIXTEEN): number => {
   const valid: boolean = radix === SIXTEEN ? /^[0-9a-fA-F]{8}$/u.test(text) : /^[0-7]{8}$/u.test(text);
   if (!valid) {throw new FsError("Invalid cpio numeric field.", "archive");}
   return Number.parseInt(text, radix);
@@ -117,7 +117,7 @@ export const parseField = (text: string, radix: typeof EIGHT | typeof SIXTEEN): 
  * @param offset - Header offset.
  * @returns The field radix.
  */
-export const zeroModeRadix = function zeroModeRadix(data: DeepReadonly<Buffer>, offset: number): typeof EIGHT | typeof SIXTEEN {
+const zeroModeRadix = function zeroModeRadix(data: DeepReadonly<Buffer>, offset: number): typeof EIGHT | typeof SIXTEEN {
   const nameText: string = rawField(data, offset, ELEVEN);
   const hexName: number = parseField(nameText, SIXTEEN);
   if (nameFits(data, offset, hexName)) {return SIXTEEN;}
@@ -132,7 +132,7 @@ export const zeroModeRadix = function zeroModeRadix(data: DeepReadonly<Buffer>, 
  * @param offset - Header offset.
  * @returns The field radix.
  */
-export const detectRadix = (data: DeepReadonly<Buffer>, offset: number): typeof EIGHT | typeof SIXTEEN => {
+const detectRadix = (data: DeepReadonly<Buffer>, offset: number): typeof EIGHT | typeof SIXTEEN => {
   const modeText: string = rawField(data, offset, ONE);
   const hexMode: number = parseField(modeText, SIXTEEN);
   if (bitwiseAnd(hexMode, HEX_F000) !== ZERO) {return SIXTEEN;}

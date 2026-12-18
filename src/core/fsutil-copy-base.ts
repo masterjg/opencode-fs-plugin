@@ -7,10 +7,10 @@ import { FsError } from "./errors.js";
 export type CopyLimiter = <T>(fn: () => Promise<T>) => Promise<T>;
 
 /** Traversal switches shared by every copy operation. */
-export interface CopySwitches { readonly dereference?: boolean; readonly preserve?: boolean; readonly recursive?: boolean; }
+interface CopySwitches { readonly dereference?: boolean; readonly preserve?: boolean; readonly recursive?: boolean; }
 
 /** Destination switches shared by every copy operation. */
-export interface CopyReplace { readonly noClobber?: boolean; readonly update?: boolean; }
+interface CopyReplace { readonly noClobber?: boolean; readonly update?: boolean; }
 
 export interface CopyOptions extends CopySwitches, CopyReplace {
   readonly concurrency: number;

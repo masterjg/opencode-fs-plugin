@@ -34,7 +34,7 @@ const within = async function within<T>(pending: DeepReadonly<Promise<T>>, timeo
 };
 
 /** Frame-aware wrapper around a connected control socket. */
-export class ControlLink implements FrameLink {
+class ControlLink implements FrameLink {
   private readonly buffered: Buffer<ArrayBuffer>[] = [];
   private carry: Buffer<ArrayBuffer> = Buffer.alloc(magic0);
   private readonly close: PromiseWithResolvers<unknown> = Promise.withResolvers<unknown>();

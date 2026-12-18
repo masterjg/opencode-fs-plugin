@@ -104,6 +104,11 @@ const CASES: readonly (readonly [string, () => void | Promise<void>])[] = [
     };
     await expect(mapLimit([magic1, magic2, magic3], magic2, fail)).rejects.toThrow("boom");
   }],
+  ["wraps a non-Error task rejection in an Error", async () : Promise<void> => {
+    const rejected: PromiseWithResolvers<never> = Promise.withResolvers<never>();
+    rejected.reject("boom");
+    await expect(mapLimit([magic1], magic1, async () : Promise<never> => await rejected.promise)).rejects.toThrow("boom");
+  }],
   ["stops when the signal aborts", async () : Promise<void> => {
     const stop: AbortController = new AbortController();
     stop.abort();

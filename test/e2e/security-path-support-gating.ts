@@ -55,7 +55,7 @@ const denyExternal = function denyExternal({ action }: PermissionAssertInput): b
  * @param run - Recorded run.
  * @param options - Denial boundary.
  */
-export const expectDenied = function expectDenied(run: DeepReadonly<GatedRun>, options: DeepReadonly<{ boundary: string }>): void {
+const expectDenied = function expectDenied(run: DeepReadonly<GatedRun>, options: DeepReadonly<{ boundary: string }>): void {
   expect(run.error).toBeInstanceOf(Error);
   expect(errorOf(run.error).message).toBe("permission denied by test");
   expect(run.requests).toEqual([

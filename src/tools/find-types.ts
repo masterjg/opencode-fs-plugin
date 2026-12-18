@@ -24,7 +24,7 @@ export interface Scan {
 }
 /** A reference-file lookup on a context that can resolve and gate paths. */
 export type ReferenceRequest = Readonly<{ ctx: Pick<RunContext, "permission" | "sandbox">; reference: string }>;
-export const ACTION_VALUES = typebox.union([typebox.literal("print"), typebox.literal("delete"), typebox.literal("trash")], { description: "What to do with matches. Default `print`. `delete`/`trash` are destructive and assert `fs_rm`/`fs_trash`; the starting directory itself is never removed." });
+const ACTION_VALUES = typebox.union([typebox.literal("print"), typebox.literal("delete"), typebox.literal("trash")], { description: "What to do with matches. Default `print`. `delete`/`trash` are destructive and assert `fs_rm`/`fs_trash`; the starting directory itself is never removed." });
 export const inputSchema = closedObject({
   action: typebox.optional(ACTION_VALUES), empty: boolField("Empty files or directories (`-empty`)."),
   follow: boolField("Follow symlinks (`-L`)."), fstype: textField("Filesystem type, e.g. ext4, tmpfs, nfs (`-fstype`)."),

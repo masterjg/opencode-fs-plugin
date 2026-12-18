@@ -30,7 +30,7 @@ export const requireJob = function requireJob(jobs: DeepReadonly<Map<string, Job
  * @param jobs - Job map.
  * @returns Oldest finished job, if any.
  */
-export const oldestFinished = function oldestFinished(jobs: DeepReadonly<Map<string, JobRecord>>): JobRecord | undefined {
+const oldestFinished = function oldestFinished(jobs: DeepReadonly<Map<string, JobRecord>>): JobRecord | undefined {
   let oldest: JobRecord | undefined;
   for (const job of jobs.values()) {
     if (job.state === "running") {continue;}
@@ -75,7 +75,7 @@ export const ensureCapacity = async function ensureCapacity(jobs: DeepReadonly<M
  * @param dir - Status directory.
  * @returns Resolves when the directory is ready.
  */
-export const ensureDir = async function ensureDir(dir: string): Promise<void> {
+const ensureDir = async function ensureDir(dir: string): Promise<void> {
   const absolute: string = path.resolve(dir);
   const root: string = path.parse(absolute).root;
   if (absolute === root) {

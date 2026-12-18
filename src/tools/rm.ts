@@ -2,7 +2,7 @@ import type { BigIntStats, Stats } from "node:fs";
 import { closedObject, flagField, mutationTool } from "./cp.js";
 import { fromErrno, FsError, isMissing } from "../core/errors.js";
 import { pathList, permissionEntry, reportText } from "./rm-shared.js";
-import type { RemovalOptions, RemovalOutcome, RemovalReport, RemovalRequest, RemovalTask, RmdirOptions } from "./rm-types.js";
+import type { RemovalOutcome, RemovalReport, RemovalRequest, RemovalTask } from "./rm-types.js";
 import { type RunContext, textResult, type ToolResult, type ToolSpec } from "../core/types.js";
 import type { Static, TArray, TBoolean, TObject, TOptional, TString } from "@sinclair/typebox";
 import type { DeepReadonly } from "../core/readonly.js";
@@ -11,7 +11,6 @@ import { fs } from "../core/runtime.js";
 import { NO_VALUE } from "../core/absent.js";
 import type { ResolvedTarget } from "../core/sandbox.js";
 
-export type { RemovalOptions, RemovalOutcome, RemovalReport, RemovalRequest, RemovalTask, RmdirOptions };
 /**
  * Creates an empty removal report.
  *

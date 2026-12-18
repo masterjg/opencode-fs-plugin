@@ -16,7 +16,7 @@ export type CageInstance = Procage.Cage;
 /** Load procage once per process; a failure means no sandbox is available.
  *
  * @returns */
-export const loadProcageApi = async function loadProcageApi(): Promise<typeof Procage> {
+const loadProcageApi = async function loadProcageApi(): Promise<typeof Procage> {
   try {
     procage ??= import("procage");
     return await procage;

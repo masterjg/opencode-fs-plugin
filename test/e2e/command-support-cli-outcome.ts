@@ -8,7 +8,7 @@ import type { RunContext } from "../../src/core/types.js";
 import type { Sandbox } from "../../src/core/sandbox.js";
 
 /** An empty result buffer shared by the fixture builders. */
-export const EMPTY: Buffer = Buffer.alloc(magic0);
+const EMPTY: Buffer = Buffer.alloc(magic0);
 
 /**
  * Builds an exec outcome with defaults.

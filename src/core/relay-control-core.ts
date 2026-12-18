@@ -104,9 +104,8 @@ export class RelayControlCore {
     }
     if (session.decided.has(id)) {return;}
     session.decided.set(id, true);
-    while (session.decided.size > RELAY_CONTROL_DECIDED_HISTORY) {
-      const oldest: bigint | undefined = Array.from(session.decided.keys())[ZERO];
-      if (typeof oldest === "undefined") {break;}
+    for (const oldest of session.decided.keys()) {
+      if (session.decided.size <= RELAY_CONTROL_DECIDED_HISTORY) {break;}
       session.decided.delete(oldest);
     }
     if (this.sessionClosed) {return;}

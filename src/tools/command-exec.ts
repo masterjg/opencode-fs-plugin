@@ -1,4 +1,4 @@
-import type { CagedInput, CommandInput, CommandResult, ExecOutcome, NetworkMode, PreparedCommand, RelayAttempt } from "./command-types.js";
+import type { CagedInput, CommandInput, CommandResult, ExecOutcome, PreparedCommand, RelayAttempt } from "./command-types.js";
 import { commandResult, discoverExternalPaths, filterViolations, isSandboxBlocked } from "./command-result.js";
 import type { IO, RunContext } from "../core/types.js";
 import { prepareCommand, resolveExecutable, resolveInputData } from "./command-prepare.js";
@@ -10,7 +10,7 @@ import { runAttempts } from "./command-run.js";
 export { addCommandRoots, blockedHint, isSafeExecName, relayGapReason, type PolicyDocument } from "./command-policy.js";
 export { discoverExternalPaths, filterViolations, isSandboxBlocked };
 export { resolveExecutable };
-export type { ExecOutcome, NetworkMode };
+export type { ExecOutcome };
 
 export const executeCommand = async function executeCommand(ctx: DeepReadonly<RunContext>, input: DeepReadonly<CommandInput>, io: DeepReadonly<IO>): Promise<CommandResult> {
   const prepared: PreparedCommand = await prepareCommand({ ctx, input });

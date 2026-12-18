@@ -9,12 +9,12 @@ export type Violation = Procage.Violation;
 export type NetworkMode = "relay" | "disabled";
 
 /** A relay control endpoint handed to procage's cage options. */
-export interface RelaySettings {
+interface RelaySettings {
   /** Unsigned 64-bit run id, as a decimal string on the wire. */
   readonly runId: bigint;
   readonly socketPath: string;
 }
-export interface OutcomeFields { aborted: boolean ;exitCode: number; signal: string | null; timedOut: boolean; }
+interface OutcomeFields { aborted: boolean ;exitCode: number; signal: string | null; timedOut: boolean; }
 
 export interface ExecOutcome extends OutcomeFields {
   /** The mode the sandbox actually ran. */
@@ -30,7 +30,7 @@ export interface CommandMetadata extends OutcomeFields {
 
 export interface CommandBody extends Omit<CommandMetadata, "violations"> { hint?: string ;stderr: string; stdout: string; violations: readonly DeepReadonly<Violation>[]; }
 
-export interface CommandPipeResult { exitCode: typeof ZERO | typeof ONE; metadata: CommandMetadata ;stderr: string; stdout: Buffer; }
+interface CommandPipeResult { exitCode: typeof ZERO | typeof ONE; metadata: CommandMetadata ;stderr: string; stdout: Buffer; }
 
 export type CommandResult = ToolResult | CommandPipeResult;
 

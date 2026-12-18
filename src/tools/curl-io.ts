@@ -14,7 +14,7 @@ import { NO_VALUE } from "../core/absent.js";
  * @param chunk -
  * @returns
  */
-export const writeChunkStep = async function writeChunkStep(
+const writeChunkStep = async function writeChunkStep(
   handle: DeepReadonly<WriteHandle>,
   chunk: DeepReadonly<Buffer>,
   position: number,
@@ -32,7 +32,7 @@ export const writeChunkFully = async function writeChunkFully(handle: DeepReadon
  * @param checksum -
  * @returns
  */
-export const makeHashers = function makeHashers(checksum: DeepReadonly<Checksum | undefined>): Hashers {
+const makeHashers = function makeHashers(checksum: DeepReadonly<Checksum | undefined>): Hashers {
   const sha256: crypto.Hash = crypto.createHash("sha256");
   const other: crypto.Hash | undefined = typeof checksum === "undefined" || checksum.algorithm === "sha256" ? NO_VALUE : crypto.createHash(checksum.algorithm);
   return {
@@ -56,7 +56,7 @@ export const makeHashers = function makeHashers(checksum: DeepReadonly<Checksum 
  * @param mapError -
  * @returns
  */
-export const bodyChunks = async function* bodyChunks(response: DeepReadonly<Response>, mapError: ErrorMapper): AsyncGenerator<Buffer> {
+const bodyChunks = async function* bodyChunks(response: DeepReadonly<Response>, mapError: ErrorMapper): AsyncGenerator<Buffer> {
   if (response.body === null) {return;}
   const body: AsyncIterable<Uint8Array> = response.body;
   try {
@@ -72,7 +72,7 @@ export const bodyChunks = async function* bodyChunks(response: DeepReadonly<Resp
  * @param sink -
  * @returns
  */
-export const consumeBody = async function consumeBody({ reader, sink }: DeepReadonly<{ reader: BodyReader; sink: (chunk: DeepReadonly<Buffer>) => void | Promise<void> }>): Promise<number> {
+const consumeBody = async function consumeBody({ reader, sink }: DeepReadonly<{ reader: BodyReader; sink: (chunk: DeepReadonly<Buffer>) => void | Promise<void> }>): Promise<number> {
   let total: number = 0;
   for await (const chunk of bodyChunks(reader.response, reader.mapError)) {
     total += chunk.length;
@@ -129,7 +129,7 @@ export const download = async function download({ full, reader, checksum }: Deep
  * @param mapError - Request error mapper.
  * @returns Trimmed body text.
  */
-export const readSnippet = async (response: DeepReadonly<Response>, mapError: ErrorMapper): Promise<string> => {
+const readSnippet = async (response: DeepReadonly<Response>, mapError: ErrorMapper): Promise<string> => {
   const chunks: Buffer[] = [];
   let total: number = 0;
   for await (const chunk of bodyChunks(response, mapError)) {

@@ -29,7 +29,7 @@ export interface OptionsContext {
     readonly jobDir?: unknown;
   };
 }
-export interface ToolExecutionContext {
+interface ToolExecutionContext {
   readonly agent: string;
   readonly id: string;
   readonly messageID: string;

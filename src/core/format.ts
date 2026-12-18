@@ -1,3 +1,4 @@
+import { groupText, matchGroups } from "./regex-groups.js";
 import { KIBIBYTE, NEGATIVE_ONE, ONE, TEN, type TWO, ZERO } from "./numbers.js";
 import type { DeepReadonly } from "./readonly.js";
 import { FsError } from "./errors.js";
@@ -139,10 +140,10 @@ export const parseSize = function parseSize(value: string): number {
   if (value.length === ZERO) {throw new FsError("size is empty.", "invalid");}
   const match: RegExpExecArray | null = /^(?<sign>[+-]?)(?<number>\d+(?:\.\d+)?)(?<suffix>[KMGTPE]?)(?:i?B)?$/iu.exec(value.trim());
   if (match === null) {throw new FsError(`Invalid size: ${value}`, "invalid");}
-  const groups: Record<string, string> = match.groups ?? {};
+  const groups: Record<string, string> = matchGroups(match);
   const sign: typeof ONE | typeof NEGATIVE_ONE = groups.sign === "-" ? NEGATIVE_ONE : ONE;
   const number: number = Number(groups.number);
-  const multiplier: number = sizeMultiplier((groups.suffix ?? "").toUpperCase());
+  const multiplier: number = sizeMultiplier(groupText(groups, "suffix", "").toUpperCase());
   return sign * Math.round(number * multiplier);
 };
 

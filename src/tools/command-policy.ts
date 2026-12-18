@@ -16,7 +16,7 @@ export const isSafeExecName = function isSafeExecName(value: string): boolean {
   return EXEC_NAME.test(value);
 };
 
-export interface PolicyRuleList extends Array<PolicyRule> {
+interface PolicyRuleList extends Array<PolicyRule> {
   readonly kind?: "policy-rules";
 }
 
@@ -46,7 +46,7 @@ export const isPolicyDocument = function isPolicyDocument(value: unknown): value
 };
 export const RELAY_CONTROL_SOCKET = "relay_control_socket";
 export const RELAY_RUN_ID = "relay_run_id";
-export const isCapabilityGapError = function isCapabilityGapError(error: unknown, api: unknown): boolean {
+const isCapabilityGapError = function isCapabilityGapError(error: unknown, api: unknown): boolean {
   if (typeof api !== "object" || api === null || !("CapabilityGapError" in api)) {return false;}
   const gapErrorClass: unknown = api.CapabilityGapError;
   if (typeof gapErrorClass !== "function") {return false;}
@@ -81,15 +81,15 @@ export const blockedHint = function blockedHint(mode: NetworkMode): string {
     ? "The sandbox denied a path or refused a network flow. Approve the denied path, or the refused resource in fs_command_network, and retry."
     : "Networking is disabled in this sandbox. Approve the denied external path in the permission prompt and retry; relayed networking needs Linux tier T1.";
 };
-export interface PolicyRule { access: string; target: { subpath: string } }
+interface PolicyRule { access: string; target: { subpath: string } }
 
 /** One filesystem access rule before its target is resolved. */
-export interface AccessRule { access: string; target: string }
+interface AccessRule { access: string; target: string }
 
 /** @param doc -
  * @param access -
  * @param target - */
-export const addRule = function addRule(doc: DeepReadonly<PolicyDocument>, access: string, target: string): void {
+const addRule = function addRule(doc: DeepReadonly<PolicyDocument>, access: string, target: string): void {
   const subpath: string = path.resolve(target);
   if (doc.fs.some((rule: DeepReadonly<PolicyRule>) : boolean => rule.access === access && rule.target.subpath === subpath)) {return;}
   doc.fs.push({ access, target: { subpath } });

@@ -46,7 +46,7 @@ export const compareSigned = function compareSigned(sign: typeof ZERO | typeof O
  * @param actual - Entry id.
  * @returns True when the id predicate is absent or equal.
  */
-export const idMatches = function idMatches(expected: number | null | undefined, actual: number): boolean {
+const idMatches = function idMatches(expected: number | null | undefined, actual: number): boolean {
   if (typeof expected === "undefined") {return true;}
   if (expected === null) {return false;}
   return actual === expected;

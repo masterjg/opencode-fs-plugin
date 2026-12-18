@@ -1,4 +1,5 @@
 import { EIGHT, ELEVEN, KIBIBYTE, NEGATIVE_ONE, NUMBER_127, NUMBER_31, ONE, TWO, ZERO } from "../core/numbers.js";
+import { groupText, matchGroups } from "../core/regex-groups.js";
 import type { Input, KeySpec } from "./sort-schema.js";
 import type { DeepReadonly } from "../core/readonly.js";
 import { FsError } from "../core/errors.js";
@@ -14,12 +15,7 @@ type TextTransform = (text: string) => string;
 const keyGroups = function keyGroups(value: string): Record<string, string> {
   const match: RegExpExecArray | null = /^(?<startField>\d+)(?:\.(?<startChar>\d+))?(?:,(?<endField>\d+)(?:\.(?<endChar>\d+))?)?(?<modifiers>[bdfghiMnrV]*)$/u.exec(value);
   if (match === null) {throw new FsError(`invalid sort key: ${value}`, "invalid");}
-  return match.groups ?? {};
-};
-
-const requiredKeyField = function requiredKeyField(value: string | undefined, source: string): string {
-  if (typeof value === "undefined") {throw new FsError(`invalid sort key: ${source}`, "invalid");}
-  return value;
+  return matchGroups(match);
 };
 
 const optionalKeyFields = function optionalKeyFields(groups: DeepReadonly<Record<string, string>>): Pick<KeySpec, "endChar" | "endField" | "startChar"> {
@@ -29,15 +25,15 @@ const optionalKeyFields = function optionalKeyFields(groups: DeepReadonly<Record
     ...(typeof endField === "undefined" ? {} : { endField: Number(endField) }),
     ...(typeof endChar === "undefined" ? {} : { endChar: Number(endChar) }),
   };
-};
+}
 
 export const parseKey = function parseKey(value: string): KeySpec {
-  const groups: Record<string, string> = keyGroups(value);
-  const startField: string = requiredKeyField(groups.startField, value);
+  const groups: Readonly<Record<string, string>> = keyGroups(value);
+  const startField: string = groupText(groups, "startField", "");
   return {
     startField: Number(startField),
     ...optionalKeyFields(groups),
-    modifiers: new Set((groups.modifiers ?? "").split("")),
+    modifiers: new Set(groupText(groups, "modifiers", "").split("")),
   };
 };
 /**
@@ -144,8 +140,8 @@ const numeric = function numeric(value: string): number {
 const humanNumeric = function humanNumeric(value: string): number {
   const match: RegExpExecArray | null = /^(?<number>[+-]?(?:\d+\.?\d*|\.\d+))\s*(?<suffix>[KMGTPEZY]?)/iu.exec(value);
   if (match === null) {return ZERO;}
-  const groups: Record<string, string> = match.groups ?? {};
-  const suffix: string = (groups.suffix ?? "").toUpperCase();
+  const groups: Record<string, string> = matchGroups(match);
+  const suffix: string = groupText(groups, "suffix", "").toUpperCase();
   return Number(groups.number) * KIBIBYTE ** (suffix === "" ? ZERO : "KMGTPEZY".indexOf(suffix) + ONE);
 };
 /**

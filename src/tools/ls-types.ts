@@ -12,8 +12,8 @@ export type ListingPath = Readonly<{ depth: number ;full: string; requested: str
 export interface ListingView { readonly ctx: RunContext; readonly input: Input }
 export interface ListingDir { readonly entries: Entry[] ;readonly requested: string; }
 export type Input = Static<typeof inputSchema>;
-export const SORT_KEYS = typebox.union([typebox.literal("name"), typebox.literal("size"), typebox.literal("time"), typebox.literal("none")], { description: "Sort key. Default: name." });
-export const lsFields = {
+const SORT_KEYS = typebox.union([typebox.literal("name"), typebox.literal("size"), typebox.literal("time"), typebox.literal("none")], { description: "Sort key. Default: name." });
+const lsFields = {
   all: boolField("Include hidden entries and `.`/`..` (`-a`)."), almostAll: boolField("Include hidden entries but not `.`/`..` (`-A`)."),
   classify: boolField("Append file type indicators (`-F`)."), directory: boolField("List directories themselves, not their contents (`-d`)."),
   extensionSort: boolField("Sort by extension (`-X`)."), fullTime: boolField("Full ISO timestamps (`--full-time`)."),

@@ -43,7 +43,7 @@ export const archiveOf = function archiveOf(label: FormatLabel, base: string): s
  * @param input - Operation input.
  * @returns The input with mode when required.
  */
-export const withMode = function withMode(format: DeepReadonly<Format>, mode: "create" | "extract", input: DeepReadonly<Record<string, unknown>>): Record<string, unknown> {
+const withMode = function withMode(format: DeepReadonly<Format>, mode: "create" | "extract", input: DeepReadonly<Record<string, unknown>>): Record<string, unknown> {
   return format.explicitMode ? { mode, ...input } : input;
 };
 

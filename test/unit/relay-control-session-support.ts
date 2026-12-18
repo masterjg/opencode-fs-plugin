@@ -116,7 +116,7 @@ export const gatedSession = async function gatedSession(): Promise<{ client: Cli
  * @param client - Client the frame is read from.
  * @returns The decoded verdict fields.
  */
-export const decision = async function decision(client: DeepReadonly<Client>): Promise<ReturnType<typeof parseDecision>> {
+const decision = async function decision(client: DeepReadonly<Client>): Promise<ReturnType<typeof parseDecision>> {
   return parseDecision(await client.next());
 };
 

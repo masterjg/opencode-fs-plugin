@@ -1,6 +1,7 @@
 import type * as net from "node:net";
 import { type ControlSession, ignoreListenerError } from "./relay-control-helpers.js";
 import { decodeDecisionRequest, decodeHello, encodeHelloAck, RELAY_DECIDE_REQUEST, RELAY_HELLO, type RelayDecisionRequest, RelayFrameReader, type RelayHello, RelayProtocolError } from "./relay-protocol.js";
+import { arrayValue } from "./collection.js";
 import type { DeepReadonly } from "./readonly.js";
 import { RelayControlCore } from "./relay-control-core.js";
 import { ZERO } from "./numbers.js";
@@ -23,9 +24,9 @@ export class RelayControlSession extends RelayControlCore {
     this.helloReceived = false;
     this.sessionClosed = false;
     socket.setNoDelay(true);
+    const sessions: ControlSession[] = [];
     const handshakeTimer: NodeJS.Timeout = setTimeout(() : void => {
-      const current: ControlSession | undefined = this.session;
-      if (typeof current !== "undefined") {this.endSession(current);}
+      this.endSession(arrayValue(sessions, ZERO, "relay control session missing"));
     }, this.handshakeTimeoutMs);
     handshakeTimer.unref();
     const session: ControlSession = {
@@ -35,6 +36,7 @@ export class RelayControlSession extends RelayControlCore {
       reader: new RelayFrameReader(),
       socket,
     };
+    sessions.push(session);
     this.session = session;
     const endSession: () => void = () : void => { this.endSession(session); };
     socket.on("data", (chunk: DeepReadonly<Buffer>) : void => { this.onData(session, chunk); });

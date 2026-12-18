@@ -9,14 +9,14 @@ import { NO_VALUE } from "../core/absent.js";
  * @param to -
  * @returns
  */
-export const isDowngrade = function isDowngrade(from: DeepReadonly<URL>, to: DeepReadonly<URL>): boolean {
+const isDowngrade = function isDowngrade(from: DeepReadonly<URL>, to: DeepReadonly<URL>): boolean {
   return from.protocol === "https:" && to.protocol === "http:";
 };
 /**
  * @param to -
  * @returns
  */
-export const hasCredentials = function hasCredentials(to: DeepReadonly<URL>): boolean {
+const hasCredentials = function hasCredentials(to: DeepReadonly<URL>): boolean {
   return to.username.length > ZERO || to.password.length > ZERO;
 };
 /**
@@ -28,7 +28,7 @@ export const hasCredentials = function hasCredentials(to: DeepReadonly<URL>): bo
  * @param hasBody -
  * @returns
  */
-export const crossOriginRefusal = function crossOriginRefusal(from: DeepReadonly<URL>, to: DeepReadonly<URL>, method: string, hasBody: boolean): string | undefined {
+const crossOriginRefusal = function crossOriginRefusal(from: DeepReadonly<URL>, to: DeepReadonly<URL>, method: string, hasBody: boolean): string | undefined {
   if (isDowngrade(from, to)) {return `Refusing an HTTPS to HTTP redirect to "${String(to)}".`;}
   if (hasCredentials(to)) {return `Refusing a cross-origin redirect to a URL with embedded credentials: "${to.origin}".`;}
   if (hasBody) {return `Refusing a cross-origin redirect that would resend a request body to "${to.origin}".`;}
@@ -65,14 +65,14 @@ export const headersForRedirect = function headersForRedirect(
  * @param input -
  * @returns
  */
-export const hasRequestBody = function hasRequestBody(input: DeepReadonly<Input>): boolean {
+const hasRequestBody = function hasRequestBody(input: DeepReadonly<Input>): boolean {
   return typeof input.body !== "undefined" || typeof input.json !== "undefined";
 };
 /**
  * @param method -
  * @param hasBody -
  */
-export const assertMethodAcceptsBody = function assertMethodAcceptsBody(method: Method, hasBody: boolean): void {
+const assertMethodAcceptsBody = function assertMethodAcceptsBody(method: Method, hasBody: boolean): void {
   if (hasBody && (method === "GET" || method === "HEAD")) {throw new FsError(`${method} does not accept a request body.`, "invalid");}
 };
 /**
@@ -81,7 +81,7 @@ export const assertMethodAcceptsBody = function assertMethodAcceptsBody(method: 
  * @param input -
  * @returns
  */
-export const requestMethod = function requestMethod(input: DeepReadonly<Input>): Method {
+const requestMethod = function requestMethod(input: DeepReadonly<Input>): Method {
   if (typeof input.body !== "undefined" && typeof input.json !== "undefined") {throw new FsError("body and json are mutually exclusive.", "invalid");}
   const method: Method = input.method ?? "GET";
   assertMethodAcceptsBody(method, hasRequestBody(input));

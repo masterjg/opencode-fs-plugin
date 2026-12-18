@@ -13,7 +13,7 @@ import { ZipFile as ZipWriter } from "yazl";
  * @param members - Archive members.
  * @returns The encoded archive.
  */
-export const encodeTar = async function encodeTar(members: DeepReadonly<readonly Member[]>): Promise<Buffer> {
+const encodeTar = async function encodeTar(members: DeepReadonly<readonly Member[]>): Promise<Buffer> {
   const pack: tar.Pack = tar.pack();
   for (const member of members) {
     const data: Buffer = member.data ?? Buffer.alloc(magic0);
@@ -64,7 +64,7 @@ export const encode = async function encode(label: FormatLabel, members: DeepRea
  * @param mode - Unix mode bits.
  * @returns The member block.
  */
-export const ustarMember = function ustarMember(name: string, mode: number): Buffer {
+const ustarMember = function ustarMember(name: string, mode: number): Buffer {
   const header: Buffer = Buffer.alloc(magic512, magic0);
   header.write(name, magic0, "ascii");
   header.write(`${mode.toString(magic8).padStart(magic7, "0")}\0`, magic100, "ascii");

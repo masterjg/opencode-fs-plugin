@@ -5,7 +5,7 @@ import type { DeepReadonly } from "../core/readonly.js";
 import type { RunContext } from "../core/types.js";
 import { timeoutMsField } from "../core/schema-fields.js";
 import { typebox } from "../core/typebox.js";
-export const METHODS = <const>(["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD"]);
+const METHODS = <const>(["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD"]);
 export type Method = (typeof METHODS)[number];
 export type Algorithm = "md5" | "sha1" | "sha256" | "sha512";
 export type ErrorMapper = (error: unknown) => FsError;

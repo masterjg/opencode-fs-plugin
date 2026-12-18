@@ -21,6 +21,7 @@ import { magic0, magic0o000, magic0o600, magic1, magic10000, magic2, magic300, m
 import { namedKey108, namedKey109, namedKey153, namedKey97, namedKey98 } from "../named-keys.js";
 import type { DeepReadonly } from "../../src/core/readonly.js";
 import { eachSequential } from "../../src/core/sequential.js";
+import { isLinkCopy } from "../../src/core/fsutil-copy-base.js";
 
 const WALK_AND_COPY = [
   ["walks recursively with hidden and depth controls", async (root: string): Promise<void> => {
@@ -71,6 +72,8 @@ const WALK_AND_COPY = [
     const copied: number = await copyTree(src, dest, { concurrency: magic2, dereference: false, preserve: true, recursive: true });
     expect(copied).toBeGreaterThan(magic0);
     expect((await fs.lstat(path.join(dest, "link"))).isSymbolicLink()).toBe(true);
+    expect(isLinkCopy(await fs.lstat(path.join(src, "link")), { concurrency: magic1 })).toBe(false);
+    expect(await copyTree(src, path.join(root, "dest-default"), { concurrency: magic1, dereference: false, recursive: true })).toBeGreaterThan(magic0);
     await fs.writeFile(path.join(root, "newer"), "new");
     await fs.utimes(path.join(root, "newer"), new Date(), new Date(Date.now() + magic10000));
     const copies: readonly [string, CopyOptions, number][] = [

@@ -6,6 +6,7 @@ export interface AbortState {
   cages: number;
   closed: number;
   controller?: AbortController;
+  invalidPolicy: boolean;
   kills: number;
   outputAborts: boolean;
   outputThrows: boolean;
@@ -22,7 +23,7 @@ export interface AbortRuntime extends Runtime {
 }
 
 /** Optional stage flags that a scenario applies. */
-export type AbortFlags = Partial<Pick<AbortState, "outputAborts" | "outputThrows" | "spawnAborts" | "spawnThrows" | "startAborts" | "startThrows">>;
+export type AbortFlags = Partial<Pick<AbortState, "invalidPolicy" | "outputAborts" | "outputThrows" | "spawnAborts" | "spawnThrows" | "startAborts" | "startThrows">>;
 
 /** Counter values expected after a scenario. */
 export type AbortCounters = Partial<Record<"cages" | "closed" | "kills" | "spawns", number>>;
@@ -60,6 +61,7 @@ export const freshState = function freshState(): AbortState {
   const initial: AbortState = {
     cages: magic0,
     closed: magic0,
+    invalidPolicy: false,
     kills: magic0,
     outputAborts: false,
     outputThrows: false,

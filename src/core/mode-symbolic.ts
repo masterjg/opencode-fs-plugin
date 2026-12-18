@@ -1,8 +1,10 @@
 import { bitwiseAnd, bitwiseComplement, bitwiseOr } from "./bitwise.js";
 import { EIGHT, ZERO } from "./numbers.js";
+import { groupText, matchGroups } from "./regex-groups.js";
 import { OCTAL_007, OCTAL_022, OCTAL_070, OCTAL_1000, OCTAL_111, OCTAL_2000, OCTAL_222, OCTAL_4000, OCTAL_444, OCTAL_700, OCTAL_777, OCTAL_7777 } from "./numbers-base.js";
 import type { DeepReadonly } from "./readonly.js";
 import { FsError } from "./errors.js";
+import { mapValue } from "./collection.js";
 
 /** Default umask for symbolic mode evaluation. */
 const DEFAULT_UMASK: number = OCTAL_022;
@@ -29,8 +31,8 @@ const whoMaskFor = function whoMaskFor(who: string, umask: number): number {
   if (who.length === ZERO) {return bitwiseComplement(umask, OCTAL_777);}
   let mask: number = ZERO;
   for (const character of who) {
-    const bits: number | undefined = WHO_BITS.get(character);
-    if (typeof bits !== "undefined") {mask = bitwiseOr(mask, bits);}
+    const bits: number = mapValue(WHO_BITS, character, ZERO);
+    mask = bitwiseOr(mask, bits);
   }
   return mask;
 };
@@ -149,11 +151,11 @@ interface ClauseParts { readonly operator: string; readonly permissions: string;
 const parseClause = function parseClause(clause: string, mode: string): ClauseParts {
   const match: RegExpExecArray | null = /^(?<who>[ugoa]*)(?<op>[+\-=])(?<permissions>.*)$/u.exec(clause);
   if (match === null) {throw new FsError(`Invalid mode: ${mode}`, "invalid");}
-  const groups: Record<string, string> = match.groups ?? {};
+  const groups: Record<string, string> = matchGroups(match);
   return {
-    operator: groups.op ?? "",
-    permissions: groups.permissions ?? "",
-    who: groups.who ?? "",
+    operator: groupText(groups, "op", ""),
+    permissions: groupText(groups, "permissions", ""),
+    who: groupText(groups, "who", ""),
   };
 };
 

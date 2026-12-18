@@ -65,7 +65,7 @@ export const finished = async (manager: DeepReadonly<JobManager>): Promise<strin
  *
  * @returns The deferred run and its release handle.
  */
-export const deferredRun = function deferredRun(): DeferredRun {
+const deferredRun = function deferredRun(): DeferredRun {
   let resolver: ((value: DeepReadonly<RenderedResult>) => void) | undefined = NO_VALUE;
   const run = async (): Promise<RenderedResult> => await new Promise<RenderedResult>((resolve): void => {
     resolver = (value: DeepReadonly<RenderedResult>): void => { resolve({ content: value.content, metadata: { ...value.metadata } }); };

@@ -15,7 +15,7 @@ import { RelayUnsupportedError } from "./command-policy.js";
 import type { ResolvedTarget } from "../core/sandbox.js";
 import type { RunContext } from "../core/types.js";
 
-export interface ChildOutputPlan { readonly child: Awaited<ReturnType<CageInstance["spawn"]>>; readonly getAborted: () => boolean; readonly input: DeepReadonly<CagedInput>; readonly networkMode: NetworkMode }
+interface ChildOutputPlan { readonly child: Awaited<ReturnType<CageInstance["spawn"]>>; readonly getAborted: () => boolean; readonly input: DeepReadonly<CagedInput>; readonly networkMode: NetworkMode }
 const existingBoundary = async function existingBoundary(ctx: DeepReadonly<RunContext>, candidate: string, current: string = candidate): Promise<ResolvedTarget | undefined> {
   const target: ResolvedTarget | undefined = await ctx.sandbox.resolveExisting(current, { allowRoot: true }).catch(() : undefined => NO_VALUE);
   if (typeof target !== "undefined") {return target.full === path.parse(target.full).root ? NO_VALUE : target;}

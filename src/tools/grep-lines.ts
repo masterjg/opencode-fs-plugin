@@ -49,7 +49,7 @@ export const emitMatches = (row: string, context: DeepReadonly<RowContext>, inde
  * @param context - Row context.
  * @returns Formatted line.
  */
-export const contextLine = (current: number, index: number, context: DeepReadonly<RowContext>): string => {
+const contextLine = (current: number, index: number, context: DeepReadonly<RowContext>): string => {
   const separator: "-" | ":" = current === index ? ":" : "-";
   const prefix: string = context.showName ? `${context.name}${separator}` : "";
   const lineNumber: string = (context.input.lineNumbers ?? false) ? `${String(current + ONE)}${separator}` : "";

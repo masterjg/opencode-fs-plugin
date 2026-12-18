@@ -33,7 +33,6 @@ export const magic0o644 = 0o644;
 export const magic0o666 = 0o666;
 export const magic0o6755 = 0o6755;
 export const magic0o700 = 0o700;
-export const magic0o7000 = 0o7000;
 export const magic0o744 = 0o744;
 export const magic0o750 = 0o750;
 export const magic0o755 = 0o755;

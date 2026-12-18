@@ -1,5 +1,6 @@
 import { ONE, ZERO } from "./numbers.js";
 import type { DeepReadonly } from "./readonly.js";
+import { iterationDone } from "./collection.js";
 
 /**
  * Runs an async action for each iterated item in order.
@@ -15,7 +16,7 @@ export const eachSequential = async function eachSequential<T>(
   const iterator: Iterator<DeepReadonly<T>> = items[Symbol.iterator]();
   const run = async function run(index: number): Promise<void> {
     const next: IteratorResult<DeepReadonly<T>> = iterator.next();
-    if (next.done ?? false) {return;}
+    if (iterationDone(next)) {return;}
     await action(next.value, index);
     await run(index + ONE);
   };

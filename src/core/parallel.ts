@@ -3,6 +3,7 @@ import { errorMessage, FsError } from "./errors.js";
 import { ONE, ZERO } from "./numbers.js";
 import type { DeepReadonly } from "./readonly.js";
 import { getRuntime } from "./runtime.js";
+import { iterationDone } from "./collection.js";
 import { NO_VALUE } from "./absent.js";
 
 /**
@@ -83,7 +84,7 @@ class MapLimitState<T, R> {
       return NO_VALUE;
     }
     const entry: IteratorResult<T> = this.iterator.next();
-    if (entry.done ?? false) {return NO_VALUE;}
+    if (iterationDone(entry)) {return NO_VALUE;}
     const index: number = this.next;
     this.next += ONE;
     return { index, item: entry.value };

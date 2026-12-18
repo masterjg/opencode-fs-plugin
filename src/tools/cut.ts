@@ -3,6 +3,7 @@ import { ONE, ZERO } from "../core/numbers.js";
 import { codePoints } from "../core/format.js";
 import type { DeepReadonly } from "../core/readonly.js";
 import { FsError } from "../core/errors.js";
+import { matchGroups } from "../core/regex-groups.js";
 import type { Static } from "@sinclair/typebox";
 
 const inputSchema = closedObject({
@@ -58,7 +59,7 @@ const rangeEnd = function rangeEnd(start: number, endText: string | undefined): 
 const parseRangePart = function parseRangePart(part: string, value: string): { end: number; start: number } {
   const match: RegExpExecArray | null = /^(?<start>\d+)(?:-(?<end>\d*))?$/u.exec(part);
   if (match === null) {throw new FsError(`Invalid field list: ${value}`, "invalid");}
-  const groups: Record<string, string> = match.groups ?? {};
+  const groups: Record<string, string> = matchGroups(match);
   const start: number = Number(groups.start);
   const end: number = rangeEnd(start, groups.end);
   if (start < ONE || end < start) {throw new FsError(`Invalid field range: ${part}`, "invalid");}

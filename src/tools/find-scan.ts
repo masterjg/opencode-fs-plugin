@@ -120,7 +120,7 @@ export const scanRoot = async function scanRoot(scan: DeepReadonly<Scan>, reques
  * @param found - Matched entries.
  * @returns Unique removal targets.
  */
-export const removalTargets = (found: DeepReadonly<Match[]>): Match[] => {
+const removalTargets = (found: DeepReadonly<Match[]>): Match[] => {
   const targets: Match[] = found.filter((match: DeepReadonly<Match>): boolean => !(match.isRoot && match.stats.isDirectory())).sort((left: DeepReadonly<Match>, right: DeepReadonly<Match>): number => {
     const depthOrder: number = right.depth - left.depth;
     return depthOrder === ZERO ? left.full.localeCompare(right.full) : depthOrder;

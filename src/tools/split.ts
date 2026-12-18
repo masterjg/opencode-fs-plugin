@@ -4,6 +4,7 @@ import { type IO, type RunContext, textResult, type ToolResult, type ToolSpec } 
 import { NUMBER_26, NUMBER_97, ONE, SIXTEEN, TEN, TWO, ZERO } from "../core/numbers.js";
 import { outputBoundary, resolveOutputTarget, writeOutput } from "../core/safe-output.js";
 import type { Static, TBoolean, TInteger, TObject, TOptional, TString } from "@sinclair/typebox";
+import { arrayValue } from "../core/collection.js";
 import type { DeepReadonly } from "../core/readonly.js";
 import { eachSequential } from "../core/sequential.js";
 import { FsError } from "../core/errors.js";
@@ -93,8 +94,7 @@ const writeChunks = async function writeChunks(ctx: DeepReadonly<RunContext>, ch
     chunks,
     ctx.concurrency,
     async (chunk: DeepReadonly<Buffer>, index: number) : Promise<void> => {
-      const target: ResolvedTarget | undefined = targets[index];
-      if (typeof target === "undefined") {throw new FsError("Missing split output target.", "io");}
+      const target: ResolvedTarget = arrayValue(targets, index, "Missing split output target.");
       await writeOutput(target.full, chunk, { mode: OCTAL_666, signal: ctx.signal });
     },
     ctx.signal,

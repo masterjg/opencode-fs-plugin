@@ -41,12 +41,10 @@ const createFromStream = async function createFromStream(
  * @param plan - Resolved archive plan.
  * @returns The tool result.
  */
-const createFromPaths = async (ctx: DeepReadonly<RunContext>, input: DeepReadonly<Input>, plan: DeepReadonly<ArchivePlan>): Promise<ToolResult> => {
+const createFromPaths = async (ctx: DeepReadonly<RunContext>, input: DeepReadonly<Input>, plan: DeepReadonly<ArchivePlan>, paths: readonly string[]): Promise<ToolResult> => {
   const createBase: string = typeof input.directory === "undefined"
     ? ctx.sandbox.root
     : (await ctx.sandbox.resolveFollow(input.directory)).full;
-  const paths: readonly string[] | undefined = input.paths;
-  if (typeof paths === "undefined") {throw new FsError("paths are required.", "invalid");}
   const members: Member[] = await collectRequested(
     ctx,
     paths,
@@ -70,10 +68,11 @@ const createFromPaths = async (ctx: DeepReadonly<RunContext>, input: DeepReadonl
 const runTar = async function runTar(ctx: DeepReadonly<RunContext>, input: DeepReadonly<Input>, io: DeepReadonly<IO>): Promise<ToolResult> {
   const plan: ArchivePlan = await prepareArchive(ctx, input);
   if (input.mode === "create") {
-    if (typeof input.paths === "undefined" || input.paths.length === ZERO) {
+    const paths: readonly string[] | undefined = input.paths;
+    if (typeof paths === "undefined" || paths.length === ZERO) {
       return await createFromStream(ctx, input, io, plan);
     }
-    return await createFromPaths(ctx, input, plan);
+    return await createFromPaths(ctx, input, plan, paths);
   }
   const buffer: Buffer = await readArchive(plan.archive.full, plan.useGzip);
   if (input.mode === "list") {

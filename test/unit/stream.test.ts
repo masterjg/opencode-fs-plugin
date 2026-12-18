@@ -1,9 +1,9 @@
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
+import { asBufferChunk, collect, inputStream, lines, readFiles, writeAll } from "../../src/core/stream.js";
 import { bufferStream, makeRoot } from "../helpers.js";
-import { collect, inputStream, lines, readFiles, writeAll } from "../../src/core/stream.js";
 import { describe, expect, it } from "vitest";
-import { magic0, magic3 } from "../magic-numbers.js";
+import { magic0, magic1, magic3 } from "../magic-numbers.js";
 import { FsError } from "../../src/core/errors.js";
 import { NO_VALUE } from "../../src/core/absent.js";
 import { runtimeRoots } from "../setup-runtime.js";
@@ -59,6 +59,10 @@ describe("stream helpers", () : void => {
   it("collects with a byte limit", async () : Promise<void> => {
     expect((await collect(bufferStream("abcdef"), magic3)).toString()).toBe("abc");
     expect((await collect(bufferStream(""))).length).toBe(magic0);
+  });
+  it("normalizes string chunks and rejects other chunks", () : void => {
+    expect(asBufferChunk("hi").toString()).toBe("hi");
+    expect(() : Buffer => asBufferChunk(magic1)).toThrow(FsError);
   });
   it("splits lines and preserves missing trailing newlines", lineCase);
   it("writes buffers and appends", writeCase);

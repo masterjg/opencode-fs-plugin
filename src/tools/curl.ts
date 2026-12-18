@@ -2,6 +2,7 @@ import * as path from "node:path";
 import { type Algorithm, type BodyReader, type Checksum, type Collected, DEFAULT_TIMEOUT_MS, type Delivery, type Downloaded, type ErrorMapper, guardedPermission, type Input, inputSchema, type Metadata, type PreparedRequest, type RedirectState, type RequestCursor, type RequestOptions, type RequestResult } from "./curl-types.js";
 import { assertHttpStatus, collectBody, download, writeChunkFully } from "./curl-io.js";
 import { errorMapper, headersForRedirect, prepareRequest, redirectLocation, type RedirectStep, requestOptions, responseMetadata, rewriteAfterPolicy } from "./curl-request.js";
+import { groupText, matchGroups } from "../core/regex-groups.js";
 import { NUMBER_303, ONE, ZERO } from "../core/numbers.js";
 import { type RunContext, textResult, type ToolResult, type ToolSpec } from "../core/types.js";
 import type { DeepReadonly } from "../core/readonly.js";
@@ -125,8 +126,8 @@ const checksumAlgorithm = function checksumAlgorithm(value: string | undefined):
 const parseChecksum = function parseChecksum(value: string): Checksum {
   const match: RegExpExecArray | null = /^(?:(?<algorithm>md5|sha1|sha256|sha512):)?(?<digest>[0-9a-fA-F]+)$/u.exec(value.trim());
   if (match === null) {throw new FsError(`Invalid checksum: "${value}" (use <algorithm>:<hex>).`, "invalid");}
-  const groups: Record<string, string> = match.groups ?? {};
-  return { algorithm: checksumAlgorithm(groups.algorithm), digest: (groups.digest ?? "").toLowerCase() };
+  const groups: Record<string, string> = matchGroups(match);
+  return { algorithm: checksumAlgorithm(groups.algorithm), digest: groupText(groups, "digest", "").toLowerCase() };
 };
 /**
  * Delivers the response as a file or collected body.

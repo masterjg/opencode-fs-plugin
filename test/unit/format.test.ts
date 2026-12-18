@@ -2,8 +2,9 @@ import { describe, expect, it } from "vitest";
 import { errnoCode, errorMessage, fromErrno, FsError, isMissing } from "../../src/core/errors.js";
 import { humanSize, isBinary, parseSize, type RenderedResult, renderError, renderResult, splitLines } from "../../src/core/format.js";
 import { magic0, magic1, magic10, magic1024, magic1572864, magic2, magic2147483648, magic6 } from "../magic-numbers.js";
+import { mutableSchema, parseSchema } from "../../src/core/schema.js";
+import { isTruthy } from "../../src/core/truthy.js";
 import { NO_VALUE } from "../../src/core/absent.js";
-import { parseSchema } from "../../src/core/schema.js";
 import { typebox } from "../../src/core/typebox.js";
 
 const BINARY: Buffer = Buffer.from([magic1, magic0, magic2]);
@@ -51,6 +52,18 @@ const ERROR_ROWS: Row[] = [
     expect([errnoCode(errno), errnoCode(null), errnoCode({})]).toEqual(["ENOENT", NO_VALUE, NO_VALUE]);
     expect([errorMessage(errno), errorMessage("x"), isMissing(errno)]).toEqual(["nope", "x", true]);
   }],
+  ["formats non-Error values and odd errno codes", () : void => {
+    const numericCode: Error & { code: number } = Object.assign(new Error("code"), { code: magic1 });
+    expect(errnoCode(numericCode)).toBe(NO_VALUE);
+    expect([errorMessage(Error), errorMessage(Symbol(NO_VALUE)), errorMessage(Symbol("sym"))]).toEqual(["Error", "Symbol", "sym"]);
+    expect([errorMessage(magic1), errorMessage(true), errorMessage(BigInt(magic1)), errorMessage(NO_VALUE)]).toEqual(["1", "true", "1", "undefined"]);
+    expect([errorMessage(null), errorMessage({})]).toEqual(["null", "[object Object]"]);
+  }],
+  ["evaluates truthiness for primitives and objects", () : void => {
+    expect([isTruthy(NO_VALUE), isTruthy(null), isTruthy(true), isTruthy(false)]).toEqual([false, false, true, false]);
+    expect([isTruthy(""), isTruthy("x"), isTruthy(magic0), isTruthy(magic1), isTruthy(Number.NaN), isTruthy({})]).toEqual([false, true, false, true, false, true]);
+    expect([isTruthy(BigInt(magic0)), isTruthy(BigInt(magic1))]).toEqual([false, true]);
+  }],
   ["maps errno failures", () : void => {
     for (const entry of ERRNO_CODES.split(" ")) {
       const [errno, code] = entry.split(":");
@@ -61,6 +74,11 @@ const ERROR_ROWS: Row[] = [
 
 const SCHEMA_ROWS: readonly (readonly [string, () => void])[] = [
   ["accepts valid input", () : void => { expect(parseSchema(schema, { name: "x" })).toEqual({ name: "x" }); }],
+  ["copies present and missing schema parameter lists", () : void => {
+    const present = { ...typebox.string(), params: [magic1, magic2] };
+    expect(mutableSchema(typebox.string()).params).toEqual([]);
+    expect(mutableSchema(present).params).toEqual([magic1, magic2]);
+  }],
   ["rejects invalid input with a useful label", () : void => {
     /**
      * Parses an invalid name.

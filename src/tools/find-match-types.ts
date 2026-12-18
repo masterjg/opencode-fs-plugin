@@ -1,5 +1,6 @@
 import type { DeepReadonly } from "../core/readonly.js";
 import type { fs } from "../core/runtime.js";
+import { mapValue } from "../core/collection.js";
 import { num } from "../core/fsutil.js";
 
 export interface NewerXY {
@@ -69,7 +70,7 @@ const TIME_FIELDS: ReadonlyMap<string, "atimeMs" | "birthtimeMs" | "ctimeMs" | "
  * @returns Milliseconds for the requested field.
  */
 export const timeValue = function timeValue(stats: DeepReadonly<EntryStats>, field: "a" | "c" | "m" | "B"): number {
-  const key: "atimeMs" | "birthtimeMs" | "ctimeMs" | "mtimeMs" = TIME_FIELDS.get(field) ?? "mtimeMs";
+  const key: "atimeMs" | "birthtimeMs" | "ctimeMs" | "mtimeMs" = mapValue(TIME_FIELDS, field, "mtimeMs");
   const value: number | bigint = stats[key];
   return num(value);
 };

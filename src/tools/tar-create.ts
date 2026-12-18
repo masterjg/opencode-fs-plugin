@@ -17,7 +17,7 @@ import { ZERO } from "../core/numbers.js";
  * @param fields - Required header fields.
  * @returns The complete tar header.
  */
-export const tarHeader = function tarHeader(fields: DeepReadonly<{
+const tarHeader = function tarHeader(fields: DeepReadonly<{
   readonly gid: number;
   readonly linkname: string;
   readonly mode: number;
@@ -78,7 +78,7 @@ const memberKind = function memberKind(stats: DeepReadonly<Stats | BigIntStats>)
  * @param member - Archive member.
  * @returns The tar header.
  */
-export const memberHeader = async function memberHeader(member: DeepReadonly<Member>): Promise<tar.Header> {
+const memberHeader = async function memberHeader(member: DeepReadonly<Member>): Promise<tar.Header> {
   return tarHeader({
     gid: Number(member.stats.gid),
     linkname: member.stats.isSymbolicLink() ? await fs.readlink(member.full) : "",

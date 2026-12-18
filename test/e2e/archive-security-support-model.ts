@@ -40,7 +40,7 @@ export interface ArchiveCase {
   label: FormatLabel;
 }
 
-export type Body = (fixture: DeepReadonly<Fixture>) => Promise<void>;
+type Body = (fixture: DeepReadonly<Fixture>) => Promise<void>;
 
 export type Test = readonly [string, string, Body, number?];
 

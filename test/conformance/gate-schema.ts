@@ -76,7 +76,7 @@ export const isEmptyEntry = function isEmptyEntry(value: unknown): boolean {
  * @param schema - Field schema.
  * @returns Accepted literals.
  */
-export const literals = function literals(schema: JsonSchema): unknown[] {
+const literals = function literals(schema: JsonSchema): unknown[] {
   if (schema.enum !== NO_VALUE) {return [...schema.enum];}
   return (schema.anyOf ?? []).flatMap((part: JsonSchema): unknown[] => part.const === NO_VALUE ? [] : [part.const]);
 };

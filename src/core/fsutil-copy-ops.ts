@@ -10,7 +10,7 @@ import { FsError } from "./errors.js";
 import { OCTAL_7777 } from "./numbers-base.js";
 
 /** Copies one source entry to a destination entry. */
-export type CopyEntry = (src: string, dest: string, options: DeepReadonly<CopyOptions>) => Promise<number>;
+type CopyEntry = (src: string, dest: string, options: DeepReadonly<CopyOptions>) => Promise<number>;
 
 /**
  * Copies the entries of one directory with bounded parallel workers.

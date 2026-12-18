@@ -48,7 +48,7 @@ const arrayMulti = function arrayMulti(seen: readonly unknown[], field: string, 
  * @param schema - Field schema.
  * @param audit - Audit collector.
  */
-export const arrayField = function arrayField(field: string, schema: JsonSchema, audit: Audit): void {
+const arrayField = function arrayField(field: string, schema: JsonSchema, audit: Audit): void {
   if (schema.type !== "array") {return;}
   arrayEmpty(schema, audit, field);
   arrayMulti(values(audit.cases, field), field, audit);

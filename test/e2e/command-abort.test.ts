@@ -82,6 +82,7 @@ const SCENARIOS: readonly Scenario[] = [
   { body: { aborted: true, exitCode: magic130, timedOut: false }, counts: { closed: magic1 }, flags: { outputAborts: true, outputThrows: true }, name: "reports a child output failure after an abort as interrupted" },
   { error: "unsupported", flags: { outputThrows: true }, name: "reports a child output failure without an abort as unsupported", pattern: /exec failed/u },
   { error: "unsupported", flags: { spawnThrows: true }, name: "reports a spawn failure when no abort occurred", pattern: /exec spawn failed/u },
+  { counts: { cages: magic0, closed: magic1, kills: magic0, spawns: magic0 }, error: "unsupported", flags: { invalidPolicy: true }, name: "rejects an invalid procage policy document", pattern: /Invalid procage policy document/u },
 ];
 
 /** Suite title for the abort edge cases. */

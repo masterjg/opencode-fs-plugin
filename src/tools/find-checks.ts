@@ -1,6 +1,7 @@
 import { compareSigned, newerMatches, ownerMatches } from "./find-eval.js";
 import type { EntryStats, FindInput, ScanSettings } from "./find-match-types.js";
 import { FIVE, FOUR, KIBIBYTE, NEGATIVE_ONE, NUMBER_512, NUMBER_60000, NUMBER_86400000, ONE, SIX, THREE, TWO, ZERO } from "../core/numbers.js";
+import { groupText, matchGroups } from "../core/regex-groups.js";
 import { bitwiseAnd } from "../core/bitwise.js";
 import type { DeepReadonly } from "../core/readonly.js";
 import { FsError } from "../core/errors.js";
@@ -25,11 +26,11 @@ const SIZE_UNITS: ReadonlyMap<string, number> = new Map([
  * @param value - Unsigned size body.
  * @returns The size in bytes, rounded up.
  */
-export const parseFindSize = function parseFindSize(value: string): number {
+const parseFindSize = function parseFindSize(value: string): number {
   const match: RegExpExecArray | null = /^(?<number>\d+(?:\.\d+)?)(?<unit>[cwbkMGTPE]?)$/u.exec(value);
   if (match === null) {throw new FsError(`Invalid size: ${value}`, "invalid");}
-  const groups: Record<string, string> = match.groups ?? {};
-  const unit: string = groups.unit ?? "";
+  const groups: Record<string, string> = matchGroups(match);
+  const unit: string = groupText(groups, "unit", "");
   return Math.ceil(Number(groups.number) * (SIZE_UNITS.get(unit) ?? ONE));
 };
 
@@ -40,7 +41,7 @@ export const parseFindSize = function parseFindSize(value: string): number {
  * @param expression - Signed size expression such as `+10k`.
  * @returns True when the size comparison holds.
  */
-export const sizeMatches = function sizeMatches(stats: DeepReadonly<EntryStats>, expression: string): boolean {
+const sizeMatches = function sizeMatches(stats: DeepReadonly<EntryStats>, expression: string): boolean {
   let sign: typeof ZERO | typeof ONE | typeof NEGATIVE_ONE = ZERO;
   if (expression.startsWith("+")) {sign = ONE;}
   else if (expression.startsWith("-")) {sign = NEGATIVE_ONE;}
@@ -56,7 +57,7 @@ export const sizeMatches = function sizeMatches(stats: DeepReadonly<EntryStats>,
  * @param whole - Whether an equality test floors the value first.
  * @returns True when the comparison holds.
  */
-export const expressionMatches = function expressionMatches(value: number, expression: string, whole: boolean): boolean {
+const expressionMatches = function expressionMatches(value: number, expression: string, whole: boolean): boolean {
   const actual: number = whole ? Math.floor(value) : value;
   if (expression.startsWith("+")) {return actual > Number(expression.slice(ONE));}
   if (expression.startsWith("-")) {return actual < Number(expression.slice(ONE));}
@@ -78,7 +79,7 @@ const SCALAR_CHECKS: readonly ((stats: DeepReadonly<EntryStats>, input: DeepRead
  * @param input - Tool input.
  * @returns True when every configured scalar check passes.
  */
-export const scalarMatches = (stats: DeepReadonly<EntryStats>, input: DeepReadonly<FindInput>): boolean =>
+const scalarMatches = (stats: DeepReadonly<EntryStats>, input: DeepReadonly<FindInput>): boolean =>
   SCALAR_CHECKS.every((check: (entryStats: DeepReadonly<EntryStats>, entryInput: DeepReadonly<FindInput>) => boolean): boolean => check(stats, input));
 
 /**
@@ -88,7 +89,7 @@ export const scalarMatches = (stats: DeepReadonly<EntryStats>, input: DeepReadon
  * @param input - Tool input.
  * @returns True when both age predicates pass.
  */
-export const ageMatchesInput = function ageMatchesInput(stats: DeepReadonly<EntryStats>, input: DeepReadonly<FindInput>): boolean {
+const ageMatchesInput = function ageMatchesInput(stats: DeepReadonly<EntryStats>, input: DeepReadonly<FindInput>): boolean {
   const elapsed: number = Date.now() - num(stats.mtimeMs);
   const windows: readonly (readonly [string | undefined, number])[] = [
     [input.mtime, NUMBER_86400000],

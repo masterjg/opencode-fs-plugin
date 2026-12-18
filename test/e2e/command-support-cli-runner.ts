@@ -11,7 +11,7 @@ import type { Sandbox } from "../../src/core/sandbox.js";
 import type { ToolSpec } from "../../src/core/types.js";
 
 /** Fixture available to a registered test. */
-export interface CommandContext { readonly root: string; readonly sb: Sandbox; }
+interface CommandContext { readonly root: string; readonly sb: Sandbox; }
 
 /** One describe title, test name, and body run against a fresh sandbox. */
 export type CaseRow = readonly [title: string, name: string, run: (context: DeepReadonly<CommandContext>) => Promise<void>];

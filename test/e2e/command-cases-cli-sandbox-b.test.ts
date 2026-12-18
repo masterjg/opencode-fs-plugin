@@ -5,6 +5,7 @@ import { type CaseRow, register } from "./command-support-cli-runner.js";
 import { magic0, magic1 } from "../magic-numbers.js";
 import type { DeepReadonly } from "../../src/core/readonly.js";
 import { expect } from "vitest";
+import { isPolicyDocument } from "../../src/tools/command-policy.js";
 
 const ROWS: readonly CaseRow[] = [
   ["command sandbox helpers", "classifies blocked results", async (): Promise<void> => {
@@ -36,10 +37,17 @@ const ROWS: readonly CaseRow[] = [
       return error;
     };
     expect(relayGapReason(new Error("x"), api)).toBeUndefined();
+    expect(relayGapReason(new Error("x"), null)).toBeUndefined();
+    expect(relayGapReason(new Error("x"), {})).toBeUndefined();
+    const fakeApi: Record<string, unknown> = { ...api };
+    Reflect.set(fakeApi, "CapabilityGapError", magic0);
+    expect(relayGapReason(new Error("x"), fakeApi)).toBeUndefined();
     expect(relayGapReason(makeGapError("net-ip", "net-ip", "unsupported"), api)).toBeUndefined();
     expect(relayGapReason(makeGapError("net-relay", "net-relay", "approximation"), api)).toBeUndefined();
     expect(relayGapReason(makeGapError("capability gaps: net-relay on tier t2", "net-relay", "unsupported"), api)).toBe("capability gaps: net-relay on tier t2");
     expect(relayGapReason(makeGapError("", "net-relay", "unsupported"), api)).toBe("the transparent relay is unavailable on this host");
+    expect(isPolicyDocument(null)).toBe(false);
+    expect(isPolicyDocument({ fs: [], ipc: null, net: "none" })).toBe(false);
   }],
   ["command sandbox helpers", "explains a blocked run for each network mode", async (): Promise<void> => {
     await Promise.resolve();

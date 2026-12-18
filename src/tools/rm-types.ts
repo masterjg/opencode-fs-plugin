@@ -4,7 +4,7 @@ import type { RunContext } from "../core/types.js";
 
 /** One per-path action with its position. */
 export type PathAction = (requested: string, index: number) => Promise<void>;
-export interface RemovalOptions { dir?: boolean; force?: boolean; recursive?: boolean; verbose?: boolean; }
+interface RemovalOptions { dir?: boolean; force?: boolean; recursive?: boolean; verbose?: boolean; }
 export interface RemovalReport {
   removed: string[];
   warnings: string[];

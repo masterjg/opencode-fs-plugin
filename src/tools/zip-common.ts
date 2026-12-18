@@ -11,8 +11,8 @@ import { typebox } from "../core/typebox.js";
 import type { ZipFile as ZipWriter } from "yazl";
 export type ZipInput = Static<typeof zipSchema>;
 export type UnzipInput = Static<typeof unzipSchema>;
-export const zipName = typebox.string({ minLength: ONE });
-export const zipPaths = typebox.array(zipName, { minItems: ONE });
+const zipName = typebox.string({ minLength: ONE });
+const zipPaths = typebox.array(zipName, { minItems: ONE });
 export const zipSchema = closedObject({
   archive: archivePathField("ZIP archive to create."),
   input: archiveTextField("Text data to archive when paths are omitted."),
