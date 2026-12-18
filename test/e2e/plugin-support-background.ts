@@ -27,7 +27,7 @@ export interface BackgroundCase {
  * @param root - Sandbox root.
  * @param testCase - Case definition.
  */
-const runBackgroundCase = async function runBackgroundCase(root: string, testCase: DeepReadonly<BackgroundCase>): Promise<void> {
+const runBackgroundCase = (async function runBackgroundCase(root: string, testCase: DeepReadonly<BackgroundCase>): Promise<void> {
   const dir: string = await makeCommandPath(testCase.prefix);
   await writeProbe(dir, testCase.body);
   if (testCase.envFile !== NO_VALUE) {
@@ -51,7 +51,7 @@ const runBackgroundCase = async function runBackgroundCase(root: string, testCas
   } finally {
     await Promise.resolve(cleanup());
   }
-};
+});
 
 /**
  * Converts a background command case into a test case.
@@ -59,10 +59,10 @@ const runBackgroundCase = async function runBackgroundCase(root: string, testCas
  * @param testCase - Case definition.
  * @returns The test case.
  */
-export const backgroundCase = (testCase: DeepReadonly<BackgroundCase>): TestCase => ({
+export const backgroundCase = ((testCase: DeepReadonly<BackgroundCase>): TestCase => ({
   name: testCase.name,
   run: async () : Promise<void> => { await runBackgroundCase(await trackedRoot(), testCase); },
-});
+}));
 
 export const BACKGROUND_CASES: readonly BackgroundCase[] = [
   { body: 'process.stdout.write(process.env.FS_BACKGROUND_FILE ?? "missing")', envFile: "FS_BACKGROUND_FILE=file-env\n", expected: { exitCode: magic0, stdout: "file-env" }, name: "passes env-file entries to a background command", options: (root: string, dir: string): Record<string, unknown> => jobOptions(root, dir, { commandEnvFiles: [".env"] }), prefix: "fs-command-plugin-env-file-bg-" },

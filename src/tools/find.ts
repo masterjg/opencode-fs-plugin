@@ -14,7 +14,7 @@ import { resolveReferences } from "./find-reference.js";
  * @param input - Parsed find input.
  * @returns The find result.
  */
-const runFind = async function runFind(ctx: DeepReadonly<RunContext>, input: DeepReadonly<Input>): Promise<ToolResult> {
+const runFind = (async function runFind(ctx: DeepReadonly<RunContext>, input: DeepReadonly<Input>): Promise<ToolResult> {
   const action: MatchAction = input.action ?? "print";
   assertActionCombination(input, action);
   const paths: string[] = pathsFrom(input) ?? ["."];
@@ -24,5 +24,5 @@ const runFind = async function runFind(ctx: DeepReadonly<RunContext>, input: Dee
   await eachSequential(paths, async (requested): Promise<void> => {found.push(...await scanRoot(scan, requested));});
   if (action !== "print") {return await applyAction({ action, found, scan });}
   return printResults(await renderResults(found, scan), input);
-};
+});
 export const findTool: ToolSpec<Input> = { description: "Find entries with Linux-like predicates: `-name`, `-iname`, `-path`, `-lname`, `-ilname`, `-regex`, `-iregex`, `-type`, `-size`, `-mtime`, `-mmin`, `-maxdepth`, `-mindepth`, `-empty`, `-perm`, `-uid`, `-gid`, `-user`, `-group`, `-links`, `-inum`, `-samefile`, `-fstype`, `-newer`, `-newerXY`, `-printf`, `-L`, `-print0`. `action` can print, delete, or trash matches; the starting directory itself is never removed.", mutates: true, name: "find", pipeable: false, run: runFind, schema: inputSchema };

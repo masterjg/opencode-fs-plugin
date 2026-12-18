@@ -25,7 +25,7 @@ interface RejectRow {
  * @param row - Rejection table row.
  * @returns Resolves after the row's assertions pass.
  */
-const runReject = async function runReject(row: DeepReadonly<RejectRow>): Promise<void> {
+const runReject = (async function runReject(row: DeepReadonly<RejectRow>): Promise<void> {
   const context: MutationContext = await setup();
   if (row.before !== NO_VALUE) {await row.before(context);}
   const pending: Promise<RunSpecResult<never>> = runSpec(row.spec, row.input, context.sb, row.options ?? {});
@@ -37,7 +37,7 @@ const runReject = async function runReject(row: DeepReadonly<RejectRow>): Promis
     await expect(pending).rejects.toThrow(row.throws);
   }
   await row.verify(context);
-};
+});
 
 /**
  * Registers one rejecting case per row against the mutation fixture.
@@ -45,7 +45,7 @@ const runReject = async function runReject(row: DeepReadonly<RejectRow>): Promis
  * @param title - Describe title.
  * @param rows - Rejection table.
  */
-const defineRejects = function defineRejects(title: string, rows: DeepReadonly<readonly RejectRow[]>): void {
+const defineRejects = (function defineRejects(title: string, rows: DeepReadonly<readonly RejectRow[]>): void {
   describe(title, () : void => {
     rows.forEach((row: DeepReadonly<RejectRow>) : void => {
       it(row.name, async () : Promise<void> => {
@@ -53,7 +53,7 @@ const defineRejects = function defineRejects(title: string, rows: DeepReadonly<r
       });
     });
   });
-};
+});
 
 /** One table group: either success rows, rejection rows, or both. */
 export interface TableGroup {
@@ -67,12 +67,12 @@ export interface TableGroup {
  *
  * @param groups - Table groups.
  */
-export const defineTableGroups = function defineTableGroups(groups: DeepReadonly<readonly TableGroup[]>): void {
+export const defineTableGroups = (function defineTableGroups(groups: DeepReadonly<readonly TableGroup[]>): void {
   for (const group of groups) {
     if (group.cases !== NO_VALUE) {defineToolCases(group.title, setup, group.cases);}
     if (group.rejects !== NO_VALUE) {defineRejects(group.title, group.rejects);}
   }
-};
+});
 
 /** One scenario: title, name, body, and optional timeout. */
 export type MutationScenario = readonly [title: string, name: string, run: (context: DeepReadonly<MutationContext>) => Promise<void>, timeout?: number];
@@ -82,7 +82,7 @@ export type MutationScenario = readonly [title: string, name: string, run: (cont
  *
  * @param scenarios - Scenario tuples in display order.
  */
-export const describeScenarios = function describeScenarios(scenarios: readonly MutationScenario[]): void {
+export const describeScenarios = (function describeScenarios(scenarios: readonly MutationScenario[]): void {
   for (const title of new Set(scenarios.map(([group]: MutationScenario) : string => group))) {
     describe(title, () : void => {
       for (const [, name, run, timeout] of scenarios.filter(([group]: MutationScenario) : boolean => group === title)) {
@@ -92,4 +92,4 @@ export const describeScenarios = function describeScenarios(scenarios: readonly 
       }
     });
   }
-};
+});
