@@ -20,12 +20,12 @@ import type { Stats } from "node:fs";
  * @param filePath - Relative path for errors.
  * @returns Stats, or undefined when an expected-missing path is absent.
  */
-const lstatOptional = (async function lstatOptional(full: string, expected: boolean, label: string, filePath: string): Promise<Stats | undefined> {
+const lstatOptional = ((async function lstatOptional(full: string, expected: boolean, label: string, filePath: string): Promise<Stats | undefined> {
   return await fs.lstat(full).catch((error: unknown) : Stats | undefined => {
     if (!expected) {return NO_VALUE;}
     throw new Error(`${label}: missing ${filePath}`, { cause: error });
   });
-});
+}));
 
 /**
  * Asserts directory and mode metadata.
@@ -33,10 +33,10 @@ const lstatOptional = (async function lstatOptional(full: string, expected: bool
  * @param file - Expected file state.
  * @param stats - Observed stats.
  */
-const assertMetadata = (function assertMetadata(file: DeepReadonly<FileExpectation>, stats: DeepReadonly<Stats>): void {
+const assertMetadata = ((function assertMetadata(file: DeepReadonly<FileExpectation>, stats: DeepReadonly<Stats>): void {
   if (file.directory !== NO_VALUE) {expect(stats.isDirectory()).toBe(file.directory);}
   if (file.mode !== NO_VALUE) {expect(stats.mode % magic0o1000).toBe(file.mode);}
-});
+}));
 
 /**
  * Asserts symlink target and file content.
@@ -45,10 +45,10 @@ const assertMetadata = (function assertMetadata(file: DeepReadonly<FileExpectati
  * @param full - Absolute path.
  * @returns Resolves once content is checked.
  */
-const assertContent = (async function assertContent(file: DeepReadonly<FileExpectation>, full: string): Promise<void> {
+const assertContent = ((async function assertContent(file: DeepReadonly<FileExpectation>, full: string): Promise<void> {
   if (file.symlink !== NO_VALUE) {expect(await fs.readlink(full)).toBe(file.symlink);}
   if (file.content !== NO_VALUE) {expect(await fs.readFile(full, "utf8")).toBe(file.content);}
-});
+}));
 
 /**
  * Invokes an assertion only when its expected value is present.
@@ -56,9 +56,9 @@ const assertContent = (async function assertContent(file: DeepReadonly<FileExpec
  * @param value - Expected value.
  * @param check - Assertion callback.
  */
-const maybe = (function maybe<T>(value: T | undefined, check: (present: T) => void): void {
+const maybe = ((function maybe<T>(value: T | undefined, check: (present: T) => void): void {
   if (value !== NO_VALUE) {check(value);}
-});
+}));
 
 /**
  * Asserts successful expected values on a result.
@@ -66,14 +66,14 @@ const maybe = (function maybe<T>(value: T | undefined, check: (present: T) => vo
  * @param expected - Expected assertions.
  * @param result - Normalized result.
  */
-const assertSuccess = (function assertSuccess(expected: DeepReadonly<ConformanceExpect>, result: DeepReadonly<ConformanceResult>): void {
+const assertSuccess = ((function assertSuccess(expected: DeepReadonly<ConformanceExpect>, result: DeepReadonly<ConformanceResult>): void {
   maybe(expected.contentEquals, (value: string) : void => { expect(result.content).toBe(value); });
   maybe(expected.contentContains, (value: string) : void => { expect(result.content).toContain(value); });
   maybe(expected.contentMatches, (value: DeepReadonly<RegExp>) : void => { expect(result.content).toMatch(value); });
   maybe(expected.code, (code: string) : void => { expect(result.metadata.code).toBe(code); });
   maybe(expected.blocked, (blocked: boolean) : void => { expect(result.metadata.blocked === true || result.content.startsWith("BLOCKED:")).toBe(blocked); });
   maybe(expected.metadata, (metadata: Readonly<Record<string, unknown>>) : void => { expect(result.metadata).toMatchObject(metadata); });
-});
+}));
 
 /**
  * Asserts rejection details and catches unexpected rejections.
@@ -84,10 +84,10 @@ const assertSuccess = (function assertSuccess(expected: DeepReadonly<Conformance
  * @param denied - Whether denial was declared.
  * @param rejected - Whether rejection was declared.
  */
-const assertFailure = (function assertFailure(expected: DeepReadonly<ConformanceExpect>, result: DeepReadonly<ConformanceResult>, label: string, denied: boolean, rejected: boolean): void {
+const assertFailure = ((function assertFailure(expected: DeepReadonly<ConformanceExpect>, result: DeepReadonly<ConformanceResult>, label: string, denied: boolean, rejected: boolean): void {
   maybe(expected.errorContains, (message: string) : void => { expect(errorText(result.outcome.failure.error)).toContain(message); });
   if (!denied && !rejected) {throw new Error(`${label}: unexpected rejection`, { cause: result.outcome.failure.error });}
-});
+}));
 
 const RUN = <const>{
   async artifacts(item: DeepReadonly<ConformanceCase>, session: DeepReadonly<ConformanceSession>, result: DeepReadonly<ConformanceResult>): Promise<void> {
@@ -159,7 +159,7 @@ const RUN = <const>{
  *
  * @param manifest - Tool manifest.
  */
-export const defineConformance = (function defineConformance(manifest: DeepReadonly<ConformanceManifest>): void {
+export const defineConformance = ((function defineConformance(manifest: DeepReadonly<ConformanceManifest>): void {
   describe(`plugin conformance: ${manifest.tool}`, () : void => {
     for (const item of manifest.cases) {
       it(item.name, async () : Promise<void> => await RUN.session({ action: async (session: DeepReadonly<ConformanceSession>) : Promise<void> => await RUN.one({ item, session }), label: item.name, manifest }));
@@ -168,4 +168,4 @@ export const defineConformance = (function defineConformance(manifest: DeepReado
       it(matrix.name, async () : Promise<void> => await RUN.session({ action: async (session: DeepReadonly<ConformanceSession>) : Promise<void> => await RUN.matrix({ manifest, matrix, session }), label: matrix.name, manifest }));
     }
   });
-});
+}));

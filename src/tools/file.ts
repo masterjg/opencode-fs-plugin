@@ -19,33 +19,33 @@ const SAMPLE_BYTES: number = 1024;
  * @param handle - Open file handle.
  * @returns The sampled bytes.
  */
-const readHead = async (handle: DeepReadonly<Awaited<ReturnType<typeof fs.open>>>): Promise<Buffer> => {
+const readHead = (async (handle: DeepReadonly<Awaited<ReturnType<typeof fs.open>>>): Promise<Buffer> => {
   const buffer: Buffer<ArrayBuffer> = Buffer.alloc(SAMPLE_BYTES);
   const { bytesRead }: { bytesRead: number } = await handle.read(buffer).catch(fsFailure);
   return buffer.subarray(ZERO, bytesRead);
-};
+});
 /**
  * Opens a file for reading and maps a failure to a stable error code.
  *
  * @param full - Resolved absolute path.
  * @returns The open file handle.
  */
-const openForRead = async (full: string): Promise<Awaited<ReturnType<typeof fs.open>>> =>
-  await fs.open(full, "r").catch(fsFailure);
+const openForRead = (async (full: string): Promise<Awaited<ReturnType<typeof fs.open>>> =>
+  await fs.open(full, "r").catch(fsFailure));
 /**
  * Reads the leading bytes of one file.
  *
  * @param full - Resolved absolute path.
  * @returns The sampled bytes.
  */
-const readSample = async (full: string): Promise<Buffer> => {
+const readSample = (async (full: string): Promise<Buffer> => {
   const handle: Awaited<ReturnType<typeof fs.open>> = await openForRead(full);
   try {
     return await readHead(handle);
   } finally {
     await handle.close();
   }
-};
+});
 export const fileTool: ToolSpec<Input> = readTool<Input>("file", "Identify file types by content magic (ELF, images, archives, compression, SQLite, wasm, text, data).", inputSchema, async (ctx: DeepReadonly<RunContext>, input: DeepReadonly<Input>): Promise<ToolResult> => {
   const lines: string[] = await mapLimit(
     await checkPaths(ctx, input.paths, true),

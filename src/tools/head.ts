@@ -17,14 +17,14 @@ const inputSchema = closedObject({
  * @param input - Tool input.
  * @returns Nothing; throws on an invalid option pair.
  */
-const assertCountOptions = (input: DeepReadonly<{ bytes?: number; lines?: number; skip?: number }>): void => {
+const assertCountOptions = ((input: DeepReadonly<{ bytes?: number; lines?: number; skip?: number }>): void => {
   if (typeof input.lines !== "undefined" && typeof input.bytes !== "undefined") {
     throw new FsError("head accepts either lines or bytes, not both.", "invalid");
   }
   if (typeof input.skip !== "undefined" && typeof input.bytes !== "undefined") {
     throw new FsError("head skip applies to lines, not bytes.", "invalid");
   }
-};
+});
 
 /**
  * Decides whether a file header is printed.
@@ -33,10 +33,10 @@ const assertCountOptions = (input: DeepReadonly<{ bytes?: number; lines?: number
  * @param input - Tool input.
  * @returns True when a header is printed.
  */
-const needsHeader = (count: number, input: DeepReadonly<{ quiet?: boolean; verbose?: boolean }>): boolean => {
+const needsHeader = ((count: number, input: DeepReadonly<{ quiet?: boolean; verbose?: boolean }>): boolean => {
   if ((input.quiet ?? false)) {return false;}
   return count > ONE || (input.verbose ?? false);
-};
+});
 
 /**
  * Collects a leading range of lines.
@@ -46,7 +46,7 @@ const needsHeader = (count: number, input: DeepReadonly<{ quiet?: boolean; verbo
  * @param skip - Lines to skip first.
  * @returns The selected lines with their terminators.
  */
-const takeLines = async (stream: DeepReadonly<AsyncIterable<Buffer>>, count: number, skip: number): Promise<Buffer> => {
+const takeLines = (async (stream: DeepReadonly<AsyncIterable<Buffer>>, count: number, skip: number): Promise<Buffer> => {
   const output: string[] = [];
   let seen: number = 0;
   let taken: number = 0;
@@ -60,7 +60,7 @@ const takeLines = async (stream: DeepReadonly<AsyncIterable<Buffer>>, count: num
     if (taken >= count) {break;}
   }
   return Buffer.from(output.join(""), "utf8");
-};
+});
 
 /**
  * Selects a leading byte count or a line range from one stream.
@@ -71,12 +71,12 @@ const takeLines = async (stream: DeepReadonly<AsyncIterable<Buffer>>, count: num
  * @param skip - Lines to skip.
  * @returns Selected bytes.
  */
-const selectBytes = async (
+const selectBytes = (async (
   stream: DeepReadonly<AsyncIterable<Buffer>>,
   bytes: number | undefined,
   count: number,
   skip: number,
-): Promise<Buffer> => typeof bytes === "undefined" ? await takeLines(stream, count, skip) : await collect(stream, bytes);
+): Promise<Buffer> => typeof bytes === "undefined" ? await takeLines(stream, count, skip) : await collect(stream, bytes));
 
 /**
  * Reads the truncated content of one target.
@@ -87,7 +87,7 @@ const selectBytes = async (
  * @param skip - Lines to skip.
  * @returns Selected bytes.
  */
-const readOne = async (target: DeepReadonly<InputTarget>, input: DeepReadonly<{ bytes?: number }>, count: number, skip: number): Promise<Buffer> => await selectBytes(readFiles([target.full]), input.bytes, count, skip);
+const readOne = (async (target: DeepReadonly<InputTarget>, input: DeepReadonly<{ bytes?: number }>, count: number, skip: number): Promise<Buffer> => await selectBytes(readFiles([target.full]), input.bytes, count, skip));
 
 /**
  * Reads every target, with optional `==> name <==` headers.
@@ -98,7 +98,7 @@ const readOne = async (target: DeepReadonly<InputTarget>, input: DeepReadonly<{ 
  * @param skip - Lines to skip.
  * @returns Blocks in input order.
  */
-const readTargets = async (
+const readTargets = (async (
   targets: DeepReadonly<InputTarget[]>,
   input: DeepReadonly<{ bytes?: number; quiet?: boolean; verbose?: boolean }>,
   count: number,
@@ -110,7 +110,7 @@ const readTargets = async (
     output.push(await readOne(target, input, count, skip));
   });
   return output;
-};
+});
 export const headTool = defineTool("filter", "head", "Output the first part of files or stdin with Linux `head` semantics (`-n`, `-c`, `-q`, `-v`). `skip` selects a line range such as `sed -n '20,40p'`.", inputSchema, async (ctx, input, io) => {
   assertCountOptions(input);
   const count: number = input.bytes ?? input.lines ?? TEN;

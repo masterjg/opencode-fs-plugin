@@ -23,20 +23,20 @@ const FS_TYPES: Map<number, string> = new Map(
  * @param field - Directive character.
  * @returns The time field, or undefined when unsupported.
  */
-const timeField = ((field: string): "A" | "C" | "T" | undefined => field === "A" || field === "C" || field === "T" ? field : NO_VALUE);
+const timeField = (((field: string): "A" | "C" | "T" | undefined => field === "A" || field === "C" || field === "T" ? field : NO_VALUE));
 /**
  * Expands one backslash escape in a `-printf` format.
  *
  * @param escaped - Character following the backslash.
  * @returns The decoded character or the literal escape.
  */
-const escapeChar = ((escaped: string | undefined): string => {
+const escapeChar = (((escaped: string | undefined): string => {
   if (escaped === "n") {return "\n";}
   if (escaped === "t") {return "\t";}
   if (escaped === "0") {return "\0";}
   if (escaped === "\\") {return "\\";}
   return `\\${escaped ?? ""}`;
-});
+}));
 
 /**
  * Renders a time field as whole epoch seconds.
@@ -45,12 +45,12 @@ const escapeChar = ((escaped: string | undefined): string => {
  * @param field - Time field letter.
  * @returns The epoch-seconds token.
  */
-const epochSeconds = ((stats: DeepReadonly<EntryStats>, field: "A" | "C" | "T"): string => {
+const epochSeconds = (((stats: DeepReadonly<EntryStats>, field: "A" | "C" | "T"): string => {
   let value: number | bigint = stats.mtimeMs;
   if (field === "A") {value = stats.atimeMs;}
   else if (field === "C") {value = stats.ctimeMs;}
   return String(Math.floor(num(value) / THOUSAND));
-});
+}));
 
 /**
  * Expands one `%` directive starting at `index`.
@@ -61,7 +61,7 @@ const epochSeconds = ((stats: DeepReadonly<EntryStats>, field: "A" | "C" | "T"):
  * @param values - Pre-rendered single-character tokens.
  * @returns The replacement text and the last consumed index.
  */
-const formatDirective = ((
+const formatDirective = (((
   format: string,
   index: number,
   stats: DeepReadonly<EntryStats>,
@@ -75,20 +75,20 @@ const formatDirective = ((
     return { index: index + TWO, text: epochSeconds(stats, time) };
   }
   return { index: index + ONE, text: values.get(next) ?? `%${next}` };
-});
+}));
 /**
  * Maps entry stats to a single GNU type letter.
  *
  * @param stats - Entry stats.
  * @returns `d`, `l`, `p`, `s` or `f` for a regular file.
  */
-export const typeOf = ((stats: DeepReadonly<EntryStats>): string => {
+export const typeOf = (((stats: DeepReadonly<EntryStats>): string => {
   if (stats.isDirectory()) {return "d";}
   if (stats.isSymbolicLink()) {return "l";}
   if (stats.isFIFO()) {return "p";}
   if (stats.isSocket()) {return "s";}
   return "f";
-});
+}));
 /**
  * Resolves and caches the filesystem type name for a device.
  *
@@ -97,7 +97,7 @@ export const typeOf = ((stats: DeepReadonly<EntryStats>): string => {
  * @param device - Device number used as the cache key.
  * @returns The known name, a hex fallback, or `unknown`.
  */
-export const filesystemType = (async (
+export const filesystemType = ((async (
   full: string,
   cache: DeepReadonly<Map<string, string>>,
   device: number,
@@ -114,14 +114,14 @@ export const filesystemType = (async (
   }
   cache.set(key, name);
   return name;
-});
+}));
 /**
  * Expands a `-printf` format string against one match.
  *
  * @param view - Match fields used by the format expansion.
  * @returns The expanded format string.
  */
-const printfValues = (async (view: DeepReadonly<MatchView>): Promise<ReadonlyMap<string, string>> => {
+const printfValues = ((async (view: DeepReadonly<MatchView>): Promise<ReadonlyMap<string, string>> => {
   const { depth, display, full, patterns, root, stats } = view;
   const link: string = stats.isSymbolicLink() ? await fs.readlink(full).catch((): string => "") : "";
   const relative: string = path.relative(root, full);
@@ -136,14 +136,14 @@ const printfValues = (async (view: DeepReadonly<MatchView>): Promise<ReadonlyMap
     ["t", stats.mtime.toISOString()], ["T", stats.mtime.toISOString()], ["u", String(num(stats.uid))],
     ["U", await lookupUser(num(stats.uid))], ["y", typeOf(stats)], ["Y", typeName(stats)],
   ]);
-});
+}));
 /**
  * Expands a `-printf` format string against one match.
  *
  * @param view - Match fields used by the format expansion.
  * @returns The expanded format string.
  */
-const printfFinal = (async (view: DeepReadonly<MatchView>): Promise<string> => {
+const printfFinal = ((async (view: DeepReadonly<MatchView>): Promise<string> => {
   const { input, stats } = view;
   const values: ReadonlyMap<string, string> = await printfValues(view);
   const format: string = String(input.printf);
@@ -166,7 +166,7 @@ const printfFinal = (async (view: DeepReadonly<MatchView>): Promise<string> => {
     index = rendered.index + ONE;
   }
   return output;
-});
+}));
 
 /**
  * Renders one match: the display path, or its `-printf` expansion.
@@ -174,7 +174,7 @@ const printfFinal = (async (view: DeepReadonly<MatchView>): Promise<string> => {
  * @param view - Rendered match fields.
  * @returns The display path or its `-printf` expansion.
  */
-export const renderMatch = (async (view: DeepReadonly<MatchView>): Promise<string> => {
+export const renderMatch = ((async (view: DeepReadonly<MatchView>): Promise<string> => {
   if (typeof view.input.printf === "undefined") {return view.display;}
   return await printfFinal(view);
-});
+}));

@@ -50,12 +50,12 @@ const NODE_INPUT: CommandInput = { args: ["-e", "process.stdout.write('unused')"
  * @param input - Command tool input.
  * @returns The tool result and its parsed body.
  */
-const launch = async (options: DeepReadonly<RunSpecOptions>, input: CommandInput = NODE_INPUT): Promise<Outcome> => {
+const launch = (async (options: DeepReadonly<RunSpecOptions>, input: CommandInput = NODE_INPUT): Promise<Outcome> => {
   const sandbox = await makeSandbox("fs-command-relay-");
   const result: RunSpecResult<CommandInput> = await runSpec(commandTool, input, sandbox.sb, { allowCommands: [input.command], ...options });
   const body: Record<string, unknown> = jsonRecordOf(result.result.stdout.toString(), "relay output");
   return { body, result };
-};
+});
 
 /**
  * Groups the recorded permission requests by action.
@@ -63,14 +63,14 @@ const launch = async (options: DeepReadonly<RunSpecOptions>, input: CommandInput
  * @param result - Finished command run.
  * @returns Granted resources per action, in request order.
  */
-export const grantsByAction = (result: DeepReadonly<RunSpecResult<CommandInput>>): Map<string, string[]> => {
+export const grantsByAction = ((result: DeepReadonly<RunSpecResult<CommandInput>>): Map<string, string[]> => {
   const grouped: Map<string, string[]> = new Map();
   for (const request of result.requests) {
     const granted: string[] = grouped.get(request.action) ?? [];
     grouped.set(request.action, [...granted, ...request.resources]);
   }
   return grouped;
-};
+});
 
 /**
  * Returns the recorded policy rules that name one subpath.
@@ -78,10 +78,10 @@ export const grantsByAction = (result: DeepReadonly<RunSpecResult<CommandInput>>
  * @param subpath - Canonical target path.
  * @returns Matching rules.
  */
-export const rulesFor = (subpath: string): PolicyRule[] => {
+export const rulesFor = ((subpath: string): PolicyRule[] => {
   const rules: readonly PolicyRule[] = relayState().policy?.fs ?? [];
   return rules.filter((rule: PolicyRule): boolean => rule.target.subpath === subpath);
-};
+});
 
 /**
  * Copies the system `true` binary into a directory.
@@ -89,12 +89,12 @@ export const rulesFor = (subpath: string): PolicyRule[] => {
  * @param directory - Target directory.
  * @returns The copied binary path.
  */
-export const copyTrueBinary = async (directory: string): Promise<string> => {
+export const copyTrueBinary = (async (directory: string): Promise<string> => {
   const target: string = path.join(directory, "true-binary");
   await fs.copyFile("/usr/bin/true", target);
   await fs.chmod(target, magic0o755);
   return target;
-};
+});
 
 /**
  * Applies environment overrides and returns a restore callback.
@@ -102,7 +102,7 @@ export const copyTrueBinary = async (directory: string): Promise<string> => {
  * @param values - Variables to set for the case.
  * @returns Restores the previous values, including absence.
  */
-const overrideEnv = (values: Readonly<Record<string, string>>): () => void => {
+const overrideEnv = ((values: Readonly<Record<string, string>>): () => void => {
   const keys: string[] = Object.keys(values);
   const previous: [string, string | undefined][] = keys.map((key: string): [string, string | undefined] => [key, runtimeEnv()[key]]);
   Object.assign(runtimeEnv(), values);
@@ -112,7 +112,7 @@ const overrideEnv = (values: Readonly<Record<string, string>>): () => void => {
       else {runtimeEnv()[key] = value;}
     }
   };
-};
+});
 
 /**
  * Runs one table row: environment, fixture, launch and verification.
@@ -120,7 +120,7 @@ const overrideEnv = (values: Readonly<Record<string, string>>): () => void => {
  * @param entry - Row to run.
  * @returns Resolves once the row's assertions pass.
  */
-export const runCase = async (entry: DeepReadonly<RelayCase>): Promise<void> => {
+export const runCase = (async (entry: DeepReadonly<RelayCase>): Promise<void> => {
   const restore: () => void = entry.env === NO_VALUE ? overrideEnv({}) : overrideEnv(entry.env);
   try {
     const fixture: Fixture = entry.fixture === NO_VALUE ? { paths: [] } : await entry.fixture();
@@ -129,7 +129,7 @@ export const runCase = async (entry: DeepReadonly<RelayCase>): Promise<void> => 
   } finally {
     restore();
   }
-};
+});
 
 /**
  * Builds a relay case row from its non-default fields.
@@ -138,7 +138,7 @@ export const runCase = async (entry: DeepReadonly<RelayCase>): Promise<void> => 
  * @param parts - Row fields besides the name.
  * @returns The table row.
  */
-export const relayCaseOf = (name: string, parts: DeepReadonly<Omit<RelayCase, "name">>): RelayCase => ({ name, ...parts });
+export const relayCaseOf = ((name: string, parts: DeepReadonly<Omit<RelayCase, "name">>): RelayCase => ({ name, ...parts }));
 
 /**
  * Builds a case whose relay rejects `fs_command_network`.
@@ -147,4 +147,4 @@ export const relayCaseOf = (name: string, parts: DeepReadonly<Omit<RelayCase, "n
  * @param verify - Assertions for the denied run.
  * @returns The table row.
  */
-export const deniedCase = (name: string, verify: Verify): RelayCase => ({ name, options: { denyNetwork: true }, verify });
+export const deniedCase = ((name: string, verify: Verify): RelayCase => ({ name, options: { denyNetwork: true }, verify }));

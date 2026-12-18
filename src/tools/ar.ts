@@ -41,21 +41,21 @@ type ArInput = Static<typeof arSchema>;
  * @param archive - Resolved archive path.
  * @returns Nothing.
  */
-const grantArTarget = (async (ctx: DeepReadonly<RunContext>, archive: DeepReadonly<ResolvedTarget>): Promise<void> => {
+const grantArTarget = ((async (ctx: DeepReadonly<RunContext>, archive: DeepReadonly<ResolvedTarget>): Promise<void> => {
   const grant = { boundary: outputBoundary(archive.full), target: archive };
   const grants = [grant];
   await ctx.permission.assert(grants);
-});
+}));
 /**
  * Renders the archive-style member listing.
  *
  * @param members - Selected members.
  * @returns The listing result.
  */
-const listMembers = ((members: DeepReadonly<readonly Member[]>): ToolResult => {
+const listMembers = (((members: DeepReadonly<readonly Member[]>): ToolResult => {
   const lines: string[] = members.map((member: DeepReadonly<Member>) : string => `${member.name}\n`);
   return textResult(lines.join(""), { members: lines.length });
-});
+}));
 /**
  * Reads one regular file and builds its ar member record.
  *
@@ -63,7 +63,7 @@ const listMembers = ((members: DeepReadonly<readonly Member[]>): ToolResult => {
  * @param requested - Source path to read.
  * @returns The member record.
  */
-const memberFor = (async (ctx: DeepReadonly<RunContext>, requested: string): Promise<Member> => {
+const memberFor = ((async (ctx: DeepReadonly<RunContext>, requested: string): Promise<Member> => {
   const target: ResolvedTarget = await ctx.sandbox.resolveFollow(requested);
   const boundary: string = outputBoundary(target.full);
   await ctx.permission.assert([{ boundary, target }]);
@@ -83,7 +83,7 @@ const memberFor = (async (ctx: DeepReadonly<RunContext>, requested: string): Pro
     name,
     uid: Number(stats.uid),
   };
-});
+}));
 /**
  * Validates and reads every requested member for a new archive.
  *
@@ -91,7 +91,7 @@ const memberFor = (async (ctx: DeepReadonly<RunContext>, requested: string): Pro
  * @param paths - Requested source paths.
  * @returns Members in request order.
  */
-const createMembers = (async (
+const createMembers = ((async (
   ctx: DeepReadonly<RunContext>,
   paths: (readonly string[]) | undefined,
 ): Promise<Member[]> => {
@@ -104,7 +104,7 @@ const createMembers = (async (
     members.push(member);
   });
   return members;
-});
+}));
 /**
  * Extracts selected ar members under the requested directory.
  *
@@ -113,7 +113,7 @@ const createMembers = (async (
  * @param directory - Destination directory, or undefined for the current one.
  * @returns Nothing.
  */
-const extractMembers = (async (
+const extractMembers = ((async (
   ctx: DeepReadonly<RunContext>,
   members: DeepReadonly<readonly Member[]>,
   directory: string | undefined,
@@ -132,7 +132,7 @@ const extractMembers = (async (
       await writeArchiveFile(ctx, item.target.full, item.member.data, item.member.mode);
     },
   });
-});
+}));
 /**
  * Executes one ar request after resolving the archive path.
  *
@@ -140,7 +140,7 @@ const extractMembers = (async (
  * @param input - Validated ar input.
  * @returns The tool result.
  */
-const runAr = (async (ctx: DeepReadonly<RunContext>, input: DeepReadonly<ArInput>): Promise<ToolResult> => {
+const runAr = ((async (ctx: DeepReadonly<RunContext>, input: DeepReadonly<ArInput>): Promise<ToolResult> => {
   const archive: ResolvedTarget = await resolveArchiveInput(ctx, input.mode, input.archive);
   await grantArTarget(ctx, archive);
   if (input.mode === "create") {
@@ -154,7 +154,7 @@ const runAr = (async (ctx: DeepReadonly<RunContext>, input: DeepReadonly<ArInput
   if (input.mode === "list") {return listMembers(chosen);}
   await extractMembers(ctx, chosen, input.directory);
   return textResult("", { extracted: chosen.length });
-});
+}));
 export const arTool: ToolSpec<ArInput> = Object.freeze({
   description:
     "Create, list, or extract Unix `ar` archives (GNU short names, mode and mtime preserved on create).",

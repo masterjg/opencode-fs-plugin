@@ -17,7 +17,7 @@ type Args = Record<string, unknown>;
  * @param text -
  * @returns
  */
-const run = async function run(input: DeepReadonly<Args>, text: string): Promise<RunSpecResult<unknown>> {
+const run = (async function run(input: DeepReadonly<Args>, text: string): Promise<RunSpecResult<unknown>> {
   const root: string = await makeRoot("fs-sort-parity-");
   runtimeRoots().push(root);
   return await runSpec(
@@ -26,7 +26,7 @@ const run = async function run(input: DeepReadonly<Args>, text: string): Promise
     await Sandbox.create(root),
     { stdin: bufferStream(text) },
   );
-};
+});
 
 /**
  * Decodes the stdout of a completed sort run.
@@ -34,9 +34,9 @@ const run = async function run(input: DeepReadonly<Args>, text: string): Promise
  * @param result -
  * @returns
  */
-const stdoutOf = function stdoutOf<T>(result: DeepReadonly<RunSpecResult<T>>): string {
+const stdoutOf = (function stdoutOf<T>(result: DeepReadonly<RunSpecResult<T>>): string {
   return Buffer.from(result.result.stdout).toString("utf8");
-};
+});
 
 /**
  * Runs one version-sorted input.
@@ -44,9 +44,9 @@ const stdoutOf = function stdoutOf<T>(result: DeepReadonly<RunSpecResult<T>>): s
  * @param feed -
  * @returns
  */
-const versioned = async function versioned(feed: string): Promise<string> {
+const versioned = (async function versioned(feed: string): Promise<string> {
   return stdoutOf(await run({ version: true }, feed));
-};
+});
 
 const PARITY: Readonly<Record<string, () => Promise<void>>> = {
   // Cases run in definition order.

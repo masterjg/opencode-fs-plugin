@@ -48,17 +48,17 @@ export interface ArchivePlan {
  * @param target - Resolved path.
  * @returns Nothing.
  */
-export const grantTarPath = async function grantTarPath(ctx: DeepReadonly<RunContext>, target: DeepReadonly<ResolvedTarget>): Promise<void> {
+export const grantTarPath = (async function grantTarPath(ctx: DeepReadonly<RunContext>, target: DeepReadonly<ResolvedTarget>): Promise<void> {
   const entry = { boundary: outputBoundary(target.full), target };
   await ctx.permission.assert([entry]);
-};
+});
 /** Resolves the archive target and compression settings for a request.
  *
  * @param ctx - Run context.
  * @param input - Validated tar input.
  * @returns The archive plan.
  */
-export const prepareArchive = async function prepareArchive(ctx: DeepReadonly<RunContext>, input: DeepReadonly<Input>): Promise<ArchivePlan> {
+export const prepareArchive = (async function prepareArchive(ctx: DeepReadonly<RunContext>, input: DeepReadonly<Input>): Promise<ArchivePlan> {
   const archive: ResolvedTarget = await resolveArchiveInput(ctx, input.mode, input.archive);
   const useGzip: boolean = input.gzip ?? /\.(?:tgz|tar\.gz)$/iu.test(input.archive);
   const excludes: picomatch.Matcher | undefined = typeof input.exclude === "undefined" ? NO_VALUE : picomatch([...input.exclude], { basename: true, dot: true });
@@ -70,4 +70,4 @@ export const prepareArchive = async function prepareArchive(ctx: DeepReadonly<Ru
     excludes,
     useGzip,
   };
-};
+});

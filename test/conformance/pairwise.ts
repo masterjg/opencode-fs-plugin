@@ -25,7 +25,7 @@ interface Pair {
  * @param value - Factor value.
  * @returns Stable key.
  */
-const keyOf = (value: unknown): string => value === NO_VALUE ? "undefined" : JSON.stringify(value);
+const keyOf = ((value: unknown): string => value === NO_VALUE ? "undefined" : JSON.stringify(value));
 
 /**
  * Builds every required value pair for two factors.
@@ -34,7 +34,7 @@ const keyOf = (value: unknown): string => value === NO_VALUE ? "undefined" : JSO
  * @param right - Right factor.
  * @returns Required value pairs.
  */
-const pairValues = (left: Readonly<PairwiseFactor>, right: Readonly<PairwiseFactor>): Pair[] => left.values.flatMap((leftValue: unknown): Pair[] => right.values.map((rightValue: unknown): Pair => ({ left: left.name, leftValue, right: right.name, rightValue })));
+const pairValues = ((left: Readonly<PairwiseFactor>, right: Readonly<PairwiseFactor>): Pair[] => left.values.flatMap((leftValue: unknown): Pair[] => right.values.map((rightValue: unknown): Pair => ({ left: left.name, leftValue, right: right.name, rightValue }))));
 
 /**
  * Builds every required value pair across distinct factors.
@@ -42,7 +42,7 @@ const pairValues = (left: Readonly<PairwiseFactor>, right: Readonly<PairwiseFact
  * @param factors - Factors to combine.
  * @returns Required pairs.
  */
-const pairsOf = (factors: readonly PairwiseFactor[]): Pair[] => factors.flatMap((left: PairwiseFactor, index: number): Pair[] => factors.slice(index + magic1).flatMap((right: PairwiseFactor): Pair[] => pairValues(left, right)));
+const pairsOf = ((factors: readonly PairwiseFactor[]): Pair[] => factors.flatMap((left: PairwiseFactor, index: number): Pair[] => factors.slice(index + magic1).flatMap((right: PairwiseFactor): Pair[] => pairValues(left, right))));
 
 const PAIR = <const>{
   build(seed: Pair, factors: readonly PairwiseFactor[], pairs: readonly Pair[], pending: DeepReadonly<ReadonlySet<number>>): Record<string, unknown> {
@@ -96,12 +96,12 @@ const PAIR = <const>{
  * @param pending - Pending pair indices.
  * @returns The seed pair.
  */
-const seedPair = (pairs: readonly Pair[], pending: DeepReadonly<ReadonlySet<number>>): Pair => {
+const seedPair = ((pairs: readonly Pair[], pending: DeepReadonly<ReadonlySet<number>>): Pair => {
   const first: number | undefined = pending.values().next().value;
   const pair: Pair | undefined = first === NO_VALUE ? NO_VALUE : pairs[first];
   if (pair === NO_VALUE) {throw new Error("pairwise covering array has no pending pair");}
   return pair;
-};
+});
 
 /**
  * Generates a deterministic pairwise covering array.
@@ -109,7 +109,7 @@ const seedPair = (pairs: readonly Pair[], pending: DeepReadonly<ReadonlySet<numb
  * @param factors - Factors and their value domains.
  * @returns Rows covering every value pair across distinct factors.
  */
-export const pairwiseRows = (factors: readonly PairwiseFactor[]): PairwiseRow[] => {
+export const pairwiseRows = ((factors: readonly PairwiseFactor[]): PairwiseRow[] => {
   const pairs: readonly Pair[] = pairsOf(factors);
   const pending: Set<number> = new Set(pairs.keys());
   const rows: PairwiseRow[] = [];
@@ -120,4 +120,4 @@ export const pairwiseRows = (factors: readonly PairwiseFactor[]): PairwiseRow[] 
     rows.push(row);
   }
   return rows;
-};
+});

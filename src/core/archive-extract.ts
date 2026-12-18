@@ -16,7 +16,7 @@ import type { RunContext } from "./types.js";
  * @param linkname - Symlink target when the member is a link.
  * @returns The resolved destination.
  */
-export const planArchiveTarget = (async (
+export const planArchiveTarget = ((async (
   ctx: DeepReadonly<RunContext>,
   root: string,
   name: string,
@@ -26,7 +26,7 @@ export const planArchiveTarget = (async (
   throwIfAborted(ctx.signal);
   if (kind === "symlink" && typeof linkname !== "undefined") {assertSafeLinkTarget(linkname);}
   return await resolveArchiveTarget(ctx.sandbox, root, path.join(root, name), kind);
-});
+}));
 /**
  * Validates a planned extraction and asserts one bulk permission request.
  *
@@ -35,7 +35,7 @@ export const planArchiveTarget = (async (
  * @param root - Extraction root target.
  * @returns Nothing.
  */
-const assertExtractionPlan = (async function assertExtractionPlan(
+const assertExtractionPlan = ((async function assertExtractionPlan(
   ctx: DeepReadonly<RunContext>,
   plans: DeepReadonly<readonly { readonly kind: ArchiveEntryKind ;readonly target: ResolvedTarget; }[]>,
   root: DeepReadonly<ResolvedTarget>,
@@ -47,7 +47,7 @@ const assertExtractionPlan = (async function assertExtractionPlan(
     plans,
     { boundary: root.full, target: root },
   );
-});
+}));
 /** One planned extraction run. */
 export interface ExtractionRun<TSource, TPlan extends { readonly kind: ArchiveEntryKind ;readonly target: ResolvedTarget; }> {
   readonly modeOf?: ((item: TPlan) => number) | undefined;
@@ -66,7 +66,7 @@ export interface ExtractionRun<TSource, TPlan extends { readonly kind: ArchiveEn
  * @param modeOf - Reads the entry mode.
  * @returns Nothing.
  */
-const applyDirectoryModes = (async function applyDirectoryModes<T extends { readonly kind: ArchiveEntryKind ;readonly target: ResolvedTarget; }>(
+const applyDirectoryModes = ((async function applyDirectoryModes<T extends { readonly kind: ArchiveEntryKind ;readonly target: ResolvedTarget; }>(
   ctx: DeepReadonly<RunContext>,
   plans: readonly T[],
   modeOf: (plan: T) => number,
@@ -78,7 +78,7 @@ const applyDirectoryModes = (async function applyDirectoryModes<T extends { read
       safeDirectoryMode(modeOf(plan)),
     );
   });
-});
+}));
 /**
  * Plans, validates, writes, and applies modes for one extraction run.
  *
@@ -86,7 +86,7 @@ const applyDirectoryModes = (async function applyDirectoryModes<T extends { read
  * @param run - Sources, root, and per-item callbacks.
  * @returns Written member names.
  */
-export const runArchiveExtraction = (async function runArchiveExtraction<TSource, TPlan extends { readonly kind: ArchiveEntryKind ;readonly target: ResolvedTarget; }>(
+export const runArchiveExtraction = ((async function runArchiveExtraction<TSource, TPlan extends { readonly kind: ArchiveEntryKind ;readonly target: ResolvedTarget; }>(
   ctx: DeepReadonly<RunContext>,
   run: DeepReadonly<ExtractionRun<TSource, TPlan>>,
 ): Promise<string[]> {
@@ -106,4 +106,4 @@ export const runArchiveExtraction = (async function runArchiveExtraction<TSource
   });
   if (typeof run.modeOf !== "undefined") {await applyDirectoryModes(ctx, planned, run.modeOf);}
   return names;
-});
+}));

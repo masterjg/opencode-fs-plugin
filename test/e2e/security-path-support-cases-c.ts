@@ -20,7 +20,7 @@ import { truncateTool } from "../../src/tools/truncate.js";
  * @param uid - Target owner.
  * @param before - External target snapshot.
  */
-const expectNoDereferenceTargetChown = (async (fixture: DeepReadonly<Fixture>, uid: number, before: DeepReadonly<Stats>): Promise<void> => {
+const expectNoDereferenceTargetChown = ((async (fixture: DeepReadonly<Fixture>, uid: number, before: DeepReadonly<Stats>): Promise<void> => {
   const chmodAllowed: GatedRun = await expectModeChange({
     after: magic0o600,
     allowed: { mode: "600", noDereference: true, paths: ["aliasdir/target.txt"] },
@@ -40,7 +40,7 @@ const expectNoDereferenceTargetChown = (async (fixture: DeepReadonly<Fixture>, u
   const chownAllowed: GatedRun = await runWithBoundary(chownTool, { noDereference: true, paths: ["aliasdir/target.txt"], uid }, fixture);
   expectResource(chownAllowed, "fs_chown", fixture.external);
   expectChownCall(chownAllowedMark, "lchown", fixture.external, uid, before.gid);
-});
+}));
 
 /**
  * Checks chown and chmod through a parent symlink to a symlink link.
@@ -49,7 +49,7 @@ const expectNoDereferenceTargetChown = (async (fixture: DeepReadonly<Fixture>, u
  * @param uid - Target owner.
  * @param before - External target snapshot.
  */
-const expectNoDereferenceLinkChown = (async (fixture: DeepReadonly<Fixture>, uid: number, before: DeepReadonly<Stats>): Promise<void> => {
+const expectNoDereferenceLinkChown = ((async (fixture: DeepReadonly<Fixture>, uid: number, before: DeepReadonly<Stats>): Promise<void> => {
   const link: string = path.join(fixture.outside, "link");
   await fs.symlink(fixture.external, link);
   const linkBefore: Stats = await fs.lstat(link);
@@ -68,7 +68,7 @@ const expectNoDereferenceLinkChown = (async (fixture: DeepReadonly<Fixture>, uid
   const linkChmod: GatedRun = await runGated(chmodTool, { mode: "640", noDereference: true, paths: ["aliasdir/link"] }, fixture.sb);
   expect(linkChmod.error).toMatchObject({ code: "unsupported" });
   expect(await modeOf(fixture.external)).toBe(targetMode);
-});
+}));
 
 /**
  * Checks directory-target and reference chmod mutations.
@@ -76,7 +76,7 @@ const expectNoDereferenceLinkChown = (async (fixture: DeepReadonly<Fixture>, uid
  * @param fixture - Test fixture.
  * @param local - Local file path.
  */
-const expectDirectoryModes = (async (fixture: DeepReadonly<Fixture>, local: string): Promise<void> => {
+const expectDirectoryModes = ((async (fixture: DeepReadonly<Fixture>, local: string): Promise<void> => {
   await linkAt(fixture, "alias", fixture.tree);
   const chmodAllowed: GatedRun = await expectModeChange({
     after: magic0o750,
@@ -100,7 +100,7 @@ const expectDirectoryModes = (async (fixture: DeepReadonly<Fixture>, local: stri
     spec: chmodTool,
     target: local,
   });
-});
+}));
 
 /**
  * Checks truncate against a directory target and reference boundary.
@@ -108,14 +108,14 @@ const expectDirectoryModes = (async (fixture: DeepReadonly<Fixture>, local: stri
  * @param fixture - Test fixture.
  * @param local - Local file path.
  */
-const expectTreeReferenceBoundaries = (async (fixture: DeepReadonly<Fixture>, local: string): Promise<void> => {
+const expectTreeReferenceBoundaries = ((async (fixture: DeepReadonly<Fixture>, local: string): Promise<void> => {
   const treeBefore: Stats = await fs.lstat(fixture.tree);
   await runWithBoundary(truncateTool, { paths: ["alias"], size: "1" }, fixture, fixture.tree);
   await expectUnchanged(fixture.tree, treeBefore, ["mode", "size"]);
   const treeSize: number = (await fs.lstat(fixture.tree)).size;
   const localBefore: Stats = await fs.lstat(local);
   await expectReferenceTruncate({ after: treeSize, before: localBefore, fixture, local });
-});
+}));
 
 /**
  * Checks touch against a directory target and reference boundary.
@@ -123,7 +123,7 @@ const expectTreeReferenceBoundaries = (async (fixture: DeepReadonly<Fixture>, lo
  * @param fixture - Test fixture.
  * @param local - Local file path.
  */
-const expectTreeTouchBoundaries = (async (fixture: DeepReadonly<Fixture>, local: string): Promise<void> => {
+const expectTreeTouchBoundaries = ((async (fixture: DeepReadonly<Fixture>, local: string): Promise<void> => {
   const touchBefore: Stats = await fs.lstat(fixture.tree);
   await runWithBoundary(touchTool, { paths: ["alias"] }, fixture, fixture.tree);
   await expectUnchanged(fixture.tree, touchBefore, ["mtimeMs", "atimeMs"]);
@@ -134,7 +134,7 @@ const expectTreeTouchBoundaries = (async (fixture: DeepReadonly<Fixture>, local:
   expect(await isoMtime(local)).toBe(localTime);
   await runWithBoundary(touchTool, { paths: ["local"], reference: "reference" }, fixture);
   expect(await isoMtime(local)).toBe(treeTime.toISOString());
-});
+}));
 
 export const MUTATION_CASES_C: readonly MutationCase[] = [
   ["resolves parent symlinks for noDereference mutations", async (fixture: DeepReadonly<Fixture>) : Promise<void> => {

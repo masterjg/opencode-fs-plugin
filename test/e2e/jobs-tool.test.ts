@@ -42,10 +42,10 @@ interface JobRuntime {
  * @param value - Raw tool return.
  * @returns The rendered job envelope.
  */
-const jobEnvelopeOf = function jobEnvelopeOf(value: unknown): JobEnvelope {
+const jobEnvelopeOf = (function jobEnvelopeOf(value: unknown): JobEnvelope {
   const record: Record<string, unknown> = recordOf(value);
   return { content: stringOf(record.content, "content"), metadata: recordOf(record.metadata, "metadata") };
-};
+});
 
 /**
  * Loads the plugin and starts it against a fresh sandbox root,
@@ -53,20 +53,20 @@ const jobEnvelopeOf = function jobEnvelopeOf(value: unknown): JobEnvelope {
  *
  * @returns The loaded plugin runtime.
  */
-const loadJobs = async function loadJobs(): Promise<JobRuntime> {
+const loadJobs = (async function loadJobs(): Promise<JobRuntime> {
   const root: string = await makeRoot("fs-jobs-plugin-");
   runtimeRoots().push(root);
   const harness: ReturnType<typeof makePluginHarness> = makePluginHarness(root, { jobDir: path.join(root, "jobs") });
-  const setAssert = function setAssert(assert: (request: PermissionAssertInput) => Promise<void>): void {
+  const setAssert = (function setAssert(assert: (request: PermissionAssertInput) => Promise<void>): void {
     harness.context.permission.assert = assert;
-  };
+  });
   const rawSetup: unknown = await Reflect.apply(plugin.setup, plugin, [harness.context]);
   const cleanup = functionOf(rawSetup);
   runtimeCleanups().push((): void => { cleanup(); });
   const job: JobTool | undefined = harness.editor.tools.find((entry: DeepReadonly<JobTool>) : boolean => entry.name === "job");
   if (job === NO_VALUE) {throw new Error("missing tool: job");}
   return { context: harness.context, editor: harness.editor, job, root, setAssert };
-};
+});
 
 /**
  * Resolves one tool by its registered name.
@@ -75,11 +75,11 @@ const loadJobs = async function loadJobs(): Promise<JobRuntime> {
  * @param name - Registered tool name.
  * @returns The tool with that name.
  */
-const toolNamed = function toolNamed(editor: DeepReadonly<FakeEditor>, name: string): JobTool {
+const toolNamed = (function toolNamed(editor: DeepReadonly<FakeEditor>, name: string): JobTool {
   const hit: JobTool | undefined = editor.tools.find((entry: DeepReadonly<JobTool>) : boolean => entry.name === name);
   if (hit === NO_VALUE) {throw new Error(`missing tool: ${name}`);}
   return hit;
-};
+});
 
 /**
  * Invokes a tool with a fake tool context.
@@ -88,10 +88,10 @@ const toolNamed = function toolNamed(editor: DeepReadonly<FakeEditor>, name: str
  * @param input - Raw tool input.
  * @returns The rendered envelope.
  */
-const invoke = async function invoke(tool: DeepReadonly<JobTool>, input: DeepReadonly<Record<string, unknown>>): Promise<JobEnvelope> {
+const invoke = (async function invoke(tool: DeepReadonly<JobTool>, input: DeepReadonly<Record<string, unknown>>): Promise<JobEnvelope> {
   const fake = makeToolContext();
   return jobEnvelopeOf(await tool.execute(input, fake));
-};
+});
 
 /**
  * Reads the JSON payload of a rendered job response.
@@ -99,9 +99,9 @@ const invoke = async function invoke(tool: DeepReadonly<JobTool>, input: DeepRea
  * @param envelope - Rendered job envelope.
  * @returns The parsed payload.
  */
-const jobPayload = function jobPayload(envelope: DeepReadonly<JobEnvelope>): Record<string, unknown> {
+const jobPayload = (function jobPayload(envelope: DeepReadonly<JobEnvelope>): Record<string, unknown> {
   return jsonRecordOf(envelope.content);
-};
+});
 
 /**
  * Starts a tool in the background and parses its start payload.
@@ -111,11 +111,11 @@ const jobPayload = function jobPayload(envelope: DeepReadonly<JobEnvelope>): Rec
  * @param input - Raw tool input.
  * @returns The envelope and parsed start payload.
  */
-const backgroundStart = async function backgroundStart(editor: DeepReadonly<FakeEditor>, name: string, input: DeepReadonly<Record<string, unknown>>): Promise<{ payload: Record<string, unknown>; result: JobEnvelope }> {
+const backgroundStart = (async function backgroundStart(editor: DeepReadonly<FakeEditor>, name: string, input: DeepReadonly<Record<string, unknown>>): Promise<{ payload: Record<string, unknown>; result: JobEnvelope }> {
   const spec: JobTool = toolNamed(editor, name);
   const result: JobEnvelope = await invoke(spec, { ...input, background: true });
   return { payload: jobPayload(result), result };
-};
+});
 
 /**
  * Registers one background-jobs case as a vitest test.
@@ -123,9 +123,9 @@ const backgroundStart = async function backgroundStart(editor: DeepReadonly<Fake
  * @param name - Case name.
  * @param run - Case body.
  */
-const registerCase = function registerCase([name, run]: readonly [name: string, run: (runtime: DeepReadonly<JobRuntime>) => Promise<void>]): void {
+const registerCase = (function registerCase([name, run]: readonly [name: string, run: (runtime: DeepReadonly<JobRuntime>) => Promise<void>]): void {
   it(name, async () : Promise<void> => { await run(await loadJobs()); });
-};
+});
 
 const JOB_CASES: readonly (readonly [name: string, run: (runtime: DeepReadonly<JobRuntime>) => Promise<void>])[] = [
   ["exposes background on every tool and registers fs.job", async ({ editor, job }: DeepReadonly<JobRuntime>) : Promise<void> => { await Promise.resolve();

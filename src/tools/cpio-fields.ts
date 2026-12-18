@@ -12,12 +12,12 @@ import { NO_VALUE } from "../core/absent.js";
  * @param data - Archive bytes.
  * @param offset - Header offset.
  */
-export const assertHeaderStart = ((data: DeepReadonly<Buffer>, offset: number): void => {
+export const assertHeaderStart = (((data: DeepReadonly<Buffer>, offset: number): void => {
   if (offset + NUMBER_110 > data.length) {throw new FsError("Truncated cpio header.", "archive");}
   if (data.subarray(offset, offset + SIX).toString("ascii") !== "070701") {
     throw new FsError("Unsupported cpio format.", "archive");
   }
-});
+}));
 
 /**
  * Ends decoding at the trailer and rejects trailing non-zero bytes.
@@ -27,7 +27,7 @@ export const assertHeaderStart = ((data: DeepReadonly<Buffer>, offset: number): 
  * @param radix - Radix used by the trailer header.
  * @returns The terminal decoded member.
  */
-export const trailerMember = ((data: DeepReadonly<Buffer>, end: number, radix: typeof EIGHT | typeof SIXTEEN): DecodedMember => {
+export const trailerMember = (((data: DeepReadonly<Buffer>, end: number, radix: typeof EIGHT | typeof SIXTEEN): DecodedMember => {
   if (data.subarray(end).some((byte: number) : boolean => byte !== ZERO)) {
     throw new FsError("Trailing cpio data.", "archive");
   }
@@ -36,7 +36,7 @@ export const trailerMember = ((data: DeepReadonly<Buffer>, end: number, radix: t
     next: end,
     radix,
   };
-});
+}));
 
 /**
  * Validates that the next member offset advances without passing the end.
@@ -47,10 +47,10 @@ export const trailerMember = ((data: DeepReadonly<Buffer>, end: number, radix: t
  * @param next - Proposed next offset.
  * @returns The validated next offset.
  */
-export const nextMemberOffset = ((length: number, offset: number, next: number): number => {
+export const nextMemberOffset = (((length: number, offset: number, next: number): number => {
   if (next > length || next <= offset) {throw new FsError("Truncated cpio member.", "archive");}
   return next;
-});
+}));
 
 /**
  * Builds a member record from decoded header fields.
@@ -62,7 +62,7 @@ export const nextMemberOffset = ((length: number, offset: number, next: number):
  * @param size - Payload length.
  * @returns The member record.
  */
-export const entryFrom = ((name: string, fields: CpioFields, data: DeepReadonly<Buffer>, span: MemberSpan, size: number): Entry => {
+export const entryFrom = (((name: string, fields: CpioFields, data: DeepReadonly<Buffer>, span: MemberSpan, size: number): Entry => {
   const [, mode, uid, gid, , mtime] = fields;
   return {
     data: data.subarray(span.dataStart, span.dataStart + size),
@@ -72,7 +72,7 @@ export const entryFrom = ((name: string, fields: CpioFields, data: DeepReadonly<
     name,
     uid,
   };
-});
+}));
 
 /** Slices one eight-byte numeric field as ASCII text.
  *
@@ -81,7 +81,7 @@ export const entryFrom = ((name: string, fields: CpioFields, data: DeepReadonly<
  * @param index - Field index in newc order.
  * @returns The raw field text.
  */
-const rawField = ((data: DeepReadonly<Buffer>, offset: number, index: number): string => data.subarray(offset + SIX + index * EIGHT, offset + FOURTEEN + index * EIGHT).toString("ascii"));
+const rawField = (((data: DeepReadonly<Buffer>, offset: number, index: number): string => data.subarray(offset + SIX + index * EIGHT, offset + FOURTEEN + index * EIGHT).toString("ascii")));
 
 /**
  * Checks that a declared name length fits and ends with a NUL byte.
@@ -92,10 +92,10 @@ const rawField = ((data: DeepReadonly<Buffer>, offset: number, index: number): s
  * @param size - Declared name length.
  * @returns Whether the name fits.
  */
-export const nameFits = ((data: DeepReadonly<Buffer>, offset: number, size: number): boolean => {
+export const nameFits = (((data: DeepReadonly<Buffer>, offset: number, size: number): boolean => {
   const start: number = offset + NUMBER_110;
   return size >= ONE && start + size <= data.length && data[start + size - ONE] === ZERO;
-});
+}));
 
 /** Parses one eight-digit numeric field in the requested radix.
  *
@@ -103,11 +103,11 @@ export const nameFits = ((data: DeepReadonly<Buffer>, offset: number, size: numb
  * @param radix - Field radix.
  * @returns The parsed value.
  */
-const parseField = ((text: string, radix: typeof EIGHT | typeof SIXTEEN): number => {
+const parseField = (((text: string, radix: typeof EIGHT | typeof SIXTEEN): number => {
   const valid: boolean = radix === SIXTEEN ? /^[0-9a-fA-F]{8}$/u.test(text) : /^[0-7]{8}$/u.test(text);
   if (!valid) {throw new FsError("Invalid cpio numeric field.", "archive");}
   return Number.parseInt(text, radix);
-});
+}));
 
 /**
  * Detects the radix when the mode field is zero.
@@ -117,14 +117,14 @@ const parseField = ((text: string, radix: typeof EIGHT | typeof SIXTEEN): number
  * @param offset - Header offset.
  * @returns The field radix.
  */
-const zeroModeRadix = ((data: DeepReadonly<Buffer>, offset: number): typeof EIGHT | typeof SIXTEEN => {
+const zeroModeRadix = (((data: DeepReadonly<Buffer>, offset: number): typeof EIGHT | typeof SIXTEEN => {
   const nameText: string = rawField(data, offset, ELEVEN);
   const hexName: number = parseField(nameText, SIXTEEN);
   if (nameFits(data, offset, hexName)) {return SIXTEEN;}
   const octalName: number | undefined = /^[0-7]{8}$/u.test(nameText) ? Number.parseInt(nameText, 8) : NO_VALUE;
   if (typeof octalName !== "undefined" && nameFits(data, offset, octalName)) {return EIGHT;}
   throw new FsError("Truncated cpio name.", "archive");
-});
+}));
 
 /** Detects the radix from the mode field and name size.
  *
@@ -132,7 +132,7 @@ const zeroModeRadix = ((data: DeepReadonly<Buffer>, offset: number): typeof EIGH
  * @param offset - Header offset.
  * @returns The field radix.
  */
-const detectRadix = ((data: DeepReadonly<Buffer>, offset: number): typeof EIGHT | typeof SIXTEEN => {
+const detectRadix = (((data: DeepReadonly<Buffer>, offset: number): typeof EIGHT | typeof SIXTEEN => {
   const modeText: string = rawField(data, offset, ONE);
   const hexMode: number = parseField(modeText, SIXTEEN);
   if (bitwiseAnd(hexMode, HEX_F000) !== ZERO) {return SIXTEEN;}
@@ -142,7 +142,7 @@ const detectRadix = ((data: DeepReadonly<Buffer>, offset: number): typeof EIGHT 
     throw new FsError("Invalid cpio mode field.", "archive");
   }
   return zeroModeRadix(data, offset);
-});
+}));
 
 /**
  * Newc stores every numeric field as eight hexadecimal digits. Archives written
@@ -154,7 +154,7 @@ const detectRadix = ((data: DeepReadonly<Buffer>, offset: number): typeof EIGHT 
  * @param preferred - Radix fixed by an earlier member, when known.
  * @returns Decoded fields and the radix used.
  */
-export const decodeFields = ((
+export const decodeFields = (((
   data: DeepReadonly<Buffer>,
   offset: number,
   preferred?: typeof EIGHT | typeof SIXTEEN,
@@ -166,7 +166,7 @@ export const decodeFields = ((
    * @param index - Field index in newc order.
    * @returns The numeric field value.
    */
-  const parse: (index: number) => number = ((index: number): number => parseField(rawField(data, offset, index), radix));
+  const parse: (index: number) => number = (((index: number): number => parseField(rawField(data, offset, index), radix)));
   const fields: CpioFields = [
     parse(ZERO),
     parse(ONE),
@@ -183,4 +183,4 @@ export const decodeFields = ((
     parse(TWELVE),
   ];
   return { fields, radix };
-});
+}));
