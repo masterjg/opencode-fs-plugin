@@ -1,21 +1,15 @@
-import { type Static } from "@sinclair/typebox";
-import { FsError } from "../core/errors.js";
-import { codePoints } from "../core/format.js";
 import { boolField, closedObject, defineTool, mapLines, newlineResult, pathsField, readInputLines, textField, type TextLine } from "../core/text-tool.js";
+import { ONE, ZERO } from "../core/numbers.js";
+import { codePoints } from "../core/format.js";
+import type { DeepReadonly } from "../core/readonly.js";
+import { FsError } from "../core/errors.js";
+import type { Static } from "@sinclair/typebox";
 
-const Schema = closedObject({
-  fields: textField("Field list, e.g. 1,3-5 (`-f`)."), characters: textField("Character list (`-c`)."), bytes: textField("Byte list (`-b`)."), delimiter: textField("Input field delimiter (`-d`). Default: tab."), outputDelimiter: textField("Output field delimiter (`--output-delimiter`)."), complement: boolField("Select the complement (`--complement`)."), onlyDelimited: boolField("Print lines without the delimiter unchanged (`-s`)."), paths: pathsField("Files to read. Omit to read stdin."),
+const inputSchema = closedObject({
+  bytes: textField("Byte list (`-b`)."), characters: textField("Character list (`-c`)."), complement: boolField("Select the complement (`--complement`)."), delimiter: textField("Input field delimiter (`-d`). Default: tab."), fields: textField("Field list, e.g. 1,3-5 (`-f`)."), onlyDelimited: boolField("Print lines without the delimiter unchanged (`-s`)."), outputDelimiter: textField("Output field delimiter (`--output-delimiter`)."), paths: pathsField("Files to read. Omit to read stdin."),
 });
 
 type CutMode = "fields" | "chars" | "bytes";
-
-export const cutTool = defineTool("filter", "cut", "Select fields, characters or bytes with Linux `cut` semantics (`-f`, `-c`, `-b`, `-d`, `--complement`, `--output-delimiter`, `-s`).", Schema, async (ctx, input, io) => {
-  const { mode, spec }: { mode: CutMode; spec: string } = selectMode(input);
-  const ranges: { start: number; end: number }[] = parseRanges(spec);
-  const { stream } = await readInputLines(ctx, input.paths ?? [], io.stdin);
-  const rows: string[] = await mapLines(stream, (line: TextLine): string => cutLine(line.text, mode, input, ranges));
-  return newlineResult(rows);
-});
 
 /**
  * Picks the selection mode and its field list. The order follows the tool's
@@ -24,12 +18,81 @@ export const cutTool = defineTool("filter", "cut", "Select fields, characters or
  * @param input - Tool input.
  * @returns The chosen mode and its range expression.
  */
-function selectMode(input: Static<typeof Schema>): { mode: CutMode; spec: string } {
-  if (input.fields !== undefined) return { mode: "fields", spec: input.fields };
-  if (input.characters !== undefined) return { mode: "chars", spec: input.characters };
-  if (input.bytes !== undefined) return { mode: "bytes", spec: input.bytes };
+const selectMode = function selectMode(input: DeepReadonly<Static<typeof inputSchema>>): { mode: CutMode; spec: string } {
+  if (typeof input.fields !== "undefined") {return { mode: "fields", spec: input.fields };}
+  if (typeof input.characters !== "undefined") {return { mode: "chars", spec: input.characters };}
+  if (typeof input.bytes !== "undefined") {return { mode: "bytes", spec: input.bytes };}
   throw new FsError("cut requires fields, characters, or bytes.", "invalid");
-}
+};
+
+/**
+ * Splits a line into character or byte units.
+ *
+ * @param text - Input line text.
+ * @param mode - Character or byte mode.
+ * @returns The selectable units.
+ */
+const unitsOf = function unitsOf(text: string, mode: CutMode): string[] {
+  return mode === "chars" ? codePoints(text) : [...Buffer.from(text, "utf8")].map((byte: number): string => String.fromCharCode(byte));
+};
+
+/**
+ * Resolves the inclusive end of one range.
+ *
+ * @param start - One-based range start.
+ * @param endText - End text when present.
+ * @returns The inclusive end, or infinity for an open range.
+ */
+const rangeEnd = function rangeEnd(start: number, endText: string | undefined): number {
+  if (typeof endText === "undefined") {return start;}
+  if (endText === "") {return Number.POSITIVE_INFINITY;}
+  return Number(endText);
+};
+
+/**
+ * Parses cut-style field or character ranges.
+ *
+ * @param value - Range expression.
+ * @returns Inclusive one-based ranges.
+ */
+const parseRangePart = function parseRangePart(part: string, value: string): { end: number; start: number } {
+  const match: RegExpExecArray | null = /^(?<start>\d+)(?:-(?<end>\d*))?$/u.exec(part);
+  if (match === null) {throw new FsError(`Invalid field list: ${value}`, "invalid");}
+  const groups: Record<string, string> = match.groups ?? {};
+  const start: number = Number(groups.start);
+  const end: number = rangeEnd(start, groups.end);
+  if (start < ONE || end < start) {throw new FsError(`Invalid field range: ${part}`, "invalid");}
+  return { end, start };
+};
+
+const parseRanges = function parseRanges(value: string): { end: number ;start: number; }[] {
+  const ranges: { end: number ;start: number; }[] = [];
+  for (const part of value.split(",")) {
+    if (part.length === ZERO) {continue;}
+    ranges.push(parseRangePart(part, value));
+  }
+  if (ranges.length === ZERO) {throw new FsError(`Invalid field list: ${value}`, "invalid");}
+  return ranges;
+};
+
+/**
+ * Filters units by the ranges and the complement flag.
+ *
+ * @param items - Selectable units.
+ * @param ranges - Selected ranges.
+ * @param complement - Whether to invert the selection.
+ * @returns The selected units.
+ */
+const select = function select(items: DeepReadonly<string[]>, ranges: DeepReadonly<{ end: number ;start: number; }[]>, complement: boolean): string[] {
+  const output: string[] = [];
+  for (let index: number = 0; index < items.length; index += ONE) {
+    const position: number = index + ONE;
+    const selected: boolean = ranges.some((range: DeepReadonly<{ end: number ;start: number; }>): boolean => position >= range.start && position <= range.end);
+    const item: string | undefined = items[index];
+    if (typeof item === "string" && selected !== complement) {output.push(item);}
+  }
+  return output;
+};
 
 /**
  * Cuts one line by fields, characters or bytes.
@@ -40,73 +103,22 @@ function selectMode(input: Static<typeof Schema>): { mode: CutMode; spec: string
  * @param ranges - Parsed selection ranges.
  * @returns The selected text.
  */
-function cutLine(text: string, mode: CutMode, input: Static<typeof Schema>, ranges: { start: number; end: number }[]): string {
-  if (mode !== "fields") return select(unitsOf(text, mode), ranges, input.complement === true).join("");
+const cutFields = function cutFields(text: string, input: DeepReadonly<Static<typeof inputSchema>>, ranges: DeepReadonly<{ end: number ;start: number; }[]>): string {
   const delimiter: string = input.delimiter ?? "\t";
-  if (input.onlyDelimited === true && !text.includes(delimiter)) return text;
+  if ((input.onlyDelimited ?? false) && !text.includes(delimiter)) {return text;}
   const fields: string[] = text.split(delimiter);
-  return select(fields, ranges, input.complement === true).join(input.outputDelimiter ?? delimiter);
-}
+  return select(fields, ranges, input.complement ?? false).join(input.outputDelimiter ?? delimiter);
+};
 
-/**
- * Splits a line into character or byte units.
- *
- * @param text - Input line text.
- * @param mode - Character or byte mode.
- * @returns The selectable units.
- */
-function unitsOf(text: string, mode: CutMode): string[] {
-  return mode === "chars" ? codePoints(text) : [...Buffer.from(text, "utf8")].map((byte: number): string => String.fromCharCode(byte));
-}
+const cutLine = function cutLine(text: string, mode: CutMode, input: DeepReadonly<Static<typeof inputSchema>>, ranges: DeepReadonly<{ end: number ;start: number; }[]>): string {
+  if (mode === "fields") {return cutFields(text, input, ranges);}
+  return select(unitsOf(text, mode), ranges, input.complement ?? false).join("");
+};
 
-/**
- * Parses cut-style field or character ranges.
- *
- * @param value - Range expression.
- * @returns Inclusive one-based ranges.
- */
-function parseRanges(value: string): { start: number; end: number }[] {
-  const ranges: { start: number; end: number }[] = [];
-  for (const part of value.split(",")) {
-    if (part.length === 0) continue;
-    const match: RegExpExecArray | null = /^(\d+)(?:-(\d*))?$/.exec(part);
-    if (!match) throw new FsError(`Invalid field list: ${value}`, "invalid");
-    const start: number = Number(match[1]);
-    const end: number = rangeEnd(start, match[2]);
-    if (start < 1 || end < start) throw new FsError(`Invalid field range: ${part}`, "invalid");
-    ranges.push({ start, end });
-  }
-  if (ranges.length === 0) throw new FsError(`Invalid field list: ${value}`, "invalid");
-  return ranges;
-}
-
-/**
- * Resolves the inclusive end of one range.
- *
- * @param start - One-based range start.
- * @param endText - End text when present.
- * @returns The inclusive end, or infinity for an open range.
- */
-function rangeEnd(start: number, endText: string | undefined): number {
-  if (endText === undefined) return start;
-  if (endText === "") return Number.POSITIVE_INFINITY;
-  return Number(endText);
-}
-
-/**
- * Filters units by the ranges and the complement flag.
- *
- * @param items - Selectable units.
- * @param ranges - Selected ranges.
- * @param complement - Whether to invert the selection.
- * @returns The selected units.
- */
-function select<T>(items: T[], ranges: { start: number; end: number }[], complement: boolean): T[] {
-  const output: T[] = [];
-  for (let index: number = 0; index < items.length; index++) {
-    const position: number = index + 1;
-    const selected: boolean = ranges.some((range: { start: number; end: number }): boolean => position >= range.start && position <= range.end);
-    if (selected !== complement) output.push(items[index] as T);
-  }
-  return output;
-}
+export const cutTool = defineTool("filter", "cut", "Select fields, characters or bytes with Linux `cut` semantics (`-f`, `-c`, `-b`, `-d`, `--complement`, `--output-delimiter`, `-s`).", inputSchema, async (ctx, input, io) => {
+  const { mode, spec }: { mode: CutMode; spec: string } = selectMode(input);
+  const ranges: { end: number ;start: number; }[] = parseRanges(spec);
+  const { stream } = await readInputLines(ctx, input.paths ?? [], io.stdin);
+  const rows: string[] = await mapLines(stream, (line: TextLine): string => cutLine(line.text, mode, input, ranges));
+  return newlineResult(rows);
+});

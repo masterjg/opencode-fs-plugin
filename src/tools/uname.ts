@@ -1,17 +1,12 @@
-import type { Static, TBoolean, TObject, TOptional } from "@sinclair/typebox";
 import * as os from "node:os";
-import { textResult, type ToolSpec } from "../core/types.js";
-import type { RunContext, ToolResult } from "../core/types.js";
 import { closedObject, flagField, readTool } from "./cp.js";
+import { type RunContext, textResult, type ToolResult, type ToolSpec } from "../core/types.js";
+import type { Static, TBoolean, TObject, TOptional } from "@sinclair/typebox";
+import type { DeepReadonly } from "../core/readonly.js";
 
-type Input = Static<typeof Schema>;
+type Input = Static<typeof inputSchema>;
 
-const Schema: TObject<{ kernel: TOptional<TBoolean>; nodename: TOptional<TBoolean>; release: TOptional<TBoolean>; version: TOptional<TBoolean>; machine: TOptional<TBoolean>; }> = closedObject({ kernel: flagField("Print the kernel name (`-s`)."), nodename: flagField("Print the hostname (`-n`)."), release: flagField("Print the kernel release (`-r`)."), version: flagField("Print the kernel version (`-v`)."), machine: flagField("Print the machine hardware name (`-m`).") });
-export const unameTool: ToolSpec<Input> = readTool<Input>("uname", "Print system information (`-s`, `-n`, `-r`, `-v`, `-m`); default is all fields.", Schema, async (ctx: RunContext, input: Input): Promise<ToolResult> => {
-  await ctx.permission.assertTrusted(["*"]);
-  const all: boolean = COLUMNS.every((column: UnameColumn): boolean => input[column.flag] !== true);
-  return textResult(`${values(input, all).join(" ")}\n`, {});
-});
+const inputSchema: TObject<{ kernel: TOptional<TBoolean>; machine: TOptional<TBoolean>; nodename: TOptional<TBoolean>; release: TOptional<TBoolean>; version: TOptional<TBoolean>; }> = closedObject({ kernel: flagField("Print the kernel name (`-s`)."), machine: flagField("Print the machine hardware name (`-m`)."), nodename: flagField("Print the hostname (`-n`)."), release: flagField("Print the kernel release (`-r`)."), version: flagField("Print the kernel version (`-v`).") });
 
 interface UnameColumn { flag: keyof Input; read: () => string; }
 
@@ -29,6 +24,11 @@ const COLUMNS: readonly UnameColumn[] = [
  * @param all - Whether every column is enabled.
  * @returns Enabled column values in output order.
  */
-const values = (input: Input, all: boolean): string[] => COLUMNS
-  .filter((column: UnameColumn): boolean => all || input[column.flag] === true)
-  .map((column: UnameColumn): string => column.read());
+const values = (input: DeepReadonly<Input>, all: boolean): string[] => COLUMNS
+  .filter((column: DeepReadonly<UnameColumn>): boolean => all || (input[column.flag] ?? false))
+  .map((column: DeepReadonly<UnameColumn>): string => column.read());
+export const unameTool: ToolSpec<Input> = readTool<Input>("uname", "Print system information (`-s`, `-n`, `-r`, `-v`, `-m`); default is all fields.", inputSchema, async (ctx: DeepReadonly<RunContext>, input: DeepReadonly<Input>): Promise<ToolResult> => {
+  await ctx.permission.assertTrusted(["*"]);
+  const all: boolean = COLUMNS.every((column: DeepReadonly<UnameColumn>): boolean => !(input[column.flag] ?? false));
+  return textResult(`${values(input, all).join(" ")}\n`, {});
+});

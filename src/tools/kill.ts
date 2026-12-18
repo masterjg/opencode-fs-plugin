@@ -1,78 +1,77 @@
-import { Type, type Static } from "@sinclair/typebox";
-import type { TLiteral } from "@sinclair/typebox";
-import type { TArray, TBoolean, TInteger, TObject, TOptional, TUnion } from "@sinclair/typebox";
-import assert from "node:assert/strict";
 import { fromErrno, type FsError } from "../core/errors.js";
+import { ONE, TWO } from "../core/numbers.js";
+import { type RunContext, textResult, type ToolResult, type ToolSpec } from "../core/types.js";
+import type { Static, TArray, TBoolean, TInteger, TLiteral, TObject, TOptional, TUnion } from "@sinclair/typebox";
+import assert from "node:assert/strict";
+import type { DeepReadonly } from "../core/readonly.js";
 import { SIGNALS } from "../core/procfs.js";
-import { textResult, type ToolSpec } from "../core/types.js";
-import type { RunContext, ToolResult } from "../core/types.js";
-
-const PID_LIST: TArray<TInteger> = Type.Array(Type.Integer({ minimum: 2 }), {
-  minItems: 1,
+import { typebox } from "../core/typebox.js";
+const PID_LIST: TArray<TInteger> = typebox.array(typebox.integer({ minimum: TWO }), {
   description: "Process ids to signal. Pid 0, 1, and negative groups are rejected.",
+  minItems: ONE,
 });
-
-const SIGNAL_FIELD: TOptional<TUnion<TLiteral<string>[]>> = Type.Optional(
-  Type.Union(
-    Object.keys(SIGNALS).map((name: string): TLiteral<string> => Type.Literal(name)),
+const SIGNAL_FIELD: TOptional<TUnion<TLiteral<string>[]>> = typebox.optional(
+  typebox.union(
+    Object.keys(SIGNALS).map((name: string): TLiteral<string> => typebox.literal(name)),
     { description: "Signal name. Default: TERM." },
   ),
 );
-
-const DRY_RUN_FIELD: TOptional<TBoolean> = Type.Optional(
-  Type.Boolean({ description: "Report targets without signalling them." }),
+const DRY_RUN_FIELD: TOptional<TBoolean> = typebox.optional(
+  typebox.boolean({ description: "Report targets without signalling them." }),
 );
-
 const CLOSED: { readonly additionalProperties: false } = { additionalProperties: false };
-
-const Schema: TObject<{ pids: TArray<TInteger>; signal: TOptional<TUnion<TLiteral<string>[]>>; dryRun: TOptional<TBoolean>; }> = Type.Object(
+const inputSchema: TObject<{ dryRun: TOptional<TBoolean>; pids: TArray<TInteger>; signal: TOptional<TUnion<TLiteral<string>[]>>; }> = typebox.object(
   {
+    dryRun: DRY_RUN_FIELD,
     pids: PID_LIST,
     signal: SIGNAL_FIELD,
-    dryRun: DRY_RUN_FIELD,
   },
   CLOSED,
 );
-
 const KILL_DESCRIPTION: string =
-  "Send a signal to processes (`HUP`, `INT`, `QUIT`, `KILL`, `TERM`, `USR1`, `USR2`, `STOP`, `CONT`). " +
-  "Pid 1 and process groups are never targeted.";
-
-export const killTool: ToolSpec<Static<typeof Schema>> = {
-  name: "kill", schema: Schema, mutates: true,
-  description: KILL_DESCRIPTION,
-  pipeable: false,
-  async run(ctx: RunContext, input: Static<typeof Schema>): Promise<ToolResult> {
-    await ctx.permission.assertTrusted(input.pids.map(String));
-    const name: string = input.signal ?? "TERM";
-    const signal: NodeJS.Signals | undefined = SIGNALS[name];
-    assert(signal !== undefined);
-    const signalled: number[] = [];
-    for (const pid of input.pids) {
-      if (input.dryRun !== true) killOrThrow(pid, signal);
-      signalled.push(pid);
-    }
-    return textResult(
-      input.dryRun === true ? signalled.map((pid: number) : string => `would signal ${String(pid)} (${name})`).join("\n") + "\n" : "",
-      {
-        signalled,
-        signal: name,
-        dryRun: input.dryRun === true,
-      },
-    );
-  },
-};
-
+  "Send a signal to processes (`HUP`, `INT`, `QUIT`, `KILL`, `TERM`, `USR1`, `USR2`, `STOP`, `CONT`). Pid 1 and process groups are never targeted.";
 /**
  * @param pid - Target process id.
  * @param signal - Resolved Node.js signal name.
  * @returns Nothing; an errno failure is rethrown as a tool error.
  */
-function killOrThrow(pid: number, signal: NodeJS.Signals): void {
+const killOrThrow = function killOrThrow(pid: number, signal: NodeJS.Signals): void {
   try {
     process.kill(pid, signal);
   } catch (error: unknown) {
     const mapped: FsError = fromErrno(error);
     throw mapped;
   }
-}
+};
+const resolveSignal = function resolveSignal(input: DeepReadonly<Static<typeof inputSchema>>): { readonly name: string; readonly signal: NodeJS.Signals } {
+  const name: string = input.signal ?? "TERM";
+  const signal: NodeJS.Signals | undefined = SIGNALS[name];
+  assert(typeof signal !== "undefined");
+  return { name, signal };
+};
+
+const signalPids = function signalPids(input: DeepReadonly<Static<typeof inputSchema>>, signal: NodeJS.Signals): number[] {
+  const signalled: number[] = [];
+  for (const pid of input.pids) {
+    if (!(input.dryRun ?? false)) {killOrThrow(pid, signal);}
+    signalled.push(pid);
+  }
+  return signalled;
+};
+
+const dryRunReport = function dryRunReport(input: DeepReadonly<Static<typeof inputSchema>>, signalled: DeepReadonly<number[]>, name: string): string {
+  if (!(input.dryRun ?? false)) {return "";}
+  return `${signalled.map((pid: number): string => `would signal ${String(pid)} (${name})`).join("\n")}\n`;
+};
+
+export const killTool: ToolSpec<Static<typeof inputSchema>> = {
+  description: KILL_DESCRIPTION, mutates: true, name: "kill",
+  pipeable: false,
+  async run(ctx: DeepReadonly<RunContext>, input: DeepReadonly<Static<typeof inputSchema>>): Promise<ToolResult> {
+    await ctx.permission.assertTrusted(input.pids.map(String));
+    const { name, signal }: { readonly name: string; readonly signal: NodeJS.Signals } = resolveSignal(input);
+    const signalled: number[] = signalPids(input, signal);
+    return textResult(dryRunReport(input, signalled, name), { dryRun: input.dryRun ?? false, signal: name, signalled });
+  },
+  schema: inputSchema,
+};

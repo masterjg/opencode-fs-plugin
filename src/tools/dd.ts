@@ -1,122 +1,22 @@
-import type { FileReadResult } from "node:fs/promises";
-import { type Static } from "@sinclair/typebox";
-import type { TBoolean, TInteger, TObject, TOptional, TString } from "@sinclair/typebox";
-import { fs } from "../core/runtime.js";
+import { closedObject, flagField, intField, mutationTool, stringField } from "./cp.js";
+import { copyBlocks, type CopyBudget, copyBudget, type CopyResult, type DdPaths, fileChunks, outputStdout, resolveDdPaths, writeDdOutput } from "./dd-ops.js";
+import { type IO, type RunContext, textResult, type ToolResult, type ToolSpec } from "../core/types.js";
+import { NUMBER_16777216, NUMBER_512, ONE, ZERO } from "../core/numbers.js";
+import type { Static, TBoolean, TInteger, TObject, TOptional, TString } from "@sinclair/typebox";
+import type { DeepReadonly } from "../core/readonly.js";
 import { FsError } from "../core/errors.js";
-import { syscall } from "../core/fsutil.js";
-import {
-  openOutput,
-  throwIfAborted,
-  writeFully,
-} from "../core/safe-output.js";
-import { textResult, type ToolSpec } from "../core/types.js";
-import type { IO, RunContext, ToolResult } from "../core/types.js";
-import {
-  closedObject,
-  flagField,
-  intField,
-  mutationTool,
-  resolveFollowedPath,
-  resolveOutputPath,
-  stringField,
-} from "./cp.js";
 
-type Input = Static<typeof Schema>;
+type Input = Static<typeof inputSchema>;
 
-const Schema: TObject<{ input: TOptional<TString>; output: TOptional<TString>; blockSize: TOptional<TInteger>; count: TOptional<TInteger>; skip: TOptional<TInteger>; seek: TOptional<TInteger>; status: TOptional<TBoolean>; }> = closedObject({
+const inputSchema: TObject<{ blockSize: TOptional<TInteger>; count: TOptional<TInteger>; input: TOptional<TString>; output: TOptional<TString>; seek: TOptional<TInteger>; skip: TOptional<TInteger>; status: TOptional<TBoolean>; }> = closedObject({
+  blockSize: intField("Block size in bytes (`bs=`). Default: 512.", ONE, NUMBER_16777216),
+  count: intField("Copy at most this many blocks (`count=`).", ONE),
   input: stringField("Input file. Omit to read stdin (`if=`)."),
   output: stringField("Output file. Omit to write stdout (`of=`)."),
-  blockSize: intField("Block size in bytes (`bs=`). Default: 512.", 1, 16_777_216),
-  count: intField("Copy at most this many blocks (`count=`).", 1),
-  skip: intField("Skip this many input blocks (`skip=`).", 0),
-  seek: intField("Seek this many output blocks (`seek=`).", 0),
+  seek: intField("Seek this many output blocks (`seek=`).", ZERO),
+  skip: intField("Skip this many input blocks (`skip=`).", ZERO),
   status: flagField("Print a transfer summary (`status=progress`)."),
 });
-
-interface CopyBudget {
-  skipBytes: number;
-  seekBytes: number;
-  maxBytes: number;
-}
-
-interface CopyResult {
-  chunks: Buffer[];
-  copied: number;
-}
-
-interface DdPaths {
-  inputPath: string | undefined;
-  outputPath: string | undefined;
-}
-
-export const ddTool: ToolSpec<Input> = mutationTool("dd", "Copy bytes with block size, count, skip and seek (`bs=`, `count=`, `skip=`, `seek=`, `status=`).", Schema, async (ctx: RunContext, input: Input, io: IO) : Promise<ToolResult> => {
-  const block: number = input.blockSize ?? 512;
-  const { inputPath, outputPath }: DdPaths = await resolveDdPaths(ctx, input);
-  const source: AsyncIterable<Buffer> = ddSource(
-    inputPath,
-    io,
-    block,
-  );
-  const budget: CopyBudget = copyBudget(
-    input.skip,
-    input.seek,
-    input.count,
-    block,
-  );
-  const { chunks, copied }: CopyResult = await copyBlocks(
-    source,
-    budget,
-    ctx.signal,
-  );
-  const data: Buffer<ArrayBuffer> = Buffer.concat(chunks);
-
-  await emitOutput(
-    outputPath,
-    budget.seekBytes,
-    data,
-    chunks,
-    ctx.signal,
-  );
-
-  const records: number = Math.ceil(copied / block);
-  if (input.status === true) {
-    return textResult(
-      `${String(records)}+0 records in\n${String(records)}+0 records out\n${String(copied)} bytes copied\n`,
-      {
-        bytes: copied,
-        records,
-        blockSize: block,
-      },
-    );
-  }
-  return {
-    stdout: outputStdout(outputPath, chunks),
-    exitCode: 0,
-    metadata: {
-      bytes: copied,
-      records,
-      blockSize: block,
-    },
-  };
-});
-
-/**
- * @param ctx -
- * @param options -
- * @returns
- */
-async function resolveDdPaths(
-  ctx: RunContext,
-  options: { input?: string; output?: string },
-): Promise<DdPaths> {
-  const inputPath: string | undefined = options.input === undefined
-    ? undefined
-    : await resolveFollowedPath(ctx, options.input, true);
-  const outputPath: string | undefined = options.output === undefined
-    ? undefined
-    : await resolveOutputPath(ctx, options.output);
-  return { inputPath, outputPath };
-}
 
 /**
  * @param inputPath -
@@ -124,156 +24,69 @@ async function resolveDdPaths(
  * @param block -
  * @returns
  */
-function ddSource(
+const ddSource = function ddSource(
   inputPath: string | undefined,
-  io: IO,
+  io: DeepReadonly<IO>,
   block: number,
 ): AsyncIterable<Buffer> {
-  const source: AsyncIterable<Buffer> | undefined = inputPath === undefined ? io.stdin : fileChunks(inputPath, block);
-  if (source === undefined) throw new FsError("no input file and no stdin.", "invalid");
+  const source: AsyncIterable<Buffer> | undefined = typeof inputPath === "undefined" ? io.stdin : fileChunks(inputPath, block);
+  if (typeof source === "undefined") {throw new FsError("no input file and no stdin.", "invalid");}
   return source;
-}
+};
 
+interface DdRun {
+  readonly block: number;
+  readonly budget: CopyBudget;
+  readonly chunks: Buffer[];
+  readonly copied: number;
+  readonly outputPath: string | undefined;
+}
 /**
- * @param skip -
- * @param seek -
- * @param count -
- * @param block -
- * @returns
+ * Runs the copy/seek/write portion of dd.
+ *
+ * @param ctx - Run context.
+ * @param input - Validated dd input.
+ * @param io - Tool streams.
+ * @returns Copy metadata and output chunks.
  */
-function copyBudget(
-  skip: number | undefined,
-  seek: number | undefined,
-  count: number | undefined,
-  block: number,
-): CopyBudget {
-  return {
-    skipBytes: (skip ?? 0) * block,
-    seekBytes: (seek ?? 0) * block,
-    maxBytes: count === undefined ? Number.POSITIVE_INFINITY : count * block,
+const runDd = async function runDd(ctx: DeepReadonly<RunContext>, input: DeepReadonly<Input>, io: DeepReadonly<IO>): Promise<DdRun> {
+  const block: number = input.blockSize ?? NUMBER_512;
+  const { inputPath, outputPath }: DdPaths = await resolveDdPaths(ctx, input);
+  const source: AsyncIterable<Buffer> = ddSource(inputPath, io, block);
+  const budget: CopyBudget = copyBudget(input.skip, input.seek, input.count, block);
+  const { chunks, copied }: CopyResult = await copyBlocks(source, budget, ctx.signal);
+  const data: Buffer<ArrayBuffer> = Buffer.concat(chunks);
+  if (typeof outputPath !== "undefined") {
+    await writeDdOutput(outputPath, data, budget.seekBytes, ctx.signal);
+  } else if (budget.seekBytes > ZERO) {
+    chunks.unshift(Buffer.alloc(budget.seekBytes));
+  }
+  return { block, budget, chunks, copied, outputPath };
+};
+/**
+ * Builds the dd tool result.
+ *
+ * @param input - Validated dd input.
+ * @param run - Completed copy state.
+ * @returns The tool result.
+ */
+const ddResult = function ddResult(input: DeepReadonly<Input>, run: DeepReadonly<DdRun>): ToolResult {
+  const records: number = Math.ceil(run.copied / run.block);
+  const metadata: { blockSize: number; bytes: number; records: number } = {
+    blockSize: run.block,
+    bytes: run.copied,
+    records,
   };
-}
-
-/**
- * @param source -
- * @param budget -
- * @param signal -
- * @returns
- */
-async function copyBlocks(
-  source: AsyncIterable<Buffer>,
-  budget: CopyBudget,
-  signal: AbortSignal,
-): Promise<CopyResult> {
-  const chunks: Buffer[] = [];
-  let skipped: number = 0;
-  let copied: number = 0;
-  for await (const chunk of source) {
-    throwIfAborted(signal);
-    let data: Buffer = chunk;
-    if (skipped < budget.skipBytes) {
-      const drop: number = Math.min(budget.skipBytes - skipped, data.length);
-      skipped += drop;
-      data = data.subarray(drop);
-    }
-    if (data.length === 0) continue;
-    const room: number = budget.maxBytes - copied;
-    if (data.length > room) data = data.subarray(0, room);
-    chunks.push(data);
-    copied += data.length;
-    if (copied >= budget.maxBytes) break;
-  }
-  return { chunks, copied };
-}
-
-/**
- * @param outputPath -
- * @param seekBytes -
- * @param data -
- * @param chunks -
- * @param signal -
- * @returns
- */
-async function emitOutput(
-  outputPath: string | undefined,
-  seekBytes: number,
-  data: Buffer<ArrayBuffer>,
-  chunks: Buffer[],
-  signal: AbortSignal,
-): Promise<void> {
-  if (outputPath !== undefined) {
-    await writeDdOutput(
-      outputPath,
-      data,
-      seekBytes,
-      signal,
+  if ((input.status ?? false)) {
+    return textResult(
+      `${String(records)}+0 records in\n${String(records)}+0 records out\n${String(run.copied)} bytes copied\n`,
+      metadata,
     );
-    return;
   }
-  if (seekBytes > 0) chunks.unshift(Buffer.alloc(seekBytes));
-}
-
-/**
- * @param outputPath -
- * @param data -
- * @param seekBytes -
- * @param signal -
- * @returns
- */
-async function writeDdOutput(
-  outputPath: string,
-  data: Buffer<ArrayBuffer>,
-  seekBytes: number,
-  signal: AbortSignal,
-): Promise<void> {
-  throwIfAborted(signal);
-  let handle: Awaited<ReturnType<typeof openOutput>> | undefined;
-  try {
-    handle = await openOutput(outputPath);
-    if (data.length > 0) await writeFully(
-      handle,
-      data,
-      seekBytes,
-      signal,
-    );
-  } finally {
-    await handle?.close();
-  }
-}
-
-/**
- * @param outputPath -
- * @param chunks -
- * @returns
- */
-function outputStdout(outputPath: string | undefined, chunks: Buffer[]): Buffer<ArrayBuffer> {
-  return outputPath === undefined ? Buffer.concat(chunks) : Buffer.alloc(0);
-}
-
-/**
- * @param full -
- * @param block -
- * @returns
- */
-async function* fileChunks(full: string, block: number): AsyncGenerator<Buffer> {
-  let handle: Awaited<ReturnType<typeof fs.open>> | undefined;
-  try {
-    const reader: Awaited<ReturnType<typeof fs.open>> = await syscall(() : Promise<Awaited<ReturnType<typeof fs.open>>> => fs.open(full, "r"));
-    handle = reader;
-    let position: number = 0;
-    for (;;) {
-      const buffer: Buffer<ArrayBuffer> = Buffer.alloc(block);
-      const { bytesRead }: FileReadResult<Buffer<ArrayBuffer>> = await syscall(() : Promise<FileReadResult<Buffer<ArrayBuffer>>> => reader.read(
-        buffer,
-        0,
-        block,
-        position,
-      ));
-      if (bytesRead === 0) break;
-      position += bytesRead;
-      yield buffer.subarray(0, bytesRead);
-    }
-  } finally {
-    await handle?.close();
-  }
-}
+  return {
+    exitCode: ZERO,
+    metadata,
+    stdout: outputStdout(run.outputPath, run.chunks),
+  };
+};
+export const ddTool: ToolSpec<Input> = mutationTool("dd", "Copy bytes with block size, count, skip and seek (`bs=`, `count=`, `skip=`, `seek=`, `status=`).", inputSchema, async (ctx: DeepReadonly<RunContext>, input: DeepReadonly<Input>, io: DeepReadonly<IO>) : Promise<ToolResult> => ddResult(input, await runDd(ctx, input, io)));

@@ -1,5 +1,8 @@
-import type { ToolResult } from "./types.js";
+import { KIBIBYTE, NEGATIVE_ONE, ONE, TEN, type TWO, ZERO } from "./numbers.js";
+import type { DeepReadonly } from "./readonly.js";
 import { FsError } from "./errors.js";
+import { isTruthy } from "./truthy.js";
+import type { ToolResult } from "./types.js";
 
 export interface RenderedResult {
   content: string;
@@ -14,13 +17,13 @@ const BINARY_PROBE: number = 8192;
  * @param buffer -
  * @returns
  */
-export function isBinary(buffer: Buffer): boolean {
+export const isBinary = function isBinary(buffer: DeepReadonly<Buffer>): boolean {
   const length: number = Math.min(buffer.length, BINARY_PROBE);
-  for (let index: number = 0; index < length; index++) {
-    if (buffer[index] === 0) return true;
+  for (let index: number = 0; index < length; index += ONE) {
+    if (buffer[index] === ZERO) {return true;}
   }
   return false;
-}
+};
 
 /**
  * Renders a tool result as text content and metadata.
@@ -28,30 +31,28 @@ export function isBinary(buffer: Buffer): boolean {
  * @param result -
  * @returns
  */
-export function renderResult(result: ToolResult): RenderedResult {
-  const exitCode: 0 | 1 | 2 = result.exitCode ?? 0;
+const appendStderr = function appendStderr(content: string, stderr: string | undefined): string {
+  if (typeof stderr === "undefined" || !isTruthy(stderr)) {return content;}
+  const separator: string = content.endsWith("\n") ? "" : "\n";
+  return `${content}${separator}[stderr]\n${stderr}`;
+};
+
+export const renderResult = function renderResult(result: DeepReadonly<ToolResult>): RenderedResult {
+  const exitCode: typeof ZERO | typeof ONE | typeof TWO = result.exitCode ?? ZERO;
   const metadata: Record<string, unknown> = {
     ...result.metadata,
-    ok: exitCode === 0,
     exitCode,
+    ok: exitCode === ZERO,
   };
-  if (result.stderr) metadata.stderr = result.stderr;
-
-  if (result.stdout.length === 0) {
-    return { content: "", metadata };
-  }
-
+  if (isTruthy(result.stderr)) {metadata.stderr = result.stderr;}
+  if (result.stdout.length === ZERO) {return { content: "", metadata };}
   metadata.bytes = result.stdout.length;
-
   if (isBinary(result.stdout)) {
     metadata.encoding = "base64";
     return { content: result.stdout.toString("base64"), metadata };
   }
-
-  let content: string = result.stdout.toString("utf8");
-  if (result.stderr) content += `${content.endsWith("\n") ? "" : "\n"}[stderr]\n${result.stderr}`;
-  return { content, metadata };
-}
+  return { content: appendStderr(result.stdout.toString("utf8"), result.stderr), metadata };
+};
 
 /**
  * Renders an FsError in the tool response shape.
@@ -60,17 +61,17 @@ export function renderResult(result: ToolResult): RenderedResult {
  * @param blocked -
  * @returns
  */
-export function renderError(error: FsError, blocked: boolean): RenderedResult {
+export const renderError = function renderError(error: DeepReadonly<FsError>, blocked: boolean): RenderedResult {
   return {
     content: `${blocked ? "BLOCKED" : "ERROR"}: ${error.message}`,
     metadata: {
-      ok: false,
       blocked,
       code: error.code,
-      exitCode: 1,
+      exitCode: ONE,
+      ok: false,
     },
   };
-}
+};
 
 /**
  * Formats a byte count with human-readable units.
@@ -78,7 +79,7 @@ export function renderError(error: FsError, blocked: boolean): RenderedResult {
  * @param bytes -
  * @returns
  */
-export function humanSize(bytes: number): string {
+export const humanSize = function humanSize(bytes: number): string {
   const units: string[] = [
     "B",
     "K",
@@ -90,21 +91,21 @@ export function humanSize(bytes: number): string {
   ];
   let value: number = Math.abs(bytes);
   let unit: number = 0;
-  while (value >= 1024 && unit < units.length - 1) {
-    value /= 1024;
-    unit++;
+  while (value >= KIBIBYTE && unit < units.length - ONE) {
+    value /= KIBIBYTE;
+    unit += ONE;
   }
-  const sign: "" | "-" = bytes < 0 ? "-" : "";
-  if (unit === 0) return `${sign}${String(Math.trunc(value))}`;
-  return `${sign}${String(value < 10 ? value.toFixed(1) : Math.trunc(value))}${String(units[unit])}`;
-}
+  const sign: "" | "-" = bytes < ZERO ? "-" : "";
+  if (unit === ZERO) {return `${sign}${String(Math.trunc(value))}`;}
+  return `${sign}${String(value < TEN ? value.toFixed(ONE) : Math.trunc(value))}${String(units[unit])}`;
+};
 
 /** Splits a string into Unicode code points.
  *
  * @param text -
  * @returns
  */
-export function codePoints(text: string): string[] {
+export const codePoints = function codePoints(text: string): string[] {
   const chars: string[] = [];
   for (let index: number = 0; index < text.length;) {
     const char: string = String.fromCodePoint(Number(text.codePointAt(index)));
@@ -112,27 +113,16 @@ export function codePoints(text: string): string[] {
     index += char.length;
   }
   return chars;
-}
+};
 
 /** Counts the Unicode code points in a string.
  *
  * @param text -
  * @returns
  */
-export function codePointLength(text: string): number {
-  let count: number = 0;
-  for (const _char of text) count++;
-  return count;
-}
-
-/** Reads the optional unit suffix from a parsed size.
- *
- * @param match -
- * @returns
- */
-function sizeSuffix(match: RegExpExecArray): string {
-  return String(match[3]).toUpperCase();
-}
+export const codePointLength = function codePointLength(text: string): number {
+  return Array.from(text).length;
+};
 
 /**
  * Parses a size expression with an optional unit suffix.
@@ -140,17 +130,21 @@ function sizeSuffix(match: RegExpExecArray): string {
  * @param value -
  * @returns
  */
-export function parseSize(value: string): number {
-  if (value.length === 0) throw new FsError("size is empty.", "invalid");
-  const match: RegExpExecArray | null = /^([+-]?)(\d+(?:\.\d+)?)([KMGTPE]?)(?:i?B)?$/i.exec(value.trim());
-  if (!match) throw new FsError(`Invalid size: ${value}`, "invalid");
-  const sign: 1 | -1 = match[1] === "-" ? -1 : 1;
-  const number: number = Number(match[2]);
-  const suffix: string = sizeSuffix(match);
-  const exponent: number = suffix === "" ? 0 : "KMGTPE".indexOf(suffix) + 1;
-  const multiplier: number = exponent === 0 ? 1 : 1024 ** exponent;
+const sizeMultiplier = function sizeMultiplier(suffix: string): number {
+  const exponent: number = suffix === "" ? ZERO : "KMGTPE".indexOf(suffix) + ONE;
+  return exponent === ZERO ? ONE : KIBIBYTE ** exponent;
+};
+
+export const parseSize = function parseSize(value: string): number {
+  if (value.length === ZERO) {throw new FsError("size is empty.", "invalid");}
+  const match: RegExpExecArray | null = /^(?<sign>[+-]?)(?<number>\d+(?:\.\d+)?)(?<suffix>[KMGTPE]?)(?:i?B)?$/iu.exec(value.trim());
+  if (match === null) {throw new FsError(`Invalid size: ${value}`, "invalid");}
+  const groups: Record<string, string> = match.groups ?? {};
+  const sign: typeof ONE | typeof NEGATIVE_ONE = groups.sign === "-" ? NEGATIVE_ONE : ONE;
+  const number: number = Number(groups.number);
+  const multiplier: number = sizeMultiplier((groups.suffix ?? "").toUpperCase());
   return sign * Math.round(number * multiplier);
-}
+};
 
 /**
  * Splits text into lines without a trailing empty line.
@@ -158,9 +152,9 @@ export function parseSize(value: string): number {
  * @param input -
  * @returns
  */
-export function splitLines(input: string): string[] {
-  if (input.length === 0) return [];
+export const splitLines = function splitLines(input: string): string[] {
+  if (input.length === ZERO) {return [];}
   const lines: string[] = input.split("\n");
-  if (lines.at(-1) === "") lines.pop();
+  if (lines.at(NEGATIVE_ONE) === "") {lines.pop();}
   return lines;
-}
+};

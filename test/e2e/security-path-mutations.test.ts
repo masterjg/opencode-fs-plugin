@@ -139,7 +139,7 @@ function expectDenied(run: GatedRun, options: { boundary: string }): void {
  * @returns
  */
 const resourceList = (run: GatedRun, action: string): string[] =>
-  run.requests.flatMap((request: PermissionAssertInput) : string[] => request.action === action ? request.resources : []);
+  run.requests.flatMap((request: PermissionAssertInput) : string[] => request.action === action ? [...request.resources] : []);
 
 /**
  * Creates a sandbox and an outside tree with a fixture file.

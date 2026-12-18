@@ -115,7 +115,7 @@ const H = {
   requested(run: GatedRun, action: string): string[] {
     return run.requests
       .filter((request: PermissionAssertInput) : boolean => request.action === action)
-      .flatMap((request: PermissionAssertInput) : string[] => request.resources);
+      .flatMap((request: PermissionAssertInput) : string[] => [...request.resources]);
   },
 
   external(run: GatedRun, outside: string): void {

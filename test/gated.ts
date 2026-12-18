@@ -1,4 +1,5 @@
 import type { PermissionAssertInput, PermissionGate } from "../src/core/permissions.js";
+import type { DeepReadonly } from "../src/core/readonly.js";
 import { getRuntime } from "../src/core/runtime.js";
 import type { Sandbox } from "../src/core/sandbox.js";
 import type { ToolResult, ToolSpec } from "../src/core/types.js";
@@ -42,7 +43,7 @@ export async function runGated<I>(
         commandEnvVars: {},
         commandEnvFiles: [],
       },
-      input,
+      input as DeepReadonly<I>,
       {},
     );
     return { requests, result };

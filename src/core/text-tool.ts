@@ -1,77 +1,67 @@
-import { Type } from "@sinclair/typebox";
-import type { Static, TArray, TBoolean, TInteger, TObject, TOptional, TProperties, TSchema, TString } from "@sinclair/typebox";
 import { collect, inputStream, lines } from "./stream.js";
-import { resolveReadTargets, type InputTarget } from "./targets.js";
-import { textResult, type IO, type RunContext, type ToolResult, type ToolSpec } from "./types.js";
-
+import { type InputTarget, resolveReadTargets } from "./targets.js";
+import { type IO, type RunContext, textResult, type ToolResult, type ToolSpec } from "./types.js";
+import { ONE, ZERO } from "./numbers.js";
+import type { Static, TArray, TBoolean, TInteger, TObject, TOptional, TProperties, TSchema, TString } from "@sinclair/typebox";
+import type { DeepReadonly } from "./readonly.js";
+import { typebox } from "./typebox.js";
 /** One input line with its terminator flag. */
-export interface TextLine { readonly text: string; readonly newline: boolean; }
-
+export interface TextLine { readonly newline: boolean; readonly text: string; }
 /** Resolved targets paired with their open byte stream. */
-interface OpenInput { readonly targets: InputTarget[]; readonly stream: AsyncIterable<Buffer>; }
-
+interface OpenInput { readonly stream: AsyncIterable<Buffer>; readonly targets: InputTarget[]; }
 /** Resolved targets paired with the collected input bytes. */
-interface CollectedInput { readonly targets: InputTarget[]; readonly data: Buffer }
-
+interface CollectedInput { readonly data: Buffer ;readonly targets: InputTarget[]; }
 /** Resolved targets paired with a stream of text lines. */
-interface LineInput { readonly targets: InputTarget[]; readonly stream: AsyncIterable<TextLine> }
-
+interface LineInput { readonly stream: AsyncIterable<TextLine> ;readonly targets: InputTarget[]; }
 /** Pipe mode a text tool can expose. */
 type ToolMode = "source" | "filter" | "sink";
-
 /** Optional piped byte source. */
 type ByteSource = AsyncIterable<Buffer> | undefined;
-
 /**
  * Maps resolved targets to their full paths.
  *
  * @param targets - Resolved input targets.
  * @returns Full paths in caller order.
  */
-function fullPaths(targets: readonly InputTarget[]): string[] {
-  return targets.map((target: InputTarget): string => target.full);
-}
-
+const fullPaths = function fullPaths(targets: DeepReadonly<readonly InputTarget[]>): string[] {
+  return targets.map((target: DeepReadonly<InputTarget>): string => target.full);
+};
 /**
  * Builds the standard optional `paths` input field.
  *
  * @param description - Field description.
  * @returns The optional path array field.
  */
-export function pathsField(description: string): TOptional<TArray<TString>> {
-  return Type.Optional(Type.Array(Type.String({ minLength: 1 }), { description }));
-}
-
+export const pathsField = function pathsField(description: string): TOptional<TArray<TString>> {
+  return typebox.optional(typebox.array(typebox.string({ minLength: ONE }), { description }));
+};
 /**
  * Builds an object schema that rejects unknown fields.
  *
  * @param properties - Schema fields.
  * @returns The closed object schema.
  */
-export function closedObject<T extends TProperties>(properties: T): TObject<T> {
-  return Type.Object(properties, { additionalProperties: false });
-}
-
+export const closedObject = function closedObject<T extends TProperties>(properties: T): TObject<T> {
+  return typebox.object(properties, { additionalProperties: false });
+};
 /**
  * Builds a schema with only the standard `paths` field.
  *
  * @param description - Field description.
  * @returns The closed path-only schema.
  */
-export function pathsSchema(description: string): TObject<{ paths: TOptional<TArray<TString>> }> {
+export const pathsSchema = function pathsSchema(description: string): TObject<{ paths: TOptional<TArray<TString>> }> {
   return closedObject({ paths: pathsField(description) });
-}
-
+};
 /**
  * Builds an optional boolean field.
  *
  * @param description - Field description.
  * @returns The optional boolean field.
  */
-export function boolField(description: string): TOptional<TBoolean> {
-  return Type.Optional(Type.Boolean({ description }));
-}
-
+export const boolField = function boolField(description: string): TOptional<TBoolean> {
+  return typebox.optional(typebox.boolean({ description }));
+};
 /**
  * Builds a bounded optional integer field.
  *
@@ -80,10 +70,9 @@ export function boolField(description: string): TOptional<TBoolean> {
  * @param maximum - Largest accepted value, when bounded.
  * @returns The optional integer field.
  */
-export function intField(description: string, minimum: number, maximum?: number): TOptional<TInteger> {
-  return Type.Optional(Type.Integer({ minimum, ...(maximum === undefined ? {} : { maximum }), description }));
-}
-
+export const intField = function intField(description: string, minimum: number, maximum?: number): TOptional<TInteger> {
+  return typebox.optional(typebox.integer({ minimum, ...(typeof maximum === "undefined" ? {} : { maximum }), description }));
+};
 /**
  * Builds an optional string field.
  *
@@ -92,8 +81,7 @@ export function intField(description: string, minimum: number, maximum?: number)
  * @returns The optional string field.
  */
 export const textField = (description: string, minLength?: number): TOptional<TString> =>
-  Type.Optional(Type.String({ ...(minLength === undefined ? {} : { minLength }), description }));
-
+  typebox.optional(typebox.string({ ...(typeof minLength === "undefined" ? {} : { minLength }), description }));
 /**
  * Builds one tool declaration with the shared defaults.
  *
@@ -105,17 +93,18 @@ export const textField = (description: string, minLength?: number): TOptional<TS
  * @param mutates - Whether the tool mutates files.
  * @returns The tool spec.
  */
-export function defineTool<S extends TSchema>(
-  mode: ToolMode,
-  name: string,
-  description: string,
-  schema: S,
-  run: (ctx: RunContext, input: Static<S>, io: IO) => Promise<ToolResult>,
-  mutates: boolean = false,
+export const defineTool = function defineTool<S extends TSchema>(
+  ...[mode, name, description, schema, run, mutates = false]: readonly [
+    ToolMode,
+    string,
+    string,
+    S,
+    (ctx: DeepReadonly<RunContext>, input: DeepReadonly<Static<S>>, io: DeepReadonly<IO>) => Promise<ToolResult>,
+    boolean?,
+  ]
 ): ToolSpec<Static<S>> {
-  return { name, description, schema, pipeable: mode, mutates, run };
-}
-
+  return { description, mutates, name, pipeable: mode, run, schema };
+};
 /**
  * Resolves read targets and opens their combined byte stream.
  *
@@ -124,11 +113,10 @@ export function defineTool<S extends TSchema>(
  * @param stdin - Piped bytes used when no path is given.
  * @returns Targets paired with the open stream.
  */
-export async function openInput(ctx: RunContext, paths: readonly string[], stdin?: ByteSource): Promise<OpenInput> {
+export const openInput = async function openInput(ctx: DeepReadonly<RunContext>, paths: readonly string[], stdin?: DeepReadonly<ByteSource>): Promise<OpenInput> {
   const targets: InputTarget[] = await resolveReadTargets(ctx, paths);
-  return { targets, stream: inputStream(fullPaths(targets), stdin) };
-}
-
+  return { stream: inputStream(fullPaths(targets), stdin), targets };
+};
 /**
  * Collects all input into one buffer.
  *
@@ -137,11 +125,10 @@ export async function openInput(ctx: RunContext, paths: readonly string[], stdin
  * @param stdin - Piped bytes used when no path is given.
  * @returns Targets paired with the collected buffer.
  */
-export async function readInput(...[ctx, paths, stdin]: [RunContext, readonly string[], ByteSource]): Promise<CollectedInput> {
+export const readInput = async function readInput(...[ctx, paths, stdin]: DeepReadonly<[RunContext, readonly string[], ByteSource]>): Promise<CollectedInput> {
   const { targets, stream } = await openInput(ctx, paths, stdin);
-  return { targets, data: await collect(stream) };
-}
-
+  return { data: await collect(stream), targets };
+};
 /**
  * Splits the selected input into text lines.
  *
@@ -150,11 +137,10 @@ export async function readInput(...[ctx, paths, stdin]: [RunContext, readonly st
  * @param stdin - Piped bytes used when no path is given.
  * @returns Targets paired with the line stream.
  */
-export const readInputLines = async (ctx: RunContext, paths: readonly string[], stdin: AsyncIterable<Buffer> | undefined): Promise<LineInput> => {
+export const readInputLines = async (ctx: DeepReadonly<RunContext>, paths: readonly string[], stdin: DeepReadonly<AsyncIterable<Buffer> | undefined>): Promise<LineInput> => {
   const { targets, stream } = await openInput(ctx, paths, stdin);
-  return { targets, stream: lines(stream) };
+  return { stream: lines(stream), targets };
 };
-
 /**
  * Renders every input line, allowing one line to expand into several rows.
  *
@@ -162,19 +148,18 @@ export const readInputLines = async (ctx: RunContext, paths: readonly string[], 
  * @param render - Per-line renderer.
  * @returns Rendered rows in input order.
  */
-export async function mapLines(
-  stream: AsyncIterable<TextLine>,
+export const mapLines = async function mapLines(
+  stream: DeepReadonly<AsyncIterable<TextLine>>,
   render: (line: TextLine) => string | readonly string[],
 ): Promise<string[]> {
   const output: string[] = [];
   for await (const line of stream) {
     const rendered: string | readonly string[] = render(line);
-    if (typeof rendered === "string") output.push(rendered);
-    else output.push(...rendered);
+    if (typeof rendered === "string") {output.push(rendered);}
+    else {output.push(...rendered);}
   }
   return output;
-}
-
+};
 /**
  * Tests whether any named boolean flag is true.
  *
@@ -182,20 +167,18 @@ export async function mapLines(
  * @param keys - Flag names to test.
  * @returns True when at least one named flag is true.
  */
-export function anyTrue<T extends object>(flags: T, keys: readonly (keyof T)[]): boolean {
+export const anyTrue = function anyTrue<T extends object>(flags: T, keys: readonly (keyof T)[]): boolean {
   return keys.some((key: keyof T): boolean => flags[key] === true);
-}
-
+};
 /**
  * Renders rows as newline-terminated text.
  *
  * @param rows - Output rows.
  * @returns The text result and its row count.
  */
-export function newlineResult(rows: readonly string[]): ToolResult {
+export const newlineResult = function newlineResult(rows: readonly string[]): ToolResult {
   return textResult(rows.map((row: string) : string => `${row}\n`).join(""), { lines: rows.length });
-}
-
+};
 /**
  * Joins rows that already carry their own terminators.
  *
@@ -203,7 +186,6 @@ export function newlineResult(rows: readonly string[]): ToolResult {
  * @returns The text result and its row count.
  */
 export const joinedResult = (rows: readonly string[]): ToolResult => textResult(rows.join(""), { lines: rows.length });
-
 /**
  * Renders rows as one newline-terminated block.
  *
@@ -211,6 +193,6 @@ export const joinedResult = (rows: readonly string[]): ToolResult => textResult(
  * @param metadata - Result metadata; defaults to the row count.
  * @returns The text result.
  */
-export function blockResult(rows: readonly string[], metadata: Record<string, unknown> = { lines: rows.length }): ToolResult {
-  return textResult(rows.length > 0 ? `${rows.join("\n")}\n` : "", metadata);
-}
+export const blockResult = function blockResult(rows: readonly string[], metadata: DeepReadonly<Record<string, unknown>> = { lines: rows.length }): ToolResult {
+  return textResult(rows.length > ZERO ? `${rows.join("\n")}\n` : "", metadata);
+};

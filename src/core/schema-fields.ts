@@ -1,6 +1,6 @@
-import { Type } from "@sinclair/typebox";
+import { HUNDRED, NUMBER_600000 } from "./numbers.js";
 import type { TInteger, TLiteral, TOptional, TUnion } from "@sinclair/typebox";
-
+import { typebox } from "./typebox.js";
 /**
  * Builds the standard millisecond timeout field.
  *
@@ -8,26 +8,25 @@ import type { TInteger, TLiteral, TOptional, TUnion } from "@sinclair/typebox";
  * @param minimum - Minimum accepted value.
  * @returns The optional integer schema.
  */
-export function timeoutMsField(description: string, minimum: number = 100): TOptional<TInteger> {
-  return Type.Optional(
-    Type.Integer({
-      minimum,
-      maximum: 600_000,
+export const timeoutMsField = function timeoutMsField(description: string, minimum: number = HUNDRED): TOptional<TInteger> {
+  return typebox.optional(
+    typebox.integer({
       description,
+      maximum: NUMBER_600000,
+      minimum,
     }),
   );
-}
-
+};
 /**
  * Builds the shared archive operation field.
  *
  * @param description - Field description.
  * @returns The operation union.
  */
-export function archiveModeField(description: string): TUnion<[TLiteral<"create">, TLiteral<"list">, TLiteral<"extract">]> {
-  return Type.Union([
-    Type.Literal("create"),
-    Type.Literal("list"),
-    Type.Literal("extract"),
+export const archiveModeField = function archiveModeField(description: string): TUnion<[TLiteral<"create">, TLiteral<"list">, TLiteral<"extract">]> {
+  return typebox.union([
+    typebox.literal("create"),
+    typebox.literal("list"),
+    typebox.literal("extract"),
   ], { description });
-}
+};

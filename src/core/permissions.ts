@@ -1,32 +1,51 @@
-import { fs } from "./runtime.js";
 import * as path from "node:path";
+import type { DeepReadonly } from "./readonly.js";
+import { eachSequential } from "./sequential.js";
+import { projectRootOf } from "./project-root.js";
 import type { ResolvedTarget } from "./sandbox.js";
+import { ZERO } from "./numbers.js";
 
 export interface PermissionContext {
-  readonly sessionID: string;
   readonly agent: string;
-  readonly messageID: string;
   readonly id: string;
+  readonly messageID: string;
+  readonly sessionID: string;
 }
 
 export interface PermissionAssertInput {
-  sessionID: string;
-  agent: string;
-  source: { type: "tool"; messageID: string; id: string };
-  action: string;
-  resources: string[];
-  save: string[];
+  readonly action: string;
+  readonly agent: string;
+  readonly resources: readonly string[];
+  readonly save: readonly string[];
+  readonly sessionID: string;
+  readonly source: { readonly id: string; readonly messageID: string; readonly type: "tool"; };
 }
 
-export type PermissionAssert = (input: PermissionAssertInput) => Promise<void>;
+export type PermissionAssert = (input: DeepReadonly<PermissionAssertInput>) => Promise<void>;
 
 export interface PermissionEntry {
-  readonly target: ResolvedTarget;
   /** Absolute boundary directory for external_directory. */
   readonly boundary: string;
   /** Optional resource override; defaults to the sandbox-relative path. */
   readonly resource?: string;
+  readonly target: ResolvedTarget;
 }
+
+/**
+ * @param value -
+ * @returns
+ */
+const slash = function slash(value: string): string {
+  return value.split(path.sep).join("/");
+};
+
+/**
+ * @param values -
+ * @returns
+ */
+const unique = function unique(values: DeepReadonly<string[]>): string[] {
+  return [...new Set(values)];
+};
 
 /**
  * Asserts an action for one or more resolved targets. Internal targets use the
@@ -34,6 +53,11 @@ export interface PermissionEntry {
  * on the absolute boundary, then the action on the absolute path.
  */
 export class PermissionGate {
+  private readonly action: string;
+  private readonly assertPermission: PermissionAssert;
+  private readonly context: PermissionContext;
+  private readonly sandboxResource: (full: string) => string;
+
   /**
    *
    * @param context -
@@ -41,24 +65,16 @@ export class PermissionGate {
    * @param sandboxResource -
    * @param assertPermission -
    */
-  constructor(
-    private readonly context: PermissionContext,
-    private readonly action: string,
-    private readonly sandboxResource: (full: string) => string,
-    private readonly assertPermission: PermissionAssert,
-  ) {}
-
-  /**
-   * Assert an action on trusted tool-owned paths without an external gate.
-   * An empty list is a deliberate wildcard request; any other list saves its
-   * exact resources, so "allow always" never widens a specific host or path to
-   * every resource of the action.
-   *
-   * @param resources -
-   * @returns
-   */
-  async assertTrusted(resources: readonly string[]): Promise<void> {
-    await this.assertAction(resources.length === 0 ? ["*"] : [...resources]);
+  public constructor(
+    context: PermissionContext,
+    action: string,
+    sandboxResource: (full: string) => string,
+    assertPermission: PermissionAssert,
+  ) {
+    this.context = context;
+    this.action = action;
+    this.sandboxResource = sandboxResource;
+    this.assertPermission = assertPermission;
   }
 
   /**
@@ -66,8 +82,8 @@ export class PermissionGate {
    * @param entries -
    * @returns
    */
-  async assert(entries: readonly PermissionEntry[]): Promise<void> {
-    if (entries.length === 0) {
+  public async assert(entries: DeepReadonly<readonly PermissionEntry[]>): Promise<void> {
+    if (entries.length === ZERO) {
       await this.assertAction(["*"]);
       return;
     }
@@ -75,7 +91,7 @@ export class PermissionGate {
     await this.assertExternal(entries);
 
     const resources: string[] = unique(
-      entries.map((entry: PermissionEntry) : string =>
+      entries.map((entry: DeepReadonly<PermissionEntry>) : string =>
         entry.target.outside
           ? slash(entry.target.full)
           : (entry.resource ?? this.sandboxResource(entry.target.full)),
@@ -91,25 +107,38 @@ export class PermissionGate {
    * @param entries -
    * @returns
    */
-  async assertExternal(entries: readonly PermissionEntry[]): Promise<void> {
-    const external: PermissionEntry[] = entries.filter((entry: PermissionEntry) : boolean => entry.target.outside);
+  public async assertExternal(entries: DeepReadonly<readonly PermissionEntry[]>): Promise<void> {
+    const external: PermissionEntry[] = entries.filter((entry: DeepReadonly<PermissionEntry>) : boolean => entry.target.outside);
     const boundaries: Map<string, string[]> = new Map<string, string[]>();
-    for (const entry of external) {
+    await eachSequential(external, async (entry): Promise<void> => {
       const dir: string = path.resolve(entry.boundary);
       const saves: string[] = boundaries.get(dir) ?? [];
-      const repoRoot: string = await this.projectRootOf(dir);
-      if (!saves.includes(repoRoot)) saves.push(repoRoot);
+      const repoRoot: string = await projectRootOf(dir);
+      if (!saves.includes(repoRoot)) {saves.push(repoRoot);}
       boundaries.set(dir, saves);
-    }
+    });
 
-    for (const [dir, repoRoots] of boundaries) {
+    await eachSequential(boundaries, async ([dir, repoRoots]): Promise<void> => {
       await this.assertPermission({
         ...this.base(),
         action: "external_directory",
         resources: [`${slash(dir)}/*`],
         save: repoRoots.map((root: string) : string => `${slash(root)}/*`),
       });
-    }
+    });
+  }
+
+  /**
+   * Assert an action on trusted tool-owned paths without an external gate.
+   * An empty list is a deliberate wildcard request; any other list saves its
+   * exact resources, so "allow always" never widens a specific host or path to
+   * every resource of the action.
+   *
+   * @param resources -
+   * @returns
+   */
+  public async assertTrusted(resources: readonly string[]): Promise<void> {
+    await this.assertAction(resources.length === ZERO ? ["*"] : [...resources]);
   }
 
   /**
@@ -120,7 +149,7 @@ export class PermissionGate {
    * @param resources -
    * @returns
    */
-  private async assertAction(resources: string[]): Promise<void> {
+  private async assertAction(resources: DeepReadonly<string[]>): Promise<void> {
     await this.assertPermission({
       ...this.base(),
       action: this.action,
@@ -134,54 +163,15 @@ export class PermissionGate {
    *
    * @returns
    */
-  private base(): { sessionID: string; agent: string; source: { type: "tool"; messageID: string; id: string; }; } {
+  private base(): { agent: string; sessionID: string; source: { id: string; messageID: string; type: "tool"; }; } {
     return {
-      sessionID: this.context.sessionID,
       agent: this.context.agent,
+      sessionID: this.context.sessionID,
       source: {
-        type: "tool" as const,
-        messageID: this.context.messageID,
         id: this.context.id,
+        messageID: this.context.messageID,
+        type: <const>("tool"),
       },
     };
   }
-
-  /**
-   *
-   * @param dir -
-   * @returns
-   */
-  private async projectRootOf(dir: string): Promise<string> {
-    let current: string = dir;
-    for (;;) {
-      const markers: string[] = [".git", ".hg"];
-      for (const marker of markers) {
-        try {
-          await fs.lstat(path.join(current, marker));
-          return current;
-        } catch {
-          // keep walking up
-        }
-      }
-      const parent: string = path.dirname(current);
-      if (parent === current) return dir;
-      current = parent;
-    }
-  }
-}
-
-/**
- * @param value -
- * @returns
- */
-function slash(value: string): string {
-  return value.split(path.sep).join("/");
-}
-
-/**
- * @param values -
- * @returns
- */
-function unique(values: string[]): string[] {
-  return [...new Set(values)];
 }

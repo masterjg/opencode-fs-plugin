@@ -3,7 +3,7 @@ export class RelayProtocolError extends Error {
   /**
    * @param message -
    */
-  constructor(message: string) {
+  public constructor(message: string) {
     super(message);
     this.name = "RelayProtocolError";
   }

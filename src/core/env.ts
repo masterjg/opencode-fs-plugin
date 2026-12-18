@@ -1,7 +1,7 @@
 import { FsError } from "./errors.js";
 
 /** POSIX-style environment variable names only; no `=` or NUL can occur. */
-export const ENV_NAME: RegExp = /^[A-Za-z_][A-Za-z0-9_]*$/;
+export const ENV_NAME: RegExp = /^[A-Za-z_][A-Za-z0-9_]*$/u;
 
 /** Names the plugin owns, so a configuration cannot break resolution or sandboxing. */
 const MANAGED_ENV_NAMES: ReadonlySet<string> = new Set(["PATH", "TMPDIR"]);
@@ -16,15 +16,25 @@ const DEFAULT_ENV_LABEL: string = "commandEnvVars";
  * @param label -
  * @returns
  */
-function assertEnvMap(raw: unknown, label: string): Record<string, unknown> {
-  if (typeof raw !== "object" || raw === null || Array.isArray(raw)) {
+const isRecord = function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+};
+/**
+ * Rejects a raw environment value that is not a plain object.
+ *
+ * @param raw -
+ * @param label -
+ * @returns
+ */
+const assertEnvMap = function assertEnvMap(raw: unknown, label: string): Record<string, unknown> {
+  if (!isRecord(raw)) {
     throw new FsError(
       `${label} must be an object mapping environment variable names to string values.`,
       "invalid",
     );
   }
-  return raw as Record<string, unknown>;
-}
+  return raw;
+};
 
 /**
  * Validates one environment entry and returns its value.
@@ -34,7 +44,7 @@ function assertEnvMap(raw: unknown, label: string): Record<string, unknown> {
  * @param label -
  * @returns
  */
-function assertEnvEntry(name: string, value: unknown, label: string): string {
+const assertEnvEntry = function assertEnvEntry(name: string, value: unknown, label: string): string {
   if (!ENV_NAME.test(name)) {
     // Do not echo the supplied key: it can be malformed or carry sensitive text.
     throw new FsError(`${label} contains an invalid environment variable name.`, "invalid");
@@ -49,7 +59,7 @@ function assertEnvEntry(name: string, value: unknown, label: string): string {
     throw new FsError(`${label}.${name} must not contain NUL bytes.`, "invalid");
   }
   return value;
-}
+};
 
 /**
  * Validate an environment entry map and return its entries. The same rules
@@ -68,11 +78,11 @@ function assertEnvEntry(name: string, value: unknown, label: string): string {
  * @param label -
  * @returns
  */
-export function resolveCommandEnvVars(
+export const resolveCommandEnvVars = function resolveCommandEnvVars(
   raw: unknown,
   label: string = DEFAULT_ENV_LABEL,
 ): Record<string, string> {
-  if (raw === undefined) return {};
+  if (typeof raw === "undefined") {return {};}
   const entries: [string, string][] = [];
   const rawEntries: [string, unknown][] = Object.entries(assertEnvMap(raw, label));
   for (const [name, value] of rawEntries) {
@@ -86,4 +96,4 @@ export function resolveCommandEnvVars(
     ]);
   }
   return Object.fromEntries(entries);
-}
+};

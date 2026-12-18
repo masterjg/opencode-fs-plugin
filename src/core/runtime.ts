@@ -1,21 +1,24 @@
-import { AsyncLocalStorage } from "node:async_hooks";
-import { randomBytes as nodeRandomBytes } from "node:crypto";
 import * as fsPromises from "node:fs/promises";
 import * as os from "node:os";
+import { AsyncLocalStorage } from "node:async_hooks";
+import type { DeepReadonly } from "./readonly.js";
+import { randomBytes as nodeRandomBytes } from "node:crypto";
+import { OCTAL_022 } from "./numbers-base.js";
+import { ONE } from "./numbers.js";
 
 /**
  * Replaceable process dependencies used by the plugin and its tests.
  */
 export interface Runtime {
-  readonly fs: typeof fsPromises;
+  readonly clearTimeout: (handle: DeepReadonly<NodeJS.Timeout | undefined>) => void;
   readonly env: NodeJS.ProcessEnv;
   readonly fetch: typeof globalThis.fetch;
-  readonly now: () => number;
-  readonly setTimeout: (callback: () => void, ms?: number) => NodeJS.Timeout;
-  readonly clearTimeout: (handle: NodeJS.Timeout | undefined) => void;
-  readonly randomBytes: (size: number) => Buffer;
-  readonly tmpdir: () => string;
+  readonly fs: typeof fsPromises;
   readonly homedir: () => string;
+  readonly now: () => number;
+  readonly randomBytes: (size: number) => Buffer;
+  readonly setTimeout: (callback: () => void, ms?: number) => NodeJS.Timeout;
+  readonly tmpdir: () => string;
   readonly umask: () => number;
 }
 
@@ -26,26 +29,26 @@ export interface Runtime {
  *
  * @returns The captured process umask.
  */
-function captureUmask(): number {
-  const current: number = process.umask(0o022);
+const captureUmask = function captureUmask(): number {
+  const current: number = process.umask(OCTAL_022);
   process.umask(current);
   return current;
-}
+};
 
 const PROCESS_UMASK: number = captureUmask();
 
 const defaultRuntime: Runtime = {
-  fs: fsPromises,
-  env: process.env,
-  fetch: (...args: Parameters<typeof globalThis.fetch>): ReturnType<typeof globalThis.fetch> => globalThis.fetch(...args),
-  now: (): number => Date.now(),
-  setTimeout: (callback: () => void, ms?: number): NodeJS.Timeout => globalThis.setTimeout(callback, ms),
-  clearTimeout: (handle: NodeJS.Timeout | undefined): void => {
+  clearTimeout: (handle: DeepReadonly<NodeJS.Timeout | undefined>): void => {
     globalThis.clearTimeout(handle);
   },
-  randomBytes: (size: number): Buffer => nodeRandomBytes(size),
-  tmpdir: (): string => os.tmpdir(),
+  env: process.env,
+  fetch: globalThis.fetch.bind(globalThis),
+  fs: fsPromises,
   homedir: (): string => os.homedir(),
+  now: (): number => Date.now(),
+  randomBytes: (size: number): Buffer => nodeRandomBytes(size),
+  setTimeout: (callback: () => void, ms?: number): NodeJS.Timeout => globalThis.setTimeout(callback, ms),
+  tmpdir: (): string => os.tmpdir(),
   umask: (): number => PROCESS_UMASK,
 };
 
@@ -56,9 +59,9 @@ const storage: AsyncLocalStorage<Runtime> = new AsyncLocalStorage<Runtime>();
  *
  * @returns
  */
-export function getRuntime(): Runtime {
+export const getRuntime = function getRuntime(): Runtime {
   return storage.getStore() ?? defaultRuntime;
-}
+};
 
 /**
  * Runs a function with a runtime bound to its async context.
@@ -67,13 +70,13 @@ export function getRuntime(): Runtime {
  * @param fn -
  * @returns
  */
-export function withRuntime<T>(runtime: Runtime, fn: () => T): T {
+export const withRuntime = function withRuntime<T>(runtime: DeepReadonly<Runtime>, fn: () => T): T {
   return storage.run(runtime, fn);
-}
+};
 
 /**
  * Filesystem facade that resolves the current runtime on every access.
  */
-export const fs: typeof fsPromises = new Proxy(fsPromises, {
-  get: (_target: typeof fsPromises, property: string | symbol): unknown => Reflect.get(getRuntime().fs, property),
+export const fs: typeof fsPromises = new Proxy<typeof fsPromises>(fsPromises, {
+  get: (...args: DeepReadonly<[unknown, string | symbol, unknown]>): unknown => Reflect.get(getRuntime().fs, args[ONE]),
 });

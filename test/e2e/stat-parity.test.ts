@@ -5,7 +5,7 @@ import type { Sandbox } from "../../src/core/sandbox.js";
 import { statTool } from "../../src/tools/stat.js";
 import { makeSandbox, runSpec, type RunSpecResult } from "../helpers.js";
 
-interface StatInput { paths?: string[]; path?: string; follow?: boolean; format?: string; terse?: boolean; filesystem?: boolean; }
+interface StatInput { paths?: readonly string[]; path?: string; follow?: boolean; format?: string; terse?: boolean; filesystem?: boolean; }
 
 interface Fixture { readonly root: string; readonly sb: Sandbox; }
 interface BaseRow { readonly name: string; }

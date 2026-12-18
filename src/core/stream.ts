@@ -1,24 +1,40 @@
+import { createReadStream, type ReadStream } from "node:fs";
+import { type DeepReadonly, isBufferValue } from "./readonly.js";
+import { fromErrno, FsError } from "./errors.js";
+import { ONE, ZERO } from "./numbers.js";
 import { fs } from "./runtime.js";
-import { createReadStream } from "node:fs";
-import type { ReadStream } from "node:fs";
-import { FsError, fromErrno } from "./errors.js";
+import { NO_VALUE } from "./absent.js";
 
+/**
+ * Narrows a streamed chunk to bytes.
+ *
+ * @param value - Chunk emitted by a stream.
+ * @returns The chunk as a buffer.
+ */
+export const asBufferChunk = function asBufferChunk(value: unknown): Buffer {
+  if (Buffer.isBuffer(value)) {return value;}
+  if (typeof value === "string") {return Buffer.from(value);}
+  throw new FsError("Expected a Buffer chunk.", "io");
+};
 /**
  * Reads files or stdin as an async chunk stream.
  *
  * @param paths -
  * @returns
  */
-export async function* readFiles(paths: readonly string[]): AsyncGenerator<Buffer> {
-  for (const file of paths) {
-    const stream: ReadStream = createReadStream(file);
-    try {
-      for await (const chunk of stream) yield chunk as Buffer;
-    } catch (error: unknown) {
-      throw fromErrno(error);
-    }
+const streamFile = async function* streamFile(file: string): AsyncGenerator<Buffer> {
+  const stream: ReadStream = createReadStream(file);
+  try {
+    for await (const chunk of stream) {yield asBufferChunk(chunk);}
+  } catch (error: unknown) {
+    throw fromErrno(error);
   }
-}
+};
+export const readFiles = async function* readFiles(paths: readonly string[]): AsyncGenerator<Buffer> {
+  for (const file of paths) {
+    yield* streamFile(file);
+  }
+};
 
 /**
  * Selects file or stdin input as an async stream.
@@ -27,17 +43,17 @@ export async function* readFiles(paths: readonly string[]): AsyncGenerator<Buffe
  * @param stdin -
  * @returns
  */
-export async function* inputStream(
+export const inputStream = async function* inputStream(
   paths: readonly string[],
-  stdin: AsyncIterable<Buffer> | undefined,
+  stdin: DeepReadonly<AsyncIterable<Buffer> | undefined>,
 ): AsyncGenerator<Buffer> {
-  if (paths.length > 0) {
+  if (paths.length > ZERO) {
     yield* readFiles(paths);
     return;
   }
-  if (stdin === undefined) throw new FsError("no input files and no stdin.", "invalid");
+  if (typeof stdin === "undefined") {throw new FsError("no input files and no stdin.", "invalid");}
   yield* stdin;
-}
+};
 
 /**
  * Wraps one buffer as a single-chunk async iterable.
@@ -45,20 +61,20 @@ export async function* inputStream(
  * @param data -
  * @returns
  */
-export function singleChunk(data: Buffer): AsyncIterable<Buffer> {
+export const singleChunk = function singleChunk(data: DeepReadonly<Buffer>): AsyncIterable<Buffer> {
   return {
     [Symbol.asyncIterator]: (): AsyncIterator<Buffer> => {
       let sent: boolean = false;
       return {
-        next: (): Promise<IteratorResult<Buffer>> => {
-          if (sent) return Promise.resolve({ done: true, value: undefined });
+        next: async (): Promise<IteratorResult<Buffer>> => {
+          if (sent) {return await Promise.resolve({ done: true, value: NO_VALUE });}
           sent = true;
-          return Promise.resolve({ done: false, value: data });
+          return await Promise.resolve({ done: false, value: data });
         },
       };
     },
   };
-}
+};
 
 /**
  * Collects an async iterable into one buffer.
@@ -67,22 +83,23 @@ export function singleChunk(data: Buffer): AsyncIterable<Buffer> {
  * @param limit -
  * @returns
  */
-export async function collect(
-  stream: AsyncIterable<Buffer>,
+export const collect = async function collect(
+  stream: DeepReadonly<AsyncIterable<unknown>>,
   limit: number = Number.POSITIVE_INFINITY,
 ): Promise<Buffer> {
   const chunks: Buffer[] = [];
   let total: number = 0;
   for await (const chunk of stream) {
-    if (total + chunk.length > limit) {
-      chunks.push(chunk.subarray(0, Math.max(0, limit - total)));
+    const data: Buffer = asBufferChunk(chunk);
+    if (total + data.length > limit) {
+      chunks.push(data.subarray(ZERO, Math.max(ZERO, limit - total)));
       break;
     }
-    chunks.push(chunk);
-    total += chunk.length;
+    chunks.push(data);
+    total += data.length;
   }
   return Buffer.concat(chunks);
-}
+};
 
 /**
  * Splits an async text stream into lines.
@@ -90,21 +107,21 @@ export async function collect(
  * @param stream -
  * @returns
  */
-export async function* lines(
-  stream: AsyncIterable<Buffer>,
-): AsyncGenerator<{ text: string; newline: boolean }> {
+export const lines = async function* lines(
+  stream: DeepReadonly<AsyncIterable<Buffer>>,
+): AsyncGenerator<{ newline: boolean ;text: string; }> {
   let buffer: string = "";
   for await (const chunk of stream) {
     buffer += chunk.toString("utf8");
     for (;;) {
       const index: number = buffer.indexOf("\n");
-      if (index < 0) break;
-      yield { text: buffer.slice(0, index), newline: true };
-      buffer = buffer.slice(index + 1);
+      if (index < ZERO) {break;}
+      yield { newline: true, text: buffer.slice(ZERO, index) };
+      buffer = buffer.slice(index + ONE);
     }
   }
-  if (buffer.length > 0) yield { text: buffer, newline: false };
-}
+  if (buffer.length > ZERO) {yield { newline: false, text: buffer };}
+};
 
 /**
  * Writes a buffer or async stream to a file.
@@ -114,18 +131,18 @@ export async function* lines(
  * @param append -
  * @returns
  */
-export async function writeAll(path: string, data: AsyncIterable<Buffer> | Buffer, append?: boolean): Promise<void> {
+export const writeAll = async function writeAll(path: string, data: DeepReadonly<AsyncIterable<Buffer> | Buffer>, append?: boolean): Promise<void> {
   let handle: Awaited<ReturnType<typeof fs.open>> | undefined;
   try {
-    handle = await fs.open(path, append ? "a" : "w");
-    if (Buffer.isBuffer(data)) {
-      await handle.write(data);
+    handle = await fs.open(path, (append ?? false) ? "a" : "w");
+    if (isBufferValue(data)) {
+      await handle.write(Buffer.from(data.buffer, data.byteOffset, data.byteLength));
     } else {
-      for await (const chunk of data) await handle.write(chunk);
+      for await (const chunk of data) {await handle.write(chunk);}
     }
   } catch (error: unknown) {
     throw fromErrno(error);
   } finally {
     await handle?.close();
   }
-}
+};

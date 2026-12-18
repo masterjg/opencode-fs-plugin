@@ -5,6 +5,7 @@ import * as path from "node:path";
 import type { EnvFileSource } from "../src/core/env-file.js";
 import { PermissionGate, type PermissionAssertInput } from "../src/core/permissions.js";
 import { withRuntime, type Runtime } from "../src/core/runtime.js";
+import type { DeepReadonly } from "../src/core/readonly.js";
 import { parseSchema } from "../src/core/schema.js";
 import { isSubpath, pathExists } from "../src/core/fsutil.js";
 
@@ -262,7 +263,7 @@ export async function runSpec<I>(
    *
    * @returns
    */
-  const invoke = (): Promise<ToolResult> => spec.run(context, input, stdio);
+  const invoke = (): Promise<ToolResult> => spec.run(context, input as DeepReadonly<I>, stdio);
   const result: ToolResult = options.runtime === undefined ? await invoke() : await withRuntime(options.runtime, invoke);
   return {
     input,

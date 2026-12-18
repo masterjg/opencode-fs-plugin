@@ -1,61 +1,20 @@
-import { Type, type Static } from "@sinclair/typebox";
-import type { TArray, TBoolean, TObject, TOptional, TString } from "@sinclair/typebox";
-import { referenceStats } from "../core/fsutil.js";
-import { fs } from "../core/runtime.js";
 import type { BigIntStats, Stats } from "node:fs";
-import { FsError, fromErrno } from "../core/errors.js";
-import { textResult, type ToolSpec } from "../core/types.js";
-import type { RunContext, ToolResult } from "../core/types.js";
+import { changedPaths, closedObject, flagField, mutationTool, stringField, withPreparedTarget } from "./cp.js";
+import { fromErrno, FsError } from "../core/errors.js";
+import { HUNDRED, NUMBER_1900, NUMBER_2000, NUMBER_69, ONE, THOUSAND } from "../core/numbers.js";
+import { type RunContext, textResult, type ToolResult, type ToolSpec } from "../core/types.js";
+import type { Static, TArray, TBoolean, TObject, TOptional, TString } from "@sinclair/typebox";
+import type { DeepReadonly } from "../core/readonly.js";
+import { fs } from "../core/runtime.js";
+import { referenceStats } from "../core/fsutil.js";
 import type { ResolvedTarget } from "../core/sandbox.js";
-import {
-  changedPaths,
-  closedObject,
-  flagField,
-  mutationTool,
-  stringField,
-  withPreparedTarget,
-} from "./cp.js";
-
-type Input = Static<typeof Schema>;
-
-const Schema: TObject<{ paths: TArray<TString>; accessOnly: TOptional<TBoolean>; modifyOnly: TOptional<TBoolean>; noCreate: TOptional<TBoolean>; date: TOptional<TString>; timestamp: TOptional<TString>; reference: TOptional<TString>; noDereference: TOptional<TBoolean>; }> = closedObject({ paths: Type.Array(Type.String({ minLength: 1 }), { minItems: 1 }), accessOnly: flagField("Change only access time (`-a`)."), modifyOnly: flagField("Change only modification time (`-m`)."), noCreate: flagField("Do not create missing files (`-c`)."), date: stringField("Date string accepted by Date.parse, or @epoch (`-d`)."), timestamp: stringField("GNU -t timestamp [[CC]YY]MMDDhhmm[.ss]."), reference: stringField("Use another file's times (`-r`)."), noDereference: flagField("Affect a symlink itself (`-h`).") });
-
+import { typebox } from "../core/typebox.js";
+type Input = Static<typeof inputSchema>;
+const inputSchema: TObject<{ accessOnly: TOptional<TBoolean>; date: TOptional<TString>; modifyOnly: TOptional<TBoolean>; noCreate: TOptional<TBoolean>; noDereference: TOptional<TBoolean>; paths: TArray<TString>; reference: TOptional<TString>; timestamp: TOptional<TString>; }> = closedObject({ accessOnly: flagField("Change only access time (`-a`)."), date: stringField("Date string accepted by Date.parse, or @epoch (`-d`)."), modifyOnly: flagField("Change only modification time (`-m`)."), noCreate: flagField("Do not create missing files (`-c`)."), noDereference: flagField("Affect a symlink itself (`-h`)."), paths: typebox.array(typebox.string({ minLength: ONE }), { minItems: ONE }), reference: stringField("Use another file's times (`-r`)."), timestamp: stringField("GNU -t timestamp [[CC]YY]MMDDhhmm[.ss].") });
 interface Times {
   atime: Date;
   mtime: Date;
 }
-
-export const touchTool: ToolSpec<Input> = mutationTool("touch", "Create empty files or update access/modification times with Linux `touch` semantics " + "(`-a`, `-m`, `-c`, `-d`, `-t`, `-r`, `-h`).", Schema, async (ctx: RunContext, input: Input) : Promise<ToolResult> => {
-  const base: Times = await resolveTimes(ctx, input);
-  const changed: string[] = await changedPaths(input.paths, (requested: string) : Promise<boolean> => withPreparedTarget(ctx, requested, input, async (target: ResolvedTarget, stats: Stats | BigIntStats) : Promise<void> => {
-    const atime: Date = input.modifyOnly === true ? stats.atime : base.atime;
-    const mtime: Date = input.accessOnly === true ? stats.mtime : base.mtime;
-    await setTimes(target.full, atime, mtime, input.noDereference === true);
-  }));
-  return textResult("", { changed });
-});
-
-/**
- * @param ctx -
- * @param input -
- * @returns
- */
-async function resolveTimes(ctx: RunContext, input: Input): Promise<Times> {
-  if (input.reference !== undefined) {
-    const stats: Stats | BigIntStats = await referenceStats(ctx, input.reference);
-    return { atime: stats.atime, mtime: stats.mtime };
-  }
-  if (input.date !== undefined) {
-    return { atime: parseDate(input.date), mtime: parseDate(input.date) };
-  }
-  if (input.timestamp !== undefined) {
-    const date: Date = parseGnuTimestamp(input.timestamp);
-    return { atime: date, mtime: date };
-  }
-  const now: Date = new Date();
-  return { atime: now, mtime: now };
-}
-
 /**
  * @param full -
  * @param atime -
@@ -63,7 +22,7 @@ async function resolveTimes(ctx: RunContext, input: Input): Promise<Times> {
  * @param noDereference -
  * @returns
  */
-async function setTimes(full: string, atime: Date, mtime: Date, noDereference: boolean): Promise<void> {
+const setTimes = async function setTimes(full: string, atime: DeepReadonly<Date>, mtime: DeepReadonly<Date>, noDereference: boolean): Promise<void> {
   try {
     if (noDereference) {
       await fs.lutimes(
@@ -81,40 +40,54 @@ async function setTimes(full: string, atime: Date, mtime: Date, noDereference: b
   } catch (error: unknown) {
     throw fromErrno(error);
   }
-}
-
+};
 /**
  * Parses a date expression for touch.
  *
  * @param value -
  * @returns
  */
-function parseDate(value: string): Date {
+const parseDate = function parseDate(value: string): Date {
   if (value.startsWith("@")) {
-    const seconds: number = Number(value.slice(1));
-    if (!Number.isFinite(seconds)) throw new FsError(`Invalid date: ${value}`, "invalid");
-    return new Date(seconds * 1000);
+    const seconds: number = Number(value.slice(ONE));
+    if (!Number.isFinite(seconds)) {throw new FsError(`Invalid date: ${value}`, "invalid");}
+    return new Date(seconds * THOUSAND);
   }
   const parsed: number = Date.parse(value);
-  if (Number.isNaN(parsed)) throw new FsError(`Invalid date: ${value}`, "invalid");
+  if (Number.isNaN(parsed)) {throw new FsError(`Invalid date: ${value}`, "invalid");}
   return new Date(parsed);
-}
-
+};
+/**
+ * @param groups - Named timestamp groups.
+ * @returns
+ */
+const resolveYear = function resolveYear(groups: DeepReadonly<Record<string, string>>): number {
+  const century: string | undefined = groups.century;
+  const twoDigitYear: string | undefined = groups.year ?? groups.shortYear;
+  if (typeof century !== "undefined" && typeof twoDigitYear !== "undefined") {
+    return Number(century) * HUNDRED + Number(twoDigitYear);
+  }
+  if (typeof twoDigitYear === "undefined") {return new Date().getFullYear();}
+  return Number(twoDigitYear) >= NUMBER_69
+    ? NUMBER_1900 + Number(twoDigitYear)
+    : NUMBER_2000 + Number(twoDigitYear);
+};
 /**
  * Parses a GNU touch timestamp expression.
  *
  * @param value -
  * @returns
  */
-function parseGnuTimestamp(value: string): Date {
-  const match: RegExpExecArray | null = /^(?:(\d{2})(\d{2})|(\d{2}))?(\d{2})(\d{2})(\d{2})(\d{2})(?:\.(\d{2}))?$/.exec(value);
-  if (!match) throw new FsError(`Invalid timestamp: ${value}`, "invalid");
-  const year: number = resolveYear(match);
-  const month: number = Number(match[4]) - 1;
-  const day: number = Number(match[5]);
-  const hour: number = Number(match[6]);
-  const minute: number = Number(match[7]);
-  const second: number = Number(match[8] ?? "0");
+const parseGnuTimestamp = function parseGnuTimestamp(value: string): Date {
+  const match: RegExpExecArray | null = /^(?:(?<century>\d{2})(?<year>\d{2})|(?<shortYear>\d{2}))?(?<month>\d{2})(?<day>\d{2})(?<hour>\d{2})(?<minute>\d{2})(?:\.(?<second>\d{2}))?$/u.exec(value);
+  if (match === null) {throw new FsError(`Invalid timestamp: ${value}`, "invalid");}
+  const groups: Record<string, string> = match.groups ?? {};
+  const year: number = resolveYear(groups);
+  const month: number = Number(groups.month) - ONE;
+  const day: number = Number(groups.day);
+  const hour: number = Number(groups.hour);
+  const minute: number = Number(groups.minute);
+  const second: number = Number(groups.second ?? "0");
   const date: Date = new Date(
     year,
     month,
@@ -124,20 +97,33 @@ function parseGnuTimestamp(value: string): Date {
     second,
   );
   return date;
-}
-
+};
 /**
- * @param match -
+ * @param ctx -
+ * @param input -
  * @returns
  */
-function resolveYear(match: RegExpExecArray): number {
-  const century: string | undefined = match[1];
-  const twoDigitYear: string | undefined = match[2] ?? match[3];
-  if (century !== undefined && twoDigitYear !== undefined) {
-    return Number(century) * 100 + Number(twoDigitYear);
+const resolveTimes = async function resolveTimes(ctx: DeepReadonly<RunContext>, input: DeepReadonly<Input>): Promise<Times> {
+  if (typeof input.reference !== "undefined") {
+    const stats: Stats | BigIntStats = await referenceStats(ctx, input.reference);
+    return { atime: stats.atime, mtime: stats.mtime };
   }
-  if (twoDigitYear === undefined) return new Date().getFullYear();
-  return Number(twoDigitYear) >= 69
-    ? 1900 + Number(twoDigitYear)
-    : 2000 + Number(twoDigitYear);
-}
+  if (typeof input.date !== "undefined") {
+    return { atime: parseDate(input.date), mtime: parseDate(input.date) };
+  }
+  if (typeof input.timestamp !== "undefined") {
+    const date: Date = parseGnuTimestamp(input.timestamp);
+    return { atime: date, mtime: date };
+  }
+  const now: Date = new Date();
+  return { atime: now, mtime: now };
+};
+export const touchTool: ToolSpec<Input> = mutationTool("touch", "Create empty files or update access/modification times with Linux `touch` semantics (`-a`, `-m`, `-c`, `-d`, `-t`, `-r`, `-h`).", inputSchema, async (ctx: DeepReadonly<RunContext>, input: DeepReadonly<Input>) : Promise<ToolResult> => {
+  const base: Times = await resolveTimes(ctx, input);
+  const changed: string[] = await changedPaths(input.paths, async (requested: string) : Promise<boolean> => await withPreparedTarget(ctx, requested, input, async (target: DeepReadonly<ResolvedTarget>, stats: DeepReadonly<Stats | BigIntStats>) : Promise<void> => {
+    const atime: Date = (input.modifyOnly ?? false) ? stats.atime : base.atime;
+    const mtime: Date = (input.accessOnly ?? false) ? stats.mtime : base.mtime;
+    await setTimes(target.full, atime, mtime, input.noDereference ?? false);
+  }));
+  return textResult("", { changed });
+});

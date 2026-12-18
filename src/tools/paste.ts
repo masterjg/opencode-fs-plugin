@@ -1,19 +1,15 @@
-import { splitLines } from "../core/format.js";
-import { mapLimit } from "../core/parallel.js";
-import { collect, inputStream } from "../core/stream.js";
 import { blockResult, boolField, closedObject, defineTool, pathsField, textField } from "../core/text-tool.js";
+import { collect, inputStream } from "../core/stream.js";
+import { type InputTarget, resolveReadTargets } from "../core/targets.js";
 import type { IO, RunContext } from "../core/types.js";
-import { resolveReadTargets, type InputTarget } from "../core/targets.js";
+import { ONE, ZERO } from "../core/numbers.js";
+import type { DeepReadonly } from "../core/readonly.js";
+import { mapLimit } from "../core/parallel.js";
+import { NO_VALUE } from "../core/absent.js";
+import { splitLines } from "../core/format.js";
 
-const Schema = closedObject({
-  delimiters: textField("Delimiter cycle. Default: tab."), serial: boolField("Paste one file at a time (`-s`)."), paths: pathsField("Input files. Omit to read stdin."),
-});
-export const pasteTool = defineTool("source", "paste", "Merge input files line by line with a delimiter cycle (`-d`, `-s`).", Schema, async (ctx, input, io) => {
-  const targets: InputTarget[] = await resolveReadTargets(ctx, input.paths ?? []);
-  const tables: string[][] = await readTables(ctx, targets, io);
-  const delimiters: string = input.delimiters === undefined || input.delimiters.length === 0 ? "\t" : input.delimiters;
-  const rows: string[] = pasteRows(tables, delimiters, input.serial === true);
-  return blockResult(rows, { rows: rows.length });
+const inputSchema = closedObject({
+  delimiters: textField("Delimiter cycle. Default: tab."), paths: pathsField("Input files. Omit to read stdin."), serial: boolField("Paste one file at a time (`-s`)."),
 });
 
 /**
@@ -24,21 +20,32 @@ export const pasteTool = defineTool("source", "paste", "Merge input files line b
  * @param io - IO streams.
  * @returns Split tables in input order.
  */
-async function readTables(ctx: RunContext, targets: InputTarget[], io: IO): Promise<string[][]> {
-  if (targets.length === 0) {
+const readTables = async function readTables(ctx: DeepReadonly<RunContext>, targets: DeepReadonly<InputTarget[]>, io: DeepReadonly<IO>): Promise<string[][]> {
+  if (targets.length === ZERO) {
     const data: Buffer = await collect(inputStream([], io.stdin));
     return [splitLines(data.toString("utf8"))];
   }
   return await mapLimit(
-    targets.map((target: InputTarget): string => target.full),
+    targets.map((target: DeepReadonly<InputTarget>): string => target.full),
     ctx.concurrency,
     async (full: string): Promise<string[]> => {
-      const data: Buffer = await collect(inputStream([full], undefined));
+      const data: Buffer = await collect(inputStream([full], NO_VALUE));
       return splitLines(data.toString("utf8"));
     },
     ctx.signal,
   );
-}
+};
+
+/**
+ * Selects one delimiter by its position in the cycle.
+ *
+ * @param delimiters - Delimiter cycle.
+ * @param index - Zero-based column index.
+ * @returns The delimiter character.
+ */
+const delimiterAt = function delimiterAt(delimiters: string, index: number): string {
+  return delimiters.charAt(index % delimiters.length);
+};
 
 /**
  * Joins one table into a single row, inserting delimiters between fields.
@@ -47,11 +54,11 @@ async function readTables(ctx: RunContext, targets: InputTarget[], io: IO): Prom
  * @param delimiters - Cycling output delimiters.
  * @returns One joined paste row.
  */
-function joinRow(fields: string[], delimiters: string): string {
+const joinRow = function joinRow(fields: DeepReadonly<string[]>, delimiters: string): string {
   return fields
-    .map((field: string, column: number): string => `${field}${column === fields.length - 1 ? "" : delimiterAt(delimiters, column)}`)
+    .map((field: string, column: number): string => `${field}${column === fields.length - ONE ? "" : delimiterAt(delimiters, column)}`)
     .join("");
-}
+};
 
 /**
  * Joins the tables as serial rows or as merged columns.
@@ -61,19 +68,15 @@ function joinRow(fields: string[], delimiters: string): string {
  * @param serial - Whether each table becomes one row.
  * @returns Output rows.
  */
-function pasteRows(tables: string[][], delimiters: string, serial: boolean): string[] {
-  if (serial) return tables.filter((table: string[]): boolean => table.length > 0).map((table: string[]): string => joinRow(table, delimiters));
-  const height: number = Math.max(0, ...tables.map((table: string[]): number => table.length));
-  return Array.from({ length: height }, (_unused: unknown, index: number): string => joinRow(tables.map((table: string[]): string => table[index] ?? ""), delimiters));
-}
-
-/**
- * Selects one delimiter by its position in the cycle.
- *
- * @param delimiters - Delimiter cycle.
- * @param index - Zero-based column index.
- * @returns The delimiter character.
- */
-function delimiterAt(delimiters: string, index: number): string {
-  return delimiters.charAt(index % delimiters.length);
-}
+const pasteRows = function pasteRows(tables: DeepReadonly<string[][]>, delimiters: string, serial: boolean): string[] {
+  if (serial) {return tables.filter((table: DeepReadonly<string[]>): boolean => table.length > ZERO).map((table: DeepReadonly<string[]>): string => joinRow(table, delimiters));}
+  const height: number = Math.max(ZERO, ...tables.map((table: DeepReadonly<string[]>): number => table.length));
+  return Array.from({ length: height }, (...args: DeepReadonly<[unknown, number]>): string => joinRow(tables.map((table: DeepReadonly<string[]>): string => table[args[ONE]] ?? ""), delimiters));
+};
+export const pasteTool = defineTool("source", "paste", "Merge input files line by line with a delimiter cycle (`-d`, `-s`).", inputSchema, async (ctx, input, io) => {
+  const targets: InputTarget[] = await resolveReadTargets(ctx, input.paths ?? []);
+  const tables: string[][] = await readTables(ctx, targets, io);
+  const delimiters: string = typeof input.delimiters === "undefined" || input.delimiters.length === ZERO ? "\t" : input.delimiters;
+  const rows: string[] = pasteRows(tables, delimiters, input.serial ?? false);
+  return blockResult(rows, { rows: rows.length });
+});

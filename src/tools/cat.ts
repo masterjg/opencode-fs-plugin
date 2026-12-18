@@ -1,25 +1,16 @@
-import { type Static } from "@sinclair/typebox";
-import { pathsFrom } from "../core/aliases.js";
-import { collect, lines } from "../core/stream.js";
 import { anyTrue, boolField, closedObject, defineTool, openInput, pathsField, textField, type TextLine } from "../core/text-tool.js";
+import { collect, lines } from "../core/stream.js";
+import { HEX_08, HEX_0B, HEX_1F, HEX_7F } from "../core/numbers-base.js";
+import { NUMBER_127, NUMBER_63, NUMBER_64, ONE, SIX, ZERO } from "../core/numbers.js";
+import type { DeepReadonly } from "../core/readonly.js";
+import { pathsFrom } from "../core/aliases.js";
+import type { Static } from "@sinclair/typebox";
 import { textResult } from "../core/types.js";
 
-const FORMAT_FLAGS: readonly (keyof Static<typeof Schema>)[] = ["number", "numberNonBlank", "squeezeBlank", "showEnds", "showTabs", "showNonPrinting"];
+const FORMAT_FLAGS: readonly (keyof Static<typeof inputSchema>)[] = ["number", "numberNonBlank", "squeezeBlank", "showEnds", "showTabs", "showNonPrinting"];
 
-const Schema = closedObject({
-  number: boolField("Number all output lines (`-n`)."), numberNonBlank: boolField("Number only non-blank lines (`-b`)."), squeezeBlank: boolField("Collapse repeated blank lines (`-s`)."), showEnds: boolField("Show line ends as `$` (`-E`)."), showTabs: boolField("Show tabs as `^I` (`-T`)."), showNonPrinting: boolField("Show non-printing characters (`-v`)."), path: textField("Alias for a single element of `paths`.", 1), paths: pathsField("Files to concatenate. Omit to read stdin."),
-});
-export const catTool = defineTool("source", "cat", "Concatenate files or stdin with Linux `cat` semantics (`-n`, `-b`, `-s`, `-E`, `-T`, `-A`, `-v`).", Schema, async (ctx, input, io) => {
-  const paths: string[] = pathsFrom(input) ?? [];
-  const { stream } = await openInput(ctx, paths, io.stdin);
-  if (!hasFormatting(input)) {
-    return {
-      stdout: await collect(stream),
-      exitCode: 0,
-      metadata: { paths },
-    };
-  }
-  return textResult(await renderLines(stream, input), { paths });
+const inputSchema = closedObject({
+  number: boolField("Number all output lines (`-n`)."), numberNonBlank: boolField("Number only non-blank lines (`-b`)."), path: textField("Alias for a single element of `paths`.", ONE), paths: pathsField("Files to concatenate. Omit to read stdin."), showEnds: boolField("Show line ends as `$` (`-E`)."), showNonPrinting: boolField("Show non-printing characters (`-v`)."), showTabs: boolField("Show tabs as `^I` (`-T`)."), squeezeBlank: boolField("Collapse repeated blank lines (`-s`)."),
 });
 
 /**
@@ -28,36 +19,75 @@ export const catTool = defineTool("source", "cat", "Concatenate files or stdin w
  * @param options - Tool input.
  * @returns True when at least one formatting flag is set.
  */
-function hasFormatting(options: Static<typeof Schema>): boolean {
+const hasFormatting = function hasFormatting(options: DeepReadonly<Static<typeof inputSchema>>): boolean {
   return anyTrue(options, FORMAT_FLAGS);
-}
+};
 
 /**
- * Renders the input lines with numbering and visible-character markers.
+ * Decides whether the current line receives a number.
  *
- * @param stream - Input bytes.
+ * @param text - Decorated line text.
  * @param options - Tool input.
- * @returns The formatted text.
+ * @returns True when the line is numbered.
  */
-async function renderLines(stream: AsyncIterable<Buffer>, options: Static<typeof Schema>): Promise<string> {
-  const output: string[] = [];
-  let count: number = 0;
-  let blank: boolean = false;
-  const lineStream: AsyncIterable<TextLine> = lines(stream);
-  for await (const line of lineStream) {
-    const squeezed: boolean = options.squeezeBlank === true && line.text === "";
-    const repeated: boolean = squeezed && blank;
-    blank = squeezed;
-    if (repeated) continue;
-    let text: string = decorateLine(line.text, line.newline, options);
-    if (shouldNumber(line.text, options)) {
-      count += 1;
-      text = numbered(text, count);
+const shouldNumber = function shouldNumber(text: string, options: DeepReadonly<Static<typeof inputSchema>>): boolean {
+  if (!(options.number ?? false) && !(options.numberNonBlank ?? false)) {return false;}
+  return !(options.numberNonBlank ?? false) || text.length > ZERO;
+};
+
+/**
+ * Prefixes one line with its right-aligned number.
+ *
+ * @param text - Line text.
+ * @param count - Current line number.
+ * @returns The numbered line.
+ */
+const numbered = function numbered(text: string, count: number): string {
+  return `${String(count).padStart(SIX)}  ${text}`;
+};
+
+/**
+ * Tests whether a code unit is non-printing under `cat -v`.
+ *
+ * @param code - Character code.
+ * @returns True for control characters.
+ */
+const isNonPrinting = function isNonPrinting(code: number): boolean {
+  return code <= HEX_08 || (code >= HEX_0B && code <= HEX_1F) || code === HEX_7F;
+};
+
+/**
+ * Replaces non-printing characters with their caret notation.
+ *
+ * @param text - Line text.
+ * @returns The visible text.
+ */
+const visible = function visible(text: string): string {
+  let result: string = "";
+  for (let index: number = 0; index < text.length; index += ONE) {
+    const code: number = text.charCodeAt(index);
+    if (!isNonPrinting(code)) {
+      result += text.charAt(index);
+      continue;
     }
-    output.push(text + (line.newline ? "\n" : ""));
+    result += `^${String.fromCharCode(code === NUMBER_127 ? NUMBER_63 : code + NUMBER_64)}`;
   }
-  return output.join("");
-}
+  return result;
+};
+
+/**
+ * Applies the visible-character markers to one line.
+ *
+ * @param text - Line text.
+ * @param options - Tool input.
+ * @returns The decorated line.
+ */
+const decorate = function decorate(text: string, options: DeepReadonly<Static<typeof inputSchema>>): string {
+  let result: string = text;
+  if ((options.showTabs ?? false)) {result = result.replaceAll("\t", "^I");}
+  if ((options.showNonPrinting ?? false)) {result = visible(result);}
+  return result;
+};
 
 /**
  * Applies visible-character markers and the end-of-line marker.
@@ -67,73 +97,49 @@ async function renderLines(stream: AsyncIterable<Buffer>, options: Static<typeof
  * @param options - Tool input.
  * @returns The decorated line.
  */
-function decorateLine(text: string, newline: boolean, options: Static<typeof Schema>): string {
+const decorateLine = function decorateLine(text: string, newline: boolean, options: DeepReadonly<Static<typeof inputSchema>>): string {
   const decorated: string = decorate(text, options);
-  return newline && options.showEnds === true ? `${decorated}$` : decorated;
-}
+  return newline && (options.showEnds ?? false) ? `${decorated}$` : decorated;
+};
 
 /**
- * Applies the visible-character markers to one line.
+ * Renders the input lines with numbering and visible-character markers.
  *
- * @param text - Line text.
+ * @param stream - Input bytes.
  * @param options - Tool input.
- * @returns The decorated line.
+ * @returns The formatted text.
  */
-function decorate(text: string, options: Static<typeof Schema>): string {
-  let result: string = text;
-  if (options.showTabs === true) result = result.replaceAll("\t", "^I");
-  if (options.showNonPrinting === true) result = visible(result);
-  return result;
-}
-
-/**
- * Decides whether the current line receives a number.
- *
- * @param text - Decorated line text.
- * @param options - Tool input.
- * @returns True when the line is numbered.
- */
-function shouldNumber(text: string, options: Static<typeof Schema>): boolean {
-  if (options.number !== true && options.numberNonBlank !== true) return false;
-  return options.numberNonBlank !== true || text.length > 0;
-}
-
-/**
- * Prefixes one line with its right-aligned number.
- *
- * @param text - Line text.
- * @param count - Current line number.
- * @returns The numbered line.
- */
-function numbered(text: string, count: number): string {
-  return `${String(count).padStart(6)}  ${text}`;
-}
-
-/**
- * Tests whether a code unit is non-printing under `cat -v`.
- *
- * @param code - Character code.
- * @returns True for control characters.
- */
-function isNonPrinting(code: number): boolean {
-  return code <= 0x08 || (code >= 0x0b && code <= 0x1f) || code === 0x7f;
-}
-
-/**
- * Replaces non-printing characters with their caret notation.
- *
- * @param text - Line text.
- * @returns The visible text.
- */
-function visible(text: string): string {
-  let result: string = "";
-  for (let index: number = 0; index < text.length; index++) {
-    const code: number = text.charCodeAt(index);
-    if (!isNonPrinting(code)) {
-      result += text.charAt(index);
-      continue;
+const renderLines = async function renderLines(stream: DeepReadonly<AsyncIterable<Buffer>>, options: DeepReadonly<Static<typeof inputSchema>>): Promise<string> {
+  const output: string[] = [];
+  let count: number = 0;
+  let blank: boolean = false;
+  /** Updates the repeated-blank state and reports whether to skip the line. */
+  const skipLine = (line: TextLine): boolean => {
+    const squeezed: boolean = (options.squeezeBlank ?? false) && line.text === "";
+    const repeated: boolean = squeezed && blank;
+    blank = squeezed;
+    return repeated;
+  };
+  for await (const line of lines(stream)) {
+    if (skipLine(line)) {continue;}
+    let text: string = decorateLine(line.text, line.newline, options);
+    if (shouldNumber(line.text, options)) {
+      count += ONE;
+      text = numbered(text, count);
     }
-    result += `^${String.fromCharCode(code === 127 ? 63 : code + 64)}`;
+    output.push(text + (line.newline ? "\n" : ""));
   }
-  return result;
-}
+  return output.join("");
+};
+export const catTool = defineTool("source", "cat", "Concatenate files or stdin with Linux `cat` semantics (`-n`, `-b`, `-s`, `-E`, `-T`, `-A`, `-v`).", inputSchema, async (ctx, input, io) => {
+  const paths: string[] = pathsFrom(input) ?? [];
+  const { stream } = await openInput(ctx, paths, io.stdin);
+  if (!hasFormatting(input)) {
+    return {
+      exitCode: ZERO,
+      metadata: { paths },
+      stdout: await collect(stream),
+    };
+  }
+  return textResult(await renderLines(stream, input), { paths });
+});

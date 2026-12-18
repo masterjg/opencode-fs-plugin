@@ -1,48 +1,46 @@
-import { Type, type Static } from "@sinclair/typebox";
-import type { TBoolean, TObject, TOptional } from "@sinclair/typebox";
 import * as os from "node:os";
-import { textResult, type ToolSpec } from "../core/types.js";
-import type { RunContext, ToolResult } from "../core/types.js";
+import { NUMBER_3600, NUMBER_86400, ONE, SIXTY, TWO, ZERO } from "../core/numbers.js";
+import { type RunContext, textResult, type ToolResult, type ToolSpec } from "../core/types.js";
+import type { Static, TBoolean, TObject, TOptional } from "@sinclair/typebox";
+import type { DeepReadonly } from "../core/readonly.js";
 import { flagField } from "./cp.js";
-
-const Schema: TObject<{ pretty: TOptional<TBoolean>; loadAverage: TOptional<TBoolean>; }> = Type.Object(
+import { typebox } from "../core/typebox.js";
+const inputSchema: TObject<{ loadAverage: TOptional<TBoolean>; pretty: TOptional<TBoolean>; }> = typebox.object(
   {
-    pretty: Type.Optional(Type.Boolean({ description: "Human-readable duration instead of seconds (`-p`)." })),
     loadAverage: flagField("Append the 1/5/15-minute load averages."),
+    pretty: typebox.optional(typebox.boolean({ description: "Human-readable duration instead of seconds (`-p`)." })),
   },
   { additionalProperties: false },
 );
-
-export const uptimeTool: ToolSpec<Static<typeof Schema>> = {
-  name: "uptime",
-  schema: Schema,
-  pipeable: false,
-  description: "Print system uptime in seconds or human-readable form, optionally with load averages.",
-  mutates: false,
-  async run(ctx: RunContext, input: { pretty?: boolean; loadAverage?: boolean; }): Promise<ToolResult> {
-    await ctx.permission.assertTrusted(["*"]);
-    const seconds: number = os.uptime();
-    const base: string = input.pretty === true ? pretty(seconds) : `${seconds.toFixed(2)} seconds`;
-    const load: string = input.loadAverage === true
-      ? ` load average: ${os.loadavg().map((value: number) : string => value.toFixed(2)).join(", ")}`
-      : "";
-    return textResult(`${base}${load}\n`, { seconds, load: os.loadavg() });
-  },
-};
-
 /**
  * Formats an uptime duration in human units.
  *
  * @param seconds -
  * @returns
  */
-export function pretty(seconds: number): string {
-  const days: number = Math.floor(seconds / 86_400);
-  const hours: number = Math.floor((seconds % 86_400) / 3_600);
-  const minutes: number = Math.floor((seconds % 3_600) / 60);
+export const pretty = function pretty(seconds: number): string {
+  const days: number = Math.floor(seconds / NUMBER_86400);
+  const hours: number = Math.floor((seconds % NUMBER_86400) / NUMBER_3600);
+  const minutes: number = Math.floor((seconds % NUMBER_3600) / SIXTY);
   const parts: string[] = [];
-  if (days > 0) parts.push(`${String(days)} day${days === 1 ? "" : "s"}`);
-  if (hours > 0) parts.push(`${String(hours)} hour${hours === 1 ? "" : "s"}`);
-  parts.push(`${String(minutes)} minute${minutes === 1 ? "" : "s"}`);
+  if (days > ZERO) {parts.push(`${String(days)} day${days === ONE ? "" : "s"}`);}
+  if (hours > ZERO) {parts.push(`${String(hours)} hour${hours === ONE ? "" : "s"}`);}
+  parts.push(`${String(minutes)} minute${minutes === ONE ? "" : "s"}`);
   return `up ${parts.join(", ")}`;
-}
+};
+export const uptimeTool: ToolSpec<Static<typeof inputSchema>> = {
+  description: "Print system uptime in seconds or human-readable form, optionally with load averages.",
+  mutates: false,
+  name: "uptime",
+  pipeable: false,
+  async run(ctx: DeepReadonly<RunContext>, input: DeepReadonly<{ loadAverage?: boolean; pretty?: boolean; }>): Promise<ToolResult> {
+    await ctx.permission.assertTrusted(["*"]);
+    const seconds: number = os.uptime();
+    const base: string = (input.pretty ?? false) ? pretty(seconds) : `${seconds.toFixed(TWO)} seconds`;
+    const load: string = (input.loadAverage ?? false)
+      ? ` load average: ${os.loadavg().map((value: number) : string => value.toFixed(TWO)).join(", ")}`
+      : "";
+    return textResult(`${base}${load}\n`, { load: os.loadavg(), seconds });
+  },
+  schema: inputSchema,
+};
