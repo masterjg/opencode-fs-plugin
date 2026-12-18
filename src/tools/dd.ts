@@ -24,11 +24,11 @@ const inputSchema: TObject<{ blockSize: TOptional<TInteger>; count: TOptional<TI
  * @param block -
  * @returns
  */
-const ddSource = function ddSource(
+const ddSource = (
   inputPath: string | undefined,
   io: DeepReadonly<IO>,
   block: number,
-): AsyncIterable<Buffer> {
+): AsyncIterable<Buffer> => {
   const source: AsyncIterable<Buffer> | undefined = typeof inputPath === "undefined" ? io.stdin : fileChunks(inputPath, block);
   if (typeof source === "undefined") {throw new FsError("no input file and no stdin.", "invalid");}
   return source;
@@ -49,7 +49,7 @@ interface DdRun {
  * @param io - Tool streams.
  * @returns Copy metadata and output chunks.
  */
-const runDd = async function runDd(ctx: DeepReadonly<RunContext>, input: DeepReadonly<Input>, io: DeepReadonly<IO>): Promise<DdRun> {
+const runDd = async (ctx: DeepReadonly<RunContext>, input: DeepReadonly<Input>, io: DeepReadonly<IO>): Promise<DdRun> => {
   const block: number = input.blockSize ?? NUMBER_512;
   const { inputPath, outputPath }: DdPaths = await resolveDdPaths(ctx, input);
   const source: AsyncIterable<Buffer> = ddSource(inputPath, io, block);
@@ -70,7 +70,7 @@ const runDd = async function runDd(ctx: DeepReadonly<RunContext>, input: DeepRea
  * @param run - Completed copy state.
  * @returns The tool result.
  */
-const ddResult = function ddResult(input: DeepReadonly<Input>, run: DeepReadonly<DdRun>): ToolResult {
+const ddResult = (input: DeepReadonly<Input>, run: DeepReadonly<DdRun>): ToolResult => {
   const records: number = Math.ceil(run.copied / run.block);
   const metadata: { blockSize: number; bytes: number; records: number } = {
     blockSize: run.block,

@@ -19,7 +19,7 @@ type CutMode = "fields" | "chars" | "bytes";
  * @param input - Tool input.
  * @returns The chosen mode and its range expression.
  */
-const selectMode = function selectMode(input: DeepReadonly<Static<typeof inputSchema>>): { mode: CutMode; spec: string } {
+const selectMode = (input: DeepReadonly<Static<typeof inputSchema>>): { mode: CutMode; spec: string } => {
   if (typeof input.fields !== "undefined") {return { mode: "fields", spec: input.fields };}
   if (typeof input.characters !== "undefined") {return { mode: "chars", spec: input.characters };}
   if (typeof input.bytes !== "undefined") {return { mode: "bytes", spec: input.bytes };}
@@ -33,9 +33,7 @@ const selectMode = function selectMode(input: DeepReadonly<Static<typeof inputSc
  * @param mode - Character or byte mode.
  * @returns The selectable units.
  */
-const unitsOf = function unitsOf(text: string, mode: CutMode): string[] {
-  return mode === "chars" ? codePoints(text) : [...Buffer.from(text, "utf8")].map((byte: number): string => String.fromCharCode(byte));
-};
+const unitsOf = (text: string, mode: CutMode): string[] => mode === "chars" ? codePoints(text) : [...Buffer.from(text, "utf8")].map((byte: number): string => String.fromCharCode(byte));
 
 /**
  * Resolves the inclusive end of one range.
@@ -44,7 +42,7 @@ const unitsOf = function unitsOf(text: string, mode: CutMode): string[] {
  * @param endText - End text when present.
  * @returns The inclusive end, or infinity for an open range.
  */
-const rangeEnd = function rangeEnd(start: number, endText: string | undefined): number {
+const rangeEnd = (start: number, endText: string | undefined): number => {
   if (typeof endText === "undefined") {return start;}
   if (endText === "") {return Number.POSITIVE_INFINITY;}
   return Number(endText);
@@ -56,7 +54,7 @@ const rangeEnd = function rangeEnd(start: number, endText: string | undefined): 
  * @param value - Range expression.
  * @returns Inclusive one-based ranges.
  */
-const parseRangePart = function parseRangePart(part: string, value: string): { end: number; start: number } {
+const parseRangePart = (part: string, value: string): { end: number; start: number } => {
   const match: RegExpExecArray | null = /^(?<start>\d+)(?:-(?<end>\d*))?$/u.exec(part);
   if (match === null) {throw new FsError(`Invalid field list: ${value}`, "invalid");}
   const groups: Record<string, string> = matchGroups(match);
@@ -66,7 +64,7 @@ const parseRangePart = function parseRangePart(part: string, value: string): { e
   return { end, start };
 };
 
-const parseRanges = function parseRanges(value: string): { end: number ;start: number; }[] {
+const parseRanges = (value: string): { end: number ;start: number; }[] => {
   const ranges: { end: number ;start: number; }[] = [];
   for (const part of value.split(",")) {
     if (part.length === ZERO) {continue;}
@@ -84,7 +82,7 @@ const parseRanges = function parseRanges(value: string): { end: number ;start: n
  * @param complement - Whether to invert the selection.
  * @returns The selected units.
  */
-const select = function select(items: DeepReadonly<string[]>, ranges: DeepReadonly<{ end: number ;start: number; }[]>, complement: boolean): string[] {
+const select = (items: DeepReadonly<string[]>, ranges: DeepReadonly<{ end: number ;start: number; }[]>, complement: boolean): string[] => {
   const output: string[] = [];
   for (let index: number = 0; index < items.length; index += ONE) {
     const position: number = index + ONE;
@@ -104,14 +102,14 @@ const select = function select(items: DeepReadonly<string[]>, ranges: DeepReadon
  * @param ranges - Parsed selection ranges.
  * @returns The selected text.
  */
-const cutFields = function cutFields(text: string, input: DeepReadonly<Static<typeof inputSchema>>, ranges: DeepReadonly<{ end: number ;start: number; }[]>): string {
+const cutFields = (text: string, input: DeepReadonly<Static<typeof inputSchema>>, ranges: DeepReadonly<{ end: number ;start: number; }[]>): string => {
   const delimiter: string = input.delimiter ?? "\t";
   if ((input.onlyDelimited ?? false) && !text.includes(delimiter)) {return text;}
   const fields: string[] = text.split(delimiter);
   return select(fields, ranges, input.complement ?? false).join(input.outputDelimiter ?? delimiter);
 };
 
-const cutLine = function cutLine(text: string, mode: CutMode, input: DeepReadonly<Static<typeof inputSchema>>, ranges: DeepReadonly<{ end: number ;start: number; }[]>): string {
+const cutLine = (text: string, mode: CutMode, input: DeepReadonly<Static<typeof inputSchema>>, ranges: DeepReadonly<{ end: number ;start: number; }[]>): string => {
   if (mode === "fields") {return cutFields(text, input, ranges);}
   return select(unitsOf(text, mode), ranges, input.complement ?? false).join("");
 };

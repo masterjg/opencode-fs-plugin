@@ -19,9 +19,7 @@ const inputSchema = closedObject({
  * @param options - Tool input.
  * @returns True when at least one formatting flag is set.
  */
-const hasFormatting = function hasFormatting(options: DeepReadonly<Static<typeof inputSchema>>): boolean {
-  return anyTrue(options, FORMAT_FLAGS);
-};
+const hasFormatting = (options: DeepReadonly<Static<typeof inputSchema>>): boolean => anyTrue(options, FORMAT_FLAGS);
 
 /**
  * Decides whether the current line receives a number.
@@ -30,7 +28,7 @@ const hasFormatting = function hasFormatting(options: DeepReadonly<Static<typeof
  * @param options - Tool input.
  * @returns True when the line is numbered.
  */
-const shouldNumber = function shouldNumber(text: string, options: DeepReadonly<Static<typeof inputSchema>>): boolean {
+const shouldNumber = (text: string, options: DeepReadonly<Static<typeof inputSchema>>): boolean => {
   if (!(options.number ?? false) && !(options.numberNonBlank ?? false)) {return false;}
   return !(options.numberNonBlank ?? false) || text.length > ZERO;
 };
@@ -42,9 +40,7 @@ const shouldNumber = function shouldNumber(text: string, options: DeepReadonly<S
  * @param count - Current line number.
  * @returns The numbered line.
  */
-const numbered = function numbered(text: string, count: number): string {
-  return `${String(count).padStart(SIX)}  ${text}`;
-};
+const numbered = (text: string, count: number): string => `${String(count).padStart(SIX)}  ${text}`;
 
 /**
  * Tests whether a code unit is non-printing under `cat -v`.
@@ -52,9 +48,7 @@ const numbered = function numbered(text: string, count: number): string {
  * @param code - Character code.
  * @returns True for control characters.
  */
-const isNonPrinting = function isNonPrinting(code: number): boolean {
-  return code <= HEX_08 || (code >= HEX_0B && code <= HEX_1F) || code === HEX_7F;
-};
+const isNonPrinting = (code: number): boolean => code <= HEX_08 || (code >= HEX_0B && code <= HEX_1F) || code === HEX_7F;
 
 /**
  * Replaces non-printing characters with their caret notation.
@@ -62,7 +56,7 @@ const isNonPrinting = function isNonPrinting(code: number): boolean {
  * @param text - Line text.
  * @returns The visible text.
  */
-const visible = function visible(text: string): string {
+const visible = (text: string): string => {
   let result: string = "";
   for (let index: number = 0; index < text.length; index += ONE) {
     const code: number = text.charCodeAt(index);
@@ -82,7 +76,7 @@ const visible = function visible(text: string): string {
  * @param options - Tool input.
  * @returns The decorated line.
  */
-const decorate = function decorate(text: string, options: DeepReadonly<Static<typeof inputSchema>>): string {
+const decorate = (text: string, options: DeepReadonly<Static<typeof inputSchema>>): string => {
   let result: string = text;
   if ((options.showTabs ?? false)) {result = result.replaceAll("\t", "^I");}
   if ((options.showNonPrinting ?? false)) {result = visible(result);}
@@ -97,7 +91,7 @@ const decorate = function decorate(text: string, options: DeepReadonly<Static<ty
  * @param options - Tool input.
  * @returns The decorated line.
  */
-const decorateLine = function decorateLine(text: string, newline: boolean, options: DeepReadonly<Static<typeof inputSchema>>): string {
+const decorateLine = (text: string, newline: boolean, options: DeepReadonly<Static<typeof inputSchema>>): string => {
   const decorated: string = decorate(text, options);
   return newline && (options.showEnds ?? false) ? `${decorated}$` : decorated;
 };
@@ -109,7 +103,7 @@ const decorateLine = function decorateLine(text: string, newline: boolean, optio
  * @param options - Tool input.
  * @returns The formatted text.
  */
-const renderLines = async function renderLines(stream: DeepReadonly<AsyncIterable<Buffer>>, options: DeepReadonly<Static<typeof inputSchema>>): Promise<string> {
+const renderLines = async (stream: DeepReadonly<AsyncIterable<Buffer>>, options: DeepReadonly<Static<typeof inputSchema>>): Promise<string> => {
   const output: string[] = [];
   let count: number = 0;
   let blank: boolean = false;

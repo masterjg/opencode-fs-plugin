@@ -40,20 +40,16 @@ const formatTime = (date: DeepReadonly<Date>, input: DeepReadonly<Input>): strin
  * @param name - Rendered display name.
  * @returns Long-format line.
  */
-const optionalColumns = function optionalColumns(entry: DeepReadonly<Entry>, input: DeepReadonly<Input>): string[] {
+const optionalColumns = (entry: DeepReadonly<Entry>, input: DeepReadonly<Input>): string[] => {
   const parts: string[] = [];
   if ((input.size ?? false)) {parts.push(blockSize(entry.stats, input));}
   if ((input.inode ?? false)) {parts.push(String(num(entry.stats.ino)));}
   return parts;
 };
 
-const displaySize = function displaySize(entry: DeepReadonly<Entry>, input: DeepReadonly<Input>): string {
-  return (input.human ?? false) ? humanSize(num(entry.stats.size)) : String(num(entry.stats.size));
-};
+const displaySize = (entry: DeepReadonly<Entry>, input: DeepReadonly<Input>): string => (input.human ?? false) ? humanSize(num(entry.stats.size)) : String(num(entry.stats.size));
 
-const linkSuffix = function linkSuffix(entry: DeepReadonly<Entry>): string {
-  return typeof entry.link === "undefined" ? "" : ` -> ${entry.link}`;
-};
+const linkSuffix = (entry: DeepReadonly<Entry>): string => typeof entry.link === "undefined" ? "" : ` -> ${entry.link}`;
 
 const longEntry = async (entry: DeepReadonly<Entry>, input: DeepReadonly<Input>, name: string): Promise<string> => {
   const parts: string[] = optionalColumns(entry, input);
@@ -86,13 +82,9 @@ const classify = (name: string, stats: DeepReadonly<FileStats>, enabled: boolean
  * @param input - Tool input.
  * @returns Display name.
  */
-const quotedName = function quotedName(entry: DeepReadonly<Entry>, input: DeepReadonly<Input>): string {
-  return (input.quote ?? false) ? JSON.stringify(entry.name) : entry.name;
-};
+const quotedName = (entry: DeepReadonly<Entry>, input: DeepReadonly<Input>): string => (input.quote ?? false) ? JSON.stringify(entry.name) : entry.name;
 
-const needsSlash = function needsSlash(entry: DeepReadonly<Entry>, input: DeepReadonly<Input>, classified: string): boolean {
-  return (input.slash ?? false) && entry.stats.isDirectory() && !classified.endsWith("/");
-};
+const needsSlash = (entry: DeepReadonly<Entry>, input: DeepReadonly<Input>, classified: string): boolean => (input.slash ?? false) && entry.stats.isDirectory() && !classified.endsWith("/");
 
 const displayName = (entry: DeepReadonly<Entry>, input: DeepReadonly<Input>): string => {
   const classified: string = classify(quotedName(entry, input), entry.stats, input.classify ?? false);
@@ -105,19 +97,15 @@ const displayName = (entry: DeepReadonly<Entry>, input: DeepReadonly<Input>): st
  * @param input - Tool input.
  * @returns Rendered line.
  */
-const inlinePrefix = function inlinePrefix(entry: DeepReadonly<Entry>, input: DeepReadonly<Input>): string {
+const inlinePrefix = (entry: DeepReadonly<Entry>, input: DeepReadonly<Input>): string => {
   const inode: string = (input.inode ?? false) ? `${String(num(entry.stats.ino))} ` : "";
   const blocks: string = (input.size ?? false) ? `${blockSize(entry.stats, input)} ` : "";
   return `${inode}${blocks}`;
 };
 
-const flagValue = function flagValue(value: boolean | undefined): boolean {
-  return value ?? false;
-};
+const flagValue = (value: boolean | undefined): boolean => value ?? false;
 
-const simpleFormat = function simpleFormat(input: DeepReadonly<Input>): boolean {
-  return !(flagValue(input.long) || flagValue(input.numericIds) || flagValue(input.noOwner) || flagValue(input.noGroup));
-};
+const simpleFormat = (input: DeepReadonly<Input>): boolean => !(flagValue(input.long) || flagValue(input.numericIds) || flagValue(input.noOwner) || flagValue(input.noGroup));
 
 const formatEntry = async (entry: DeepReadonly<Entry>, input: DeepReadonly<Input>): Promise<string> => {
   const name: string = displayName(entry, input);
@@ -165,7 +153,7 @@ const collect = async (job: DeepReadonly<{ path: ListingPath ;view: ListingView;
  * @param request - Run context and parsed ls input.
  * @returns The ls result.
  */
-const listRequest = async function listRequest({ ctx, input }: DeepReadonly<{ ctx: RunContext; input: Input }>): Promise<ToolResult> {
+const listRequest = async ({ ctx, input }: DeepReadonly<{ ctx: RunContext; input: Input }>): Promise<ToolResult> => {
   const paths: string[] = pathsFrom(input) ?? ["."];
   const blocks: string[] = [];
   await eachSequential(paths, async (requested): Promise<void> => {

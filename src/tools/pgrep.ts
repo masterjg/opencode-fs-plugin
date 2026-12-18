@@ -22,7 +22,7 @@ interface MatchOptions {
  * @param ignoreCase - Whether matching is case-insensitive.
  * @returns Compiled matcher.
  */
-const compilePattern = function compilePattern(pattern: string, ignoreCase: boolean): RegExp {
+const compilePattern = (pattern: string, ignoreCase: boolean): RegExp => {
   try {
     return new RegExp(pattern, ignoreCase ? "i" : "");
   } catch (error: unknown) {
@@ -36,7 +36,7 @@ const compilePattern = function compilePattern(pattern: string, ignoreCase: bool
  * @param options - Filter options.
  * @returns Selected processes.
  */
-const selectMatches = function selectMatches(rows: DeepReadonly<ProcessInfo[]>, options: DeepReadonly<MatchOptions>): ProcessInfo[] {
+const selectMatches = (rows: DeepReadonly<ProcessInfo[]>, options: DeepReadonly<MatchOptions>): ProcessInfo[] => {
   const found: ProcessInfo[] = rows
     .filter((row: ProcessInfo): boolean => typeof options.uid === "undefined" || row.uid === options.uid)
     .filter((row: ProcessInfo): boolean => options.regex.test(options.full ? row.command : row.comm));
@@ -51,21 +51,19 @@ const selectMatches = function selectMatches(rows: DeepReadonly<ProcessInfo[]>, 
  * @param delimiter - Separator between pids.
  * @returns Rendered pid list.
  */
-const matchText = function matchText(matches: DeepReadonly<ProcessInfo[]>, delimiter: string): string {
+const matchText = (matches: DeepReadonly<ProcessInfo[]>, delimiter: string): string => {
   if (matches.length === ZERO) {return "";}
   return `${matches.map((row: ProcessInfo): number => row.pid).join(delimiter)}${delimiter}`;
 };
-const assertOrdering = function assertOrdering(input: DeepReadonly<Static<typeof inputSchema>>): void {
+const assertOrdering = (input: DeepReadonly<Static<typeof inputSchema>>): void => {
   if ((input.newest ?? false) && (input.oldest ?? false)) {
     throw new FsError("newest and oldest are mutually exclusive.", "invalid");
   }
 };
 
-const resolveUserFilter = async function resolveUserFilter(input: DeepReadonly<Static<typeof inputSchema>>): Promise<number | undefined> {
-  return typeof input.user === "undefined" ? NO_VALUE : await resolveUid(input.user);
-};
+const resolveUserFilter = async (input: DeepReadonly<Static<typeof inputSchema>>): Promise<number | undefined> => typeof input.user === "undefined" ? NO_VALUE : await resolveUid(input.user);
 
-const matchOptionsFor = async function matchOptionsFor(input: DeepReadonly<Static<typeof inputSchema>>): Promise<MatchOptions> {
+const matchOptionsFor = async (input: DeepReadonly<Static<typeof inputSchema>>): Promise<MatchOptions> => {
   assertOrdering(input);
   const regex: RegExp = compilePattern(input.pattern, input.ignoreCase ?? false);
   const uid: number | undefined = await resolveUserFilter(input);

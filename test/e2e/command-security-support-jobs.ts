@@ -35,7 +35,7 @@ interface PausedJob {
  * @param extra - Optional cap overrides.
  * @returns The manager.
  */
-export const jobManager = function jobManager(dir: string, extra: DeepReadonly<JobCaps> = {}): JobManager {
+export const jobManager = (dir: string, extra: DeepReadonly<JobCaps> = {}): JobManager => {
   const manager: JobManager = new JobManager({
     dir,
     ttlMs: magic60000,
@@ -65,7 +65,7 @@ export const finished = async (manager: DeepReadonly<JobManager>): Promise<strin
  *
  * @returns The deferred run and its release handle.
  */
-const deferredRun = function deferredRun(): DeferredRun {
+const deferredRun = (): DeferredRun => {
   let resolver: ((value: DeepReadonly<RenderedResult>) => void) | undefined = NO_VALUE;
   const run = async (): Promise<RenderedResult> => await new Promise<RenderedResult>((resolve): void => {
     resolver = (value: DeepReadonly<RenderedResult>): void => { resolve({ content: value.content, metadata: { ...value.metadata } }); };
@@ -82,9 +82,7 @@ const deferredRun = function deferredRun(): DeferredRun {
  * @param count - Number of deferred bodies.
  * @returns The deferred bodies.
  */
-export const deferredRuns = function deferredRuns(count: number): DeferredRun[] {
-  return Array.from({ length: count }, (): DeferredRun => deferredRun());
-};
+export const deferredRuns = (count: number): DeferredRun[] => Array.from({ length: count }, (): DeferredRun => deferredRun());
 
 /**
  * Starts a job that stays running until the test releases it.
@@ -92,7 +90,7 @@ export const deferredRuns = function deferredRuns(count: number): DeferredRun[] 
  * @param manager - Job manager.
  * @returns The running job and its release function.
  */
-export const paused = async function paused(manager: DeepReadonly<JobManager>): Promise<PausedJob> {
+export const paused = async (manager: DeepReadonly<JobManager>): Promise<PausedJob> => {
   const deferred: DeferredRun = deferredRun();
   const job: JobStatus = await manager.start("cp", deferred.run);
   return { job, release: deferred.release };
@@ -104,9 +102,9 @@ export const paused = async function paused(manager: DeepReadonly<JobManager>): 
  * @param results - Settled results.
  * @returns Fulfilled values and rejection reasons.
  */
-export const splitSettled = function splitSettled(
+export const splitSettled = (
   results: readonly DeepReadonly<PromiseSettledResult<JobStatus>>[],
-): { fulfilled: JobStatus[]; rejected: unknown[] } {
+): { fulfilled: JobStatus[]; rejected: unknown[] } => {
   const fulfilled: JobStatus[] = [];
   const rejected: unknown[] = [];
   for (const result of results) {

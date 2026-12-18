@@ -22,7 +22,7 @@ export type { Trip };
  *
  * @param context - Fixture context.
  */
-const diffCompare = async function diffCompare({ root, sb }: DeepReadonly<CaseContext>): Promise<void> {
+const diffCompare = async ({ root, sb }: DeepReadonly<CaseContext>): Promise<void> => {
   await seed(root, { "a": "one\n", "b": "two\n" });
   const diff = await runSpec(diffTool, { left: "a", right: "b" }, sb);
   expect(diff.result.exitCode).toBe(magic1);
@@ -44,7 +44,7 @@ const diffCompare = async function diffCompare({ root, sb }: DeepReadonly<CaseCo
  *
  * @param context - Fixture context.
  */
-const mktempUnique = async function mktempUnique({ root, sb }: DeepReadonly<CaseContext>): Promise<void> {
+const mktempUnique = async ({ root, sb }: DeepReadonly<CaseContext>): Promise<void> => {
   const file = await runSpec(mktempTool, { template: "x.XXX", tmpdir: root }, sb);
   const filePath: string = file.result.stdout.toString().trim();
   expect(await pathExists(filePath)).toBe(true);
@@ -60,7 +60,7 @@ const mktempUnique = async function mktempUnique({ root, sb }: DeepReadonly<Case
  *
  * @param context - Fixture context.
  */
-const trashXdg = async function trashXdg({ root, sb }: DeepReadonly<CaseContext>): Promise<void> {
+const trashXdg = async ({ root, sb }: DeepReadonly<CaseContext>): Promise<void> => {
   runtimeEnv().XDG_DATA_HOME = path.join(root, "data");
   await seed(root, { "a": "a", "b": "b" });
   const result = await runSpec(trashTool, { paths: ["a", "b"] }, sb);
@@ -75,7 +75,7 @@ const trashXdg = async function trashXdg({ root, sb }: DeepReadonly<CaseContext>
  *
  * @param context - Fixture context.
  */
-const trashHome = async function trashHome({ root, sb }: DeepReadonly<CaseContext>): Promise<void> {
+const trashHome = async ({ root, sb }: DeepReadonly<CaseContext>): Promise<void> => {
   const previousHome: string | undefined = runtimeEnv().HOME;
   delete runtimeEnv().XDG_DATA_HOME;
   runtimeEnv().HOME = root;
@@ -96,7 +96,7 @@ const trashHome = async function trashHome({ root, sb }: DeepReadonly<CaseContex
  *
  * @param context - Fixture context.
  */
-const trashRuntimeHome = async function trashRuntimeHome({ root, sb }: DeepReadonly<CaseContext>): Promise<void> {
+const trashRuntimeHome = async ({ root, sb }: DeepReadonly<CaseContext>): Promise<void> => {
   delete runtimeEnv().XDG_DATA_HOME;
   delete runtimeEnv().HOME;
   await seed(root, { [namedKey117]: "x" });

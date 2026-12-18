@@ -27,18 +27,14 @@ const forceField: TOptional<TBoolean> = boolField("Overwrite existing output (`-
  * @param verb - Operation verb used in the description.
  * @returns The optional path array field.
  */
-const pathsField = function pathsField(verb: string): TOptional<TArray<TString>> {
-  return typebox.optional(typebox.array(typebox.string({ minLength: ONE }), { description: `Files to ${verb}. Omit to read stdin.` }));
-};
+const pathsField = (verb: string): TOptional<TArray<TString>> => typebox.optional(typebox.array(typebox.string({ minLength: ONE }), { description: `Files to ${verb}. Omit to read stdin.` }));
 /**
  * Builds the shared stdout field for one direction.
  *
  * @param verb - Operation verb used in the description.
  * @returns The optional boolean field.
  */
-const stdoutField = function stdoutField(verb: string): TOptional<TBoolean> {
-  return typebox.optional(typebox.boolean({ description: `Write ${verb} data to stdout (\`-c\`).` }));
-};
+const stdoutField = (verb: string): TOptional<TBoolean> => typebox.optional(typebox.boolean({ description: `Write ${verb} data to stdout (\`-c\`).` }));
 const gzipSchema: TObject<{ force: TOptional<TBoolean>; keep: TOptional<TBoolean>; level: TOptional<TInteger>; paths: TOptional<TArray<TString>>; stdout: TOptional<TBoolean>; }> = typebox.object({ force: forceField, keep: keepField, level: typebox.optional(typebox.integer({ description: "Compression level (`-1`..`-9`).", maximum: NINE, minimum: ZERO })), paths: pathsField("compress"), stdout: stdoutField("compressed") }, { additionalProperties: false }); const gunzipSchema: TObject<{ force: TOptional<TBoolean>; keep: TOptional<TBoolean>; paths: TOptional<TArray<TString>>; stdout: TOptional<TBoolean>; suffix: TOptional<TString>; }> = typebox.object({ force: forceField, keep: keepField, paths: pathsField("decompress"), stdout: stdoutField("decompressed"), suffix: typebox.optional(typebox.string({ description: "Input suffix. Default: .gz." })) }, { additionalProperties: false });
 type GzipInput = Static<typeof gzipSchema>;
 type GunzipInput = Static<typeof gunzipSchema>;
@@ -52,11 +48,9 @@ interface TransformRequest { readonly input: TransformInput; readonly io: IO; re
  * @param call - Run context, resolved task, tool input and direction.
  * @returns Transformed bytes, or an empty buffer in file mode.
  */
-const destinationBlocked = async function destinationBlocked(input: DeepReadonly<TransformInput>, task: DeepReadonly<Task>): Promise<boolean> {
-  return !(input.force ?? false) && await pathExists(task.destination.full);
-};
+const destinationBlocked = async (input: DeepReadonly<TransformInput>, task: DeepReadonly<Task>): Promise<boolean> => !(input.force ?? false) && await pathExists(task.destination.full);
 
-const removeSourceUnlessKept = async function removeSourceUnlessKept(input: DeepReadonly<TransformInput>, task: DeepReadonly<Task>): Promise<void> {
+const removeSourceUnlessKept = async (input: DeepReadonly<TransformInput>, task: DeepReadonly<Task>): Promise<void> => {
   if ((input.keep ?? false)) {return;}
   await fs.unlink(task.source.full).catch((): undefined => NO_VALUE);
 };
@@ -79,7 +73,7 @@ const transformOne = async ({ ctx, task, input, mode }: DeepReadonly<{ ctx: RunC
  * @param mode - Direction-specific transform.
  * @returns Resolved tasks.
  */
-const transformTargets = async function transformTargets(ctx: DeepReadonly<RunContext>, paths: DeepReadonly<string[]>, stdout: boolean, mode: TransformMode): Promise<Task[]> {
+const transformTargets = async (ctx: DeepReadonly<RunContext>, paths: DeepReadonly<string[]>, stdout: boolean, mode: TransformMode): Promise<Task[]> => {
   const targets: Task[] = [];
   await eachSequential(paths, async (requested): Promise<void> => {
     const outputPath: string | undefined = stdout ? NO_VALUE : mode.destination(requested);

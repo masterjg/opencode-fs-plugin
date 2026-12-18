@@ -28,11 +28,9 @@ type Input = Static<typeof inputSchema>;
  * @param mode - Readlink mode.
  * @returns Resolved target.
  */
-const resolveRequested = async function resolveRequested(ctx: DeepReadonly<RunContext>, { requested, mode }: DeepReadonly<{ mode: Mode ;requested: string; }>): Promise<ResolvedTarget> {
-  return mode === "missing"
+const resolveRequested = async (ctx: DeepReadonly<RunContext>, { requested, mode }: DeepReadonly<{ mode: Mode ;requested: string; }>): Promise<ResolvedTarget> => mode === "missing"
     ? await ctx.sandbox.resolveForCreate(requested)
     : await ctx.sandbox.resolveExisting(requested, { allowRoot: true });
-};
 /**
  * Print the raw symlink target.
  *
@@ -40,12 +38,10 @@ const resolveRequested = async function resolveRequested(ctx: DeepReadonly<RunCo
  * @param full - Resolved path.
  * @returns Link target.
  */
-const rawLink = async function rawLink({ requested, full }: Readonly<{ full: string ;requested: string; }>): Promise<string> {
-  return await fs.readlink(full).catch((error: unknown): never => {
+const rawLink = async ({ requested, full }: Readonly<{ full: string ;requested: string; }>): Promise<string> => await fs.readlink(full).catch((error: unknown): never => {
     if (errnoCode(error) === "EINVAL") {throw new FsError(`"${requested}" is not a symbolic link.`, "not-file");}
     throw fromErrno(error);
   });
-};
 /** A canonical path tail and the requested path used in errors. */
 interface DanglingRequest { readonly requested: string; readonly start: string; }
 /**
@@ -54,11 +50,11 @@ interface DanglingRequest { readonly requested: string; readonly start: string; 
  * @param request - Path to resolve and the requested path for errors.
  * @returns Resolved path.
  */
-const resolveDanglingStep = async function resolveDanglingStep(
+const resolveDanglingStep = async (
   request: DanglingRequest,
   current: string,
   depth: number,
-): Promise<string> {
+): Promise<string> => {
   if (depth >= NUMBER_40) {
     throw new FsError(`Too many symbolic links: "${request.requested}".`, "io");
   }
@@ -67,9 +63,7 @@ const resolveDanglingStep = async function resolveDanglingStep(
   const link: string = await fs.readlink(current);
   return await resolveDanglingStep(request, path.resolve(path.dirname(current), link), depth + ONE);
 };
-const resolveDangling = async function resolveDangling(request: DanglingRequest): Promise<string> {
-  return await resolveDanglingStep(request, request.start, ZERO);
-};
+const resolveDangling = async (request: DanglingRequest): Promise<string> => await resolveDanglingStep(request, request.start, ZERO);
 /**
  * Print the canonical path, resolving a dangling tail manually.
  *
@@ -78,7 +72,7 @@ const resolveDangling = async function resolveDangling(request: DanglingRequest)
  * @param full - Resolved path.
  * @returns Canonical path.
  */
-const canonicalLink = async function canonicalLink({ ctx, requested, full }: DeepReadonly<Readonly<{ ctx: RunContext; full: string ;requested: string; }>>): Promise<string> {
+const canonicalLink = async ({ ctx, requested, full }: DeepReadonly<Readonly<{ ctx: RunContext; full: string ;requested: string; }>>): Promise<string> => {
   try {
     return await fs.realpath(full);
   } catch (error: unknown) {
@@ -96,7 +90,7 @@ const canonicalLink = async function canonicalLink({ ctx, requested, full }: Dee
  * @param mode - Readlink mode.
  * @returns Rendered path.
  */
-const resolveLink = async function resolveLink(ctx: DeepReadonly<RunContext>, { requested, full, mode }: DeepReadonly<{ full: string; mode: Mode ;requested: string; }>): Promise<string> {
+const resolveLink = async (ctx: DeepReadonly<RunContext>, { requested, full, mode }: DeepReadonly<{ full: string; mode: Mode ;requested: string; }>): Promise<string> => {
   if (mode === "raw") {return await rawLink({ full, requested });}
   if (mode === "existing") {
     return await fs.realpath(full).catch((error: unknown): never => {

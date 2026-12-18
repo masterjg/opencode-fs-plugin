@@ -12,9 +12,7 @@ const EXEC_NAME: RegExp = /^[A-Za-z0-9][A-Za-z0-9._+-]*$/u;
  *
  * @param value -
  * @returns */
-export const isSafeExecName = function isSafeExecName(value: string): boolean {
-  return EXEC_NAME.test(value);
-};
+export const isSafeExecName = (value: string): boolean => EXEC_NAME.test(value);
 
 interface PolicyRuleList extends Array<PolicyRule> {
   readonly kind?: "policy-rules";
@@ -27,26 +25,22 @@ export interface PolicyDocument { [key: string]: unknown ;readonly fs: PolicyRul
  * @param value - Parsed preset value.
  * @returns True when it has the expected policy fields.
  */
-const isPolicyRecord = function isPolicyRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null;
-};
+const isPolicyRecord = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null;
 
-const isPolicyRuleList = function isPolicyRuleList(value: unknown): value is PolicyRuleList {
-  return Array.isArray(value);
-};
+const isPolicyRuleList = (value: unknown): value is PolicyRuleList => Array.isArray(value);
 
-const isPolicyIpc = function isPolicyIpc(value: unknown): value is { readonly ["unix_sockets"]: string[] } {
+const isPolicyIpc = (value: unknown): value is { readonly ["unix_sockets"]: string[] } => {
   if (!isPolicyRecord(value)) {return false;}
   return Array.isArray(value.unix_sockets);
 };
 
-export const isPolicyDocument = function isPolicyDocument(value: unknown): value is PolicyDocument {
+export const isPolicyDocument = (value: unknown): value is PolicyDocument => {
   if (!isPolicyRecord(value)) {return false;}
   return typeof value.net === "string" && isPolicyRuleList(value.fs) && isPolicyIpc(value.ipc);
 };
 export const RELAY_CONTROL_SOCKET = "relay_control_socket";
 export const RELAY_RUN_ID = "relay_run_id";
-const isCapabilityGapError = function isCapabilityGapError(error: unknown, api: unknown): boolean {
+const isCapabilityGapError = (error: unknown, api: unknown): boolean => {
   if (typeof api !== "object" || api === null || !("CapabilityGapError" in api)) {return false;}
   const gapErrorClass: unknown = api.CapabilityGapError;
   if (typeof gapErrorClass !== "function") {return false;}
@@ -89,7 +83,7 @@ interface AccessRule { access: string; target: string }
 /** @param doc -
  * @param access -
  * @param target - */
-const addRule = function addRule(doc: DeepReadonly<PolicyDocument>, access: string, target: string): void {
+const addRule = (doc: DeepReadonly<PolicyDocument>, access: string, target: string): void => {
   const subpath: string = path.resolve(target);
   if (doc.fs.some((rule: DeepReadonly<PolicyRule>) : boolean => rule.access === access && rule.target.subpath === subpath)) {return;}
   doc.fs.push({ access, target: { subpath } });
@@ -102,7 +96,7 @@ const addRule = function addRule(doc: DeepReadonly<PolicyDocument>, access: stri
  * @param access -
  * @param targets -
  */
-export const addRules = function addRules(doc: DeepReadonly<PolicyDocument>, access: string, targets: readonly string[]): void {
+export const addRules = (doc: DeepReadonly<PolicyDocument>, access: string, targets: readonly string[]): void => {
   for (const target of targets) {addRule(doc, access, target);}
 };
 
@@ -111,7 +105,7 @@ export const addRules = function addRules(doc: DeepReadonly<PolicyDocument>, acc
  * @param doc -
  * @param roots -
  * @returns */
-export const addCommandRoots = function addCommandRoots(doc: DeepReadonly<PolicyDocument>, roots: readonly string[]): void {
+export const addCommandRoots = (doc: DeepReadonly<PolicyDocument>, roots: readonly string[]): void => {
   const rules: AccessRule[] = roots.flatMap((root: string) : AccessRule[] => [{ access: "read", target: root }, { access: "exec", target: root }]);
   for (const rule of rules) {addRule(doc, rule.access, rule.target);}
 };

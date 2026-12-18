@@ -17,11 +17,11 @@ export type ArchiveEntryKind = "file" | "directory" | "symlink";
  * @param kind -
  * @param stats -
  */
-const assertArchiveTargetKind = function assertArchiveTargetKind(
+const assertArchiveTargetKind = (
   destination: string,
   kind: ArchiveEntryKind,
   stats: DeepReadonly<Awaited<ReturnType<typeof fs.lstat>> | undefined>,
-): void {
+): void => {
   if (typeof stats === "undefined") {return;}
   if (stats.isSymbolicLink()) {
     throw new FsError(`Blocked archive path: "${destination}" is a symbolic link.`, "archive");
@@ -43,9 +43,9 @@ const assertArchiveTargetKind = function assertArchiveTargetKind(
  * @param kind -
  * @returns
  */
-export const resolveArchiveTarget = async function resolveArchiveTarget(
+export const resolveArchiveTarget = async (
   sandbox: DeepReadonly<Sandbox>, root: string, destination: string, kind: ArchiveEntryKind,
-): Promise<ResolvedTarget> {
+): Promise<ResolvedTarget> => {
   const target: ResolvedTarget = await sandbox.resolveForCreate(destination);
   assertArchiveTargetKind(
     destination,
@@ -70,11 +70,11 @@ export interface ArchivePlan {
  * @param root -
  * @returns
  */
-export const assertArchivePlan = async function assertArchivePlan(
+export const assertArchivePlan = async (
   gate: DeepReadonly<PermissionGate>,
   plans: DeepReadonly<readonly ArchivePlan[]>,
   root: DeepReadonly<{ boundary: string ;target: ResolvedTarget; }>,
-): Promise<void> {
+): Promise<void> => {
   const entries: { boundary: string; target: ResolvedTarget; }[] = plans.map(({ target, kind }: DeepReadonly<ArchivePlan>) : { boundary: string; target: ResolvedTarget; } => ({
     boundary: kind === "directory" ? target.full : outputBoundary(target.full),
     target,
@@ -108,11 +108,9 @@ export const finalDirectoryPlans = function finalDirectoryPlans<T extends { kind
  * @param plans -
  * @returns
  */
-const symlinkTargets = function symlinkTargets(plans: DeepReadonly<readonly ArchivePlan[]>): Set<string> {
-  return new Set(
+const symlinkTargets = (plans: DeepReadonly<readonly ArchivePlan[]>): Set<string> => new Set(
     plans.filter((plan: DeepReadonly<ArchivePlan>) : boolean => plan.kind === "symlink").map((plan: DeepReadonly<ArchivePlan>) : string => plan.target.full),
   );
-};
 
 /**
  * Rejects one member that collides with, or lives beneath, a link member.
@@ -121,11 +119,11 @@ const symlinkTargets = function symlinkTargets(plans: DeepReadonly<readonly Arch
  * @param links -
  * @param seenLinks -
  */
-const assertSymlinkMember = function assertSymlinkMember(
+const assertSymlinkMember = (
   plan: DeepReadonly<ArchivePlan>,
   links: DeepReadonly<ReadonlySet<string>>,
   seenLinks: DeepReadonly<Set<string>>,
-): void {
+): void => {
   const full: string = plan.target.full;
   if (links.has(full)) {
     if (plan.kind !== "symlink" || seenLinks.has(full)) {
@@ -147,7 +145,7 @@ const assertSymlinkMember = function assertSymlinkMember(
  *
  * @param plans -
  */
-export const assertArchiveSymlinkPlan = function assertArchiveSymlinkPlan(plans: DeepReadonly<readonly ArchivePlan[]>): void {
+export const assertArchiveSymlinkPlan = (plans: DeepReadonly<readonly ArchivePlan[]>): void => {
   const links: Set<string> = symlinkTargets(plans);
   if (links.size === ZERO) {return;}
   const seenLinks: Set<string> = new Set<string>();

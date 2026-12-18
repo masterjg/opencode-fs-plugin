@@ -46,12 +46,12 @@ interface DecodedHeader {
   readonly span: MemberSpan;
 }
 
-const decodeHeader = function decodeHeader(
+const decodeHeader = (
   data: DeepReadonly<Buffer>,
   offset: number,
   legacyNamePadding: boolean,
   preferred: typeof EIGHT | typeof SIXTEEN | undefined,
-): DecodedHeader {
+): DecodedHeader => {
   assertHeaderStart(data, offset);
   const decoded: { fields: CpioFields; radix: typeof EIGHT | typeof SIXTEEN } = decodeFields(data, offset, preferred);
   const fields: CpioFields = decoded.fields;
@@ -64,7 +64,7 @@ const decodeHeader = function decodeHeader(
   return { end: span.dataStart + size + span.dataPadding, fields, mode: fields[ONE], name, radix: decoded.radix, size, span };
 };
 
-const decodeMember = function decodeMember(data: DeepReadonly<Buffer>, offset: number, legacyNamePadding: boolean, preferred?: typeof EIGHT | typeof SIXTEEN): DecodedMember {
+const decodeMember = (data: DeepReadonly<Buffer>, offset: number, legacyNamePadding: boolean, preferred?: typeof EIGHT | typeof SIXTEEN): DecodedMember => {
   const header: DecodedHeader = decodeHeader(data, offset, legacyNamePadding, preferred);
   if (header.name === "TRAILER!!!") {return trailerMember(data, header.end, header.radix);}
   if (bitwiseAnd(header.mode, OCTAL_170000) === ZERO) {throw new FsError("Invalid cpio mode field.", "archive");}
@@ -81,7 +81,7 @@ const decodeMember = function decodeMember(data: DeepReadonly<Buffer>, offset: n
  * @param legacyNamePadding - Whether to pad names relative to their own length.
  * @returns Decoded members.
  */
-const decodeWithPadding = function decodeWithPadding(data: DeepReadonly<Buffer>, legacyNamePadding: boolean): Entry[] {
+const decodeWithPadding = (data: DeepReadonly<Buffer>, legacyNamePadding: boolean): Entry[] => {
   const entries: Entry[] = [];
   let offset: number = 0;
   let radix: typeof EIGHT | typeof SIXTEEN | undefined;
@@ -106,7 +106,7 @@ const decodeWithPadding = function decodeWithPadding(data: DeepReadonly<Buffer>,
  * @param data - Archive bytes.
  * @returns Decoded members.
  */
-export const decode = function decode(data: DeepReadonly<Buffer>): Entry[] {
+export const decode = (data: DeepReadonly<Buffer>): Entry[] => {
   let firstError: unknown;
   try {
     return decodeWithPadding(data, false);

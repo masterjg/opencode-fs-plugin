@@ -27,7 +27,7 @@ const PERMISSION_BITS: ReadonlyMap<string, number> = new Map([
  * @param umask - Process umask.
  * @returns Permission mask.
  */
-const whoMaskFor = function whoMaskFor(who: string, umask: number): number {
+const whoMaskFor = (who: string, umask: number): number => {
   if (who.length === ZERO) {return bitwiseComplement(umask, OCTAL_777);}
   let mask: number = ZERO;
   for (const character of who) {
@@ -45,11 +45,9 @@ const whoMaskFor = function whoMaskFor(who: string, umask: number): number {
  * @param isDirectory - Whether `X` applies unconditionally.
  * @returns Execute bits.
  */
-const executeBit = function executeBit(whoMask: number, current: number, isDirectory: boolean): number {
-  return isDirectory || bitwiseAnd(current, OCTAL_111) !== ZERO
+const executeBit = (whoMask: number, current: number, isDirectory: boolean): number => isDirectory || bitwiseAnd(current, OCTAL_111) !== ZERO
     ? bitwiseAnd(OCTAL_111, whoMask)
     : ZERO;
-};
 
 /**
  * Applies the setuid/setgid bits of `s`.
@@ -57,7 +55,7 @@ const executeBit = function executeBit(whoMask: number, current: number, isDirec
  * @param who - Clause `who` letters.
  * @returns Special bits.
  */
-const setidBits = function setidBits(who: string): number {
+const setidBits = (who: string): number => {
   const user: number = who === "" || who.includes("u") ? OCTAL_4000 : ZERO;
   const group: number = who === "" || who.includes("g") ? OCTAL_2000 : ZERO;
   return bitwiseOr(user, group);
@@ -69,9 +67,7 @@ const setidBits = function setidBits(who: string): number {
  * @param who - Clause `who` letters.
  * @returns Sticky bit.
  */
-const stickyBit = function stickyBit(who: string): number {
-  return who === "" || who.includes("o") || who.includes("a") ? OCTAL_1000 : ZERO;
-};
+const stickyBit = (who: string): number => who === "" || who.includes("o") || who.includes("a") ? OCTAL_1000 : ZERO;
 
 /** Inputs for one symbolic permission clause. */
 interface ClauseBits {
@@ -90,7 +86,7 @@ interface ClauseBits {
  * @param clause - Clause letters, masks, and current mode.
  * @returns The bits contributed by this character.
  */
-const permissionCharBits = function permissionCharBits(character: string, clause: DeepReadonly<ClauseBits>): number {
+const permissionCharBits = (character: string, clause: DeepReadonly<ClauseBits>): number => {
   const { current, isDirectory, mode, who, whoMask } = clause;
   if (character === "X") {return executeBit(whoMask, current, isDirectory);}
   if (character === "s") {return setidBits(who);}
@@ -106,7 +102,7 @@ const permissionCharBits = function permissionCharBits(character: string, clause
  * @param clause - Clause letters, masks, and current mode.
  * @returns The combined permission bits.
  */
-const permissionBits = function permissionBits(clause: DeepReadonly<ClauseBits>): number {
+const permissionBits = (clause: DeepReadonly<ClauseBits>): number => {
   let bits: number = ZERO;
   for (const character of clause.permissions) {
     bits = bitwiseOr(bits, permissionCharBits(character, clause));
@@ -123,7 +119,7 @@ const permissionBits = function permissionBits(clause: DeepReadonly<ClauseBits>)
  * @param bits - Permission bits contributed by the clause.
  * @returns Updated mode.
  */
-const applyOperator = function applyOperator(result: number, operator: string, whoMask: number, bits: number): number {
+const applyOperator = (result: number, operator: string, whoMask: number, bits: number): number => {
   if (operator === "+") {return bitwiseOr(result, bits);}
   if (operator === "-") {return bitwiseAnd(result, bitwiseComplement(bits, OCTAL_7777));}
   return bitwiseOr(bitwiseAnd(result, bitwiseComplement(whoMask, OCTAL_7777)), bits);
@@ -148,7 +144,7 @@ interface ClauseParts { readonly operator: string; readonly permissions: string;
  * @param mode - Whole mode text for errors.
  * @returns The clause components.
  */
-const parseClause = function parseClause(clause: string, mode: string): ClauseParts {
+const parseClause = (clause: string, mode: string): ClauseParts => {
   const match: RegExpExecArray | null = /^(?<who>[ugoa]*)(?<op>[+\-=])(?<permissions>.*)$/u.exec(clause);
   if (match === null) {throw new FsError(`Invalid mode: ${mode}`, "invalid");}
   const groups: Record<string, string> = matchGroups(match);
@@ -159,13 +155,13 @@ const parseClause = function parseClause(clause: string, mode: string): ClausePa
   };
 };
 
-const applyClause = function applyClause(
+const applyClause = (
   clause: string,
   result: number,
   isDirectory: boolean,
   umask: number,
   mode: string,
-): number {
+): number => {
   const { who, operator, permissions }: ClauseParts = parseClause(clause, mode);
   if (permissions.length === ZERO && operator !== "=") {return result;}
   const whoMask: number = whoMaskFor(who, umask);
@@ -182,12 +178,12 @@ const applyClause = function applyClause(
  * @param umask - Process umask.
  * @returns Numeric mode.
  */
-export const parseMode = function parseMode(
+export const parseMode = (
   mode: string,
   base: number,
   isDirectory: boolean,
   umask: number = DEFAULT_UMASK,
-): number {
+): number => {
   if (mode.length === ZERO) {throw new FsError("mode is empty.", "invalid");}
   if (/^[0-7]{3,4}$/u.test(mode)) {
     return Number.parseInt(mode, EIGHT);

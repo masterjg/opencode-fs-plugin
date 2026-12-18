@@ -13,7 +13,7 @@ const inputSchema = closedObject({
  * @param row - Row bytes.
  * @returns Space-separated hex groups.
  */
-const hexGroups = function hexGroups(row: DeepReadonly<Buffer>): string {
+const hexGroups = (row: DeepReadonly<Buffer>): string => {
   const groups: string[] = [];
   for (let index: number = 0; index < row.length; index += TWO) {
     groups.push(row.subarray(index, index + TWO).toString("hex").padEnd(FOUR, " "));
@@ -27,9 +27,7 @@ const hexGroups = function hexGroups(row: DeepReadonly<Buffer>): string {
  * @param row - Row bytes.
  * @returns ASCII column.
  */
-const asciiColumn = function asciiColumn(row: DeepReadonly<Buffer>): string {
-  return [...row].map((byte: number): string => (byte >= HEX_20 && byte <= HEX_7E ? String.fromCharCode(byte) : ".")).join("");
-};
+const asciiColumn = (row: DeepReadonly<Buffer>): string => [...row].map((byte: number): string => (byte >= HEX_20 && byte <= HEX_7E ? String.fromCharCode(byte) : ".")).join("");
 
 /**
  * Renders the hex dump rows of one slice.
@@ -39,7 +37,7 @@ const asciiColumn = function asciiColumn(row: DeepReadonly<Buffer>): string {
  * @param width - Bytes per row.
  * @returns Dump rows.
  */
-const dumpLines = function dumpLines(slice: DeepReadonly<Buffer>, offset: number, width: number): string[] {
+const dumpLines = (slice: DeepReadonly<Buffer>, offset: number, width: number): string[] => {
   const lines: string[] = [];
   for (let position: number = 0; position < slice.length; position += width) {
     const row: Buffer = slice.subarray(position, position + width);

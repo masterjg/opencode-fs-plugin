@@ -11,7 +11,7 @@ import { encodeDecisionRequest } from "../relay-fixtures.js";
  * @param version - Wire version byte.
  * @returns The unencoded HELLO payload.
  */
-export const helloPayload = function helloPayload(runId: bigint = magic7n, pid: number = magic4242, version: number = magic1): Buffer {
+export const helloPayload = (runId: bigint = magic7n, pid: number = magic4242, version: number = magic1): Buffer => {
   const payload: Buffer<ArrayBuffer> = Buffer.alloc(magic14);
   payload[magic0] = RELAY_HELLO;
   payload[magic1] = version;
@@ -29,9 +29,7 @@ export const helloPayload = function helloPayload(runId: bigint = magic7n, pid: 
  * @param proto - Transport protocol selector.
  * @returns The length-prefixed request frame.
  */
-export const request = function request(id: bigint, resource: string, port: number = magic443, proto: typeof magic1 | typeof magic2 = magic1): Buffer {
-  return encodeDecisionRequest({ id, port, proto, resource });
-};
+export const request = (id: bigint, resource: string, port: number = magic443, proto: typeof magic1 | typeof magic2 = magic1): Buffer => encodeDecisionRequest({ id, port, proto, resource });
 
 /**
  * Decodes a HELLO ACK payload.
@@ -39,7 +37,7 @@ export const request = function request(id: bigint, resource: string, port: numb
  * @param payload - Frame body without its length prefix.
  * @returns The decoded acknowledgement fields.
  */
-export const parseAck = function parseAck(payload: DeepReadonly<Buffer>): { maxInflight: number; protocol: number; runId: bigint; type: number; version: number; } {
+export const parseAck = (payload: DeepReadonly<Buffer>): { maxInflight: number; protocol: number; runId: bigint; type: number; version: number; } => {
   const type: number = payload.readUInt8(magic0);
   const version: number = payload.readUInt8(magic1);
   const protocol: number = payload.readUInt32BE(magic2);
@@ -54,7 +52,7 @@ export const parseAck = function parseAck(payload: DeepReadonly<Buffer>): { maxI
  * @param payload - Frame body without its length prefix.
  * @returns The decoded verdict fields.
  */
-export const parseDecision = function parseDecision(payload: DeepReadonly<Buffer>): { id: bigint; reason: string; type: number; verdict: number; } {
+export const parseDecision = (payload: DeepReadonly<Buffer>): { id: bigint; reason: string; type: number; verdict: number; } => {
   const reasonLength: number = payload.readUInt16BE(magic10);
   return {
     id: payload.readBigUInt64BE(magic1),
@@ -70,6 +68,4 @@ export const parseDecision = function parseDecision(payload: DeepReadonly<Buffer
  * @param payload - Frame payload.
  * @returns The encoded frame.
  */
-export const frameOf = function frameOf(payload: DeepReadonly<Buffer>): Buffer {
-  return encodeFrame(payload);
-};
+export const frameOf = (payload: DeepReadonly<Buffer>): Buffer => encodeFrame(payload);

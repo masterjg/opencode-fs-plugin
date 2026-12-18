@@ -49,7 +49,7 @@ type FixtureHandler = (request: DeepReadonly<IncomingMessage>, response: DeepRea
  *
  * @returns The probe.
  */
-export const makeProbe = function makeProbe(): Probe {
+export const makeProbe = (): Probe => {
   let state: { body?: string; headers?: DeepReadonly<IncomingHttpHeaders>; method?: string } = {};
   const record = (request: DeepReadonly<IncomingMessage>): void => {
     let body: string = "";
@@ -69,7 +69,7 @@ export const makeProbe = function makeProbe(): Probe {
  * @param response - Response to complete.
  * @param body - Response body.
  */
-const reply = function reply(response: DeepReadonly<ServerResponse>, body: string): void {
+const reply = (response: DeepReadonly<ServerResponse>, body: string): void => {
   response.writeHead(magic200, { [namedKey86]: "text/plain" });
   response.end(body);
 };
@@ -80,7 +80,7 @@ const reply = function reply(response: DeepReadonly<ServerResponse>, body: strin
  * @param handler - Request handler.
  * @returns The fixture URL and hit count.
  */
-const serve = async function serve(handler: FixtureHandler): Promise<Fixture> {
+const serve = async (handler: FixtureHandler): Promise<Fixture> => {
   const fixture: Fixture = { hits: magic0, url: "" };
   const server: Server = createServer(
     (request: DeepReadonly<IncomingMessage>, response: DeepReadonly<ServerResponse>): void => {
@@ -107,8 +107,7 @@ const serve = async function serve(handler: FixtureHandler): Promise<Fixture> {
  * @param probe - Optional request record.
  * @returns The request handler.
  */
-const bodyHandler = function bodyHandler(body: string, probe?: Probe): FixtureHandler {
-  return (request: DeepReadonly<IncomingMessage>, response: DeepReadonly<ServerResponse>): void => {
+const bodyHandler = (body: string, probe?: Probe): FixtureHandler => (request: DeepReadonly<IncomingMessage>, response: DeepReadonly<ServerResponse>): void => {
     if (probe === NO_VALUE) {
       reply(response, body);
       return;
@@ -116,7 +115,6 @@ const bodyHandler = function bodyHandler(body: string, probe?: Probe): FixtureHa
     probe.record(request);
     request.on("end", (): void => reply(response, body));
   };
-};
 
 /**
  * Starts a 200 text/plain server, optionally probing the request.
@@ -125,9 +123,7 @@ const bodyHandler = function bodyHandler(body: string, probe?: Probe): FixtureHa
  * @param probe - Optional request record.
  * @returns The fixture.
  */
-export const textServer = async function textServer(body: string, probe?: Probe): Promise<Fixture> {
-  return await serve(bodyHandler(body, probe));
-};
+export const textServer = async (body: string, probe?: Probe): Promise<Fixture> => await serve(bodyHandler(body, probe));
 
 /**
  * Starts a server that answers every request with one redirect status.
@@ -136,13 +132,11 @@ export const textServer = async function textServer(body: string, probe?: Probe)
  * @param location - Redirect target.
  * @returns The fixture.
  */
-const bounce = async function bounce(status: number, location: string): Promise<Fixture> {
-  return await serve((request: DeepReadonly<IncomingMessage>, response: DeepReadonly<ServerResponse>): void => {
+const bounce = async (status: number, location: string): Promise<Fixture> => await serve((request: DeepReadonly<IncomingMessage>, response: DeepReadonly<ServerResponse>): void => {
     request.resume();
     response.writeHead(status, { location });
     response.end();
   });
-};
 
 /**
  * Starts a target plus a source that redirects into it.
@@ -151,10 +145,10 @@ const bounce = async function bounce(status: number, location: string): Promise<
  * @param options - Target body and optional probe.
  * @returns The sandbox and both fixtures.
  */
-export const crossLab = async function crossLab(
+export const crossLab = async (
   status: number,
   options: DeepReadonly<{ readonly body?: string; readonly probe?: Probe }> = {},
-): Promise<CrossLab> {
+): Promise<CrossLab> => {
   const target: Fixture = await textServer(options.body ?? "should not run", options.probe);
   const source: Fixture = await bounce(status, `${target.url}/capture`);
   return { sb: await labSandbox(), source, target };
@@ -168,7 +162,7 @@ export const crossLab = async function crossLab(
  * @param location - Redirect target path.
  * @returns The fixture.
  */
-export const sameFixture = async function sameFixture(status: number, probe?: Probe, location: string = "/capture"): Promise<Fixture> {
+export const sameFixture = async (status: number, probe?: Probe, location: string = "/capture"): Promise<Fixture> => {
   const collect: FixtureHandler = bodyHandler("ok", probe);
   return await serve((request: DeepReadonly<IncomingMessage>, response: DeepReadonly<ServerResponse>): void => {
     if (request.url === "/start") {
@@ -187,6 +181,4 @@ export const sameFixture = async function sameFixture(status: number, probe?: Pr
  * @param probe - Optional request record.
  * @returns The sandbox and fixture.
  */
-export const sameLab = async function sameLab(status: number, probe?: Probe): Promise<SameLab> {
-  return { fixture: await sameFixture(status, probe), sb: await labSandbox() };
-};
+export const sameLab = async (status: number, probe?: Probe): Promise<SameLab> => ({ fixture: await sameFixture(status, probe), sb: await labSandbox() });

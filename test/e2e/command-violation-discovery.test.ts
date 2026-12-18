@@ -33,9 +33,7 @@ aroundEach(async (runTest: TestBody): Promise<void> => {
  * @param result - Completed tool run.
  * @returns The parsed body.
  */
-const parsed = function parsed(result: DeepReadonly<RunSpecResult<unknown>>): Record<string, unknown> {
-  return jsonRecordOf(result.result.stdout.toString(), "command output");
-};
+const parsed = (result: DeepReadonly<RunSpecResult<unknown>>): Record<string, unknown> => jsonRecordOf(result.result.stdout.toString(), "command output");
 
 /**
  * Runs `node -e ""` against a sandbox with `node` allowed.
@@ -44,7 +42,7 @@ const parsed = function parsed(result: DeepReadonly<RunSpecResult<unknown>>): Re
  * @param extra - Additional run options.
  * @returns The tool result.
  */
-const runNodeCommand = async function runNodeCommand(sb: DeepReadonly<Sandbox>, extra: DeepReadonly<RunSpecOptions> = {}): Promise<RunSpecResult<unknown>> {
+const runNodeCommand = async (sb: DeepReadonly<Sandbox>, extra: DeepReadonly<RunSpecOptions> = {}): Promise<RunSpecResult<unknown>> => {
   const input: { args: string[]; command: string } = { args: ["-e", ""], command: "node" };
   const options: RunSpecOptions = { allowCommands: ["node"], ...extra };
   return await runSpec(commandTool, input, sb, options);
@@ -58,11 +56,11 @@ const runNodeCommand = async function runNodeCommand(sb: DeepReadonly<Sandbox>, 
  * @param prepared - Prepared target for the scenario.
  * @returns Nothing after the assertions pass.
  */
-const checkRequest = function checkRequest(
+const checkRequest = (
   result: DeepReadonly<RunSpecResult<unknown>>,
   requestCheck: DeepReadonly<RequestCheck>,
   prepared: DeepReadonly<PreparedTarget>,
-): void {
+): void => {
   const needle: string = requestCheck.needle(prepared);
   const granted: boolean = result.requests.some((request: DeepReadonly<PermissionAssertInput>): boolean =>
     request.action === "external_directory" && ((requestCheck.exact ?? false) ? request.resources.includes(needle) : request.resources.some((resource: string): boolean => resource.includes(needle))));
@@ -75,7 +73,7 @@ const checkRequest = function checkRequest(
  * @param scenario - Scenario row.
  * @returns Nothing after the checks pass.
  */
-const runViolationScenario = async function runViolationScenario(scenario: DeepReadonly<ViolationScenario>): Promise<void> {
+const runViolationScenario = async (scenario: DeepReadonly<ViolationScenario>): Promise<void> => {
   const prepared: PreparedTarget = await scenario.prepare();
   violationState().violations = scenario.violations(prepared.target);
   const { sb }: { sb: Sandbox } = await makeSandbox("fs-command-violation-");
@@ -96,7 +94,7 @@ const runViolationScenario = async function runViolationScenario(scenario: DeepR
  * @param scenario - Rejection row.
  * @returns Nothing after the checks pass.
  */
-const runRejectionScenario = async function runRejectionScenario(scenario: DeepReadonly<RejectionScenario>): Promise<void> {
+const runRejectionScenario = async (scenario: DeepReadonly<RejectionScenario>): Promise<void> => {
   scenario.arrange();
   const { sb }: { sb: Sandbox } = await makeSandbox("fs-command-violation-");
   const run: Promise<RunSpecResult<unknown>> = runNodeCommand(sb);
@@ -110,7 +108,7 @@ const runRejectionScenario = async function runRejectionScenario(scenario: DeepR
  *
  * @returns Resolves once the assertions pass.
  */
-const runAbortBeforeSpawn = async function runAbortBeforeSpawn(): Promise<void> {
+const runAbortBeforeSpawn = async (): Promise<void> => {
   const controller: AbortController = new AbortController();
   violationState().abortInCage = controller;
   const { sb }: { sb: Sandbox } = await makeSandbox("fs-command-violation-");
@@ -123,7 +121,7 @@ const runAbortBeforeSpawn = async function runAbortBeforeSpawn(): Promise<void> 
  *
  * @returns Resolves once the assertions pass.
  */
-const runBlockedRelayStart = async function runBlockedRelayStart(): Promise<void> {
+const runBlockedRelayStart = async (): Promise<void> => {
   const { root, sb }: { root: string; sb: Sandbox } = await makeSandbox("fs-command-violation-");
   const blocker: string = path.join(root, "not-a-directory");
   await fs.writeFile(blocker, "x");

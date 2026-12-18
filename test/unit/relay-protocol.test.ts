@@ -33,7 +33,7 @@ interface RelayCase {
  * @param args - optional run identifier, client process identifier and version.
  * @returns the 14-byte HELLO payload.
  */
-const helloPayload = function helloPayload(...args: readonly [bigint?, number?, number?]): Buffer {
+const helloPayload = (...args: readonly [bigint?, number?, number?]): Buffer => {
   const [runId = magic7n, pid = magic4242, version = RELAY_MESSAGE_VERSION] = args;
   const run: Buffer<ArrayBuffer> = Buffer.alloc(magic8);
   run.writeBigUInt64BE(runId);
@@ -48,7 +48,7 @@ const helloPayload = function helloPayload(...args: readonly [bigint?, number?, 
  * @param frame - complete frame.
  * @returns the payload after the length prefix.
  */
-const payloadOf = function payloadOf(frame: DeepReadonly<Buffer>): Buffer {
+const payloadOf = (frame: DeepReadonly<Buffer>): Buffer => {
   const payload: Buffer = frame.subarray(magic4);
   expect(frame.readUInt32BE(magic0)).toBe(payload.length);
   return payload;
@@ -60,7 +60,7 @@ const payloadOf = function payloadOf(frame: DeepReadonly<Buffer>): Buffer {
  * @param frame - complete HELLO ACK frame.
  * @returns type, envelope version, protocol version, inflight bound and run id.
  */
-const ackFields = function ackFields(frame: DeepReadonly<Buffer>): [number, number, number, number, bigint] {
+const ackFields = (frame: DeepReadonly<Buffer>): [number, number, number, number, bigint] => {
   const payload: Buffer = payloadOf(frame);
   return [payload.readUInt8(magic0), payload.readUInt8(magic1), payload.readUInt32BE(magic2), payload.readUInt32BE(magic6), payload.readBigUInt64BE(magic10)];
 };
@@ -71,7 +71,7 @@ const ackFields = function ackFields(frame: DeepReadonly<Buffer>): [number, numb
  * @param frame - complete decision response frame.
  * @returns type, id, verdict and reason.
  */
-const decisionFields = function decisionFields(frame: DeepReadonly<Buffer>): [number, bigint, number, string] {
+const decisionFields = (frame: DeepReadonly<Buffer>): [number, bigint, number, string] => {
   const payload: Buffer = payloadOf(frame);
   const end: number = magic12 + payload.readUInt16BE(magic10);
   return [payload.readUInt8(magic0), payload.readBigUInt64BE(magic1), payload.readUInt8(magic9), payload.subarray(magic12, end).toString("utf8")];
@@ -83,7 +83,7 @@ const decisionFields = function decisionFields(frame: DeepReadonly<Buffer>): [nu
  * @param run - operation expected to fail.
  * @param message - optional expected message pattern.
  */
-const expectRelayFailure = function expectRelayFailure(run: () => unknown, message?: DeepReadonly<RegExp>): void {
+const expectRelayFailure = (run: () => unknown, message?: DeepReadonly<RegExp>): void => {
   let error: unknown;
   try {
     run();
@@ -103,9 +103,7 @@ const expectRelayFailure = function expectRelayFailure(run: () => unknown, messa
  * @param run - test body.
  * @returns the case row.
  */
-const relayCase = function relayCase(name: string, run: () => void): RelayCase {
-  return { name, run };
-};
+const relayCase = (name: string, run: () => void): RelayCase => ({ name, run });
 
 const RELAY_CASES: readonly RelayCase[] = [
   relayCase("wraps and validates frame lengths", () : void => {

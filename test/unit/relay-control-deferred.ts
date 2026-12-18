@@ -24,7 +24,7 @@ export const deferred = function deferred<T>(): Deferred<T> {
  * @param ms - Delay in milliseconds.
  * @returns A promise settled after the delay.
  */
-export const delay = async function delay(ms: number): Promise<void> {
+export const delay = async (ms: number): Promise<void> => {
   await sleep(ms);
 };
 
@@ -35,7 +35,7 @@ export const delay = async function delay(ms: number): Promise<void> {
  * @param timeoutMs - Longest time to keep polling.
  * @param deadline - Absolute deadline for this poll.
  */
-export const eventually = async function eventually(check: () => boolean, timeoutMs: number = magic1000, deadline: number = Date.now() + timeoutMs): Promise<void> {
+export const eventually = async (check: () => boolean, timeoutMs: number = magic1000, deadline: number = Date.now() + timeoutMs): Promise<void> => {
   if (check()) {return;}
   if (Date.now() > deadline) {throw new Error("condition was not reached in time");}
   await delay(magic2);
@@ -51,14 +51,12 @@ export type NetworkAssert = (resource: string) => Promise<void>;
  * @param record - Optional resource recorder.
  * @returns An assertion that blocks until its resource gate settles.
  */
-export const gatedNetwork = function gatedNetwork(gates: DeepReadonly<Map<string, Deferred<void>>>, record?: (resource: string) => void): NetworkAssert {
-  return async (resource: string): Promise<void> => {
+export const gatedNetwork = (gates: DeepReadonly<Map<string, Deferred<void>>>, record?: (resource: string) => void): NetworkAssert => async (resource: string): Promise<void> => {
     if (typeof record !== "undefined") {record(resource);}
     const gate: Deferred<void> = deferred();
     gates.set(resource, gate);
     await gate.promise;
   };
-};
 
 /**
  * Returns the gate registered for a resource.
@@ -67,7 +65,7 @@ export const gatedNetwork = function gatedNetwork(gates: DeepReadonly<Map<string
  * @param resource - Resource whose gate is wanted.
  * @returns The registered gate.
  */
-export const gateFor = function gateFor(gates: DeepReadonly<Map<string, Deferred<void>>>, resource: string): Deferred<void> {
+export const gateFor = (gates: DeepReadonly<Map<string, Deferred<void>>>, resource: string): Deferred<void> => {
   const gate: Deferred<void> | undefined = gates.get(resource);
   if (typeof gate === "undefined") {throw new Error(`missing ${resource} gate`);}
   return gate;

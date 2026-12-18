@@ -63,7 +63,7 @@ interface RunDefaults {
  * @param options - Caller-provided run overrides.
  * @returns The resolved context defaults.
  */
-const runDefaults = function runDefaults(options: DeepReadonly<RunSpecOptions>): RunDefaults {
+const runDefaults = (options: DeepReadonly<RunSpecOptions>): RunDefaults => {
   const concurrency: number = options.concurrency ?? magic4;
   const tmpdir: string = options.tmpdir ?? os.tmpdir();
   const signal: AbortSignal = options.signal ?? new AbortController().signal;
@@ -84,18 +84,16 @@ const runDefaults = function runDefaults(options: DeepReadonly<RunSpecOptions>):
  * @param assertPermission - Request recorder.
  * @returns The gate.
  */
-const permissionGate = function permissionGate(
+const permissionGate = (
   sandbox: DeepReadonly<Sandbox>,
   action: string,
   assertPermission: (request: PermissionAssertInput) => Promise<void>,
-): PermissionGate {
-  return new PermissionGate(
+): PermissionGate => new PermissionGate(
     { agent: "worker", id: "call_test", messageID: "msg_test", sessionID: "ses_test" },
     action,
     (full: string) : string => sandbox.resource(full),
     assertPermission,
   );
-};
 
 /**
  * Parses input and builds a recording permission gate for one run.
@@ -137,7 +135,7 @@ const DENIAL_RULES: readonly DenialRule[] = [
  * @param resources - Requested resources.
  * @returns True when the request must be denied.
  */
-const denied = function denied(options: DeepReadonly<RunSpecOptions>, action: string, resources: readonly string[]): boolean {
+const denied = (options: DeepReadonly<RunSpecOptions>, action: string, resources: readonly string[]): boolean => {
   if (DENIAL_RULES.some((rule: DenialRule) : boolean => rule(options, action))) {return true;}
   if (action !== "fs_command" || options.allowCommands === NO_VALUE) {return false;}
   const allowed: readonly string[] = options.allowCommands;

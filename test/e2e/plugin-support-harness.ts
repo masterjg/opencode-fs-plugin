@@ -28,9 +28,7 @@ type SetupResult = Awaited<ReturnType<typeof plugin.setup>>;
  * @param value - Value to inspect.
  * @returns True when the value is a plugin setup context.
  */
-const isPluginSetupContext = function isPluginSetupContext(value: unknown): value is Context {
-  return isRecord(value) && isRecord(value.location) && isRecord(value.options) && isRecord(value.permission) && isRecord(value.tool);
-};
+const isPluginSetupContext = (value: unknown): value is Context => isRecord(value) && isRecord(value.location) && isRecord(value.options) && isRecord(value.permission) && isRecord(value.tool);
 
 /**
  * Narrows the fake harness context to the plugin setup context type.
@@ -38,7 +36,7 @@ const isPluginSetupContext = function isPluginSetupContext(value: unknown): valu
  * @param value - Fake plugin context.
  * @returns The plugin setup context.
  */
-export const setupContext = function setupContext(value: unknown): Context {
+export const setupContext = (value: unknown): Context => {
   if (!isPluginSetupContext(value)) {throw new TypeError("expected plugin setup context");}
   return value;
 };
@@ -49,7 +47,7 @@ export const setupContext = function setupContext(value: unknown): Context {
  * @param value - Response returned by a registered tool.
  * @returns The rendered result.
  */
-export const renderedOf = function renderedOf(value: unknown): ToolResult {
+export const renderedOf = (value: unknown): ToolResult => {
   const record: Record<string, unknown> = recordOf(value, "tool result");
   return {
     content: stringOf(record.content, "content"),
@@ -63,7 +61,7 @@ export const renderedOf = function renderedOf(value: unknown): ToolResult {
  * @param value - Await result of plugin setup.
  * @returns The cleanup callback.
  */
-const toCleanup = function toCleanup(value: SetupResult): Cleanup {
+const toCleanup = (value: SetupResult): Cleanup => {
   if (typeof value !== "function") {throw new TypeError("plugin setup returned no cleanup");}
   return value;
 };
@@ -74,7 +72,7 @@ const toCleanup = function toCleanup(value: SetupResult): Cleanup {
  * @param prefix - Temporary directory prefix.
  * @returns The temporary root.
  */
-export const trackedRoot = async function trackedRoot(prefix: string = "fs-plugin-test-"): Promise<string> {
+export const trackedRoot = async (prefix: string = "fs-plugin-test-"): Promise<string> => {
   const root: string = await makeRoot(prefix);
   runtimeRoots().push(root);
   return root;
@@ -87,7 +85,7 @@ export const trackedRoot = async function trackedRoot(prefix: string = "fs-plugi
  * @param options - Plugin options.
  * @returns The harness and cleanup callback.
  */
-export const start = async function start(root: string, options: DeepReadonly<Record<string, unknown>> = {}): Promise<Started> {
+export const start = async (root: string, options: DeepReadonly<Record<string, unknown>> = {}): Promise<Started> => {
   const harness: Harness = makePluginHarness(root, options);
   const cleanup: Cleanup = toCleanup(await plugin.setup(setupContext(harness.context)));
   return { ...harness, cleanup };
@@ -99,7 +97,7 @@ export const start = async function start(root: string, options: DeepReadonly<Re
  * @param options - Plugin options.
  * @returns The harness and root.
  */
-export const load = async function load(options: DeepReadonly<Record<string, unknown>> = {}): Promise<Loaded> {
+export const load = async (options: DeepReadonly<Record<string, unknown>> = {}): Promise<Loaded> => {
   const root: string = await trackedRoot();
   const started: Started = await start(root, options);
   return {
@@ -124,7 +122,7 @@ export const makeCommandPath = async (prefix: string): Promise<string> => await 
  * @param dir - Command directory.
  * @param body - Script body.
  */
-export const writeProbe = async function writeProbe(dir: string, body: string): Promise<void> {
+export const writeProbe = async (dir: string, body: string): Promise<void> => {
   await fs.mkdir(dir, { recursive: true });
   const file: string = path.join(dir, "fs-command-probe");
   await fs.writeFile(

@@ -16,7 +16,7 @@ export type CageInstance = Procage.Cage;
 /** Load procage once per process; a failure means no sandbox is available.
  *
  * @returns */
-const loadProcageApi = async function loadProcageApi(): Promise<typeof Procage> {
+const loadProcageApi = async (): Promise<typeof Procage> => {
   try {
     procage ??= import("procage");
     return await procage;
@@ -24,10 +24,8 @@ const loadProcageApi = async function loadProcageApi(): Promise<typeof Procage> 
     throw new FsError(`exec sandbox is unavailable: ${errorMessage(error)}`, "unsupported");
   }
 };
-export const isAborted = function isAborted(signal: DeepReadonly<AbortSignal>): boolean {
-  return signal.aborted;
-};
-export const buildChildEnv = function buildChildEnv({ ctx, input }: DeepReadonly<CagedPlan>): Record<string, string> {
+export const isAborted = (signal: DeepReadonly<AbortSignal>): boolean => signal.aborted;
+export const buildChildEnv = ({ ctx, input }: DeepReadonly<CagedPlan>): Record<string, string> => {
   const envEntries: [string, string][] = [["TMPDIR", input.tempDir]];
   for (const name of EXEC_PROXY_ENV) {
     const value: string | undefined = getRuntime().env[name];
@@ -65,7 +63,7 @@ const buildPolicy = function buildPolicy(
   return doc;
 };
 
-const cageOptionsFor = function cageOptionsFor(input: DeepReadonly<CagedInput>): CageOptions {
+const cageOptionsFor = (input: DeepReadonly<CagedInput>): CageOptions => {
   const relax: Relaxation[] = ["waive:trust-handoff", "signals-same-user", "no-unix-sockets"];
   return {
     acceptSpawnSnapshot: true,
@@ -78,7 +76,7 @@ const cageOptionsFor = function cageOptionsFor(input: DeepReadonly<CagedInput>):
   };
 };
 
-export const createCage = async function createCage({ ctx, input }: DeepReadonly<CagedPlan>): Promise<CageInstance> {
+export const createCage = async ({ ctx, input }: DeepReadonly<CagedPlan>): Promise<CageInstance> => {
   const api: typeof Procage = await loadProcageApi();
   const presetJson: unknown = api.Policy.preset("agent_workspace", THREE, { workspace: ctx.sandbox.root }).toJSON();
   const doc: PolicyDocument = buildPolicy(input, presetJson);

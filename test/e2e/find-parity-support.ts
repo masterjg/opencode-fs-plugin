@@ -44,7 +44,7 @@ export const PRINTF_FORMAT: string = "%p|%f|%h|%P|%s|%m|%M|%u|%U|%g|%G|%y|%Y|%i|
  * @param content - File content.
  * @returns Resolves once the file exists.
  */
-export const seedFile = async function seedFile({ root }: DeepReadonly<CaseContext>, name: string, content: string): Promise<void> {
+export const seedFile = async ({ root }: DeepReadonly<CaseContext>, name: string, content: string): Promise<void> => {
   await fs.writeFile(path.join(root, name), content);
 };
 
@@ -53,7 +53,7 @@ export const seedFile = async function seedFile({ root }: DeepReadonly<CaseConte
  *
  * @returns The shared fixture context.
  */
-export const setup = async function setup(): Promise<CaseContext> {
+export const setup = async (): Promise<CaseContext> => {
   const context: CaseContext = await makeSandbox("fs-find-parity-");
   await fs.mkdir(path.join(context.root, "sub"));
   await seedFile(context, "a.txt", "alpha");
@@ -72,7 +72,7 @@ export const setup = async function setup(): Promise<CaseContext> {
  * @param result - Completed run.
  * @returns The non-empty output lines.
  */
-export const lines = function lines(result: DeepReadonly<RunSpecResult<unknown>>): string[] {
+export const lines = (result: DeepReadonly<RunSpecResult<unknown>>): string[] => {
   const output: string = result.result.stdout.toString().trim();
   return output === "" ? [] : output.split("\n").filter((line: string) : boolean => line.length > magic0);
 };
@@ -83,9 +83,7 @@ export const lines = function lines(result: DeepReadonly<RunSpecResult<unknown>>
  * @param predicate - Predicate over non-empty output lines.
  * @returns The assertion callback.
  */
-const linesWhere = function linesWhere(predicate: (output: readonly string[]) => boolean): Check {
-  return (result: DeepReadonly<RunSpecResult<never>>): void => { expect(predicate(lines(result))).toBe(true); };
-};
+const linesWhere = (predicate: (output: readonly string[]) => boolean): Check => (result: DeepReadonly<RunSpecResult<never>>): void => { expect(predicate(lines(result))).toBe(true); };
 
 /**
  * Builds a check asserting an exact line count.
@@ -93,9 +91,7 @@ const linesWhere = function linesWhere(predicate: (output: readonly string[]) =>
  * @param expected - Expected number of lines.
  * @returns The assertion callback.
  */
-export const countIs = function countIs(expected: number): Check {
-  return linesWhere((output: readonly string[]) : boolean => output.length === expected);
-};
+export const countIs = (expected: number): Check => linesWhere((output: readonly string[]) : boolean => output.length === expected);
 
 /**
  * Builds a check asserting some line ends with the suffix.
@@ -103,18 +99,14 @@ export const countIs = function countIs(expected: number): Check {
  * @param suffix - Expected line suffix.
  * @returns The assertion callback.
  */
-export const hasSuffix = function hasSuffix(suffix: string): Check {
-  return linesWhere((output: readonly string[]) : boolean => output.filter((line: string) : boolean => line.endsWith(suffix)).length > magic0);
-};
+export const hasSuffix = (suffix: string): Check => linesWhere((output: readonly string[]) : boolean => output.filter((line: string) : boolean => line.endsWith(suffix)).length > magic0);
 
 /**
  * Builds a check asserting at least one line.
  *
  * @returns The assertion callback.
  */
-export const atLeastOne = function atLeastOne(): Check {
-  return linesWhere((output: readonly string[]) : boolean => output.length > magic0);
-};
+export const atLeastOne = (): Check => linesWhere((output: readonly string[]) : boolean => output.length > magic0);
 
 /**
  * Asserts an exact number of output lines.
@@ -122,7 +114,7 @@ export const atLeastOne = function atLeastOne(): Check {
  * @param result - Completed run.
  * @param expected - Expected number of lines.
  */
-export const expectCount = function expectCount(result: DeepReadonly<RunSpecResult<unknown>>, expected: number): void {
+export const expectCount = (result: DeepReadonly<RunSpecResult<unknown>>, expected: number): void => {
   expect(lines(result)).toHaveLength(expected);
 };
 
@@ -131,14 +123,14 @@ export const expectCount = function expectCount(result: DeepReadonly<RunSpecResu
  *
  * @param result - Completed run.
  */
-export const noLines = function noLines(result: DeepReadonly<RunSpecResult<unknown>>): void { expectCount(result, magic0); };
+export const noLines = (result: DeepReadonly<RunSpecResult<unknown>>): void => { expectCount(result, magic0); };
 
 /**
  * Asserts at least one output line.
  *
  * @param result - Completed run.
  */
-export const expectAtLeastOne = function expectAtLeastOne(result: DeepReadonly<RunSpecResult<unknown>>): void { expect(lines(result).length).toBeGreaterThan(magic0); };
+export const expectAtLeastOne = (result: DeepReadonly<RunSpecResult<unknown>>): void => { expect(lines(result).length).toBeGreaterThan(magic0); };
 
 /**
  * Re-runs the inode predicate with the fixture inode value.
@@ -147,7 +139,7 @@ export const expectAtLeastOne = function expectAtLeastOne(result: DeepReadonly<R
  * @param context - Fixture context.
  * @returns Resolves when the assertion completes.
  */
-export const inodeCountsTwo = async function inodeCountsTwo(placeholder: DeepReadonly<RunSpecResult<unknown>>, context: DeepReadonly<CaseContext>): Promise<void> {
+export const inodeCountsTwo = async (placeholder: DeepReadonly<RunSpecResult<unknown>>, context: DeepReadonly<CaseContext>): Promise<void> => {
   expect(placeholder).toBeDefined();
   const inode: Stats = await fs.lstat(path.join(context.root, "a.txt"));
   const result: RunSpecResult<unknown> = await runSpec(findTool, { inum: inode.ino, paths: ["."] }, context.sb);
@@ -161,7 +153,7 @@ export const inodeCountsTwo = async function inodeCountsTwo(placeholder: DeepRea
  * @param context - Fixture context.
  * @returns Resolves when the assertion completes.
  */
-export const tmpfsOnly = async function tmpfsOnly(result: DeepReadonly<RunSpecResult<unknown>>, { root }: DeepReadonly<CaseContext>): Promise<void> {
+export const tmpfsOnly = async (result: DeepReadonly<RunSpecResult<unknown>>, { root }: DeepReadonly<CaseContext>): Promise<void> => {
   const stats: StatsFs = await fs.statfs(root);
   if (stats.type === magic0x01021994) {
     expectAtLeastOne(result);
@@ -173,7 +165,7 @@ export const tmpfsOnly = async function tmpfsOnly(result: DeepReadonly<RunSpecRe
  *
  * @param result - Completed run.
  */
-export const foundAtLeastZero = function foundAtLeastZero(result: DeepReadonly<RunSpecResult<unknown>>): void { expect(result.result.metadata.found).not.toBeLessThan(magic0); };
+export const foundAtLeastZero = (result: DeepReadonly<RunSpecResult<unknown>>): void => { expect(result.result.metadata.found).not.toBeLessThan(magic0); };
 
 /**
  * Seeds an old reference file for newerXY predicates.
@@ -181,7 +173,7 @@ export const foundAtLeastZero = function foundAtLeastZero(result: DeepReadonly<R
  * @param context - Fixture context.
  * @returns Resolves once the reference exists.
  */
-export const seedReference = async function seedReference(context: DeepReadonly<CaseContext>): Promise<void> {
+export const seedReference = async (context: DeepReadonly<CaseContext>): Promise<void> => {
   const reference: string = path.join(context.root, "reference");
   await fs.writeFile(reference, "old");
   await fs.utimes(reference, magic1577836800, magic1577836800);

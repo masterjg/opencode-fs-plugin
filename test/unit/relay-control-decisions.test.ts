@@ -5,7 +5,7 @@ import { magic0, magic1, magic10, magic10n, magic1n, magic2, magic20, magic20n, 
 import { eachSequential } from "../../src/core/sequential.js";
 import { request } from "./relay-control-codec.js";
 
-const allowedDecisionsCase = async function allowedDecisionsCase(): Promise<void> {
+const allowedDecisionsCase = async (): Promise<void> => {
   const seen: string[] = [];
   const opened = await session({
     assertNetwork: async (resource: string): Promise<void> => {
@@ -31,7 +31,7 @@ const allowedDecisionsCase = async function allowedDecisionsCase(): Promise<void
   expect(opened.server.decidedCount).toBe(magic5);
 };
 
-const concurrentCase = async function concurrentCase(): Promise<void> {
+const concurrentCase = async (): Promise<void> => {
   const gates: Map<string, Deferred<void>> = new Map<string, Deferred<void>>();
   const { server, client } = await session({ assertNetwork: gatedNetwork(gates) });
   client.send(Buffer.concat([request(magic10n, "a.test"), request(magic20n, "b.test")]));
@@ -44,7 +44,7 @@ const concurrentCase = async function concurrentCase(): Promise<void> {
   expect(server.pendingCount).toBe(magic0);
 };
 
-const boundsInflightCase = async function boundsInflightCase(): Promise<void> {
+const boundsInflightCase = async (): Promise<void> => {
   const gates: Map<string, Deferred<void>> = new Map<string, Deferred<void>>();
   const seen: string[] = [];
   const { server, client } = await session({ assertNetwork: gatedNetwork(gates, (resource: string): void => { seen.push(resource); }), maxInflight: magic1 });
@@ -57,7 +57,7 @@ const boundsInflightCase = async function boundsInflightCase(): Promise<void> {
   await expectDecision(client, magic1n, magic1, "allowed");
 };
 
-const timeoutCase = async function timeoutCase(): Promise<void> {
+const timeoutCase = async (): Promise<void> => {
   const slow: Deferred<void> = deferred();
   const { server, client } = await session({
     assertNetwork: async (resource: string): Promise<void> => {
@@ -79,7 +79,7 @@ const timeoutCase = async function timeoutCase(): Promise<void> {
   await expectDecision(client, magic2n, magic1, "allowed");
 };
 
-const duplicateStaleCase = async function duplicateStaleCase(): Promise<void> {
+const duplicateStaleCase = async (): Promise<void> => {
   const { gate, server, client } = await gatedSession();
   await sendPending(client, server, magic1n, "first.test");
   const duplicate: Buffer = request(magic1n, "first.test");
@@ -93,7 +93,7 @@ const duplicateStaleCase = async function duplicateStaleCase(): Promise<void> {
   await stale.client.expectClose();
 };
 
-const lostLinkCase = async function lostLinkCase(): Promise<void> {
+const lostLinkCase = async (): Promise<void> => {
   const run = await gatedSession();
   await sendPending(run.client, run.server, magic1n, "pending.test");
   run.client.destroy();

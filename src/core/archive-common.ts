@@ -57,12 +57,10 @@ export interface MaterializedEntry {
  * @param description - Field description.
  * @returns A non-empty string schema.
  */
-export const archivePathField = function archivePathField(description: string): TString {
-  return typebox.string({
+export const archivePathField = (description: string): TString => typebox.string({
     description,
     minLength: ONE,
   });
-};
 /**
  * Maps an OS failure from one awaited filesystem operation to a stable code.
  *
@@ -79,9 +77,7 @@ export const withFsErrors = async <T>(operation: () => Promise<T>): Promise<T> =
  * @param full - Archive path.
  * @returns Archive bytes.
  */
-export const readArchiveFile = async function readArchiveFile(full: string): Promise<Buffer> {
-  return await withFsErrors(async () : Promise<Buffer> => await fs.readFile(full));
-};
+export const readArchiveFile = async (full: string): Promise<Buffer> => await withFsErrors(async () : Promise<Buffer> => await fs.readFile(full));
 /**
  * Filters named archive entries by an optional member list.
  *
@@ -103,7 +99,7 @@ export const selectNamed = function selectNamed<T extends { readonly name: strin
  * @param name - Raw member name.
  * @returns A safe relative path.
  */
-export const safeMemberName = function safeMemberName(name: string): string {
+export const safeMemberName = (name: string): string => {
   const normalized: string = name.replaceAll("\\", "/").replace(/^\/+/u, "");
   const parts: string[] = normalized.split("/").filter((part: string) : boolean => part !== "" && part !== ".");
   if (parts.length === ZERO || parts.includes("..")) {
@@ -118,7 +114,7 @@ export const safeMemberName = function safeMemberName(name: string): string {
  * @param strip - Leading components to drop.
  * @returns A safe relative path, or undefined when nothing remains.
  */
-export const safeMemberPath = function safeMemberPath(name: string, strip: number = ZERO): string | undefined {
+export const safeMemberPath = (name: string, strip: number = ZERO): string | undefined => {
   if (name.includes("\0") || path.isAbsolute(name)) {throw new FsError(`Blocked archive path: ${name}`, "archive");}
   const parts: string[] = name.split("/").filter((part: string) : boolean => part.length > ZERO);
   if (parts.includes("..")) {throw new FsError(`Blocked archive path: ${name}`, "archive");}
@@ -131,16 +127,14 @@ export const safeMemberPath = function safeMemberPath(name: string, strip: numbe
  * @param name - Platform path.
  * @returns The archive member name.
  */
-export const archiveName = function archiveName(name: string): string {
-  return name.replaceAll(path.sep, "/");
-};
+export const archiveName = (name: string): string => name.replaceAll(path.sep, "/");
 /**
  * Derives an extraction entry kind from Unix mode bits.
  *
  * @param mode - Unix mode.
  * @returns The entry kind.
  */
-export const archiveKindFromMode = function archiveKindFromMode(mode: number): ArchiveEntryKind {
+export const archiveKindFromMode = (mode: number): ArchiveEntryKind => {
   if (bitwiseAnd(mode, OCTAL_170000) === OCTAL_040000) {return "directory";}
   if (bitwiseAnd(mode, OCTAL_170000) === OCTAL_120000) {return "symlink";}
   return "file";
@@ -152,7 +146,7 @@ export const archiveKindFromMode = function archiveKindFromMode(mode: number): A
  * @param io - Tool IO.
  * @returns Input bytes.
  */
-export const requireToolInput = async function requireToolInput(input: { readonly input?: unknown }, io: DeepReadonly<IO>): Promise<Buffer> {
+export const requireToolInput = async (input: { readonly input?: unknown }, io: DeepReadonly<IO>): Promise<Buffer> => {
   if (typeof input.input === "undefined" && typeof io.stdin === "undefined") {
     throw new FsError("create requires paths, input, or stdin.", "invalid");
   }
@@ -172,15 +166,13 @@ export const requireToolInput = async function requireToolInput(input: { readonl
  * @param archive - Archive path from the tool input.
  * @returns The resolved archive target.
  */
-export const resolveArchiveInput = async function resolveArchiveInput(
+export const resolveArchiveInput = async (
   ctx: DeepReadonly<RunContext>,
   mode: "create" | "list" | "extract",
   archive: string,
-): Promise<ResolvedTarget> {
-  return mode === "create"
+): Promise<ResolvedTarget> => mode === "create"
     ? await resolveOutputTarget(ctx.sandbox, archive)
     : await ctx.sandbox.resolveFollow(archive);
-};
 /**
  * Resolves the directory archive extraction writes into.
  *
@@ -188,6 +180,4 @@ export const resolveArchiveInput = async function resolveArchiveInput(
  * @param directory - Requested directory, or undefined for the current one.
  * @returns The resolved extraction root.
  */
-export const extractionRoot = async function extractionRoot(ctx: DeepReadonly<RunContext>, directory: string = "."): Promise<ResolvedTarget> {
-  return await resolveOutputTarget(ctx.sandbox, directory);
-};
+export const extractionRoot = async (ctx: DeepReadonly<RunContext>, directory: string = "."): Promise<ResolvedTarget> => await resolveOutputTarget(ctx.sandbox, directory);

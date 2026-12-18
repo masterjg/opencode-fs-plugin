@@ -17,7 +17,7 @@ const inputSchema = closedObject({
  * @param input - Tool input.
  * @returns Nothing; throws on an invalid option pair.
  */
-const assertCountOptions = function assertCountOptions(input: DeepReadonly<{ bytes?: number; lines?: number; skip?: number }>): void {
+const assertCountOptions = (input: DeepReadonly<{ bytes?: number; lines?: number; skip?: number }>): void => {
   if (typeof input.lines !== "undefined" && typeof input.bytes !== "undefined") {
     throw new FsError("head accepts either lines or bytes, not both.", "invalid");
   }
@@ -33,7 +33,7 @@ const assertCountOptions = function assertCountOptions(input: DeepReadonly<{ byt
  * @param input - Tool input.
  * @returns True when a header is printed.
  */
-const needsHeader = function needsHeader(count: number, input: DeepReadonly<{ quiet?: boolean; verbose?: boolean }>): boolean {
+const needsHeader = (count: number, input: DeepReadonly<{ quiet?: boolean; verbose?: boolean }>): boolean => {
   if ((input.quiet ?? false)) {return false;}
   return count > ONE || (input.verbose ?? false);
 };
@@ -46,7 +46,7 @@ const needsHeader = function needsHeader(count: number, input: DeepReadonly<{ qu
  * @param skip - Lines to skip first.
  * @returns The selected lines with their terminators.
  */
-const takeLines = async function takeLines(stream: DeepReadonly<AsyncIterable<Buffer>>, count: number, skip: number): Promise<Buffer> {
+const takeLines = async (stream: DeepReadonly<AsyncIterable<Buffer>>, count: number, skip: number): Promise<Buffer> => {
   const output: string[] = [];
   let seen: number = 0;
   let taken: number = 0;
@@ -71,14 +71,12 @@ const takeLines = async function takeLines(stream: DeepReadonly<AsyncIterable<Bu
  * @param skip - Lines to skip.
  * @returns Selected bytes.
  */
-const selectBytes = async function selectBytes(
+const selectBytes = async (
   stream: DeepReadonly<AsyncIterable<Buffer>>,
   bytes: number | undefined,
   count: number,
   skip: number,
-): Promise<Buffer> {
-  return typeof bytes === "undefined" ? await takeLines(stream, count, skip) : await collect(stream, bytes);
-};
+): Promise<Buffer> => typeof bytes === "undefined" ? await takeLines(stream, count, skip) : await collect(stream, bytes);
 
 /**
  * Reads the truncated content of one target.
@@ -89,9 +87,7 @@ const selectBytes = async function selectBytes(
  * @param skip - Lines to skip.
  * @returns Selected bytes.
  */
-const readOne = async function readOne(target: DeepReadonly<InputTarget>, input: DeepReadonly<{ bytes?: number }>, count: number, skip: number): Promise<Buffer> {
-  return await selectBytes(readFiles([target.full]), input.bytes, count, skip);
-};
+const readOne = async (target: DeepReadonly<InputTarget>, input: DeepReadonly<{ bytes?: number }>, count: number, skip: number): Promise<Buffer> => await selectBytes(readFiles([target.full]), input.bytes, count, skip);
 
 /**
  * Reads every target, with optional `==> name <==` headers.
@@ -102,12 +98,12 @@ const readOne = async function readOne(target: DeepReadonly<InputTarget>, input:
  * @param skip - Lines to skip.
  * @returns Blocks in input order.
  */
-const readTargets = async function readTargets(
+const readTargets = async (
   targets: DeepReadonly<InputTarget[]>,
   input: DeepReadonly<{ bytes?: number; quiet?: boolean; verbose?: boolean }>,
   count: number,
   skip: number,
-): Promise<Buffer[]> {
+): Promise<Buffer[]> => {
   const output: Buffer[] = [];
   await eachSequential(targets, async (target): Promise<void> => {
     if (needsHeader(targets.length, input)) {output.push(Buffer.from(`==> ${target.requested} <==\n`));}

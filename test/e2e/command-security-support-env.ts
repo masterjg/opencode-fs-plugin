@@ -19,10 +19,8 @@ type PluginSetupContext = Parameters<typeof plugin.setup> extends readonly [infe
  * @param value - Value to inspect.
  * @returns True when the value is a setup context.
  */
-const isSetupContext = function isSetupContext(value: unknown): value is PluginSetupContext {
-  return isRecord(value) && isRecord(value.location) && isRecord(value.options)
+const isSetupContext = (value: unknown): value is PluginSetupContext => isRecord(value) && isRecord(value.location) && isRecord(value.options)
     && isRecord(value.permission) && isRecord(value.tool);
-};
 
 /**
  * Creates and registers a temporary root for teardown.
@@ -41,16 +39,14 @@ export const temp = async (prefix: string): Promise<string> => {
  *
  * @returns The sandbox.
  */
-export const sandbox = async function sandbox(): Promise<Sandbox> {
-  return (await makeSandbox("fs-security-")).sb;
-};
+export const sandbox = async (): Promise<Sandbox> => (await makeSandbox("fs-security-")).sb;
 
 /**
  * Creates a temporary directory outside the sandbox with a secret file.
  *
  * @returns The outside directory and its secret file.
  */
-export const outside = async function outside(): Promise<{ dir: string; file: string }> {
+export const outside = async (): Promise<{ dir: string; file: string }> => {
   const value: { dir: string; file: string } = await makeOutside();
   runtimeRoots().push(value.dir);
   return value;
@@ -61,7 +57,7 @@ export const outside = async function outside(): Promise<{ dir: string; file: st
  *
  * @returns The target directory.
  */
-export const outsideTarget = async function outsideTarget(): Promise<string> {
+export const outsideTarget = async (): Promise<string> => {
   const target: string = path.join((await outside()).dir, "target");
   await fs.mkdir(target);
   await fs.chmod(target, magic0o755);
@@ -87,7 +83,7 @@ export const outsideLink = async (root: string): Promise<string> => {
  * @param harness - Plugin harness to activate.
  * @returns The registered tools.
  */
-export const activate = async function activate(harness: DeepReadonly<ReturnType<typeof makePluginHarness>>): Promise<readonly EditorTool[]> {
+export const activate = async (harness: DeepReadonly<ReturnType<typeof makePluginHarness>>): Promise<readonly EditorTool[]> => {
   const context: unknown = harness.context;
   if (!isSetupContext(context)) {throw new Error("invalid plugin setup context");}
   const cleanup: Awaited<ReturnType<typeof plugin.setup>> = await plugin.setup(context);
@@ -115,7 +111,7 @@ export const loadPlugin = async (prefix: string, options: DeepReadonly<Record<st
  * @param name - Tool name.
  * @returns The matching tool.
  */
-export const toolNamed = function toolNamed(tools: DeepReadonly<readonly EditorTool[]>, name: string): EditorTool {
+export const toolNamed = (tools: DeepReadonly<readonly EditorTool[]>, name: string): EditorTool => {
   const found: EditorTool | undefined = tools.find((entry: DeepReadonly<EditorTool>): boolean => entry.name === name);
   if (found === NO_VALUE) {throw new Error(`missing ${name} tool`);}
   return found;

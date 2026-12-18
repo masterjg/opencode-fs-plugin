@@ -14,25 +14,25 @@ import { NO_VALUE } from "../core/absent.js";
  * @param chunk -
  * @returns
  */
-const writeChunkStep = async function writeChunkStep(
+const writeChunkStep = async (
   handle: DeepReadonly<WriteHandle>,
   chunk: DeepReadonly<Buffer>,
   position: number,
   remaining: number,
-): Promise<void> {
+): Promise<void> => {
   if (remaining <= ZERO) {return;}
   const result: { bytesWritten: number } = await handle.write(chunk, position, remaining);
   if (result.bytesWritten <= ZERO) {throw new FsError("Download write made no progress.", "io");}
   await writeChunkStep(handle, chunk, position + result.bytesWritten, remaining - result.bytesWritten);
 };
-export const writeChunkFully = async function writeChunkFully(handle: DeepReadonly<WriteHandle>, chunk: DeepReadonly<Buffer>): Promise<void> {
+export const writeChunkFully = async (handle: DeepReadonly<WriteHandle>, chunk: DeepReadonly<Buffer>): Promise<void> => {
   await writeChunkStep(handle, chunk, ZERO, chunk.length);
 };
 /**
  * @param checksum -
  * @returns
  */
-const makeHashers = function makeHashers(checksum: DeepReadonly<Checksum | undefined>): Hashers {
+const makeHashers = (checksum: DeepReadonly<Checksum | undefined>): Hashers => {
   const sha256: crypto.Hash = crypto.createHash("sha256");
   const other: crypto.Hash | undefined = typeof checksum === "undefined" || checksum.algorithm === "sha256" ? NO_VALUE : crypto.createHash(checksum.algorithm);
   return {
@@ -72,7 +72,7 @@ const bodyChunks = async function* bodyChunks(response: DeepReadonly<Response>, 
  * @param sink -
  * @returns
  */
-const consumeBody = async function consumeBody({ reader, sink }: DeepReadonly<{ reader: BodyReader; sink: (chunk: DeepReadonly<Buffer>) => void | Promise<void> }>): Promise<number> {
+const consumeBody = async ({ reader, sink }: DeepReadonly<{ reader: BodyReader; sink: (chunk: DeepReadonly<Buffer>) => void | Promise<void> }>): Promise<number> => {
   let total: number = 0;
   for await (const chunk of bodyChunks(reader.response, reader.mapError)) {
     total += chunk.length;
@@ -86,7 +86,7 @@ const consumeBody = async function consumeBody({ reader, sink }: DeepReadonly<{ 
  * @param checksum -
  * @returns
  */
-export const collectBody = async function collectBody(reader: DeepReadonly<BodyReader>, checksum: DeepReadonly<Checksum | undefined>): Promise<Collected> {
+export const collectBody = async (reader: DeepReadonly<BodyReader>, checksum: DeepReadonly<Checksum | undefined>): Promise<Collected> => {
   const chunks: Buffer[] = [];
   const hashers: Hashers = makeHashers(checksum);
   await consumeBody({ reader, sink: (chunk: DeepReadonly<Buffer>) : void => {
@@ -98,7 +98,7 @@ export const collectBody = async function collectBody(reader: DeepReadonly<BodyR
 /** Downloads the body to a temp file, then renames it.
  *
  * @returns */
-export const download = async function download({ full, reader, checksum }: DeepReadonly<DownloadPlan>): Promise<Downloaded> {
+export const download = async ({ full, reader, checksum }: DeepReadonly<DownloadPlan>): Promise<Downloaded> => {
   const directory: string = path.dirname(full);
   const temp: string = path.join(directory, `.${path.basename(full)}.${crypto.randomBytes(SIX).toString("hex")}.part`);
   let handle: Awaited<ReturnType<typeof fs.open>> | undefined;
@@ -143,16 +143,14 @@ const readSnippet = async (response: DeepReadonly<Response>, mapError: ErrorMapp
  * @param check -
  * @returns
  */
-const manualRedirect = function manualRedirect(input: DeepReadonly<StatusCheck["input"]>, status: number): boolean {
-  return !(input.followRedirects ?? true) && status >= NUMBER_300 && status < NUMBER_400;
-};
+const manualRedirect = (input: DeepReadonly<StatusCheck["input"]>, status: number): boolean => !(input.followRedirects ?? true) && status >= NUMBER_300 && status < NUMBER_400;
 
-const statusErrorText = function statusErrorText(response: DeepReadonly<Response>, finalUrl: string, snippet: string): string {
+const statusErrorText = (response: DeepReadonly<Response>, finalUrl: string, snippet: string): string => {
   const base: string = [`HTTP ${String(response.status)}`, response.statusText, `for ${finalUrl}`].join(" ");
   return snippet.length > ZERO ? `${base}: ${snippet}` : base;
 };
 
-export const assertHttpStatus = async function assertHttpStatus({ response, finalUrl, input, mapError }: DeepReadonly<StatusCheck>): Promise<void> {
+export const assertHttpStatus = async ({ response, finalUrl, input, mapError }: DeepReadonly<StatusCheck>): Promise<void> => {
   if (response.ok || manualRedirect(input, response.status) || !(input.failOnError ?? true)) {return;}
   const snippet: string = await readSnippet(response, mapError);
   throw new FsError(statusErrorText(response, finalUrl, snippet), "io");

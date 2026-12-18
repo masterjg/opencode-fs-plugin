@@ -18,18 +18,14 @@ import { syscall } from "./fsutil.js";
  * @param target -
  * @returns
  */
-export const resolveOutputTarget = async function resolveOutputTarget(sandbox: DeepReadonly<Sandbox>, target: string): Promise<ResolvedTarget> {
-  return await sandbox.resolveForWrite(target);
-};
+export const resolveOutputTarget = async (sandbox: DeepReadonly<Sandbox>, target: string): Promise<ResolvedTarget> => await sandbox.resolveForWrite(target);
 
 /** Permission boundary for a file output is its containing directory.
  *
  * @param full -
  * @returns
  */
-export const outputBoundary = function outputBoundary(full: string): string {
-  return path.dirname(full);
-};
+export const outputBoundary = (full: string): string => path.dirname(full);
 
 /**
  * Open a file for a direct write without following a final symlink. The caller
@@ -41,7 +37,7 @@ export const outputBoundary = function outputBoundary(full: string): string {
  * @param mode -
  * @returns
  */
-export const openOutput = async function openOutput(full: string, append?: boolean, mode?: number): Promise<FileHandle> {
+export const openOutput = async (full: string, append?: boolean, mode?: number): Promise<FileHandle> => {
   const flags: number = constants.O_WRONLY + constants.O_CREAT + constants.O_NOFOLLOW
     + ((append ?? false) ? constants.O_APPEND : constants.O_TRUNC);
   return await syscall(async () : Promise<FileHandle> => await fs.open(
@@ -56,7 +52,7 @@ export const openOutput = async function openOutput(full: string, append?: boole
  *
  * @param signal -
  */
-export const throwIfAborted = function throwIfAborted(signal?: DeepReadonly<AbortSignal>): void {
+export const throwIfAborted = (signal?: DeepReadonly<AbortSignal>): void => {
   if ((signal?.aborted ?? false)) {throw new FsError("Operation interrupted.", "interrupted");}
 };
 
@@ -70,13 +66,13 @@ export const throwIfAborted = function throwIfAborted(signal?: DeepReadonly<Abor
  * @param signal -
  * @returns
  */
-const writeFullyStep = async function writeFullyStep(
+const writeFullyStep = async (
   handle: DeepReadonly<FileHandle>,
   data: DeepReadonly<Buffer>,
   position: number | undefined,
   signal: DeepReadonly<AbortSignal> | undefined,
   offset: number,
-): Promise<void> {
+): Promise<void> => {
   throwIfAborted(signal);
   if (offset >= data.length) {return;}
   const step: { bytesWritten: number } = await syscall(
@@ -93,12 +89,12 @@ const writeFullyStep = async function writeFullyStep(
     await writeFullyStep(handle, data, position, signal, nextOffset);
   }
 };
-export const writeFully = async function writeFully(
+export const writeFully = async (
   handle: DeepReadonly<FileHandle>,
   data: DeepReadonly<Buffer>,
   position?: number,
   signal?: DeepReadonly<AbortSignal>,
-): Promise<void> {
+): Promise<void> => {
   await writeFullyStep(handle, data, position, signal, ZERO);
 };
 
@@ -107,7 +103,7 @@ export const writeFully = async function writeFully(
  *
  * @param error -
  */
-export const rethrow = function rethrow(error: unknown): never {
+export const rethrow = (error: unknown): never => {
   if (error instanceof FsError) {throw error;}
   throw fromErrno(error);
 };
@@ -125,11 +121,11 @@ interface WriteOptions {
  * @param options -
  * @returns
  */
-export const writeOutput = async function writeOutput(
+export const writeOutput = async (
   full: string,
   data: DeepReadonly<Buffer | AsyncIterable<Buffer>>,
   options: DeepReadonly<WriteOptions> = {},
-): Promise<void> {
+): Promise<void> => {
   const { append, finalMode, mode, signal } = options;
   throwIfAborted(signal);
   let handle: FileHandle | undefined;

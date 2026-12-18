@@ -44,7 +44,7 @@ const GATE_CONTEXT: PermissionContext = {
  * @param action - Permission action asserted by the gate.
  * @returns The sandbox, gate, and recorded requests.
  */
-const makeGate = async function makeGate(action: string): Promise<GateHarness> {
+const makeGate = async (action: string): Promise<GateHarness> => {
   const { sb }: { sb: Sandbox } = await makeSandbox("fs-plugin-gate-");
   const requests: PermissionAssertInput[] = [];
   const gate: PermissionGate = new PermissionGate(
@@ -64,10 +64,10 @@ const makeGate = async function makeGate(action: string): Promise<GateHarness> {
  * @param requests - Recorded permission requests.
  * @param expected - Expected fields per request index; `undefined` skips it.
  */
-const expectRequests = function expectRequests(
+const expectRequests = (
   requests: readonly PermissionAssertInput[],
   expected: GateExpectations,
-): void {
+): void => {
   expected.forEach((item: RequestExpectation | undefined, index: number) : void => {
     if (item !== NO_VALUE) {expect(requests[index]).toMatchObject(item);}
   });
@@ -78,8 +78,7 @@ const expectRequests = function expectRequests(
  *
  * @returns One row per original test.
  */
-const gatePathCases = function gatePathCases(): readonly GateCase[] {
-  return [
+const gatePathCases = (): readonly GateCase[] => [
     { action: "fs_cp", exactCount: true, name: "asserts internal paths relative to the project", run: async ({ gate, sb }: DeepReadonly<GateHarness>) : Promise<GateExpectations> => {
       const target: ResolvedTarget = await sb.resolveForCreate("dir/file");
       await gate.assert([{ boundary: target.full, target }]);
@@ -97,10 +96,8 @@ const gatePathCases = function gatePathCases(): readonly GateCase[] {
       ];
     } },
   ];
-};
 
-const gateTargetCases = function gateTargetCases(): readonly GateCase[] {
-  return [
+const gateTargetCases = (): readonly GateCase[] => [
     { action: "fs_cp", exactCount: true, name: "deduplicates resources and boundaries", run: async ({ gate, sb }: DeepReadonly<GateHarness>) : Promise<GateExpectations> => {
       const outside: { dir: string; file: string } = await makeOutside();
       runtimeRoots().push(outside.dir);
@@ -123,10 +120,8 @@ const gateTargetCases = function gateTargetCases(): readonly GateCase[] {
       ];
     } },
   ];
-};
 
-const gateTrustedCases = function gateTrustedCases(): readonly GateCase[] {
-  return [
+const gateTrustedCases = (): readonly GateCase[] => [
     { action: "fs_command_network", name: "saves an exact trusted host instead of a wildcard", run: async ({ gate }: DeepReadonly<GateHarness>) : Promise<GateExpectations> => {
       await gate.assertTrusted(["registry.npmjs.org"]);
       return [{ action: "fs_command_network", resources: ["registry.npmjs.org"], save: ["registry.npmjs.org"] }];
@@ -145,11 +140,8 @@ const gateTrustedCases = function gateTrustedCases(): readonly GateCase[] {
       return [{ action: "fs_tar", resources: ["archive.tar"], save: ["archive.tar"] }];
     } },
   ];
-};
 
-const gateCases = function gateCases(): readonly GateCase[] {
-  return [...gatePathCases(), ...gateTargetCases(), ...gateTrustedCases()];
-};
+const gateCases = (): readonly GateCase[] => [...gatePathCases(), ...gateTargetCases(), ...gateTrustedCases()];
 
 describe("PermissionGate", () : void => {
   gateCases().forEach((item: GateCase) : void => {

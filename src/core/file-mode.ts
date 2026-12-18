@@ -15,7 +15,7 @@ import { rethrow } from "./file-output.js";
  * @param mode -
  * @returns
  */
-const chmodUnreadableDirectory = async function chmodUnreadableDirectory(full: string, mode: number): Promise<void> {
+const chmodUnreadableDirectory = async (full: string, mode: number): Promise<void> => {
   try {
     const stats: Stats = await fs.lstat(full);
     if (!stats.isDirectory()) {
@@ -36,7 +36,7 @@ const chmodUnreadableDirectory = async function chmodUnreadableDirectory(full: s
  * @param mode -
  * @returns
  */
-export const chmodDirectoryNoFollow = async function chmodDirectoryNoFollow(full: string, mode: number): Promise<void> {
+export const chmodDirectoryNoFollow = async (full: string, mode: number): Promise<void> => {
   let handle: FileHandle | undefined;
   try {
     handle = await fs.open(
@@ -58,9 +58,7 @@ export const chmodDirectoryNoFollow = async function chmodDirectoryNoFollow(full
  * @param umask -
  * @returns
  */
-export const safeMode = function safeMode(mode: number, umask: number = getRuntime().umask()): number {
-  return bitwiseAnd(bitwiseAnd(mode, OCTAL_777), bitwiseComplement(umask, OCTAL_777));
-};
+export const safeMode = (mode: number, umask: number = getRuntime().umask()): number => bitwiseAnd(bitwiseAnd(mode, OCTAL_777), bitwiseComplement(umask, OCTAL_777));
 
 /** Directory bits: strip suid/sgid, preserve sticky, then respect umask.
  *
@@ -68,6 +66,4 @@ export const safeMode = function safeMode(mode: number, umask: number = getRunti
  * @param umask -
  * @returns
  */
-export const safeDirectoryMode = function safeDirectoryMode(mode: number, umask: number = getRuntime().umask()): number {
-  return bitwiseOr(bitwiseAnd(mode, OCTAL_1000), safeMode(mode, umask));
-};
+export const safeDirectoryMode = (mode: number, umask: number = getRuntime().umask()): number => bitwiseOr(bitwiseAnd(mode, OCTAL_1000), safeMode(mode, umask));

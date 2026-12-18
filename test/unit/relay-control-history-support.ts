@@ -26,9 +26,7 @@ const HELLO_FRAME: Buffer = encodeFrame(
  * @param id - Decision flow id.
  * @returns Encoded request frame.
  */
-export const decide = function decide(id: bigint): Buffer {
-  return encodeDecisionRequest({ id, port: magic443, proto: magic1, resource: `h${id}.test` });
-};
+export const decide = (id: bigint): Buffer => encodeDecisionRequest({ id, port: magic443, proto: magic1, resource: `h${id}.test` });
 
 /**
  * Starts a fresh server and returns its handshaken history link.
@@ -36,7 +34,7 @@ export const decide = function decide(id: bigint): Buffer {
  * @param prefix - Temporary root prefix.
  * @returns The history session.
  */
-export const openHistorySession = async function openHistorySession(prefix: string = "relay-history-"): Promise<HistorySession> {
+export const openHistorySession = async (prefix: string = "relay-history-"): Promise<HistorySession> => {
   const baseDir: string = await makeRoot(prefix);
   runtimeRoots().push(baseDir);
   const server: RelayControlServer = new RelayControlServer({
@@ -63,7 +61,7 @@ const BATCH_SIZE: number = magic64 / magic2;
  * @param stop - Last id.
  * @returns The ids.
  */
-const idsFrom = function idsFrom(start: number, stop: number): number[] {
+const idsFrom = (start: number, stop: number): number[] => {
   const ids: number[] = [];
   for (let id: number = start; id <= stop; id += magic1) {ids.push(id);}
   return ids;
@@ -76,7 +74,7 @@ const idsFrom = function idsFrom(start: number, stop: number): number[] {
  * @param start - First id in the batch.
  * @param count - Last requested id.
  */
-const runBatch = async function runBatch(session: DeepReadonly<HistorySession>, start: number, count: number): Promise<void> {
+const runBatch = async (session: DeepReadonly<HistorySession>, start: number, count: number): Promise<void> => {
   if (start > count) {return;}
   const stop: number = Math.min(start + BATCH_SIZE - magic1, count);
   const ids: number[] = idsFrom(start, stop);
@@ -95,7 +93,7 @@ const runBatch = async function runBatch(session: DeepReadonly<HistorySession>, 
  * @param session - History session.
  * @param count - Final decision id.
  */
-export const runDecisions = async function runDecisions({ session, count }: DeepReadonly<{ count: number; session: HistorySession }>): Promise<void> {
+export const runDecisions = async ({ session, count }: DeepReadonly<{ count: number; session: HistorySession }>): Promise<void> => {
   await runBatch(session, magic1, count);
   expect(session.server.pendingCount).toBe(magic0);
   expect(session.server.decidedCount).toBe(RELAY_CONTROL_DECIDED_HISTORY);

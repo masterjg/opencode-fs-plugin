@@ -9,7 +9,7 @@ import { ZERO } from "./numbers.js";
  * @param child -
  * @returns
  */
-const relativeMember = function relativeMember(parent: string, child: string): string | undefined {
+const relativeMember = (parent: string, child: string): string | undefined => {
   if (!isSubpath(parent, child)) {return NO_VALUE;}
   const relative: string = path.relative(parent, child);
   return relative === "" ? NO_VALUE : relative;
@@ -26,7 +26,7 @@ const relativeMember = function relativeMember(parent: string, child: string): s
  * @param root -
  * @returns
  */
-export const archiveSourceName = function archiveSourceName(requested: string, full: string, base: string, root: string): string {
+export const archiveSourceName = (requested: string, full: string, base: string, root: string): string => {
   if (path.isAbsolute(requested)) {
     const fromBase: string | undefined = relativeMember(base, full);
     if (typeof fromBase !== "undefined") {return fromBase;}
@@ -45,7 +45,7 @@ export const archiveSourceName = function archiveSourceName(requested: string, f
  *
  * @param linkname -
  */
-export const assertSafeLinkTarget = function assertSafeLinkTarget(linkname: string): void {
+export const assertSafeLinkTarget = (linkname: string): void => {
   if (linkname.length === ZERO || linkname.includes("\0")) {
     throw new FsError(`Blocked symlink target: ${JSON.stringify(linkname)}`, "archive");
   }

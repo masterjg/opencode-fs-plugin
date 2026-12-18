@@ -14,7 +14,7 @@ import { isExists } from "./fsutil-core.js";
  * @param job -
  * @returns
  */
-const copyLink = async function copyLink(job: DeepReadonly<LinkJob>): Promise<number> {
+const copyLink = async (job: DeepReadonly<LinkJob>): Promise<number> => {
   const target: string = await job.limit(async () : Promise<string> => await fs.readlink(job.src));
   await job.limit(async () : Promise<void> => await ensureParent(job.dest));
   try {
@@ -39,17 +39,15 @@ const copyLink = async function copyLink(job: DeepReadonly<LinkJob>): Promise<nu
  * @param job -
  * @returns
  */
-const copyFileFlags = function copyFileFlags(job: DeepReadonly<FileJob>): number {
-  return (job.options.noClobber ?? false) ? constants.COPYFILE_EXCL : ZERO;
-};
+const copyFileFlags = (job: DeepReadonly<FileJob>): number => (job.options.noClobber ?? false) ? constants.COPYFILE_EXCL : ZERO;
 
-const copyFileError = function copyFileError(job: DeepReadonly<FileJob>, error: unknown): number {
+const copyFileError = (job: DeepReadonly<FileJob>, error: unknown): number => {
   if (!(job.options.noClobber ?? false) || !isExists(error)) {throw fromErrno(error);}
   job.options.onSkip?.();
   return ZERO;
 };
 
-const copyFileContent = async function copyFileContent(src: string, job: DeepReadonly<FileJob>): Promise<number> {
+const copyFileContent = async (src: string, job: DeepReadonly<FileJob>): Promise<number> => {
   try {
     await job.limit(async () : Promise<void> => await fs.copyFile(src, job.dest, copyFileFlags(job)));
   } catch (error: unknown) {
@@ -67,7 +65,7 @@ const copyFileContent = async function copyFileContent(src: string, job: DeepRea
  * @param run -
  * @returns
  */
-const copyFile = async function copyFile(src: string, dest: string, run: DeepReadonly<CopyRun & Readonly<{ stats: Stats }>>): Promise<number> {
+const copyFile = async (src: string, dest: string, run: DeepReadonly<CopyRun & Readonly<{ stats: Stats }>>): Promise<number> => {
   if (!run.stats.isFile()) {
     throw new FsError(`"${src}" is not a regular file or directory.`, "unsupported");
   }
@@ -79,7 +77,7 @@ const copyFile = async function copyFile(src: string, dest: string, run: DeepRea
   return await copyFileContent(src, { ...run, dest });
 };
 
-export const copyTree = async function copyTree(src: string, dest: string, options: DeepReadonly<CopyOptions>): Promise<number> {
+export const copyTree = async (src: string, dest: string, options: DeepReadonly<CopyOptions>): Promise<number> => {
   assertNotAborted(options.signal);
   const limit: CopyLimiter = options.limiter ?? immediate;
   const stats: Stats = await sourceStats(

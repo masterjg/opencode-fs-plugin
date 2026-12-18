@@ -29,10 +29,10 @@ export interface DdPaths {
  * @param options -
  * @returns
  */
-export const resolveDdPaths = async function resolveDdPaths(
+export const resolveDdPaths = async (
   ctx: DeepReadonly<RunContext>,
   options: DeepReadonly<{ input?: string; output?: string }>,
-): Promise<DdPaths> {
+): Promise<DdPaths> => {
   const inputPath: string | undefined = typeof options.input === "undefined"
     ? NO_VALUE
     : await resolveFollowedPath(ctx, options.input, true);
@@ -49,18 +49,16 @@ export const resolveDdPaths = async function resolveDdPaths(
  * @param block -
  * @returns
  */
-export const copyBudget = function copyBudget(
+export const copyBudget = (
   skip: number | undefined,
   seek: number | undefined,
   count: number | undefined,
   block: number,
-): CopyBudget {
-  return {
+): CopyBudget => ({
     maxBytes: typeof count === "undefined" ? Number.POSITIVE_INFINITY : count * block,
     seekBytes: (seek ?? ZERO) * block,
     skipBytes: (skip ?? ZERO) * block,
-  };
-};
+  });
 
 /**
  * @param source -
@@ -68,11 +66,11 @@ export const copyBudget = function copyBudget(
  * @param signal -
  * @returns
  */
-export const copyBlocks = async function copyBlocks(
+export const copyBlocks = async (
   source: DeepReadonly<AsyncIterable<Buffer>>,
   budget: DeepReadonly<CopyBudget>,
   signal: DeepReadonly<AbortSignal>,
-): Promise<CopyResult> {
+): Promise<CopyResult> => {
   const chunks: Buffer[] = [];
   let skipped: number = 0;
   let copied: number = 0;
@@ -101,12 +99,12 @@ export const copyBlocks = async function copyBlocks(
  * @param signal -
  * @returns
  */
-export const writeDdOutput = async function writeDdOutput(
+export const writeDdOutput = async (
   outputPath: string,
   data: DeepReadonly<Buffer<ArrayBuffer>>,
   seekBytes: number,
   signal: DeepReadonly<AbortSignal>,
-): Promise<void> {
+): Promise<void> => {
   throwIfAborted(signal);
   let handle: Awaited<ReturnType<typeof openOutput>> | undefined;
   try {
@@ -127,9 +125,7 @@ export const writeDdOutput = async function writeDdOutput(
  * @param chunks -
  * @returns
  */
-export const outputStdout = function outputStdout(outputPath: string | undefined, chunks: DeepReadonly<Buffer[]>): Buffer<ArrayBuffer> {
-  return typeof outputPath === "undefined" ? Buffer.concat(chunks) : Buffer.alloc(ZERO);
-};
+export const outputStdout = (outputPath: string | undefined, chunks: DeepReadonly<Buffer[]>): Buffer<ArrayBuffer> => typeof outputPath === "undefined" ? Buffer.concat(chunks) : Buffer.alloc(ZERO);
 
 /**
  * Reads one block from a file handle.
@@ -140,19 +136,17 @@ export const outputStdout = function outputStdout(outputPath: string | undefined
  * @param position - File offset.
  * @returns Read result.
  */
-const readChunk = async function readChunk(
+const readChunk = async (
   reader: DeepReadonly<Awaited<ReturnType<typeof fs.open>>>,
   buffer: DeepReadonly<Buffer<ArrayBuffer>>,
   block: number,
   position: number,
-): Promise<FileReadResult<Buffer<ArrayBuffer>>> {
-  return await syscall(async () : Promise<FileReadResult<Buffer<ArrayBuffer>>> => await reader.read(
+): Promise<FileReadResult<Buffer<ArrayBuffer>>> => await syscall(async () : Promise<FileReadResult<Buffer<ArrayBuffer>>> => await reader.read(
     buffer,
     ZERO,
     block,
     position,
   ));
-};
 /**
  * Yields file blocks recursively until EOF.
  *

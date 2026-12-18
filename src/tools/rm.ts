@@ -16,9 +16,7 @@ import type { ResolvedTarget } from "../core/sandbox.js";
  *
  * @returns Empty removed-path and warning arrays.
  */
-const emptyReport = function emptyReport(): RemovalReport {
-  return { removed: [], warnings: [] };
-};
+const emptyReport = (): RemovalReport => ({ removed: [], warnings: [] });
 /**
  * Resolves a path, treating a missing target as a no-op under `-f`.
  *
@@ -27,11 +25,11 @@ const emptyReport = function emptyReport(): RemovalReport {
  * @param force - Whether missing paths are ignored.
  * @returns Resolved target, if it exists.
  */
-const resolveRemoval = async function resolveRemoval(
+const resolveRemoval = async (
   ctx: DeepReadonly<RunContext>,
   requested: string,
   force: boolean,
-): Promise<ResolvedTarget | undefined> {
+): Promise<ResolvedTarget | undefined> => {
   try {
     return await ctx.sandbox.resolveExisting(requested);
   } catch (error: unknown) {
@@ -55,7 +53,7 @@ const inputSchema: TObject<{ dir: TOptional<TBoolean>; force: TOptional<TBoolean
  * @param stats - Target stats.
  * @returns Permission boundary.
  */
-const entryBoundary = function entryBoundary(ctx: DeepReadonly<RunContext>, target: DeepReadonly<ResolvedTarget>, stats: DeepReadonly<Stats | BigIntStats>): string {
+const entryBoundary = (ctx: DeepReadonly<RunContext>, target: DeepReadonly<ResolvedTarget>, stats: DeepReadonly<Stats | BigIntStats>): string => {
   if (stats.isDirectory() && !stats.isSymbolicLink()) {return target.full;}
   return ctx.sandbox.boundaryFor(target.full, "file");
 };
@@ -65,7 +63,7 @@ const entryBoundary = function entryBoundary(ctx: DeepReadonly<RunContext>, targ
  * @param task - Removal task.
  * @returns Resolves once the entry is gone.
  */
-const unlinkOrRemove = async function unlinkOrRemove(task: DeepReadonly<RemovalTask>): Promise<void> {
+const unlinkOrRemove = async (task: DeepReadonly<RemovalTask>): Promise<void> => {
   if (!task.stats.isDirectory() || task.stats.isSymbolicLink()) {
     await fs.unlink(task.target.full);
     return;
@@ -88,17 +86,15 @@ const unlinkOrRemove = async function unlinkOrRemove(task: DeepReadonly<RemovalT
  * @param task - Removal task.
  * @returns Removed paths and warnings.
  */
-const removalFailure = function removalFailure(task: DeepReadonly<RemovalTask>, error: unknown): RemovalOutcome {
+const removalFailure = (task: DeepReadonly<RemovalTask>, error: unknown): RemovalOutcome => {
   if ((task.input.force ?? false) && isMissing(error)) {return { removed: [], warnings: [] };}
   if (error instanceof FsError) {throw error;}
   throw fromErrno(error);
 };
 
-const removedWarnings = function removedWarnings(task: DeepReadonly<RemovalTask>): string[] {
-  return (task.input.verbose ?? false) ? [`removed '${task.requested}'`] : [];
-};
+const removedWarnings = (task: DeepReadonly<RemovalTask>): string[] => (task.input.verbose ?? false) ? [`removed '${task.requested}'`] : [];
 
-const removeEntry = async function removeEntry(task: DeepReadonly<RemovalTask>): Promise<RemovalOutcome> {
+const removeEntry = async (task: DeepReadonly<RemovalTask>): Promise<RemovalOutcome> => {
   try {
     await unlinkOrRemove(task);
   } catch (error: unknown) {
@@ -112,7 +108,7 @@ const removeEntry = async function removeEntry(task: DeepReadonly<RemovalTask>):
  * @param request - Removal request.
  * @returns Removed paths and warnings.
  */
-const removeOne = async function removeOne(request: DeepReadonly<RemovalRequest>): Promise<RemovalOutcome> {
+const removeOne = async (request: DeepReadonly<RemovalRequest>): Promise<RemovalOutcome> => {
   const target: ResolvedTarget | undefined = await resolveRemoval(
     request.ctx,
     request.requested,

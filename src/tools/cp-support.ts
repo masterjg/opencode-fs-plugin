@@ -11,10 +11,10 @@ import type { RunContext } from "../core/types.js";
  * @param change - Per-path mutation.
  * @returns Changed paths in request order.
  */
-export const changedPaths = async function changedPaths(
+export const changedPaths = async (
   paths: readonly string[],
   change: (requested: string) => Promise<boolean>,
-): Promise<string[]> {
+): Promise<string[]> => {
   const changed: string[] = [];
   await eachSequential(paths, async (requested): Promise<void> => {
     if (await change(requested)) {changed.push(requested);}
@@ -29,7 +29,7 @@ export const changedPaths = async function changedPaths(
  * @param directoryBoundary - True for a containing-directory boundary.
  * @returns The canonical path.
  */
-export const resolveFollowedPath = async function resolveFollowedPath(ctx: DeepReadonly<RunContext>, requested: string, directoryBoundary: boolean): Promise<string> {
+export const resolveFollowedPath = async (ctx: DeepReadonly<RunContext>, requested: string, directoryBoundary: boolean): Promise<string> => {
   const target: ResolvedTarget = await ctx.sandbox.resolveFollow(requested);
   await ctx.permission.assert([{
     boundary: directoryBoundary ? outputBoundary(target.full) : target.full,
@@ -44,7 +44,7 @@ export const resolveFollowedPath = async function resolveFollowedPath(ctx: DeepR
  * @param requested - Requested output path.
  * @returns The canonical path.
  */
-export const resolveOutputPath = async function resolveOutputPath(ctx: DeepReadonly<RunContext>, requested: string): Promise<string> {
+export const resolveOutputPath = async (ctx: DeepReadonly<RunContext>, requested: string): Promise<string> => {
   const target: ResolvedTarget = await resolveOutputTarget(ctx.sandbox, requested);
   await ctx.permission.assert([{ boundary: outputBoundary(target.full), target }]);
   return target.full;

@@ -63,7 +63,7 @@ export interface RegistrationContext { readonly assertPermission: PermissionAsse
  * @param ctx -
  * @returns
  */
-export const sandboxRoot = function sandboxRoot(ctx: RootContext): string {
+export const sandboxRoot = (ctx: RootContext): string => {
   let rawRoot: string = ctx.location.project.canonical;
   if (rawRoot.length === ZERO) {rawRoot = ctx.location.directory;}
   if (rawRoot.length === ZERO) {throw new Error("opencode-fs-plugin: could not determine a sandbox root.");}
@@ -75,13 +75,11 @@ export const sandboxRoot = function sandboxRoot(ctx: RootContext): string {
  * @param ctx -
  * @returns
  */
-export const jobManager = function jobManager(ctx: OptionsContext): JobManager {
-  return new JobManager(typeof ctx.options.jobDir === "string" ? { dir: ctx.options.jobDir } : {});
-};
+export const jobManager = (ctx: OptionsContext): JobManager => new JobManager(typeof ctx.options.jobDir === "string" ? { dir: ctx.options.jobDir } : {});
 /** Runs one tool call as a background job and renders its handle.
  *
  * @returns the job handle */
-const runBackgroundSpec = async function runBackgroundSpec({ jobs, tool, run, context }: DeepReadonly<{ context: { readonly sessionID: string }; jobs: JobManager; run: (signal: DeepReadonly<AbortSignal>) => Promise<RenderedResult>; tool: string; }>): Promise<RenderedResult> {
+const runBackgroundSpec = async ({ jobs, tool, run, context }: DeepReadonly<{ context: { readonly sessionID: string }; jobs: JobManager; run: (signal: DeepReadonly<AbortSignal>) => Promise<RenderedResult>; tool: string; }>): Promise<RenderedResult> => {
   const owner: string = sessionOwner(context);
   const job: JobStatus = await jobs.start(tool, run, owner);
   return jsonResult({ jobId: job.id, state: job.state, statusPath: job.statusPath, tool: job.tool }, { background: true, jobId: job.id, ok: true, statusPath: job.statusPath });
@@ -93,10 +91,8 @@ const runBackgroundSpec = async function runBackgroundSpec({ jobs, tool, run, co
  * @param spec -
  * @param deps -
  */
-const isBackgroundRequest = function isBackgroundRequest(value: unknown): value is { readonly background?: unknown } {
-  return typeof value === "object" && value !== null && "background" in value;
-};
-export const registerSpecTool = function registerSpecTool(editor: DeepReadonly<ToolEditor>, spec: DeepReadonly<AnyTool>, deps: DeepReadonly<RegistrationContext>): void {
+const isBackgroundRequest = (value: unknown): value is { readonly background?: unknown } => typeof value === "object" && value !== null && "background" in value;
+export const registerSpecTool = (editor: DeepReadonly<ToolEditor>, spec: DeepReadonly<AnyTool>, deps: DeepReadonly<RegistrationContext>): void => {
   const schema: TSchema = withBackground(spec.schema);
   editor.add({
     description: spec.description,

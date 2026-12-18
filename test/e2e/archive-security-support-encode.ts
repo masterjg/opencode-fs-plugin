@@ -10,9 +10,7 @@ import { promisify } from "node:util";
  * @param value - Byte length.
  * @returns Padding buffer.
  */
-const pad4 = function pad4(value: number): Buffer {
-  return Buffer.alloc((magic4 - (value % magic4)) % magic4);
-};
+const pad4 = (value: number): Buffer => Buffer.alloc((magic4 - (value % magic4)) % magic4);
 
 /**
  * Builds one newc cpio record.
@@ -22,7 +20,7 @@ const pad4 = function pad4(value: number): Buffer {
  * @param data - Member data.
  * @returns The encoded record.
  */
-const newcRecord = function newcRecord(name: string, fields: readonly number[], data: DeepReadonly<Buffer>): Buffer {
+const newcRecord = (name: string, fields: readonly number[], data: DeepReadonly<Buffer>): Buffer => {
   const nameBytes: Buffer = Buffer.from(`${name}\0`, "utf8");
   const header: Buffer = Buffer.from(`070701${fields.map((value: number) : string => value.toString(magic16).padStart(magic8, "0")).join("")}`, "ascii");
   return Buffer.concat([header, nameBytes, pad4(header.length + nameBytes.length), data, pad4(data.length)]);
@@ -36,18 +34,14 @@ const newcRecord = function newcRecord(name: string, fields: readonly number[], 
  * @param mode - Unix mode bits.
  * @returns The encoded entry.
  */
-export const newcEntry = function newcEntry(name: string, data: DeepReadonly<Buffer>, mode: number = magic0o100644): Buffer {
-  return newcRecord(name, [magic1, mode, magic0, magic0, magic1, magic0, data.length, magic0, magic0, magic0, magic0, name.length + magic1, magic0], data);
-};
+export const newcEntry = (name: string, data: DeepReadonly<Buffer>, mode: number = magic0o100644): Buffer => newcRecord(name, [magic1, mode, magic0, magic0, magic1, magic0, data.length, magic0, magic0, magic0, magic0, name.length + magic1, magic0], data);
 
 /**
  * Builds the newc cpio trailer record.
  *
  * @returns The encoded trailer.
  */
-const newcTrailer = function newcTrailer(): Buffer {
-  return newcRecord("TRAILER!!!", [magic0, magic0, magic0, magic0, magic1, magic0, magic0, magic0, magic0, magic0, magic0, "TRAILER!!!".length + magic1, magic0], Buffer.alloc(magic0));
-};
+const newcTrailer = (): Buffer => newcRecord("TRAILER!!!", [magic0, magic0, magic0, magic0, magic1, magic0, magic0, magic0, magic0, magic0, magic0, "TRAILER!!!".length + magic1, magic0], Buffer.alloc(magic0));
 
 /**
  * Encodes members into a newc cpio archive.
@@ -55,7 +49,7 @@ const newcTrailer = function newcTrailer(): Buffer {
  * @param members - Archive members.
  * @returns The encoded archive.
  */
-export const encodeCpio = function encodeCpio(members: DeepReadonly<readonly Member[]>): Buffer {
+export const encodeCpio = (members: DeepReadonly<readonly Member[]>): Buffer => {
   const records: Buffer[] = members.map((member: DeepReadonly<Member>) : Buffer => newcEntry(member.name, member.data ?? Buffer.from(member.target ?? ""), member.mode));
   return Buffer.concat([...records, newcTrailer()]);
 };
@@ -68,8 +62,7 @@ export const encodeCpio = function encodeCpio(members: DeepReadonly<readonly Mem
  * @param fields - Optional header fields.
  * @returns The header text.
  */
-export const arHeader = function arHeader(name: string, size: string, fields: DeepReadonly<{ mode?: string }> = {}): string {
-  return [
+export const arHeader = (name: string, size: string, fields: DeepReadonly<{ mode?: string }> = {}): string => [
     `${name}/`.padEnd(magic16, " "),
     "0".padStart(magic12, " "),
     "0".padStart(magic6, " "),
@@ -78,7 +71,6 @@ export const arHeader = function arHeader(name: string, size: string, fields: De
     size.padStart(magic10, " "),
     "`\n",
   ].join("");
-};
 
 /**
  * Builds a minimal ar archive with one member.
@@ -87,7 +79,7 @@ export const arHeader = function arHeader(name: string, size: string, fields: De
  * @param data - Member data.
  * @returns The archive bytes.
  */
-export const arArchive = function arArchive(name: string, data: DeepReadonly<Buffer>): Buffer {
+export const arArchive = (name: string, data: DeepReadonly<Buffer>): Buffer => {
   const chunks: Buffer[] = [
     Buffer.from("!<arch>\n", "ascii"),
     Buffer.from(arHeader(name, String(data.length)), "ascii"),
@@ -105,7 +97,7 @@ export const arArchive = function arArchive(name: string, data: DeepReadonly<Buf
  * @param value - Replacement text.
  * @returns The patched copy.
  */
-export const patched = function patched(base: DeepReadonly<Buffer>, offset: number, value: string): Buffer {
+export const patched = (base: DeepReadonly<Buffer>, offset: number, value: string): Buffer => {
   const copy: Buffer = Buffer.from(base);
   copy.write(value, offset, "ascii");
   return copy;
@@ -117,7 +109,7 @@ export const patched = function patched(base: DeepReadonly<Buffer>, offset: numb
  * @param prefix - Optional directory prefix.
  * @returns The archive members.
  */
-export const symlinkMembers = function symlinkMembers(prefix: string): Member[] {
+export const symlinkMembers = (prefix: string): Member[] => {
   const base: string = prefix === "" ? "" : `${prefix}/`;
   return [
     { mode: magic0o120777, name: `${base}link`, target: "sub" },
@@ -154,6 +146,4 @@ export const streamOutput = async function* streamOutput(): AsyncGenerator<Buffe
  * @param text - Source text.
  * @returns Gzip bytes.
  */
-export const gzipText = async function gzipText(text: string): Promise<Buffer> {
-  return await promisify(gzip)(Buffer.from(text, "utf8"));
-};
+export const gzipText = async (text: string): Promise<Buffer> => await promisify(gzip)(Buffer.from(text, "utf8"));

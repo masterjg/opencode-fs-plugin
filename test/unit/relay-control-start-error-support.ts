@@ -40,15 +40,13 @@ export interface RelayStartRuntime extends Runtime {
  * @param value - Candidate state.
  * @returns True when the value has all state fields.
  */
-const isFakeState = function isFakeState(value: unknown): value is FakeState {
-  return isRecord(value)
+const isFakeState = (value: unknown): value is FakeState => isRecord(value)
     && typeof value.acceptOnListen === "boolean"
     && typeof value.closed === "number"
     && typeof value.failSocketChmod === "boolean"
     && typeof value.lastSocketPath === "string"
     && value.listenError instanceof Error
     && Array.isArray(value.sockets);
-};
 
 /**
  * Checks whether a runtime carries fake relay state.
@@ -56,16 +54,14 @@ const isFakeState = function isFakeState(value: unknown): value is FakeState {
  * @param value - Candidate runtime.
  * @returns True when the runtime is a start-error runtime.
  */
-const isRelayStartRuntime = function isRelayStartRuntime(value: unknown): value is RelayStartRuntime {
-  return isRecord(value) && isFakeState(value.startState);
-};
+const isRelayStartRuntime = (value: unknown): value is RelayStartRuntime => isRecord(value) && isFakeState(value.startState);
 
 /**
  * Returns the current test's fake relay state.
  *
  * @returns The mutable fake state.
  */
-export const relayState = function relayState(): FakeState {
+export const relayState = (): FakeState => {
   const runtime: Runtime = getRuntime();
   if (!isRelayStartRuntime(runtime)) {throw new Error("relay start state is unavailable");}
   return runtime.startState;
@@ -76,23 +72,21 @@ export const relayState = function relayState(): FakeState {
  *
  * @returns A fresh fake state.
  */
-const createStartState = function createStartState(): FakeState {
-  return {
+const createStartState = (): FakeState => ({
     acceptOnListen: false,
     closed: magic0,
     failSocketChmod: false,
     lastSocketPath: "",
     listenError: new Error("listen failed"),
     sockets: [],
-  };
-};
+  });
 
 /**
  * Builds the per-test runtime with fake relay state.
  *
  * @returns The start-error runtime.
  */
-export const startRuntime = function startRuntime(): RelayStartRuntime {
+export const startRuntime = (): RelayStartRuntime => {
   const base: Runtime = getRuntime();
   return { ...base, startState: createStartState() };
 };
@@ -158,11 +152,9 @@ const makeServer = function makeServer(onConnection: (socket: DeepReadonly<FakeS
  *
  * @returns The mocked module exports.
  */
-export const createNetMock = function createNetMock(): Record<string, unknown> {
-  return {
+export const createNetMock = (): Record<string, unknown> => ({
     createServer: (onConnection: (socket: DeepReadonly<FakeSocket>) => void): FakeServer => makeServer(onConnection),
-  };
-};
+  });
 
 /**
  * Awaits a rejection and returns its Error.
@@ -170,7 +162,7 @@ export const createNetMock = function createNetMock(): Record<string, unknown> {
  * @param pending - Promise expected to reject.
  * @returns The rejection reason as an Error.
  */
-export const rejectionOf = async function rejectionOf(pending: DeepReadonly<Promise<unknown>>): Promise<Error> {
+export const rejectionOf = async (pending: DeepReadonly<Promise<unknown>>): Promise<Error> => {
   let caught: unknown = NO_VALUE;
   try {
     await pending;

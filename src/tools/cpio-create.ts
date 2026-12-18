@@ -82,7 +82,7 @@ const entryFor = async (
  * @returns The member and whether it is a directory.
  * @remarks Permission is asserted before the file is read.
  */
-const collectEntry = async function collectEntry(...[ctx, base, requested]: DeepReadonly<[RunContext, string, string]>): Promise<CollectedEntry> {
+const collectEntry = async (...[ctx, base, requested]: DeepReadonly<[RunContext, string, string]>): Promise<CollectedEntry> => {
   throwIfAborted(ctx.signal);
   const target: ResolvedTarget = await ctx.sandbox.resolveExisting(requested, { allowRoot: true });
   const stats: Stats | BigIntStats = await ctx.sandbox.lstat(target.full, requested);
@@ -127,7 +127,7 @@ const directoryChildren = async (ctx: DeepReadonly<RunContext>, target: DeepRead
  * @returns Encoded member records in request order.
  * @remarks Paths are walked in request order.
  */
-const collectEntries = async function collectEntries(ctx: DeepReadonly<RunContext>, io: DeepReadonly<IO>, input: DeepReadonly<CpioInput>): Promise<Entry[]> {
+const collectEntries = async (ctx: DeepReadonly<RunContext>, io: DeepReadonly<IO>, input: DeepReadonly<CpioInput>): Promise<Entry[]> => {
   if (typeof input.paths === "undefined" || input.paths.length === ZERO) {
     return [await stdinEntry(input, io)];
   }

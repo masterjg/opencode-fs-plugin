@@ -47,7 +47,7 @@ interface Suite {
  *
  * @returns The running child, registered for teardown.
  */
-const sleeper = function sleeper(): ChildProcess {
+const sleeper = (): ChildProcess => {
   const child: ChildProcess = spawn(
     "sleep",
     ["60"],
@@ -115,7 +115,7 @@ const UID: string = String(process.getuid?.() ?? magic0);
  * @param live - Live child process.
  * @returns The process id.
  */
-const livePid = function livePid(live: DeepReadonly<Live>): number {
+const livePid = (live: DeepReadonly<Live>): number => {
   if (live === NO_VALUE || live.pid === NO_VALUE) {throw new Error("live process has no pid");}
   return live.pid;
 };
@@ -183,7 +183,7 @@ const SUITES: readonly Suite[] = [
     title: "pgrep and kill",
   },
 ];
-const runTestRow = async function runTestRow(test: DeepReadonly<TestRow>): Promise<void> {
+const runTestRow = async (test: DeepReadonly<TestRow>): Promise<void> => {
   const { sb }: { root: string; sb: Sandbox } = await makeSandbox("fs-batch1-process-");
   const live: Live = (test.live ?? false) ? sleeper() : NO_VALUE;
   await eachSequential(test.steps, async (step): Promise<void> => {await HELPERS.apply(step, sb, live);});

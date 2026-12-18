@@ -67,7 +67,7 @@ const modeTargets = async (ctx: DeepReadonly<RunContext>, requested: string, inp
  * @param change - Mode change fields.
  * @returns The entry stats.
  */
-const entryStats = async function entryStats(change: DeepReadonly<ModeChange>): Promise<Stats | BigIntStats> {
+const entryStats = async (change: DeepReadonly<ModeChange>): Promise<Stats | BigIntStats> => {
   const { ctx, target, input } = change;
   if ((input.noDereference ?? false)) {return await ctx.sandbox.lstat(target.full, target.requested);}
   return await ctx.sandbox.stat(target.full, target.requested);
@@ -100,14 +100,12 @@ const assertModeTarget = function assertModeTarget(change: DeepReadonly<ModeChan
   }
 };
 
-const nextModeFor = function nextModeFor(change: DeepReadonly<ModeChange>, stats: DeepReadonly<Stats | BigIntStats>): number {
+const nextModeFor = (change: DeepReadonly<ModeChange>, stats: DeepReadonly<Stats | BigIntStats>): number => {
   if (typeof change.referenceMode !== "undefined") {return change.referenceMode;}
   return parseMode(String(change.input.mode), bitwiseAnd(num(stats.mode), OCTAL_7777), stats.isDirectory());
 };
 
-const modeUnchanged = function modeUnchanged(change: DeepReadonly<ModeChange>, stats: DeepReadonly<Stats | BigIntStats>, nextMode: number): boolean {
-  return (change.input.changes ?? false) && bitwiseAnd(num(stats.mode), OCTAL_7777) === nextMode;
-};
+const modeUnchanged = (change: DeepReadonly<ModeChange>, stats: DeepReadonly<Stats | BigIntStats>, nextMode: number): boolean => (change.input.changes ?? false) && bitwiseAnd(num(stats.mode), OCTAL_7777) === nextMode;
 
 const applyMode = async (change: DeepReadonly<ModeChange>): Promise<boolean> => {
   const stats: Stats | BigIntStats = await entryStats(change);
@@ -124,7 +122,7 @@ const applyMode = async (change: DeepReadonly<ModeChange>): Promise<boolean> => 
  * @param input - Parsed chmod input.
  * @returns The report text, or an empty string.
  */
-const reportChanged = function reportChanged(changed: readonly string[], input: DeepReadonly<Input>): string {
+const reportChanged = (changed: readonly string[], input: DeepReadonly<Input>): string => {
   if (!(input.verbose ?? false) && !(input.changes ?? false)) {return "";}
   return changed.map((item: string): string => `mode of '${item}' changed`).join("\n");
 };

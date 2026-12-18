@@ -35,7 +35,7 @@ const inputSchema = closedObject({
  * @param io - IO streams.
  * @returns The bytes to write.
  */
-const teeData = async function teeData(input: DeepReadonly<Static<typeof inputSchema>>, io: DeepReadonly<IO>): Promise<Buffer> {
+const teeData = async (input: DeepReadonly<Static<typeof inputSchema>>, io: DeepReadonly<IO>): Promise<Buffer> => {
   if (typeof input.content !== "undefined") {return Buffer.from(input.content, "utf8");}
   const stdin: AsyncIterable<Buffer> | undefined = io.stdin;
   assert(typeof stdin !== "undefined");
@@ -49,7 +49,7 @@ const teeData = async function teeData(input: DeepReadonly<Static<typeof inputSc
  * @param paths - Requested output paths.
  * @returns Resolved output targets.
  */
-const resolveTargets = async function resolveTargets(ctx: DeepReadonly<RunContext>, paths: readonly string[]): Promise<OutputTarget[]> {
+const resolveTargets = async (ctx: DeepReadonly<RunContext>, paths: readonly string[]): Promise<OutputTarget[]> => {
   /**
    * Resolves one requested output path.
    *
@@ -73,7 +73,7 @@ const resolveTargets = async function resolveTargets(ctx: DeepReadonly<RunContex
  * @param options - Write options.
  * @returns Nothing when every write succeeds.
  */
-const writeTargets = async function writeTargets(ctx: DeepReadonly<RunContext>, targets: DeepReadonly<OutputTarget[]>, data: DeepReadonly<Buffer>, options: DeepReadonly<{ append: boolean }>): Promise<void> {
+const writeTargets = async (ctx: DeepReadonly<RunContext>, targets: DeepReadonly<OutputTarget[]>, data: DeepReadonly<Buffer>, options: DeepReadonly<{ append: boolean }>): Promise<void> => {
   await eachSequential(targets, async (target): Promise<void> => {
     await writeOutput(target.target.full, data, { append: options.append, mode: OCTAL_666, signal: ctx.signal });
   });

@@ -26,7 +26,7 @@ export interface Group {
  * @param args - Arguments.
  * @returns Captured stdout and stderr.
  */
-export const execFileAsync = async function execFileAsync(file: string, args: readonly string[]): Promise<{ stderr: string; stdout: string }> {
+export const execFileAsync = async (file: string, args: readonly string[]): Promise<{ stderr: string; stdout: string }> => {
   const deferred: PromiseWithResolvers<{ stderr: string; stdout: string }> = Promise.withResolvers<{ stderr: string; stdout: string }>();
   execFile(file, [...args], (error: unknown, stdout: string, stderr: string): void => {
     if (error === null) {deferred.resolve({ stderr, stdout });}
@@ -41,9 +41,7 @@ export const execFileAsync = async function execFileAsync(file: string, args: re
  * @param rows - Case rows.
  * @returns The rows.
  */
-export const caseRows = function caseRows(rows: readonly Case[]): readonly Case[] {
-  return rows;
-};
+export const caseRows = (rows: readonly Case[]): readonly Case[] => rows;
 
 /**
  * Creates a file tree below a root from relative path to contents.
@@ -51,7 +49,7 @@ export const caseRows = function caseRows(rows: readonly Case[]): readonly Case[
  * @param root - Sandbox root.
  * @param entries - Relative paths and contents.
  */
-export const seed = async function seed(root: string, entries: Readonly<Record<string, string>>): Promise<void> {
+export const seed = async (root: string, entries: Readonly<Record<string, string>>): Promise<void> => {
   await eachSequential(Object.entries(entries), async ([relative, contents]): Promise<void> => {
     const target: string = path.join(root, relative);
     await fs.mkdir(path.dirname(target), { recursive: true });
@@ -66,7 +64,7 @@ export const seed = async function seed(root: string, entries: Readonly<Record<s
  * @param relative - Link path relative to the root.
  * @param target - Symlink target.
  */
-export const makeLink = async function makeLink(root: string, relative: string, target: string): Promise<void> {
+export const makeLink = async (root: string, relative: string, target: string): Promise<void> => {
   await fs.symlink(target, path.join(root, relative));
 };
 
@@ -77,9 +75,7 @@ export const makeLink = async function makeLink(root: string, relative: string, 
  * @param options - Walk options.
  * @returns Entry names.
  */
-export const names = async function names(root: string, options: DeepReadonly<WalkOptions> = {}): Promise<string[]> {
-  return (await walkAll(root, options)).map((entry: DeepReadonly<WalkEntry>): string => entry.name);
-};
+export const names = async (root: string, options: DeepReadonly<WalkOptions> = {}): Promise<string[]> => (await walkAll(root, options)).map((entry: DeepReadonly<WalkEntry>): string => entry.name);
 
 /**
  * Walks hidden entries recursively at a chosen concurrency.
@@ -88,9 +84,7 @@ export const names = async function names(root: string, options: DeepReadonly<Wa
  * @param concurrency - Concurrency limit.
  * @returns Walk entries.
  */
-export const hiddenEntries = async function hiddenEntries(root: string, concurrency: number): Promise<WalkEntry[]> {
-  return await walkAll(root, { concurrency, includeHidden: true, recursive: true });
-};
+export const hiddenEntries = async (root: string, concurrency: number): Promise<WalkEntry[]> => await walkAll(root, { concurrency, includeHidden: true, recursive: true });
 
 /**
  * Maps walk entries to their paths.
@@ -98,9 +92,7 @@ export const hiddenEntries = async function hiddenEntries(root: string, concurre
  * @param entries - Walk entries.
  * @returns Entry paths.
  */
-export const entryPaths = function entryPaths(entries: DeepReadonly<readonly WalkEntry[]>): string[] {
-  return entries.map((entry: DeepReadonly<WalkEntry>): string => entry.path);
-};
+export const entryPaths = (entries: DeepReadonly<readonly WalkEntry[]>): string[] => entries.map((entry: DeepReadonly<WalkEntry>): string => entry.path);
 
 /**
  * Asserts the presence and absence sets of several walk options.
@@ -108,7 +100,7 @@ export const entryPaths = function entryPaths(entries: DeepReadonly<readonly Wal
  * @param root - Walk root.
  * @param cases - Expected presence and absence lists.
  */
-export const expectWalks = async function expectWalks(root: string, cases: DeepReadonly<readonly (readonly [WalkOptions, readonly string[], readonly string[]])[]>): Promise<void> {
+export const expectWalks = async (root: string, cases: DeepReadonly<readonly (readonly [WalkOptions, readonly string[], readonly string[]])[]>): Promise<void> => {
   await eachSequential(cases, async ([options, present, absent]): Promise<void> => {
     const walked: string[] = await names(root, options);
     for (const entry of present) {expect(walked).toContain(entry);}
@@ -122,7 +114,7 @@ export const expectWalks = async function expectWalks(root: string, cases: DeepR
  * @param operation - Pending operation.
  * @param code - Expected error code.
  */
-export const expectCode = async function expectCode(operation: DeepReadonly<Promise<unknown>>, code: string): Promise<void> {
+export const expectCode = async (operation: DeepReadonly<Promise<unknown>>, code: string): Promise<void> => {
   const failure: unknown = await operation.catch((error: unknown): unknown => error);
   expect(failure).toMatchObject({ code });
 };
@@ -132,7 +124,7 @@ export const expectCode = async function expectCode(operation: DeepReadonly<Prom
  *
  * @param start - Operation factory.
  */
-export const expectInterrupted = async function expectInterrupted(start: (signal: DeepReadonly<AbortSignal>) => Promise<unknown>): Promise<void> {
+export const expectInterrupted = async (start: (signal: DeepReadonly<AbortSignal>) => Promise<unknown>): Promise<void> => {
   await expectCode(start(AbortSignal.abort()), "interrupted");
 };
 
@@ -141,7 +133,7 @@ export const expectInterrupted = async function expectInterrupted(start: (signal
  *
  * @param operations - Pending operations.
  */
-export const expectFsError = async function expectFsError(...operations: DeepReadonly<readonly Promise<unknown>[]>): Promise<void> {
+export const expectFsError = async (...operations: DeepReadonly<readonly Promise<unknown>[]>): Promise<void> => {
   await eachSequential(operations, async (operation): Promise<void> => {await expect(operation).rejects.toBeInstanceOf(FsError);});
 };
 
@@ -150,7 +142,7 @@ export const expectFsError = async function expectFsError(...operations: DeepRea
  *
  * @param run - Case body.
  */
-export const runCase = async function runCase(run: (fixtureRoot: string) => Promise<void>): Promise<void> {
+export const runCase = async (run: (fixtureRoot: string) => Promise<void>): Promise<void> => {
   const root: string = await makeRoot();
   runtimeRoots().push(root);
   await run(root);

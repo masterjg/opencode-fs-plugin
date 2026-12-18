@@ -10,9 +10,7 @@ export { parseMode } from "./mode-symbolic.js";
  * @param mode - Numeric mode.
  * @returns Four-digit octal mode.
  */
-export const formatOctalMode = function formatOctalMode(mode: number): string {
-  return bitwiseAnd(mode, OCTAL_7777).toString(EIGHT).padStart(FOUR, "0");
-};
+export const formatOctalMode = (mode: number): string => bitwiseAnd(mode, OCTAL_7777).toString(EIGHT).padStart(FOUR, "0");
 
 /**
  * Formats one rwx triplet of a mode.
@@ -23,7 +21,7 @@ export const formatOctalMode = function formatOctalMode(mode: number): string {
  * @param specialChar - Lowercase special character.
  * @returns Three-character permission string.
  */
-const triplet = function triplet(mode: number, shift: number, special: number, specialChar: string): string {
+const triplet = (mode: number, shift: number, special: number, specialChar: string): string => {
   const bits: number = bitwiseAnd(shiftRight(mode, shift), OCTAL_7);
   const execute: boolean = bitwiseAnd(bits, OCTAL_1) !== ZERO;
   const specialSet: boolean = bitwiseAnd(mode, special) !== ZERO;
@@ -46,9 +44,7 @@ const TYPE_CHARS: Readonly<Record<number, string>> = { [OCTAL_010000]: "p", [OCT
  * @param mode - Mode bits.
  * @returns The type character, or `-` for a regular file.
  */
-const fileType = function fileType(mode: number): string {
-  return TYPE_CHARS[bitwiseAnd(mode, OCTAL_170000)] ?? "-";
-};
+const fileType = (mode: number): string => TYPE_CHARS[bitwiseAnd(mode, OCTAL_170000)] ?? "-";
 
 /**
  * Formats a mode as a symbolic rwx string.
@@ -56,6 +52,4 @@ const fileType = function fileType(mode: number): string {
  * @param mode - Numeric mode.
  * @returns Symbolic mode string.
  */
-export const formatMode = function formatMode(mode: number): string {
-  return `${fileType(mode)}${triplet(mode, SIX, OCTAL_4000, "s")}${triplet(mode, THREE, OCTAL_2000, "s")}${triplet(mode, ZERO, OCTAL_1000, "t")}`;
-};
+export const formatMode = (mode: number): string => `${fileType(mode)}${triplet(mode, SIX, OCTAL_4000, "s")}${triplet(mode, THREE, OCTAL_2000, "s")}${triplet(mode, ZERO, OCTAL_1000, "t")}`;

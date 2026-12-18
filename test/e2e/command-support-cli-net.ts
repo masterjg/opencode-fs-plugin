@@ -15,11 +15,9 @@ const HTTP_PORTS: readonly number[] = [magic8080, magic8000, magic8888, magic300
  * @param second - Second octet.
  * @returns Whether the pair is private.
  */
-const isPrivatePair = function isPrivatePair(first: number, second: number): boolean {
-  return first === magic10 ||
+const isPrivatePair = (first: number, second: number): boolean => first === magic10 ||
     (first === magic192 && second === magic168) ||
     (first === magic172 && second >= magic16 && second <= magic31);
-};
 
 /**
  * Reports whether an address is RFC 1918 only.
@@ -27,7 +25,7 @@ const isPrivatePair = function isPrivatePair(first: number, second: number): boo
  * @param address - Dotted IPv4 address.
  * @returns Whether the address is private.
  */
-export const isPrivateIPv4 = function isPrivateIPv4(address: string): boolean {
+export const isPrivateIPv4 = (address: string): boolean => {
   const octets: number[] = address.split(".").map((part: string): number => Number(part));
   if (octets.length !== magic4 || octets.some((octet: number): boolean => !Number.isInteger(octet))) { return false; }
   return isPrivatePair(numberOf(octets[magic0], "octet"), numberOf(octets[magic1], "octet"));
@@ -38,7 +36,7 @@ export const isPrivateIPv4 = function isPrivateIPv4(address: string): boolean {
  *
  * @returns The address, or undefined when the host has none.
  */
-const privateIPv4 = function privateIPv4(): string | undefined {
+const privateIPv4 = (): string | undefined => {
   const infos: os.NetworkInterfaceInfo[] = [];
   for (const list of Object.values(os.networkInterfaces())) {
     if (list !== NO_VALUE) { infos.push(...list); }
@@ -66,7 +64,7 @@ export interface LocalFixture {
  * @param server - Listening TCP server.
  * @returns The bound address info.
  */
-const addressOf = function addressOf(server: DeepReadonly<net.Server>): net.AddressInfo {
+const addressOf = (server: DeepReadonly<net.Server>): net.AddressInfo => {
   const bound: string | net.AddressInfo | null = server.address();
   if (bound === null || typeof bound === "string") { throw new Error("local fixture has no TCP address"); }
   return bound;
@@ -80,12 +78,11 @@ const addressOf = function addressOf(server: DeepReadonly<net.Server>): net.Addr
  * @param port - Port to bind.
  * @returns Whether the bind succeeded.
  */
-const listenServer = async function listenServer(
+const listenServer = async (
   server: DeepReadonly<net.Server>,
   address: string,
   port: number,
-): Promise<boolean> {
-  return await new Promise<boolean>((resolve): void => {
+): Promise<boolean> => await new Promise<boolean>((resolve): void => {
     const onError = function onError(): void {
       server.off("error", onError);
       resolve(false);
@@ -97,7 +94,6 @@ const listenServer = async function listenServer(
     });
     server.listen({ host: address, port });
   });
-};
 
 /**
  * Tries each candidate port in order.
@@ -108,12 +104,12 @@ const listenServer = async function listenServer(
  * @param make - Server factory.
  * @returns The bound server and port, or undefined.
  */
-const tryPorts = async function tryPorts(
+const tryPorts = async (
   address: string,
   ports: readonly number[],
   index: number,
   make: () => net.Server,
-): Promise<{ port: number; server: net.Server } | undefined> {
+): Promise<{ port: number; server: net.Server } | undefined> => {
   const port: number | undefined = ports[index];
   if (port === NO_VALUE) { return NO_VALUE; }
   const candidate: net.Server = make();
@@ -130,10 +126,10 @@ const tryPorts = async function tryPorts(
  * @param address - Private interface address to bind.
  * @returns The bound fixture.
  */
-const startLocalFixture = async function startLocalFixture(address: string): Promise<LocalFixture> {
+const startLocalFixture = async (address: string): Promise<LocalFixture> => {
   const sockets: Set<DeepReadonly<net.Socket>> = new Set<DeepReadonly<net.Socket>>();
   let count = magic0;
-  const make = function make(): net.Server {
+  const make = (): net.Server => {
     const listener: net.Server = net.createServer((socket: DeepReadonly<net.Socket>): void => {
       count += magic1;
       sockets.add(socket);
@@ -150,7 +146,7 @@ const startLocalFixture = async function startLocalFixture(address: string): Pro
   const bound: { port: number; server: net.Server } | undefined = await tryPorts(address, [...HTTP_PORTS, magic0], magic0, make);
   if (bound === NO_VALUE) { throw new Error(`no local TCP fixture port available on ${address}`); }
   const fixtureServer: net.Server = bound.server;
-  const close = async function close(): Promise<void> {
+  const close = async (): Promise<void> => {
     for (const socket of sockets) { socket.destroy(); }
     await new Promise<void>((resolve): void => { fixtureServer.close((): void => { resolve(); }); });
   };
@@ -162,9 +158,9 @@ const startLocalFixture = async function startLocalFixture(address: string): Pro
  *
  * @param run - Callback receiving the fixture.
  */
-export const withLocalFixture = async function withLocalFixture(
+export const withLocalFixture = async (
   run: (fixture: DeepReadonly<LocalFixture>) => Promise<void>,
-): Promise<void> {
+): Promise<void> => {
   const address: string | undefined = PRIVATE_IPV4;
   if (address === NO_VALUE) { throw new Error("no private interface for the relay fixture"); }
   const local: LocalFixture = await startLocalFixture(address);

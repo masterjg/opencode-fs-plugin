@@ -23,7 +23,7 @@ export interface Substitution {
  * @param delimiter -
  * @returns
  */
-const splitParts = function splitParts(script: string, delimiter: string): string[] {
+const splitParts = (script: string, delimiter: string): string[] => {
   const parts: string[] = [];
   let current: string = "";
   for (let index: number = TWO; index < script.length; index += ONE) {
@@ -47,16 +47,12 @@ const splitParts = function splitParts(script: string, delimiter: string): strin
  * @param extended -
  * @returns
  */
-const buildPattern = function buildPattern(pattern: string, flags: string, extended: boolean): RegExp {
-  return new RegExp(pattern, `${extended ? "" : ""}${flags.includes("i") ? "i" : ""}g`);
-};
+const buildPattern = (pattern: string, flags: string, extended: boolean): RegExp => new RegExp(pattern, `${extended ? "" : ""}${flags.includes("i") ? "i" : ""}g`);
 /**
  * @param value -
  * @returns
  */
-const toJsReplacement = function toJsReplacement(value: string): string {
-  return value.replaceAll("&", "$&").replaceAll(/\\(?<digit>\d)/gu, "$$$<digit>");
-};
+const toJsReplacement = (value: string): string => value.replaceAll("&", "$&").replaceAll(/\\(?<digit>\d)/gu, "$$$<digit>");
 /**
  * Parses one sed substitution expression.
  *
@@ -64,7 +60,7 @@ const toJsReplacement = function toJsReplacement(value: string): string {
  * @param extended -
  * @returns
  */
-export const parseSubstitution = function parseSubstitution(script: string, extended: boolean): Substitution {
+export const parseSubstitution = (script: string, extended: boolean): Substitution => {
   if (!script.startsWith("s") || script.length < FOUR) {
     throw new FsError(`Unsupported sed expression: ${script}`, "unsupported");
   }
@@ -88,26 +84,22 @@ export const parseSubstitution = function parseSubstitution(script: string, exte
  * @param substitution -
  * @returns
  */
-const applySubstitution = function applySubstitution(line: string, substitution: DeepReadonly<Substitution>): string {
-  return substitution.global
+const applySubstitution = (line: string, substitution: DeepReadonly<Substitution>): string => substitution.global
     ? line.replace(substitution.pattern, substitution.replacement)
     : line.replace(new RegExp(substitution.pattern.source, substitution.pattern.flags.replace("g", "")), substitution.replacement);
-};
 /**
  * @param output -
  * @param trailing -
  * @returns
  */
-const joinOutput = function joinOutput(output: DeepReadonly<string[]>, trailing: boolean): string {
-  return output.join("\n") + (trailing ? "\n" : "");
-};
+const joinOutput = (output: DeepReadonly<string[]>, trailing: boolean): string => output.join("\n") + (trailing ? "\n" : "");
 /**
  * @param text -
  * @param substitutions -
  * @param quiet -
  * @returns
  */
-export const transform = function transform(text: string, substitutions: DeepReadonly<Substitution[]>, quiet: boolean): string {
+export const transform = (text: string, substitutions: DeepReadonly<Substitution[]>, quiet: boolean): string => {
   const trailing: boolean = text.endsWith("\n");
   const rows: string[] = text.split("\n");
   if (trailing) {rows.pop();}
@@ -129,7 +121,7 @@ export const transform = function transform(text: string, substitutions: DeepRea
  * @param quiet -
  * @returns
  */
-export const rewriteInPlace = async function rewriteInPlace(targets: DeepReadonly<Target[]>, substitutions: DeepReadonly<Substitution[]>, quiet: boolean): Promise<void> {
+export const rewriteInPlace = async (targets: DeepReadonly<Target[]>, substitutions: DeepReadonly<Substitution[]>, quiet: boolean): Promise<void> => {
   await eachSequential(targets, async (target): Promise<void> => {
     const data: Buffer = await fs.readFile(target.full).catch((error: unknown) : never => {
       throw fromErrno(error);

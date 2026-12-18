@@ -49,8 +49,8 @@ export interface RunnerRequest {
  * @param source - Mutable fixture permission accessors.
  * @returns Permission control.
  */
-export const createPermissionAccess = function createPermissionAccess(source: PermissionSource): PermissionAccess {
-  const deniedAssert = async function deniedAssert(request: PermissionAssertInput): Promise<void> { await Promise.resolve();
+export const createPermissionAccess = (source: PermissionSource): PermissionAccess => {
+  const deniedAssert = async (request: PermissionAssertInput): Promise<void> => { await Promise.resolve();
     source.record(request);
     throw new Error("permission denied by conformance");
   };
@@ -74,7 +74,7 @@ export const createPermissionAccess = function createPermissionAccess(source: Pe
  * @param name - Tool name.
  * @returns The tool.
  */
-export const sessionTool = function sessionTool(editor: DeepReadonly<FakeEditor>, name: string): SessionTool {
+export const sessionTool = (editor: DeepReadonly<FakeEditor>, name: string): SessionTool => {
   const found: readonly SessionTool[] = editor.tools.filter((tool: SessionTool): boolean => tool.name === name);
   if (found.length !== magic1) {throw new Error(`conformance tool is not registered once: ${name}`);}
   const only: SessionTool | undefined = found[magic0];
@@ -108,7 +108,7 @@ export const executeRendered = async (name: string, input: unknown, editor: Deep
  * @param item - Case to run.
  * @returns Normalized result.
  */
-const runCase = async function runCase(request: Readonly<RunnerRequest>, item: DeepReadonly<ConformanceCase>): Promise<ConformanceResult> {
+const runCase = async (request: Readonly<RunnerRequest>, item: DeepReadonly<ConformanceCase>): Promise<ConformanceResult> => {
   const permissionWindow: PermissionWindow = request.permission.begin(item.deny ?? false);
   const context: FakeToolContext = makeToolContext();
   try {
@@ -138,6 +138,4 @@ const runCase = async function runCase(request: Readonly<RunnerRequest>, item: D
  * @param request - Session runtime.
  * @returns Case runner.
  */
-export const createRunner = function createRunner(request: Readonly<RunnerRequest>): (item: DeepReadonly<ConformanceCase>) => Promise<ConformanceResult> {
-  return async (item: DeepReadonly<ConformanceCase>): Promise<ConformanceResult> => await runCase(request, item);
-};
+export const createRunner = (request: Readonly<RunnerRequest>): (item: DeepReadonly<ConformanceCase>) => Promise<ConformanceResult> => async (item: DeepReadonly<ConformanceCase>): Promise<ConformanceResult> => await runCase(request, item);

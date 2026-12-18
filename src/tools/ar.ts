@@ -41,7 +41,7 @@ type ArInput = Static<typeof arSchema>;
  * @param archive - Resolved archive path.
  * @returns Nothing.
  */
-const grantArTarget = async function grantArTarget(ctx: DeepReadonly<RunContext>, archive: DeepReadonly<ResolvedTarget>): Promise<void> {
+const grantArTarget = async (ctx: DeepReadonly<RunContext>, archive: DeepReadonly<ResolvedTarget>): Promise<void> => {
   const grant = { boundary: outputBoundary(archive.full), target: archive };
   const grants = [grant];
   await ctx.permission.assert(grants);
@@ -52,7 +52,7 @@ const grantArTarget = async function grantArTarget(ctx: DeepReadonly<RunContext>
  * @param members - Selected members.
  * @returns The listing result.
  */
-const listMembers = function listMembers(members: DeepReadonly<readonly Member[]>): ToolResult {
+const listMembers = (members: DeepReadonly<readonly Member[]>): ToolResult => {
   const lines: string[] = members.map((member: DeepReadonly<Member>) : string => `${member.name}\n`);
   return textResult(lines.join(""), { members: lines.length });
 };
@@ -91,10 +91,10 @@ const memberFor = async (ctx: DeepReadonly<RunContext>, requested: string): Prom
  * @param paths - Requested source paths.
  * @returns Members in request order.
  */
-const createMembers = async function createMembers(
+const createMembers = async (
   ctx: DeepReadonly<RunContext>,
   paths: (readonly string[]) | undefined,
-): Promise<Member[]> {
+): Promise<Member[]> => {
   const requestedPaths: readonly string[] = paths ?? [];
   if (requestedPaths.length === ZERO) {throw new FsError("create requires paths.", "invalid");}
   const members: Member[] = [];
@@ -113,11 +113,11 @@ const createMembers = async function createMembers(
  * @param directory - Destination directory, or undefined for the current one.
  * @returns Nothing.
  */
-const extractMembers = async function extractMembers(
+const extractMembers = async (
   ctx: DeepReadonly<RunContext>,
   members: DeepReadonly<readonly Member[]>,
   directory: string | undefined,
-): Promise<void> {
+): Promise<void> => {
   const root: ResolvedTarget = await extractionRoot(ctx, directory);
   await runArchiveExtraction(ctx, {
     nameOf: (item: DeepReadonly<PlannedMember>) : string => item.member.name,
@@ -140,7 +140,7 @@ const extractMembers = async function extractMembers(
  * @param input - Validated ar input.
  * @returns The tool result.
  */
-const runAr = async function runAr(ctx: DeepReadonly<RunContext>, input: DeepReadonly<ArInput>): Promise<ToolResult> {
+const runAr = async (ctx: DeepReadonly<RunContext>, input: DeepReadonly<ArInput>): Promise<ToolResult> => {
   const archive: ResolvedTarget = await resolveArchiveInput(ctx, input.mode, input.archive);
   await grantArTarget(ctx, archive);
   if (input.mode === "create") {

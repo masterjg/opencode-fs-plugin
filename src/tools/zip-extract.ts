@@ -24,7 +24,7 @@ import { throwIfAborted } from "../core/safe-output.js";
  * @param entries - Parsed ZIP entries.
  * @returns The listing result.
  */
-const listEntries = function listEntries(ctx: DeepReadonly<RunContext>, input: DeepReadonly<UnzipInput>, entries: DeepReadonly<yauzl.Entry[]>): ToolResult {
+const listEntries = (ctx: DeepReadonly<RunContext>, input: DeepReadonly<UnzipInput>, entries: DeepReadonly<yauzl.Entry[]>): ToolResult => {
   const names: string[] = [];
   for (const entry of entries) {
     throwIfAborted(ctx.signal);
@@ -38,7 +38,7 @@ const listEntries = function listEntries(ctx: DeepReadonly<RunContext>, input: D
  * @param entry - ZIP entry.
  * @returns The entry kind.
  */
-const entryKind = function entryKind(entry: DeepReadonly<yauzl.Entry>): EntryKind {
+const entryKind = (entry: DeepReadonly<yauzl.Entry>): EntryKind => {
   const unixMode: number = shiftRight(entry.externalFileAttributes, SIXTEEN);
   if (entry.fileName.endsWith("/")) {return "directory";}
   if (unixMode !== ZERO && archiveKindFromMode(unixMode) === "symlink") {return "symlink";}
@@ -51,7 +51,7 @@ const entryKind = function entryKind(entry: DeepReadonly<yauzl.Entry>): EntryKin
  * @param kind - Entry kind.
  * @returns The entry mode.
  */
-const entryMode = function entryMode(entry: DeepReadonly<yauzl.Entry>, kind: EntryKind): number {
+const entryMode = (entry: DeepReadonly<yauzl.Entry>, kind: EntryKind): number => {
   const unixMode: number = shiftRight(entry.externalFileAttributes, SIXTEEN);
   if (unixMode === ZERO) {return kind === "directory" ? OCTAL_755 : OCTAL_644;}
   return bitwiseAnd(unixMode, OCTAL_7777);
@@ -64,19 +64,13 @@ const entryMode = function entryMode(entry: DeepReadonly<yauzl.Entry>, kind: Ent
  * @param plannedPaths - Destinations already planned.
  * @returns Whether to skip the entry.
  */
-const destinationExists = async function destinationExists(full: string, plannedPaths: DeepReadonly<Set<string>>): Promise<boolean> {
-  return plannedPaths.has(full) || await pathExists(full);
-};
+const destinationExists = async (full: string, plannedPaths: DeepReadonly<Set<string>>): Promise<boolean> => plannedPaths.has(full) || await pathExists(full);
 
-const skipByPolicy = async function skipByPolicy(input: DeepReadonly<UnzipInput>, full: string, plannedPaths: DeepReadonly<Set<string>>): Promise<boolean> {
-  return (input.noOverwrite ?? false) && await destinationExists(full, plannedPaths);
-};
+const skipByPolicy = async (input: DeepReadonly<UnzipInput>, full: string, plannedPaths: DeepReadonly<Set<string>>): Promise<boolean> => (input.noOverwrite ?? false) && await destinationExists(full, plannedPaths);
 
-const overwriteBlocked = async function overwriteBlocked(input: DeepReadonly<UnzipInput>, full: string): Promise<boolean> {
-  return !(input.overwrite ?? false) && await pathExists(full);
-};
+const overwriteBlocked = async (input: DeepReadonly<UnzipInput>, full: string): Promise<boolean> => !(input.overwrite ?? false) && await pathExists(full);
 
-const shouldSkip = async function shouldSkip(input: DeepReadonly<UnzipInput>, full: string, plannedPaths: DeepReadonly<Set<string>>): Promise<boolean> {
+const shouldSkip = async (input: DeepReadonly<UnzipInput>, full: string, plannedPaths: DeepReadonly<Set<string>>): Promise<boolean> => {
   if (await skipByPolicy(input, full, plannedPaths)) {return true;}
   if (await overwriteBlocked(input, full)) {
     throw new FsError(`File exists: "${full}"`, "exists");
@@ -100,7 +94,7 @@ interface PlanZipContext {
   readonly zip: DeepReadonly<ZipContents>;
 }
 
-const plannedZipEntry = async function plannedZipEntry(plan: DeepReadonly<PlanZipContext>, entry: DeepReadonly<yauzl.Entry>): Promise<PlannedZipEntry | undefined> {
+const plannedZipEntry = async (plan: DeepReadonly<PlanZipContext>, entry: DeepReadonly<yauzl.Entry>): Promise<PlannedZipEntry | undefined> => {
   const { ctx, input, plannedPaths, root, zip } = plan;
   throwIfAborted(ctx.signal);
   const name: string | undefined = safeMemberPath(entry.fileName);
@@ -114,12 +108,12 @@ const plannedZipEntry = async function plannedZipEntry(plan: DeepReadonly<PlanZi
   return { entry, kind, linkname, mode, name, target };
 };
 
-const planEntries = async function planEntries(
+const planEntries = async (
   ctx: DeepReadonly<RunContext>,
   zip: DeepReadonly<ZipContents>,
   input: DeepReadonly<UnzipInput>,
   root: string,
-): Promise<PlannedZipEntry[]> {
+): Promise<PlannedZipEntry[]> => {
   const planned: PlannedZipEntry[] = [];
   const plannedPaths: Set<string> = new Set<string>();
   const plan: PlanZipContext = { ctx, input, plannedPaths, root, zip };
@@ -136,12 +130,12 @@ const planEntries = async function planEntries(
  * @returns The tool result.
  * @remarks The ZIP file is closed after extraction.
  */
-const extractZipEntries = async function extractZipEntries(
+const extractZipEntries = async (
   ctx: DeepReadonly<RunContext>,
   zip: DeepReadonly<ZipContents>,
   rootTarget: DeepReadonly<ResolvedTarget>,
   planned: DeepReadonly<PlannedZipEntry[]>,
-): Promise<string[]> {
+): Promise<string[]> => {
   const root: string = rootTarget.full;
   return await runArchiveExtraction(ctx, {
     modeOf: (item: DeepReadonly<PlannedZipEntry>): number => item.mode,
@@ -164,7 +158,7 @@ const extractZipEntries = async function extractZipEntries(
   });
 };
 
-export const runUnzip = async function runUnzip(...[ctx, input]: DeepReadonly<[RunContext, UnzipInput]>): Promise<ToolResult> {
+export const runUnzip = async (...[ctx, input]: DeepReadonly<[RunContext, UnzipInput]>): Promise<ToolResult> => {
   const archive: ResolvedTarget = await ctx.sandbox.resolveFollow(input.archive);
   await grantZipPath(ctx, archive);
   const buffer: Buffer = await fs.readFile(archive.full).catch((error: unknown): never => {

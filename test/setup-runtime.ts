@@ -21,16 +21,14 @@ export interface TestRuntime extends Runtime {
  * @param value - Runtime to inspect.
  * @returns True when the runtime has test cleanup state.
  */
-const isTestRuntime = function isTestRuntime(value: unknown): value is TestRuntime {
-  return typeof value === "object" && value !== null && "cleanups" in value && "roots" in value;
-};
+const isTestRuntime = (value: unknown): value is TestRuntime => typeof value === "object" && value !== null && "cleanups" in value && "roots" in value;
 
 /**
  * Returns the active per-test runtime.
  *
  * @returns The per-test runtime.
  */
-const testRuntime = function testRuntime(): TestRuntime {
+const testRuntime = (): TestRuntime => {
   const runtime: Runtime = getRuntime();
   if (!isTestRuntime(runtime)) {throw new Error("test runtime state is unavailable");}
   return runtime;
@@ -64,24 +62,18 @@ aroundEach(async (runTest: () => Promise<void>) : Promise<void> => {
  *
  * @returns The current environment map.
  */
-export const runtimeEnv = function runtimeEnv(): NodeJS.ProcessEnv {
-  return getRuntime().env;
-};
+export const runtimeEnv = (): NodeJS.ProcessEnv => getRuntime().env;
 
 /**
  * Returns the current test runtime's temporary roots.
  *
  * @returns The mutable temporary root list.
  */
-export const runtimeRoots = function runtimeRoots(): string[] {
-  return testRuntime().roots;
-};
+export const runtimeRoots = (): string[] => testRuntime().roots;
 
 /**
  * Returns the current test runtime's cleanup callbacks.
  *
  * @returns The mutable cleanup callback list.
  */
-export const runtimeCleanups = function runtimeCleanups(): (() => void | Promise<void>)[] {
-  return testRuntime().cleanups;
-};
+export const runtimeCleanups = (): (() => void | Promise<void>)[] => testRuntime().cleanups;

@@ -17,11 +17,9 @@ import { sourcesFrom } from "../core/aliases.js";
  * @param input -
  * @returns
  */
-const flagValue = function flagValue(value: boolean | undefined): boolean {
-  return value ?? false;
-};
+const flagValue = (value: boolean | undefined): boolean => value ?? false;
 
-const copyFlags = function copyFlags(input: DeepReadonly<Input>): CopyFlags {
+const copyFlags = (input: DeepReadonly<Input>): CopyFlags => {
   if (flagValue(input.archive)) {
     return { dereference: false, preserve: true, recursive: true };
   }
@@ -32,7 +30,7 @@ const copyFlags = function copyFlags(input: DeepReadonly<Input>): CopyFlags {
  * @param request -
  * @returns
  */
-const sourceFor = async function sourceFor(ctx: DeepReadonly<RunContext>, request: { readonly flags: CopyFlags ;readonly requested: string; }): Promise<Source> {
+const sourceFor = async (ctx: DeepReadonly<RunContext>, request: { readonly flags: CopyFlags ;readonly requested: string; }): Promise<Source> => {
   const { requested, flags } = request;
   const { target, stats }: ResolvedSource = await resolveSource(ctx, requested, flags.dereference);
   if (stats.isDirectory() && !flags.recursive) {
@@ -55,7 +53,7 @@ const sourceFor = async function sourceFor(ctx: DeepReadonly<RunContext>, reques
 /**
  * @param job -
  */
-const assertNotSelf = function assertNotSelf(job: DeepReadonly<CopyJob>): void {
+const assertNotSelf = (job: DeepReadonly<CopyJob>): void => {
   if (job.source.full === job.destination.full) {
     throw new FsError(`"${job.source.requested}" and destination are the same file.`, "invalid");
   }
@@ -67,7 +65,7 @@ const assertNotSelf = function assertNotSelf(job: DeepReadonly<CopyJob>): void {
  * @param jobs -
  * @returns
  */
-const assertJobsSafe = async function assertJobsSafe(jobs: DeepReadonly<readonly CopyJob[]>): Promise<void> {
+const assertJobsSafe = async (jobs: DeepReadonly<readonly CopyJob[]>): Promise<void> => {
   await eachSequential(jobs, async (job): Promise<void> => {
     assertNotSelf(job);
     const destinationStats: Stats | BigIntStats | undefined = await optionalLstat(job.destination.full);
@@ -102,7 +100,7 @@ const assertJobsSafe = async function assertJobsSafe(jobs: DeepReadonly<readonly
  * @param dereference -
  * @returns
  */
-const permissionEntries = async function permissionEntries(ctx: DeepReadonly<RunContext>, sources: DeepReadonly<readonly Source[]>, jobs: DeepReadonly<readonly CopyJob[]>, dereference: boolean): Promise<PermissionEntry[]> {
+const permissionEntries = async (ctx: DeepReadonly<RunContext>, sources: DeepReadonly<readonly Source[]>, jobs: DeepReadonly<readonly CopyJob[]>, dereference: boolean): Promise<PermissionEntry[]> => {
   const entries: PermissionEntry[] = [];
   await eachSequential(sources, async (source): Promise<void> => {
     const target: ResolvedTarget = dereference
@@ -123,15 +121,15 @@ const permissionEntries = async function permissionEntries(ctx: DeepReadonly<Run
  * @param input -
  * @returns
  */
-const verboseReport = function verboseReport(jobs: DeepReadonly<readonly CopyJob[]>, input: DeepReadonly<Input>): string {
+const verboseReport = (jobs: DeepReadonly<readonly CopyJob[]>, input: DeepReadonly<Input>): string => {
   if (!(input.verbose ?? false)) {return "";}
   return jobs.map((job: DeepReadonly<CopyJob>) : string => `'${job.source.requested}' -> '${job.destination.full}'`).join("\n");
 };
-const resolveSources = async function resolveSources(
+const resolveSources = async (
   ctx: DeepReadonly<RunContext>,
   input: DeepReadonly<Input>,
   flags: DeepReadonly<CopyFlags>,
-): Promise<Source[]> {
+): Promise<Source[]> => {
   const requestedSources: string[] = sourcesFrom(input);
   if (requestedSources.length === ZERO) {throw new FsError("cp needs sources: [...]", "invalid");}
   const sources: Source[] = [];
@@ -139,12 +137,12 @@ const resolveSources = async function resolveSources(
   return sources;
 };
 
-const destinationCandidate = function destinationCandidate(plan: DeepReadonly<DestinationPlan>, source: DeepReadonly<Source>): string {
+const destinationCandidate = (plan: DeepReadonly<DestinationPlan>, source: DeepReadonly<Source>): string => {
   if (plan.directory || plan.multiple) {return joinDestination(plan.full, source.requested);}
   return (plan.noClobber || source.isSymlink) ? plan.unfollowed : plan.full;
 };
 
-const planJob = async function planJob(ctx: DeepReadonly<RunContext>, plan: DeepReadonly<DestinationPlan>, source: DeepReadonly<Source>): Promise<CopyJob> {
+const planJob = async (ctx: DeepReadonly<RunContext>, plan: DeepReadonly<DestinationPlan>, source: DeepReadonly<Source>): Promise<CopyJob> => {
   const unfollowed: boolean = plan.noClobber || source.isSymlink;
   const destination: ResolvedTarget = unfollowed
     ? await ctx.sandbox.resolveForCreate(destinationCandidate(plan, source))
@@ -152,7 +150,7 @@ const planJob = async function planJob(ctx: DeepReadonly<RunContext>, plan: Deep
   return { destination, source };
 };
 
-const planCopies = async function planCopies(ctx: DeepReadonly<RunContext>, input: DeepReadonly<Input>, sources: DeepReadonly<readonly Source[]>): Promise<CopyJob[]> {
+const planCopies = async (ctx: DeepReadonly<RunContext>, input: DeepReadonly<Input>, sources: DeepReadonly<readonly Source[]>): Promise<CopyJob[]> => {
   const unfollowedTarget: ResolvedTarget = await ctx.sandbox.resolveForCreate(input.destination);
   const destinationTarget: ResolvedTarget = await ctx.sandbox.resolveForWrite(input.destination);
   const directory: boolean = await destinationDirectory(destinationTarget.full, sources.length);
@@ -166,12 +164,12 @@ const planCopies = async function planCopies(ctx: DeepReadonly<RunContext>, inpu
   return await mapLimit(sources, ctx.concurrency, async (source: DeepReadonly<Source>): Promise<CopyJob> => await planJob(ctx, plan, source), ctx.signal);
 };
 
-const executeCopies = async function executeCopies(
+const executeCopies = async (
   ctx: DeepReadonly<RunContext>,
   input: DeepReadonly<Input>,
   flags: DeepReadonly<CopyFlags>,
   jobs: DeepReadonly<readonly CopyJob[]>,
-): Promise<number[]> {
+): Promise<number[]> => {
   const limiter: Limiter = createLimiter(ctx.concurrency);
   return await mapLimit(
     jobs,
@@ -186,7 +184,7 @@ const executeCopies = async function executeCopies(
   );
 };
 
-const runCp = async function runCp(ctx: DeepReadonly<RunContext>, input: DeepReadonly<Input>): Promise<ToolResult> {
+const runCp = async (ctx: DeepReadonly<RunContext>, input: DeepReadonly<Input>): Promise<ToolResult> => {
   const flags: CopyFlags = copyFlags(input);
   const sources: Source[] = await resolveSources(ctx, input, flags);
   const jobs: CopyJob[] = await planCopies(ctx, input, sources);

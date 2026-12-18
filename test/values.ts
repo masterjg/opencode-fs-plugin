@@ -14,9 +14,7 @@ import type { ToolResult } from "../src/core/types.js";
  * @param value - Value to inspect.
  * @returns True when the value is a record.
  */
-export const isRecord = function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-};
+export const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
 
 /**
  * Copies a value into a record or throws.
@@ -25,7 +23,7 @@ export const isRecord = function isRecord(value: unknown): value is Record<strin
  * @param label - Description used in the error message.
  * @returns A shallow copy of the record.
  */
-export const recordOf = function recordOf(value: unknown, label: string = "value"): Record<string, unknown> {
+export const recordOf = (value: unknown, label: string = "value"): Record<string, unknown> => {
   if (!isRecord(value)) {throw new TypeError(`${label} is not an object`);}
   return { ...value };
 };
@@ -37,7 +35,7 @@ export const recordOf = function recordOf(value: unknown, label: string = "value
  * @param label - Description used in the error message.
  * @returns A copy of the array.
  */
-export const arrayOf = function arrayOf(value: unknown, label: string = "value"): unknown[] {
+export const arrayOf = (value: unknown, label: string = "value"): unknown[] => {
   if (!Array.isArray(value)) {throw new TypeError(`${label} is not an array`);}
   return value.map((entry: unknown) : unknown => entry);
 };
@@ -49,7 +47,7 @@ export const arrayOf = function arrayOf(value: unknown, label: string = "value")
  * @param label - Description used in the error message.
  * @returns The string value.
  */
-export const stringOf = function stringOf(value: unknown, label: string = "value"): string {
+export const stringOf = (value: unknown, label: string = "value"): string => {
   if (typeof value !== "string") {throw new TypeError(`${label} is not a string`);}
   return value;
 };
@@ -61,7 +59,7 @@ export const stringOf = function stringOf(value: unknown, label: string = "value
  * @param label - Description used in the error message.
  * @returns The number value.
  */
-export const numberOf = function numberOf(value: unknown, label: string = "value"): number {
+export const numberOf = (value: unknown, label: string = "value"): number => {
   if (typeof value !== "number") {throw new TypeError(`${label} is not a number`);}
   return value;
 };
@@ -73,7 +71,7 @@ export const numberOf = function numberOf(value: unknown, label: string = "value
  * @param label - Description used in the error message.
  * @returns The boolean value.
  */
-export const booleanOf = function booleanOf(value: unknown, label: string = "value"): boolean {
+export const booleanOf = (value: unknown, label: string = "value"): boolean => {
   if (typeof value !== "boolean") {throw new TypeError(`${label} is not a boolean`);}
   return value;
 };
@@ -85,7 +83,7 @@ export const booleanOf = function booleanOf(value: unknown, label: string = "val
  * @param label - Description used in the error message.
  * @returns The callable value.
  */
-export const functionOf = function functionOf(value: unknown, label: string = "value"): (...args: readonly unknown[]) => unknown {
+export const functionOf = (value: unknown, label: string = "value"): (...args: readonly unknown[]) => unknown => {
   if (typeof value !== "function") {throw new TypeError(`${label} is not a function`);}
   return (...args: readonly unknown[]): unknown => Reflect.apply(value, NO_VALUE, [...args]);
 };
@@ -97,7 +95,7 @@ export const functionOf = function functionOf(value: unknown, label: string = "v
  * @param label - Description used in the error message.
  * @returns The error value.
  */
-export const errorOf = function errorOf(value: unknown, label: string = "error"): Error {
+export const errorOf = (value: unknown, label: string = "error"): Error => {
   if (!(value instanceof Error)) {throw new TypeError(`${label} is not an Error`);}
   return value;
 };
@@ -109,9 +107,7 @@ export const errorOf = function errorOf(value: unknown, label: string = "error")
  * @param label - Description used in the error message.
  * @returns The string array.
  */
-export const stringArrayOf = function stringArrayOf(value: unknown, label: string = "value"): string[] {
-  return arrayOf(value, label).map((entry: unknown): string => stringOf(entry, label));
-};
+export const stringArrayOf = (value: unknown, label: string = "value"): string[] => arrayOf(value, label).map((entry: unknown): string => stringOf(entry, label));
 
 /**
  * Parses JSON into an unknown value.
@@ -119,7 +115,7 @@ export const stringArrayOf = function stringArrayOf(value: unknown, label: strin
  * @param text - JSON text.
  * @returns The parsed value.
  */
-export const jsonOf = function jsonOf(text: string): unknown {
+export const jsonOf = (text: string): unknown => {
   const parsed: unknown = JSON.parse(text);
   return parsed;
 };
@@ -131,9 +127,7 @@ export const jsonOf = function jsonOf(text: string): unknown {
  * @param label - Description used in error messages.
  * @returns The parsed record.
  */
-export const jsonRecordOf = function jsonRecordOf(text: string, label: string = "JSON"): Record<string, unknown> {
-  return recordOf(jsonOf(text), label);
-};
+export const jsonRecordOf = (text: string, label: string = "JSON"): Record<string, unknown> => recordOf(jsonOf(text), label);
 
 /**
  * Validates a tool exit code.
@@ -142,7 +136,7 @@ export const jsonRecordOf = function jsonRecordOf(text: string, label: string = 
  * @param label - Description used in error messages.
  * @returns The validated exit code.
  */
-const toolExitCodeOf = function toolExitCodeOf(value: unknown, label: string): NonNullable<ToolResult["exitCode"]> {
+const toolExitCodeOf = (value: unknown, label: string): NonNullable<ToolResult["exitCode"]> => {
   const exitCode: number = numberOf(value, label);
   if (exitCode === magic0) {return magic0;}
   if (exitCode === magic1) {return magic1;}
@@ -157,7 +151,7 @@ const toolExitCodeOf = function toolExitCodeOf(value: unknown, label: string): N
  * @param label - Description used in error messages.
  * @returns The validated tool result.
  */
-export const toolResultOf = function toolResultOf(value: unknown, label: string = "result"): ToolResult {
+export const toolResultOf = (value: unknown, label: string = "result"): ToolResult => {
   const record: Record<string, unknown> = recordOf(value, label);
   const metadata: Record<string, unknown> = recordOf(record.metadata, `${label}.metadata`);
   if (!Buffer.isBuffer(record.stdout)) {throw new TypeError(`${label}.stdout is not a Buffer`);}

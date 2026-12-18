@@ -19,7 +19,7 @@ interface TranslateOptions {
  * @param replacement - Expanded replacement set.
  * @returns The mapped character, or the original when unmapped.
  */
-const mapChar = function mapChar(char: string, source: DeepReadonly<string[]>, replacement: DeepReadonly<string[]>): string {
+const mapChar = (char: string, source: DeepReadonly<string[]>, replacement: DeepReadonly<string[]>): string => {
   const index: number = source.indexOf(char);
   if (index < ZERO) {return char;}
   const mapped: string | undefined = replacement[Math.min(index, replacement.length - ONE)];
@@ -34,7 +34,7 @@ const mapChar = function mapChar(char: string, source: DeepReadonly<string[]>, r
  * @param options - Active translate options.
  * @returns The translated line.
  */
-const translateLine = function translateLine(text: string, source: DeepReadonly<string[]>, replacement: DeepReadonly<string[]>, options: DeepReadonly<TranslateOptions>): string {
+const translateLine = (text: string, source: DeepReadonly<string[]>, replacement: DeepReadonly<string[]>, options: DeepReadonly<TranslateOptions>): string => {
   let output: string = "";
   let previous: string = "";
   for (const char of codePoints(text)) {
@@ -57,7 +57,7 @@ const translateLine = function translateLine(text: string, source: DeepReadonly<
  * @param index - Position of the backslash.
  * @returns The escaped character.
  */
-const escapeAt = function escapeAt(value: string, index: number): string {
+const escapeAt = (value: string, index: number): string => {
   const next: string | undefined = value[index + ONE];
   if (typeof next === "undefined") {throw new FsError("trailing escape in set.", "invalid");}
   if (next === "n") {return "\n";}
@@ -72,7 +72,7 @@ const escapeAt = function escapeAt(value: string, index: number): string {
  * @param end - Last code point.
  * @returns The characters in the range.
  */
-const expandRange = function expandRange(start: number, end: number): string[] {
+const expandRange = (start: number, end: number): string[] => {
   if (end < start) {throw new FsError("invalid set range.", "invalid");}
   const output: string[] = [];
   for (let code: number = start; code <= end; code += ONE) {output.push(String.fromCodePoint(code));}
@@ -84,7 +84,7 @@ const expandRange = function expandRange(start: number, end: number): string[] {
  * @param name - Class name between the colon markers.
  * @returns The class characters.
  */
-const characterClass = function characterClass(name: string): string[] {
+const characterClass = (name: string): string[] => {
   const ranges: Record<string, [number, number]> = {
     alpha: [NUMBER_65, NUMBER_122],
     digit: [NUMBER_48, NUMBER_57],
@@ -108,7 +108,7 @@ const characterClass = function characterClass(name: string): string[] {
  * @param index - Position of the next element.
  * @returns Expanded characters and source characters consumed.
  */
-const expandAt = function expandAt(value: string, index: number): { readonly chars: string[]; readonly consumed: number } {
+const expandAt = (value: string, index: number): { readonly chars: string[]; readonly consumed: number } => {
   const char: string = value.charAt(index);
   if (char === "\\") {
     return { chars: [escapeAt(value, index)], consumed: TWO };
@@ -129,7 +129,7 @@ const expandAt = function expandAt(value: string, index: number): { readonly cha
  * @param value - Set expression.
  * @returns Expanded characters.
  */
-const expandSet = function expandSet(value: string): string[] {
+const expandSet = (value: string): string[] => {
   const output: string[] = [];
   let index: number = 0;
   while (index < value.length) {
@@ -145,7 +145,7 @@ const expandSet = function expandSet(value: string): string[] {
  * @param set - Expanded source set.
  * @returns Characters outside the set.
  */
-const complement = function complement(set: DeepReadonly<string[]>): string[] {
+const complement = (set: DeepReadonly<string[]>): string[] => {
   const output: string[] = [];
   for (let code: number = 0; code < BYTE_COUNT; code += ONE) {
     const char: string = String.fromCharCode(code);

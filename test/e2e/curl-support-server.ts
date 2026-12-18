@@ -94,7 +94,7 @@ const route: Handler = (request: DeepReadonly<IncomingMessage>, response: DeepRe
  *
  * @returns The base URL and server handle.
  */
-export const startCurlServer = async function startCurlServer(): Promise<{ base: string; server: Server }> {
+export const startCurlServer = async (): Promise<{ base: string; server: Server }> => {
   const server: Server = createServer((request: DeepReadonly<IncomingMessage>, response: DeepReadonly<ServerResponse>) : void => {
     route(request, response);
   });
@@ -112,7 +112,7 @@ export const startCurlServer = async function startCurlServer(): Promise<{ base:
  * @param server - Server handle.
  * @returns Resolves once the server closes.
  */
-export const stopCurlServer = async function stopCurlServer(server: DeepReadonly<Server>): Promise<void> {
+export const stopCurlServer = async (server: DeepReadonly<Server>): Promise<void> => {
   await new Promise<void>((resolve: () => void, reject: (reason?: unknown) => void) : void => {
     server.close((error: DeepReadonly<Error | undefined>) : void => {
       if (error === NO_VALUE) {resolve();}

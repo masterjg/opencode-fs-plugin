@@ -28,9 +28,7 @@ export const readStats = async function readStats<T>(call: (target: string) => P
  * @param full - Absolute path.
  * @returns True when the path exists.
  */
-export const exists = async function exists(full: string): Promise<boolean> {
-  return typeof (await optionalLstat(full)) !== "undefined";
-};
+export const exists = async (full: string): Promise<boolean> => typeof (await optionalLstat(full)) !== "undefined";
 
 /**
  * Boundary directory used for the external_directory permission.
@@ -39,9 +37,7 @@ export const exists = async function exists(full: string): Promise<boolean> {
  * @param kind - Entry kind.
  * @returns Boundary directory.
  */
-export const boundaryFor = function boundaryFor(full: string, kind: "file" | "directory"): string {
-  return kind === "directory" ? full : path.dirname(full);
-};
+export const boundaryFor = (full: string, kind: "file" | "directory"): string => kind === "directory" ? full : path.dirname(full);
 
 /**
  * Stats a path without following its final symlink.
@@ -50,9 +46,7 @@ export const boundaryFor = function boundaryFor(full: string, kind: "file" | "di
  * @param label - Requested path for errors.
  * @returns Entry stats.
  */
-export const lstatPath = async function lstatPath(full: string, label: string = full): Promise<Awaited<ReturnType<typeof fs.lstat>>> {
-  return await readStats(fs.lstat, full, label);
-};
+export const lstatPath = async (full: string, label: string = full): Promise<Awaited<ReturnType<typeof fs.lstat>>> => await readStats(fs.lstat, full, label);
 
 /**
  * Reads directory entries.
@@ -60,9 +54,7 @@ export const lstatPath = async function lstatPath(full: string, label: string = 
  * @param full - Absolute directory path.
  * @returns Directory entries.
  */
-export const readdirPath = async function readdirPath(full: string): Promise<Dirent[]> {
-  return await syscall(async () : Promise<Dirent[]> => await fs.readdir(full, { withFileTypes: true }), "access");
-};
+export const readdirPath = async (full: string): Promise<Dirent[]> => await syscall(async () : Promise<Dirent[]> => await fs.readdir(full, { withFileTypes: true }), "access");
 
 /**
  * Stats a path following symlinks.
@@ -71,16 +63,14 @@ export const readdirPath = async function readdirPath(full: string): Promise<Dir
  * @param label - Requested path for errors.
  * @returns Entry stats.
  */
-export const statPath = async function statPath(full: string, label: string = full): Promise<Awaited<ReturnType<typeof fs.stat>>> {
-  return await readStats(async (target: string) : Promise<Awaited<ReturnType<typeof fs.stat>>> => await fs.stat(target), full, label);
-};
+export const statPath = async (full: string, label: string = full): Promise<Awaited<ReturnType<typeof fs.stat>>> => await readStats(async (target: string) : Promise<Awaited<ReturnType<typeof fs.stat>>> => await fs.stat(target), full, label);
 
 /**
  * Validates a caller path before resolution.
  *
  * @param target - Requested path.
  */
-export const assertTarget = function assertTarget(target: string): void {
+export const assertTarget = (target: string): void => {
   if (typeof target !== "string" || target.length === ZERO) {
     throw new FsError("Target path is empty.", "empty");
   }
@@ -97,11 +87,11 @@ export const assertTarget = function assertTarget(target: string): void {
  * @param tail - Missing components below the ancestor.
  * @returns Real ancestor path and missing tail components.
  */
-export const deepestExistingAncestor = async function deepestExistingAncestor(
+export const deepestExistingAncestor = async (
   absolutePath: string,
   node: string = absolutePath,
   tail: readonly string[] = [],
-): Promise<{ real: string; tail: string[] }> {
+): Promise<{ real: string; tail: string[] }> => {
   const root: string = path.parse(absolutePath).root;
   if (node !== root && typeof (await optionalLstat(node)) === "undefined") {
     return await deepestExistingAncestor(absolutePath, path.dirname(node), [path.basename(node), ...tail]);

@@ -12,7 +12,7 @@ import { NO_VALUE } from "../core/absent.js";
  * @param data - Archive bytes.
  * @param offset - Header offset.
  */
-export const assertHeaderStart = function assertHeaderStart(data: DeepReadonly<Buffer>, offset: number): void {
+export const assertHeaderStart = (data: DeepReadonly<Buffer>, offset: number): void => {
   if (offset + NUMBER_110 > data.length) {throw new FsError("Truncated cpio header.", "archive");}
   if (data.subarray(offset, offset + SIX).toString("ascii") !== "070701") {
     throw new FsError("Unsupported cpio format.", "archive");
@@ -27,7 +27,7 @@ export const assertHeaderStart = function assertHeaderStart(data: DeepReadonly<B
  * @param radix - Radix used by the trailer header.
  * @returns The terminal decoded member.
  */
-export const trailerMember = function trailerMember(data: DeepReadonly<Buffer>, end: number, radix: typeof EIGHT | typeof SIXTEEN): DecodedMember {
+export const trailerMember = (data: DeepReadonly<Buffer>, end: number, radix: typeof EIGHT | typeof SIXTEEN): DecodedMember => {
   if (data.subarray(end).some((byte: number) : boolean => byte !== ZERO)) {
     throw new FsError("Trailing cpio data.", "archive");
   }
@@ -62,7 +62,7 @@ export const nextMemberOffset = (length: number, offset: number, next: number): 
  * @param size - Payload length.
  * @returns The member record.
  */
-export const entryFrom = function entryFrom(name: string, fields: CpioFields, data: DeepReadonly<Buffer>, span: MemberSpan, size: number): Entry {
+export const entryFrom = (name: string, fields: CpioFields, data: DeepReadonly<Buffer>, span: MemberSpan, size: number): Entry => {
   const [, mode, uid, gid, , mtime] = fields;
   return {
     data: data.subarray(span.dataStart, span.dataStart + size),
@@ -117,7 +117,7 @@ const parseField = (text: string, radix: typeof EIGHT | typeof SIXTEEN): number 
  * @param offset - Header offset.
  * @returns The field radix.
  */
-const zeroModeRadix = function zeroModeRadix(data: DeepReadonly<Buffer>, offset: number): typeof EIGHT | typeof SIXTEEN {
+const zeroModeRadix = (data: DeepReadonly<Buffer>, offset: number): typeof EIGHT | typeof SIXTEEN => {
   const nameText: string = rawField(data, offset, ELEVEN);
   const hexName: number = parseField(nameText, SIXTEEN);
   if (nameFits(data, offset, hexName)) {return SIXTEEN;}
@@ -154,11 +154,11 @@ const detectRadix = (data: DeepReadonly<Buffer>, offset: number): typeof EIGHT |
  * @param preferred - Radix fixed by an earlier member, when known.
  * @returns Decoded fields and the radix used.
  */
-export const decodeFields = function decodeFields(
+export const decodeFields = (
   data: DeepReadonly<Buffer>,
   offset: number,
   preferred?: typeof EIGHT | typeof SIXTEEN,
-): { fields: CpioFields; radix: typeof EIGHT | typeof SIXTEEN } {
+): { fields: CpioFields; radix: typeof EIGHT | typeof SIXTEEN } => {
   const radix: typeof EIGHT | typeof SIXTEEN = preferred ?? detectRadix(data, offset);
   /**
    * Parses one field at the requested index.

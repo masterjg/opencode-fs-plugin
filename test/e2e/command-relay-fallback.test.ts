@@ -30,7 +30,7 @@ beforeEach((): void => {
  *
  * @returns The tool result.
  */
-const launchFallback = async function launchFallback(): Promise<RunSpecResult<unknown>> {
+const launchFallback = async (): Promise<RunSpecResult<unknown>> => {
   const { sb }: { sb: Sandbox } = await makeSandbox("fs-command-relay-fallback-");
   return await runSpec(
     commandTool,
@@ -46,7 +46,7 @@ const launchFallback = async function launchFallback(): Promise<RunSpecResult<un
  * @param result - Completed command run.
  * @returns Nothing after the assertions pass.
  */
-const assertFallbackBody = function assertFallbackBody(result: DeepReadonly<RunSpecResult<unknown>>): void {
+const assertFallbackBody = (result: DeepReadonly<RunSpecResult<unknown>>): void => {
   const body: Record<string, unknown> = jsonRecordOf(result.result.stdout.toString(), "fallback output");
   expect(body).toMatchObject({ exitCode: magic0, network: false, networkMode: "disabled", stdout: "fallback" });
   expect(body.networkReason).toMatch(/net-relay/u);
@@ -57,7 +57,7 @@ const assertFallbackBody = function assertFallbackBody(result: DeepReadonly<RunS
  *
  * @returns The first call.
  */
-const firstCall = function firstCall(): DeepReadonly<CageCall> {
+const firstCall = (): DeepReadonly<CageCall> => {
   const first: DeepReadonly<CageCall> | undefined = state.calls[magic0];
   if (first === NO_VALUE) {throw new Error("missing first cage call");}
   return first;
@@ -69,7 +69,7 @@ const firstCall = function firstCall(): DeepReadonly<CageCall> {
  * @param first - First cage call.
  * @returns Nothing after the assertions pass.
  */
-const assertRelayEndpoint = function assertRelayEndpoint(first: DeepReadonly<CageCall>): void {
+const assertRelayEndpoint = (first: DeepReadonly<CageCall>): void => {
   const socket: string = stringOf(first[namedKey136], namedKey136);
   const runIdText: string = stringOf(first[namedKey137], namedKey137);
   expect(socket).toEqual(expect.any(String));
@@ -85,7 +85,7 @@ const assertRelayEndpoint = function assertRelayEndpoint(first: DeepReadonly<Cag
  *
  * @returns Nothing after the assertions pass.
  */
-const assertSecondCall = function assertSecondCall(): void {
+const assertSecondCall = (): void => {
   const second: DeepReadonly<CageCall> | undefined = state.calls[magic1];
   if (second === NO_VALUE) {throw new Error("missing second cage call");}
   expect(second).not.toHaveProperty(namedKey136);
@@ -98,7 +98,7 @@ const assertSecondCall = function assertSecondCall(): void {
  * @param first - First cage call.
  * @returns Nothing after the assertions pass.
  */
-const assertPolicies = function assertPolicies(first: DeepReadonly<CageCall>): void {
+const assertPolicies = (first: DeepReadonly<CageCall>): void => {
   expect(state.docs).toHaveLength(magic2);
   for (const doc of state.docs) {
     expect(doc.net).toBe("none");
@@ -115,7 +115,7 @@ const assertPolicies = function assertPolicies(first: DeepReadonly<CageCall>): v
  * @param first - First cage call.
  * @returns Resolves once the assertions pass.
  */
-const assertCleanup = async function assertCleanup(result: DeepReadonly<RunSpecResult<unknown>>, first: DeepReadonly<CageCall>): Promise<void> {
+const assertCleanup = async (result: DeepReadonly<RunSpecResult<unknown>>, first: DeepReadonly<CageCall>): Promise<void> => {
   expect(state.spawns).toBe(magic1);
   expect(state.closed).toBe(magic1);
   await expect(fs.access(stringOf(first[namedKey136], namedKey136))).rejects.toThrow();
@@ -129,7 +129,7 @@ describe("command relay fallback", (): void => {
    *
    * @returns Nothing.
    */
-  const startsRelayFirst = async function startsRelayFirst(): Promise<void> {
+  const startsRelayFirst = async (): Promise<void> => {
     const result: RunSpecResult<unknown> = await launchFallback();
     assertFallbackBody(result);
     expect(state.calls).toHaveLength(magic2);

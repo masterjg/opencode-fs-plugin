@@ -21,16 +21,14 @@ export type FixtureValue = string | null | { readonly symlink: string } | { read
  * @param root - Sandbox root.
  * @returns The sibling outside path.
  */
-export const outsideOf = function outsideOf(root: string): string {
-  return `${root}-outside`;
-};
+export const outsideOf = (root: string): string => `${root}-outside`;
 
 /**
  * Creates a sandbox and a directory outside it.
  *
  * @returns The fixture context.
  */
-export const setup = async function setup(): Promise<MutationContext> {
+export const setup = async (): Promise<MutationContext> => {
   const root: string = await makeRoot();
   const outside: string = outsideOf(root);
   runtimeRoots().push(root, outside);
@@ -44,9 +42,7 @@ export const setup = async function setup(): Promise<MutationContext> {
  * @param label - Name prefix.
  * @returns The unique fixture name.
  */
-export const unique = function unique(label: string): string {
-  return `${label}-${process.pid}-${Math.random().toString(magic36).slice(magic2)}`;
-};
+export const unique = (label: string): string => `${label}-${process.pid}-${Math.random().toString(magic36).slice(magic2)}`;
 
 /**
  * Creates fixture entries below a root.
@@ -55,7 +51,7 @@ export const unique = function unique(label: string): string {
  * @param entries - Fixture entries by relative path.
  * @returns Resolves after entries are created.
  */
-export const seed = async function seed(root: string, entries: Readonly<Record<string, FixtureValue>>): Promise<void> {
+export const seed = async (root: string, entries: Readonly<Record<string, FixtureValue>>): Promise<void> => {
   const pairs: [string, FixtureValue][] = Object.entries(entries);
   await eachSequential(pairs, async ([name, value]): Promise<void> => {
     const target: string = path.join(root, name);
@@ -81,7 +77,7 @@ export const seed = async function seed(root: string, entries: Readonly<Record<s
  * @param name - Relative file name.
  * @returns The UTF-8 content.
  */
-export const read = async function read(root: string, name: string): Promise<string> {
+export const read = async (root: string, name: string): Promise<string> => {
   const target: string = path.join(root, name);
   return await fs.readFile(target, "utf8");
 };
@@ -93,7 +89,7 @@ export const read = async function read(root: string, name: string): Promise<str
  * @param name - Relative name.
  * @returns The entry kind.
  */
-export const kindOf = async function kindOf(root: string, name: string): Promise<"file" | "symlink" | "other"> {
+export const kindOf = async (root: string, name: string): Promise<"file" | "symlink" | "other"> => {
   const stats = await fs.lstat(path.join(root, name));
   if (stats.isFile()) {return "file";}
   return stats.isSymbolicLink() ? "symlink" : "other";
@@ -106,9 +102,7 @@ export const kindOf = async function kindOf(root: string, name: string): Promise
  * @param name - Relative name.
  * @returns The low nine permission bits.
  */
-export const modeOf = async function modeOf(root: string, name: string): Promise<number> {
-  return (await fs.stat(path.join(root, name))).mode % magic0o1000;
-};
+export const modeOf = async (root: string, name: string): Promise<number> => (await fs.stat(path.join(root, name))).mode % magic0o1000;
 
 /**
  * Returns the integer indices from zero to count minus one.
@@ -116,9 +110,7 @@ export const modeOf = async function modeOf(root: string, name: string): Promise
  * @param count - Number of indices.
  * @returns Ascending indices.
  */
-export const range = function range(count: number): number[] {
-  return [...Array.from({ length: count }).keys()];
-};
+export const range = (count: number): number[] => [...Array.from({ length: count }).keys()];
 
 /**
  * Builds a branching synthetic tree and returns its entry count.
@@ -126,7 +118,7 @@ export const range = function range(count: number): number[] {
  * @param root - Sandbox root.
  * @returns The total entry count including the tree directory.
  */
-export const makeSyntheticTree = async function makeSyntheticTree(root: string): Promise<number> {
+export const makeSyntheticTree = async (root: string): Promise<number> => {
   const source: string = path.join(root, "tree");
   const branches: string[] = range(magic8).map((index: number): string => path.join(source, `d${index}`));
   const subdirectories: string[] = branches.flatMap((branch: string): string[] => range(magic8).map((index: number): string => path.join(branch, `s${index}`)));

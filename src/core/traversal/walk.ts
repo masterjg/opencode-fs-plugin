@@ -18,7 +18,7 @@ type StatReader = (full: string, follow: boolean) => Promise<Stats>;
  *
  * @param signal -
  */
-export const assertNotAborted = function assertNotAborted(signal: DeepReadonly<AbortSignal | undefined>): void {
+export const assertNotAborted = (signal: DeepReadonly<AbortSignal | undefined>): void => {
   if ((signal?.aborted ?? false)) {throw new FsError("Operation interrupted.", "interrupted");}
 };
 
@@ -29,7 +29,7 @@ export const assertNotAborted = function assertNotAborted(signal: DeepReadonly<A
  * @param options -
  * @returns
  */
-const readVisibleEntries = async function readVisibleEntries(read: DirReader, options: DeepReadonly<WalkOptions>): Promise<Dirent[]> {
+const readVisibleEntries = async (read: DirReader, options: DeepReadonly<WalkOptions>): Promise<Dirent[]> => {
   let entries: Dirent[];
   try {
     entries = await read();
@@ -48,12 +48,12 @@ const readVisibleEntries = async function readVisibleEntries(read: DirReader, op
  * @param stat -
  * @returns
  */
-const statEntry = async function statEntry(
+const statEntry = async (
   current: string,
   dirent: DeepReadonly<Dirent>,
   options: DeepReadonly<WalkOptions>,
   stat: StatReader,
-): Promise<WalkEntry | undefined> {
+): Promise<WalkEntry | undefined> => {
   const full: string = path.join(current, dirent.name);
   try {
     const stats: Stats = await stat(full, options.followSymlinks ?? false);
@@ -75,10 +75,10 @@ const statEntry = async function statEntry(
  * @param subtrees -
  * @returns
  */
-const mergeSubtrees = function mergeSubtrees(
+const mergeSubtrees = (
   resolved: DeepReadonly<readonly (WalkEntry | undefined)[]>,
   subtrees: DeepReadonly<readonly (WalkEntry[] | undefined)[]>,
-): WalkEntry[] {
+): WalkEntry[] => {
   const output: WalkEntry[] = [];
   for (let index: number = 0; index < resolved.length; index += ONE) {
     const entry: WalkEntry | undefined = resolved[index];
@@ -109,12 +109,12 @@ const mergeSubtrees = function mergeSubtrees(
  * @param stat - Entry stat reader.
  * @returns Resolved entries in directory order.
  */
-const resolveEntries = async function resolveEntries(
+const resolveEntries = async (
   current: string,
   options: DeepReadonly<WalkOptions>,
   gate: <T>(fn: () => Promise<T>) => Promise<T>,
   stat: StatReader,
-): Promise<(WalkEntry | undefined)[]> {
+): Promise<(WalkEntry | undefined)[]> => {
   const visible: Dirent[] = await readVisibleEntries(
     async () : Promise<Dirent[]> => await gate(async () : Promise<Dirent[]> => await fs.readdir(current, { withFileTypes: true })),
     options,
@@ -122,13 +122,13 @@ const resolveEntries = async function resolveEntries(
   return await Promise.all(visible.map(async (dirent: DeepReadonly<Dirent>): Promise<WalkEntry | undefined> => await statEntry(current, dirent, options, stat)));
 };
 
-export const walkDir = async function walkDir(
+export const walkDir = async (
   current: string,
   depth: number,
   maxDepth: number,
   options: DeepReadonly<WalkOptions>,
   gate: <T>(fn: () => Promise<T>) => Promise<T>,
-): Promise<WalkEntry[]> {
+): Promise<WalkEntry[]> => {
   assertNotAborted(options.signal);
   const stat: StatReader = async (full: string, follow: boolean): Promise<Stats> => await gate(async () : Promise<Stats> => (follow ? await fs.stat(full) : await fs.lstat(full)));
   const resolved: (WalkEntry | undefined)[] = await resolveEntries(current, options, gate, stat);

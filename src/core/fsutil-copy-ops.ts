@@ -22,10 +22,10 @@ type CopyEntry = (src: string, dest: string, options: DeepReadonly<CopyOptions>)
  * @param copy -
  * @returns
  */
-const copyEntries = async function copyEntries(src: string, dest: string, entries: readonly string[], options: DeepReadonly<CopyOptions>, copy: CopyEntry): Promise<number> {
+const copyEntries = async (src: string, dest: string, entries: readonly string[], options: DeepReadonly<CopyOptions>, copy: CopyEntry): Promise<number> => {
   const parallelism: number = Math.max(ONE, options.concurrency);
   let index: number = 0;
-  const copyNext = async function copyNext(copied: number): Promise<number> {
+  const copyNext = async (copied: number): Promise<number> => {
     const current: number = index;
     index += ONE;
     if (current >= entries.length) {return copied;}
@@ -47,7 +47,7 @@ const copyEntries = async function copyEntries(src: string, dest: string, entrie
  * @param dest -
  * @returns
  */
-export const ensureParent = async function ensureParent(dest: string): Promise<void> {
+export const ensureParent = async (dest: string): Promise<void> => {
   await syscall(async () : Promise<string | undefined> => await fs.mkdir(path.dirname(dest), { recursive: true }));
 };
 /**
@@ -57,7 +57,7 @@ export const ensureParent = async function ensureParent(dest: string): Promise<v
  * @param stats -
  * @param existing -
  */
-export const assertDistinctFiles = function assertDistinctFiles(src: string, stats: DeepReadonly<Stats>, existing: DeepReadonly<Stats | BigIntStats | undefined>): void {
+export const assertDistinctFiles = (src: string, stats: DeepReadonly<Stats>, existing: DeepReadonly<Stats | BigIntStats | undefined>): void => {
   if (typeof existing === "undefined") {return;}
   if (num(existing.dev) === num(stats.dev) && num(existing.ino) === num(stats.ino)) {
     throw new FsError(`"${src}" and destination are the same file.`, "invalid");
@@ -71,7 +71,7 @@ export const assertDistinctFiles = function assertDistinctFiles(src: string, sta
  * @param stats -
  * @returns
  */
-export const preserve = async function preserve(dest: string, stats: DeepReadonly<Awaited<ReturnType<typeof fs.stat>>>): Promise<void> {
+export const preserve = async (dest: string, stats: DeepReadonly<Awaited<ReturnType<typeof fs.stat>>>): Promise<void> => {
   const current: FileStats = await syscall(async () : Promise<FileStats> => await fs.lstat(dest), "io");
   if (current.isSymbolicLink()) {
     throw new FsError(`Refusing to preserve metadata through symbolic link: "${dest}".`, "invalid");
@@ -101,7 +101,7 @@ interface CopyDirectoryRequest {
  * @param request - Source, destination, stats, options and helpers.
  * @returns Number of copied entries including the directory.
  */
-export const copyDirectory = async function copyDirectory(request: DeepReadonly<CopyDirectoryRequest>): Promise<number> {
+export const copyDirectory = async (request: DeepReadonly<CopyDirectoryRequest>): Promise<number> => {
   const { copy, dest, limit, options, src, stats } = request;
   if (!(options.recursive ?? false)) {
     throw new FsError(`"${src}" is a directory; recursive is required.`, "not-file");

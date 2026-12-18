@@ -47,9 +47,7 @@ const fieldCount = (value: string): number => {
  * @param name -
  * @returns
  */
-const lineIndex = function lineIndex(stdout: string, name: string): number {
-  return stdout.trim().split("\n").indexOf(name);
-};
+const lineIndex = (stdout: string, name: string): number => stdout.trim().split("\n").indexOf(name);
 
 /**
  * Asserts that an output omits one owner/group field of the long listing.
@@ -58,7 +56,7 @@ const lineIndex = function lineIndex(stdout: string, name: string): number {
  * @param outputs -
  * @returns
  */
-const fewerFieldsThanLong = function fewerFieldsThanLong(stdout: string, outputs: Readonly<Record<string, string>>): void {
+const fewerFieldsThanLong = (stdout: string, outputs: Readonly<Record<string, string>>): void => {
   expect(fieldCount(stdout)).toBeLessThan(fieldCount(outputs.long ?? ""));
 };
 
@@ -68,7 +66,7 @@ const fewerFieldsThanLong = function fewerFieldsThanLong(stdout: string, outputs
  * @param stdout -
  * @returns
  */
-const versionOrder = function versionOrder(stdout: string): void {
+const versionOrder = (stdout: string): void => {
   expect(lineIndex(stdout, "v1.2")).toBeLessThan(lineIndex(stdout, "v1.10"));
   expect(lineIndex(stdout, "a1")).toBeLessThan(lineIndex(stdout, "b1"));
 };
@@ -87,7 +85,7 @@ const omissionRows: readonly LsRow[] = OMITTED_FIELDS.map((flag: "noOwner" | "no
  * @param files - Extra entries keyed by fixture name.
  * @returns The sandbox.
  */
-const setup = async function setup(files: Readonly<Record<string, string>> = {}): Promise<Sandbox> {
+const setup = async (files: Readonly<Record<string, string>> = {}): Promise<Sandbox> => {
   const { root, sb } = await makeSandbox("fs-ls-parity-");
   const entries: Record<string, string> = {
     a1: "x",
@@ -114,9 +112,7 @@ const setup = async function setup(files: Readonly<Record<string, string>> = {})
  * @param files - Extra fixture entries keyed by name.
  * @returns The suite.
  */
-const suite = function suite(name: string, rows: DeepReadonly<readonly LsRow[]>, files?: Readonly<Record<string, string>>): LsSuite {
-  return files === NO_VALUE ? { name, rows } : { files, name, rows };
-};
+const suite = (name: string, rows: DeepReadonly<readonly LsRow[]>, files?: Readonly<Record<string, string>>): LsSuite => files === NO_VALUE ? { name, rows } : { files, name, rows };
 
 /**
  * Registers every parity suite as a test.
@@ -124,7 +120,7 @@ const suite = function suite(name: string, rows: DeepReadonly<readonly LsRow[]>,
  * @param suites -
  * @returns
  */
-const runLsSuite = async function runLsSuite(entry: DeepReadonly<LsSuite>): Promise<void> {
+const runLsSuite = async (entry: DeepReadonly<LsSuite>): Promise<void> => {
   const sb: Sandbox = await setup(entry.files);
   const outputs: Record<string, string> = {};
   await eachSequential(entry.rows, async (row): Promise<void> => {
@@ -138,7 +134,7 @@ const runLsSuite = async function runLsSuite(entry: DeepReadonly<LsSuite>): Prom
   });
 };
 
-const describeSuites = function describeSuites(suites: DeepReadonly<readonly LsSuite[]>): void {
+const describeSuites = (suites: DeepReadonly<readonly LsSuite[]>): void => {
   describe("ls parity flags", () : void => {
     suites.forEach((entry: DeepReadonly<LsSuite>) : void => {
       it(entry.name, async () : Promise<void> => await runLsSuite(entry));

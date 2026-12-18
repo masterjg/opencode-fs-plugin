@@ -21,7 +21,7 @@ const MAGIC: string = "!<arch>\n";
  * @param members - Members to encode.
  * @returns Archive bytes.
  */
-export const encode = function encode(members: DeepReadonly<readonly Member[]>): Buffer {
+export const encode = (members: DeepReadonly<readonly Member[]>): Buffer => {
   const chunks: Buffer[] = [Buffer.from(MAGIC, "ascii")];
   for (const member of members) {
     const header: string = [
@@ -46,7 +46,7 @@ export const encode = function encode(members: DeepReadonly<readonly Member[]>):
  * @param blankDefault - Whether a blank field means zero.
  * @returns The parsed value.
  */
-const decimalField = function decimalField(field: string, label: string, blankDefault?: boolean): number {
+const decimalField = (field: string, label: string, blankDefault?: boolean): number => {
   const text: string = field.trim();
   if (text === "") {
     if ((blankDefault ?? false)) {return ZERO;}
@@ -61,7 +61,7 @@ const decimalField = function decimalField(field: string, label: string, blankDe
  * @param field - Raw field text.
  * @returns The parsed mode.
  */
-const octalField = function octalField(field: string): number {
+const octalField = (field: string): number => {
   const text: string = field.trim();
   if (text === "") {return OCTAL_644;}
   if (!/^[0-7]+$/u.test(text)) {throw new FsError("Invalid ar mode field.", "archive");}
@@ -96,7 +96,7 @@ const memberFrom = (header: string, name: string, data: DeepReadonly<Buffer>, sp
  * @param offset - Header offset.
  * @returns The member and the next header offset.
  */
-const readMember = function readMember(data: DeepReadonly<Buffer>, offset: number): DecodedMember {
+const readMember = (data: DeepReadonly<Buffer>, offset: number): DecodedMember => {
   const header: string = data.subarray(offset, offset + SIXTY).toString("ascii");
   if (header.slice(NUMBER_58, SIXTY) !== "`\n") {throw new FsError("Corrupt ar header.", "archive");}
   const name: string = header.slice(ZERO, SIXTEEN).trim().replace(/\/$/u, "");
@@ -122,7 +122,7 @@ const readMember = function readMember(data: DeepReadonly<Buffer>, offset: numbe
  * @param data - Archive bytes.
  * @returns Decoded members, skipping symbol tables.
  */
-export const decode = function decode(data: DeepReadonly<Buffer>): Member[] {
+export const decode = (data: DeepReadonly<Buffer>): Member[] => {
   if (data.subarray(ZERO, MAGIC.length).toString("ascii") !== MAGIC) {
     throw new FsError("Not an ar archive.", "archive");
   }

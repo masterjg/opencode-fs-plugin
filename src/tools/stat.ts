@@ -25,7 +25,7 @@ interface StatView { readonly full: string; readonly input: Input; readonly link
  * @param path - Entry path and stats.
  * @returns Link target, or undefined.
  */
-const readLink = async function readLink(path: DeepReadonly<Pick<StatView, "full" | "stats">>): Promise<string | undefined> {
+const readLink = async (path: DeepReadonly<Pick<StatView, "full" | "stats">>): Promise<string | undefined> => {
   if (!path.stats.isSymbolicLink()) {return NO_VALUE;}
   return await fs.readlink(path.full).catch((): undefined => NO_VALUE);
 };
@@ -35,7 +35,7 @@ const readLink = async function readLink(path: DeepReadonly<Pick<StatView, "full
  * @param view - Requested path, stats and link target.
  * @returns Default multi-line output.
  */
-const defaultFormat = async function defaultFormat(view: DeepReadonly<StatView>): Promise<string> {
+const defaultFormat = async (view: DeepReadonly<StatView>): Promise<string> => {
   const { requested, stats, link } = view;
   const user: string = await lookupUser(num(stats.uid));
   const group: string = await lookupGroup(num(stats.gid));
@@ -58,7 +58,7 @@ const defaultFormat = async function defaultFormat(view: DeepReadonly<StatView>)
  * @param escaped - Escaped character, or undefined at the end.
  * @returns Decoded text.
  */
-const decodeEscape = function decodeEscape(escaped: string): string {
+const decodeEscape = (escaped: string): string => {
   if (escaped === "n") {return "\n";}
   if (escaped === "t") {return "\t";}
   if (escaped === "\\") {return "\\";}
@@ -71,22 +71,20 @@ const decodeEscape = function decodeEscape(escaped: string): string {
  * @param values - Token values.
  * @returns Expanded text.
  */
-const renderFormat = function renderFormat(format: string, values: DeepReadonly<ReadonlyMap<string, string>>): string {
-  return format.replaceAll(/\\(?<escaped>[\s\S])|%(?<token>[\s\S])?/gu, (...args: DeepReadonly<[string, string | undefined, string | undefined]>): string => {
+const renderFormat = (format: string, values: DeepReadonly<ReadonlyMap<string, string>>): string => format.replaceAll(/\\(?<escaped>[\s\S])|%(?<token>[\s\S])?/gu, (...args: DeepReadonly<[string, string | undefined, string | undefined]>): string => {
     const escaped: string | undefined = args[ONE];
     const token: string | undefined = args[TWO];
     if (typeof escaped !== "undefined") {return decodeEscape(escaped);}
     if (typeof token === "undefined" || token === "%") {return "%";}
     return values.get(token) ?? `%${token}`;
   });
-};
 /**
  * Renders the terse single-line format.
  *
  * @param view - Requested path and stats.
  * @returns One space-separated line.
  */
-const terseFormat = function terseFormat(view: DeepReadonly<StatView>): string {
+const terseFormat = (view: DeepReadonly<StatView>): string => {
   const { requested, stats } = view;
   return [requested, num(stats.size), num(stats.blocks), num(stats.mode).toString(SIXTEEN), num(stats.uid), num(stats.gid), num(stats.dev), num(stats.ino), num(stats.nlink), num(stats.rdev).toString(SIXTEEN), Math.floor(num(stats.atimeMs) / THOUSAND), Math.floor(num(stats.mtimeMs) / THOUSAND), Math.floor(num(stats.ctimeMs) / THOUSAND), Math.floor(num(stats.birthtimeMs) / THOUSAND), num(stats.blksize)].join(" ");
 };
@@ -96,7 +94,7 @@ const mountPointCache: WeakMap<Runtime, Promise<string[]>> = new WeakMap<Runtime
  *
  * @returns Mount point list.
  */
-const loadMountPoints = async function loadMountPoints(): Promise<string[]> {
+const loadMountPoints = async (): Promise<string[]> => {
   const text: string = await fs.readFile("/proc/self/mountinfo", "utf8").catch((): string => "");
   return text.split("\n").flatMap((line: string): string[] => {
     const point: string | undefined = line.split(" ")[FOUR];
@@ -109,7 +107,7 @@ const loadMountPoints = async function loadMountPoints(): Promise<string[]> {
  * @param full - Absolute path.
  * @returns Deepest covering mount point.
  */
-const mountPoint = async function mountPoint(full: string): Promise<string> {
+const mountPoint = async (full: string): Promise<string> => {
   const runtime: Runtime = getRuntime();
   const pending: Promise<string[]> = mountPointCache.get(runtime) ?? loadMountPoints();
   mountPointCache.set(runtime, pending);
@@ -123,7 +121,7 @@ const mountPoint = async function mountPoint(full: string): Promise<string> {
  * @param view - Requested path, resolved path, stats and link target.
  * @returns Format token values.
  */
-const formatValues = async function formatValues(view: DeepReadonly<StatView>): Promise<ReadonlyMap<string, string>> {
+const formatValues = async (view: DeepReadonly<StatView>): Promise<ReadonlyMap<string, string>> => {
   const { full, link, requested, stats } = view;
   const group: string = await lookupGroup(num(stats.gid));
   const user: string = await lookupUser(num(stats.uid));
@@ -148,7 +146,7 @@ const formatValues = async function formatValues(view: DeepReadonly<StatView>): 
  * @param view - Requested path, resolved path, stats and link target.
  * @returns Formatted output.
  */
-const formatEntry = async function formatEntry(view: DeepReadonly<StatView>): Promise<string> {
+const formatEntry = async (view: DeepReadonly<StatView>): Promise<string> => {
   if (typeof view.input.format === "undefined") {
     return (view.input.terse ?? false) ? terseFormat(view) : await defaultFormat(view);
   }
@@ -161,7 +159,7 @@ const formatEntry = async function formatEntry(view: DeepReadonly<StatView>): Pr
  * @param full - Resolved path.
  * @returns Filesystem status block.
  */
-const formatFilesystem = async function formatFilesystem(requested: string, full: string): Promise<string> {
+const formatFilesystem = async (requested: string, full: string): Promise<string> => {
   const stats: StatsFs = await fs.statfs(full).catch((error: unknown): never => { throw fromErrno(error, "access"); });
   return [
     `  File: "${requested}"`,

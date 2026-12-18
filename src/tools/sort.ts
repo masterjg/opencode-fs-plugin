@@ -16,7 +16,7 @@ export { versionCompare };
  * @param separator - Record separator.
  * @returns Records in input order.
  */
-const readRecords = async function readRecords(stream: DeepReadonly<AsyncIterable<Buffer>>, separator: string): Promise<string[]> {
+const readRecords = async (stream: DeepReadonly<AsyncIterable<Buffer>>, separator: string): Promise<string[]> => {
   const rows: string[] = [];
   let buffer: string = "";
   for await (const chunk of stream) {
@@ -36,17 +36,15 @@ const readRecords = async function readRecords(stream: DeepReadonly<AsyncIterabl
  * @param input - Tool input.
  * @returns Sort order.
  */
-const reverseFor = function reverseFor(spec: DeepReadonly<KeySpec>, input: DeepReadonly<Input>): boolean {
-  return spec.modifiers.has("r") ? !(input.reverse ?? false) : (input.reverse ?? false);
-};
+const reverseFor = (spec: DeepReadonly<KeySpec>, input: DeepReadonly<Input>): boolean => spec.modifiers.has("r") ? !(input.reverse ?? false) : (input.reverse ?? false);
 
-const keyOrder = function keyOrder(left: string, right: string, spec: DeepReadonly<KeySpec>, input: DeepReadonly<Input>): number {
+const keyOrder = (left: string, right: string, spec: DeepReadonly<KeySpec>, input: DeepReadonly<Input>): number => {
   const value: number = compareValue(keyText(left, spec, input), keyText(right, spec, input), input, spec);
   if (value === ZERO) {return ZERO;}
   return reverseFor(spec, input) ? -value : value;
 };
 
-const compareKeys = function compareKeys(left: string, right: string, keys: DeepReadonly<KeySpec[]>, input: DeepReadonly<Input>): number {
+const compareKeys = (left: string, right: string, keys: DeepReadonly<KeySpec[]>, input: DeepReadonly<Input>): number => {
   for (const spec of keys) {
     const value: number = keyOrder(left, right, spec, input);
     if (value !== ZERO) {return value;}
@@ -62,7 +60,7 @@ const compareKeys = function compareKeys(left: string, right: string, keys: Deep
  * @param keys - Parsed sort keys.
  * @returns Sort order.
  */
-const compare = function compare(left: string, right: string, input: DeepReadonly<Input>, keys: DeepReadonly<KeySpec[] | undefined>): number {
+const compare = (left: string, right: string, input: DeepReadonly<Input>, keys: DeepReadonly<KeySpec[] | undefined>): number => {
   if (typeof keys === "undefined" || keys.length === ZERO) {
     const comparison: number = compareValue(key(left, input), key(right, input), input);
     return comparison === ZERO ? compareWholeLine(left, right, input) : applyReverse(comparison, input);
@@ -78,7 +76,7 @@ const compare = function compare(left: string, right: string, input: DeepReadonl
  * @param keys - Parsed sort keys.
  * @returns The check result.
  */
-const checkRows = function checkRows(rows: DeepReadonly<string[]>, input: DeepReadonly<Input>, keys: DeepReadonly<KeySpec[] | undefined>): ToolResult {
+const checkRows = (rows: DeepReadonly<string[]>, input: DeepReadonly<Input>, keys: DeepReadonly<KeySpec[] | undefined>): ToolResult => {
   for (let index: number = 1; index < rows.length; index += ONE) {
     if (compare(String(rows[index - ONE]), String(rows[index]), input, keys) > ZERO) {return textResult((input.checkQuiet ?? false) ? "" : `sort: disorder at line ${String(index + ONE)}\n`, { checked: false, line: index + ONE }, ONE);}
   }
@@ -92,26 +90,18 @@ const checkRows = function checkRows(rows: DeepReadonly<string[]>, input: DeepRe
  * @param io - IO streams.
  * @returns Sorted text or the check result.
  */
-const parseKeys = function parseKeys(input: DeepReadonly<Input>): KeySpec[] | undefined {
-  return typeof input.keys === "undefined" ? NO_VALUE : input.keys.map(parseKey);
-};
+const parseKeys = (input: DeepReadonly<Input>): KeySpec[] | undefined => typeof input.keys === "undefined" ? NO_VALUE : input.keys.map(parseKey);
 
-const sortedRows = function sortedRows(rows: DeepReadonly<string[]>, input: DeepReadonly<Input>, keys: DeepReadonly<KeySpec[] | undefined>): string[] {
+const sortedRows = (rows: DeepReadonly<string[]>, input: DeepReadonly<Input>, keys: DeepReadonly<KeySpec[] | undefined>): string[] => {
   const ordered: string[] = [...rows].sort((left: string, right: string): number => compare(left, right, input, keys));
   return (input.unique ?? false) ? [...new Set(ordered)] : ordered;
 };
 
-const renderRows = function renderRows(rows: DeepReadonly<string[]>, separator: string): string {
-  return rows.map((record: string): string => `${record}${separator}`).join("");
-};
+const renderRows = (rows: DeepReadonly<string[]>, separator: string): string => rows.map((record: string): string => `${record}${separator}`).join("");
 
-const separatorFor = function separatorFor(input: DeepReadonly<Input>): "\n" | "\0" {
-  return (input.zeroTerminated ?? false) ? "\0" : "\n";
-};
+const separatorFor = (input: DeepReadonly<Input>): "\n" | "\0" => (input.zeroTerminated ?? false) ? "\0" : "\n";
 
-const checkRequested = function checkRequested(input: DeepReadonly<Input>): boolean {
-  return (input.check ?? false) || (input.checkQuiet ?? false);
-};
+const checkRequested = (input: DeepReadonly<Input>): boolean => (input.check ?? false) || (input.checkQuiet ?? false);
 
 const run: (ctx: DeepReadonly<RunContext>, input: DeepReadonly<Input>, io: DeepReadonly<IO>) => Promise<ToolResult> = async (ctx, input, io): Promise<ToolResult> => {
   const keys: KeySpec[] | undefined = parseKeys(input);

@@ -11,7 +11,7 @@ import { NO_VALUE } from "./absent.js";
  * @param value - Chunk emitted by a stream.
  * @returns The chunk as a buffer.
  */
-export const asBufferChunk = function asBufferChunk(value: unknown): Buffer {
+export const asBufferChunk = (value: unknown): Buffer => {
   if (Buffer.isBuffer(value)) {return value;}
   if (typeof value === "string") {return Buffer.from(value);}
   throw new FsError("Expected a Buffer chunk.", "io");
@@ -61,8 +61,7 @@ export const inputStream = async function* inputStream(
  * @param data -
  * @returns
  */
-export const singleChunk = function singleChunk(data: DeepReadonly<Buffer>): AsyncIterable<Buffer> {
-  return {
+export const singleChunk = (data: DeepReadonly<Buffer>): AsyncIterable<Buffer> => ({
     [Symbol.asyncIterator]: (): AsyncIterator<Buffer> => {
       let sent: boolean = false;
       return {
@@ -73,8 +72,7 @@ export const singleChunk = function singleChunk(data: DeepReadonly<Buffer>): Asy
         },
       };
     },
-  };
-};
+  });
 
 /**
  * Collects an async iterable into one buffer.
@@ -83,10 +81,10 @@ export const singleChunk = function singleChunk(data: DeepReadonly<Buffer>): Asy
  * @param limit -
  * @returns
  */
-export const collect = async function collect(
+export const collect = async (
   stream: DeepReadonly<AsyncIterable<unknown>>,
   limit: number = Number.POSITIVE_INFINITY,
-): Promise<Buffer> {
+): Promise<Buffer> => {
   const chunks: Buffer[] = [];
   let total: number = 0;
   for await (const chunk of stream) {
@@ -131,7 +129,7 @@ export const lines = async function* lines(
  * @param append -
  * @returns
  */
-export const writeAll = async function writeAll(path: string, data: DeepReadonly<AsyncIterable<Buffer> | Buffer>, append?: boolean): Promise<void> {
+export const writeAll = async (path: string, data: DeepReadonly<AsyncIterable<Buffer> | Buffer>, append?: boolean): Promise<void> => {
   let handle: Awaited<ReturnType<typeof fs.open>> | undefined;
   try {
     handle = await fs.open(path, (append ?? false) ? "a" : "w");

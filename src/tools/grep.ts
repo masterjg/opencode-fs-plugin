@@ -20,24 +20,22 @@ const patternError = (error: unknown): FsError => new FsError(`Invalid pattern: 
  * @param input - Tool input.
  * @returns Compiled matcher.
  */
-const escapePattern = function escapePattern(input: DeepReadonly<Input>): string {
-  return (input.fixed ?? false) ? input.pattern.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&") : input.pattern;
-};
+const escapePattern = (input: DeepReadonly<Input>): string => (input.fixed ?? false) ? input.pattern.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&") : input.pattern;
 
-const wrapPattern = function wrapPattern(pattern: string, input: DeepReadonly<Input>): string {
+const wrapPattern = (pattern: string, input: DeepReadonly<Input>): string => {
   let wrapped: string = pattern;
   if ((input.word ?? false)) {wrapped = `\\b(?:${wrapped})\\b`;}
   if ((input.line ?? false)) {wrapped = `^(?:${wrapped})$`;}
   return wrapped;
 };
 
-const regexFlags = function regexFlags(input: DeepReadonly<Input>): string {
+const regexFlags = (input: DeepReadonly<Input>): string => {
   const ignoreCase: string = (input.ignoreCase ?? false) ? "i" : "";
   const onlyMatching: string = (input.onlyMatching ?? false) ? "g" : "";
   return `${ignoreCase}${onlyMatching}`;
 };
 
-const compileRegex = function compileRegex(pattern: string, flags: string): RegExp {
+const compileRegex = (pattern: string, flags: string): RegExp => {
   try {
     return new RegExp(pattern, flags);
   } catch (error: unknown) {
@@ -45,16 +43,14 @@ const compileRegex = function compileRegex(pattern: string, flags: string): RegE
   }
 };
 
-const buildRegex = function buildRegex(input: DeepReadonly<Input>): RegExp {
-  return compileRegex(wrapPattern(escapePattern(input), input), regexFlags(input));
-};
+const buildRegex = (input: DeepReadonly<Input>): RegExp => compileRegex(wrapPattern(escapePattern(input), input), regexFlags(input));
 /**
  * Search files or stdin and render the grep output.
  *
  * @param request - Run context, parsed grep input and IO streams.
  * @returns The grep result.
  */
-const searchRequest = async function searchRequest({ ctx, input, io }: DeepReadonly<{ ctx: RunContext; input: Input; io: IO }>): Promise<ToolResult> {
+const searchRequest = async ({ ctx, input, io }: DeepReadonly<{ ctx: RunContext; input: Input; io: IO }>): Promise<ToolResult> => {
   const regex: RegExp = buildRegex(input);
   const isIncluded: (file: string) => boolean = buildFilter(input);
   const paths: string[] = pathsFrom(input) ?? [];

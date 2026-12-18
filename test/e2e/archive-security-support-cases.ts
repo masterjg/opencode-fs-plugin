@@ -20,9 +20,7 @@ import { tarTool } from "../../src/tools/tar.js";
  * @param label - Archive format.
  * @returns The permission action.
  */
-export const action = function action(label: FormatLabel): string {
-  return label === "zip" ? "fs_unzip" : `fs_${label}`;
-};
+export const action = (label: FormatLabel): string => label === "zip" ? "fs_unzip" : `fs_${label}`;
 
 /**
  * Returns the archive file name for a base name and format.
@@ -31,9 +29,7 @@ export const action = function action(label: FormatLabel): string {
  * @param base - Base name.
  * @returns The archive name.
  */
-export const archiveOf = function archiveOf(label: FormatLabel, base: string): string {
-  return `${base}.${FORMATS[label].extension}`;
-};
+export const archiveOf = (label: FormatLabel, base: string): string => `${base}.${FORMATS[label].extension}`;
 
 /**
  * Adds the explicit create or extract mode when the format needs it.
@@ -43,9 +39,7 @@ export const archiveOf = function archiveOf(label: FormatLabel, base: string): s
  * @param input - Operation input.
  * @returns The input with mode when required.
  */
-const withMode = function withMode(format: DeepReadonly<Format>, mode: "create" | "extract", input: DeepReadonly<Record<string, unknown>>): Record<string, unknown> {
-  return format.explicitMode ? { mode, ...input } : input;
-};
+const withMode = (format: DeepReadonly<Format>, mode: "create" | "extract", input: DeepReadonly<Record<string, unknown>>): Record<string, unknown> => format.explicitMode ? { mode, ...input } : input;
 
 /**
  * Builds an archive create call for a format.
@@ -54,7 +48,7 @@ const withMode = function withMode(format: DeepReadonly<Format>, mode: "create" 
  * @param archive - Archive name.
  * @returns The create input.
  */
-export const createThrough = function createThrough(label: FormatLabel, archive: string): Record<string, unknown> {
+export const createThrough = (label: FormatLabel, archive: string): Record<string, unknown> => {
   const body: Record<string, unknown> = label === "ar" ? { paths: ["member.txt"] } : { input: "x", member: "member" };
   return withMode(FORMATS[label], "create", { archive, ...body });
 };
@@ -67,9 +61,7 @@ export const createThrough = function createThrough(label: FormatLabel, archive:
  * @param extra - Extra extract options.
  * @returns The extract input.
  */
-export const extractOf = function extractOf(label: FormatLabel, archive: string, extra: DeepReadonly<Record<string, unknown>> = {}): Record<string, unknown> {
-  return withMode(FORMATS[label], "extract", { archive, directory: "out", ...extra });
-};
+export const extractOf = (label: FormatLabel, archive: string, extra: DeepReadonly<Record<string, unknown>> = {}): Record<string, unknown> => withMode(FORMATS[label], "extract", { archive, directory: "out", ...extra });
 
 /**
  * Builds one archive round-trip case.
@@ -94,9 +86,7 @@ export const row = function row(label: FormatLabel, base: string, create: DeepRe
  * @param create - Create input overrides.
  * @returns The archive cases.
  */
-export const rows = function rows(labels: readonly FormatLabel[], base: string, create: DeepReadonly<Record<string, unknown>>): ArchiveCase[] {
-  return labels.map((label: FormatLabel) : ArchiveCase => row(label, base, create));
-};
+export const rows = (labels: readonly FormatLabel[], base: string, create: DeepReadonly<Record<string, unknown>>): ArchiveCase[] => labels.map((label: FormatLabel) : ArchiveCase => row(label, base, create));
 
 /**
  * Creates then extracts one archive case.
@@ -105,7 +95,7 @@ export const rows = function rows(labels: readonly FormatLabel[], base: string, 
  * @param sb - Target sandbox.
  * @returns Resolves after both operations.
  */
-export const createThenExtract = async function createThenExtract(testCase: DeepReadonly<ArchiveCase>, sb: DeepReadonly<Sandbox>): Promise<void> {
+export const createThenExtract = async (testCase: DeepReadonly<ArchiveCase>, sb: DeepReadonly<Sandbox>): Promise<void> => {
   await run(testCase.createSpec, testCase.create, sb);
   await run(testCase.extractSpec, testCase.extract, sb);
 };
@@ -118,7 +108,7 @@ export const createThenExtract = async function createThenExtract(testCase: Deep
  * @param paths - Source paths.
  * @returns The listed member names.
  */
-export const cpioNames = async function cpioNames(sb: DeepReadonly<Sandbox>, archive: string, paths: readonly string[]): Promise<string> {
+export const cpioNames = async (sb: DeepReadonly<Sandbox>, archive: string, paths: readonly string[]): Promise<string> => {
   await run(cpioTool, { archive, mode: "create", paths }, sb);
   return (await runGated(cpioTool, { archive, mode: "list" }, sb)).result?.stdout.toString() ?? "";
 };
@@ -132,7 +122,7 @@ export const cpioNames = async function cpioNames(sb: DeepReadonly<Sandbox>, arc
  * @param bytes - Archive content.
  * @returns Resolves after checking.
  */
-export const cpioRejected = async function cpioRejected(root: string, sb: DeepReadonly<Sandbox>, archive: string, bytes: DeepReadonly<Buffer>): Promise<void> {
+export const cpioRejected = async (root: string, sb: DeepReadonly<Sandbox>, archive: string, bytes: DeepReadonly<Buffer>): Promise<void> => {
   await writeArchive(root, archive, bytes);
   err(await runGated(cpioTool, { archive, mode: "list" }, sb), "archive");
 };
@@ -147,7 +137,7 @@ export const cpioRejected = async function cpioRejected(root: string, sb: DeepRe
  * @param target - Symlink target.
  * @returns Resolves after writing.
  */
-export const symlinkArchive = async function symlinkArchive(root: string, archive: string, link: string, child: string, target: string): Promise<void> {
+export const symlinkArchive = async (root: string, archive: string, link: string, child: string, target: string): Promise<void> => {
   const members: readonly Member[] = [{ mode: magic0o120777, name: link, target }, { data: Buffer.from("pwned"), mode: magic0o100644, name: child }];
   await writeArchive(root, archive, encodeCpio(members));
 };
@@ -161,7 +151,7 @@ export const symlinkArchive = async function symlinkArchive(root: string, archiv
  * @param directory - Optional base directory.
  * @returns The listed member names.
  */
-export const tarMembers = async function tarMembers(sb: DeepReadonly<Sandbox>, archive: string, paths: readonly string[], directory: string | undefined): Promise<string[]> {
+export const tarMembers = async (sb: DeepReadonly<Sandbox>, archive: string, paths: readonly string[], directory: string | undefined): Promise<string[]> => {
   const create: Record<string, unknown> = directory === NO_VALUE
     ? { archive, mode: "create", paths }
     : { archive, directory, mode: "create", paths };
@@ -177,7 +167,7 @@ export const tarMembers = async function tarMembers(sb: DeepReadonly<Sandbox>, a
  * @param fixture - Test fixture.
  * @returns Resolves after checking.
  */
-export const rootAndChild = async function rootAndChild(testCase: DeepReadonly<ArchiveCase>, fixture: DeepReadonly<Fixture>): Promise<void> {
+export const rootAndChild = async (testCase: DeepReadonly<ArchiveCase>, fixture: DeepReadonly<Fixture>): Promise<void> => {
   const { root, outside, sb }: Fixture = fixture;
   await dirLink(path.join(root, "out"), outside);
   denied(await deniedRun(testCase.extractSpec, testCase.extract, sb));

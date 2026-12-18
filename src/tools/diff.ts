@@ -17,7 +17,7 @@ interface DiffOperands {
  * @param call - Run context and tool input.
  * @returns Resolved operands and stats.
  */
-const resolveOperands = async function resolveOperands(call: DeepReadonly<DiffCall>): Promise<DiffOperands> {
+const resolveOperands = async (call: DeepReadonly<DiffCall>): Promise<DiffOperands> => {
   const { ctx, input } = call;
   const left: ResolvedTarget = await ctx.sandbox.resolveFollow(input.left);
   const right: ResolvedTarget = await ctx.sandbox.resolveFollow(input.right);
@@ -38,7 +38,7 @@ const resolveOperands = async function resolveOperands(call: DeepReadonly<DiffCa
  * @param call - Run context and tool input.
  * @returns The comparison result.
  */
-const compareFileContent = function compareFileContent(input: DeepReadonly<DiffCall["input"]>, leftData: DeepReadonly<Buffer>, rightData: DeepReadonly<Buffer>): ToolResult {
+const compareFileContent = (input: DeepReadonly<DiffCall["input"]>, leftData: DeepReadonly<Buffer>, rightData: DeepReadonly<Buffer>): ToolResult => {
   if (looksBinary(leftData, rightData)) {
     return result(false, `Binary files ${input.left} and ${input.right} differ\n`);
   }
@@ -51,7 +51,7 @@ const compareFileContent = function compareFileContent(input: DeepReadonly<DiffC
   return result(false, patchFor(input.left, input.right, oldText, newText, Number(input.unified)));
 };
 
-const compare = async function compare(call: DeepReadonly<DiffCall>): Promise<ToolResult> {
+const compare = async (call: DeepReadonly<DiffCall>): Promise<ToolResult> => {
   const { left, leftStats, right, rightStats }: DiffOperands = await resolveOperands(call);
   if (leftStats.isDirectory() || rightStats.isDirectory()) {
     return await compareDirectories({ call, value: { left, leftStats, right, rightStats } });

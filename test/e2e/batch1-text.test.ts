@@ -28,11 +28,9 @@ const setup: () => Promise<CaseContext> = async () : Promise<CaseContext> => awa
  * @param files - Fixture file names and their contents.
  * @returns The hook that writes every file.
  */
-const seed = function seed(files: Readonly<Record<string, string>>): (context: DeepReadonly<CaseContext>) => Promise<void> {
-  return async ({ root }: DeepReadonly<CaseContext>) : Promise<void> => {
+const seed = (files: Readonly<Record<string, string>>): (context: DeepReadonly<CaseContext>) => Promise<void> => async ({ root }: DeepReadonly<CaseContext>) : Promise<void> => {
     await eachSequential(Object.entries(files), async ([name, content]): Promise<void> => {await fs.writeFile(path.join(root, name), content);});
   };
-};
 
 /**
  * Splits stdout into trimmed lines.
@@ -40,7 +38,7 @@ const seed = function seed(files: Readonly<Record<string, string>>): (context: D
  * @param result - Tool result.
  * @returns The output lines.
  */
-const outputLines = function outputLines(result: DeepReadonly<RunSpecResult<never>>): string[] {
+const outputLines = (result: DeepReadonly<RunSpecResult<never>>): string[] => {
   const text: string = result.result.stdout.toString().trim();
   return text.split("\n");
 };

@@ -39,11 +39,11 @@ export const writeArchiveOutput = async (
  * @param list - Whether to include the newline-separated listing text.
  * @returns The tool result.
  */
-export const archiveResult = function archiveResult(
+export const archiveResult = (
   archive: string,
   names: readonly string[],
   list: boolean = false,
-): ToolResult {
+): ToolResult => {
   const text: string = list ? names.map((name: string) : string => `${name}\n`).join("") : "";
   return textResult(text, { archive, members: names });
 };
@@ -56,12 +56,12 @@ export const archiveResult = function archiveResult(
  * @param mode - Entry mode.
  * @returns Nothing.
  */
-export const writeArchiveFile = async function writeArchiveFile(
+export const writeArchiveFile = async (
   ctx: DeepReadonly<RunContext>,
   full: string,
   data: DeepReadonly<Buffer>,
   mode: number,
-): Promise<void> {
+): Promise<void> => {
   await makeArchiveDirectory(path.dirname(full));
   const permissions: number = safeMode(mode);
   await writeOutput(full, data, { finalMode: permissions, mode: permissions, signal: ctx.signal });
@@ -73,7 +73,7 @@ export const writeArchiveFile = async function writeArchiveFile(
  * @param linkname - Symlink target.
  * @returns Nothing.
  */
-const writeArchiveSymlink = async function writeArchiveSymlink(full: string, linkname: string): Promise<void> {
+const writeArchiveSymlink = async (full: string, linkname: string): Promise<void> => {
   await makeArchiveDirectory(path.dirname(full));
   await withFsErrors(async () : Promise<void> => {
     await fs.symlink(linkname, full);
@@ -86,10 +86,10 @@ const writeArchiveSymlink = async function writeArchiveSymlink(full: string, lin
  * @param entry - Entry target, kind, mode, and payload.
  * @returns Nothing.
  */
-export const materializeArchiveEntry = async function materializeArchiveEntry(
+export const materializeArchiveEntry = async (
   ctx: DeepReadonly<RunContext>,
   entry: DeepReadonly<MaterializedEntry>,
-): Promise<void> {
+): Promise<void> => {
   if (entry.kind === "directory") {
     await makeArchiveDirectory(entry.target.full);
     return;

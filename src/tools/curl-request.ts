@@ -9,16 +9,12 @@ import { NO_VALUE } from "../core/absent.js";
  * @param to -
  * @returns
  */
-const isDowngrade = function isDowngrade(from: DeepReadonly<URL>, to: DeepReadonly<URL>): boolean {
-  return from.protocol === "https:" && to.protocol === "http:";
-};
+const isDowngrade = (from: DeepReadonly<URL>, to: DeepReadonly<URL>): boolean => from.protocol === "https:" && to.protocol === "http:";
 /**
  * @param to -
  * @returns
  */
-const hasCredentials = function hasCredentials(to: DeepReadonly<URL>): boolean {
-  return to.username.length > ZERO || to.password.length > ZERO;
-};
+const hasCredentials = (to: DeepReadonly<URL>): boolean => to.username.length > ZERO || to.password.length > ZERO;
 /**
  * Returns the first cross-origin refusal: downgrade, credentials, body, method.
  *
@@ -28,7 +24,7 @@ const hasCredentials = function hasCredentials(to: DeepReadonly<URL>): boolean {
  * @param hasBody -
  * @returns
  */
-const crossOriginRefusal = function crossOriginRefusal(from: DeepReadonly<URL>, to: DeepReadonly<URL>, method: string, hasBody: boolean): string | undefined {
+const crossOriginRefusal = (from: DeepReadonly<URL>, to: DeepReadonly<URL>, method: string, hasBody: boolean): string | undefined => {
   if (isDowngrade(from, to)) {return `Refusing an HTTPS to HTTP redirect to "${String(to)}".`;}
   if (hasCredentials(to)) {return `Refusing a cross-origin redirect to a URL with embedded credentials: "${to.origin}".`;}
   if (hasBody) {return `Refusing a cross-origin redirect that would resend a request body to "${to.origin}".`;}
@@ -47,13 +43,13 @@ const crossOriginRefusal = function crossOriginRefusal(from: DeepReadonly<URL>, 
  * @param hasBody -
  * @returns
  */
-export const headersForRedirect = function headersForRedirect(
+export const headersForRedirect = (
   headers: DeepReadonly<Record<string, string>>,
   from: DeepReadonly<URL>,
   to: DeepReadonly<URL>,
   method: string,
   hasBody: boolean,
-): Record<string, string> {
+): Record<string, string> => {
   if (from.origin === to.origin) {return headers;}
   const refusal: string | undefined = crossOriginRefusal(from, to, method, hasBody);
   if (typeof refusal !== "undefined") {throw new FsError(refusal, "unsupported");}
@@ -65,14 +61,12 @@ export const headersForRedirect = function headersForRedirect(
  * @param input -
  * @returns
  */
-const hasRequestBody = function hasRequestBody(input: DeepReadonly<Input>): boolean {
-  return typeof input.body !== "undefined" || typeof input.json !== "undefined";
-};
+const hasRequestBody = (input: DeepReadonly<Input>): boolean => typeof input.body !== "undefined" || typeof input.json !== "undefined";
 /**
  * @param method -
  * @param hasBody -
  */
-const assertMethodAcceptsBody = function assertMethodAcceptsBody(method: Method, hasBody: boolean): void {
+const assertMethodAcceptsBody = (method: Method, hasBody: boolean): void => {
   if (hasBody && (method === "GET" || method === "HEAD")) {throw new FsError(`${method} does not accept a request body.`, "invalid");}
 };
 /**
@@ -81,7 +75,7 @@ const assertMethodAcceptsBody = function assertMethodAcceptsBody(method: Method,
  * @param input -
  * @returns
  */
-const requestMethod = function requestMethod(input: DeepReadonly<Input>): Method {
+const requestMethod = (input: DeepReadonly<Input>): Method => {
   if (typeof input.body !== "undefined" && typeof input.json !== "undefined") {throw new FsError("body and json are mutually exclusive.", "invalid");}
   const method: Method = input.method ?? "GET";
   assertMethodAcceptsBody(method, hasRequestBody(input));
@@ -94,7 +88,7 @@ const requestMethod = function requestMethod(input: DeepReadonly<Input>): Method
  * @param input -
  * @returns
  */
-export const prepareRequest = function prepareRequest(input: DeepReadonly<Input>): PreparedRequest {
+export const prepareRequest = (input: DeepReadonly<Input>): PreparedRequest => {
   const method: Method = requestMethod(input);
   const headers: Record<string, string> = { ...input.headers };
   if (typeof input.json === "undefined") {return { body: input.body, headers, method };}
@@ -112,14 +106,12 @@ export interface ErrorMapperConfig { readonly controller: AbortController; reado
  * @param config -
  * @returns
  */
-export const errorMapper = function errorMapper(config: DeepReadonly<ErrorMapperConfig>): ErrorMapper {
-  return (error: unknown): FsError => {
+export const errorMapper = (config: DeepReadonly<ErrorMapperConfig>): ErrorMapper => (error: unknown): FsError => {
     if (error instanceof PermissionDenied) {throw error.original;}
     if (error instanceof FsError) {return error;}
     if (config.controller.signal.aborted) {return new FsError(config.isTimedOut() ? `HTTP request timed out after ${String(config.timeoutMs)} ms.` : "HTTP request aborted.", "interrupted");}
     return new FsError(`HTTP request failed: ${errorMessage(error)}`, "io");
   };
-};
 /**
  * @param response -
  * @param finalUrl -
@@ -127,7 +119,7 @@ export const errorMapper = function errorMapper(config: DeepReadonly<ErrorMapper
  * @param output -
  * @returns
  */
-export const responseMetadata = function responseMetadata(response: DeepReadonly<Response>, finalUrl: string, method: Method, output: string | null): Metadata {
+export const responseMetadata = (response: DeepReadonly<Response>, finalUrl: string, method: Method, output: string | null): Metadata => {
   const headers: Record<string, string> = Object.fromEntries(response.headers.entries());
   return { headers, method, output, status: response.status, statusText: response.statusText, url: finalUrl };
 };
@@ -137,9 +129,7 @@ export interface RequestSetup { readonly body: string | undefined; readonly cont
  * @param setup -
  * @returns
  */
-export const requestOptions = function requestOptions({ input, method, headers, body, controller, mapError }: DeepReadonly<RequestSetup>): RequestOptions {
-  return { headers, method, ...(typeof body === "undefined" ? {} : { body }), followRedirects: input.followRedirects ?? true, mapError, maxRedirects: input.maxRedirects ?? TEN, signal: controller.signal };
-};
+export const requestOptions = ({ input, method, headers, body, controller, mapError }: DeepReadonly<RequestSetup>): RequestOptions => ({ headers, method, ...(typeof body === "undefined" ? {} : { body }), followRedirects: input.followRedirects ?? true, mapError, maxRedirects: input.maxRedirects ?? TEN, signal: controller.signal });
 /** The current hop and request state considered by one redirect decision. */
 export interface RedirectStep {
   readonly hop: { current: URL; options: RequestOptions ;redirects: number; response: Response; };
@@ -153,7 +143,7 @@ export interface RedirectStep {
  * @param body -
  * @returns
  */
-export const rewriteAfterPolicy = function rewriteAfterPolicy(status: number, method: string, body: string | undefined): { body: string | undefined ;method: string; } {
+export const rewriteAfterPolicy = (status: number, method: string, body: string | undefined): { body: string | undefined ;method: string; } => {
   if ((status === NUMBER_301 || status === NUMBER_302) && method === "POST") {return { body: NO_VALUE, method: "GET" };}
   return { body, method };
 };
@@ -161,7 +151,7 @@ export const rewriteAfterPolicy = function rewriteAfterPolicy(status: number, me
  * @param response -
  * @returns
  */
-export const redirectLocation = function redirectLocation(response: DeepReadonly<Response>): string | null {
+export const redirectLocation = (response: DeepReadonly<Response>): string | null => {
   const location: string | null = response.headers.get("location");
   if (response.status < NUMBER_300 || response.status >= NUMBER_400 || location === null) {return null;}
   return location;

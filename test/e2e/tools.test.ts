@@ -14,9 +14,7 @@ import type { Sandbox } from "../../src/core/sandbox.js";
  *
  * @returns
  */
-const setup = async function setup(): Promise<{ root: string; sb: Sandbox }> {
-  return await makeSandbox();
-};
+const setup = async (): Promise<{ root: string; sb: Sandbox }> => await makeSandbox();
 
 defineToolCases("directory tool cases", setup, [
   toolCase("mkdir creates a directory and defaults to non-recursive", mkdirTool, { path: "one" }, { exists: [{ path: "one", value: true }] }),

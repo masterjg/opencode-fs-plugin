@@ -21,13 +21,13 @@ vi.mock("node:fs/promises", async (importOriginal: <T = unknown>() => Promise<T>
 
 aroundEach(aroundFaults);
 
-const envVanishCase = async function envVanishCase(): Promise<void> {
+const envVanishCase = async (): Promise<void> => {
   const root: string = await scratch();
   const file: string = await fixture(root, [".env", "A=1\n"]);
   await rejectAs({ fault: { code: "ENOENT", op: "open", path: file }, match: { code: "not-found", message: expect.stringContaining("disappeared while opening") }, run: async () : Promise<Record<string, string>> => await loadEnvFile(file, "env") });
 };
 
-const envRawReadCase = async function envRawReadCase(): Promise<void> {
+const envRawReadCase = async (): Promise<void> => {
   const root: string = await scratch();
   const file: string = await fixture(root, [".env", "A=1\n"]);
   const handle: { close: () => Promise<void>; read: () => Promise<never>; stat: () => Promise<{ isFile: () => boolean; size: number }>; } = {
@@ -44,7 +44,7 @@ const envRawReadCase = async function envRawReadCase(): Promise<void> {
   await rejectAs({ fault: { op: "open", path: file, value: handle }, match: { code: "access" }, run: async () : Promise<Record<string, string>> => await loadEnvFiles([{ index: magic2, path: file }], magic1) });
 };
 
-const clobberRaceCase = async function clobberRaceCase(): Promise<void> {
+const clobberRaceCase = async (): Promise<void> => {
   const root: string = await scratch();
   const source: string = await fixture(root, ["source.txt", "s"]);
   const destination: string = path.join(root, "destination.txt");
@@ -55,13 +55,13 @@ const clobberRaceCase = async function clobberRaceCase(): Promise<void> {
   expect(skipped).toBe(magic1);
 };
 
-const preserveFailureCase = async function preserveFailureCase(): Promise<void> {
+const preserveFailureCase = async (): Promise<void> => {
   const root: string = await scratch();
   const source: string = await fixture(root, ["source.txt", "s"]);
   await rejectAs({ fault: { code: "EPERM", op: "chmod", path: path.join(root, "destination.txt") }, match: { code: "access" }, run: async () : Promise<number> => await copyTree(source, path.join(root, "destination.txt"), { concurrency: magic1, preserve: true }) });
 };
 
-const idFallbackCase = async function idFallbackCase(): Promise<void> {
+const idFallbackCase = async (): Promise<void> => {
   inject({ code: "EACCES", op: "readFile", path: "/etc/passwd" });
   vi.resetModules();
   const fresh: { lookupUser: (uid: number) => Promise<string>; resolveUid: (value: string) => Promise<number>; } = await import("../../src/core/fsutil.js");
@@ -70,13 +70,13 @@ const idFallbackCase = async function idFallbackCase(): Promise<void> {
   await expect(fresh.resolveUid("root")).rejects.toMatchObject({ code: "invalid" });
 };
 
-const chmodNotDirectoryCase = async function chmodNotDirectoryCase(): Promise<void> {
+const chmodNotDirectoryCase = async (): Promise<void> => {
   const root: string = await scratch();
   const file: string = await fixture(root, ["plain.txt", "x"]);
   await rejectAs({ fault: { code: "EACCES", op: "open", path: file }, match: { code: "archive" }, run: async () : Promise<void> => await chmodDirectoryNoFollow(file, magic0o755) });
 };
 
-const chmodFallbackFailureCase = async function chmodFallbackFailureCase(): Promise<void> {
+const chmodFallbackFailureCase = async (): Promise<void> => {
   const root: string = await scratch();
   const dir: string = path.join(root, "sub");
   await fs.mkdir(dir);
@@ -84,7 +84,7 @@ const chmodFallbackFailureCase = async function chmodFallbackFailureCase(): Prom
   await expect(chmodDirectoryNoFollow(dir, magic0o755)).rejects.toMatchObject({ code: "access" });
 };
 
-const linkReadCase = async function linkReadCase(): Promise<void> {
+const linkReadCase = async (): Promise<void> => {
   const root: string = await scratch();
   const sandbox: Sandbox = await Sandbox.create(root);
   const target: string = await fixture(root, ["target.txt", "x"]);
@@ -93,14 +93,14 @@ const linkReadCase = async function linkReadCase(): Promise<void> {
   await rejectAs({ fault: { code: "EACCES", op: "readlink", path: link }, match: { code: "access" }, run: async () : Promise<ResolvedTarget> => await sandbox.resolveForWrite("link") });
 };
 
-const realpathFailureCase = async function realpathFailureCase(): Promise<void> {
+const realpathFailureCase = async (): Promise<void> => {
   const root: string = await scratch();
   const sandbox: Sandbox = await Sandbox.create(root);
   const file: string = await fixture(root, ["plain.txt", "x"]);
   await rejectAs({ fault: { code: "EACCES", op: "realpath", path: file }, match: { code: "access" }, run: async () : Promise<ResolvedTarget> => await sandbox.resolveForWrite("plain.txt") });
 };
 
-const finalStatusWriteCase = async function finalStatusWriteCase(): Promise<void> {
+const finalStatusWriteCase = async (): Promise<void> => {
   await withJobs({
     body: async (manager: DeepReadonly<JobManager>, dir: string): Promise<void> => {
       const gate: PromiseWithResolvers<RenderedResult> = Promise.withResolvers<RenderedResult>();
@@ -115,7 +115,7 @@ const finalStatusWriteCase = async function finalStatusWriteCase(): Promise<void
   });
 };
 
-const retainedCleanupCase = async function retainedCleanupCase(): Promise<void> {
+const retainedCleanupCase = async (): Promise<void> => {
   await withJobs({
     body: async (manager: DeepReadonly<JobManager>): Promise<void> => {
       const first: JobStatus = await settledJob({ manager, tool: "cp" });
@@ -131,7 +131,7 @@ const retainedCleanupCase = async function retainedCleanupCase(): Promise<void> 
   });
 };
 
-const ttlCleanupCase = async function ttlCleanupCase(): Promise<void> {
+const ttlCleanupCase = async (): Promise<void> => {
   await withJobs({
     body: async (manager: DeepReadonly<JobManager>): Promise<void> => {
       const job: JobStatus = await settledJob({ manager, tool: "stat" });
@@ -164,7 +164,7 @@ describe("injected filesystem faults", () : void => {
   injectedCases.forEach(({ name, check }: Case): void => { it(name, check); });
 });
 
-const errnoCase = async function errnoCase(): Promise<void> {
+const errnoCase = async (): Promise<void> => {
   const root: string = await scratch();
   const sandbox: Sandbox = await Sandbox.create(root);
   const locked: string = path.join(root, "locked");

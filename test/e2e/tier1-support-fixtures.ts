@@ -16,9 +16,7 @@ type FixtureValue = string | Buffer | null | { readonly symlink: string } | { re
  * @param value - Fixture value.
  * @returns Whether the value writes a file.
  */
-const isFileValue = function isFileValue(value: DeepReadonly<FixtureValue>): value is string | Buffer {
-  return typeof value === "string" || Buffer.isBuffer(value);
-};
+const isFileValue = (value: DeepReadonly<FixtureValue>): value is string | Buffer => typeof value === "string" || Buffer.isBuffer(value);
 
 /**
  * Reports whether a fixture value is a link entry.
@@ -26,9 +24,7 @@ const isFileValue = function isFileValue(value: DeepReadonly<FixtureValue>): val
  * @param value - Fixture value.
  * @returns Whether the value creates a link.
  */
-const isLinkValue = function isLinkValue(value: DeepReadonly<FixtureValue>): value is { readonly symlink: string } | { readonly hardlink: string } {
-  return value !== null && !isFileValue(value);
-};
+const isLinkValue = (value: DeepReadonly<FixtureValue>): value is { readonly symlink: string } | { readonly hardlink: string } => value !== null && !isFileValue(value);
 
 /**
  * Creates one symbolic or hard link below the sandbox root.
@@ -38,7 +34,7 @@ const isLinkValue = function isLinkValue(value: DeepReadonly<FixtureValue>): val
  * @param value - Link entry.
  * @returns Nothing.
  */
-const createLink = async function createLink(root: string, name: string, value: { readonly symlink: string } | { readonly hardlink: string }): Promise<void> {
+const createLink = async (root: string, name: string, value: { readonly symlink: string } | { readonly hardlink: string }): Promise<void> => {
   const target: string = path.join(root, name);
   if ("symlink" in value) {await fs.symlink(value.symlink, target);}
   else {await fs.link(path.join(root, value.hardlink), target);}
@@ -54,7 +50,7 @@ const createLink = async function createLink(root: string, name: string, value: 
  * @param entries - Relative paths mapped to their fixture value.
  * @returns Nothing.
  */
-export const fixture = async function fixture(root: string, entries: DeepReadonly<Readonly<Record<string, FixtureValue>>>): Promise<void> {
+export const fixture = async (root: string, entries: DeepReadonly<Readonly<Record<string, FixtureValue>>>): Promise<void> => {
   const records: [string, FixtureValue][] = Object.entries(entries);
   await eachSequential(records, async ([name, value]): Promise<void> => {if (value === null) {await fs.mkdir(path.join(root, name), { recursive: true });}});
   await eachSequential(records, async ([name, value]): Promise<void> => {if (isFileValue(value)) {await fs.writeFile(path.join(root, name), value);}});
@@ -67,9 +63,7 @@ export const fixture = async function fixture(root: string, entries: DeepReadonl
  * @param mode - Full stat mode.
  * @returns The low permission bits.
  */
-export const modeBits = function modeBits(mode: number): number {
-  return mode % magic0o1000;
-};
+export const modeBits = (mode: number): number => mode % magic0o1000;
 
 /**
  * Creates the find fixture tree with one old file.
@@ -77,7 +71,7 @@ export const modeBits = function modeBits(mode: number): number {
  * @param context - Fixture context.
  * @returns Nothing.
  */
-export const findTree = async function findTree({ root }: DeepReadonly<CaseContext>): Promise<void> {
+export const findTree = async ({ root }: DeepReadonly<CaseContext>): Promise<void> => {
   const past: Date = new Date("2020-01-01T00:00:00Z");
   await fixture(root, { "dir": null, [namedKey99]: "12345", [namedKey101]: "x", [namedKey105]: null });
   await fs.utimes(path.join(root, "dir/a.txt"), past, past);
@@ -89,7 +83,7 @@ export const findTree = async function findTree({ root }: DeepReadonly<CaseConte
  * @param root - Sandbox root.
  * @returns Allocated bytes for the directory and its file.
  */
-export const duAllocated = async function duAllocated(root: string): Promise<number> {
+export const duAllocated = async (root: string): Promise<number> => {
   const file: Stats = await fs.stat(path.join(root, "dir/a"));
   const dir: Stats = await fs.stat(path.join(root, "dir"));
   return (file.blocks + dir.blocks) * magic512;
@@ -101,7 +95,7 @@ export const duAllocated = async function duAllocated(root: string): Promise<num
  * @param context - Fixture context.
  * @returns Nothing.
  */
-export const referenceFixture = async function referenceFixture({ root }: DeepReadonly<CaseContext>): Promise<void> {
+export const referenceFixture = async ({ root }: DeepReadonly<CaseContext>): Promise<void> => {
   await fixture(root, { "a": "12345", "ref": "1234567890" });
 };
 

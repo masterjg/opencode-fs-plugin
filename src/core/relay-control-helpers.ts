@@ -35,7 +35,7 @@ export const ignoreListenerError= (): undefined => NO_VALUE;
  * @param socketPath - Unix socket path.
  * @returns Resolves once listening.
  */
-export const listenServer= async function listenServer(server: DeepReadonly<net.Server>, socketPath: string): Promise<void> {
+export const listenServer= async (server: DeepReadonly<net.Server>, socketPath: string): Promise<void> => {
   await new Promise<void>((resolve: (value: DeepReadonly<void | PromiseLike<void>>) => void, reject: (reason?: unknown) => void) : void => {
     const onError: (error: unknown) => void = (error: unknown): void => {
       reject(new Error(errorMessage(error), { cause: error }));
@@ -54,7 +54,7 @@ export const listenServer= async function listenServer(server: DeepReadonly<net.
  * @param server - Server to close.
  * @returns Resolves once closed.
  */
-export const closeServer= async function closeServer(server: DeepReadonly<net.Server>): Promise<void> {
+export const closeServer= async (server: DeepReadonly<net.Server>): Promise<void> => {
   await new Promise<void>((resolve: (value: DeepReadonly<void | PromiseLike<void>>) => void) : void => {
     server.close(() : void => { resolve(); });
   });
@@ -94,7 +94,7 @@ export interface ControlSession {
  * @param runId -
  * @returns
  */
-export const normalizeRunId = function normalizeRunId(runId: bigint): bigint {
+export const normalizeRunId = (runId: bigint): bigint => {
   if (runId < BIGINT_ZERO || runId > HEX_FFFFFFFFFFFFFFFF_BIGINT) {
     throw new FsError("relay control runId must be an unsigned 64-bit integer.", "invalid");
   }
@@ -108,7 +108,7 @@ export const normalizeRunId = function normalizeRunId(runId: bigint): bigint {
  * @param name - Option name used in the error.
  * @returns The validated integer.
  */
-export const integerOption = function integerOption(value: number | undefined, fallback: number, max: number, name: string): number {
+export const integerOption = (value: number | undefined, fallback: number, max: number, name: string): number => {
   if (typeof value === "undefined") {return fallback;}
   if (!Number.isInteger(value) || value < ONE || value > max) {
     throw new FsError(`relay control ${name} must be an integer between 1 and ${String(max)}.`, "invalid");
@@ -120,7 +120,7 @@ export const integerOption = function integerOption(value: number | undefined, f
  * @param error -
  * @returns
  */
-export const denyReason = function denyReason(error: unknown): string {
+export const denyReason = (error: unknown): string => {
   const text: string = errorMessage(error).trim();
   return text.length === ZERO ? "permission denied" : text;
 };

@@ -14,7 +14,7 @@ const idTables: Map<string, IdTable> = new Map<string, IdTable>();
  * @param file -
  * @returns
  */
-const loadIds = async function loadIds(file: string): Promise<IdTable | undefined> {
+const loadIds = async (file: string): Promise<IdTable | undefined> => {
   const cached: IdTable | undefined = idTables.get(file);
   if (typeof cached !== "undefined") {return cached;}
   let text: string;
@@ -43,9 +43,7 @@ const loadIds = async function loadIds(file: string): Promise<IdTable | undefine
  * @param id -
  * @returns
  */
-const lookupId = async function lookupId(file: string, id: number): Promise<string | undefined> {
-  return (await loadIds(file))?.byId.get(id);
-};
+const lookupId = async (file: string, id: number): Promise<string | undefined> => (await loadIds(file))?.byId.get(id);
 
 /**
  * Returns the name for an id, falling back to its numeric text.
@@ -54,9 +52,7 @@ const lookupId = async function lookupId(file: string, id: number): Promise<stri
  * @param id -
  * @returns
  */
-const lookupName = async function lookupName(file: string, id: number): Promise<string> {
-  return (await lookupId(file, id)) ?? String(id);
-};
+const lookupName = async (file: string, id: number): Promise<string> => (await lookupId(file, id)) ?? String(id);
 
 /**
  * Looks up a group name for a gid.
@@ -64,7 +60,7 @@ const lookupName = async function lookupName(file: string, id: number): Promise<
  * @param gid -
  * @returns
  */
-export const lookupGroup = async function lookupGroup(gid: number): Promise<string> {
+export const lookupGroup = async (gid: number): Promise<string> => {
   const name: string = await lookupName("/etc/group", gid);
   return name;
 };
@@ -75,9 +71,7 @@ export const lookupGroup = async function lookupGroup(gid: number): Promise<stri
  * @param uid -
  * @returns
  */
-export const lookupUser = async function lookupUser(uid: number): Promise<string> {
-  return await lookupName("/etc/passwd", uid);
-};
+export const lookupUser = async (uid: number): Promise<string> => await lookupName("/etc/passwd", uid);
 
 /**
  * Resolves a numeric id or a name from a passwd/group file.
@@ -87,7 +81,7 @@ export const lookupUser = async function lookupUser(uid: number): Promise<string
  * @param label - Kind label for errors.
  * @returns The numeric id.
  */
-const resolveId = async function resolveId(value: string, file: string, label: string): Promise<number> {
+const resolveId = async (value: string, file: string, label: string): Promise<number> => {
   if (/^\d+$/u.test(value)) {return Number(value);}
   const id: number | undefined = (await loadIds(file))?.byName.get(value);
   if (typeof id === "undefined") {throw new FsError(`Unknown ${label}: "${value}".`, "invalid");}
@@ -100,9 +94,7 @@ const resolveId = async function resolveId(value: string, file: string, label: s
  * @param value -
  * @returns
  */
-export const resolveUid = async function resolveUid(value: string): Promise<number> {
-  return await resolveId(value, "/etc/passwd", "user");
-};
+export const resolveUid = async (value: string): Promise<number> => await resolveId(value, "/etc/passwd", "user");
 
 /**
  * Resolves a group name or numeric gid.
@@ -110,7 +102,7 @@ export const resolveUid = async function resolveUid(value: string): Promise<numb
  * @param value -
  * @returns
  */
-export const resolveGid = async function resolveGid(value: string): Promise<number> {
+export const resolveGid = async (value: string): Promise<number> => {
   const gid: number = await resolveId(value, "/etc/group", "group");
   return gid;
 };

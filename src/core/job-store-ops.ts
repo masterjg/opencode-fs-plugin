@@ -17,7 +17,7 @@ import type { RenderedResult } from "./format.js";
  * @param owner - Session owner.
  * @returns The job record.
  */
-export const requireJob = function requireJob(jobs: DeepReadonly<Map<string, JobRecord>>, id: string, owner: string): JobRecord {
+export const requireJob = (jobs: DeepReadonly<Map<string, JobRecord>>, id: string, owner: string): JobRecord => {
   const job: JobRecord | undefined = jobs.get(id);
   if (job?.owner !== owner) {
     throw new FsError(`job not found: ${id}`, "not-found");
@@ -30,7 +30,7 @@ export const requireJob = function requireJob(jobs: DeepReadonly<Map<string, Job
  * @param jobs - Job map.
  * @returns Oldest finished job, if any.
  */
-const oldestFinished = function oldestFinished(jobs: DeepReadonly<Map<string, JobRecord>>): JobRecord | undefined {
+const oldestFinished = (jobs: DeepReadonly<Map<string, JobRecord>>): JobRecord | undefined => {
   let oldest: JobRecord | undefined;
   for (const job of jobs.values()) {
     if (job.state === "running") {continue;}
@@ -44,7 +44,7 @@ const oldestFinished = function oldestFinished(jobs: DeepReadonly<Map<string, Jo
  * @param jobs - Job map.
  * @returns Number of running jobs.
  */
-export const runningCount = function runningCount(jobs: DeepReadonly<Map<string, JobRecord>>): number {
+export const runningCount = (jobs: DeepReadonly<Map<string, JobRecord>>): number => {
   let count: number = ZERO;
   for (const job of jobs.values()) {if (job.state === "running") {count += ONE;}}
   return count;
@@ -56,7 +56,7 @@ export const runningCount = function runningCount(jobs: DeepReadonly<Map<string,
  * @param retainedLimit - Maximum retained jobs.
  * @returns Resolves when capacity is available.
  */
-export const ensureCapacity = async function ensureCapacity(jobs: DeepReadonly<Map<string, JobRecord>>, retainedLimit: number): Promise<void> {
+export const ensureCapacity = async (jobs: DeepReadonly<Map<string, JobRecord>>, retainedLimit: number): Promise<void> => {
   if (jobs.size < retainedLimit) {return;}
   const victim: JobRecord | undefined = oldestFinished(jobs);
   if (typeof victim === "undefined") {
@@ -75,7 +75,7 @@ export const ensureCapacity = async function ensureCapacity(jobs: DeepReadonly<M
  * @param dir - Status directory.
  * @returns Resolves when the directory is ready.
  */
-const ensureDir = async function ensureDir(dir: string): Promise<void> {
+const ensureDir = async (dir: string): Promise<void> => {
   const absolute: string = path.resolve(dir);
   const root: string = path.parse(absolute).root;
   if (absolute === root) {
@@ -93,7 +93,7 @@ const ensureDir = async function ensureDir(dir: string): Promise<void> {
  * @param job - Job record.
  * @returns Resolves once written.
  */
-export const writeJob = async function writeJob(dir: string, job: DeepReadonly<JobRecord>): Promise<void> {
+export const writeJob = async (dir: string, job: DeepReadonly<JobRecord>): Promise<void> => {
   await ensureDir(dir);
   const temp: string = `${job.statusPath}.${String(process.pid)}.${randomBytes(SIX).toString("hex")}.tmp`;
   const payload: { finishedAt?: number; hasResult?: boolean; id: string; startedAt: number; state: JobState; tool: string; } = {
@@ -111,7 +111,7 @@ export const writeJob = async function writeJob(dir: string, job: DeepReadonly<J
  * @param maxResultBytes - Maximum bytes.
  * @returns Possibly truncated result.
  */
-export const boundResult = function boundResult(result: DeepReadonly<RenderedResult>, maxResultBytes: number): RenderedResult {
+export const boundResult = (result: DeepReadonly<RenderedResult>, maxResultBytes: number): RenderedResult => {
   const bytes: number = Buffer.byteLength(result.content, "utf8");
   if (bytes <= maxResultBytes) {return result;}
   const metadata: { originalBytes: number; truncated: boolean; } = {
@@ -130,7 +130,7 @@ export const boundResult = function boundResult(result: DeepReadonly<RenderedRes
  * @param jobId - Job id.
  * @param ttlMs - Retention time.
  */
-export const armCleanup = function armCleanup(jobs: DeepReadonly<Map<string, JobRecord>>, jobId: string, ttlMs: number): void {
+export const armCleanup = (jobs: DeepReadonly<Map<string, JobRecord>>, jobId: string, ttlMs: number): void => {
   const job: JobRecord | undefined = jobs.get(jobId);
   if (typeof job === "undefined") {return;}
   clearTimeout(job.timer);
@@ -147,7 +147,7 @@ export const armCleanup = function armCleanup(jobs: DeepReadonly<Map<string, Job
  * @param jobId - Job id.
  * @param ttlMs - Running deadline.
  */
-export const armRunningDeadline = function armRunningDeadline(jobs: DeepReadonly<Map<string, JobRecord>>, jobId: string, ttlMs: number): void {
+export const armRunningDeadline = (jobs: DeepReadonly<Map<string, JobRecord>>, jobId: string, ttlMs: number): void => {
   const job: JobRecord | undefined = jobs.get(jobId);
   if (typeof job === "undefined") {return;}
   job.timer = setTimeout(() : void => {

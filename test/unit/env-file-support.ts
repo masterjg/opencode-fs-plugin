@@ -29,7 +29,7 @@ export type TestRow = readonly [name: string, run: () => void | Promise<void>];
  *
  * @returns The temporary directory path.
  */
-export const makeDir = async function makeDir(): Promise<string> {
+export const makeDir = async (): Promise<string> => {
   const dir: string = await fs.mkdtemp(path.join(os.tmpdir(), "fs-env-file-"));
   runtimeRoots().push(dir);
   return dir;
@@ -41,9 +41,7 @@ export const makeDir = async function makeDir(): Promise<string> {
  * @param index - Original option index.
  * @returns The source descriptor.
  */
-export const source = function source(file: string, index: number): EnvFileSource {
-  return { index, path: file };
-};
+export const source = (file: string, index: number): EnvFileSource => ({ index, path: file });
 /**
  * Creates a reader that yields at most a fixed number of bytes per call.
  *
@@ -51,23 +49,21 @@ export const source = function source(file: string, index: number): EnvFileSourc
  * @param chunkSize - Maximum bytes per read.
  * @returns The fake file reader.
  */
-export const fakeReader = function fakeReader(data: DeepReadonly<Buffer>, chunkSize: number = data.length): EnvFileReader {
-  return {
+export const fakeReader = (data: DeepReadonly<Buffer>, chunkSize: number = data.length): EnvFileReader => ({
     async read(buffer: DeepReadonly<Buffer>, offset: number, length: number, position: number) : Promise<{ bytesRead: number }> { await Promise.resolve();
       const end: number = Math.min(position + Math.min(length, chunkSize), data.length);
       const chunk: Buffer = data.subarray(position, end);
       chunk.copy(buffer, offset);
       return { bytesRead: chunk.length };
     },
-  };
-};
+  });
 /**
  * Runs an action and returns the message of the error it throws.
  *
  * @param action - Throwable action.
  * @returns The thrown error message.
  */
-const messageOf = function messageOf(action: () => unknown): string {
+const messageOf = (action: () => unknown): string => {
   try {
     action();
   } catch (error: unknown) {
@@ -80,7 +76,7 @@ const messageOf = function messageOf(action: () => unknown): string {
  *
  * @param expectation - Expected maps and errors.
  */
-export const expectParser = function expectParser(expectation: DeepReadonly<ParserExpectation>): void {
+export const expectParser = (expectation: DeepReadonly<ParserExpectation>): void => {
   for (const [input, expected] of expectation.maps ?? []) {expect(parseEnvFile(input, "test.env")).toEqual(expected);}
   for (const [input, pattern, hidden] of expectation.errors ?? []) {
     const message: string = messageOf(() : Record<string, string> => parseEnvFile(input, "test.env"));
@@ -93,7 +89,7 @@ export const expectParser = function expectParser(expectation: DeepReadonly<Pars
  *
  * @param lines - Invalid lines.
  */
-export const expectInvalidNames = function expectInvalidNames(lines: readonly string[]): void {
+export const expectInvalidNames = (lines: readonly string[]): void => {
   for (const line of lines) {
     const message: string = messageOf(() : Record<string, string> => parseEnvFile(line, "test.env"));
     expect(message).toMatch(/line 1: invalid environment variable name\./u);
@@ -107,7 +103,7 @@ export const expectInvalidNames = function expectInvalidNames(lines: readonly st
  * @param entries - File name, content, and optional mode entries.
  * @returns The temporary file paths.
  */
-export const tempFiles = async function tempFiles(entries: DeepReadonly<readonly (readonly [string, string | Buffer, number?])[]>): Promise<string[]> {
+export const tempFiles = async (entries: DeepReadonly<readonly (readonly [string, string | Buffer, number?])[]>): Promise<string[]> => {
   const dir: string = await makeDir();
   const files: string[] = entries.map(([name]): string => path.join(dir, name));
   await Promise.all(entries.map(async ([name, content, mode]): Promise<void> => await fs.writeFile(path.join(dir, name), content, { mode })));
@@ -121,11 +117,11 @@ export const tempFiles = async function tempFiles(entries: DeepReadonly<readonly
  * @param content - Target file content.
  * @returns The symlink path.
  */
-export const symlinkFixture = async function symlinkFixture(
+export const symlinkFixture = async (
   kind: "target" | "dangling" | "loop",
   linkName: string,
   content: string = "",
-): Promise<string> {
+): Promise<string> => {
   const dir: string = await makeDir();
   const link: string = path.join(dir, linkName);
   if (kind === "loop") {
@@ -144,7 +140,7 @@ export const symlinkFixture = async function symlinkFixture(
  *
  * @returns The socket path.
  */
-export const socketFile = async function socketFile(): Promise<string> {
+export const socketFile = async (): Promise<string> => {
   const file: string = path.join(await makeDir(), "env.sock");
   const server: net.Server = net.createServer();
   await new Promise<void>((resolve: () => void, reject: (reason?: unknown) => void) : void => {
@@ -162,7 +158,7 @@ export const socketFile = async function socketFile(): Promise<string> {
  * @param file - Env file path.
  * @param code - Expected error code.
  */
-export const expectLoadError = async function expectLoadError(file: string, code: string): Promise<void> {
+export const expectLoadError = async (file: string, code: string): Promise<void> => {
   await expect(loadEnvFile(file, "label")).rejects.toMatchObject({ code });
 };
 /**
@@ -171,7 +167,7 @@ export const expectLoadError = async function expectLoadError(file: string, code
  * @param action - Async action.
  * @returns The thrown error or absent.
  */
-export const capture = async function capture(action: () => Promise<unknown>): Promise<Error | undefined> {
+export const capture = async (action: () => Promise<unknown>): Promise<Error | undefined> => {
   try {
     await action();
   } catch (error: unknown) {
@@ -184,7 +180,7 @@ export const capture = async function capture(action: () => Promise<unknown>): P
  *
  * @param message - Error message.
  */
-export const expectFirstFileError = function expectFirstFileError(message: string): void {
+export const expectFirstFileError = (message: string): void => {
   expect(message).toContain('commandEnvFiles[0] ("');
   expect(message).toContain("first.env");
   expect(message).not.toContain("second.env");
@@ -194,6 +190,6 @@ export const expectFirstFileError = function expectFirstFileError(message: strin
  *
  * @param rows - Named test rows.
  */
-export const register = function register(rows: readonly TestRow[]): void {
+export const register = (rows: readonly TestRow[]): void => {
   for (const [name, run] of rows) {it(name, run);}
 };

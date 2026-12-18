@@ -18,9 +18,9 @@ import { ZERO } from "../core/numbers.js";
  * @returns The tool result.
  * @remarks The default member name is `stdin`.
  */
-const createFromStream = async function createFromStream(
+const createFromStream = async (
   ...[ctx, input, io, plan]: DeepReadonly<[RunContext, Input, IO, ArchivePlan]>
-): Promise<ToolResult> {
+): Promise<ToolResult> => {
   const data: Buffer = await requireToolInput(input, io);
   const name: string | undefined = safeMemberPath(input.member ?? "stdin", ZERO);
   if (typeof name === "undefined") {throw new FsError("member must not be empty.", "invalid");}
@@ -65,7 +65,7 @@ const createFromPaths = async (ctx: DeepReadonly<RunContext>, input: DeepReadonl
  * @param io - Tool IO for stream create.
  * @returns The tool result.
  */
-const runTar = async function runTar(ctx: DeepReadonly<RunContext>, input: DeepReadonly<Input>, io: DeepReadonly<IO>): Promise<ToolResult> {
+const runTar = async (ctx: DeepReadonly<RunContext>, input: DeepReadonly<Input>, io: DeepReadonly<IO>): Promise<ToolResult> => {
   const plan: ArchivePlan = await prepareArchive(ctx, input);
   if (input.mode === "create") {
     const paths: readonly string[] | undefined = input.paths;

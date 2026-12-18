@@ -12,7 +12,7 @@ import type { Sandbox } from "../../src/core/sandbox.js";
  *
  * @param url - Fixture URL builder.
  */
-const bodiesCase = async function bodiesCase(url: UrlBuilder): Promise<void> {
+const bodiesCase = async (url: UrlBuilder): Promise<void> => {
   expect(await echoJson(url, { body: "raw", method: "POST" })).toMatchObject({ body: "raw", method: "POST" });
   expect(await echoJson(url, { headers: { [namedKey169]: "1" }, json: { hello: "world" }, method: "PUT" })).toMatchObject({
     body: JSON.stringify({ hello: "world" }),
@@ -32,7 +32,7 @@ const bodiesCase = async function bodiesCase(url: UrlBuilder): Promise<void> {
  *
  * @param url - Fixture URL builder.
  */
-const statusCase = async function statusCase(url: UrlBuilder): Promise<void> {
+const statusCase = async (url: UrlBuilder): Promise<void> => {
   await fails(run({ url: url("/notfound") }), "io");
   const emptyMessage: string = await rejectionMessage(run({ url: url("/notfound-empty") }));
   expect(emptyMessage).toBe(`HTTP 404 Not Found for ${url("/notfound-empty")}`);
@@ -54,7 +54,7 @@ const statusCase = async function statusCase(url: UrlBuilder): Promise<void> {
  *
  * @param url - Fixture URL builder.
  */
-const validationCase = async function validationCase(url: UrlBuilder): Promise<void> {
+const validationCase = async (url: UrlBuilder): Promise<void> => {
   await fails(run({ url: "not a url" }), "invalid");
   await fails(run({ url: "ftp://example.com/file" }), "unsupported");
   await fails(run({ checksum: "sha256:zzzz", url: url("/text") }), "invalid");
@@ -66,7 +66,7 @@ const validationCase = async function validationCase(url: UrlBuilder): Promise<v
  *
  * @param url - Fixture URL builder.
  */
-const timeoutCase = async function timeoutCase(url: UrlBuilder): Promise<void> {
+const timeoutCase = async (url: UrlBuilder): Promise<void> => {
   await fails(run({ timeoutMs: magic100, url: url("/slow") }), "interrupted");
   const { sb }: { root: string; sb: Sandbox } = await setup();
   const controller: AbortController = new AbortController();
@@ -81,7 +81,7 @@ const timeoutCase = async function timeoutCase(url: UrlBuilder): Promise<void> {
  *
  * @param url - Fixture URL builder.
  */
-const permissionCase = async function permissionCase(url: UrlBuilder): Promise<void> {
+const permissionCase = async (url: UrlBuilder): Promise<void> => {
   const { sb }: { root: string; sb: Sandbox } = await setup();
   await expect(runIn(sb, { url: url("/text") }, { deny: true })).rejects.toThrow(/permission denied/u);
 };
@@ -91,7 +91,7 @@ const permissionCase = async function permissionCase(url: UrlBuilder): Promise<v
  *
  * @param url - Fixture URL builder.
  */
-const pipeCase = async function pipeCase(url: UrlBuilder): Promise<void> {
+const pipeCase = async (url: UrlBuilder): Promise<void> => {
   const { sb }: { root: string; sb: Sandbox } = await setup();
   const stages: readonly { args: Record<string, unknown>; tool: string; }[] = [
     { args: { url: url("/text") }, tool: "curl" },
@@ -116,8 +116,7 @@ const pipeCase = async function pipeCase(url: UrlBuilder): Promise<void> {
  * @param url - Fixture URL builder.
  * @returns Named async test bodies.
  */
-export const requestCases = function requestCases(url: UrlBuilder): readonly (readonly [string, () => Promise<void>])[] {
-  return [
+export const requestCases = (url: UrlBuilder): readonly (readonly [string, () => Promise<void>])[] => [
     ["sends text and JSON request bodies", async () : Promise<void> => await bodiesCase(url)],
     ["honors failOnError, maxBytes, HEAD and status metadata", async () : Promise<void> => await statusCase(url)],
     ["rejects bad URLs, schemes and checksums", async () : Promise<void> => await validationCase(url)],
@@ -125,4 +124,3 @@ export const requestCases = function requestCases(url: UrlBuilder): readonly (re
     ["propagates permission denials", async () : Promise<void> => await permissionCase(url)],
     ["works as a pipe source", async () : Promise<void> => await pipeCase(url)],
   ];
-};

@@ -16,7 +16,7 @@ import { expect } from "vitest";
  * @param fields - Value, offset, and width triples.
  * @returns The patched buffer.
  */
-export const fieldBuffer = function fieldBuffer(size: number, fields: readonly (readonly [number, number, number])[]): Buffer {
+export const fieldBuffer = (size: number, fields: readonly (readonly [number, number, number])[]): Buffer => {
   const buffer: Buffer = Buffer.alloc(size, magic0);
   for (const [value, offset, width] of fields) {
     if (width === magic4) {buffer.writeUInt32LE(value, offset);}
@@ -30,13 +30,11 @@ export const fieldBuffer = function fieldBuffer(size: number, fields: readonly (
  *
  * @returns The archive bytes.
  */
-export const emptyNameZip = function emptyNameZip(): Buffer {
-  return Buffer.concat([
+export const emptyNameZip = (): Buffer => Buffer.concat([
     fieldBuffer(magic30, [[magic0x04034b50, magic0, magic4], [magic20, magic4, magic2]]),
     fieldBuffer(magic46, [[magic0x02014b50, magic0, magic4], [magic20, magic4, magic2], [magic20, magic6, magic2]]),
     fieldBuffer(magic22, [[magic0x06054b50, magic0, magic4], [magic1, magic8, magic2], [magic1, magic10, magic2], [magic46, magic12, magic4], [magic30, magic16, magic4]]),
   ]);
-};
 
 /**
  * Finds the central directory offset.
@@ -44,9 +42,7 @@ export const emptyNameZip = function emptyNameZip(): Buffer {
  * @param buffer - Zip bytes.
  * @returns The offset.
  */
-export const endOfCentralDirectory = function endOfCentralDirectory(buffer: DeepReadonly<Buffer>): number {
-  return buffer.lastIndexOf(Buffer.from([magic0x50, magic0x4b, magic0x05, magic0x06]));
-};
+export const endOfCentralDirectory = (buffer: DeepReadonly<Buffer>): number => buffer.lastIndexOf(Buffer.from([magic0x50, magic0x4b, magic0x05, magic0x06]));
 
 /**
  * Copies a buffer and writes one byte.
@@ -56,7 +52,7 @@ export const endOfCentralDirectory = function endOfCentralDirectory(buffer: Deep
  * @param value - Replacement value.
  * @returns The patched copy.
  */
-export const patched = function patched(buffer: DeepReadonly<Buffer>, offset: number, value: number): Buffer {
+export const patched = (buffer: DeepReadonly<Buffer>, offset: number, value: number): Buffer => {
   const copy: Buffer = Buffer.from(buffer);
   copy[offset] = value;
   return copy;
@@ -70,7 +66,7 @@ export const patched = function patched(buffer: DeepReadonly<Buffer>, offset: nu
  * @param archive - Archive name.
  * @returns Archive bytes.
  */
-export const zipBytes = async function zipBytes(root: string, sb: DeepReadonly<CaseContext["sb"]>, archive: string): Promise<Buffer> {
+export const zipBytes = async (root: string, sb: DeepReadonly<CaseContext["sb"]>, archive: string): Promise<Buffer> => {
   await seedCreate(root, sb, { "a": "a" }, { input: { archive, paths: ["a"] }, spec: zipTool });
   return await fs.readFile(path.join(root, archive));
 };
@@ -80,7 +76,7 @@ export const zipBytes = async function zipBytes(root: string, sb: DeepReadonly<C
  *
  * @param context - Fixture context.
  */
-export const zipOverwrite = async function zipOverwrite({ root, sb }: DeepReadonly<CaseContext>): Promise<void> {
+export const zipOverwrite = async ({ root, sb }: DeepReadonly<CaseContext>): Promise<void> => {
   await seedCreate(root, sb, { "a": "a" }, { input: { archive: "a.zip", paths: ["a"] }, spec: zipTool });
   await fs.mkdir(path.join(root, "out"), { recursive: true });
   await fs.writeFile(path.join(root, "out/a"), "old");
@@ -95,7 +91,7 @@ export const zipOverwrite = async function zipOverwrite({ root, sb }: DeepReadon
  *
  * @param context - Fixture context.
  */
-export const zipEmpty = async function zipEmpty({ root, sb }: DeepReadonly<CaseContext>): Promise<void> {
+export const zipEmpty = async ({ root, sb }: DeepReadonly<CaseContext>): Promise<void> => {
   await fs.writeFile(path.join(root, "empty.zip"), emptyNameZip());
   const result = await runSpec(unzipTool, { archive: "empty.zip", directory: "out" }, sb);
   expect(result.result.metadata.members).toEqual([]);
@@ -107,7 +103,7 @@ export const zipEmpty = async function zipEmpty({ root, sb }: DeepReadonly<CaseC
  *
  * @param context - Fixture context.
  */
-export const zipCorrupt = async function zipCorrupt({ root, sb }: DeepReadonly<CaseContext>): Promise<void> {
+export const zipCorrupt = async ({ root, sb }: DeepReadonly<CaseContext>): Promise<void> => {
   const good: Buffer = await zipBytes(root, sb, "good.zip");
   await fs.writeFile(path.join(root, "corrupt.zip"), patched(good, good.readUInt32LE(endOfCentralDirectory(good) + magic16), magic0));
   await expect(runSpec(unzipTool, { archive: "corrupt.zip", mode: "list" }, sb)).rejects.toMatchObject({ code: "io" });
@@ -118,7 +114,7 @@ export const zipCorrupt = async function zipCorrupt({ root, sb }: DeepReadonly<C
  *
  * @param context - Fixture context.
  */
-export const zipEncrypted = async function zipEncrypted({ root, sb }: DeepReadonly<CaseContext>): Promise<void> {
+export const zipEncrypted = async ({ root, sb }: DeepReadonly<CaseContext>): Promise<void> => {
   const plain: Buffer = await zipBytes(root, sb, "plain.zip");
   const flags: number = plain.readUInt32LE(endOfCentralDirectory(plain) + magic16) + magic8;
   const encrypted: Buffer = patched(patched(plain, magic6, magic0x01), flags, magic0x01);
@@ -131,7 +127,7 @@ export const zipEncrypted = async function zipEncrypted({ root, sb }: DeepReadon
  *
  * @param context - Fixture context.
  */
-export const gzipRoundTrip = async function gzipRoundTrip({ root, sb }: DeepReadonly<CaseContext>): Promise<void> {
+export const gzipRoundTrip = async ({ root, sb }: DeepReadonly<CaseContext>): Promise<void> => {
   await seed(root, { "a": "hello" });
   await runSpec(gzipTool, { paths: ["a"] }, sb);
   expect(await pathExists(path.join(root, "a"))).toBe(false);
@@ -155,7 +151,7 @@ export const gzipRoundTrip = async function gzipRoundTrip({ root, sb }: DeepRead
  *
  * @param context - Fixture context.
  */
-export const gzipKeep = async function gzipKeep({ root, sb }: DeepReadonly<CaseContext>): Promise<void> {
+export const gzipKeep = async ({ root, sb }: DeepReadonly<CaseContext>): Promise<void> => {
   await seedCreate(root, sb, { "a": "hello" }, { input: { keep: true, paths: ["a"] }, spec: gzipTool });
   expect(await pathExists(path.join(root, "a"))).toBe(true);
   await expect(runSpec(gzipTool, { paths: ["a"] }, sb)).rejects.toMatchObject({ code: "exists" });

@@ -24,7 +24,7 @@ export { resolveCommandEnvVars } from "../core/env.js";
  * @param candidate -
  * @returns
  */
-const isWithinRoot = function isWithinRoot(root: string, candidate: string): boolean {
+const isWithinRoot = (root: string, candidate: string): boolean => {
   if (candidate === root) {return true;}
   const relative: string = path.relative(root, candidate);
   return relative.length > ZERO && relative !== ".." && !relative.startsWith(`..${path.sep}`) && !path.isAbsolute(relative);
@@ -33,9 +33,7 @@ const isWithinRoot = function isWithinRoot(root: string, candidate: string): boo
  *
  * @param error -
  * @returns */
-const toFsError = function toFsError(error: unknown): FsError {
-  return error instanceof FsError ? error : fromErrno(error, "access");
-};
+const toFsError = (error: unknown): FsError => error instanceof FsError ? error : fromErrno(error, "access");
 /**
  * Rejects entries that are not non-empty strings without NUL bytes. The
  * option name is part of the message, so diagnostics still name the option.
@@ -44,7 +42,7 @@ const toFsError = function toFsError(error: unknown): FsError {
  * @param option -
  * @returns
  */
-const envEntryString = function envEntryString(value: unknown, option: string): string {
+const envEntryString = (value: unknown, option: string): string => {
   if (typeof value !== "string" || value.length === ZERO) {throw new FsError(`${option} entries must be non-empty strings.`, "invalid");}
   if (value.includes("\0")) {throw new FsError(`${option} entries must not contain NUL bytes.`, "invalid");}
   return value;
@@ -55,7 +53,7 @@ const envEntryString = function envEntryString(value: unknown, option: string): 
  * @param entry -
  * @param root -
  * @param projectRoot - */
-const assertCommandPathRoot = async function assertCommandPathRoot(real: string, entry: string, root: string, projectRoot: string): Promise<void> {
+const assertCommandPathRoot = async (real: string, entry: string, root: string, projectRoot: string): Promise<void> => {
   const stats: Stats = await fs.stat(real);
   if (!stats.isDirectory()) {throw new FsError(`commandPaths entry is not a directory: "${entry}".`, "not-directory");}
   if (real === root) {throw new FsError(`commandPaths must not be the filesystem root: "${entry}".`, "invalid");}
@@ -71,7 +69,7 @@ type CommandPathResult =
  * @param message -
  * @returns
  */
-const optionEntries = function optionEntries(raw: unknown, message: string): readonly unknown[] {
+const optionEntries = (raw: unknown, message: string): readonly unknown[] => {
   if (typeof raw === "undefined") {return [];}
   if (!Array.isArray(raw)) {throw new FsError(message, "invalid");}
   return raw;
@@ -84,7 +82,7 @@ const optionEntries = function optionEntries(raw: unknown, message: string): rea
  * @param concurrency -
  * @returns
  */
-export const resolveCommandPaths = async function resolveCommandPaths(raw: unknown, projectRoot: string, concurrency: number): Promise<string[]> {
+export const resolveCommandPaths = async (raw: unknown, projectRoot: string, concurrency: number): Promise<string[]> => {
   const entries: readonly unknown[] = optionEntries(raw, "commandPaths must be an array of absolute directory paths.");
   const root: string = path.parse(projectRoot).root;
   // Resolve in parallel but report the first configured error deterministically.
@@ -117,7 +115,7 @@ export const resolveCommandPaths = async function resolveCommandPaths(raw: unkno
  * @param projectRoot -
  * @returns
  */
-export const resolveCommandEnvFiles = function resolveCommandEnvFiles(raw: unknown, projectRoot: string): EnvFileSource[] {
+export const resolveCommandEnvFiles = (raw: unknown, projectRoot: string): EnvFileSource[] => {
   const entries: readonly unknown[] = optionEntries(raw, "commandEnvFiles must be an array of .env file paths.");
   const seen: Set<string> = new Set<string>();
   const files: EnvFileSource[] = [];

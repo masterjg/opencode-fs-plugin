@@ -34,7 +34,7 @@ interface LinkSource {
  * @param full - Destination path.
  * @returns True for an existing directory.
  */
-const isDirectory = async function isDirectory(full: string): Promise<boolean> {
+const isDirectory = async (full: string): Promise<boolean> => {
   try {
     return (await fs.lstat(full)).isDirectory();
   } catch (error: unknown) {
@@ -51,12 +51,12 @@ const isDirectory = async function isDirectory(full: string): Promise<boolean> {
  * @param input - Tool input.
  * @returns Symbolic target text without extra permission entries.
  */
-const symbolicSource = function symbolicSource(
+const symbolicSource = (
   ctx: DeepReadonly<RunContext>,
   requested: string,
   linkFull: string,
   input: DeepReadonly<LinkOptions>,
-): LinkSource {
+): LinkSource => {
   const text: string = (input.relative ?? false)
     ? path.relative(path.dirname(linkFull), path.resolve(ctx.sandbox.root, requested))
     : requested;
@@ -70,11 +70,11 @@ const symbolicSource = function symbolicSource(
  * @param input - Tool input.
  * @returns Source path and permission entry.
  */
-const hardLinkSource = async function hardLinkSource(
+const hardLinkSource = async (
   ctx: DeepReadonly<RunContext>,
   requested: string,
   input: DeepReadonly<LinkOptions>,
-): Promise<LinkSource> {
+): Promise<LinkSource> => {
   const source: ResolvedTarget = (input.noDereference ?? false)
     ? await ctx.sandbox.resolveExisting(requested)
     : await ctx.sandbox.resolveFollow(requested);
@@ -89,7 +89,7 @@ const hardLinkSource = async function hardLinkSource(
  * @param full - Link path.
  * @returns Resolves once the path is gone or was already missing.
  */
-const removeExisting = async function removeExisting(full: string): Promise<void> {
+const removeExisting = async (full: string): Promise<void> => {
   try {
     await fs.unlink(full);
   } catch (error: unknown) {
@@ -104,11 +104,11 @@ const removeExisting = async function removeExisting(full: string): Promise<void
  * @param symbolic - Whether to create a symbolic link.
  * @returns Resolves once the link exists.
  */
-const makeLink = async function makeLink(
+const makeLink = async (
   linkFull: string,
   text: string,
   symbolic: boolean,
-): Promise<void> {
+): Promise<void> => {
   try {
     if (symbolic) {
       await fs.symlink(text, linkFull);
@@ -129,9 +129,7 @@ const makeLink = async function makeLink(
  * @param input - Tool input.
  * @returns Created link path.
  */
-const linkPathFor = function linkPathFor(requested: string, destFull: string, joinInto: boolean): string {
-  return joinInto ? path.join(destFull, path.basename(path.resolve(requested))) : destFull;
-};
+const linkPathFor = (requested: string, destFull: string, joinInto: boolean): string => joinInto ? path.join(destFull, path.basename(path.resolve(requested))) : destFull;
 
 /**
  * Resolves the link target and permission entries for one source.
@@ -142,24 +140,22 @@ const linkPathFor = function linkPathFor(requested: string, destFull: string, jo
  * @param input - Tool input.
  * @returns The link source.
  */
-const linkSourceFor = async function linkSourceFor(
+const linkSourceFor = async (
   ctx: DeepReadonly<RunContext>,
   requested: string,
   linkFull: string,
   input: DeepReadonly<LinkOptions>,
-): Promise<LinkSource> {
-  return (input.symbolic ?? false)
+): Promise<LinkSource> => (input.symbolic ?? false)
     ? symbolicSource(ctx, requested, linkFull, input)
     : await hardLinkSource(ctx, requested, input);
-};
 
-const createLink = async function createLink(
+const createLink = async (
   ctx: DeepReadonly<RunContext>,
   requested: string,
   destFull: string,
   joinInto: boolean,
   input: DeepReadonly<LinkOptions>,
-): Promise<string> {
+): Promise<string> => {
   const link: string = linkPathFor(requested, destFull, joinInto);
   const linkTarget: ResolvedTarget = await ctx.sandbox.resolveForCreate(link);
   const entries: PermissionEntry[] = [permissionEntry(ctx, linkTarget, path.dirname(linkTarget.full))];

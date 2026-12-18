@@ -20,7 +20,7 @@ import { truncateTool } from "../../src/tools/truncate.js";
  * @param uid - Target owner.
  * @param before - External target snapshot.
  */
-const expectNoDereferenceTargetChown = async function expectNoDereferenceTargetChown(fixture: DeepReadonly<Fixture>, uid: number, before: DeepReadonly<Stats>): Promise<void> {
+const expectNoDereferenceTargetChown = async (fixture: DeepReadonly<Fixture>, uid: number, before: DeepReadonly<Stats>): Promise<void> => {
   const chmodAllowed: GatedRun = await expectModeChange({
     after: magic0o600,
     allowed: { mode: "600", noDereference: true, paths: ["aliasdir/target.txt"] },
@@ -49,7 +49,7 @@ const expectNoDereferenceTargetChown = async function expectNoDereferenceTargetC
  * @param uid - Target owner.
  * @param before - External target snapshot.
  */
-const expectNoDereferenceLinkChown = async function expectNoDereferenceLinkChown(fixture: DeepReadonly<Fixture>, uid: number, before: DeepReadonly<Stats>): Promise<void> {
+const expectNoDereferenceLinkChown = async (fixture: DeepReadonly<Fixture>, uid: number, before: DeepReadonly<Stats>): Promise<void> => {
   const link: string = path.join(fixture.outside, "link");
   await fs.symlink(fixture.external, link);
   const linkBefore: Stats = await fs.lstat(link);
@@ -76,7 +76,7 @@ const expectNoDereferenceLinkChown = async function expectNoDereferenceLinkChown
  * @param fixture - Test fixture.
  * @param local - Local file path.
  */
-const expectDirectoryModes = async function expectDirectoryModes(fixture: DeepReadonly<Fixture>, local: string): Promise<void> {
+const expectDirectoryModes = async (fixture: DeepReadonly<Fixture>, local: string): Promise<void> => {
   await linkAt(fixture, "alias", fixture.tree);
   const chmodAllowed: GatedRun = await expectModeChange({
     after: magic0o750,
@@ -108,7 +108,7 @@ const expectDirectoryModes = async function expectDirectoryModes(fixture: DeepRe
  * @param fixture - Test fixture.
  * @param local - Local file path.
  */
-const expectTreeReferenceBoundaries = async function expectTreeReferenceBoundaries(fixture: DeepReadonly<Fixture>, local: string): Promise<void> {
+const expectTreeReferenceBoundaries = async (fixture: DeepReadonly<Fixture>, local: string): Promise<void> => {
   const treeBefore: Stats = await fs.lstat(fixture.tree);
   await runWithBoundary(truncateTool, { paths: ["alias"], size: "1" }, fixture, fixture.tree);
   await expectUnchanged(fixture.tree, treeBefore, ["mode", "size"]);
@@ -123,7 +123,7 @@ const expectTreeReferenceBoundaries = async function expectTreeReferenceBoundari
  * @param fixture - Test fixture.
  * @param local - Local file path.
  */
-const expectTreeTouchBoundaries = async function expectTreeTouchBoundaries(fixture: DeepReadonly<Fixture>, local: string): Promise<void> {
+const expectTreeTouchBoundaries = async (fixture: DeepReadonly<Fixture>, local: string): Promise<void> => {
   const touchBefore: Stats = await fs.lstat(fixture.tree);
   await runWithBoundary(touchTool, { paths: ["alias"] }, fixture, fixture.tree);
   await expectUnchanged(fixture.tree, touchBefore, ["mtimeMs", "atimeMs"]);

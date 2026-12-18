@@ -32,11 +32,9 @@ interface Table {
  * @param content - File content.
  * @returns The hook that writes the file.
  */
-const seedFile = function seedFile(name: string, content: string): (context: DeepReadonly<CaseContext>) => Promise<void> {
-  return async ({ root }: DeepReadonly<CaseContext>) : Promise<void> => {
+const seedFile = (name: string, content: string): (context: DeepReadonly<CaseContext>) => Promise<void> => async ({ root }: DeepReadonly<CaseContext>) : Promise<void> => {
     await fs.writeFile(path.join(root, name), content);
   };
-};
 
 /**
  * Creates a sandbox preloaded with fixture files.
@@ -44,7 +42,7 @@ const seedFile = function seedFile(name: string, content: string): (context: Dee
  * @param contents - Fixture file names and their contents.
  * @returns The sandbox context.
  */
-const sandboxWith = async function sandboxWith(contents: Readonly<Record<string, string>>): Promise<CaseContext> {
+const sandboxWith = async (contents: Readonly<Record<string, string>>): Promise<CaseContext> => {
   const context: CaseContext = await makeSandbox();
   await Promise.all(Object.entries(contents).map(async ([name, content]: DeepReadonly<[string, string]>) : Promise<void> => await seedFile(name, content)(context)));
   return context;
@@ -56,16 +54,14 @@ const sandboxWith = async function sandboxWith(contents: Readonly<Record<string,
  * @param result - Tool result.
  * @returns The whitespace-separated columns.
  */
-const wcColumns = function wcColumns(result: DeepReadonly<RunSpecResult<never>>): string[] {
-  return result.result.stdout.toString().trim().split(/\s+/u);
-};
+const wcColumns = (result: DeepReadonly<RunSpecResult<never>>): string[] => result.result.stdout.toString().trim().split(/\s+/u);
 
 /**
  * Asserts that stdout contains no blank line.
  *
  * @param result - Tool result.
  */
-const noBlankLine = function noBlankLine(result: DeepReadonly<RunSpecResult<never>>): void {
+const noBlankLine = (result: DeepReadonly<RunSpecResult<never>>): void => {
   expect(result.result.stdout.toString()).not.toContain("\n\n");
 };
 

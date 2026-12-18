@@ -38,7 +38,7 @@ interface MoveStep {
  * @param job - Planned job.
  * @returns Resolves when the paths differ.
  */
-const assertNotReferent = async function assertNotReferent(job: DeepReadonly<Job>): Promise<void> {
+const assertNotReferent = async (job: DeepReadonly<Job>): Promise<void> => {
   const destinationStats: Stats | BigIntStats | undefined = await optionalLstat(job.destination);
   const referent: { dev: number; ino: number } | undefined = job.referent;
   if (typeof referent === "undefined" || typeof destinationStats === "undefined") {return;}
@@ -52,7 +52,7 @@ const assertNotReferent = async function assertNotReferent(job: DeepReadonly<Job
  * @param jobs - Planned jobs.
  * @returns Resolves once every job is valid.
  */
-const validateJobs = async function validateJobs(jobs: DeepReadonly<Job[]>): Promise<void> {
+const validateJobs = async (jobs: DeepReadonly<Job[]>): Promise<void> => {
   await eachSequential(jobs, async (job): Promise<void> => {
     if (job.target.full === job.destination) {
       throw new FsError(`"${job.requested}" and destination are the same file.`, "invalid");
@@ -71,7 +71,7 @@ const validateJobs = async function validateJobs(jobs: DeepReadonly<Job[]>): Pro
  * @param jobs - Planned jobs.
  * @returns Resolves once the gate passes.
  */
-const assertJobAccess = async function assertJobAccess(ctx: DeepReadonly<RunContext>, jobs: DeepReadonly<Job[]>): Promise<void> {
+const assertJobAccess = async (ctx: DeepReadonly<RunContext>, jobs: DeepReadonly<Job[]>): Promise<void> => {
   const entries: { boundary: string; target: ResolvedTarget; }[] = jobs.map((job: DeepReadonly<Job>): { boundary: string; target: ResolvedTarget; } => ({
     boundary: job.stats.isDirectory() ? job.target.full : path.dirname(job.target.full),
     target: job.target,
@@ -91,12 +91,12 @@ const assertJobAccess = async function assertJobAccess(ctx: DeepReadonly<RunCont
  */
 interface CopyOutcome { readonly copied: number; readonly skipped: number }
 
-const copyAcrossDevices = async function copyAcrossDevices(
+const copyAcrossDevices = async (
   ctx: DeepReadonly<RunContext>,
   input: DeepReadonly<Input>,
   limiter: Limiter,
   job: DeepReadonly<Job>,
-): Promise<CopyOutcome> {
+): Promise<CopyOutcome> => {
   let skipped: number = ZERO;
   const copied: number = await copyTree(job.target.full, job.destination, {
     dereference: false,
@@ -110,7 +110,7 @@ const copyAcrossDevices = async function copyAcrossDevices(
   return { copied, skipped };
 };
 
-const crossDevice = async function crossDevice(step: DeepReadonly<MoveStep>): Promise<void> {
+const crossDevice = async (step: DeepReadonly<MoveStep>): Promise<void> => {
   const { ctx, job } = step;
   const { input, limiter } = step.settings;
   const destinationStats: Stats | BigIntStats | undefined = await optionalLstat(job.destination);
@@ -133,7 +133,7 @@ const crossDevice = async function crossDevice(step: DeepReadonly<MoveStep>): Pr
  * @param step - One planned move step.
  * @returns Resolves once the source is gone.
  */
-const transfer = async function transfer(step: DeepReadonly<MoveStep>): Promise<void> {
+const transfer = async (step: DeepReadonly<MoveStep>): Promise<void> => {
   await fs.rename(step.job.target.full, step.job.destination).catch(async (error: unknown): Promise<void> => {
     if (errnoCode(error) !== "EXDEV") {throw fromErrno(error);}
     await crossDevice(step);
@@ -146,7 +146,7 @@ const transfer = async function transfer(step: DeepReadonly<MoveStep>): Promise<
  * @param step - One planned move step.
  * @returns True when the source was moved.
  */
-const moveOne = async function moveOne(step: DeepReadonly<MoveStep>): Promise<boolean> {
+const moveOne = async (step: DeepReadonly<MoveStep>): Promise<boolean> => {
   const { job, settings } = step;
   const destinationStats: Stats | BigIntStats | undefined = await optionalLstat(job.destination);
   if (typeof destinationStats !== "undefined") {
@@ -166,7 +166,7 @@ const moveOne = async function moveOne(step: DeepReadonly<MoveStep>): Promise<bo
  * @param verbose - Whether the report is enabled.
  * @returns Report lines.
  */
-const verboseOutput = function verboseOutput(jobs: DeepReadonly<Job[]>, moved: DeepReadonly<string[]>, verbose: boolean): string {
+const verboseOutput = (jobs: DeepReadonly<Job[]>, moved: DeepReadonly<string[]>, verbose: boolean): string => {
   if (!verbose) {return "";}
   return jobs
     .filter((job: DeepReadonly<Job>): boolean => moved.includes(job.requested))

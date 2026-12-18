@@ -14,7 +14,7 @@ interface Target { full: string; requested: string; target: ResolvedTarget; }
  *
  * @param input - Tool input.
  */
-const assertCountOptions = function assertCountOptions(input: DeepReadonly<Input>): void {
+const assertCountOptions = (input: DeepReadonly<Input>): void => {
   if (typeof input.lines !== "undefined" && typeof input.bytes !== "undefined") {throw new FsError("tail accepts either lines or bytes, not both.", "invalid");}
 };
 /**
@@ -48,9 +48,7 @@ const header = function header(requested: string): Buffer {
  * @param input - Tool input.
  * @returns True when a header is printed.
  */
-const needsHeader = function needsHeader(count: number, input: DeepReadonly<Input>): boolean {
-  return !(input.quiet ?? false) && (count > ONE || (input.verbose ?? false));
-};
+const needsHeader = (count: number, input: DeepReadonly<Input>): boolean => !(input.quiet ?? false) && (count > ONE || (input.verbose ?? false));
 /**
  * Renders stdin or one block per target.
  *
@@ -59,7 +57,7 @@ const needsHeader = function needsHeader(count: number, input: DeepReadonly<Inpu
  * @param io - IO streams.
  * @returns Rendered output chunks.
  */
-const readOutput = async function readOutput(targets: DeepReadonly<Target[]>, view: DeepReadonly<TailView>, io: DeepReadonly<IO>): Promise<Buffer[]> {
+const readOutput = async (targets: DeepReadonly<Target[]>, view: DeepReadonly<TailView>, io: DeepReadonly<IO>): Promise<Buffer[]> => {
   const output: Buffer[] = [];
   if (targets.length === ZERO) {output.push(tailBuffer(await collect(inputStream([], io.stdin)), view));}
   await eachSequential(targets, async (target): Promise<void> => {
@@ -76,11 +74,9 @@ const readOutput = async function readOutput(targets: DeepReadonly<Target[]>, vi
  * @param io - IO streams.
  * @returns Selected text.
  */
-const viewFor = function viewFor(input: DeepReadonly<Input>): TailView {
-  return { count: input.bytes ?? input.lines ?? TEN, input };
-};
+const viewFor = (input: DeepReadonly<Input>): TailView => ({ count: input.bytes ?? input.lines ?? TEN, input });
 
-const followTarget = function followTarget(targets: DeepReadonly<Target[]>): Target {
+const followTarget = (targets: DeepReadonly<Target[]>): Target => {
   if (targets.length !== ONE) {throw new FsError("follow requires exactly one file.", "invalid");}
   const target: Target | undefined = targets[ZERO];
   assert(typeof target !== "undefined");

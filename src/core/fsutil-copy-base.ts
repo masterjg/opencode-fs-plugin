@@ -29,9 +29,7 @@ export interface CopyOptions extends CopySwitches, CopyReplace {
  * @param limit - Syscall limiter.
  * @returns Source stats.
  */
-export const sourceStats = async function sourceStats(src: string, { dereference }: DeepReadonly<CopyOptions>, limit: CopyLimiter): Promise<Stats> {
-  return await limit(async () : Promise<Stats> => ((dereference ?? true) ? await fs.stat(src) : await fs.lstat(src)));
-};
+export const sourceStats = async (src: string, { dereference }: DeepReadonly<CopyOptions>, limit: CopyLimiter): Promise<Stats> => await limit(async () : Promise<Stats> => ((dereference ?? true) ? await fs.stat(src) : await fs.lstat(src)));
 
 /** One `update` copy request. */
 export type SkipRequest = Readonly<{ dest: string; limit: CopyLimiter ;options: CopyOptions; stats: Stats; }>;
@@ -45,7 +43,7 @@ export type LinkJob = Readonly<{ dest: string; limit: CopyLimiter ;options: Copy
  * @param dest -
  * @param existing -
  */
-export const assertNotSymlink = function assertNotSymlink(dest: string, existing: DeepReadonly<Stats | BigIntStats | undefined>): void {
+export const assertNotSymlink = (dest: string, existing: DeepReadonly<Stats | BigIntStats | undefined>): void => {
   if ((existing?.isSymbolicLink() ?? false)) {
     throw new FsError(`Refusing to write through symbolic link: "${dest}".`, "invalid");
   }
@@ -64,7 +62,7 @@ export type FileJob = CopyRun & Readonly<{ dest: string; stats: Stats }>;
  * @param existing -
  * @returns
  */
-export const skipNoClobber = function skipNoClobber(options: DeepReadonly<CopyOptions>, existing: DeepReadonly<Stats | BigIntStats | undefined>): boolean {
+export const skipNoClobber = (options: DeepReadonly<CopyOptions>, existing: DeepReadonly<Stats | BigIntStats | undefined>): boolean => {
   if (!(options.noClobber ?? false) || typeof existing === "undefined") {return false;}
   options.onSkip?.();
   return true;
@@ -77,18 +75,14 @@ export const skipNoClobber = function skipNoClobber(options: DeepReadonly<CopyOp
  * @param options -
  * @returns
  */
-export const isLinkCopy = function isLinkCopy(stats: DeepReadonly<Stats>, options: DeepReadonly<CopyOptions>): boolean {
-  return stats.isSymbolicLink() && !(options.dereference ?? true);
-};
+export const isLinkCopy = (stats: DeepReadonly<Stats>, options: DeepReadonly<CopyOptions>): boolean => stats.isSymbolicLink() && !(options.dereference ?? true);
 
 /**
  * @param dest -
  * @param limit -
  * @returns
  */
-export const lstatOptional = async function lstatOptional(dest: string, limit: CopyLimiter): Promise<FileStats | undefined> {
-  return await limit(async () : Promise<FileStats | undefined> => await optionalLstat(dest));
-};
+export const lstatOptional = async (dest: string, limit: CopyLimiter): Promise<FileStats | undefined> => await limit(async () : Promise<FileStats | undefined> => await optionalLstat(dest));
 
 /**
  * Reports whether an `update` copy must leave an existing destination alone.
@@ -96,7 +90,7 @@ export const lstatOptional = async function lstatOptional(dest: string, limit: C
  * @param run - Destination, source stats, options and limiter.
  * @returns True when the destination is kept.
  */
-export const shouldSkipExisting = async function shouldSkipExisting({ dest, stats, options, limit }: DeepReadonly<SkipRequest>): Promise<boolean> {
+export const shouldSkipExisting = async ({ dest, stats, options, limit }: DeepReadonly<SkipRequest>): Promise<boolean> => {
   if (!(options.update ?? false)) {return false;}
   const destStats: FileStats | undefined = await lstatOptional(dest, limit);
   if (typeof destStats !== "undefined" && destStats.mtimeMs >= stats.mtimeMs) {

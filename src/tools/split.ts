@@ -40,14 +40,12 @@ interface SplitOptions {
  * @param input - Validated split input.
  * @returns Naming options with every default filled in.
  */
-const splitOptions = function splitOptions(input: DeepReadonly<Input>): SplitOptions {
-  return {
+const splitOptions = (input: DeepReadonly<Input>): SplitOptions => ({
     additional: input.additionalSuffix ?? "",
     numeric: input.numeric ?? false,
     prefix: input.prefix ?? "x",
     suffixLength: input.suffixLength ?? TWO,
-  };
-};
+  });
 /**
  * Rejects a chunk count that a suffix length cannot name.
  *
@@ -56,7 +54,7 @@ const splitOptions = function splitOptions(input: DeepReadonly<Input>): SplitOpt
  * @param numeric - Whether suffixes are numeric.
  * @returns Resolves when the count fits.
  */
-const validateCapacity = function validateCapacity(count: number, suffixLength: number, numeric: boolean): void {
+const validateCapacity = (count: number, suffixLength: number, numeric: boolean): void => {
   const capacity: number = (numeric ? TEN : NUMBER_26) ** suffixLength;
   if (count > capacity) {
     throw new FsError(
@@ -71,7 +69,7 @@ const validateCapacity = function validateCapacity(count: number, suffixLength: 
  * @param request - Run context and requested output names.
  * @returns Resolved targets in name order.
  */
-const resolveOutputs = async function resolveOutputs(request: DeepReadonly<{ readonly ctx: RunContext; readonly names: string[] }>): Promise<ResolvedTarget[]> {
+const resolveOutputs = async (request: DeepReadonly<{ readonly ctx: RunContext; readonly names: string[] }>): Promise<ResolvedTarget[]> => {
   const { ctx, names } = request;
   const targets: ResolvedTarget[] = [];
   await eachSequential(names, async (name): Promise<void> => {
@@ -89,7 +87,7 @@ const resolveOutputs = async function resolveOutputs(request: DeepReadonly<{ rea
  * @param targets - Resolved output targets.
  * @returns Resolves once every chunk is written.
  */
-const writeChunks = async function writeChunks(ctx: DeepReadonly<RunContext>, chunks: DeepReadonly<Buffer[]>, targets: DeepReadonly<ResolvedTarget[]>): Promise<void> {
+const writeChunks = async (ctx: DeepReadonly<RunContext>, chunks: DeepReadonly<Buffer[]>, targets: DeepReadonly<ResolvedTarget[]>): Promise<void> => {
   await mapLimit(
     chunks,
     ctx.concurrency,
@@ -107,7 +105,7 @@ const writeChunks = async function writeChunks(ctx: DeepReadonly<RunContext>, ch
  * @param size - Bytes per chunk.
  * @returns Chunks in order, with one empty chunk for empty input.
  */
-const byteChunks = function byteChunks(data: DeepReadonly<Buffer>, size: number): Buffer[] {
+const byteChunks = (data: DeepReadonly<Buffer>, size: number): Buffer[] => {
   const chunks: Buffer[] = [];
   for (let offset: number = 0; offset < data.length; offset += size) {chunks.push(data.subarray(offset, offset + size));}
   return chunks.length === ZERO ? [Buffer.alloc(ZERO)] : chunks;
@@ -119,7 +117,7 @@ const byteChunks = function byteChunks(data: DeepReadonly<Buffer>, size: number)
  * @param size - Lines per chunk.
  * @returns Chunks in order, with one empty chunk for empty input.
  */
-const lineChunks = async function lineChunks(data: DeepReadonly<Buffer>, size: number): Promise<Buffer[]> {
+const lineChunks = async (data: DeepReadonly<Buffer>, size: number): Promise<Buffer[]> => {
   const chunks: string[] = [];
   let current: string[] = [];
   const lineStream: AsyncIterable<{ newline: boolean; text: string; }> = lines(singleChunk(data));
@@ -142,7 +140,7 @@ const lineChunks = async function lineChunks(data: DeepReadonly<Buffer>, size: n
  * @param numeric - Whether the suffix is numeric.
  * @returns The rendered suffix.
  */
-const suffix = function suffix(index: number, length: number, numeric: boolean): string {
+const suffix = (index: number, length: number, numeric: boolean): string => {
   if (numeric) {return String(index).padStart(length, "0");}
   let value: number = index;
   let text: string = "";
@@ -162,7 +160,7 @@ const suffix = function suffix(index: number, length: number, numeric: boolean):
  * @param additional - Extra suffix for every name.
  * @returns Output names in chunk order.
  */
-const chunkNames = function chunkNames(count: number, prefix: string, length: number, numeric: boolean, additional: string): string[] {
+const chunkNames = (count: number, prefix: string, length: number, numeric: boolean, additional: string): string[] => {
   const names: string[] = [];
   for (let index: number = 0; index < count; index += ONE) {names.push(`${prefix}${suffix(index, length, numeric)}${additional}`);}
   return names;

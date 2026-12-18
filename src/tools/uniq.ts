@@ -21,7 +21,7 @@ type Input = Static<typeof inputSchema>;
  * @param input -
  * @returns
  */
-const compareKey = function compareKey(value: string, input: DeepReadonly<Input>): string {
+const compareKey = (value: string, input: DeepReadonly<Input>): string => {
   let text: string = value;
   if (typeof input.skipFields !== "undefined" && input.skipFields > ZERO) {
     text = text.split(/\s+/u).slice(input.skipFields).join(" ");
@@ -30,22 +30,16 @@ const compareKey = function compareKey(value: string, input: DeepReadonly<Input>
   return (input.ignoreCase ?? false) ? text.toLowerCase() : text;
 };
 
-const repeatedSuppressed = function repeatedSuppressed(input: DeepReadonly<Input>, count: number): boolean {
-  return (input.repeated ?? false) && count < TWO;
-};
+const repeatedSuppressed = (input: DeepReadonly<Input>, count: number): boolean => (input.repeated ?? false) && count < TWO;
 
-const uniqueSuppressed = function uniqueSuppressed(input: DeepReadonly<Input>, count: number): boolean {
-  return (input.uniqueOnly ?? false) && count > ONE;
-};
+const uniqueSuppressed = (input: DeepReadonly<Input>, count: number): boolean => (input.uniqueOnly ?? false) && count > ONE;
 
-const shouldFlush = function shouldFlush(input: DeepReadonly<Input>, previous: string | undefined, count: number): boolean {
+const shouldFlush = (input: DeepReadonly<Input>, previous: string | undefined, count: number): boolean => {
   if (typeof previous === "undefined") {return false;}
   return !repeatedSuppressed(input, count) && !uniqueSuppressed(input, count);
 };
 
-const formattedRow = function formattedRow(input: DeepReadonly<Input>, count: number, first: string): string {
-  return `${(input.count ?? false) ? `${String(count).padStart(SEVEN)} ` : ""}${first}`;
-};
+const formattedRow = (input: DeepReadonly<Input>, count: number, first: string): string => `${(input.count ?? false) ? `${String(count).padStart(SEVEN)} ` : ""}${first}`;
 
 export const uniqTool = {
   description: "Filter adjacent duplicate lines with Linux `uniq` semantics (`-c`, `-d`, `-u`, `-i`, `-f`, `-s`).",

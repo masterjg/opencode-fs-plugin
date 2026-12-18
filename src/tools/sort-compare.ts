@@ -12,13 +12,13 @@ type TextTransform = (text: string) => string;
  * @param value - Key text.
  * @returns Parsed key.
  */
-const keyGroups = function keyGroups(value: string): Record<string, string> {
+const keyGroups = (value: string): Record<string, string> => {
   const match: RegExpExecArray | null = /^(?<startField>\d+)(?:\.(?<startChar>\d+))?(?:,(?<endField>\d+)(?:\.(?<endChar>\d+))?)?(?<modifiers>[bdfghiMnrV]*)$/u.exec(value);
   if (match === null) {throw new FsError(`invalid sort key: ${value}`, "invalid");}
   return matchGroups(match);
 };
 
-const optionalKeyFields = function optionalKeyFields(groups: DeepReadonly<Record<string, string>>): Pick<KeySpec, "endChar" | "endField" | "startChar"> {
+const optionalKeyFields = (groups: DeepReadonly<Record<string, string>>): Pick<KeySpec, "endChar" | "endField" | "startChar"> => {
   const { endChar, endField, startChar }: Record<string, string | undefined> = groups;
   return {
     ...(typeof startChar === "undefined" ? {} : { startChar: Number(startChar) }),
@@ -27,7 +27,7 @@ const optionalKeyFields = function optionalKeyFields(groups: DeepReadonly<Record
   };
 }
 
-export const parseKey = function parseKey(value: string): KeySpec {
+export const parseKey = (value: string): KeySpec => {
   const groups: Readonly<Record<string, string>> = keyGroups(value);
   const startField: string = groupText(groups, "startField", "");
   return {
@@ -43,9 +43,7 @@ export const parseKey = function parseKey(value: string): KeySpec {
  * @param input - Tool input.
  * @returns Possibly negated result.
  */
-export const applyReverse = function applyReverse(result: number, input: DeepReadonly<Input>): number {
-  return (input.reverse ?? false) ? -result : result;
-};
+export const applyReverse = (result: number, input: DeepReadonly<Input>): number => (input.reverse ?? false) ? -result : result;
 /**
  * Compares the whole line when the selected key ties.
  *
@@ -54,7 +52,7 @@ export const applyReverse = function applyReverse(result: number, input: DeepRea
  * @param input - Tool input.
  * @returns Sort order.
  */
-export const compareWholeLine = function compareWholeLine(left: string, right: string, input: DeepReadonly<Input>): number {
+export const compareWholeLine = (left: string, right: string, input: DeepReadonly<Input>): number => {
   if ((input.stable ?? false)) {return ZERO;}
   const result: number = left.localeCompare(right);
   return result === ZERO ? ZERO : applyReverse(result, input);
@@ -66,9 +64,7 @@ export const compareWholeLine = function compareWholeLine(left: string, right: s
  * @param separator - Configured separator, or undefined for whitespace.
  * @returns The field list.
  */
-const splitFields = function splitFields(value: string, separator: string | undefined): string[] {
-  return typeof separator === "undefined" ? value.split(/\s+/u) : value.split(separator);
-};
+const splitFields = (value: string, separator: string | undefined): string[] => typeof separator === "undefined" ? value.split(/\s+/u) : value.split(separator);
 /**
  * Extracts and normalizes the text covered by one key range.
  *
@@ -77,18 +73,16 @@ const splitFields = function splitFields(value: string, separator: string | unde
  * @param input - Tool input.
  * @returns Key text.
  */
-const charRange = function charRange(text: string, spec: DeepReadonly<KeySpec>): string {
+const charRange = (text: string, spec: DeepReadonly<KeySpec>): string => {
   let result: string = text;
   if (typeof spec.startChar !== "undefined") {result = result.slice(Math.max(ZERO, spec.startChar - ONE));}
   if (typeof spec.endChar !== "undefined") {result = result.slice(ZERO, Math.max(ZERO, spec.endChar));}
   return result;
 };
 
-const trimIgnoredBlanks = function trimIgnoredBlanks(text: string, spec: DeepReadonly<KeySpec>, input: DeepReadonly<Input>): string {
-  return spec.modifiers.has("b") || (input.ignoreLeadingBlanks ?? false) ? text.trimStart() : text;
-};
+const trimIgnoredBlanks = (text: string, spec: DeepReadonly<KeySpec>, input: DeepReadonly<Input>): string => spec.modifiers.has("b") || (input.ignoreLeadingBlanks ?? false) ? text.trimStart() : text;
 
-export const keyText = function keyText(value: string, spec: DeepReadonly<KeySpec>, input: DeepReadonly<Input>): string {
+export const keyText = (value: string, spec: DeepReadonly<KeySpec>, input: DeepReadonly<Input>): string => {
   const fields: string[] = splitFields(value, input.separator);
   const endField: number = spec.endField ?? fields.length;
   const text: string = fields.slice(spec.startField - ONE, endField).join(input.separator ?? " ");
@@ -101,7 +95,7 @@ export const keyText = function keyText(value: string, spec: DeepReadonly<KeySpe
  * @param input - Tool input.
  * @returns Key text.
  */
-export const key = function key(value: string, input: DeepReadonly<Input>): string {
+export const key = (value: string, input: DeepReadonly<Input>): string => {
   let text: string = (input.ignoreLeadingBlanks ?? false) ? value.trimStart() : value;
   if (typeof input.field !== "undefined") {text = splitFields(text, input.separator)[input.field - ONE] ?? "";}
   return text;
@@ -116,7 +110,7 @@ const NORMALIZE_STAGES: readonly (readonly [string, InputFlag, TextTransform])[]
  * @param spec - Key range, if any.
  * @returns Normalized text.
  */
-const normalizeText = function normalizeText(value: string, input: DeepReadonly<Input>, spec?: DeepReadonly<KeySpec>): string {
+const normalizeText = (value: string, input: DeepReadonly<Input>, spec?: DeepReadonly<KeySpec>): string => {
   let text: string = value;
   for (const [modifier, flag, apply] of NORMALIZE_STAGES) {if (((spec?.modifiers.has(modifier) ?? false)) || flag(input)) {text = apply(text);}}
   return text;
@@ -127,7 +121,7 @@ const normalizeText = function normalizeText(value: string, input: DeepReadonly<
  * @param value - Field text.
  * @returns Parsed number, or zero.
  */
-const numeric = function numeric(value: string): number {
+const numeric = (value: string): number => {
   const match: RegExpExecArray | null = /^[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?/u.exec(value);
   return match === null ? ZERO : Number(match[ZERO]);
 };
@@ -137,7 +131,7 @@ const numeric = function numeric(value: string): number {
  * @param value - Field text.
  * @returns Parsed size, or zero.
  */
-const humanNumeric = function humanNumeric(value: string): number {
+const humanNumeric = (value: string): number => {
   const match: RegExpExecArray | null = /^(?<number>[+-]?(?:\d+\.?\d*|\.\d+))\s*(?<suffix>[KMGTPEZY]?)/iu.exec(value);
   if (match === null) {return ZERO;}
   const groups: Record<string, string> = matchGroups(match);
@@ -151,7 +145,7 @@ const humanNumeric = function humanNumeric(value: string): number {
  * @param b - Right component.
  * @returns Sort order.
  */
-const compareVersionPart = function compareVersionPart(left: string | undefined, right: string | undefined): number {
+const compareVersionPart = (left: string | undefined, right: string | undefined): number => {
   if (typeof left === "undefined") {return NEGATIVE_ONE;}
   if (typeof right === "undefined") {return ONE;}
   if (/^\d+$/u.test(left) && /^\d+$/u.test(right)) {return Number(left) - Number(right);}
@@ -164,7 +158,7 @@ const compareVersionPart = function compareVersionPart(left: string | undefined,
  * @param right - Right name.
  * @returns Sort order.
  */
-export const versionCompare = function versionCompare(left: string, right: string): number {
+export const versionCompare = (left: string, right: string): number => {
   const leftParts: [] | RegExpMatchArray = left.match(/\d+|\D+/gu) ?? [];
   const rightParts: [] | RegExpMatchArray = right.match(/\d+|\D+/gu) ?? [];
   const length: number = Math.max(leftParts.length, rightParts.length);
@@ -185,7 +179,7 @@ const VALUE_MODES: readonly ValueMode[] = [["V", (input: DeepReadonly<Input>): b
  * @param spec - Key range, if any.
  * @returns Sort order.
  */
-export const compareValue = function compareValue(left: string, right: string, input: DeepReadonly<Input>, spec?: DeepReadonly<KeySpec>): number {
+export const compareValue = (left: string, right: string, input: DeepReadonly<Input>, spec?: DeepReadonly<KeySpec>): number => {
   const mode: ValueMode | undefined = VALUE_MODES.find(([modifier, flag]: ValueMode): boolean => ((spec?.modifiers.has(modifier)) ?? false) || flag(input));
   if (typeof mode !== "undefined") {return mode[TWO](left, right);}
   return normalizeText(left, input, spec).localeCompare(normalizeText(right, input, spec));

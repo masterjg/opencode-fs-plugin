@@ -14,8 +14,7 @@ import { withRuntime } from "../../src/core/runtime.js";
  *
  * @returns The fault-injection runtime.
  */
-const makeRuntime = function makeRuntime(): FaultRuntime {
-  return {
+const makeRuntime = (): FaultRuntime => ({
     clearTimeout: (handle: DeepReadonly<NodeJS.Timeout | undefined>): void => globalThis.clearTimeout(handle),
     env: { ...process.env },
     faults: [],
@@ -34,13 +33,12 @@ const makeRuntime = function makeRuntime(): FaultRuntime {
     setTimeout: (callback: () => void, ms?: number): NodeJS.Timeout => globalThis.setTimeout(callback, ms),
     tmpdir: (): string => os.tmpdir(),
     umask: (): number => magic0o022,
-  };
-};
+  });
 
 /**
  * Registers aroundEach with the fault runtime.
  */
-export const installFaultRuntime = function installFaultRuntime(): void {
+export const installFaultRuntime = (): void => {
   aroundEach(async (runTest: () => Promise<void>): Promise<void> => {
     const runtime: FaultRuntime = makeRuntime();
     try {
@@ -56,7 +54,7 @@ export const installFaultRuntime = function installFaultRuntime(): void {
  *
  * @param groups - Title and rows per group.
  */
-export const defineFaultGroups = function defineFaultGroups(groups: DeepReadonly<readonly (readonly [string, readonly Row[]])[]>): void {
+export const defineFaultGroups = (groups: DeepReadonly<readonly (readonly [string, readonly Row[]])[]>): void => {
   groups.forEach(([title, rows]: DeepReadonly<readonly [string, readonly Row[]]>) : void => {
     defineToolCases(title, async () => await harness.setup(), rows.map((row: DeepReadonly<Row>): ToolCase => harness.case(row)));
   });
@@ -67,7 +65,7 @@ export const defineFaultGroups = function defineFaultGroups(groups: DeepReadonly
  *
  * @param groups - Title and scenarios per group.
  */
-export const defineScenarioGroups = function defineScenarioGroups(groups: DeepReadonly<readonly (readonly [string, readonly Scenario[]])[]>): void {
+export const defineScenarioGroups = (groups: DeepReadonly<readonly (readonly [string, readonly Scenario[]])[]>): void => {
   for (const [title, scenarios] of groups) {
     describe(title, () : void => {
       for (const [name, body] of scenarios) {

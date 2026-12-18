@@ -51,7 +51,7 @@ export const syscall = async function syscall<T>(run: () => Promise<T>, fallback
  * @param target - Path to inspect.
  * @returns Stats or `undefined`.
  */
-export const optionalLstat = async function optionalLstat(target: string): Promise<FileStats | undefined> {
+export const optionalLstat = async (target: string): Promise<FileStats | undefined> => {
   try {
     return await fs.lstat(target);
   } catch (error: unknown) {
@@ -68,7 +68,7 @@ export const optionalLstat = async function optionalLstat(target: string): Promi
  * @param options -
  * @returns
  */
-export const walkAll = async function walkAll(root: string, options: DeepReadonly<WalkOptions> = {}): Promise<WalkEntry[]> {
+export const walkAll = async (root: string, options: DeepReadonly<WalkOptions> = {}): Promise<WalkEntry[]> => {
   const maxDepth: number = options.maxDepth ?? ((options.recursive ?? true) ? Infinity : ZERO);
   const gate: <T>(fn: () => Promise<T>) => Promise<T> = createLimiter(Math.max(ONE, options.concurrency ?? ONE));
   return await walkDir(
@@ -85,9 +85,7 @@ export const walkAll = async function walkAll(root: string, options: DeepReadonl
  * @param value -
  * @returns
  */
-export const num = function num(value: number | bigint): number {
-  return typeof value === "bigint" ? Number(value) : value;
-};
+export const num = (value: number | bigint): number => typeof value === "bigint" ? Number(value) : value;
 /**
  * Formats a timestamp in ls-style date form.
  *
@@ -95,7 +93,7 @@ export const num = function num(value: number | bigint): number {
  * @param now -
  * @returns
  */
-export const formatDate = function formatDate(date: DeepReadonly<Date>, now: DeepReadonly<Date> = new Date()): string {
+export const formatDate = (date: DeepReadonly<Date>, now: DeepReadonly<Date> = new Date()): string => {
   const month: string = date.toLocaleString("en-US", { month: "short" });
   const day: string = String(date.getDate()).padStart(TWO, " ");
   const sixMonths: number = NUMBER_183 * NUMBER_24 * SIXTY * SIXTY * THOUSAND;
@@ -125,7 +123,7 @@ const STAT_NAMES: readonly string[] = ["directory", "symbolic link", "regular fi
  * @param stats -
  * @returns
  */
-export const typeName = function typeName(stats: DeepReadonly<Awaited<ReturnType<typeof fs.lstat>>>): string {
+export const typeName = (stats: DeepReadonly<Awaited<ReturnType<typeof fs.lstat>>>): string => {
   for (const [index, kind] of STAT_KINDS.entries()) {
     if (stats[kind]()) {return String(STAT_NAMES[index]);}
   }
@@ -138,9 +136,7 @@ export const typeName = function typeName(stats: DeepReadonly<Awaited<ReturnType
  * @param stats -
  * @returns
  */
-export const modeString = function modeString(stats: DeepReadonly<Awaited<ReturnType<typeof fs.lstat>>>): string {
-  return formatMode(num(stats.mode));
-};
+export const modeString = (stats: DeepReadonly<Awaited<ReturnType<typeof fs.lstat>>>): string => formatMode(num(stats.mode));
 
 /**
  * Reports whether a path stays within a parent.
@@ -149,7 +145,7 @@ export const modeString = function modeString(stats: DeepReadonly<Awaited<Return
  * @param child -
  * @returns
  */
-export const isSubpath = function isSubpath(parent: string, child: string): boolean {
+export const isSubpath = (parent: string, child: string): boolean => {
   const rel: string = path.relative(parent, child);
   return rel === "" || (!rel.startsWith("..") && !path.isAbsolute(rel));
 };
@@ -160,6 +156,4 @@ export const isSubpath = function isSubpath(parent: string, child: string): bool
  * @param error -
  * @returns
  */
-export const isExists = function isExists(error: unknown): boolean {
-  return errnoCode(error) === "EEXIST";
-};
+export const isExists = (error: unknown): boolean => errnoCode(error) === "EEXIST";

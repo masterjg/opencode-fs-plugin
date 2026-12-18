@@ -37,16 +37,14 @@ export const COUNTER_NAMES: readonly ("cages" | "closed" | "kills" | "spawns")[]
  * @param value - Runtime to inspect.
  * @returns True when the runtime is an abort test runtime.
  */
-const isAbortRuntime = function isAbortRuntime(value: unknown): value is AbortRuntime {
-  return typeof value === "object" && value !== null && "abortState" in value;
-};
+const isAbortRuntime = (value: unknown): value is AbortRuntime => typeof value === "object" && value !== null && "abortState" in value;
 
 /**
  * Returns the current test's abort runtime.
  *
  * @returns The abort test runtime.
  */
-export const abortRuntime = function abortRuntime(): AbortRuntime {
+export const abortRuntime = (): AbortRuntime => {
   const runtime: Runtime = getRuntime();
   if (!isAbortRuntime(runtime)) {throw new Error("abort test runtime state is unavailable");}
   return runtime;
@@ -57,7 +55,7 @@ export const abortRuntime = function abortRuntime(): AbortRuntime {
  *
  * @returns Abort mock state.
  */
-export const freshState = function freshState(): AbortState {
+export const freshState = (): AbortState => {
   const initial: AbortState = {
     cages: magic0,
     closed: magic0,

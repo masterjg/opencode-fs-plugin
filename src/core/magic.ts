@@ -33,7 +33,7 @@ const MAGIC: readonly (readonly [readonly number[], FileType])[] = [
  * @param data -
  * @returns
  */
-const matchMagic = function matchMagic(data: DeepReadonly<Buffer>): FileType | undefined {
+const matchMagic = (data: DeepReadonly<Buffer>): FileType | undefined => {
   for (const [bytes, type] of MAGIC) {
     if (data.length >= bytes.length && bytes.every((byte: number, index: number) : boolean => data[index] === byte)) {
       return type;
@@ -48,11 +48,9 @@ const matchMagic = function matchMagic(data: DeepReadonly<Buffer>): FileType | u
  * @param data -
  * @returns
  */
-const matchTar = function matchTar(data: DeepReadonly<Buffer>): FileType | undefined {
-  return data.length >= NUMBER_262 && data.subarray(NUMBER_257, NUMBER_262).toString("latin1") === "ustar"
+const matchTar = (data: DeepReadonly<Buffer>): FileType | undefined => data.length >= NUMBER_262 && data.subarray(NUMBER_257, NUMBER_262).toString("latin1") === "ustar"
     ? { description: "POSIX tar archive", mime: "application/x-tar" }
     : NO_VALUE;
-};
 
 /**
  * Classifies NUL-free, valid UTF-8 content as ASCII or UTF-8 text.
@@ -60,7 +58,7 @@ const matchTar = function matchTar(data: DeepReadonly<Buffer>): FileType | undef
  * @param data -
  * @returns
  */
-const matchText = function matchText(data: DeepReadonly<Buffer>): FileType {
+const matchText = (data: DeepReadonly<Buffer>): FileType => {
   if (data.includes(ZERO)) {return { description: "data", mime: "application/octet-stream" };}
   const text: string = data.toString("utf8");
   if (text.includes("\uFFFD")) {return { description: "data", mime: "application/octet-stream" };}
@@ -76,7 +74,7 @@ const matchText = function matchText(data: DeepReadonly<Buffer>): FileType {
  * @param data -
  * @returns
  */
-export const detectFileType = function detectFileType(data: DeepReadonly<Buffer>): FileType {
+export const detectFileType = (data: DeepReadonly<Buffer>): FileType => {
   if (data.length === ZERO) {return { description: "empty", mime: "inode/x-empty" };}
   const magic: FileType | undefined = matchMagic(data);
   if (typeof magic !== "undefined") {return magic;}

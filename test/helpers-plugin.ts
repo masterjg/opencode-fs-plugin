@@ -51,7 +51,7 @@ interface PluginHarness {
  * @param options - Plugin options.
  * @returns The configured paths, or undefined when absent or not an array.
  */
-const configuredCommandPaths = function configuredCommandPaths(options: DeepReadonly<Record<string, unknown>>): readonly string[] | undefined {
+const configuredCommandPaths = (options: DeepReadonly<Record<string, unknown>>): readonly string[] | undefined => {
   const value: unknown = options.commandPaths;
   if (value === NO_VALUE || !Array.isArray(value)) {return NO_VALUE;}
   return stringArrayOf(value, "commandPaths");
@@ -64,7 +64,7 @@ const configuredCommandPaths = function configuredCommandPaths(options: DeepRead
  * @param options - Plugin options.
  * @returns Resolved plugin options.
  */
-const resolvedPluginOptions = function resolvedPluginOptions(root: string, options: DeepReadonly<Record<string, unknown>>): Record<string, unknown> {
+const resolvedPluginOptions = (root: string, options: DeepReadonly<Record<string, unknown>>): Record<string, unknown> => {
   if (options.commandPaths !== NO_VALUE && !Array.isArray(options.commandPaths)) {return { ...options };}
   return {
     ...options,
@@ -77,7 +77,7 @@ const resolvedPluginOptions = function resolvedPluginOptions(root: string, optio
  *
  * @returns The fake editor.
  */
-const makeEditor = function makeEditor(): FakeEditor {
+const makeEditor = (): FakeEditor => {
   const editor: FakeEditor = {
     add: (tool: DeepReadonly<FakeTool>) : void => {
       editor.tools.push(tool);
@@ -99,13 +99,12 @@ const makeEditor = function makeEditor(): FakeEditor {
  * @param permissionRequests - Permission request sink.
  * @returns The fake plugin context.
  */
-const makeContext = function makeContext(
+const makeContext = (
   root: string,
   options: DeepReadonly<Record<string, unknown>>,
   editor: DeepReadonly<FakeEditor>,
   onRequest: (request: PermissionAssertInput) => void,
-): FakePluginContext {
-  return {
+): FakePluginContext => ({
     location: { directory: root, project: { canonical: root } },
     options: { ...options },
     permission: {
@@ -119,8 +118,7 @@ const makeContext = function makeContext(
         return { dispose: async () : Promise<void> => { await Promise.resolve(); } };
       },
     },
-  };
-};
+  });
 
 /**
  * Builds the fake plugin plumbing registration tests drive.
@@ -132,7 +130,7 @@ const makeContext = function makeContext(
 export const makePluginHarness = (root: string, options: DeepReadonly<Record<string, unknown>> = {}): PluginHarness => {
   const permissionRequests: PermissionAssertInput[] = [];
   const editor: FakeEditor = makeEditor();
-  const onRequest = function onRequest(request: PermissionAssertInput): void {
+  const onRequest = (request: PermissionAssertInput): void => {
     permissionRequests.push(request);
   };
   const context: FakePluginContext = makeContext(root, resolvedPluginOptions(root, options), editor, onRequest);
@@ -148,12 +146,10 @@ export const makePluginHarness = (root: string, options: DeepReadonly<Record<str
  *
  * @returns The fake tool execution context.
  */
-export const makeToolContext = function makeToolContext(): FakeToolContext {
-  return {
+export const makeToolContext = (): FakeToolContext => ({
     agent: "worker",
     id: "call_test",
     messageID: "msg_test",
     sessionID: "ses_test",
     signal: new AbortController().signal,
-  };
-};
+  });

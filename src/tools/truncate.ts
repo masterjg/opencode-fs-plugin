@@ -28,7 +28,7 @@ const inputSchema: TObject<{ noCreate: TOptional<TBoolean>; noDereference: TOpti
  * @param request - Requested size and reference fallback.
  * @returns The target size in bytes.
  */
-const resizeTarget = function resizeTarget(current: number, request: { readonly referenceSize: number ;readonly size: string | undefined; }): number {
+const resizeTarget = (current: number, request: { readonly referenceSize: number ;readonly size: string | undefined; }): number => {
   const { size, referenceSize } = request;
   if (typeof size === "undefined") {return referenceSize;}
   let sign: number = ZERO;
@@ -43,7 +43,7 @@ const resizeTarget = function resizeTarget(current: number, request: { readonly 
  * @param request - Resolved path, target size and no-follow switch.
  * @returns Resolves once the size is applied.
  */
-const applyTruncate = async function applyTruncate(request: { readonly desired: number; readonly full: string; readonly noDereference: boolean }): Promise<void> {
+const applyTruncate = async (request: { readonly desired: number; readonly full: string; readonly noDereference: boolean }): Promise<void> => {
   const { full, desired, noDereference } = request;
   try {
     if (!noDereference) {

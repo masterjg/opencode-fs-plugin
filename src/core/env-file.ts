@@ -41,11 +41,11 @@ export interface EnvFileReader {
  * @param label - File name used in the cap error.
  * @returns
  */
-const readEnvChunk = async function readEnvChunk(
+const readEnvChunk = async (
   handle: DeepReadonly<EnvFileReader>,
   buffer: DeepReadonly<Buffer>,
   total: number,
-): Promise<number> {
+): Promise<number> => {
   if (total >= buffer.length) {return total;}
   const { bytesRead }: { bytesRead: number; } = await handle.read(
     buffer,
@@ -56,11 +56,11 @@ const readEnvChunk = async function readEnvChunk(
   if (bytesRead === ZERO) {return total;}
   return await readEnvChunk(handle, buffer, total + bytesRead);
 };
-export const readEnvFileBytes = async function readEnvFileBytes(
+export const readEnvFileBytes = async (
   handle: DeepReadonly<EnvFileReader>,
   maxBytes: number,
   label: string,
-): Promise<Buffer> {
+): Promise<Buffer> => {
   const buffer: Buffer<ArrayBuffer> = Buffer.allocUnsafe(maxBytes + ONE);
   const total: number = await readEnvChunk(handle, buffer, ZERO);
   if (total > maxBytes) {
@@ -76,7 +76,7 @@ export const readEnvFileBytes = async function readEnvFileBytes(
  * @param label - Display name for decode errors.
  * @returns The decoded file text.
  */
-const readEnvText = async function readEnvText(handle: DeepReadonly<FileHandle>, label: string): Promise<string> {
+const readEnvText = async (handle: DeepReadonly<FileHandle>, label: string): Promise<string> => {
   const stats: Stats = await handle.stat();
   if (!stats.isFile()) {throw new FsError(`${label}: env file is not a regular file.`, "not-file");}
   if (stats.size > MAX_ENV_FILE_BYTES) {throw new FsError(`${label}: env file exceeds ${String(MAX_ENV_FILE_BYTES)} bytes.`, "invalid");}
@@ -139,11 +139,11 @@ type EnvFileResult =
  * @param signal - Optional cancellation for pending reads.
  * @returns The merged entries, or the first configured error.
  */
-export const loadEnvFiles = async function loadEnvFiles(
+export const loadEnvFiles = async (
   files: readonly EnvFileSource[],
   concurrency: number,
   signal?: DeepReadonly<AbortSignal>,
-): Promise<Record<string, string>> {
+): Promise<Record<string, string>> => {
   const results: EnvFileResult[] = await mapLimit(
     files,
     concurrency,

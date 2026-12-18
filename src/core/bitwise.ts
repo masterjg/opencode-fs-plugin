@@ -7,7 +7,7 @@ import { ONE, TWO, ZERO } from "./numbers.js";
  * @param right - Second operand.
  * @returns Bitwise AND of both operands.
  */
-export const bitwiseAnd = function bitwiseAnd(left: number, right: number): number {
+export const bitwiseAnd = (left: number, right: number): number => {
   let first: number = left;
   let second: number = right;
   let result: number = ZERO;
@@ -30,7 +30,7 @@ export const bitwiseAnd = function bitwiseAnd(left: number, right: number): numb
  * @param right - Second operand.
  * @returns Bitwise OR of both operands.
  */
-export const bitwiseOr = function bitwiseOr(left: number, right: number): number {
+export const bitwiseOr = (left: number, right: number): number => {
   let first: number = left;
   let second: number = right;
   let result: number = ZERO;
@@ -53,9 +53,7 @@ export const bitwiseOr = function bitwiseOr(left: number, right: number): number
  * @param mask - Bits to invert within.
  * @returns Value with masked bits inverted.
  */
-export const bitwiseComplement = function bitwiseComplement(value: number, mask: number): number {
-  return mask - bitwiseAnd(value, mask);
-};
+export const bitwiseComplement = (value: number, mask: number): number => mask - bitwiseAnd(value, mask);
 
 /**
  * Shifts a non-negative integer right.
@@ -64,6 +62,4 @@ export const bitwiseComplement = function bitwiseComplement(value: number, mask:
  * @param bits - Number of bit positions.
  * @returns Shifted value.
  */
-export const shiftRight = function shiftRight(value: number, bits: number): number {
-  return Math.floor(value / TWO ** bits);
-};
+export const shiftRight = (value: number, bits: number): number => Math.floor(value / TWO ** bits);
