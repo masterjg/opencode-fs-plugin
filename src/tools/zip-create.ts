@@ -22,7 +22,7 @@ import { ZipFile as ZipWriter } from "yazl";
  * @param archive - Resolved output target.
  * @returns The tool result.
  */
-export const createFromStream = async ({
+export const createFromStream = (async ({
   ctx,
   input,
   io,
@@ -51,7 +51,7 @@ export const createFromStream = async ({
   );
   await writeArchiveOutput(ctx, archive.full, await finishZip(writer));
   return textResult("", { archive: input.archive, members: ONE });
-};
+});
 /** Collects requested paths and their directory descendants as members.
  *
  * @param ctx - Run context.
@@ -59,7 +59,7 @@ export const createFromStream = async ({
  * @returns Collected members in walk order.
  * @remarks Directory sources are walked with hidden entries included.
  */
-const collectRequested = async function collectRequested(ctx: DeepReadonly<RunContext>, requestedPaths: DeepReadonly<string[]>): Promise<Member[]> {
+const collectRequested = (async function collectRequested(ctx: DeepReadonly<RunContext>, requestedPaths: DeepReadonly<string[]>): Promise<Member[]> {
   throwIfAborted(ctx.signal);
   const members: Member[] = [];
   await eachSequential(requestedPaths, async (requested): Promise<void> => {
@@ -76,20 +76,20 @@ const collectRequested = async function collectRequested(ctx: DeepReadonly<RunCo
     }));
   });
   return members;
-};
+});
 /**
  * Adds one directory entry to a ZIP writer.
  *
  * @param writer - ZIP writer.
  * @param member - Directory member.
  */
-const addDirectory = function addDirectory(writer: DeepReadonly<ZipWriter>, member: DeepReadonly<Member>): void {
+const addDirectory = (function addDirectory(writer: DeepReadonly<ZipWriter>, member: DeepReadonly<Member>): void {
   const name: string = archiveName(member.name);
   writer.addEmptyDirectory(`${name}/`, {
     mode: bitwiseAnd(Number(member.stats.mode), OCTAL_7777),
     mtime: member.stats.mtime,
   });
-};
+});
 /**
  * Adds one symlink entry to a ZIP writer.
  *
@@ -97,7 +97,7 @@ const addDirectory = function addDirectory(writer: DeepReadonly<ZipWriter>, memb
  * @param member - Symlink member.
  * @returns Nothing.
  */
-const addSymlink = async (writer: DeepReadonly<ZipWriter>, member: DeepReadonly<Member>): Promise<void> => {
+const addSymlink = (async (writer: DeepReadonly<ZipWriter>, member: DeepReadonly<Member>): Promise<void> => {
   const name: string = archiveName(member.name);
   writer.addBuffer(
     Buffer.from(await fs.readlink(member.full)),
@@ -108,7 +108,7 @@ const addSymlink = async (writer: DeepReadonly<ZipWriter>, member: DeepReadonly<
       mtime: member.stats.mtime,
     },
   );
-};
+});
 /**
  * Adds one regular file entry to a ZIP writer.
  *
@@ -116,7 +116,7 @@ const addSymlink = async (writer: DeepReadonly<ZipWriter>, member: DeepReadonly<
  * @param member - File member.
  * @param level - Compression level.
  */
-const addFile = function addFile(writer: DeepReadonly<ZipWriter>, member: DeepReadonly<Member>, level: number): void {
+const addFile = (function addFile(writer: DeepReadonly<ZipWriter>, member: DeepReadonly<Member>, level: number): void {
   const name: string = archiveName(member.name);
   writer.addFile(
     member.full,
@@ -128,7 +128,7 @@ const addFile = function addFile(writer: DeepReadonly<ZipWriter>, member: DeepRe
       mtime: member.stats.mtime,
     },
   );
-};
+});
 /** Adds every collected member to a ZIP writer.
  *
  * @param ctx - Run context.
@@ -138,7 +138,7 @@ const addFile = function addFile(writer: DeepReadonly<ZipWriter>, member: DeepRe
  * @returns Nothing.
  * @remarks Entries are appended in collection order.
  */
-const addMembers = async (ctx: DeepReadonly<RunContext>, writer: DeepReadonly<ZipWriter>, members: DeepReadonly<Member[]>, level: number): Promise<void> => {
+const addMembers = (async (ctx: DeepReadonly<RunContext>, writer: DeepReadonly<ZipWriter>, members: DeepReadonly<Member[]>, level: number): Promise<void> => {
   await eachSequential(members, async (member): Promise<void> => {
     throwIfAborted(ctx.signal);
     if (member.stats.isDirectory()) {
@@ -153,7 +153,7 @@ const addMembers = async (ctx: DeepReadonly<RunContext>, writer: DeepReadonly<Zi
       );
     }
   });
-};
+});
 /** Creates a ZIP from the requested filesystem paths.
  *
  * @param ctx - Run context.
@@ -162,7 +162,7 @@ const addMembers = async (ctx: DeepReadonly<RunContext>, writer: DeepReadonly<Zi
  * @param archive - Resolved output target.
  * @returns The tool result.
  */
-export const createFromPaths = async (
+export const createFromPaths = (async (
   ctx: DeepReadonly<RunContext>,
   input: DeepReadonly<ZipInput>,
   requestedPaths: DeepReadonly<string[]>,
@@ -179,4 +179,4 @@ export const createFromPaths = async (
   );
   await writeArchiveOutput(ctx, archive.full, await finishZip(writer));
   return textResult("", { archive: input.archive, members: members.length });
-};
+});

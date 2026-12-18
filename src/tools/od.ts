@@ -13,13 +13,13 @@ const inputSchema = closedObject({
  * @param row - Row bytes.
  * @returns Space-separated hex groups.
  */
-const hexGroups = (row: DeepReadonly<Buffer>): string => {
+const hexGroups = ((row: DeepReadonly<Buffer>): string => {
   const groups: string[] = [];
   for (let index: number = 0; index < row.length; index += TWO) {
     groups.push(row.subarray(index, index + TWO).toString("hex").padEnd(FOUR, " "));
   }
   return groups.join(" ");
-};
+});
 
 /**
  * Renders the printable ASCII column of one row.
@@ -27,7 +27,7 @@ const hexGroups = (row: DeepReadonly<Buffer>): string => {
  * @param row - Row bytes.
  * @returns ASCII column.
  */
-const asciiColumn = (row: DeepReadonly<Buffer>): string => [...row].map((byte: number): string => (byte >= HEX_20 && byte <= HEX_7E ? String.fromCharCode(byte) : ".")).join("");
+const asciiColumn = ((row: DeepReadonly<Buffer>): string => [...row].map((byte: number): string => (byte >= HEX_20 && byte <= HEX_7E ? String.fromCharCode(byte) : ".")).join(""));
 
 /**
  * Renders the hex dump rows of one slice.
@@ -37,7 +37,7 @@ const asciiColumn = (row: DeepReadonly<Buffer>): string => [...row].map((byte: n
  * @param width - Bytes per row.
  * @returns Dump rows.
  */
-const dumpLines = (slice: DeepReadonly<Buffer>, offset: number, width: number): string[] => {
+const dumpLines = ((slice: DeepReadonly<Buffer>, offset: number, width: number): string[] => {
   const lines: string[] = [];
   for (let position: number = 0; position < slice.length; position += width) {
     const row: Buffer = slice.subarray(position, position + width);
@@ -45,7 +45,7 @@ const dumpLines = (slice: DeepReadonly<Buffer>, offset: number, width: number): 
     lines.push(`${(offset + position).toString(SIXTEEN).padStart(EIGHT, "0")}: ${hex}  ${asciiColumn(row)}`);
   }
   return lines;
-};
+});
 export const odTool = defineTool("source", "od", "Hex dump files or stdin with offsets and an ASCII column (`-j`, `-N`, `-w`).", inputSchema, async (ctx, input, io) => {
   const { data } = await readInput(ctx, input.paths ?? [], io.stdin);
   const offset: number = input.offset ?? ZERO;

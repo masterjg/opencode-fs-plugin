@@ -29,17 +29,17 @@ interface NodeRunInput {
  *
  * @returns The sandbox.
  */
-const commandSandbox = async (): Promise<Sandbox> => {
+const commandSandbox = (async (): Promise<Sandbox> => {
   const { sb }: { sb: Sandbox } = await makeSandbox("fs-command-");
   return sb;
-};
+});
 
 /**
  * Registers every row under its describe title.
  *
  * @param rows - Titles, test names, and bodies.
  */
-export const register = (rows: readonly CaseRow[]): void => {
+export const register = ((rows: readonly CaseRow[]): void => {
   const titles: string[] = [...new Set<string>(rows.map((row: CaseRow): string => row[magic0]))];
   for (const title of titles) {
     describe(title, (): void => {
@@ -50,7 +50,7 @@ export const register = (rows: readonly CaseRow[]): void => {
       }
     });
   }
-};
+});
 
 /**
  * Parses the tool stdout as a JSON object.
@@ -58,7 +58,7 @@ export const register = (rows: readonly CaseRow[]): void => {
  * @param result - Tool result wrapper.
  * @returns The parsed JSON record.
  */
-const parsed = (result: DeepReadonly<{ readonly result: { readonly stdout: Buffer } }>): Record<string, unknown> => jsonRecordOf(result.result.stdout.toString());
+const parsed = ((result: DeepReadonly<{ readonly result: { readonly stdout: Buffer } }>): Record<string, unknown> => jsonRecordOf(result.result.stdout.toString()));
 
 /**
  * Creates a runner for one tool spec.
@@ -66,12 +66,12 @@ const parsed = (result: DeepReadonly<{ readonly result: { readonly stdout: Buffe
  * @param spec - Tool under test.
  * @returns A function that runs the spec with `node` allowed by default.
  */
-const toolRunner = function toolRunner<I>(
+const toolRunner = (function toolRunner<I>(
   spec: DeepReadonly<ToolSpec<I>>,
 ): (sandbox: DeepReadonly<Sandbox>, input: I, options?: DeepReadonly<RunSpecOptions>) => Promise<RunSpecResult<I>> {
   return async (sandbox: DeepReadonly<Sandbox>, input: I, options: DeepReadonly<RunSpecOptions> = {}): Promise<RunSpecResult<I>> =>
     await runSpec(spec, input, sandbox, { allowCommands: ["node"], ...options });
-};
+});
 
 const runCommand = toolRunner(commandTool);
 const runPipe = toolRunner(pipeTool);
@@ -84,11 +84,11 @@ const runPipe = toolRunner(pipeTool);
  * @param options - Extra run options.
  * @returns The tool result.
  */
-export const runNode = async (
+export const runNode = (async (
   sandbox: DeepReadonly<Sandbox>,
   script: string,
   options: DeepReadonly<RunSpecOptions> = {},
-): Promise<RunSpecResult<unknown>> => await runCommand(sandbox, { args: ["-e", script], command: "node" }, options);
+): Promise<RunSpecResult<unknown>> => await runCommand(sandbox, { args: ["-e", script], command: "node" }, options));
 
 /**
  * Runs `node -e <script>` with extra command input fields.
@@ -99,12 +99,12 @@ export const runNode = async (
  * @param options - Extra run options.
  * @returns The tool result.
  */
-export const runNodeWith = async (
+export const runNodeWith = (async (
   sandbox: DeepReadonly<Sandbox>,
   script: string,
   input: DeepReadonly<NodeRunInput>,
   options: DeepReadonly<RunSpecOptions> = {},
-): Promise<RunSpecResult<unknown>> => await runCommand(sandbox, { args: ["-e", script], command: "node", ...input }, options);
+): Promise<RunSpecResult<unknown>> => await runCommand(sandbox, { args: ["-e", script], command: "node", ...input }, options));
 
 /**
  * Runs a bare command name in the sandbox.
@@ -114,11 +114,11 @@ export const runNodeWith = async (
  * @param extra - Extra run options.
  * @returns The tool result.
  */
-export const runProbe = async (
+export const runProbe = (async (
   sandbox: DeepReadonly<Sandbox>,
   command: string,
   extra: DeepReadonly<RunSpecOptions> = {},
-): Promise<RunSpecResult<unknown>> => await runCommand(sandbox, { command }, extra);
+): Promise<RunSpecResult<unknown>> => await runCommand(sandbox, { command }, extra));
 
 /**
  * Builds a pipe stage that runs `node -e <script>`.
@@ -127,14 +127,14 @@ export const runProbe = async (
  * @param envVars - Per-call environment override for the stage.
  * @returns The pipe stage.
  */
-export const nodeStage = (
+export const nodeStage = ((
   script: string,
   envVars?: Readonly<Record<string, unknown>>,
 ): { readonly args: Readonly<Record<string, unknown>>; readonly tool: string } => {
   const args: Record<string, unknown> = { args: ["-e", script], command: "node" };
   if (envVars !== NO_VALUE) { args.envVars = envVars; }
   return { args, tool: "command" };
-};
+});
 
 /**
  * Runs a Node script through a command stage followed by `cat`.
@@ -144,11 +144,11 @@ export const nodeStage = (
  * @param extra - Extra run options.
  * @returns The tool result.
  */
-export const runPipeScript = async (
+export const runPipeScript = (async (
   sandbox: DeepReadonly<Sandbox>,
   script: string,
   extra: DeepReadonly<RunSpecOptions> = {},
-): Promise<RunSpecResult<unknown>> => await runPipe(sandbox, { stages: [nodeStage(script), { tool: "cat" }] }, extra);
+): Promise<RunSpecResult<unknown>> => await runPipe(sandbox, { stages: [nodeStage(script), { tool: "cat" }] }, extra));
 
 /**
  * Runs a Node script with an opaque `envVars` value for validation tests.
@@ -159,7 +159,7 @@ export const runPipeScript = async (
  * @param options - Extra run options.
  * @returns The tool result.
  */
-export const runNodeRaw = async (
+export const runNodeRaw = (async (
   sandbox: DeepReadonly<Sandbox>,
   script: string,
   envVars: unknown,
@@ -167,7 +167,7 @@ export const runNodeRaw = async (
 ): Promise<RunSpecResult<unknown>> => {
   const raw: Record<string, unknown> = { args: ["-e", script], command: "node", envVars };
   return await runSpec(commandTool, raw, sandbox, { allowCommands: ["node"], ...options });
-};
+});
 
 /**
  * Reports whether any request granted an external directory below a path.
@@ -176,10 +176,10 @@ export const runNodeRaw = async (
  * @param directory - Outside directory.
  * @returns Whether a matching `external_directory` grant was requested.
  */
-export const externalGranted = (
+export const externalGranted = ((
   result: DeepReadonly<RunSpecResult<unknown>>,
   directory: string,
 ): boolean => result.requests.some((request: PermissionAssertInput): boolean =>
-    request.action === "external_directory" && request.resources.some((resource: string): boolean => resource.includes(directory)));
+    request.action === "external_directory" && request.resources.some((resource: string): boolean => resource.includes(directory))));
 
 export { commandSandbox, parsed, runCommand, runPipe };

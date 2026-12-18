@@ -25,10 +25,10 @@ const SKIP: ReadonlySet<string> = new Set(["cat", "cp", "command", "kill"]);
  * @param manifest - Tool manifest.
  * @returns The base case.
  */
-const baseCase = function baseCase(manifest: DeepReadonly<ConformanceManifest>): ConformanceCase {
+const baseCase = (function baseCase(manifest: DeepReadonly<ConformanceManifest>): ConformanceCase {
   const candidates: readonly ConformanceCase[] = manifest.cases.filter((item: DeepReadonly<ConformanceCase>) : boolean => item.expect?.code === NO_VALUE && item.pipeInput === NO_VALUE && !(item.deny ?? false));
   return candidates.reduce((best: DeepReadonly<ConformanceCase>, item: DeepReadonly<ConformanceCase>) : ConformanceCase => Object.keys(item.input).length > Object.keys(best.input).length ? item : best);
-};
+});
 
 /**
  * Reads literal values from a schema object.
@@ -36,14 +36,14 @@ const baseCase = function baseCase(manifest: DeepReadonly<ConformanceManifest>):
  * @param field - Schema record.
  * @returns Literal values from anyOf or enum.
  */
-const literalsOf = function literalsOf(field: Readonly<Record<string, unknown>>): readonly unknown[] {
+const literalsOf = (function literalsOf(field: Readonly<Record<string, unknown>>): readonly unknown[] {
   const anyOf: unknown = field.anyOf;
   if (Array.isArray(anyOf)) {
     return arrayOf(anyOf, "anyOf").flatMap((part: unknown): unknown[] => isRecord(part) && part.const !== NO_VALUE ? [part.const] : []);
   }
   const enumValue: unknown = field.enum;
   return Array.isArray(enumValue) ? arrayOf(enumValue, "enum") : [];
-};
+});
 
 /**
  * Derives one finite factor from a schema field.
@@ -52,12 +52,12 @@ const literalsOf = function literalsOf(field: Readonly<Record<string, unknown>>)
  * @param field - Raw field schema.
  * @returns The factor, or undefined when the domain is not finite.
  */
-const factorOf = function factorOf(name: string, field: unknown): PairwiseFactor | undefined {
+const factorOf = (function factorOf(name: string, field: unknown): PairwiseFactor | undefined {
   if (!isRecord(field)) {return NO_VALUE;}
   if (field.type === "boolean") {return { name, values: [false, true] };}
   const literals: readonly unknown[] = literalsOf(field);
   return literals.length === magic0 ? NO_VALUE : { name, values: literals };
-};
+});
 
 /**
  * Derives boolean and enum factors from one live schema.
@@ -65,7 +65,7 @@ const factorOf = function factorOf(name: string, field: unknown): PairwiseFactor
  * @param schema - Registered tool schema.
  * @returns Factors with finite domains.
  */
-const factorsOf = function factorsOf(schema: DeepReadonly<TSchema>): PairwiseFactor[] {
+const factorsOf = (function factorsOf(schema: DeepReadonly<TSchema>): PairwiseFactor[] {
   const record: Record<string, unknown> = recordOf(schema, "tool schema");
   const rawProperties: unknown = record.properties;
   const properties: Readonly<Record<string, unknown>> = isRecord(rawProperties) ? rawProperties : {};
@@ -75,7 +75,7 @@ const factorsOf = function factorsOf(schema: DeepReadonly<TSchema>): PairwiseFac
     if (factor !== NO_VALUE) {factors.push(factor);}
   }
   return factors;
-};
+});
 
 /**
  * Asserts every value pair for two factors appears in at least one row.
@@ -84,14 +84,14 @@ const factorsOf = function factorsOf(schema: DeepReadonly<TSchema>): PairwiseFac
  * @param right - Right factor.
  * @param rows - Generated rows.
  */
-const assertFactorPairs = function assertFactorPairs(left: Readonly<PairwiseFactor>, right: Readonly<PairwiseFactor>, rows: readonly PairwiseRow[]): void {
+const assertFactorPairs = (function assertFactorPairs(left: Readonly<PairwiseFactor>, right: Readonly<PairwiseFactor>, rows: readonly PairwiseRow[]): void {
   for (const leftValue of left.values) {
     for (const rightValue of right.values) {
       const covered: boolean = rows.some((row: PairwiseRow) : boolean => JSON.stringify(row[left.name]) === JSON.stringify(leftValue) && JSON.stringify(row[right.name]) === JSON.stringify(rightValue));
       expect(covered, `${left.name}=${JSON.stringify(leftValue)} x ${right.name}=${JSON.stringify(rightValue)}`).toBe(true);
     }
   }
-};
+});
 
 /**
  * Verifies that every value pair appears in at least one generated row.
@@ -99,13 +99,13 @@ const assertFactorPairs = function assertFactorPairs(left: Readonly<PairwiseFact
  * @param factors - Factors.
  * @param rows - Generated rows.
  */
-const assertPairCoverage = function assertPairCoverage(factors: readonly PairwiseFactor[], rows: readonly PairwiseRow[]): void {
+const assertPairCoverage = (function assertPairCoverage(factors: readonly PairwiseFactor[], rows: readonly PairwiseRow[]): void {
   for (const [index, left] of factors.entries()) {
     for (const right of factors.slice(index + magic1)) {
       assertFactorPairs(left, right, rows);
     }
   }
-};
+});
 
 describe("pairwise value matrices", () : void => {
   for (const manifest of MANIFESTS) {

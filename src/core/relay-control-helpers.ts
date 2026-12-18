@@ -26,7 +26,7 @@ export const MAX_TIMER_MS: number = 2_147_483_647;
  *
  * @returns Undefined.
  */
-export const ignoreListenerError= (): undefined => NO_VALUE;
+export const ignoreListenerError= ((): undefined => NO_VALUE);
 
 /**
  * Waits for a server to start listening.
@@ -35,18 +35,18 @@ export const ignoreListenerError= (): undefined => NO_VALUE;
  * @param socketPath - Unix socket path.
  * @returns Resolves once listening.
  */
-export const listenServer= async (server: DeepReadonly<net.Server>, socketPath: string): Promise<void> => {
+export const listenServer= (async (server: DeepReadonly<net.Server>, socketPath: string): Promise<void> => {
   await new Promise<void>((resolve: (value: DeepReadonly<void | PromiseLike<void>>) => void, reject: (reason?: unknown) => void) : void => {
-    const onError: (error: unknown) => void = (error: unknown): void => {
+    const onError: (error: unknown) => void = ((error: unknown): void => {
       reject(new Error(errorMessage(error), { cause: error }));
-    };
+    });
     server.once("error", onError);
     server.listen(socketPath, () : void => {
       server.off("error", onError);
       resolve();
     });
   });
-};
+});
 
 /**
  * Closes a server and waits until its handle is released.
@@ -54,11 +54,11 @@ export const listenServer= async (server: DeepReadonly<net.Server>, socketPath: 
  * @param server - Server to close.
  * @returns Resolves once closed.
  */
-export const closeServer= async (server: DeepReadonly<net.Server>): Promise<void> => {
+export const closeServer= (async (server: DeepReadonly<net.Server>): Promise<void> => {
   await new Promise<void>((resolve: (value: DeepReadonly<void | PromiseLike<void>>) => void) : void => {
     server.close(() : void => { resolve(); });
   });
-};
+});
 
 export interface RelayControlOptions {
   /** Injected permission assertion; rejection is a deny. */
@@ -94,12 +94,12 @@ export interface ControlSession {
  * @param runId -
  * @returns
  */
-export const normalizeRunId = (runId: bigint): bigint => {
+export const normalizeRunId = ((runId: bigint): bigint => {
   if (runId < BIGINT_ZERO || runId > HEX_FFFFFFFFFFFFFFFF_BIGINT) {
     throw new FsError("relay control runId must be an unsigned 64-bit integer.", "invalid");
   }
   return runId;
-};
+});
 
 /**
  * @param value - Caller-supplied option value.
@@ -108,19 +108,19 @@ export const normalizeRunId = (runId: bigint): bigint => {
  * @param name - Option name used in the error.
  * @returns The validated integer.
  */
-export const integerOption = (value: number | undefined, fallback: number, max: number, name: string): number => {
+export const integerOption = ((value: number | undefined, fallback: number, max: number, name: string): number => {
   if (typeof value === "undefined") {return fallback;}
   if (!Number.isInteger(value) || value < ONE || value > max) {
     throw new FsError(`relay control ${name} must be an integer between 1 and ${String(max)}.`, "invalid");
   }
   return value;
-};
+});
 
 /**
  * @param error -
  * @returns
  */
-export const denyReason = (error: unknown): string => {
+export const denyReason = ((error: unknown): string => {
   const text: string = errorMessage(error).trim();
   return text.length === ZERO ? "permission denied" : text;
-};
+});

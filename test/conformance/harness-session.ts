@@ -40,7 +40,7 @@ interface CleanupRequest {
  * @param request - Fixture setup request.
  * @returns Tokens after fixture execution.
  */
-const applySetup = async (request: Readonly<SetupRequest>): Promise<RuntimeTokens> => {
+const applySetup = (async (request: Readonly<SetupRequest>): Promise<RuntimeTokens> => {
   const tokens: RuntimeTokens = { ...request.tokens };
   await eachSequential(request.fixtures, async (fixture: DeepReadonly<FixtureOp>): Promise<void> => {
     if (fixture.op === "tool") {
@@ -56,7 +56,7 @@ const applySetup = async (request: Readonly<SetupRequest>): Promise<RuntimeToken
     await applyFixture(fixture, request.root);
   });
   return tokens;
-};
+});
 
 /**
  * Builds the session cleanup closure.
@@ -64,13 +64,13 @@ const applySetup = async (request: Readonly<SetupRequest>): Promise<RuntimeToken
  * @param request - Cleanup request.
  * @returns Cleanup function.
  */
-const createCleanup = (request: Readonly<CleanupRequest>): () => Promise<void> => async function cleanup(): Promise<void> {
+const createCleanup = ((request: Readonly<CleanupRequest>): () => Promise<void> => async function cleanup(): Promise<void> {
     disposePluginSetup(request.dispose);
     await eachSequential(request.servers, async (server: FixtureServer): Promise<void> => {
       await new Promise<void>((resolve) : void => { server.close(() : void => resolve()); });
     });
     await fs.rm(request.root, { force: true, recursive: true });
-  };
+  });
 
 /**
  * Starts the plugin against a fresh root and applies the manifest fixtures.
@@ -78,7 +78,7 @@ const createCleanup = (request: Readonly<CleanupRequest>): () => Promise<void> =
  * @param manifest - Tool manifest.
  * @returns The started session.
  */
-export const createSession = async (manifest: DeepReadonly<ConformanceManifest>): Promise<ConformanceSession> => {
+export const createSession = (async (manifest: DeepReadonly<ConformanceManifest>): Promise<ConformanceSession> => {
   const root: string = await makeRoot(`fs-conformance-${manifest.tool}-`);
   runtimeRoots().push(root);
   const harness = makePluginHarness(root, manifest.options === NO_VALUE ? {} : { ...manifest.options });
@@ -95,4 +95,4 @@ export const createSession = async (manifest: DeepReadonly<ConformanceManifest>)
   const run = createRunner({ editor: harness.editor, manifest, permission, root, tokens });
   const cleanup = createCleanup({ dispose, root, servers: started.servers });
   return { cleanup, editor: harness.editor, root, run };
-};
+});

@@ -13,11 +13,11 @@ const inputSchema = closedObject({ headCount: intField("Print only this many lin
  * @param delimiter - Record delimiter.
  * @returns The records.
  */
-const splitRecords = function splitRecords(text: string, delimiter: "\n" | "\0"): string[] {
+const splitRecords = (function splitRecords(text: string, delimiter: "\n" | "\0"): string[] {
   const rows: string[] = text.split(delimiter);
   if (rows.at(NEGATIVE_ONE) === "") {rows.pop();}
   return rows;
-};
+});
 
 /**
  * Returns a shuffled copy of the records using Fisher-Yates.
@@ -25,7 +25,7 @@ const splitRecords = function splitRecords(text: string, delimiter: "\n" | "\0")
  * @param rows - Records to shuffle.
  * @returns Shuffled records.
  */
-const shuffleRows = function shuffleRows(rows: DeepReadonly<string[]>): string[] {
+const shuffleRows = (function shuffleRows(rows: DeepReadonly<string[]>): string[] {
   const shuffled: string[] = [...rows];
   for (let index: number = shuffled.length - ONE; index > ZERO; index -= ONE) {
     const swap: number = crypto.randomInt(index + ONE);
@@ -35,7 +35,7 @@ const shuffleRows = function shuffleRows(rows: DeepReadonly<string[]>): string[]
     shuffled[swap] = current;
   }
   return shuffled;
-};
+});
 export const shufTool = defineTool("source", "shuf", "Shuffle lines or NUL-separated records from files or stdin (`-n`, `-z`).", inputSchema, async (ctx, input, io) => {
   const { data } = await readInput(ctx, input.paths ?? [], io.stdin);
   const delimiter: "\n" | "\0" = (input.zeroTerminated ?? false) ? "\0" : "\n";

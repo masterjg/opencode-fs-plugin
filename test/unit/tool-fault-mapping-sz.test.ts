@@ -62,30 +62,30 @@ const DSL_GROUPS: readonly (readonly [string, readonly Row[]])[] = [
   ]],
 ];
 
-const sedCase = async function sedCase({ root, sb }: DeepReadonly<CaseContext>): Promise<void> {
+const sedCase = (async function sedCase({ root, sb }: DeepReadonly<CaseContext>): Promise<void> {
   const file: string = await harness.put(root, "edit.txt", "foo\n");
   await harness.fault(sedTool, { inPlace: true, paths: ["edit.txt"], script: "s/foo/bar/" }, sb, { code: "EACCES", op: "readFile", path: "edit.txt" });
   const tolerated = await harness.runFault(sedTool, { inPlace: true, paths: ["edit.txt"], script: "s/foo/bar/" }, sb, { code: "EPERM", op: "chmod", path: "opencode-sed-" });
   expect(tolerated.result.metadata.files).toEqual(["edit.txt"]);
   expect(await fs.readFile(file, "utf8")).toBe("bar\n");
   await harness.fault(sedTool, { inPlace: true, paths: ["edit.txt"], script: "s/bar/baz/" }, sb, { code: "EACCES", op: "rename", path: "opencode-sed-" });
-};
+});
 
-const touchCase = async function touchCase({ root, sb }: DeepReadonly<CaseContext>): Promise<void> {
+const touchCase = (async function touchCase({ root, sb }: DeepReadonly<CaseContext>): Promise<void> {
   await harness.put(root, "touch.txt");
   await harness.fault(touchTool, { paths: ["touch.txt"] }, sb, { code: "EACCES", op: "lstat", path: "touch.txt", skip: magic1 });
   await harness.fault(touchTool, { paths: ["added.txt"] }, sb, { code: "EACCES", op: "open", path: "added.txt" });
   await harness.fault(touchTool, { paths: ["touch.txt"] }, sb, { code: "EPERM", op: "utimes", path: "touch.txt" });
-};
+});
 
-const truncateCase = async function truncateCase({ root, sb }: DeepReadonly<CaseContext>): Promise<void> {
+const truncateCase = (async function truncateCase({ root, sb }: DeepReadonly<CaseContext>): Promise<void> {
   await harness.put(root, "cut.txt", "abcdef");
   await harness.fault(truncateTool, { paths: ["cut.txt"], size: "2" }, sb, { code: "EACCES", op: "lstat", path: "cut.txt", skip: magic1 });
   await harness.fault(truncateTool, { paths: ["fresh.txt"], size: "0" }, sb, { code: "EACCES", op: "open", path: "fresh.txt" });
   await harness.fault(truncateTool, { paths: ["cut.txt"], size: "3" }, sb, { code: "EACCES", op: "truncate", path: "cut.txt" });
-};
+});
 
-const trashCase = async function trashCase({ root, sb }: DeepReadonly<CaseContext>): Promise<void> {
+const trashCase = (async function trashCase({ root, sb }: DeepReadonly<CaseContext>): Promise<void> {
   const previousDataHome: string | undefined = faultRuntime().env.XDG_DATA_HOME;
   faultRuntime().env.XDG_DATA_HOME = path.join(root, "data");
   try {
@@ -99,9 +99,9 @@ const trashCase = async function trashCase({ root, sb }: DeepReadonly<CaseContex
     if (previousDataHome === NO_VALUE) {delete faultRuntime().env.XDG_DATA_HOME;}
     else {faultRuntime().env.XDG_DATA_HOME = previousDataHome;}
   }
-};
+});
 
-const statSymlinkCase = async function statSymlinkCase({ root, sb }: DeepReadonly<CaseContext>): Promise<void> {
+const statSymlinkCase = (async function statSymlinkCase({ root, sb }: DeepReadonly<CaseContext>): Promise<void> {
   await harness.put(root, "a.txt");
   await fs.symlink("a.txt", path.join(root, "link"));
   const linked = await runSpec(statTool, { paths: ["link"] }, sb);
@@ -113,25 +113,25 @@ const statSymlinkCase = async function statSymlinkCase({ root, sb }: DeepReadonl
   expect(names.result.stdout.toString()).toContain("'a.txt'");
   const unreadable = await harness.runFault(statTool, { paths: ["link"] }, sb, { code: "EACCES", op: "readlink", path: "link" });
   expect(unreadable.result.stdout.toString()).not.toContain("->");
-};
+});
 
-const birthTimeCase = async function birthTimeCase({ root, sb }: DeepReadonly<CaseContext>): Promise<void> {
+const birthTimeCase = (async function birthTimeCase({ root, sb }: DeepReadonly<CaseContext>): Promise<void> {
   await harness.put(root, "birth.txt");
   const fake: Record<string, unknown> = birthStats();
   const formatted = await harness.runFault(statTool, { format: "%w", paths: ["birth.txt"] }, sb, { op: "lstat", path: "birth.txt", skip: magic1, value: fake });
   expect(formatted.result.stdout.toString()).toBe("-");
   const plain = await harness.runFault(statTool, { paths: ["birth.txt"] }, sb, { op: "lstat", path: "birth.txt", skip: magic1, value: fake });
   expect(plain.result.stdout.toString()).toContain(" Birth: -");
-};
+});
 
-const tarCase = async function tarCase({ root, sb }: DeepReadonly<CaseContext>): Promise<void> {
+const tarCase = (async function tarCase({ root, sb }: DeepReadonly<CaseContext>): Promise<void> {
   await harness.put(root, "broken.tar");
   await harness.fault(tarTool, { archive: "broken.tar", mode: "list" }, sb, { code: "EACCES", op: "readFile", path: "broken.tar" });
   await harness.put(root, "bad.tgz", "not gzip");
   await harness.fail(tarTool, { archive: "bad.tgz", mode: "list" }, sb, "io");
-};
+});
 
-const unsafeArchiveCase = async function unsafeArchiveCase({ sb }: DeepReadonly<CaseContext>): Promise<void> {
+const unsafeArchiveCase = (async function unsafeArchiveCase({ sb }: DeepReadonly<CaseContext>): Promise<void> {
   const unsafe: string[] = [
     "/absolute",
     "a\u0000b",
@@ -142,9 +142,9 @@ const unsafeArchiveCase = async function unsafeArchiveCase({ sb }: DeepReadonly<
     await harness.fail(zipTool, { archive: "guard.zip", input: "x", member }, sb, "archive");
   });
   await harness.fail(zipTool, { archive: "guard.zip", input: "x", member: "" }, sb, "invalid");
-};
+});
 
-const tailCase = async function tailCase({ root, sb }: DeepReadonly<CaseContext>): Promise<void> {
+const tailCase = (async function tailCase({ root, sb }: DeepReadonly<CaseContext>): Promise<void> {
   await harness.put(root, "abort.log", "seed\n");
   const controller: AbortController = new AbortController();
   const aborting = {
@@ -169,7 +169,7 @@ const tailCase = async function tailCase({ root, sb }: DeepReadonly<CaseContext>
   harness.add({ op: "open", path: "empty.log", value: emptyHandle });
   const empty = await runSpec(tailTool, { follow: true, intervalMs: magic50, paths: ["empty.log"], timeoutMs: magic100 }, sb);
   expect(empty.result.stdout.toString()).toBe("");
-};
+});
 
 const SCENARIO_GROUPS: readonly (readonly [string, readonly Scenario[]])[] = [
   ["s-z tool fault coverage", [

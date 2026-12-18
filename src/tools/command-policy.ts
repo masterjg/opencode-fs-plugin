@@ -12,7 +12,7 @@ const EXEC_NAME: RegExp = /^[A-Za-z0-9][A-Za-z0-9._+-]*$/u;
  *
  * @param value -
  * @returns */
-export const isSafeExecName = (value: string): boolean => EXEC_NAME.test(value);
+export const isSafeExecName = ((value: string): boolean => EXEC_NAME.test(value));
 
 interface PolicyRuleList extends Array<PolicyRule> {
   readonly kind?: "policy-rules";
@@ -25,40 +25,40 @@ export interface PolicyDocument { [key: string]: unknown ;readonly fs: PolicyRul
  * @param value - Parsed preset value.
  * @returns True when it has the expected policy fields.
  */
-const isPolicyRecord = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null;
+const isPolicyRecord = ((value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null);
 
-const isPolicyRuleList = (value: unknown): value is PolicyRuleList => Array.isArray(value);
+const isPolicyRuleList = ((value: unknown): value is PolicyRuleList => Array.isArray(value));
 
-const isPolicyIpc = (value: unknown): value is { readonly ["unix_sockets"]: string[] } => {
+const isPolicyIpc = ((value: unknown): value is { readonly ["unix_sockets"]: string[] } => {
   if (!isPolicyRecord(value)) {return false;}
   return Array.isArray(value.unix_sockets);
-};
+});
 
-export const isPolicyDocument = (value: unknown): value is PolicyDocument => {
+export const isPolicyDocument = ((value: unknown): value is PolicyDocument => {
   if (!isPolicyRecord(value)) {return false;}
   return typeof value.net === "string" && isPolicyRuleList(value.fs) && isPolicyIpc(value.ipc);
-};
+});
 export const RELAY_CONTROL_SOCKET = "relay_control_socket";
 export const RELAY_RUN_ID = "relay_run_id";
-const isCapabilityGapError = (error: unknown, api: unknown): boolean => {
+const isCapabilityGapError = ((error: unknown, api: unknown): boolean => {
   if (typeof api !== "object" || api === null || !("CapabilityGapError" in api)) {return false;}
   const gapErrorClass: unknown = api.CapabilityGapError;
   if (typeof gapErrorClass !== "function") {return false;}
   return error instanceof gapErrorClass;
-};
+});
 /** The `net-relay` gap an unsupported backend reports, if this error is one.
  *
  * @param error -
  * @param api -
  * @returns
  */
-export const relayGapReason = function relayGapReason(error: unknown, api: unknown): string | undefined {
+export const relayGapReason = (function relayGapReason(error: unknown, api: unknown): string | undefined {
   if (!isCapabilityGapError(error, api) || !(error instanceof Error) || !("gaps" in error) || !Array.isArray(error.gaps)) {return NO_VALUE;}
   const unsupported: boolean = error.gaps.some((gap: unknown) : boolean => typeof gap === "object" && gap !== null && "construct" in gap && "kind" in gap && gap.construct === "net-relay" && gap.kind === "unsupported");
   if (!unsupported) {return NO_VALUE;}
   const message: string = error.message.trim();
   return message.length > ZERO ? message : "the transparent relay is unavailable on this host";
-};
+});
 
 /** A recognized unsupported relay backend; the run retries with networking off. */
 export class RelayUnsupportedError extends Error {
@@ -70,11 +70,11 @@ export class RelayUnsupportedError extends Error {
  * @param mode -
  * @returns
  */
-export const blockedHint = function blockedHint(mode: NetworkMode): string {
+export const blockedHint = (function blockedHint(mode: NetworkMode): string {
   return mode === "relay"
     ? "The sandbox denied a path or refused a network flow. Approve the denied path, or the refused resource in fs_command_network, and retry."
     : "Networking is disabled in this sandbox. Approve the denied external path in the permission prompt and retry; relayed networking needs Linux tier T1.";
-};
+});
 interface PolicyRule { access: string; target: { subpath: string } }
 
 /** One filesystem access rule before its target is resolved. */
@@ -83,11 +83,11 @@ interface AccessRule { access: string; target: string }
 /** @param doc -
  * @param access -
  * @param target - */
-const addRule = (doc: DeepReadonly<PolicyDocument>, access: string, target: string): void => {
+const addRule = ((doc: DeepReadonly<PolicyDocument>, access: string, target: string): void => {
   const subpath: string = path.resolve(target);
   if (doc.fs.some((rule: DeepReadonly<PolicyRule>) : boolean => rule.access === access && rule.target.subpath === subpath)) {return;}
   doc.fs.push({ access, target: { subpath } });
-};
+});
 
 /**
  * Adds one rule per target, in order, skipping duplicates.
@@ -96,16 +96,16 @@ const addRule = (doc: DeepReadonly<PolicyDocument>, access: string, target: stri
  * @param access -
  * @param targets -
  */
-export const addRules = (doc: DeepReadonly<PolicyDocument>, access: string, targets: readonly string[]): void => {
+export const addRules = ((doc: DeepReadonly<PolicyDocument>, access: string, targets: readonly string[]): void => {
   for (const target of targets) {addRule(doc, access, target);}
-};
+});
 
 /** Grant read and exec on explicitly configured roots; empty grants nothing.
  *
  * @param doc -
  * @param roots -
  * @returns */
-export const addCommandRoots = (doc: DeepReadonly<PolicyDocument>, roots: readonly string[]): void => {
+export const addCommandRoots = ((doc: DeepReadonly<PolicyDocument>, roots: readonly string[]): void => {
   const rules: AccessRule[] = roots.flatMap((root: string) : AccessRule[] => [{ access: "read", target: root }, { access: "exec", target: root }]);
   for (const rule of rules) {addRule(doc, rule.access, rule.target);}
-};
+});

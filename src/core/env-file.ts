@@ -41,7 +41,7 @@ export interface EnvFileReader {
  * @param label - File name used in the cap error.
  * @returns
  */
-const readEnvChunk = async (
+const readEnvChunk = (async (
   handle: DeepReadonly<EnvFileReader>,
   buffer: DeepReadonly<Buffer>,
   total: number,
@@ -55,8 +55,8 @@ const readEnvChunk = async (
   );
   if (bytesRead === ZERO) {return total;}
   return await readEnvChunk(handle, buffer, total + bytesRead);
-};
-export const readEnvFileBytes = async (
+});
+export const readEnvFileBytes = (async (
   handle: DeepReadonly<EnvFileReader>,
   maxBytes: number,
   label: string,
@@ -67,7 +67,7 @@ export const readEnvFileBytes = async (
     throw new FsError(`${label}: env file exceeds ${String(maxBytes)} bytes.`, "invalid");
   }
   return buffer.subarray(ZERO, total);
-};
+});
 
 /**
  * Validate an opened env file and decode its bounded content as UTF-8.
@@ -76,7 +76,7 @@ export const readEnvFileBytes = async (
  * @param label - Display name for decode errors.
  * @returns The decoded file text.
  */
-const readEnvText = async (handle: DeepReadonly<FileHandle>, label: string): Promise<string> => {
+const readEnvText = (async (handle: DeepReadonly<FileHandle>, label: string): Promise<string> => {
   const stats: Stats = await handle.stat();
   if (!stats.isFile()) {throw new FsError(`${label}: env file is not a regular file.`, "not-file");}
   if (stats.size > MAX_ENV_FILE_BYTES) {throw new FsError(`${label}: env file exceeds ${String(MAX_ENV_FILE_BYTES)} bytes.`, "invalid");}
@@ -88,7 +88,7 @@ const readEnvText = async (handle: DeepReadonly<FileHandle>, label: string): Pro
   } catch {
     throw new FsError(`${label}: env file is not valid UTF-8.`, "invalid");
   }
-};
+});
 
 /**
  * Read one configured env file. The configured path is resolved first so a
@@ -105,7 +105,7 @@ const readEnvText = async (handle: DeepReadonly<FileHandle>, label: string): Pro
  * @param label - Source name for open and parse failures.
  * @returns The parsed environment entries.
  */
-export const loadEnvFile = async function loadEnvFile(file: string, label: string): Promise<Record<string, string>> {
+export const loadEnvFile = (async function loadEnvFile(file: string, label: string): Promise<Record<string, string>> {
   const real: string = await fs.realpath(file).catch((error: unknown): never => {
     if (isMissing(error)) {throw new FsError(`${label}: env file not found.`, "not-found");}
     throw new FsError(`${label}: cannot resolve env file: ${errorMessage(error)}`, "access");
@@ -121,7 +121,7 @@ export const loadEnvFile = async function loadEnvFile(file: string, label: strin
   } finally {
     await handle.close();
   }
-};
+});
 
 type EnvFileResult =
   | { readonly entries: Record<string, string> ;readonly ok: true; }
@@ -139,7 +139,7 @@ type EnvFileResult =
  * @param signal - Optional cancellation for pending reads.
  * @returns The merged entries, or the first configured error.
  */
-export const loadEnvFiles = async (
+export const loadEnvFiles = (async (
   files: readonly EnvFileSource[],
   concurrency: number,
   signal?: DeepReadonly<AbortSignal>,
@@ -168,4 +168,4 @@ export const loadEnvFiles = async (
     for (const [name, value] of resultEntries) {merged.set(name, value);}
   }
   return Object.fromEntries(merged);
-};
+});

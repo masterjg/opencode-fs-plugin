@@ -14,7 +14,7 @@ import { isExists } from "./fsutil-core.js";
  * @param job -
  * @returns
  */
-const copyLink = async (job: DeepReadonly<LinkJob>): Promise<number> => {
+const copyLink = (async (job: DeepReadonly<LinkJob>): Promise<number> => {
   const target: string = await job.limit(async () : Promise<string> => await fs.readlink(job.src));
   await job.limit(async () : Promise<void> => await ensureParent(job.dest));
   try {
@@ -29,7 +29,7 @@ const copyLink = async (job: DeepReadonly<LinkJob>): Promise<number> => {
     await job.limit(async () : Promise<void> => await fs.symlink(target, job.dest));
   }
   return ONE;
-};
+});
 
 /**
  * Copies file content, reporting a noClobber race as a skip, then applies
@@ -39,15 +39,15 @@ const copyLink = async (job: DeepReadonly<LinkJob>): Promise<number> => {
  * @param job -
  * @returns
  */
-const copyFileFlags = (job: DeepReadonly<FileJob>): number => (job.options.noClobber ?? false) ? constants.COPYFILE_EXCL : ZERO;
+const copyFileFlags = ((job: DeepReadonly<FileJob>): number => (job.options.noClobber ?? false) ? constants.COPYFILE_EXCL : ZERO);
 
-const copyFileError = (job: DeepReadonly<FileJob>, error: unknown): number => {
+const copyFileError = ((job: DeepReadonly<FileJob>, error: unknown): number => {
   if (!(job.options.noClobber ?? false) || !isExists(error)) {throw fromErrno(error);}
   job.options.onSkip?.();
   return ZERO;
-};
+});
 
-const copyFileContent = async (src: string, job: DeepReadonly<FileJob>): Promise<number> => {
+const copyFileContent = (async (src: string, job: DeepReadonly<FileJob>): Promise<number> => {
   try {
     await job.limit(async () : Promise<void> => await fs.copyFile(src, job.dest, copyFileFlags(job)));
   } catch (error: unknown) {
@@ -55,7 +55,7 @@ const copyFileContent = async (src: string, job: DeepReadonly<FileJob>): Promise
   }
   if ((job.options.preserve ?? false)) {await job.limit(async () : Promise<void> => await preserve(job.dest, job.stats));}
   return ONE;
-};
+});
 
 /**
  * Copies one regular file.
@@ -65,7 +65,7 @@ const copyFileContent = async (src: string, job: DeepReadonly<FileJob>): Promise
  * @param run -
  * @returns
  */
-const copyFile = async (src: string, dest: string, run: DeepReadonly<CopyRun & Readonly<{ stats: Stats }>>): Promise<number> => {
+const copyFile = (async (src: string, dest: string, run: DeepReadonly<CopyRun & Readonly<{ stats: Stats }>>): Promise<number> => {
   if (!run.stats.isFile()) {
     throw new FsError(`"${src}" is not a regular file or directory.`, "unsupported");
   }
@@ -75,9 +75,9 @@ const copyFile = async (src: string, dest: string, run: DeepReadonly<CopyRun & R
   assertDistinctFiles(src, run.stats, existing);
   await run.limit(async () : Promise<void> => await ensureParent(dest));
   return await copyFileContent(src, { ...run, dest });
-};
+});
 
-export const copyTree = async (src: string, dest: string, options: DeepReadonly<CopyOptions>): Promise<number> => {
+export const copyTree = (async (src: string, dest: string, options: DeepReadonly<CopyOptions>): Promise<number> => {
   assertNotAborted(options.signal);
   const limit: CopyLimiter = options.limiter ?? immediate;
   const stats: Stats = await sourceStats(
@@ -105,4 +105,4 @@ export const copyTree = async (src: string, dest: string, options: DeepReadonly<
     });
   }
   return await copyFile(src, dest, { limit, options, stats });
-};
+});

@@ -14,7 +14,7 @@ import { NO_VALUE } from "../core/absent.js";
 import { resolveCommandEnvVars } from "../core/env.js";
 import type { ResolvedTarget } from "../core/sandbox.js";
 
-const probeExecutable = async function probeExecutable(command: string, directories: DeepReadonly<string[]>, index: number): Promise<Executable> {
+const probeExecutable = (async function probeExecutable(command: string, directories: DeepReadonly<string[]>, index: number): Promise<Executable> {
   const directory: string | undefined = directories[index];
   if (typeof directory === "undefined") {
     throw new FsError(`exec command not found: "${command}"`, "not-found");
@@ -29,12 +29,12 @@ const probeExecutable = async function probeExecutable(command: string, director
   } catch {
     return await probeExecutable(command, directories, index + ONE);
   }
-};
-export const resolveExecutable = async function resolveExecutable(command: string, commandPaths: readonly string[] = []): Promise<Executable> {
+});
+export const resolveExecutable = (async function resolveExecutable(command: string, commandPaths: readonly string[] = []): Promise<Executable> {
   const directories: string[] = [...commandPaths, ...(getRuntime().env.PATH ?? "").split(path.delimiter).filter(Boolean)];
   return await probeExecutable(command, directories, ZERO);
-};
-const createNetworkApprovals = function createNetworkApprovals(ctx: DeepReadonly<RunContext>): NetworkApprovals {
+});
+const createNetworkApprovals = (function createNetworkApprovals(ctx: DeepReadonly<RunContext>): NetworkApprovals {
   const resources: string[] = [];
   const approved: { full: string }[] = [];
   return {
@@ -52,8 +52,8 @@ const createNetworkApprovals = function createNetworkApprovals(ctx: DeepReadonly
     },
     resources,
   };
-};
-const resolveWorkingDirectory = async function resolveWorkingDirectory(ctx: DeepReadonly<RunContext>, input: DeepReadonly<CommandInput>): Promise<ResolvedTarget> {
+});
+const resolveWorkingDirectory = (async function resolveWorkingDirectory(ctx: DeepReadonly<RunContext>, input: DeepReadonly<CommandInput>): Promise<ResolvedTarget> {
   const requested: string = input.cwd ?? ".";
   // Follow a final symlink so the boundary and policy name the canonical path.
   const cwdTarget: ResolvedTarget = await ctx.sandbox.resolveFollow(requested);
@@ -62,10 +62,10 @@ const resolveWorkingDirectory = async function resolveWorkingDirectory(ctx: Deep
   await ctx.permission.assertExternal([{ boundary: cwdTarget.full, target: cwdTarget }]);
   if (isAborted(ctx.signal)) {throw new FsError("command interrupted.", "interrupted");}
   return cwdTarget;
-};
+});
 interface CommandParts { readonly args: string[]; readonly command: string; readonly envVars: Record<string, string> }
 
-const validateCommand = function validateCommand(input: DeepReadonly<CommandInput>): CommandParts {
+const validateCommand = (function validateCommand(input: DeepReadonly<CommandInput>): CommandParts {
   const command: string = input.command.trim();
   if (!isSafeExecName(command)) {
     throw new FsError(`command must be a bare executable name: "${input.command}"`, "invalid");
@@ -77,9 +77,9 @@ const validateCommand = function validateCommand(input: DeepReadonly<CommandInpu
   // A malformed overlay fails closed before any permission or spawn work.
   const envVars: Record<string, string> = resolveCommandEnvVars(input.envVars, "envVars");
   return { args, command, envVars };
-};
+});
 
-export const prepareCommand = async function prepareCommand({ ctx, input }: DeepReadonly<{ ctx: RunContext; input: CommandInput }>): Promise<PreparedCommand> {
+export const prepareCommand = (async function prepareCommand({ ctx, input }: DeepReadonly<{ ctx: RunContext; input: CommandInput }>): Promise<PreparedCommand> {
   const { args, command, envVars }: CommandParts = validateCommand(input);
   await ctx.permission.assertTrusted([command]);
   const cwdTarget: ResolvedTarget = await resolveWorkingDirectory(ctx, input);
@@ -99,9 +99,9 @@ export const prepareCommand = async function prepareCommand({ ctx, input }: Deep
     network,
     tempDir,
   };
-};
-export const resolveInputData = async function resolveInputData(input: DeepReadonly<CommandInput>, io: DeepReadonly<IO>): Promise<Buffer | undefined> {
+});
+export const resolveInputData = (async function resolveInputData(input: DeepReadonly<CommandInput>, io: DeepReadonly<IO>): Promise<Buffer | undefined> {
   if (typeof io.stdin !== "undefined") {return await collect(io.stdin);}
   if (typeof input.stdin === "undefined") {return NO_VALUE;}
   return Buffer.from(input.stdin);
-};
+});

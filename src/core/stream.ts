@@ -11,30 +11,30 @@ import { NO_VALUE } from "./absent.js";
  * @param value - Chunk emitted by a stream.
  * @returns The chunk as a buffer.
  */
-export const asBufferChunk = (value: unknown): Buffer => {
+export const asBufferChunk = ((value: unknown): Buffer => {
   if (Buffer.isBuffer(value)) {return value;}
   if (typeof value === "string") {return Buffer.from(value);}
   throw new FsError("Expected a Buffer chunk.", "io");
-};
+});
 /**
  * Reads files or stdin as an async chunk stream.
  *
  * @param paths -
  * @returns
  */
-const streamFile = async function* streamFile(file: string): AsyncGenerator<Buffer> {
+const streamFile = (async function* streamFile(file: string): AsyncGenerator<Buffer> {
   const stream: ReadStream = createReadStream(file);
   try {
     for await (const chunk of stream) {yield asBufferChunk(chunk);}
   } catch (error: unknown) {
     throw fromErrno(error);
   }
-};
-export const readFiles = async function* readFiles(paths: readonly string[]): AsyncGenerator<Buffer> {
+});
+export const readFiles = (async function* readFiles(paths: readonly string[]): AsyncGenerator<Buffer> {
   for (const file of paths) {
     yield* streamFile(file);
   }
-};
+});
 
 /**
  * Selects file or stdin input as an async stream.
@@ -43,7 +43,7 @@ export const readFiles = async function* readFiles(paths: readonly string[]): As
  * @param stdin -
  * @returns
  */
-export const inputStream = async function* inputStream(
+export const inputStream = (async function* inputStream(
   paths: readonly string[],
   stdin: DeepReadonly<AsyncIterable<Buffer> | undefined>,
 ): AsyncGenerator<Buffer> {
@@ -53,7 +53,7 @@ export const inputStream = async function* inputStream(
   }
   if (typeof stdin === "undefined") {throw new FsError("no input files and no stdin.", "invalid");}
   yield* stdin;
-};
+});
 
 /**
  * Wraps one buffer as a single-chunk async iterable.
@@ -61,7 +61,7 @@ export const inputStream = async function* inputStream(
  * @param data -
  * @returns
  */
-export const singleChunk = (data: DeepReadonly<Buffer>): AsyncIterable<Buffer> => ({
+export const singleChunk = ((data: DeepReadonly<Buffer>): AsyncIterable<Buffer> => ({
     [Symbol.asyncIterator]: (): AsyncIterator<Buffer> => {
       let sent: boolean = false;
       return {
@@ -72,7 +72,7 @@ export const singleChunk = (data: DeepReadonly<Buffer>): AsyncIterable<Buffer> =
         },
       };
     },
-  });
+  }));
 
 /**
  * Collects an async iterable into one buffer.
@@ -81,7 +81,7 @@ export const singleChunk = (data: DeepReadonly<Buffer>): AsyncIterable<Buffer> =
  * @param limit -
  * @returns
  */
-export const collect = async (
+export const collect = (async (
   stream: DeepReadonly<AsyncIterable<unknown>>,
   limit: number = Number.POSITIVE_INFINITY,
 ): Promise<Buffer> => {
@@ -97,7 +97,7 @@ export const collect = async (
     total += data.length;
   }
   return Buffer.concat(chunks);
-};
+});
 
 /**
  * Splits an async text stream into lines.
@@ -105,7 +105,7 @@ export const collect = async (
  * @param stream -
  * @returns
  */
-export const lines = async function* lines(
+export const lines = (async function* lines(
   stream: DeepReadonly<AsyncIterable<Buffer>>,
 ): AsyncGenerator<{ newline: boolean ;text: string; }> {
   let buffer: string = "";
@@ -119,7 +119,7 @@ export const lines = async function* lines(
     }
   }
   if (buffer.length > ZERO) {yield { newline: false, text: buffer };}
-};
+});
 
 /**
  * Writes a buffer or async stream to a file.
@@ -129,7 +129,7 @@ export const lines = async function* lines(
  * @param append -
  * @returns
  */
-export const writeAll = async (path: string, data: DeepReadonly<AsyncIterable<Buffer> | Buffer>, append?: boolean): Promise<void> => {
+export const writeAll = (async (path: string, data: DeepReadonly<AsyncIterable<Buffer> | Buffer>, append?: boolean): Promise<void> => {
   let handle: Awaited<ReturnType<typeof fs.open>> | undefined;
   try {
     handle = await fs.open(path, (append ?? false) ? "a" : "w");
@@ -143,4 +143,4 @@ export const writeAll = async (path: string, data: DeepReadonly<AsyncIterable<Bu
   } finally {
     await handle?.close();
   }
-};
+});

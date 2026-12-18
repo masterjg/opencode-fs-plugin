@@ -21,7 +21,7 @@ const MAGIC: string = "!<arch>\n";
  * @param members - Members to encode.
  * @returns Archive bytes.
  */
-export const encode = (members: DeepReadonly<readonly Member[]>): Buffer => {
+export const encode = ((members: DeepReadonly<readonly Member[]>): Buffer => {
   const chunks: Buffer[] = [Buffer.from(MAGIC, "ascii")];
   for (const member of members) {
     const header: string = [
@@ -37,7 +37,7 @@ export const encode = (members: DeepReadonly<readonly Member[]>): Buffer => {
     if (member.data.length % TWO === ONE) {chunks.push(Buffer.from("\n", "ascii"));}
   }
   return Buffer.concat(chunks);
-};
+});
 /**
  * Parses a decimal header field, optionally treating a blank as zero.
  *
@@ -46,7 +46,7 @@ export const encode = (members: DeepReadonly<readonly Member[]>): Buffer => {
  * @param blankDefault - Whether a blank field means zero.
  * @returns The parsed value.
  */
-const decimalField = (field: string, label: string, blankDefault?: boolean): number => {
+const decimalField = ((field: string, label: string, blankDefault?: boolean): number => {
   const text: string = field.trim();
   if (text === "") {
     if ((blankDefault ?? false)) {return ZERO;}
@@ -54,19 +54,19 @@ const decimalField = (field: string, label: string, blankDefault?: boolean): num
   }
   if (!/^\d+$/u.test(text)) {throw new FsError(`Invalid ar ${label} field.`, "archive");}
   return Number(text);
-};
+});
 /**
  * Parses an octal mode field, defaulting a blank to 0644.
  *
  * @param field - Raw field text.
  * @returns The parsed mode.
  */
-const octalField = (field: string): number => {
+const octalField = ((field: string): number => {
   const text: string = field.trim();
   if (text === "") {return OCTAL_644;}
   if (!/^[0-7]+$/u.test(text)) {throw new FsError("Invalid ar mode field.", "archive");}
   return Number.parseInt(text, 8);
-};
+});
 /**
  * Extracts the metadata fields and payload of one member header.
  *
@@ -76,7 +76,7 @@ const octalField = (field: string): number => {
  * @param span - Payload location.
  * @returns The member record.
  */
-const memberFrom = (header: string, name: string, data: DeepReadonly<Buffer>, span: DeepReadonly<MemberSpan>): Member => {
+const memberFrom = ((header: string, name: string, data: DeepReadonly<Buffer>, span: DeepReadonly<MemberSpan>): Member => {
   const mtime: number = decimalField(header.slice(SIXTEEN, NUMBER_28), "mtime", true);
   const uid: number = decimalField(header.slice(NUMBER_28, NUMBER_34), "uid", true);
   const gid: number = decimalField(header.slice(NUMBER_34, NUMBER_40), "gid", true);
@@ -88,7 +88,7 @@ const memberFrom = (header: string, name: string, data: DeepReadonly<Buffer>, sp
     name,
     uid,
   };
-};
+});
 /**
  * Reads one 60-byte header and its payload span.
  *
@@ -96,7 +96,7 @@ const memberFrom = (header: string, name: string, data: DeepReadonly<Buffer>, sp
  * @param offset - Header offset.
  * @returns The member and the next header offset.
  */
-const readMember = (data: DeepReadonly<Buffer>, offset: number): DecodedMember => {
+const readMember = ((data: DeepReadonly<Buffer>, offset: number): DecodedMember => {
   const header: string = data.subarray(offset, offset + SIXTY).toString("ascii");
   if (header.slice(NUMBER_58, SIXTY) !== "`\n") {throw new FsError("Corrupt ar header.", "archive");}
   const name: string = header.slice(ZERO, SIXTEEN).trim().replace(/\/$/u, "");
@@ -115,14 +115,14 @@ const readMember = (data: DeepReadonly<Buffer>, offset: number): DecodedMember =
       { dataStart, size },
     );
   return { member, next };
-};
+});
 /**
  * Parses an ar archive into member records.
  *
  * @param data - Archive bytes.
  * @returns Decoded members, skipping symbol tables.
  */
-export const decode = (data: DeepReadonly<Buffer>): Member[] => {
+export const decode = ((data: DeepReadonly<Buffer>): Member[] => {
   if (data.subarray(ZERO, MAGIC.length).toString("ascii") !== MAGIC) {
     throw new FsError("Not an ar archive.", "archive");
   }
@@ -134,4 +134,4 @@ export const decode = (data: DeepReadonly<Buffer>): Member[] => {
     offset = decoded.next;
   }
   return members;
-};
+});

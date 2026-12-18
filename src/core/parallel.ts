@@ -11,14 +11,14 @@ import { NO_VALUE } from "./absent.js";
  *
  * @returns
  */
-export const autoConcurrency = function autoConcurrency(): number {
+export const autoConcurrency = (function autoConcurrency(): number {
   const raw: string | undefined = getRuntime().env.OPENCODE_FS_CONCURRENCY;
   if (typeof raw !== "undefined") {
     const parsed: number = Number(raw);
     if (Number.isInteger(parsed) && parsed > ZERO) {return parsed;}
   }
   return Math.max(ONE, os.availableParallelism());
-};
+});
 
 /**
  * Validates an explicit concurrency limit.
@@ -26,13 +26,13 @@ export const autoConcurrency = function autoConcurrency(): number {
  * @param value -
  * @returns
  */
-export const clampConcurrency = function clampConcurrency(value: number | undefined): number {
+export const clampConcurrency = (function clampConcurrency(value: number | undefined): number {
   if (typeof value === "undefined") {return autoConcurrency();}
   if (!Number.isInteger(value) || value < ONE) {
     throw new FsError("concurrency must be a positive integer.", "invalid");
   }
   return value;
-};
+});
 
 /**
  * Bounded parallel map that preserves input order and stops scheduling new
@@ -44,9 +44,9 @@ export const clampConcurrency = function clampConcurrency(value: number | undefi
  * @param signal -
  * @returns
  */
-const normalizeMapError = function normalizeMapError(error: unknown): Error {
+const normalizeMapError = (function normalizeMapError(error: unknown): Error {
   return error instanceof Error ? error : new Error(errorMessage(error));
-};
+});
 
 class MapLimitState<T, R> {
   public failed: Error | undefined;
@@ -108,7 +108,7 @@ class MapLimitState<T, R> {
   }
 }
 
-export const mapLimit = async function mapLimit<T, R>(
+export const mapLimit = (async function mapLimit<T, R>(
   items: readonly T[],
   limit: number,
   mapper: (item: T, index: number) => Promise<R>,
@@ -123,7 +123,7 @@ export const mapLimit = async function mapLimit<T, R>(
   await Promise.all(Array.from({ length: count }, async () : Promise<void> => await state.worker()));
   if (typeof state.failed !== "undefined") {throw state.failed;}
   return state.results;
-};
+});
 
 /**
  * Bounds concurrent async work without holding a slot across nested calls.
@@ -132,18 +132,18 @@ export const mapLimit = async function mapLimit<T, R>(
  * @param limit -
  * @returns
  */
-export const createLimiter = function createLimiter(limit: number): <T>(fn: () => Promise<T>) => Promise<T> {
+export const createLimiter = (function createLimiter(limit: number): <T>(fn: () => Promise<T>) => Promise<T> {
   if (!Number.isInteger(limit) || limit < ONE) {
     throw new FsError("parallel limit must be a positive integer.", "invalid");
   }
   let active: number = 0;
   const queue: (() => void)[] = [];
   /** Release. */
-  const release: () => void = (): void => {
+  const release: () => void = ((): void => {
     const next: (() => void) | undefined = queue.shift();
     if (typeof next === "undefined") {active -= ONE;}
     else {next();}
-  };
+  });
   return async <T>(fn: () => Promise<T>): Promise<T> => {
     if (active < limit) {
       active += ONE;
@@ -158,4 +158,4 @@ export const createLimiter = function createLimiter(limit: number): <T>(fn: () =
       release();
     }
   };
-};
+});

@@ -24,13 +24,13 @@ export interface RelayDecisions {
  * @param runId - Unsigned run id handed to the cage.
  * @returns The hello payload bytes.
  */
-const helloFrame = function helloFrame(runId: bigint): Buffer {
+const helloFrame = (function helloFrame(runId: bigint): Buffer {
   const id: Buffer = Buffer.alloc(magic8);
   id.writeBigUInt64BE(runId);
   const port: Buffer = Buffer.alloc(magic4);
   port.writeUInt32BE(magic4242);
   return Buffer.concat([Buffer.from([RELAY_HELLO, magic1]), id, port]);
-};
+});
 
 /**
  * Returns the total byte length of a complete length-prefixed frame.
@@ -38,11 +38,11 @@ const helloFrame = function helloFrame(runId: bigint): Buffer {
  * @param buffered - Bytes received so far.
  * @returns The frame length, or 0 while the frame is incomplete.
  */
-const frameLength = function frameLength(buffered: DeepReadonly<Buffer>): number {
+const frameLength = (function frameLength(buffered: DeepReadonly<Buffer>): number {
   if (buffered.length < magic4) {return magic0;}
   const payload: number = buffered.readUInt32BE(magic0);
   return buffered.length > payload + magic3 ? payload + magic4 : magic0;
-};
+});
 
 /**
  * Buffers socket chunks and dispatches whole control frames.
@@ -50,7 +50,7 @@ const frameLength = function frameLength(buffered: DeepReadonly<Buffer>): number
  * @param socket - Connected control socket.
  * @returns A reader resolving in frame order.
  */
-const readFrames = function readFrames(socket: DeepReadonly<net.Socket>): FrameReader {
+const readFrames = (function readFrames(socket: DeepReadonly<net.Socket>): FrameReader {
   const received: Buffer[] = [];
   const pending: ((payload: DeepReadonly<Buffer>) => void)[] = [];
   let buffered: Buffer = Buffer.alloc(magic0);
@@ -73,7 +73,7 @@ const readFrames = function readFrames(socket: DeepReadonly<net.Socket>): FrameR
       return await deferred.promise;
     },
   };
-};
+});
 
 /**
  * Asks the relay to decide one flow and parses the answer.
@@ -83,12 +83,12 @@ const readFrames = function readFrames(socket: DeepReadonly<net.Socket>): FrameR
  * @param id - Flow id, unique per request.
  * @returns The verdict and reason the relay sent back.
  */
-const decide = async function decide(frames: DeepReadonly<FrameReader>, socket: DeepReadonly<net.Socket>, id: bigint): Promise<Decision> {
+const decide = (async function decide(frames: DeepReadonly<FrameReader>, socket: DeepReadonly<net.Socket>, id: bigint): Promise<Decision> {
   socket.write(encodeDecisionRequest({ id, port: magic443, proto: magic1, resource: "registry.npmjs.org" }));
   const response: Buffer = await frames.take();
   const length: number = response.readUInt16BE(magic10);
   return { reason: response.subarray(magic12, magic12 + length).toString("utf8"), verdict: response.readUInt8(magic9) };
-};
+});
 
 /**
  * Connects to the relay, performs the HELLO handshake, and reads both decisions.
@@ -97,7 +97,7 @@ const decide = async function decide(frames: DeepReadonly<FrameReader>, socket: 
  * @param runIdText - Decimal run id handed to the cage.
  * @returns The first and repeated decisions.
  */
-export const collectRelayDecisions = async function collectRelayDecisions(socketPath: string, runIdText: string): Promise<RelayDecisions> {
+export const collectRelayDecisions = (async function collectRelayDecisions(socketPath: string, runIdText: string): Promise<RelayDecisions> {
   const socket: net.Socket = net.createConnection(socketPath);
   const frames: FrameReader = readFrames(socket);
   await once(socket, "connect");
@@ -107,4 +107,4 @@ export const collectRelayDecisions = async function collectRelayDecisions(socket
   const repeatDecision: Decision = await decide(frames, socket, magic2n);
   socket.end();
   return { decision, repeatDecision };
-};
+});

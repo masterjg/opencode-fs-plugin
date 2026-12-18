@@ -11,13 +11,13 @@ import { Sandbox } from "../../src/core/sandbox.js";
  *
  * @returns The fixture.
  */
-export const fixture = async (): Promise<Fixture> => {
+export const fixture = (async (): Promise<Fixture> => {
   const [root, outside]: [string, string] = await Promise.all([makeRoot("fs-sec-archive-"), makeRoot("fs-sec-archive-out-")]);
   runtimeRoots().push(root, outside);
   const outsideFile: string = path.join(outside, "target.txt");
   await fs.writeFile(outsideFile, "outside-original");
   return { outside, outsideFile, root, sb: await Sandbox.create(root) };
-};
+});
 
 /**
  * Writes bytes into an archive path below a root.
@@ -27,9 +27,9 @@ export const fixture = async (): Promise<Fixture> => {
  * @param bytes - Archive content.
  * @returns Resolves after writing.
  */
-export const writeArchive = async (root: string, archive: string, bytes: DeepReadonly<string | Buffer | Promise<Buffer>>): Promise<void> => {
+export const writeArchive = (async (root: string, archive: string, bytes: DeepReadonly<string | Buffer | Promise<Buffer>>): Promise<void> => {
   await fs.writeFile(path.join(root, archive), await bytes);
-};
+});
 
 /**
  * Copies an archive outside and replaces it with a symlink.
@@ -39,11 +39,11 @@ export const writeArchive = async (root: string, archive: string, bytes: DeepRea
  * @param archive - Archive name.
  * @returns Resolves after linking.
  */
-export const externalArchive = async (root: string, outside: string, archive: string): Promise<void> => {
+export const externalArchive = (async (root: string, outside: string, archive: string): Promise<void> => {
   const external: string = path.join(outside, archive);
   await fs.copyFile(path.join(root, archive), external);
   await fs.symlink(external, path.join(root, `archive${path.extname(archive)}`));
-};
+});
 
 /**
  * Creates a directory symlink.
@@ -52,9 +52,9 @@ export const externalArchive = async (root: string, outside: string, archive: st
  * @param target - Symlink target.
  * @returns Resolves after linking.
  */
-export const dirLink = async (link: string, target: string): Promise<void> => {
+export const dirLink = (async (link: string, target: string): Promise<void> => {
   await fs.symlink(target, link, "dir");
-};
+});
 
 /**
  * Creates an extraction output directory with a symlink trap.
@@ -64,7 +64,7 @@ export const dirLink = async (link: string, target: string): Promise<void> => {
  * @param name - Trap name below out.
  * @returns Resolves after creating the trap.
  */
-export const trap = async (root: string, target: string, name: string): Promise<void> => {
+export const trap = (async (root: string, target: string, name: string): Promise<void> => {
   await fs.mkdir(path.join(root, "out"));
   await dirLink(path.join(root, "out", name), target);
-};
+});

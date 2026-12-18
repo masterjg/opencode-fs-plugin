@@ -23,21 +23,21 @@ const BINARY_BYTES: readonly number[] = [
  * @param value - Text to hash.
  * @returns The hex digest.
  */
-const sha256 = function sha256(value: string): string {
+const sha256 = (function sha256(value: string): string {
   return crypto.createHash("sha256").update(value).digest("hex");
-};
+});
 
 /**
  * Asserts the fixture binary response bytes and SHA-256 metadata.
  *
  * @param binary - Completed binary run.
  */
-const expectBinary = function expectBinary(binary: DeepReadonly<CurlRun>): void {
+const expectBinary = (function expectBinary(binary: DeepReadonly<CurlRun>): void {
   expect([...binary.result.stdout]).toEqual(BINARY_BYTES);
   expect(binary.result.metadata.sha256).toBe(
     crypto.createHash("sha256").update(Buffer.from(BINARY_BYTES)).digest("hex"),
   );
-};
+});
 
 /**
  * Checks bare and MD5 checksum downloads against the fixture text.
@@ -47,7 +47,7 @@ const expectBinary = function expectBinary(binary: DeepReadonly<CurlRun>): void 
  * @param url - Fixture URL builder.
  * @param digest - SHA-256 digest.
  */
-const expectChecksumAlgorithms = async function expectChecksumAlgorithms(
+const expectChecksumAlgorithms = (async function expectChecksumAlgorithms(
   root: string,
   sb: DeepReadonly<Sandbox>,
   url: UrlBuilder,
@@ -63,14 +63,14 @@ const expectChecksumAlgorithms = async function expectChecksumAlgorithms(
     expect(extra.result.metadata.checksum).toBe(expected);
     expect(await fs.readFile(path.join(root, file), "utf8")).toBe("hello world\n");
   });
-};
+});
 
 /**
  * Runs the text, JSON and binary response checks.
  *
  * @param url - Fixture URL builder.
  */
-const fetchBodiesCase = async function fetchBodiesCase(url: UrlBuilder): Promise<void> {
+const fetchBodiesCase = (async function fetchBodiesCase(url: UrlBuilder): Promise<void> {
   const text: CurlRun = await run({ url: url("/text") });
   expect(payload(text)).toBe("hello world\n");
   expect(text.result.metadata).toMatchObject({
@@ -88,14 +88,14 @@ const fetchBodiesCase = async function fetchBodiesCase(url: UrlBuilder): Promise
   expect(JSON.parse(payload(json))).toEqual({ ok: true });
   const binary: CurlRun = await run({ url: url("/binary") });
   expectBinary(binary);
-};
+});
 
 /**
  * Runs the atomic download and checksum checks.
  *
  * @param url - Fixture URL builder.
  */
-const downloadCase = async function downloadCase(url: UrlBuilder): Promise<void> {
+const downloadCase = (async function downloadCase(url: UrlBuilder): Promise<void> {
   const digest: string = sha256("hello world\n");
   const { root, sb }: { root: string; sb: Sandbox } = await setup();
   await fs.mkdir(path.join(root, "downloads"));
@@ -117,14 +117,14 @@ const downloadCase = async function downloadCase(url: UrlBuilder): Promise<void>
     "checksum",
   );
   expect(await fs.readdir(root)).not.toContain("mismatch.txt");
-};
+});
 
 /**
  * Runs the failed-download temp file checks.
  *
  * @param url - Fixture URL builder.
  */
-const failedDownloadCase = async function failedDownloadCase(url: UrlBuilder): Promise<void> {
+const failedDownloadCase = (async function failedDownloadCase(url: UrlBuilder): Promise<void> {
   const { root, sb }: { root: string; sb: Sandbox } = await setup();
   await fs.mkdir(path.join(root, "out"));
   await fails(
@@ -136,14 +136,14 @@ const failedDownloadCase = async function failedDownloadCase(url: UrlBuilder): P
     "invalid",
   );
   expect(await fs.readdir(path.join(root, "out"))).toEqual([]);
-};
+});
 
 /**
  * Runs the redirect and loop bounds checks.
  *
  * @param url - Fixture URL builder.
  */
-const redirectCase = async function redirectCase(url: UrlBuilder): Promise<void> {
+const redirectCase = (async function redirectCase(url: UrlBuilder): Promise<void> {
   const followed: CurlRun = await run({ url: url("/redirect") });
   expect(payload(followed)).toBe("hello world\n");
   expect(followed.result.metadata.url).toBe(url("/text"));
@@ -164,7 +164,7 @@ const redirectCase = async function redirectCase(url: UrlBuilder): Promise<void>
   await fails(run({ url: url("/bad-scheme") }), "unsupported");
   await fails(run({ url: url("/bad-location") }), "io");
   await fails(run({ maxRedirects: magic0, url: url("/loop") }), "io");
-};
+});
 
 /**
  * Builds the transfer-focused curl cases.
@@ -172,11 +172,11 @@ const redirectCase = async function redirectCase(url: UrlBuilder): Promise<void>
  * @param url - Fixture URL builder.
  * @returns Named async test bodies.
  */
-export const transferCases = function transferCases(url: UrlBuilder): readonly (readonly [string, () => Promise<void>])[] {
+export const transferCases = (function transferCases(url: UrlBuilder): readonly (readonly [string, () => Promise<void>])[] {
   return [
     ["fetches text, json and binary bodies", async () : Promise<void> => await fetchBodiesCase(url)],
     ["downloads to a file atomically with checksum verification", async () : Promise<void> => await downloadCase(url)],
     ["leaves no temp files behind when a download fails", async () : Promise<void> => await failedDownloadCase(url)],
     ["follows redirects, rewrites 303, and bounds redirect loops", async () : Promise<void> => await redirectCase(url)],
   ];
-};
+});

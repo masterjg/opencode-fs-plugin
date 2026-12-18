@@ -39,7 +39,7 @@ const versionCases: readonly (readonly [string, readonly string[]])[] = [
   ["a01", ["a1", "a01"]],
 ];
 
-const versionSortCase = async ({ root, sb }: DeepReadonly<CaseContext>): Promise<void> => {
+const versionSortCase = (async ({ root, sb }: DeepReadonly<CaseContext>): Promise<void> => {
   await eachSequential(["a", "a1", "a01"], async (name: string): Promise<void> => {await harness.put(root, name);});
   await eachSequential(versionCases, async ([expected, value]): Promise<void> => {
     const sorted = await harness.runFault(lsTool, { paths: ["."], versionSort: true }, sb, { op: "readdir", path: root, value });
@@ -47,9 +47,9 @@ const versionSortCase = async ({ root, sb }: DeepReadonly<CaseContext>): Promise
   });
   const inode = await runSpec(lsTool, { inode: true, long: true, paths: ["a"] }, sb);
   expect(inode.result.stdout.toString()).toMatch(/^\d+ /u);
-};
+});
 
-const fifoAndSocketCase = async ({ root, sb }: DeepReadonly<CaseContext>): Promise<void> => {
+const fifoAndSocketCase = (async ({ root, sb }: DeepReadonly<CaseContext>): Promise<void> => {
   await makeFifo(path.join(root, "fifo"));
   const server: net.Server = net.createServer();
   const socket: string = path.join(root, "sock");
@@ -65,16 +65,16 @@ const fifoAndSocketCase = async ({ root, sb }: DeepReadonly<CaseContext>): Promi
       server.close((): void => { resolve(); });
     });
   }
-};
+});
 
-const mkdirMktempCase = async ({ root, sb }: DeepReadonly<CaseContext>): Promise<void> => {
+const mkdirMktempCase = (async ({ root, sb }: DeepReadonly<CaseContext>): Promise<void> => {
   await harness.fault(mkdirTool, { path: "newdir" }, sb, { code: "EACCES", op: "lstat", path: "newdir" });
   await harness.put(root, "mount.txt");
   await harness.fault(mktempTool, { template: "tmp.XXX", tmpdir: "tmpl" }, sb, { code: "EACCES", op: "mkdir", path: "tmpl" });
   await harness.fault(mountpointTool, { paths: ["mount.txt"] }, sb, { code: "EACCES", op: "stat", path: "mount.txt" });
-};
+});
 
-const mvCase = async ({ root, sb }: DeepReadonly<CaseContext>): Promise<void> => {
+const mvCase = (async ({ root, sb }: DeepReadonly<CaseContext>): Promise<void> => {
   const loop: string = path.join(root, "loop");
   await fs.symlink("loop", loop);
   await harness.fail(mvTool, { destination: "out", source: "loop" }, sb);
@@ -82,17 +82,17 @@ const mvCase = async ({ root, sb }: DeepReadonly<CaseContext>): Promise<void> =>
   await harness.fault(mvTool, { destination: "dest.txt", source: "src.txt" }, sb, { code: "EACCES", op: "lstat", path: "dest.txt" });
   await harness.put(root, "target.txt");
   await harness.fault(mvTool, { destination: "target.txt", source: "src.txt" }, sb, { code: "EACCES", op: "lstat", path: "target.txt", skip: magic1 });
-};
+});
 
-const readlinkFailuresCase = async ({ root, sb }: DeepReadonly<CaseContext>): Promise<void> => {
+const readlinkFailuresCase = (async ({ root, sb }: DeepReadonly<CaseContext>): Promise<void> => {
   await harness.put(root, "plain.txt");
   await harness.fault(readlinkTool, { paths: ["plain.txt"] }, sb, { code: "EACCES", op: "readlink", path: "plain.txt" });
   await fs.symlink("b", path.join(root, "a"));
   await fs.symlink("a", path.join(root, "b"));
   await harness.fail(readlinkTool, { mode: "existing", paths: ["a"] }, sb);
-};
+});
 
-const canonicalCase = async ({ root, sb }: DeepReadonly<CaseContext>): Promise<void> => {
+const canonicalCase = (async ({ root, sb }: DeepReadonly<CaseContext>): Promise<void> => {
   await harness.put(root, "regular.txt");
   const canonical = await harness.runFault(readlinkTool, { mode: "canonical", paths: ["regular.txt"] }, sb, { code: "ENOENT", op: "realpath", path: "regular.txt" });
   expect(canonical.result.stdout.toString().trim()).toBe(path.join(root, "regular.txt"));
@@ -106,17 +106,17 @@ const canonicalCase = async ({ root, sb }: DeepReadonly<CaseContext>): Promise<v
     await fs.symlink(link.target, path.join(root, `s${link.index}`));
   });
   await harness.fail(readlinkTool, { mode: "canonical", paths: ["s0"] }, sb, "io");
-};
+});
 
-const rmCase = async ({ root, sb }: DeepReadonly<CaseContext>): Promise<void> => {
+const rmCase = (async ({ root, sb }: DeepReadonly<CaseContext>): Promise<void> => {
   await harness.put(root, "gone.txt");
   const forced = await harness.runFault(rmTool, { force: true, paths: ["gone.txt"] }, sb, { code: "ENOENT", op: "unlink", path: "gone.txt" });
   expect(forced.result.metadata.removed).toEqual([]);
   await harness.put(root, "locked.txt");
   await harness.fault(rmTool, { paths: ["locked.txt"] }, sb, { code: "EACCES", op: "unlink", path: "locked.txt" });
-};
+});
 
-const rmdirCase = async ({ root, sb }: DeepReadonly<CaseContext>): Promise<void> => {
+const rmdirCase = (async ({ root, sb }: DeepReadonly<CaseContext>): Promise<void> => {
   await fs.mkdir(path.join(root, "p", "q"), { recursive: true });
   const parents = await runSpec(rmdirTool, { parents: true, paths: ["p/q"], verbose: true }, sb);
   expect(parents.result.stdout.toString()).toContain("rmdir: removing directory, 'p'");
@@ -127,13 +127,13 @@ const rmdirCase = async ({ root, sb }: DeepReadonly<CaseContext>): Promise<void>
   const existing = await harness.runFault(rmdirTool, { ignoreNonEmpty: true, paths: ["full"] }, sb, { code: "EEXIST", op: "rmdir", path: "full" });
   expect(existing.result.metadata.removed).toEqual([]);
   await harness.fault(rmdirTool, { paths: ["full"] }, sb, { code: "EACCES", op: "rmdir", path: "full" });
-};
+});
 
-const pipeStageCase = async ({ sb }: DeepReadonly<CaseContext>): Promise<void> => {
-  const fakeRun: typeof teeTool.run = async (): Promise<ToolResult> => {
+const pipeStageCase = (async ({ sb }: DeepReadonly<CaseContext>): Promise<void> => {
+  const fakeRun: typeof teeTool.run = (async (): Promise<ToolResult> => {
     await Promise.resolve();
     return { metadata: {}, stdout: Buffer.from("") };
-  };
+  });
   const mutable: { run: typeof teeTool.run } = teeTool;
   const original: typeof teeTool.run = mutable.run;
   mutable.run = fakeRun;
@@ -145,7 +145,7 @@ const pipeStageCase = async ({ sb }: DeepReadonly<CaseContext>): Promise<void> =
   } finally {
     mutable.run = original;
   }
-};
+});
 
 const SCENARIO_GROUPS: readonly (readonly [string, readonly Scenario[]])[] = [
   ["tool branch coverage", [

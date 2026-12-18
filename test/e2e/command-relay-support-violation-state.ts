@@ -35,35 +35,35 @@ interface ViolationRuntime extends Runtime {
  * @param value - Runtime to inspect.
  * @returns True when the runtime is a violation test runtime.
  */
-const isViolationRuntime = function isViolationRuntime(value: unknown): value is ViolationRuntime {
+const isViolationRuntime = (function isViolationRuntime(value: unknown): value is ViolationRuntime {
   return typeof value === "object" && value !== null && "violationState" in value;
-};
+});
 
 /**
  * Returns the current violation test runtime.
  *
  * @returns The violation test runtime.
  */
-const violationRuntime = function violationRuntime(): ViolationRuntime {
+const violationRuntime = (function violationRuntime(): ViolationRuntime {
   const runtime: Runtime = getRuntime();
   if (!isViolationRuntime(runtime)) {throw new Error("violation test runtime state is unavailable");}
   return runtime;
-};
+});
 
 /**
  * Builds a fresh mock state for one test.
  *
  * @returns The initial state.
  */
-export const emptyState = function emptyState(): MockState {
+export const emptyState = (function emptyState(): MockState {
   return { calls: [], closed: magic0, kill: magic0, spawns: magic0, violations: [] };
-};
+});
 
 /**
  * Returns the current test's violation mock state.
  *
  * @returns The per-test state.
  */
-export const violationState = function violationState(): MockState {
+export const violationState = (function violationState(): MockState {
   return violationRuntime().violationState;
-};
+});

@@ -33,7 +33,7 @@ export const ok: RenderedResult = { content: "ok", metadata: { ok: true } };
  *
  * @returns The fault-injection runtime.
  */
-const testRuntime = (): FaultRuntime => ({
+const testRuntime = ((): FaultRuntime => ({
     clearTimeout: (handle: DeepReadonly<NodeJS.Timeout | undefined>): void => globalThis.clearTimeout(handle),
     env: { ...process.env },
     faults: [],
@@ -46,7 +46,7 @@ const testRuntime = (): FaultRuntime => ({
     setTimeout: (callback: () => void, ms?: number): NodeJS.Timeout => globalThis.setTimeout(callback, ms),
     tmpdir: os.tmpdir,
     umask: (): number => magic0o022,
-  });
+  }));
 
 /**
  * Removes tracked temporary roots.
@@ -54,9 +54,9 @@ const testRuntime = (): FaultRuntime => ({
  * @param roots - Root directories to remove.
  * @returns Resolves after removal.
  */
-const dropRoots = async (roots: readonly string[]): Promise<void> => {
+const dropRoots = (async (roots: readonly string[]): Promise<void> => {
   await eachSequential(roots, async (root: string): Promise<void> => {await fs.rm(root, { force: true, recursive: true });});
-};
+});
 
 /**
  * Runs a test with the fault-injection runtime and cleans its roots.
@@ -64,40 +64,40 @@ const dropRoots = async (roots: readonly string[]): Promise<void> => {
  * @param runTest - Test body.
  * @returns Resolves when the test and cleanup finish.
  */
-export const aroundFaults = async (runTest: () => Promise<void>): Promise<void> => {
+export const aroundFaults = (async (runTest: () => Promise<void>): Promise<void> => {
   const runtime: FaultRuntime = testRuntime();
   try {
     await withRuntime(runtime, runTest);
   } finally {
     await dropRoots(runtime.roots);
   }
-};
+});
 
 /**
  * Queues a filesystem fault for the active test.
  *
  * @param faults - Faults to append.
  */
-export const inject = (...faults: DeepReadonly<Fault[]>): void => {
+export const inject = ((...faults: DeepReadonly<Fault[]>): void => {
   faultRuntime().faults.push(...faults);
-};
+});
 
 /**
  * Creates and tracks a temporary directory.
  *
  * @returns The temporary directory.
  */
-const track = (root: string): string => {
+const track = ((root: string): string => {
   faultRuntime().roots.push(root);
   return root;
-};
+});
 
 /**
  * Creates and tracks a temporary directory.
  *
  * @returns The temporary directory.
  */
-export const scratch = async (): Promise<string> => track(await makeRoot());
+export const scratch = (async (): Promise<string> => track(await makeRoot()));
 
 /**
  * Writes one fixture file inside a root.
@@ -106,30 +106,30 @@ export const scratch = async (): Promise<string> => track(await makeRoot());
  * @param entry - Relative name and content.
  * @returns The full file path.
  */
-export const fixture = async (root: string, entry: readonly [string, string]): Promise<string> => {
+export const fixture = (async (root: string, entry: readonly [string, string]): Promise<string> => {
   const full: string = path.join(root, entry[magic0]);
   await fs.writeFile(full, entry[magic1]);
   return full;
-};
+});
 
 /**
  * Injects a fault and asserts that an operation rejects with a matcher.
  *
  * @param setup - Fault, matcher, and operation.
  */
-export const rejectAs = async ({ fault, match, run }: DeepReadonly<{ fault: Fault; match: Record<string, unknown>; run: () => Promise<unknown> }>): Promise<void> => {
+export const rejectAs = (async ({ fault, match, run }: DeepReadonly<{ fault: Fault; match: Record<string, unknown>; run: () => Promise<unknown> }>): Promise<void> => {
   inject(fault);
   await expect(run()).rejects.toMatchObject(match);
-};
+});
 
 /**
  * Injects a status-file removal failure for one job.
  *
  * @param job - Job whose status file cannot be removed.
  */
-export const failStatusRemoval = (job: JobStatus): void => {
+export const failStatusRemoval = ((job: JobStatus): void => {
   inject({ code: "EACCES", op: "rm", path: job.statusPath });
-};
+});
 
 /**
  * Starts a job and waits for it to settle.
@@ -137,21 +137,21 @@ export const failStatusRemoval = (job: JobStatus): void => {
  * @param setup - Manager and tool name.
  * @returns The settled job status.
  */
-export const settledJob = async ({ manager, tool }: DeepReadonly<{ manager: JobManager; tool: string }>): Promise<JobStatus> => {
+export const settledJob = (async ({ manager, tool }: DeepReadonly<{ manager: JobManager; tool: string }>): Promise<JobStatus> => {
   const job: JobStatus = await manager.start(tool, async (): Promise<RenderedResult> => {
     await Promise.resolve();
     return ok;
   });
   await manager.wait(job.id, magic1000);
   return job;
-};
+});
 
 /**
  * Runs a test body with a disposable job manager.
  *
  * @param setup - Job manager options and test body.
  */
-export const withJobs = async ({ body, options }: DeepReadonly<JobBody>): Promise<void> => {
+export const withJobs = (async ({ body, options }: DeepReadonly<JobBody>): Promise<void> => {
   const jobDir: string = path.join(await scratch(), "jobs");
   const jobManager: JobManager = new JobManager({ dir: jobDir, ...options });
   try {
@@ -159,4 +159,4 @@ export const withJobs = async ({ body, options }: DeepReadonly<JobBody>): Promis
   } finally {
     jobManager.dispose();
   }
-};
+});

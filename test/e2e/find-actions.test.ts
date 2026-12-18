@@ -16,7 +16,7 @@ import { stringArrayOf } from "../values.js";
  *
  * @returns The shared fixture context.
  */
-const setup = async function setup(): Promise<CaseContext> {
+const setup = (async function setup(): Promise<CaseContext> {
   const root: string = await makeRoot("fs-find-actions-");
   const dir: string = path.join(root, "dir");
   runtimeRoots().push(root);
@@ -26,7 +26,7 @@ const setup = async function setup(): Promise<CaseContext> {
   await fs.writeFile(path.join(dir, "c.log"), "c\n");
   await fs.writeFile(path.join(dir, "sub", "nested.txt"), "nested\n");
   return { root, sb: await Sandbox.create(root) };
-};
+});
 
 /**
  * Asserts that a run requested a permission action.
@@ -34,9 +34,9 @@ const setup = async function setup(): Promise<CaseContext> {
  * @param result - Completed run with recorded requests.
  * @param action - Expected permission action.
  */
-const expectRequested = function expectRequested(result: DeepReadonly<RunSpecResult<never>>, action: string): void {
+const expectRequested = (function expectRequested(result: DeepReadonly<RunSpecResult<never>>, action: string): void {
   expect(result.requests.some((request: PermissionAssertInput): boolean => request.action === action)).toBe(true);
-};
+});
 
 describe("find actions", () : void => {
   it("requires recursive for a matched directory", async () : Promise<void> => {

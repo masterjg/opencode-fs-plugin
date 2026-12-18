@@ -20,9 +20,9 @@ export interface Envelope {
  *
  * @param cases - Named handlers.
  */
-export const register = (cases: readonly SuiteCase[]): void => {
+export const register = ((cases: readonly SuiteCase[]): void => {
   for (const [name, run] of cases) {it(name, run);}
-};
+});
 
 /**
  * Runs a plugin tool and returns its rendered envelope.
@@ -32,7 +32,7 @@ export const register = (cases: readonly SuiteCase[]): void => {
  * @param context - Tool context.
  * @returns The envelope.
  */
-export const execEnvelope = async function execEnvelope(
+export const execEnvelope = (async function execEnvelope(
   tool: DeepReadonly<EditorTool>,
   input: unknown,
   context: DeepReadonly<FakeToolContext>,
@@ -41,7 +41,7 @@ export const execEnvelope = async function execEnvelope(
   const record: Record<string, unknown> = recordOf(raw, "tool result");
   const metadata: Record<string, unknown> = recordOf(record.metadata, "tool metadata");
   return { content: stringOf(record.content, "tool content"), metadata };
-};
+});
 
 /**
  * Runs a plugin tool and parses its JSON content.
@@ -51,10 +51,10 @@ export const execEnvelope = async function execEnvelope(
  * @param context - Tool context.
  * @returns The parsed record.
  */
-export const execRecord = async function execRecord(
+export const execRecord = (async function execRecord(
   tool: DeepReadonly<EditorTool>,
   input: unknown,
   context: DeepReadonly<FakeToolContext>,
 ): Promise<Record<string, unknown>> {
   return jsonRecordOf((await execEnvelope(tool, input, context)).content);
-};
+});

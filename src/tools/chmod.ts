@@ -36,12 +36,12 @@ interface ModeChange {
  * @param input - Parsed chmod input.
  * @returns The reference mode, or undefined.
  */
-const referenceModeFor = async (ctx: DeepReadonly<RunContext>, input: DeepReadonly<Input>): Promise<number | undefined> => {
+const referenceModeFor = (async (ctx: DeepReadonly<RunContext>, input: DeepReadonly<Input>): Promise<number | undefined> => {
   if (typeof input.reference === "undefined") {return NO_VALUE;}
   const reference: ResolvedTarget = await ctx.sandbox.resolveFollow(input.reference);
   await ctx.permission.assert([{ boundary: ctx.sandbox.boundaryFor(reference.full, "file"), target: reference }]);
   return bitwiseAnd(num((await ctx.sandbox.lstat(reference.full, input.reference)).mode), OCTAL_7777);
-};
+});
 /**
  * Resolves one requested path plus its recursive children into mode targets.
  *
@@ -50,7 +50,7 @@ const referenceModeFor = async (ctx: DeepReadonly<RunContext>, input: DeepReadon
  * @param input - Parsed chmod input.
  * @returns The target list, root first.
  */
-const modeTargets = async (ctx: DeepReadonly<RunContext>, requested: string, input: DeepReadonly<Input>): Promise<ModeTarget[]> => {
+const modeTargets = (async (ctx: DeepReadonly<RunContext>, requested: string, input: DeepReadonly<Input>): Promise<ModeTarget[]> => {
   const root: ResolvedTarget = (input.noDereference ?? false) ? await ctx.sandbox.resolveForCreate(requested) : await ctx.sandbox.resolveFollow(requested);
   ctx.sandbox.assertSafeToDelete(root.full);
   const rootStats: Stats | BigIntStats = await ctx.sandbox.lstat(root.full, requested);
@@ -60,18 +60,18 @@ const modeTargets = async (ctx: DeepReadonly<RunContext>, requested: string, inp
   // Traversal symlinks are skipped: their targets were never resolved or gated.
   targets.push(...walkEntries.filter((entry: DeepReadonly<WalkEntry>): boolean => (input.noDereference ?? false) || !entry.stats.isSymbolicLink()).map((entry: DeepReadonly<WalkEntry>): ModeTarget => ({ directory: entry.stats.isDirectory(), target: { full: entry.path, outside: root.outside, realAncestor: root.realAncestor, requested: entry.path } })));
   return targets;
-};
+});
 /**
  * Stats a target, following symlinks unless `-h` was requested.
  *
  * @param change - Mode change fields.
  * @returns The entry stats.
  */
-const entryStats = async (change: DeepReadonly<ModeChange>): Promise<Stats | BigIntStats> => {
+const entryStats = (async (change: DeepReadonly<ModeChange>): Promise<Stats | BigIntStats> => {
   const { ctx, target, input } = change;
   if ((input.noDereference ?? false)) {return await ctx.sandbox.lstat(target.full, target.requested);}
   return await ctx.sandbox.stat(target.full, target.requested);
-};
+});
 /**
  * Applies the mode, swallowing the error when `-f` was requested.
  *
@@ -80,41 +80,41 @@ const entryStats = async (change: DeepReadonly<ModeChange>): Promise<Stats | Big
  * @param silent - Whether errors are suppressed.
  * @returns Resolves once the call settles.
  */
-const chmodQuietly = async (full: string, mode: number, silent: boolean): Promise<void> => {
+const chmodQuietly = (async (full: string, mode: number, silent: boolean): Promise<void> => {
   try {
     await fs.chmod(full, mode);
   } catch (error: unknown) {
     if (silent) {return;}
     throw fromErrno(error);
   }
-};
+});
 /**
  * Applies one mode change to a resolved target.
  *
  * @param change - Mode change fields.
  * @returns True when the mode was changed.
  */
-const assertModeTarget = function assertModeTarget(change: DeepReadonly<ModeChange>, stats: DeepReadonly<Stats | BigIntStats>): void {
+const assertModeTarget = (function assertModeTarget(change: DeepReadonly<ModeChange>, stats: DeepReadonly<Stats | BigIntStats>): void {
   if ((change.input.noDereference ?? false) && stats.isSymbolicLink()) {
     throw new FsError(`"${change.target.requested}" is a symlink; -h is not supported on this platform.`, "unsupported");
   }
-};
+});
 
-const nextModeFor = (change: DeepReadonly<ModeChange>, stats: DeepReadonly<Stats | BigIntStats>): number => {
+const nextModeFor = ((change: DeepReadonly<ModeChange>, stats: DeepReadonly<Stats | BigIntStats>): number => {
   if (typeof change.referenceMode !== "undefined") {return change.referenceMode;}
   return parseMode(String(change.input.mode), bitwiseAnd(num(stats.mode), OCTAL_7777), stats.isDirectory());
-};
+});
 
-const modeUnchanged = (change: DeepReadonly<ModeChange>, stats: DeepReadonly<Stats | BigIntStats>, nextMode: number): boolean => (change.input.changes ?? false) && bitwiseAnd(num(stats.mode), OCTAL_7777) === nextMode;
+const modeUnchanged = ((change: DeepReadonly<ModeChange>, stats: DeepReadonly<Stats | BigIntStats>, nextMode: number): boolean => (change.input.changes ?? false) && bitwiseAnd(num(stats.mode), OCTAL_7777) === nextMode);
 
-const applyMode = async (change: DeepReadonly<ModeChange>): Promise<boolean> => {
+const applyMode = (async (change: DeepReadonly<ModeChange>): Promise<boolean> => {
   const stats: Stats | BigIntStats = await entryStats(change);
   assertModeTarget(change, stats);
   const nextMode: number = nextModeFor(change, stats);
   if (modeUnchanged(change, stats, nextMode)) {return false;}
   await chmodQuietly(change.target.full, nextMode, change.input.silent ?? false);
   return true;
-};
+});
 /**
  * Renders the per-path change report.
  *
@@ -122,10 +122,10 @@ const applyMode = async (change: DeepReadonly<ModeChange>): Promise<boolean> => 
  * @param input - Parsed chmod input.
  * @returns The report text, or an empty string.
  */
-const reportChanged = (changed: readonly string[], input: DeepReadonly<Input>): string => {
+const reportChanged = ((changed: readonly string[], input: DeepReadonly<Input>): string => {
   if (!(input.verbose ?? false) && !(input.changes ?? false)) {return "";}
   return changed.map((item: string): string => `mode of '${item}' changed`).join("\n");
-};
+});
 /**
  * Applies the requested mode to every path, resolving a reference file once.
  *
@@ -133,7 +133,7 @@ const reportChanged = (changed: readonly string[], input: DeepReadonly<Input>): 
  * @param input - Parsed chmod input.
  * @returns The list of changed paths.
  */
-const runChmod: ToolSpec<Input>["run"] = async (ctx: DeepReadonly<RunContext>, input: DeepReadonly<Input>): Promise<ToolResult> => {
+const runChmod: ToolSpec<Input>["run"] = (async (ctx: DeepReadonly<RunContext>, input: DeepReadonly<Input>): Promise<ToolResult> => {
   if (typeof input.mode === "undefined" && typeof input.reference === "undefined") {throw new FsError("mode or reference is required.", "invalid");}
   const referenceMode: number | undefined = await referenceModeFor(ctx, input);
   const changed: string[] = [];
@@ -143,5 +143,5 @@ const runChmod: ToolSpec<Input>["run"] = async (ctx: DeepReadonly<RunContext>, i
     await eachSequential(targets, async (entry): Promise<void> => {if (await applyMode({ ctx, input, referenceMode, target: entry.target })) {changed.push(entry.target.requested);}});
   });
   return textResult(reportChanged(changed, input), { changed });
-};
+});
 export const chmodTool = { description: "Change file modes with Linux `chmod` semantics (`-R`, `--reference`, `-v`, `-c`, `-f`). Supports octal and symbolic modes.", mutates: true, name: "chmod", pipeable: false, run: runChmod, schema: inputSchema } satisfies ToolSpec<Input>;

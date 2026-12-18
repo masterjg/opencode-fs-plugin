@@ -32,7 +32,7 @@ interface CommRows {
  * @param right -
  * @returns
  */
-const readRows = async (ctx: DeepReadonly<RunContext>, left: string, right: string): Promise<CommRows> => {
+const readRows = (async (ctx: DeepReadonly<RunContext>, left: string, right: string): Promise<CommRows> => {
   const leftFull: string = await resolveFollowedPath(ctx, left, false);
   const rightFull: string = await resolveFollowedPath(ctx, right, false);
   const [leftRows, rightRows]: [string[], string[]] = await syscall(async () : Promise<[string[], string[]]> => await Promise.all([
@@ -40,18 +40,18 @@ const readRows = async (ctx: DeepReadonly<RunContext>, left: string, right: stri
     fs.readFile(rightFull, "utf8").then((text: string) : string[] => splitLines(text)),
   ]));
   return { left: leftRows, right: rightRows };
-};
+});
 /**
  * @param options -
  * @param columns -
  * @returns
  */
-const rowPrefix = (options: DeepReadonly<Input>, columns: typeof ONE | typeof TWO): string => {
+const rowPrefix = ((options: DeepReadonly<Input>, columns: typeof ONE | typeof TWO): string => {
   const delimiter: string = options.outputDelimiter ?? "\t";
   const first: string = (options.suppress1 ?? false) ? "" : delimiter;
   if (columns === ONE) {return first;}
   return `${first}${(options.suppress2 ?? false) ? "" : delimiter}`;
-};
+});
 /**
  * Renders one comm column for a value.
  *
@@ -60,22 +60,22 @@ const rowPrefix = (options: DeepReadonly<Input>, columns: typeof ONE | typeof TW
  * @param column - 1 for left-only, 2 for right-only, 3 for common.
  * @returns Rendered lines.
  */
-const columnOneValue = (value: string, options: DeepReadonly<Input>): string | undefined => (options.suppress1 ?? false) ? NO_VALUE : value;
+const columnOneValue = ((value: string, options: DeepReadonly<Input>): string | undefined => (options.suppress1 ?? false) ? NO_VALUE : value);
 
-const columnTwoValue = (value: string, options: DeepReadonly<Input>): string | undefined => (options.suppress2 ?? false) ? NO_VALUE : `${rowPrefix(options, ONE)}${value}`;
+const columnTwoValue = ((value: string, options: DeepReadonly<Input>): string | undefined => (options.suppress2 ?? false) ? NO_VALUE : `${rowPrefix(options, ONE)}${value}`);
 
-const columnThreeValue = (value: string, options: DeepReadonly<Input>): string | undefined => (options.suppress3 ?? false) ? NO_VALUE : `${rowPrefix(options, TWO)}${value}`;
+const columnThreeValue = ((value: string, options: DeepReadonly<Input>): string | undefined => (options.suppress3 ?? false) ? NO_VALUE : `${rowPrefix(options, TWO)}${value}`);
 
-const columnValue = (value: string, options: DeepReadonly<Input>, column: typeof ONE | typeof TWO | typeof THREE): string | undefined => {
+const columnValue = ((value: string, options: DeepReadonly<Input>, column: typeof ONE | typeof TWO | typeof THREE): string | undefined => {
   if (column === ONE) {return columnOneValue(value, options);}
   if (column === TWO) {return columnTwoValue(value, options);}
   return columnThreeValue(value, options);
-};
+});
 
-const columnLines = (value: string, options: DeepReadonly<Input>, column: typeof ONE | typeof TWO | typeof THREE): string[] => {
+const columnLines = ((value: string, options: DeepReadonly<Input>, column: typeof ONE | typeof TWO | typeof THREE): string[] => {
   const line: string | undefined = columnValue(value, options, column);
   return typeof line === "undefined" ? [] : [line];
-};
+});
 /**
  * Builds one comparison step.
  *
@@ -86,18 +86,18 @@ const columnLines = (value: string, options: DeepReadonly<Input>, column: typeof
  * @param rightStep - Right index advance.
  * @returns The comparison step.
  */
-const makeStep = (value: string, column: typeof ONE | typeof TWO | typeof THREE, options: DeepReadonly<Input>, leftStep: number, rightStep: number): CommStep => ({
+const makeStep = ((value: string, column: typeof ONE | typeof TWO | typeof THREE, options: DeepReadonly<Input>, leftStep: number, rightStep: number): CommStep => ({
     leftStep,
     lines: columnLines(value, options, column),
     rightStep,
-  });
+  }));
 /**
  * @param leftValue -
  * @param rightValue -
  * @param options -
  * @returns
  */
-const compareRows = (leftValue: string | undefined, rightValue: string | undefined, options: DeepReadonly<Input>): CommStep => {
+const compareRows = ((leftValue: string | undefined, rightValue: string | undefined, options: DeepReadonly<Input>): CommStep => {
   if (typeof leftValue !== "undefined" && (typeof rightValue === "undefined" || leftValue < rightValue)) {
     return makeStep(leftValue, ONE, options, ONE, ZERO);
   }
@@ -105,13 +105,13 @@ const compareRows = (leftValue: string | undefined, rightValue: string | undefin
     return makeStep(rightValue, TWO, options, ZERO, ONE);
   }
   return makeStep(String(leftValue), THREE, options, ONE, ONE);
-};
+});
 /**
  * @param rows -
  * @param options -
  * @returns
  */
-const mergeRows = (rows: DeepReadonly<CommRows>, options: DeepReadonly<Input>): string[] => {
+const mergeRows = ((rows: DeepReadonly<CommRows>, options: DeepReadonly<Input>): string[] => {
   const output: string[] = [];
   let leftIndex: number = 0;
   let rightIndex: number = 0;
@@ -126,7 +126,7 @@ const mergeRows = (rows: DeepReadonly<CommRows>, options: DeepReadonly<Input>): 
     rightIndex += step.rightStep;
   }
   return output;
-};
+});
 export const commTool: ToolSpec<Input> = mutationTool("comm", "Compare two sorted files column by column (`-1`, `-2`, `-3`, `--output-delimiter`).", inputSchema, async (ctx: DeepReadonly<RunContext>, input: DeepReadonly<Input>) : Promise<ToolResult> => {
   const rows: CommRows = await readRows(
     ctx,

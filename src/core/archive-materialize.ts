@@ -13,9 +13,9 @@ import { ZERO } from "./numbers.js";
  * @param full - Directory path.
  * @returns Nothing.
  */
-const makeArchiveDirectory = async (full: string): Promise<void> => {
+const makeArchiveDirectory = (async (full: string): Promise<void> => {
   await withFsErrors(async () : Promise<unknown> => await fs.mkdir(full, { recursive: true }));
-};
+});
 /**
  * Persists encoded archive bytes at the resolved archive path.
  *
@@ -24,13 +24,13 @@ const makeArchiveDirectory = async (full: string): Promise<void> => {
  * @param data - Encoded archive bytes.
  * @returns Nothing.
  */
-export const writeArchiveOutput = async (
+export const writeArchiveOutput = (async (
   ctx: DeepReadonly<RunContext>,
   full: string,
   data: DeepReadonly<Buffer>,
 ): Promise<void> => {
   await writeOutput(full, data, { mode: OCTAL_666, signal: ctx.signal });
-};
+});
 /**
  * Builds the standard archive member listing result.
  *
@@ -39,14 +39,14 @@ export const writeArchiveOutput = async (
  * @param list - Whether to include the newline-separated listing text.
  * @returns The tool result.
  */
-export const archiveResult = (
+export const archiveResult = ((
   archive: string,
   names: readonly string[],
   list: boolean = false,
 ): ToolResult => {
   const text: string = list ? names.map((name: string) : string => `${name}\n`).join("") : "";
   return textResult(text, { archive, members: names });
-};
+});
 /**
  * Materializes one extracted file, including its parent and permission bits.
  *
@@ -56,7 +56,7 @@ export const archiveResult = (
  * @param mode - Entry mode.
  * @returns Nothing.
  */
-export const writeArchiveFile = async (
+export const writeArchiveFile = (async (
   ctx: DeepReadonly<RunContext>,
   full: string,
   data: DeepReadonly<Buffer>,
@@ -65,7 +65,7 @@ export const writeArchiveFile = async (
   await makeArchiveDirectory(path.dirname(full));
   const permissions: number = safeMode(mode);
   await writeOutput(full, data, { finalMode: permissions, mode: permissions, signal: ctx.signal });
-};
+});
 /**
  * Creates an archive symlink after creating its parent directory.
  *
@@ -73,12 +73,12 @@ export const writeArchiveFile = async (
  * @param linkname - Symlink target.
  * @returns Nothing.
  */
-const writeArchiveSymlink = async (full: string, linkname: string): Promise<void> => {
+const writeArchiveSymlink = (async (full: string, linkname: string): Promise<void> => {
   await makeArchiveDirectory(path.dirname(full));
   await withFsErrors(async () : Promise<void> => {
     await fs.symlink(linkname, full);
   });
-};
+});
 /**
  * Writes one resolved extraction entry.
  *
@@ -86,7 +86,7 @@ const writeArchiveSymlink = async (full: string, linkname: string): Promise<void
  * @param entry - Entry target, kind, mode, and payload.
  * @returns Nothing.
  */
-export const materializeArchiveEntry = async (
+export const materializeArchiveEntry = (async (
   ctx: DeepReadonly<RunContext>,
   entry: DeepReadonly<MaterializedEntry>,
 ): Promise<void> => {
@@ -104,4 +104,4 @@ export const materializeArchiveEntry = async (
     entry.data ?? Buffer.alloc(ZERO),
     entry.mode,
   );
-};
+});
