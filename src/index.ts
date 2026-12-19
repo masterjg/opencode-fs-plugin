@@ -2,6 +2,7 @@ import { jobManager, registerSpecTool, type RegistrationContext, sandboxRoot, ty
 import { resolveCommandEnvFiles, resolveCommandEnvVars, resolveCommandPaths } from "./tools/command.js";
 import { clampConcurrency } from "./core/parallel.js";
 import type { DeepReadonly } from "./core/readonly.js";
+import { ignoreCleanupError } from "./core/job-helpers.js";
 import { NO_VALUE } from "./core/absent.js";
 import type { PermissionAssertInput } from "./core/permissions.js";
 import { Plugin } from "@opencode/plugin";
@@ -29,8 +30,8 @@ export default Plugin.define({
       registerJobTool(editor, deps.jobs);
     });
     return (): void => {
-      deps.jobs.dispose();
-      registration.dispose().catch(() : undefined => NO_VALUE);
+      deps.jobs.dispose().catch(ignoreCleanupError);
+      registration.dispose().catch(ignoreCleanupError);
     };
   },
 });

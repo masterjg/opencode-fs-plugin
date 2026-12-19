@@ -33,12 +33,11 @@ export class JobManager {
   private readonly limit: number;
   private readonly maxResultBytes: number;
   private readonly now: () => number;
+  private readonly pendingWrites: Set<Promise<void>> = new Set<Promise<void>>();
   private readonly retainedLimit: number;
   private readonly ttlMs: number;
 
-  /**
-   * @param options - Manager options.
-   */
+  /** @param options - Manager options. */
   public constructor(options: JobManagerOptions = {}) {
     const limits: JobLimits = resolveJobLimits(options);
     this.dir = options.dir ?? defaultJobDir();
@@ -49,13 +48,7 @@ export class JobManager {
     this.now = limits.now;
   }
 
-  /**
-   * Cancels a running job.
-   *
-   * @param id - Job id.
-   * @param owner - Session owner.
-   * @returns Current status.
-   */
+  /** Cancels a running job. @param id - Job id. @param owner - Session owner. @returns Current status. */
   public cancel(id: string, owner: string = LOCAL_OWNER): JobStatus {
     const job: JobRecord = requireJob(this.jobs, id, owner);
     if (job.state === "running") {job.controller.abort();}
@@ -63,14 +56,20 @@ export class JobManager {
   }
 
   /**
-   * Disposes all jobs.
+   * Disposes all jobs and waits for pending status writes.
+   *
+   * @returns Resolves after pending writes settle.
    */
-  public dispose(): void {
+  public async dispose(): Promise<void> {
     for (const job of this.jobs.values()) {
       clearTimeout(job.timer);
       if (job.state === "running") {job.controller.abort();}
+      if (typeof job.writing !== "undefined") {this.pendingWrites.add(job.writing);}
     }
     this.jobs.clear();
+    const pending: Promise<void>[] = [...this.pendingWrites];
+    await Promise.all(pending);
+    for (const write of pending) {this.pendingWrites.delete(write);}
   }
 
   /**

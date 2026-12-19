@@ -40,7 +40,11 @@ export const executeJob = async function executeJob(
     job.error = errorMessage(error);
   } finally {
     job.finishedAt = config.now();
-    await writeJob(config.dir, job).catch(ignoreCleanupError);
-    armCleanup(jobs, job.id, config.ttlMs);
+    if (jobs.get(jobId) === job) {
+      const write: Promise<void> = writeJob(config.dir, job).catch(ignoreCleanupError);
+      job.writing = write;
+      await write;
+      armCleanup(jobs, job.id, config.ttlMs);
+    }
   }
 };

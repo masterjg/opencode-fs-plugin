@@ -6,6 +6,7 @@ import { magic0, magic0o000, magic0o700, magic1, magic10, magic20, magic60, magi
 import { runtimeCleanups, runtimeRoots } from "../setup-runtime.js";
 import { armRunningDeadline } from "../../src/core/job-store-ops.js";
 import type { DeepReadonly } from "../../src/core/readonly.js";
+import { disposeDuringWriteCase } from "./jobs-pending-write-support.js";
 import { executeJob } from "../../src/core/job-exec-ops.js";
 import { FsError } from "../../src/core/errors.js";
 import type { JobRecord } from "../../src/core/job-helpers.js";
@@ -130,13 +131,17 @@ const CASES: Map<string, () => ((Promise<void>))> = new Map(([
     }));
     const second: JobStatus = await manager.start(("stat"), (async () : ((Promise<RenderedResult>)) => { await Promise.resolve(); return (ok); }));
     expect((manager.list().map(((job: JobStatus) : ((string)) => job.id)))).toEqual(([second.id, first.id]));
-    manager.dispose();
+    const disposal: Promise<void> = manager.dispose();
     expect((aborted)).toBe((true));
     expect((manager.list())).toEqual(([]));
     gate.release((ok));
-    await Promise.resolve();
+    await disposal;
+    await new Promise(((resolve: (value: unknown) => ((void))) : ((void)) => { setTimeout((resolve), (magic20)); }));
+    const status: Record<string, unknown> = jsonRecordOf((await fs.readFile((first.statusPath), ("utf8"))));
+    expect((status.state)).toBe(("running"));
     expect((manager.list())).toEqual(([]));
   }],
+  ["dispose waits for an in-flight final status write", disposeDuringWriteCase],
 ]));
 
 describe(("JobManager"), (() : ((void)) => {

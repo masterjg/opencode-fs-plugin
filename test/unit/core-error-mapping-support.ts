@@ -157,6 +157,6 @@ export const withJobs = (async ({ body, options }: DeepReadonly<JobBody>): Promi
   try {
     await body(jobManager, jobDir);
   } finally {
-    jobManager.dispose();
+    await jobManager.dispose();
   }
 });

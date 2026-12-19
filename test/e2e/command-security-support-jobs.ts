@@ -41,7 +41,7 @@ export const jobManager = (dir: string, extra: DeepReadonly<JobCaps> = {}): JobM
     ttlMs: magic60000,
     ...extra,
   });
-  runtimeCleanups().push((): void => manager.dispose());
+  runtimeCleanups().push(async (): Promise<void> => await manager.dispose());
   return (manager);
 };
 

@@ -44,6 +44,8 @@ export interface JobRecord {
   readonly statusPath: ((string));
   timer?: ((NodeJS.Timeout));
   readonly tool: ((string));
+  /** In-flight final status write; disposal waits for it before cleanup. */
+  writing?: Promise<void>;
 }
 
 const DEFAULT_LIMIT: ((number)) = 8;
