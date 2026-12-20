@@ -65,13 +65,15 @@ export const fixture = async (root: string, entries: DeepReadonly<Readonly<Recor
  */
 export const modeBits = (mode: number): number => mode % magic0o1000;
 
+type ContextView = DeepReadonly<CaseContext>;
+
 /**
  * Creates the find fixture tree with one old file.
  *
  * @param context - Fixture context.
  * @returns Nothing.
  */
-export const findTree = async ({ root }: DeepReadonly<CaseContext>): Promise<void> => {
+export const findTree = async function findTree({ root }: ContextView): Promise<void> {
   const past: Date = new Date("2020-01-01T00:00:00Z");
   await fixture(root, { "dir": null, [namedKey99]: "12345", [namedKey101]: "x", [namedKey105]: null });
   await fs.utimes(path.join(root, "dir/a.txt"), past, past);
@@ -95,7 +97,7 @@ export const duAllocated = async (root: string): Promise<number> => {
  * @param context - Fixture context.
  * @returns Nothing.
  */
-export const referenceFixture = async ({ root }: DeepReadonly<CaseContext>): Promise<void> => {
+export const referenceFixture = async ({ root }: ContextView): Promise<void> => {
   await fixture(root, { "a": "12345", "ref": "1234567890" });
 };
 

@@ -64,11 +64,7 @@ const spawnChild = (async function spawnChild(
       env,
       stdin: typeof input.input !== "undefined",
     });
-  } catch (error: unknown) {
-    if (wasAborted() || isAborted(ctx.signal)) {throw new FsError("exec interrupted.", "interrupted");}
-    throw new FsError(`exec spawn failed: ${errorMessage(error)}`, "unsupported");
-  }
-});
+  } catch (error: unknown) { if (wasAborted() || isAborted(ctx.signal)) {throw new FsError("exec interrupted.", "interrupted");} throw new FsError(`exec spawn failed: ${errorMessage(error)}`, "unsupported"); } });
 
 const spawnAndCollect = (async (ctx: DeepReadonly<RunContext>, cage: DeepReadonly<CageInstance>, plan: DeepReadonly<{ env: Record<string, string> ;input: CagedInput; }>): Promise<ExecOutcome> => {
   const input: DeepReadonly<CagedInput> = plan.input;

@@ -9,13 +9,7 @@ import { NO_VALUE } from "../core/absent.js";
 
 export { versionCompare };
 
-/**
- * Collects every record from the input stream.
- *
- * @param stream - Input byte stream.
- * @param separator - Record separator.
- * @returns Records in input order.
- */
+/** Collects every record from the input stream. @param stream - Input byte stream. @param separator - Record separator. @returns Records in input order. */
 const readRecords = async (stream: ((DeepReadonly<AsyncIterable<Buffer>>)), separator: ((string))): Promise<string[]> => {
   const rows: string[] = [];
   let buffer: string = "";
@@ -27,15 +21,7 @@ const readRecords = async (stream: ((DeepReadonly<AsyncIterable<Buffer>>)), sepa
   if (buffer.length > ZERO) {rows.push(buffer);}
   return rows;
 };
-/**
- * Compares all keys in order until one differs.
- *
- * @param a - Left record.
- * @param b - Right record.
- * @param keys - Parsed sort keys.
- * @param input - Tool input.
- * @returns Sort order.
- */
+/** Compares all keys in order until one differs. @param a - Left record. @param b - Right record. @param keys - Parsed sort keys. @param input - Tool input. @returns Sort order. */
 const reverseFor = (spec: ((DeepReadonly<KeySpec>)), input: ((DeepReadonly<Input>))): boolean => spec.modifiers.has("r") ? !(input.reverse ?? false) : (input.reverse ?? false);
 
 const keyOrder = (left: ((string)), right: ((string)), spec: ((DeepReadonly<KeySpec>)), input: ((DeepReadonly<Input>))): number => {
@@ -51,15 +37,7 @@ const compareKeys = (left: ((string)), right: ((string)), keys: ((DeepReadonly<K
   }
   return ZERO;
 };
-/**
- * Compares two records using keys or the whole line.
- *
- * @param a - Left record.
- * @param b - Right record.
- * @param input - Tool input.
- * @param keys - Parsed sort keys.
- * @returns Sort order.
- */
+/** Compares two records using keys or the whole line. @param a - Left record. @param b - Right record. @param input - Tool input. @param keys - Parsed sort keys. @returns Sort order. */
 const compare = (left: ((string)), right: ((string)), input: ((DeepReadonly<Input>)), keys: ((DeepReadonly<KeySpec[] | undefined>))): number => {
   if (typeof keys === "undefined" || keys.length === ZERO) {
     const comparison: number = compareValue(key(left, input), key(right, input), input);
@@ -68,28 +46,14 @@ const compare = (left: ((string)), right: ((string)), input: ((DeepReadonly<Inpu
   const keysComparison: number = compareKeys(left, right, keys, input);
   return keysComparison === ZERO ? compareWholeLine(left, right, input) : keysComparison;
 };
-/**
- * Checks adjacent records and reports the first disorder.
- *
- * @param rows - Input records.
- * @param input - Tool input.
- * @param keys - Parsed sort keys.
- * @returns The check result.
- */
+/** Checks adjacent records and reports the first disorder. @param rows - Input records. @param input - Tool input. @param keys - Parsed sort keys. @returns The check result. */
 const checkRows = (rows: ((DeepReadonly<string[]>)), input: ((DeepReadonly<Input>)), keys: ((DeepReadonly<KeySpec[] | undefined>))): ToolResult => {
   for (let index: number = 1; index < rows.length; index += ONE) {
     if (compare(String(rows[index - ONE]), String(rows[index]), input, keys) > ZERO) {return textResult((input.checkQuiet ?? false) ? "" : `sort: disorder at line ${String(index + ONE)}\n`, { checked: false, line: index + ONE }, ONE);}
   }
   return textResult("", { checked: true });
 };
-/**
- * Sorts or checks stdin/files.
- *
- * @param ctx - Run context.
- * @param input - Tool input.
- * @param io - IO streams.
- * @returns Sorted text or the check result.
- */
+/** Sorts or checks stdin/files. @param ctx - Run context. @param input - Tool input. @param io - IO streams. @returns Sorted text or the check result. */
 const parseKeys = (input: ((DeepReadonly<Input>))): KeySpec[] | undefined => typeof input.keys === "undefined" ? NO_VALUE : input.keys.map(parseKey);
 
 const sortedRows = (rows: ((DeepReadonly<string[]>)), input: ((DeepReadonly<Input>)), keys: ((DeepReadonly<KeySpec[] | undefined>))): string[] => {

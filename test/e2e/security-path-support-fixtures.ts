@@ -8,14 +8,15 @@ import { runtimeRoots } from "../setup-runtime.js";
 import type { Sandbox } from "../../src/core/sandbox.js";
 import type { Stats } from "node:fs";
 
-export type Fixture = Readonly<{ outside: string; root: string; }>
-  & Readonly<{ external: string; sb: Sandbox; tree: string; }>;
+export type Fixture = Readonly<{ external: string; outside: string; root: string; sb: Sandbox; tree: string }>;
 
 export type MutationRun = (fixture: DeepReadonly<Fixture>) => Promise<void>;
 
 export type MutationCase = readonly [name: string, run: MutationRun];
 
 type StatField = "size" | "mode" | "uid" | "gid" | "atimeMs" | "mtimeMs";
+
+type LinkTarget = (fixture: DeepReadonly<Fixture>, name: string, target?: string) => Promise<void>;
 
 /**
  * Creates a sandbox and an outside tree with a fixture file.
@@ -43,9 +44,8 @@ export const setup = async function setup(prefix: string = "fs-sec"): Promise<Fi
  * @param name - Link path relative to the root.
  * @param target - Link target, external by default.
  */
-export const linkAt = async function linkAt(fixture: DeepReadonly<Fixture>, name: string, target: string = fixture.external): Promise<void> {
+export const linkAt: LinkTarget = async (fixture: DeepReadonly<Fixture>, name: string, target: string = fixture.external): Promise<void> =>
   await fs.symlink(target, path.join(fixture.root, name));
-};
 
 /**
  * Creates a root-local tree that also contains an external symlink.

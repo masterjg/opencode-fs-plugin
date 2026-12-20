@@ -39,14 +39,7 @@ export interface CopyJob {
 }
 export interface DestinationPlan { readonly directory: boolean; readonly full: string; readonly multiple: boolean; readonly noClobber: boolean; readonly unfollowed: string; }
 export interface PermissionEntry { readonly boundary: string; readonly target: ResolvedTarget; }
-/**
- * Resolves a source path and its stats.
- *
- * @param ctx - Run context.
- * @param requested - Requested source path.
- * @param dereference - Whether to follow a symlink.
- * @returns The resolved source.
- */
+/** Resolves a source path and its stats. @param ctx - Run context. @param requested - Requested source path. @param dereference - Whether to follow a symlink. @returns The resolved source. */
 export const resolveSource = async (ctx: (DeepReadonly<RunContext>), requested: (string), dereference: (boolean)): Promise<ResolvedSource> => {
   const target: ResolvedTarget = dereference
     ? await ctx.sandbox.resolveFollow(requested)
@@ -56,13 +49,7 @@ export const resolveSource = async (ctx: (DeepReadonly<RunContext>), requested: 
     : await ctx.sandbox.lstat(target.full, requested);
   return ({ stats, target });
 };
-/**
- * Resolves a destination directory and enforces the multiple-source rule.
- *
- * @param full - Resolved destination path.
- * @param sourceCount - Number of sources.
- * @returns True when the destination is an existing directory.
- */
+/** Resolves a destination directory and enforces the multiple-source rule. @param full - Resolved destination path. @param sourceCount - Number of sources. @returns True when the destination is an existing directory. */
 export const destinationDirectory = async (full: (string), sourceCount: (number)): Promise<boolean> => {
   const directory: boolean = ((await optionalLstat(full))?.isDirectory()) ?? false;
   if (sourceCount > ONE && !directory) {
@@ -70,31 +57,11 @@ export const destinationDirectory = async (full: (string), sourceCount: (number)
   }
   return (directory);
 };
-/**
- * Joins a source name under a directory destination.
- *
- * @param destination - Destination directory.
- * @param requested - Requested source path.
- * @returns The joined destination path.
- */
+/** Joins a source name under a directory destination. @param destination - Destination directory. @param requested - Requested source path. @returns The joined destination path. */
 export const joinDestination = (destination: (string), requested: (string)): string => path.join(destination, path.basename(path.resolve(requested)));
-/**
- * Reports whether stats name one device and inode.
- *
- * @param stats - Stats to inspect.
- * @param dev - Device number.
- * @param ino - Inode number.
- * @returns True when both numbers match.
- */
+/** Reports whether stats name one device and inode. @param stats - Stats to inspect. @param dev - Device number. @param ino - Inode number. @returns True when both numbers match. */
 export const sameInode = (stats: (DeepReadonly<Stats | BigIntStats>), dev: (number), ino: (number)): boolean => num(stats.dev) === dev && num(stats.ino) === ino;
-/**
- * Builds the copy switches shared by cp and mv.
- *
- * @param ctx - Run context.
- * @param input - Tool input.
- * @param limiter - Shared syscall limiter.
- * @returns Copy switches for a copy call.
- */
+/** Builds the copy switches shared by cp and mv. @param ctx - Run context. @param input - Tool input. @param limiter - Shared syscall limiter. @returns Copy switches for a copy call. */
 export const copySettings = (
   ctx: (DeepReadonly<RunContext>),
   input: ({ readonly noClobber?: boolean; readonly update?: boolean }),
@@ -106,15 +73,7 @@ export const copySettings = (
     signal: ctx.signal,
     update: input.update ?? false,
   });
-/**
- * Runs a mutation for one target, creating it when requested.
- *
- * @param ctx - Run context.
- * @param requested - Requested path.
- * @param options - No-follow and no-create switches.
- * @param run - Mutation applied to the prepared target.
- * @returns True when the target existed or was created.
- */
+/** Runs a mutation for one target, creating it when requested. @param ctx - Run context. @param requested - Requested path. @param options - No-follow and no-create switches. @param run - Mutation applied to the prepared target. @returns True when the target existed or was created. */
 const resolvePreparedTarget = async (ctx: (DeepReadonly<RunContext>), requested: (string), noDereference: (boolean)): Promise<ResolvedTarget> => noDereference
     ? await ctx.sandbox.resolveForCreate(requested)
     : await ctx.sandbox.resolveForWrite(requested);

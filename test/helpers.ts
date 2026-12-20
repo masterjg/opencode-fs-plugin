@@ -7,7 +7,7 @@ import { runtimeRoots } from "./setup-runtime.js";
 import { Sandbox } from "../src/core/sandbox.js";
 
 export { pathExists };
-export { invokeToolSpec, prepareRun, runSpec, type RunSpecOptions, type RunSpecResult } from "./helpers-run.js";
+export { invokeToolSpec, prepareRun, runContextOf, runSpec, type RunSpecOptions, type RunSpecResult } from "./helpers-run.js";
 export { makePluginHarness, makeToolContext, type FakeEditor, type FakePluginContext, type FakeToolContext } from "./helpers-plugin.js";
 
 /**
@@ -16,9 +16,7 @@ export { makePluginHarness, makeToolContext, type FakeEditor, type FakePluginCon
  * @param prefix - Directory name prefix.
  * @returns The temporary directory path.
  */
-export const makeRoot = async function makeRoot(prefix: string = "fs-plugin-test-"): Promise<string> {
-  return await fs.mkdtemp(path.join(os.tmpdir(), prefix));
-};
+export const makeRoot = async (prefix: string = "fs-plugin-test-"): Promise<string> => await fs.mkdtemp(path.join(os.tmpdir(), prefix));
 
 /**
  * Creates a sandbox with a temporary root registered for teardown.
@@ -26,7 +24,7 @@ export const makeRoot = async function makeRoot(prefix: string = "fs-plugin-test
  * @param prefix - Temporary directory prefix.
  * @returns The sandbox and its root.
  */
-export const makeSandbox = async function makeSandbox(prefix: string = "fs-plugin-test-"): Promise<{ root: string; sb: Sandbox }> {
+export const makeSandbox = async (prefix: string = "fs-plugin-test-"): Promise<{ root: string; sb: Sandbox }> => {
   const root: string = await makeRoot(prefix);
   runtimeRoots().push(root);
   return { root, sb: await Sandbox.create(root) };

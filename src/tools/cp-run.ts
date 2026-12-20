@@ -12,11 +12,7 @@ import { FsError } from "../core/errors.js";
 import { NO_VALUE } from "../core/absent.js";
 import type { ResolvedTarget } from "../core/sandbox.js";
 import { sourcesFrom } from "../core/aliases.js";
-
-/**
- * @param input -
- * @returns
- */
+/** @param input - @returns */
 const flagValue = (value: boolean | undefined): boolean => value ?? false;
 
 const copyFlags = (input: DeepReadonly<Input>): CopyFlags => {
@@ -25,11 +21,7 @@ const copyFlags = (input: DeepReadonly<Input>): CopyFlags => {
   }
   return { dereference: flagValue(input.dereference), preserve: flagValue(input.preserve), recursive: flagValue(input.recursive) };
 };
-/**
- * @param ctx -
- * @param request -
- * @returns
- */
+/** @param ctx - @param request - @returns */
 const sourceFor = async (ctx: DeepReadonly<RunContext>, request: { readonly flags: CopyFlags ;readonly requested: string; }): Promise<Source> => {
   const { requested, flags } = request;
   const { target, stats }: ResolvedSource = await resolveSource(ctx, requested, flags.dereference);
@@ -50,9 +42,7 @@ const sourceFor = async (ctx: DeepReadonly<RunContext>, request: { readonly flag
     requested,
   };
 };
-/**
- * @param job -
- */
+/** @param job - */
 const assertNotSelf = (job: DeepReadonly<CopyJob>): void => {
   if (job.source.full === job.destination.full) {
     throw new FsError(`"${job.source.requested}" and destination are the same file.`, "invalid");
@@ -61,10 +51,7 @@ const assertNotSelf = (job: DeepReadonly<CopyJob>): void => {
     throw new FsError(`Cannot copy a directory into itself: "${job.source.requested}".`, "invalid");
   }
 };
-/**
- * @param jobs -
- * @returns
- */
+/** @param jobs - @returns */
 const assertJobsSafe = async (jobs: DeepReadonly<readonly CopyJob[]>): Promise<void> => {
   await eachSequential(jobs, async (job): Promise<void> => {
     assertNotSelf(job);
@@ -93,13 +80,7 @@ const assertJobsSafe = async (jobs: DeepReadonly<readonly CopyJob[]>): Promise<v
     }
   });
 };
-/**
- * @param ctx -
- * @param sources -
- * @param jobs -
- * @param dereference -
- * @returns
- */
+/** @param ctx - @param sources - @param jobs - @param dereference - @returns */
 const permissionEntries = async (ctx: DeepReadonly<RunContext>, sources: DeepReadonly<readonly Source[]>, jobs: DeepReadonly<readonly CopyJob[]>, dereference: boolean): Promise<PermissionEntry[]> => {
   const entries: PermissionEntry[] = [];
   await eachSequential(sources, async (source): Promise<void> => {
@@ -116,11 +97,7 @@ const permissionEntries = async (ctx: DeepReadonly<RunContext>, sources: DeepRea
   }
   return entries;
 };
-/**
- * @param jobs -
- * @param input -
- * @returns
- */
+/** @param jobs - @param input - @returns */
 const verboseReport = (jobs: DeepReadonly<readonly CopyJob[]>, input: DeepReadonly<Input>): string => {
   if (!(input.verbose ?? false)) {return "";}
   return jobs.map((job: DeepReadonly<CopyJob>) : string => `'${job.source.requested}' -> '${job.destination.full}'`).join("\n");
@@ -174,12 +151,7 @@ const executeCopies = async (
   return await mapLimit(
     jobs,
     ctx.concurrency,
-    async (job: DeepReadonly<CopyJob>): Promise<number> => await copyTree(job.source.full, job.destination.full, {
-      dereference: flags.dereference,
-      preserve: flags.preserve,
-      recursive: flags.recursive,
-      ...copySettings(ctx, input, limiter),
-    }),
+    async (job: DeepReadonly<CopyJob>): Promise<number> => await copyTree(job.source.full, job.destination.full, { dereference: flags.dereference, preserve: flags.preserve, recursive: flags.recursive, ...copySettings(ctx, input, limiter) }),
     ctx.signal,
   );
 };

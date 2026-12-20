@@ -6,24 +6,14 @@ import type { DeepReadonly } from "../../src/core/readonly.js";
 import { expect } from "vitest";
 import { JobManager } from "../../src/core/jobs.js";
 import { makeRoot } from "../helpers.js";
+import { ok } from "./result-fixture.js";
 import type { RenderedResult } from "../../src/core/format.js";
 
-const ok: RenderedResult = { content: "ok", metadata: { ok: true } };
-
 /** Gates held by the paused filesystem wrapper. */
-interface PausedRename {
-  readonly release: Promise<boolean>;
-  readonly started: () => void;
-}
+type PausedRename = Readonly<{ release: Promise<boolean>; started: () => void }>;
 
-/**
- * Wraps the runtime filesystem so the final status rename pauses.
- *
- * @param base - Active runtime.
- * @param gate - Pause callbacks and release promise.
- * @returns The wrapped filesystem.
- */
-const pausedRenameFs = function pausedRenameFs(base: DeepReadonly<Runtime>, gate: DeepReadonly<PausedRename>): typeof fs {
+/** Wraps the runtime filesystem so the final status rename pauses. */
+const pausedRenameFs = (base: DeepReadonly<Runtime>, gate: DeepReadonly<PausedRename>): typeof fs => {
   let renames: number = 0;
   return new Proxy(base.fs, {
     get(target: DeepReadonly<typeof fs>, property: string | symbol): unknown {

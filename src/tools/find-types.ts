@@ -17,11 +17,7 @@ export interface Match {
   root: string;
   stats: FileStats;
 }
-export interface Scan {
-  readonly ctx: DeepReadonly<RunContext>;
-  readonly input: DeepReadonly<Input>;
-  readonly patterns: Patterns;
-}
+export interface Scan { readonly ctx: DeepReadonly<RunContext>; readonly input: DeepReadonly<Input>; readonly patterns: Patterns; }
 /** A reference-file lookup on a context that can resolve and gate paths. */
 export type ReferenceRequest = Readonly<{ ctx: Pick<RunContext, "permission" | "sandbox">; reference: string }>;
 const ACTION_VALUES = typebox.union([typebox.literal("print"), typebox.literal("delete"), typebox.literal("trash")], { description: "What to do with matches. Default `print`. `delete`/`trash` are destructive and assert `fs_rm`/`fs_trash`; the starting directory itself is never removed." });

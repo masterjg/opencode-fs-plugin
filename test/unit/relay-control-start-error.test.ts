@@ -33,9 +33,9 @@ const freshRoot = (async function freshRoot(): Promise<string> {
  *
  * @returns Nothing.
  */
-const noopAssertNetwork = (async function noopAssertNetwork(): Promise<void> {
+const noopAssertNetwork = async (): Promise<void> => {
   await Promise.resolve();
-});
+};
 
 /**
  * Wraps fs so the socket chmod can fail on demand.
@@ -46,19 +46,17 @@ const noopAssertNetwork = (async function noopAssertNetwork(): Promise<void> {
 const chmodFailingFs = (function chmodFailingFs(base: DeepReadonly<Runtime>): typeof fs {
   return new Proxy(base.fs, {
     get(target: DeepReadonly<typeof fs>, property: string | symbol): unknown {
-      if (property === "chmod") {
-        return async (targetPath: DeepReadonly<fs.FileHandle | string>, mode: number): Promise<void> => {
-          if (mode === magic0o600 && relayState().failSocketChmod) {throw new Error("chmod denied");}
-          if (typeof targetPath !== "string") {throw new TypeError("unsupported chmod target");}
-          await target.chmod(targetPath, mode);
-        };
-      }
-      return Reflect.get(target, property);
+      if (property !== "chmod") {return Reflect.get(target, property);}
+      return async (targetPath: DeepReadonly<fs.FileHandle | string>, mode: number): Promise<void> => {
+        if (mode === magic0o600 && relayState().failSocketChmod) {throw new Error("chmod denied");}
+        if (typeof targetPath !== "string") {throw new TypeError("unsupported chmod target");}
+        await target.chmod(targetPath, mode);
+      };
     },
   });
 });
 
-const listenErrorCase = (async function listenErrorCase(): Promise<void> {
+const listenErrorCase = async (): Promise<void> => {
   relayState().listenError = new Error("listen failed");
   const baseDir: string = await freshRoot();
   const server: RelayControlServer = new RelayControlServer({ assertNetwork: noopAssertNetwork, baseDir, runId: magic1n });
@@ -69,9 +67,9 @@ const listenErrorCase = (async function listenErrorCase(): Promise<void> {
   expect(server.socketPath).toBe("");
   expect(relayState().closed).toBe(magic1);
   await server.close();
-});
+};
 
-const chmodErrorCase = (async function chmodErrorCase(): Promise<void> {
+const chmodErrorCase = async (): Promise<void> => {
   relayState().acceptOnListen = true;
   relayState().failSocketChmod = true;
   const baseDir: string = await freshRoot();
@@ -88,7 +86,7 @@ const chmodErrorCase = (async function chmodErrorCase(): Promise<void> {
   expect(server.decidedCount).toBe(magic0);
   expect(server.socketPath).toBe("");
   expect(await fs.readdir(baseDir)).toEqual([]);
-});
+};
 
 describe("relay control start error", () : void => {
   it("rejects and removes its directory when listen emits an asynchronous error", listenErrorCase);

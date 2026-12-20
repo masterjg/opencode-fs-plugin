@@ -91,18 +91,11 @@ const expectRelayFailure = (run: () => unknown, message?: DeepReadonly<RegExp>):
     error = caught;
   }
   expect(error).toBeInstanceOf(RelayProtocolError);
-  if (message !== NO_VALUE) {
-    expect(errorOf(error).message).toMatch(message);
-  }
+  if (message === NO_VALUE) {return;}
+  expect(errorOf(error).message).toMatch(message);
 };
 
-/**
- * Builds one relay test row.
- *
- * @param name - test name.
- * @param run - test body.
- * @returns the case row.
- */
+/** Builds one relay test row. */
 const relayCase = (name: string, run: () => void): RelayCase => ({ name, run });
 
 const RELAY_CASES: readonly RelayCase[] = [

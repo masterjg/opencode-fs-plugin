@@ -18,11 +18,7 @@ export interface RowContext {
   readonly rows: readonly string[];
   readonly showName: boolean;
 }
-export interface TargetSearch {
-  readonly ctx: DeepReadonly<RunContext>;
-  readonly input: DeepReadonly<Input>;
-  readonly isIncluded: (file: string) => boolean;
-}
+export interface TargetSearch { readonly ctx: DeepReadonly<RunContext>; readonly input: DeepReadonly<Input>; readonly isIncluded: (file: string) => boolean; }
 export interface SearchSource {
   readonly input: DeepReadonly<Input>;
   readonly regex: RegExp;

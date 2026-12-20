@@ -1,6 +1,6 @@
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import { type CaseRow, parsed, register, runNode, runNodeWith } from "./command-support-cli-runner.js";
+import { type CaseRow, commandCase, parsed, register, runNode, runNodeWith } from "./command-support-cli-runner.js";
 import { failure, markerScript, source, writeFileAt } from "./command-support-cli-fixture.js";
 import { jsonOf, stringOf } from "../values.js";
 import { magic0, magic0o000, magic1 } from "../magic-numbers.js";
@@ -9,35 +9,39 @@ import { pathExists, type RunSpecOptions, type RunSpecResult } from "../helpers.
 import { eachSequential } from "../../src/core/sequential.js";
 import { expect } from "vitest";
 
+const writeEnvFiles = async (root: string, first: string, second: string): Promise<{ readonly one: string; readonly two: string }> => {
+  const one = await writeFileAt(path.join(root, ".env"), first);
+  const two = await writeFileAt(path.join(root, ".env.local"), second);
+  return { one, two };
+};
+
 const ROWS: readonly CaseRow[] = [
-  ["command env files", "merges configured values, files in order, and the per-call overlay", async ({ root, sb }): ((Promise<void>)) => {
-    const one = await writeFileAt(path.join(root, ".env"), "FS_ENV_MARKER=file-one\nFS_ENV_ONE=one\nFS_ENV_KEEP=keep\nFS_ENV_EMPTY=from-file\n");
-    const two = await writeFileAt(path.join(root, ".env.local"), "FS_ENV_MARKER=file-two\nFS_ENV_TWO=two\nFS_ENV_EMPTY=\n");
+  commandCase("command env files", "merges configured values, files in order, and the per-call overlay", async ({ root, sb }): ((Promise<void>)) => {
+    const { one, two } = await writeEnvFiles(root, "FS_ENV_MARKER=file-one\nFS_ENV_ONE=one\nFS_ENV_KEEP=keep\nFS_ENV_EMPTY=from-file\n", "FS_ENV_MARKER=file-two\nFS_ENV_TWO=two\nFS_ENV_EMPTY=\n");
     const script = 'process.stdout.write(JSON.stringify({ marker: process.env.FS_ENV_MARKER, one: process.env.FS_ENV_ONE, two: process.env.FS_ENV_TWO, keep: process.env.FS_ENV_KEEP, empty: process.env.FS_ENV_EMPTY, configured: process.env.FS_ENV_CONFIGURED }))';
     const result = await runNodeWith(sb, script, { envVars: { [namedKey41]: "call-value" } }, {
       commandEnvFiles: [source(one, magic0), source(two, magic1)],
       commandEnvVars: { [namedKey40]: "yes", [namedKey41]: "configured" },
     });
     expect(jsonOf(stringOf(parsed(result).stdout))).toEqual({ configured: "yes", empty: "", keep: "keep", marker: "call-value", one: "one", two: "two" });
-  }],
-  ["command env files", "lets a later file override an earlier file and the configured value", async ({ root, sb }): ((Promise<void>)) => {
-    const one = await writeFileAt(path.join(root, ".env"), "FS_ENV_ORDER=first\n");
-    const two = await writeFileAt(path.join(root, ".env.local"), "FS_ENV_ORDER=second\n");
+  }),
+  commandCase("command env files", "lets a later file override an earlier file and the configured value", async ({ root, sb }): ((Promise<void>)) => {
+    const { one, two } = await writeEnvFiles(root, "FS_ENV_ORDER=first\n", "FS_ENV_ORDER=second\n");
     const result = await runNode(sb, "process.stdout.write(process.env.FS_ENV_ORDER ?? 'missing')", {
       commandEnvFiles: [source(one, magic0), source(two, magic1)],
       commandEnvVars: { [namedKey42]: "configured" },
     });
     expect(parsed(result).stdout).toBe("second");
-  }],
-  ["command env files", "re-reads configured files on every command", async ({ root, sb }): ((Promise<void>)) => {
+  }),
+  commandCase("command env files", "re-reads configured files on every command", async ({ root, sb }): ((Promise<void>)) => {
     const file = await writeFileAt(path.join(root, ".env"), "FS_ENV_ROTATE=first\n");
     const options: RunSpecOptions = { commandEnvFiles: [source(file)] };
     const script = "process.stdout.write(process.env.FS_ENV_ROTATE ?? 'missing')";
     expect(parsed(await runNode(sb, script, options)).stdout).toBe("first");
     await fs.writeFile(file, "FS_ENV_ROTATE=second\n");
     expect(parsed(await runNode(sb, script, options)).stdout).toBe("second");
-  }],
-  ["command env files", "fails before spawning when a configured file is missing, a directory, or a device", async ({ root, sb }): ((Promise<void>)) => {
+  }),
+  commandCase("command env files", "fails before spawning when a configured file is missing, a directory, or a device", async ({ root, sb }): ((Promise<void>)) => {
     const cases: readonly { readonly code: string; readonly file: string }[] = [
       { code: "not-found", file: path.join(root, "missing.env") },
       { code: "not-file", file: root },
@@ -58,8 +62,8 @@ const ROWS: readonly CaseRow[] = [
       await expect(runNode(sb, markerScript(marker), { commandEnvFiles: [source(file)] })).rejects.toMatchObject({ code: "access" });
       expect(await pathExists(marker)).toBe(false);
     }
-  }],
-  ["command env files", "fails before spawning on malformed file content without leaking values", async ({ root, sb }): ((Promise<void>)) => {
+  }),
+  commandCase("command env files", "fails before spawning on malformed file content without leaking values", async ({ root, sb }): ((Promise<void>)) => {
     const secret = "fs-env-secret-7d2a";
     const cases: readonly { readonly content: string; readonly match: RegExp }[] = [
       { content: `FS_ENV_OK=1\nBROKEN LINE ${secret}\n`, match: /line 2: expected KEY=VALUE/u },
@@ -77,7 +81,7 @@ const ROWS: readonly CaseRow[] = [
       expect(message).not.toContain(secret);
       expect(await pathExists(marker)).toBe(false);
     });
-  }],
+  }),
 ];
 
 register(ROWS);

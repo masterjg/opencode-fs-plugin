@@ -14,7 +14,7 @@ export interface PreparedTarget {
 }
 
 /** Optional permission request assertion for a scenario. */
-export interface RequestCheck {
+interface RequestCheck {
   exact?: boolean;
   granted: boolean;
   needle: (prepared: DeepReadonly<PreparedTarget>) => string;

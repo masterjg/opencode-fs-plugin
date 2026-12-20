@@ -2,7 +2,7 @@ import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
 import * as tar from "tar-stream";
-import type { AnySpec, CaseContext } from "../cases.js";
+import { type AnySpec, type CaseContext, type ToolCase, toolCase } from "../cases.js";
 import { makeSandbox, runSpec, type RunSpecOptions, type RunSpecResult } from "../helpers.js";
 import type { DeepReadonly } from "../../src/core/readonly.js";
 import { eachSequential } from "../../src/core/sequential.js";
@@ -62,6 +62,34 @@ export const seed = async function seed(root: string, entries: DeepReadonly<Fixt
     else if ("symlink" in value) {await fs.symlink(value.symlink, target);}
     else {await fs.writeFile(target, Buffer.from(value));}
   }));
+};
+
+/**
+ * Returns a fixture hook that seeds entries below the sandbox root.
+ *
+ * @param entries - Relative paths mapped to fixture entries.
+ * @returns The fixture hook.
+ */
+export const seeded = (entries: DeepReadonly<Fixtures>): ((context: DeepReadonly<CaseContext>) => Promise<void>) =>
+  async ({ root }: DeepReadonly<CaseContext>): Promise<void> => await seed(root, entries);
+
+/** Input for an error case row. */
+export interface ErrorCaseInput {
+  readonly before: NonNullable<ToolCase["before"]>;
+  readonly error: string;
+  readonly input: unknown;
+  readonly name: string;
+  readonly spec: AnySpec;
+}
+
+/**
+ * Builds a tool case that expects a stable error code.
+ *
+ * @param spec - Case fields.
+ * @returns The case row.
+ */
+export const errorCase = function errorCase(spec: ErrorCaseInput): ToolCase {
+  return toolCase(spec.name, spec.spec, spec.input, { before: spec.before, error: spec.error });
 };
 
 /**

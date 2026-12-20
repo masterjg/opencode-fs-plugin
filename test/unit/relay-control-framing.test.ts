@@ -18,7 +18,7 @@ const singleConnectionCase = async function singleConnectionCase(): ((Promise<vo
   await (await dialClient(server)).expectClose();
 };
 
-const cleanCloseCase = async function cleanCloseCase(): ((Promise<void>)) {
+const cleanCloseCase = (async function cleanCloseCase(): Promise<void> {
   const { gate, server, client } = await gatedSession();
   const socketPath: string = server.socketPath;
   await sendPending(client, server, magic1n, "pending.test");
@@ -27,9 +27,9 @@ const cleanCloseCase = async function cleanCloseCase(): ((Promise<void>)) {
   await settle(gate, server);
   expect(await pathExists(socketPath)).toBe(false);
   await server.close();
-};
+});
 
-const splitFramesCase = async function splitFramesCase(): ((Promise<void>)) {
+const splitFramesCase = ((async (): Promise<void> => {
   const { client } = await session();
   const frame: Buffer = request(magic9n, "partial.test");
   const chunks: Buffer[] = [
@@ -44,7 +44,7 @@ const splitFramesCase = async function splitFramesCase(): ((Promise<void>)) {
   });
   client.send(chunks.at(-magic1) ?? frame);
   await expectDecision(client, magic9n, magic1, "allowed");
-};
+}));
 
 const CASES: readonly (readonly [string, () => ((Promise<void>))])[] = [
   ([("accepts only one control connection for the run"), (singleConnectionCase)]),

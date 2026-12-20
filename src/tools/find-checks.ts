@@ -20,12 +20,7 @@ const SIZE_UNITS: ReadonlyMap<string, number> = new Map([
   ["T", KIBIBYTE ** FOUR],
   ["w", TWO],
 ]);
-/**
- * Parses a GNU `-size` number with its optional unit suffix.
- *
- * @param value - Unsigned size body.
- * @returns The size in bytes, rounded up.
- */
+/** Parses a GNU `-size` number with its optional unit suffix. @param value - Unsigned size body. @returns The size in bytes, rounded up. */
 const parseFindSize = function parseFindSize(value: string): number {
   const match: RegExpExecArray | null = /^(?<number>\d+(?:\.\d+)?)(?<unit>[cwbkMGTPE]?)$/u.exec(value);
   if (match === null) {throw new FsError(`Invalid size: ${value}`, "invalid");}
@@ -34,13 +29,7 @@ const parseFindSize = function parseFindSize(value: string): number {
   return Math.ceil(Number(groups.number) * (SIZE_UNITS.get(unit) ?? ONE));
 };
 
-/**
- * Compares the entry size against a GNU `-size` expression.
- *
- * @param stats - Entry stats.
- * @param expression - Signed size expression such as `+10k`.
- * @returns True when the size comparison holds.
- */
+/** Compares the entry size against a GNU `-size` expression. @param stats - Entry stats. @param expression - Signed size expression such as `+10k`. @returns True when the size comparison holds. */
 const sizeMatches = function sizeMatches(stats: DeepReadonly<EntryStats>, expression: string): boolean {
   let sign: typeof ZERO | typeof ONE | typeof NEGATIVE_ONE = ZERO;
   if (expression.startsWith("+")) {sign = ONE;}
@@ -49,14 +38,7 @@ const sizeMatches = function sizeMatches(stats: DeepReadonly<EntryStats>, expres
   return compareSigned(sign, num(stats.size), parseFindSize(body));
 };
 
-/**
- * Applies a signed numeric comparison, flooring on equality when asked.
- *
- * @param value - Actual value.
- * @param expression - Signed comparison expression.
- * @param whole - Whether an equality test floors the value first.
- * @returns True when the comparison holds.
- */
+/** Applies a signed numeric comparison, flooring on equality when asked. @param value - Actual value. @param expression - Signed comparison expression. @param whole - Whether an equality test floors the value first. @returns True when the comparison holds. */
 const expressionMatches = function expressionMatches(value: number, expression: string, whole: boolean): boolean {
   const actual: number = whole ? Math.floor(value) : value;
   if (expression.startsWith("+")) {return actual > Number(expression.slice(ONE));}
@@ -72,23 +54,11 @@ const SCALAR_CHECKS: readonly ((stats: DeepReadonly<EntryStats>, input: DeepRead
   (stats, input): boolean => typeof input.inum === "undefined" || num(stats.ino) === input.inum,
 ];
 
-/**
- * Runs every type, size, mode, link and inode check against one entry.
- *
- * @param stats - Entry stats.
- * @param input - Tool input.
- * @returns True when every configured scalar check passes.
- */
+/** Runs every type, size, mode, link and inode check against one entry. @param stats - Entry stats. @param input - Tool input. @returns True when every configured scalar check passes. */
 const scalarMatches = (stats: DeepReadonly<EntryStats>, input: DeepReadonly<FindInput>): boolean =>
   SCALAR_CHECKS.every((check: (entryStats: DeepReadonly<EntryStats>, entryInput: DeepReadonly<FindInput>) => boolean): boolean => check(stats, input));
 
-/**
- * Checks the modification age against `-mtime` and `-mmin`.
- *
- * @param stats - Entry stats.
- * @param input - Tool input.
- * @returns True when both age predicates pass.
- */
+/** Checks the modification age against `-mtime` and `-mmin`. @param stats - Entry stats. @param input - Tool input. @returns True when both age predicates pass. */
 const ageMatchesInput = function ageMatchesInput(stats: DeepReadonly<EntryStats>, input: DeepReadonly<FindInput>): boolean {
   const elapsed: number = Date.now() - num(stats.mtimeMs);
   const windows: readonly (readonly [string | undefined, number])[] = [
@@ -101,13 +71,7 @@ const ageMatchesInput = function ageMatchesInput(stats: DeepReadonly<EntryStats>
   return true;
 };
 
-/**
- * Runs the cheap scalar, age, newer and owner predicate groups in order.
- *
- * @param stats - Entry stats.
- * @param settings - Per-entry input and resolved predicates.
- * @returns True when every metadata predicate passes.
- */
+/** Runs the cheap scalar, age, newer and owner predicate groups in order. @param stats - Entry stats. @param settings - Per-entry input and resolved predicates. @returns True when every metadata predicate passes. */
 export const metadataMatches = function metadataMatches(stats: DeepReadonly<EntryStats>, settings: DeepReadonly<ScanSettings>): boolean {
   return scalarMatches(stats, settings.input)
     && ageMatchesInput(stats, settings.input)

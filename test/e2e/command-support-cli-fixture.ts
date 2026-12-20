@@ -1,16 +1,27 @@
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
 import { magic0, magic0o755, magic4, magic5 } from "../magic-numbers.js";
-import { makeOutside, makeRoot, pathExists } from "../helpers.js";
+import { makeOutside, makeRoot, pathExists, type RunSpecResult } from "../helpers.js";
 import { runtimeEnv, runtimeRoots } from "../setup-runtime.js";
 import type { DeepReadonly } from "../../src/core/readonly.js";
 import type { EnvFileSource } from "../../src/core/env-file.js";
 import { errorOf } from "../values.js";
+import { expect } from "vitest";
 import { NO_VALUE } from "../../src/core/absent.js";
 import { resolveCommandPaths } from "../../src/tools/command.js";
 
 /** A captured callback failure. */
 export interface Failure { readonly error: unknown; readonly message: string; }
+
+/**
+ * Asserts that a value does not appear in result metadata.
+ *
+ * @param result - Completed command run.
+ * @param secret - Text that must stay out of metadata.
+ */
+export const expectMetadataClean = function expectMetadataClean(result: DeepReadonly<RunSpecResult<unknown>>, secret: string): void {
+  expect(JSON.stringify(result.result.metadata)).not.toContain(secret);
+};
 
 /**
  * Writes a file, creating parent directories.

@@ -70,8 +70,8 @@ const fifoAndSocketCase = (async ({ root, sb }: (DeepReadonly<CaseContext>)): Pr
 const mkdirMktempCase = (async ({ root, sb }: (DeepReadonly<CaseContext>)): Promise<void> => {
   (await (harness.fault(mkdirTool, ({ path: "newdir" }), sb, ({ code: "EACCES", op: "lstat", path: "newdir" }))));
   (await (harness.put(root, "mount.txt")));
-  (await (harness.fault(mktempTool, ({ template: "tmp.XXX", tmpdir: "tmpl" }), sb, ({ code: "EACCES", op: "mkdir", path: "tmpl" }))));
-  (await (harness.fault(mountpointTool, ({ paths: (["mount.txt"]) }), sb, ({ code: "EACCES", op: "stat", path: "mount.txt" }))));
+  await ((harness.fault(mktempTool, ({ template: "tmp.XXX", tmpdir: "tmpl" }), sb, ({ code: "EACCES", op: "mkdir", path: "tmpl" }))));
+  await ((harness.fault(mountpointTool, ({ paths: (["mount.txt"]) }), sb, ({ code: "EACCES", op: "stat", path: "mount.txt" }))));
 });
 
 const mvCase = (async ({ root, sb }: (DeepReadonly<CaseContext>)): Promise<void> => {
@@ -129,7 +129,7 @@ const rmdirCase = (async ({ root, sb }: (DeepReadonly<CaseContext>)): Promise<vo
   (await (harness.fault(rmdirTool, ({ paths: (["full"]) }), sb, ({ code: "EACCES", op: "rmdir", path: "full" }))));
 });
 
-const pipeStageCase = (async ({ sb }: (DeepReadonly<CaseContext>)): Promise<void> => {
+const pipeStageCase = ((async ({ sb }: (DeepReadonly<CaseContext>)): Promise<void> => {
   const fakeRun: typeof teeTool.run = (async (): Promise<ToolResult> => {
     (await (Promise.resolve()));
     return (({ metadata: ({}), stdout: (Buffer.from("")) }));
@@ -145,20 +145,14 @@ const pipeStageCase = (async ({ sb }: (DeepReadonly<CaseContext>)): Promise<void
   } finally {
     mutable.run = original;
   }
-});
+}));
 
-const SCENARIO_GROUPS: readonly (readonly [string, readonly Scenario[]])[] = ([
-  (["tool branch coverage", ([
-    (["sorts version names in both chunk directions and lists inodes", versionSortCase]),
-    (["classifies fifo and socket entries", fifoAndSocketCase]),
-    (["maps mkdir, mktemp and mountpoint failures", mkdirMktempCase]),
-    (["maps mv referent and destination stat failures", mvCase]),
-    (["maps raw and existing readlink failures", readlinkFailuresCase]),
-    (["resolves a canonical file and rejects a 40-link chain", canonicalCase]),
-    (["maps forced and failing rm unlinks", rmCase]),
-    (["removes rmdir parents verbosely and ignores non-empty codes", rmdirCase]),
-    (["defaults a pipe stage result without an exit code", pipeStageCase]),
-  ])]),
-]);
+const scenarioOf = (name: string, run: (context: DeepReadonly<CaseContext>) => Promise<void>): Scenario => [name, run];
+const SCENARIO_LIST: readonly Scenario[] = [
+  scenarioOf("sorts version names in both chunk directions and lists inodes", versionSortCase), scenarioOf("classifies fifo and socket entries", fifoAndSocketCase), scenarioOf("maps mkdir, mktemp and mountpoint failures", mkdirMktempCase),
+  scenarioOf("maps mv referent and destination stat failures", mvCase), scenarioOf("maps raw and existing readlink failures", readlinkFailuresCase), scenarioOf("resolves a canonical file and rejects a 40-link chain", canonicalCase),
+  scenarioOf("maps forced and failing rm unlinks", rmCase), scenarioOf("removes rmdir parents verbosely and ignores non-empty codes", rmdirCase), scenarioOf("defaults a pipe stage result without an exit code", pipeStageCase),
+];
+const SCENARIO_GROUPS: (readonly [string, readonly Scenario[]])[] = [["tool branch coverage", SCENARIO_LIST]];
 
 (defineScenarioGroups(SCENARIO_GROUPS));

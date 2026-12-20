@@ -1,10 +1,10 @@
 import { deferredRuns, finished, jobManager, splitSettled } from "./command-security-support-jobs.js";
-import { describe, expect } from "vitest";
 import type { JobManager, JobStatus } from "../../src/core/jobs.js";
 import { magic0, magic1, magic1000, magic12, magic2, magic20, magic4, magic8 } from "../magic-numbers.js";
-import { register, type SuiteCase } from "./command-security-support.js";
+import { suite, type SuiteCase } from "./command-security-support.js";
 import type { DeepReadonly } from "../../src/core/readonly.js";
 import { eachSequential } from "../../src/core/sequential.js";
+import { expect } from "vitest";
 import type { RenderedResult } from "../../src/core/format.js";
 import { temp } from "./command-security-support-env.js";
 
@@ -38,6 +38,13 @@ const capSnapshot = function capSnapshot(manager: DeepReadonly<JobManager>): ((C
   return { maxRetained: (): ((number)) => maxRetained, maxRunning: (): ((number)) => maxRunning, run, snapshot };
 };
 
+/** Waits for every listed job to finish. */
+const waitAll = async function waitAll(manager: DeepReadonly<JobManager>, rows: readonly JobStatus[]): Promise<void> {
+  await eachSequential(rows, async (row: JobStatus): Promise<void> => {
+    await manager.wait(row.id, magic1000);
+  });
+};
+
 const CASES: readonly SuiteCase[] = [
   ([("holds both caps under simultaneous starts"), (async (): ((Promise<void>)) => {
     const dir: string = await temp(("fs-jobs-concurrent-"));
@@ -59,9 +66,7 @@ const CASES: readonly SuiteCase[] = [
     expect((caps.maxRunning())).toBeLessThanOrEqual((magic4));
     expect((manager.list().length)).toBeLessThanOrEqual((magic4));
     for (const id of pre) {expect(((): ((JobStatus)) => manager.status((id)))).toThrow((/job not found/u));}
-    await eachSequential((manager.list()), (async (row: JobStatus): ((Promise<void>)) => {
-      await manager.wait((row.id), (magic1000));
-    }));
+    await waitAll(manager, manager.list());
   })]),
   ([("holds the running cap under simultaneous starts"), (async (): ((Promise<void>)) => {
     const manager = jobManager((await temp(("fs-jobs-concurrent-running-"))), ({ limit: magic2, retainedLimit: magic20 }));
@@ -75,12 +80,8 @@ const CASES: readonly SuiteCase[] = [
     expect((manager.list())).toHaveLength((magic2));
     for (const reason of rejected) {expect((reason)).toMatchObject(({ code: "busy" }));}
     for (const item of deferred) {item.release(({ content: "ok", metadata: { ok: true } }));}
-    await eachSequential((fulfilled), (async (result: JobStatus): ((Promise<void>)) => {
-      await manager.wait((result.id), (magic1000));
-    }));
+    await waitAll(manager, fulfilled);
   })]),
 ];
 
-describe(("job retention cap"), ((): ((void)) => {
-  register((CASES));
-}));
+suite("job retention cap", CASES);

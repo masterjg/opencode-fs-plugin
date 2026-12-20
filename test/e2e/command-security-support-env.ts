@@ -1,26 +1,22 @@
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import { makeOutside, makePluginHarness, makeRoot, makeSandbox } from "../helpers.js";
+import { makeOutside, makePluginHarness, makeSandbox } from "../helpers.js";
 import { runtimeCleanups, runtimeRoots } from "../setup-runtime.js";
+import { setupContext, trackedRoot } from "./plugin-support-harness.js";
 import type { DeepReadonly } from "../../src/core/readonly.js";
 import type { EditorTool } from "./command-security-support.js";
-import { isRecord } from "../values.js";
 import { magic0o755 } from "../magic-numbers.js";
 import { NO_VALUE } from "../../src/core/absent.js";
 import plugin from "../../src/index.js";
 import type { Sandbox } from "../../src/core/sandbox.js";
 
-/** The context type accepted by the plugin setup function. */
-type PluginSetupContext = Parameters<typeof plugin.setup> extends readonly [infer Context, ...unknown[]] ? Context : never;
+type AsyncString = Promise<string>;
 
-/**
- * Checks whether a value looks like a plugin setup context.
- *
- * @param value - Value to inspect.
- * @returns True when the value is a setup context.
- */
-const isSetupContext = (value: unknown): value is PluginSetupContext => isRecord(value) && isRecord(value.location) && isRecord(value.options)
-    && isRecord(value.permission) && isRecord(value.tool);
+interface LoadedPlugin {
+  readonly harness: ReturnType<typeof makePluginHarness>;
+  readonly root: string;
+  readonly tools: readonly EditorTool[];
+}
 
 /**
  * Creates and registers a temporary root for teardown.
@@ -28,11 +24,7 @@ const isSetupContext = (value: unknown): value is PluginSetupContext => isRecord
  * @param prefix - Temporary directory name prefix.
  * @returns The new root.
  */
-export const temp = async (prefix: string): ((Promise<string>)) => {
-  const root: string = await makeRoot(prefix);
-  runtimeRoots().push(root);
-  return root;
-};
+export const temp = trackedRoot;
 
 /**
  * Creates an empty sandbox with its root registered for teardown.
@@ -57,7 +49,7 @@ export const outside = async (): ((Promise<{ dir: string; file: string }>)) => {
  *
  * @returns The target directory.
  */
-export const outsideTarget = async (): ((Promise<string>)) => {
+export const outsideTarget = async (): AsyncString => {
   const target: string = path.join((await outside()).dir, "target");
   await fs.mkdir(target);
   await fs.chmod(target, magic0o755);
@@ -70,7 +62,7 @@ export const outsideTarget = async (): ((Promise<string>)) => {
  * @param root - Sandbox root that receives the link.
  * @returns The canonical outside directory.
  */
-export const outsideLink = async (root: string): ((Promise<string>)) => {
+export const outsideLink = async (root: string): AsyncString => {
   const { dir }: { dir: string } = await outside();
   const real: string = await fs.realpath(dir);
   await fs.symlink(real, path.join(root, "outside-link"), "dir");
@@ -84,9 +76,7 @@ export const outsideLink = async (root: string): ((Promise<string>)) => {
  * @returns The registered tools.
  */
 export const activate = async (harness: DeepReadonly<ReturnType<typeof makePluginHarness>>): ((Promise<readonly EditorTool[]>)) => {
-  const context: unknown = harness.context;
-  if (!isSetupContext(context)) {throw new Error("invalid plugin setup context");}
-  const cleanup: Awaited<ReturnType<typeof plugin.setup>> = await plugin.setup(context);
+  const cleanup: Awaited<ReturnType<typeof plugin.setup>> = await plugin.setup(setupContext(harness.context));
   if (typeof cleanup === "function") {runtimeCleanups().push(cleanup);}
   return harness.editor.tools;
 };
@@ -98,9 +88,9 @@ export const activate = async (harness: DeepReadonly<ReturnType<typeof makePlugi
  * @param options - Plugin options.
  * @returns The root, harness and tools.
  */
-export const loadPlugin = async (prefix: string, options: DeepReadonly<Record<string, unknown>> = {}): ((Promise<{ readonly harness: ReturnType<typeof makePluginHarness>; readonly root: string; readonly tools: readonly EditorTool[] }>)) => {
+export const loadPlugin = async (prefix: string): Promise<LoadedPlugin> => {
   const root: string = await temp(prefix);
-  const harness: ReturnType<typeof makePluginHarness> = makePluginHarness(root, options);
+  const harness: ReturnType<typeof makePluginHarness> = makePluginHarness(root);
   return { harness, root, tools: await activate(harness) };
 };
 

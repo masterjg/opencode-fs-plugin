@@ -9,22 +9,11 @@ import { FsError } from "../core/errors.js";
 import type { ResolvedTarget } from "../core/sandbox.js";
 
 interface Target { full: string; requested: string; target: ResolvedTarget; }
-/**
- * Rejects mutually exclusive count options.
- *
- * @param input - Tool input.
- */
+/** Rejects mutually exclusive count options. @param input - Tool input. */
 const assertCountOptions = (((input: DeepReadonly<Input>): void => {
   if (typeof input.lines !== "undefined" && typeof input.bytes !== "undefined") {throw new FsError("tail accepts either lines or bytes, not both.", "invalid");}
 }));
-/**
- * Resolves one target, allowing creation only in follow mode.
- *
- * @param ctx - Run context.
- * @param requested - Requested path.
- * @param allowMissing - Whether a missing path may be created.
- * @returns Resolved target.
- */
+/** Resolves one target, allowing creation only in follow mode. @param ctx - Run context. @param requested - Requested path. @param allowMissing - Whether a missing path may be created. @returns Resolved target. */
 const resolveTarget = ((async (ctx: DeepReadonly<RunContext>, requested: string, allowMissing: boolean): Promise<Target> => {
   const target: ResolvedTarget = await ctx.sandbox.resolveFollow(requested).catch(async (error: unknown): Promise<ResolvedTarget> => {
     if (allowMissing && error instanceof FsError && error.code === "not-found") {return await ctx.sandbox.resolveForCreate(requested);}
@@ -32,31 +21,13 @@ const resolveTarget = ((async (ctx: DeepReadonly<RunContext>, requested: string,
   });
   return { full: target.full, requested, target };
 }));
-/**
- * Builds a file header line.
- *
- * @param requested - Requested path.
- * @returns Header bytes.
- */
+/** Builds a file header line. @param requested - Requested path. @returns Header bytes. */
 const header = ((function header(requested: string): Buffer {
   return Buffer.from(`==> ${requested} <==\n`);
 }));
-/**
- * Decides whether a file header is printed.
- *
- * @param count - Number of targets.
- * @param input - Tool input.
- * @returns True when a header is printed.
- */
+/** Decides whether a file header is printed. @param count - Number of targets. @param input - Tool input. @returns True when a header is printed. */
 const needsHeader = (((count: number, input: DeepReadonly<Input>): boolean => !(input.quiet ?? false) && (count > ONE || (input.verbose ?? false))));
-/**
- * Renders stdin or one block per target.
- *
- * @param targets - Resolved targets.
- * @param view - Output settings.
- * @param io - IO streams.
- * @returns Rendered output chunks.
- */
+/** Renders stdin or one block per target. @param targets - Resolved targets. @param view - Output settings. @param io - IO streams. @returns Rendered output chunks. */
 const readOutput = ((async (targets: DeepReadonly<Target[]>, view: DeepReadonly<TailView>, io: DeepReadonly<IO>): Promise<Buffer[]> => {
   const output: Buffer[] = [];
   if (targets.length === ZERO) {output.push(tailBuffer(await collect(inputStream([], io.stdin)), view));}
@@ -66,14 +37,7 @@ const readOutput = ((async (targets: DeepReadonly<Target[]>, view: DeepReadonly<
   });
   return output;
 }));
-/**
- * Outputs the trailing part of files or stdin.
- *
- * @param ctx - Run context.
- * @param input - Tool input.
- * @param io - IO streams.
- * @returns Selected text.
- */
+/** Outputs the trailing part of files or stdin. @param ctx - Run context. @param input - Tool input. @param io - IO streams. @returns Selected text. */
 const viewFor = (((input: DeepReadonly<Input>): TailView => ({ count: input.bytes ?? input.lines ?? TEN, input })));
 
 const followTarget = (((targets: DeepReadonly<Target[]>): Target => {

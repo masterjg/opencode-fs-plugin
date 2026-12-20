@@ -19,22 +19,12 @@ const inputSchema = closedObject({ filesystem: typebox.optional(typebox.boolean(
 type Input = Static<typeof inputSchema>;
 type FileStats = Awaited<ReturnType<typeof fs.lstat>>;
 interface StatView { readonly full: string; readonly input: Input; readonly link: string | undefined; readonly requested: string; readonly stats: FileStats; }
-/**
- * Reads a symlink target when the entry is a link.
- *
- * @param path - Entry path and stats.
- * @returns Link target, or undefined.
- */
+/** Reads a symlink target when the entry is a link. @param path - Entry path and stats. @returns Link target, or undefined. */
 const readLink = async (path: (DeepReadonly<Pick<StatView, "full" | "stats">>)): Promise<string | undefined> => {
   if (!path.stats.isSymbolicLink()) {return NO_VALUE;}
   return await fs.readlink(path.full).catch((): undefined => NO_VALUE);
 };
-/**
- * Renders the default multi-line format.
- *
- * @param view - Requested path, stats and link target.
- * @returns Default multi-line output.
- */
+/** Renders the default multi-line format. @param view - Requested path, stats and link target. @returns Default multi-line output. */
 const defaultFormat = async (view: (DeepReadonly<StatView>)): Promise<string> => {
   const { requested, stats, link } = view;
   const user: string = await lookupUser(num(stats.uid));
@@ -52,25 +42,14 @@ const defaultFormat = async (view: (DeepReadonly<StatView>)): Promise<string> =>
     (` Birth: ${birth}`),
   ].join(("\n"));
 };
-/**
- * Decodes one backslash escape.
- *
- * @param escaped - Escaped character, or undefined at the end.
- * @returns Decoded text.
- */
+/** Decodes one backslash escape. @param escaped - Escaped character, or undefined at the end. @returns Decoded text. */
 const decodeEscape = (escaped: (string)): string => {
   if (escaped === ("n")) {return ("\n");}
   if (escaped === ("t")) {return ("\t");}
   if (escaped === ("\\")) {return ("\\");}
   return (`\\${escaped}`);
 };
-/**
- * Expands one printf-style format string.
- *
- * @param format - Format string.
- * @param values - Token values.
- * @returns Expanded text.
- */
+/** Expands one printf-style format string. @param format - Format string. @param values - Token values. @returns Expanded text. */
 const renderFormat = (format: (string), values: (DeepReadonly<ReadonlyMap<string, string>>)): string => format.replaceAll((/\\(?<escaped>[\s\S])|%(?<token>[\s\S])?/gu), (...args: (DeepReadonly<[string, string | undefined, string | undefined]>)): string => {
     const escaped: string | undefined = args[ONE];
     const token: string | undefined = args[TWO];
@@ -78,22 +57,13 @@ const renderFormat = (format: (string), values: (DeepReadonly<ReadonlyMap<string
     if (typeof token === ("undefined") || token === ("%")) {return ("%");}
     return values.get(token) ?? (`%${token}`);
   });
-/**
- * Renders the terse single-line format.
- *
- * @param view - Requested path and stats.
- * @returns One space-separated line.
- */
+/** Renders the terse single-line format. @param view - Requested path and stats. @returns One space-separated line. */
 const terseFormat = (view: (DeepReadonly<StatView>)): string => {
   const { requested, stats } = view;
   return [requested, num(stats.size), num(stats.blocks), num(stats.mode).toString(SIXTEEN), num(stats.uid), num(stats.gid), num(stats.dev), num(stats.ino), num(stats.nlink), num(stats.rdev).toString(SIXTEEN), Math.floor(num(stats.atimeMs) / THOUSAND), Math.floor(num(stats.mtimeMs) / THOUSAND), Math.floor(num(stats.ctimeMs) / THOUSAND), Math.floor(num(stats.birthtimeMs) / THOUSAND), num(stats.blksize)].join((" "));
 };
 const mountPointCache: WeakMap<Runtime, Promise<string[]>> = new WeakMap<Runtime, Promise<string[]>>();
-/**
- * Reads and decodes the mount table.
- *
- * @returns Mount point list.
- */
+/** Reads and decodes the mount table. @returns Mount point list. */
 const loadMountPoints = async (): Promise<string[]> => {
   const text: string = await fs.readFile(("/proc/self/mountinfo"), ("utf8")).catch((): string => "");
   return text.split(("\n")).flatMap((line: (string)): string[] => {
@@ -101,12 +71,7 @@ const loadMountPoints = async (): Promise<string[]> => {
     return typeof point === ("undefined") ? [] : [point.replaceAll((/\\(?<octal>[0-7]{3})/gu), (...args: (DeepReadonly<[string, string]>)): string => String.fromCharCode(Number.parseInt(args[ONE], (8))))];
   });
 };
-/**
- * Resolves the mount point containing a path.
- *
- * @param full - Absolute path.
- * @returns Deepest covering mount point.
- */
+/** Resolves the mount point containing a path. @param full - Absolute path. @returns Deepest covering mount point. */
 const mountPoint = async (full: (string)): Promise<string> => {
   const runtime: Runtime = getRuntime();
   const pending: Promise<string[]> = mountPointCache.get(runtime) ?? loadMountPoints();
@@ -115,12 +80,7 @@ const mountPoint = async (full: (string)): Promise<string> => {
   for (const point of await pending) {if ((full === point || full.startsWith(point === ("/") ? ("/") : (`${point}/`))) && point.length > best.length) {best = point;}}
   return best;
 };
-/**
- * Builds the custom-format token map.
- *
- * @param view - Requested path, resolved path, stats and link target.
- * @returns Format token values.
- */
+/** Builds the custom-format token map. @param view - Requested path, resolved path, stats and link target. @returns Format token values. */
 const formatValues = async (view: (DeepReadonly<StatView>)): Promise<ReadonlyMap<string, string>> => {
   const { full, link, requested, stats } = view;
   const group: string = await lookupGroup(num(stats.gid));
@@ -140,25 +100,14 @@ const formatValues = async (view: (DeepReadonly<StatView>)): Promise<ReadonlyMap
     [("y"), stats.mtime.toISOString()], [("Y"), String(Math.floor(num(stats.mtimeMs) / THOUSAND))], [("z"), stats.ctime.toISOString()], [("Z"), String(Math.floor(num(stats.ctimeMs) / THOUSAND))],
   ]);
 };
-/**
- * Renders one entry with the requested formatter.
- *
- * @param view - Requested path, resolved path, stats and link target.
- * @returns Formatted output.
- */
+/** Renders one entry with the requested formatter. @param view - Requested path, resolved path, stats and link target. @returns Formatted output. */
 const formatEntry = async (view: (DeepReadonly<StatView>)): Promise<string> => {
   if (typeof view.input.format === ("undefined")) {
     return (view.input.terse ?? (false)) ? terseFormat(view) : await defaultFormat(view);
   }
   return renderFormat(view.input.format, await formatValues(view));
 };
-/**
- * Renders filesystem status for one path.
- *
- * @param requested - Requested path.
- * @param full - Resolved path.
- * @returns Filesystem status block.
- */
+/** Renders filesystem status for one path. @param requested - Requested path. @param full - Resolved path. @returns Filesystem status block. */
 const formatFilesystem = async (requested: (string), full: (string)): Promise<string> => {
   const stats: StatsFs = await fs.statfs(full).catch((error: (unknown)): never => { throw fromErrno(error, ("access")); });
   return [
@@ -169,13 +118,7 @@ const formatFilesystem = async (requested: (string), full: (string)): Promise<st
     (`Inodes: Total: ${String(num(stats.files))} Free: ${String(num(stats.ffree))}`),
   ].join(("\n"));
 };
-/**
- * Renders file or filesystem status for every requested path.
- *
- * @param ctx - Run context.
- * @param input - Tool input.
- * @returns Joined status blocks.
- */
+/** Renders file or filesystem status for every requested path. @param ctx - Run context. @param input - Tool input. @returns Joined status blocks. */
 const run = async ({ ctx, input }: (DeepReadonly<{ ctx: RunContext; input: Input }>)): Promise<ToolResult> => {
   const blocks: string[] = [];
   const paths: string[] = requiredPaths(input, ("stat"));

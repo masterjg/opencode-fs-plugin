@@ -1,10 +1,10 @@
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import { describe, expect } from "vitest";
 import { expectRefused, finished, jobManager } from "./command-security-support-jobs.js";
 import { magic0, magic0o1000, magic0o600, magic0o700, magic0o755, magic1000 } from "../magic-numbers.js";
 import { outside, outsideTarget, temp } from "./command-security-support-env.js";
-import { register, type SuiteCase } from "./command-security-support.js";
+import { suite, type SuiteCase } from "./command-security-support.js";
+import { expect } from "vitest";
 import { jsonRecordOf } from "../values.js";
 import { pathExists } from "../helpers.js";
 import type { RenderedResult } from "../../src/core/format.js";
@@ -85,6 +85,4 @@ const CASES: readonly SuiteCase[] = ([
   }],
 ]);
 
-describe("job status privacy", (): void => {
-  register(CASES);
-});
+suite("job status privacy", CASES);

@@ -10,26 +10,13 @@ import { fs } from "../core/runtime.js";
 import { mapLimit } from "../core/parallel.js";
 import { NO_VALUE } from "../core/absent.js";
 
-/**
- * Test one row, update the counters, and apply the requested output mode.
- *
- * @param index - Row index.
- * @param context - Row context.
- * @param state - Accumulated search state.
- * @returns Next state and whether the scan must stop.
- */
+/** Test one row, update the counters, and apply the requested output mode. @param index - Row index. @param context - Row context. @param state - Accumulated search state. @returns Next state and whether the scan must stop. */
 const rowMatches = function rowMatches(context: DeepReadonly<RowContext>, row: string): boolean {
   const isMatch: boolean = freshRegex(context.regex).test(row);
   return (context.input.invert ?? false) ? !isMatch : isMatch;
 };
 
-/**
- * Reports whether a search reached its configured match limit.
- *
- * @param context - Row context.
- * @param state - Accumulated search state.
- * @returns True when scanning should stop.
- */
+/** Reports whether a search reached its configured match limit. @param context - Row context. @param state - Accumulated search state. @returns True when scanning should stop. */
 const reachedLimit = function reachedLimit(context: DeepReadonly<RowContext>, state: DeepReadonly<SearchRun>): boolean {
   return typeof context.config.maxCount !== "undefined" && state.count >= context.config.maxCount;
 };
@@ -43,13 +30,7 @@ const runRow = (index: number, context: DeepReadonly<RowContext>, state: DeepRea
   else {next = emitContext(index, context, next);}
   return { state: next, stop: reachedLimit(context, next) };
 };
-/**
- * Append the trailing count and non-matching-file lines.
- *
- * @param context - Row context.
- * @param state - Accumulated search state.
- * @returns Updated state.
- */
+/** Append the trailing count and non-matching-file lines. @param context - Row context. @param state - Accumulated search state. @returns Updated state. */
 const countLine = function countLine(context: DeepReadonly<RowContext>, state: DeepReadonly<SearchRun>): string | undefined {
   if (!(context.input.count ?? false)) {return NO_VALUE;}
   const maxCount: number | undefined = context.config.maxCount;
@@ -68,14 +49,7 @@ const finishSearch = (context: DeepReadonly<RowContext>, state: DeepReadonly<Sea
   if (typeof unmatched !== "undefined") {lines.push(unmatched);}
   return { ...state, lines };
 };
-/**
- * Search one buffer with grep output semantics.
- *
- * @param name - Display name of the input.
- * @param data - Input bytes.
- * @param source - Compiled matcher, input and display settings.
- * @returns Output lines and match flag.
- */
+/** Search one buffer with grep output semantics. @param name - Display name of the input. @param data - Input bytes. @param source - Compiled matcher, input and display settings. @returns Output lines and match flag. */
 const searchBuffer = (name: string, data: DeepReadonly<Buffer>, source: DeepReadonly<SearchSource>): SearchResult => {
   if (data.includes(ZERO)) {
     const matched: boolean = freshRegex(source.regex).test(data.toString("utf8"));
@@ -96,40 +70,19 @@ const searchBuffer = (name: string, data: DeepReadonly<Buffer>, source: DeepRead
   state = finishSearch(context, state);
   return { lines: [...state.lines], matched: state.matched };
 };
-/**
- * Search the piped stdin buffer.
- *
- * @param regex - Compiled matcher.
- * @param input - Tool input.
- * @param io - IO streams.
- * @returns Output lines and match flag.
- */
+/** Search the piped stdin buffer. @param regex - Compiled matcher. @param input - Tool input. @param io - IO streams. @returns Output lines and match flag. */
 export const searchStdin = async (options: DeepReadonly<{ input: Input; io: IO ;regex: RegExp; }>): Promise<SearchOutput> => {
   const data: Buffer = await collect(inputStream([], options.io.stdin));
   const result: SearchResult = searchBuffer("(standard input)", data, { input: options.input, regex: options.regex, showName: false });
   return { matchedAny: result.matched, output: result.lines };
 };
-/**
- * Read one target and search its content.
- *
- * @param target - Search target.
- * @param source - Compiled matcher, input and display settings.
- * @returns Search result, or undefined when suppressed.
- */
+/** Read one target and search its content. @param target - Search target. @param source - Compiled matcher, input and display settings. @returns Search result, or undefined when suppressed. */
 const readAndSearch = async (target: DeepReadonly<Target>, source: DeepReadonly<SearchSource>): Promise<SearchResult | undefined> => {
   let data: Buffer;
   try { data = await fs.readFile(target.full); } catch (error: unknown) { if ((source.input.noMessages ?? false)) {return NO_VALUE;} throw fromErrno(error); }
   return searchBuffer(target.requested, data, source);
 };
-/**
- * Read and search every target in bounded parallel.
- *
- * @param ctx - Run context.
- * @param targets - Resolved targets.
- * @param regex - Compiled matcher.
- * @param input - Tool input.
- * @returns Output lines and match flag.
- */
+/** Read and search every target in bounded parallel. @param ctx - Run context. @param targets - Resolved targets. @param regex - Compiled matcher. @param input - Tool input. @returns Output lines and match flag. */
 const nameShown = function nameShown(input: DeepReadonly<Input>, targetCount: number): boolean {
   if ((input.noFilename ?? false)) {return false;}
   return (input.withFilename ?? false) || targetCount > ONE || (input.recursive ?? false);

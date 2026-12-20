@@ -62,7 +62,7 @@ const isRelayStartRuntime = (value: unknown): value is RelayStartRuntime => isRe
  * @returns The mutable fake state.
  */
 export const relayState = (): FakeState => {
-  const runtime: Runtime = getRuntime();
+  const runtime: Runtime = (getRuntime());
   if (!isRelayStartRuntime(runtime)) {throw new Error("relay start state is unavailable");}
   return runtime.startState;
 };
@@ -86,10 +86,10 @@ const createStartState = (): FakeState => ({
  *
  * @returns The start-error runtime.
  */
-export const startRuntime = (): RelayStartRuntime => {
+export const startRuntime = (function startRuntime(): RelayStartRuntime {
   const base: Runtime = getRuntime();
   return { ...base, startState: createStartState() };
-};
+});
 
 /**
  * Creates one fake accepted socket.

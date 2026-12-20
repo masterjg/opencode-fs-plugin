@@ -77,10 +77,7 @@ export const seed = async (root: string, entries: Readonly<Record<string, Fixtur
  * @param name - Relative file name.
  * @returns The UTF-8 content.
  */
-export const read = async (root: string, name: string): ((Promise<string>)) => {
-  const target: string = path.join(root, name);
-  return await fs.readFile(target, "utf8");
-};
+export const read = async (root: string, name: string): Promise<string> => await fs.readFile(path.join(root, name), "utf8");
 
 /**
  * Classifies a path below a root by its link status.
@@ -89,7 +86,7 @@ export const read = async (root: string, name: string): ((Promise<string>)) => {
  * @param name - Relative name.
  * @returns The entry kind.
  */
-export const kindOf = async (root: string, name: string): ((Promise<"file" | "symlink" | "other">)) => {
+export const kindOf = async function kindOf(root: string, name: string): Promise<"file" | "symlink" | "other"> {
   const stats = await fs.lstat(path.join(root, name));
   if (stats.isFile()) {return "file";}
   return stats.isSymbolicLink() ? "symlink" : "other";

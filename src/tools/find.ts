@@ -6,14 +6,7 @@ import { eachSequential } from "../core/sequential.js";
 import { pathsFrom } from "../core/aliases.js";
 import type { Patterns } from "./find-match.js";
 import { resolveReferences } from "./find-reference.js";
-
-/**
- * Find entries with the requested predicates and optional action.
- *
- * @param ctx - Run context.
- * @param input - Parsed find input.
- * @returns The find result.
- */
+/** Find entries with the requested predicates and optional action. @param ctx - Run context. @param input - Parsed find input. @returns The find result. */
 const runFind = (async function runFind(ctx: DeepReadonly<RunContext>, input: DeepReadonly<Input>): Promise<ToolResult> {
   const action: MatchAction = input.action ?? "print";
   assertActionCombination(input, action);

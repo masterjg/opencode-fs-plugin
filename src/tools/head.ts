@@ -10,13 +10,7 @@ import { textResult } from "../core/types.js";
 const inputSchema = closedObject(({
   bytes: intField(("Number of bytes (`-c`)."), (ONE)), lines: intField(("Number of lines. Default: 10 (`-n`)."), (ONE)), paths: pathsField(("Files to read. Omit to read stdin.")), quiet: boolField(("Never print file headers (`-q`).")), skip: intField(("Skip this many leading lines before output (`sed -n 'a,bp'` ranges)."), (ZERO)), verbose: boolField(("Always print file headers (`-v`).")),
 }));
-
-/**
- * Rejects the mutually exclusive head options.
- *
- * @param input - Tool input.
- * @returns Nothing; throws on an invalid option pair.
- */
+/** Rejects the mutually exclusive head options. @param input - Tool input. @returns Nothing; throws on an invalid option pair. */
 const assertCountOptions = ((input: DeepReadonly<{ bytes?: number; lines?: number; skip?: number }>): void => {
   if (typeof input.lines !== "undefined" && typeof input.bytes !== "undefined") {
     throw new FsError(("head accepts either lines or bytes, not both."), ("invalid"));
@@ -25,27 +19,12 @@ const assertCountOptions = ((input: DeepReadonly<{ bytes?: number; lines?: numbe
     throw new FsError(("head skip applies to lines, not bytes."), ("invalid"));
   }
 });
-
-/**
- * Decides whether a file header is printed.
- *
- * @param count - Number of targets.
- * @param input - Tool input.
- * @returns True when a header is printed.
- */
+/** Decides whether a file header is printed. @param count - Number of targets. @param input - Tool input. @returns True when a header is printed. */
 const needsHeader = ((count: number, input: DeepReadonly<{ quiet?: boolean; verbose?: boolean }>): boolean => {
   if ((input.quiet ?? false)) {return false;}
   return count > ONE || (input.verbose ?? false);
 });
-
-/**
- * Collects a leading range of lines.
- *
- * @param stream - Input stream.
- * @param count - Maximum number of lines.
- * @param skip - Lines to skip first.
- * @returns The selected lines with their terminators.
- */
+/** Collects a leading range of lines. @param stream - Input stream. @param count - Maximum number of lines. @param skip - Lines to skip first. @returns The selected lines with their terminators. */
 const takeLines = (async (stream: DeepReadonly<AsyncIterable<Buffer>>, count: number, skip: number): Promise<Buffer> => {
   const output: string[] = [];
   let seen: number = 0;
@@ -61,43 +40,16 @@ const takeLines = (async (stream: DeepReadonly<AsyncIterable<Buffer>>, count: nu
   }
   return Buffer.from((output.join((""))), ("utf8"));
 });
-
-/**
- * Selects a leading byte count or a line range from one stream.
- *
- * @param stream - Input stream.
- * @param bytes - Byte count when set.
- * @param count - Line count.
- * @param skip - Lines to skip.
- * @returns Selected bytes.
- */
+/** Selects a leading byte count or a line range from one stream. @param stream - Input stream. @param bytes - Byte count when set. @param count - Line count. @param skip - Lines to skip. @returns Selected bytes. */
 const selectBytes = (async (
   stream: DeepReadonly<AsyncIterable<Buffer>>,
   bytes: number | undefined,
   count: number,
   skip: number,
 ): Promise<Buffer> => typeof bytes === "undefined" ? await takeLines((stream), (count), (skip)) : await collect((stream), (bytes)));
-
-/**
- * Reads the truncated content of one target.
- *
- * @param target - Resolved target.
- * @param input - Tool input.
- * @param count - Byte or line count.
- * @param skip - Lines to skip.
- * @returns Selected bytes.
- */
+/** Reads the truncated content of one target. @param target - Resolved target. @param input - Tool input. @param count - Byte or line count. @param skip - Lines to skip. @returns Selected bytes. */
 const readOne = (async (target: DeepReadonly<InputTarget>, input: DeepReadonly<{ bytes?: number }>, count: number, skip: number): Promise<Buffer> => await selectBytes((readFiles(([target.full]))), (input.bytes), (count), (skip)));
-
-/**
- * Reads every target, with optional `==> name <==` headers.
- *
- * @param targets - Resolved targets.
- * @param input - Tool input.
- * @param count - Byte or line count.
- * @param skip - Lines to skip.
- * @returns Blocks in input order.
- */
+/** Reads every target, with optional `==> name <==` headers. @param targets - Resolved targets. @param input - Tool input. @param count - Byte or line count. @param skip - Lines to skip. @returns Blocks in input order. */
 const readTargets = (async (
   targets: DeepReadonly<InputTarget[]>,
   input: DeepReadonly<{ bytes?: number; quiet?: boolean; verbose?: boolean }>,

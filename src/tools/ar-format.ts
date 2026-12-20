@@ -15,12 +15,7 @@ interface MemberSpan {
   readonly size: number;
 }
 const MAGIC: string = "!<arch>\n";
-/**
- * Serializes members into a GNU short-name ar archive.
- *
- * @param members - Members to encode.
- * @returns Archive bytes.
- */
+/** Serializes members into a GNU short-name ar archive. @param members - Members to encode. @returns Archive bytes. */
 export const encode = ((members: DeepReadonly<readonly Member[]>): Buffer => {
   const chunks: Buffer[] = [Buffer.from(MAGIC, "ascii")];
   for (const member of members) {
@@ -38,14 +33,7 @@ export const encode = ((members: DeepReadonly<readonly Member[]>): Buffer => {
   }
   return Buffer.concat(chunks);
 });
-/**
- * Parses a decimal header field, optionally treating a blank as zero.
- *
- * @param field - Raw field text.
- * @param label - Field name used in the error message.
- * @param blankDefault - Whether a blank field means zero.
- * @returns The parsed value.
- */
+/** Parses a decimal header field, optionally treating a blank as zero. @param field - Raw field text. @param label - Field name used in the error message. @param blankDefault - Whether a blank field means zero. @returns The parsed value. */
 const decimalField = ((field: string, label: string, blankDefault?: boolean): number => {
   const text: string = field.trim();
   if (text === "") {
@@ -55,27 +43,14 @@ const decimalField = ((field: string, label: string, blankDefault?: boolean): nu
   if (!/^\d+$/u.test(text)) {throw new FsError(`Invalid ar ${label} field.`, "archive");}
   return Number(text);
 });
-/**
- * Parses an octal mode field, defaulting a blank to 0644.
- *
- * @param field - Raw field text.
- * @returns The parsed mode.
- */
+/** Parses an octal mode field, defaulting a blank to 0644. @param field - Raw field text. @returns The parsed mode. */
 const octalField = ((field: string): number => {
   const text: string = field.trim();
   if (text === "") {return OCTAL_644;}
   if (!/^[0-7]+$/u.test(text)) {throw new FsError("Invalid ar mode field.", "archive");}
   return Number.parseInt(text, 8);
 });
-/**
- * Extracts the metadata fields and payload of one member header.
- *
- * @param header - Raw 60-byte header text.
- * @param name - Trimmed member name.
- * @param data - Archive bytes.
- * @param span - Payload location.
- * @returns The member record.
- */
+/** Extracts the metadata fields and payload of one member header. @param header - Raw 60-byte header text. @param name - Trimmed member name. @param data - Archive bytes. @param span - Payload location. @returns The member record. */
 const memberFrom = ((header: string, name: string, data: DeepReadonly<Buffer>, span: DeepReadonly<MemberSpan>): Member => {
   const mtime: number = decimalField(header.slice(SIXTEEN, NUMBER_28), "mtime", true);
   const uid: number = decimalField(header.slice(NUMBER_28, NUMBER_34), "uid", true);
@@ -89,13 +64,7 @@ const memberFrom = ((header: string, name: string, data: DeepReadonly<Buffer>, s
     uid,
   };
 });
-/**
- * Reads one 60-byte header and its payload span.
- *
- * @param data - Archive bytes.
- * @param offset - Header offset.
- * @returns The member and the next header offset.
- */
+/** Reads one 60-byte header and its payload span. @param data - Archive bytes. @param offset - Header offset. @returns The member and the next header offset. */
 const readMember = ((data: DeepReadonly<Buffer>, offset: number): DecodedMember => {
   const header: string = data.subarray(offset, offset + SIXTY).toString("ascii");
   if (header.slice(NUMBER_58, SIXTY) !== "`\n") {throw new FsError("Corrupt ar header.", "archive");}
@@ -116,18 +85,10 @@ const readMember = ((data: DeepReadonly<Buffer>, offset: number): DecodedMember 
     );
   return { member, next };
 });
-/**
- * Parses an ar archive into member records.
- *
- * @param data - Archive bytes.
- * @returns Decoded members, skipping symbol tables.
- */
+/** Parses an ar archive into member records. @param data - Archive bytes. @returns Decoded members, skipping symbol tables. */
 export const decode = ((data: DeepReadonly<Buffer>): Member[] => {
-  if (data.subarray(ZERO, MAGIC.length).toString("ascii") !== MAGIC) {
-    throw new FsError("Not an ar archive.", "archive");
-  }
-  const members: Member[] = [];
-  let offset: number = MAGIC.length;
+  if (data.subarray(ZERO, MAGIC.length).toString("ascii") !== MAGIC) {throw new FsError("Not an ar archive.", "archive");}
+  const members: Member[] = []; let offset: number = MAGIC.length;
   while (offset + SIXTY <= data.length) {
     const decoded: DecodedMember = readMember(data, offset);
     if (typeof decoded.member !== "undefined") {members.push(decoded.member);}

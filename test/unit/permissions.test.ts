@@ -78,7 +78,7 @@ const expectRequests = (
  *
  * @returns One row per original test.
  */
-const gatePathCases = (): readonly GateCase[] => [
+const GATE_CASES: readonly GateCase[] = [
     { action: "fs_cp", exactCount: true, name: "asserts internal paths relative to the project", run: async ({ gate, sb }: DeepReadonly<GateHarness>) : Promise<GateExpectations> => {
       const target: ResolvedTarget = await sb.resolveForCreate("dir/file");
       await gate.assert([{ boundary: target.full, target }]);
@@ -95,9 +95,7 @@ const gatePathCases = (): readonly GateCase[] => [
         { action: "fs_rm", resources: [outside.file], save: [outside.file] },
       ];
     } },
-  ];
 
-const gateTargetCases = (): readonly GateCase[] => [
     { action: "fs_cp", exactCount: true, name: "deduplicates resources and boundaries", run: async ({ gate, sb }: DeepReadonly<GateHarness>) : Promise<GateExpectations> => {
       const outside: { dir: string; file: string } = await makeOutside();
       runtimeRoots().push(outside.dir);
@@ -119,9 +117,7 @@ const gateTargetCases = (): readonly GateCase[] => [
         { resources: ["*"], save: ["*"] },
       ];
     } },
-  ];
 
-const gateTrustedCases = (): readonly GateCase[] => [
     { action: "fs_command_network", name: "saves an exact trusted host instead of a wildcard", run: async ({ gate }: DeepReadonly<GateHarness>) : Promise<GateExpectations> => {
       await gate.assertTrusted(["registry.npmjs.org"]);
       return [{ action: "fs_command_network", resources: ["registry.npmjs.org"], save: ["registry.npmjs.org"] }];
@@ -141,15 +137,13 @@ const gateTrustedCases = (): readonly GateCase[] => [
     } },
   ];
 
-const gateCases = (): readonly GateCase[] => [...gatePathCases(), ...gateTargetCases(), ...gateTrustedCases()];
+const runGateCase = async (item: GateCase): Promise<void> => {
+  const harness: GateHarness = await makeGate(item.action);
+  const expected: GateExpectations = await item.run(harness);
+  if (item.exactCount ?? false) {expect(harness.requests).toHaveLength(expected.length);}
+  expectRequests(harness.requests, expected);
+};
 
 describe("PermissionGate", () : void => {
-  gateCases().forEach((item: GateCase) : void => {
-    it(item.name, async () : Promise<void> => {
-      const harness: GateHarness = await makeGate(item.action);
-      const expected: GateExpectations = await item.run(harness);
-      if (item.exactCount ?? false) {expect(harness.requests).toHaveLength(expected.length);}
-      expectRequests(harness.requests, expected);
-    });
-  });
+  GATE_CASES.forEach((item: GateCase) : void => { it(item.name, async () : Promise<void> => await runGateCase(item)); });
 });

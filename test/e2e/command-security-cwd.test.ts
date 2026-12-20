@@ -1,15 +1,15 @@
 import * as os from "node:os";
 import * as path from "node:path";
-import { describe, expect } from "vitest";
 import { type FakeToolContext, makeSandbox, makeToolContext, pathExists, prepareRun, runSpec } from "../helpers.js";
 import { jsonRecordOf, stringOf } from "../values.js";
-import { magic1, magic4 } from "../magic-numbers.js";
 import { outsideLink, sandbox } from "./command-security-support-env.js";
 import { type PermissionAssertInput, PermissionGate } from "../../src/core/permissions.js";
-import { register, type SuiteCase } from "./command-security-support.js";
+import { suite, type SuiteCase } from "./command-security-support.js";
 import { commandTool } from "../../src/tools/command.js";
 import type { DeepReadonly } from "../../src/core/readonly.js";
-import type { RunContext } from "../../src/core/types.js";
+import { expect } from "vitest";
+import { magic1 } from "../magic-numbers.js";
+import { runContext } from "./command-support-cli-outcome.js";
 import type { Sandbox } from "../../src/core/sandbox.js";
 
 /** Permission gate plus the recorded requests for one sandbox. */
@@ -65,25 +65,13 @@ const CASES: readonly SuiteCase[] = [
       cwd: "outside-link",
     };
     const parsed = prepareRun(commandTool, raw, made.sb).input;
-    const runContext: DeepReadonly<RunContext> = {
-      commandEnvFiles: [],
-      commandEnvVars: {},
-      commandPaths: [],
-      concurrency: magic4,
-      permission: helper.gate,
-      permissionFor: helper.gateFor,
-      sandbox: made.sb,
-      signal: new AbortController().signal,
-      tmpdir: os.tmpdir(),
-    };
+    const contextWithGate = runContext(made.sb, { permission: helper.gate, permissionFor: helper.gateFor, tmpdir: os.tmpdir() });
 
-    await expect(commandTool.run(runContext, parsed, {})).rejects.toThrow("external denied by test");
+    await expect(commandTool.run(contextWithGate, parsed, {})).rejects.toThrow("external denied by test");
     expect(helper.requests().map((request: PermissionAssertInput): ((string)) => request.action)).toEqual(["fs_command", "external_directory"]);
     expect(helper.requests()[magic1]?.resources).toEqual([`${realOutside}/*`]);
     expect(await pathExists(marker)).toBe(false);
   }],
 ];
 
-describe("command cwd symlink boundary", (): ((void)) => {
-  register(CASES);
-});
+suite("command cwd symlink boundary", CASES);

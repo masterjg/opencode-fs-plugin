@@ -73,62 +73,43 @@ const yieldImmediate = (async (): ((Promise<void>)) => {
   });
 });
 
-/**
- * Wraps copyFile with the shared instrumentation.
- *
- * @param target - Filesystem implementation to delegate to.
- * @returns The instrumented copyFile function.
- */
-const instrumentCopyFile = ((target: DeepReadonly<typeof fs>): (((...args: DeepReadonly<Parameters<typeof fs.copyFile>>) => ((Promise<void>)))) => async (...args: DeepReadonly<Parameters<typeof fs.copyFile>>): ((Promise<void>)) => {
-    const state: CopyState = mutationState();
-    state.active += magic1;
-    state.max = Math.max(state.max, state.active);
-    state.calls += magic1;
-    if (state.yield) {await yieldImmediate();}
-    try {
-      await target.copyFile(...args);
-    } finally {
-      state.active -= magic1;
-    }
-  });
-
-/**
- * Wraps rename with before-rename hooks and cross-device errors.
- *
- * @param target - Filesystem implementation to delegate to.
- * @returns The instrumented rename function.
- */
-const instrumentRename = ((target: DeepReadonly<typeof fs>): (((...args: DeepReadonly<Parameters<typeof fs.rename>>) => ((Promise<void>)))) => async (...args: DeepReadonly<Parameters<typeof fs.rename>>): ((Promise<void>)) => {
-    const { beforeRename }: CopyState = mutationState();
-    if (beforeRename !== null) {await beforeRename(String(args[magic0]), String(args[magic1]));}
-    if (mutationState().renameError) {throw Object.assign(new Error("EXDEV"), { code: "EXDEV" });}
-    await target.rename(...args);
-  });
-
-/**
- * Builds a deterministic random-bytes source for mktemp tests.
- *
- * @param size - Byte count.
- * @returns A zero-filled buffer.
- */
-const zeroRandomBytes = ((size: number): ((Buffer)) => Buffer.alloc(size));
-
-/**
- * Wraps a filesystem implementation with copy and rename instrumentation.
+/** Wraps a filesystem implementation with copy and rename instrumentation.
  *
  * @param base - Filesystem implementation to wrap.
  * @returns The proxied filesystem.
  */
-const wrapFs = ((base: DeepReadonly<typeof fs>): ((typeof fs)) => {
+const zeroRandomBytes = (size: number): Buffer => Buffer.alloc(size);
+
+const wrapFs = (base: DeepReadonly<typeof fs>): typeof fs => {
   const wrapped: typeof fs = new Proxy(base, {
-    get: (target: DeepReadonly<typeof fs>, property: string | symbol): ((unknown)) => {
-      if (property === "copyFile") {return instrumentCopyFile(target);}
-      if (property === "rename") {return instrumentRename(target);}
+    get: (target: DeepReadonly<typeof fs>, property: string | symbol): unknown => {
+      if (property === "copyFile") {
+        return async (...args: DeepReadonly<Parameters<typeof fs.copyFile>>): Promise<void> => {
+          const state: CopyState = mutationState();
+          state.active += magic1;
+          state.max = Math.max(state.max, state.active);
+          state.calls += magic1;
+          if (state.yield) {await yieldImmediate();}
+          try {
+            await target.copyFile(...args);
+          } finally {
+            state.active -= magic1;
+          }
+        };
+      }
+      if (property === "rename") {
+        return async (...args: DeepReadonly<Parameters<typeof fs.rename>>): Promise<void> => {
+          const { beforeRename }: CopyState = mutationState();
+          if (beforeRename !== null) {await beforeRename(String(args[magic0]), String(args[magic1]));}
+          if (mutationState().renameError) {throw Object.assign(new Error("EXDEV"), { code: "EXDEV" });}
+          await target.rename(...args);
+        };
+      }
       return Reflect.get(target, property);
     },
   });
   return wrapped;
-});
+};
 
 /**
  * Installs the mutation runtime for one test.

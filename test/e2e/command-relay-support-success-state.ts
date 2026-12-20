@@ -51,10 +51,11 @@ const isRelayRuntime = function isRelayRuntime(value: unknown): value is RelayRu
  *
  * @returns The relay test runtime.
  */
-export const relayRuntime = function relayRuntime(): RelayRuntime {
-  const runtime: Runtime = (getRuntime());
-  if (!isRelayRuntime(runtime)) {throw (new Error("relay test runtime state is unavailable"));}
-  return runtime;
+const missingRelayRuntime = (message: string): never => { throw new Error(message); };
+
+export const relayRuntime = (): RelayRuntime => {
+  const runtime: Runtime = getRuntime();
+  return isRelayRuntime(runtime) ? runtime : missingRelayRuntime("relay test runtime state is unavailable");
 };
 
 /**

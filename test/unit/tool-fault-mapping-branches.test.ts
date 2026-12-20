@@ -19,17 +19,13 @@ import { pasteTool } from "../../src/tools/paste.js";
 import { pipeTool } from "../../src/tools/pipe.js";
 import { rmdirTool } from "../../src/tools/rmdir.js";
 
-type FsModule = typeof fs;
-
-vi.mock("node:fs/promises", async (importOriginal: <T = unknown>() => Promise<T>): Promise<FsModule> => {
-  const { wrapFs } = (await import("./fault-proxy.js"));
-  const actual: FsModule = (await importOriginal<FsModule>());
-  return wrapFs(actual);
-});
-
+vi.mock("node:fs/promises", async (importOriginal: <T = unknown>() => Promise<T>): Promise<typeof fs> => await (await import("./fault-mock.js")).wrapFsMock(importOriginal));
 installFaultRuntime();
-
-const DSL_GROUPS: readonly (readonly [string, readonly Row[]])[] = ([
+const expectFiles = async (root: string, names: readonly string[]): Promise<void> => {
+  await Promise.all(names.map(async (name: string): Promise<void> => { expect(await pathExists(path.join(root, name))).toBe(true); }));
+};
+type RowGroup = readonly [string, readonly Row[]];
+const DSL_GROUPS: readonly RowGroup[] = ([
   ([("tool branch coverage"), ([
     ([("walks grep trees including directory entries"), (grepTool), ({ paths: ([(".")]), pattern: ("needle"), recursive: (true) }), ({ exitCode: (magic0), stdoutContains: ("b.txt:needle") }), (async ({ root }) : Promise<void> => {
       await fs.mkdir(path.join(root, "sub"));
@@ -77,7 +73,7 @@ const DSL_GROUPS: readonly (readonly [string, readonly Row[]])[] = ([
   ])]),
 ]);
 
-const SCENARIO_GROUPS: readonly (readonly [string, readonly Scenario[]])[] = ([
+const SCENARIO_GROUPS: (readonly [string, readonly Scenario[]])[] = ([
   ([("tool branch coverage"), ([
     ([("maps grep resolve failures and the silent flag"), (async ({ sb }) : Promise<void> => {
       await harness.fail(grepTool, { paths: ([("missing.txt")]), pattern: ("x") }, sb, "not-found");
@@ -97,15 +93,13 @@ const SCENARIO_GROUPS: readonly (readonly [string, readonly Scenario[]])[] = ([
       await fs.writeFile(path.join(root, "one.txt"), "payload");
       const compressed = (await harness.runFault(gzipTool, { paths: ([("one.txt")]) }, sb, { code: ("EACCES"), op: ("unlink"), path: ("one.txt") }));
       expect(compressed.result.metadata.files).toEqual([("one.txt")]);
-      expect(await pathExists(path.join(root, "one.txt"))).toBe(true);
-      expect(await pathExists(path.join(root, "one.txt.gz"))).toBe(true);
+      await expectFiles(root, ["one.txt", "one.txt.gz"]);
       await harness.put(root, "two.txt", "payload");
       await runSpec(gzipTool, { keep: (true), paths: ([("two.txt")]) }, sb);
       await fs.rm(path.join(root, "two.txt"));
       const decompressed = (await harness.runFault(gunzipTool, { paths: ([("two.txt.gz")]) }, sb, { code: ("EACCES"), op: ("unlink"), path: ("two.txt.gz") }));
       expect(decompressed.result.metadata.files).toEqual([("two.txt.gz")]);
-      expect(await pathExists(path.join(root, "two.txt"))).toBe(true);
-      expect(await pathExists(path.join(root, "two.txt.gz"))).toBe(true);
+      await expectFiles(root, ["two.txt", "two.txt.gz"]);
     })]),
     ([("maps an unreadable gunzip source and keeps a decompressed file"), (async ({ root, sb }) : Promise<void> => {
       await fs.writeFile(path.join(root, "src.txt"), "hello");

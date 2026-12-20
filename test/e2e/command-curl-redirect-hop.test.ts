@@ -1,9 +1,9 @@
-import { describe, expect, vi } from "vitest";
+import { expect, vi } from "vitest";
 import { getRuntime, withRuntime } from "../../src/core/runtime.js";
 import { loadPlugin, sandbox, toolNamed } from "./command-security-support-env.js";
 import { magic1, magic302 } from "../magic-numbers.js";
 import { makeToolContext, runSpec } from "../helpers.js";
-import { register, type SuiteCase } from "./command-security-support.js";
+import { suite, type SuiteCase } from "./command-security-support.js";
 import { curlTool } from "../../src/tools/curl.js";
 import { NO_VALUE } from "../../src/core/absent.js";
 import type { PermissionAssertInput } from "../../src/core/permissions.js";
@@ -43,6 +43,4 @@ const CASES: readonly SuiteCase[] = [
   }],
 ];
 
-describe("curl redirect security", (): void => {
-  register(CASES);
-});
+suite("curl redirect security", CASES);

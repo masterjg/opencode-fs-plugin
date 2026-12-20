@@ -1,32 +1,21 @@
 import { type AbortCounters, type AbortFlags, abortRuntime, type AbortState, COUNTER_NAMES, freshState } from "./command-abort-support-state.js";
-import { aroundEach, describe, expect, it, vi } from "vitest";
-import { getRuntime, withRuntime } from "../../src/core/runtime.js";
+import { describe, expect, it, vi } from "vitest";
 import { magic0, magic1, magic130 } from "../magic-numbers.js";
 import { makeSandbox, runSpec, type RunSpecResult } from "../helpers.js";
-import { namedKey28, namedKey29, namedKey59, namedKey61 } from "../named-keys.js";
+import { aroundRuntime } from "./command-mock-runtime.js";
 import { commandTool } from "../../src/tools/command.js";
 import type { DeepReadonly } from "../../src/core/readonly.js";
 import { jsonRecordOf } from "../values.js";
 import { NO_VALUE } from "../../src/core/absent.js";
 import type { Sandbox } from "../../src/core/sandbox.js";
 
-type TestBody = () => Promise<void>;
+vi.mock("../../src/core/relay-control.js", async (): Promise<Record<string, unknown>> =>
+  (await import("./command-abort-support-relay-server.js")).relayControlMock());
 
-vi.mock("../../src/core/relay-control.js", async (): Promise<Record<string, unknown>> => {
-  const { RelayControlServer: relayServer } = await import("./command-abort-support-relay-server.js");
-  return { [namedKey61]: relayServer };
-});
+vi.mock("procage", async (): Promise<Record<string, unknown>> =>
+  (await import("./command-mock-procage.js")).procageMock("abort"));
 
-vi.mock("procage", async (): Promise<Record<string, unknown>> => {
-  const { Cage: cage } = await import("./command-abort-support-cage.js");
-  const { CapabilityGapError: gapError, POLICY_MOCK } = await import("./command-abort-support-gap-policy.js");
-  return { [namedKey28]: cage, [namedKey29]: gapError, [namedKey59]: POLICY_MOCK };
-});
-
-aroundEach(async (runTest: TestBody): Promise<void> => {
-  const runtime = { ...getRuntime(), abortState: freshState() };
-  await withRuntime(runtime, runTest);
-});
+aroundRuntime((): { abortState: AbortState } => ({ abortState: freshState() }));
 
 interface RejectedRun {
   counts?: AbortCounters;

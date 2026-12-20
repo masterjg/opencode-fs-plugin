@@ -1,9 +1,9 @@
 import * as path from "node:path";
-import { describe, expect } from "vitest";
 import { finished, jobManager, paused } from "./command-security-support-jobs.js";
 import { magic0, magic1, magic1000, magic2, magic3, magic4 } from "../magic-numbers.js";
-import { register, type SuiteCase } from "./command-security-support.js";
+import { suite, type SuiteCase } from "./command-security-support.js";
 import { eachSequential } from "../../src/core/sequential.js";
+import { expect } from "vitest";
 import type { JobStatus } from "../../src/core/jobs.js";
 import { pathExists } from "../helpers.js";
 import type { RenderedResult } from "../../src/core/format.js";
@@ -54,6 +54,4 @@ const CASES: readonly SuiteCase[] = ([
   }],
 ]);
 
-describe("job retention cap", (): void => {
-  register(CASES);
-});
+suite("job retention cap", CASES);

@@ -15,11 +15,7 @@ const inputSchema: TObject<{ force: TOptional<TBoolean>; paths: TArray<TString>;
   force: (flagField("Trash even when a target looks unusual.")),
   paths: (typebox.array((typebox.string(({ minLength: ONE }))), ({ minItems: ONE }))),
 })));
-/**
- * @param dir -
- * @param base -
- * @returns
- */
+/** @param dir - @param base - @returns */
 const uniqueNameStep = async function uniqueNameStep(dir: string, base: string, attempt: number): Promise<string> {
   const candidate: string = (attempt === ZERO ? base : `${base}.${(String(attempt))}`);
   try {

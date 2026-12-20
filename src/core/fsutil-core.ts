@@ -11,6 +11,8 @@ import { walkDir } from "./traversal/walk.js";
 
 /** Stats for a path in the runtime filesystem. */
 export type FileStats = Awaited<ReturnType<typeof fs.lstat>>;
+/** Read-only view of `FileStats`. */
+type StatsView = DeepReadonly<FileStats>;
 
 /** Target resolved by a followed sandbox lookup. */
 export type FollowedTarget = Awaited<ReturnType<RunContext["sandbox"]["resolveFollow"]>>;
@@ -31,26 +33,14 @@ export interface WalkOptions {
   readonly signal?: AbortSignal;
 }
 
-/**
- * Runs one filesystem syscall and maps a failure to a stable error code.
- *
- * @param run - Syscall to run.
- * @param fallback - Code for an unmapped errno.
- * @returns The syscall result.
- */
+/** Runs one filesystem syscall and maps a failure to a stable error code. @param run - Syscall to run. @param fallback - Code for an unmapped errno. @returns The syscall result. */
 export const syscall = async function syscall<T>(run: () => Promise<T>, fallback: FsErrorCode = "io"): Promise<T> {
   return await Promise.resolve().then(run).catch((error: unknown): never => {
     throw fromErrno(error, fallback);
   });
 };
 
-/**
- * Stats a path without following a final symlink, or returns `undefined` when
- * it is missing.
- *
- * @param target - Path to inspect.
- * @returns Stats or `undefined`.
- */
+/** Stats a path without following a final symlink, or returns `undefined` when it is missing. @param target - Path to inspect. @returns Stats or `undefined`. */
 export const optionalLstat = async (target: string): Promise<FileStats | undefined> => {
   try {
     return await fs.lstat(target);
@@ -60,14 +50,7 @@ export const optionalLstat = async (target: string): Promise<FileStats | undefin
   }
 };
 
-/**
- * Collect a tree with directory stats and subtree recursion running
- * concurrently. Syscalls share one limit, and results keep depth-first order.
- *
- * @param root -
- * @param options -
- * @returns
- */
+/** Collect a tree with directory stats and subtree recursion running concurrently. Syscalls share one limit, and results keep depth-first order. @param root - @param options - @returns */
 export const walkAll = async (root: string, options: DeepReadonly<WalkOptions> = {}): Promise<WalkEntry[]> => {
   const maxDepth: number = options.maxDepth ?? ((options.recursive ?? true) ? Infinity : ZERO);
   const gate: <T>(fn: () => Promise<T>) => Promise<T> = createLimiter(Math.max(ONE, options.concurrency ?? ONE));
@@ -79,20 +62,9 @@ export const walkAll = async (root: string, options: DeepReadonly<WalkOptions> =
     gate,
   );
 };
-/**
- * Converts a number or bigint to a number.
- *
- * @param value -
- * @returns
- */
+/** Converts a number or bigint to a number. @param value - @returns */
 export const num = (value: number | bigint): number => typeof value === "bigint" ? Number(value) : value;
-/**
- * Formats a timestamp in ls-style date form.
- *
- * @param date -
- * @param now -
- * @returns
- */
+/** Formats a timestamp in ls-style date form. @param date - @param now - @returns */
 export const formatDate = (date: DeepReadonly<Date>, now: DeepReadonly<Date> = new Date()): string => {
   const month: string = date.toLocaleString("en-US", { month: "short" });
   const day: string = String(date.getDate()).padStart(TWO, " ");
@@ -117,43 +89,22 @@ type StatKind =
 const STAT_KINDS: readonly StatKind[] = ["isDirectory", "isSymbolicLink", "isFile", "isFIFO", "isSocket", "isCharacterDevice", "isBlockDevice"];
 const STAT_NAMES: readonly string[] = ["directory", "symbolic link", "regular file", "fifo", "socket", "character special file", "block special file"];
 
-/**
- * Returns the ls-style type name for file stats.
- *
- * @param stats -
- * @returns
- */
-export const typeName = (stats: DeepReadonly<Awaited<ReturnType<typeof fs.lstat>>>): string => {
+/** Returns the ls-style type name for file stats. @param stats - @returns */
+export const typeName = (stats: StatsView): string => {
   for (const [index, kind] of STAT_KINDS.entries()) {
     if (stats[kind]()) {return String(STAT_NAMES[index]);}
   }
   return "unknown";
 };
 
-/**
- * Returns the ls-style permission string.
- *
- * @param stats -
- * @returns
- */
-export const modeString = (stats: DeepReadonly<Awaited<ReturnType<typeof fs.lstat>>>): string => formatMode(num(stats.mode));
+/** Returns the ls-style permission string. @param stats - @returns */
+export const modeString = (stats: StatsView): string => formatMode(num(stats.mode));
 
-/**
- * Reports whether a path stays within a parent.
- *
- * @param parent -
- * @param child -
- * @returns
- */
+/** Reports whether a path stays within a parent. @param parent - @param child - @returns */
 export const isSubpath = (parent: string, child: string): boolean => {
   const rel: string = path.relative(parent, child);
   return rel === "" || (!rel.startsWith("..") && !path.isAbsolute(rel));
 };
 
-/**
- * Reports whether an error is EEXIST.
- *
- * @param error -
- * @returns
- */
+/** Reports whether an error is EEXIST. @param error - @returns */
 export const isExists = (error: unknown): boolean => errnoCode(error) === "EEXIST";

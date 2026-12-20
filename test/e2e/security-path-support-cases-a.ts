@@ -1,7 +1,7 @@
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
 import { type ChownCall, chownCallsSince, chownMark, expectChownCall } from "./security-path-support-chown.js";
-import { expectModeChange, expectResource, expectResources, noExternal, resourceList, runWithBoundary } from "./security-path-support-gating.js";
+import { expectModeChange, expectResource, expectResources, noExternal, resourceList, runChownBoundary, runWithBoundary } from "./security-path-support-gating.js";
 import { expectUnchanged, type Fixture, linkAt, makeTraversalTree, modeOf, type MutationCase } from "./security-path-support-fixtures.js";
 import { magic0, magic0o600, magic0o640, magic0o700, magic0o755, magic1 } from "../magic-numbers.js";
 import { chmodTool } from "../../src/tools/chmod.js";
@@ -71,12 +71,7 @@ export const MUTATION_CASES_A: readonly MutationCase[] = [
     const uid: number = process.getuid?.() ?? magic0;
     const before: Stats = await fs.lstat(fixture.external);
     await linkAt(fixture, "link");
-    const deniedMark: number = chownMark();
-    await runWithBoundary(chownTool, { paths: ["link"], uid }, fixture, fixture.outside);
-    expect(chownCallsSince(deniedMark)).toEqual([]);
-    await expectUnchanged(fixture.external, before, ["uid", "gid"]);
-    const allowedMark: number = chownMark();
-    const run: GatedRun = await runWithBoundary(chownTool, { paths: ["link"], uid }, fixture);
+    const { allowedMark, run } = await runChownBoundary(fixture, before, { paths: ["link"], uid });
     expect(run.result?.metadata).toMatchObject({ changed: magic1 });
     expectResource(run, "fs_chown", fixture.external);
     expectChownCall(allowedMark, "chown", fixture.external, uid, before.gid);

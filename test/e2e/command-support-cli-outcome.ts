@@ -53,9 +53,10 @@ export const capabilityGap = ((construct: string, kind: string): Procage.Gap => 
  * Builds the minimal run context needed by sandbox helper functions.
  *
  * @param sandbox - Sandbox bound to the context.
+ * @param overrides - Fields to replace.
  * @returns A run context with an inert permission gate.
  */
-export const runContext = ((sandbox: DeepReadonly<Sandbox>): RunContext => {
+export const runContext = ((sandbox: DeepReadonly<Sandbox>, overrides: DeepReadonly<Partial<RunContext>> = {}): RunContext => {
   const gate: ((PermissionGate)) = new PermissionGate(
     { agent: "worker", id: "call_test", messageID: "msg_test", sessionID: "ses_test" },
     "fs_command",
@@ -72,5 +73,6 @@ export const runContext = ((sandbox: DeepReadonly<Sandbox>): RunContext => {
     sandbox,
     signal: new AbortController().signal,
     tmpdir: "/tmp",
+    ...overrides,
   };
 });

@@ -4,10 +4,10 @@ import { copyTrueBinary, deniedCase, type Fixture, grantsByAction, type Outcome,
 import { magic0, magic1 } from "../magic-numbers.js";
 import { namedKey127, namedKey136, namedKey137, namedKey43, namedKey54, namedKey62 } from "../named-keys.js";
 import { type PolicyRule, relayState } from "./command-relay-support-success-state.js";
-import { runtimeEnv, runtimeRoots } from "../setup-runtime.js";
 import type { DeepReadonly } from "../../src/core/readonly.js";
 import { expect } from "vitest";
-import { makeRoot } from "../helpers.js";
+import { makeCommandPath } from "./command-support-cli-fixture.js";
+import { runtimeEnv } from "../setup-runtime.js";
 import { stringOf } from "../values.js";
 
 /** Proxy variables and a canary the child must not inherit. */
@@ -16,7 +16,36 @@ const PROXY_ENV: Record<string, string> = ({ [namedKey43]: "must-not-reach-the-c
 /** The verdict of an allowed flow. */
 const ALLOWED = ({ reason: "allowed", verdict: magic1 });
 
+/**
+ * Builds a configured-path fixture for one real directory.
+ *
+ * @param prefix - Temporary directory prefix.
+ * @returns The fixture.
+ */
+const singlePathFixture = async function singlePathFixture(prefix: string): Promise<Fixture> {
+  const real: string = await makeCommandPath(prefix);
+  return { options: { commandPaths: [real] }, paths: [real] };
+};
+
+/** Builds a symlinked command-path fixture. */
+const symlinkFixture = async function symlinkFixture(): Promise<Fixture> {
+  const realDir: string = await makeCommandPath("fs-command-link-path-");
+  const realTargetDir: string = await makeCommandPath("fs-command-link-target-");
+  await fs.symlink((path.relative((realDir), (await copyTrueBinary((realTargetDir))))), (path.join((realDir), ("fs-command-link"))));
+  return { options: { commandPaths: [realDir] }, paths: [realDir, realTargetDir] };
+};
+
 /** The relay success table. */
+const PROXY_CASE: RelayCase = relayCaseOf("passes only TMPDIR and proxy settings to the child", {
+  env: PROXY_ENV,
+  options: { grantNode: false },
+  verify: async (): Promise<void> => { await Promise.resolve();
+    const spawnEnv: DeepReadonly<Record<string, string>> | undefined = (relayState().spawnEnv);
+    expect((spawnEnv)).toMatchObject(({ [namedKey54]: "http://proxy.example:8443", [namedKey62]: stringOf((spawnEnv?.[namedKey62]), (namedKey62)), [namedKey127]: "http://proxy.example:8443" }));
+    expect((Object.keys((spawnEnv ?? {})))).not.toEqual((expect.arrayContaining(([namedKey43, "HOME", "PATH"]))));
+  },
+});
+
 export const CASES: readonly RelayCase[] = ([
   relayCaseOf(("passes the relay endpoint and authorizes the named flow"), ({
     verify: async (outcome: DeepReadonly<Outcome>): Promise<void> => { await Promise.resolve();
@@ -33,22 +62,9 @@ export const CASES: readonly RelayCase[] = ([
       await expect((fs.access((socketPath)))).rejects.toThrow();
     },
   })),
-  relayCaseOf(("passes only TMPDIR and proxy settings to the child"), ({
-    env: PROXY_ENV,
-    options: { grantNode: false },
-    verify: async (): Promise<void> => { await Promise.resolve();
-      const spawnEnv: DeepReadonly<Record<string, string>> | undefined = (relayState().spawnEnv);
-      expect((spawnEnv)).toMatchObject(({ [namedKey54]: "http://proxy.example:8443", [namedKey62]: stringOf((spawnEnv?.[namedKey62]), (namedKey62)), [namedKey127]: "http://proxy.example:8443" }));
-      expect((Object.keys((spawnEnv ?? {})))).not.toEqual((expect.arrayContaining(([namedKey43, "HOME", "PATH"]))));
-    },
-  })),
+  PROXY_CASE,
   relayCaseOf(("grants read and exec only for configured command paths"), ({
-    fixture: async (): Promise<Fixture> => {
-      const launched: string = (await makeRoot(("fs-command-relay-paths-")));
-      runtimeRoots().push((launched));
-      const real: string = (await fs.realpath((launched)));
-      return { options: { commandPaths: [real] }, paths: [real] };
-    },
+    fixture: async (): Promise<Fixture> => await singlePathFixture("fs-command-relay-paths-"),
     verify: async (outcome: DeepReadonly<Outcome>, fixture: DeepReadonly<Fixture>): Promise<void> => { await Promise.resolve();
       const real: string = (fixture.paths[magic0] ?? "");
       expect((new Set((rulesFor((real)).map(((rule: PolicyRule): string => rule.access)))))).toEqual((new Set((["read", "exec"]))));
@@ -58,13 +74,7 @@ export const CASES: readonly RelayCase[] = ([
     },
   })),
   relayCaseOf(("executes a symlink target without granting its directory read or write"), ({
-    fixture: async (): Promise<Fixture> => {
-      const roots: string[] = ([await makeRoot(("fs-command-link-path-")), await makeRoot(("fs-command-link-target-"))]);
-      runtimeRoots().push(...roots);
-      const [realDir = "", realTargetDir = ""] = (await Promise.all((roots.map((async (dir: string): Promise<string> => await fs.realpath((dir)))))));
-      await fs.symlink((path.relative((realDir), (await copyTrueBinary((realTargetDir))))), (path.join((realDir), ("fs-command-link"))));
-      return { options: { commandPaths: [realDir] }, paths: [realDir, realTargetDir] };
-    },
+    fixture: symlinkFixture,
     input: { command: "fs-command-link" },
     verify: async (outcome: DeepReadonly<Outcome>, fixture: DeepReadonly<Fixture>): Promise<void> => { await Promise.resolve();
       const [realDir = "", realTargetDir = ""] = (fixture.paths);

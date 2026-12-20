@@ -13,17 +13,10 @@ import { dfTool } from "../../src/tools/df.js";
 import { findTool } from "../../src/tools/find.js";
 import { resolveCommandPaths } from "../../src/tools/command.js";
 
-type FsModule = typeof fs;
-
-vi.mock("node:fs/promises", async (importOriginal: <T = unknown>() => Promise<T>): Promise<FsModule> => {
-  const { wrapFs } = await import("./fault-proxy.js");
-  const actual: FsModule = await importOriginal<FsModule>();
-  return wrapFs(actual);
-});
-
+vi.mock("node:fs/promises", async (importOriginal: <T = unknown>() => Promise<T>): Promise<typeof fs> => await (await import("./fault-mock.js")).wrapFsMock(importOriginal));
 installFaultRuntime();
-
-const DSL_GROUPS: readonly (readonly [string, readonly Row[]])[] = [
+type FaultRowGroup = readonly [string, readonly Row[]];
+const DSL_GROUPS: readonly FaultRowGroup[] = [
   ["injected tool faults", [
     ["maps a destination lstat failure while planning a copy", cpTool, { destination: "missing.txt", sources: ["source.txt"] }, "access", async ({ root }: DeepReadonly<CaseContext>): Promise<void> => {
       await harness.put(root, "source.txt");
@@ -75,16 +68,11 @@ const SCENARIO_GROUPS: readonly (readonly [string, readonly Scenario[]])[] = [
     }],
     ["cleans up a partial download when close and removal fail", async ({ root, sb }): Promise<void> => {
       harness.queue(magic200, new Headers(), harness.body([Buffer.from("data")]));
-      const handle: { close: () => Promise<never>; write: () => Promise<never> } = {
-        close: async (): Promise<never> => {
-          await Promise.resolve();
-          throw harness.errno("EIO");
-        },
-        write: async (): Promise<never> => {
-          await Promise.resolve();
-          throw harness.errno("EIO");
-        },
+      const failing = async (): Promise<never> => {
+        await Promise.resolve();
+        throw harness.errno("EIO");
       };
+      const handle: { close: () => Promise<never>; write: () => Promise<never> } = { close: failing, write: failing };
       harness.add({ op: "open", path: ".part", value: handle });
       harness.add({ code: "EACCES", op: "rm", path: ".part" });
       await harness.fail(curlTool, { output: "file.bin", url: "http://example.invalid/file" }, sb, "io");

@@ -4,18 +4,15 @@ import { type CageCall, state } from "./command-relay-support-fallback-state.js"
 import { jsonRecordOf, stringOf } from "../values.js";
 import { magic0, magic0n, magic0xffffffffffffffffn, magic1, magic2 } from "../magic-numbers.js";
 import { makeSandbox, runSpec, type RunSpecResult } from "../helpers.js";
-import { namedKey136, namedKey137, namedKey28, namedKey29, namedKey59 } from "../named-keys.js";
+import { namedKey136, namedKey137 } from "../named-keys.js";
 import { commandTool } from "../../src/tools/command.js";
 import type { DeepReadonly } from "../../src/core/readonly.js";
 import { NO_VALUE } from "../../src/core/absent.js";
 import type { PermissionAssertInput } from "../../src/core/permissions.js";
 import type { Sandbox } from "../../src/core/sandbox.js";
 
-vi.mock("procage", async (): Promise<Record<string, unknown>> => {
-  const { Cage: cage } = await import("./command-relay-support-fallback-cage.js");
-  const { CapabilityGapError: gapError, POLICY_MOCK } = await import("./command-relay-support-fallback-gap-policy.js");
-  return ({ [namedKey28]: cage, [namedKey29]: gapError, [namedKey59]: POLICY_MOCK });
-});
+vi.mock("procage", async (): Promise<Record<string, unknown>> =>
+  (await import("./command-mock-procage.js")).procageMock("fallback"));
 
 beforeEach((): void => {
   state.calls.length = magic0;

@@ -15,7 +15,7 @@ export interface Deferred<T> {
  */
 export const deferred = function deferred<T>(): Deferred<T> {
   const gate: PromiseWithResolvers<T> = Promise.withResolvers<T>();
-  return { promise: gate.promise, reject: gate.reject, resolve: gate.resolve };
+  return { ...gate };
 };
 
 /**
@@ -65,8 +65,8 @@ export const gatedNetwork = (gates: DeepReadonly<Map<string, Deferred<void>>>, r
  * @param resource - Resource whose gate is wanted.
  * @returns The registered gate.
  */
-export const gateFor = (gates: DeepReadonly<Map<string, Deferred<void>>>, resource: string): Deferred<void> => {
+export const gateFor = (function gateFor(gates: DeepReadonly<Map<string, Deferred<void>>>, resource: string): Deferred<void> {
   const gate: Deferred<void> | undefined = gates.get(resource);
   if (typeof gate === "undefined") {throw new Error(`missing ${resource} gate`);}
   return gate;
-};
+});

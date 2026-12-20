@@ -8,33 +8,25 @@ import { execFile } from "node:child_process";
  *
  * @returns The fake stats record.
  */
+const falseFlag = (): boolean => false;
+
+const timeFields = (time: number): Record<string, unknown> => ({
+  atime: new Date(time), atimeMs: time,
+  ctime: new Date(time), ctimeMs: time,
+  mtime: new Date(time), mtimeMs: time,
+});
+
+const booleanFields = (): Record<string, unknown> => Object.fromEntries(
+  ["isBlockDevice", "isCharacterDevice", "isDirectory", "isFIFO", "isSocket", "isSymbolicLink"].map((name: string): [string, () => boolean] => [name, falseFlag]),
+);
+
 export const birthStats = function birthStats(): Record<string, unknown> {
   return {
-    atime: new Date(magic1),
-    atimeMs: magic1,
-    birthtime: new Date(magic0),
-    birthtimeMs: magic0,
-    blksize: magic4096,
-    blocks: magic8,
-    ctime: new Date(magic1),
-    ctimeMs: magic1,
-    dev: magic1,
-    gid: magic1,
-    ino: magic2,
-    isBlockDevice: (): boolean => false,
-    isCharacterDevice: (): boolean => false,
-    isDirectory: (): boolean => false,
-    isFIFO: (): boolean => false,
-    isFile: (): boolean => true,
-    isSocket: (): boolean => false,
-    isSymbolicLink: (): boolean => false,
-    mode: magic0o100644,
-    mtime: new Date(magic1),
-    mtimeMs: magic1,
-    nlink: magic1,
-    rdev: magic0,
-    size: magic1,
-    uid: magic1,
+    ...timeFields(magic1),
+    ...booleanFields(),
+    birthtime: new Date(magic0), birthtimeMs: magic0, blksize: magic4096, blocks: magic8,
+    dev: magic1, gid: magic1, ino: magic2, isFile: (): boolean => true, mode: magic0o100644,
+    nlink: magic1, rdev: magic0, size: magic1, uid: magic1,
   };
 };
 

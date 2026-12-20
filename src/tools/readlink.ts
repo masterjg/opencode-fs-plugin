@@ -20,36 +20,18 @@ const inputSchema: TObject<{ mode: TOptional<TUnion<TLiteral<Mode>[]>> ;noNewlin
   { additionalProperties: false }));
 const DEFAULT_MODE = ("raw");
 type Input = Static<typeof inputSchema>;
-/**
- * Resolve the requested path with the mode-specific sandbox resolver.
- *
- * @param ctx - Run context.
- * @param requested - Requested path.
- * @param mode - Readlink mode.
- * @returns Resolved target.
- */
+/** Resolve the requested path with the mode-specific sandbox resolver. @param ctx - Run context. @param requested - Requested path. @param mode - Readlink mode. @returns Resolved target. */
 const resolveRequested = (async (ctx: DeepReadonly<RunContext>, { requested, mode }: DeepReadonly<{ mode: Mode ;requested: string; }>): Promise<ResolvedTarget> => mode === "missing"
     ? await ctx.sandbox.resolveForCreate(requested)
     : await ctx.sandbox.resolveExisting(requested, { allowRoot: true }));
-/**
- * Print the raw symlink target.
- *
- * @param requested - Requested path.
- * @param full - Resolved path.
- * @returns Link target.
- */
+/** Print the raw symlink target. @param requested - Requested path. @param full - Resolved path. @returns Link target. */
 const rawLink = (async ({ requested, full }: Readonly<{ full: string ;requested: string; }>): Promise<string> => await fs.readlink(full).catch((error: unknown): never => {
     if (errnoCode(error) === "EINVAL") {throw new FsError(`"${requested}" is not a symbolic link.`, "not-file");}
     throw fromErrno(error);
   }));
 /** A canonical path tail and the requested path used in errors. */
 interface DanglingRequest { readonly requested: string; readonly start: string; }
-/**
- * Follow a canonical path tail until the first missing component.
- *
- * @param request - Path to resolve and the requested path for errors.
- * @returns Resolved path.
- */
+/** Follow a canonical path tail until the first missing component. @param request - Path to resolve and the requested path for errors. @returns Resolved path. */
 const resolveDanglingStep = (async (
   request: DanglingRequest,
   current: string,
@@ -64,14 +46,7 @@ const resolveDanglingStep = (async (
   return await resolveDanglingStep(request, path.resolve(path.dirname(current), link), depth + ONE);
 });
 const resolveDangling = (async (request: DanglingRequest): Promise<string> => await resolveDanglingStep(request, request.start, ZERO));
-/**
- * Print the canonical path, resolving a dangling tail manually.
- *
- * @param ctx - Run context.
- * @param requested - Requested path.
- * @param full - Resolved path.
- * @returns Canonical path.
- */
+/** Print the canonical path, resolving a dangling tail manually. @param ctx - Run context. @param requested - Requested path. @param full - Resolved path. @returns Canonical path. */
 const canonicalLink = (async ({ ctx, requested, full }: DeepReadonly<Readonly<{ ctx: RunContext; full: string ;requested: string; }>>): Promise<string> => {
   try {
     return await fs.realpath(full);
@@ -81,15 +56,7 @@ const canonicalLink = (async ({ ctx, requested, full }: DeepReadonly<Readonly<{ 
   const parent: ResolvedTarget = (await ctx.sandbox.resolveParent(requested));
   return await resolveDangling({ requested, start: path.join(parent.full, path.basename(full)) });
 });
-/**
- * Render one path in the requested readlink mode.
- *
- * @param ctx - Run context.
- * @param requested - Requested path.
- * @param full - Resolved path.
- * @param mode - Readlink mode.
- * @returns Rendered path.
- */
+/** Render one path in the requested readlink mode. @param ctx - Run context. @param requested - Requested path. @param full - Resolved path. @param mode - Readlink mode. @returns Rendered path. */
 const resolveLink = (async (ctx: DeepReadonly<RunContext>, { requested, full, mode }: DeepReadonly<{ full: string; mode: Mode ;requested: string; }>): Promise<string> => {
   if (mode === "raw") {return await rawLink({ full, requested });}
   if (mode === "existing") {
@@ -101,12 +68,7 @@ const resolveLink = (async (ctx: DeepReadonly<RunContext>, { requested, full, mo
   if (mode === "canonical") {return await canonicalLink({ ctx, full, requested });}
   return (await ctx.sandbox.resolveForCreate(requested)).full;
 });
-export const readlinkTool = ({
-  description: "Print symbolic-link targets or canonical paths with Linux `readlink` semantics (`-f`, `-e`, `-m`, `-n`).",
-  mutates: false,
-  name: "readlink",
-  pipeable: false,
-  async run(ctx: DeepReadonly<RunContext>, input: DeepReadonly<Input>): Promise<ToolResult> {
+export const readlinkTool = ({ description: "Print symbolic-link targets or canonical paths with Linux `readlink` semantics (`-f`, `-e`, `-m`, `-n`).", mutates: false, name: "readlink", pipeable: false, async run(ctx: DeepReadonly<RunContext>, input: DeepReadonly<Input>): Promise<ToolResult> {
     const mode: Mode = (input.mode ?? DEFAULT_MODE);
     const results: string[] = ([]);
     await eachSequential(input.paths, async (requested): Promise<void> => {

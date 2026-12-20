@@ -28,7 +28,9 @@ export interface Fixture {
 }
 
 /** Assertions over a finished run and its fixture. */
-type Verify = (outcome: DeepReadonly<Outcome>, fixture: DeepReadonly<Fixture>) => Promise<void>;
+type OutcomeView = DeepReadonly<Outcome>;
+type FixtureView = DeepReadonly<Fixture>;
+type Verify = (outcome: OutcomeView, fixture: FixtureView) => Promise<void>;
 
 /** One row of the relay success table. */
 export interface RelayCase {

@@ -12,10 +12,10 @@ import { FsError } from "../../src/core/errors.js";
 import type { JobRecord } from "../../src/core/job-helpers.js";
 import { jsonRecordOf } from "../values.js";
 import { makeRoot } from "../helpers.js";
+import { ok } from "./result-fixture.js";
 import type { RenderedResult } from "../../src/core/format.js";
 
 const FINISH_TIMEOUT: number = 1000;
-const ok: RenderedResult = { content: "ok", metadata: { ok: true } };
 
 /** A job result that the test releases explicitly. */
 interface HeldResult {
@@ -85,20 +85,13 @@ const jobFixture = async (prefix: string, options: JobManagerOptions = {}) : ((P
   const root: string = await makeRoot((prefix));
   const manager: JobManager = new JobManager(({ dir: trackRoot((root)), ...options }));
   track((manager));
-  return { dir: root, manager };
+  const fixture: JobFixture = { dir: root, manager };
+  return fixture;
 };
 
-/**
- * Runs one immediate job to completion.
- *
- * @param manager - Manager to start the job on.
- * @param tool - Tool name recorded for the job.
- * @param timeoutMs - Wait deadline in milliseconds.
- * @returns The completed wait result.
- */
-const settle = async function settle(manager: DeepReadonly<JobManager>, tool: string, timeoutMs: number = FINISH_TIMEOUT): ((Promise<JobWait>)) {
-  return await manager.start((tool), (async () : ((Promise<RenderedResult>)) => { await Promise.resolve(); return (ok); })).then((async (job: JobStatus) : ((Promise<JobWait>)) => await manager.wait((job.id), (timeoutMs))));
-};
+/** Runs one immediate job to completion. */
+const settle = async (manager: DeepReadonly<JobManager>, tool: string, timeoutMs: number = FINISH_TIMEOUT): Promise<JobWait> =>
+  await manager.start((tool), (async () : ((Promise<RenderedResult>)) => { await Promise.resolve(); return (ok); })).then((async (job: JobStatus) : ((Promise<JobWait>)) => await manager.wait((job.id), (timeoutMs))));
 
 const CASES: Map<string, () => ((Promise<void>))> = new Map(([
   ["starts a running job and writes its status file", async () : ((Promise<void>)) => { const fixture: JobFixture = await jobFixture(("fs-jobs-test-"), ({ ttlMs: magic60000 })); const gate: HeldResult = hold(); const job: JobStatus = await fixture.manager.start(("cp"), (async () : ((Promise<RenderedResult>)) => await gate.promise)); expect((job.state)).toBe(("running")); expect((fixture.manager.status((job.id)).state)).toBe(("running")); expect((fixture.manager.list())).toHaveLength((magic1)); const status: Record<string, unknown> = jsonRecordOf((await fs.readFile((path.join((fixture.dir), (`${job.id}.json`))), ("utf8")))); expect((status)).toMatchObject(({ id: job.id, state: "running", tool: "cp" })); gate.release((ok)); const waited: JobWait = await fixture.manager.wait((job.id), (FINISH_TIMEOUT)); expect((waited)).toMatchObject(({ result: ok, timedOut: false })); expect((waited.status.state)).toBe(("completed")); }],

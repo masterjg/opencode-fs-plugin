@@ -1,4 +1,4 @@
-import { err, external, file, ok } from "./archive-security-support-assert.js";
+import { external, file } from "./archive-security-support-assert.js";
 import { type GatedRun, runGated } from "../gated.js";
 import type { AnySpec } from "../cases.js";
 import type { DeepReadonly } from "../../src/core/readonly.js";
@@ -65,8 +65,8 @@ export const allUntouched = async (
  */
 export const run = async (spec: (((DeepReadonly<AnySpec>))), input: (((unknown))), sb: (((DeepReadonly<Sandbox>))), code?: (((string)))): Promise<GatedRun> => {
   const result: GatedRun = await runGated(spec, input, sb);
-  if (code === NO_VALUE) {ok(result);}
-  else {err(result, code);}
+  if (code === NO_VALUE) {expect(result.error).toBeUndefined();}
+  else {expect(result.error).toMatchObject({ code });}
   return result;
 };
 

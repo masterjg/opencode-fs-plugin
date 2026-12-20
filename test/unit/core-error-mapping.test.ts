@@ -24,6 +24,17 @@ vi.mock("node:fs/promises", async (importOriginal: (<T = unknown>() => Promise<T
 aroundEach(aroundFaults);
 
 const envFile = async (): Promise<string> => await fixture(await scratch(), [".env", "A=1\n"]);
+const sourceFixture = async (): Promise<{ destination: string; source: string }> => {
+  const root: string = await scratch();
+  const source: string = await fixture(root, ["source.txt", "s"]);
+  return { destination: path.join(root, "destination.txt"), source };
+};
+const sandboxFixture = async (): Promise<{ root: string; sandbox: Sandbox }> => {
+  const root: string = await scratch();
+  const sandbox: Sandbox = await Sandbox.create(root);
+  const built: { root: string; sandbox: Sandbox } = { root, sandbox };
+  return built;
+};
 const rejectFault = async (fault: DeepReadonly<Fault>, match: DeepReadonly<Record<string, unknown>>, run: () => Promise<unknown>): Promise<void> => await rejectAs({ fault, match, run });
 
 const envVanishCase: CaseFn = async () => {
@@ -31,7 +42,7 @@ const envVanishCase: CaseFn = async () => {
   await rejectFault({ code: "ENOENT", op: "open", path: file }, { code: "not-found", message: expect.stringContaining("disappeared while opening") }, async (): Promise<Record<string, string>> => await loadEnvFile(file, "env"));
 };
 
-const envRawReadCase: CaseFn = async () => {
+const envRawReadCase = (((async function envRawReadCase(): Promise<void> {
   const file: string = await envFile();
   const handle: { close: () => Promise<void>; read: () => Promise<never>; stat: () => Promise<{ isFile: () => boolean; size: number }> } = {
     close: async (): Promise<void> => await Promise.resolve(),
@@ -39,24 +50,21 @@ const envRawReadCase: CaseFn = async () => {
     stat: async (): Promise<{ isFile: () => boolean; size: number }> => { await Promise.resolve(); return { isFile: (): boolean => true, size: magic3 }; },
   };
   await rejectFault({ op: "open", path: file, value: handle }, { code: "access" }, async (): Promise<Record<string, string>> => await loadEnvFiles([{ index: magic2, path: file }], magic1));
-};
+})));
 
 const clobberRaceCase: CaseFn = async () => {
-  const root: string = await scratch();
-  const source: string = await fixture(root, ["source.txt", "s"]);
-  const destination: string = path.join(root, "destination.txt");
+  const { destination, source } = await sourceFixture();
   let skipped: number = 0;
   inject({ code: "EEXIST", op: "copyFile", path: destination });
   const copied: number = await copyTree(source, destination, { concurrency: magic1, noClobber: true, onSkip: (): void => { skipped += magic1; } });
-  expect(copied).toBe(magic0);
-  expect(skipped).toBe(magic1);
+  expect([copied, skipped]).toEqual([magic0, magic1]);
 };
 
-const preserveFailureCase: CaseFn = async () => {
-  const root: string = await scratch();
-  const source: string = await fixture(root, ["source.txt", "s"]);
-  await rejectFault({ code: "EPERM", op: "chmod", path: path.join(root, "destination.txt") }, { code: "access" }, async (): Promise<number> => await copyTree(source, path.join(root, "destination.txt"), { concurrency: magic1, preserve: true }));
-};
+const preserveFailureCase = (async (): Promise<void> => {
+  const fixturePair = await sourceFixture();
+  const { destination, source } = fixturePair;
+  await rejectFault({ code: "EPERM", op: "chmod", path: destination }, { code: "access" }, async (): Promise<number> => await copyTree(source, destination, { concurrency: magic1, preserve: true }));
+});
 
 const idFallbackCase: CaseFn = async () => {
   inject({ code: "EACCES", op: "readFile", path: "/etc/passwd" });
@@ -79,9 +87,8 @@ const chmodFallbackFailureCase: CaseFn = async () => {
   await expect(chmodDirectoryNoFollow(dir, magic0o755)).rejects.toMatchObject({ code: "access" });
 };
 
-const linkReadCase: CaseFn = async () => {
-  const root: string = await scratch();
-  const sandbox: Sandbox = await Sandbox.create(root);
+const linkReadCase = async (): Promise<void> => {
+  const { root, sandbox } = await sandboxFixture();
   const target: string = await fixture(root, ["target.txt", "x"]);
   const link: string = path.join(root, "link");
   await fs.symlink(target, link);
@@ -89,10 +96,9 @@ const linkReadCase: CaseFn = async () => {
 };
 
 const realpathFailureCase: CaseFn = async () => {
-  const root: string = await scratch();
-  const sandbox: Sandbox = await Sandbox.create(root);
-  const file: string = await fixture(root, ["plain.txt", "x"]);
-  await rejectFault({ code: "EACCES", op: "realpath", path: file }, { code: "access" }, async (): Promise<ResolvedTarget> => await sandbox.resolveForWrite("plain.txt"));
+  const parts = await sandboxFixture();
+  const file: string = await fixture(parts.root, ["plain.txt", "x"]);
+  await rejectFault({ code: "EACCES", op: "realpath", path: file }, { code: "access" }, async (): Promise<ResolvedTarget> => await parts.sandbox.resolveForWrite("plain.txt"));
 };
 
 const finalStatusWriteCase: CaseFn = async () => {
@@ -110,7 +116,7 @@ const finalStatusWriteCase: CaseFn = async () => {
   });
 };
 
-const retainedCleanupCase: CaseFn = async () => {
+const retainedCleanupCase = (async function retainedCleanupCase(): Promise<void> {
   await withJobs({
     body: async (manager: DeepReadonly<JobManager>): Promise<void> => {
       const first: JobStatus = await settledJob({ manager, tool: "cp" });
@@ -121,23 +127,21 @@ const retainedCleanupCase: CaseFn = async () => {
     },
     options: { retainedLimit: magic1, ttlMs: magic60000 },
   });
+});
+
+const ttlBody = async (manager: DeepReadonly<JobManager>): Promise<void> => {
+  const job: JobStatus = await settledJob({ manager, tool: "stat" });
+  failStatusRemoval(job);
+  await new Promise<void>((resolve: () => void): void => { setTimeout(resolve, magic200); });
+  expect(manager.list()).toEqual([]);
 };
 
-const ttlCleanupCase: CaseFn = async () => {
-  await withJobs({
-    body: async (manager: DeepReadonly<JobManager>): Promise<void> => {
-      const job: JobStatus = await settledJob({ manager, tool: "stat" });
-      failStatusRemoval(job);
-      await new Promise<void>((resolve: () => void): void => { setTimeout(resolve, magic200); });
-      expect(manager.list()).toEqual([]);
-    },
-    options: { ttlMs: magic50 },
-  });
+const ttlCleanupCase = async (): Promise<void> => {
+  await withJobs({ body: ttlBody, options: { ttlMs: magic50 } });
 };
 
 const errnoCase: CaseFn = async () => {
-  const root: string = await scratch();
-  const sandbox: Sandbox = await Sandbox.create(root);
+  const { root, sandbox } = await sandboxFixture();
   const locked: string = path.join(root, "locked");
   await fs.mkdir(locked);
   await fs.chmod(locked, magic0o000);
@@ -151,5 +155,9 @@ const errnoCase: CaseFn = async () => {
 const caseRows: readonly (readonly [string, CaseFn])[] = [["reports an env file that vanishes after resolution", envVanishCase], ["wraps a raw read failure from an opened env file", envRawReadCase], ["counts a clobber race as a no-clobber skip", clobberRaceCase], ["maps a preserved-metadata write failure", preserveFailureCase], ["falls back to numeric ids when the id tables are unreadable", idFallbackCase], ["refuses the chmod fallback when the target is not a directory", chmodNotDirectoryCase], ["maps a chmod-fallback failure", chmodFallbackFailureCase], ["maps a readlink failure while resolving a link", linkReadCase], ["maps a canonicalization failure for an existing target", realpathFailureCase], ["keeps the job result when the final status write fails", finalStatusWriteCase], ["survives a retained status-file cleanup failure", retainedCleanupCase], ["survives a cleanup-TTL status-file failure", ttlCleanupCase]];
 const injectedCases: readonly Case[] = caseRows.map(([name, check]: readonly [string, CaseFn]): Case => ({ check, name }));
 
-describe("injected filesystem faults", () : void => { injectedCases.forEach(({ name, check }: Case): void => { it(name, check); }); });
-describe("real errno mapping", () : void => { it("maps an unreadable archive target to an access error", errnoCase); });
+describe("injected filesystem faults", () : void => {
+  for (const { name, check } of injectedCases) {it(name, check);}
+});
+describe("real errno mapping", () : void => {
+  it("maps an unreadable archive target to an access error", async (): Promise<void> => await errnoCase());
+});

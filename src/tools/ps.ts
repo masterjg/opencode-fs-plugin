@@ -25,26 +25,14 @@ interface RowFilters {
   regex: RegExp | undefined;
   uid: number | undefined;
 }
-/**
- * Apply the pid, owner and command filters.
- *
- * @param rows - Process table.
- * @param filters - Active filters.
- * @returns Matching rows.
- */
+/** Apply the pid, owner and command filters. @param rows - Process table. @param filters - Active filters. @returns Matching rows. */
 const selectRows = function selectRows(rows: (DeepReadonly<ProcessInfo[]>), filters: (DeepReadonly<RowFilters>)): ProcessInfo[] {
   return rows
     .filter((row: (ProcessInfo)): boolean => typeof filters.pids === "undefined" || filters.pids.has(row.pid))
     .filter((row: (ProcessInfo)): boolean => typeof filters.uid === "undefined" || row.uid === filters.uid)
     .filter((row: (ProcessInfo)): boolean => typeof filters.regex === "undefined" || filters.regex.test(row.command));
 };
-/**
- * Sort rows by the requested key.
- *
- * @param rows - Process rows.
- * @param sortBy - Sort key.
- * @returns Sorted rows.
- */
+/** Sort rows by the requested key. @param rows - Process rows. @param sortBy - Sort key. @returns Sorted rows. */
 const compareRows = function compareRows(left: (DeepReadonly<ProcessInfo>), right: (DeepReadonly<ProcessInfo>), sortBy: ("start" | "pid" | "rss")): number {
   if (sortBy === "rss") {return right.rssBytes - left.rssBytes;}
   if (sortBy === "start") {return left.startTime - right.startTime;}
@@ -54,23 +42,13 @@ const sortRows = function sortRows(rows: (DeepReadonly<ProcessInfo[]>), sortBy: 
   const sorted: ProcessInfo[] = rows.map((row: (DeepReadonly<ProcessInfo>)): ProcessInfo => ({ ...row }));
   return sorted.sort((left: (ProcessInfo), right: (ProcessInfo)): number => compareRows(left, right, sortBy));
 };
-/**
- * Attach the resolved user name to every row.
- *
- * @param rows - Process rows.
- * @returns Rows with owner names.
- */
+/** Attach the resolved user name to every row. @param rows - Process rows. @returns Rows with owner names. */
 const withOwners = async function withOwners(rows: (DeepReadonly<ProcessInfo[]>)): Promise<ProcessRow[]> {
   return await Promise.all(
     rows.map(async (row: (ProcessInfo)): Promise<ProcessRow> => ({ ...row, user: await lookupUser(row.uid) })),
   );
 };
-/**
- * Render the JSON report.
- *
- * @param rows - Process rows.
- * @returns Command result.
- */
+/** Render the JSON report. @param rows - Process rows. @returns Command result. */
 const jsonResult = function jsonResult(rows: (DeepReadonly<ProcessRow[]>)): ToolResult {
   return textResult(`${JSON.stringify(
     rows,
@@ -78,13 +56,7 @@ const jsonResult = function jsonResult(rows: (DeepReadonly<ProcessRow[]>)): Tool
     TWO,
   )}\n`, { processes: rows.length });
 };
-/**
- * Render the table report.
- *
- * @param rows - Process rows.
- * @param noHeader - Whether the header row is omitted.
- * @returns Command result.
- */
+/** Render the table report. @param rows - Process rows. @param noHeader - Whether the header row is omitted. @returns Command result. */
 const tableResult = function tableResult(rows: (DeepReadonly<ProcessRow[]>), noHeader: (boolean)): ToolResult {
   const table: string[] = rows.map((row: (DeepReadonly<ProcessRow>)): string => [
     String(row.pid).padStart(SIX),
@@ -105,10 +77,7 @@ const tableResult = function tableResult(rows: (DeepReadonly<ProcessRow[]>), noH
   const lines: string[] = noHeader ? table : [header, ...table];
   return textResult(lines.length > ZERO ? `${lines.join("\n")}\n` : "", { processes: rows.length });
 };
-/**
- * @param pattern -
- * @returns
- */
+/** @param pattern - @returns */
 const compile = function compile(pattern: (string)): RegExp {
   try {
     return new RegExp(pattern, "u");
@@ -129,12 +98,7 @@ const limitRows = function limitRows(rows: (DeepReadonly<ProcessInfo[]>), limit:
   return typeof limit === "undefined" ? [...rows] : rows.slice(ZERO, limit);
 };
 
-export const psTool: ToolSpec<Static<typeof inputSchema>> = {
-  description: "List processes from /proc with pid, ppid, owner, state, rss and command. Filters by pid, user, or command regex; sorts and formats the result.",
-  mutates: false,
-  name: "ps",
-  pipeable: false,
-  async run(ctx: (DeepReadonly<RunContext>), input: (DeepReadonly<Static<typeof inputSchema>>)): Promise<ToolResult> {
+export const psTool: ToolSpec<Static<typeof inputSchema>> = { description: "List processes from /proc with pid, ppid, owner, state, rss and command. Filters by pid, user, or command regex; sorts and formats the result.", mutates: false, name: "ps", pipeable: false, async run(ctx: (DeepReadonly<RunContext>), input: (DeepReadonly<Static<typeof inputSchema>>)): Promise<ToolResult> {
     await ctx.permission.assertTrusted(["*"]);
     const options: SelectionOptions = await selectionOptions(input);
     const rows: ProcessInfo[] = await listProcesses(ctx.concurrency, ctx.signal);

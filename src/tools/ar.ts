@@ -34,35 +34,18 @@ interface PlannedMember {
   readonly target: ResolvedTarget;
 }
 type ArInput = Static<typeof arSchema>;
-/**
- * Grants access to the resolved ar archive path.
- *
- * @param ctx - Run context.
- * @param archive - Resolved archive path.
- * @returns Nothing.
- */
+/** Grants access to the resolved ar archive path. @param ctx - Run context. @param archive - Resolved archive path. @returns Nothing. */
 const grantArTarget = ((async (ctx: (((DeepReadonly<RunContext>))), archive: (((DeepReadonly<ResolvedTarget>)))): Promise<void> => {
   const grant = { boundary: (outputBoundary(archive.full)), target: (archive) };
   const grants = [grant];
   await ctx.permission.assert(grants);
 }));
-/**
- * Renders the archive-style member listing.
- *
- * @param members - Selected members.
- * @returns The listing result.
- */
+/** Renders the archive-style member listing. @param members - Selected members. @returns The listing result. */
 const listMembers = (((members: (((DeepReadonly<readonly Member[]>)))): ToolResult => {
   const lines: string[] = members.map((member: (((DeepReadonly<Member>)))) : string => `${member.name}\n`);
   return (textResult(lines.join(("")), { members: (lines.length) }));
 }));
-/**
- * Reads one regular file and builds its ar member record.
- *
- * @param ctx - Run context.
- * @param requested - Source path to read.
- * @returns The member record.
- */
+/** Reads one regular file and builds its ar member record. @param ctx - Run context. @param requested - Source path to read. @returns The member record. */
 const memberFor = ((async (ctx: (((DeepReadonly<RunContext>))), requested: (((string)))): Promise<Member> => {
   const target: ResolvedTarget = await ctx.sandbox.resolveFollow(requested);
   const boundary: string = outputBoundary(target.full);
@@ -84,17 +67,8 @@ const memberFor = ((async (ctx: (((DeepReadonly<RunContext>))), requested: (((st
     uid: (Number(stats.uid)),
   });
 }));
-/**
- * Validates and reads every requested member for a new archive.
- *
- * @param ctx - Run context.
- * @param paths - Requested source paths.
- * @returns Members in request order.
- */
-const createMembers = ((async (
-  ctx: (((DeepReadonly<RunContext>))),
-  paths: ((((readonly string[]) | undefined))),
-): Promise<Member[]> => {
+/** Validates and reads every requested member for a new archive. @param ctx - Run context. @param paths - Requested source paths. @returns Members in request order. */
+const createMembers = ((async (ctx: DeepReadonly<RunContext>, paths: readonly string[] | undefined): Promise<Member[]> => {
   const requestedPaths: readonly string[] = paths ?? [];
   if (requestedPaths.length === ZERO) {throw new FsError(("create requires paths."), ("invalid"));}
   const members: Member[] = [];
@@ -105,19 +79,8 @@ const createMembers = ((async (
   });
   return (members);
 }));
-/**
- * Extracts selected ar members under the requested directory.
- *
- * @param ctx - Run context.
- * @param members - Members to extract.
- * @param directory - Destination directory, or undefined for the current one.
- * @returns Nothing.
- */
-const extractMembers = ((async (
-  ctx: (((DeepReadonly<RunContext>))),
-  members: (((DeepReadonly<readonly Member[]>))),
-  directory: (((string | undefined))),
-): Promise<void> => {
+/** Extracts selected ar members under the requested directory. @param ctx - Run context. @param members - Members to extract. @param directory - Destination directory, or undefined for the current one. @returns Nothing. */
+const extractMembers = ((async (ctx: DeepReadonly<RunContext>, members: DeepReadonly<readonly Member[]>, directory: string | undefined): Promise<void> => {
   const root: ResolvedTarget = await extractionRoot(ctx, directory);
   await runArchiveExtraction(ctx, {
     nameOf: ((item: (((DeepReadonly<PlannedMember>)))) : string => item.member.name),
@@ -133,13 +96,7 @@ const extractMembers = ((async (
     }),
   });
 }));
-/**
- * Executes one ar request after resolving the archive path.
- *
- * @param ctx - Run context.
- * @param input - Validated ar input.
- * @returns The tool result.
- */
+/** Executes one ar request after resolving the archive path. @param ctx - Run context. @param input - Validated ar input. @returns The tool result. */
 const runAr = ((async (ctx: (((DeepReadonly<RunContext>))), input: (((DeepReadonly<ArInput>)))): Promise<ToolResult> => {
   const archive: ResolvedTarget = await resolveArchiveInput(ctx, input.mode, input.archive);
   await grantArTarget(ctx, archive);

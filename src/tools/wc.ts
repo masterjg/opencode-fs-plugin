@@ -14,25 +14,9 @@ const inputSchema = closedObject({
   bytes: boolField("Count bytes (`-c`)."), chars: boolField("Count characters (`-m`)."), lines: boolField("Count lines (`-l`)."), maxLineLength: boolField("Print the longest line length (`-L`)."), paths: pathsField("Files to count. Omit to read stdin."), words: boolField("Count words (`-w`)."),
 });
 
-interface Counts {
-  bytes: number;
-  chars: number;
-  lines: number;
-  maxLine: number;
-  words: number;
-}
-
-interface NamedCounts {
-  counts: Counts;
-  name: string;
-}
-
-/**
- * Sums several count records, taking the maximum line length.
- *
- * @param results - Named counts.
- * @returns The combined counts.
- */
+interface Counts { bytes: number; chars: number; lines: number; maxLine: number; words: number; }
+interface NamedCounts { counts: Counts; name: string; }
+/** Sums several count records, taking the maximum line length. @param results - Named counts. @returns The combined counts. */
 const sumCounts = function sumCounts(results: DeepReadonly<NamedCounts[]>): Counts {
   return results.reduce(
     (sum: DeepReadonly<Counts>, result: DeepReadonly<NamedCounts>): Counts => ({
@@ -51,13 +35,7 @@ const sumCounts = function sumCounts(results: DeepReadonly<NamedCounts[]>): Coun
     },
   );
 };
-
-/**
- * Counts one buffer.
- *
- * @param data - Input bytes.
- * @returns The count record.
- */
+/** Counts one buffer. @param data - Input bytes. @returns The count record. */
 const count = function count(data: DeepReadonly<Buffer>): Counts {
   const text: string = data.toString("utf8");
   const lines: number = text.length === ZERO ? ZERO : text.split("\n").length - (text.endsWith("\n") ? ONE : ZERO);
@@ -71,14 +49,7 @@ const count = function count(data: DeepReadonly<Buffer>): Counts {
     words,
   };
 };
-
-/**
- * Counts stdin once or every target in input order.
- *
- * @param targets - Resolved targets.
- * @param io - IO streams.
- * @returns Named counts.
- */
+/** Counts stdin once or every target in input order. @param targets - Resolved targets. @param io - IO streams. @returns Named counts. */
 const measureTargets = async function measureTargets(targets: DeepReadonly<InputTarget[]>, io: DeepReadonly<IO>): Promise<NamedCounts[]> {
   if (targets.length === ZERO) {
     return [{ counts: count(await collect(inputStream([], io.stdin))), name: "" }];
@@ -89,15 +60,7 @@ const measureTargets = async function measureTargets(targets: DeepReadonly<Input
   });
   return results;
 };
-
-/**
- * Lists each count column in output order with its enabled flag.
- *
- * @param counts - Count record.
- * @param input - Tool input.
- * @param defaults - Whether the default columns are enabled.
- * @returns Enabled flags paired with values.
- */
+/** Lists each count column in output order with its enabled flag. @param counts - Count record. @param input - Tool input. @param defaults - Whether the default columns are enabled. @returns Enabled flags paired with values. */
 const enabledColumn = function enabledColumn(defaults: boolean, flag: boolean | undefined): boolean {
   return defaults || (flag ?? false);
 };
@@ -111,16 +74,7 @@ const columns = function columns(counts: DeepReadonly<Counts>, input: DeepReadon
     [input.maxLineLength ?? false, counts.maxLine],
   ];
 };
-
-/**
- * Formats one count record as padded columns and an optional name.
- *
- * @param counts - Count record.
- * @param name - Input name, or an empty string for stdin.
- * @param input - Tool input.
- * @param defaults - Whether the default columns are enabled.
- * @returns The formatted row.
- */
+/** Formats one count record as padded columns and an optional name. @param counts - Count record. @param name - Input name, or an empty string for stdin. @param input - Tool input. @param defaults - Whether the default columns are enabled. @returns The formatted row. */
 const format = function format(counts: DeepReadonly<Counts>, name: string, input: DeepReadonly<Static<typeof inputSchema>>, defaults: boolean): string {
   const values: number[] = [];
   for (const [enabled, value] of columns(counts, input, defaults)) {

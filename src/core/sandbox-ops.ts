@@ -12,11 +12,9 @@ interface SandboxRoots {
   readonly root: string;
   readonly rootSep: string;
 }
-type Roots = DeepReadonly<SandboxRoots>;
-type Resolve = DeepReadonly<ResolveOptions>;
-type TargetResult = Promise<ResolvedTarget>;
-type BasicResolver = (sandbox: Roots, target: string) => TargetResult;
-type ExistingResolver = (sandbox: Roots, target: string, options?: Resolve) => TargetResult;
+type Roots = DeepReadonly<SandboxRoots>; type Resolve = DeepReadonly<ResolveOptions>;
+type BasicResolver = (sandbox: Roots, target: string) => Promise<ResolvedTarget>;
+type ExistingResolver = (sandbox: Roots, target: string, options?: Resolve) => Promise<ResolvedTarget>;
 const absoluteFor = function absoluteFor(sandbox: (DeepReadonly<SandboxRoots>), target: (string)): string {
   assertTarget(target);
   return path.resolve(sandbox.root, target);

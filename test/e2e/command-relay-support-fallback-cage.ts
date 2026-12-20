@@ -1,25 +1,9 @@
 import { type CageCall, state } from "./command-relay-support-fallback-state.js";
+import { type ChildHandle, type ChildOutput, childOutput, closedChildHandle } from "./command-mock-child.js";
 import { magic0, magic1 } from "../magic-numbers.js";
 import { CapabilityGapError } from "./command-relay-support-fallback-gap-policy.js";
 import type { DeepReadonly } from "../../src/core/readonly.js";
 import { existsSync } from "node:fs";
-
-/** Canned child output returned by the fallback mock cage. */
-interface FallbackOutput {
-  exitCode: number;
-  signal: null;
-  stderr: Buffer;
-  stdout: Buffer;
-  timedOut: boolean;
-}
-
-/** Child hooks exposed by the fallback mock cage. */
-interface FallbackChildHandle {
-  close: () => ((void));
-  kill: () => ((void));
-  output: () => ((Promise<FallbackOutput>));
-  violations: () => ((Promise<never[]>));
-}
 
 /** Mock cage that fails its first construction with a capability gap. */
 export class Cage {
@@ -49,23 +33,12 @@ export class Cage {
    *
    * @returns The canned child handle.
    */
-  public readonly spawn = async (): ((Promise<FallbackChildHandle>)) => { await Promise.resolve();
+  public readonly spawn = async (): Promise<ChildHandle> => { await Promise.resolve();
     this.recorded.spawns += magic1;
-    return {
-      close: (): ((void)) => {
-        this.recorded.closed += magic1;
-      },
-      kill: (): ((void)) => {
-        Reflect.get(this.recorded, "spawns");
-      },
-      output: async (): ((Promise<FallbackOutput>)) => { await Promise.resolve(); return {
-        exitCode: magic0,
-        signal: null,
-        stderr: Buffer.alloc(magic0),
-        stdout: Buffer.from("fallback"),
-        timedOut: false,
-      }; },
-      violations: async (): ((Promise<never[]>)) => { await Promise.resolve(); return []; },
-    };
+    return closedChildHandle(
+      (): void => { this.recorded.closed += magic1; },
+      (): void => { Reflect.get(this.recorded, "spawns"); },
+      (): ChildOutput => childOutput(magic0, "fallback"),
+    );
   };
 }

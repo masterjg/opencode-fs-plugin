@@ -50,23 +50,14 @@ export const SNIPPET_BYTES: number = (4096);
 /** A permission assertion failed; the outer mapper rethrows the original. */
 export class PermissionDenied extends Error {
   public readonly original: unknown;
-
-  /**
-   * @param original -
-   */
+  /** @param original - */
   public constructor(original: unknown) {
     super(errorMessage(original));
     this.name = ("PermissionDenied");
     this.original = original;
   }
 }
-/**
- * Runs one permission assertion, wrapping a denial so the outer fetch/stream
- * error mapper can rethrow the original instead of an ordinary `io` error.
- *
- * @param assert -
- * @returns
- */
+/** Runs one permission assertion, wrapping a denial so the outer fetch/stream error mapper can rethrow the original instead of an ordinary `io` error. @param assert - @returns */
 export const guardedPermission = async function guardedPermission(assert: () => Promise<void>): Promise<void> {
   try {
     await assert();

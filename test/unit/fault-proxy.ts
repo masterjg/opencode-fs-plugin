@@ -32,36 +32,18 @@ const hasFaultState = function hasFaultState(value: DeepReadonly<Record<string, 
   return Array.isArray(value.faults) && Array.isArray(value.fetchResponses) && Array.isArray(value.roots);
 };
 
-/**
- * Narrows a runtime to one with fault injection state.
- *
- * @param value - Candidate runtime.
- * @returns True when the value is a fault runtime.
- */
-const isFaultRuntime = function isFaultRuntime(value: unknown): value is FaultRuntime {
-  return isRecord(value) && hasFaultState(value);
-};
+/** Narrows a runtime carrying fault-state fields. */
+const isFaultRuntime = (value: unknown): value is FaultRuntime => isRecord(value) && hasFaultState(value);
 
-/**
- * Returns the active fault runtime or throws.
- *
- * @returns The active fault runtime.
- */
-export const faultRuntime = function faultRuntime(): FaultRuntime {
+/** Returns the active fault runtime or throws. */
+export const faultRuntime = (): FaultRuntime => {
   const runtime: Runtime = getRuntime();
-  if (!isFaultRuntime(runtime)) {throw new Error("fault runtime is unavailable");}
-  return runtime;
+  if (isFaultRuntime(runtime)) {return runtime;}
+  throw new Error("fault runtime is unavailable");
 };
 
-/**
- * Checks whether a value is callable.
- *
- * @param value - Candidate value.
- * @returns True when the value is a function.
- */
-const isFsFunction = function isFsFunction(value: unknown): value is FsFunction {
-  return typeof value === "function";
-};
+/** Checks whether a value is callable. */
+const isFsFunction = (value: unknown): value is FsFunction => typeof value === "function";
 
 /**
  * Checks whether a filesystem argument mentions a path fragment.

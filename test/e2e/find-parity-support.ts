@@ -118,19 +118,9 @@ export const expectCount = (result: DeepReadonly<RunSpecResult<unknown>>, expect
   expect(lines(result)).toHaveLength(expected);
 };
 
-/**
- * Asserts that a run produced no output lines.
- *
- * @param result - Completed run.
- */
-export const noLines = (result: DeepReadonly<RunSpecResult<unknown>>): void => { expectCount(result, magic0); };
-
-/**
- * Asserts at least one output line.
- *
- * @param result - Completed run.
- */
-export const expectAtLeastOne = (result: DeepReadonly<RunSpecResult<unknown>>): void => { expect(lines(result).length).toBeGreaterThan(magic0); };
+/** Asserts that the reported match count is non-negative. */
+export const foundAtLeastZero = (result: DeepReadonly<RunSpecResult<unknown>>): void =>
+  expect(result.result.metadata.found).not.toBeLessThan(magic0);
 
 /**
  * Re-runs the inode predicate with the fixture inode value.
@@ -139,7 +129,9 @@ export const expectAtLeastOne = (result: DeepReadonly<RunSpecResult<unknown>>): 
  * @param context - Fixture context.
  * @returns Resolves when the assertion completes.
  */
-export const inodeCountsTwo = async (placeholder: DeepReadonly<RunSpecResult<unknown>>, context: DeepReadonly<CaseContext>): Promise<void> => {
+type InodeCheck = (placeholder: DeepReadonly<RunSpecResult<unknown>>, context: DeepReadonly<CaseContext>) => Promise<void>;
+
+export const inodeCountsTwo: InodeCheck = async (placeholder: DeepReadonly<RunSpecResult<unknown>>, context: DeepReadonly<CaseContext>): Promise<void> => {
   expect(placeholder).toBeDefined();
   const inode: ((Stats)) = await fs.lstat(path.join(context.root, "a.txt"));
   const result: ((RunSpecResult<unknown>)) = await runSpec(findTool, { inum: (inode.ino), paths: (["."]) }, context.sb);
@@ -156,16 +148,9 @@ export const inodeCountsTwo = async (placeholder: DeepReadonly<RunSpecResult<unk
 export const tmpfsOnly = async (result: DeepReadonly<RunSpecResult<unknown>>, { root }: DeepReadonly<CaseContext>): Promise<void> => {
   const stats: ((StatsFs)) = await fs.statfs(root);
   if (stats.type === magic0x01021994) {
-    expectAtLeastOne(result);
+    expect(lines(result).length).toBeGreaterThan(magic0);
   }
 };
-
-/**
- * Asserts that the reported match count is non-negative.
- *
- * @param result - Completed run.
- */
-export const foundAtLeastZero = (result: DeepReadonly<RunSpecResult<unknown>>): void => { expect(result.result.metadata.found).not.toBeLessThan(magic0); };
 
 /**
  * Seeds an old reference file for newerXY predicates.

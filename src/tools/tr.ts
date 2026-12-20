@@ -11,29 +11,14 @@ interface TranslateOptions {
   delete: boolean;
   squeeze: boolean;
 }
-/**
- * Maps one character through the source and replacement sets.
- *
- * @param char - Character to map.
- * @param source - Expanded source set.
- * @param replacement - Expanded replacement set.
- * @returns The mapped character, or the original when unmapped.
- */
+/** Maps one character through the source and replacement sets. @param char - Character to map. @param source - Expanded source set. @param replacement - Expanded replacement set. @returns The mapped character, or the original when unmapped. */
 const mapChar = (char: string, source: DeepReadonly<string[]>, replacement: DeepReadonly<string[]>): string => {
   const index: number = source.indexOf(char);
   if (index < ZERO) {return (char);}
   const mapped: string | undefined = replacement[Math.min(index, replacement.length - ONE)];
   return (mapped ?? char);
 };
-/**
- * Applies the translate, delete and squeeze rules to one line.
- *
- * @param text - Input line text.
- * @param source - Expanded source set.
- * @param replacement - Expanded replacement set.
- * @param options - Active translate options.
- * @returns The translated line.
- */
+/** Applies the translate, delete and squeeze rules to one line. @param text - Input line text. @param source - Expanded source set. @param replacement - Expanded replacement set. @param options - Active translate options. @returns The translated line. */
 const translateLine = (text: string, source: DeepReadonly<string[]>, replacement: DeepReadonly<string[]>, options: DeepReadonly<TranslateOptions>): string => {
   let output: string = "";
   let previous: string = "";
@@ -45,18 +30,8 @@ const translateLine = (text: string, source: DeepReadonly<string[]>, replacement
     }
     const mapped: string = mapChar(char, source, replacement);
     if (options.squeeze && mapped === previous && source.includes(char)) {continue;}
-    output += mapped;
-    previous = mapped;
-  }
-  return (output);
-};
-/**
- * Resolves the character behind one backslash escape.
- *
- * @param value - Set text containing the escape.
- * @param index - Position of the backslash.
- * @returns The escaped character.
- */
+    output += mapped; previous = mapped; } return (output); };
+/** Resolves the character behind one backslash escape. @param value - Set text containing the escape. @param index - Position of the backslash. @returns The escaped character. */
 const escapeAt = (value: string, index: number): string => {
   const next: string | undefined = value[index + ONE];
   if (typeof next === "undefined") {throw new FsError("trailing escape in set.", "invalid");}
@@ -65,25 +40,13 @@ const escapeAt = (value: string, index: number): string => {
   if (next === "r") {return ("\r");}
   return (next);
 };
-/**
- * Builds a code point range for the expanded set.
- *
- * @param start - First code point.
- * @param end - Last code point.
- * @returns The characters in the range.
- */
+/** Builds a code point range for the expanded set. @param start - First code point. @param end - Last code point. @returns The characters in the range. */
 const expandRange = (start: number, end: number): string[] => {
   if (end < start) {throw new FsError("invalid set range.", "invalid");}
   const output: string[] = [];
   for (let code: number = start; code <= end; code += ONE) {output.push(String.fromCodePoint(code));}
-  return (output);
-};
-/**
- * Expands one named character class.
- *
- * @param name - Class name between the colon markers.
- * @returns The class characters.
- */
+  return (output); };
+/** Expands one named character class. @param name - Class name between the colon markers. @returns The class characters. */
 const characterClass = (name: string): string[] => {
   const ranges: Record<string, [number, number]> = {
     alpha: [NUMBER_65, NUMBER_122],
@@ -97,17 +60,8 @@ const characterClass = (name: string): string[] => {
   const output: string[] = [];
   for (let code: number = range[ZERO]; code <= range[ONE]; code += ONE) {
     if (name === "alpha" && code > NUMBER_90 && code < NUMBER_97) {continue;}
-    output.push(String.fromCharCode(code));
-  }
-  return (output);
-};
-/**
- * Expands the set element at one index and reports its source length.
- *
- * @param value - Set text being scanned.
- * @param index - Position of the next element.
- * @returns Expanded characters and source characters consumed.
- */
+    output.push(String.fromCharCode(code)); } return (output); };
+/** Expands the set element at one index and reports its source length. @param value - Set text being scanned. @param index - Position of the next element. @returns Expanded characters and source characters consumed. */
 const expandAt = (value: string, index: number): { readonly chars: string[]; readonly consumed: number } => {
   const char: string = value.charAt(index);
   if (char === "\\") {
@@ -121,14 +75,8 @@ const expandAt = (value: string, index: number): { readonly chars: string[]; rea
   if (value[index + ONE] === "-" && typeof value[index + TWO] !== "undefined") {
     return ({ chars: expandRange(Number(value.codePointAt(index)), Number(value.codePointAt(index + TWO))), consumed: THREE });
   }
-  return ({ chars: [char], consumed: ONE });
-};
-/**
- * Expands a tr character set expression.
- *
- * @param value - Set expression.
- * @returns Expanded characters.
- */
+  return ({ chars: [char], consumed: ONE }); };
+/** Expands a tr character set expression. @param value - Set expression. @returns Expanded characters. */
 const expandSet = (value: string): string[] => {
   const output: string[] = [];
   let index: number = 0;
@@ -139,12 +87,7 @@ const expandSet = (value: string): string[] => {
   }
   return (output);
 };
-/**
- * Builds the 8-bit set complement.
- *
- * @param set - Expanded source set.
- * @returns Characters outside the set.
- */
+/** Builds the 8-bit set complement. @param set - Expanded source set. @returns Characters outside the set. */
 const complement = (set: DeepReadonly<string[]>): string[] => {
   const output: string[] = [];
   for (let code: number = 0; code < BYTE_COUNT; code += ONE) {

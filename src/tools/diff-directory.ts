@@ -11,33 +11,14 @@ import { NO_VALUE } from "../core/absent.js";
 import { pathExists } from "../core/fsutil.js";
 import type { ResolvedTarget } from "../core/sandbox.js";
 import type { Stats } from "node:fs";
-
-/**
- * Builds the "Only in" entry for a name that exists on one side only.
- *
- * @param pair - The two directory roots.
- * @param name - Entry name.
- * @param leftExists - Whether the left side has the entry.
- * @returns The informational entry.
- */
+/** Builds the "Only in" entry for a name that exists on one side only. @param pair - The two directory roots. @param name - Entry name. @param leftExists - Whether the left side has the entry. @returns The informational entry. */
 const missingItem = ((pair: DeepReadonly<DirPair>, name: string, leftExists: boolean): DiffItem => {
   const source: string = leftExists ? pair.left : pair.right;
   return { kind: "text", text: `Only in ${source}: ${name}\n` };
 });
-/**
- * Returns true when the entry name contains one of the exclusion globs.
- *
- * @param name - Entry name.
- * @param exclude - Exclusion globs.
- * @returns Whether the name is excluded.
- */
+/** Returns true when the entry name contains one of the exclusion globs. @param name - Entry name. @param exclude - Exclusion globs. @returns Whether the name is excluded. */
 const isExcluded = ((name: string, exclude: DeepReadonly<string[] | undefined>): boolean => (exclude?.some((pattern: string): boolean => name.includes(pattern.replaceAll("*", "")))) ?? false);
-/**
- * Collects the union of both directory listings, applying exclusion globs.
- *
- * @param request - Directory roots with the run context and tool input.
- * @returns The union of entry names.
- */
+/** Collects the union of both directory listings, applying exclusion globs. @param request - Directory roots with the run context and tool input. @returns The union of entry names. */
 const collectNames = (async (request: DeepReadonly<Step<readonly string[]>>): Promise<Set<string>> => {
   throwIfAborted(request.call.ctx.signal);
   const names: Set<string> = new Set<string>();
@@ -48,16 +29,8 @@ const collectNames = (async (request: DeepReadonly<Step<readonly string[]>>): Pr
       if (isExcluded(name, request.call.input.exclude)) {continue;}
       names.add(name);
     }
-  });
-  return names;
-});
-/**
- * Collects the entries of a directory pair, descending into common
- * subdirectories in name order.
- *
- * @param request - Directory roots with the run context and tool input.
- * @returns Planned entries in comparison order.
- */
+  }); return names; });
+/** Collects the entries of a directory pair, descending into common subdirectories in name order. @param request - Directory roots with the run context and tool input. @returns Planned entries in comparison order. */
 const collectItems = (async (request: DeepReadonly<Step<DirPair>>): Promise<DiffItem[]> => {
   const items: DiffItem[] = [];
   const { call, value: pair } = request;
@@ -83,16 +56,8 @@ const collectItems = (async (request: DeepReadonly<Step<DirPair>>): Promise<Diff
       return;
     }
     items.push({ kind: "file", left: leftPath, right: rightPath });
-  });
-  return items;
-});
-/**
- * Recursive diff reads regular children directly. A symlink child is resolved
- * and gated first, so an external link cannot be read without permission.
- *
- * @param request - Run context, tool input and child path.
- * @returns The child bytes.
- */
+  }); return items; });
+/** Recursive diff reads regular children directly. A symlink child is resolved and gated first, so an external link cannot be read without permission. @param request - Run context, tool input and child path. @returns The child bytes. */
 const readDiffFile = (async (request: DeepReadonly<Step<string>>): Promise<Buffer> => {
   if ((await fs.lstat(request.value)).isSymbolicLink()) {
     const { call, value: file } = request;
@@ -102,12 +67,7 @@ const readDiffFile = (async (request: DeepReadonly<Step<string>>): Promise<Buffe
   }
   return await fs.readFile(request.value);
 });
-/**
- * Compares two directory trees unless recursion is not requested.
- *
- * @param request - Resolved operands with the run context and tool input.
- * @returns The comparison result.
- */
+/** Compares two directory trees unless recursion is not requested. @param request - Resolved operands with the run context and tool input. @returns The comparison result. */
 export const compareDirectories = (async (request: DeepReadonly<Step<DiffTargets>>): Promise<ToolResult> => {
   const { value: targets } = request;
   const { call } = request;

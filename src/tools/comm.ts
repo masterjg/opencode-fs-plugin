@@ -26,12 +26,7 @@ interface CommRows {
   readonly left: string[];
   readonly right: string[];
 }
-/**
- * @param ctx -
- * @param left -
- * @param right -
- * @returns
- */
+/** @param ctx - @param left - @param right - @returns */
 const readRows = (async (ctx: DeepReadonly<RunContext>, left: string, right: string): Promise<CommRows> => {
   const leftFull: string = await resolveFollowedPath((ctx), (left), (false));
   const rightFull: string = await resolveFollowedPath((ctx), (right), (false));
@@ -41,25 +36,14 @@ const readRows = (async (ctx: DeepReadonly<RunContext>, left: string, right: str
   ]))));
   return { left: leftRows, right: rightRows };
 });
-/**
- * @param options -
- * @param columns -
- * @returns
- */
+/** @param options - @param columns - @returns */
 const rowPrefix = ((options: DeepReadonly<Input>, columns: typeof ONE | typeof TWO): string => {
   const delimiter: string = options.outputDelimiter ?? "\t";
   const first: string = (options.suppress1 ?? false) ? "" : delimiter;
   if (columns === ONE) {return first;}
   return `${first}${(options.suppress2 ?? false) ? "" : delimiter}`;
 });
-/**
- * Renders one comm column for a value.
- *
- * @param value - Line value.
- * @param options - comm options.
- * @param column - 1 for left-only, 2 for right-only, 3 for common.
- * @returns Rendered lines.
- */
+/** Renders one comm column for a value. @param value - Line value. @param options - comm options. @param column - 1 for left-only, 2 for right-only, 3 for common. @returns Rendered lines. */
 const columnOneValue = ((value: string, options: DeepReadonly<Input>): string | undefined => (options.suppress1 ?? false) ? NO_VALUE : value);
 
 const columnTwoValue = ((value: string, options: DeepReadonly<Input>): string | undefined => (options.suppress2 ?? false) ? NO_VALUE : `${rowPrefix((options), (ONE))}${value}`);
@@ -76,27 +60,13 @@ const columnLines = ((value: string, options: DeepReadonly<Input>, column: typeo
   const line: string | undefined = columnValue((value), (options), (column));
   return typeof line === "undefined" ? [] : [line];
 });
-/**
- * Builds one comparison step.
- *
- * @param value - Line value.
- * @param column - 1 for left-only, 2 for right-only, 3 for common.
- * @param options - comm options.
- * @param leftStep - Left index advance.
- * @param rightStep - Right index advance.
- * @returns The comparison step.
- */
+/** Builds one comparison step. @param value - Line value. @param column - 1 for left-only, 2 for right-only, 3 for common. @param options - comm options. @param leftStep - Left index advance. @param rightStep - Right index advance. @returns The comparison step. */
 const makeStep = ((value: string, column: typeof ONE | typeof TWO | typeof THREE, options: DeepReadonly<Input>, leftStep: number, rightStep: number): CommStep => ({
     leftStep,
     lines: columnLines((value), (options), (column)),
     rightStep,
   }));
-/**
- * @param leftValue -
- * @param rightValue -
- * @param options -
- * @returns
- */
+/** @param leftValue - @param rightValue - @param options - @returns */
 const compareRows = ((leftValue: string | undefined, rightValue: string | undefined, options: DeepReadonly<Input>): CommStep => {
   if (typeof leftValue !== "undefined" && (typeof rightValue === "undefined" || leftValue < rightValue)) {
     return makeStep((leftValue), (ONE), (options), (ONE), (ZERO));
@@ -106,11 +76,7 @@ const compareRows = ((leftValue: string | undefined, rightValue: string | undefi
   }
   return makeStep((String((leftValue))), (THREE), (options), (ONE), (ONE));
 });
-/**
- * @param rows -
- * @param options -
- * @returns
- */
+/** @param rows - @param options - @returns */
 const mergeRows = ((rows: DeepReadonly<CommRows>, options: DeepReadonly<Input>): string[] => {
   const output: string[] = [];
   let leftIndex: number = 0;

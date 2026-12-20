@@ -12,12 +12,7 @@ const inputSchema: TObject<{ loadAverage: TOptional<TBoolean>; pretty: TOptional
   },
   { additionalProperties: false },
 );
-/**
- * Formats an uptime duration in human units.
- *
- * @param seconds -
- * @returns
- */
+/** Formats an uptime duration in human units. @param seconds - @returns */
 export const pretty = function pretty(seconds: number): string {
   const days: number = Math.floor(seconds / NUMBER_86400);
   const hours: number = Math.floor((seconds % NUMBER_86400) / NUMBER_3600);
@@ -28,12 +23,7 @@ export const pretty = function pretty(seconds: number): string {
   parts.push(`${String(minutes)} minute${minutes === ONE ? "" : "s"}`);
   return `up ${parts.join(", ")}`;
 };
-export const uptimeTool: ToolSpec<Static<typeof inputSchema>> = {
-  description: "Print system uptime in seconds or human-readable form, optionally with load averages.",
-  mutates: false,
-  name: "uptime",
-  pipeable: false,
-  async run(ctx: DeepReadonly<RunContext>, input: DeepReadonly<{ loadAverage?: boolean; pretty?: boolean; }>): Promise<ToolResult> {
+export const uptimeTool: ToolSpec<Static<typeof inputSchema>> = { description: "Print system uptime in seconds or human-readable form, optionally with load averages.", mutates: false, name: "uptime", pipeable: false, async run(ctx: DeepReadonly<RunContext>, input: DeepReadonly<{ loadAverage?: boolean; pretty?: boolean; }>): Promise<ToolResult> {
     await ctx.permission.assertTrusted(["*"]);
     const seconds: number = os.uptime();
     const base: string = (input.pretty ?? false) ? pretty(seconds) : `${seconds.toFixed(TWO)} seconds`;

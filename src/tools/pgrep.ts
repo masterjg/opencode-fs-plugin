@@ -15,13 +15,7 @@ interface MatchOptions {
   regex: ((RegExp));
   uid: ((number | undefined));
 }
-/**
- * Compile the process pattern.
- *
- * @param pattern - Requested pattern.
- * @param ignoreCase - Whether matching is case-insensitive.
- * @returns Compiled matcher.
- */
+/** Compile the process pattern. @param pattern - Requested pattern. @param ignoreCase - Whether matching is case-insensitive. @returns Compiled matcher. */
 const compilePattern = ((pattern: string, ignoreCase: boolean): RegExp => {
   try {
     return new RegExp(pattern, ignoreCase ? "i" : "");
@@ -29,13 +23,7 @@ const compilePattern = ((pattern: string, ignoreCase: boolean): RegExp => {
     throw new FsError(`Invalid pattern: ${errorMessage(error)}`, "invalid");
   }
 });
-/**
- * Filter the process table and apply the newest/oldest selection.
- *
- * @param rows - Process table.
- * @param options - Filter options.
- * @returns Selected processes.
- */
+/** Filter the process table and apply the newest/oldest selection. @param rows - Process table. @param options - Filter options. @returns Selected processes. */
 const selectMatches = ((rows: DeepReadonly<ProcessInfo[]>, options: DeepReadonly<MatchOptions>): ProcessInfo[] => {
   const found: ((ProcessInfo[])) = (rows
     .filter((row: ProcessInfo): boolean => typeof options.uid === "undefined" || row.uid === options.uid)
@@ -44,13 +32,7 @@ const selectMatches = ((rows: DeepReadonly<ProcessInfo[]>, options: DeepReadonly
   if (options.oldest) {return found.sort((left: ProcessInfo, right: ProcessInfo): number => left.startTime - right.startTime).slice(ZERO, ONE);}
   return found;
 });
-/**
- * Render the matched pids.
- *
- * @param matches - Selected processes.
- * @param delimiter - Separator between pids.
- * @returns Rendered pid list.
- */
+/** Render the matched pids. @param matches - Selected processes. @param delimiter - Separator between pids. @returns Rendered pid list. */
 const matchText = ((matches: DeepReadonly<ProcessInfo[]>, delimiter: string): string => {
   if (matches.length === ZERO) {return "";}
   return `${matches.map((row: ProcessInfo): number => row.pid).join(delimiter)}${delimiter}`;
@@ -70,11 +52,7 @@ const matchOptionsFor = (async (input: DeepReadonly<Static<typeof inputSchema>>)
   return { full: input.full ?? false, newest: input.newest ?? false, oldest: input.oldest ?? false, regex, uid };
 });
 
-export const pgrepTool = ({
-  description: "Find processes by name or command-line regex using /proc (`-f`, `-i`, `-u`, `-n`, `-o`, `-c`).", mutates: false,
-  name: "pgrep",
-  pipeable: false,
-  async run(ctx: DeepReadonly<RunContext>, input: DeepReadonly<Static<typeof inputSchema>>): Promise<ToolResult> {
+export const pgrepTool = ({ description: "Find processes by name or command-line regex using /proc (`-f`, `-i`, `-u`, `-n`, `-o`, `-c`).", mutates: false, name: "pgrep", pipeable: false, async run(ctx: DeepReadonly<RunContext>, input: DeepReadonly<Static<typeof inputSchema>>): Promise<ToolResult> {
     await ctx.permission.assertTrusted([input.pattern]);
     const options: ((MatchOptions)) = (await matchOptionsFor(input));
     const found: ((ProcessInfo[])) = (await listProcesses(ctx.concurrency, ctx.signal));

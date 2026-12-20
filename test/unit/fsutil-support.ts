@@ -75,7 +75,10 @@ export const makeLink = (async (root: string, relative: string, target: string):
  * @param options - Walk options.
  * @returns Entry names.
  */
-export const names = (async (root: string, options: DeepReadonly<WalkOptions> = {}): Promise<string[]> => (await walkAll(root, options)).map((entry: DeepReadonly<WalkEntry>): string => entry.name));
+export const names = (async function names(root: string, options: DeepReadonly<WalkOptions> = {}): Promise<string[]> {
+  const entries: readonly WalkEntry[] = await walkAll(root, options);
+  return entries.map((entry: DeepReadonly<WalkEntry>): string => entry.name);
+});
 
 /**
  * Walks hidden entries recursively at a chosen concurrency.
@@ -84,7 +87,7 @@ export const names = (async (root: string, options: DeepReadonly<WalkOptions> = 
  * @param concurrency - Concurrency limit.
  * @returns Walk entries.
  */
-export const hiddenEntries = (async (root: string, concurrency: number): Promise<WalkEntry[]> => await walkAll(root, { concurrency, includeHidden: true, recursive: true }));
+export const hiddenEntries = async (root: string, concurrency: number): Promise<WalkEntry[]> => await walkAll(root, { concurrency, includeHidden: true, recursive: true });
 
 /**
  * Maps walk entries to their paths.
@@ -100,7 +103,10 @@ export const entryPaths = ((entries: DeepReadonly<readonly WalkEntry[]>): string
  * @param root - Walk root.
  * @param cases - Expected presence and absence lists.
  */
-export const expectWalks = (async (root: string, cases: DeepReadonly<readonly (readonly [WalkOptions, readonly string[], readonly string[]])[]>): Promise<void> => {
+export const expectWalks = (async function expectWalks(
+  root: string,
+  cases: DeepReadonly<readonly (readonly [WalkOptions, readonly string[], readonly string[]])[]>,
+): Promise<void> {
   await eachSequential(cases, async ([options, present, absent]): Promise<void> => {
     const walked: string[] = await names(root, options);
     for (const entry of present) {expect(walked).toContain(entry);}

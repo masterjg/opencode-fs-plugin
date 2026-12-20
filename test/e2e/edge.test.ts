@@ -2,7 +2,7 @@ import * as fs from "node:fs/promises";
 import * as path from "node:path";
 import { bufferStream, pathExists, runSpec } from "../helpers.js";
 import { type CaseContext, defineToolCases, type ToolCase, toolCase } from "../cases.js";
-import { failAll, fails, type Fixture, MOVED, seed, setup, shmSetup, stdoutOf, tarBytes, TRASH_DATA } from "./edge-support.js";
+import { errorCase, failAll, fails, type Fixture, MOVED, seed, seeded, setup, shmSetup, stdoutOf, tarBytes, TRASH_DATA } from "./edge-support.js";
 import { magic0, magic1, magic1969, magic2, magic2068 } from "../magic-numbers.js";
 import { namedKey104, namedKey106, namedKey111, namedKey121, namedKey122, namedKey144, namedKey145, namedKey71, namedKey75, namedKey98 } from "../named-keys.js";
 import { runtimeEnv, runtimeRoots } from "../setup-runtime.js";
@@ -26,6 +26,8 @@ import { trashTool } from "../../src/tools/trash.js";
 import { trTool } from "../../src/tools/tr.js";
 import { uniqTool } from "../../src/tools/uniq.js";
 
+type CaseTable = readonly ToolCase[];
+
 const DIFF_FIXTURE: Readonly<Record<string, Fixture>> = {
   bin1: Buffer.from([magic0, magic1]),
   bin2: Buffer.from([magic0, magic2]),
@@ -39,7 +41,7 @@ const DIFF_FIXTURE: Readonly<Record<string, Fixture>> = {
 };
 
 /** Diff table. */
-const DIFF_CASES: readonly ToolCase[] = [
+const DIFF_CASES: CaseTable = [
   toolCase("covers directories, ignores, binary and brief modes", diffTool, { left: "left", recursive: true, right: "right" }, {
     before: async ({ root }: DeepReadonly<CaseContext>) : ((Promise<void>)) => await seed(root, DIFF_FIXTURE),
     check: async (result, { sb }) : ((Promise<void>)) => {
@@ -53,7 +55,7 @@ const DIFF_CASES: readonly ToolCase[] = [
     },
   }),
   toolCase("covers excluded directory names", diffTool, { exclude: ["*.log"], left: "a", recursive: true, right: "b" }, {
-    before: async ({ root }) : ((Promise<void>)) => await seed(root, { [namedKey71]: "a", [namedKey75]: "b" }),
+    before: seeded({ [namedKey71]: "a", [namedKey75]: "b" }),
     stdoutEquals: "",
   }),
 ];
@@ -99,7 +101,7 @@ const ARCHIVE_CASES: ToolCase[] = [
       expect((await fs.lstat(path.join(root, "out/link"))).isSymbolicLink()).toBe(true);
     },
   }),
-  toolCase("rejects tar path traversal and symlink escapes", tarTool, { archive: "link.tar", mode: "extract" }, {
+  errorCase({
     before: async ({ root, sb }) : ((Promise<void>)) => {
       await Promise.all([
         fs.writeFile(path.join(root, "evil.tar"), await tarBytes([[{ name: "../evil" }, "x"]])),
@@ -108,6 +110,9 @@ const ARCHIVE_CASES: ToolCase[] = [
       await fails(tarTool, { archive: "evil.tar", mode: "extract" }, sb, "archive");
     },
     error: "archive",
+    input: { archive: "link.tar", mode: "extract" },
+    name: "rejects tar path traversal and symlink escapes",
+    spec: tarTool,
   }),
   toolCase("covers zip symlinks and lazy list extraction", unzipTool, { archive: "a.zip", mode: "list" }, {
     before: async ({ root, sb }) : ((Promise<void>)) => {
@@ -126,21 +131,23 @@ const ARCHIVE_CASES: ToolCase[] = [
   }),
 ];
 
+const seedMiscErrors = async function seedMiscErrors({ root, sb }: DeepReadonly<CaseContext>): Promise<void> {
+  await seed(root, { "a": "a", broken: { symlink: "missing" } });
+  await failAll(sb, [
+    [lnTool, { destination: "a", sources: ["a"] }, "exists"],
+    [uniqTool, { repeated: true }, "invalid"],
+  ]);
+  await failAll(sb, [
+    [lnTool, { destination: "x", sources: ["missing"] }, "not-found"],
+    [readlinkTool, { mode: "existing", paths: ["broken"] }, "not-found"],
+  ]);
+  await expect(runSpec(sedTool, { script: "s/a/b" }, sb)).rejects.toBeTruthy();
+};
+
 /** Misc table. */
 const MISC_CASES: readonly ToolCase[] = [
   toolCase("covers mv, ln, readlink, pipe, sed and uniq errors", pipeTool, { stages: [{ tool: "hash" }] }, {
-    before: async ({ root, sb }) : ((Promise<void>)) => {
-      await seed(root, { "a": "a", broken: { symlink: "missing" } });
-      await failAll(sb, [
-        [lnTool, { destination: "a", sources: ["a"] }, "exists"],
-        [uniqTool, { repeated: true }, "invalid"],
-      ]);
-      await failAll(sb, [
-        [lnTool, { destination: "x", sources: ["missing"] }, "not-found"],
-        [readlinkTool, { mode: "existing", paths: ["broken"] }, "not-found"],
-      ]);
-      await expect(runSpec(sedTool, { script: "s/a/b" }, sb)).rejects.toBeTruthy();
-    },
+    before: seedMiscErrors,
     error: "invalid",
   }),
   toolCase("covers cut, tr, gzip and du branches", findTool, { paths: ["a"], type: "f" }, {

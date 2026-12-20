@@ -13,41 +13,20 @@ import type { ResolvedTarget } from "../core/sandbox.js";
 
 interface Inputs { directory?: ((boolean)); suffix?: ((string)); template?: ((string)); tmpdir?: ((string)); }
 const inputSchema: ((TObject<{ directory: ((TOptional<TBoolean>)); suffix: ((TOptional<TString>)); template: ((TOptional<TString>)); tmpdir: ((TOptional<TString>)); }>)) = closedObject({ directory: boolField("Create a directory instead of a file (`-d`)."), suffix: textField("Suffix to append."), template: textField("Template containing at least 3 X characters. Default: tmp.XXXXXXXXXX."), tmpdir: textField("Directory for the temporary path (`-p`).") });
-
-/**
- * Validate and return the trailing `X` run of a template.
- *
- * @param template - Requested template.
- * @returns The trailing `X` run.
- */
+/** Validate and return the trailing `X` run of a template. @param template - Requested template. @returns The trailing `X` run. */
 const templateTail = (template: string): ((string)) => {
   const tail: ((string)) = /X+$/u.exec(template)?.[ZERO] ?? "";
   if (tail.length < THREE) {throw new FsError("template must end with at least three X characters.", "invalid");}
   return tail;
 };
-
-/**
- * Assert permission for a user-selected base directory.
- *
- * @param ctx - Run context.
- * @param userTarget - Resolved base target.
- * @param dir - Base directory path.
- * @returns Resolves once the gate passes.
- */
+/** Assert permission for a user-selected base directory. @param ctx - Run context. @param userTarget - Resolved base target. @param dir - Base directory path. @returns Resolves once the gate passes. */
 const assertUnderTarget = async (ctx: DeepReadonly<RunContext>, userTarget: DeepReadonly<ResolvedTarget>, dir: string): ((Promise<void>)) => {
   const relative: ((string)) = ctx.sandbox.resource(dir);
   await ctx.permission.assert([{
     boundary: dir, resource: relative === "." ? "./*" : `${relative}/*`, target: { ...userTarget, full: path.join(dir, "*") },
   }]);
 };
-
-/**
- * Resolve the base directory and assert permission for new entries.
- *
- * @param ctx - Run context.
- * @param tmpdir - Requested base directory.
- * @returns Resolved base directory.
- */
+/** Resolve the base directory and assert permission for new entries. @param ctx - Run context. @param tmpdir - Requested base directory. @returns Resolved base directory. */
 const resolveBaseDir = async (ctx: DeepReadonly<RunContext>, tmpdir: string | undefined): ((Promise<string>)) => {
   const userTarget: ((ResolvedTarget | undefined)) = typeof tmpdir === "undefined" ? NO_VALUE : await ctx.sandbox.resolveForWrite(tmpdir);
   const dir: ((string)) = userTarget?.full ?? path.resolve(ctx.tmpdir);
@@ -58,24 +37,11 @@ const resolveBaseDir = async (ctx: DeepReadonly<RunContext>, tmpdir: string | un
   await assertUnderTarget(ctx, userTarget, dir);
   return dir;
 };
-
-/**
- * Create the base directory, mapping OS errors.
- *
- * @param dir - Base directory path.
- * @returns Resolves once the directory exists.
- */
+/** Create the base directory, mapping OS errors. @param dir - Base directory path. @returns Resolves once the directory exists. */
 const ensureBaseDir = async (dir: string): ((Promise<void>)) => {
   await fs.mkdir(dir, { recursive: true }).catch((error: unknown): ((never)) => { throw fromErrno(error); });
 };
-
-/**
- * Exclusively create one candidate path.
- *
- * @param candidate - Candidate path.
- * @param directory - Whether to create a directory.
- * @returns Resolves once the path exists.
- */
+/** Exclusively create one candidate path. @param candidate - Candidate path. @param directory - Whether to create a directory. @returns Resolves once the path exists. */
 const createAt = async (candidate: string, directory: boolean): ((Promise<void>)) => {
   if (directory) {
     await fs.mkdir(candidate, { mode: OCTAL_700 });
@@ -84,32 +50,13 @@ const createAt = async (candidate: string, directory: boolean): ((Promise<void>)
   const handle: ((FileHandle)) = await fs.open(candidate, "wx", OCTAL_600);
   await handle.close();
 };
-
-/**
- * Reject a value that is not exactly one path component.
- *
- * @param value - Template or suffix component.
- * @param label - Field name used in the error.
- * @returns Nothing; throws on a separator or traversal value.
- */
+/** Reject a value that is not exactly one path component. @param value - Template or suffix component. @param label - Field name used in the error. @returns Nothing; throws on a separator or traversal value. */
 const assertComponent = (value: string, label: string): ((void)) => {
   if (value === "." || value === ".." || value.includes("\0") || value.includes("/") || value.includes("\\")) {throw new FsError(`${label} must be a single path component.`, "invalid");}
 };
-
-/**
- * Render the random run of a template at its requested width.
- *
- * @param length - Number of X characters to replace.
- * @returns Lowercase hex characters of the requested length.
- */
+/** Render the random run of a template at its requested width. @param length - Number of X characters to replace. @returns Lowercase hex characters of the requested length. */
 const randomToken = (length: number): ((string)) => getRuntime().randomBytes(Math.ceil(length / TWO)).toString("hex").slice(ZERO, length);
-
-/**
- * Create a unique file or directory inside the base directory.
- *
- * @param request - Directory, name stem, and creation flags.
- * @returns The created temporary path.
- */
+/** Create a unique file or directory inside the base directory. @param request - Directory, name stem, and creation flags. @returns The created temporary path. */
 const createUniqueStep = async (
   request: { readonly dir: ((string)); readonly directory: ((boolean)); readonly prefix: ((string)); readonly suffix: ((string | undefined)) ;readonly tail: ((string)); },
   attempt: number,

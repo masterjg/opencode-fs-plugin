@@ -47,7 +47,10 @@ const commandLineCase = function commandLineCase(): ((void)) {
   });
 };
 
-describe("procfs stat parsing", () : ((void)) => {
-  it("falls back to comm and rejects malformed rows", commCase);
-  it("parses comm with spaces and command lines", commandLineCase);
+describe("procfs stat parsing", (): void => {
+  const cases: readonly (readonly [string, () => void | Promise<void>])[] = [
+    ["falls back to comm and rejects malformed rows", commCase],
+    ["parses comm with spaces and command lines", commandLineCase],
+  ];
+  for (const [name, run] of cases) {it(name, run);}
 });

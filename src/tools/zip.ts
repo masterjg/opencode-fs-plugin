@@ -7,15 +7,7 @@ import type { ResolvedTarget } from "../core/sandbox.js";
 import { resolveOutputTarget } from "../core/safe-output.js";
 import { runUnzip } from "./zip-extract.js";
 import { ZERO } from "../core/numbers.js";
-
-/**
- * Executes one zip create request.
- *
- * @param ctx - Run context.
- * @param input - Validated zip input.
- * @param io - Tool IO for stream input.
- * @returns The tool result.
- */
+/** Executes one zip create request. @param ctx - Run context. @param input - Validated zip input. @param io - Tool IO for stream input. @returns The tool result. */
 const runZip = async function runZip(...[ctx, input, io]: DeepReadonly<[RunContext, ZipInput, IO]>): Promise<ToolResult> {
   const archive: ResolvedTarget = await resolveOutputTarget(ctx.sandbox, input.archive);
   const requestedPaths: readonly string[] = input.paths ?? [];

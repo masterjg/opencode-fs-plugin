@@ -23,13 +23,14 @@ type CommandOutput = Readonly<{ exitCode: number; stdout: string; timedOut: bool
  * @param content - Rendered tool content.
  * @returns Parsed command output.
  */
-const commandOutputOf = function commandOutputOf(content: string): CommandOutput {
+const commandOutputOf = (content: string): CommandOutput => {
   const record: Record<string, unknown> = jsonRecordOf(content, "command output");
-  return {
+  const output: CommandOutput = {
     exitCode: numberOf(record.exitCode, "command output.exitCode"),
     stdout: stringOf(record.stdout, "command output.stdout"),
     timedOut: booleanOf(record.timedOut, "command output.timedOut"),
   };
+  return output;
 };
 
 const ORACLE = <const>{

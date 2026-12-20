@@ -3,7 +3,7 @@ import * as net from "node:net";
 import * as path from "node:path";
 import { type Entry as CpioEntry, encode as encodeCpio } from "../../src/tools/cpio-format.js";
 import { defineToolCases, type ToolCase, toolCase } from "../cases.js";
-import { failAll, fails, seed, setup, stdoutOf } from "./edge-support.js";
+import { failAll, fails, seed, seeded, setup, stdoutOf } from "./edge-support.js";
 import { magic0, magic0o000, magic0o120777, magic0o600, magic1, magic2, magic5000 } from "../magic-numbers.js";
 import { namedKey119, namedKey142, namedKey162, namedKey70, namedKey72, namedKey74 } from "../named-keys.js";
 import { runtimeCleanups, runtimeRoots } from "../setup-runtime.js";
@@ -51,11 +51,11 @@ const ERRNO_CASES: readonly ToolCase[] = [
     },
   }),
   toolCase("rethrows a non-missing symlink referent error", cpTool, { archive: true, destination: "copy", sources: ["loop"] }, {
-    before: async ({ root }) : Promise<void> => await seed(root, { loop: { symlink: "loop" }, src: "x" }),
+    before: seeded({ loop: { symlink: "loop" }, src: "x" }),
     error: "access",
   }),
   toolCase("maps a directory input read failure", ddTool, { input: "dir", output: "out.bin" }, {
-    before: async ({ root }) : Promise<void> => await seed(root, { dir: null }),
+    before: seeded({ dir: null }),
     error: "not-file",
   }),
   toolCase("maps an unreadable diff input and reports one-sided entries", diffTool, { left: "left", recursive: true, right: "right" }, {
@@ -124,7 +124,7 @@ const ERRNO_CASES: readonly ToolCase[] = [
     metadata: { found: magic1 },
   }),
   toolCase("maps an ownership change failure", chownTool, { paths: ["owned"], uid: magic0 }, {
-    before: async ({ root }) : Promise<void> => await seed(root, { owned: "x" }),
+    before: seeded({ owned: "x" }),
     error: "access",
   }),
 ];

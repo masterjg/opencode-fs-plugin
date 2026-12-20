@@ -2,8 +2,7 @@ import { arrayOf, isRecord } from "../values.js";
 import { type MockPolicy, type PolicyRule, relayState } from "./command-relay-support-success-state.js";
 import { namedKey165 } from "../named-keys.js";
 
-/** Capability error the real package reports for unsupported backends. */
-export class CapabilityGapError extends Error {}
+export { CapabilityGapError } from "./command-mock-gap.js";
 
 /** Preset policy document shape returned by the mocked procage API. */
 interface PresetPolicy {

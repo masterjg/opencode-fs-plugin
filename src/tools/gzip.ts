@@ -21,19 +21,9 @@ const gzipAsync: Zipper = promisify((gzipBuffer));
 const gunzipAsync: Zipper = promisify((gunzipBuffer));
 const keepField: TOptional<TBoolean> = boolField(("Keep the input file (`-k`)."));
 const forceField: TOptional<TBoolean> = boolField(("Overwrite existing output (`-f`)."));
-/**
- * Builds the shared path list field for one direction.
- *
- * @param verb - Operation verb used in the description.
- * @returns The optional path array field.
- */
+/** Builds the shared path list field for one direction. @param verb - Operation verb used in the description. @returns The optional path array field. */
 const pathsField = (verb: string): TOptional<TArray<TString>> => typebox.optional((typebox.array((typebox.string(({ minLength: ONE }))), ({ description: `Files to ${verb}. Omit to read stdin.` }))));
-/**
- * Builds the shared stdout field for one direction.
- *
- * @param verb - Operation verb used in the description.
- * @returns The optional boolean field.
- */
+/** Builds the shared stdout field for one direction. @param verb - Operation verb used in the description. @returns The optional boolean field. */
 const stdoutField = (verb: string): TOptional<TBoolean> => typebox.optional((typebox.boolean(({ description: `Write ${verb} data to stdout (\`-c\`).` }))));
 const gzipSchema: TObject<{ force: TOptional<TBoolean>; keep: TOptional<TBoolean>; level: TOptional<TInteger>; paths: TOptional<TArray<TString>>; stdout: TOptional<TBoolean>; }> = typebox.object(({ force: forceField, keep: keepField, level: typebox.optional((typebox.integer(({ description: "Compression level (`-1`..`-9`).", maximum: NINE, minimum: ZERO })))), paths: pathsField(("compress")), stdout: stdoutField(("compressed")) }), ({ additionalProperties: false })); const gunzipSchema: TObject<{ force: TOptional<TBoolean>; keep: TOptional<TBoolean>; paths: TOptional<TArray<TString>>; stdout: TOptional<TBoolean>; suffix: TOptional<TString>; }> = typebox.object(({ force: forceField, keep: keepField, paths: pathsField(("decompress")), stdout: stdoutField(("decompressed")), suffix: typebox.optional((typebox.string(({ description: "Input suffix. Default: .gz." })))) }), ({ additionalProperties: false }));
 type GzipInput = Static<typeof gzipSchema>;
@@ -42,12 +32,7 @@ interface TransformInput { force?: boolean; keep?: boolean; paths?: string[] ;st
 interface Task { destination: ResolvedTarget; requested: string; source: ResolvedTarget; }
 interface TransformMode { readonly destination: (requested: string) => string; readonly transform: (data: DeepReadonly<Buffer>) => Promise<Buffer>; }
 interface TransformRequest { readonly input: TransformInput; readonly io: IO; readonly mode: TransformMode; }
-/**
- * Reads one source, transforming and then writing it.
- *
- * @param call - Run context, resolved task, tool input and direction.
- * @returns Transformed bytes, or an empty buffer in file mode.
- */
+/** Reads one source, transforming and then writing it. @param call - Run context, resolved task, tool input and direction. @returns Transformed bytes, or an empty buffer in file mode. */
 const destinationBlocked = async (input: DeepReadonly<TransformInput>, task: DeepReadonly<Task>): Promise<boolean> => !(input.force ?? false) && await pathExists((task.destination.full));
 
 const removeSourceUnlessKept = async (input: DeepReadonly<TransformInput>, task: DeepReadonly<Task>): Promise<void> => {
@@ -64,15 +49,7 @@ const transformOne = async ({ ctx, task, input, mode }: DeepReadonly<{ ctx: RunC
   await removeSourceUnlessKept((input), (task));
   return Buffer.alloc((ZERO));
 };
-/**
- * Resolves the source and destination of every input path.
- *
- * @param ctx - Run context.
- * @param paths - Requested input paths.
- * @param stdout - Whether output goes to stdout.
- * @param mode - Direction-specific transform.
- * @returns Resolved tasks.
- */
+/** Resolves the source and destination of every input path. @param ctx - Run context. @param paths - Requested input paths. @param stdout - Whether output goes to stdout. @param mode - Direction-specific transform. @returns Resolved tasks. */
 const transformTargets = async (ctx: DeepReadonly<RunContext>, paths: DeepReadonly<string[]>, stdout: boolean, mode: TransformMode): Promise<Task[]> => {
   const targets: Task[] = [];
   await eachSequential((paths), (async (requested): Promise<void> => {
@@ -83,13 +60,7 @@ const transformTargets = async (ctx: DeepReadonly<RunContext>, paths: DeepReadon
   }));
   return targets;
 };
-/**
- * Runs the shared stdin/file transform pipeline.
- *
- * @param ctx - Run context.
- * @param request - Tool input, IO streams and direction.
- * @returns Command result.
- */
+/** Runs the shared stdin/file transform pipeline. @param ctx - Run context. @param request - Tool input, IO streams and direction. @returns Command result. */
 const runTransform = async (ctx: DeepReadonly<RunContext>, request: DeepReadonly<TransformRequest>): Promise<ToolResult> => {
   const { input, io, mode } = request;
   const paths: readonly string[] = input.paths ?? [];

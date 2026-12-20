@@ -33,32 +33,17 @@ export interface Audit {
  * @param field - Input field.
  * @returns True when the field is present.
  */
-export const hasField = function hasField(item: DeepReadonly<ConformanceCase>, field: string): boolean {
-  return Object.hasOwn(item.input, field);
-};
+export const hasField = (item: DeepReadonly<ConformanceCase>, field: string): boolean => Object.hasOwn(item.input, field);
 
-/**
- * Collects one field value from every case that sets it.
- *
- * @param cases - Cases to inspect.
- * @param field - Input field.
- * @returns Collected values.
- */
-export const values = function values(cases: readonly DeepReadonly<ConformanceCase>[], field: string): unknown[] {
-  return cases.filter((item): boolean => hasField(item, field)).map((item): unknown => item.input[field]);
-};
+const withField = (function withField(cases: readonly DeepReadonly<ConformanceCase>[], field: string): readonly DeepReadonly<ConformanceCase>[] {
+  return cases.filter((item): boolean => hasField(item, field));
+});
 
-/**
- * Checks whether a case exercises a field and expects an invalid-input rejection.
- *
- * @param cases - Cases to inspect.
- * @param field - Input field.
- * @param predicate - Value test.
- * @returns True when such a rejection exists.
- */
-export const invalid = function invalid(cases: readonly DeepReadonly<ConformanceCase>[], field: string, predicate: (value: unknown) => boolean): boolean {
-  return cases.some((item): boolean => hasField(item, field) && predicate(item.input[field]) && item.expect?.code === "invalid");
-};
+/** Collects field values from every case that sets the field. */
+export const values = (cases: readonly DeepReadonly<ConformanceCase>[], field: string): unknown[] => withField(cases, field).map((item): unknown => item.input[field]);
+
+/** Reports whether any invalid-input case matches a field predicate. */
+export const invalid = (cases: readonly DeepReadonly<ConformanceCase>[], field: string, predicate: (value: unknown) => boolean): boolean => withField(cases, field).some((item): boolean => predicate(item.input[field]) && item.expect?.code === "invalid");
 
 /**
  * Checks whether an array value contains an empty string entry.
@@ -66,9 +51,7 @@ export const invalid = function invalid(cases: readonly DeepReadonly<Conformance
  * @param value - Candidate array value.
  * @returns True when the array includes an empty entry.
  */
-export const isEmptyEntry = function isEmptyEntry(value: unknown): boolean {
-  return Array.isArray(value) && value.includes("");
-};
+export const isEmptyEntry = (value: unknown): boolean => Array.isArray(value) && value.includes("");
 
 /**
  * Collects literal values accepted by a schema field.
@@ -76,7 +59,7 @@ export const isEmptyEntry = function isEmptyEntry(value: unknown): boolean {
  * @param schema - Field schema.
  * @returns Accepted literals.
  */
-const literals = function literals(schema: JsonSchema): unknown[] {
+const literals = (schema: JsonSchema): unknown[] => {
   if (schema.enum !== NO_VALUE) {return [...schema.enum];}
   return (schema.anyOf ?? []).flatMap((part: JsonSchema): unknown[] => part.const === NO_VALUE ? [] : [part.const]);
 };
@@ -89,7 +72,7 @@ const literals = function literals(schema: JsonSchema): unknown[] {
  * @param audit - Audit collector.
  * @param field - Input field.
  */
-export const literalsFor = function literalsFor(seen: readonly unknown[], schema: JsonSchema, audit: Audit, field: string): void {
+export const literalsFor = (seen: readonly unknown[], schema: JsonSchema, audit: Audit, field: string): void => {
   for (const literal of literals(schema)) {
     if (!seen.includes(literal)) {audit.report(`${audit.tool.name}.${field}: no ${JSON.stringify(literal)} case`);}
   }

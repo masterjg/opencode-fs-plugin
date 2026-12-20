@@ -29,11 +29,11 @@ export type TestRow = readonly [name: string, run: () => void | Promise<void>];
  *
  * @returns The temporary directory path.
  */
-export const makeDir = async (): Promise<string> => {
+export const makeDir = (async function makeDir(): Promise<string> {
   const dir: string = await fs.mkdtemp(path.join(os.tmpdir(), "fs-env-file-"));
   runtimeRoots().push(dir);
   return dir;
-};
+});
 /**
  * Builds an env-file source descriptor.
  *
@@ -141,7 +141,8 @@ export const symlinkFixture = async (
  * @returns The socket path.
  */
 export const socketFile = async (): Promise<string> => {
-  const file: string = path.join(await makeDir(), "env.sock");
+  const dir: string = await makeDir();
+  const file: string = path.join(dir, "env.sock");
   const server: net.Server = net.createServer();
   await new Promise<void>((resolve: () => void, reject: (reason?: unknown) => void) : void => {
     server.once("error", reject);
@@ -152,15 +153,10 @@ export const socketFile = async (): Promise<string> => {
   }));
   return file;
 };
-/**
- * Asserts that loading a file fails with a stable error code.
- *
- * @param file - Env file path.
- * @param code - Expected error code.
- */
-export const expectLoadError = async (file: string, code: string): Promise<void> => {
+/** Asserts loading a file fails with the given error code. */
+export const expectLoadError = (async (file: string, code: string): Promise<void> => {
   await expect(loadEnvFile(file, "label")).rejects.toMatchObject({ code });
-};
+});
 /**
  * Runs an async action and returns the thrown error, if any.
  *

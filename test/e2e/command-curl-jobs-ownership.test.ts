@@ -1,12 +1,12 @@
 import * as path from "node:path";
 import { activate, temp, toolNamed } from "./command-security-support-env.js";
 import { arrayOf, jsonRecordOf, recordOf, stringOf } from "../values.js";
-import { describe, expect } from "vitest";
-import { type EditorTool, type Envelope, execEnvelope, execRecord, register, type SuiteCase } from "./command-security-support.js";
+import { type EditorTool, type Envelope, execEnvelope, execRecord, suite, type SuiteCase } from "./command-security-support.js";
 import { type FakeToolContext, makePluginHarness, makeToolContext } from "../helpers.js";
 import { magic100, magic1000 } from "../magic-numbers.js";
 import type { DeepReadonly } from "../../src/core/readonly.js";
 import { eachSequential } from "../../src/core/sequential.js";
+import { expect } from "vitest";
 import { jobManager } from "./command-security-support-jobs.js";
 import { NO_VALUE } from "../../src/core/absent.js";
 import type { RenderedResult } from "../../src/core/format.js";
@@ -104,16 +104,22 @@ const expectOwnedListed = async function expectOwnedListed(job: (DeepReadonly<Ed
   expect(stringOf(cancelled.state, "state")).toBe("completed");
 };
 
+type OwnershipCheck = (job: DeepReadonly<EditorTool>, jobId: string, owner: DeepReadonly<FakeToolContext>, foreign: DeepReadonly<FakeToolContext>) => Promise<void>;
+
+/** Runs the ownership, foreign-denial and listing assertions for one job. */
+const checkOwnership: OwnershipCheck = async (job: DeepReadonly<EditorTool>, jobId: string, owner: DeepReadonly<FakeToolContext>, foreign: DeepReadonly<FakeToolContext>): Promise<void> => {
+  await waitOwned(job, jobId, owner);
+  await expectForeignDenied(job, jobId, foreign);
+  await expectOwnedListed(job, jobId, owner);
+};
+
 const CASES: ((readonly SuiteCase[])) = [
   ["scopes list, status, wait and cancel to the originating session", async (): ((((Promise<void>)))) => {
     const { mkdir, job } = await jobTools();
     const renamed1: ((FakeToolContext)) = sessionContext("ses_a");
     const renamed2: ((FakeToolContext)) = sessionContext("ses_b");
     const jobId: ((string)) = await startOwnedJob(mkdir, renamed1);
-
-    await waitOwned(job, jobId, renamed1);
-    await expectForeignDenied(job, jobId, renamed2);
-    await expectOwnedListed(job, jobId, renamed1);
+    await checkOwnership(job, jobId, renamed1, renamed2);
   }],
   ["rejects empty or missing session ids without creating a shared job", async (): ((((Promise<void>)))) => {
     const { mkdir, job } = await jobTools();
@@ -146,6 +152,4 @@ const CASES: ((readonly SuiteCase[])) = [
   }],
 ];
 
-describe("job ownership", (): ((((void)))) => {
-  register(CASES);
-});
+suite("job ownership", CASES);

@@ -27,14 +27,14 @@ const directoryCase = ((async function directoryCase(): Promise<void> {
   (await (server.close()));
 }));
 
-const tmpdirCase = ((async function tmpdirCase(): Promise<void> {
+const tmpdirCase = (async (): Promise<void> => {
   const server: RelayControlServer = (manualServer());
   const socketPath: string = (await (server.start()));
   ((runtimeCleanups()).push(async (): Promise<void> => { (await (server.close())); }));
   ((expect((path.resolve((path.dirname((path.dirname(socketPath)))))))).toBe((path.resolve((os.tmpdir())))));
   const ack = (await (handshake((await (dialClient(server))), magic1n)));
   ((expect(ack.maxInflight)).toBe(RELAY_CONTROL_MAX_INFLIGHT));
-}));
+});
 
 const secondStartCase = ((async function secondStartCase(): Promise<void> {
   const server: RelayControlServer = (await (makeServer()));
@@ -83,15 +83,15 @@ const badHelloCase = ((async function badHelloCase(): Promise<void> {
   (await (closesOn(badHellos, false, true)));
 }));
 
-const duplicateHelloCase = ((async function duplicateHelloCase(): Promise<void> {
+const duplicateHelloCase = (async function duplicateHelloCase(): Promise<void> {
   (await (closesOn(([(helloPayload())]), true, true)));
-}));
+});
 
-const requestBeforeHelloCase = ((async function requestBeforeHelloCase(): Promise<void> {
+const requestBeforeHelloCase = (async function requestBeforeHelloCase(): Promise<void> {
   (await (closesOn(([(request(magic1n, "example.com"))]), false, false)));
-}));
+});
 
-const malformedFramesCase = ((async function malformedFramesCase(): Promise<void> {
+const malformedFramesCase = (async (): Promise<void> => {
   const frames: Buffer[] = ([
     (Buffer.from(([magic0, magic0, magic0, magic0]))),
     (Buffer.from(([magic0, magic0, magic0x10, magic0x01]))),
@@ -99,22 +99,14 @@ const malformedFramesCase = ((async function malformedFramesCase(): Promise<void
     (frameOf((Buffer.from(([magic1, magic0, magic0]))))),
   ]);
   (await (closesOn(frames, true, false)));
-}));
+});
 
-const CASES: readonly (readonly [string, () => Promise<void>])[] = ([
-  (["creates a private per-run socket directory and removes it", directoryCase]),
-  (["uses os.tmpdir and the default inflight limit", tmpdirCase]),
-  (["rejects a second start and allows close before start", secondStartCase]),
-  (["validates run ids and numeric options", numericOptionsCase]),
-  (["cleans up when the directory cannot be created", missingDirCase]),
-  (["cleans up when the socket path is unusable", unusableSocketCase]),
-  (["acknowledges a matching HELLO", acknowledgedHelloCase]),
-  (["closes a connection that never sends HELLO", missingHelloCase]),
-  (["closes on a bad HELLO version, run id, or length", badHelloCase]),
-  (["closes on a duplicate HELLO", duplicateHelloCase]),
-  (["rejects DECIDE_REQ before HELLO", requestBeforeHelloCase]),
-  (["closes on malformed frames", malformedFramesCase]),
-]);
+const CASES: readonly (readonly [string, () => Promise<void>])[] = [
+  ["creates a private per-run socket directory and removes it", directoryCase], ["uses os.tmpdir and the default inflight limit", tmpdirCase], ["rejects a second start and allows close before start", secondStartCase],
+  ["validates run ids and numeric options", numericOptionsCase], ["cleans up when the directory cannot be created", missingDirCase], ["cleans up when the socket path is unusable", unusableSocketCase],
+  ["acknowledges a matching HELLO", acknowledgedHelloCase], ["closes a connection that never sends HELLO", missingHelloCase], ["closes on a bad HELLO version, run id, or length", badHelloCase],
+  ["closes on a duplicate HELLO", duplicateHelloCase], ["rejects DECIDE_REQ before HELLO", requestBeforeHelloCase], ["closes on malformed frames", malformedFramesCase],
+];
 
 (describe("RelayControlServer", () : void => {
   for (const [name, run] of CASES) {(it(name, run));}

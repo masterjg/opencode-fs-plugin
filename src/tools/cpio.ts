@@ -8,16 +8,7 @@ import type { DeepReadonly } from "../core/readonly.js";
 import type { ResolvedTarget } from "../core/sandbox.js";
 import { writeCpio } from "./cpio-create.js";
 export { hexField };
-/**
- * Executes one cpio request.
- * Resolves the archive and dispatches the requested operation.
- *
- * @param ctx - Run context.
- * @param input - Validated cpio input.
- * @param io - Tool IO for stdin create.
- * @returns The tool result.
- * @remarks Stdin is read only for create requests without paths.
- */
+/** Executes one cpio request. Resolves the archive and dispatches the requested operation. @param ctx - Run context. @param input - Validated cpio input. @param io - Tool IO for stdin create. @returns The tool result. @remarks Stdin is read only for create requests without paths. */
 const runCpio = async function runCpio(...[ctx, input, io]: DeepReadonly<[RunContext, CpioInput, IO, AbortSignal?]>): Promise<ToolResult> {
   const archive: ResolvedTarget = (await (resolveArchiveInput(ctx, input.mode, input.archive)));
   (await (ctx.permission.assert(([({ boundary: (outputBoundary(archive.full)), target: archive })]))));
@@ -32,12 +23,4 @@ const runCpio = async function runCpio(...[ctx, input, io]: DeepReadonly<[RunCon
     ({ extracted: selected.length }),
   ));
 };
-export const cpioTool = ({
-  description:
-    "Create, list, or extract newc cpio archives (`-o`, `-t`, `-i`); supports stdin create and traversal-safe extraction.",
-  mutates: true,
-  name: "cpio",
-  pipeable: "sink",
-  run: runCpio,
-  schema: cpioSchema,
-}) satisfies ToolSpec<CpioInput>;
+export const cpioTool = ({ description: "Create, list, or extract newc cpio archives (`-o`, `-t`, `-i`); supports stdin create and traversal-safe extraction.", mutates: true, name: "cpio", pipeable: "sink", run: runCpio, schema: cpioSchema }) satisfies ToolSpec<CpioInput>;

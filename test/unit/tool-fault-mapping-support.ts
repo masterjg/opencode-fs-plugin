@@ -49,30 +49,22 @@ export const installFaultRuntime = ((): ((void)) => {
   });
 });
 
-/**
- * Registers one group of tool case rows.
- *
- * @param groups - Title and rows per group.
- */
-export const defineFaultGroups = ((groups: DeepReadonly<readonly (readonly [string, readonly Row[]])[]>): ((void)) => {
-  groups.forEach(([title, rows]: DeepReadonly<readonly [string, readonly Row[]]>) : ((void)) => {
-    defineToolCases(title, async () => await harness.setup(), rows.map((row: DeepReadonly<Row>): ((ToolCase)) => harness.case(row)));
-  });
+/** Registers one group of tool case rows. */
+export const defineFaultGroups = (function defineFaultGroups(groups: DeepReadonly<readonly (readonly [string, readonly Row[]])[]>): void {
+  for (const [title, rows] of groups) {
+    defineToolCases(title, async () => await harness.setup(), rows.map((row: DeepReadonly<Row>): ToolCase => harness.case(row)));
+  }
 });
 
-/**
- * Registers one group of named scenarios.
- *
- * @param groups - Title and scenarios per group.
- */
-export const defineScenarioGroups = ((groups: DeepReadonly<readonly (readonly [string, readonly Scenario[]])[]>): ((void)) => {
+/** Registers one group of named scenarios. */
+export const defineScenarioGroups = (groups: DeepReadonly<readonly (readonly [string, readonly Scenario[]])[]>): void => {
   for (const [title, scenarios] of groups) {
-    describe(title, () : ((void)) => {
+    describe(title, (): void => {
       for (const [name, body] of scenarios) {
-        it(name, async (): ((Promise<void>)) => {
+        it(name, async (): Promise<void> => {
           await body(await harness.setup());
         });
       }
     });
   }
-});
+};

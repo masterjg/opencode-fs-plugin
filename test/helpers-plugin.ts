@@ -58,19 +58,20 @@ const configuredCommandPaths = (options: DeepReadonly<Record<string, unknown>>):
 };
 
 /**
- * Adds the resolved Node prefix when command paths were not configured.
+ * Resolves the plugin options, appending the running Node prefix unless the
+ * caller supplied explicit command roots or an invalid value.
  *
  * @param root - Sandbox root.
  * @param options - Plugin options.
  * @returns Resolved plugin options.
  */
-const resolvedPluginOptions = (root: string, options: DeepReadonly<Record<string, unknown>>): Record<string, unknown> => {
+const resolvedPluginOptions = (function resolvedPluginOptions(root: string, options: DeepReadonly<Record<string, unknown>>): Record<string, unknown> {
   if (options.commandPaths !== NO_VALUE && !Array.isArray(options.commandPaths)) {return { ...options };}
   return {
     ...options,
     commandPaths: commandPathsFor(root, configuredCommandPaths(options), true),
   };
-};
+});
 
 /**
  * Creates the fake editor used to capture registered tools.
@@ -79,10 +80,10 @@ const resolvedPluginOptions = (root: string, options: DeepReadonly<Record<string
  */
 const makeEditor = (): FakeEditor => {
   const editor: FakeEditor = {
-    add: (tool: DeepReadonly<FakeTool>) : void => {
+    add: (tool: DeepReadonly<FakeTool>): void => {
       editor.tools.push(tool);
     },
-    namespace: (namespace: DeepReadonly<{ description: string; name: string }>) : void => {
+    namespace: (namespace: DeepReadonly<{ description: string; name: string }>): void => {
       editor.namespaceValue = namespace;
     },
     tools: [],
@@ -91,12 +92,12 @@ const makeEditor = (): FakeEditor => {
 };
 
 /**
- * Creates the fake plugin context used by registration tests.
+ * Builds the fake plugin context.
  *
  * @param root - Sandbox root.
  * @param options - Resolved plugin options.
  * @param editor - Fake editor.
- * @param permissionRequests - Permission request sink.
+ * @param onRequest - Permission request sink.
  * @returns The fake plugin context.
  */
 const makeContext = (
@@ -105,20 +106,22 @@ const makeContext = (
   editor: DeepReadonly<FakeEditor>,
   onRequest: (request: PermissionAssertInput) => void,
 ): FakePluginContext => ({
-    location: { directory: root, project: { canonical: root } },
-    options: { ...options },
-    permission: {
-      assert: async (request: PermissionAssertInput) : Promise<void> => { await Promise.resolve();
-        onRequest(request);
-      },
+  location: { directory: root, project: { canonical: root } },
+  options: { ...options },
+  permission: {
+    assert: async (request: PermissionAssertInput): Promise<void> => {
+      await Promise.resolve();
+      onRequest(request);
     },
-    tool: {
-      transform: async (callback: (target: DeepReadonly<FakeEditor>) => void) : Promise<{ dispose: () => Promise<void> }> => { await Promise.resolve();
-        callback(editor);
-        return { dispose: async () : Promise<void> => { await Promise.resolve(); } };
-      },
+  },
+  tool: {
+    transform: async (callback: (target: DeepReadonly<FakeEditor>) => void): Promise<{ dispose: () => Promise<void> }> => {
+      await Promise.resolve();
+      callback(editor);
+      return { dispose: async (): Promise<void> => { await Promise.resolve(); } };
     },
-  });
+  },
+});
 
 /**
  * Builds the fake plugin plumbing registration tests drive.
@@ -147,9 +150,9 @@ export const makePluginHarness = (root: string, options: DeepReadonly<Record<str
  * @returns The fake tool execution context.
  */
 export const makeToolContext = (): FakeToolContext => ({
-    agent: "worker",
-    id: "call_test",
-    messageID: "msg_test",
-    sessionID: "ses_test",
-    signal: new AbortController().signal,
-  });
+  agent: "worker",
+  id: "call_test",
+  messageID: "msg_test",
+  sessionID: "ses_test",
+  signal: new AbortController().signal,
+});

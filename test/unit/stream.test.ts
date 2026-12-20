@@ -8,25 +8,29 @@ import { FsError } from "../../src/core/errors.js";
 import { NO_VALUE } from "../../src/core/absent.js";
 import { runtimeRoots } from "../setup-runtime.js";
 
-const readCase = async function readCase(): Promise<void> {
+const tempRoot = (async (): Promise<string> => {
   const root: string = await makeRoot();
   runtimeRoots().push((root));
+  return root;
+});
+
+const readCase = (async function readCase(): Promise<void> {
+  const root: string = await tempRoot();
   const file: string = path.join((root), (("a")));
   await fs.writeFile((file), (("hello")));
   expect(((await collect((readFiles(([file]))))).toString())).toBe((("hello")));
   expect(((await collect((inputStream(([file]), (NO_VALUE))))).toString())).toBe((("hello")));
   expect(((await collect((inputStream(([]), (bufferStream((("stdin")))))))).toString())).toBe((("stdin")));
   await expect((collect((inputStream(([]), (NO_VALUE)))))).rejects.toBeInstanceOf((FsError));
-};
+});
 
-const missingFileCase = async function missingFileCase(): Promise<void> {
+const missingFileCase = (((async (): Promise<void> => {
   const missingName: string = ("missing");
-  const root: string = await makeRoot();
-  runtimeRoots().push((root));
+  const root: string = await tempRoot();
   await expect((collect((readFiles(([path.join((root), (missingName))])))))).rejects.toBeInstanceOf((FsError));
-};
+})));
 
-const lineCase = async function lineCase(): Promise<void> {
+const lineCase = async (): Promise<void> => {
   const output: { newline: boolean; text: string }[] = [];
   const sourceLine: AsyncIterable<{ newline: boolean; text: string }> = lines((bufferStream((("a\nb")))));
   for await (const line of sourceLine) {output.push((line));}
@@ -36,22 +40,19 @@ const lineCase = async function lineCase(): Promise<void> {
   ]));
 };
 
-const writeCase = async function writeCase(): Promise<void> {
-  const root: string = await makeRoot();
-  runtimeRoots().push((root));
-  const file: string = path.join((root), (("a")));
+const writeCase = ((async function writeCase(): Promise<void> {
+  const file: string = path.join((await (tempRoot())), (("a")));
   await writeAll((file), (Buffer.from((("one")), (("utf8")))));
   await writeAll((file), (Buffer.from((("two")), (("utf8")))), ((true)));
   expect((await fs.readFile((file), (("utf8"))))).toBe((("onetwo")));
   await writeAll((file), (bufferStream((("three")))));
   expect((await fs.readFile((file), (("utf8"))))).toBe((("three")));
-};
+}));
 
-const writeErrorCase = async function writeErrorCase(): Promise<void> {
-  const root: string = await makeRoot();
-  runtimeRoots().push((root));
+const writeErrorCase = (((async function writeErrorCase(): Promise<void> {
+  const root: string = await tempRoot();
   await expect((writeAll((root), (Buffer.from((("x")), (("utf8"))))))).rejects.toBeInstanceOf((FsError));
-};
+})));
 
 describe((("stream helpers")), (() : void => {
   it((("reads files and stdin")), (readCase));

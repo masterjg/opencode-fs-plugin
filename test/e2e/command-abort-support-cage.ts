@@ -1,30 +1,8 @@
 import { abortRuntime, type AbortRuntime } from "./command-abort-support-state.js";
-import { magic0, magic1 } from "../magic-numbers.js";
+import { type ChildHandle, type ChildOutput, childOutput } from "./command-mock-child.js";
+import { magic1 } from "../magic-numbers.js";
 
-/** Canned child output returned by the abort mock cage. */
-interface AbortChildOutput {
-  exitCode: number;
-  signal: null;
-  stderr: Buffer;
-  stdout: Buffer;
-  timedOut: boolean;
-}
-
-/** Child hooks exposed by the abort mock cage. */
-interface AbortChildHandle {
-  close: () => void;
-  kill: () => void;
-  output: () => Promise<AbortChildOutput>;
-  violations: () => Promise<never[]>;
-}
-
-const EMPTY_OUTPUT: AbortChildOutput = ({
-  exitCode: magic0,
-  signal: null,
-  stderr: (Buffer.alloc((magic0))),
-  stdout: (Buffer.alloc((magic0))),
-  timedOut: false,
-});
+const EMPTY_OUTPUT: ChildOutput = childOutput();
 
 /** Mock cage that aborts or throws at the configured stage. */
 export class Cage {
@@ -40,12 +18,12 @@ export class Cage {
    *
    * @returns Child handle used by the command tool.
    */
-  public readonly spawn = async (): Promise<AbortChildHandle> => { (await (Promise.resolve()));
+  public readonly spawn = async (): Promise<ChildHandle> => { (await (Promise.resolve()));
     const state = this.runtime.abortState;
     state.spawns += magic1;
     if (state.spawnAborts) {(state.controller?.abort());}
     if (state.spawnThrows) {throw (new Error(("spawn failed")));}
-    const output = async (): Promise<AbortChildOutput> => { (await (Promise.resolve()));
+    const output = async (): Promise<ChildOutput> => { (await (Promise.resolve()));
       if (state.outputAborts) {(state.controller?.abort());}
       if (state.outputThrows) {throw (new Error(("output failed")));}
       return EMPTY_OUTPUT;

@@ -107,11 +107,12 @@ export const splitSettled = (
 ): { fulfilled: JobStatus[]; rejected: unknown[] } => {
   const fulfilled: JobStatus[] = [];
   const rejected: unknown[] = [];
-  for (const result of results) {
-    if (result.status === "fulfilled") {fulfilled.push(result.value);}
-    else {rejected.push(result.reason);}
+  for (const entry of results) {
+    if (entry.status === "fulfilled") {fulfilled.push(entry.value);}
+    else {rejected.push(entry.reason);}
   }
-  return ({ fulfilled, rejected });
+  const result: { fulfilled: JobStatus[]; rejected: unknown[] } = { fulfilled, rejected };
+  return result;
 };
 
 /**

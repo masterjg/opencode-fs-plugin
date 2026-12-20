@@ -1,24 +1,8 @@
-import { magic0, magic1 } from "../magic-numbers.js";
+import { type ChildHandle, type ChildOutput, childOutput } from "./command-mock-child.js";
 import { type MockState, type ViolationLike, violationState } from "./command-relay-support-violation-state.js";
 import { CapabilityGapError } from "./command-relay-support-violation-gap-policy.js";
 import type { DeepReadonly } from "../../src/core/readonly.js";
-
-/** Canned child output returned by the violation mock cage. */
-interface ChildOutput {
-  exitCode: ((number));
-  signal: ((null));
-  stderr: ((Buffer));
-  stdout: ((Buffer));
-  timedOut: ((boolean));
-}
-
-/** Child hooks exposed by the violation mock cage. */
-interface ChildHandle {
-  close: ((() => void));
-  kill: ((() => void));
-  output: ((() => Promise<ChildOutput>));
-  violations: ((() => Promise<ViolationLike[]>));
-}
+import { magic1 } from "../magic-numbers.js";
 
 /**
  * Checks whether the first cage construction must report a capability gap.
@@ -57,7 +41,7 @@ export class Cage {
    *
    * @returns The mocked child handle.
    */
-  public readonly spawn = async (): Promise<ChildHandle> => { await Promise.resolve();
+  public readonly spawn = async (): Promise<ChildHandle<ViolationLike>> => { await Promise.resolve();
     const current: ((MockState)) = this.recorded;
     current.spawns += magic1;
     return ({
@@ -67,13 +51,7 @@ export class Cage {
       kill: ((): void => {
         current.kill += magic1;
       }),
-      output: (async (): Promise<ChildOutput> => { await Promise.resolve(); return ({
-        exitCode: (magic0),
-        signal: (null),
-        stderr: (Buffer.alloc(magic0)),
-        stdout: (Buffer.alloc(magic0)),
-        timedOut: (false),
-      }); }),
+      output: (async (): Promise<ChildOutput> => { await Promise.resolve(); return childOutput(); }),
       violations: (async (): Promise<ViolationLike[]> => { await Promise.resolve(); return (current.violations); }),
     });
   };

@@ -94,71 +94,50 @@ export const resolveTokens = function resolveTokens(value: ((unknown)), root: ((
   return (value);
 };
 
-/**
- * Serves the fixed HTTP fixture routes.
- *
- * @param request - Incoming request.
- * @param response - Response to complete.
- */
+/** Handles the fixed HTTP fixture routes. */
 const fixtureHandler = function fixtureHandler(request: ((DeepReadonly<IncomingMessage>)), response: ((DeepReadonly<ServerResponse>))): void {
   if (request.url === "/text") { response.writeHead(magic200, { [namedKey86]: "text/plain" }); response.end("hello\n"); return; }
   if (request.url === "/redirect") { response.writeHead(magic302, { location: "/text" }); response.end(); return; }
   response.writeHead(magic404, { [namedKey86]: "text/plain" }); response.end("nope\n");
 };
 
-/**
- * Waits for a server listening on a random loopback port.
- *
- * @param server - Server to start.
- * @returns Resolves once listening.
- */
-const listenOnRandomPort = async function listenOnRandomPort(server: ((DeepReadonly<{ listen: (port: ((number)), host: ((string)), callback: ((() => void))) => unknown }>))): Promise<void> {
+/** Waits until a server listens on a random loopback port. */
+const listenOnRandomPort = async function listenOnRandomPort(server: ListenableServer): Promise<void> {
   await new Promise<void>((resolve) : void => { server.listen(magic0, "127.0.0.1", () : void => resolve()); });
 };
 
-/**
- * Reads the bound numeric port from a server.
- *
- * @param server - Listening server.
- * @returns Bound port.
- */
-const portOf = function portOf(server: ((DeepReadonly<{ address: () => AddressInfo | string | null }>))): number {
+const invalidAddress = (): never => { throw new Error("fixture server has no numeric address"); };
+
+/** Reads a bound loopback server port. */
+const portOf = (server: DeepReadonly<{ address: () => AddressInfo | string | null }>): number => {
   const address: AddressInfo | string | null = server.address();
-  if (address === null || typeof address === "string") {throw new Error("fixture server has no numeric address");}
-  return (address.port);
+  return address === null || typeof address === "string" ? invalidAddress() : address.port;
 };
 
-/**
- * Starts the plain HTTP fixture server.
- *
- * @returns The server and its base URL.
- */
-const startHttpFixture = async function startHttpFixture(): Promise<Readonly<{ base: string; server: FixtureServer }>> {
-  const server = createServer(fixtureHandler);
+const baseOf = (scheme: "http" | "https", server: DeepReadonly<{ address: () => AddressInfo | string | null }>): string => `${scheme}://127.0.0.1:${String(portOf(server))}`;
+
+type ListenableServer = FixtureServer & DeepReadonly<{ address: () => AddressInfo | string | null; listen: (port: number, host: string, callback: () => void) => unknown }>;
+
+const startedFixture = async (
+  scheme: "http" | "https",
+  server: ListenableServer,
+): Promise<Readonly<{ base: string; server: FixtureServer }>> => {
   await listenOnRandomPort(server);
-  return ({ base: `http://127.0.0.1:${String(portOf(server))}`, server });
+  return { base: baseOf(scheme, server), server };
 };
 
-/**
- * Starts the HTTPS fixture server with the committed test certificate.
- *
- * @returns The server and its base URL.
- */
-const startHttpsFixture = async function startHttpsFixture(): Promise<Readonly<{ base: string; server: FixtureServer }>> {
+/** Starts an HTTP server on a random loopback port. */
+const startHttpFixture = async (): Promise<Readonly<{ base: string; server: FixtureServer }>> => await startedFixture("http", createServer(fixtureHandler));
+
+/** Starts the committed-certificate HTTPS fixture server. */
+const startHttpsFixture = async (): Promise<Readonly<{ base: string; server: FixtureServer }>> => {
   const key: Buffer = await fs.readFile(new URL("./fixtures/key.pem", import.meta.url));
   const cert: Buffer = await fs.readFile(new URL("./fixtures/cert.pem", import.meta.url));
   setDefaultCACertificates([...rootCertificates, cert.toString("utf8")]);
-  const server = createHttpsServer({ cert, key }, fixtureHandler);
-  await listenOnRandomPort(server);
-  return ({ base: `https://127.0.0.1:${String(portOf(server))}`, server });
+  return await startedFixture("https", createHttpsServer({ cert, key }, fixtureHandler));
 };
 
-/**
- * Starts fixture servers when the manifest asks for them.
- *
- * @param request - Server switch and base tokens.
- * @returns Servers and tokens with their URLs assigned.
- */
+/** Starts both fixture servers when the manifest enables them. */
 export const startFixtures = async function startFixtures(request: ((DeepReadonly<{ enabled: boolean; tokens: DeepReadonly<RuntimeTokens> }>))): Promise<StartedFixtures> {
   const tokens: RuntimeTokens = { ...request.tokens };
   const servers: FixtureServer[] = [];

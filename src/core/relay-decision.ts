@@ -14,13 +14,7 @@ interface DecisionLayout {
   readonly protoOffset: number;
   readonly resourceStart: number;
 }
-
-/**
- * Validates the DECIDE_REQ header and returns its field layout.
- *
- * @param payload - DECIDE_REQ payload.
- * @returns Offsets of the id, resource, port, and protocol fields.
- */
+/** Validates the DECIDE_REQ header and returns its field layout. @param payload - DECIDE_REQ payload. @returns Offsets of the id, resource, port, and protocol fields. */
 const decodeDecisionHeader = (payload: (DeepReadonly<Buffer>)): ((DecisionLayout)) => {
   if ((payload.length < FOURTEEN)) {
     throw new RelayProtocolError(`DECIDE_REQ payload length is ${String(payload.length)}, expected at least 14`);
@@ -43,14 +37,7 @@ const decodeDecisionHeader = (payload: (DeepReadonly<Buffer>)): ((DecisionLayout
     resourceStart,
   };
 };
-
-/**
- * Decodes and validates the DECIDE_REQ resource.
- *
- * @param payload - DECIDE_REQ payload.
- * @param layout - Validated field offsets.
- * @returns The validated resource string.
- */
+/** Decodes and validates the DECIDE_REQ resource. @param payload - DECIDE_REQ payload. @param layout - Validated field offsets. @returns The validated resource string. */
 const decodeDecisionResource = (payload: (DeepReadonly<Buffer>), layout: (DecisionLayout)): ((string)) => {
   let resource: string;
   try {
@@ -61,22 +48,13 @@ const decodeDecisionResource = (payload: (DeepReadonly<Buffer>), layout: (Decisi
   if ((hasForbiddenResourceChar(resource))) {
     throw new RelayProtocolError("DECIDE_REQ resource contains whitespace or control characters");
   }
-  if ((!isRelayResource(resource))) {
+  const validResource: boolean = isRelayResource(resource);
+  if (!validResource) {
     throw new RelayProtocolError("DECIDE_REQ resource is not a valid host or IP literal");
   }
   return resource;
 };
-
-/**
- * Decodes a relay permission decision request.
- *
- * @remarks
- * The header is validated before any resource text is decoded, so a malformed
- * length can never make the reader see a frame it cannot parse.
- *
- * @param payload - Complete DECIDE_REQ payload.
- * @returns The validated id, resource, port, and transport protocol.
- */
+/** Decodes a relay permission decision request. @remarks The header is validated before any resource text is decoded, so a malformed length can never make the reader see a frame it cannot parse. @param payload - Complete DECIDE_REQ payload. @returns The validated id, resource, port, and transport protocol. */
 export const decodeDecisionRequest = (payload: (DeepReadonly<Buffer>)): ((RelayDecisionRequest)) => {
   const type: number = payload.length === ZERO ? NEGATIVE_ONE : payload.readUInt8(ZERO);
   if ((type !== RELAY_DECIDE_REQUEST)) {
@@ -99,13 +77,7 @@ export const decodeDecisionRequest = (payload: (DeepReadonly<Buffer>)): ((RelayD
     resource: decodeDecisionResource(payload, layout),
   };
 };
-/**
- * Truncate on a UTF-8 character boundary, never in the middle of a code point.
- *
- * @param text - Diagnostic reason text.
- * @param maxBytes - Maximum bytes to keep.
- * @returns The truncated UTF-8 bytes.
- */
+/** Truncate on a UTF-8 character boundary, never in the middle of a code point. @param text - Diagnostic reason text. @param maxBytes - Maximum bytes to keep. @returns The truncated UTF-8 bytes. */
 const truncateUtf8 = (text: (string), maxBytes: (number)): ((Buffer)) => {
   const bytes: Buffer<ArrayBuffer> = Buffer.from(text, "utf8");
   if ((bytes.length <= maxBytes)) {return bytes;}
@@ -117,13 +89,7 @@ const truncateUtf8 = (text: (string), maxBytes: (number)): ((Buffer)) => {
   }
   return bytes.subarray(ZERO, end);
 };
-
-/**
- * Encodes a relay permission decision response.
- *
- * @param response - Decision id, verdict, and diagnostic reason.
- * @returns The framed DECIDE_RESP payload.
- */
+/** Encodes a relay permission decision response. @param response - Decision id, verdict, and diagnostic reason. @returns The framed DECIDE_RESP payload. */
 export const encodeDecisionResponse = (response: (RelayDecisionResponse)): ((Buffer)) => {
   const reason: Buffer = truncateUtf8(response.reason, WIRE.bound.reason);
   const payload: Buffer<ArrayBuffer> = Buffer.allocUnsafe(TWELVE + reason.length);

@@ -25,10 +25,14 @@ const SKIP: ReadonlySet<string> = new Set(["cat", "cp", "command", "kill"]);
  * @param manifest - Tool manifest.
  * @returns The base case.
  */
-const baseCase = (function baseCase(manifest: DeepReadonly<ConformanceManifest>): ConformanceCase {
-  const candidates: readonly ConformanceCase[] = manifest.cases.filter((item: DeepReadonly<ConformanceCase>) : boolean => item.expect?.code === NO_VALUE && item.pipeInput === NO_VALUE && !(item.deny ?? false));
-  return candidates.reduce((best: DeepReadonly<ConformanceCase>, item: DeepReadonly<ConformanceCase>) : ConformanceCase => Object.keys(item.input).length > Object.keys(best.input).length ? item : best);
-});
+const baseCase = (manifest: DeepReadonly<ConformanceManifest>): ConformanceCase => {
+  const candidates: readonly ConformanceCase[] = manifest.cases.filter(
+    (item: DeepReadonly<ConformanceCase>): boolean => item.expect?.code === NO_VALUE && item.pipeInput === NO_VALUE && !(item.deny ?? false),
+  );
+  return candidates.reduce(
+    (best: DeepReadonly<ConformanceCase>, item: DeepReadonly<ConformanceCase>): ConformanceCase => Object.keys(item.input).length > Object.keys(best.input).length ? item : best,
+  );
+};
 
 /**
  * Reads literal values from a schema object.
@@ -36,14 +40,14 @@ const baseCase = (function baseCase(manifest: DeepReadonly<ConformanceManifest>)
  * @param field - Schema record.
  * @returns Literal values from anyOf or enum.
  */
-const literalsOf = (function literalsOf(field: Readonly<Record<string, unknown>>): readonly unknown[] {
+const literalsOf = (field: Readonly<Record<string, unknown>>): readonly unknown[] => {
   const anyOf: unknown = field.anyOf;
   if (Array.isArray(anyOf)) {
     return arrayOf(anyOf, "anyOf").flatMap((part: unknown): unknown[] => isRecord(part) && part.const !== NO_VALUE ? [part.const] : []);
   }
   const enumValue: unknown = field.enum;
   return Array.isArray(enumValue) ? arrayOf(enumValue, "enum") : [];
-});
+};
 
 /**
  * Derives one finite factor from a schema field.
@@ -52,12 +56,12 @@ const literalsOf = (function literalsOf(field: Readonly<Record<string, unknown>>
  * @param field - Raw field schema.
  * @returns The factor, or undefined when the domain is not finite.
  */
-const factorOf = (function factorOf(name: string, field: unknown): PairwiseFactor | undefined {
+const factorOf = (name: string, field: unknown): PairwiseFactor | undefined => {
   if (!isRecord(field)) {return NO_VALUE;}
   if (field.type === "boolean") {return { name, values: [false, true] };}
   const literals: readonly unknown[] = literalsOf(field);
   return literals.length === magic0 ? NO_VALUE : { name, values: literals };
-});
+};
 
 /**
  * Derives boolean and enum factors from one live schema.
@@ -69,12 +73,9 @@ const factorsOf = (function factorsOf(schema: DeepReadonly<TSchema>): PairwiseFa
   const record: Record<string, unknown> = recordOf(schema, "tool schema");
   const rawProperties: unknown = record.properties;
   const properties: Readonly<Record<string, unknown>> = isRecord(rawProperties) ? rawProperties : {};
-  const factors: PairwiseFactor[] = [];
-  for (const [name, field] of Object.entries(properties)) {
-    const factor: PairwiseFactor | undefined = factorOf(name, field);
-    if (factor !== NO_VALUE) {factors.push(factor);}
-  }
-  return factors;
+  return Object.entries(properties)
+    .map(([name, field]: readonly [string, unknown]): PairwiseFactor | undefined => factorOf(name, field))
+    .filter((factor: PairwiseFactor | undefined): factor is PairwiseFactor => factor !== NO_VALUE);
 });
 
 /**
@@ -87,7 +88,9 @@ const factorsOf = (function factorsOf(schema: DeepReadonly<TSchema>): PairwiseFa
 const assertFactorPairs = (function assertFactorPairs(left: Readonly<PairwiseFactor>, right: Readonly<PairwiseFactor>, rows: readonly PairwiseRow[]): void {
   for (const leftValue of left.values) {
     for (const rightValue of right.values) {
-      const covered: boolean = rows.some((row: PairwiseRow) : boolean => JSON.stringify(row[left.name]) === JSON.stringify(leftValue) && JSON.stringify(row[right.name]) === JSON.stringify(rightValue));
+      const covered: boolean = rows.some(
+        (row: PairwiseRow): boolean => JSON.stringify(row[left.name]) === JSON.stringify(leftValue) && JSON.stringify(row[right.name]) === JSON.stringify(rightValue),
+      );
       expect(covered, `${left.name}=${JSON.stringify(leftValue)} x ${right.name}=${JSON.stringify(rightValue)}`).toBe(true);
     }
   }
@@ -99,22 +102,22 @@ const assertFactorPairs = (function assertFactorPairs(left: Readonly<PairwiseFac
  * @param factors - Factors.
  * @param rows - Generated rows.
  */
-const assertPairCoverage = (function assertPairCoverage(factors: readonly PairwiseFactor[], rows: readonly PairwiseRow[]): void {
+const assertPairCoverage = (factors: readonly PairwiseFactor[], rows: readonly PairwiseRow[]): void => {
   for (const [index, left] of factors.entries()) {
     for (const right of factors.slice(index + magic1)) {
       assertFactorPairs(left, right, rows);
     }
   }
-});
+};
 
-describe("pairwise value matrices", () : void => {
+describe("pairwise value matrices", (): void => {
   for (const manifest of MANIFESTS) {
     if (SKIP.has(manifest.tool)) {continue;}
-    it(`${manifest.tool} covers every value pair`, async () : Promise<void> => {
+    it(`${manifest.tool} covers every value pair`, async (): Promise<void> => {
       const probe = await createSession(manifest);
       let factors: PairwiseFactor[];
       try {
-        const tool: RegisteredSchema | undefined = probe.editor.tools.find((entry: RegisteredSchema) : boolean => entry.name === manifest.tool);
+        const tool: RegisteredSchema | undefined = probe.editor.tools.find((entry: RegisteredSchema): boolean => entry.name === manifest.tool);
         if (tool === NO_VALUE) {throw new Error(`missing registered tool: ${manifest.tool}`);}
         factors = factorsOf(tool.input);
       } finally {

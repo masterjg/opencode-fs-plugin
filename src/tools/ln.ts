@@ -28,12 +28,7 @@ interface LinkSource {
   entries: PermissionEntry[];
   text: string;
 }
-/**
- * Check whether the destination is an existing directory.
- *
- * @param full - Destination path.
- * @returns True for an existing directory.
- */
+/** Check whether the destination is an existing directory. @param full - Destination path. @returns True for an existing directory. */
 const isDirectory = async (full: (((string)))): Promise<boolean> => {
   try {
     return (await fs.lstat((full))).isDirectory();
@@ -42,15 +37,7 @@ const isDirectory = async (full: (((string)))): Promise<boolean> => {
     return false;
   }
 };
-/**
- * Build the symbolic target text for one source.
- *
- * @param ctx - Run context.
- * @param requested - Requested source path.
- * @param linkFull - Resolved link path.
- * @param input - Tool input.
- * @returns Symbolic target text without extra permission entries.
- */
+/** Build the symbolic target text for one source. @param ctx - Run context. @param requested - Requested source path. @param linkFull - Resolved link path. @param input - Tool input. @returns Symbolic target text without extra permission entries. */
 const symbolicSource = (
   ctx: (((DeepReadonly<RunContext>))),
   requested: (((string))),
@@ -62,14 +49,7 @@ const symbolicSource = (
     : requested;
   return { entries: [], text };
 };
-/**
- * Resolve a hard-link source and its permission entry.
- *
- * @param ctx - Run context.
- * @param requested - Requested source path.
- * @param input - Tool input.
- * @returns Source path and permission entry.
- */
+/** Resolve a hard-link source and its permission entry. @param ctx - Run context. @param requested - Requested source path. @param input - Tool input. @returns Source path and permission entry. */
 const hardLinkSource = async (
   ctx: (((DeepReadonly<RunContext>))),
   requested: (((string))),
@@ -83,12 +63,7 @@ const hardLinkSource = async (
     text: source.full,
   };
 };
-/**
- * Remove an existing link target when forcing.
- *
- * @param full - Link path.
- * @returns Resolves once the path is gone or was already missing.
- */
+/** Remove an existing link target when forcing. @param full - Link path. @returns Resolves once the path is gone or was already missing. */
 const removeExisting = async (full: (((string)))): Promise<void> => {
   try {
     await fs.unlink((full));
@@ -96,14 +71,7 @@ const removeExisting = async (full: (((string)))): Promise<void> => {
     if (!isMissing((error))) {throw fromErrno((error));}
   }
 };
-/**
- * Create the symbolic or hard link.
- *
- * @param linkFull - Resolved link path.
- * @param text - Link target text.
- * @param symbolic - Whether to create a symbolic link.
- * @returns Resolves once the link exists.
- */
+/** Create the symbolic or hard link. @param linkFull - Resolved link path. @param text - Link target text. @param symbolic - Whether to create a symbolic link. @returns Resolves once the link exists. */
 const makeLink = async (
   linkFull: (((string))),
   text: (((string))),
@@ -119,27 +87,10 @@ const makeLink = async (
     throw fromErrno((error));
   }
 };
-/**
- * Create one link and return its path.
- *
- * @param ctx - Run context.
- * @param requested - Requested source path.
- * @param destFull - Resolved destination path.
- * @param joinInto - Whether the destination is a directory to join.
- * @param input - Tool input.
- * @returns Created link path.
- */
+/** Create one link and return its path. @param ctx - Run context. @param requested - Requested source path. @param destFull - Resolved destination path. @param joinInto - Whether the destination is a directory to join. @param input - Tool input. @returns Created link path. */
 const linkPathFor = (requested: (((string))), destFull: (((string))), joinInto: (((boolean)))): string => joinInto ? path.join((destFull), (path.basename((path.resolve((requested)))))) : destFull;
 
-/**
- * Resolves the link target and permission entries for one source.
- *
- * @param ctx - Run context.
- * @param requested - Requested source path.
- * @param linkFull - Resolved link path.
- * @param input - Tool input.
- * @returns The link source.
- */
+/** Resolves the link target and permission entries for one source. @param ctx - Run context. @param requested - Requested source path. @param linkFull - Resolved link path. @param input - Tool input. @returns The link source. */
 const linkSourceFor = async (
   ctx: (((DeepReadonly<RunContext>))),
   requested: (((string))),

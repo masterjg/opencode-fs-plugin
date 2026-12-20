@@ -10,6 +10,16 @@ import { expect } from "vitest";
 import { runGated } from "../gated.js";
 import { splitTool } from "../../src/tools/split.js";
 
+type CpioCheck = Readonly<{ archive: string; content: string; listText: string; member: string }>;
+
+const checkCpio = async ({ root, sb }: DeepReadonly<Pick<support.Fixture, "root" | "sb">>, check: CpioCheck): Promise<void> => {
+  const list = await runGated(cpioTool, { archive: check.archive, mode: "list" }, sb);
+  expect(list.error).toBeUndefined();
+  expect(list.result?.stdout.toString()).toBe(check.listText);
+  await support.run(cpioTool, { archive: check.archive, directory: "out", mode: "extract" }, sb);
+  await support.file(path.join(root, `out/${check.member}`), check.content);
+};
+
 support.defineArchiveTests([
   ["archive decoder hardening", "rejects an ar member size that would not advance the offset", async ({ root, sb }: DeepReadonly<support.Fixture>) : ((Promise<void>)) => {
     const headers: readonly (readonly [string, string])[] = [
@@ -24,10 +34,7 @@ support.defineArchiveTests([
   }, magic2000],
   ["archive decoder hardening", "reads a GNU-compatible hexadecimal newc fixture and rejects invalid fields", async ({ root, sb }: DeepReadonly<support.Fixture>) : ((Promise<void>)) => {
     await support.writeArchive(root, "gnu.cpio", support.GNU_HEX_CPIO);
-    const list = await runGated(cpioTool, { archive: "gnu.cpio", mode: "list" }, sb);
-    expect(list.result?.stdout.toString()).toBe("hello.txt\n");
-    await support.run(cpioTool, { archive: "gnu.cpio", directory: "out", mode: "extract" }, sb);
-    await support.file(path.join(root, "out/hello.txt"), "hi\n");
+    await checkCpio({ root, sb }, { archive: "gnu.cpio", content: "hi\n", listText: "hello.txt\n", member: "hello.txt" });
     await support.cpioRejected(root, sb, "bad-field.cpio", support.patched(support.GNU_HEX_CPIO, magic14, "zzzzzzzz"));
     const patches: readonly (readonly [string, number, string])[] = [
       ["bad-mode.cpio", magic14, "00000001"],
@@ -44,11 +51,7 @@ support.defineArchiveTests([
   }],
   ["archive decoder hardening", "reads static legacy-octal old-padding newc archives, including an empty archive", async ({ root, sb }: DeepReadonly<support.Fixture>) : ((Promise<void>)) => {
     await support.writeArchive(root, "legacy.cpio", support.LEGACY_OCTAL_CPIO);
-    const list = await runGated(cpioTool, { archive: "legacy.cpio", mode: "list" }, sb);
-    expect(list.error).toBeUndefined();
-    expect(list.result?.stdout.toString()).toBe("legacy.txt\n");
-    await support.run(cpioTool, { archive: "legacy.cpio", directory: "out", mode: "extract" }, sb);
-    await support.file(path.join(root, "out/legacy.txt"), "old\n");
+    await checkCpio({ root, sb }, { archive: "legacy.cpio", content: "old\n", listText: "legacy.txt\n", member: "legacy.txt" });
     await support.writeArchive(root, "empty-legacy.cpio", support.LEGACY_EMPTY_CPIO);
     const empty = await runGated(cpioTool, { archive: "empty-legacy.cpio", mode: "list" }, sb);
     expect(empty.error).toBeUndefined();

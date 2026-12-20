@@ -14,13 +14,7 @@ import { ZERO } from "../core/numbers.js";
 type Input = Static<typeof inputSchema>;
 
 const inputSchema: ((TObject<{ ignoreNonEmpty: ((TOptional<TBoolean>)); parents: ((TOptional<TBoolean>)); paths: ((TArray<TString>)); verbose: ((TOptional<TBoolean>)); }>)) = closedObject(({ ignoreNonEmpty: flagField(("Ignore non-empty directories like `--ignore-fail-on-non-empty`.")), parents: flagField(("Remove now-empty parent directories like `rmdir -p`.")), paths: pathList(("Empty directories to remove, like `rmdir DIR...`.")), verbose: flagField(("Report each removed directory like `rmdir -v`.")) }));
-
-/**
- * Remove one empty directory, honouring the non-empty option.
- *
- * @param task - Removal task.
- * @returns Removed paths and warnings.
- */
+/** Remove one empty directory, honouring the non-empty option. @param task - Removal task. @returns Removed paths and warnings. */
 const removeDirectory = async function removeDirectory(task: DeepReadonly<RemovalTask<RmdirOptions>>): Promise<RemovalOutcome> {
   try {
     await fs.rmdir((task.target.full));
@@ -36,14 +30,7 @@ const removeDirectory = async function removeDirectory(task: DeepReadonly<Remova
     warnings: (task.input.verbose ?? false) ? [`rmdir: removing directory, '${task.requested}'`] : [],
   };
 };
-
-/**
- * Remove now-empty parents up to the sandbox root.
- *
- * @param request - Removal request.
- * @param start - Removed directory path.
- * @returns Removed paths and warnings.
- */
+/** Remove now-empty parents up to the sandbox root. @param request - Removal request. @param start - Removed directory path. @returns Removed paths and warnings. */
 const parentAllowed = function parentAllowed(sandbox: DeepReadonly<RemovalRequest<RmdirOptions>["ctx"]["sandbox"]>, current: string): boolean {
   return sandbox.isWithin((current)) && current !== sandbox.root;
 };
@@ -58,10 +45,7 @@ const removeParentDirectory = async function removeParentDirectory(current: stri
   }
 };
 
-const removeParentStep = async function removeParentStep(
-  request: DeepReadonly<RemovalRequest<RmdirOptions>>,
-  current: string,
-): Promise<RemovalOutcome> {
+const removeParentStep = async function removeParentStep(request: DeepReadonly<RemovalRequest<RmdirOptions>>, current: string): Promise<RemovalOutcome> {
   const { sandbox } = request.ctx;
   if (!parentAllowed((sandbox), (current))) {return { removed: [], warnings: [] }; }
   const target: ((ResolvedTarget)) = await sandbox.resolveExisting((current));
@@ -74,26 +58,11 @@ const removeParentStep = async function removeParentStep(
     warnings: (request.input.verbose ?? false) ? [`rmdir: removing directory, '${label}'`, ...rest.warnings] : rest.warnings,
   };
 };
-/**
- * Remove now-empty parents up to the sandbox root.
- *
- * @param request - Removal request.
- * @param start - Removed directory path.
- * @returns Removed paths and warnings.
- */
-const removeParents = async function removeParents(
-  request: DeepReadonly<RemovalRequest<RmdirOptions>>,
-  start: string,
-): Promise<RemovalOutcome> {
+/** Remove now-empty parents up to the sandbox root. @param request - Removal request. @param start - Removed directory path. @returns Removed paths and warnings. */
+const removeParents = async function removeParents(request: DeepReadonly<RemovalRequest<RmdirOptions>>, start: string): Promise<RemovalOutcome> {
   return await removeParentStep((request), (path.dirname((start))));
 };
-
-/**
- * Remove one requested directory and its emptied parents.
- *
- * @param request - Removal request.
- * @returns Removed paths and warnings.
- */
+/** Remove one requested directory and its emptied parents. @param request - Removal request. @returns Removed paths and warnings. */
 const removeOne = async function removeOne(request: DeepReadonly<RemovalRequest<RmdirOptions>>): Promise<RemovalOutcome> {
   const target: ((ResolvedTarget)) = await request.ctx.sandbox.resolveExisting((request.requested));
   request.ctx.sandbox.assertSafeToDelete((target.full));

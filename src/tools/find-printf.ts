@@ -17,19 +17,9 @@ const FS_TYPES: Map<number, string> = new Map(
     },
   ),
 );
-/**
- * Narrows a directive character to a supported time field.
- *
- * @param field - Directive character.
- * @returns The time field, or undefined when unsupported.
- */
+/** Narrows a directive character to a supported time field. @param field - Directive character. @returns The time field, or undefined when unsupported. */
 const timeField = (((field: string): "A" | "C" | "T" | undefined => field === "A" || field === "C" || field === "T" ? field : NO_VALUE));
-/**
- * Expands one backslash escape in a `-printf` format.
- *
- * @param escaped - Character following the backslash.
- * @returns The decoded character or the literal escape.
- */
+/** Expands one backslash escape in a `-printf` format. @param escaped - Character following the backslash. @returns The decoded character or the literal escape. */
 const escapeChar = (((escaped: string | undefined): string => {
   if (escaped === "n") {return "\n";}
   if (escaped === "t") {return "\t";}
@@ -38,13 +28,7 @@ const escapeChar = (((escaped: string | undefined): string => {
   return `\\${escaped ?? ""}`;
 }));
 
-/**
- * Renders a time field as whole epoch seconds.
- *
- * @param stats - Entry stats.
- * @param field - Time field letter.
- * @returns The epoch-seconds token.
- */
+/** Renders a time field as whole epoch seconds. @param stats - Entry stats. @param field - Time field letter. @returns The epoch-seconds token. */
 const epochSeconds = (((stats: DeepReadonly<EntryStats>, field: "A" | "C" | "T"): string => {
   let value: number | bigint = stats.mtimeMs;
   if (field === "A") {value = stats.atimeMs;}
@@ -52,15 +36,7 @@ const epochSeconds = (((stats: DeepReadonly<EntryStats>, field: "A" | "C" | "T")
   return String(Math.floor(num(value) / THOUSAND));
 }));
 
-/**
- * Expands one `%` directive starting at `index`.
- *
- * @param format - Whole format string.
- * @param index - Index of the `%` character.
- * @param stats - Entry stats.
- * @param values - Pre-rendered single-character tokens.
- * @returns The replacement text and the last consumed index.
- */
+/** Expands one `%` directive starting at `index`. @param format - Whole format string. @param index - Index of the `%` character. @param stats - Entry stats. @param values - Pre-rendered single-character tokens. @returns The replacement text and the last consumed index. */
 const formatDirective = (((
   format: string,
   index: number,
@@ -76,12 +52,7 @@ const formatDirective = (((
   }
   return { index: index + ONE, text: values.get(next) ?? `%${next}` };
 }));
-/**
- * Maps entry stats to a single GNU type letter.
- *
- * @param stats - Entry stats.
- * @returns `d`, `l`, `p`, `s` or `f` for a regular file.
- */
+/** Maps entry stats to a single GNU type letter. @param stats - Entry stats. @returns `d`, `l`, `p`, `s` or `f` for a regular file. */
 export const typeOf = (((stats: DeepReadonly<EntryStats>): string => {
   if (stats.isDirectory()) {return "d";}
   if (stats.isSymbolicLink()) {return "l";}
@@ -89,14 +60,7 @@ export const typeOf = (((stats: DeepReadonly<EntryStats>): string => {
   if (stats.isSocket()) {return "s";}
   return "f";
 }));
-/**
- * Resolves and caches the filesystem type name for a device.
- *
- * @param full - Path used for the `statfs` probe.
- * @param cache - Per-run device-to-name cache.
- * @param device - Device number used as the cache key.
- * @returns The known name, a hex fallback, or `unknown`.
- */
+/** Resolves and caches the filesystem type name for a device. @param full - Path used for the `statfs` probe. @param cache - Per-run device-to-name cache. @param device - Device number used as the cache key. @returns The known name, a hex fallback, or `unknown`. */
 export const filesystemType = ((async (
   full: string,
   cache: DeepReadonly<Map<string, string>>,
@@ -115,12 +79,7 @@ export const filesystemType = ((async (
   cache.set(key, name);
   return name;
 }));
-/**
- * Expands a `-printf` format string against one match.
- *
- * @param view - Match fields used by the format expansion.
- * @returns The expanded format string.
- */
+/** Expands a `-printf` format string against one match. @param view - Match fields used by the format expansion. @returns The expanded format string. */
 const printfValues = ((async (view: DeepReadonly<MatchView>): Promise<ReadonlyMap<string, string>> => {
   const { depth, display, full, patterns, root, stats } = view;
   const link: string = stats.isSymbolicLink() ? await fs.readlink(full).catch((): string => "") : "";
@@ -137,12 +96,7 @@ const printfValues = ((async (view: DeepReadonly<MatchView>): Promise<ReadonlyMa
     ["U", await lookupUser(num(stats.uid))], ["y", typeOf(stats)], ["Y", typeName(stats)],
   ]);
 }));
-/**
- * Expands a `-printf` format string against one match.
- *
- * @param view - Match fields used by the format expansion.
- * @returns The expanded format string.
- */
+/** Expands a `-printf` format string against one match. @param view - Match fields used by the format expansion. @returns The expanded format string. */
 const printfFinal = ((async (view: DeepReadonly<MatchView>): Promise<string> => {
   const { input, stats } = view;
   const values: ReadonlyMap<string, string> = await printfValues(view);
@@ -168,12 +122,7 @@ const printfFinal = ((async (view: DeepReadonly<MatchView>): Promise<string> => 
   return output;
 }));
 
-/**
- * Renders one match: the display path, or its `-printf` expansion.
- *
- * @param view - Rendered match fields.
- * @returns The display path or its `-printf` expansion.
- */
+/** Renders one match: the display path, or its `-printf` expansion. @param view - Rendered match fields. @returns The display path or its `-printf` expansion. */
 export const renderMatch = ((async (view: DeepReadonly<MatchView>): Promise<string> => {
   if (typeof view.input.printf === "undefined") {return view.display;}
   return await printfFinal(view);

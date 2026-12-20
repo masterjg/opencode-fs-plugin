@@ -34,26 +34,14 @@ interface SplitOptions {
   prefix: string;
   suffixLength: number;
 }
-/**
- * Applies defaults to the split naming options.
- *
- * @param input - Validated split input.
- * @returns Naming options with every default filled in.
- */
+/** Applies defaults to the split naming options. @param input - Validated split input. @returns Naming options with every default filled in. */
 const splitOptions = (input: DeepReadonly<Input>): SplitOptions => ({
     additional: input.additionalSuffix ?? "",
     numeric: input.numeric ?? false,
     prefix: input.prefix ?? "x",
     suffixLength: input.suffixLength ?? TWO,
   });
-/**
- * Rejects a chunk count that a suffix length cannot name.
- *
- * @param count - Number of chunks.
- * @param suffixLength - Suffix width.
- * @param numeric - Whether suffixes are numeric.
- * @returns Resolves when the count fits.
- */
+/** Rejects a chunk count that a suffix length cannot name. @param count - Number of chunks. @param suffixLength - Suffix width. @param numeric - Whether suffixes are numeric. @returns Resolves when the count fits. */
 const validateCapacity = (count: number, suffixLength: number, numeric: boolean): void => {
   const capacity: number = (numeric ? TEN : NUMBER_26) ** suffixLength;
   if (count > capacity) {
@@ -63,12 +51,7 @@ const validateCapacity = (count: number, suffixLength: number, numeric: boolean)
     );
   }
 };
-/**
- * Resolves output names in order and gates every containing directory.
- *
- * @param request - Run context and requested output names.
- * @returns Resolved targets in name order.
- */
+/** Resolves output names in order and gates every containing directory. @param request - Run context and requested output names. @returns Resolved targets in name order. */
 const resolveOutputs = async (request: DeepReadonly<{ readonly ctx: RunContext; readonly names: string[] }>): Promise<ResolvedTarget[]> => {
   const { ctx, names } = request;
   const targets: ResolvedTarget[] = [];
@@ -79,14 +62,7 @@ const resolveOutputs = async (request: DeepReadonly<{ readonly ctx: RunContext; 
   await ctx.permission.assert((targets.map(((target: DeepReadonly<ResolvedTarget>) : { boundary: string; target: ResolvedTarget; } => ({ boundary: outputBoundary((target.full)), target })))));
   return targets;
 };
-/**
- * Writes each chunk to its resolved target.
- *
- * @param ctx - Run context.
- * @param chunks - Chunk bodies.
- * @param targets - Resolved output targets.
- * @returns Resolves once every chunk is written.
- */
+/** Writes each chunk to its resolved target. @param ctx - Run context. @param chunks - Chunk bodies. @param targets - Resolved output targets. @returns Resolves once every chunk is written. */
 const writeChunks = async (ctx: DeepReadonly<RunContext>, chunks: DeepReadonly<Buffer[]>, targets: DeepReadonly<ResolvedTarget[]>): Promise<void> => {
   await mapLimit(
     (chunks),
@@ -98,25 +74,13 @@ const writeChunks = async (ctx: DeepReadonly<RunContext>, chunks: DeepReadonly<B
     (ctx.signal),
   );
 };
-/**
- * Splits a buffer into fixed-size byte chunks.
- *
- * @param data - Collected source bytes.
- * @param size - Bytes per chunk.
- * @returns Chunks in order, with one empty chunk for empty input.
- */
+/** Splits a buffer into fixed-size byte chunks. @param data - Collected source bytes. @param size - Bytes per chunk. @returns Chunks in order, with one empty chunk for empty input. */
 const byteChunks = (data: DeepReadonly<Buffer>, size: number): Buffer[] => {
   const chunks: Buffer[] = [];
   for (let offset: number = 0; offset < data.length; offset += size) {chunks.push((data.subarray((offset), (offset + size))));}
   return chunks.length === ZERO ? [Buffer.alloc((ZERO))] : chunks;
 };
-/**
- * Groups line records into fixed-size chunks.
- *
- * @param data - Collected source bytes.
- * @param size - Lines per chunk.
- * @returns Chunks in order, with one empty chunk for empty input.
- */
+/** Groups line records into fixed-size chunks. @param data - Collected source bytes. @param size - Lines per chunk. @returns Chunks in order, with one empty chunk for empty input. */
 const lineChunks = async (data: DeepReadonly<Buffer>, size: number): Promise<Buffer[]> => {
   const chunks: string[] = [];
   let current: string[] = [];
@@ -132,14 +96,7 @@ const lineChunks = async (data: DeepReadonly<Buffer>, size: number): Promise<Buf
   if (chunks.length === ZERO) {chunks.push((""));}
   return chunks.map(((chunk: string) : Buffer<ArrayBuffer> => Buffer.from((chunk), ("utf8"))));
 };
-/**
- * Renders one alphabetic or numeric suffix.
- *
- * @param index - Chunk index.
- * @param length - Suffix width.
- * @param numeric - Whether the suffix is numeric.
- * @returns The rendered suffix.
- */
+/** Renders one alphabetic or numeric suffix. @param index - Chunk index. @param length - Suffix width. @param numeric - Whether the suffix is numeric. @returns The rendered suffix. */
 const suffix = (index: number, length: number, numeric: boolean): string => {
   if (numeric) {return String((index)).padStart((length), ("0"));}
   let value: number = index;
@@ -150,16 +107,7 @@ const suffix = (index: number, length: number, numeric: boolean): string => {
   }
   return text;
 };
-/**
- * Builds one output name per chunk.
- *
- * @param count - Number of chunks.
- * @param prefix - Output name prefix.
- * @param length - Suffix width.
- * @param numeric - Whether suffixes are numeric.
- * @param additional - Extra suffix for every name.
- * @returns Output names in chunk order.
- */
+/** Builds one output name per chunk. @param count - Number of chunks. @param prefix - Output name prefix. @param length - Suffix width. @param numeric - Whether suffixes are numeric. @param additional - Extra suffix for every name. @returns Output names in chunk order. */
 const chunkNames = (count: number, prefix: string, length: number, numeric: boolean, additional: string): string[] => {
   const names: string[] = [];
   for (let index: number = 0; index < count; index += ONE) {names.push((`${prefix}${suffix((index), (length), (numeric))}${additional}`));}

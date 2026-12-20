@@ -15,25 +15,11 @@ const inputSchema: TObject<{ all: TOptional<TBoolean>; follow: TOptional<TBoolea
 interface Row { bytes: number; path: string; }
 interface Measured { readonly rows: Row[]; readonly total: number; }
 interface WalkUsage { readonly local: Row[]; readonly total: number; }
-/**
- * Stats a measurement root, following its final symlink when asked.
- *
- * @param ctx - Run context.
- * @param follow - Whether to follow the final symlink.
- * @param full - Resolved absolute path.
- * @param requested - Path as requested by the caller.
- * @returns The root statistics.
- */
+/** Stats a measurement root, following its final symlink when asked. @param ctx - Run context. @param follow - Whether to follow the final symlink. @param full - Resolved absolute path. @param requested - Path as requested by the caller. @returns The root statistics. */
 const rootStatsFor = async (ctx: DeepReadonly<RunContext>, follow: boolean, full: string, requested: string): Promise<Stats | BigIntStats> => follow
   ? await ctx.sandbox.stat(full, requested)
   : await ctx.sandbox.lstat(full, requested);
-/**
- * Computes the allocated size of one entry, counting a hard link once.
- *
- * @param stats - Entry statistics.
- * @param seen - Hard-link identities already counted.
- * @returns The allocated bytes, or zero for an already counted link.
- */
+/** Computes the allocated size of one entry, counting a hard link once. @param stats - Entry statistics. @param seen - Hard-link identities already counted. @returns The allocated bytes, or zero for an already counted link. */
 const usage = (stats: DeepReadonly<Awaited<ReturnType<typeof fs.lstat>>>, seen: DeepReadonly<Set<string>>): number => {
   if (!stats.isDirectory() && num(stats.nlink) > ONE) {
     const key: string = `${String(num(stats.dev))}:${String(num(stats.ino))}`;
@@ -42,16 +28,7 @@ const usage = (stats: DeepReadonly<Awaited<ReturnType<typeof fs.lstat>>>, seen: 
   }
   return num(stats.blocks) * NUMBER_512;
 };
-/**
- * Walks one directory tree and accumulates entry usage.
- *
- * @param ctx - Run context.
- * @param input - Validated tool input.
- * @param root - Resolved absolute root.
- * @param rootDev - Device id of the measurement root.
- * @param seen - Hard-link identities already counted.
- * @returns The local rows and the measured total.
- */
+/** Walks one directory tree and accumulates entry usage. @param ctx - Run context. @param input - Validated tool input. @param root - Resolved absolute root. @param rootDev - Device id of the measurement root. @param seen - Hard-link identities already counted. @returns The local rows and the measured total. */
 const withinDevice = function withinDevice(input: DeepReadonly<Input>, entry: DeepReadonly<WalkEntry>, rootDev: number): boolean {
   return !(input.oneFileSystem ?? false) || num(entry.stats.dev) === rootDev;
 };
@@ -80,29 +57,13 @@ const walkUsage = async (ctx: DeepReadonly<RunContext>, input: DeepReadonly<Inpu
   }
   return { local, total };
 };
-/**
- * Chooses the rows reported for one measurement root.
- *
- * @param input - Validated tool input.
- * @param requested - Path as requested by the caller.
- * @param rootStats - Root statistics.
- * @param local - Rows collected while walking.
- * @param total - Total bytes for the root.
- * @returns The rows for this root.
- */
+/** Chooses the rows reported for one measurement root. @param input - Validated tool input. @param requested - Path as requested by the caller. @param rootStats - Root statistics. @param local - Rows collected while walking. @param total - Total bytes for the root. @returns The rows for this root. */
 const rootRows = (input: DeepReadonly<Input>, requested: string, rootStats: DeepReadonly<Stats | BigIntStats>, local: DeepReadonly<Row[]>, total: number): Row[] => {
   if (!rootStats.isDirectory()) {return [{ bytes: total, path: requested }];}
   if ((input.summarize ?? false)) {return [{ bytes: total, path: requested }];}
   return [...local, { bytes: total, path: requested }];
 };
-/**
- * Measures one requested path and keeps the rows the options ask for.
- *
- * @param ctx - Run context.
- * @param input - Validated tool input.
- * @param requested - Path as requested by the caller.
- * @returns The rows and the measured total.
- */
+/** Measures one requested path and keeps the rows the options ask for. @param ctx - Run context. @param input - Validated tool input. @param requested - Path as requested by the caller. @returns The rows and the measured total. */
 const measureRoot = async (ctx: DeepReadonly<RunContext>, input: DeepReadonly<Input>, requested: string): Promise<Measured> => {
   const target: CheckedPath = await checkPath(ctx, requested, false);
   const rootStats: Stats | BigIntStats = await rootStatsFor(ctx, input.follow ?? false, target.full, requested);

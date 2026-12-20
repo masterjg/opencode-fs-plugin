@@ -2,162 +2,77 @@ import { type Audit, hasField, invalid, isEmptyEntry, type JsonSchema, literalsF
 import { magic0, magic1, magic2 } from "../magic-numbers.js";
 import { NO_VALUE } from "../../src/core/absent.js";
 
-/**
- * Reports a missing empty-array rejection.
- *
- * @param schema - Field schema.
- * @param audit - Audit collector.
- * @param field - Input field.
- */
-const arrayEmpty = (schema: JsonSchema, audit: Audit, field: string): void => {
-  const {limits} = schema;
-  if (limits?.minItems === NO_VALUE || limits.minItems < magic1) {return;}
-  const rejected: boolean = invalid(audit.cases, field, (value: unknown) : boolean => Array.isArray(value) && value.length === magic0);
-  if (!rejected) {audit.report(`${audit.tool.name}.${field}: no empty-array rejection`);}
+/** Formats a field-scoped problem string. */
+const problem = (audit: Audit, field: string, suffix: string): string => `${audit.tool.name}.${field}: ${suffix}`;
+
+/** Reports a problem when coverage is missing. */
+const reportMissing = (audit: Audit, field: string, suffix: string, covered: boolean): void => {
+  if (!covered) {audit.report(problem(audit, field, suffix));}
 };
 
-/**
- * Reports a missing empty-entry rejection.
- *
- * @param audit - Audit collector.
- * @param schema - Field schema.
- * @param field - Input field.
- */
-const arrayItems = (audit: Audit, schema: JsonSchema, field: string): void => {
-  if ((schema.items?.limits?.minLength ?? magic0) < magic1) {return;}
-  const covered: boolean = invalid(audit.cases, field, isEmptyEntry);
-  if (!covered) {audit.report(`${audit.tool.name}.${field}: no empty-entry rejection`);}
-};
+const isEmptyArray = (value: unknown): boolean => Array.isArray(value) && value.length === magic0;
 
-/**
- * Reports a missing multi-entry array case.
- *
- * @param seen - Observed field values.
- * @param field - Input field.
- * @param audit - Audit collector.
- */
-const arrayMulti = (seen: readonly unknown[], field: string, audit: Audit): void => {
-  const arrays: readonly unknown[][] = seen.filter((value: unknown) : value is unknown[] => Array.isArray(value));
-  if (!arrays.some((value: readonly unknown[]) : boolean => value.length >= magic2)) {audit.report(`${audit.tool.name}.${field}: no multi-entry case`);}
-};
+const hasMinItems = (schema: JsonSchema): boolean => (schema.limits?.minItems ?? magic0) >= magic1;
+const hasBoundedItems = (schema: JsonSchema): boolean => (schema.items?.limits?.minLength ?? magic0) >= magic1;
+const isMultiEntry = (value: unknown): boolean => Array.isArray(value) && value.length >= magic2;
 
-/**
- * Audits array schema constraints against the cases.
- *
- * @param field - Input field.
- * @param schema - Field schema.
- * @param audit - Audit collector.
- */
-const arrayField = (field: string, schema: JsonSchema, audit: Audit): void => {
+/** Audits empty-array, multi-entry and empty-entry array coverage. */
+const arrayField = ({ audit, field, schema }: Readonly<{ audit: Audit; field: string; schema: JsonSchema }>): void => {
   if (schema.type !== "array") {return;}
-  arrayEmpty(schema, audit, field);
-  arrayMulti(values(audit.cases, field), field, audit);
-  arrayItems(audit, schema, field);
+  if (hasMinItems(schema)) {reportMissing(audit, field, "no empty-array rejection", invalid(audit.cases, field, isEmptyArray));}
+  const arrays: readonly unknown[][] = values(audit.cases, field).filter((value: unknown): value is unknown[] => Array.isArray(value));
+  reportMissing(audit, field, "no multi-entry case", arrays.some(isMultiEntry));
+  if (hasBoundedItems(schema)) {reportMissing(audit, field, "no empty-entry rejection", invalid(audit.cases, field, isEmptyEntry));}
 };
 
-/**
- * Reports missing true and false cases for a boolean field.
- *
- * @param audit - Audit collector.
- * @param field - Input field.
- * @param seen - Observed field values.
- */
+/** Requires both boolean values in the observed set. */
 const booleanField = (audit: Audit, field: string, seen: readonly unknown[]): void => {
-  if (!seen.includes(true)) {audit.report(`${audit.tool.name}.${field}: no true case`);}
-  if (!seen.includes(false)) {audit.report(`${audit.tool.name}.${field}: no false case`);}
+  reportMissing(audit, field, "no true case", seen.includes(true));
+  reportMissing(audit, field, "no false case", seen.includes(false));
 };
 
-/**
- * Reports a missing above-maximum rejection or maximum value.
- *
- * @param maximumValue - Maximum value.
- * @param seen - Observed field values.
- * @param field - Input field.
- * @param audit - Audit collector.
- */
-const maximum = (maximumValue: number, seen: readonly unknown[], field: string, audit: Audit): void => {
-  if (!invalid(audit.cases, field, (value: unknown) : boolean => typeof value === "number" && value > maximumValue)) {audit.report(`${audit.tool.name}.${field}: no above-maximum rejection`);}
-  if (!seen.includes(maximumValue)) {audit.report(`${audit.tool.name}.${field}: no maximum value`);}
-};
-
-/**
- * Reports a missing minimum value or below-minimum rejection.
- *
- * @param minimumValue - Minimum value.
- * @param field - Input field.
- * @param audit - Audit collector.
- * @param seen - Observed field values.
- */
-const minimum = (minimumValue: number, field: string, audit: Audit, seen: readonly unknown[]): void => {
-  const missing: boolean = !seen.includes(minimumValue);
-  const unrejected: boolean = !invalid(audit.cases, field, (value: unknown) : boolean => typeof value === "number" && value < minimumValue);
-  if (missing) {audit.report(`${audit.tool.name}.${field}: no minimum value`);}
-  if (unrejected) {audit.report(`${audit.tool.name}.${field}: no below-minimum rejection`);}
-};
-
-/**
- * Audits numeric schema limits.
- *
- * @param field - Input field.
- * @param schema - Field schema.
- * @param audit - Audit collector.
- */
+/** Audits the minimum and maximum limits of a numeric field. */
 const numericField = (field: string, schema: JsonSchema, audit: Audit): void => {
   const seen: unknown[] = values(audit.cases, field);
   const minimumValue: number | undefined = schema.limits?.minimum;
+  if (minimumValue !== NO_VALUE) {
+    reportMissing(audit, field, "no minimum value", seen.includes(minimumValue));
+    reportMissing(audit, field, "no below-minimum rejection", invalid(audit.cases, field, (value: unknown): boolean => typeof value === "number" && value < minimumValue));
+  }
   const maximumValue: number | undefined = schema.limits?.maximum;
-  if (minimumValue !== NO_VALUE) {minimum(minimumValue, field, audit, seen);}
-  if (maximumValue !== NO_VALUE) {maximum(maximumValue, seen, field, audit);}
+  if (maximumValue !== NO_VALUE) {
+    reportMissing(audit, field, "no above-maximum rejection", invalid(audit.cases, field, (value: unknown): boolean => typeof value === "number" && value > maximumValue));
+    reportMissing(audit, field, "no maximum value", seen.includes(maximumValue));
+  }
 };
 
-/**
- * Reports a missing empty-string rejection.
- *
- * @param audit - Audit collector.
- * @param schema - Field schema.
- * @param field - Input field.
- */
+/** Requires empty-string rejection for bounded string fields. */
 const stringField = (audit: Audit, schema: JsonSchema, field: string): void => {
   if ((schema.limits?.minLength ?? magic0) < magic1) {return;}
-  if (!invalid(audit.cases, field, (value: unknown) : boolean => value === "")) {audit.report(`${audit.tool.name}.${field}: no empty-string rejection`);}
+  reportMissing(audit, field, "no empty-string rejection", invalid(audit.cases, field, (value: unknown): boolean => value === ""));
 };
 
-/**
- * Audits every declared schema property.
- *
- * @param audit - Audit collector.
- * @param properties - Declared properties.
- */
+/** Audits all declared properties of a tool schema. */
 export const fields = (audit: Audit, properties: Readonly<Record<string, JsonSchema>>): void => {
   for (const [field, schema] of Object.entries(properties)) {
-    if (!audit.cases.some((item): boolean => hasField(item, field))) {audit.report(`${audit.tool.name}.${field}: no case exercises the field`);}
+    reportMissing(audit, field, "no case exercises the field", audit.cases.some((item): boolean => hasField(item, field)));
     const seen: unknown[] = values(audit.cases, field);
     if (schema.type === "boolean") {booleanField(audit, field, seen);}
     if (schema.type === "string") {stringField(audit, schema, field);}
     if (schema.type === "integer") {numericField(field, schema, audit);}
     literalsFor(seen, schema, audit, field);
-    arrayField(field, schema, audit);
+    arrayField({ audit, field, schema });
   }
 };
 
-/**
- * Reports missing rejections for required fields.
- *
- * @param audit - Audit collector.
- * @param requiredFields - Required field names.
- */
+/** Requires a missing-field rejection for each required property. */
 export const required = (audit: Audit, requiredFields: readonly string[]): void => {
   for (const field of requiredFields) {
-    if (!audit.cases.some((item): boolean => !hasField(item, field) && item.expect?.code === "invalid")) {audit.report(`${audit.tool.name}.${field}: no missing-field rejection`);}
+    reportMissing(audit, field, "no missing-field rejection", audit.cases.some((item): boolean => !hasField(item, field) && item.expect?.code === "invalid"));
   }
 };
 
-/**
- * Reports a missing unknown-property rejection for a closed schema.
- *
- * @param audit - Audit collector.
- * @param closed - Whether the schema is closed.
- */
+/** Requires rejection of unknown properties in closed schemas. */
 export const unknown = (audit: Audit, closed: boolean): void => {
   if (!closed) {return;}
   const rejected: boolean = audit.cases.some((item): boolean => Object.keys(item.input).some((key: string): boolean => audit.tool.input.properties?.[key] === NO_VALUE) && item.expect?.code === "invalid");

@@ -1,5 +1,6 @@
 import { abortRuntime, type AbortRuntime } from "./command-abort-support-state.js";
 import { magic1 } from "../magic-numbers.js";
+import { namedKey61 } from "../named-keys.js";
 
 /** Mock relay control server that aborts or throws on start, and counts closes. */
 export class RelayControlServer {
@@ -26,3 +27,10 @@ export class RelayControlServer {
     return "/tmp/fake-relay.sock";
   };
 }
+
+/**
+ * Builds the relay-control module mock exports.
+ *
+ * @returns Mocked relay-control exports.
+ */
+export const relayControlMock = (): Record<string, unknown> => ({ [namedKey61]: RelayControlServer });

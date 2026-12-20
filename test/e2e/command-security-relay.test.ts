@@ -1,11 +1,11 @@
 import * as net from "node:net";
 import { decodeDecisionRequest, encodeFrame, RELAY_HELLO, RelayProtocolError } from "../../src/core/relay-protocol.js";
-import { describe, expect } from "vitest";
 import { magic0, magic1, magic10, magic14, magic1n, magic2, magic255, magic3000, magic4, magic4242, magic443, magic7n } from "../magic-numbers.js";
-import { register, type SuiteCase } from "./command-security-support.js";
+import { suite, type SuiteCase } from "./command-security-support.js";
 import type { DeepReadonly } from "../../src/core/readonly.js";
 import { eachSequential } from "../../src/core/sequential.js";
 import { encodeDecisionRequest } from "../relay-fixtures.js";
+import { expect } from "vitest";
 import { once } from "node:events";
 import { RelayControlServer } from "../../src/core/relay-control.js";
 import { temp } from "./command-security-support-env.js";
@@ -120,13 +120,14 @@ const sendHello = async function sendHello(socket: DeepReadonly<net.Socket>): Pr
  * Waits until the relay closes the socket or fails after a timeout.
  *
  * @param socket - Connected control socket.
+ * @param timeoutMs - Maximum wait in milliseconds.
  * @returns Nothing.
  */
-const awaitClose = async function awaitClose(socket: DeepReadonly<net.Socket>): Promise<void> {
+const awaitClose = async function awaitClose(socket: DeepReadonly<net.Socket>, timeoutMs: number = magic3000): Promise<void> {
   await new Promise<void>((resolve, reject): void => {
-    const timer: ((NodeJS.Timeout)) = setTimeout((): void => {
+    const timer: NodeJS.Timeout = setTimeout((): void => {
       reject(new Error("relay did not close"));
-    }, magic3000);
+    }, timeoutMs);
     timer.unref();
     socket.once("close", (): void => {
       clearTimeout(timer);
@@ -188,6 +189,4 @@ EXAMPLE.COM`.split("\n"), ("a".repeat(magic255))];
   })]),
 ];
 
-describe("relay resource validation", (): void => {
-  register(CASES);
-});
+suite("relay resource validation", CASES);

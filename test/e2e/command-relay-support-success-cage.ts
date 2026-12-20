@@ -1,25 +1,9 @@
+import { type ChildHandle, type ChildOutput, childOutput, closedChildHandle } from "./command-mock-child.js";
 import { collectRelayDecisions, type RelayDecisions } from "./command-relay-support-success-frames.js";
 import { magic0, magic1 } from "../magic-numbers.js";
 import { type MockState, relayRuntime, relayState } from "./command-relay-support-success-state.js";
 import type { DeepReadonly } from "../../src/core/readonly.js";
 import { stringOf } from "../values.js";
-
-/** Canned child output returned by the success mock cage. */
-interface ChildOutput {
-  exitCode: number;
-  signal: null;
-  stderr: Buffer;
-  stdout: Buffer;
-  timedOut: boolean;
-}
-
-/** One mock child handle, as the command tool consumes it. */
-interface ChildHandle {
-  close: () => void;
-  kill: () => void;
-  output: () => Promise<ChildOutput>;
-  violations: () => Promise<never[]>;
-}
 
 /**
  * Builds the canned child handle for the recorded relay verdict.
@@ -29,22 +13,11 @@ interface ChildHandle {
 const childHandle = function childHandle(): ChildHandle {
   const state: MockState = relayState();
   const allowed: boolean = state.decision?.verdict === magic1;
-  return {
-    close: (): void => {
-      state.closed += magic1;
-    },
-    kill: (): void => {
-      Reflect.get(state, "closed");
-    },
-    output: async (): Promise<ChildOutput> => { await Promise.resolve(); return ({
-      exitCode: allowed ? magic0 : magic1,
-      signal: null,
-      stderr: Buffer.alloc(magic0),
-      stdout: Buffer.from(allowed ? "allowed" : "denied"),
-      timedOut: false,
-    }); },
-    violations: async (): Promise<never[]> => { await Promise.resolve(); return []; },
-  };
+  return closedChildHandle(
+    (): void => { state.closed += magic1; },
+    (): void => { Reflect.get(state, "closed"); },
+    (): ChildOutput => childOutput(allowed ? magic0 : magic1, allowed ? "allowed" : "denied"),
+  );
 };
 
 /** Cage stub that drives a real relay control handshake. */

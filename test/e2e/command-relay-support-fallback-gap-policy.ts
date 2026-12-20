@@ -2,22 +2,7 @@ import { type FallbackPolicyDocument, state } from "./command-relay-support-fall
 import type { DeepReadonly } from "../../src/core/readonly.js";
 import { namedKey165 } from "../named-keys.js";
 
-/** Mock capability error carrying the reported gaps. */
-export class CapabilityGapError extends Error {
-  public readonly gaps: ((DeepReadonly<{ construct: ((string)); kind: ((string)) }[]>));
-
-  /**
-   * Stores the message and gaps.
-   *
-   * @param message - Error message.
-   * @param gaps - Reported capability gaps.
-   */
-  public constructor(message: string, gaps: DeepReadonly<{ construct: ((string)); kind: ((string)) }[]>) {
-    super(message);
-    this.name = "CapabilityGapError";
-    this.gaps = gaps;
-  }
-}
+export { CapabilityGapError } from "./command-mock-gap.js";
 
 /** Mock policy factory that records documents handed to fromJSON. */
 export const POLICY_MOCK = {

@@ -4,13 +4,7 @@ import { eachSequential } from "../core/sequential.js";
 import type { ResolvedTarget } from "../core/sandbox.js";
 import type { RunContext } from "../core/types.js";
 
-/**
- * Collects the paths whose mutation reported a change.
- *
- * @param paths - Requested paths.
- * @param change - Per-path mutation.
- * @returns Changed paths in request order.
- */
+/** Collects the paths whose mutation reported a change. @param paths - Requested paths. @param change - Per-path mutation. @returns Changed paths in request order. */
 export const changedPaths = (((async (
   paths: (readonly string[]),
   change: ((requested: (string)) => Promise<boolean>),
@@ -21,14 +15,7 @@ export const changedPaths = (((async (
   });
   return changed;
 })));
-/**
- * Resolves a followed path and gates its permission boundary.
- *
- * @param ctx - Run context.
- * @param requested - Requested path.
- * @param directoryBoundary - True for a containing-directory boundary.
- * @returns The canonical path.
- */
+/** Resolves a followed path and gates its permission boundary. @param ctx - Run context. @param requested - Requested path. @param directoryBoundary - True for a containing-directory boundary. @returns The canonical path. */
 export const resolveFollowedPath = (((async (ctx: (DeepReadonly<RunContext>), requested: (string), directoryBoundary: (boolean)): Promise<string> => {
   const target: ResolvedTarget = (await ctx.sandbox.resolveFollow(requested));
   await ctx.permission.assert([{
@@ -37,13 +24,7 @@ export const resolveFollowedPath = (((async (ctx: (DeepReadonly<RunContext>), re
   }]);
   return target.full;
 })));
-/**
- * Resolves an output path and gates its containing-directory boundary.
- *
- * @param ctx - Run context.
- * @param requested - Requested output path.
- * @returns The canonical path.
- */
+/** Resolves an output path and gates its containing-directory boundary. @param ctx - Run context. @param requested - Requested output path. @returns The canonical path. */
 export const resolveOutputPath = (((async (ctx: (DeepReadonly<RunContext>), requested: (string)): Promise<string> => {
   const target: ResolvedTarget = (await resolveOutputTarget(ctx.sandbox, requested));
   await ctx.permission.assert([{ boundary: outputBoundary(target.full), target }]);

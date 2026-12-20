@@ -32,31 +32,18 @@ interface Ownership {
   readonly uid: ((number | undefined));
 }
 interface ChownEntry { readonly directory: ((boolean)); readonly full: ((string)); readonly outside: ((boolean)); readonly requested: ((string)); }
-/**
- * @param named -
- * @param numeric -
- * @param namedLabel -
- * @param numericLabel -
- */
+/** @param named - @param numeric - @param namedLabel - @param numericLabel - */
 const assertExclusive = function assertExclusive(named: (string | undefined), numeric: (number | undefined), namedLabel: (string), numericLabel: (string)): ((void)) {
   if (typeof named !== "undefined" && typeof numeric !== "undefined") {
     throw new FsError(`${namedLabel} and ${numericLabel} are mutually exclusive.`, "invalid");
   }
 };
-/**
- * @param numeric -
- * @param named -
- * @param resolveName -
- * @returns
- */
+/** @param numeric - @param named - @param resolveName - @returns */
 const resolveOne = async function resolveOne(numeric: (number | undefined), named: (string | undefined), resolveName: ((value: (string)) => ((Promise<number>)))): ((Promise<number | undefined>)) {
   if (typeof numeric !== "undefined") {return numeric;}
   return typeof named === "undefined" ? NO_VALUE : await resolveName(named);
 };
-/**
- * @param input -
- * @returns
- */
+/** @param input - @returns */
 const resolveOwnership = async function resolveOwnership(input: (DeepReadonly<Input>)): ((Promise<Ownership>)) {
   assertExclusive(
     input.user,
@@ -77,12 +64,7 @@ const resolveOwnership = async function resolveOwnership(input: (DeepReadonly<In
   }
   return { gid, uid };
 };
-/**
- * @param ctx -
- * @param targets -
- * @param input -
- * @returns
- */
+/** @param ctx - @param targets - @param input - @returns */
 const collectEntries = async function collectEntries(ctx: (DeepReadonly<RunContext>), targets: (DeepReadonly<readonly OwnedTarget[]>), input: (DeepReadonly<Input>)): ((Promise<ChownEntry[]>)) {
   const entries: ((ChownEntry[])) = [];
   await eachSequential(targets, async ({ requested, target }): ((Promise<void>)) => {
@@ -113,11 +95,7 @@ const collectEntries = async function collectEntries(ctx: (DeepReadonly<RunConte
   });
   return entries;
 };
-/**
- * @param ctx -
- * @param entries -
- * @returns
- */
+/** @param ctx - @param entries - @returns */
 const permissionEntries = function permissionEntries(ctx: (DeepReadonly<RunContext>), entries: (readonly ChownEntry[])): (({ boundary: ((string)) ;target: ((ResolvedTarget)); }[])) {
   return entries.map((entry: (ChownEntry)) : (({ boundary: ((string)); target: ((ResolvedTarget)); })) => ({
     boundary: (ctx.sandbox.boundaryFor(entry.full, entry.directory ? "directory" : "file")),
@@ -129,12 +107,7 @@ const permissionEntries = function permissionEntries(ctx: (DeepReadonly<RunConte
     }),
   }));
 };
-/**
- * @param entry -
- * @param ownership -
- * @param noDereference -
- * @returns
- */
+/** @param entry - @param ownership - @param noDereference - @returns */
 const changeOwner = async function changeOwner(entry: (ChownEntry), ownership: (Ownership), noDereference: (boolean)): ((Promise<void>)) {
   try {
     const stats: ((Stats)) = await fs.lstat(entry.full);

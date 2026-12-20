@@ -5,7 +5,10 @@ import { magic0, magic1, magic10, magic10n, magic1n, magic2, magic20, magic20n, 
 import { eachSequential } from "../../src/core/sequential.js";
 import { request } from "./relay-control-codec.js";
 
-const allowedDecisionsCase = async (): Promise<void> => {
+/** Creates an empty gate map. */
+const gateMap = (): Map<string, Deferred<void>> => new Map<string, Deferred<void>>();
+
+const allowedDecisionsCase = (async function allowedDecisionsCase(): Promise<void> {
   const seen: string[] = [];
   const opened = await session({
     assertNetwork: async (resource: string): Promise<void> => {
@@ -27,12 +30,11 @@ const allowedDecisionsCase = async (): Promise<void> => {
     await expectDecision(opened.client, id, verdict, reason);
   });
   expect(seen).toEqual([("example.com"), ("blocked.test"), ("empty.test"), ("2001:db8::1"), ("registry.npmjs.org")]);
-  expect(opened.server.pendingCount).toStrictEqual(magic0);
-  expect(opened.server.decidedCount).toBe(magic5);
-};
+  expect([opened.server.pendingCount, opened.server.decidedCount]).toEqual([magic0, magic5]);
+});
 
-const concurrentCase = async (): Promise<void> => {
-  const gates: Map<string, Deferred<void>> = new Map<string, Deferred<void>>();
+const concurrentCase = ((((async (): Promise<void> => {
+  const gates = gateMap();
   const { server, client } = await session({ assertNetwork: gatedNetwork(gates) });
   client.send(Buffer.concat([request(magic10n, ("a.test")), request(magic20n, ("b.test"))]));
   await eventually((): boolean => gates.size === magic2);
@@ -42,9 +44,9 @@ const concurrentCase = async (): Promise<void> => {
   gateFor(gates, ("a.test")).reject(new Error(("nope")));
   await expectDecision(client, magic10n, magic0, ("nope"));
   expect(server.pendingCount).toBe(magic0);
-};
+}))));
 
-const boundsInflightCase = async (): Promise<void> => {
+const boundsInflightCase = async function boundsInflightCase(): Promise<void> {
   const gates: Map<string, Deferred<void>> = new Map<string, Deferred<void>>();
   const seen: string[] = [];
   const { server, client } = await session({ assertNetwork: gatedNetwork(gates, (resource: string): void => { seen.push(resource); }), maxInflight: magic1 });
@@ -54,7 +56,7 @@ const boundsInflightCase = async (): Promise<void> => {
   expect(seen).toEqual([("first.test")]);
   const firstGate: Deferred<void> = gateFor(gates, ("first.test"));
   firstGate.resolve();
-  await expectDecision(client, magic1n, magic1, ("allowed"));
+  await (expectDecision(client, magic1n, magic1, ("allowed")));
 };
 
 const timeoutCase = async (): Promise<void> => {
@@ -78,8 +80,7 @@ const timeoutCase = async (): Promise<void> => {
   client.send(request(magic2n, ("fast.test")));
   await expectDecision(client, magic2n, magic1, ("allowed"));
 };
-
-const duplicateStaleCase = async (): Promise<void> => {
+const duplicateStaleCase = ((async function duplicateStaleCase(): Promise<void> {
   const { gate, server, client } = await gatedSession();
   await sendPending(client, server, magic1n, ("first.test"));
   const duplicate: Buffer = request(magic1n, ("first.test"));
@@ -91,18 +92,19 @@ const duplicateStaleCase = async (): Promise<void> => {
   await expectDecision(stale.client, magic9n, magic1, ("allowed"));
   stale.client.send(request(magic9n, ("once.test")));
   await stale.client.expectClose();
-};
+}));
 
-const lostLinkCase = async (): Promise<void> => {
+const lostLinkCase = ((async (): Promise<void> => {
   const run = await gatedSession();
   await sendPending(run.client, run.server, magic1n, ("pending.test"));
   run.client.destroy();
   await run.client.expectClose();
   await eventually((): boolean => run.server.pendingCount === magic0);
   await settle(run.gate, run.server);
-};
+}));
 
-const CASES: readonly (readonly [string, () => Promise<void>])[] = [
+type CaseRow = readonly [string, () => Promise<void>];
+const CASES: readonly CaseRow[] = [
   [("allows and denies decisions using only the resource"), allowedDecisionsCase],
   [("handles concurrent out-of-order decisions"), concurrentCase],
   [("bounds in-flight decisions"), boundsInflightCase],

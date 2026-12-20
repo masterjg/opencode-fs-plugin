@@ -21,13 +21,7 @@ const inputSchema: TObject<{ noCreate: TOptional<TBoolean>; noDereference: TOpti
   reference: stringField("Use another file's size (`-r`)."),
   size: stringField("Target size, optionally relative with leading + or -, e.g. 10M."),
 });
-/**
- * Computes the target size from an absolute or relative request.
- *
- * @param current - Current file size.
- * @param request - Requested size and reference fallback.
- * @returns The target size in bytes.
- */
+/** Computes the target size from an absolute or relative request. @param current - Current file size. @param request - Requested size and reference fallback. @returns The target size in bytes. */
 const resizeTarget = (current: number, request: { readonly referenceSize: number ;readonly size: string | undefined; }): number => {
   const { size, referenceSize } = request;
   if (typeof size === "undefined") {return referenceSize;}
@@ -37,12 +31,7 @@ const resizeTarget = (current: number, request: { readonly referenceSize: number
   const amount: number = parseSize(sign === ZERO ? size : size.slice(ONE));
   return sign === ZERO ? amount : current + sign * amount;
 };
-/**
- * Applies a size, optionally refusing to follow a final symlink.
- *
- * @param request - Resolved path, target size and no-follow switch.
- * @returns Resolves once the size is applied.
- */
+/** Applies a size, optionally refusing to follow a final symlink. @param request - Resolved path, target size and no-follow switch. @returns Resolves once the size is applied. */
 const applyTruncate = async (request: { readonly desired: number; readonly full: string; readonly noDereference: boolean }): Promise<void> => {
   const { full, desired, noDereference } = request;
   try {

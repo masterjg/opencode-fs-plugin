@@ -21,13 +21,7 @@ export type Row = readonly [
 
 export type Scenario = readonly [name: string, body: (context: DeepReadonly<CaseContext>) => Promise<void>];
 
-/**
- * Builds a response body stream from fixed chunks.
- *
- * @param chunks - Chunks to yield.
- * @param failCancel - Whether cancelling the stream rejects.
- * @returns The readable stream.
- */
+/** Builds a response body stream from fixed chunks. */
 const streamFor = function streamFor(chunks: DeepReadonly<readonly Buffer[]>, failCancel: boolean): ReadableStream<Uint8Array> {
   let index: number = magic0;
   return new ReadableStream<Uint8Array>({
@@ -53,20 +47,13 @@ export const harness = {
    * @param fault - Fault to append.
    */
   add: (fault: DeepReadonly<Fault>): void => { faultRuntime().faults.push(fault); },
-  /**
-   * Builds a normal response body.
-   *
-   * @param chunks - Chunks to yield.
-   * @returns The readable stream.
-   */
+  /** Builds a normal response body. */
   body: (chunks: DeepReadonly<readonly Buffer[]>): ReadableStream<Uint8Array> => streamFor(chunks, false),
-  /**
-   * Builds a response body whose cancel rejects.
-   *
-   * @param chunks - Chunks to yield.
-   * @returns The readable stream.
-   */
-  cancelBody: (chunks: DeepReadonly<readonly Buffer[]>): ReadableStream<Uint8Array> => streamFor(chunks, true),
+  /** Builds a response body whose cancel rejects. */
+  cancelBody: (chunks: DeepReadonly<readonly Buffer[]>): ReadableStream<Uint8Array> => {
+    const stream: ReadableStream<Uint8Array> = streamFor(chunks, true);
+    return stream;
+  },
   /**
    * Builds one tool case row.
    *
@@ -190,3 +177,9 @@ export const harness = {
    */
   statfs: (type: number, blocks: number, files: number): StatfsValue => ({ bavail: blocks, bfree: blocks, blocks, bsize: magic4096, ffree: files, files, type }),
 };
+
+/** Builds a case row that writes one file and queues one fault. */
+export const fileFaultRow = (name: string, spec: AnySpec, input: unknown, fileName: string, fault: DeepReadonly<Fault>): Row => [
+  name, spec, input, "access",
+  async ({ root }: DeepReadonly<CaseContext>): Promise<void> => { await harness.put(root, fileName); harness.add(fault); },
+];

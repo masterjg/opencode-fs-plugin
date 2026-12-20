@@ -9,11 +9,7 @@ interface IdTable {
 }
 
 const idTables: Map<string, IdTable> = new Map<string, IdTable>();
-
-/**
- * @param file -
- * @returns
- */
+/** @param file - @returns */
 const loadIds = async (file: string): Promise<IdTable | undefined> => {
   const cached: IdTable | undefined = idTables.get(file);
   if (typeof cached !== "undefined") {return cached;}
@@ -37,71 +33,27 @@ const loadIds = async (file: string): Promise<IdTable | undefined> => {
   idTables.set(file, table);
   return table;
 };
-
-/**
- * @param file -
- * @param id -
- * @returns
- */
+/** @param file - @param id - @returns */
 const lookupId = async (file: string, id: number): Promise<string | undefined> => (await loadIds(file))?.byId.get(id);
-
-/**
- * Returns the name for an id, falling back to its numeric text.
- *
- * @param file -
- * @param id -
- * @returns
- */
+/** Returns the name for an id, falling back to its numeric text. @param file - @param id - @returns */
 const lookupName = async (file: string, id: number): Promise<string> => (await lookupId(file, id)) ?? String(id);
-
-/**
- * Looks up a group name for a gid.
- *
- * @param gid -
- * @returns
- */
+/** Looks up a group name for a gid. @param gid - @returns */
 export const lookupGroup = async (gid: number): Promise<string> => {
   const name: string = await lookupName("/etc/group", gid);
   return name;
 };
-
-/**
- * Looks up a user name for a uid.
- *
- * @param uid -
- * @returns
- */
+/** Looks up a user name for a uid. @param uid - @returns */
 export const lookupUser = async (uid: number): Promise<string> => await lookupName("/etc/passwd", uid);
-
-/**
- * Resolves a numeric id or a name from a passwd/group file.
- *
- * @param value - Numeric id or name.
- * @param file - Source file.
- * @param label - Kind label for errors.
- * @returns The numeric id.
- */
+/** Resolves a numeric id or a name from a passwd/group file. @param value - Numeric id or name. @param file - Source file. @param label - Kind label for errors. @returns The numeric id. */
 const resolveId = async (value: string, file: string, label: string): Promise<number> => {
   if (/^\d+$/u.test(value)) {return Number(value);}
   const id: number | undefined = (await loadIds(file))?.byName.get(value);
   if (typeof id === "undefined") {throw new FsError(`Unknown ${label}: "${value}".`, "invalid");}
   return id;
 };
-
-/**
- * Resolves a user name or numeric uid.
- *
- * @param value -
- * @returns
- */
+/** Resolves a user name or numeric uid. @param value - @returns */
 export const resolveUid = async (value: string): Promise<number> => await resolveId(value, "/etc/passwd", "user");
-
-/**
- * Resolves a group name or numeric gid.
- *
- * @param value -
- * @returns
- */
+/** Resolves a group name or numeric gid. @param value - @returns */
 export const resolveGid = async (value: string): Promise<number> => {
   const gid: number = await resolveId(value, "/etc/group", "group");
   return gid;

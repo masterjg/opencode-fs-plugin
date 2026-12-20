@@ -7,104 +7,52 @@ import { eachSequential } from "../../src/core/sequential.js";
 import { magic5000 } from "../magic-numbers.js";
 import plugin from "../../src/index.js";
 
-/**
- * Finds a registered tool by name.
- *
- * @param editor - Fake editor.
- * @param name - Registered tool name.
- * @returns The tool, when present.
- */
-export const findTool = (editor: ((DeepReadonly<FakeEditor>)), name: ((string))): Tool | undefined => editor.tools.find((entry: ((DeepReadonly<Tool>))): boolean => entry.name === name);
+type EditorView = DeepReadonly<FakeEditor>;
+type Options = DeepReadonly<Record<string, unknown>>;
+type Pattern = DeepReadonly<RegExp>;
+type Outcome = Promise<ToolResult>;
 
-/**
- * Executes a registered tool with the fake tool context.
- *
- * @param editor - Fake editor.
- * @param name - Registered tool name.
- * @param input - Tool input.
- * @returns The rendered result.
- */
-export const runTool = async (editor: ((DeepReadonly<FakeEditor>)), name: ((string)), input: ((unknown))): Promise<ToolResult> => {
+/** Finds a registered tool by name. */
+export const findTool = (editor: EditorView, name: string): Tool | undefined =>
+  editor.tools.find((entry: DeepReadonly<Tool>): boolean => entry.name === name);
+
+/** Executes a registered tool with the fake tool context. */
+export const runTool = async function runTool(editor: EditorView, name: string, input: unknown): Outcome {
   const tool: Tool | undefined = findTool(editor, name);
   return renderedOf(await tool?.execute(input, makeToolContext()));
 };
 
-/**
- * Executes a Node one-liner through the command tool.
- *
- * @param editor - Fake editor.
- * @param script - Node script.
- * @returns The rendered result.
- */
-export const runNode = async (editor: ((DeepReadonly<FakeEditor>)), script: ((string))): Promise<ToolResult> => await runTool(editor, "command", { args: ["-e", script], command: "node" });
+/** Executes a Node one-liner through the command tool. */
+export const runNode = async (editor: EditorView, script: string): Outcome =>
+  await runTool(editor, "command", { args: ["-e", script], command: "node" });
 
-/**
- * Waits for a background job to finish.
- *
- * @param editor - Fake editor.
- * @param jobId - Job id.
- * @returns The rendered result.
- */
-export const waitJob = async (editor: ((DeepReadonly<FakeEditor>)), jobId: ((string))): Promise<ToolResult> => {
-  const tool: Tool | undefined = findTool(editor, "job");
-  return renderedOf(await tool?.execute({ id: jobId, timeoutMs: magic5000, wait: true }, makeToolContext()));
+/** Waits for a background job to finish. */
+export const waitJob = async function waitJob(editor: EditorView, jobId: string): Outcome {
+  return await runTool(editor, "job", { id: jobId, timeoutMs: magic5000, wait: true });
 };
 
-/**
- * Asserts that plugin setup rejects the provided options.
- *
- * @param root - Sandbox root.
- * @param options - Plugin options.
- * @param pattern - Expected rejection message pattern.
- */
-export const expectSetupRejection = async (
-  root: ((string)),
-  options: ((DeepReadonly<Record<string, unknown>>)),
-  pattern: ((DeepReadonly<RegExp>)),
-): Promise<void> => {
+/** Asserts that plugin setup rejects the provided options. */
+export const expectSetupRejection = async function expectSetupRejection(root: string, options: Options, pattern: Pattern): Promise<void> {
   const harness = makePluginHarness(root, options);
   await expect(plugin.setup(setupContext(harness.context))).rejects.toThrow(pattern);
 };
 
-/**
- * Asserts that plugin setup rejects each value for one option.
- *
- * @param root - Sandbox root.
- * @param option - Plugin option name.
- * @param values - Rejected values.
- * @param pattern - Expected rejection message pattern.
- */
-export const expectOptionRejections = async (
-  root: ((string)),
-  option: ((string)),
-  values: ((DeepReadonly<Iterable<unknown>>)),
-  pattern: ((DeepReadonly<RegExp>)),
-): Promise<void> => {
-  await eachSequential(values, async (value: ((unknown))): Promise<void> => {
+type OptionRejectionCheck = (root: string, option: string, values: DeepReadonly<Iterable<unknown>>, pattern: Pattern) => Promise<void>;
+
+/** Asserts that plugin setup rejects each value for one option. */
+export const expectOptionRejections: OptionRejectionCheck = async (root: string, option: string, values: DeepReadonly<Iterable<unknown>>, pattern: Pattern): Promise<void> => {
+  await eachSequential(values, async (value: unknown): Promise<void> => {
     await expectSetupRejection(root, { [option]: value }, pattern);
   });
 };
+/** Builds command plugin options with a job directory. */
+export const jobOptions: (root: string, dir: string, extra?: Options) => Record<string, unknown> = (root: string, dir: string, extra: Options = {}): Record<string, unknown> => {
+  const options: Record<string, unknown> = { commandPaths: [dir], jobDir: path.join(root, "jobs") };
+  return { ...options, ...extra };
+};
 
-/**
- * Builds command plugin options with a job directory.
- *
- * @param root - Sandbox root.
- * @param dir - Command directory.
- * @param extra - Additional options.
- * @returns The plugin options.
- */
-export const jobOptions = (root: ((string)), dir: ((string)), extra: ((DeepReadonly<Record<string, unknown>>)) = {}): Record<string, unknown> => ({
-    commandPaths: [dir],
-    jobDir: path.join(root, "jobs"),
-    ...extra,
-  });
-
-/**
- * Registers test cases.
- *
- * @param cases - Test cases.
- */
-export const register = (cases: ((DeepReadonly<Iterable<TestCase>>))): void => {
+/** Registers test cases. */
+export const register = (cases: DeepReadonly<Iterable<TestCase>>): void => {
   for (const testCase of cases) {
     it(testCase.name, testCase.run);
   }

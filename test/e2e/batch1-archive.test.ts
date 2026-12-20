@@ -7,8 +7,8 @@ import { arTool } from "../../src/tools/ar.js";
 import { cpioTool } from "../../src/tools/cpio.js";
 import type { DeepReadonly } from "../../src/core/readonly.js";
 import { expect } from "vitest";
-/** Seeds a tree with a nested file and a symlink, then archives it. @returns Nothing. */
-const treeArchive = (async function treeArchive({ root, sb }: DeepReadonly<CaseContext>): Promise<void> {
+/** Seeds a tree with a nested file and a symlink, then archives it. */
+const treeArchive = async function treeArchive({ root, sb }: DeepReadonly<CaseContext>): Promise<void> {
   const base = path.join(root, "tree");
   await fs.mkdir(path.join(base, "sub"), { recursive: true });
   await Promise.all([
@@ -18,18 +18,13 @@ const treeArchive = (async function treeArchive({ root, sb }: DeepReadonly<CaseC
   ]);
   const request = { archive: "tree.cpio", mode: "create", paths: ["tree"] };
   await runSpec(cpioTool, request, sb);
-});
+};
 
-/**
- * Seeds two ar members and archives them.
- *
- * @param context - Fixture context.
- * @returns Nothing.
- */
-const memberArchive = (async function memberArchive(context: DeepReadonly<CaseContext>): Promise<void> {
-  await Promise.all([fs.writeFile(path.join(context.root, "a.txt"), "alpha\n"), fs.writeFile(path.join(context.root, "b.txt"), "beta\n")]);
-  await runSpec(arTool, { archive: "lib.a", mode: "create", paths: ["a.txt", "b.txt"] }, context.sb);
-});
+/** Seeds two ar members and archives them. */
+const memberArchive = async ({ root, sb }: DeepReadonly<CaseContext>): Promise<void> => {
+  await Promise.all([fs.writeFile(path.join(root, "a.txt"), "alpha\n"), fs.writeFile(path.join(root, "b.txt"), "beta\n")]);
+  await runSpec(arTool, { archive: "lib.a", mode: "create", paths: ["a.txt", "b.txt"] }, sb);
+};
 
 defineToolCases("archive tools", async () : Promise<CaseContext> => await makeSandbox("fs-batch1-archive-"), [
   toolCase("cpio creates, lists and extracts trees: create", cpioTool, { archive: "tree.cpio", mode: "create", paths: ["tree"], verbose: true }, { before: treeArchive, stdoutContains: "tree/a" }),

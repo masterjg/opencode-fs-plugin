@@ -12,23 +12,12 @@ interface ExtractPlan {
   readonly name: string;
   readonly target: ResolvedTarget;
 }
-/**
- * Renders the cpio member listing.
- *
- * @param archive - Archive path passed through.
- * @param selected - Selected members.
- * @returns The listing result.
- */
+/** Renders the cpio member listing. @param archive - Archive path passed through. @param selected - Selected members. @returns The listing result. */
 export const listCpio = function listCpio(archive: (((string))), selected: (((DeepReadonly<readonly Entry[]>)))): ToolResult {
   const names: string[] = selected.map(((entry: (((DeepReadonly<Entry>)))) : string => entry.name));
   return textResult((`${names.join(("\n"))}\n`), ({ archive, members: names.length }));
 };
-/** Materializes one planned cpio member.
- *
- * @param ctx - Run context.
- * @param item - Planned member.
- * @returns Nothing.
- */
+/** Materializes one planned cpio member. @param ctx - Run context. @param item - Planned member. @returns Nothing. */
 const writePlanned = async (ctx: (((DeepReadonly<RunContext>))), item: (((DeepReadonly<ExtractPlan>)))): Promise<void> => {
   throwIfAborted((ctx.signal));
   await materializeArchiveEntry((ctx), ({
@@ -39,13 +28,7 @@ const writePlanned = async (ctx: (((DeepReadonly<RunContext>))), item: (((DeepRe
     target: item.target,
   }));
 };
-/** Extracts selected cpio members under the requested directory.
- *
- * @param ctx - Run context.
- * @param selected - Members to extract.
- * @param directory - Destination directory, or undefined for the current one.
- * @returns Nothing.
- */
+/** Extracts selected cpio members under the requested directory. @param ctx - Run context. @param selected - Members to extract. @param directory - Destination directory, or undefined for the current one. @returns Nothing. */
 export const extractEntries = async (ctx: (((DeepReadonly<RunContext>))), selected: (((DeepReadonly<readonly Entry[]>))), directory: (((string | undefined)))): Promise<void> => {
   const root: ResolvedTarget = await extractionRoot((ctx), (directory));
   await runArchiveExtraction((ctx), ({

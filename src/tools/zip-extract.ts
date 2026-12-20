@@ -15,15 +15,7 @@ import { NO_VALUE } from "../core/absent.js";
 import { pathExists } from "../core/fsutil.js";
 import type { ResolvedTarget } from "../core/sandbox.js";
 import { throwIfAborted } from "../core/safe-output.js";
-
-/**
- * Lists ZIP entry names.
- *
- * @param ctx - Run context.
- * @param input - Validated unzip input.
- * @param entries - Parsed ZIP entries.
- * @returns The listing result.
- */
+/** Lists ZIP entry names. @param ctx - Run context. @param input - Validated unzip input. @param entries - Parsed ZIP entries. @returns The listing result. */
 const listEntries = (ctx: DeepReadonly<RunContext>, input: DeepReadonly<UnzipInput>, entries: DeepReadonly<yauzl.Entry[]>): ToolResult => {
   const names: string[] = [];
   for (const entry of entries) {
@@ -32,38 +24,20 @@ const listEntries = (ctx: DeepReadonly<RunContext>, input: DeepReadonly<UnzipInp
   }
   return archiveResult(input.archive, names, true);
 };
-/**
- * Maps a ZIP entry to an extraction kind.
- *
- * @param entry - ZIP entry.
- * @returns The entry kind.
- */
+/** Maps a ZIP entry to an extraction kind. @param entry - ZIP entry. @returns The entry kind. */
 const entryKind = (entry: DeepReadonly<yauzl.Entry>): EntryKind => {
   const unixMode: number = shiftRight(entry.externalFileAttributes, SIXTEEN);
   if (entry.fileName.endsWith("/")) {return "directory";}
   if (unixMode !== ZERO && archiveKindFromMode(unixMode) === "symlink") {return "symlink";}
   return "file";
 };
-/**
- * Derives the permission bits for a ZIP entry.
- *
- * @param entry - ZIP entry.
- * @param kind - Entry kind.
- * @returns The entry mode.
- */
+/** Derives the permission bits for a ZIP entry. @param entry - ZIP entry. @param kind - Entry kind. @returns The entry mode. */
 const entryMode = (entry: DeepReadonly<yauzl.Entry>, kind: EntryKind): number => {
   const unixMode: number = shiftRight(entry.externalFileAttributes, SIXTEEN);
   if (unixMode === ZERO) {return kind === "directory" ? OCTAL_755 : OCTAL_644;}
   return bitwiseAnd(unixMode, OCTAL_7777);
 };
-/**
- * Applies overwrite policy to one planned destination.
- *
- * @param input - Validated unzip input.
- * @param full - Destination path.
- * @param plannedPaths - Destinations already planned.
- * @returns Whether to skip the entry.
- */
+/** Applies overwrite policy to one planned destination. @param input - Validated unzip input. @param full - Destination path. @param plannedPaths - Destinations already planned. @returns Whether to skip the entry. */
 const destinationExists = async (full: string, plannedPaths: DeepReadonly<Set<string>>): Promise<boolean> => plannedPaths.has(full) || await pathExists(full);
 
 const skipByPolicy = async (input: DeepReadonly<UnzipInput>, full: string, plannedPaths: DeepReadonly<Set<string>>): Promise<boolean> => (input.noOverwrite ?? false) && await destinationExists(full, plannedPaths);
@@ -77,22 +51,8 @@ const shouldSkip = async (input: DeepReadonly<UnzipInput>, full: string, planned
   }
   return false;
 };
-/**
- * Resolves destinations and overwrite decisions for every ZIP entry.
- *
- * @param ctx - Run context.
- * @param input - Validated unzip input.
- * @param zip - Parsed ZIP contents.
- * @param root - Extraction root path.
- * @returns Planned entries in archive order.
- */
-interface PlanZipContext {
-  readonly ctx: DeepReadonly<RunContext>;
-  readonly input: DeepReadonly<UnzipInput>;
-  readonly plannedPaths: DeepReadonly<Set<string>>;
-  readonly root: string;
-  readonly zip: DeepReadonly<ZipContents>;
-}
+/** Resolves destinations and overwrite decisions for every ZIP entry. @param ctx - Run context. @param input - Validated unzip input. @param zip - Parsed ZIP contents. @param root - Extraction root path. @returns Planned entries in archive order. */
+interface PlanZipContext { readonly ctx: DeepReadonly<RunContext>; readonly input: DeepReadonly<UnzipInput>; readonly plannedPaths: DeepReadonly<Set<string>>; readonly root: string; readonly zip: DeepReadonly<ZipContents>; }
 
 const plannedZipEntry = async (plan: DeepReadonly<PlanZipContext>, entry: DeepReadonly<yauzl.Entry>): Promise<PlannedZipEntry | undefined> => {
   const { ctx, input, plannedPaths, root, zip } = plan;
@@ -123,13 +83,7 @@ const planEntries = async (
   });
   return planned;
 };
-/** Executes one unzip request.
- *
- * @param ctx - Run context.
- * @param input - Validated unzip input.
- * @returns The tool result.
- * @remarks The ZIP file is closed after extraction.
- */
+/** Executes one unzip request. @param ctx - Run context. @param input - Validated unzip input. @returns The tool result. @remarks The ZIP file is closed after extraction. */
 const extractZipEntries = async (
   ctx: DeepReadonly<RunContext>,
   zip: DeepReadonly<ZipContents>,

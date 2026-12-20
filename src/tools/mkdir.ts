@@ -23,23 +23,12 @@ interface PathState {
   exists: boolean;
   isDirectory: boolean;
 }
-/**
- * Handle a destination that already exists as a directory.
- *
- * @param requested - Requested path.
- * @param input - Tool input.
- * @returns Creation status and any verbose line.
- */
+/** Handle a destination that already exists as a directory. @param requested - Requested path. @param input - Tool input. @returns Creation status and any verbose line. */
 const existingDirectory = function existingDirectory(requested: (string), input: (DeepReadonly<MkdirOptions>)): (({ readonly created: boolean; readonly summary: string })) {
   if (!(input.parents ?? false)) {throw (new FsError(`Already exists: "${requested}"`, "exists"));}
   return ({ created: false, summary: `Directory already exists (no-op): ${requested}\n` });
 };
-/**
- * Inspect one path without failing on a missing target.
- *
- * @param full - Resolved path.
- * @returns Existence and directory flag.
- */
+/** Inspect one path without failing on a missing target. @param full - Resolved path. @returns Existence and directory flag. */
 const pathState = async function pathState(full: (string)): ((Promise<PathState>)) {
   try {
     return ({ exists: true, isDirectory: (((await (fs.lstat(full)))).isDirectory()) });
@@ -48,39 +37,12 @@ const pathState = async function pathState(full: (string)): ((Promise<PathState>
     return ({ exists: false, isDirectory: false });
   }
 };
-/**
- * Create the directory, mapping OS errors.
- *
- * @param full - Resolved path.
- * @param recursive - Whether to create missing parents.
- * @param mode - Parsed permission mode.
- * @returns Resolves once the directory exists.
- */
+/** Create the directory, mapping OS errors. @param full - Resolved path. @param recursive - Whether to create missing parents. @param mode - Parsed permission mode. @returns Resolves once the directory exists. */
 const makeDirectory = async function makeDirectory(full: (string), recursive: (boolean), mode: (number | undefined)): ((Promise<void>)) {
-  try {
-    (await (fs.mkdir(full, ({
-      recursive,
-      ...((typeof mode === "undefined" ? ({}) : ({ mode }))),
-    }))));
-  } catch (error: unknown) {
-    throw (fromErrno(error));
-  }
+  try { (await (fs.mkdir(full, ({ recursive, ...((typeof mode === "undefined" ? ({}) : ({ mode }))), })))); } catch (error: unknown) { throw (fromErrno(error)); }
 };
-/**
- * Create one requested directory.
- *
- * @param ctx - Run context.
- * @param requested - Requested path.
- * @param input - Tool input.
- * @param mode - Parsed permission mode.
- * @returns Whether a directory was created and any verbose line.
- */
-const createOne = async function createOne(
-  ctx: (DeepReadonly<RunContext>),
-  requested: (string),
-  input: (DeepReadonly<MkdirOptions>),
-  mode: (number | undefined),
-): ((Promise<{ readonly created: boolean; readonly summary: string }>)) {
+/** Create one requested directory. @param ctx - Run context. @param requested - Requested path. @param input - Tool input. @param mode - Parsed permission mode. @returns Whether a directory was created and any verbose line. */
+const createOne = async function createOne(ctx: DeepReadonly<RunContext>, requested: string, input: DeepReadonly<MkdirOptions>, mode: number | undefined): Promise<{ readonly created: boolean; readonly summary: string }> {
   const target: ResolvedTarget = (await (resolveCreate(ctx, requested)));
   const state: PathState = (await (pathState(target.full)));
   if (state.exists && state.isDirectory) {

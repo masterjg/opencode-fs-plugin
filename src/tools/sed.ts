@@ -23,32 +23,19 @@ const inputSchema: ((TObject<{ expression: ((TOptional<TString>)); expressions: 
   ({ additionalProperties: (false) }),
 ));
 interface SedInput { expression?: ((string)); expressions?: ((string[])); extendedRegexp?: ((boolean)); inPlace?: ((boolean)); path?: ((string)); paths?: ((string[])); quiet?: ((boolean)); script?: ((string)); }
-/**
- * @param input -
- * @returns
- */
+/** @param input - @returns */
 const collectScripts = (function collectScripts(input: DeepReadonly<SedInput>): string[] {
   return (([input.script, ...(expressionsFrom(input))]).filter(
     (value: string | undefined): value is string => typeof value !== "undefined",
   ));
 });
-/**
- * @param stream -
- * @returns
- */
+/** @param stream - @returns */
 const collectText = (async function collectText(stream: DeepReadonly<AsyncIterable<Buffer>>): Promise<string> {
   let text: ((string)) = "";
   for await (const chunk of stream) {text += (chunk.toString("utf8"));}
   return text;
 });
-/**
- * Applies substitutions to a file or stdin request.
- *
- * @param ctx - Run context.
- * @param input - Validated sed input.
- * @param io - Tool streams.
- * @returns The tool result.
- */
+/** Applies substitutions to a file or stdin request. @param ctx - Run context. @param input - Validated sed input. @param io - Tool streams. @returns The tool result. */
 const assertInPlacePaths = (function assertInPlacePaths(input: DeepReadonly<SedInput>, paths: DeepReadonly<string[]>): void {
   if ((input.inPlace ?? false) && paths.length === ZERO) {
     throw (new FsError("in-place editing requires paths.", "invalid"));
@@ -60,12 +47,7 @@ const applyInPlace = (async function applyInPlace(targets: DeepReadonly<Target[]
   return (textResult("", ({ files: (([...paths])) })));
 });
 
-const applyStream = (async function applyStream(
-  targets: DeepReadonly<Target[]>,
-  substitutions: DeepReadonly<Substitution[]>,
-  quiet: boolean,
-  io: DeepReadonly<IO>,
-): Promise<ToolResult> {
+const applyStream = (async function applyStream(targets: DeepReadonly<Target[]>, substitutions: DeepReadonly<Substitution[]>, quiet: boolean, io: DeepReadonly<IO>): Promise<ToolResult> {
   const stream: ((AsyncGenerator<Buffer>)) = (inputStream((targets.map((target: DeepReadonly<Target>): string => target.full)), io.stdin));
   const source: ((string)) = (await (collectText(stream)));
   return (textResult((transform(source, substitutions, quiet)), ({ lines: ((source.split("\n")).length) })));
@@ -82,13 +64,7 @@ const runSed = (async function runSed(ctx: DeepReadonly<RunContext>, input: Deep
   if ((input.inPlace ?? false)) {return (await (applyInPlace(targets, substitutions, quiet, paths)));}
   return (await (applyStream(targets, substitutions, quiet, io)));
 });
-export const sedTool = ({
-  description:
-    ("Apply `s/pattern/replacement/flags` substitutions with Linux `sed` semantics for the common substitution form (`-e`, `-i`, `-E`, `-n`). Full sed command language is not supported."),
-  mutates: (false),
-  name: ("sed"),
-  pipeable: ("filter"),
-  async run(ctx: DeepReadonly<RunContext>, input: DeepReadonly<SedInput>, io: DeepReadonly<IO>) : Promise<ToolResult> {
+export const sedTool = ({ description: ("Apply `s/pattern/replacement/flags` substitutions with Linux `sed` semantics for the common substitution form (`-e`, `-i`, `-E`, `-n`). Full sed command language is not supported."), mutates: (false), name: ("sed"), pipeable: ("filter"), async run(ctx: DeepReadonly<RunContext>, input: DeepReadonly<SedInput>, io: DeepReadonly<IO>) : Promise<ToolResult> {
     return (await (runSed(ctx, input, io)));
   },
   schema: (inputSchema),

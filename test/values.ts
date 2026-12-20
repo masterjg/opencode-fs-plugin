@@ -8,6 +8,9 @@ import type { ToolResult } from "../src/core/types.js";
  * @public
  */
 
+/** A runtime type predicate for one expected value kind. */
+type TypeGuard<T> = (value: unknown) => value is T;
+
 /**
  * Checks whether a value is a non-array object.
  *
@@ -17,100 +20,89 @@ import type { ToolResult } from "../src/core/types.js";
 export const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
 
 /**
- * Copies a value into a record or throws.
+ * Validates a value with an explicit guard and names the expected kind.
  *
- * @param value - Value to narrow.
+ * @param value - Untrusted value.
  * @param label - Description used in the error message.
- * @returns A shallow copy of the record.
+ * @param kind - Noun phrase appended to the error message.
+ * @param guard - Predicate that must accept the value.
+ * @returns The value narrowed to the guard type.
  */
-export const recordOf = (value: unknown, label: string = "value"): Record<string, unknown> => {
-  if (!isRecord(value)) {throw new TypeError(`${label} is not an object`);}
-  return { ...value };
+const requireOf = <T>(value: unknown, label: string, kind: string, guard: TypeGuard<T>): T => {
+  if (!guard(value)) {throw new TypeError(`${label} is not ${kind}`);}
+  return value;
 };
 
-/**
- * Copies a value into an array or throws.
- *
- * @param value - Value to narrow.
- * @param label - Description used in the error message.
- * @returns A copy of the array.
- */
-export const arrayOf = (value: unknown, label: string = "value"): unknown[] => {
-  if (!Array.isArray(value)) {throw new TypeError(`${label} is not an array`);}
-  return value.map((entry: unknown) : unknown => entry);
-};
+const isString = (value: unknown): value is string => typeof value === "string";
+const isNumber = (value: unknown): value is number => typeof value === "number";
+const isBoolean = (value: unknown): value is boolean => typeof value === "boolean";
+const isError = (value: unknown): value is Error => value instanceof Error;
+const isArray = (value: unknown): value is unknown[] => Array.isArray(value);
+const isFunction = (value: unknown): value is (...args: readonly unknown[]) => unknown => typeof value === "function";
 
 /**
- * Narrows a value to a string or throws.
+ * Copies a value into an object record or throws a TypeError.
  *
- * @param value - Value to narrow.
- * @param label - Description used in the error message.
+ * @param value - Candidate record.
+ * @param label - Description used in the thrown message.
+ * @returns A shallow copy of the supplied record.
+ */
+export const recordOf = (value: unknown, label: string = "value"): Record<string, unknown> => ({ ...requireOf(value, label, "an object", isRecord) });
+
+/**
+ * Copies an array value or throws when it is not an array.
+ *
+ * @param value - Candidate array.
+ * @param label - Description used in the thrown message.
+ * @returns A fresh copy of the array.
+ */
+export const arrayOf = (value: unknown, label: string = "value"): unknown[] => requireOf(value, label, "an array", isArray).map((entry: unknown): unknown => entry);
+
+/**
+ * Narrows a value to a string.
+ *
+ * @param value - Candidate string.
+ * @param label - Error label.
  * @returns The string value.
  */
-export const stringOf = (value: unknown, label: string = "value"): string => {
-  if (typeof value !== "string") {throw new TypeError(`${label} is not a string`);}
-  return value;
+export const stringOf = (function stringOf(value: unknown, label: string = "value"): string {
+  return requireOf(value, label, "a string", isString);
+});
+
+/**
+ * Narrows a value to a number, rejecting other types.
+ *
+ * @param value - Candidate number.
+ * @param label - Label used in the thrown TypeError.
+ * @returns The numeric value.
+ */
+export const numberOf = function numberOf(value: unknown, label: string = "value"): number {
+  return requireOf(value, label, "a number", isNumber);
+};
+
+/** Narrows a boolean value. */
+export const booleanOf = (value: (unknown), label: (string) = "value"): boolean => {
+  const checked: boolean = requireOf(value, label, "a boolean", isBoolean);
+  return checked;
+};
+
+/** Narrows a callable and wraps it to invoke with a neutral receiver. */
+export const functionOf = (value: unknown, label: string = "value"): ((...args: readonly unknown[]) => unknown) => {
+  const callable: (...args: readonly unknown[]) => unknown = requireOf(value, label, "a function", isFunction);
+  return (...args: readonly unknown[]): unknown => Reflect.apply(callable, NO_VALUE, [...args]);
+};
+
+/** Narrows an Error instance. */
+export const errorOf = (value: unknown, label: (string) = "error"): Error => requireOf(value, label, "an Error", isError);
+
+/** Validates every entry of a string array. */
+export const stringArrayOf = (value: unknown, label: string = "value"): string[] => {
+  const entries: unknown[] = arrayOf(value, label);
+  return entries.map((entry: unknown): string => stringOf(entry, label));
 };
 
 /**
- * Narrows a value to a number or throws.
- *
- * @param value - Value to narrow.
- * @param label - Description used in the error message.
- * @returns The number value.
- */
-export const numberOf = (value: unknown, label: string = "value"): number => {
-  if (typeof value !== "number") {throw new TypeError(`${label} is not a number`);}
-  return value;
-};
-
-/**
- * Narrows a value to a boolean or throws.
- *
- * @param value - Value to narrow.
- * @param label - Description used in the error message.
- * @returns The boolean value.
- */
-export const booleanOf = (value: unknown, label: string = "value"): boolean => {
-  if (typeof value !== "boolean") {throw new TypeError(`${label} is not a boolean`);}
-  return value;
-};
-
-/**
- * Narrows a value to a callable or throws.
- *
- * @param value - Value to narrow.
- * @param label - Description used in the error message.
- * @returns The callable value.
- */
-export const functionOf = (value: unknown, label: string = "value"): (...args: readonly unknown[]) => unknown => {
-  if (typeof value !== "function") {throw new TypeError(`${label} is not a function`);}
-  return (...args: readonly unknown[]): unknown => Reflect.apply(value, NO_VALUE, [...args]);
-};
-
-/**
- * Narrows a value to an Error or throws.
- *
- * @param value - Value to narrow.
- * @param label - Description used in the error message.
- * @returns The error value.
- */
-export const errorOf = (value: unknown, label: string = "error"): Error => {
-  if (!(value instanceof Error)) {throw new TypeError(`${label} is not an Error`);}
-  return value;
-};
-
-/**
- * Narrows a value to a string array or throws.
- *
- * @param value - Value to narrow.
- * @param label - Description used in the error message.
- * @returns The string array.
- */
-export const stringArrayOf = (value: unknown, label: string = "value"): string[] => arrayOf(value, label).map((entry: unknown): string => stringOf(entry, label));
-
-/**
- * Parses JSON into an unknown value.
+ * Parses JSON text into an untrusted value.
  *
  * @param text - JSON text.
  * @returns The parsed value.
@@ -129,6 +121,9 @@ export const jsonOf = (text: string): unknown => {
  */
 export const jsonRecordOf = (text: string, label: string = "JSON"): Record<string, unknown> => recordOf(jsonOf(text), label);
 
+const EXIT_CODES: readonly number[] = [magic0, magic1, magic2];
+const isExitCode = (value: number): value is NonNullable<ToolResult["exitCode"]> => EXIT_CODES.includes(value);
+
 /**
  * Validates a tool exit code.
  *
@@ -138,20 +133,12 @@ export const jsonRecordOf = (text: string, label: string = "JSON"): Record<strin
  */
 const toolExitCodeOf = (value: unknown, label: string): NonNullable<ToolResult["exitCode"]> => {
   const exitCode: number = numberOf(value, label);
-  if (exitCode === magic0) {return magic0;}
-  if (exitCode === magic1) {return magic1;}
-  if (exitCode === magic2) {return magic2;}
-  throw new RangeError(`${label} is not a tool exit code`);
+  if (!isExitCode(exitCode)) {throw new RangeError(`${label} is not a tool exit code`);}
+  return exitCode;
 };
 
-/**
- * Copies a completed tool result into a validated result object.
- *
- * @param value - Value returned by a tool spec.
- * @param label - Description used in error messages.
- * @returns The validated tool result.
- */
-export const toolResultOf = (value: unknown, label: string = "result"): ToolResult => {
+/** Copies a completed tool result into a validated result object. */
+export const toolResultOf = (value: (unknown), label: string = "result"): ToolResult => {
   const record: Record<string, unknown> = recordOf(value, label);
   const metadata: Record<string, unknown> = recordOf(record.metadata, `${label}.metadata`);
   if (!Buffer.isBuffer(record.stdout)) {throw new TypeError(`${label}.stdout is not a Buffer`);}

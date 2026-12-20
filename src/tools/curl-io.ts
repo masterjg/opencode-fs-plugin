@@ -6,20 +6,8 @@ import { NUMBER_300, NUMBER_400, SIX, ZERO } from "../core/numbers.js";
 import type { DeepReadonly } from "../core/readonly.js";
 import { fs } from "../core/runtime.js";
 import { NO_VALUE } from "../core/absent.js";
-
-/**
- * Writes every byte of a chunk; a zero-progress write fails instead of truncating.
- *
- * @param handle -
- * @param chunk -
- * @returns
- */
-const writeChunkStep = (async (
-  handle: DeepReadonly<WriteHandle>,
-  chunk: DeepReadonly<Buffer>,
-  position: number,
-  remaining: number,
-): Promise<void> => {
+/** Writes every byte of a chunk; a zero-progress write fails instead of truncating. @param handle - @param chunk - @returns */
+const writeChunkStep = (async (handle: DeepReadonly<WriteHandle>, chunk: DeepReadonly<Buffer>, position: number, remaining: number): Promise<void> => {
   if (remaining <= ZERO) {return;}
   const result: { bytesWritten: number } = await handle.write((chunk), (position), (remaining));
   if (result.bytesWritten <= ZERO) {throw new FsError(("Download write made no progress."), ("io"));}
@@ -28,10 +16,7 @@ const writeChunkStep = (async (
 export const writeChunkFully = (async (handle: DeepReadonly<WriteHandle>, chunk: DeepReadonly<Buffer>): Promise<void> => {
   await writeChunkStep((handle), (chunk), (ZERO), (chunk.length));
 });
-/**
- * @param checksum -
- * @returns
- */
+/** @param checksum - @returns */
 const makeHashers = ((checksum: DeepReadonly<Checksum | undefined>): Hashers => {
   const sha256: crypto.Hash = crypto.createHash(("sha256"));
   const other: crypto.Hash | undefined = typeof checksum === "undefined" || checksum.algorithm === "sha256" ? NO_VALUE : crypto.createHash((checksum.algorithm));
@@ -51,11 +36,7 @@ const makeHashers = ((checksum: DeepReadonly<Checksum | undefined>): Hashers => 
     },
   };
 });
-/**
- * @param response -
- * @param mapError -
- * @returns
- */
+/** @param response - @param mapError - @returns */
 const bodyChunks = (async function* bodyChunks(response: DeepReadonly<Response>, mapError: ErrorMapper): AsyncGenerator<Buffer> {
   if (response.body === null) {return;}
   const body: AsyncIterable<Uint8Array> = response.body;
@@ -65,13 +46,7 @@ const bodyChunks = (async function* bodyChunks(response: DeepReadonly<Response>,
     throw mapError((error));
   }
 });
-/**
- * Streams the body through one sink, enforcing the optional byte cap.
- *
- * @param reader -
- * @param sink -
- * @returns
- */
+/** Streams the body through one sink, enforcing the optional byte cap. @param reader - @param sink - @returns */
 const consumeBody = (async ({ reader, sink }: DeepReadonly<{ reader: BodyReader; sink: (chunk: DeepReadonly<Buffer>) => void | Promise<void> }>): Promise<number> => {
   let total: number = 0;
   for await (const chunk of bodyChunks((reader.response), (reader.mapError))) {
@@ -81,11 +56,7 @@ const consumeBody = (async ({ reader, sink }: DeepReadonly<{ reader: BodyReader;
   }
   return total;
 });
-/**
- * @param reader -
- * @param checksum -
- * @returns
- */
+/** @param reader - @param checksum - @returns */
 export const collectBody = (async (reader: DeepReadonly<BodyReader>, checksum: DeepReadonly<Checksum | undefined>): Promise<Collected> => {
   const chunks: Buffer[] = [];
   const hashers: Hashers = makeHashers((checksum));
@@ -95,9 +66,7 @@ export const collectBody = (async (reader: DeepReadonly<BodyReader>, checksum: D
   } }));
   return { body: Buffer.concat((chunks)), ...hashers.digests() };
 });
-/** Downloads the body to a temp file, then renames it.
- *
- * @returns */
+/** Downloads the body to a temp file, then renames it. @returns */
 export const download = (async ({ full, reader, checksum }: DeepReadonly<DownloadPlan>): Promise<Downloaded> => {
   const directory: string = path.dirname((full));
   const temp: string = path.join((directory), (`.${path.basename((full))}.${crypto.randomBytes((SIX)).toString(("hex"))}.part`));
@@ -122,13 +91,7 @@ export const download = (async ({ full, reader, checksum }: DeepReadonly<Downloa
     throw fromErrno((error));
   }
 });
-/**
- * Reads a short body snippet from a failed response.
- *
- * @param response - Failed response.
- * @param mapError - Request error mapper.
- * @returns Trimmed body text.
- */
+/** Reads a short body snippet from a failed response. @param response - Failed response. @param mapError - Request error mapper. @returns Trimmed body text. */
 const readSnippet = (async (response: DeepReadonly<Response>, mapError: ErrorMapper): Promise<string> => {
   const chunks: Buffer[] = [];
   let total: number = 0;
@@ -139,10 +102,7 @@ const readSnippet = (async (response: DeepReadonly<Response>, mapError: ErrorMap
   }
   return Buffer.concat((chunks)).subarray((ZERO), (SNIPPET_BYTES)).toString(("utf8")).trim();
 });
-/**
- * @param check -
- * @returns
- */
+/** @param check - @returns */
 const manualRedirect = ((input: DeepReadonly<StatusCheck["input"]>, status: number): boolean => !(input.followRedirects ?? true) && status >= NUMBER_300 && status < NUMBER_400);
 
 const statusErrorText = ((response: DeepReadonly<Response>, finalUrl: string, snippet: string): string => {

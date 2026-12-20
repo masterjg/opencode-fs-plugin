@@ -1,7 +1,7 @@
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
 import { type ArchiveCase, type Fixture, type Format, type FormatLabel, FORMATS, type Member } from "./archive-security-support-model.js";
-import { denied, err, external, file, missing } from "./archive-security-support-assert.js";
+import { denied, external, file, missing } from "./archive-security-support-assert.js";
 import { deniedRun, run } from "./archive-security-support-gate.js";
 import { dirLink, writeArchive } from "./archive-security-support-fixture.js";
 import { type GatedRun, runGated } from "../gated.js";
@@ -9,6 +9,7 @@ import { magic0o100644, magic0o120777 } from "../magic-numbers.js";
 import { cpioTool } from "../../src/tools/cpio.js";
 import type { DeepReadonly } from "../../src/core/readonly.js";
 import { encodeCpio } from "./archive-security-support-encode.js";
+import { expect } from "vitest";
 import { NO_VALUE } from "../../src/core/absent.js";
 import type { Sandbox } from "../../src/core/sandbox.js";
 import { stringArrayOf } from "../values.js";
@@ -108,7 +109,7 @@ export const createThenExtract = async (testCase: DeepReadonly<ArchiveCase>, sb:
  * @param paths - Source paths.
  * @returns The listed member names.
  */
-export const cpioNames = async (sb: DeepReadonly<Sandbox>, archive: string, paths: readonly string[]): Promise<string> => {
+export const cpioNames = async function cpioNames(sb: DeepReadonly<Sandbox>, archive: string, paths: readonly string[]): Promise<string> {
   await run(cpioTool, { archive, mode: "create", paths }, sb);
   return (await runGated(cpioTool, { archive, mode: "list" }, sb)).result?.stdout.toString() ?? "";
 };
@@ -124,7 +125,7 @@ export const cpioNames = async (sb: DeepReadonly<Sandbox>, archive: string, path
  */
 export const cpioRejected = async (root: string, sb: DeepReadonly<Sandbox>, archive: string, bytes: DeepReadonly<Buffer>): Promise<void> => {
   await writeArchive(root, archive, bytes);
-  err(await runGated(cpioTool, { archive, mode: "list" }, sb), "archive");
+  expect((await runGated(cpioTool, { archive, mode: "list" }, sb)).error).toMatchObject({ code: "archive" });
 };
 
 /**
@@ -167,7 +168,7 @@ export const tarMembers = async (sb: DeepReadonly<Sandbox>, archive: string, pat
  * @param fixture - Test fixture.
  * @returns Resolves after checking.
  */
-export const rootAndChild = async (testCase: DeepReadonly<ArchiveCase>, fixture: DeepReadonly<Fixture>): Promise<void> => {
+export const rootAndChild = async function rootAndChild(testCase: DeepReadonly<ArchiveCase>, fixture: DeepReadonly<Fixture>): Promise<void> {
   const { root, outside, sb }: Fixture = fixture;
   await dirLink(path.join(root, "out"), outside);
   denied(await deniedRun(testCase.extractSpec, testCase.extract, sb));

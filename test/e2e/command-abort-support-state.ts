@@ -1,20 +1,20 @@
 import { getRuntime, type Runtime } from "../../src/core/runtime.js";
 import { magic0 } from "../magic-numbers.js";
 
-/** Stage flags and counters that the relay and procage mocks read and write. */
-export interface AbortState {
+/** Counter fields recorded by the abort mocks. */
+interface AbortCounterShape {
   cages: number;
   closed: number;
-  controller?: AbortController;
-  invalidPolicy: boolean;
   kills: number;
-  outputAborts: boolean;
-  outputThrows: boolean;
-  spawnAborts: boolean;
   spawns: number;
-  spawnThrows: boolean;
-  startAborts: boolean;
-  startThrows: boolean;
+}
+
+type AbortFlagNames = "invalidPolicy" | "outputAborts" | "outputThrows" | "spawnAborts" | "spawnThrows" | "startAborts" | "startThrows";
+type AbortFlagShape = Record<AbortFlagNames, boolean>;
+
+/** Stage flags and counters that the relay and procage mocks read and write. */
+export interface AbortState extends AbortCounterShape, AbortFlagShape {
+  controller?: AbortController;
 }
 
 /** A runtime carrying the abort mock state. */
@@ -23,7 +23,7 @@ export interface AbortRuntime extends Runtime {
 }
 
 /** Optional stage flags that a scenario applies. */
-export type AbortFlags = Partial<Pick<AbortState, "invalidPolicy" | "outputAborts" | "outputThrows" | "spawnAborts" | "spawnThrows" | "startAborts" | "startThrows">>;
+export type AbortFlags = Partial<Pick<AbortState, AbortFlagNames>>;
 
 /** Counter values expected after a scenario. */
 export type AbortCounters = Partial<Record<"cages" | "closed" | "kills" | "spawns", number>>;
@@ -44,10 +44,11 @@ const isAbortRuntime = (value: unknown): value is AbortRuntime => typeof value =
  *
  * @returns The abort test runtime.
  */
-export const abortRuntime = (): ((AbortRuntime)) => {
+export const abortRuntime = function abortRuntime(): AbortRuntime {
   const runtime: Runtime = getRuntime();
-  if ((!isAbortRuntime(runtime))) {throw new Error("abort test runtime state is unavailable");}
-  return (runtime);
+  const state: AbortRuntime | null = isAbortRuntime(runtime) ? runtime : null;
+  if (state === null) {throw new Error("abort test runtime state is unavailable");}
+  return state;
 };
 
 /**
@@ -55,19 +56,7 @@ export const abortRuntime = (): ((AbortRuntime)) => {
  *
  * @returns Abort mock state.
  */
-export const freshState = (): ((AbortState)) => {
-  const initial: AbortState = {
-    cages: magic0,
-    closed: magic0,
-    invalidPolicy: false,
-    kills: magic0,
-    outputAborts: false,
-    outputThrows: false,
-    spawnAborts: false,
-    spawns: magic0,
-    spawnThrows: false,
-    startAborts: false,
-    startThrows: false,
-  };
-  return (initial);
+export const freshState = function freshState(): AbortState {
+  const flags: AbortFlagShape = { invalidPolicy: false, outputAborts: false, outputThrows: false, spawnAborts: false, spawnThrows: false, startAborts: false, startThrows: false };
+  return { cages: magic0, closed: magic0, kills: magic0, spawns: magic0, ...flags };
 };

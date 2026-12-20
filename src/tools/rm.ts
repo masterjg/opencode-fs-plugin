@@ -11,20 +11,9 @@ import { fs } from "../core/runtime.js";
 import { NO_VALUE } from "../core/absent.js";
 import type { ResolvedTarget } from "../core/sandbox.js";
 
-/**
- * Creates an empty removal report.
- *
- * @returns Empty removed-path and warning arrays.
- */
+/** Creates an empty removal report. @returns Empty removed-path and warning arrays. */
 const emptyReport = (): ((RemovalReport)) => ({ removed: ([]), warnings: ([]) });
-/**
- * Resolves a path, treating a missing target as a no-op under `-f`.
- *
- * @param ctx - Run context.
- * @param requested - Requested path.
- * @param force - Whether missing paths are ignored.
- * @returns Resolved target, if it exists.
- */
+/** Resolves a path, treating a missing target as a no-op under `-f`. @param ctx - Run context. @param requested - Requested path. @param force - Whether missing paths are ignored. @returns Resolved target, if it exists. */
 const resolveRemoval = async (
   ctx: (DeepReadonly<RunContext>),
   requested: (string),
@@ -45,24 +34,12 @@ const inputSchema: TObject<{ dir: TOptional<TBoolean>; force: TOptional<TBoolean
   recursive: (flagField("Remove directories and their contents recursively (`-r`, `-R`).")),
   verbose: (flagField("Report each removed path like `rm -v`.")),
 });
-/**
- * Pick the permission boundary for a removal target.
- *
- * @param ctx - Run context.
- * @param target - Removal target.
- * @param stats - Target stats.
- * @returns Permission boundary.
- */
+/** Pick the permission boundary for a removal target. @param ctx - Run context. @param target - Removal target. @param stats - Target stats. @returns Permission boundary. */
 const entryBoundary = (ctx: (DeepReadonly<RunContext>), target: (DeepReadonly<ResolvedTarget>), stats: (DeepReadonly<Stats | BigIntStats>)): ((string)) => {
   if (stats.isDirectory() && !stats.isSymbolicLink()) {return target.full;}
   return ctx.sandbox.boundaryFor(target.full, "file");
 };
-/**
- * Unlink or remove the entry with the requested directory mode.
- *
- * @param task - Removal task.
- * @returns Resolves once the entry is gone.
- */
+/** Unlink or remove the entry with the requested directory mode. @param task - Removal task. @returns Resolves once the entry is gone. */
 const unlinkOrRemove = async (task: (DeepReadonly<RemovalTask>)): ((Promise<void>)) => {
   if (!task.stats.isDirectory() || task.stats.isSymbolicLink()) {
     await fs.unlink(task.target.full);
@@ -80,12 +57,7 @@ const unlinkOrRemove = async (task: (DeepReadonly<RemovalTask>)): ((Promise<void
   }
   await fs.rmdir(task.target.full);
 };
-/**
- * Remove one entry, reporting whether it is gone.
- *
- * @param task - Removal task.
- * @returns Removed paths and warnings.
- */
+/** Remove one entry, reporting whether it is gone. @param task - Removal task. @returns Removed paths and warnings. */
 const removalFailure = (task: (DeepReadonly<RemovalTask>), error: (unknown)): ((RemovalOutcome)) => {
   if ((task.input.force ?? false) && isMissing(error)) {return { removed: ([]), warnings: ([]) };}
   if (error instanceof FsError) {throw error;}
@@ -102,12 +74,7 @@ const removeEntry = async (task: (DeepReadonly<RemovalTask>)): ((Promise<Removal
   }
   return { removed: ([task.requested]), warnings: (removedWarnings(task)) };
 };
-/**
- * Remove one requested path unless the force rules skip it.
- *
- * @param request - Removal request.
- * @returns Removed paths and warnings.
- */
+/** Remove one requested path unless the force rules skip it. @param request - Removal request. @returns Removed paths and warnings. */
 const removeOne = async (request: (DeepReadonly<RemovalRequest>)): ((Promise<RemovalOutcome>)) => {
   const target: ResolvedTarget | undefined = await resolveRemoval(
     request.ctx,

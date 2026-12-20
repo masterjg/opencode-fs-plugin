@@ -109,11 +109,7 @@ export class Client {
     return await this.waitFrame(timeoutMs);
   }
 
-  /**
-   * Writes raw bytes to the socket.
-   *
-   * @param frame - Bytes to write.
-   */
+  /** Writes raw bytes to the socket. */
   public send(frame: DeepReadonly<Buffer>): ((void)) {
     this.socket.write(frame);
   }
@@ -123,8 +119,9 @@ export class Client {
    *
    * @param payload - Frame body without its length prefix.
    */
-  public sendPayload(payload: DeepReadonly<Buffer>): ((void)) {
-    this.send(encodeFrame(payload));
+  public sendPayload(payload: DeepReadonly<Buffer>): void {
+    const frame: Buffer = encodeFrame(payload);
+    this.socket.write(frame);
   }
 
   /**

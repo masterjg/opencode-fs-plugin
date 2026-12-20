@@ -24,20 +24,13 @@ const inputSchema: TObject<{ destination: TString; force: TOptional<TBoolean>; n
 interface SourceEntry { referent: { dev: number; ino: number } | undefined; requested: string; stats: Stats | BigIntStats; target: ResolvedTarget; }
 
 type Job = SourceEntry & { destination: string; };
-
 /** One planned job together with its shared move context. */
 interface MoveStep {
   readonly ctx: RunContext;
   readonly job: Job;
   readonly settings: { readonly input: DeepReadonly<Input>; readonly limiter: Limiter };
 }
-
-/**
- * Rejects a source that resolves to the destination file itself.
- *
- * @param job - Planned job.
- * @returns Resolves when the paths differ.
- */
+/** Rejects a source that resolves to the destination file itself. @param job - Planned job. @returns Resolves when the paths differ. */
 const assertNotReferent = async (job: (DeepReadonly<Job>)): ((Promise<void>)) => {
   const destinationStats: Stats | BigIntStats | undefined = await optionalLstat(job.destination);
   const referent: { dev: number; ino: number } | undefined = job.referent;
@@ -45,13 +38,7 @@ const assertNotReferent = async (job: (DeepReadonly<Job>)): ((Promise<void>)) =>
   if (!sameInode(destinationStats, referent.dev, referent.ino)) {return;}
   throw new FsError(`"${job.requested}" refers to the destination file itself.`, "invalid");
 };
-
-/**
- * Rejects self-moves, moves into a subdirectory, and referent collisions.
- *
- * @param jobs - Planned jobs.
- * @returns Resolves once every job is valid.
- */
+/** Rejects self-moves, moves into a subdirectory, and referent collisions. @param jobs - Planned jobs. @returns Resolves once every job is valid. */
 const validateJobs = async (jobs: (DeepReadonly<Job[]>)): ((Promise<void>)) => {
   await eachSequential(jobs, async (job): ((Promise<void>)) => {
     if (job.target.full === job.destination) {
@@ -60,17 +47,8 @@ const validateJobs = async (jobs: (DeepReadonly<Job[]>)): ((Promise<void>)) => {
     if (job.stats.isDirectory() && isSubpath(job.target.full, job.destination)) {
       throw new FsError(`Cannot move a directory into itself: "${job.requested}".`, "invalid");
     }
-    await assertNotReferent(job);
-  });
-};
-
-/**
- * Gates read access to every source and write access to every destination.
- *
- * @param ctx - Run context.
- * @param jobs - Planned jobs.
- * @returns Resolves once the gate passes.
- */
+    await assertNotReferent(job); }); };
+/** Gates read access to every source and write access to every destination. @param ctx - Run context. @param jobs - Planned jobs. @returns Resolves once the gate passes. */
 const assertJobAccess = async (ctx: (DeepReadonly<RunContext>), jobs: (DeepReadonly<Job[]>)): ((Promise<void>)) => {
   const entries: { boundary: string; target: ResolvedTarget; }[] = jobs.map((job: (DeepReadonly<Job>)): (({ boundary: string; target: ResolvedTarget; })) => ({
     boundary: job.stats.isDirectory() ? job.target.full : path.dirname(job.target.full),
@@ -82,13 +60,7 @@ const assertJobAccess = async (ctx: (DeepReadonly<RunContext>), jobs: (DeepReado
   });
   await ctx.permission.assert(entries);
 };
-
-/**
- * Copies one step and removes the source after a cross-device failure.
- *
- * @param step - One planned move step.
- * @returns Resolves once the destination is complete and the source removed.
- */
+/** Copies one step and removes the source after a cross-device failure. @param step - One planned move step. @returns Resolves once the destination is complete and the source removed. */
 interface CopyOutcome { readonly copied: number; readonly skipped: number }
 
 const copyAcrossDevices = async (
@@ -126,26 +98,12 @@ const crossDevice = async (step: (DeepReadonly<MoveStep>)): ((Promise<void>)) =>
   }
   await fs.rm(job.target.full, { force: true, recursive: true });
 };
-
-/**
- * Renames one step; a cross-device failure falls back to copy-then-remove.
- *
- * @param step - One planned move step.
- * @returns Resolves once the source is gone.
- */
+/** Renames one step; a cross-device failure falls back to copy-then-remove. @param step - One planned move step. @returns Resolves once the source is gone. */
 const transfer = async (step: (DeepReadonly<MoveStep>)): ((Promise<void>)) => {
   await fs.rename(step.job.target.full, step.job.destination).catch(async (error: (unknown)): ((Promise<void>)) => {
     if (errnoCode(error) !== "EXDEV") {throw fromErrno(error);}
-    await crossDevice(step);
-  });
-};
-
-/**
- * Moves one job unless the clobber rules skip it.
- *
- * @param step - One planned move step.
- * @returns True when the source was moved.
- */
+    await crossDevice(step); }); };
+/** Moves one job unless the clobber rules skip it. @param step - One planned move step. @returns True when the source was moved. */
 const moveOne = async (step: (DeepReadonly<MoveStep>)): ((Promise<boolean>)) => {
   const { job, settings } = step;
   const destinationStats: Stats | BigIntStats | undefined = await optionalLstat(job.destination);
@@ -157,15 +115,7 @@ const moveOne = async (step: (DeepReadonly<MoveStep>)): ((Promise<boolean>)) => 
   await transfer(step);
   return (true);
 };
-
-/**
- * Renders the verbose move report.
- *
- * @param jobs - Planned jobs.
- * @param moved - Moved source paths.
- * @param verbose - Whether the report is enabled.
- * @returns Report lines.
- */
+/** Renders the verbose move report. @param jobs - Planned jobs. @param moved - Moved source paths. @param verbose - Whether the report is enabled. @returns Report lines. */
 const verboseOutput = (jobs: (DeepReadonly<Job[]>), moved: (DeepReadonly<string[]>), verbose: (boolean)): ((string)) => {
   if (!verbose) {return ("");}
   return (jobs

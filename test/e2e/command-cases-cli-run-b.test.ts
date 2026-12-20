@@ -13,12 +13,8 @@ import type { RunSpecResult } from "../helpers.js";
 const ROWS: readonly CaseRow[] = ([
   ["command", "passes only proxy settings beyond the preset environment allowlist", async (): Promise<void> => {
     const script = ("process.stdout.write(JSON.stringify({secret:process.env.FS_EXEC_TEST_CANARY??null,upper:process.env.HTTPS_PROXY??null,lower:process.env.https_proxy??null,npm:process.env.npm_config_proxy??null,home:process.env.HOME??null,path:process.env.PATH??null}))");
-    const result: RunSpecResult<unknown> = (await withEnv(({
-      [namedKey43]: "must-not-reach-the-child",
-      [namedKey54]: "http://proxy.example:8443",
-      [namedKey118]: "http://proxy.example:8443",
-      [namedKey128]: "http://proxy.example:8443",
-    }), (async (): Promise<RunSpecResult<unknown>> => await runNode((await commandSandbox()), (script)))));
+    const proxyEnv = Object.fromEntries([[namedKey43, "must-not-reach-the-child"], [namedKey54, "http://proxy.example:8443"], [namedKey118, "http://proxy.example:8443"], [namedKey128, "http://proxy.example:8443"]]);
+    const result: RunSpecResult<unknown> = await withEnv(proxyEnv, async (): Promise<RunSpecResult<unknown>> => await runNode(await commandSandbox(), script));
     const seen: Record<string, unknown> = (jsonRecordOf((stringOf((parsed((result)).stdout)))));
     expect((seen)).toMatchObject(({
       lower: "http://proxy.example:8443",
