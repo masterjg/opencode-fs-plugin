@@ -8,6 +8,7 @@ import { FsError } from "./errors.js";
 import { isTruthy } from "./truthy.js";
 import { randomBytes } from "node:crypto";
 import type { RenderedResult } from "./format.js";
+type TimerArmer = (jobs: DeepReadonly<Map<string, JobRecord>>, jobId: string, ttlMs: number) => void;
 
 /**
  * Finds a job visible to its owner.
@@ -130,7 +131,7 @@ export const boundResult = (result: DeepReadonly<RenderedResult>, maxResultBytes
  * @param jobId - Job id.
  * @param ttlMs - Retention time.
  */
-export const armCleanup = (jobs: DeepReadonly<Map<string, JobRecord>>, jobId: string, ttlMs: number): void => {
+export const armCleanup: TimerArmer = (jobs, jobId, ttlMs) => {
   const job: JobRecord | undefined = jobs.get(jobId);
   if (typeof job === "undefined") {return;}
   clearTimeout(job.timer);
@@ -147,7 +148,7 @@ export const armCleanup = (jobs: DeepReadonly<Map<string, JobRecord>>, jobId: st
  * @param jobId - Job id.
  * @param ttlMs - Running deadline.
  */
-export const armRunningDeadline = (jobs: DeepReadonly<Map<string, JobRecord>>, jobId: string, ttlMs: number): void => {
+export const armRunningDeadline: TimerArmer = (jobs, jobId, ttlMs) => {
   const job: JobRecord | undefined = jobs.get(jobId);
   if (typeof job === "undefined") {return;}
   job.timer = setTimeout(() : void => {

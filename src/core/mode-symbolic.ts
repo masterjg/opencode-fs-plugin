@@ -8,17 +8,8 @@ import { mapValue } from "./collection.js";
 
 /** Default umask for symbolic mode evaluation. */
 const DEFAULT_UMASK: ((number)) = OCTAL_022;
-const WHO_BITS: ((ReadonlyMap<string, number>)) = new Map([
-  ([("a"), (OCTAL_777)]),
-  ([("g"), (OCTAL_070)]),
-  ([("o"), (OCTAL_007)]),
-  ([("u"), (OCTAL_700)]),
-]);
-const PERMISSION_BITS: ((ReadonlyMap<string, number>)) = new Map([
-  ([("r"), (OCTAL_444)]),
-  ([("w"), (OCTAL_222)]),
-  ([("x"), (OCTAL_111)]),
-]);
+const WHO_BITS: ((ReadonlyMap<string, number>)) = new Map([["a", OCTAL_777], ["g", OCTAL_070], ["o", OCTAL_007], ["u", OCTAL_700]]);
+const PERMISSION_BITS: ((ReadonlyMap<string, number>)) = new Map([["r", OCTAL_444], ["w", OCTAL_222], ["x", OCTAL_111]]);
 
 /**
  * Builds the permission mask for the `who` part of a symbolic clause.

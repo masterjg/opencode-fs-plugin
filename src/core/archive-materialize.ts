@@ -6,6 +6,8 @@ import type { DeepReadonly } from "./readonly.js";
 import { fs } from "./runtime.js";
 import { OCTAL_666 } from "./numbers-base.js";
 import { ZERO } from "./numbers.js";
+type Writer = (ctx: DeepReadonly<RunContext>, full: string, data: DeepReadonly<Buffer>) => Promise<void>;
+type WriterWithMode = (ctx: DeepReadonly<RunContext>, full: string, data: DeepReadonly<Buffer>, mode: number) => Promise<void>;
 
 /**
  * Creates a directory and maps OS failures to stable codes.
@@ -24,13 +26,9 @@ const makeArchiveDirectory = ((async (full: ((string))): Promise<void> => {
  * @param data - Encoded archive bytes.
  * @returns Nothing.
  */
-export const writeArchiveOutput = ((async (
-  ctx: ((DeepReadonly<RunContext>)),
-  full: ((string)),
-  data: ((DeepReadonly<Buffer>)),
-): Promise<void> => {
+export const writeArchiveOutput: Writer = async (ctx, full, data) => {
   await writeOutput(full, data, { mode: OCTAL_666, signal: ctx.signal });
-}));
+};
 /**
  * Builds the standard archive member listing result.
  *
@@ -56,16 +54,11 @@ export const archiveResult = (((
  * @param mode - Entry mode.
  * @returns Nothing.
  */
-export const writeArchiveFile = ((async (
-  ctx: ((DeepReadonly<RunContext>)),
-  full: ((string)),
-  data: ((DeepReadonly<Buffer>)),
-  mode: ((number)),
-): Promise<void> => {
+export const writeArchiveFile: WriterWithMode = async (ctx, full, data, mode) => {
   await makeArchiveDirectory(path.dirname(full));
   const permissions: number = safeMode(mode);
   await writeOutput(full, data, { finalMode: permissions, mode: permissions, signal: ctx.signal });
-}));
+};
 /**
  * Creates an archive symlink after creating its parent directory.
  *

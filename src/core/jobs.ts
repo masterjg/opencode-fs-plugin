@@ -30,22 +30,18 @@ export class JobManager {
   private admission: Promise<void> = Promise.resolve();
   private readonly dir: string;
   private readonly jobs: Map<string, JobRecord> = new Map<string, JobRecord>();
-  private readonly limit: number;
-  private readonly maxResultBytes: number;
-  private readonly now: () => number;
+  private readonly limit: number = ZERO;
+  private readonly maxResultBytes: number = ZERO;
+  private readonly now: () => number = Date.now;
   private readonly pendingWrites: Set<Promise<void>> = new Set<Promise<void>>();
-  private readonly retainedLimit: number;
-  private readonly ttlMs: number;
+  private readonly retainedLimit: number = ZERO;
+  private readonly ttlMs: number = ZERO;
 
   /** @param options - Manager options. */
   public constructor(options: JobManagerOptions = {}) {
     const limits: JobLimits = resolveJobLimits(options);
     this.dir = options.dir ?? defaultJobDir();
-    this.limit = limits.limit;
-    this.ttlMs = limits.ttlMs;
-    this.retainedLimit = limits.retainedLimit;
-    this.maxResultBytes = limits.maxResultBytes;
-    this.now = limits.now;
+    Object.assign(this, limits);
   }
 
   /** Cancels a running job. @param id - Job id. @param owner - Session owner. @returns Current status. */
