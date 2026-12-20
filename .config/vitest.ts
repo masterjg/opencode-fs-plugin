@@ -18,6 +18,7 @@ export default defineConfig({
       thresholds: { [FULL_COVERAGE]: true },
     },
     include: ["test/**/*.test.ts"],
+    pool: "vmForks",
     sequence: {
       concurrent: true,
       shuffle: true,
