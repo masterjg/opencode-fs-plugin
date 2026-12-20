@@ -26,7 +26,7 @@ import type { ToolResult } from "../../src/core/types.js";
 type FsModule = typeof fs;
 
 (vi.mock("node:fs/promises", async (importOriginal: (<T = unknown>() => Promise<T>)): Promise<FsModule> => {
-  const { wrapFs } = (await (import("./tool-fault-mapping-proxy.js")));
+  const { wrapFs } = (await (import("./fault-proxy.js")));
   const actual: FsModule = (await (importOriginal<FsModule>()));
   return ((wrapFs(actual)));
 }));

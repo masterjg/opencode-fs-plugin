@@ -2,7 +2,7 @@ import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import { aroundEach, describe, it } from "vitest";
 import { defineToolCases, type ToolCase } from "../cases.js";
-import { type FaultRuntime, faultRuntime } from "./tool-fault-mapping-proxy.js";
+import { type FaultRuntime, faultRuntime } from "./fault-proxy.js";
 import { harness, type Row, type Scenario } from "./tool-fault-mapping-harness.js";
 import type { DeepReadonly } from "../../src/core/readonly.js";
 import { magic0o022 } from "../magic-numbers.js";

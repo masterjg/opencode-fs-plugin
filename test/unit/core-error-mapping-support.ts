@@ -1,7 +1,7 @@
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
-import { type Fault, type FaultRuntime, faultRuntime } from "./core-error-mapping-proxy.js";
+import { type Fault, type FaultRuntime, faultRuntime } from "./fault-proxy.js";
 import { JobManager, type JobStatus } from "../../src/core/jobs.js";
 import { magic0, magic0o022, magic1, magic1000 } from "../magic-numbers.js";
 import type { DeepReadonly } from "../../src/core/readonly.js";
@@ -38,6 +38,7 @@ const testRuntime = ((): FaultRuntime => ({
     env: ({ ...process.env }),
     faults: ([]),
     fetch: (globalThis.fetch),
+    fetchResponses: ([]),
     fs,
     homedir: (os.homedir),
     now: (Date.now),

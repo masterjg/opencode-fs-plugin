@@ -23,7 +23,7 @@ export interface FaultRuntime extends Runtime {
 }
 
 /**
- * Checks whether a value carries the fault test state.
+ * Checks whether a value carries the test fault state.
  *
  * @param value - Candidate state.
  * @returns True when the value has fault, response and root arrays.

@@ -1,7 +1,7 @@
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
 import { type AnySpec, type CaseContext, type CaseExpectation, type ToolCase, toolCase } from "../cases.js";
-import { type Fault, faultRuntime } from "./tool-fault-mapping-proxy.js";
+import { type Fault, faultRuntime } from "./fault-proxy.js";
 import { magic0, magic1, magic200, magic4096 } from "../magic-numbers.js";
 import { makeRoot, runSpec, type RunSpecResult } from "../helpers.js";
 import type { DeepReadonly } from "../../src/core/readonly.js";

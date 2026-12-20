@@ -9,7 +9,7 @@ import { birthStats } from "./tool-fault-mapping-fixtures.js";
 import type { CaseContext } from "../cases.js";
 import type { DeepReadonly } from "../../src/core/readonly.js";
 import { eachSequential } from "../../src/core/sequential.js";
-import { faultRuntime } from "./tool-fault-mapping-proxy.js";
+import { faultRuntime } from "./fault-proxy.js";
 import { findmntTool } from "../../src/tools/findmnt.js";
 import { NO_VALUE } from "../../src/core/absent.js";
 import { runSpec } from "../helpers.js";
@@ -25,7 +25,7 @@ import { truncateTool } from "../../src/tools/truncate.js";
 type FsModule = typeof fs;
 
 vi.mock("node:fs/promises", async (importOriginal: <T = unknown>() => Promise<T>): Promise<FsModule> => {
-  const { wrapFs } = await import("./tool-fault-mapping-proxy.js");
+  const { wrapFs } = await import("./fault-proxy.js");
   const actual: FsModule = await importOriginal<FsModule>();
   return wrapFs(actual);
 });
