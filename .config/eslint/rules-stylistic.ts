@@ -14,7 +14,7 @@ export const STYLISTIC_RULES: readonly (readonly [string, Linter.RuleEntry])[] =
   ["@stylistic/arrow-parens", ["error", "as-needed"]],
   ["@stylistic/comma-dangle", ["error", "always-multiline"]],
   ["@stylistic/curly-newline", ["error", { consistent: false, minElements: MIN_CURLY_ELEMENTS, multiline: true }]],
-  ["@stylistic/indent", ["error", INDENT_SIZE]],
+  ["@stylistic/indent", ["error", INDENT_SIZE, Object.fromEntries([["VariableDeclarator", "first"]])]],
   ["@stylistic/max-len", ["error", { code: MAX_LINE_LENGTH, tabWidth: TAB_WIDTH }]],
   ["@stylistic/quote-props", ["error", "as-needed"]],
 ];
