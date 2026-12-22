@@ -8,5 +8,5 @@ const MAX_LINE_LENGTH = 120;
  * @public
  */
 export const STYLISTIC_RULES: readonly (readonly [string, Linter.RuleEntry])[] = [
-  ["stylistic/max-len", ["error", { code: MAX_LINE_LENGTH }]],
+  ["@stylistic/max-len", ["error", { code: MAX_LINE_LENGTH }]],
 ];

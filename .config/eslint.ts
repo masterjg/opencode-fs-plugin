@@ -27,6 +27,7 @@ export default defineConfig([
     extends: [
       js.configs.all,
       tseslint.configs.all,
+      stylistic.configs.all,
     ],
     files: [
       ".config/**/*.ts",
@@ -38,9 +39,6 @@ export default defineConfig([
         projectService: true,
         tsconfigRootDir: fileURLToPath(new URL("..", import.meta.url)),
       },
-    },
-    plugins: {
-      stylistic,
     },
     rules: Object.fromEntries([...CORE_RULES, ...TYPESCRIPT_RULES, ...STYLISTIC_RULES]),
   },
