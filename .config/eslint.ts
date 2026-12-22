@@ -2,6 +2,8 @@ import { defineConfig, includeIgnoreFile } from "eslint/config";
 import { CORE_RULES } from "./eslint/rules-core.js";
 import { fileURLToPath } from "node:url";
 import js from "@eslint/js";
+import stylistic from "@stylistic/eslint-plugin";
+import { STYLISTIC_RULES } from "./eslint/rules-stylistic.js";
 import tseslint from "typescript-eslint";
 import { TYPESCRIPT_RULES } from "./eslint/rules-typescript.js";
 
@@ -37,6 +39,9 @@ export default defineConfig([
         tsconfigRootDir: fileURLToPath(new URL("..", import.meta.url)),
       },
     },
-    rules: Object.fromEntries([...CORE_RULES, ...TYPESCRIPT_RULES]),
+    plugins: {
+      stylistic,
+    },
+    rules: Object.fromEntries([...CORE_RULES, ...TYPESCRIPT_RULES, ...STYLISTIC_RULES]),
   },
 ]);
