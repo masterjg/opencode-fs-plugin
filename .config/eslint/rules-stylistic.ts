@@ -9,6 +9,7 @@ const TAB_WIDTH = 2;
  * @public
  */
 export const STYLISTIC_RULES: readonly (readonly [string, Linter.RuleEntry])[] = [
+  ["@stylistic/arrow-parens", ["error", "as-needed"]],
   ["@stylistic/max-len", ["error", { code: MAX_LINE_LENGTH, tabWidth: TAB_WIDTH }]],
   ["@stylistic/quote-props", ["error", "as-needed"]],
 ];
