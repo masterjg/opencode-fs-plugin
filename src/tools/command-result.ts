@@ -23,7 +23,7 @@ export const commandResult = function commandResult({ io, attempt, network, invo
   const outcome: DeepReadonly<ExecOutcome> = attempt.outcome;
   const sandboxBlocked: boolean = isSandboxBlocked(outcome);
   const metadata: CommandMetadata = {
-    aborted: outcome.aborted, args, command, exitCode: outcome.exitCode, network: attempt.mode === "relay", networkHosts: [...network.resources], networkMode: attempt.mode, sandboxBlocked, signal: outcome.signal,
+    aborted: outcome.aborted, args, command, exitCode: outcome.exitCode, network: attempt.mode === "proxy", networkHosts: [...network.resources], networkMode: attempt.mode, sandboxBlocked, signal: outcome.signal,
     timedOut: outcome.timedOut, violations: outcome.violations.length, ...(typeof attempt.reason === "undefined" ? {} : { networkReason: attempt.reason }), externalPaths: network.approved.map((entry: DeepReadonly<ApprovedPath>) : string => entry.full),
   };
   if ((io.piped ?? false)) {return { exitCode: outcome.exitCode === ZERO ? ZERO : ONE, metadata, stderr: outcome.stderr.toString("utf8"), stdout: outcome.stdout };}

@@ -3,7 +3,6 @@ import { type ChildHandle, type ChildOutput, childOutput, closedChildHandle } fr
 import { magic0, magic1 } from "../magic-numbers.js";
 import { CapabilityGapError } from "./command-relay-support-fallback-gap-policy.js";
 import type { DeepReadonly } from "../../src/core/readonly.js";
-import { existsSync } from "node:fs";
 
 /** Mock cage that fails its first construction with a capability gap. */
 export class Cage {
@@ -18,12 +17,9 @@ export class Cage {
   public constructor(policy: unknown, options: DeepReadonly<CageCall> = {}) {
     Reflect.get({ policy }, "policy");
     this.recorded.calls.push(options);
-    this.recorded.socketExisted.push(
-      typeof options.relay_control_socket === "string" && existsSync(options.relay_control_socket),
-    );
     if (this.recorded.calls.length === magic1) {
-      throw new CapabilityGapError("capability gaps: net-relay on linux tier t2: no network namespace", [
-        { construct: "net-relay", kind: "unsupported" },
+      throw new CapabilityGapError("capability gaps: net-proxy on linux tier t2: pidfd_getfd refused", [
+        { construct: "net-proxy", kind: "unsupported" },
       ]);
     }
   }

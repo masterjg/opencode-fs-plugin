@@ -1,17 +1,15 @@
 import * as path from "node:path";
 import type * as Procage from "procage";
-import type { ApprovedPath, CagedInput, CagedPlan, ExecOutcome, NetworkApprovals, NetworkMode, RelayAttempt } from "./command-types.js";
+import type { ApprovedPath, CagedInput, CagedPlan, ExecOutcome, NetworkApprovals, NetworkAttempt, NetworkDecider, NetworkMode } from "./command-types.js";
 import type { BigIntStats, Stats } from "node:fs";
 import { buildChildEnv, type CageInstance, createCage, isAborted } from "./command-cage.js";
 import { discoverExternalPaths, filterViolations } from "./command-result.js";
-import { EIGHT, NUMBER_124, NUMBER_130, ONE, TWELVE, ZERO } from "../core/numbers.js";
 import { errorMessage, FsError } from "../core/errors.js";
+import { NUMBER_124, NUMBER_130, ONE, TWELVE, ZERO } from "../core/numbers.js";
 import type { DeepReadonly } from "../core/readonly.js";
 import { eachSequential } from "../core/sequential.js";
 import { NO_VALUE } from "../core/absent.js";
-import { randomBytes } from "node:crypto";
-import { RelayControlServer } from "../core/relay-control.js";
-import { RelayUnsupportedError } from "./command-policy.js";
+import { ProxyUnsupportedError } from "./command-policy.js";
 import type { ResolvedTarget } from "../core/sandbox.js";
 import type { RunContext } from "../core/types.js";
 
@@ -69,7 +67,7 @@ const spawnChild = (async function spawnChild(
 const spawnAndCollect = (async (ctx: DeepReadonly<RunContext>, cage: DeepReadonly<CageInstance>, plan: DeepReadonly<{ env: Record<string, string> ;input: CagedInput; }>): Promise<ExecOutcome> => {
   const input: DeepReadonly<CagedInput> = plan.input;
   const env: Record<string, string> = { ...plan.env };
-  const networkMode: NetworkMode = typeof input.relay === "undefined" ? "disabled" : "relay";
+  const networkMode: NetworkMode = typeof input.network === "undefined" ? "disabled" : "proxy";
   let child: Awaited<ReturnType<typeof cage.spawn>> | undefined;
   let aborted: boolean = isAborted(ctx.signal);
   /** OnAbort. */
@@ -96,46 +94,42 @@ const runCaged = (async ({ ctx, input }: DeepReadonly<CagedPlan>): Promise<ExecO
   const env: Record<string, string> = buildChildEnv({ ctx, input });
   return await spawnAndCollect(ctx, cage, { env, input });
 })
-const runAttempt = (async ({ ctx, base, assertNetwork }: DeepReadonly<{ assertNetwork: (resource: string) => Promise<void> ;base: Omit<CagedInput, "relay">; ctx: RunContext; }>): Promise<RelayAttempt> => {
-  if (isAborted(ctx.signal)) {throw new FsError("exec interrupted.", "interrupted");}
-  const runId: bigint = randomBytes(EIGHT).readBigUInt64BE(ZERO);
-  const control: RelayControlServer = new RelayControlServer({ assertNetwork, runId });
-  let socketPath: string;
-  try {
-    socketPath = await control.start();
-  } catch (error: unknown) {
-    // An abort during relay setup must not fall through to an offline child.
-    if (isAborted(ctx.signal)) {throw new FsError("exec interrupted.", "interrupted");}
-    // Nothing is granted without the relay, so this fallback cannot mask a denial; it only reports why networking is disabled.
-    return { mode: "disabled", outcome: await runCaged({ ctx, input: base }), reason: errorMessage(error) };
-  }
-  try {
-    if (isAborted(ctx.signal)) {throw new FsError("exec interrupted.", "interrupted");}
+const decideNetwork = (assertNetwork: (resource: string) => Promise<void>): NetworkDecider =>
+  async (flow: DeepReadonly<Procage.Flow>): Promise<boolean> => {
     try {
-      return { mode: "relay", outcome: await runCaged({ ctx, input: { ...base, relay: { runId, socketPath } } }) };
-    } catch (error: unknown) {
-      if (!(error instanceof RelayUnsupportedError)) {throw error;}
-      return { mode: "disabled", outcome: await runCaged({ ctx, input: base }), reason: error.message };
+      await assertNetwork(flow.host);
+      return true;
+    } catch {
+      return false;
     }
-  } finally {
-    await control.close();
+  };
+const runAttempt = (async ({ ctx, base, assertNetwork }: DeepReadonly<{ assertNetwork: (resource: string) => Promise<void> ;base: Omit<CagedInput, "network">; ctx: RunContext; }>): Promise<NetworkAttempt> => {
+  if (isAborted(ctx.signal)) {throw new FsError("exec interrupted.", "interrupted");}
+  try {
+    return { mode: "proxy", outcome: await runCaged({ ctx, input: { ...base, network: decideNetwork(assertNetwork) } }) };
+  } catch (error: unknown) {
+    if (!(error instanceof ProxyUnsupportedError)) {throw error;}
+    // An abort while constructing the proxy policy must not fall through to an offline child.
+    if (isAborted(ctx.signal)) {throw new FsError("exec interrupted.", "interrupted");}
+    // Nothing is granted without the proxy, so this fallback cannot mask a denial; it only reports why networking is disabled.
+    return { mode: "disabled", outcome: await runCaged({ ctx, input: base }), reason: error.message };
   }
 })
 const approveNextRound = (async function approveNextRound(
   ctx: DeepReadonly<RunContext>,
-  base: DeepReadonly<Omit<CagedInput, "relay">>,
+  base: DeepReadonly<Omit<CagedInput, "network">>,
   network: DeepReadonly<NetworkApprovals>,
-  attempt: DeepReadonly<RelayAttempt>,
+  attempt: DeepReadonly<NetworkAttempt>,
   round: number,
-): Promise<RelayAttempt> {
+): Promise<NetworkAttempt> {
   const deniedPaths: string[] = discoverExternalPaths(ctx, attempt.outcome).filter((candidate: string) : boolean => !network.approved.some((entry: DeepReadonly<ApprovedPath>) : boolean => entry.full === candidate));
   const added: ApprovedPath[] = await approveDeniedPaths(ctx, network, deniedPaths);
   network.approve(added);
   if (added.length === ZERO || round === TWELVE) {return attempt;}
-  const nextAttempt: RelayAttempt = await runAttempt({ assertNetwork: network.assert, base, ctx });
+  const nextAttempt: NetworkAttempt = await runAttempt({ assertNetwork: network.assert, base, ctx });
   return await approveNextRound(ctx, base, network, nextAttempt, round + ONE);
 });
-export const runAttempts = (async function runAttempts(ctx: DeepReadonly<RunContext>, base: DeepReadonly<Omit<CagedInput, "relay">>, network: DeepReadonly<NetworkApprovals>): Promise<RelayAttempt> {
-  const attempt: RelayAttempt = await runAttempt({ assertNetwork: network.assert, base, ctx });
+export const runAttempts = (async function runAttempts(ctx: DeepReadonly<RunContext>, base: DeepReadonly<Omit<CagedInput, "network">>, network: DeepReadonly<NetworkApprovals>): Promise<NetworkAttempt> {
+  const attempt: NetworkAttempt = await runAttempt({ assertNetwork: network.assert, base, ctx });
   return await approveNextRound(ctx, base, network, attempt, ONE);
 });

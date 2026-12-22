@@ -15,15 +15,15 @@ interface MockState {
   calls: DeepReadonly<CageCall>[];
   closed: number;
   docs: DeepReadonly<FallbackPolicyDocument>[];
-  socketExisted: boolean[];
+  proxyHosts: DeepReadonly<string[]>[];
   spawns: number;
 }
 
-/** Per-test procage mock state for the relay fallback case. */
+/** Per-test procage mock state for the proxy fallback case. */
 export const state: MockState = {
   calls: [],
   closed: magic0,
   docs: [],
-  socketExisted: [],
+  proxyHosts: [],
   spawns: magic0,
 };

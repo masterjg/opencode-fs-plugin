@@ -297,11 +297,13 @@ execution under the same rules.
 
 Extra child environment entries can be configured once with `commandEnvVars`, a
 closed object of names to string values. They reach every `fs.command` child,
-including pipe stages and background jobs, and override same-named proxy or
-preset values. The plugin does not explicitly forward arbitrary caller
-`process.env` entries; procage's baseline allowlist still supplies its normal
-variables. Empty strings set a variable to the empty string; they do not unset
-it. `PATH` and `TMPDIR` are refused as plugin-managed, names must match
+including pipe stages and background jobs, and override same-named preset
+values. When procage's per-run proxy is active it owns `HTTP_PROXY`,
+`HTTPS_PROXY`, `ALL_PROXY` and their lowercase forms, overwriting configured
+values. The plugin does not explicitly forward arbitrary caller `process.env`
+entries; procage's baseline allowlist still supplies its normal variables.
+Empty strings set a variable to the empty string; they do not unset it. `PATH`
+and `TMPDIR` are refused as plugin-managed, names must match
 `[A-Za-z_][A-Za-z0-9_]*`, values must be NUL-free strings, and invalid
 configuration fails setup. Values are literal: the plugin does no interpolation
 or implicit forwarding of unrelated host variables. OpenCode's own
@@ -314,8 +316,9 @@ project root, and OpenCode's `{env:NAME}` substitution applies before setup.
 An unset variable becomes empty, and an entry left empty is rejected at setup.
 Paths are trusted config and may name files outside the project. Identical
 resolved paths are read once and keep the first configured index in errors.
-Each file is read once per call, before the command starts; a relay retry reuses
-the snapshot, so rotation applies to the next call without a reload. A file
+Each file is read once per call, before the command starts; a networking-off
+fallback retry reuses the snapshot, so rotation applies to the next call without
+a reload. A file
 inside the writable workspace can be changed by the model or a build step and
 then injects env into later commands: keep credentials in absolute paths outside
 the workspace. (Per-call `envVars` already sets arbitrary names except
@@ -363,14 +366,16 @@ but the executable and its descendants can read them and may print or write
 them; stdout and stderr are returned normally. Treat them as visible to that
 executable and its descendants.
 
-The project is read/write/exec. **Network egress needs Linux tier T1** and uses
-procage's transparent relay. There are no per-call grants. Every TCP/UDP flow is
-named as a DNS QNAME, TLS SNI, HTTP `Host`, QUIC SNI, or IP literal, and that
-exact resource is approved through `fs_command_network`; ports, URLs, and payloads
-are never part of the permission. Bare IPv6 literals and bracketed IPv6 `Host`
-forms with an optional port are valid resources. The permission rules are the
-network allowlist: a `*` deny plus name/address allows fails closed for anything
-else.
+The project is read/write/exec. Network egress uses procage 0.13's per-run
+HTTP/SOCKS proxy through `Policy.withProxy([])` and a plugin decider; there is
+no direct route and no static procage host allowlist. Procage offers each flow
+once per host, port, and run as `{ host, port, protocol, run }` and the plugin
+asserts `fs_command_network` with only the canonical `host`; ports, protocols,
+URLs, and payloads never reach the permission. `decideLocal: true` also offers
+loopback, RFC 1918, ULA literals, and `localhost`; names resolving to local
+addresses and link-local/metadata addresses stay refused. Decisions fail closed
+on false, permission rejection/exception, or the 60 s timeout. There are no
+per-call grants.
 
 > **Migration from `fs_exec_network`:** replace every old rule with
 > `fs_command_network` before upgrading. Old rules are ignored; an unlisted
@@ -378,32 +383,23 @@ else.
 > matching rule applies, so an old `fs_exec_network` `deny *` no longer closes
 > egress.
 
-DNS is authorized by QNAME. Allowed answers feed a per-run address-to-name
-cache: a nameless flow is allowed by a fresh allowed name bound to its address,
-else by the address. A named flow needs the exact `(name, address)` from an
-allowed answer plus the allowed name, or both name and address allowed; a denied
-named identity is never rescued by an allowed address. Allow an address in
-addition to the name when a program connects to an IP literal, or when a named
-flow's exact `(name, address)` was not returned by an allowed DNS answer.
-
-DoH blocking is best-effort: TCP/853 and known DoH names are refused, but custom
-or unknown DoH endpoints on other names or ports may not be recognized. ECH
-detected in TLS or QUIC is visibly refused.
-
 ```js
 await tools.fs.command({ command: "npm", args: ["install"], timeoutMs: 300000 })
 ```
 
-Proxy variables (`HTTP_PROXY`, `HTTPS_PROXY`, `ALL_PROXY`, `NO_PROXY`, lowercase
-forms, npm proxy settings) pass through explicitly. The relay treats the proxy
-as the destination, never its `CONNECT` target, so allow the proxy's address or
-cached DNS name in `fs_command_network`; approving it lets the proxy reach whatever
-it forwards. Beyond the explicit proxy list and plugin-managed `TMPDIR` (and
-`PATH` when `commandPaths` is set), the only caller-supplied entries passed
-explicitly are the validated `commandEnvVars`, entries parsed from configured
-`commandEnvFiles`, and per-call `envVars`; arbitrary
-caller `process.env` entries do not pass. The preset's own allowlist still
-applies, and a proxy variable may itself carry proxy credentials.
+On Linux T1 procage transparently routes proxy-unaware TCP and answers DNS with
+per-name IPv4 addresses; the decision happens at connect with the real port.
+Elsewhere supported, programs must honor procage's proxy variables
+(`HTTP_PROXY`, `HTTPS_PROXY`, `ALL_PROXY`, lowercase forms), which procage owns
+and overwrites. Supported egress is IPv4 TCP (public and permitted local
+literals) plus IPv6 TCP through the proxy; non-DNS UDP/QUIC transparent egress,
+transparent T1 IPv6 `AAAA`, and TLS/QUIC SNI or ECH inspection are not
+supported. DoH/DNS-over-TCP to a resolver is an ordinary connection by resolver
+host/IP; later connections are decided by IP. Beyond procage's proxy variables
+and plugin-managed `TMPDIR` (and `PATH` when `commandPaths` is set), the only
+explicit child entries are the validated `commandEnvVars`, configured
+`commandEnvFiles`, and per-call `envVars`; arbitrary caller `process.env`
+entries do not pass.
 
 Denied paths ask `external_directory` and approval covers the denied path's
 containing directory (or nearest existing ancestor) only when procage reports a
@@ -411,13 +407,12 @@ structured **write** violation (`file-write-*`). Read, exec, network, and
 unknown operations never add a write rule; otherwise no path grant is inferred
 and access stays denied — pre-grant the path or configure a rule. A path printed
 on stdout or stderr is reported, never auto-approved. Denied access returns
-`violations` and a `hint`. On Linux T2 the relay is unavailable, and a relay
-control server that cannot start is treated the same way: the run retries once
-with networking off (`net: "none"`, no resolver sockets) and reports
-`networkMode: "disabled"` plus `networkReason`. A
-denial, lost control link, malformed frame, or decision timeout refuses the
-flow; there is no direct-IP fallback. `command` is a bare name, `args` are
-literal, and `cwd` is sandboxed. Direct calls return JSON with
+`violations` and a `hint`. When procage reports a `net-proxy` capability gap
+(for example Linux T2 without `pidfd_getfd`) the run retries once with networking
+off (`net: "none"`, no proxy or resolver sockets) and reports
+`networkMode: "disabled"` plus `networkReason`; there is no direct-IP fallback.
+`networkMode` is `"proxy"` while the proxy is active. `command` is a bare name,
+`args` are literal, and `cwd` is sandboxed. Direct calls return JSON with
 `exitCode`/`stdout`/`stderr`, violations, and the network fields `network`,
 `networkMode`, `networkHosts`, and `networkReason`; `externalPaths` lists the
 external roots the run could write to. In `fs.pipe` the stage passes raw stdout.
@@ -433,8 +428,10 @@ await tools.fs.pipe({
 
 A non-zero exit is a normal result; permission denial, timeout, and abort are
 handled explicitly. Procage kills every process the run started, including
-detached descendants, and returns captured stdout/stderr in full. It requires Linux
-x64/arm64, glibc 2.28+, and Node 22.22.2+.
+detached descendants, and returns captured stdout/stderr in full. Procage 0.13
+requires Linux x64/arm64, glibc 2.28+, and Node 22.12+ (this package requires
+Node 22.22.2+); on Linux T2 the proxy needs `pidfd_getfd`, else networking falls
+back off.
 
 ## Batch independent calls
 
@@ -698,9 +695,10 @@ await tools.fs.curl({
 - Linux only (`os: ["linux"]`); there is no Windows or macOS branch.
 - `fs.sed` supports `s<delim>pattern<delim>replacement<delim>flags` with `g`,
   `i` and `p`. It is not a full sed interpreter.
-- `fs.command` requires procage: Linux x64/arm64, glibc 2.28+, Node 22.22.2+.
-  Network egress needs Linux T1; elsewhere networking is disabled. External
-  paths are denied until approved.
+- `fs.command` requires procage 0.13: Linux x64/arm64, glibc 2.28+, Node
+  22.22.2+. On Linux T2 the proxy needs `pidfd_getfd`; otherwise networking is
+  disabled. IPv4 TCP is covered; non-DNS UDP/QUIC, transparent T1 IPv6 `AAAA`,
+  and SNI/ECH inspection are not. External paths are denied until approved.
 - `fs.find` has no arbitrary `-exec`; use `action: "delete"`/`"trash"` for the
   common cleanup case, or `fs.rm`/`fs.trash` separately.
 - No `xz`, `zstd`, `7z`, `rar`, `chattr`, ACLs, xattrs, or `rsync`.
@@ -804,9 +802,9 @@ hidden inside a pipeline. Do not work around a denied tool with shell.
 
 `fs.command` asserts `fs_command` with the executable name as its resource;
 deny `*` for a closed set. It asks `external_directory` for a blocked path and
-`fs_command_network` with the exact DNS name or IP address named by the relay.
-There is no `*` fallback and no direct-IP mode; networking that cannot use the
-relay is disabled. There are no per-call grants and no shell.
+`fs_command_network` with each canonical host or IP procage's proxy offers to
+the decider. There is no `*` fallback and no direct-IP mode; networking that
+cannot use the proxy is disabled. There are no per-call grants and no shell.
 
 `fs.curl` reuses the built-in `webfetch` permission (there is no `fs_curl`
 action) with the requested URL as the resource, so one rule set covers both; each

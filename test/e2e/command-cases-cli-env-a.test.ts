@@ -1,7 +1,7 @@
 import * as path from "node:path";
 import { type CaseRow, commandCase, commandSandbox, nodeStage, parsed, register, runCommand, runNode, runNodeRaw, runPipe } from "./command-support-cli-runner.js";
 import { expectMetadataClean, failure, makeCommandPath, withEnv } from "./command-support-cli-fixture.js";
-import { jsonOf, stringOf } from "../values.js";
+import { jsonOf, jsonRecordOf, stringOf } from "../values.js";
 import { magic1, magic42 } from "../magic-numbers.js";
 import { namedKey18, namedKey37, namedKey38, namedKey39, namedKey45, namedKey46, namedKey47, namedKey48, namedKey49, namedKey50, namedKey51, namedKey52, namedKey53, namedKey55, namedKey58, namedKey62, namedKey63 } from "../named-keys.js";
 import type { RunSpecOptions, RunSpecResult } from "../helpers.js";
@@ -41,10 +41,12 @@ const ROWS: readonly CaseRow[] = [
     const result = await withEnvNode({ [namedKey52]: "parent-secret" }, 'process.stdout.write(process.env.FS_TEST_PARENT_ONLY ?? "missing")', { commandEnvVars: { [namedKey50]: "configured" } });
     expect(parsed(result).stdout).toBe("missing");
   }),
-  commandCase("command environment", "overrides same-named proxy and preset values", async (): ((Promise<void>)) => {
+  commandCase("command environment", "overrides preset values while procage owns active proxy variables", async (): ((Promise<void>)) => {
     const script = 'process.stdout.write(JSON.stringify({ proxy: process.env.HTTP_PROXY, home: process.env.HOME }))';
     const result = await withEnvNode({ [namedKey55]: "http://parent.invalid:1" }, script, { commandEnvVars: { [namedKey53]: "/fs-command-configured-home", [namedKey55]: "http://configured.invalid:2" } });
-    expect(jsonOf(stringOf(parsed(result).stdout))).toEqual({ home: "/fs-command-configured-home", proxy: "http://configured.invalid:2" });
+    const seen: Record<string, unknown> = jsonRecordOf(stringOf(parsed(result).stdout), "environment output");
+    const activeProxy: boolean = parsed(result).networkMode === "proxy";
+    expect(seen).toEqual({ home: "/fs-command-configured-home", proxy: activeProxy ? "http://127.0.0.1:3128" : "http://configured.invalid:2" });
   }),
   commandCase("command environment", "keeps TMPDIR tool-managed under the configured temp root", async (): ((Promise<void>)) => {
     const tmpdir = await makeCommandPath("fs-command-env-tmp-");

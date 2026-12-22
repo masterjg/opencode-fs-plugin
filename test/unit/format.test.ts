@@ -50,7 +50,7 @@ const ERROR_ROWS: Row[] = ([
   ["reads errno codes and messages", () : void => {
     const errno: Error & { code: string } = (Object.assign(new Error("nope"), { code: "ENOENT" }));
     expect([errnoCode(errno), errnoCode(null), errnoCode({})]).toEqual(["ENOENT", NO_VALUE, NO_VALUE]);
-    expect([errorMessage(errno), errorMessage("x"), isMissing(errno)]).toEqual(["nope", "x", true]);
+    expect([errorMessage(errno), errorMessage("x"), errorMessage(new Error("")), isMissing(errno)]).toEqual(["nope", "x", "Error", true]);
   }],
   ["formats non-Error values and odd errno codes", () : void => {
     const numericCode: Error & { code: number } = (Object.assign(new Error("code"), { code: magic1 }));

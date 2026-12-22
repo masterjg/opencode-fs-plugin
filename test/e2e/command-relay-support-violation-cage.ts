@@ -10,8 +10,8 @@ import { magic1 } from "../magic-numbers.js";
  * @param current - Current mock state.
  * @returns True when the first attempt has the gap flag set.
  */
-const gapOnFirstAttempt = function gapOnFirstAttempt(current: DeepReadonly<MockState>): boolean {
-  return (current.calls.length === magic1 && (current.gapOnFirst ?? false));
+const gapOnFirstAttempt = function gapOnFirstAttempt(current: DeepReadonly<MockState>, options: DeepReadonly<Record<string, unknown>>): boolean {
+  return (current.calls.length === magic1 && (current.gapOnFirst ?? false) && typeof options.decide === "function");
 };
 
 /** Cage mock that applies the configured construction failure mode. */
@@ -29,8 +29,8 @@ export class Cage {
     const current: ((MockState)) = this.recorded;
     const chosen: ((DeepReadonly<Record<string, unknown>>)) = options ?? {};
     current.calls.push(chosen);
-    if (gapOnFirstAttempt(current)) {
-      throw new CapabilityGapError("capability gaps: net-relay unsupported", [{ construct: ("net-relay"), kind: ("unsupported") }]);
+    if (gapOnFirstAttempt(current, chosen)) {
+      throw new CapabilityGapError("capability gaps: net-proxy unsupported", [{ construct: ("net-proxy"), kind: ("unsupported") }]);
     }
     if (current.rejectCage ?? false) {throw new Error("bad policy");}
     current.abortInCage?.abort();

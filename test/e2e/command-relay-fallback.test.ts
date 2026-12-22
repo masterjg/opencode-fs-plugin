@@ -1,12 +1,10 @@
-import * as fs from "node:fs/promises";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, expect, it, vi } from "vitest";
 import { type CageCall, state } from "./command-relay-support-fallback-state.js";
-import { jsonRecordOf, stringOf } from "../values.js";
-import { magic0, magic0n, magic0xffffffffffffffffn, magic1, magic2 } from "../magic-numbers.js";
+import { magic0, magic1, magic2, magic60000 } from "../magic-numbers.js";
 import { makeSandbox, runSpec, type RunSpecResult } from "../helpers.js";
-import { namedKey136, namedKey137 } from "../named-keys.js";
 import { commandTool } from "../../src/tools/command.js";
 import type { DeepReadonly } from "../../src/core/readonly.js";
+import { jsonRecordOf } from "../values.js";
 import { NO_VALUE } from "../../src/core/absent.js";
 import type { PermissionAssertInput } from "../../src/core/permissions.js";
 import type { Sandbox } from "../../src/core/sandbox.js";
@@ -16,126 +14,59 @@ vi.mock("procage", async (): Promise<Record<string, unknown>> =>
 
 beforeEach((): void => {
   state.calls.length = magic0;
-  state.socketExisted.length = magic0;
   state.docs.length = magic0;
+  state.proxyHosts.length = magic0;
   state.spawns = magic0;
   state.closed = magic0;
 });
-
-/**
- * Runs the command tool on a fresh sandbox with only node allowed.
- *
- * @returns The tool result.
- */
+/** Runs the command tool on a fresh sandbox with only node allowed. @returns The tool result. */
 const launchFallback = async (): Promise<RunSpecResult<unknown>> => {
   const { sb }: { sb: Sandbox } = await makeSandbox("fs-command-relay-fallback-");
-  return (await runSpec(
-    commandTool,
-    { args: ["-e", "process.stdout.write('ignored')"], command: "node" },
-    sb,
-    { allowCommands: ["node"] },
-  ));
+  return await runSpec(commandTool, { args: ["-e", "process.stdout.write('ignored')"], command: "node" }, sb, { allowCommands: ["node"] });
 };
-
-/**
- * Asserts the fallback output body.
- *
- * @param result - Completed command run.
- * @returns Nothing after the assertions pass.
- */
+/** Asserts the fallback output body. @param result - Completed command run. */
 const assertFallbackBody = (result: DeepReadonly<RunSpecResult<unknown>>): void => {
   const body: Record<string, unknown> = jsonRecordOf(result.result.stdout.toString(), "fallback output");
   expect(body).toMatchObject({ exitCode: magic0, network: false, networkMode: "disabled", stdout: "fallback" });
-  expect(body.networkReason).toMatch(/net-relay/u);
+  expect(body.networkReason).toMatch(/net-proxy/u);
 };
-
-/**
- * Returns the first recorded cage call.
- *
- * @returns The first call.
- */
-const firstCall = (): DeepReadonly<CageCall> => {
-  const first: DeepReadonly<CageCall> | undefined = state.calls[magic0];
-  if (first === NO_VALUE) {throw new Error("missing first cage call");}
-  return (first);
+/** Asserts the first cage call enabled the proxy decider. @param first - First cage call. */
+const assertProxyOptions = (first: DeepReadonly<CageCall>): void => {
+  expect(first.decide).toEqual(expect.any(Function));
+  expect(first).toMatchObject({ decideLocal: true, decideTimeoutMs: magic60000 });
+  expect(state.proxyHosts).toEqual([[]]);
 };
-
-/**
- * Asserts the first cage call carried the relay endpoint and run id.
- *
- * @param first - First cage call.
- * @returns Nothing after the assertions pass.
- */
-const assertRelayEndpoint = (first: DeepReadonly<CageCall>): void => {
-  const socket: string = stringOf(first[namedKey136], namedKey136);
-  const runIdText: string = stringOf(first[namedKey137], namedKey137);
-  expect(socket).toEqual(expect.any(String));
-  expect(runIdText).toEqual(expect.stringMatching(/^\d+$/u));
-  expect(state.socketExisted[magic0]).toBe(true);
-  const runId: bigint = BigInt(runIdText);
-  expect(runId).toBeGreaterThanOrEqual(magic0n);
-  expect(runId).toBeLessThanOrEqual(magic0xffffffffffffffffn);
-};
-
-/**
- * Asserts the second cage call dropped relay options.
- *
- * @returns Nothing after the assertions pass.
- */
+/** Asserts the second cage call dropped proxy options. */
 const assertSecondCall = (): void => {
   const second: DeepReadonly<CageCall> | undefined = state.calls[magic1];
   if (second === NO_VALUE) {throw new Error("missing second cage call");}
-  expect(second).not.toHaveProperty(namedKey136);
-  expect(Object.hasOwn(second, namedKey137)).toBe(false);
+  expect(second).not.toHaveProperty("decide");
+  expect(second).not.toHaveProperty("decideLocal");
+  expect(second).not.toHaveProperty("decideTimeoutMs");
 };
-
-/**
- * Asserts both attempts lowered networking-off policies.
- *
- * @param first - First cage call.
- * @returns Nothing after the assertions pass.
- */
-const assertPolicies = (first: DeepReadonly<CageCall>): void => {
+/** Asserts both attempts lowered networking-off policies. */
+const assertPolicies = (): void => {
   expect(state.docs).toHaveLength(magic2);
   for (const doc of state.docs) {
     expect(doc.net).toBe("none");
     expect(doc.ipc?.unix_sockets).toEqual([]);
   }
-  expect(Object.hasOwn(first, "relay_dns_upstream")).toBe(false);
-  expect(first).not.toHaveProperty("relay_resolv_conf");
 };
-
-/**
- * Asserts child cleanup and that no network request was recorded.
- *
- * @param result - Completed command run.
- * @param first - First cage call.
- * @returns Resolves once the assertions pass.
- */
-const assertCleanup = async (result: DeepReadonly<RunSpecResult<unknown>>, first: DeepReadonly<CageCall>): Promise<void> => {
+/** Asserts child cleanup and that no network request was recorded. @param result - Completed command run. */
+const assertCleanup = (result: DeepReadonly<RunSpecResult<unknown>>): void => {
   expect(state.spawns).toBe(magic1);
   expect(state.closed).toBe(magic1);
-  await expect(fs.access(stringOf(first[namedKey136], namedKey136))).rejects.toThrow();
   const granted: boolean = result.requests.some((request: PermissionAssertInput): boolean => request.action === "fs_command_network");
   expect(granted).toBe(false);
 };
-
-describe("command relay fallback", (): void => {
-  /**
-   * Starts the relay first and retries with networking disabled.
-   *
-   * @returns Nothing.
-   */
-  const startsRelayFirst = async (): Promise<void> => {
-    const result: RunSpecResult<unknown> = await launchFallback();
-    assertFallbackBody(result);
-    expect(state.calls).toHaveLength(magic2);
-    const first: DeepReadonly<CageCall> = firstCall();
-    assertRelayEndpoint(first);
-    assertSecondCall();
-    assertPolicies(first);
-    await assertCleanup(result, first);
-  };
-
-  it("starts the relay first, then retries with networking disabled on an unsupported backend", startsRelayFirst);
+it("retries with networking disabled when the egress proxy is unsupported", async (): Promise<void> => {
+  const result: RunSpecResult<unknown> = await launchFallback();
+  assertFallbackBody(result);
+  expect(state.calls).toHaveLength(magic2);
+  const first: DeepReadonly<CageCall> | undefined = state.calls[magic0];
+  expect(first).toBeDefined();
+  if (first !== NO_VALUE) {assertProxyOptions(first);}
+  assertSecondCall();
+  assertPolicies();
+  assertCleanup(result);
 });

@@ -26,7 +26,7 @@ export interface RunContext {
    * Configured `commandEnvFiles` entries in merge order, each retaining its
    * original option index. `fs.command` reads them once per call, before the
    * first spawn attempt, so a rotated file applies to the next call without a
-   * plugin reload and a relay fallback reuses the same snapshot. The plugin
+   * plugin reload and a networking-off fallback reuses the same snapshot. The plugin
    * reads them itself; the child sandbox gets no read rule for them.
    */
   readonly commandEnvFiles: readonly EnvFileSource[];

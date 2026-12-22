@@ -49,10 +49,15 @@ const isMockPolicy = function isMockPolicy(value: unknown): value is MockPolicy 
 
 /** Policy stub that records the document the command tool builds. */
 export const POLICY_MOCK = {
-  fromJSON: (document: unknown): Record<string, never> => {
+  fromJSON: (document: unknown): Record<string, unknown> => {
     if (!isMockPolicy(document)) {throw new TypeError("invalid policy document");}
     relayState().policy = document;
-    return {};
+    return {
+      withProxy: (hosts: readonly string[]): Record<string, never> => {
+        relayState().proxyHosts = hosts;
+        return {};
+      },
+    };
   },
   preset: (): { toJSON: ((() => PresetPolicy)) } => ({
     toJSON: (): PresetPolicy => ({

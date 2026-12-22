@@ -1,15 +1,12 @@
-import * as fs from "node:fs/promises";
-import * as path from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { emptyState, violationState } from "./command-relay-support-violation-state.js";
-import { getRuntime, withRuntime } from "../../src/core/runtime.js";
-import { magic0, magic1 } from "../magic-numbers.js";
 import { makeSandbox, runSpec, type RunSpecOptions, type RunSpecResult } from "../helpers.js";
 import { type PreparedTarget, REJECTION_SCENARIOS, type RejectionScenario, VIOLATION_SCENARIOS, type ViolationScenario } from "./command-relay-support-violation-scenarios.js";
 import { aroundRuntime } from "./command-mock-runtime.js";
 import { commandTool } from "../../src/tools/command.js";
 import type { DeepReadonly } from "../../src/core/readonly.js";
 import { jsonRecordOf } from "../values.js";
+import { magic0 } from "../magic-numbers.js";
 import { NO_VALUE } from "../../src/core/absent.js";
 import type { PermissionAssertInput } from "../../src/core/permissions.js";
 import type { Sandbox } from "../../src/core/sandbox.js";
@@ -74,30 +71,10 @@ const runAbortBeforeSpawn = async function runAbortBeforeSpawn(): Promise<void> 
   expect(violationState()).toMatchObject({ closed: magic0, kill: magic0, spawns: magic0 });
 };
 
-/** Asserts relay control startup failure falls back to networking off. */
-const runBlockedRelayStart = async function runBlockedRelayStart(): Promise<void> {
-  const { root, sb }: { root: string; sb: Sandbox } = await makeSandbox("fs-command-violation-");
-  const blocker: string = path.join(root, "not-a-directory");
-  await fs.writeFile(blocker, "x");
-  const blockedTmp: string = path.join(blocker, "nested");
-  const result: DeepReadonly<RunSpecResult<unknown>> = await withRuntime(
-    { ...getRuntime(), tmpdir: (): string => blockedTmp },
-    async (): Promise<RunSpecResult<unknown>> => await runNodeCommand(sb, { tmpdir: root }),
-  );
-  const body: Record<string, unknown> = parsed(result);
-  expect(body).toMatchObject({ exitCode: magic0, network: false, networkMode: "disabled" });
-  expect(body.networkReason).toMatch(/relay control server failed to start/u);
-  expect(violationState().calls).toHaveLength(magic1);
-  expect(violationState().calls[magic0]).not.toHaveProperty("relay_control_socket");
-  expect(violationState().calls[magic0]).not.toHaveProperty("relay_run_id");
-};
-
-describe("command relay violation discovery", (): void => {
+describe("command proxy violation discovery", (): void => {
   for (const scenario of VIOLATION_SCENARIOS) {it(scenario.name, async (): Promise<void> => await runViolationScenario(scenario));}
 
   it("fails as interrupted when the abort arrived before the spawn", runAbortBeforeSpawn);
 
   for (const scenario of REJECTION_SCENARIOS) {it(scenario.name, async (): Promise<void> => await runRejectionScenario(scenario));}
-
-  it.runIf(process.platform === "linux")("runs with networking off when the relay control server cannot start", runBlockedRelayStart);
 });

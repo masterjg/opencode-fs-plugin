@@ -1,12 +1,7 @@
-import { getRuntime, type Runtime } from "../../src/core/runtime.js";
 import type { DeepReadonly } from "../../src/core/readonly.js";
+import { magic0 } from "../magic-numbers.js";
 import type { namedKey165 } from "../named-keys.js";
-
-/** The verdict the relay gave one flow. */
-export interface Decision {
-  readonly reason: string;
-  readonly verdict: number;
-}
+import { NO_VALUE } from "../../src/core/absent.js";
 
 /** One filesystem rule of the policy document. */
 export interface PolicyRule {
@@ -21,48 +16,25 @@ export interface MockPolicy {
   readonly net: string;
 }
 
-/** Relay state the procage mock records for the running test. */
+/** Proxy state the procage mock records for the running case. */
 export interface MockState {
   closed: number;
-  decision?: Decision;
+  decision?: boolean;
   options?: DeepReadonly<Record<string, unknown>>;
   policy?: MockPolicy;
-  repeatDecision?: Decision;
+  proxyHosts?: readonly string[];
   spawnEnv: DeepReadonly<Record<string, string>> | undefined;
 }
 
-/** The per-test runtime carrying the relay state. */
-interface RelayRuntime extends Runtime {
-  relayState: MockState;
-}
+/** Builds a fresh proxy mock state. */
+const freshState = (): MockState => ({ closed: magic0, spawnEnv: NO_VALUE });
 
-/**
- * Checks whether a runtime carries the relay mock state.
- *
- * @param value - Runtime to inspect.
- * @returns True when the runtime is a relay test runtime.
- */
-const isRelayRuntime = function isRelayRuntime(value: unknown): value is RelayRuntime {
-  return typeof value === "object" && value !== null && "relayState" in value;
+let current: MockState = freshState();
+
+/** Resets the proxy mock state between sequential cases. */
+export const resetRelayState = (): void => {
+  current = freshState();
 };
 
-/**
- * Returns the current test's relay runtime.
- *
- * @returns The relay test runtime.
- */
-const missingRelayRuntime = (message: string): never => { throw new Error(message); };
-
-export const relayRuntime = (): RelayRuntime => {
-  const runtime: Runtime = getRuntime();
-  return isRelayRuntime(runtime) ? runtime : missingRelayRuntime("relay test runtime state is unavailable");
-};
-
-/**
- * Returns the relay state of the running test.
- *
- * @returns The per-test relay state.
- */
-export const relayState = function relayState(): MockState {
-  return (relayRuntime()).relayState;
-};
+/** Returns the proxy state of the running case. */
+export const relayState = (): MockState => current;

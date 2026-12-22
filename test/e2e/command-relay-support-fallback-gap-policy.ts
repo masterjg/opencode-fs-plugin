@@ -6,9 +6,14 @@ export { CapabilityGapError } from "./command-mock-gap.js";
 
 /** Mock policy factory that records documents handed to fromJSON. */
 export const POLICY_MOCK = {
-  fromJSON: ((document: DeepReadonly<FallbackPolicyDocument>): Record<string, never> => {
+  fromJSON: ((document: DeepReadonly<FallbackPolicyDocument>): Record<string, unknown> => {
     state.docs.push(document);
-    return {};
+    return {
+      withProxy: (hosts: readonly string[]): Record<string, never> => {
+        state.proxyHosts.push(hosts);
+        return {};
+      },
+    };
   }),
   preset: ((): { toJSON: ((() => { fs: ((never[])); ipc: (({ [namedKey165]: ((never[])) })); net: ((string)) })) } => ({
     toJSON: ((): { fs: ((never[])); ipc: (({ [namedKey165]: ((never[])) })); net: ((string)) } => ({

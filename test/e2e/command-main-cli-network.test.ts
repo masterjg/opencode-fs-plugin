@@ -73,7 +73,7 @@ const runDefaultNetworking = async function runDefaultNetworking(): Promise<void
       expect(result.requests.some((request: PermissionAssertInput): boolean => request.action === "fs_command_network")).toBe(false);
       expect(body.network).toBe(false);
     } else {
-      expect(body).toMatchObject({ network: true, networkHosts: [fixture.address], networkMode: "relay" });
+      expect(body).toMatchObject({ network: true, networkHosts: [fixture.address], networkMode: "proxy" });
       expect(fixture.connections()).toBeGreaterThan(magic0);
       const requested = result.requests.some((request: PermissionAssertInput): boolean =>
         request.action === "fs_command_network" && request.resources.includes(fixture.address));

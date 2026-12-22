@@ -1,9 +1,9 @@
 import * as path from "node:path";
 import type * as Procage from "procage";
-import { addCommandRoots, addRules, EXEC_PROXY_ENV, isPolicyDocument, type PolicyDocument, RELAY_CONTROL_SOCKET, RELAY_RUN_ID, relayGapReason, RelayUnsupportedError } from "./command-policy.js";
+import { addCommandRoots, addRules, isPolicyDocument, type PolicyDocument, proxyGapReason, ProxyUnsupportedError } from "./command-policy.js";
 import type { CagedInput, CagedPlan, CageOptions, Relaxation } from "./command-types.js";
 import { errorMessage, FsError } from "../core/errors.js";
-import { THREE, ZERO } from "../core/numbers.js";
+import { NUMBER_60000, ZERO } from "../core/numbers.js";
 import type { DeepReadonly } from "../core/readonly.js";
 import { getRuntime } from "../core/runtime.js";
 import { NO_VALUE } from "../core/absent.js";
@@ -27,10 +27,6 @@ const loadProcageApi = async (): Promise<typeof Procage> => {
 export const isAborted = (signal: (((DeepReadonly<AbortSignal>)))): boolean => signal.aborted;
 export const buildChildEnv = ({ ctx, input }: (((DeepReadonly<CagedPlan>)))): Record<string, string> => {
   const envEntries: [string, string][] = [["TMPDIR", input.tempDir]];
-  for (const name of EXEC_PROXY_ENV) {
-    const value: string | undefined = getRuntime().env[name];
-    if (typeof value !== "undefined") {envEntries.push([name, value]);}
-  }
   // Prepend configured roots; leave the preset PATH untouched when empty.
   if (input.commandPaths.length > ZERO) {
     envEntries.push(["PATH", [...input.commandPaths, getRuntime().env.PATH ?? ""].filter((entry: (((string)))) : boolean => entry.length > ZERO).join(path.delimiter)]);
@@ -46,7 +42,7 @@ const buildPolicy = function buildPolicy(
   presetJson: (((unknown))),
 ): PolicyDocument {
   if (!isPolicyDocument(presetJson)) {throw new FsError("Invalid procage policy document.", "unsupported");}
-  // Networking stays off unless procage's relay replaces this value.
+  // Networking stays off unless procage's proxy policy replaces this value.
   const doc: PolicyDocument = { ...presetJson, net: "none" };
   const execRoots: string[] = [
     path.dirname(input.executable.path),
@@ -65,26 +61,27 @@ const buildPolicy = function buildPolicy(
 
 const cageOptionsFor = (input: (((DeepReadonly<CagedInput>)))): CageOptions => {
   const relax: Relaxation[] = ["waive:trust-handoff", "signals-same-user", "no-unix-sockets"];
+  const options: CageOptions = { acceptSpawnSnapshot: true, relax, violations: true };
+  if (typeof input.network === "undefined") {return options;}
   return {
-    acceptSpawnSnapshot: true,
-    relax,
-    violations: true,
-    ...(typeof input.relay === "undefined" ? {} : {
-      [RELAY_CONTROL_SOCKET]: input.relay.socketPath,
-      [RELAY_RUN_ID]: input.relay.runId.toString(),
-    }),
+    ...options,
+    decide: input.network,
+    decideLocal: true,
+    decideTimeoutMs: NUMBER_60000,
   };
 };
 
 export const createCage = async ({ ctx, input }: (((DeepReadonly<CagedPlan>)))): Promise<CageInstance> => {
   const api: typeof Procage = await loadProcageApi();
-  const presetJson: unknown = api.Policy.preset("agent_workspace", THREE, { workspace: ctx.sandbox.root }).toJSON();
+  const presetJson: unknown = api.Policy.preset("agent_workspace", { workspace: ctx.sandbox.root }).toJSON();
   const doc: PolicyDocument = buildPolicy(input, presetJson);
   try {
-    return new api.Cage(api.Policy.fromJSON(doc), cageOptionsFor(input));
+    const base: Procage.Policy = api.Policy.fromJSON(doc);
+    const policy: Procage.Policy = typeof input.network === "undefined" ? base : base.withProxy([]);
+    return new api.Cage(policy, cageOptionsFor(input));
   } catch (error: unknown) {
-    const reason: string | undefined = typeof input.relay === "undefined" ? NO_VALUE : relayGapReason(error, api);
-    if (typeof reason !== "undefined") {throw new RelayUnsupportedError(reason);}
+    const reason: string | undefined = typeof input.network === "undefined" ? NO_VALUE : proxyGapReason(error, api);
+    if (typeof reason !== "undefined") {throw new ProxyUnsupportedError(reason);}
     throw new FsError(`exec policy rejected: ${errorMessage(error)}`, "unsupported");
   }
 };

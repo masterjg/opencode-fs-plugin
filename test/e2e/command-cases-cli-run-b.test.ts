@@ -11,19 +11,20 @@ import { magic130 } from "../magic-numbers.js";
 import type { RunSpecResult } from "../helpers.js";
 
 const ROWS: readonly CaseRow[] = ([
-  ["command", "passes only proxy settings beyond the preset environment allowlist", async (): Promise<void> => {
+  ["command", "does not forward caller proxy settings and lets procage own active proxy variables", async (): Promise<void> => {
     const script = ("process.stdout.write(JSON.stringify({secret:process.env.FS_EXEC_TEST_CANARY??null,upper:process.env.HTTPS_PROXY??null,lower:process.env.https_proxy??null,npm:process.env.npm_config_proxy??null,home:process.env.HOME??null,path:process.env.PATH??null}))");
     const proxyEnv = Object.fromEntries([[namedKey43, "must-not-reach-the-child"], [namedKey54, "http://proxy.example:8443"], [namedKey118, "http://proxy.example:8443"], [namedKey128, "http://proxy.example:8443"]]);
     const result: RunSpecResult<unknown> = await withEnv(proxyEnv, async (): Promise<RunSpecResult<unknown>> => await runNode(await commandSandbox(), script));
-    const seen: Record<string, unknown> = (jsonRecordOf((stringOf((parsed((result)).stdout)))));
-    expect((seen)).toMatchObject(({
-      lower: "http://proxy.example:8443",
-      npm: "http://proxy.example:8443",
+    const seen: Record<string, unknown> = jsonRecordOf(stringOf(parsed(result).stdout));
+    const activeProxy: boolean = parsed(result).networkMode === "proxy";
+    expect(seen).toMatchObject({
+      lower: activeProxy ? "http://127.0.0.1:3128" : null,
+      npm: null,
       secret: null,
-      upper: "http://proxy.example:8443",
-    }));
-    expect((seen.home)).toEqual((expect.any((String))));
-    expect((seen.path)).toEqual((expect.any((String))));
+      upper: activeProxy ? "http://127.0.0.1:3128" : null,
+    });
+    expect(seen.home).toEqual(expect.any(String));
+    expect(seen.path).toEqual(expect.any(String));
   }],
   ["command", "rejects commands the fs_command permission denies", async ({ sb }): Promise<void> => {
     await expect((runCommand((sb), ({ args: ["-rf", "."], command: "rm" })))).rejects.toThrow(("permission denied by test"));

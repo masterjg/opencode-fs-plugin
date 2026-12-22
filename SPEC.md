@@ -176,8 +176,10 @@ Aliases are accepted only where noted: `path` for one `paths` element (`stat`,
 - The plugin option `commandEnvVars` is a closed object of POSIX-style
   environment variable names (`[A-Za-z_][A-Za-z0-9_]*`) to string values. Each
   entry is added to every `fs.command` child, including `fs.pipe` command stages
-  and background jobs, and overrides a same-named value from the explicit proxy
-  list or procage's preset allowlist. The plugin does not explicitly forward
+  and background jobs, and overrides a same-named value from procage's preset
+  allowlist. Procage owns `HTTP_PROXY`, `HTTPS_PROXY`, `ALL_PROXY` and their
+  lowercase forms when its per-run proxy is active, overwriting configured
+  values. The plugin does not explicitly forward
   arbitrary caller `process.env` entries; procage's baseline allowlist still
   supplies its normal variables. Empty strings set the variable to the empty
   string; they do not unset or remove it. Values are literal: the plugin does no
@@ -197,8 +199,8 @@ Aliases are accepted only where noted: `path` for one `paths` element (`stat`,
   the empty string, and an entry that is empty after substitution is rejected at
   setup as a non-empty-string violation. The plugin expands no `~`
   or `$HOME` and performs no substitution. Every file is read once per
-  `fs.command` call, before the first spawn attempt; a relay fallback retry
-  reuses that snapshot, so rotation applies without a reload. Existence is
+  `fs.command` call, before the first spawn attempt; a networking-off fallback
+  retry reuses that snapshot, so rotation applies without a reload. Existence is
   checked per call, not at setup, and identical resolved paths are read once,
   retaining the first configured index for diagnostics. The option list is
   trusted configuration, but file content is only as trustworthy as the file: a
@@ -262,58 +264,53 @@ Aliases are accepted only where noted: `path` for one `paths` element (`stat`,
   them; stdout and stderr are returned normally. Treat every configured,
   file-derived, or per-call value as visible to that executable and its
   descendants.
-- The policy is procage `agent_workspace` v3: the project is read/write/exec.
-  External paths are denied by default and there are no per-call grants.
-- Network egress uses procage's transparent relay on Linux tier T1. A per-run
-  `AF_UNIX` control server in a 0700 directory accepts exactly one connection,
-  validates HELLO against the run id, and multiplexes at most 64 decisions over
-  the length-prefixed protocol in `src/core/relay-protocol.ts`.
-- Every TCP/UDP flow is named as a DNS QNAME, TLS SNI, HTTP `Host`, QUIC SNI, or
-  IP literal. Bare IPv6 literals and bracketed IPv6 `Host` forms with an
-  optional port pass resource validation. That exact resource is asserted with
-  `fs_command_network`; the port, protocol, URL, headers, and payload never reach
-  the permission. The permission rules are the only network allowlist; there is
-  no plugin option for it.
+- The policy is procage 0.13's `agent_workspace` preset (policy format version
+  2): the project is read/write/exec. External paths are denied by default and
+  there are no per-call grants.
+- Network egress uses procage's per-run HTTP/SOCKS proxy via
+  `Policy.withProxy([])` and a plugin `decide` callback. There is no direct
+  route and no static procage host allowlist; procage asks the callback once per
+  host, port, and run with `{ host, port, protocol, run }`. The host is
+  canonicalized (lowercase, no trailing dot, A-labels, bare IPv6 literal).
+- Only `flow.host` is asserted with `fs_command_network`; the port, protocol,
+  URL, headers, and payload never reach the permission. The permission rules are
+  the only network allowlist; there is no plugin option for it. Approved host
+  strings are recorded in `networkHosts`, deduplicated in approval order.
+- The cage passes `decideLocal: true`, so loopback, RFC 1918, and unique-local
+  (ULA) literals and `localhost` are offered to the decider as well. Names
+  resolving to local addresses and link-local or cloud-metadata addresses are
+  refused without asking. `127.0.0.1` and `localhost` are distinct resources.
 - **Migration from `fs_exec_network`:** replace every old rule with
   `fs_command_network` before upgrading. Old rules are ignored; an unlisted
   `fs_command_network` resource can fall back to the base allow unless another
   matching rule applies, so an old `fs_exec_network` `deny *` no longer closes
   egress.
-- DNS queries are decisions too. An allowed QNAME is forwarded to the parent
-  resolver; procage's discovery reads `/etc/resolv.conf` and systemd-resolved
-  paths, including a loopback stub, and the plugin leaves `relay_dns_upstream`
-  and `relay_resolv_conf` unset. A denied QNAME gets `REFUSED`. An allowed
-  answer feeds procage's bounded per-run address-to-name cache. A nameless flow
-  to an address is authorized by a fresh allowed name bound to it, else by the
-  address. A named flow requires the exact `(name, address)` from an allowed
-  answer plus the allowed name, or both name and address explicitly allowed; a
-  denied named identity is never rescued by an allowed address. Allow an address
-  in addition to the name when a program connects to an IP literal, or when a
-  named flow's exact `(name, address)` was not returned by an allowed DNS
-  answer. TCP/853 and the finite list of known DoH names are refused without
-  asking; custom or unknown DoH endpoints on other names or ports may not be
-  recognized, so DoH blocking is best-effort. ECH detected in TLS or QUIC is
-  visibly refused.
-- Denials, a closed control link, a failed handshake, an oversized or malformed
-  frame, an exhausted in-flight window, and a decision timeout all refuse the
-  flow. Completed decision ids are retained in a bounded 1024-entry window so a
-  replay is rejected without unbounded memory. There is no direct-route
-  fallback.
-- On Linux T2 procage reports the `net-relay` gap; a relay control server that
-  cannot start is treated the same way. The run retries once with networking off
-  (`net: "none"`), no resolver sockets, and reports `networkMode: "disabled"`
-  plus `networkReason`.
-- External proxy variables (`HTTP_PROXY`, `HTTPS_PROXY`, `ALL_PROXY`,
-  `NO_PROXY`, lowercase forms, and npm proxy variables) are passed explicitly
-  because they are not in the preset environment allowlist. The relay treats
-  the proxy as the destination, never its `CONNECT` target, so the proxy's
-  address or cached DNS name must be allowed in `fs_command_network`. Beyond the
-  explicit proxy list and plugin-managed `TMPDIR` (and `PATH` when `commandPaths`
-  is set), the only caller-supplied entries passed explicitly are the validated
-  `commandEnvVars`, entries parsed from configured `commandEnvFiles`, and
-  per-call `envVars`; arbitrary caller `process.env` entries
-  are not. The preset's own allowlist still applies, and a proxy variable may
-  itself carry credentials.
+- The decider fails closed: a false result, a permission rejection or exception,
+  or no answer within 60 seconds denies the flow and closes the connection. No
+  direct-route fallback exists.
+- On Linux tier T1 procage routes proxy-unaware TCP through the same proxy and
+  answers DNS locally with per-name IPv4 run addresses; decisions happen at
+  connect with the real port, not at DNS lookup. On other supported targets
+  programs must use the proxy variables procage sets (`HTTP_PROXY`,
+  `HTTPS_PROXY`, `ALL_PROXY`, and lowercase forms). Procage owns those variables
+  and overwrites caller values; the plugin does not forward external proxy
+  variables.
+- Egress supports IPv4 TCP (public and permitted local literals) and IPv6 TCP
+  through the proxy. Procage 0.13 does not support arbitrary non-DNS UDP/QUIC
+  transparent egress on T1 (UDP fails at once so HTTP/3 falls back to TCP),
+  IPv6 `AAAA` answers for transparent T1 egress, or TLS/QUIC SNI or ECH
+  inspection. DNS over TCP or DoH to a resolver is an ordinary connection
+  decided by the resolver host or IP; later connections are decided by IP.
+- Beyond procage's proxy variables and plugin-managed `TMPDIR` (and `PATH` when
+  `commandPaths` is set), the only caller-supplied entries passed explicitly are
+  the validated `commandEnvVars`, entries parsed from configured
+  `commandEnvFiles`, and per-call `envVars`; arbitrary caller `process.env`
+  entries are not. The preset's own allowlist still applies.
+- When procage reports a `net-proxy` capability gap (for example Linux T2
+  without `pidfd_getfd`) or otherwise cannot build the proxied policy, the run
+  retries once with networking off (`net: "none"`), no proxy or resolver
+  sockets, and reports `networkMode: "disabled"` plus `networkReason`. Other
+  policy errors still fail as unsupported.
 - Denied paths ask `external_directory` on their containing directory (or the
   nearest existing ancestor for a missing or redacted path) only when procage
   reports a structured **write** violation (`file-write-*`). Read, exec,
@@ -323,8 +320,9 @@ Aliases are accepted only where noted: `path` for one `paths` element (`stat`,
   Access handling is bounded to twelve attempts.
 - If a path or socket stays blocked after approval, the result reports
   `violations` plus a `hint`; stderr containing EACCES/EPERM/EROFS marks
-  `sandboxBlocked`. Results carry `network`, `networkMode`, `networkHosts`,
-  `networkReason` when the relay was unavailable, and `externalPaths`.
+  `sandboxBlocked`. Results carry `network`, `networkMode` (`"proxy"` or
+  `"disabled"`), `networkHosts`, `networkReason` when networking fell back off,
+  and `externalPaths`.
 - `args` are passed verbatim. `cwd` resolves inside the sandbox and asserts
   `external_directory` when it leaves the project; the action is `fs_command`.
 - Timeout defaults to 120000 ms, capped at 600000. Procage ends the run and kills
@@ -335,12 +333,14 @@ Aliases are accepted only where noted: `path` for one `paths` element (`stat`,
   the sandbox decision. In `fs.pipe`, the stage returns raw stdout and composes as
   a source or filter.
 - A non-zero exit is a normal result, not a tool error.
-- `procage` is lazy-loaded; if the host cannot load it, `fs.command` fails with
-  `unsupported` while the other fs tools continue to work. Requires Linux
-  x64/arm64, glibc 2.28+, and Node 22.22.2+. On kernels before Landlock ABI 6,
-  signals are relaxed from self-and-children to same-user, as procage requires.
-  The trust-handoff class is waived so package tools can update workspace files
-  such as `.git/hooks`; the `fs_command` permission remains the trust boundary.
+- `procage` 0.13 is lazy-loaded; if the host cannot load it, `fs.command` fails
+  with `unsupported` while the other fs tools continue to work. Requires Linux
+  x64/arm64, glibc 2.28+, and Node 22.12+ (this package requires Node 22.22.2+).
+  On Linux T2 the proxy requires `pidfd_getfd`; without it networking falls back
+  off. On kernels before Landlock ABI 6, signals are relaxed from
+  self-and-children to same-user, as procage requires. The trust-handoff class
+  is waived so package tools can update workspace files such as `.git/hooks`;
+  the `fs_command` permission remains the trust boundary.
 
 ## Deliberate gaps
 

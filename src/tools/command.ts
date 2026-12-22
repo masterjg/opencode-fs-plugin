@@ -1,5 +1,5 @@
 import * as path from "node:path";
-import { addCommandRoots, blockedHint, discoverExternalPaths, type ExecOutcome, executeCommand, filterViolations, isSafeExecName, isSandboxBlocked, type PolicyDocument, relayGapReason, resolveExecutable } from "./command-exec.js";
+import { addCommandRoots, blockedHint, discoverExternalPaths, type ExecOutcome, executeCommand, filterViolations, isSafeExecName, isSandboxBlocked, type PolicyDocument, proxyGapReason, resolveExecutable } from "./command-exec.js";
 import { fromErrno, FsError, isMissing } from "../core/errors.js";
 import type { IO, RunContext, ToolResult, ToolSpec } from "../core/types.js";
 import { ONE, ZERO } from "../core/numbers.js";
@@ -11,7 +11,7 @@ import { mapLimit } from "../core/parallel.js";
 import type { Stats } from "node:fs";
 import { timeoutMsField } from "../core/schema-fields.js";
 import { typebox } from "../core/typebox.js";
-export { addCommandRoots, blockedHint, discoverExternalPaths, filterViolations, isSafeExecName, isSandboxBlocked, relayGapReason, resolveExecutable };
+export { addCommandRoots, blockedHint, discoverExternalPaths, filterViolations, isSafeExecName, isSandboxBlocked, proxyGapReason, resolveExecutable };
 export type { ExecOutcome, PolicyDocument };
 export { resolveCommandEnvVars } from "../core/env.js";
 /**
@@ -139,7 +139,7 @@ const inputSchema: TObject<{ args: TOptional<TArray<TString>>; command: TString;
   timeoutMs: (timeoutMsField("Timeout in milliseconds. Default: 120000.")),
 }), ({ additionalProperties: false }))));
 export const commandTool: ToolSpec<Static<typeof inputSchema>> = (({
-  description: "Run an executable allowed by fs_command in a procage sandbox without a shell. Direct calls return JSON; pipe stages pass raw stdout. An optional per-call `envVars` overwrites selected plugin `commandEnvVars` or `commandEnvFiles` values for this invocation only. Trusted executable directories configured by the plugin `commandPaths` option are searched before PATH; they are not per-call arguments. On Linux tier T1 every network flow is named to the transparent relay, which asks fs_command_network for its exact resource; elsewhere networking is disabled.",
+  description: "Run an executable allowed by fs_command in a procage sandbox without a shell. Direct calls return JSON; pipe stages pass raw stdout. An optional per-call `envVars` overwrites selected plugin `commandEnvVars` or `commandEnvFiles` values for this invocation only. Trusted executable directories configured by the plugin `commandPaths` option are searched before PATH; they are not per-call arguments. Network egress uses procage's per-run proxy (transparent for proxy-unaware TCP on Linux tier T1) and asks fs_command_network for each flow's host; IPv4 TCP is supported, while non-DNS UDP/QUIC and IPv6 AAAA-only transparent paths are unsupported.",
   mutates: true,
   name: "command",
   pipeable: "filter",

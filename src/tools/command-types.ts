@@ -5,15 +5,12 @@ import type { DeepReadonly } from "../core/readonly.js";
 
 export type CageOptions = Procage.CageOptions;
 export type Relaxation = Procage.Relaxation;
-export type Violation = Procage.Violation;
-export type NetworkMode = "relay" | "disabled";
+/** A procage violation report flattened for stable plugin output. */
+export type Violation = Readonly<{ deniedBy: string; kind: string; message: string; operation: string; pid: number; process: string; repeats: number; target: string | null }>;
+export type NetworkMode = "proxy" | "disabled";
 
-/** A relay control endpoint handed to procage's cage options. */
-interface RelaySettings {
-  /** Unsigned 64-bit run id, as a decimal string on the wire. */
-  readonly runId: bigint;
-  readonly socketPath: string;
-}
+/** Decides one procage network flow against the plugin's permission layer. */
+export type NetworkDecider = (flow: DeepReadonly<Procage.Flow>) => Promise<boolean>;
 interface OutcomeFields { aborted: boolean ;exitCode: number; signal: string | null; timedOut: boolean; }
 
 export interface ExecOutcome extends OutcomeFields {
@@ -60,9 +57,9 @@ export interface CagedInput { allowed: readonly DeepReadonly<ApprovedPath>[]; ar
   envVars: Readonly<Record<string, string>>; executable: Executable;
   /** Validated entries parsed from the configured env files, in merge order. */
   fileEnvVars: Readonly<Record<string, string>>; input: Buffer | undefined;
-  relay?: RelaySettings; tempDir: string; timeoutMs: number;
+  network?: NetworkDecider; tempDir: string; timeoutMs: number;
 }
 
-export interface RelayAttempt { readonly mode: NetworkMode; readonly outcome: DeepReadonly<ExecOutcome>; readonly reason?: string }
-export type CommandReport = { readonly attempt: RelayAttempt; readonly io: IO; readonly network: NetworkApprovals } & { readonly invocation: { args: string[] ;command: string; } };
+export interface NetworkAttempt { readonly mode: NetworkMode; readonly outcome: DeepReadonly<ExecOutcome>; readonly reason?: string }
+export type CommandReport = { readonly attempt: NetworkAttempt; readonly io: IO; readonly network: NetworkApprovals } & { readonly invocation: { args: string[] ;command: string; } };
 export interface CagedPlan { readonly ctx: RunContext; readonly input: CagedInput }

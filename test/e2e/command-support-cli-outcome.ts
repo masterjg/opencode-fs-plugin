@@ -30,7 +30,7 @@ export const outcome = ((overrides: DeepReadonly<Partial<ExecOutcome>> = {}): Ex
  * @param target - Violation target.
  * @returns The violation fixture.
  */
-export const violation = ((target: string): Procage.Violation => ({ deniedBy: "not granted", message: "denied", operation: "openat", pid: magic1, process: "node", repeats: magic1, target }));
+export const violation = ((target: string): Procage.Violation => ({ deniedBy: "not-granted", kind: "other", message: "denied", operation: "openat", pid: magic1, process: "node", repeats: magic1, target }));
 
 /**
  * Builds a file-write violation fixture.
