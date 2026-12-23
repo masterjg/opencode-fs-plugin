@@ -1,6 +1,6 @@
-import type { DeepReadonly } from "../../src/core/readonly.js";
-import { magic0 } from "../magic-numbers.js";
-import type { namedKey165 } from "../named-keys.js";
+import type { DeepReadonly } from '../../src/core/readonly.js';
+import { magic0 } from '../magic-numbers.js';
+import type { namedKey165 } from '../named-keys.js';
 
 /** Options passed to the mocked procage cage. */
 export type CageCall = Record<string, unknown>;

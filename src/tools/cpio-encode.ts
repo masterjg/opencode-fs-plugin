@@ -1,8 +1,19 @@
-import { align4, type Entry, newcFields } from "./cpio-types.js";
-import { EIGHT, NUMBER_110, ONE, SIXTEEN, THOUSAND, ZERO } from "../core/numbers.js";
-import type { DeepReadonly } from "../core/readonly.js";
-import { FsError } from "../core/errors.js";
-import { HEX_FFFFFFFF } from "../core/numbers-base.js";
+import {
+  align4,
+  type Entry,
+  newcFields,
+} from './cpio-types.js';
+import {
+  EIGHT,
+  NUMBER_110,
+  ONE,
+  SIXTEEN,
+  THOUSAND,
+  ZERO,
+} from '../core/numbers.js';
+import type { DeepReadonly } from '../core/readonly.js';
+import { FsError } from '../core/errors.js';
+import { HEX_FFFFFFFF } from '../core/numbers-base.js';
 
 /**
  * Encodes one newc numeric field, rejecting values the format cannot hold.
@@ -12,10 +23,11 @@ import { HEX_FFFFFFFF } from "../core/numbers-base.js";
  */
 export const hexField = function hexField(value: number): string {
   if (!Number.isInteger(value) || value < ZERO || value > HEX_FFFFFFFF) {
-    throw new FsError(`cpio field out of range: ${String(value)}`, "invalid");
+    throw new FsError(`cpio field out of range: ${String(value)}`, 'invalid');
   }
-  return value.toString(SIXTEEN).padStart(EIGHT, "0");
+  return value.toString(SIXTEEN).padStart(EIGHT, '0');
 };
+
 /**
  * Encodes one newc header from thirteen numeric fields.
  *
@@ -23,11 +35,9 @@ export const hexField = function hexField(value: number): string {
  * @returns The 110-byte ASCII header.
  */
 const encodeHeader = function encodeHeader(fields: readonly number[]): Buffer {
-  return Buffer.from([
-    ("070701"),
-    ...fields.map((value: number) : string => hexField(value)),
-  ].join(""), "ascii");
+  return Buffer.from(['070701', ...fields.map((value: number): string => hexField(value))].join(''), 'ascii');
 };
+
 /**
  * Allocates zero padding to the next four-byte boundary.
  * The returned buffer is always shorter than four bytes.
@@ -36,6 +46,7 @@ const encodeHeader = function encodeHeader(fields: readonly number[]): Buffer {
  * @returns Zero-filled padding bytes.
  */
 const pad4 = (value: number): Buffer => Buffer.alloc(align4(value), ZERO);
+
 /**
  * Builds the chunks for one header, name, and payload with newc alignment.
  * Name and payload padding are both relative to the archive start.
@@ -45,13 +56,18 @@ const pad4 = (value: number): Buffer => Buffer.alloc(align4(value), ZERO);
  * @param data - Member payload.
  * @returns The member chunks.
  */
-const appendNewcMember = (fields: DeepReadonly<number[]>, name: DeepReadonly<Buffer>, data: DeepReadonly<Buffer>): Buffer[] => [
-  (encodeHeader(fields)),
-  (Buffer.from(name)),
-  (pad4(NUMBER_110 + name.length)),
-  (Buffer.from(data)),
-  (pad4(data.length)),
+const appendNewcMember = (
+  fields: DeepReadonly<number[]>,
+  name: DeepReadonly<Buffer>,
+  data: DeepReadonly<Buffer>,
+): Buffer[] => [
+  encodeHeader(fields),
+  Buffer.from(name),
+  pad4(NUMBER_110 + name.length),
+  Buffer.from(data),
+  pad4(data.length),
 ];
+
 /**
  * Serializes members as a newc cpio archive, trailer included.
  *
@@ -62,13 +78,37 @@ export const encode = function encode(entries: DeepReadonly<readonly Entry[]>): 
   const chunks: Buffer[] = [];
   let inode: number = 1;
   for (const entry of entries) {
-    const name: Buffer<ArrayBuffer> = Buffer.from(`${entry.name}\0`, "utf8");
-    const head: number[] = [(inode), (entry.mode), (entry.uid), (entry.gid), (ONE), (entry.mtime), (entry.data.length)];
+    const name: Buffer<ArrayBuffer> = Buffer.from(`${entry.name}\0`, 'utf8');
+    const head: number[] = [
+      inode,
+      entry.mode,
+      entry.uid,
+      entry.gid,
+      ONE,
+      entry.mtime,
+      entry.data.length,
+    ];
     inode += ONE;
-    chunks.push(...appendNewcMember(newcFields(head, name.length), name, entry.data));
+    chunks.push(...appendNewcMember(
+      newcFields(head, name.length),
+      name,
+      entry.data,
+    ));
   }
-  const trailer: Buffer<ArrayBuffer> = Buffer.from("TRAILER!!!\0", "utf8");
-  const trailerHead: number[] = [(ZERO), (ZERO), (ZERO), (ZERO), (ONE), (Math.floor(Date.now() / THOUSAND)), (ZERO)];
-  chunks.push(...appendNewcMember(newcFields(trailerHead, trailer.length), trailer, Buffer.alloc(ZERO)));
+  const trailer: Buffer<ArrayBuffer> = Buffer.from('TRAILER!!!\0', 'utf8');
+  const trailerHead: number[] = [
+    ZERO,
+    ZERO,
+    ZERO,
+    ZERO,
+    ONE,
+    Math.floor(Date.now() / THOUSAND),
+    ZERO,
+  ];
+  chunks.push(...appendNewcMember(
+    newcFields(trailerHead, trailer.length),
+    trailer,
+    Buffer.alloc(ZERO),
+  ));
   return Buffer.concat(chunks);
 };

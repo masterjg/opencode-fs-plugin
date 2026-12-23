@@ -1,11 +1,15 @@
-import * as path from "node:path";
-import { archiveName, type ArchiveWalkOptions, type SourceMember } from "./archive-common.js";
-import { walkAll, type WalkEntry } from "./fsutil.js";
-import type { DeepReadonly } from "./readonly.js";
-import { mapLimit } from "./parallel.js";
-import { outputBoundary } from "./safe-output.js";
-import type { ResolvedTarget } from "./sandbox.js";
-import type { RunContext } from "./types.js";
+import * as path from 'node:path';
+import {
+  archiveName,
+  type ArchiveWalkOptions,
+  type SourceMember,
+} from './archive-common.js';
+import { walkAll, type WalkEntry } from './fsutil.js';
+import type { DeepReadonly } from './readonly.js';
+import { mapLimit } from './parallel.js';
+import { outputBoundary } from './safe-output.js';
+import type { ResolvedTarget } from './sandbox.js';
+import type { RunContext } from './types.js';
 
 /**
  * Asserts source permissions plus the archive output permission.
@@ -20,10 +24,10 @@ export const assertArchiveSourcePermissions = async function assertArchiveSource
   members: DeepReadonly<readonly SourceMember[]>,
   archive: DeepReadonly<ResolvedTarget>,
 ): Promise<void> {
-  const entries: { boundary: string; target: ResolvedTarget; }[] = await mapLimit(
+  const entries: { boundary: string; target: ResolvedTarget }[] = await mapLimit(
     members,
     ctx.concurrency,
-    async (member: DeepReadonly<SourceMember>) : Promise<{ boundary: string; target: ResolvedTarget; }> => ({
+    async (member: DeepReadonly<SourceMember>): Promise<{ boundary: string; target: ResolvedTarget }> => ({
       boundary: member.stats.isDirectory() ? member.full : path.dirname(member.full),
       target: await ctx.sandbox.resolveExisting(member.full, { allowRoot: true }),
     }),
@@ -31,6 +35,7 @@ export const assertArchiveSourcePermissions = async function assertArchiveSource
   );
   await ctx.permission.assert([...entries, { boundary: outputBoundary(archive.full), target: archive }]);
 };
+
 /**
  * Collects a tree's descendants as archive source members.
  *
@@ -50,9 +55,17 @@ export const walkArchiveMembers = async function walkArchiveMembers(
     recursive: true,
     signal: options.signal,
   });
-  return walked.flatMap((entry: DeepReadonly<WalkEntry>) : SourceMember[] => {
+  return walked.flatMap((entry: DeepReadonly<WalkEntry>): SourceMember[] => {
     const member: string = `${name}/${archiveName(path.relative(full, entry.path))}`;
-    if (!((options.include?.(entry, member)) ?? true)) {return [];}
-    return [{ full: entry.path, name: member, stats: entry.stats }];
+    if (!(options.include?.(entry, member) ?? true)) {
+      return [];
+    }
+    return [
+      {
+        full: entry.path,
+        name: member,
+        stats: entry.stats,
+      },
+    ];
   });
 };

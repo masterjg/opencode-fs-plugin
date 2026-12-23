@@ -1,8 +1,16 @@
-import * as fc from "fast-check";
-import * as path from "node:path";
-import { describe, expect, it } from "vitest";
-import { magic120, magic250, magic60000 } from "../magic-numbers.js";
-import { makeSandbox } from "../helpers.js";
+import * as fc from 'fast-check';
+import * as path from 'node:path';
+import {
+  describe,
+  expect,
+  it,
+} from 'vitest';
+import {
+  magic120,
+  magic250,
+  magic60000,
+} from '../magic-numbers.js';
+import { makeSandbox } from '../helpers.js';
 
 /**
  * Reports whether a resolved path stays inside the sandbox root.
@@ -13,19 +21,24 @@ import { makeSandbox } from "../helpers.js";
  */
 const inside = function inside(root: string, full: string): boolean {
   const relative: string = path.relative(root, full);
-  return relative === ("") || (relative !== ("..") && !relative.startsWith((`..${path.sep}`)) && !path.isAbsolute(relative));
+  return relative === '' || (relative !== '..' && !relative.startsWith(`..${path.sep}`) && !path.isAbsolute(relative));
 };
 
-describe(("sandbox containment property"), () : void => {
-  it(("never resolves an arbitrary create target outside the root"), async () : Promise<void> => {
-    const { root, sb } = await makeSandbox(("fs-prop-paths-"));
-    await fc.assert(fc.asyncProperty(fc.string({ maxLength: magic120 }), async (requested: string) : Promise<void> => {
-      try {
-        const target = await sb.resolveForCreate(requested);
-        expect(inside(root, target.full)).toBe((true));
-      } catch {
-        // Rejection is the other valid containment outcome.
-      }
-    }), { numRuns: magic250 });
-  }, magic60000);
+describe('sandbox containment property', (): void => {
+  it(
+    'never resolves an arbitrary create target outside the root',
+    async (): Promise<void> => {
+      const { root, sb } = await makeSandbox('fs-prop-paths-');
+      await fc.assert(
+        fc.asyncProperty(fc.string({ maxLength: magic120 }), async (requested: string): Promise<void> => {
+          try {
+            const target = await sb.resolveForCreate(requested);
+            expect(inside(root, target.full)).toBe(true);
+          } catch {}
+        }),
+        { numRuns: magic250 },
+      );
+    },
+    magic60000,
+  );
 });

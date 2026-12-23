@@ -1,8 +1,12 @@
-import { armCleanup, boundResult, writeJob } from "./job-store-ops.js";
-import { ignoreCleanupError, type JobRecord } from "./job-helpers.js";
-import type { DeepReadonly } from "./readonly.js";
-import { errorMessage } from "./errors.js";
-import type { RenderedResult } from "./format.js";
+import {
+  armCleanup,
+  boundResult,
+  writeJob,
+} from './job-store-ops.js';
+import { ignoreCleanupError, type JobRecord } from './job-helpers.js';
+import type { DeepReadonly } from './readonly.js';
+import { errorMessage } from './errors.js';
+import type { RenderedResult } from './format.js';
 
 export interface JobExecutionConfig {
   readonly dir: string;
@@ -10,6 +14,7 @@ export interface JobExecutionConfig {
   readonly now: () => number;
   readonly ttlMs: number;
 }
+
 /**
  * Runs a job body, records its result, and rewrites the status file.
  *
@@ -26,17 +31,19 @@ export const executeJob = async function executeJob(
   config: DeepReadonly<JobExecutionConfig>,
 ): Promise<void> {
   const job: JobRecord | undefined = jobs.get(jobId);
-  if (typeof job === "undefined") {return;}
+  if (typeof job === 'undefined') {
+    return;
+  }
   try {
     const result: RenderedResult = await run(job.controller.signal);
     if (job.controller.signal.aborted) {
-      job.state = "cancelled";
+      job.state = 'cancelled';
     } else {
-      job.state = "completed";
+      job.state = 'completed';
       job.result = boundResult(result, config.maxResultBytes);
     }
   } catch (error: unknown) {
-    job.state = job.controller.signal.aborted ? "cancelled" : "failed";
+    job.state = job.controller.signal.aborted ? 'cancelled' : 'failed';
     job.error = errorMessage(error);
   } finally {
     job.finishedAt = config.now();
@@ -44,7 +51,11 @@ export const executeJob = async function executeJob(
       const write: Promise<void> = writeJob(config.dir, job).catch(ignoreCleanupError);
       job.writing = write;
       await write;
-      armCleanup(jobs, job.id, config.ttlMs);
+      armCleanup(
+        jobs,
+        job.id,
+        config.ttlMs,
+      );
     }
   }
 };

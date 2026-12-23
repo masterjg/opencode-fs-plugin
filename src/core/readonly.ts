@@ -19,4 +19,5 @@ export type DeepReadonly<T> = T extends (...args: readonly never[]) => unknown
  * @param value - Byte buffer or async stream.
  * @returns True when the value is a buffer.
  */
-export const isBufferValue = (value: DeepReadonly<Buffer | AsyncIterable<Buffer>>): value is DeepReadonly<Buffer> => Buffer.isBuffer(value);
+export const isBufferValue = (value: DeepReadonly<Buffer | AsyncIterable<Buffer>>): value is DeepReadonly<Buffer> =>
+  Buffer.isBuffer(value);

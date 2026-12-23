@@ -1,6 +1,6 @@
-import { getRuntime, withRuntime } from "../../src/core/runtime.js";
-import { aroundEach } from "vitest";
-import type { DeepReadonly } from "../../src/core/readonly.js";
+import { getRuntime, withRuntime } from '../../src/core/runtime.js';
+import { aroundEach } from 'vitest';
+import type { DeepReadonly } from '../../src/core/readonly.js';
 
 type TestBody = () => Promise<void>;
 
@@ -30,8 +30,10 @@ export const aroundRuntime = function aroundRuntime(extra: () => object): void {
  * @param holder - Harness carrying the permission surface.
  */
 export const denyAllPermission = function denyAllPermission(holder: DeepReadonly<PermissionHolder>): void {
-  Object.assign(holder.context.permission, { assert: async (): Promise<never> => {
-    await Promise.resolve();
-    throw new Error("permission denied by test");
-  } });
+  Object.assign(holder.context.permission, {
+    assert: async (): Promise<never> => {
+      await Promise.resolve();
+      throw new Error('permission denied by test');
+    },
+  });
 };

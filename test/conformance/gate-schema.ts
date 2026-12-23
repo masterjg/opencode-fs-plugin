@@ -1,6 +1,6 @@
-import type { ConformanceCase } from "./types.js";
-import type { DeepReadonly } from "../../src/core/readonly.js";
-import { NO_VALUE } from "../../src/core/absent.js";
+import type { ConformanceCase } from './types.js';
+import type { DeepReadonly } from '../../src/core/readonly.js';
+import { NO_VALUE } from '../../src/core/absent.js';
 
 /** The JSON-schema slice the gate interprets. */
 export interface JsonSchema {
@@ -10,14 +10,19 @@ export interface JsonSchema {
   readonly description?: string;
   readonly enum?: readonly unknown[];
   readonly items?: JsonSchema;
-  readonly limits?: Readonly<{ maximum?: number; minimum?: number; minItems?: number; minLength?: number; }>;
+  readonly limits?: Readonly<{
+    maximum?: number;
+    minimum?: number;
+    minItems?: number;
+    minLength?: number;
+  }>;
   readonly properties?: Readonly<Record<string, JsonSchema>>;
   readonly required?: readonly string[];
   readonly type?: string;
 }
 
 /** One registered tool's schema. */
-export type RegisteredTool = Readonly<{ input: JsonSchema; name: string; }>;
+export type RegisteredTool = Readonly<{ input: JsonSchema; name: string }>;
 
 /** One tool's audit inputs. */
 export interface Audit {
@@ -33,17 +38,27 @@ export interface Audit {
  * @param field - Input field.
  * @returns True when the field is present.
  */
-export const hasField = (item: DeepReadonly<ConformanceCase>, field: string): boolean => Object.hasOwn(item.input, field);
+export const hasField = (item: DeepReadonly<ConformanceCase>, field: string): boolean =>
+  Object.hasOwn(item.input, field);
 
-const withField = (function withField(cases: readonly DeepReadonly<ConformanceCase>[], field: string): readonly DeepReadonly<ConformanceCase>[] {
+const withField = function withField(
+  cases: readonly DeepReadonly<ConformanceCase>[],
+  field: string,
+): readonly DeepReadonly<ConformanceCase>[] {
   return cases.filter((item): boolean => hasField(item, field));
-});
+};
 
 /** Collects field values from every case that sets the field. */
-export const values = (cases: readonly DeepReadonly<ConformanceCase>[], field: string): unknown[] => withField(cases, field).map((item): unknown => item.input[field]);
+export const values = (cases: readonly DeepReadonly<ConformanceCase>[], field: string): unknown[] =>
+  withField(cases, field).map((item): unknown => item.input[field]);
 
 /** Reports whether any invalid-input case matches a field predicate. */
-export const invalid = (cases: readonly DeepReadonly<ConformanceCase>[], field: string, predicate: (value: unknown) => boolean): boolean => withField(cases, field).some((item): boolean => predicate(item.input[field]) && item.expect?.code === "invalid");
+export const invalid = (
+  cases: readonly DeepReadonly<ConformanceCase>[],
+  field: string,
+  predicate: (value: unknown) => boolean,
+): boolean =>
+  withField(cases, field).some((item): boolean => predicate(item.input[field]) && item.expect?.code === 'invalid');
 
 /**
  * Checks whether an array value contains an empty string entry.
@@ -51,7 +66,7 @@ export const invalid = (cases: readonly DeepReadonly<ConformanceCase>[], field: 
  * @param value - Candidate array value.
  * @returns True when the array includes an empty entry.
  */
-export const isEmptyEntry = (value: unknown): boolean => Array.isArray(value) && value.includes("");
+export const isEmptyEntry = (value: unknown): boolean => Array.isArray(value) && value.includes('');
 
 /**
  * Collects literal values accepted by a schema field.
@@ -60,8 +75,15 @@ export const isEmptyEntry = (value: unknown): boolean => Array.isArray(value) &&
  * @returns Accepted literals.
  */
 const literals = (schema: JsonSchema): unknown[] => {
-  if (schema.enum !== NO_VALUE) {return [...schema.enum];}
-  return (schema.anyOf ?? []).flatMap((part: JsonSchema): unknown[] => part.const === NO_VALUE ? [] : [part.const]);
+  if (schema.enum !== NO_VALUE) {
+    return [...schema.enum];
+  }
+  return (schema.anyOf ?? []).flatMap((part: JsonSchema): unknown[] => {
+    if (part.const === NO_VALUE) {
+      return [];
+    }
+    return [part.const];
+  });
 };
 
 /**
@@ -74,6 +96,8 @@ const literals = (schema: JsonSchema): unknown[] => {
  */
 export const literalsFor = (seen: readonly unknown[], schema: JsonSchema, audit: Audit, field: string): void => {
   for (const literal of literals(schema)) {
-    if (!seen.includes(literal)) {audit.report(`${audit.tool.name}.${field}: no ${JSON.stringify(literal)} case`);}
+    if (!seen.includes(literal)) {
+      audit.report(`${audit.tool.name}.${field}: no ${JSON.stringify(literal)} case`);
+    }
   }
 };

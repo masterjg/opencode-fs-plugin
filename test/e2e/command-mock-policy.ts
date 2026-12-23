@@ -1,4 +1,4 @@
-import { namedKey165 } from "../named-keys.js";
+import { namedKey165 } from '../named-keys.js';
 
 /** Minimal preset policy document returned by the mocked procage API. */
 export interface MockPolicyDocument {
@@ -11,5 +11,5 @@ export interface MockPolicyDocument {
 export const MOCK_POLICY_DOCUMENT: MockPolicyDocument = {
   fs: [],
   ipc: { [namedKey165]: [] },
-  net: "none",
+  net: 'none',
 };

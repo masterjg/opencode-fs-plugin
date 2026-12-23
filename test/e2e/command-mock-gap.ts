@@ -1,4 +1,4 @@
-import type { DeepReadonly } from "../../src/core/readonly.js";
+import type { DeepReadonly } from '../../src/core/readonly.js';
 
 /** One capability gap reported by the mocked procage API. */
 export interface CapabilityGap {
@@ -18,7 +18,7 @@ export class CapabilityGapError extends Error {
    */
   public constructor(message?: string, gaps: DeepReadonly<CapabilityGap[]> = []) {
     super(message);
-    this.name = "CapabilityGapError";
+    this.name = 'CapabilityGapError';
     this.gaps = gaps;
   }
 }

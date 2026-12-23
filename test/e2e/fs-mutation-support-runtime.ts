@@ -1,13 +1,17 @@
-import type * as fs from "node:fs/promises";
-import { getRuntime, type Runtime, withRuntime } from "../../src/core/runtime.js";
-import { magic0, magic1 } from "../magic-numbers.js";
-import type { DeepReadonly } from "../../src/core/readonly.js";
-import { isRecord } from "../values.js";
+import type * as fs from 'node:fs/promises';
+import {
+  getRuntime,
+  type Runtime,
+  withRuntime,
+} from '../../src/core/runtime.js';
+import { magic0, magic1 } from '../magic-numbers.js';
+import type { DeepReadonly } from '../../src/core/readonly.js';
+import { isRecord } from '../values.js';
 
 /** Per-test instrumentation state for copy and rename calls. */
 export interface CopyState {
   active: number;
-  beforeRename: null | ((source: string, destination: string) => ((Promise<void> | void)));
+  beforeRename: null | ((source: string, destination: string) => Promise<void> | void);
   calls: number;
   max: number;
   renameError: boolean;
@@ -24,7 +28,8 @@ interface MutationRuntime extends Runtime {
  * @param value - Value to inspect.
  * @returns True when the value is copy instrumentation state.
  */
-const isCopyState = ((value: unknown): value is CopyState => isRecord(value) && typeof value.active === "number" && typeof value.calls === "number");
+const isCopyState = (value: unknown): value is CopyState =>
+  isRecord(value) && typeof value.active === 'number' && typeof value.calls === 'number';
 
 /**
  * Checks whether a runtime carries the mutation copy state.
@@ -32,48 +37,51 @@ const isCopyState = ((value: unknown): value is CopyState => isRecord(value) && 
  * @param value - Runtime to inspect.
  * @returns True when the runtime is a mutation runtime.
  */
-const isMutationRuntime = ((value: DeepReadonly<Runtime>): value is MutationRuntime => {
+const isMutationRuntime = (value: DeepReadonly<Runtime>): value is MutationRuntime => {
   const record: unknown = value;
   return isRecord(record) && isCopyState(record.copyState);
-});
+};
 
 /**
  * Returns the current test's copy instrumentation.
  *
  * @returns The shared copy state.
  */
-export const mutationState = ((): ((CopyState)) => {
+export const mutationState = (): CopyState => {
   const runtime: Runtime = getRuntime();
   const inspected: DeepReadonly<Runtime> = runtime;
-  if (!isMutationRuntime(inspected)) {throw new Error("mutation runtime state is unavailable");}
+  if (!isMutationRuntime(inspected)) {
+    throw new Error('mutation runtime state is unavailable');
+  }
   return inspected.copyState;
-});
+};
 
 /**
  * Resets the copy instrumentation for one measured run.
  *
  * @param yieldCopies - Whether copy calls should yield before completing.
  */
-export const resetInstrumentation = ((yieldCopies: boolean): ((void)) => {
+export const resetInstrumentation = (yieldCopies: boolean): void => {
   const state: CopyState = mutationState();
   state.active = magic0;
   state.max = magic0;
   state.calls = magic0;
   state.yield = yieldCopies;
-});
+};
 
 /**
  * Yields once to the next macrotask.
  *
  * @returns Resolves on the next immediate callback.
  */
-const yieldImmediate = (async (): ((Promise<void>)) => {
-  await new Promise<void>((resolve: (value: DeepReadonly<void | PromiseLike<void>>) => ((void))): ((void)) => {
+const yieldImmediate = async (): Promise<void> => {
+  await new Promise<void>((resolve: (value: DeepReadonly<void | PromiseLike<void>>) => void): void => {
     setImmediate(resolve);
   });
-});
+};
 
-/** Wraps a filesystem implementation with copy and rename instrumentation.
+/**
+ * Wraps a filesystem implementation with copy and rename instrumentation.
  *
  * @param base - Filesystem implementation to wrap.
  * @returns The proxied filesystem.
@@ -83,13 +91,15 @@ const zeroRandomBytes = (size: number): Buffer => Buffer.alloc(size);
 const wrapFs = (base: DeepReadonly<typeof fs>): typeof fs => {
   const wrapped: typeof fs = new Proxy(base, {
     get: (target: DeepReadonly<typeof fs>, property: string | symbol): unknown => {
-      if (property === "copyFile") {
+      if (property === 'copyFile') {
         return async (...args: DeepReadonly<Parameters<typeof fs.copyFile>>): Promise<void> => {
           const state: CopyState = mutationState();
           state.active += magic1;
           state.max = Math.max(state.max, state.active);
           state.calls += magic1;
-          if (state.yield) {await yieldImmediate();}
+          if (state.yield) {
+            await yieldImmediate();
+          }
           try {
             await target.copyFile(...args);
           } finally {
@@ -97,11 +107,15 @@ const wrapFs = (base: DeepReadonly<typeof fs>): typeof fs => {
           }
         };
       }
-      if (property === "rename") {
+      if (property === 'rename') {
         return async (...args: DeepReadonly<Parameters<typeof fs.rename>>): Promise<void> => {
           const { beforeRename }: CopyState = mutationState();
-          if (beforeRename !== null) {await beforeRename(String(args[magic0]), String(args[magic1]));}
-          if (mutationState().renameError) {throw Object.assign(new Error("EXDEV"), { code: "EXDEV" });}
+          if (beforeRename !== null) {
+            await beforeRename(String(args[magic0]), String(args[magic1]));
+          }
+          if (mutationState().renameError) {
+            throw Object.assign(new Error('EXDEV'), { code: 'EXDEV' });
+          }
           await target.rename(...args);
         };
       }
@@ -117,10 +131,22 @@ const wrapFs = (base: DeepReadonly<typeof fs>): typeof fs => {
  * @param runTest - Test callback to run under the runtime.
  * @returns Resolves when the test finishes.
  */
-export const installMutationRuntime = (async (runTest: () => ((Promise<void>))): ((Promise<void>)) => {
+export const installMutationRuntime = async (runTest: () => Promise<void>): Promise<void> => {
   const base: Runtime = getRuntime();
-  const copyState: CopyState = { active: magic0, beforeRename: null, calls: magic0, max: magic0, renameError: false, yield: false };
+  const copyState: CopyState = {
+    active: magic0,
+    beforeRename: null,
+    calls: magic0,
+    max: magic0,
+    renameError: false,
+    yield: false,
+  };
   const wrapped: typeof fs = wrapFs(base.fs);
-  const extended: MutationRuntime = { ...base, copyState, fs: wrapped, randomBytes: zeroRandomBytes };
+  const extended: MutationRuntime = {
+    ...base,
+    copyState,
+    fs: wrapped,
+    randomBytes: zeroRandomBytes,
+  };
   await withRuntime(extended, runTest);
-});
+};

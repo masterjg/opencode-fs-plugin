@@ -1,42 +1,68 @@
-import * as path from "node:path";
-import { fromErrno, FsError, isMissing } from "./errors.js";
-import { optionalLstat, syscall } from "./fsutil.js";
-import type { Dirent } from "node:fs";
-import { fs } from "./runtime.js";
-import { ZERO } from "./numbers.js";
+import * as path from 'node:path';
+import {
+  fromErrno,
+  FsError,
+  isMissing,
+} from './errors.js';
+import { optionalLstat, syscall } from './fsutil.js';
+import type { Dirent } from 'node:fs';
+import { fs } from './runtime.js';
+import { ZERO } from './numbers.js';
 
 /** Runs one stats syscall and maps a missing target to a stable code. @param call - Stats call. @param full - Canonical path. @param label - Original requested path. @returns Stats. */
-export const readStats = async function readStats<T>(call: (target: string) => Promise<T>, full: string, label: string): Promise<T> {
+export const readStats = async function readStats<T>(
+  call: (target: string) => Promise<T>,
+  full: string,
+  label: string,
+): Promise<T> {
   try {
     return await call(full);
   } catch (error: unknown) {
-    if (isMissing(error)) {throw new FsError(`Not found: "${label}"`, "not-found");}
-    throw fromErrno(error, "access");
+    if (isMissing(error)) {
+      throw new FsError(`Not found: "${label}"`, 'not-found');
+    }
+    throw fromErrno(error, 'access');
   }
 };
 
 /** Reports whether a path exists without following symlinks. @param full - Absolute path. @returns True when the path exists. */
-export const exists = async (full: string): Promise<boolean> => typeof (await optionalLstat(full)) !== "undefined";
+export const exists = async (full: string): Promise<boolean> => typeof await optionalLstat(full) !== 'undefined';
 
 /** Boundary directory used for the external_directory permission. @param full - Absolute path. @param kind - Entry kind. @returns Boundary directory. */
-export const boundaryFor = (full: string, kind: "file" | "directory"): string => kind === "directory" ? full : path.dirname(full);
+export const boundaryFor = (full: string, kind: 'file' | 'directory'): string => {
+  if (kind === 'directory') {
+    return full;
+  }
+  return path.dirname(full);
+};
 
 /** Stats a path without following its final symlink. @param full - Absolute path. @param label - Requested path for errors. @returns Entry stats. */
-export const lstatPath = async (full: string, label: string = full): Promise<Awaited<ReturnType<typeof fs.lstat>>> => await readStats(fs.lstat, full, label);
+export const lstatPath = async (full: string, label: string = full): Promise<Awaited<ReturnType<typeof fs.lstat>>> =>
+  await readStats(
+    fs.lstat,
+    full,
+    label,
+  );
 
 /** Reads directory entries. @param full - Absolute directory path. @returns Directory entries. */
-export const readdirPath = async (full: string): Promise<Dirent[]> => await syscall(async () : Promise<Dirent[]> => await fs.readdir(full, { withFileTypes: true }), "access");
+export const readdirPath = async (full: string): Promise<Dirent[]> =>
+  await syscall(async (): Promise<Dirent[]> => await fs.readdir(full, { withFileTypes: true }), 'access');
 
 /** Stats a path following symlinks. @param full - Absolute path. @param label - Requested path for errors. @returns Entry stats. */
-export const statPath = async (full: string, label: string = full): Promise<Awaited<ReturnType<typeof fs.stat>>> => await readStats(async (target: string) : Promise<Awaited<ReturnType<typeof fs.stat>>> => await fs.stat(target), full, label);
+export const statPath = async (full: string, label: string = full): Promise<Awaited<ReturnType<typeof fs.stat>>> =>
+  await readStats(
+    async (target: string): Promise<Awaited<ReturnType<typeof fs.stat>>> => await fs.stat(target),
+    full,
+    label,
+  );
 
 /** Validates a caller path before resolution. @param target - Requested path. */
 export const assertTarget = (target: string): void => {
-  if (typeof target !== "string" || target.length === ZERO) {
-    throw new FsError("Target path is empty.", "empty");
+  if (typeof target !== 'string' || target.length === ZERO) {
+    throw new FsError('Target path is empty.', 'empty');
   }
-  if (target.includes("\0")) {
-    throw new FsError("Target path contains a NUL byte.", "invalid");
+  if (target.includes('\0')) {
+    throw new FsError('Target path contains a NUL byte.', 'invalid');
   }
 };
 
@@ -47,9 +73,13 @@ export const deepestExistingAncestor = async (
   tail: readonly string[] = [],
 ): Promise<{ real: string; tail: string[] }> => {
   const root: string = path.parse(absolutePath).root;
-  if (node !== root && typeof (await optionalLstat(node)) === "undefined") {
-    return await deepestExistingAncestor(absolutePath, path.dirname(node), [path.basename(node), ...tail]);
+  if (node !== root && typeof await optionalLstat(node) === 'undefined') {
+    return await deepestExistingAncestor(
+      absolutePath,
+      path.dirname(node),
+      [path.basename(node), ...tail],
+    );
   }
-  const real: string = await syscall(async () : Promise<string> => await fs.realpath(node), "access");
+  const real: string = await syscall(async (): Promise<string> => await fs.realpath(node), 'access');
   return { real, tail: [...tail] };
 };

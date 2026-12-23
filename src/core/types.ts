@@ -1,15 +1,21 @@
-import { type ONE, type TWO, ZERO } from "./numbers.js";
-import type { DeepReadonly } from "./readonly.js";
-import type { EnvFileSource } from "./env-file.js";
-import type { PermissionGate } from "./permissions.js";
-import type { Sandbox } from "./sandbox.js";
-import type { TSchema } from "@sinclair/typebox";
+import {
+  type ONE,
+  type TWO,
+  ZERO,
+} from './numbers.js';
+import type { DeepReadonly } from './readonly.js';
+import type { EnvFileSource } from './env-file.js';
+import type { PermissionGate } from './permissions.js';
+import type { Sandbox } from './sandbox.js';
+import type { TSchema } from '@sinclair/typebox';
 
-type PipeMode = "source" | "filter" | "sink" | false;
+type PipeMode = 'source' | 'filter' | 'sink' | false;
 
 export interface IO {
+
   /** True when the tool is running inside `fs.pipe`. */
   readonly piped?: boolean;
+
   /** Piped input when the tool is used as a pipe stage. */
   readonly stdin?: AsyncIterable<Buffer>;
 }
@@ -22,25 +28,14 @@ export interface ToolResult {
 }
 
 export interface RunContext {
-  /**
-   * Configured `commandEnvFiles` entries in merge order, each retaining its
-   * original option index. `fs.command` reads them once per call, before the
-   * first spawn attempt, so a rotated file applies to the next call without a
-   * plugin reload and a networking-off fallback reuses the same snapshot. The plugin
-   * reads them itself; the child sandbox gets no read rule for them.
-   */
+
+  /** Configured `commandEnvFiles` entries in merge order, each retaining its original option index. `fs.command` reads them once per call, before the first spawn attempt, so a rotated file applies to the next call without a plugin reload and a networking-off fallback reuses the same snapshot. The plugin reads them itself; the child sandbox gets no read rule for them. */
   readonly commandEnvFiles: readonly EnvFileSource[];
-  /**
-   * Validated extra environment entries configured with the plugin
-   * `commandEnvVars` option. They are added to every `fs.command` child and
-   * override same-named proxy or preset values; `PATH` and `TMPDIR` stay
-   * plugin-managed.
-   */
+
+  /** Validated extra environment entries configured with the plugin `commandEnvVars` option. They are added to every `fs.command` child and override same-named proxy or preset values; `PATH` and `TMPDIR` stay plugin-managed. */
   readonly commandEnvVars: Readonly<Record<string, string>>;
-  /**
-   * Canonical trusted executable directories configured with the plugin
-   * `commandPaths` option. They are prepended to PATH for `fs.command` only.
-   */
+
+  /** Canonical trusted executable directories configured with the plugin `commandPaths` option. They are prepended to PATH for `fs.command` only. */
   readonly commandPaths: readonly string[];
   readonly concurrency: number;
   readonly permission: DeepReadonly<PermissionGate>;
@@ -55,7 +50,11 @@ export interface ToolSpec<I> {
   readonly mutates: boolean;
   readonly name: string;
   readonly pipeable: PipeMode;
-  readonly run: (ctx: DeepReadonly<RunContext>, input: DeepReadonly<I>, io: DeepReadonly<IO>) => Promise<ToolResult>;
+  readonly run: (
+    ctx: DeepReadonly<RunContext>,
+    input: DeepReadonly<I>,
+    io: DeepReadonly<IO>,
+  ) => Promise<ToolResult>;
   readonly schema: TSchema;
 }
 
@@ -75,6 +74,6 @@ export const textResult = function textResult(
   return {
     exitCode,
     metadata,
-    stdout: Buffer.from(text, "utf8"),
+    stdout: Buffer.from(text, 'utf8'),
   };
 };

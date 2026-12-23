@@ -1,7 +1,7 @@
-import type { DeepReadonly } from "../../src/core/readonly.js";
-import { magic0 } from "../magic-numbers.js";
-import type { namedKey165 } from "../named-keys.js";
-import { NO_VALUE } from "../../src/core/absent.js";
+import type { DeepReadonly } from '../../src/core/readonly.js';
+import { magic0 } from '../magic-numbers.js';
+import type { namedKey165 } from '../named-keys.js';
+import { NO_VALUE } from '../../src/core/absent.js';
 
 /** One filesystem rule of the policy document. */
 export interface PolicyRule {

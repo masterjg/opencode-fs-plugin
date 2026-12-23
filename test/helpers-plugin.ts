@@ -1,9 +1,9 @@
-import { commandPathsFor } from "./helpers-node.js";
-import type { DeepReadonly } from "../src/core/readonly.js";
-import { NO_VALUE } from "../src/core/absent.js";
-import type { PermissionAssertInput } from "../src/core/permissions.js";
-import { stringArrayOf } from "./values.js";
-import type { TSchema } from "@sinclair/typebox";
+import { commandPathsFor } from './helpers-node.js';
+import type { DeepReadonly } from '../src/core/readonly.js';
+import { NO_VALUE } from '../src/core/absent.js';
+import type { PermissionAssertInput } from '../src/core/permissions.js';
+import { stringArrayOf } from './values.js';
+import type { TSchema } from '@sinclair/typebox';
 
 interface FakeTool {
   description: string;
@@ -33,9 +33,7 @@ export interface FakePluginContext {
   options: Record<string, unknown>;
   permission: { assert: (request: PermissionAssertInput) => Promise<void> };
   tool: {
-    transform: (
-      callback: (editor: DeepReadonly<FakeEditor>) => void,
-    ) => Promise<{ dispose: () => Promise<void> }>;
+    transform: (callback: (editor: DeepReadonly<FakeEditor>) => void) => Promise<{ dispose: () => Promise<void> }>;
   };
 }
 
@@ -53,8 +51,10 @@ interface PluginHarness {
  */
 const configuredCommandPaths = (options: DeepReadonly<Record<string, unknown>>): readonly string[] | undefined => {
   const value: unknown = options.commandPaths;
-  if (value === NO_VALUE || !Array.isArray(value)) {return NO_VALUE;}
-  return stringArrayOf(value, "commandPaths");
+  if (value === NO_VALUE || !Array.isArray(value)) {
+    return NO_VALUE;
+  }
+  return stringArrayOf(value, 'commandPaths');
 };
 
 /**
@@ -65,13 +65,22 @@ const configuredCommandPaths = (options: DeepReadonly<Record<string, unknown>>):
  * @param options - Plugin options.
  * @returns Resolved plugin options.
  */
-const resolvedPluginOptions = (function resolvedPluginOptions(root: string, options: DeepReadonly<Record<string, unknown>>): Record<string, unknown> {
-  if (options.commandPaths !== NO_VALUE && !Array.isArray(options.commandPaths)) {return { ...options };}
+const resolvedPluginOptions = function resolvedPluginOptions(
+  root: string,
+  options: DeepReadonly<Record<string, unknown>>,
+): Record<string, unknown> {
+  if (options.commandPaths !== NO_VALUE && !Array.isArray(options.commandPaths)) {
+    return { ...options };
+  }
   return {
     ...options,
-    commandPaths: commandPathsFor(root, configuredCommandPaths(options), true),
+    commandPaths: commandPathsFor(
+      root,
+      configuredCommandPaths(options),
+      true,
+    ),
   };
-});
+};
 
 /**
  * Creates the fake editor used to capture registered tools.
@@ -115,10 +124,16 @@ const makeContext = (
     },
   },
   tool: {
-    transform: async (callback: (target: DeepReadonly<FakeEditor>) => void): Promise<{ dispose: () => Promise<void> }> => {
+    transform: async (
+      callback: (target: DeepReadonly<FakeEditor>) => void,
+    ): Promise<{ dispose: () => Promise<void> }> => {
       await Promise.resolve();
       callback(editor);
-      return { dispose: async (): Promise<void> => { await Promise.resolve(); } };
+      return {
+        dispose: async (): Promise<void> => {
+          await Promise.resolve();
+        },
+      };
     },
   },
 });
@@ -136,7 +151,12 @@ export const makePluginHarness = (root: string, options: DeepReadonly<Record<str
   const onRequest = (request: PermissionAssertInput): void => {
     permissionRequests.push(request);
   };
-  const context: FakePluginContext = makeContext(root, resolvedPluginOptions(root, options), editor, onRequest);
+  const context: FakePluginContext = makeContext(
+    root,
+    resolvedPluginOptions(root, options),
+    editor,
+    onRequest,
+  );
   return {
     context,
     editor,
@@ -150,9 +170,9 @@ export const makePluginHarness = (root: string, options: DeepReadonly<Record<str
  * @returns The fake tool execution context.
  */
 export const makeToolContext = (): FakeToolContext => ({
-  agent: "worker",
-  id: "call_test",
-  messageID: "msg_test",
-  sessionID: "ses_test",
+  agent: 'worker',
+  id: 'call_test',
+  messageID: 'msg_test',
+  sessionID: 'ses_test',
   signal: new AbortController().signal,
 });

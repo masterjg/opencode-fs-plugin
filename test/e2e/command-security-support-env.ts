@@ -1,14 +1,18 @@
-import * as fs from "node:fs/promises";
-import * as path from "node:path";
-import { makeOutside, makePluginHarness, makeSandbox } from "../helpers.js";
-import { runtimeCleanups, runtimeRoots } from "../setup-runtime.js";
-import { setupContext, trackedRoot } from "./plugin-support-harness.js";
-import type { DeepReadonly } from "../../src/core/readonly.js";
-import type { EditorTool } from "./command-security-support.js";
-import { magic0o755 } from "../magic-numbers.js";
-import { NO_VALUE } from "../../src/core/absent.js";
-import plugin from "../../src/index.js";
-import type { Sandbox } from "../../src/core/sandbox.js";
+import * as fs from 'node:fs/promises';
+import * as path from 'node:path';
+import {
+  makeOutside,
+  makePluginHarness,
+  makeSandbox,
+} from '../helpers.js';
+import { runtimeCleanups, runtimeRoots } from '../setup-runtime.js';
+import { setupContext, trackedRoot } from './plugin-support-harness.js';
+import type { DeepReadonly } from '../../src/core/readonly.js';
+import type { EditorTool } from './command-security-support.js';
+import { magic0o755 } from '../magic-numbers.js';
+import { NO_VALUE } from '../../src/core/absent.js';
+import plugin from '../../src/index.js';
+import type { Sandbox } from '../../src/core/sandbox.js';
 
 type AsyncString = Promise<string>;
 
@@ -31,14 +35,14 @@ export const temp = trackedRoot;
  *
  * @returns The sandbox.
  */
-export const sandbox = async (): ((Promise<Sandbox>)) => (await makeSandbox("fs-security-")).sb;
+export const sandbox = async (): Promise<Sandbox> => (await makeSandbox('fs-security-')).sb;
 
 /**
  * Creates a temporary directory outside the sandbox with a secret file.
  *
  * @returns The outside directory and its secret file.
  */
-export const outside = async (): ((Promise<{ dir: string; file: string }>)) => {
+export const outside = async (): Promise<{ dir: string; file: string }> => {
   const value: { dir: string; file: string } = await makeOutside();
   runtimeRoots().push(value.dir);
   return value;
@@ -50,7 +54,7 @@ export const outside = async (): ((Promise<{ dir: string; file: string }>)) => {
  * @returns The target directory.
  */
 export const outsideTarget = async (): AsyncString => {
-  const target: string = path.join((await outside()).dir, "target");
+  const target: string = path.join((await outside()).dir, 'target');
   await fs.mkdir(target);
   await fs.chmod(target, magic0o755);
   return target;
@@ -65,7 +69,11 @@ export const outsideTarget = async (): AsyncString => {
 export const outsideLink = async (root: string): AsyncString => {
   const { dir }: { dir: string } = await outside();
   const real: string = await fs.realpath(dir);
-  await fs.symlink(real, path.join(root, "outside-link"), "dir");
+  await fs.symlink(
+    real,
+    path.join(root, 'outside-link'),
+    'dir',
+  );
   return real;
 };
 
@@ -75,9 +83,13 @@ export const outsideLink = async (root: string): AsyncString => {
  * @param harness - Plugin harness to activate.
  * @returns The registered tools.
  */
-export const activate = async (harness: DeepReadonly<ReturnType<typeof makePluginHarness>>): ((Promise<readonly EditorTool[]>)) => {
+export const activate = async (
+  harness: DeepReadonly<ReturnType<typeof makePluginHarness>>,
+): Promise<readonly EditorTool[]> => {
   const cleanup: Awaited<ReturnType<typeof plugin.setup>> = await plugin.setup(setupContext(harness.context));
-  if (typeof cleanup === "function") {runtimeCleanups().push(cleanup);}
+  if (typeof cleanup === 'function') {
+    runtimeCleanups().push(cleanup);
+  }
   return harness.editor.tools;
 };
 
@@ -91,7 +103,11 @@ export const activate = async (harness: DeepReadonly<ReturnType<typeof makePlugi
 export const loadPlugin = async (prefix: string): Promise<LoadedPlugin> => {
   const root: string = await temp(prefix);
   const harness: ReturnType<typeof makePluginHarness> = makePluginHarness(root);
-  return { harness, root, tools: await activate(harness) };
+  return {
+    harness,
+    root,
+    tools: await activate(harness),
+  };
 };
 
 /**
@@ -101,8 +117,10 @@ export const loadPlugin = async (prefix: string): Promise<LoadedPlugin> => {
  * @param name - Tool name.
  * @returns The matching tool.
  */
-export const toolNamed = (tools: DeepReadonly<readonly EditorTool[]>, name: string): ((EditorTool)) => {
-  const found: EditorTool | undefined = tools.find((entry: DeepReadonly<EditorTool>): ((boolean)) => entry.name === name);
-  if (found === NO_VALUE) {throw new Error(`missing ${name} tool`);}
+export const toolNamed = (tools: DeepReadonly<readonly EditorTool[]>, name: string): EditorTool => {
+  const found: EditorTool | undefined = tools.find((entry: DeepReadonly<EditorTool>): boolean => entry.name === name);
+  if (found === NO_VALUE) {
+    throw new Error(`missing ${name} tool`);
+  }
   return found;
 };

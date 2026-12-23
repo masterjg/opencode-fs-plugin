@@ -1,13 +1,13 @@
-import { FsError } from "./errors.js";
+import { FsError } from './errors.js';
 
 /** POSIX-style environment variable names only; no `=` or NUL can occur. */
 export const ENV_NAME: RegExp = /^[A-Za-z_][A-Za-z0-9_]*$/u;
 
 /** Names the plugin owns, so a configuration cannot break resolution or sandboxing. */
-const MANAGED_ENV_NAMES: ReadonlySet<string> = new Set(["PATH", "TMPDIR"]);
+const MANAGED_ENV_NAMES: ReadonlySet<string> = new Set(['PATH', 'TMPDIR']);
 
 /** Default label for a command environment map. */
-const DEFAULT_ENV_LABEL: string = "commandEnvVars";
+const DEFAULT_ENV_LABEL: string = 'commandEnvVars';
 
 /**
  * Rejects a raw environment value that is not a plain object.
@@ -17,8 +17,9 @@ const DEFAULT_ENV_LABEL: string = "commandEnvVars";
  * @returns
  */
 const isRecord = function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
 };
+
 /**
  * Rejects a raw environment value that is not a plain object.
  *
@@ -28,10 +29,7 @@ const isRecord = function isRecord(value: unknown): value is Record<string, unkn
  */
 const assertEnvMap = function assertEnvMap(raw: unknown, label: string): Record<string, unknown> {
   if (!isRecord(raw)) {
-    throw new FsError(
-      `${label} must be an object mapping environment variable names to string values.`,
-      "invalid",
-    );
+    throw new FsError(`${label} must be an object mapping environment variable names to string values.`, 'invalid');
   }
   return raw;
 };
@@ -47,16 +45,16 @@ const assertEnvMap = function assertEnvMap(raw: unknown, label: string): Record<
 const assertEnvEntry = function assertEnvEntry(name: string, value: unknown, label: string): string {
   if (!ENV_NAME.test(name)) {
     // Do not echo the supplied key: it can be malformed or carry sensitive text.
-    throw new FsError(`${label} contains an invalid environment variable name.`, "invalid");
+    throw new FsError(`${label} contains an invalid environment variable name.`, 'invalid');
   }
   if (MANAGED_ENV_NAMES.has(name)) {
-    throw new FsError(`${label} cannot set ${name}; the plugin manages it.`, "invalid");
+    throw new FsError(`${label} cannot set ${name}; the plugin manages it.`, 'invalid');
   }
-  if (typeof value !== "string") {
-    throw new FsError(`${label}.${name} must be a string.`, "invalid");
+  if (typeof value !== 'string') {
+    throw new FsError(`${label}.${name} must be a string.`, 'invalid');
   }
-  if (value.includes("\0")) {
-    throw new FsError(`${label}.${name} must not contain NUL bytes.`, "invalid");
+  if (value.includes('\0')) {
+    throw new FsError(`${label}.${name} must not contain NUL bytes.`, 'invalid');
   }
   return value;
 };
@@ -82,18 +80,17 @@ export const resolveCommandEnvVars = function resolveCommandEnvVars(
   raw: unknown,
   label: string = DEFAULT_ENV_LABEL,
 ): Record<string, string> {
-  if (typeof raw === "undefined") {return {};}
+  if (typeof raw === 'undefined') {
+    return {};
+  }
   const entries: [string, string][] = [];
   const rawEntries: [string, unknown][] = Object.entries(assertEnvMap(raw, label));
   for (const [name, value] of rawEntries) {
-    entries.push([
+    entries.push([name, assertEnvEntry(
       name,
-      assertEnvEntry(
-        name,
-        value,
-        label,
-      ),
-    ]);
+      value,
+      label,
+    )]);
   }
   return Object.fromEntries(entries);
 };

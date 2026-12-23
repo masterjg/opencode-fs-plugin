@@ -1,40 +1,57 @@
-import * as fs from "node:fs/promises";
-import * as os from "node:os";
-import * as path from "node:path";
-import type { CaseContext, CaseExpectation } from "../cases.js";
-import { magic0, magic0x01021994, magic1577836800, magic16, magic2 } from "../magic-numbers.js";
-import { makeSandbox, runSpec, type RunSpecResult } from "../helpers.js";
-import { namedKey16, namedKey17, namedKey19, namedKey20, namedKey21 } from "../named-keys.js";
-import type { Stats, StatsFs } from "node:fs";
-import type { DeepReadonly } from "../../src/core/readonly.js";
-import { expect } from "vitest";
-import { findTool } from "../../src/tools/find.js";
+import * as fs from 'node:fs/promises';
+import * as os from 'node:os';
+import * as path from 'node:path';
+import type { CaseContext, CaseExpectation } from '../cases.js';
+import {
+  magic0,
+  magic0x01021994,
+  magic1577836800,
+  magic16,
+  magic2,
+} from '../magic-numbers.js';
+import {
+  makeSandbox,
+  runSpec,
+  type RunSpecResult,
+} from '../helpers.js';
+import {
+  namedKey16,
+  namedKey17,
+  namedKey19,
+  namedKey20,
+  namedKey21,
+} from '../named-keys.js';
+import type { Stats, StatsFs } from 'node:fs';
+import type { DeepReadonly } from '../../src/core/readonly.js';
+import { expect } from 'vitest';
+import { findTool } from '../../src/tools/find.js';
 
 /** A successful-run assertion callback. */
-export type Check = NonNullable<CaseExpectation["check"]>;
+export type Check = NonNullable<CaseExpectation['check']>;
 
 export interface Owner {
-  readonly gid: ((number));
-  readonly name: ((string));
-  readonly uid: ((number));
+  readonly gid: number;
+  readonly name: string;
+  readonly uid: number;
 }
 
-const OWNER: ((Owner)) = {
-  gid: (process.getgid?.() ?? magic0),
-  name: (os.userInfo().username),
-  uid: (process.getuid?.() ?? magic0),
+const OWNER: Owner = {
+  gid: process.getgid?.() ?? magic0,
+  name: os.userInfo().username,
+  uid: process.getuid?.() ?? magic0,
 };
-export const OWNER_INFO: ((Owner)) = OWNER;
-const FS_STATS: ((StatsFs)) = await fs.statfs(os.tmpdir());
-const FS_NAMES: ((Record<number, string>)) = {
-  [namedKey16]: ("xfs"),
-  [namedKey17]: ("tmpfs"),
-  [namedKey19]: ("overlay"),
-  [namedKey20]: ("btrfs"),
-  [namedKey21]: ("ext4"),
+export const OWNER_INFO: Owner = OWNER;
+const FS_STATS: StatsFs = await fs.statfs(os.tmpdir());
+const FS_NAMES: Record<number, string> = {
+  [namedKey16]: 'xfs',
+  [namedKey17]: 'tmpfs',
+  [namedKey19]: 'overlay',
+  [namedKey20]: 'btrfs',
+  [namedKey21]: 'ext4',
 };
-export const FS_TYPE: ((string)) = FS_NAMES[FS_STATS.type] ?? `0x${FS_STATS.type.toString(magic16)}`;
-export const PRINTF_FORMAT: ((string)) = "%p|%f|%h|%P|%s|%m|%M|%u|%U|%g|%G|%y|%Y|%i|%n|%d|%l|%b|%k|%D|%F|%a|%A|%c|%C|%t|%T|%%|%Q|%T@|%A@|%C@|\\t|\\0|\\\\|\\q|%";
+export const FS_TYPE: string = FS_NAMES[FS_STATS.type] ?? `0x${FS_STATS.type.toString(magic16)}`;
+export const PRINTF_FORMAT: string
+  = '%p|%f|%h|%P|%s|%m|%M|%u|%U|%g|%G|%y|%Y|%i|%n|%d|%l|%b|%k|%D|%F|%a|%A|%c|%C|%t|%T|%%|%Q|%T@|%A@|%C@|\\t|\\0|\\\\|\\q|%';
 
 /**
  * Seeds one file under the fixture root.
@@ -54,14 +71,26 @@ export const seedFile = async ({ root }: DeepReadonly<CaseContext>, name: string
  * @returns The shared fixture context.
  */
 export const setup = async (): Promise<CaseContext> => {
-  const context: ((CaseContext)) = await makeSandbox("fs-find-parity-");
-  await fs.mkdir(path.join(context.root, "sub"));
-  await seedFile(context, "a.txt", "alpha");
-  await seedFile(context, "b.log", "beta");
-  await seedFile(context, "sub/c.txt", "gamma");
+  const context: CaseContext = await makeSandbox('fs-find-parity-');
+  await fs.mkdir(path.join(context.root, 'sub'));
+  await seedFile(
+    context,
+    'a.txt',
+    'alpha',
+  );
+  await seedFile(
+    context,
+    'b.log',
+    'beta',
+  );
+  await seedFile(
+    context,
+    'sub/c.txt',
+    'gamma',
+  );
   await Promise.all([
-    fs.symlink("a.txt", path.join(context.root, "link")),
-    fs.link(path.join(context.root, "a.txt"), path.join(context.root, "hard")),
+    fs.symlink('a.txt', path.join(context.root, 'link')),
+    fs.link(path.join(context.root, 'a.txt'), path.join(context.root, 'hard')),
   ]);
   return context;
 };
@@ -73,8 +102,8 @@ export const setup = async (): Promise<CaseContext> => {
  * @returns The non-empty output lines.
  */
 export const lines = (result: DeepReadonly<RunSpecResult<unknown>>): string[] => {
-  const output: ((string)) = result.result.stdout.toString().trim();
-  return output === "" ? [] : output.split("\n").filter((line: string) : boolean => line.length > magic0);
+  const output: string = result.result.stdout.toString().trim();
+  return output === '' ? [] : output.split('\n').filter((line: string): boolean => line.length > magic0);
 };
 
 /**
@@ -83,7 +112,11 @@ export const lines = (result: DeepReadonly<RunSpecResult<unknown>>): string[] =>
  * @param predicate - Predicate over non-empty output lines.
  * @returns The assertion callback.
  */
-const linesWhere = (predicate: (output: readonly string[]) => boolean): Check => (result: DeepReadonly<RunSpecResult<never>>): void => { expect(predicate(lines(result))).toBe(true); };
+const linesWhere
+  = (predicate: (output: readonly string[]) => boolean): Check =>
+    (result: DeepReadonly<RunSpecResult<never>>): void => {
+      expect(predicate(lines(result))).toBe(true);
+    };
 
 /**
  * Builds a check asserting an exact line count.
@@ -91,7 +124,8 @@ const linesWhere = (predicate: (output: readonly string[]) => boolean): Check =>
  * @param expected - Expected number of lines.
  * @returns The assertion callback.
  */
-export const countIs = (expected: number): Check => linesWhere((output: readonly string[]) : boolean => output.length === expected);
+export const countIs = (expected: number): Check =>
+  linesWhere((output: readonly string[]): boolean => output.length === expected);
 
 /**
  * Builds a check asserting some line ends with the suffix.
@@ -99,14 +133,18 @@ export const countIs = (expected: number): Check => linesWhere((output: readonly
  * @param suffix - Expected line suffix.
  * @returns The assertion callback.
  */
-export const hasSuffix = (suffix: string): Check => linesWhere((output: readonly string[]) : boolean => output.filter((line: string) : boolean => line.endsWith(suffix)).length > magic0);
+export const hasSuffix = (suffix: string): Check =>
+  linesWhere(
+    (output: readonly string[]): boolean =>
+      output.filter((line: string): boolean => line.endsWith(suffix)).length > magic0,
+  );
 
 /**
  * Builds a check asserting at least one line.
  *
  * @returns The assertion callback.
  */
-export const atLeastOne = (): Check => linesWhere((output: readonly string[]) : boolean => output.length > magic0);
+export const atLeastOne = (): Check => linesWhere((output: readonly string[]): boolean => output.length > magic0);
 
 /**
  * Asserts an exact number of output lines.
@@ -129,12 +167,22 @@ export const foundAtLeastZero = (result: DeepReadonly<RunSpecResult<unknown>>): 
  * @param context - Fixture context.
  * @returns Resolves when the assertion completes.
  */
-type InodeCheck = (placeholder: DeepReadonly<RunSpecResult<unknown>>, context: DeepReadonly<CaseContext>) => Promise<void>;
+type InodeCheck = (
+  placeholder: DeepReadonly<RunSpecResult<unknown>>,
+  context: DeepReadonly<CaseContext>,
+) => Promise<void>;
 
-export const inodeCountsTwo: InodeCheck = async (placeholder: DeepReadonly<RunSpecResult<unknown>>, context: DeepReadonly<CaseContext>): Promise<void> => {
+export const inodeCountsTwo: InodeCheck = async (
+  placeholder: DeepReadonly<RunSpecResult<unknown>>,
+  context: DeepReadonly<CaseContext>,
+): Promise<void> => {
   expect(placeholder).toBeDefined();
-  const inode: ((Stats)) = await fs.lstat(path.join(context.root, "a.txt"));
-  const result: ((RunSpecResult<unknown>)) = await runSpec(findTool, { inum: (inode.ino), paths: (["."]) }, context.sb);
+  const inode: Stats = await fs.lstat(path.join(context.root, 'a.txt'));
+  const result: RunSpecResult<unknown> = await runSpec(
+    findTool,
+    { inum: inode.ino, paths: ['.'] },
+    context.sb,
+  );
   expectCount(result, magic2);
 };
 
@@ -145,8 +193,11 @@ export const inodeCountsTwo: InodeCheck = async (placeholder: DeepReadonly<RunSp
  * @param context - Fixture context.
  * @returns Resolves when the assertion completes.
  */
-export const tmpfsOnly = async (result: DeepReadonly<RunSpecResult<unknown>>, { root }: DeepReadonly<CaseContext>): Promise<void> => {
-  const stats: ((StatsFs)) = await fs.statfs(root);
+export const tmpfsOnly = async (
+  result: DeepReadonly<RunSpecResult<unknown>>,
+  { root }: DeepReadonly<CaseContext>,
+): Promise<void> => {
+  const stats: StatsFs = await fs.statfs(root);
   if (stats.type === magic0x01021994) {
     expect(lines(result).length).toBeGreaterThan(magic0);
   }
@@ -159,7 +210,11 @@ export const tmpfsOnly = async (result: DeepReadonly<RunSpecResult<unknown>>, { 
  * @returns Resolves once the reference exists.
  */
 export const seedReference = async (context: DeepReadonly<CaseContext>): Promise<void> => {
-  const reference: ((string)) = path.join(context.root, "reference");
-  await fs.writeFile(reference, "old");
-  await fs.utimes(reference, magic1577836800, magic1577836800);
+  const reference: string = path.join(context.root, 'reference');
+  await fs.writeFile(reference, 'old');
+  await fs.utimes(
+    reference,
+    magic1577836800,
+    magic1577836800,
+  );
 };

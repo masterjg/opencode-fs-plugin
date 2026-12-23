@@ -1,6 +1,6 @@
-import { getRuntime, type Runtime } from "../../src/core/runtime.js";
-import type { DeepReadonly } from "../../src/core/readonly.js";
-import { magic0 } from "../magic-numbers.js";
+import { getRuntime, type Runtime } from '../../src/core/runtime.js';
+import type { DeepReadonly } from '../../src/core/readonly.js';
+import { magic0 } from '../magic-numbers.js';
 
 /** One procage violation rendered into the tool output. */
 export interface ViolationLike {
@@ -35,35 +35,43 @@ interface ViolationRuntime extends Runtime {
  * @param value - Runtime to inspect.
  * @returns True when the runtime is a violation test runtime.
  */
-const isViolationRuntime = (function isViolationRuntime(value: unknown): value is ViolationRuntime {
-  return (typeof value === "object" && value !== null && "violationState" in value);
-});
+const isViolationRuntime = function isViolationRuntime(value: unknown): value is ViolationRuntime {
+  return typeof value === 'object' && value !== null && 'violationState' in value;
+};
 
 /**
  * Returns the current violation test runtime.
  *
  * @returns The violation test runtime.
  */
-const violationRuntime = (function violationRuntime(): ViolationRuntime {
+const violationRuntime = function violationRuntime(): ViolationRuntime {
   const runtime: Runtime = getRuntime();
-  if (!isViolationRuntime(runtime)) {throw new Error("violation test runtime state is unavailable");}
-  return (runtime);
-});
+  if (!isViolationRuntime(runtime)) {
+    throw new Error('violation test runtime state is unavailable');
+  }
+  return runtime;
+};
 
 /**
  * Builds a fresh mock state for one test.
  *
  * @returns The initial state.
  */
-export const emptyState = (function emptyState(): MockState {
-  return ({ calls: [], closed: magic0, kill: magic0, spawns: magic0, violations: [] });
-});
+export const emptyState = function emptyState(): MockState {
+  return {
+    calls: [],
+    closed: magic0,
+    kill: magic0,
+    spawns: magic0,
+    violations: [],
+  };
+};
 
 /**
  * Returns the current test's violation mock state.
  *
  * @returns The per-test state.
  */
-export const violationState = (function violationState(): MockState {
-  return (violationRuntime().violationState);
-});
+export const violationState = function violationState(): MockState {
+  return violationRuntime().violationState;
+};

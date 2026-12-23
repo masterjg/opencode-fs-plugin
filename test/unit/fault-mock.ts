@@ -1,5 +1,5 @@
-import type * as FsModuleImport from "node:fs/promises";
-import { wrapFs } from "./fault-proxy.js";
+import type * as FsModuleImport from 'node:fs/promises';
+import { wrapFs } from './fault-proxy.js';
 
 type FsModule = typeof FsModuleImport;
 

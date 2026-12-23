@@ -1,10 +1,20 @@
-import * as path from "node:path";
-import { type ArchiveEntryKind, assertArchivePlan, assertArchiveSymlinkPlan, assertSafeLinkTarget, chmodDirectoryNoFollow, finalDirectoryPlans, resolveArchiveTarget, safeDirectoryMode, throwIfAborted } from "./safe-output.js";
-import type { DeepReadonly } from "./readonly.js";
-import { mapLimit } from "./parallel.js";
-import { ONE } from "./numbers.js";
-import type { ResolvedTarget } from "./sandbox.js";
-import type { RunContext } from "./types.js";
+import * as path from 'node:path';
+import {
+  type ArchiveEntryKind,
+  assertArchivePlan,
+  assertArchiveSymlinkPlan,
+  assertSafeLinkTarget,
+  chmodDirectoryNoFollow,
+  finalDirectoryPlans,
+  resolveArchiveTarget,
+  safeDirectoryMode,
+  throwIfAborted,
+} from './safe-output.js';
+import type { DeepReadonly } from './readonly.js';
+import { mapLimit } from './parallel.js';
+import { ONE } from './numbers.js';
+import type { ResolvedTarget } from './sandbox.js';
+import type { RunContext } from './types.js';
 
 /**
  * Resolves one archive member destination and validates a link target.
@@ -16,7 +26,7 @@ import type { RunContext } from "./types.js";
  * @param linkname - Symlink target when the member is a link.
  * @returns The resolved destination.
  */
-export const planArchiveTarget = ((async (
+export const planArchiveTarget = async (
   ctx: DeepReadonly<RunContext>,
   root: string,
   name: string,
@@ -24,9 +34,17 @@ export const planArchiveTarget = ((async (
   linkname?: string,
 ): Promise<ResolvedTarget> => {
   throwIfAborted(ctx.signal);
-  if (kind === "symlink" && typeof linkname !== "undefined") {assertSafeLinkTarget(linkname);}
-  return await resolveArchiveTarget(ctx.sandbox, root, path.join(root, name), kind);
-}));
+  if (kind === 'symlink' && typeof linkname !== 'undefined') {
+    assertSafeLinkTarget(linkname);
+  }
+  return await resolveArchiveTarget(
+    ctx.sandbox,
+    root,
+    path.join(root, name),
+    kind,
+  );
+};
+
 /**
  * Validates a planned extraction and asserts one bulk permission request.
  *
@@ -35,9 +53,9 @@ export const planArchiveTarget = ((async (
  * @param root - Extraction root target.
  * @returns Nothing.
  */
-const assertExtractionPlan = ((async function assertExtractionPlan(
+const assertExtractionPlan = async function assertExtractionPlan(
   ctx: DeepReadonly<RunContext>,
-  plans: DeepReadonly<readonly { readonly kind: ArchiveEntryKind ;readonly target: ResolvedTarget; }[]>,
+  plans: DeepReadonly<readonly { readonly kind: ArchiveEntryKind; readonly target: ResolvedTarget }[]>,
   root: DeepReadonly<ResolvedTarget>,
 ): Promise<void> {
   throwIfAborted(ctx.signal);
@@ -47,9 +65,13 @@ const assertExtractionPlan = ((async function assertExtractionPlan(
     plans,
     { boundary: root.full, target: root },
   );
-}));
+};
+
 /** One planned extraction run. */
-export interface ExtractionRun<TSource, TPlan extends { readonly kind: ArchiveEntryKind ;readonly target: ResolvedTarget; }> {
+export interface ExtractionRun<
+  TSource,
+  TPlan extends { readonly kind: ArchiveEntryKind; readonly target: ResolvedTarget },
+> {
   readonly modeOf?: ((item: TPlan) => number) | undefined;
   readonly nameOf: (item: TPlan) => string;
   readonly plan: (source: DeepReadonly<TSource>) => Promise<TPlan>;
@@ -58,6 +80,7 @@ export interface ExtractionRun<TSource, TPlan extends { readonly kind: ArchiveEn
   readonly sources: readonly TSource[];
   readonly write: (item: TPlan) => Promise<void>;
 }
+
 /**
  * Applies directory modes deepest-first after extraction.
  *
@@ -66,19 +89,15 @@ export interface ExtractionRun<TSource, TPlan extends { readonly kind: ArchiveEn
  * @param modeOf - Reads the entry mode.
  * @returns Nothing.
  */
-const applyDirectoryModes = ((async function applyDirectoryModes<T extends { readonly kind: ArchiveEntryKind ;readonly target: ResolvedTarget; }>(
-  ctx: DeepReadonly<RunContext>,
-  plans: readonly T[],
-  modeOf: (plan: T) => number,
-): Promise<void> {
+const applyDirectoryModes = async function applyDirectoryModes<
+  T extends { readonly kind: ArchiveEntryKind; readonly target: ResolvedTarget },
+>(ctx: DeepReadonly<RunContext>, plans: readonly T[], modeOf: (plan: T) => number): Promise<void> {
   await mapLimit(finalDirectoryPlans(plans), ONE, async (plan): Promise<void> => {
     throwIfAborted(ctx.signal);
-    await chmodDirectoryNoFollow(
-      plan.target.full,
-      safeDirectoryMode(modeOf(plan)),
-    );
+    await chmodDirectoryNoFollow(plan.target.full, safeDirectoryMode(modeOf(plan)));
   });
-}));
+};
+
 /**
  * Plans, validates, writes, and applies modes for one extraction run.
  *
@@ -86,24 +105,36 @@ const applyDirectoryModes = ((async function applyDirectoryModes<T extends { rea
  * @param run - Sources, root, and per-item callbacks.
  * @returns Written member names.
  */
-export const runArchiveExtraction = ((async function runArchiveExtraction<TSource, TPlan extends { readonly kind: ArchiveEntryKind ;readonly target: ResolvedTarget; }>(
-  ctx: DeepReadonly<RunContext>,
-  run: DeepReadonly<ExtractionRun<TSource, TPlan>>,
-): Promise<string[]> {
+export const runArchiveExtraction = async function runArchiveExtraction<
+  TSource,
+  TPlan extends { readonly kind: ArchiveEntryKind; readonly target: ResolvedTarget },
+>(ctx: DeepReadonly<RunContext>, run: DeepReadonly<ExtractionRun<TSource, TPlan>>): Promise<string[]> {
   const planned: TPlan[] = await mapLimit(
     run.sources,
     ctx.concurrency,
     run.plan,
     ctx.signal,
   );
-  await assertExtractionPlan(ctx, planned, run.root);
-  if (typeof run.prepare !== "undefined") {await run.prepare();}
+  await assertExtractionPlan(
+    ctx,
+    planned,
+    run.root,
+  );
+  if (typeof run.prepare !== 'undefined') {
+    await run.prepare();
+  }
   const names: string[] = [];
   await mapLimit(planned, ONE, async (item): Promise<void> => {
     throwIfAborted(ctx.signal);
     await run.write(item);
     names.push(run.nameOf(item));
   });
-  if (typeof run.modeOf !== "undefined") {await applyDirectoryModes(ctx, planned, run.modeOf);}
+  if (typeof run.modeOf !== 'undefined') {
+    await applyDirectoryModes(
+      ctx,
+      planned,
+      run.modeOf,
+    );
+  }
   return names;
-}));
+};

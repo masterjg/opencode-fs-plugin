@@ -1,17 +1,30 @@
-import * as fs from "node:fs/promises";
-import * as path from "node:path";
-import { magic0, magic0o755, magic4, magic5 } from "../magic-numbers.js";
-import { makeOutside, makeRoot, pathExists, type RunSpecResult } from "../helpers.js";
-import { runtimeEnv, runtimeRoots } from "../setup-runtime.js";
-import type { DeepReadonly } from "../../src/core/readonly.js";
-import type { EnvFileSource } from "../../src/core/env-file.js";
-import { errorOf } from "../values.js";
-import { expect } from "vitest";
-import { NO_VALUE } from "../../src/core/absent.js";
-import { resolveCommandPaths } from "../../src/tools/command.js";
+import * as fs from 'node:fs/promises';
+import * as path from 'node:path';
+import {
+  magic0,
+  magic0o755,
+  magic4,
+  magic5,
+} from '../magic-numbers.js';
+import {
+  makeOutside,
+  makeRoot,
+  pathExists,
+  type RunSpecResult,
+} from '../helpers.js';
+import { runtimeEnv, runtimeRoots } from '../setup-runtime.js';
+import type { DeepReadonly } from '../../src/core/readonly.js';
+import type { EnvFileSource } from '../../src/core/env-file.js';
+import { errorOf } from '../values.js';
+import { expect } from 'vitest';
+import { NO_VALUE } from '../../src/core/absent.js';
+import { resolveCommandPaths } from '../../src/tools/command.js';
 
 /** A captured callback failure. */
-export interface Failure { readonly error: unknown; readonly message: string; }
+export interface Failure {
+  readonly error: unknown;
+  readonly message: string;
+}
 
 /**
  * Asserts that a value does not appear in result metadata.
@@ -19,7 +32,10 @@ export interface Failure { readonly error: unknown; readonly message: string; }
  * @param result - Completed command run.
  * @param secret - Text that must stay out of metadata.
  */
-export const expectMetadataClean = function expectMetadataClean(result: DeepReadonly<RunSpecResult<unknown>>, secret: string): void {
+export const expectMetadataClean = function expectMetadataClean(
+  result: DeepReadonly<RunSpecResult<unknown>>,
+  secret: string,
+): void {
   expect(JSON.stringify(result.result.metadata)).not.toContain(secret);
 };
 
@@ -37,9 +53,11 @@ export const writeFileAt = async function writeFileAt(
   executable = false,
 ): Promise<string> {
   await fs.mkdir(path.dirname(file), { recursive: true });
-  const body: string = typeof content === "string" ? content : content.toString();
+  const body: string = typeof content === 'string' ? content : content.toString();
   await fs.writeFile(file, executable ? `#!${process.execPath}\n${body}\n` : body);
-  if (executable) { await fs.chmod(file, magic0o755); }
+  if (executable) {
+    await fs.chmod(file, magic0o755);
+  }
   return file;
 };
 
@@ -67,7 +85,11 @@ export const makeOutsideFile = async function makeOutsideFile(
  * @returns The resolved canonical paths.
  */
 export const resolvePaths = async function resolvePaths(root: string, value: unknown): Promise<string[]> {
-  return await resolveCommandPaths(value, root, magic4);
+  return await resolveCommandPaths(
+    value,
+    root,
+    magic4,
+  );
 };
 
 /**
@@ -149,7 +171,9 @@ export const markerScript = function markerScript(marker: string): string {
  */
 export const delay = async function delay(ms: number): Promise<void> {
   await new Promise<void>((resolve): void => {
-    setTimeout((): void => { resolve(); }, ms);
+    setTimeout((): void => {
+      resolve();
+    }, ms);
   });
 };
 
@@ -160,7 +184,9 @@ export const delay = async function delay(ms: number): Promise<void> {
  * @returns A promise resolved once the path exists.
  */
 export const waitForFile = async function waitForFile(file: string): Promise<void> {
-  if (await pathExists(file)) { return; }
+  if (await pathExists(file)) {
+    return;
+  }
   await delay(magic5);
   await waitForFile(file);
 };
@@ -171,12 +197,12 @@ export const waitForFile = async function waitForFile(file: string): Promise<voi
  * @param controller - Controller to abort.
  * @returns The async stdin stream.
  */
-export const abortingStream = async function* abortingStream(
+export const abortingStream = async function *abortingStream(
   controller: DeepReadonly<AbortController>,
 ): AsyncGenerator<Buffer> {
   await Promise.resolve();
   controller.abort();
-  yield Buffer.from("x");
+  yield Buffer.from('x');
 };
 
 /**
@@ -188,7 +214,7 @@ export const abortingStream = async function* abortingStream(
 export const failure = async function failure(run: () => unknown): Promise<Failure> {
   try {
     await run();
-    return { error: NO_VALUE, message: "" };
+    return { error: NO_VALUE, message: '' };
   } catch (error: unknown) {
     return { error, message: errorOf(error).message };
   }

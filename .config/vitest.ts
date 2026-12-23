@@ -1,4 +1,4 @@
-import { defineConfig } from "vitest/config";
+import { defineConfig } from 'vitest/config';
 
 const TEST_TIMEOUT_MS = 30_000;
 const FULL_COVERAGE = 100;
@@ -11,19 +11,19 @@ const FULL_COVERAGE = 100;
 export default defineConfig({
   test: {
     coverage: {
-      include: ["src/**/*.ts"],
-      reporter: "text",
-      reportsDirectory: "tmp/coverage",
+      include: ['src/**/*.ts'],
+      reporter: 'text',
+      reportsDirectory: 'tmp/coverage',
       skipFull: true,
       thresholds: { [FULL_COVERAGE]: true },
     },
-    include: ["test/**/*.test.ts"],
-    pool: "vmForks",
+    include: ['test/**/*.test.ts'],
+    pool: 'vmForks',
     sequence: {
       concurrent: true,
       shuffle: true,
     },
-    setupFiles: ["test/setup-runtime.ts"],
+    setupFiles: ['test/setup-runtime.ts'],
     testTimeout: TEST_TIMEOUT_MS,
   },
 });

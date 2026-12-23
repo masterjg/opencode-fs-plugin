@@ -1,16 +1,47 @@
-import type { DeepReadonly } from "../../src/core/readonly.js";
-import type { PermissionAssertInput } from "../../src/core/permissions.js";
+import type { DeepReadonly } from '../../src/core/readonly.js';
+import type { PermissionAssertInput } from '../../src/core/permissions.js';
 
 /** One fixture write, mode change, symlink, directory, or timestamp update. */
 export type FixtureOp =
-  | { readonly content: string; readonly mode?: number; readonly op: "write"; readonly path: string; }
-  | { readonly data: string; readonly mode?: number; readonly op: "writeBase64"; readonly path: string; }
-  | { readonly op: "mkdir"; readonly path: string }
-  | { readonly op: "symlink"; readonly path: string; readonly target: string }
-  | { readonly mode: number; readonly op: "chmod"; readonly path: string; }
-  | { readonly atime: number; readonly mtime: number; readonly op: "utimes"; readonly path: string; }
-  | { readonly input: Readonly<Record<string, unknown>>; readonly op: "tool"; readonly tool: string; }
-  | { readonly input: Readonly<Record<string, unknown>>; readonly op: "job"; readonly tool: string; };
+  | {
+    readonly content: string;
+    readonly mode?: number;
+    readonly op: 'write';
+    readonly path: string;
+  }
+  | {
+    readonly data: string;
+    readonly mode?: number;
+    readonly op: 'writeBase64';
+    readonly path: string;
+  }
+  | { readonly op: 'mkdir'; readonly path: string }
+  | {
+    readonly op: 'symlink';
+    readonly path: string;
+    readonly target: string;
+  }
+  | {
+    readonly mode: number;
+    readonly op: 'chmod';
+    readonly path: string;
+  }
+  | {
+    readonly atime: number;
+    readonly mtime: number;
+    readonly op: 'utimes';
+    readonly path: string;
+  }
+  | {
+    readonly input: Readonly<Record<string, unknown>>;
+    readonly op: 'tool';
+    readonly tool: string;
+  }
+  | {
+    readonly input: Readonly<Record<string, unknown>>;
+    readonly op: 'job';
+    readonly tool: string;
+  };
 
 /** One expected permission request. */
 interface PermissionExpectation {
@@ -60,13 +91,16 @@ export type ConformanceContext = Readonly<{ root: string }>;
 
 /** One plugin-level invocation and its assertions. */
 export interface ConformanceCase {
+
   /** Named check from the conformance registry. */
   readonly check?: string;
+
   /** Deny every permission request before the tool read or mutation. */
   readonly deny?: boolean;
   readonly expect?: ConformanceExpect;
   readonly input: Readonly<Record<string, unknown>>;
   readonly name: string;
+
   /** When set, invoke the tool as a pipe stage with this initial stdin. */
   readonly pipeInput?: string;
 }
@@ -80,13 +114,17 @@ interface ConformanceMatrix {
 /** One tool's conformance manifest. */
 export interface ConformanceManifest {
   readonly cases: readonly ConformanceCase[];
+
   /** Extra runtime environment entries for every case. */
   readonly env?: Readonly<Record<string, string>>;
+
   /** Field pairs that must only appear together on the rejection path. */
   readonly exclusive?: readonly (readonly [string, string])[];
   readonly matrices?: readonly ConformanceMatrix[];
+
   /** Plugin options, such as command allowlists, used for every case. */
   readonly options?: Readonly<Record<string, unknown>>;
+
   /** Start a local HTTP fixture server and expose `{{base}}`. */
   readonly server?: boolean;
   readonly setup?: readonly FixtureOp[];
@@ -99,7 +137,11 @@ export interface ConformanceManifest {
  * @param manifest - Tool manifest.
  * @returns Every case in declaration order.
  */
-export const manifestCases = function manifestCases(manifest: DeepReadonly<ConformanceManifest>): readonly ConformanceCase[] {
-  const matrices: readonly ConformanceCase[] = (manifest.matrices ?? []).flatMap((matrix: DeepReadonly<ConformanceMatrix>) : readonly ConformanceCase[] => matrix.cases);
+export const manifestCases = function manifestCases(
+  manifest: DeepReadonly<ConformanceManifest>,
+): readonly ConformanceCase[] {
+  const matrices: readonly ConformanceCase[] = (manifest.matrices ?? []).flatMap(
+    (matrix: DeepReadonly<ConformanceMatrix>): readonly ConformanceCase[] => matrix.cases,
+  );
   return [...manifest.cases, ...matrices];
 };

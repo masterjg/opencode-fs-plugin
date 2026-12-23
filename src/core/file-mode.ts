@@ -1,21 +1,29 @@
-import { bitwiseAnd, bitwiseComplement, bitwiseOr } from "./bitwise.js";
-import { constants, type Stats } from "node:fs";
-import { errnoCode, fromErrno, FsError } from "./errors.js";
-import { fs, getRuntime } from "./runtime.js";
-import { OCTAL_1000, OCTAL_777 } from "./numbers-base.js";
-import type { FileHandle } from "node:fs/promises";
-import { rethrow } from "./file-output.js";
+import {
+  bitwiseAnd,
+  bitwiseComplement,
+  bitwiseOr,
+} from './bitwise.js';
+import { constants, type Stats } from 'node:fs';
+import {
+  errnoCode,
+  fromErrno,
+  FsError,
+} from './errors.js';
+import { fs, getRuntime } from './runtime.js';
+import { OCTAL_1000, OCTAL_777 } from './numbers-base.js';
+import type { FileHandle } from 'node:fs/promises';
+import { rethrow } from './file-output.js';
 
 /** Change a directory mode by path after lstat confirms a real directory. Only reached when the no-follow handle cannot be opened for reading; that narrow fallback retains the final-component swap race. @param full - @param mode - @returns */
 const chmodUnreadableDirectory = async (full: string, mode: number): Promise<void> => {
   try {
-    const stats: Stats = (await (fs.lstat(full)));
+    const stats: Stats = await fs.lstat(full);
     if (!stats.isDirectory()) {
-      throw (new FsError(`Blocked directory mode: "${full}" is not a directory.`, "archive"));
+      throw new FsError(`Blocked directory mode: "${full}" is not a directory.`, 'archive');
     }
-    (await (fs.chmod(full, mode)));
+    await fs.chmod(full, mode);
   } catch (error: unknown) {
-    (rethrow(error));
+    rethrow(error);
   }
 };
 
@@ -23,24 +31,30 @@ const chmodUnreadableDirectory = async (full: string, mode: number): Promise<voi
 export const chmodDirectoryNoFollow = async (full: string, mode: number): Promise<void> => {
   let handle: FileHandle | undefined;
   try {
-    handle = (await (fs.open(
-      full,
-      constants.O_RDONLY + constants.O_DIRECTORY + constants.O_NOFOLLOW,
-    )));
-    (await (handle.chmod(mode)));
+    handle = await fs.open(full, constants.O_RDONLY + constants.O_DIRECTORY + constants.O_NOFOLLOW);
+    await handle.chmod(mode);
   } catch (error: unknown) {
-    if ((errnoCode(error)) !== "EACCES") {throw (fromErrno(error));}
-    (await (chmodUnreadableDirectory(full, mode)));
+    if (errnoCode(error) !== 'EACCES') {
+      throw fromErrno(error);
+    }
+    await chmodUnreadableDirectory(full, mode);
   } finally {
-    (await (handle?.close()));
+    await handle?.close();
   }
 };
 
 /** Applies a keep mask and umask to mode bits. @param mode - Requested mode. @param keep - Bits allowed to survive. @param umask - Process umask. @returns The masked mode. */
-const maskMode = (mode: number, keep: number, umask: number): number => bitwiseAnd(bitwiseAnd(mode, keep), bitwiseComplement(umask, keep));
+const maskMode = (mode: number, keep: number, umask: number): number =>
+  bitwiseAnd(bitwiseAnd(mode, keep), bitwiseComplement(umask, keep));
 
 /** File bits safe to apply: strip suid/sgid/sticky, then respect umask. @param mode - Requested mode. @param umask - Process umask. @returns The safe mode. */
-export const safeMode = (mode: number, umask: number = getRuntime().umask()): number => maskMode(mode, OCTAL_777, umask);
+export const safeMode = (mode: number, umask: number = getRuntime().umask()): number =>
+  maskMode(
+    mode,
+    OCTAL_777,
+    umask,
+  );
 
 /** Directory bits: strip suid/sgid, preserve sticky, then respect umask. @param mode - Requested mode. @param umask - Process umask. @returns The safe directory mode. */
-export const safeDirectoryMode = (mode: number, umask: number = getRuntime().umask()): number => bitwiseOr(bitwiseAnd(mode, OCTAL_1000), safeMode(mode, umask));
+export const safeDirectoryMode = (mode: number, umask: number = getRuntime().umask()): number =>
+  bitwiseOr(bitwiseAnd(mode, OCTAL_1000), safeMode(mode, umask));

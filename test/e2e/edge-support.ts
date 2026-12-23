@@ -1,16 +1,26 @@
-import * as fs from "node:fs/promises";
-import * as os from "node:os";
-import * as path from "node:path";
-import * as tar from "tar-stream";
-import { type AnySpec, type CaseContext, type ToolCase, toolCase } from "../cases.js";
-import { makeSandbox, runSpec, type RunSpecOptions, type RunSpecResult } from "../helpers.js";
-import type { DeepReadonly } from "../../src/core/readonly.js";
-import { eachSequential } from "../../src/core/sequential.js";
-import { expect } from "vitest";
-import { NO_VALUE } from "../../src/core/absent.js";
-import { runtimeRoots } from "../setup-runtime.js";
-import { Sandbox } from "../../src/core/sandbox.js";
-import type { ToolSpec } from "../../src/core/types.js";
+import * as fs from 'node:fs/promises';
+import * as os from 'node:os';
+import * as path from 'node:path';
+import * as tar from 'tar-stream';
+import {
+  type AnySpec,
+  type CaseContext,
+  type ToolCase,
+  toolCase,
+} from '../cases.js';
+import {
+  makeSandbox,
+  runSpec,
+  type RunSpecOptions,
+  type RunSpecResult,
+} from '../helpers.js';
+import type { DeepReadonly } from '../../src/core/readonly.js';
+import { eachSequential } from '../../src/core/sequential.js';
+import { expect } from 'vitest';
+import { NO_VALUE } from '../../src/core/absent.js';
+import { runtimeRoots } from '../setup-runtime.js';
+import { Sandbox } from '../../src/core/sandbox.js';
+import type { ToolSpec } from '../../src/core/types.js';
 
 /** Fixture entry: file content, a directory, or a symbolic link target. */
 export type Fixture = string | Buffer | null | { readonly symlink: string };
@@ -19,7 +29,11 @@ export type Fixture = string | Buffer | null | { readonly symlink: string };
 export type Fixtures = Readonly<Record<string, Fixture>>;
 
 /** One expected failing call with its stable error code. */
-export type ErrnoCase = readonly [AnySpec, unknown, string];
+export type ErrnoCase = readonly [
+  AnySpec,
+  unknown,
+  string,
+];
 
 /** Cross-device move destination for this process. */
 export const MOVED: string = path.join(os.tmpdir(), `fs-plugin-moved-${process.pid}`);
@@ -40,7 +54,7 @@ export const setup = async (): Promise<CaseContext> => await makeSandbox();
  * @returns The fixture context.
  */
 export const shmSetup = async function shmSetup(): Promise<CaseContext> {
-  const root: string = await fs.mkdtemp("/dev/shm/fs-plugin-test-");
+  const root: string = await fs.mkdtemp('/dev/shm/fs-plugin-test-');
   runtimeRoots().push(root);
   const sb: Sandbox = await Sandbox.create(root);
   return { root, sb };
@@ -54,14 +68,21 @@ export const shmSetup = async function shmSetup(): Promise<CaseContext> {
  * @returns Resolves once every entry exists.
  */
 export const seed = async function seed(root: string, entries: DeepReadonly<Fixtures>): Promise<void> {
-  await Promise.all(Object.entries(entries).map(async ([name, value]: readonly [string, DeepReadonly<Fixture>]) : Promise<void> => {
-    const target: string = path.join(root, name);
-    await fs.mkdir(path.dirname(target), { recursive: true });
-    if (value === null) {await fs.mkdir(target, { recursive: true });}
-    else if (typeof value === "string") {await fs.writeFile(target, value);}
-    else if ("symlink" in value) {await fs.symlink(value.symlink, target);}
-    else {await fs.writeFile(target, Buffer.from(value));}
-  }));
+  await Promise.all(
+    Object.entries(entries).map(async ([name, value]: readonly [string, DeepReadonly<Fixture>]): Promise<void> => {
+      const target: string = path.join(root, name);
+      await fs.mkdir(path.dirname(target), { recursive: true });
+      if (value === null) {
+        await fs.mkdir(target, { recursive: true });
+      } else if (typeof value === 'string') {
+        await fs.writeFile(target, value);
+      } else if ('symlink' in value) {
+        await fs.symlink(value.symlink, target);
+      } else {
+        await fs.writeFile(target, Buffer.from(value));
+      }
+    }),
+  );
 };
 
 /**
@@ -70,12 +91,14 @@ export const seed = async function seed(root: string, entries: DeepReadonly<Fixt
  * @param entries - Relative paths mapped to fixture entries.
  * @returns The fixture hook.
  */
-export const seeded = (entries: DeepReadonly<Fixtures>): ((context: DeepReadonly<CaseContext>) => Promise<void>) =>
-  async ({ root }: DeepReadonly<CaseContext>): Promise<void> => await seed(root, entries);
+export const seeded
+  = (entries: DeepReadonly<Fixtures>): (context: DeepReadonly<CaseContext>) => Promise<void> =>
+    async ({ root }: DeepReadonly<CaseContext>): Promise<void> =>
+      await seed(root, entries);
 
 /** Input for an error case row. */
 export interface ErrorCaseInput {
-  readonly before: NonNullable<ToolCase["before"]>;
+  readonly before: NonNullable<ToolCase['before']>;
   readonly error: string;
   readonly input: unknown;
   readonly name: string;
@@ -89,7 +112,12 @@ export interface ErrorCaseInput {
  * @returns The case row.
  */
 export const errorCase = function errorCase(spec: ErrorCaseInput): ToolCase {
-  return toolCase(spec.name, spec.spec, spec.input, { before: spec.before, error: spec.error });
+  return toolCase(
+    spec.name,
+    spec.spec,
+    spec.input,
+    { before: spec.before, error: spec.error },
+  );
 };
 
 /**
@@ -102,8 +130,19 @@ export const errorCase = function errorCase(spec: ErrorCaseInput): ToolCase {
  * @param options - Optional run options.
  * @returns Resolves when the rejection matches.
  */
-export const fails = async function fails<I>(spec: DeepReadonly<ToolSpec<I>>, input: unknown, sb: DeepReadonly<Sandbox>, code: string, options: DeepReadonly<RunSpecOptions> = {}): Promise<void> {
-  await expect(runSpec(spec, input, sb, options)).rejects.toMatchObject({ code });
+export const fails = async function fails<I>(
+  spec: DeepReadonly<ToolSpec<I>>,
+  input: unknown,
+  sb: DeepReadonly<Sandbox>,
+  code: string,
+  options: DeepReadonly<RunSpecOptions> = {},
+): Promise<void> {
+  await expect(runSpec(
+    spec,
+    input,
+    sb,
+    options,
+  )).rejects.toMatchObject({ code });
 };
 
 /**
@@ -113,8 +152,22 @@ export const fails = async function fails<I>(spec: DeepReadonly<ToolSpec<I>>, in
  * @param cases - Tool, raw input and expected code triples.
  * @returns Resolves once every rejection matches.
  */
-export const failAll = async function failAll(sb: DeepReadonly<Sandbox>, cases: DeepReadonly<readonly ErrnoCase[]>): Promise<void> {
-  await eachSequential(cases, async ([spec, input, code]): Promise<void> => {await fails(spec, input, sb, code);});
+export const failAll = async function failAll(
+  sb: DeepReadonly<Sandbox>,
+  cases: DeepReadonly<readonly ErrnoCase[]>,
+): Promise<void> {
+  await eachSequential(cases, async ([
+    spec,
+    input,
+    code,
+  ]): Promise<void> => {
+    await fails(
+      spec,
+      input,
+      sb,
+      code,
+    );
+  });
 };
 
 /**
@@ -135,16 +188,24 @@ export const stdoutOf = function stdoutOf<I>(run: DeepReadonly<RunSpecResult<I>>
  * @param entries - Archive members.
  * @returns The tar bytes.
  */
-export const tarBytes = async function tarBytes(entries: DeepReadonly<readonly (readonly [Partial<tar.Header> & { name: string }, string?])[]>): Promise<Buffer> { await Promise.resolve();
+export const tarBytes = async function tarBytes(
+  entries: DeepReadonly<readonly (readonly [Partial<tar.Header> & { name: string }, string?])[]>,
+): Promise<Buffer> {
+  await Promise.resolve();
   const pack: tar.Pack = tar.pack();
   for (const [header, body] of entries) {
-    if (body === NO_VALUE) {pack.entry(header);}
-    else {pack.entry(header, body);}
+    if (body === NO_VALUE) {
+      pack.entry(header);
+    } else {
+      pack.entry(header, body);
+    }
   }
   pack.finalize();
   const chunks: Buffer[] = [];
   for await (const chunk of pack) {
-    if (!(chunk instanceof Uint8Array)) {throw new TypeError("unexpected tar chunk");}
+    if (!(chunk instanceof Uint8Array)) {
+      throw new TypeError('unexpected tar chunk');
+    }
     chunks.push(Buffer.from(chunk));
   }
   return Buffer.concat(chunks);

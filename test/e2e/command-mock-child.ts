@@ -1,4 +1,4 @@
-import { magic0 } from "../magic-numbers.js";
+import { magic0 } from '../magic-numbers.js';
 
 /** Canned child output returned by the mock procage cages. */
 export interface ChildOutput {
@@ -29,7 +29,7 @@ export const childOutput = function childOutput(exitCode: number = magic0, stdou
     exitCode,
     signal: null,
     stderr: Buffer.alloc(magic0),
-    stdout: Buffer.from(stdoutText ?? ""),
+    stdout: Buffer.from(stdoutText ?? ''),
     timedOut: false,
   };
 };
@@ -42,11 +42,21 @@ export const childOutput = function childOutput(exitCode: number = magic0, stdou
  * @param output - Canned output factory.
  * @returns The child handle.
  */
-export const closedChildHandle = function closedChildHandle(close: () => void, kill: () => void, output: () => ChildOutput): ChildHandle {
+export const closedChildHandle = function closedChildHandle(
+  close: () => void,
+  kill: () => void,
+  output: () => ChildOutput,
+): ChildHandle {
   return {
     close,
     kill,
-    output: async (): Promise<ChildOutput> => { await Promise.resolve(); return output(); },
-    violations: async (): Promise<never[]> => { await Promise.resolve(); return []; },
+    output: async (): Promise<ChildOutput> => {
+      await Promise.resolve();
+      return output();
+    },
+    violations: async (): Promise<never[]> => {
+      await Promise.resolve();
+      return [];
+    },
   };
 };

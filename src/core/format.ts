@@ -1,9 +1,16 @@
-import { groupText, matchGroups } from "./regex-groups.js";
-import { KIBIBYTE, NEGATIVE_ONE, ONE, TEN, type TWO, ZERO } from "./numbers.js";
-import type { DeepReadonly } from "./readonly.js";
-import { FsError } from "./errors.js";
-import { isTruthy } from "./truthy.js";
-import type { ToolResult } from "./types.js";
+import { groupText, matchGroups } from './regex-groups.js';
+import {
+  KIBIBYTE,
+  NEGATIVE_ONE,
+  ONE,
+  TEN,
+  type TWO,
+  ZERO,
+} from './numbers.js';
+import type { DeepReadonly } from './readonly.js';
+import { FsError } from './errors.js';
+import { isTruthy } from './truthy.js';
+import type { ToolResult } from './types.js';
 
 export interface RenderedResult {
   content: string;
@@ -21,7 +28,9 @@ const BINARY_PROBE: number = 8192;
 export const isBinary = function isBinary(buffer: DeepReadonly<Buffer>): boolean {
   const length: number = Math.min(buffer.length, BINARY_PROBE);
   for (let index: number = 0; index < length; index += ONE) {
-    if (buffer[index] === ZERO) {return true;}
+    if (buffer[index] === ZERO) {
+      return true;
+    }
   }
   return false;
 };
@@ -33,8 +42,10 @@ export const isBinary = function isBinary(buffer: DeepReadonly<Buffer>): boolean
  * @returns
  */
 const appendStderr = function appendStderr(content: string, stderr: string | undefined): string {
-  if (typeof stderr === "undefined" || !isTruthy(stderr)) {return content;}
-  const separator: string = content.endsWith("\n") ? "" : "\n";
+  if (typeof stderr === 'undefined' || !isTruthy(stderr)) {
+    return content;
+  }
+  const separator: string = content.endsWith('\n') ? '' : '\n';
   return `${content}${separator}[stderr]\n${stderr}`;
 };
 
@@ -45,14 +56,18 @@ export const renderResult = function renderResult(result: DeepReadonly<ToolResul
     exitCode,
     ok: exitCode === ZERO,
   };
-  if (isTruthy(result.stderr)) {metadata.stderr = result.stderr;}
-  if (result.stdout.length === ZERO) {return { content: "", metadata };}
+  if (isTruthy(result.stderr)) {
+    metadata.stderr = result.stderr;
+  }
+  if (result.stdout.length === ZERO) {
+    return { content: '', metadata };
+  }
   metadata.bytes = result.stdout.length;
   if (isBinary(result.stdout)) {
-    metadata.encoding = "base64";
-    return { content: result.stdout.toString("base64"), metadata };
+    metadata.encoding = 'base64';
+    return { content: result.stdout.toString('base64'), metadata };
   }
-  return { content: appendStderr(result.stdout.toString("utf8"), result.stderr), metadata };
+  return { content: appendStderr(result.stdout.toString('utf8'), result.stderr), metadata };
 };
 
 /**
@@ -64,7 +79,7 @@ export const renderResult = function renderResult(result: DeepReadonly<ToolResul
  */
 export const renderError = function renderError(error: DeepReadonly<FsError>, blocked: boolean): RenderedResult {
   return {
-    content: `${blocked ? "BLOCKED" : "ERROR"}: ${error.message}`,
+    content: `${blocked ? 'BLOCKED' : 'ERROR'}: ${error.message}`,
     metadata: {
       blocked,
       code: error.code,
@@ -82,13 +97,13 @@ export const renderError = function renderError(error: DeepReadonly<FsError>, bl
  */
 export const humanSize = function humanSize(bytes: number): string {
   const units: string[] = [
-    "B",
-    "K",
-    "M",
-    "G",
-    "T",
-    "P",
-    "E",
+    'B',
+    'K',
+    'M',
+    'G',
+    'T',
+    'P',
+    'E',
   ];
   let value: number = Math.abs(bytes);
   let unit: number = 0;
@@ -96,12 +111,15 @@ export const humanSize = function humanSize(bytes: number): string {
     value /= KIBIBYTE;
     unit += ONE;
   }
-  const sign: "" | "-" = bytes < ZERO ? "-" : "";
-  if (unit === ZERO) {return `${sign}${String(Math.trunc(value))}`;}
+  const sign: '' | '-' = bytes < ZERO ? '-' : '';
+  if (unit === ZERO) {
+    return `${sign}${String(Math.trunc(value))}`;
+  }
   return `${sign}${String(value < TEN ? value.toFixed(ONE) : Math.trunc(value))}${String(units[unit])}`;
 };
 
-/** Splits a string into Unicode code points.
+/**
+ * Splits a string into Unicode code points.
  *
  * @param text -
  * @returns
@@ -116,7 +134,8 @@ export const codePoints = function codePoints(text: string): string[] {
   return chars;
 };
 
-/** Counts the Unicode code points in a string.
+/**
+ * Counts the Unicode code points in a string.
  *
  * @param text -
  * @returns
@@ -132,18 +151,28 @@ export const codePointLength = function codePointLength(text: string): number {
  * @returns
  */
 const sizeMultiplier = function sizeMultiplier(suffix: string): number {
-  const exponent: number = suffix === "" ? ZERO : "KMGTPE".indexOf(suffix) + ONE;
+  const exponent: number = suffix === '' ? ZERO : 'KMGTPE'.indexOf(suffix) + ONE;
   return exponent === ZERO ? ONE : KIBIBYTE ** exponent;
 };
 
 export const parseSize = function parseSize(value: string): number {
-  if (value.length === ZERO) {throw new FsError("size is empty.", "invalid");}
-  const match: RegExpExecArray | null = /^(?<sign>[+-]?)(?<number>\d+(?:\.\d+)?)(?<suffix>[KMGTPE]?)(?:i?B)?$/iu.exec(value.trim());
-  if (match === null) {throw new FsError(`Invalid size: ${value}`, "invalid");}
+  if (value.length === ZERO) {
+    throw new FsError('size is empty.', 'invalid');
+  }
+  const match: RegExpExecArray | null = (/^(?<sign>[+-]?)(?<number>\d+(?:\.\d+)?)(?<suffix>[KMGTPE]?)(?:i?B)?$/iu).exec(
+    value.trim(),
+  );
+  if (match === null) {
+    throw new FsError(`Invalid size: ${value}`, 'invalid');
+  }
   const groups: Record<string, string> = matchGroups(match);
-  const sign: typeof ONE | typeof NEGATIVE_ONE = groups.sign === "-" ? NEGATIVE_ONE : ONE;
+  const sign: typeof ONE | typeof NEGATIVE_ONE = groups.sign === '-' ? NEGATIVE_ONE : ONE;
   const number: number = Number(groups.number);
-  const multiplier: number = sizeMultiplier(groupText(groups, "suffix", "").toUpperCase());
+  const multiplier: number = sizeMultiplier(groupText(
+    groups,
+    'suffix',
+    '',
+  ).toUpperCase());
   return sign * Math.round(number * multiplier);
 };
 
@@ -154,8 +183,12 @@ export const parseSize = function parseSize(value: string): number {
  * @returns
  */
 export const splitLines = function splitLines(input: string): string[] {
-  if (input.length === ZERO) {return [];}
-  const lines: string[] = input.split("\n");
-  if (lines.at(NEGATIVE_ONE) === "") {lines.pop();}
+  if (input.length === ZERO) {
+    return [];
+  }
+  const lines: string[] = input.split('\n');
+  if (lines.at(NEGATIVE_ONE) === '') {
+    lines.pop();
+  }
   return lines;
 };

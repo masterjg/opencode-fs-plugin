@@ -1,14 +1,12 @@
-import * as fsPromises from "node:fs/promises";
-import * as os from "node:os";
-import { AsyncLocalStorage } from "node:async_hooks";
-import type { DeepReadonly } from "./readonly.js";
-import { randomBytes as nodeRandomBytes } from "node:crypto";
-import { OCTAL_022 } from "./numbers-base.js";
-import { ONE } from "./numbers.js";
+import * as fsPromises from 'node:fs/promises';
+import * as os from 'node:os';
+import { AsyncLocalStorage } from 'node:async_hooks';
+import type { DeepReadonly } from './readonly.js';
+import { randomBytes as nodeRandomBytes } from 'node:crypto';
+import { OCTAL_022 } from './numbers-base.js';
+import { ONE } from './numbers.js';
 
-/**
- * Replaceable process dependencies used by the plugin and its tests.
- */
+/** Replaceable process dependencies used by the plugin and its tests. */
 export interface Runtime {
   readonly clearTimeout: (handle: DeepReadonly<NodeJS.Timeout | undefined>) => void;
   readonly env: NodeJS.ProcessEnv;
@@ -74,9 +72,11 @@ export const withRuntime = function withRuntime<T>(runtime: DeepReadonly<Runtime
   return storage.run(runtime, fn);
 };
 
-/**
- * Filesystem facade that resolves the current runtime on every access.
- */
+/** Filesystem facade that resolves the current runtime on every access. */
 export const fs: typeof fsPromises = new Proxy<typeof fsPromises>(fsPromises, {
-  get: (...args: DeepReadonly<[unknown, string | symbol, unknown]>): unknown => Reflect.get(getRuntime().fs, args[ONE]),
+  get: (...args: DeepReadonly<[
+    unknown,
+string | symbol,
+unknown,
+  ]>): unknown => Reflect.get(getRuntime().fs, args[ONE]),
 });

@@ -1,9 +1,9 @@
-import type * as FsModuleImport from "node:fs/promises";
-import { getRuntime, type Runtime } from "../../src/core/runtime.js";
-import { magic0, magic1 } from "../magic-numbers.js";
-import type { DeepReadonly } from "../../src/core/readonly.js";
-import { isRecord } from "../values.js";
-import { NO_VALUE } from "../../src/core/absent.js";
+import type * as FsModuleImport from 'node:fs/promises';
+import { getRuntime, type Runtime } from '../../src/core/runtime.js';
+import { magic0, magic1 } from '../magic-numbers.js';
+import type { DeepReadonly } from '../../src/core/readonly.js';
+import { isRecord } from '../values.js';
+import { NO_VALUE } from '../../src/core/absent.js';
 
 type FsModule = typeof FsModuleImport;
 type FsFunction = (...args: readonly unknown[]) => unknown;
@@ -38,12 +38,14 @@ const isFaultRuntime = (value: unknown): value is FaultRuntime => isRecord(value
 /** Returns the active fault runtime or throws. */
 export const faultRuntime = (): FaultRuntime => {
   const runtime: Runtime = getRuntime();
-  if (isFaultRuntime(runtime)) {return runtime;}
-  throw new Error("fault runtime is unavailable");
+  if (isFaultRuntime(runtime)) {
+    return runtime;
+  }
+  throw new Error('fault runtime is unavailable');
 };
 
 /** Checks whether a value is callable. */
-const isFsFunction = (value: unknown): value is FsFunction => typeof value === "function";
+const isFsFunction = (value: unknown): value is FsFunction => typeof value === 'function';
 
 /**
  * Checks whether a filesystem argument mentions a path fragment.
@@ -53,8 +55,12 @@ const isFsFunction = (value: unknown): value is FsFunction => typeof value === "
  * @returns True when the argument contains the fragment.
  */
 const includesText = function includesText(value: unknown, needle: string): boolean {
-  if (typeof value === "string") {return value.includes(needle);}
-  if (Buffer.isBuffer(value)) {return value.toString().includes(needle);}
+  if (typeof value === 'string') {
+    return value.includes(needle);
+  }
+  if (Buffer.isBuffer(value)) {
+    return value.toString().includes(needle);
+  }
   return false;
 };
 
@@ -67,9 +73,13 @@ const includesText = function includesText(value: unknown, needle: string): bool
  * @returns True when the fault applies.
  */
 const matchesFault = function matchesFault(entry: DeepReadonly<Fault>, op: string, args: readonly unknown[]): boolean {
-  if (entry.op !== op) {return false;}
+  if (entry.op !== op) {
+    return false;
+  }
   const needle: string | undefined = entry.path;
-  if (needle === NO_VALUE) {return true;}
+  if (needle === NO_VALUE) {
+    return true;
+  }
   return args.some((arg: unknown): boolean => includesText(arg, needle));
 };
 
@@ -82,12 +92,22 @@ const matchesFault = function matchesFault(entry: DeepReadonly<Fault>, op: strin
  */
 const takeFault = function takeFault(op: string, args: readonly unknown[]): Fault | undefined {
   const runtime: Runtime = getRuntime();
-  if (!isFaultRuntime(runtime)) {return NO_VALUE;}
+  if (!isFaultRuntime(runtime)) {
+    return NO_VALUE;
+  }
   const faults: Fault[] = runtime.faults;
-  const index: number = faults.findIndex((entry: DeepReadonly<Fault>): boolean => matchesFault(entry, op, args));
-  if (index < magic0) {return NO_VALUE;}
+  const index: number = faults.findIndex((entry: DeepReadonly<Fault>): boolean => matchesFault(
+    entry,
+    op,
+    args,
+  ));
+  if (index < magic0) {
+    return NO_VALUE;
+  }
   const matched: Fault | undefined = faults[index];
-  if (matched === NO_VALUE) {return NO_VALUE;}
+  if (matched === NO_VALUE) {
+    return NO_VALUE;
+  }
   const skip: number = matched.skip ?? magic0;
   if (skip > magic0) {
     matched.skip = skip - magic1;
@@ -107,9 +127,17 @@ const takeFault = function takeFault(op: string, args: readonly unknown[]): Faul
 const wrapFunction = function wrapFunction(original: FsFunction, op: string): FsFunction {
   return (...args: readonly unknown[]): unknown => {
     const fault: Fault | undefined = takeFault(op, args);
-    if (fault === NO_VALUE) {return Reflect.apply(original, NO_VALUE, [...args]);}
+    if (fault === NO_VALUE) {
+      return Reflect.apply(
+        original,
+        NO_VALUE,
+        [...args],
+      );
+    }
     const code: string | undefined = fault.code;
-    if (code === NO_VALUE) {return Promise.resolve(fault.value);}
+    if (code === NO_VALUE) {
+      return Promise.resolve(fault.value);
+    }
     return Promise.reject(Object.assign(new Error(code), { code }));
   };
 };
@@ -124,7 +152,9 @@ export const wrapFs = function wrapFs(actual: Readonly<FsModule>): FsModule {
   return new Proxy(actual, {
     get(target: DeepReadonly<FsModule>, property: string | symbol): unknown {
       const value: unknown = Reflect.get(target, property);
-      if (typeof property !== "string" || !isFsFunction(value)) {return value;}
+      if (typeof property !== 'string' || !isFsFunction(value)) {
+        return value;
+      }
       return wrapFunction(value, property);
     },
   });

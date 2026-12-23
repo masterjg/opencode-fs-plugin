@@ -1,11 +1,24 @@
-import * as tar from "tar-stream";
-import type { FormatLabel, Member } from "./archive-security-support-model.js";
-import { magic0, magic100, magic1024, magic108, magic148, magic257, magic263, magic511, magic512, magic6, magic7, magic8 } from "../magic-numbers.js";
-import { collect } from "../../src/core/stream.js";
-import type { DeepReadonly } from "../../src/core/readonly.js";
-import { encodeCpio } from "./archive-security-support-encode.js";
-import { NO_VALUE } from "../../src/core/absent.js";
-import { ZipFile as ZipWriter } from "yazl";
+import * as tar from 'tar-stream';
+import type { FormatLabel, Member } from './archive-security-support-model.js';
+import {
+  magic0,
+  magic100,
+  magic1024,
+  magic108,
+  magic148,
+  magic257,
+  magic263,
+  magic511,
+  magic512,
+  magic6,
+  magic7,
+  magic8,
+} from '../magic-numbers.js';
+import { collect } from '../../src/core/stream.js';
+import type { DeepReadonly } from '../../src/core/readonly.js';
+import { encodeCpio } from './archive-security-support-encode.js';
+import { NO_VALUE } from '../../src/core/absent.js';
+import { ZipFile as ZipWriter } from 'yazl';
 
 /**
  * Encodes members into a tar archive.
@@ -18,10 +31,23 @@ const encodeTar = async function encodeTar(members: DeepReadonly<readonly Member
   for (const member of members) {
     const data: Buffer = member.data ?? Buffer.alloc(magic0);
     if (member.target === NO_VALUE) {
-      const type: "directory" | "file" = (member.directory ?? false) ? "directory" : "file";
-      pack.entry({ mode: member.mode, name: member.name, size: data.length, type }, data);
+      const type: 'directory' | 'file' = member.directory ?? false ? 'directory' : 'file';
+      pack.entry(
+        {
+          mode: member.mode,
+          name: member.name,
+          size: data.length,
+          type,
+        },
+        data,
+      );
     } else {
-      pack.entry({ linkname: member.target, mode: member.mode, name: member.name, type: "symlink" });
+      pack.entry({
+        linkname: member.target,
+        mode: member.mode,
+        name: member.name,
+        type: 'symlink',
+      });
     }
   }
   pack.finalize();
@@ -37,8 +63,14 @@ const encodeTar = async function encodeTar(members: DeepReadonly<readonly Member
 export const encodeZip = async function encodeZip(members: DeepReadonly<readonly Member[]>): Promise<Buffer> {
   const writer: ZipWriter = new ZipWriter();
   for (const member of members) {
-    if (member.directory ?? false) {writer.addEmptyDirectory(member.name, { mode: member.mode });}
-    else {writer.addBuffer(member.data ?? Buffer.from(member.target ?? ""), member.name, { compress: false, mode: member.mode });}
+    if (member.directory ?? false) {
+      writer.addEmptyDirectory(member.name, { mode: member.mode });
+    } else {
+      writer.addBuffer(member.data ?? Buffer.from(member.target ?? ''), member.name, {
+        compress: false,
+        mode: member.mode,
+      });
+    }
   }
   writer.end();
   return await collect(writer.outputStream);
@@ -51,9 +83,16 @@ export const encodeZip = async function encodeZip(members: DeepReadonly<readonly
  * @param members - Archive members.
  * @returns The encoded archive.
  */
-export const encode = async function encode(label: FormatLabel, members: DeepReadonly<readonly Member[]>): Promise<Buffer> {
-  if (label === "tar") {return await encodeTar(members);}
-  if (label === "zip") {return await encodeZip(members);}
+export const encode = async function encode(
+  label: FormatLabel,
+  members: DeepReadonly<readonly Member[]>,
+): Promise<Buffer> {
+  if (label === 'tar') {
+    return await encodeTar(members);
+  }
+  if (label === 'zip') {
+    return await encodeZip(members);
+  }
   return encodeCpio(members);
 };
 
@@ -66,15 +105,50 @@ export const encode = async function encode(label: FormatLabel, members: DeepRea
  */
 const ustarMember = function ustarMember(name: string, mode: number): Buffer {
   const header: Buffer = Buffer.alloc(magic512, magic0);
-  header.write(name, magic0, "ascii");
-  header.write(`${mode.toString(magic8).padStart(magic7, "0")}\0`, magic100, "ascii");
-  const fixed: string = ["0000000", "0000000", "00000000001", "00000000000"].map((text: string) : string => `${text}\u0000`).join("");
-  header.write(`${fixed}${" ".repeat(magic8)}0`, magic108, "ascii");
-  header.write("ustar\u0000", magic257, "ascii");
-  header.write("00", magic263, "ascii");
-  const sum: number = header.reduce((total: number, byte: number) : number => total + byte, magic0);
-  header.write(`${sum.toString(magic8).padStart(magic6, "0")}\0 `, magic148, "ascii");
-  return Buffer.concat([header, Buffer.from("x"), Buffer.alloc(magic511, magic0)]);
+  header.write(
+    name,
+    magic0,
+    'ascii',
+  );
+  header.write(
+    `${mode.toString(magic8).padStart(magic7, '0')}\0`,
+    magic100,
+    'ascii',
+  );
+  const fixed: string = [
+    '0000000',
+    '0000000',
+    '00000000001',
+    '00000000000',
+  ]
+    .map((text: string): string => `${text}\u0000`)
+    .join('');
+  header.write(
+    `${fixed}${' '.repeat(magic8)}0`,
+    magic108,
+    'ascii',
+  );
+  header.write(
+    'ustar\u0000',
+    magic257,
+    'ascii',
+  );
+  header.write(
+    '00',
+    magic263,
+    'ascii',
+  );
+  const sum: number = header.reduce((total: number, byte: number): number => total + byte, magic0);
+  header.write(
+    `${sum.toString(magic8).padStart(magic6, '0')}\0 `,
+    magic148,
+    'ascii',
+  );
+  return Buffer.concat([
+    header,
+    Buffer.from('x'),
+    Buffer.alloc(magic511, magic0),
+  ]);
 };
 
 /**
@@ -84,6 +158,6 @@ const ustarMember = function ustarMember(name: string, mode: number): Buffer {
  * @returns The archive bytes.
  */
 export const tarModeArchive = function tarModeArchive(modes: readonly number[]): Buffer {
-  const members: Buffer[] = modes.map((mode: number, index: number) : Buffer => ustarMember(`file${index}`, mode));
+  const members: Buffer[] = modes.map((mode: number, index: number): Buffer => ustarMember(`file${index}`, mode));
   return Buffer.concat([...members, Buffer.alloc(magic1024, magic0)]);
 };

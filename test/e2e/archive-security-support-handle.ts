@@ -1,8 +1,12 @@
-import * as fs from "node:fs/promises";
-import * as path from "node:path";
-import { magic0, magic2, magic6 } from "../magic-numbers.js";
-import type { DeepReadonly } from "../../src/core/readonly.js";
-import type { FileHandle } from "node:fs/promises";
+import * as fs from 'node:fs/promises';
+import * as path from 'node:path';
+import {
+  magic0,
+  magic2,
+  magic6,
+} from '../magic-numbers.js';
+import type { DeepReadonly } from '../../src/core/readonly.js';
+import type { FileHandle } from 'node:fs/promises';
 
 /** A proxied file handle and its close callback. */
 export interface ProxiedHandle {
@@ -10,7 +14,12 @@ export interface ProxiedHandle {
   readonly handle: FileHandle;
 }
 
-export type WriteCallback = (data: DeepReadonly<Buffer>, offset: number, length: number, position: number) => Promise<unknown>;
+export type WriteCallback = (
+  data: DeepReadonly<Buffer>,
+  offset: number,
+  length: number,
+  position: number,
+) => Promise<unknown>;
 
 export interface PartialWriter {
   readonly target: Buffer;
@@ -24,15 +33,25 @@ export interface PartialWriter {
  * @param write - Replacement write implementation.
  * @returns The proxied handle and close callback.
  */
-export const writeHandleProxy = async function writeHandleProxy(root: string, write: WriteCallback): Promise<ProxiedHandle> {
-  const real: FileHandle = await fs.open(path.join(root, "handle-target"), "w+");
+export const writeHandleProxy = async function writeHandleProxy(
+  root: string,
+  write: WriteCallback,
+): Promise<ProxiedHandle> {
+  const real: FileHandle = await fs.open(path.join(root, 'handle-target'), 'w+');
   const handle: FileHandle = new Proxy(real, {
     get: (target: DeepReadonly<FileHandle>, property: string | symbol): unknown => {
-      if (property === "write") {return write;}
+      if (property === 'write') {
+        return write;
+      }
       return Reflect.get(target, property);
     },
   });
-  return { close: async (): Promise<void> => { await real.close(); }, handle };
+  return {
+    close: async (): Promise<void> => {
+      await real.close();
+    },
+    handle,
+  };
 };
 
 /**
@@ -42,10 +61,20 @@ export const writeHandleProxy = async function writeHandleProxy(root: string, wr
  */
 export const partialWriter = function partialWriter(): PartialWriter {
   const target: Buffer = Buffer.alloc(magic6);
-  const write = async (data: DeepReadonly<Buffer>, offset: number, length: number, position: number): Promise<{ buffer: Buffer; bytesWritten: number }> => {
+  const write = async (
+    data: DeepReadonly<Buffer>,
+    offset: number,
+    length: number,
+    position: number,
+  ): Promise<{ buffer: Buffer; bytesWritten: number }> => {
     await Promise.resolve();
     const bytesWritten: number = Math.min(magic2, length);
-    data.copy(target, position, offset, offset + bytesWritten);
+    data.copy(
+      target,
+      position,
+      offset,
+      offset + bytesWritten,
+    );
     return { buffer: data, bytesWritten };
   };
   return { target, write };
@@ -68,5 +97,5 @@ export const stuckWriter = async function stuckWriter(): Promise<{ buffer: Buffe
  */
 export const failingWriter = async function failingWriter(): Promise<never> {
   await Promise.resolve();
-  throw new Error("write failed");
+  throw new Error('write failed');
 };

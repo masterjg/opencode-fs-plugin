@@ -1,7 +1,7 @@
-import * as path from "node:path";
-import { isSubpath } from "../src/core/fsutil.js";
-import { NO_VALUE } from "../src/core/absent.js";
-import { realpathSync } from "node:fs";
+import * as path from 'node:path';
+import { isSubpath } from '../src/core/fsutil.js';
+import { NO_VALUE } from '../src/core/absent.js';
+import { realpathSync } from 'node:fs';
 
 /**
  * Reports whether a path resolves to the running Node binary.
@@ -36,8 +36,14 @@ const nodeCommandPaths = function nodeCommandPaths(): readonly string[] {
   let directory: string = path.dirname(binary);
   let prefix: string | undefined;
   while (directory !== boundary) {
-    const candidate: string = path.join(directory, "bin", "node");
-    if (isNodeBinary(candidate, binary)) {prefix = directory;}
+    const candidate: string = path.join(
+      directory,
+      'bin',
+      'node',
+    );
+    if (isNodeBinary(candidate, binary)) {
+      prefix = directory;
+    }
     directory = path.dirname(directory);
   }
   return prefix === NO_VALUE ? [] : [prefix];
@@ -53,11 +59,14 @@ const NODE_COMMAND_PATHS: readonly string[] = nodeCommandPaths();
  * @param grantNode - Whether to append the running Node prefix.
  * @returns Trusted command roots.
  */
-export const commandPathsFor = function commandPathsFor(root: string, configured: readonly string[] | undefined, grantNode: boolean): readonly string[] {
+export const commandPathsFor = function commandPathsFor(
+  root: string,
+  configured: readonly string[] | undefined,
+  grantNode: boolean,
+): readonly string[] {
   const declared: readonly string[] = configured ?? [];
-  if (!grantNode) {return declared;}
-  return [
-    ...declared,
-    ...NODE_COMMAND_PATHS.filter((prefix: string) : boolean => !isSubpath(root, prefix)),
-  ];
+  if (!grantNode) {
+    return declared;
+  }
+  return [...declared, ...NODE_COMMAND_PATHS.filter((prefix: string): boolean => !isSubpath(root, prefix))];
 };

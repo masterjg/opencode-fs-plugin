@@ -1,17 +1,30 @@
-import * as fs from "node:fs/promises";
-import * as os from "node:os";
-import * as path from "node:path";
-import { type Fault, type FaultRuntime, faultRuntime } from "./fault-proxy.js";
-import { JobManager, type JobManagerOptions, type JobStatus } from "../../src/core/jobs.js";
-import { magic0, magic0o022, magic1, magic1000 } from "../magic-numbers.js";
-import type { DeepReadonly } from "../../src/core/readonly.js";
-import { eachSequential } from "../../src/core/sequential.js";
-import { expect } from "vitest";
-import { makeRoot } from "../helpers.js";
-import { ok } from "./result-fixture.js";
+import * as fs from 'node:fs/promises';
+import * as os from 'node:os';
+import * as path from 'node:path';
+import {
+  type Fault,
+  type FaultRuntime,
+  faultRuntime,
+} from './fault-proxy.js';
+import {
+  JobManager,
+  type JobManagerOptions,
+  type JobStatus,
+} from '../../src/core/jobs.js';
+import {
+  magic0,
+  magic0o022,
+  magic1,
+  magic1000,
+} from '../magic-numbers.js';
+import type { DeepReadonly } from '../../src/core/readonly.js';
+import { eachSequential } from '../../src/core/sequential.js';
+import { expect } from 'vitest';
+import { makeRoot } from '../helpers.js';
+import { ok } from './result-fixture.js';
 export { ok };
-import type { RenderedResult } from "../../src/core/format.js";
-import { withRuntime } from "../../src/core/runtime.js";
+import type { RenderedResult } from '../../src/core/format.js';
+import { withRuntime } from '../../src/core/runtime.js';
 
 export interface Case {
   readonly check: () => Promise<void>;
@@ -42,7 +55,9 @@ const testRuntime = (): FaultRuntime => ({
 
 /** Removes tracked temporary roots. */
 const dropRoots = async (roots: readonly string[]): Promise<void> => {
-  await eachSequential(roots, async (root: string): Promise<void> => { await fs.rm(root, { force: true, recursive: true }); });
+  await eachSequential(roots, async (root: string): Promise<void> => {
+    await fs.rm(root, { force: true, recursive: true });
+  });
 };
 
 /** Registers the aroundEach hook that installs the fault runtime. */
@@ -76,18 +91,33 @@ export const fixture = async (root: string, entry: readonly [string, string]): P
 };
 
 /** Injects a fault and asserts that an operation rejects with a matcher. */
-export const rejectAs = async ({ fault, match, run }: DeepReadonly<{ fault: Fault; match: Record<string, unknown>; run: () => Promise<unknown> }>): Promise<void> => {
+export const rejectAs = async ({
+  fault,
+  match,
+  run,
+}: DeepReadonly<{
+  fault: Fault;
+  match: Record<string, unknown>;
+  run: () => Promise<unknown>;
+}>): Promise<void> => {
   inject(fault);
   await expect(run()).rejects.toMatchObject(match);
 };
 
 /** Injects a status-file removal failure for one job. */
 export const failStatusRemoval = (job: JobStatus): void => {
-  inject({ code: "EACCES", op: "rm", path: job.statusPath });
+  inject({
+    code: 'EACCES',
+    op: 'rm',
+    path: job.statusPath,
+  });
 };
 
 /** Starts a job and waits for it to settle. */
-export const settledJob = async ({ manager, tool }: DeepReadonly<{ manager: JobManager; tool: string }>): Promise<JobStatus> => {
+export const settledJob = async ({
+  manager,
+  tool,
+}: DeepReadonly<{ manager: JobManager; tool: string }>): Promise<JobStatus> => {
   const job: JobStatus = await manager.start(tool, async (): Promise<RenderedResult> => {
     await Promise.resolve();
     return ok;
@@ -97,12 +127,12 @@ export const settledJob = async ({ manager, tool }: DeepReadonly<{ manager: JobM
 };
 
 /** Runs a test body with a disposable job manager. */
-export const withJobs = (async function withJobs({ body, options }: DeepReadonly<JobBody>): Promise<void> {
-  const jobDir: string = path.join(await scratch(), "jobs");
+export const withJobs = async function withJobs({ body, options }: DeepReadonly<JobBody>): Promise<void> {
+  const jobDir: string = path.join(await scratch(), 'jobs');
   const jobManager: JobManager = new JobManager({ dir: jobDir, ...options });
   try {
     await body(jobManager, jobDir);
   } finally {
     await jobManager.dispose();
   }
-});
+};

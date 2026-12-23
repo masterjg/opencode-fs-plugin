@@ -1,17 +1,25 @@
-import * as fs from "node:fs/promises";
-import * as path from "node:path";
-import type { Cleanup, Context } from "@opencode/plugin/promise/plugin";
-import { type FakeEditor, makePluginHarness, makeRoot } from "../helpers.js";
-import { isRecord, recordOf, stringOf } from "../values.js";
-import type { DeepReadonly } from "../../src/core/readonly.js";
-import { magic0o755 } from "../magic-numbers.js";
-import plugin from "../../src/index.js";
-import type { RenderedResult } from "../../src/core/format.js";
-import { runtimeRoots } from "../setup-runtime.js";
+import * as fs from 'node:fs/promises';
+import * as path from 'node:path';
+import type { Cleanup, Context } from '@opencode/plugin/promise/plugin';
+import {
+  type FakeEditor,
+  makePluginHarness,
+  makeRoot,
+} from '../helpers.js';
+import {
+  isRecord,
+  recordOf,
+  stringOf,
+} from '../values.js';
+import type { DeepReadonly } from '../../src/core/readonly.js';
+import { magic0o755 } from '../magic-numbers.js';
+import plugin from '../../src/index.js';
+import type { RenderedResult } from '../../src/core/format.js';
+import { runtimeRoots } from '../setup-runtime.js';
 
 export type Harness = ReturnType<typeof makePluginHarness>;
 export type Loaded = Harness & { root: string };
-export type Tool = FakeEditor["tools"][number];
+export type Tool = FakeEditor['tools'][number];
 export type ToolResult = RenderedResult;
 export type Started = Harness & { cleanup: Cleanup };
 
@@ -23,25 +31,32 @@ export interface TestCase {
 type SetupResult = Awaited<ReturnType<typeof plugin.setup>>;
 
 /** Checks whether a value exposes the plugin setup surface used by the tests. */
-const isPluginSetupContext = (value: unknown): value is Context => isRecord(value) && isRecord(value.location) && isRecord(value.options) && isRecord(value.permission) && isRecord(value.tool);
+const isPluginSetupContext = (value: unknown): value is Context =>
+  isRecord(value)
+  && isRecord(value.location)
+  && isRecord(value.options)
+  && isRecord(value.permission)
+  && isRecord(value.tool);
 
 /** Narrows the fake harness context to the plugin setup context type. */
 export const setupContext = (value: unknown): Context => {
-  if (!isPluginSetupContext(value)) {throw new TypeError("expected plugin setup context");}
-  return (value);
+  if (!isPluginSetupContext(value)) {
+    throw new TypeError('expected plugin setup context');
+  }
+  return value;
 };
 
 /** Narrows a rendered tool response. */
 export const renderedOf = (value: unknown): ToolResult => {
-  const record: Record<string, unknown> = recordOf(value, "tool result");
+  const record: Record<string, unknown> = recordOf(value, 'tool result');
   return {
-    content: stringOf(record.content, "content"),
-    metadata: recordOf(record.metadata, "metadata"),
+    content: stringOf(record.content, 'content'),
+    metadata: recordOf(record.metadata, 'metadata'),
   };
 };
 
 /** Creates a temporary root and registers it for teardown. */
-export const trackedRoot = async (prefix: string = "fs-plugin-test-"): Promise<string> => {
+export const trackedRoot = async (prefix: string = 'fs-plugin-test-'): Promise<string> => {
   const root: string = await makeRoot(prefix);
   runtimeRoots().push(root);
   return root;
@@ -51,7 +66,9 @@ export const trackedRoot = async (prefix: string = "fs-plugin-test-"): Promise<s
 export const start = async (root: string, options: DeepReadonly<Record<string, unknown>> = {}): Promise<Started> => {
   const harness: Harness = makePluginHarness(root, options);
   const cleanup: SetupResult = await plugin.setup(setupContext(harness.context));
-  if (typeof cleanup !== "function") {throw new TypeError("plugin setup returned no cleanup");}
+  if (typeof cleanup !== 'function') {
+    throw new TypeError('plugin setup returned no cleanup');
+  }
   return { ...harness, cleanup };
 };
 
@@ -73,7 +90,7 @@ export const makeCommandPath = async (prefix: string): Promise<string> => await 
 /** Writes an executable Node probe script into a command directory. */
 export const writeProbe = async (dir: string, body: string): Promise<void> => {
   await fs.mkdir(dir, { recursive: true });
-  const file: string = path.join(dir, "fs-command-probe");
+  const file: string = path.join(dir, 'fs-command-probe');
   await fs.writeFile(
     file,
     `#!${process.execPath}\n${body}\n`,

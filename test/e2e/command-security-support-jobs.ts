@@ -1,10 +1,10 @@
-import { JobManager, type JobStatus } from "../../src/core/jobs.js";
-import { magic1000, magic60000 } from "../magic-numbers.js";
-import type { DeepReadonly } from "../../src/core/readonly.js";
-import { expect } from "vitest";
-import { NO_VALUE } from "../../src/core/absent.js";
-import type { RenderedResult } from "../../src/core/format.js";
-import { runtimeCleanups } from "../setup-runtime.js";
+import { JobManager, type JobStatus } from '../../src/core/jobs.js';
+import { magic1000, magic60000 } from '../magic-numbers.js';
+import type { DeepReadonly } from '../../src/core/readonly.js';
+import { expect } from 'vitest';
+import { NO_VALUE } from '../../src/core/absent.js';
+import type { RenderedResult } from '../../src/core/format.js';
+import { runtimeCleanups } from '../setup-runtime.js';
 
 /** Optional cap overrides for a test job manager. */
 interface JobCaps {
@@ -42,7 +42,7 @@ export const jobManager = (dir: string, extra: DeepReadonly<JobCaps> = {}): JobM
     ...extra,
   });
   runtimeCleanups().push(async (): Promise<void> => await manager.dispose());
-  return (manager);
+  return manager;
 };
 
 /**
@@ -52,12 +52,12 @@ export const jobManager = (dir: string, extra: DeepReadonly<JobCaps> = {}): JobM
  * @returns The completed job id.
  */
 export const finished = async (manager: DeepReadonly<JobManager>): Promise<string> => {
-  const job: JobStatus = await manager.start("stat", async (): Promise<RenderedResult> => {
+  const job: JobStatus = await manager.start('stat', async (): Promise<RenderedResult> => {
     await Promise.resolve();
-    return ({ content: "ok", metadata: { ok: true } });
+    return { content: 'ok', metadata: { ok: true } };
   });
   await manager.wait(job.id, magic1000);
-  return (job.id);
+  return job.id;
 };
 
 /**
@@ -67,13 +67,18 @@ export const finished = async (manager: DeepReadonly<JobManager>): Promise<strin
  */
 const deferredRun = (): DeferredRun => {
   let resolver: ((value: DeepReadonly<RenderedResult>) => void) | undefined = NO_VALUE;
-  const run = async (): Promise<RenderedResult> => await new Promise<RenderedResult>((resolve): void => {
-    resolver = (value: DeepReadonly<RenderedResult>): void => { resolve({ content: value.content, metadata: { ...value.metadata } }); };
-  });
+  const run = async (): Promise<RenderedResult> =>
+    await new Promise<RenderedResult>((resolve): void => {
+      resolver = (value: DeepReadonly<RenderedResult>): void => {
+        resolve({ content: value.content, metadata: { ...value.metadata } });
+      };
+    });
   const release = (value: DeepReadonly<RenderedResult>): void => {
-    if (resolver !== NO_VALUE) {resolver(value);}
+    if (resolver !== NO_VALUE) {
+      resolver(value);
+    }
   };
-  return ({ release, run });
+  return { release, run };
 };
 
 /**
@@ -82,7 +87,8 @@ const deferredRun = (): DeferredRun => {
  * @param count - Number of deferred bodies.
  * @returns The deferred bodies.
  */
-export const deferredRuns = (count: number): DeferredRun[] => Array.from({ length: count }, (): DeferredRun => deferredRun());
+export const deferredRuns = (count: number): DeferredRun[] =>
+  Array.from({ length: count }, (): DeferredRun => deferredRun());
 
 /**
  * Starts a job that stays running until the test releases it.
@@ -92,8 +98,8 @@ export const deferredRuns = (count: number): DeferredRun[] => Array.from({ lengt
  */
 export const paused = async (manager: DeepReadonly<JobManager>): Promise<PausedJob> => {
   const deferred: DeferredRun = deferredRun();
-  const job: JobStatus = await manager.start("cp", deferred.run);
-  return ({ job, release: deferred.release });
+  const job: JobStatus = await manager.start('cp', deferred.run);
+  return { job, release: deferred.release };
 };
 
 /**
@@ -108,8 +114,11 @@ export const splitSettled = (
   const fulfilled: JobStatus[] = [];
   const rejected: unknown[] = [];
   for (const entry of results) {
-    if (entry.status === "fulfilled") {fulfilled.push(entry.value);}
-    else {rejected.push(entry.reason);}
+    if (entry.status === 'fulfilled') {
+      fulfilled.push(entry.value);
+    } else {
+      rejected.push(entry.reason);
+    }
   }
   const result: { fulfilled: JobStatus[]; rejected: unknown[] } = { fulfilled, rejected };
   return result;
@@ -123,7 +132,9 @@ export const splitSettled = (
  * @returns Nothing.
  */
 export const expectRefused = async (manager: DeepReadonly<JobManager>, pattern: DeepReadonly<RegExp>): Promise<void> =>
-  await expect(manager.start("stat", async (): Promise<RenderedResult> => {
-    await Promise.resolve();
-    return ({ content: "ok", metadata: {} });
-  })).rejects.toThrow(pattern);
+  await expect(
+    manager.start('stat', async (): Promise<RenderedResult> => {
+      await Promise.resolve();
+      return { content: 'ok', metadata: {} };
+    }),
+  ).rejects.toThrow(pattern);
