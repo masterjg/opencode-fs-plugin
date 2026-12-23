@@ -22,8 +22,9 @@ type FixtureValue = string | Buffer | null | { readonly symlink: string } | { re
  * @param value - Fixture value.
  * @returns Whether the value writes a file.
  */
-const isFileValue = (value: DeepReadonly<FixtureValue>): value is string | Buffer =>
-  typeof value === 'string' || Buffer.isBuffer(value);
+const isFileValue = function isFileValue(value: DeepReadonly<FixtureValue>): value is string | Buffer {
+  return typeof value === 'string' || Buffer.isBuffer(value);
+};
 
 /**
  * Reports whether a fixture value is a link entry.
@@ -142,7 +143,7 @@ export const duAllocated = async (root: string): Promise<number> => {
  * @returns Nothing.
  */
 export const referenceFixture = async ({ root }: ContextView): Promise<void> => {
-  await fixture(root, { a: '12345', ref: '1234567890' });
+  await fixture(root, { ref: '1234567890', source: '12345' });
 };
 
 /** Fixture entries shared by the ls cases. */

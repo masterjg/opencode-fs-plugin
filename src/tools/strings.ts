@@ -29,9 +29,7 @@ const inputSchema = closedObject({
 /**
  * Extracts printable runs at or above the minimum length.
  *
- * @param data - Input bytes.
- * @param minLength - Minimum run length.
- * @returns Matching runs, one per line.
+ * @param data - Input bytes. @param minLength - Minimum run length. @returns Matching runs, one per line.
  */
 const extract = function extract(data: DeepReadonly<Buffer>, minLength: number): string {
   const text: string = data.toString('latin1');
@@ -55,8 +53,10 @@ export const stringsTool = defineTool(
     const chunks: string[] = await mapLimit(
       targets,
       ctx.concurrency,
-      async ({ full }: DeepReadonly<InputTarget>): Promise<string> =>
-        extract(await collect(inputStream([full], NO_VALUE)), minLength),
+      async ({ full }: DeepReadonly<InputTarget>): Promise<string> => {
+        const data: Buffer = await collect(inputStream([full], NO_VALUE));
+        return extract(data, minLength);
+      },
       ctx.signal,
     );
     return textResult(chunks.join(''), { files: targets.length });

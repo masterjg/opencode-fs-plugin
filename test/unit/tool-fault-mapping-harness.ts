@@ -1,5 +1,3 @@
-import * as fs from 'node:fs/promises';
-import * as path from 'node:path';
 import {
   type AnySpec,
   type CaseContext,
@@ -7,22 +5,27 @@ import {
   type ToolCase,
   toolCase,
 } from '../cases.js';
+import {
+  cleanRoots,
+  emptyState,
+  putFile,
+  setupSandbox,
+  streamFor,
+  writeFiles,
+} from './tool-fault-mapping-io.js';
 import { type Fault, faultRuntime } from './fault-proxy.js';
 import {
-  magic0,
-  magic1,
   magic200,
   magic4096,
 } from '../magic-numbers.js';
 import {
-  makeRoot,
   runSpec,
   type RunSpecResult,
 } from '../helpers.js';
 import type { DeepReadonly } from '../../src/core/readonly.js';
 import { expect } from 'vitest';
 import { NO_VALUE } from '../../src/core/absent.js';
-import { Sandbox } from '../../src/core/sandbox.js';
+import type { Sandbox } from '../../src/core/sandbox.js';
 
 export type StatfsValue = Record<'type' | 'bsize' | 'blocks' | 'bfree' | 'bavail' | 'files' | 'ffree', number>;
 
@@ -36,36 +39,8 @@ export type Row = readonly [
 
 export type Scenario = readonly [name: string, body: (context: DeepReadonly<CaseContext>) => Promise<void>];
 
-/** Builds a response body stream from fixed chunks. */
-const streamFor = function streamFor(
-  chunks: DeepReadonly<readonly Buffer[]>,
-  failCancel: boolean,
-): ReadableStream<Uint8Array> {
-  let index: number = magic0;
-  return new ReadableStream<Uint8Array>({
-    cancel(): void {
-      if (failCancel) {
-        throw new Error('cancel failed');
-      }
-    },
-    pull(controller: DeepReadonly<ReadableStreamDefaultController<Uint8Array>>): void {
-      const chunk: DeepReadonly<Buffer> | undefined = chunks[index];
-      if (chunk === NO_VALUE) {
-        controller.close();
-        return;
-      }
-      index += magic1;
-      controller.enqueue(chunk);
-    },
-  });
-};
-
 export const harness = {
-  /**
-   * Queues a fault for the active test.
-   *
-   * @param fault - Fault to append.
-   */
+  /** Queues a fault for the active test. */
   add: (fault: DeepReadonly<Fault>): void => {
     faultRuntime().faults.push(fault);
   },
@@ -74,17 +49,9 @@ export const harness = {
   body: (chunks: DeepReadonly<readonly Buffer[]>): ReadableStream<Uint8Array> => streamFor(chunks, false),
 
   /** Builds a response body whose cancel rejects. */
-  cancelBody: (chunks: DeepReadonly<readonly Buffer[]>): ReadableStream<Uint8Array> => {
-    const stream: ReadableStream<Uint8Array> = streamFor(chunks, true);
-    return stream;
-  },
+  cancelBody: (chunks: DeepReadonly<readonly Buffer[]>): ReadableStream<Uint8Array> => streamFor(chunks, true),
 
-  /**
-   * Builds one tool case row.
-   *
-   * @param row - Case tuple.
-   * @returns The tool case.
-   */
+  /** Builds one tool case row. */
   case: ([
     name,
     spec,
@@ -109,34 +76,12 @@ export const harness = {
     );
   },
 
-  /**
-   * Removes tracked temporary roots.
-   *
-   * @param roots - Root directories to remove.
-   * @returns Resolves after removal.
-   */
-  clean: async (roots: readonly string[]): Promise<void> => {
-    await Promise.all(
-      roots.map(async (root: string): Promise<void> => await fs.rm(root, { force: true, recursive: true })),
-    );
-  },
+  clean: cleanRoots,
 
-  /**
-   * Creates one errno error.
-   *
-   * @param code - Node errno code.
-   * @returns The error carrying its code.
-   */
+  /** Creates one errno error. */
   errno: (code: string): Error => Object.assign(new Error(code), { code }),
 
-  /**
-   * Asserts that a tool invocation fails with a stable code.
-   *
-   * @param spec - Tool under test.
-   * @param input - Raw tool input.
-   * @param sb - Sandbox.
-   * @param code - Expected error code.
-   */
+  /** Asserts that a tool invocation fails with a stable code. */
   fail: async (
     spec: DeepReadonly<AnySpec>,
     input: unknown,
@@ -150,15 +95,7 @@ export const harness = {
     )).rejects.toMatchObject({ code });
   },
 
-  /**
-   * Injects one fault and asserts the invocation fails.
-   *
-   * @param spec - Tool under test.
-   * @param input - Raw tool input.
-   * @param sb - Sandbox.
-   * @param fault - Fault to inject.
-   * @param code - Expected error code.
-   */
+  /** Injects one fault and asserts the invocation fails. */
   fault: async (
     spec: DeepReadonly<AnySpec>,
     input: unknown,
@@ -175,46 +112,11 @@ export const harness = {
     );
   },
 
-  /**
-   * Writes several files under a root.
-   *
-   * @param root - Fixture root.
-   * @param entries - Relative names and contents.
-   */
-  files: async (root: string, entries: DeepReadonly<Readonly<Record<string, string | Buffer>>>): Promise<void> => {
-    await Promise.all(
-      Object.entries(entries).map(
-        async ([name, content]: DeepReadonly<[string, string | Buffer]>): Promise<string> =>
-          await harness.put(
-            root,
-            name,
-            content,
-          ),
-      ),
-    );
-  },
+  files: writeFiles,
 
-  /**
-   * Writes one file under a root.
-   *
-   * @param root - Fixture root.
-   * @param name - Relative name.
-   * @param content - File content.
-   * @returns The full path.
-   */
-  put: async (root: string, name: string, content: DeepReadonly<string | Buffer> = 'x'): Promise<string> => {
-    const target: string = path.join(root, name);
-    await fs.writeFile(target, content);
-    return target;
-  },
+  put: putFile,
 
-  /**
-   * Queues one fake fetch response.
-   *
-   * @param status - HTTP status.
-   * @param headers - Response headers.
-   * @param body - Response body stream.
-   */
+  /** Queues one fake fetch response. */
   queue: (status: number, headers: Headers, body: DeepReadonly<ReadableStream<Uint8Array>>): void => {
     faultRuntime().fetchResponses.push(
       new Response(body, {
@@ -225,15 +127,7 @@ export const harness = {
     );
   },
 
-  /**
-   * Injects one fault and returns the successful run result.
-   *
-   * @param spec - Tool under test.
-   * @param input - Raw tool input.
-   * @param sb - Sandbox.
-   * @param fault - Fault to inject.
-   * @returns The run result.
-   */
+  /** Injects one fault and returns the successful run result. */
   runFault: async (
     spec: DeepReadonly<AnySpec>,
     input: unknown,
@@ -248,41 +142,11 @@ export const harness = {
     );
   },
 
-  /**
-   * Creates the fixture root and sandbox for one test.
-   *
-   * @returns The root and sandbox.
-   */
-  setup: async (): Promise<{ root: string; sb: Sandbox }> => {
-    const root: string = await makeRoot('fs-tool-fault-');
-    const sb: Sandbox = await Sandbox.create(root);
-    faultRuntime().roots.push(root);
-    return { root, sb };
-  },
+  setup: setupSandbox,
 
-  /**
-   * Builds empty mutable fault state.
-   *
-   * @returns The initial state.
-   */
-  state: (): {
-    faults: Fault[];
-    fetchResponses: Response[];
-    roots: string[];
-  } => ({
-    faults: [],
-    fetchResponses: [],
-    roots: [],
-  }),
+  state: emptyState,
 
-  /**
-   * Builds a statfs result.
-   *
-   * @param type - Filesystem magic.
-   * @param blocks - Total blocks.
-   * @param files - Total files.
-   * @returns The statfs value.
-   */
+  /** Builds a statfs result. */
   statfs: (type: number, blocks: number, files: number): StatfsValue => ({
     bavail: blocks,
     bfree: blocks,

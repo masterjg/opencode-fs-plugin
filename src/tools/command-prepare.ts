@@ -137,12 +137,8 @@ export const prepareCommand = async function prepareCommand({
   ctx,
   input,
 }: DeepReadonly<{ ctx: RunContext; input: CommandInput }>): Promise<PreparedCommand> {
-  const {
-    args,
-    command,
-    envVars,
-  }: CommandParts = validateCommand(input);
-  await ctx.permission.assertTrusted([command]);
+  const parts: CommandParts = validateCommand(input);
+  await ctx.permission.assertTrusted([parts.command]);
   const cwdTarget: ResolvedTarget = await resolveWorkingDirectory(ctx, input);
 
   // Read once per call so rotation applies; a denied command never reads one.
@@ -151,15 +147,15 @@ export const prepareCommand = async function prepareCommand({
     ctx.concurrency,
     ctx.signal,
   );
-  const executable: Executable = await resolveExecutable(command, ctx.commandPaths);
+  const executable: Executable = await resolveExecutable(parts.command, ctx.commandPaths);
   const tempDir: string = await fs.mkdtemp(path.join(ctx.tmpdir, 'fs-exec-'));
   const network: NetworkApprovals = createNetworkApprovals(ctx);
   return {
-    args,
-    command,
+    args: parts.args,
+    command: parts.command,
     commandPaths: ctx.commandPaths,
     cwd: cwdTarget.full,
-    envVars,
+    envVars: parts.envVars,
     executable,
     fileEnvVars,
     network,

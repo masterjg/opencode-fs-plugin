@@ -69,32 +69,36 @@ const appendNewcMember = (
 ];
 
 /**
- * Serializes members as a newc cpio archive, trailer included.
+ * Builds the chunks for one entry with newc alignment.
  *
- * @param entries - Members to encode, in output order.
- * @returns Archive bytes.
+ * @param entry - Member to encode.
+ * @param inode - Allocated inode number.
+ * @returns Member chunks in archive order.
  */
-export const encode = function encode(entries: DeepReadonly<readonly Entry[]>): Buffer {
-  const chunks: Buffer[] = [];
-  let inode: number = 1;
-  for (const entry of entries) {
-    const name: Buffer<ArrayBuffer> = Buffer.from(`${entry.name}\0`, 'utf8');
-    const head: number[] = [
-      inode,
-      entry.mode,
-      entry.uid,
-      entry.gid,
-      ONE,
-      entry.mtime,
-      entry.data.length,
-    ];
-    inode += ONE;
-    chunks.push(...appendNewcMember(
-      newcFields(head, name.length),
-      name,
-      entry.data,
-    ));
-  }
+const memberChunks = (entry: DeepReadonly<Entry>, inode: number): Buffer[] => {
+  const name: Buffer<ArrayBuffer> = Buffer.from(`${entry.name}\0`, 'utf8');
+  const head: number[] = [
+    inode,
+    entry.mode,
+    entry.uid,
+    entry.gid,
+    ONE,
+    entry.mtime,
+    entry.data.length,
+  ];
+  return appendNewcMember(
+    newcFields(head, name.length),
+    name,
+    entry.data,
+  );
+};
+
+/**
+ * Builds the trailer chunks for a newc archive.
+ *
+ * @returns Trailer chunks.
+ */
+const trailerChunks = (): Buffer[] => {
   const trailer: Buffer<ArrayBuffer> = Buffer.from('TRAILER!!!\0', 'utf8');
   const trailerHead: number[] = [
     ZERO,
@@ -105,10 +109,26 @@ export const encode = function encode(entries: DeepReadonly<readonly Entry[]>): 
     Math.floor(Date.now() / THOUSAND),
     ZERO,
   ];
-  chunks.push(...appendNewcMember(
+  return appendNewcMember(
     newcFields(trailerHead, trailer.length),
     trailer,
     Buffer.alloc(ZERO),
-  ));
+  );
+};
+
+/**
+ * Serializes members as a newc cpio archive, trailer included.
+ *
+ * @param entries - Members to encode, in output order.
+ * @returns Archive bytes.
+ */
+export const encode = function encode(entries: DeepReadonly<readonly Entry[]>): Buffer {
+  const chunks: Buffer[] = [];
+  let inode: number = ONE;
+  for (const entry of entries) {
+    chunks.push(...memberChunks(entry, inode));
+    inode += ONE;
+  }
+  chunks.push(...trailerChunks());
   return Buffer.concat(chunks);
 };

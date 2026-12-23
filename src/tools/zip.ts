@@ -18,7 +18,12 @@ import { resolveOutputTarget } from '../core/safe-output.js';
 import { runUnzip } from './zip-extract.js';
 import { ZERO } from '../core/numbers.js';
 
-/** Executes one zip create request. @param ctx - Run context. @param input - Validated zip input. @param io - Tool IO for stream input. @returns The tool result. */
+/**
+ * Executes one zip create request.
+ *
+ * @param ctx - Run context. @param input - Validated zip input. @param io - Tool IO for stream input.
+ * @returns The tool result.
+ */
 const runZip = async function runZip(
   ...[
     ctx,
@@ -50,7 +55,8 @@ const runZip = async function runZip(
 export const zipTool: ToolSpec<ZipInput> = defineArchiveTool(
   'sink',
   'zip',
-  'Create ZIP archives with common `zip` semantics (`-r` is implicit, compression level 0-9). Accepts `input`/`member` stream data and can consume pipe stdin.',
+  'Create ZIP archives with common `zip` semantics (`-r` is implicit, compression level 0-9). '
+  + 'Accepts `input`/`member` stream data and can consume pipe stdin.',
   zipSchema,
   runZip,
   true,

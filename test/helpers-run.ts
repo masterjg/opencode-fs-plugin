@@ -1,5 +1,13 @@
-import * as os from 'node:os';
-import { type PermissionAssertInput, PermissionGate } from '../src/core/permissions.js';
+import {
+  deniedFor,
+  permissionGate,
+  recorderState,
+  runDefaults,
+  type RunDefaults,
+  type RunSpecOptions,
+  type RunSpecResult,
+} from './helpers-run-options.js';
+import type { PermissionAssertInput, PermissionGate } from '../src/core/permissions.js';
 import type {
   RunContext,
   ToolResult,
@@ -8,99 +16,23 @@ import type {
 import { type Runtime, withRuntime } from '../src/core/runtime.js';
 import { commandPathsFor } from './helpers-node.js';
 import type { DeepReadonly } from '../src/core/readonly.js';
-import type { EnvFileSource } from '../src/core/env-file.js';
-import { magic4 } from './magic-numbers.js';
 import { NO_VALUE } from '../src/core/absent.js';
 import { parseSchema } from '../src/core/schema.js';
 import type { Sandbox } from '../src/core/sandbox.js';
 import { toolResultOf } from './values.js';
 
-export interface RunSpecOptions {
+export type { RunSpecOptions, RunSpecResult };
 
-  /** Executables allowed by the mocked fs_command permission, when set. */
-  allowCommands?: readonly string[];
-
-  /** Resolved env-file sources, as produced by the plugin option resolver. */
-  commandEnvFiles?: readonly EnvFileSource[];
-
-  /** Extra child environment entries, as resolved by the plugin option. */
-  commandEnvVars?: Readonly<Record<string, string>>;
-
-  /** Canonical trusted executable directories, as resolved by the plugin option. */
-  commandPaths?: readonly string[];
-  concurrency?: number;
-  deny?: boolean;
-
-  /** Reject only the removed fs_exec_network action; it must not affect a run. */
-  denyLegacyNetwork?: boolean;
-
-  /** Reject only fs_command_network, leaving the tool's own permissions allowed. */
-  denyNetwork?: boolean;
-
-  /**
-   * Add the running Node install prefix to the trusted command roots.
-   *
-   * Enabled by default so the same Node the plugin uses can load its runtime
-   * libraries. Disable it only for tests that inspect the spawn environment
-   * without executing the child.
-   */
-  grantNode?: boolean;
-
-  /** Runtime override for filesystem, environment, fetch and clock access. */
-  runtime?: Runtime;
-  signal?: AbortSignal;
+interface Stdio {
   stdin?: AsyncIterable<Buffer>;
-  tmpdir?: string;
 }
 
-export interface RunSpecResult<I> {
-
-  /** Trusted command roots resolved for this run. */
-  commandPaths: readonly string[];
-  input: I;
-  requests: PermissionAssertInput[];
-  result: ToolResult;
+interface RunInvocation<I> {
+  readonly context: DeepReadonly<RunContext>;
+  readonly input: I;
+  readonly options: DeepReadonly<RunSpecOptions>;
+  readonly stdio: DeepReadonly<Stdio>;
 }
-
-interface RunDefaults {
-  commandEnvFiles: readonly EnvFileSource[];
-  commandEnvVars: Readonly<Record<string, string>>;
-  concurrency: number;
-  signal: AbortSignal;
-  tmpdir: string;
-}
-
-/** Fills the optional run context fields. */
-const runDefaults = (options: DeepReadonly<RunSpecOptions>): RunDefaults => {
-  const concurrency: number = options.concurrency ?? magic4;
-  const tmpdir: string = options.tmpdir ?? os.tmpdir();
-  const signal: AbortSignal = options.signal ?? new AbortController().signal;
-  return {
-    commandEnvFiles: options.commandEnvFiles ?? [],
-    commandEnvVars: options.commandEnvVars ?? {},
-    concurrency,
-    signal,
-    tmpdir,
-  };
-};
-
-/** Builds a recording permission gate for one sandbox. */
-const permissionGate = (
-  sandbox: DeepReadonly<Sandbox>,
-  action: string,
-  assertPermission: (request: PermissionAssertInput) => Promise<void>,
-): PermissionGate =>
-  new PermissionGate(
-    {
-      agent: 'worker',
-      id: 'call_test',
-      messageID: 'msg_test',
-      sessionID: 'ses_test',
-    },
-    action,
-    (full: string): string => sandbox.resource(full),
-    assertPermission,
-  );
 
 /** Parses input and prepares the recording gate factory. */
 export const prepareRun = <I>(
@@ -118,45 +50,16 @@ export const prepareRun = <I>(
     raw,
     `${spec.name} input`,
   );
-  const requests: PermissionAssertInput[] = [];
-  const assertPermission = async (request: PermissionAssertInput): Promise<void> => {
-    await Promise.resolve();
-    requests.push(request);
-    if (deny !== NO_VALUE && deny(request)) {
-      throw new Error('permission denied by test');
-    }
-  };
+  const { record, requests } = recorderState(deny);
   return {
     gateFor: (action: string): PermissionGate => permissionGate(
       sandbox,
       action,
-      assertPermission,
+      record,
     ),
     input,
     requests,
   };
-};
-
-type DenialRule = (options: DeepReadonly<RunSpecOptions>, action: string) => boolean;
-
-const DENIAL_RULES: readonly DenialRule[] = [
-  (options: DeepReadonly<RunSpecOptions>): boolean => options.deny ?? false,
-  (options: DeepReadonly<RunSpecOptions>, action: string): boolean =>
-    (options.denyNetwork ?? false) && action === 'fs_command_network',
-  (options: DeepReadonly<RunSpecOptions>, action: string): boolean =>
-    (options.denyLegacyNetwork ?? false) && action === 'fs_exec_network',
-];
-
-/** Decides whether a permission request is denied. */
-const denied = (options: DeepReadonly<RunSpecOptions>, action: string, resources: readonly string[]): boolean => {
-  if (DENIAL_RULES.some((rule: DenialRule): boolean => rule(options, action))) {
-    return true;
-  }
-  if (action !== 'fs_command' || options.allowCommands === NO_VALUE) {
-    return false;
-  }
-  const allowed: readonly string[] = options.allowCommands;
-  return resources.some((resource: string): boolean => !allowed.includes(resource));
 };
 
 /** Invokes a tool spec and validates the returned result. */
@@ -164,7 +67,7 @@ export const invokeToolSpec = async <I>(
   spec: DeepReadonly<ToolSpec<I>>,
   context: DeepReadonly<RunContext>,
   input: I,
-  stdio: DeepReadonly<{ stdin?: AsyncIterable<Buffer> }>,
+  stdio: DeepReadonly<Stdio>,
 ): Promise<ToolResult> => {
   const raw: unknown = Reflect.apply(
     spec.run,
@@ -200,6 +103,41 @@ export const runContextOf = (
   };
 };
 
+const runWithRuntime = async function runWithRuntime<I>(
+  spec: DeepReadonly<ToolSpec<I>>,
+  call: RunInvocation<I>,
+  runtime: DeepReadonly<Runtime>,
+): Promise<ToolResult> {
+  return await withRuntime(
+    runtime,
+    async (): Promise<ToolResult> => await invokeToolSpec(
+      spec,
+      call.context,
+      call.input,
+      call.stdio,
+    ),
+  );
+};
+
+const runTool = async function runTool<I>(
+  spec: DeepReadonly<ToolSpec<I>>,
+  call: RunInvocation<I>,
+): Promise<ToolResult> {
+  if (call.options.runtime === NO_VALUE) {
+    return await invokeToolSpec(
+      spec,
+      call.context,
+      call.input,
+      call.stdio,
+    );
+  }
+  return await runWithRuntime(
+    spec,
+    call,
+    call.options.runtime,
+  );
+};
+
 /** Runs one tool spec with recording permissions and options. */
 export const runSpec = async <I>(
   spec: DeepReadonly<ToolSpec<I>>,
@@ -207,41 +145,27 @@ export const runSpec = async <I>(
   sandbox: DeepReadonly<Sandbox>,
   options: DeepReadonly<RunSpecOptions> = {},
 ): Promise<RunSpecResult<I>> => {
-  const prepared = prepareRun(spec, rawInput, sandbox, (request: PermissionAssertInput): boolean =>
-    denied(
-      options,
-      request.action,
-      request.resources,
-    ));
-  const gate: PermissionGate = prepared.gateFor(`fs_${spec.name}`);
-  const context: RunContext = runContextOf(
+  const prepared = prepareRun(
+    spec,
+    rawInput,
     sandbox,
-    gate,
-    prepared.gateFor,
-    options,
+    deniedFor(options),
   );
-  const stdio: { stdin?: AsyncIterable<Buffer> } = options.stdin === NO_VALUE ? {} : { stdin: options.stdin };
-  const result: ToolResult
-    = options.runtime === NO_VALUE
-      ? await invokeToolSpec(
-        spec,
-        context,
-        prepared.input,
-        stdio,
-      )
-      : await withRuntime(
-        options.runtime,
-        async (): Promise<ToolResult> => await invokeToolSpec(
-          spec,
-          context,
-          prepared.input,
-          stdio,
-        ),
-      );
+  const call: RunInvocation<I> = {
+    context: runContextOf(
+      sandbox,
+      prepared.gateFor(`fs_${spec.name}`),
+      prepared.gateFor,
+      options,
+    ),
+    input: prepared.input,
+    options,
+    stdio: options.stdin === NO_VALUE ? {} : { stdin: options.stdin },
+  };
   return {
-    commandPaths: context.commandPaths,
+    commandPaths: call.context.commandPaths,
     input: prepared.input,
     requests: prepared.requests,
-    result,
+    result: await runTool(spec, call),
   };
 };

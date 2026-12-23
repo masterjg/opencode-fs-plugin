@@ -61,7 +61,14 @@ export const encode = (members: DeepReadonly<readonly Member[]>): Buffer => {
   return Buffer.concat(chunks);
 };
 
-/** Parses a decimal header field, optionally treating a blank as zero. @param field - Raw field text. @param label - Field name used in the error message. @param blankDefault - Whether a blank field means zero. @returns The parsed value. */
+/**
+ * Parses a decimal header field, optionally treating a blank as zero.
+ *
+ * @param field - Raw field text.
+ * @param label - Field name used in the error message.
+ * @param blankDefault - Whether a blank field means zero.
+ * @returns The parsed value.
+ */
 const decimalField = (field: string, label: string, blankDefault?: boolean): number => {
   const text: string = field.trim();
   if (text === '') {
@@ -88,7 +95,15 @@ const octalField = (field: string): number => {
   return Number.parseInt(text, 8);
 };
 
-/** Extracts the metadata fields and payload of one member header. @param header - Raw 60-byte header text. @param name - Trimmed member name. @param data - Archive bytes. @param span - Payload location. @returns The member record. */
+/**
+ * Extracts the metadata fields and payload of one member header.
+ *
+ * @param header - Raw 60-byte header text.
+ * @param name - Trimmed member name.
+ * @param data - Archive bytes.
+ * @param span - Payload location.
+ * @returns The member record.
+ */
 const memberFrom = (
   header: string,
   name: string,
@@ -120,7 +135,13 @@ const memberFrom = (
   };
 };
 
-/** Reads one 60-byte header and its payload span. @param data - Archive bytes. @param offset - Header offset. @returns The member and the next header offset. */
+/**
+ * Reads one 60-byte header and its payload span.
+ *
+ * @param data - Archive bytes.
+ * @param offset - Header offset.
+ * @returns The member and the next header offset.
+ */
 const readMember = (data: DeepReadonly<Buffer>, offset: number): DecodedMember => {
   const header: string = data.subarray(offset, offset + SIXTY).toString('ascii');
   if (header.slice(NUMBER_58, SIXTY) !== '`\n') {
@@ -130,7 +151,8 @@ const readMember = (data: DeepReadonly<Buffer>, offset: number): DecodedMember =
     .replace(/\/$/u, '');
   const size: number = decimalField(header.slice(NUMBER_48, NUMBER_58), 'size');
   const dataStart: number = offset + SIXTY;
-  const next: number = dataStart + size + (size % TWO);
+  const padding: number = size % TWO;
+  const next: number = dataStart + size + padding;
   if (dataStart + size > data.length || next <= offset) {
     throw new FsError('Truncated ar member.', 'archive');
   }
@@ -146,7 +168,12 @@ const readMember = (data: DeepReadonly<Buffer>, offset: number): DecodedMember =
   return { member, next };
 };
 
-/** Parses an ar archive into member records. @param data - Archive bytes. @returns Decoded members, skipping symbol tables. */
+/**
+ * Parses an ar archive into member records.
+ *
+ * @param data - Archive bytes.
+ * @returns Decoded members, skipping symbol tables.
+ */
 export const decode = (data: DeepReadonly<Buffer>): Member[] => {
   if (data.subarray(ZERO, MAGIC.length).toString('ascii') !== MAGIC) {
     throw new FsError('Not an ar archive.', 'archive');

@@ -1,4 +1,3 @@
-import { arrayOf, recordOf } from '../values.js';
 import {
   type CaseRow,
   nodeStage,
@@ -15,12 +14,14 @@ import {
   magic100,
   magic1000000,
   magic124,
-  magic2000000,
   magic3,
   magic500,
 } from '../magic-numbers.js';
 import { expect } from 'vitest';
 import type { PermissionAssertInput } from '../../src/core/permissions.js';
+
+const isWildcardCommand = (request: PermissionAssertInput): boolean => request.action === 'fs_command'
+  && request.resources.includes('*');
 
 const ROWS: readonly CaseRow[] = [
   [
@@ -176,33 +177,7 @@ const ROWS: readonly CaseRow[] = [
     async ({ sb }): Promise<void> => {
       const result = await runPipe(sb, { stages: [nodeStage("process.stdout.write('abc')"), { tool: 'cat' }] });
       expect(result.result.stdout.toString()).toBe('abc');
-      expect(
-        result.requests.some(
-          (request: PermissionAssertInput): boolean =>
-            request.action === 'fs_command' && request.resources.includes('*'),
-        ),
-      ).toBe(false);
-    },
-  ],
-  [
-    'command',
-    'maps a piped non-zero exit to 1',
-    async ({ sb }): Promise<void> => {
-      const result = await runPipe(sb, { stages: [nodeStage('process.exit(3)'), { tool: 'cat' }] });
-      const metadata: Record<string, unknown> = recordOf(result.result.metadata, 'metadata');
-      const stages: unknown[] = arrayOf(metadata.stages, 'stages');
-      expect(stages).toContainEqual(expect.objectContaining({ exitCode: magic1, tool: 'command' }));
-    },
-  ],
-  [
-    'command',
-    'applies stdin backpressure in a pipe',
-    async ({ sb }): Promise<void> => {
-      const result = await runPipe(sb, {
-        input: 'x'.repeat(magic2000000),
-        stages: [nodeStage('process.stdin.pipe(process.stdout)'), { tool: 'cat' }],
-      });
-      expect(result.result.stdout.length).toBeGreaterThan(magic0);
+      expect(result.requests.some(isWildcardCommand)).toBe(false);
     },
   ],
 ];

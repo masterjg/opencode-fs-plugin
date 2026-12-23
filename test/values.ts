@@ -21,18 +21,11 @@ type TypeGuard<T> = (value: unknown) => value is T;
  * @param value - Value to inspect.
  * @returns True when the value is a record.
  */
-export const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
+export const isRecord = function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+};
 
-/**
- * Validates a value with an explicit guard and names the expected kind.
- *
- * @param value - Untrusted value.
- * @param label - Description used in the error message.
- * @param kind - Noun phrase appended to the error message.
- * @param guard - Predicate that must accept the value.
- * @returns The value narrowed to the guard type.
- */
+/** Validates a value with an explicit guard and names the expected kind. */
 const requireOf = <T>(value: unknown, label: string, kind: string, guard: TypeGuard<T>): T => {
   if (!guard(value)) {
     throw new TypeError(`${label} is not ${kind}`);
@@ -47,13 +40,7 @@ const isError = (value: unknown): value is Error => value instanceof Error;
 const isArray = (value: unknown): value is unknown[] => Array.isArray(value);
 const isFunction = (value: unknown): value is (...args: readonly unknown[]) => unknown => typeof value === 'function';
 
-/**
- * Copies a value into an object record or throws a TypeError.
- *
- * @param value - Candidate record.
- * @param label - Description used in the thrown message.
- * @returns A shallow copy of the supplied record.
- */
+/** Copies a value into an object record or throws a TypeError. */
 export const recordOf = (value: unknown, label: string = 'value'): Record<string, unknown> => ({
   ...requireOf(
     value,
@@ -63,20 +50,15 @@ export const recordOf = (value: unknown, label: string = 'value'): Record<string
   ),
 });
 
-/**
- * Copies an array value or throws when it is not an array.
- *
- * @param value - Candidate array.
- * @param label - Description used in the thrown message.
- * @returns A fresh copy of the array.
- */
-export const arrayOf = (value: unknown, label: string = 'value'): unknown[] =>
-  requireOf(
+/** Copies an array value or throws when it is not an array. */
+export const arrayOf = function arrayOf(value: unknown, label: string = 'value'): unknown[] {
+  return requireOf(
     value,
     label,
     'an array',
     isArray,
   ).map((entry: unknown): unknown => entry);
+};
 
 /**
  * Narrows a value to a string.
@@ -161,15 +143,10 @@ export const jsonOf = (text: string): unknown => {
   return parsed;
 };
 
-/**
- * Parses JSON object text into a record.
- *
- * @param text - JSON text.
- * @param label - Description used in error messages.
- * @returns The parsed record.
- */
-export const jsonRecordOf = (text: string, label: string = 'JSON'): Record<string, unknown> =>
-  recordOf(jsonOf(text), label);
+/** Parses JSON object text into a record. */
+export const jsonRecordOf = function jsonRecordOf(text: string, label: string = 'JSON'): Record<string, unknown> {
+  return recordOf(jsonOf(text), label);
+};
 
 const EXIT_CODES: readonly number[] = [
   magic0,

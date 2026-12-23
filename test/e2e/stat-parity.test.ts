@@ -15,6 +15,7 @@ import {
   runSpec,
   type RunSpecResult,
 } from '../helpers.js';
+import type { DeepReadonly } from '../../src/core/readonly.js';
 import type { Sandbox } from '../../src/core/sandbox.js';
 import { statTool } from '../../src/tools/stat.js';
 
@@ -49,62 +50,108 @@ interface TerseRow extends BaseRow {
 }
 type Row = TokenRow | EscapeRow | TerseRow;
 
+const ROWS: readonly Row[] = [
+  {
+    format: '%n|%m|%r|%f|%w|%W|%C|%L',
+    kind: 'tokens',
+    name: 'formats mount point, raw mode, device and birth-time tokens',
+  },
+  {
+    expected: 'x\ty\\',
+    format: 'x\\ty\\',
+    kind: 'escape',
+    name: 'decodes escapes in the format string',
+  },
+  {
+    expected: 'x\\qy',
+    format: 'x\\qy',
+    kind: 'escape',
+    name: 'keeps unknown escapes literal',
+  },
+  {
+    fields: magic15,
+    kind: 'terse',
+    name: 'supports terse output',
+  },
+];
+
+/**
+ * Checks a token-format stat row.
+ *
+ * @param row - Token row.
+ * @param made - Sandbox fixture.
+ * @param target - Absolute target path.
+ */
+const expectTokens = async function expectTokens(
+  row: DeepReadonly<TokenRow>,
+  made: DeepReadonly<Fixture>,
+  target: string,
+): Promise<void> {
+  const result: RunSpecResult<StatInput> = await runSpec(
+    statTool,
+    { format: row.format, paths: ['a', 'a'] },
+    made.sb,
+  );
+  const text: string = result.result.stdout.toString();
+  expect(text).toContain(target);
+  expect(text).toContain('|?|');
+  expect(text.split('\n')).toHaveLength(magic2);
+};
+
+/**
+ * Checks an escape-format stat row.
+ *
+ * @param row - Escape row.
+ * @param made - Sandbox fixture.
+ */
+const expectEscape = async function expectEscape(
+  row: DeepReadonly<EscapeRow>,
+  made: DeepReadonly<Fixture>,
+): Promise<void> {
+  const result: RunSpecResult<StatInput> = await runSpec(
+    statTool,
+    { format: row.format, paths: ['a'] },
+    made.sb,
+  );
+  expect(result.result.stdout.toString()).toBe(row.expected);
+};
+
+/**
+ * Checks a terse-output stat row.
+ *
+ * @param row - Terse row.
+ * @param made - Sandbox fixture.
+ */
+const expectTerse = async function expectTerse(
+  row: DeepReadonly<TerseRow>,
+  made: DeepReadonly<Fixture>,
+): Promise<void> {
+  const result: RunSpecResult<StatInput> = await runSpec(
+    statTool,
+    { paths: ['a'], terse: true },
+    made.sb,
+  );
+  const fields: string[] = result.result.stdout.toString().trim()
+    .split(' ');
+  expect(fields[magic0]).toBe('a');
+  expect(fields.length).toBe(row.fields);
+};
+
 describe('stat parity tokens', (): void => {
-  const rows: Row[] = [
-    {
-      format: '%n|%m|%r|%f|%w|%W|%C|%L',
-      kind: 'tokens',
-      name: 'formats mount point, raw mode, device and birth-time tokens',
-    },
-    {
-      expected: 'x\ty\\',
-      format: 'x\\ty\\',
-      kind: 'escape',
-      name: 'decodes escapes in the format string',
-    },
-    {
-      expected: 'x\\qy',
-      format: 'x\\qy',
-      kind: 'escape',
-      name: 'keeps unknown escapes literal',
-    },
-    {
-      fields: magic15,
-      kind: 'terse',
-      name: 'supports terse output',
-    },
-  ];
-  it.each(rows)('$name', async (row: Row): Promise<void> => {
+  it.each(ROWS)('$name', async (row: Row): Promise<void> => {
     const made: Fixture = await makeSandbox('fs-stat-parity-');
     const target: string = path.join(made.root, 'a');
     await fs.writeFile(target, 'hello');
     if (row.kind === 'tokens') {
-      const result: RunSpecResult<StatInput> = await runSpec(
-        statTool,
-        { format: row.format, paths: ['a', 'a'] },
-        made.sb,
+      await expectTokens(
+        row,
+        made,
+        target,
       );
-      const text: string = result.result.stdout.toString();
-      expect(text).toContain(target);
-      expect(text).toContain('|?|');
-      expect(text.split('\n')).toHaveLength(magic2);
     } else if (row.kind === 'escape') {
-      const result: RunSpecResult<StatInput> = await runSpec(
-        statTool,
-        { format: row.format, paths: ['a'] },
-        made.sb,
-      );
-      expect(result.result.stdout.toString()).toBe(row.expected);
+      await expectEscape(row, made);
     } else {
-      const result: RunSpecResult<StatInput> = await runSpec(
-        statTool,
-        { paths: ['a'], terse: true },
-        made.sb,
-      );
-      const fields: string[] = result.result.stdout.toString().trim()
-        .split(' ');
-      expect(fields[magic0]).toBe('a');
-      expect(fields.length).toBe(row.fields);
+      await expectTerse(row, made);
     }
   });
 });

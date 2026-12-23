@@ -15,11 +15,7 @@ class ArchiveCollector {
 
   private readonly excludedDirs: string[] = [];
 
-  /**
-   * Adds one or more collected members.
-   *
-   * @param members - Members to append.
-   */
+  /** Adds one or more collected members. @param members - Members to append. */
   public add(...members: readonly DeepReadonly<Member>[]): void {
     this.collected.push(...members);
   }
@@ -27,8 +23,7 @@ class ArchiveCollector {
   /**
    * Builds the walk filter that tracks excluded directories.
    *
-   * @param excludes - Optional exclude matcher.
-   * @returns Entry include callback.
+   * @param excludes - Optional exclude matcher. @returns Entry include callback.
    */
   public include(
     excludes: DeepReadonly<picomatch.Matcher | undefined>,
@@ -49,11 +44,7 @@ class ArchiveCollector {
     };
   }
 
-  /**
-   * Returns all collected members.
-   *
-   * @returns Members in collection order.
-   */
+  /** Returns all collected members. @returns Members in collection order. */
   public values(): Member[] {
     return this.collected;
   }
@@ -67,12 +58,30 @@ interface RequestedArchive {
   readonly requested: string;
 }
 
+const addDirectoryMembers = async (
+  request: DeepReadonly<RequestedArchive>,
+  target: string,
+  name: string,
+): Promise<void> => {
+  const {
+    collector,
+    ctx,
+    excludes,
+  } = request;
+  collector.add(
+    ...await walkArchiveMembers(target, name, {
+      concurrency: ctx.concurrency,
+      include: collector.include(excludes),
+      signal: ctx.signal,
+    }),
+  );
+};
+
 const appendRequested = async function appendRequested(request: DeepReadonly<RequestedArchive>): Promise<void> {
   const {
     collector,
     createBase,
     ctx,
-    excludes,
     requested,
   } = request;
   throwIfAborted(ctx.signal);
@@ -91,12 +100,10 @@ const appendRequested = async function appendRequested(request: DeepReadonly<Req
     stats,
   });
   if (stats.isDirectory()) {
-    collector.add(
-      ...await walkArchiveMembers(target.full, name, {
-        concurrency: ctx.concurrency,
-        include: collector.include(excludes),
-        signal: ctx.signal,
-      }),
+    await addDirectoryMembers(
+      request,
+      target.full,
+      name,
     );
   }
 };

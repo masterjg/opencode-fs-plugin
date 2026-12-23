@@ -29,7 +29,13 @@ export const buildFilter = function buildFilter(input: DeepReadonly<Input>): (fi
   return (file: string): boolean => (typeof include === 'undefined' || include(file)) && !(exclude?.(file) ?? false);
 };
 
-/** Resolve and permission-check one requested path. @param search - Resolved context and name predicate. @param requested - Requested path. @returns Resolved target, or undefined when suppressed. */
+/**
+ * Resolve and permission-check one requested path.
+ *
+ * @param search - Resolved context and name predicate.
+ * @param requested - Requested path.
+ * @returns Resolved target, or undefined when suppressed.
+ */
 const resolvePathTarget = async (
   search: DeepReadonly<TargetSearch>,
   requested: string,
@@ -46,7 +52,14 @@ const resolvePathTarget = async (
   return { stats: await search.ctx.sandbox.lstat(target.full, requested), target };
 };
 
-/** Assert read access for one resolved target. @param ctx - Run context. @param target - Resolved target. @param stats - Target stats. @returns Resolves once the permission gate passes. */
+/**
+ * Assert read access for one resolved target.
+ *
+ * @param ctx - Run context.
+ * @param target - Resolved target.
+ * @param stats - Target stats.
+ * @returns Resolves once the permission gate passes.
+ */
 const assertTargetAccess = async (
   ctx: DeepReadonly<RunContext>,
   target: DeepReadonly<ResolvedTarget>,
@@ -57,7 +70,14 @@ const assertTargetAccess = async (
   ]);
 };
 
-/** Walk one directory and return the included regular files. @param search - Resolved context and name predicate. @param requested - Requested directory path. @param resolvedFull - Resolved directory path. @returns File targets. */
+/**
+ * Walk one directory and return the included regular files.
+ *
+ * @param search - Resolved context and name predicate.
+ * @param requested - Requested directory path.
+ * @param resolvedFull - Resolved directory path.
+ * @returns File targets.
+ */
 const directoryTargets = async (
   search: DeepReadonly<TargetSearch>,
   requested: string,
@@ -82,7 +102,13 @@ const directoryTargets = async (
     .map((entry: DeepReadonly<WalkEntry>): Target => ({ full: entry.path, requested: entry.path }));
 };
 
-/** Collect the search targets contributed by one requested path. @param search - Resolved context and name predicate. @param requested - Requested path. @returns Targets for this path. */
+/**
+ * Collect the search targets contributed by one requested path.
+ *
+ * @param search - Resolved context and name predicate.
+ * @param requested - Requested path.
+ * @returns Targets for this path.
+ */
 const targetsForPath = async (search: DeepReadonly<TargetSearch>, requested: string): Promise<Target[]> => {
   const resolved: { stats: Stats | BigIntStats; target: ResolvedTarget } | undefined = await resolvePathTarget(
     search,
@@ -106,7 +132,13 @@ const targetsForPath = async (search: DeepReadonly<TargetSearch>, requested: str
   return search.isIncluded(resolved.target.full) ? [{ full: resolved.target.full, requested }] : [];
 };
 
-/** Expand the requested paths into the files to search. @param search - Resolved context and name predicate. @param paths - Requested paths. @returns Search targets in input order. */
+/**
+ * Expand the requested paths into the files to search.
+ *
+ * @param search - Resolved context and name predicate.
+ * @param paths - Requested paths.
+ * @returns Search targets in input order.
+ */
 export const resolveTargets = async (
   search: DeepReadonly<TargetSearch>,
   paths: DeepReadonly<string[]>,

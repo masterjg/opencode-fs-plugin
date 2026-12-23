@@ -28,22 +28,30 @@ const keyOf = (value: unknown): string => {
 };
 
 /** Expands all value pairs between two factors. */
-const pairValues = (left: Readonly<PairwiseFactor>, right: Readonly<PairwiseFactor>): Pair[] =>
-  left.values.flatMap((leftValue: unknown): Pair[] =>
-    right.values.map((rightValue: unknown): Pair => ({
+const pairValues = function pairValues(left: Readonly<PairwiseFactor>, right: Readonly<PairwiseFactor>): Pair[] {
+  const pairsFor = (leftValue: unknown): Pair[] => right.values.map(
+    (rightValue: unknown): Pair => ({
       left: left.name,
       leftValue,
       right: right.name,
       rightValue,
-    })));
+    }),
+  );
+  return left.values.flatMap(pairsFor);
+};
 
 /** Expands required pairs across every factor pair. */
-const pairsOf = (factors: readonly PairwiseFactor[]): Pair[] =>
-  factors.flatMap((left: PairwiseFactor, index: number): Pair[] =>
-    factors.slice(index + magic1).flatMap((right: PairwiseFactor): Pair[] => pairValues(left, right)));
+const pairsOf = function pairsOf(factors: readonly PairwiseFactor[]): Pair[] {
+  const collect = (left: PairwiseFactor, index: number): Pair[] => {
+    const others: readonly PairwiseFactor[] = factors.slice(index + magic1);
+    return others.flatMap((right: PairwiseFactor): Pair[] => pairValues(left, right));
+  };
+  return factors.flatMap(collect);
+};
 
-const covers = (row: Readonly<Record<string, unknown>>, pair: Pair): boolean =>
-  keyOf(row[pair.left]) === keyOf(pair.leftValue) && keyOf(row[pair.right]) === keyOf(pair.rightValue);
+const covers = function covers(row: Readonly<Record<string, unknown>>, pair: Pair): boolean {
+  return keyOf(row[pair.left]) === keyOf(pair.leftValue) && keyOf(row[pair.right]) === keyOf(pair.rightValue);
+};
 
 const gain = (
   row: Readonly<Record<string, unknown>>,

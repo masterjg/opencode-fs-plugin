@@ -34,6 +34,33 @@ const referenceStats = async ({ ctx, reference }: DeepReadonly<ReferenceRequest>
   return await ctx.sandbox.lstat(target.full, reference);
 };
 
+const LETTERS: ReadonlyMap<string, NewerXY['xLetter']> = new Map([
+  ['a', 'a'],
+  ['B', 'B'],
+  ['c', 'c'],
+  ['m', 'm'],
+]);
+
+/**
+ * Maps one newerXY letter group to a parsed time field.
+ *
+ * @param groups - Regex groups.
+ * @param key - Letter group name.
+ * @returns The time field.
+ */
+const parseLetter = (
+  groups: DeepReadonly<Record<string, string>>,
+  key: 'x' | 'y',
+): NewerXY['xLetter'] => mapValue(
+  LETTERS,
+  groupText(
+    groups,
+    key,
+    '',
+  ),
+  'm',
+);
+
 /**
  * Parse a GNU `-newerXY` expression and resolve its reference time.
  *
@@ -41,12 +68,6 @@ const referenceStats = async ({ ctx, reference }: DeepReadonly<ReferenceRequest>
  * @param expression - Raw `XY:path` expression.
  * @returns The parsed predicate.
  */
-const LETTERS: ReadonlyMap<string, NewerXY['xLetter']> = new Map([
-  ['a', 'a'],
-  ['B', 'B'],
-  ['c', 'c'],
-  ['m', 'm'],
-]);
 const parseNewerXY = async function parseNewerXY(
   ctx: DeepReadonly<Pick<RunContext, 'permission' | 'sandbox'>>,
   expression: string,
@@ -56,29 +77,16 @@ const parseNewerXY = async function parseNewerXY(
     throw new FsError('newerXY must look like mm:/path.', 'invalid');
   }
   const groups: DeepReadonly<Record<string, string>> = matchGroups(match);
-  const reference: FileStats = await referenceStats({ ctx, reference: groupText(
-    groups,
-    'reference',
-    '',
-  ) });
-  const xLetter: NewerXY['xLetter'] = mapValue(
-    LETTERS,
-    groupText(
+  const reference: FileStats = await referenceStats({
+    ctx,
+    reference: groupText(
       groups,
-      'x',
+      'reference',
       '',
     ),
-    'm',
-  );
-  const yLetter: NewerXY['yLetter'] = mapValue(
-    LETTERS,
-    groupText(
-      groups,
-      'y',
-      '',
-    ),
-    'm',
-  );
+  });
+  const xLetter: NewerXY['xLetter'] = parseLetter(groups, 'x');
+  const yLetter: NewerXY['xLetter'] = parseLetter(groups, 'y');
   return {
     value: timeValue(reference, yLetter),
     xLetter,

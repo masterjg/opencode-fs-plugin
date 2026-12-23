@@ -37,20 +37,29 @@ export const isSandboxBlocked = function isSandboxBlocked(outcome: DeepReadonly<
   }
   return (/EACCES|EPERM|EROFS|Permission denied|Read-only file system/iu).test(outcome.stderr.toString('utf8'));
 };
-export const commandResult = function commandResult({
-  io,
-  attempt,
-  network,
-  invocation,
-}: DeepReadonly<CommandReport>): CommandResult {
-  const command: string = invocation.command;
-  const args: readonly string[] = invocation.args;
-  const outcome: DeepReadonly<ExecOutcome> = attempt.outcome;
-  const sandboxBlocked: boolean = isSandboxBlocked(outcome);
-  const metadata: CommandMetadata = {
+
+/**
+ * Builds command metadata from a completed attempt.
+ *
+ * @param report - Command report fields.
+ * @param outcome - Completed attempt outcome.
+ * @param sandboxBlocked - Whether the sandbox blocked execution.
+ * @returns Command metadata.
+ */
+const buildMetadata = function buildMetadata(
+  report: DeepReadonly<CommandReport>,
+  outcome: DeepReadonly<ExecOutcome>,
+  sandboxBlocked: boolean,
+): CommandMetadata {
+  const {
+    attempt,
+    invocation,
+    network,
+  } = report;
+  return {
     aborted: outcome.aborted,
-    args,
-    command,
+    args: invocation.args,
+    command: invocation.command,
     exitCode: outcome.exitCode,
     network: attempt.mode === 'proxy',
     networkHosts: [...network.resources],
@@ -62,20 +71,42 @@ export const commandResult = function commandResult({
     ...typeof attempt.reason === 'undefined' ? {} : { networkReason: attempt.reason },
     externalPaths: network.approved.map((entry: DeepReadonly<ApprovedPath>): string => entry.full),
   };
-  if (io.piped ?? false) {
-    return {
-      exitCode: outcome.exitCode === ZERO ? ZERO : ONE,
-      metadata,
-      stderr: outcome.stderr.toString('utf8'),
-      stdout: outcome.stdout,
-    };
+};
+
+/**
+ * Builds a piped command result.
+ *
+ * @param outcome - Completed attempt outcome.
+ * @param metadata - Command metadata.
+ * @returns The piped result.
+ */
+const pipedResult = (
+  outcome: DeepReadonly<ExecOutcome>,
+  metadata: DeepReadonly<CommandMetadata>,
+): CommandResult => ({
+  exitCode: outcome.exitCode === ZERO ? ZERO : ONE,
+  metadata,
+  stderr: outcome.stderr.toString('utf8'),
+  stdout: outcome.stdout,
+});
+
+export const commandResult = function commandResult(report: DeepReadonly<CommandReport>): CommandResult {
+  const outcome: DeepReadonly<ExecOutcome> = report.attempt.outcome;
+  const sandboxBlocked: boolean = isSandboxBlocked(outcome);
+  const metadata: CommandMetadata = buildMetadata(
+    report,
+    outcome,
+    sandboxBlocked,
+  );
+  if (report.io.piped ?? false) {
+    return pipedResult(outcome, metadata);
   }
   const body: CommandBody = {
     ...metadata,
     stderr: outcome.stderr.toString('utf8'),
     stdout: outcome.stdout.toString('utf8'),
     violations: outcome.violations,
-    ...sandboxBlocked ? { hint: blockedHint(attempt.mode) } : {},
+    ...sandboxBlocked ? { hint: blockedHint(report.attempt.mode) } : {},
   };
   return textResult(
     JSON.stringify(

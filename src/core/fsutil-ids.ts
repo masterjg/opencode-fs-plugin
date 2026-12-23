@@ -56,7 +56,13 @@ export const lookupGroup = async (gid: number): Promise<string> => {
 /** Looks up a user name for a uid. @param uid - @returns */
 export const lookupUser = async (uid: number): Promise<string> => await lookupName('/etc/passwd', uid);
 
-/** Resolves a numeric id or a name from a passwd/group file. @param value - Numeric id or name. @param file - Source file. @param label - Kind label for errors. @returns The numeric id. */
+/**
+ * Resolves a numeric id or a name from a passwd/group file.
+ * @param value - Numeric id or name.
+ * @param file - Source file.
+ * @param label - Kind label for errors.
+ * @returns The numeric id.
+ */
 const resolveId = async (value: string, file: string, label: string): Promise<number> => {
   if ((/^\d+$/u).test(value)) {
     return Number(value);

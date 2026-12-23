@@ -1,19 +1,22 @@
-import { errorMessage, FsError } from '../core/errors.js';
 import {
-  FOUR,
-  ONE,
-  SIX,
-  TEN,
-  TWO,
-  ZERO,
-} from '../core/numbers.js';
-import { listProcesses, type ProcessInfo } from '../core/procfs.js';
+  errorMessage,
+  FsError,
+} from '../core/errors.js';
+import {
+  jsonResult,
+  type ProcessRow,
+  tableResult,
+} from './ps-format.js';
+import {
+  listProcesses,
+  type ProcessInfo,
+} from '../core/procfs.js';
 import { lookupUser, resolveUid } from '../core/fsutil.js';
-import {
-  type RunContext,
-  textResult,
-  type ToolResult,
-  type ToolSpec,
+import { ONE, ZERO } from '../core/numbers.js';
+import type {
+  RunContext,
+  ToolResult,
+  ToolSpec,
 } from '../core/types.js';
 import type {
   Static,
@@ -67,25 +70,17 @@ const inputSchema: TObject<{
   },
   { additionalProperties: false },
 );
-interface ProcessRow {
-  comm: string;
-  command: string;
-  pid: number;
-  ppid: number;
-  rssBytes: number;
-  startTime: number;
-  state: string;
-  threads: number;
-  uid: number;
-  user: string;
-}
 interface RowFilters {
   pids: Set<number> | undefined;
   regex: RegExp | undefined;
   uid: number | undefined;
 }
 
-/** Apply the pid, owner and command filters. @param rows - Process table. @param filters - Active filters. @returns Matching rows. */
+/**
+ * Apply the pid, owner and command filters.
+ *
+ * @param rows - Process table. @param filters - Active filters. @returns Matching rows.
+ */
 const selectRows = function selectRows(
   rows: DeepReadonly<ProcessInfo[]>,
   filters: DeepReadonly<RowFilters>,
@@ -126,38 +121,6 @@ const withOwners = async function withOwners(rows: DeepReadonly<ProcessInfo[]>):
   );
 };
 
-/** Render the JSON report. @param rows - Process rows. @returns Command result. */
-const jsonResult = function jsonResult(rows: DeepReadonly<ProcessRow[]>): ToolResult {
-  return textResult(`${JSON.stringify(
-    rows,
-    null,
-    TWO,
-  )}\n`, { processes: rows.length });
-};
-
-/** Render the table report. @param rows - Process rows. @param noHeader - Whether the header row is omitted. @returns Command result. */
-const tableResult = function tableResult(rows: DeepReadonly<ProcessRow[]>, noHeader: boolean): ToolResult {
-  const table: string[] = rows.map((row: DeepReadonly<ProcessRow>): string =>
-    [
-      String(row.pid).padStart(SIX),
-      String(row.ppid).padStart(SIX),
-      row.user.padEnd(TEN),
-      row.state.padEnd(FOUR),
-      String(row.rssBytes).padStart(TEN),
-      row.command,
-    ].join(' '));
-  const header: string = [
-    'PID'.padStart(SIX),
-    'PPID'.padStart(SIX),
-    'USER'.padEnd(TEN),
-    'STAT'.padEnd(FOUR),
-    'RSS'.padStart(TEN),
-    'COMMAND',
-  ].join(' ');
-  const lines: string[] = noHeader ? table : [header, ...table];
-  return textResult(lines.length > ZERO ? `${lines.join('\n')}\n` : '', { processes: rows.length });
-};
-
 /** @param pattern - @returns */
 const compile = function compile(pattern: string): RegExp {
   try {
@@ -191,7 +154,8 @@ const limitRows = function limitRows(rows: DeepReadonly<ProcessInfo[]>, limit: n
 
 export const psTool: ToolSpec<Static<typeof inputSchema>> = {
   description:
-    'List processes from /proc with pid, ppid, owner, state, rss and command. Filters by pid, user, or command regex; sorts and formats the result.',
+    'List processes from /proc with pid, ppid, owner, state, rss and command. Filters by pid, user, or command regex; '
+    + 'sorts and formats the result.',
   mutates: false,
   name: 'ps',
   pipeable: false,

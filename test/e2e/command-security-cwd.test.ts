@@ -45,17 +45,99 @@ const externalGate = function externalGate(
       throw new Error('external denied by test');
     }
   };
-  const gateFor = (action: string): PermissionGate =>
-    new PermissionGate(
-      context,
-      action,
-      (full: string): string => sb.resource(full),
-      assert,
-    );
+  const gateFor = (action: string): PermissionGate => new PermissionGate(
+    context,
+    action,
+    (full: string): string => sb.resource(full),
+    assert,
+  );
   return {
     gate: gateFor('fs_command'),
     gateFor,
     requests: (): readonly PermissionAssertInput[] => requests,
+  };
+};
+
+interface BoundarySetup {
+  readonly helper: ExternalGate;
+  readonly marker: string;
+  readonly realOutside: string;
+  readonly sb: Sandbox;
+}
+
+const setupBoundary = async (): Promise<BoundarySetup> => {
+  const made: { root: string; sb: Sandbox } = await makeSandbox('fs-security-');
+  const realOutside: string = await outsideLink(made.root);
+  const marker: string = path.join(realOutside, 'spawned.txt');
+  const context: FakeToolContext = makeToolContext();
+  const helper: ExternalGate = externalGate(context, made.sb);
+  return {
+    helper,
+    marker,
+    realOutside,
+    sb: made.sb,
+  };
+};
+
+interface BoundaryDenial {
+  readonly helper: ExternalGate;
+  readonly marker: string;
+  readonly realOutside: string;
+}
+
+type BoundaryInput = Parameters<typeof commandTool.run> extends readonly [
+  unknown,
+  infer Input,
+  ...unknown[],
+] ? Input : never;
+
+const boundaryInput = function boundaryInput(sb: DeepReadonly<Sandbox>, marker: string): BoundaryInput {
+  const raw: Record<string, unknown> = {
+    args: ['-e', `require("fs").writeFileSync(${JSON.stringify(marker)}, "x")`],
+    command: 'node',
+    cwd: 'outside-link',
+  };
+  return prepareRun(
+    commandTool,
+    raw,
+    sb,
+  ).input;
+};
+
+const boundaryCommand = async (
+  sb: DeepReadonly<Sandbox>,
+  helper: DeepReadonly<ExternalGate>,
+  parsed: BoundaryInput,
+): Promise<void> => {
+  const contextWithGate = runContext(sb, {
+    permission: helper.gate,
+    permissionFor: helper.gateFor,
+    tmpdir: os.tmpdir(),
+  });
+  await expect(commandTool.run(
+    contextWithGate,
+    parsed,
+    {},
+  )).rejects.toThrow('external denied by test');
+};
+
+const runBoundaryDenial = async (): Promise<BoundaryDenial> => {
+  const {
+    helper,
+    marker,
+    realOutside,
+    sb,
+  } = await setupBoundary();
+  const parsed: BoundaryInput = boundaryInput(sb, marker);
+  await boundaryCommand(
+    sb,
+    helper,
+    parsed,
+  );
+  return {
+    helper,
+    marker,
+    realOutside,
   };
 };
 
@@ -88,32 +170,11 @@ const CASES: readonly SuiteCase[] = [
   [
     'denies the external boundary before spawning',
     async (): Promise<void> => {
-      const made: { root: string; sb: Sandbox } = await makeSandbox('fs-security-');
-      const realOutside: string = await outsideLink(made.root);
-      const marker: string = path.join(realOutside, 'spawned.txt');
-      const context: FakeToolContext = makeToolContext();
-      const helper: ExternalGate = externalGate(context, made.sb);
-      const raw: Record<string, unknown> = {
-        args: ['-e', `require("fs").writeFileSync(${JSON.stringify(marker)}, "x")`],
-        command: 'node',
-        cwd: 'outside-link',
-      };
-      const parsed = prepareRun(
-        commandTool,
-        raw,
-        made.sb,
-      ).input;
-      const contextWithGate = runContext(made.sb, {
-        permission: helper.gate,
-        permissionFor: helper.gateFor,
-        tmpdir: os.tmpdir(),
-      });
-
-      await expect(commandTool.run(
-        contextWithGate,
-        parsed,
-        {},
-      )).rejects.toThrow('external denied by test');
+      const {
+        helper,
+        marker,
+        realOutside,
+      } = await runBoundaryDenial();
       expect(helper.requests().map((request: PermissionAssertInput): string => request.action)).toEqual([
         'fs_command',
         'external_directory',

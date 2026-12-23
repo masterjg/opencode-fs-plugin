@@ -34,6 +34,25 @@ import { runtimeRoots } from '../setup-runtime.js';
 
 aroundEach(installMutationRuntime);
 
+const seedDeepSources = async (root: string, sources: readonly string[]): Promise<void> => {
+  await Promise.all(
+    sources.map(async (name: string): Promise<void> => {
+      const deep: string = path.join(
+        root,
+        name,
+        'one',
+        'two',
+      );
+      await fs.mkdir(deep, { recursive: true });
+      await Promise.all(
+        range(magic8).map(async (index: number): Promise<void> => {
+          await fs.writeFile(path.join(deep, `f${index}`), 'x');
+        }),
+      );
+    }),
+  );
+};
+
 describeScenarios([
   [
     'cp destination hardening',
@@ -77,22 +96,7 @@ describeScenarios([
     'bounds active copies across multiple deep sources',
     async ({ root, sb }): Promise<void> => {
       const sources: string[] = range(magic8).map((index: number): string => `src${index}`);
-      await Promise.all(
-        sources.map(async (name: string): Promise<void> => {
-          const deep: string = path.join(
-            root,
-            name,
-            'one',
-            'two',
-          );
-          await fs.mkdir(deep, { recursive: true });
-          await Promise.all(
-            range(magic8).map(async (index: number): Promise<void> => {
-              await fs.writeFile(path.join(deep, `f${index}`), 'x');
-            }),
-          );
-        }),
-      );
+      await seedDeepSources(root, sources);
       await fs.mkdir(path.join(root, 'dest'));
       resetInstrumentation(true);
       const result: RunSpecResult<unknown> = await runSpec(

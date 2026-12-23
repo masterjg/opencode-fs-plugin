@@ -23,8 +23,9 @@ type Pattern = DeepReadonly<RegExp>;
 type Outcome = Promise<ToolResult>;
 
 /** Finds a registered tool by name. */
-export const findTool = (editor: EditorView, name: string): Tool | undefined =>
-  editor.tools.find((entry: DeepReadonly<Tool>): boolean => entry.name === name);
+export const findTool = function findTool(editor: EditorView, name: string): Tool | undefined {
+  return editor.tools.find((entry: DeepReadonly<Tool>): boolean => entry.name === name);
+};
 
 /** Executes a registered tool with the fake tool context. */
 export const runTool = async function runTool(editor: EditorView, name: string, input: unknown): Outcome {
@@ -33,12 +34,13 @@ export const runTool = async function runTool(editor: EditorView, name: string, 
 };
 
 /** Executes a Node one-liner through the command tool. */
-export const runNode = async (editor: EditorView, script: string): Outcome =>
-  await runTool(
+export const runNode = async function runNode(editor: EditorView, script: string): Outcome {
+  return await runTool(
     editor,
     'command',
     { args: ['-e', script], command: 'node' },
   );
+};
 
 /** Waits for a background job to finish. */
 export const waitJob = async function waitJob(editor: EditorView, jobId: string): Outcome {

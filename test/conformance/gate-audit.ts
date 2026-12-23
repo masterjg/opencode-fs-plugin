@@ -32,12 +32,7 @@ const SPECS: readonly ToolMetadata[] = [
   commandTool,
 ];
 
-/**
- * Reports a missing background or foreground case.
- *
- * @param audit - Audit collector.
- * @param field - Background field name.
- */
+/** Reports a missing background or foreground case. */
 const background = function background(audit: Audit, field: string): void {
   if (audit.tool.input.properties?.[field] === NO_VALUE) {
     return;
@@ -50,55 +45,35 @@ const background = function background(audit: Audit, field: string): void {
   }
 };
 
-/**
- * Reports a missing denial case that proves a missing side effect.
- *
- * @param audit - Audit collector.
- * @param mutates - Whether the tool mutates.
- */
+/** Checks whether a case expects a file to be missing. */
+const missesFile = function missesFile(item: DeepReadonly<ConformanceCase>): boolean {
+  return (item.expect?.files ?? []).some((file): boolean => file.exists !== NO_VALUE);
+};
+
+/** Reports a missing denial case that proves a missing side effect. */
 const denial = function denial(audit: Audit, mutates: boolean): void {
   if (!mutates) {
     return;
   }
   const denied: boolean = audit.cases.some(
-    (item): boolean =>
-      (item.deny ?? false) && (item.expect?.files ?? []).some((file): boolean => file.exists !== NO_VALUE),
+    (item): boolean => (item.deny ?? false) && missesFile(item),
   );
   if (!denied) {
     audit.report(`${audit.tool.name}: no denial case proving a missing side effect`);
   }
 };
 
-/**
- * Checks whether a case has an unblocked successful expectation.
- *
- * @param item - Conformance case.
- * @returns True when the case expects an unblocked result.
- */
+/** Checks whether a case has an unblocked successful expectation. */
 const openExpectation = function openExpectation(item: DeepReadonly<ConformanceCase>): boolean {
   return item.expect?.code === NO_VALUE && !(item.expect?.blocked ?? false) && !(item.deny ?? false);
 };
 
-/**
- * Checks whether a case has both fields and expects success.
- *
- * @param item - Conformance case.
- * @param left - Left field.
- * @param right - Right field.
- * @returns True for an unblocked valid pair case.
- */
+/** Checks whether a case has both fields and expects success. */
 const validPair = function validPair(item: DeepReadonly<ConformanceCase>, left: string, right: string): boolean {
   return hasField(item, left) && hasField(item, right) && openExpectation(item);
 };
 
-/**
- * Audits one field pair.
- *
- * @param audit - Audit collector.
- * @param left - Left field.
- * @param right - Right field.
- * @param exclusive - Whether the pair is exclusive.
- */
+/** Audits one field pair. */
 const pair = function pair(audit: Audit, left: string, right: string, exclusive: boolean): void {
   const paired: readonly DeepReadonly<ConformanceCase>[] = audit.cases.filter(
     (item): boolean => hasField(item, left) && hasField(item, right),
@@ -118,12 +93,7 @@ const pair = function pair(audit: Audit, left: string, right: string, exclusive:
   }
 };
 
-/**
- * Reports a missing pipe-stage case.
- *
- * @param audit - Audit collector.
- * @param pipeable - Tool pipe mode.
- */
+/** Reports a missing pipe-stage case. */
 const pipe = function pipe(audit: Audit, pipeable: unknown): void {
   const tested: boolean = audit.cases.some((item): boolean => item.pipeInput !== NO_VALUE);
   if (pipeable !== false && !tested) {
@@ -131,12 +101,7 @@ const pipe = function pipe(audit: Audit, pipeable: unknown): void {
   }
 };
 
-/**
- * Audits required fields, unknown properties, and exclusive field pairs.
- *
- * @param audit - Audit collector.
- * @param manifest - Tool manifest.
- */
+/** Audits required fields, unknown properties, and exclusive field pairs. */
 const rejections = function rejections(audit: Audit, manifest: DeepReadonly<ConformanceManifest>): void {
   required(audit, audit.tool.input.required ?? []);
   unknown(audit, !(audit.tool.input.additionalProperties ?? true));
@@ -156,12 +121,7 @@ const rejections = function rejections(audit: Audit, manifest: DeepReadonly<Conf
   }
 };
 
-/**
- * Audits static tool workflow cases.
- *
- * @param audit - Audit collector.
- * @param spec - Tool metadata when known.
- */
+/** Audits static tool workflow cases. */
 const workflows = function workflows(audit: Audit, spec: ToolMetadata | undefined): void {
   if (spec === NO_VALUE) {
     return;
@@ -171,12 +131,7 @@ const workflows = function workflows(audit: Audit, spec: ToolMetadata | undefine
   background(audit, 'background');
 };
 
-/**
- * Collects every manifest schema problem.
- *
- * @param tools - Registered tools by name.
- * @returns Problem descriptions.
- */
+/** Collects every manifest schema problem. */
 export const manifestProblems = function manifestProblems(
   tools: DeepReadonly<ReadonlyMap<string, RegisteredTool>>,
 ): string[] {
@@ -204,12 +159,7 @@ export const manifestProblems = function manifestProblems(
   return problems;
 };
 
-/**
- * Captures the registered tool schemas from a fake editor.
- *
- * @param editor - Registered tool editor.
- * @returns Registered tools by name.
- */
+/** Captures the registered tool schemas from a fake editor. */
 export const registeredTools = function registeredTools(
   editor: DeepReadonly<FakeEditor>,
 ): ReadonlyMap<string, RegisteredTool> {

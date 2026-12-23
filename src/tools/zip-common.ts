@@ -59,13 +59,21 @@ export interface PlannedZipEntry {
   readonly target: ArchiveTarget;
 }
 
-/** Grants access to one resolved ZIP path. @param ctx - Run context. @param target - Resolved path. @returns The permission assertion. */
+/**
+ * Grants access to one resolved ZIP path.
+ *
+ * @param ctx - Run context. @param target - Resolved path. @returns The permission assertion.
+ */
 export const grantZipPath = async (
   ctx: DeepReadonly<RunContext>,
   target: DeepReadonly<ResolvedTarget>,
 ): Promise<void> => await ctx.permission.assert([{ boundary: outputBoundary(target.full), target }]);
 
-/** Finalizes a ZIP writer and collects its encoded bytes. @param writer - ZIP writer. @returns Archive bytes. @remarks The writer is finalized by this call. */
+/**
+ * Finalizes a ZIP writer and collects its encoded bytes.
+ *
+ * @param writer - ZIP writer. @returns Archive bytes. @remarks The writer is finalized by this call.
+ */
 export const finishZip = async function finishZip(writer: DeepReadonly<ZipWriter>): Promise<Buffer> {
   writer.end();
   return await collect(writer.outputStream);

@@ -29,10 +29,30 @@ import type { RunSpecResult } from '../helpers.js';
  */
 const requestScript = function requestScript(fixture: DeepReadonly<LocalFixture>): string {
   const request = `GET / HTTP/1.1\r\nHost: ${fixture.address}\r\nConnection: close\r\n\r\n`;
-  const connect = `const n=require("net");const s=n.connect(${String(fixture.port)},${JSON.stringify(fixture.address)});`;
+  const connect = [
+    'const n=require("net");const s=n.connect(',
+    `${String(fixture.port)},${JSON.stringify(fixture.address)});`,
+  ].join('');
   const write = `s.on("connect",()=>s.write(${JSON.stringify(request)}));`;
-  return `${connect}${write}s.on("error",(e)=>{console.error(e.code);process.exit(0)});s.on("close",()=>process.exit(0));setTimeout(()=>process.exit(0),3000);`;
+  const handlers = [
+    's.on("error",(e)=>{console.error(e.code);process.exit(0)});',
+    's.on("close",()=>process.exit(0));',
+    'setTimeout(()=>process.exit(0),3000);',
+  ].join('');
+  return `${connect}${write}${handlers}`;
 };
+
+/**
+ * Reports whether a request granted the fixture network address.
+ *
+ * @param request - Permission request.
+ * @param address - Fixture address.
+ * @returns Whether the request targets the fixture.
+ */
+const isNetworkRequest = (
+  request: DeepReadonly<PermissionAssertInput>,
+  address: string,
+): boolean => request.action === 'fs_command_network' && request.resources.includes(address);
 
 /**
  * Asserts the command pipe stage requested exact, non-wildcard resources.
@@ -63,8 +83,7 @@ const assertPipeResources = async function assertPipeResources(
     true,
   );
   const networkRequest = result.requests.some(
-    (request: PermissionAssertInput): boolean =>
-      request.action === 'fs_command_network' && request.resources.includes(fixture.address),
+    (request: PermissionAssertInput): boolean => isNetworkRequest(request, fixture.address),
   );
   if (!networkRequest) {
     skip('transparent relay unavailable on this host');
@@ -110,8 +129,7 @@ const runDefaultNetworking = async function runDefaultNetworking(): Promise<void
       });
       expect(fixture.connections()).toBeGreaterThan(magic0);
       const requested = result.requests.some(
-        (request: PermissionAssertInput): boolean =>
-          request.action === 'fs_command_network' && request.resources.includes(fixture.address),
+        (request: PermissionAssertInput): boolean => isNetworkRequest(request, fixture.address),
       );
       expect(requested).toBe(true);
     }

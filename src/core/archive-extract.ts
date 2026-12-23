@@ -82,6 +82,31 @@ export interface ExtractionRun<
 }
 
 /**
+ * Plans and writes the members of one archive extraction run.
+ *
+ * @param ctx - Run context.
+ * @param run - Sources, root, and per-item callbacks.
+ * @param planned - Validated member plans.
+ * @returns Written member names.
+ */
+const writePlannedEntries = async function writePlannedEntries<
+  TSource,
+  TPlan extends { readonly kind: ArchiveEntryKind; readonly target: ResolvedTarget },
+>(
+  ctx: DeepReadonly<RunContext>,
+  run: DeepReadonly<ExtractionRun<TSource, TPlan>>,
+  planned: readonly TPlan[],
+): Promise<string[]> {
+  const names: string[] = [];
+  await mapLimit(planned, ONE, async (item): Promise<void> => {
+    throwIfAborted(ctx.signal);
+    await run.write(item);
+    names.push(run.nameOf(item));
+  });
+  return names;
+};
+
+/**
  * Applies directory modes deepest-first after extraction.
  *
  * @param ctx - Run context.
@@ -120,15 +145,12 @@ export const runArchiveExtraction = async function runArchiveExtraction<
     planned,
     run.root,
   );
-  if (typeof run.prepare !== 'undefined') {
-    await run.prepare();
-  }
-  const names: string[] = [];
-  await mapLimit(planned, ONE, async (item): Promise<void> => {
-    throwIfAborted(ctx.signal);
-    await run.write(item);
-    names.push(run.nameOf(item));
-  });
+  await run.prepare?.();
+  const names: string[] = await writePlannedEntries(
+    ctx,
+    run,
+    planned,
+  );
   if (typeof run.modeOf !== 'undefined') {
     await applyDirectoryModes(
       ctx,

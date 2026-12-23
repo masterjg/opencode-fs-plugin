@@ -71,9 +71,10 @@ export const parseMount = (line: string): Mount => {
    * @param value - Encoded mountinfo field.
    * @returns The decoded field.
    */
-  const decode = (value: string): string =>
-    value.replaceAll(/\\(?<octal>[0-7]{3})/gu, (...args: DeepReadonly<[string, string]>): string =>
-      String.fromCharCode(Number.parseInt(args[ONE], 8)));
+  const decode = (value: string): string => value.replaceAll(
+    /\\(?<octal>[0-7]{3})/gu,
+    (...args: DeepReadonly<[string, string]>): string => String.fromCharCode(Number.parseInt(args[ONE], 8)),
+  );
   return {
     fsType: String(fields[separator + ONE]),
     options: String(fields[FIVE]),
@@ -99,11 +100,9 @@ export const findmntTool: ToolSpec<Input> = readTool<Input>(
         (mount: DeepReadonly<Mount>): boolean => typeof input.fsType === 'undefined' || mount.fsType === input.fsType,
       )
       .filter(
-        (mount: DeepReadonly<Mount>): boolean =>
-          filters.length === ZERO
+        (mount: DeepReadonly<Mount>): boolean => filters.length === ZERO
           || filters.some(
-            (path: string): boolean =>
-              mount.target === path
+            (path: string): boolean => mount.target === path
               || mount.target === '/'
               || path.startsWith(`${mount.target}/`)
               || mount.target.startsWith(`${path}/`),

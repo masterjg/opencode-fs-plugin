@@ -19,13 +19,15 @@ import { FsError } from './errors.js';
 import { isTruthy } from './truthy.js';
 import { randomBytes } from 'node:crypto';
 import type { RenderedResult } from './format.js';
-type TimerArmer = (
-  jobs: DeepReadonly<Map<string, JobRecord>>,
-  jobId: string,
-  ttlMs: number,
-) => void;
+export { armCleanup, armRunningDeadline } from './job-timers.js';
 
-/** Finds a job visible to its owner. @param jobs - Job map. @param id - Job id. @param owner - Session owner. @returns The job record. */
+/**
+ * Finds a job visible to its owner.
+ * @param jobs - Job map.
+ * @param id - Job id.
+ * @param owner - Session owner.
+ * @returns The job record.
+ */
 export const requireJob = (jobs: DeepReadonly<Map<string, JobRecord>>, id: string, owner: string): JobRecord => {
   const job: JobRecord | undefined = jobs.get(id);
   if (job?.owner !== owner) {
@@ -59,7 +61,12 @@ export const runningCount = (jobs: DeepReadonly<Map<string, JobRecord>>): number
   return count;
 };
 
-/** Evicts oldest finished jobs until one slot remains. @param jobs - Job map. @param retainedLimit - Maximum retained jobs. @returns Resolves when capacity is available. */
+/**
+ * Evicts oldest finished jobs until one slot remains.
+ * @param jobs - Job map.
+ * @param retainedLimit - Maximum retained jobs.
+ * @returns Resolves when capacity is available.
+ */
 export const ensureCapacity = async (
   jobs: DeepReadonly<Map<string, JobRecord>>,
   retainedLimit: number,
@@ -79,7 +86,11 @@ export const ensureCapacity = async (
   await ensureCapacity(jobs, retainedLimit);
 };
 
-/** Creates or validates the status directory. @param dir - Status directory. @returns Resolves when the directory is ready. */
+/**
+ * Creates or validates the status directory.
+ * @param dir - Status directory.
+ * @returns Resolves when the directory is ready.
+ */
 const ensureDir = async (dir: string): Promise<void> => {
   const absolute: string = path.resolve(dir);
   const root: string = path.parse(absolute).root;
@@ -92,7 +103,12 @@ const ensureDir = async (dir: string): Promise<void> => {
   await fs.chmod(absolute, OCTAL_700);
 };
 
-/** Serializes one job status file. @param dir - Status directory. @param job - Job record. @returns Resolves once written. */
+/**
+ * Serializes one job status file.
+ * @param dir - Status directory.
+ * @param job - Job record.
+ * @returns Resolves once written.
+ */
 export const writeJob = async (dir: string, job: DeepReadonly<JobRecord>): Promise<void> => {
   await ensureDir(dir);
   const temp: string = `${job.statusPath}.${String(process.pid)}.${randomBytes(SIX).toString('hex')}.tmp`;
@@ -120,7 +136,12 @@ export const writeJob = async (dir: string, job: DeepReadonly<JobRecord>): Promi
   await fs.rename(temp, job.statusPath);
 };
 
-/** Truncates a rendered result if it exceeds the byte cap. @param result - Rendered result. @param maxResultBytes - Maximum bytes. @returns Possibly truncated result. */
+/**
+ * Truncates a rendered result if it exceeds the byte cap.
+ * @param result - Rendered result.
+ * @param maxResultBytes - Maximum bytes.
+ * @returns Possibly truncated result.
+ */
 export const boundResult = (result: DeepReadonly<RenderedResult>, maxResultBytes: number): RenderedResult => {
   const bytes: number = Buffer.byteLength(result.content, 'utf8');
   if (bytes <= maxResultBytes) {
@@ -137,50 +158,3 @@ export const boundResult = (result: DeepReadonly<RenderedResult>, maxResultBytes
   const limit: number = Math.max(ZERO, maxResultBytes - Buffer.byteLength(TRUNCATION_MARKER, 'utf8'));
   return { content: `${truncateUtf8(result.content, limit)}${TRUNCATION_MARKER}`, metadata };
 };
-type TimerFire = (job: DeepReadonly<JobRecord>) => void;
-
-/** Arms the per-job timer, replacing any prior one when asked. @param jobs - Job map. @param jobId - Job id. @param ttlMs - Timer delay. @param fire - Callback receiving the job. @param clear - Clear an existing timer first. */
-const armTimer = (
-  jobs: DeepReadonly<Map<string, JobRecord>>,
-  jobId: string,
-  ttlMs: number,
-  fire: TimerFire,
-  clear: boolean,
-): void => {
-  const job: JobRecord | undefined = jobs.get(jobId);
-  if (typeof job === 'undefined') {
-    return;
-  }
-  if (clear) {
-    clearTimeout(job.timer);
-  }
-  job.timer = setTimeout((): void => {
-    fire(job);
-  }, ttlMs);
-  job.timer.unref();
-};
-
-/** Arms a cleanup timer for a job. @param jobs - Job map. @param jobId - Job id. @param ttlMs - Retention time. */
-export const armCleanup: TimerArmer = (jobs, jobId, ttlMs) =>
-  armTimer(
-    jobs,
-    jobId,
-    ttlMs,
-    (job: DeepReadonly<JobRecord>): void => {
-      jobs.delete(job.id);
-      fs.rm(job.statusPath, { force: true }).catch(ignoreCleanupError);
-    },
-    true,
-  );
-
-/** Arms the running deadline timer for a job. @param jobs - Job map. @param jobId - Job id. @param ttlMs - Running deadline. */
-export const armRunningDeadline: TimerArmer = (jobs, jobId, ttlMs) =>
-  armTimer(
-    jobs,
-    jobId,
-    ttlMs,
-    (job: DeepReadonly<JobRecord>): void => {
-      job.controller.abort();
-    },
-    false,
-  );

@@ -47,7 +47,12 @@ const unique = function unique(values: DeepReadonly<string[]>): string[] {
   return [...new Set(values)];
 };
 
-/** Asserts an action for one or more resolved targets. Internal targets use the project-relative resource; external targets first require external_directory on the absolute boundary, then the action on the absolute path. */
+/**
+ * Asserts an action for one or more resolved targets.
+ * Internal targets use the project-relative resource; external targets first
+ * require external_directory on the absolute boundary, then the action on the
+ * absolute path.
+ */
 export class PermissionGate {
   private readonly action: string;
 
@@ -57,7 +62,13 @@ export class PermissionGate {
 
   private readonly sandboxResource: (full: string) => string;
 
-  /** Create a gate from its permission context. @param context - Session context. @param action - Action name. @param sandboxResource - Resource mapper. @param assertPermission - Assertion callback. */
+  /**
+   * Create a gate from its permission context.
+   * @param context - Session context.
+   * @param action - Action name.
+   * @param sandboxResource - Resource mapper.
+   * @param assertPermission - Assertion callback.
+   */
   public constructor(
     context: PermissionContext,
     action: string,
@@ -90,7 +101,12 @@ export class PermissionGate {
     await this.assertAction(resources);
   }
 
-  /** Assert only the external_directory boundary for targets outside the project, without asserting this gate's action on their paths. @param entries - @returns */
+  /**
+   * Assert only the external_directory boundary for targets outside the
+   * project, without asserting this gate's action on their paths.
+   * @param entries - Targets to check.
+   * @returns Resolves when all external boundaries are asserted.
+   */
   public async assertExternal(entries: DeepReadonly<readonly PermissionEntry[]>): Promise<void> {
     const external: PermissionEntry[] = entries.filter(
       (entry: DeepReadonly<PermissionEntry>): boolean => entry.target.outside,
@@ -116,12 +132,25 @@ export class PermissionGate {
     });
   }
 
-  /** Assert an action on trusted tool-owned paths without an external gate. An empty list is a deliberate wildcard request; any other list saves its exact resources, so "allow always" never widens a specific host or path to every resource of the action. @param resources - @returns */
+  /**
+   * Assert an action on trusted tool-owned paths without an external gate.
+   * An empty list is a deliberate wildcard request; any other list saves its
+   * exact resources, so "allow always" never widens a specific host or path to
+   * every resource of the action.
+   * @param resources - Resources to assert.
+   * @returns Resolves when the action is asserted.
+   */
   public async assertTrusted(resources: readonly string[]): Promise<void> {
     await this.assertAction(resources.length === ZERO ? ['*'] : [...resources]);
   }
 
-  /** `save` mirrors the asserted resources so a persisted "allow always" rule stays as narrow as the request. The only wildcard is the explicit `*` the caller asked for (an empty-call default or a supplied wildcard). @param resources - @returns */
+  /**
+   * `save` mirrors the asserted resources so a persisted "allow always" rule
+   * stays as narrow as the request. The only wildcard is the explicit `*` the
+   * caller asked for (an empty-call default or a supplied wildcard).
+   * @param resources - Resources to assert.
+   * @returns Resolves when the action is asserted.
+   */
   private async assertAction(resources: DeepReadonly<string[]>): Promise<void> {
     await this.assertPermission({
       ...this.base(),

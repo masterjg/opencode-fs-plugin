@@ -19,9 +19,9 @@ type OkCase = readonly [input: string, expected: Record<string, string>];
 
 /** A failing parse case: input text, message pattern, and optional hidden text. */
 type BadCase = readonly [
-input: string,
-pattern: RegExp,
-hidden?: string,
+  input: string,
+  pattern: RegExp,
+  hidden?: string,
 ];
 
 /** Parser assertions for one test case. */
@@ -33,33 +33,17 @@ interface ParserExpectation {
 /** A named test body, synchronous or asynchronous. */
 export type TestRow = readonly [name: string, run: () => void | Promise<void>];
 
-/**
- * Creates a tracked temporary directory.
- *
- * @returns The temporary directory path.
- */
+/** Creates a tracked temporary directory. */
 export const makeDir = async function makeDir(): Promise<string> {
   const dir: string = await fs.mkdtemp(path.join(os.tmpdir(), 'fs-env-file-'));
   runtimeRoots().push(dir);
   return dir;
 };
 
-/**
- * Builds an env-file source descriptor.
- *
- * @param file - File path.
- * @param index - Original option index.
- * @returns The source descriptor.
- */
+/** Builds an env-file source descriptor. */
 export const source = (file: string, index: number): EnvFileSource => ({ index, path: file });
 
-/**
- * Creates a reader that yields at most a fixed number of bytes per call.
- *
- * @param data - File content.
- * @param chunkSize - Maximum bytes per read.
- * @returns The fake file reader.
- */
+/** Creates a reader that yields at most a fixed number of bytes per call. */
 export const fakeReader = (data: DeepReadonly<Buffer>, chunkSize: number = data.length): EnvFileReader => ({
   async read(
     buffer: DeepReadonly<Buffer>,
@@ -75,12 +59,7 @@ export const fakeReader = (data: DeepReadonly<Buffer>, chunkSize: number = data.
   },
 });
 
-/**
- * Runs an action and returns the message of the error it throws.
- *
- * @param action - Throwable action.
- * @returns The thrown error message.
- */
+/** Runs an action and returns the message of the error it throws. */
 const messageOf = (action: () => unknown): string => {
   try {
     action();
@@ -90,11 +69,7 @@ const messageOf = (action: () => unknown): string => {
   throw new Error('expected the action to throw');
 };
 
-/**
- * Asserts the parser results described by one table row.
- *
- * @param expectation - Expected maps and errors.
- */
+/** Asserts the parser results described by one table row. */
 export const expectParser = (expectation: DeepReadonly<ParserExpectation>): void => {
   for (const [input, expected] of expectation.maps ?? []) {
     expect(parseEnvFile(input, 'test.env')).toEqual(expected);
@@ -112,11 +87,7 @@ export const expectParser = (expectation: DeepReadonly<ParserExpectation>): void
   }
 };
 
-/**
- * Asserts that each line is rejected as an invalid name without echoing it.
- *
- * @param lines - Invalid lines.
- */
+/** Asserts that each line is rejected as an invalid name without echoing it. */
 export const expectInvalidNames = (lines: readonly string[]): void => {
   for (const line of lines) {
     const message: string = messageOf((): Record<string, string> => parseEnvFile(line, 'test.env'));
@@ -126,17 +97,12 @@ export const expectInvalidNames = (lines: readonly string[]): void => {
   }
 };
 
-/**
- * Writes tracked temporary files and returns their paths in order.
- *
- * @param entries - File name, content, and optional mode entries.
- * @returns The temporary file paths.
- */
+/** Writes tracked temporary files and returns their paths in order. */
 export const tempFiles = async (
   entries: DeepReadonly<readonly (readonly [
     string,
-string | Buffer,
-number?,
+    string | Buffer,
+    number?,
   ])[]>,
 ): Promise<string[]> => {
   const dir: string = await makeDir();
@@ -157,14 +123,7 @@ number?,
   return files;
 };
 
-/**
- * Creates a symlink fixture and returns its path.
- *
- * @param kind - Target, dangling, or loop link.
- * @param linkName - Symlink name.
- * @param content - Target file content.
- * @returns The symlink path.
- */
+/** Creates a symlink fixture and returns its path. */
 export const symlinkFixture = async (
   kind: 'target' | 'dangling' | 'loop',
   linkName: string,
@@ -186,11 +145,7 @@ export const symlinkFixture = async (
   return link;
 };
 
-/**
- * Creates a socket file and registers its server cleanup.
- *
- * @returns The socket path.
- */
+/** Creates a socket file and registers its server cleanup. */
 export const socketFile = async (): Promise<string> => {
   const dir: string = await makeDir();
   const file: string = path.join(dir, 'env.sock');
@@ -199,12 +154,12 @@ export const socketFile = async (): Promise<string> => {
     server.once('error', reject);
     server.listen(file, resolve);
   });
-  runtimeCleanups().push(
-    async (): Promise<void> =>
-      await new Promise<void>((resolve: () => void): void => {
-        server.close((): void => resolve());
-      }),
-  );
+  const closeServer = async function closeServer(): Promise<void> {
+    await new Promise<void>((resolve: () => void): void => {
+      server.close((): void => resolve());
+    });
+  };
+  runtimeCleanups().push(closeServer);
   return file;
 };
 
@@ -213,12 +168,7 @@ export const expectLoadError = async (file: string, code: string): Promise<void>
   await expect(loadEnvFile(file, 'label')).rejects.toMatchObject({ code });
 };
 
-/**
- * Runs an async action and returns the thrown error, if any.
- *
- * @param action - Async action.
- * @returns The thrown error or absent.
- */
+/** Runs an async action and returns the thrown error, if any. */
 export const capture = async (action: () => Promise<unknown>): Promise<Error | undefined> => {
   try {
     await action();
@@ -228,22 +178,14 @@ export const capture = async (action: () => Promise<unknown>): Promise<Error | u
   return NO_VALUE;
 };
 
-/**
- * Asserts that a merge failure names only the first configured file.
- *
- * @param message - Error message.
- */
+/** Asserts that a merge failure names only the first configured file. */
 export const expectFirstFileError = (message: string): void => {
   expect(message).toContain('commandEnvFiles[0] ("');
   expect(message).toContain('first.env');
   expect(message).not.toContain('second.env');
 };
 
-/**
- * Registers named test rows in the current suite.
- *
- * @param rows - Named test rows.
- */
+/** Registers named test rows in the current suite. */
 export const register = (rows: readonly TestRow[]): void => {
   for (const [name, run] of rows) {
     it(name, run);

@@ -5,7 +5,11 @@ import type { TSchema } from '@sinclair/typebox';
 import { value } from './typebox.js';
 import type { ValueError } from '@sinclair/typebox/errors';
 
-/** A schema that records the caller-chosen parsed type. The link is type-only; validation still runs against the plain TypeBox schema at runtime. */
+/**
+ * A schema that records the caller-chosen parsed type.
+ * The link is type-only; validation still runs against the plain TypeBox
+ * schema at runtime.
+ */
 type ValidatedSchema<T> = TSchema & { readonly parsedType?: T };
 const DEFAULT_LABEL: string = 'input';
 

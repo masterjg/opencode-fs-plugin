@@ -40,14 +40,14 @@ defineTableGroups([
         'still replaces an existing file with force',
         mvTool,
         {
-          destination: 'b',
+          destination: 'beta',
           force: true,
-          sources: ['a'],
+          sources: ['alpha'],
         },
         {
-          before: async ({ root }): Promise<void> => await seed(root, { a: 'a', b: 'b' }),
-          exists: [{ path: 'a', value: false }],
-          file: { content: 'a', path: 'b' },
+          before: async ({ root }): Promise<void> => await seed(root, { alpha: 'a', beta: 'b' }),
+          exists: [{ path: 'alpha', value: false }],
+          file: { content: 'a', path: 'beta' },
         },
       ),
       toolCase(
@@ -77,13 +77,12 @@ defineTableGroups([
         verify: intactReferent,
       },
       {
-        before: async ({ root }): Promise<void> =>
-          await seed(root, {
-            [namedKey89]: null,
-            [namedKey90]: 'keep',
-            [namedKey149]: 'inside',
-            source: null,
-          }),
+        before: async ({ root }): Promise<void> => await seed(root, {
+          [namedKey89]: null,
+          [namedKey90]: 'keep',
+          [namedKey149]: 'inside',
+          source: null,
+        }),
         code: 'not-empty',
         input: {
           destination: 'dest',

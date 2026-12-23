@@ -23,8 +23,9 @@ export interface TestRuntime extends Runtime {
  * @param value - Runtime to inspect.
  * @returns True when the runtime has test cleanup state.
  */
-const isTestRuntime = (value: unknown): value is TestRuntime =>
-  typeof value === 'object' && value !== null && 'cleanups' in value && 'roots' in value;
+const isTestRuntime = function isTestRuntime(value: unknown): value is TestRuntime {
+  return typeof value === 'object' && value !== null && 'cleanups' in value && 'roots' in value;
+};
 
 /**
  * Returns the active per-test runtime.

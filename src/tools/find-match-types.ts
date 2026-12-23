@@ -68,7 +68,13 @@ const TIME_FIELDS: ReadonlyMap<string, 'atimeMs' | 'birthtimeMs' | 'ctimeMs' | '
   ['m', 'mtimeMs'],
 ]);
 
-/** Reads one of the four GNU time fields as a numeric timestamp. @param stats - Entry stats. @param field - Lowercase or uppercase time letter. @returns Milliseconds for the requested field. */
+/**
+ * Reads one of the four GNU time fields as a numeric timestamp.
+ *
+ * @param stats - Entry stats.
+ * @param field - Lowercase or uppercase time letter.
+ * @returns Milliseconds for the requested field.
+ */
 export const timeValue = function timeValue(stats: DeepReadonly<EntryStats>, field: 'a' | 'c' | 'm' | 'B'): number {
   const key: 'atimeMs' | 'birthtimeMs' | 'ctimeMs' | 'mtimeMs' = mapValue(
     TIME_FIELDS,

@@ -100,12 +100,13 @@ export const names = async function names(root: string, options: DeepReadonly<Wa
  * @param concurrency - Concurrency limit.
  * @returns Walk entries.
  */
-export const hiddenEntries = async (root: string, concurrency: number): Promise<WalkEntry[]> =>
-  await walkAll(root, {
+export const hiddenEntries = async function hiddenEntries(root: string, concurrency: number): Promise<WalkEntry[]> {
+  return await walkAll(root, {
     concurrency,
     includeHidden: true,
     recursive: true,
   });
+};
 
 /**
  * Maps walk entries to their paths.
@@ -113,8 +114,9 @@ export const hiddenEntries = async (root: string, concurrency: number): Promise<
  * @param entries - Walk entries.
  * @returns Entry paths.
  */
-export const entryPaths = (entries: DeepReadonly<readonly WalkEntry[]>): string[] =>
-  entries.map((entry: DeepReadonly<WalkEntry>): string => entry.path);
+export const entryPaths = function entryPaths(entries: DeepReadonly<readonly WalkEntry[]>): string[] {
+  return entries.map((entry: DeepReadonly<WalkEntry>): string => entry.path);
+};
 
 /**
  * Asserts the presence and absence sets of several walk options.

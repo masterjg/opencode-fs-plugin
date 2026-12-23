@@ -51,14 +51,15 @@ const COLUMNS: readonly UnameColumn[] = [
 /**
  * Reads the enabled columns.
  *
- * @param input - Validated tool input.
- * @param all - Whether every column is enabled.
+ * @param input - Validated tool input. @param all - Whether every column is enabled.
  * @returns Enabled column values in output order.
  */
-const values = (input: DeepReadonly<Input>, all: boolean): string[] =>
-  COLUMNS.filter((column: DeepReadonly<UnameColumn>): boolean => all || (input[column.flag] ?? false)).map(
-    (column: DeepReadonly<UnameColumn>): string => column.read(),
+const values = (input: DeepReadonly<Input>, all: boolean): string[] => {
+  const enabled: readonly UnameColumn[] = COLUMNS.filter(
+    (column: DeepReadonly<UnameColumn>): boolean => all || (input[column.flag] ?? false),
   );
+  return enabled.map((column: DeepReadonly<UnameColumn>): string => column.read());
+};
 export const unameTool: ToolSpec<Input> = readTool<Input>(
   'uname',
   'Print system information (`-s`, `-n`, `-r`, `-v`, `-m`); default is all fields.',

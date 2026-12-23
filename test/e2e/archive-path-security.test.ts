@@ -13,6 +13,45 @@ import { splitTool } from '../../src/tools/split.js';
 import { teeTool } from '../../src/tools/tee.js';
 import { writeOutput } from '../../src/core/safe-output.js';
 
+const seedSymlinkOutputs = async (fixture: DeepReadonly<archive.Fixture>): Promise<void> => {
+  await fs.writeFile(path.join(fixture.root, 'data'), 'hello');
+  await eachSequential([
+    'xaa',
+    'dd-out',
+    'pipe-out',
+  ], async (name: string): Promise<void> => {
+    await fs.symlink(fixture.outsideFile, path.join(fixture.root, name));
+  });
+};
+
+const splitOutputTest = async (fixture: DeepReadonly<archive.Fixture>): Promise<void> => {
+  await seedSymlinkOutputs(fixture);
+  await archive.untouched(
+    splitTool,
+    {
+      bytes: magic10,
+      input: 'data',
+      prefix: 'x',
+    },
+    fixture,
+  );
+  expect(await pathExists(path.join(fixture.root, 'xaa'))).toBe(true);
+  await archive.allUntouched(
+    [
+      [ddTool, { input: 'data', output: 'dd-out' }],
+      [
+        pipeTool,
+        {
+          input: 'hello\n',
+          output: 'pipe-out',
+          stages: [{ tool: 'rev' }],
+        },
+      ],
+    ],
+    fixture,
+  );
+};
+
 archive.defineArchiveTests([
   [
     'final symlink output writes',
@@ -75,40 +114,7 @@ archive.defineArchiveTests([
   [
     'final symlink output writes',
     'gates split, dd and pipe output through a symlink',
-    async (fixture: DeepReadonly<archive.Fixture>): Promise<void> => {
-      await fs.writeFile(path.join(fixture.root, 'data'), 'hello');
-      await eachSequential([
-        'xaa',
-        'dd-out',
-        'pipe-out',
-      ], async (name: string): Promise<void> => {
-        await fs.symlink(fixture.outsideFile, path.join(fixture.root, name));
-      });
-      await archive.untouched(
-        splitTool,
-        {
-          bytes: magic10,
-          input: 'data',
-          prefix: 'x',
-        },
-        fixture,
-      );
-      expect(await pathExists(path.join(fixture.root, 'xaa'))).toBe(true);
-      await archive.allUntouched(
-        [
-          [ddTool, { input: 'data', output: 'dd-out' }],
-          [
-            pipeTool,
-            {
-              input: 'hello\n',
-              output: 'pipe-out',
-              stages: [{ tool: 'rev' }],
-            },
-          ],
-        ],
-        fixture,
-      );
-    },
+    splitOutputTest,
   ],
   [
     'final symlink output writes',

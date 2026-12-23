@@ -120,8 +120,10 @@ export const fails = async (promise: DeepReadonly<Promise<unknown>>, code: strin
  * @param name - Header name.
  * @returns The header value.
  */
-export const headerOf = (metadata: DeepReadonly<Record<string, unknown>>, name: string): unknown =>
-  recordOf(metadata.headers, 'headers')[name];
+export const headerOf = (
+  metadata: DeepReadonly<Record<string, unknown>>,
+  name: string,
+): unknown => recordOf(metadata.headers, 'headers')[name];
 
 /**
  * Returns the message of a rejected promise.

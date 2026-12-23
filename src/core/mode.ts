@@ -32,9 +32,10 @@ export { parseMode } from './mode-symbolic.js';
  * @param mode - Numeric mode.
  * @returns Four-digit octal mode.
  */
-export const formatOctalMode = (mode: number): string =>
-  bitwiseAnd(mode, OCTAL_7777).toString(EIGHT)
-    .padStart(FOUR, '0');
+export const formatOctalMode = (mode: number): string => {
+  const digits: string = bitwiseAnd(mode, OCTAL_7777).toString(EIGHT);
+  return digits.padStart(FOUR, '0');
+};
 
 /**
  * Formats one rwx triplet of a mode.
@@ -83,20 +84,25 @@ const fileType = (mode: number): string => TYPE_CHARS[bitwiseAnd(mode, OCTAL_170
  * @param mode - Numeric mode.
  * @returns Symbolic mode string.
  */
-export const formatMode = (mode: number): string =>
-  `${fileType(mode)}${triplet(
+export const formatMode = (mode: number): string => {
+  const type: string = fileType(mode);
+  const user: string = triplet(
     mode,
     SIX,
     OCTAL_4000,
     's',
-  )}${triplet(
+  );
+  const group: string = triplet(
     mode,
     THREE,
     OCTAL_2000,
     's',
-  )}${triplet(
+  );
+  const other: string = triplet(
     mode,
     ZERO,
     OCTAL_1000,
     't',
-  )}`;
+  );
+  return `${type}${user}${group}${other}`;
+};

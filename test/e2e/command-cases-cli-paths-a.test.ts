@@ -34,6 +34,40 @@ const probeDir = async (prefix: string, body: string): Promise<string> => {
   return dir;
 };
 
+const writeProbe = async (dir: string, body: string): Promise<void> => {
+  await writeFileAt(
+    path.join(dir, 'fs-command-probe'),
+    body,
+    true,
+  );
+};
+
+const pathOrderTest = async (): Promise<void> => {
+  const first = await makeCommandPath('fs-command-first-');
+  const second = await makeCommandPath('fs-command-second-');
+  await writeProbe(first, 'process.stdout.write("first")');
+  await writeProbe(second, 'process.stdout.write("second")');
+  const sb = await commandSandbox();
+  await withEnv({ [namedKey58]: second }, async (): Promise<void> => {
+    expect(
+      parsed(
+        await runProbe(sb, 'fs-command-probe', {
+          allowCommands: ['fs-command-probe'],
+          commandPaths: [first, second],
+        }),
+      ).stdout,
+    ).toBe('first');
+    expect(
+      parsed(
+        await runProbe(sb, 'fs-command-probe', {
+          allowCommands: ['fs-command-probe'],
+          commandPaths: [second, first],
+        }),
+      ).stdout,
+    ).toBe('second');
+  });
+};
+
 const ROWS = [
   commandCase(
     'command paths',
@@ -52,37 +86,7 @@ const ROWS = [
     'command paths',
     'resolves a command from a configured path before the host PATH',
     async (): Promise<void> => {
-      const first = await makeCommandPath('fs-command-first-');
-      const second = await makeCommandPath('fs-command-second-');
-      await writeFileAt(
-        path.join(first, 'fs-command-probe'),
-        'process.stdout.write("first")',
-        true,
-      );
-      await writeFileAt(
-        path.join(second, 'fs-command-probe'),
-        'process.stdout.write("second")',
-        true,
-      );
-      const sb = await commandSandbox();
-      await withEnv({ [namedKey58]: second }, async (): Promise<void> => {
-        expect(
-          parsed(
-            await runProbe(sb, 'fs-command-probe', {
-              allowCommands: ['fs-command-probe'],
-              commandPaths: [first, second],
-            }),
-          ).stdout,
-        ).toBe('first');
-        expect(
-          parsed(
-            await runProbe(sb, 'fs-command-probe', {
-              allowCommands: ['fs-command-probe'],
-              commandPaths: [second, first],
-            }),
-          ).stdout,
-        ).toBe('second');
-      });
+      await pathOrderTest();
     },
   ),
   commandCase('command paths', 'uses a configured path in a pipe stage', async (): Promise<void> => {

@@ -53,9 +53,8 @@ export const setup = async (): Promise<MutationContext> => {
  * @param label - Name prefix.
  * @returns The unique fixture name.
  */
-export const unique = (label: string): string =>
-  `${label}-${process.pid}-${Math.random().toString(magic36)
-    .slice(magic2)}`;
+export const unique = (label: string): string => `${label}-${process.pid}-${Math.random().toString(magic36)
+  .slice(magic2)}`;
 
 /**
  * Creates fixture entries below a root.
@@ -96,8 +95,10 @@ export const seed = async (root: string, entries: Readonly<Record<string, Fixtur
  * @param name - Relative file name.
  * @returns The UTF-8 content.
  */
-export const read = async (root: string, name: string): Promise<string> =>
-  await fs.readFile(path.join(root, name), 'utf8');
+export const read = async (
+  root: string,
+  name: string,
+): Promise<string> => await fs.readFile(path.join(root, name), 'utf8');
 
 /**
  * Classifies a path below a root by its link status.
@@ -121,8 +122,10 @@ export const kindOf = async function kindOf(root: string, name: string): Promise
  * @param name - Relative name.
  * @returns The low nine permission bits.
  */
-export const modeOf = async (root: string, name: string): Promise<number> =>
-  (await fs.stat(path.join(root, name))).mode % magic0o1000;
+export const modeOf = async (root: string, name: string): Promise<number> => {
+  const stats = await fs.stat(path.join(root, name));
+  return stats.mode % magic0o1000;
+};
 
 /**
  * Returns the integer indices from zero to count minus one.
@@ -133,6 +136,16 @@ export const modeOf = async (root: string, name: string): Promise<number> =>
 export const range = (count: number): number[] => [...Array.from({ length: count }).keys()];
 
 /**
+ * Lists subdirectories created below one branch.
+ *
+ * @param branch - Parent branch directory.
+ * @returns The subdirectory paths.
+ */
+const branchSubdirectories = (
+  branch: string,
+): string[] => range(magic8).map((index: number): string => path.join(branch, `s${index}`));
+
+/**
  * Builds a branching synthetic tree and returns its entry count.
  *
  * @param root - Sandbox root.
@@ -141,8 +154,7 @@ export const range = (count: number): number[] => [...Array.from({ length: count
 export const makeSyntheticTree = async (root: string): Promise<number> => {
   const source: string = path.join(root, 'tree');
   const branches: string[] = range(magic8).map((index: number): string => path.join(source, `d${index}`));
-  const subdirectories: string[] = branches.flatMap((branch: string): string[] =>
-    range(magic8).map((index: number): string => path.join(branch, `s${index}`)));
+  const subdirectories: string[] = branches.flatMap(branchSubdirectories);
   await Promise.all(
     subdirectories.map(async (directory: string): Promise<void> => {
       await fs.mkdir(directory, { recursive: true });
@@ -154,5 +166,7 @@ export const makeSyntheticTree = async (root: string): Promise<number> => {
     });
     await Promise.all(writes);
   });
-  return magic1 + magic8 + (magic8 * magic8) + (magic8 * magic8 * magic80);
+  const branchEntries: number = magic8 * magic8;
+  const fileEntries: number = branchEntries * magic80;
+  return magic1 + magic8 + branchEntries + fileEntries;
 };

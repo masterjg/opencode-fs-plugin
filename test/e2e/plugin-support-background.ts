@@ -40,6 +40,37 @@ export interface BackgroundCase {
 }
 
 /**
+ * Executes a started background command case and checks its job result.
+ *
+ * @param editor - Plugin editor holding the command and job tools.
+ * @param testCase - Case definition.
+ * @returns The waited tool result.
+ */
+const runJob = async function runJob(
+  editor: DeepReadonly<Started['editor']>,
+  testCase: DeepReadonly<BackgroundCase>,
+): Promise<ToolResult> {
+  const tool: Tool | undefined = findTool(editor, 'command');
+  const started: ToolResult = renderedOf(
+    await tool?.execute(
+      {
+        background: true,
+        command: 'fs-command-probe',
+        ...testCase.input,
+      },
+      makeToolContext(),
+    ),
+  );
+  const payload: Record<string, unknown> = jsonRecordOf(started.content, 'background payload');
+  const jobId: string = stringOf(payload.jobId, 'jobId');
+  const waited: ToolResult = await waitJob(editor, jobId);
+  expect(jsonRecordOf(waited.content)).toMatchObject(testCase.expected);
+  testCase.check?.(waited);
+  expect(waited.metadata).toMatchObject({ ok: true, state: 'completed' });
+  return waited;
+};
+
+/**
  * Runs one background command case through the command and job tools.
  *
  * @param root - Sandbox root.
@@ -56,23 +87,7 @@ const runBackgroundCase = async function runBackgroundCase(
   }
   const { editor, cleanup }: Started = await start(root, testCase.options(root, dir));
   try {
-    const tool: Tool | undefined = findTool(editor, 'command');
-    const started: ToolResult = renderedOf(
-      await tool?.execute(
-        {
-          background: true,
-          command: 'fs-command-probe',
-          ...testCase.input,
-        },
-        makeToolContext(),
-      ),
-    );
-    const payload: Record<string, unknown> = jsonRecordOf(started.content, 'background payload');
-    const jobId: string = stringOf(payload.jobId, 'jobId');
-    const waited: ToolResult = await waitJob(editor, jobId);
-    expect(jsonRecordOf(waited.content)).toMatchObject(testCase.expected);
-    testCase.check?.(waited);
-    expect(waited.metadata).toMatchObject({ ok: true, state: 'completed' });
+    await runJob(editor, testCase);
   } finally {
     await Promise.resolve(cleanup());
   }
@@ -97,12 +112,11 @@ export const BACKGROUND_CASES: readonly BackgroundCase[] = [
     envFile: 'FS_BACKGROUND_FILE=file-env\n',
     expected: { exitCode: magic0, stdout: 'file-env' },
     name: 'passes env-file entries to a background command',
-    options: (root: string, dir: string): Record<string, unknown> =>
-      jobOptions(
-        root,
-        dir,
-        { commandEnvFiles: ['.env'] },
-      ),
+    options: (root: string, dir: string): Record<string, unknown> => jobOptions(
+      root,
+      dir,
+      { commandEnvFiles: ['.env'] },
+    ),
     prefix: 'fs-command-plugin-env-file-bg-',
   },
   {
@@ -116,16 +130,18 @@ export const BACKGROUND_CASES: readonly BackgroundCase[] = [
     body: 'process.stdout.write(process.env.FS_BACKGROUND_MARKER ?? "missing")',
     expected: { exitCode: magic0, stdout: 'background-env' },
     name: 'passes configured environment entries to a background command',
-    options: (root: string, dir: string): Record<string, unknown> =>
-      jobOptions(
-        root,
-        dir,
-        { commandEnvVars: { [namedKey35]: 'background-env' } },
-      ),
+    options: (root: string, dir: string): Record<string, unknown> => jobOptions(
+      root,
+      dir,
+      { commandEnvVars: { [namedKey35]: 'background-env' } },
+    ),
     prefix: 'fs-command-plugin-env-',
   },
   {
-    body: 'process.stdout.write(JSON.stringify({ keep: process.env.FS_BACKGROUND_KEEP, marker: process.env.FS_BACKGROUND_MARKER, only: process.env.FS_BACKGROUND_ONLY }))',
+    body: [
+      'process.stdout.write(JSON.stringify({ keep: process.env.FS_BACKGROUND_KEEP,',
+      ' marker: process.env.FS_BACKGROUND_MARKER, only: process.env.FS_BACKGROUND_ONLY }))',
+    ].join(''),
     check: (result: DeepReadonly<ToolResult>): void => {
       expect(JSON.stringify(result.metadata)).not.toContain('call-env');
     },
@@ -141,13 +157,16 @@ export const BACKGROUND_CASES: readonly BackgroundCase[] = [
       envVars: { [namedKey35]: 'call-env', [namedKey36]: 'call-only' },
     },
     name: 'passes per-call environment overlays to a background command',
-    options: (root: string, dir: string): Record<string, unknown> =>
-      jobOptions(root, dir, {
+    options: (root: string, dir: string): Record<string, unknown> => jobOptions(
+      root,
+      dir,
+      {
         commandEnvVars: {
           [namedKey34]: 'background-keep',
           [namedKey35]: 'background-env',
         },
-      }),
+      },
+    ),
     prefix: 'fs-command-plugin-env-call-',
   },
 ];

@@ -62,12 +62,11 @@ const reportLine = (requested: string, mounted: boolean, quiet: boolean): string
  * @param allMounted - Whether every path is a mount point.
  * @returns Command result.
  */
-const mountResult = (lines: DeepReadonly<string[]>, allMounted: boolean): ToolResult =>
-  textResult(
-    lines.length > ZERO ? `${lines.join('\n')}\n` : '',
-    { mountpoints: allMounted },
-    allMounted ? ZERO : ONE,
-  );
+const mountResult = (lines: DeepReadonly<string[]>, allMounted: boolean): ToolResult => textResult(
+  lines.length > ZERO ? `${lines.join('\n')}\n` : '',
+  { mountpoints: allMounted },
+  allMounted ? ZERO : ONE,
+);
 
 /**
  * Tests whether a resolved path is a mount point.

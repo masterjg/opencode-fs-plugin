@@ -11,13 +11,11 @@ import {
   type RunSpecOptions,
   type RunSpecResult,
 } from '../helpers.js';
-import {
-  type PreparedTarget,
-  REJECTION_SCENARIOS,
-  type RejectionScenario,
-  VIOLATION_SCENARIOS,
-  type ViolationScenario,
-} from './command-relay-support-violation-scenarios.js';
+import type {
+  PreparedTarget,
+  RejectionScenario,
+  ViolationScenario,
+} from './command-relay-support-violation-model.js';
 import { aroundRuntime } from './command-mock-runtime.js';
 import { commandTool } from '../../src/tools/command.js';
 import type { DeepReadonly } from '../../src/core/readonly.js';
@@ -25,10 +23,14 @@ import { jsonRecordOf } from '../values.js';
 import { magic0 } from '../magic-numbers.js';
 import { NO_VALUE } from '../../src/core/absent.js';
 import type { PermissionAssertInput } from '../../src/core/permissions.js';
+import { REJECTION_SCENARIOS } from './command-relay-support-violation-scenarios.js';
 import type { Sandbox } from '../../src/core/sandbox.js';
+import { VIOLATION_SCENARIOS } from './command-relay-support-violation-rows.js';
 
-vi.mock('procage', async (): Promise<Record<string, unknown>> =>
-  (await import('./command-mock-procage.js')).procageMock('violation'));
+vi.mock('procage', async (): Promise<Record<string, unknown>> => {
+  const mock = await import('./command-mock-procage.js');
+  return mock.procageMock('violation');
+});
 
 aroundRuntime((): { violationState: ReturnType<typeof emptyState> } => ({ violationState: emptyState() }));
 
@@ -53,6 +55,33 @@ const runNodeCommand = async function runNodeCommand(
 };
 
 type ScenarioRunner = (scenario: DeepReadonly<ViolationScenario>) => Promise<void>;
+type RequestCheck = NonNullable<ViolationScenario['checks']['request']>;
+
+/**
+ * Checks whether the expected external-directory request was recorded.
+ *
+ * @param result - Command run result.
+ * @param check - Expected request shape.
+ * @param prepared - Scenario target.
+ * @returns Whether the matching request was granted.
+ */
+const requestCheckPassed = (
+  result: DeepReadonly<RunSpecResult<unknown>>,
+  check: DeepReadonly<RequestCheck>,
+  prepared: DeepReadonly<PreparedTarget>,
+): boolean => {
+  const needle: string = check.needle(prepared);
+  const exact: boolean = check.exact ?? false;
+  return result.requests.some(
+    (request: DeepReadonly<PermissionAssertInput>): boolean => {
+      if (exact) {
+        return request.action === 'external_directory' && request.resources.includes(needle);
+      }
+      return request.action === 'external_directory'
+        && request.resources.some((resource: string): boolean => resource.includes(needle));
+    },
+  );
+};
 
 /** Exercises one violation scenario and applies its checks. */
 const runViolationScenario: ScenarioRunner = async (scenario: DeepReadonly<ViolationScenario>): Promise<void> => {
@@ -74,15 +103,12 @@ const runViolationScenario: ScenarioRunner = async (scenario: DeepReadonly<Viola
   }
   const requestCheck = scenario.checks.request;
   if (requestCheck !== NO_VALUE) {
-    const needle: string = requestCheck.needle(prepared);
-    const granted: boolean = result.requests.some(
-      (request: DeepReadonly<PermissionAssertInput>): boolean =>
-        request.action === 'external_directory'
-        && (requestCheck.exact ?? false
-          ? request.resources.includes(needle)
-          : request.resources.some((resource: string): boolean => resource.includes(needle))),
+    const passed: boolean = requestCheckPassed(
+      result,
+      requestCheck,
+      prepared,
     );
-    expect(granted).toBe(requestCheck.granted);
+    expect(passed).toBe(requestCheck.granted);
   }
   expect(violationState().calls).toHaveLength(scenario.checks.calls);
 };

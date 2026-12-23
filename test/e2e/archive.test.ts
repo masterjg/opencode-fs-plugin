@@ -18,6 +18,41 @@ interface Group {
   readonly title: string;
 }
 
+const GZIP_STRIP_TRIP: Trip = {
+  contains: 'a',
+  create: {
+    input: {
+      archive: 'a.tgz',
+      gzip: true,
+      mode: 'create',
+      paths: ['alpha'],
+    },
+    spec: tarTool,
+  },
+  extract: {
+    input: {
+      archive: 'a.tgz',
+      directory: 'out',
+      mode: 'extract',
+    },
+    spec: tarTool,
+  },
+  files: { alpha: 'alpha' },
+  list: { input: { archive: 'a.tgz', mode: 'list' }, spec: tarTool },
+  output: { content: 'alpha', path: 'out/alpha' },
+};
+
+const gzipStripTrip = async (context: DeepReadonly<CaseContext>): Promise<void> => {
+  await fx.roundTrip(context, GZIP_STRIP_TRIP);
+  await expect(runSpec(
+    tarTool,
+    { archive: 'x.tar', mode: 'create' },
+    context.sb,
+  )).rejects.toMatchObject({
+    code: 'invalid',
+  });
+};
+
 const GROUPS: readonly Group[] = [
   {
     cases: [
@@ -30,66 +65,30 @@ const GROUPS: readonly Group[] = [
     cases: [
       [
         'creates, lists and extracts tar archives',
-        async (context): Promise<void> =>
-          await fx.roundTrip(context, {
-            contains: 'dir/sub/b',
-            create: {
-              input: {
-                archive: 'a.tar',
-                mode: 'create',
-                paths: ['dir'],
-              },
-              spec: tarTool,
+        async (context): Promise<void> => await fx.roundTrip(context, {
+          contains: 'dir/sub/b',
+          create: {
+            input: {
+              archive: 'a.tar',
+              mode: 'create',
+              paths: ['dir'],
             },
-            extract: {
-              input: {
-                archive: 'a.tar',
-                directory: 'out',
-                mode: 'extract',
-              },
-              spec: tarTool,
+            spec: tarTool,
+          },
+          extract: {
+            input: {
+              archive: 'a.tar',
+              directory: 'out',
+              mode: 'extract',
             },
-            files: { [namedKey98]: 'a', [namedKey107]: 'b' },
-            list: { input: { archive: 'a.tar', mode: 'list' }, spec: tarTool },
-            output: { content: 'b', path: 'out/dir/sub/b' },
-          }),
+            spec: tarTool,
+          },
+          files: { [namedKey98]: 'a', [namedKey107]: 'b' },
+          list: { input: { archive: 'a.tar', mode: 'list' }, spec: tarTool },
+          output: { content: 'b', path: 'out/dir/sub/b' },
+        }),
       ],
-      [
-        'creates and extracts gzipped archives with strip-components',
-        async (context): Promise<void> => {
-          const trip: Trip = {
-            contains: 'a',
-            create: {
-              input: {
-                archive: 'a.tgz',
-                gzip: true,
-                mode: 'create',
-                paths: ['a'],
-              },
-              spec: tarTool,
-            },
-            extract: {
-              input: {
-                archive: 'a.tgz',
-                directory: 'out',
-                mode: 'extract',
-              },
-              spec: tarTool,
-            },
-            files: { a: 'a' },
-            list: { input: { archive: 'a.tgz', mode: 'list' }, spec: tarTool },
-            output: { content: 'a', path: 'out/a' },
-          };
-          await fx.roundTrip(context, trip);
-          await expect(runSpec(
-            tarTool,
-            { archive: 'x.tar', mode: 'create' },
-            context.sb,
-          )).rejects.toMatchObject({
-            code: 'invalid',
-          });
-        },
-      ],
+      ['creates and extracts gzipped archives with strip-components', gzipStripTrip],
     ],
     title: 'tar',
   },
@@ -97,15 +96,14 @@ const GROUPS: readonly Group[] = [
     cases: [
       [
         'creates, lists and extracts zip archives',
-        async (context): Promise<void> =>
-          await fx.roundTrip(context, {
-            contains: 'dir/sub/b',
-            create: { input: { archive: 'a.zip', paths: ['dir'] }, spec: zipTool },
-            extract: { input: { archive: 'a.zip', directory: 'out' }, spec: unzipTool },
-            files: { [namedKey98]: 'a', [namedKey107]: 'b' },
-            list: { input: { archive: 'a.zip', mode: 'list' }, spec: unzipTool },
-            output: { content: 'b', path: 'out/dir/sub/b' },
-          }),
+        async (context): Promise<void> => await fx.roundTrip(context, {
+          contains: 'dir/sub/b',
+          create: { input: { archive: 'a.zip', paths: ['dir'] }, spec: zipTool },
+          extract: { input: { archive: 'a.zip', directory: 'out' }, spec: unzipTool },
+          files: { [namedKey98]: 'a', [namedKey107]: 'b' },
+          list: { input: { archive: 'a.zip', mode: 'list' }, spec: unzipTool },
+          output: { content: 'b', path: 'out/dir/sub/b' },
+        }),
       ],
       ['honors overwrite flags', fx.zipOverwrite],
       ['skips an entry with an empty member name', fx.zipEmpty],

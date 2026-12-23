@@ -55,4 +55,7 @@ export const newcFields = (head: readonly number[], nameSize: number): number[] 
  * @param value - Byte length to align.
  * @returns Padding length in bytes.
  */
-export const align4 = (value: number): number => (FOUR - (value % FOUR)) % FOUR;
+export const align4 = (value: number): number => {
+  const remainder: number = value % FOUR;
+  return (FOUR - remainder) % FOUR;
+};

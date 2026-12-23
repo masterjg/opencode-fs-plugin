@@ -31,12 +31,15 @@ export interface TestCase {
 type SetupResult = Awaited<ReturnType<typeof plugin.setup>>;
 
 /** Checks whether a value exposes the plugin setup surface used by the tests. */
-const isPluginSetupContext = (value: unknown): value is Context =>
-  isRecord(value)
-  && isRecord(value.location)
-  && isRecord(value.options)
-  && isRecord(value.permission)
-  && isRecord(value.tool);
+const isPluginSetupContext = function isPluginSetupContext(value: unknown): value is Context {
+  if (!isRecord(value)) {
+    return false;
+  }
+  return isRecord(value.location)
+    && isRecord(value.options)
+    && isRecord(value.permission)
+    && isRecord(value.tool);
+};
 
 /** Narrows the fake harness context to the plugin setup context type. */
 export const setupContext = (value: unknown): Context => {

@@ -23,33 +23,19 @@ import type { ResolvedTarget } from '../core/sandbox.js';
 import { writeCpio } from './cpio-create.js';
 export { hexField };
 
-/** Executes one cpio request. Resolves the archive and dispatches the requested operation. @param ctx - Run context. @param input - Validated cpio input. @param io - Tool IO for stdin create. @returns The tool result. @remarks Stdin is read only for create requests without paths. */
-const runCpio = async function runCpio(
-  ...[
-    ctx,
-    input,
-    io,
-  ]: DeepReadonly<[
-    RunContext,
-    CpioInput,
-    IO,
-AbortSignal?,
-  ]>
-): Promise<ToolResult> {
-  const archive: ResolvedTarget = await resolveArchiveInput(
-    ctx,
-    input.mode,
-    input.archive,
-  );
-  await ctx.permission.assert([{ boundary: outputBoundary(archive.full), target: archive }]);
-  if (input.mode === 'create') {
-    return await writeCpio(
-      ctx,
-      input,
-      io,
-      archive,
-    );
-  }
+/**
+ * Reads stored members and performs the list or extract operation.
+ *
+ * @param ctx - Run context.
+ * @param input - Validated cpio input.
+ * @param archive - Resolved archive target.
+ * @returns The tool result.
+ */
+const runStored = async (
+  ctx: DeepReadonly<RunContext>,
+  input: DeepReadonly<CpioInput>,
+  archive: DeepReadonly<ResolvedTarget>,
+): Promise<ToolResult> => {
   const stored: Entry[] = decode(await readArchiveFile(archive.full));
   throwIfAborted(ctx.signal);
   const selected: Entry[] = selectNamed(stored, input.members);
@@ -66,9 +52,46 @@ AbortSignal?,
     { extracted: selected.length },
   );
 };
+
+/**
+ * Executes one cpio request. Resolves the archive and dispatches the requested operation.
+ *
+ * @param ctx - Run context.
+ * @param input - Validated cpio input.
+ * @param io - Tool IO for stdin create.
+ * @returns The tool result.
+ * @remarks Stdin is read only for create requests without paths.
+ */
+const runCpio = async function runCpio(
+  ctx: DeepReadonly<RunContext>,
+  input: DeepReadonly<CpioInput>,
+  io: DeepReadonly<IO>,
+): Promise<ToolResult> {
+  const archive: ResolvedTarget = await resolveArchiveInput(
+    ctx,
+    input.mode,
+    input.archive,
+  );
+  await ctx.permission.assert([{ boundary: outputBoundary(archive.full), target: archive }]);
+  if (input.mode === 'create') {
+    return await writeCpio(
+      ctx,
+      input,
+      io,
+      archive,
+    );
+  }
+  return await runStored(
+    ctx,
+    input,
+    archive,
+  );
+};
 export const cpioTool = {
-  description:
-    'Create, list, or extract newc cpio archives (`-o`, `-t`, `-i`); supports stdin create and traversal-safe extraction.',
+  description: [
+    'Create, list, or extract newc cpio archives (`-o`, `-t`, `-i`); supports stdin create and',
+    'traversal-safe extraction.',
+  ].join(' '),
   mutates: true,
   name: 'cpio',
   pipeable: 'sink',

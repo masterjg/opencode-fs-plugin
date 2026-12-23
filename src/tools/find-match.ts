@@ -23,7 +23,15 @@ export type {
 };
 export { renderMatch };
 
-/** Checks the device filesystem type against `-fstype`. @param full - Absolute entry path. @param stats - Entry stats. @param fstype - Requested filesystem name. @param cache - Per-run device-to-name cache. @returns True when the device resolves to the requested name. */
+/**
+ * Checks the device filesystem type against `-fstype`.
+ *
+ * @param full - Absolute entry path.
+ * @param stats - Entry stats.
+ * @param fstype - Requested filesystem name.
+ * @param cache - Per-run device-to-name cache.
+ * @returns True when the device resolves to the requested name.
+ */
 const fsTypeMatches = async function fsTypeMatches(
   full: string,
   stats: DeepReadonly<EntryStats>,
@@ -38,7 +46,14 @@ const fsTypeMatches = async function fsTypeMatches(
   return type === fstype;
 };
 
-/** Runs the filesystem-reading predicates: emptiness, link target and fstype. @param full - Absolute entry path. @param stats - Entry stats. @param settings - Per-entry input and resolved predicates. @returns True when the content predicates pass. */
+/**
+ * Runs the filesystem-reading predicates: emptiness, link target and fstype.
+ *
+ * @param full - Absolute entry path.
+ * @param stats - Entry stats.
+ * @param settings - Per-entry input and resolved predicates.
+ * @returns True when the content predicates pass.
+ */
 const contentMatches = async function contentMatches(
   full: string,
   stats: DeepReadonly<EntryStats>,
@@ -65,7 +80,14 @@ const contentMatches = async function contentMatches(
   );
 };
 
-/** Tests one entry against the string, metadata and content predicate groups. @param full - Absolute entry path. @param stats - Entry stats. @param settings - Per-entry input and resolved predicates. @returns True when every predicate passes. */
+/**
+ * Tests one entry against the string, metadata and content predicate groups.
+ *
+ * @param full - Absolute entry path.
+ * @param stats - Entry stats.
+ * @param settings - Per-entry input and resolved predicates.
+ * @returns True when every predicate passes.
+ */
 export const matches = async function matches(
   full: string,
   stats: DeepReadonly<EntryStats>,

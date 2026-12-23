@@ -21,7 +21,12 @@ const inputSchema = closedObject({
   serial: boolField('Paste one file at a time (`-s`).'),
 });
 
-/** Reads the input tables from stdin or the resolved targets. @param ctx - Run context. @param targets - Resolved targets. @param io - IO streams. @returns Split tables in input order. */
+/**
+ * Reads the input tables from stdin or the resolved targets.
+ *
+ * @param ctx - Run context. @param targets - Resolved targets. @param io - IO streams.
+ * @returns Split tables in input order.
+ */
 const readTables = async function readTables(
   ctx: DeepReadonly<RunContext>,
   targets: DeepReadonly<InputTarget[]>,
@@ -42,22 +47,37 @@ const readTables = async function readTables(
   );
 };
 
-/** Selects one delimiter by its position in the cycle. @param delimiters - Delimiter cycle. @param index - Zero-based column index. @returns The delimiter character. */
+/**
+ * Selects one delimiter by its position in the cycle.
+ *
+ * @param delimiters - Delimiter cycle. @param index - Zero-based column index. @returns The delimiter character.
+ */
 const delimiterAt = function delimiterAt(delimiters: string, index: number): string {
   return delimiters.charAt(index % delimiters.length);
 };
 
-/** Joins one table into a single row, inserting delimiters between fields. @param fields - Fields of the current row. @param delimiters - Cycling output delimiters. @returns One joined paste row. */
+/**
+ * Joins one table into a single row, inserting delimiters between fields.
+ *
+ * @param fields - Fields of the current row. @param delimiters - Cycling output delimiters.
+ * @returns One joined paste row.
+ */
 const joinRow = function joinRow(fields: DeepReadonly<string[]>, delimiters: string): string {
+  const last: number = fields.length - ONE;
   return fields
-    .map(
-      (field: string, column: number): string =>
-        `${field}${column === fields.length - ONE ? '' : delimiterAt(delimiters, column)}`,
-    )
+    .map((field: string, column: number): string => {
+      const separator: string = column === last ? '' : delimiterAt(delimiters, column);
+      return `${field}${separator}`;
+    })
     .join('');
 };
 
-/** Joins the tables as serial rows or as merged columns. @param tables - Input tables. @param delimiters - Delimiter cycle. @param serial - Whether each table becomes one row. @returns Output rows. */
+/**
+ * Joins the tables as serial rows or as merged columns.
+ *
+ * @param tables - Input tables. @param delimiters - Delimiter cycle.
+ * @param serial - Whether each table becomes one row. @returns Output rows.
+ */
 const pasteRows = function pasteRows(tables: DeepReadonly<string[][]>, delimiters: string, serial: boolean): string[] {
   if (serial) {
     return tables
@@ -65,11 +85,10 @@ const pasteRows = function pasteRows(tables: DeepReadonly<string[][]>, delimiter
       .map((table: DeepReadonly<string[]>): string => joinRow(table, delimiters));
   }
   const height: number = Math.max(ZERO, ...tables.map((table: DeepReadonly<string[]>): number => table.length));
-  return Array.from({ length: height }, (...args: DeepReadonly<[unknown, number]>): string =>
-    joinRow(
-      tables.map((table: DeepReadonly<string[]>): string => table[args[ONE]] ?? ''),
-      delimiters,
-    ));
+  return Array.from({ length: height }, (...args: DeepReadonly<[unknown, number]>): string => {
+    const cells: string[] = tables.map((table: DeepReadonly<string[]>): string => table[args[ONE]] ?? '');
+    return joinRow(cells, delimiters);
+  });
 };
 export const pasteTool = defineTool(
   'source',

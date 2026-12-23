@@ -30,6 +30,8 @@ import {
   type RunSpecOptions,
   type RunSpecResult,
 } from '../helpers.js';
+import type { CaseContext } from '../cases.js';
+import type { DeepReadonly } from '../../src/core/readonly.js';
 import { eachSequential } from '../../src/core/sequential.js';
 import { expect } from 'vitest';
 
@@ -43,6 +45,43 @@ const writeEnvFiles = async (
   return { one, two };
 };
 
+const missingEnvFilesTest = async ({ root, sb }: DeepReadonly<CaseContext>): Promise<void> => {
+  const cases: readonly { readonly code: string; readonly file: string }[] = [
+    { code: 'not-found', file: path.join(root, 'missing.env') },
+    { code: 'not-file', file: root },
+    { code: 'not-file', file: '/dev/null' },
+  ];
+  await eachSequential(cases.entries(), async ([index, item]): Promise<void> => {
+    const marker = path.join(root, `spawned-${String(index)}`);
+    const { message, error } = await failure(
+      async (): Promise<RunSpecResult<unknown>> => await runNode(
+        sb,
+        markerScript(marker),
+        { commandEnvFiles: [source(item.file)] },
+      ),
+    );
+    expect(error).toMatchObject({ code: item.code });
+    expect(message).toContain('commandEnvFiles[0] ("');
+    expect(await pathExists(marker)).toBe(false);
+  });
+};
+
+const unreadableEnvFileTest = async ({ root, sb }: DeepReadonly<CaseContext>): Promise<void> => {
+  if (process.getuid?.() !== magic0) {
+    const file = await writeFileAt(path.join(root, 'unreadable.env'), 'FS_ENV_UNREADABLE=1\n');
+    await fs.chmod(file, magic0o000);
+    const marker = path.join(root, 'spawned-unreadable');
+    await expect(runNode(
+      sb,
+      markerScript(marker),
+      { commandEnvFiles: [source(file)] },
+    )).rejects.toMatchObject({
+      code: 'access',
+    });
+    expect(await pathExists(marker)).toBe(false);
+  }
+};
+
 const ROWS: readonly CaseRow[] = [
   commandCase(
     'command env files',
@@ -53,8 +92,12 @@ const ROWS: readonly CaseRow[] = [
         'FS_ENV_MARKER=file-one\nFS_ENV_ONE=one\nFS_ENV_KEEP=keep\nFS_ENV_EMPTY=from-file\n',
         'FS_ENV_MARKER=file-two\nFS_ENV_TWO=two\nFS_ENV_EMPTY=\n',
       );
-      const script
-        = 'process.stdout.write(JSON.stringify({ marker: process.env.FS_ENV_MARKER, one: process.env.FS_ENV_ONE, two: process.env.FS_ENV_TWO, keep: process.env.FS_ENV_KEEP, empty: process.env.FS_ENV_EMPTY, configured: process.env.FS_ENV_CONFIGURED }))';
+      const script = [
+        'process.stdout.write(JSON.stringify({ marker: process.env.FS_ENV_MARKER,',
+        ' one: process.env.FS_ENV_ONE, two: process.env.FS_ENV_TWO,',
+        ' keep: process.env.FS_ENV_KEEP, empty: process.env.FS_ENV_EMPTY,',
+        ' configured: process.env.FS_ENV_CONFIGURED }))',
+      ].join('');
       const result = await runNodeWith(
         sb,
         script,
@@ -113,39 +156,9 @@ const ROWS: readonly CaseRow[] = [
   commandCase(
     'command env files',
     'fails before spawning when a configured file is missing, a directory, or a device',
-    async ({ root, sb }): Promise<void> => {
-      const cases: readonly { readonly code: string; readonly file: string }[] = [
-        { code: 'not-found', file: path.join(root, 'missing.env') },
-        { code: 'not-file', file: root },
-        { code: 'not-file', file: '/dev/null' },
-      ];
-      await eachSequential(cases.entries(), async ([index, item]): Promise<void> => {
-        const marker = path.join(root, `spawned-${String(index)}`);
-        const { message, error } = await failure(
-          async (): Promise<RunSpecResult<unknown>> =>
-            await runNode(
-              sb,
-              markerScript(marker),
-              { commandEnvFiles: [source(item.file)] },
-            ),
-        );
-        expect(error).toMatchObject({ code: item.code });
-        expect(message).toContain('commandEnvFiles[0] ("');
-        expect(await pathExists(marker)).toBe(false);
-      });
-      if (process.getuid?.() !== magic0) {
-        const file = await writeFileAt(path.join(root, 'unreadable.env'), 'FS_ENV_UNREADABLE=1\n');
-        await fs.chmod(file, magic0o000);
-        const marker = path.join(root, 'spawned-unreadable');
-        await expect(runNode(
-          sb,
-          markerScript(marker),
-          { commandEnvFiles: [source(file)] },
-        )).rejects.toMatchObject({
-          code: 'access',
-        });
-        expect(await pathExists(marker)).toBe(false);
-      }
+    async (context: DeepReadonly<CaseContext>): Promise<void> => {
+      await missingEnvFilesTest(context);
+      await unreadableEnvFileTest(context);
     },
   ),
   commandCase(
@@ -163,12 +176,11 @@ const ROWS: readonly CaseRow[] = [
         const file = await writeFileAt(path.join(root, `bad-${String(index)}.env`), item.content);
         const marker = path.join(root, `spawned-bad-${String(index)}`);
         const { message, error } = await failure(
-          async (): Promise<RunSpecResult<unknown>> =>
-            await runNode(
-              sb,
-              markerScript(marker),
-              { commandEnvFiles: [source(file)] },
-            ),
+          async (): Promise<RunSpecResult<unknown>> => await runNode(
+            sb,
+            markerScript(marker),
+            { commandEnvFiles: [source(file)] },
+          ),
         );
         expect(error).toMatchObject({ code: 'invalid' });
         expect(message).toMatch(item.match);

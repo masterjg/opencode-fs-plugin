@@ -78,10 +78,8 @@ export const copyBlocks = async (
     if (data.length === ZERO) {
       continue;
     }
-    const room: number = budget.maxBytes - copied;
-    if (data.length > room) {
-      data = data.subarray(ZERO, room);
-    }
+    const remaining: number = budget.maxBytes - copied;
+    data = data.length > remaining ? data.subarray(ZERO, remaining) : data;
     chunks.push(data);
     copied += data.length;
     if (copied >= budget.maxBytes) {
@@ -137,15 +135,14 @@ const readChunk = async (
   buffer: DeepReadonly<Buffer<ArrayBuffer>>,
   block: number,
   position: number,
-): Promise<FileReadResult<Buffer<ArrayBuffer>>> =>
-  await syscall(
-    async (): Promise<FileReadResult<Buffer<ArrayBuffer>>> => await reader.read(
-      buffer,
-      ZERO,
-      block,
-      position,
-    ),
-  );
+): Promise<FileReadResult<Buffer<ArrayBuffer>>> => await syscall(
+  async (): Promise<FileReadResult<Buffer<ArrayBuffer>>> => await reader.read(
+    buffer,
+    ZERO,
+    block,
+    position,
+  ),
+);
 
 /**
  * Yields file blocks recursively until EOF.

@@ -41,7 +41,11 @@ const inputSchema = closedObject({
   paths: pathsField('Files to write. Empty means pass through only.'),
 });
 
-/** Selects the content buffer from the explicit text or stdin. @param input - Tool input. @param io - IO streams. @returns The bytes to write. */
+/**
+ * Selects the content buffer from the explicit text or stdin.
+ *
+ * @param input - Tool input. @param io - IO streams. @returns The bytes to write.
+ */
 const teeData = async (input: DeepReadonly<Static<typeof inputSchema>>, io: DeepReadonly<IO>): Promise<Buffer> => {
   if (typeof input.content !== 'undefined') {
     return Buffer.from(input.content, 'utf8');
@@ -51,9 +55,17 @@ const teeData = async (input: DeepReadonly<Static<typeof inputSchema>>, io: Deep
   return await collect(stdin);
 };
 
-/** Resolves output targets and asserts write access. @param ctx - Run context. @param paths - Requested output paths. @returns Resolved output targets. */
+/**
+ * Resolves output targets and asserts write access.
+ *
+ * @param ctx - Run context. @param paths - Requested output paths. @returns Resolved output targets.
+ */
 const resolveTargets = async (ctx: DeepReadonly<RunContext>, paths: readonly string[]): Promise<OutputTarget[]> => {
-  /** Resolves one requested output path. @param requested - Requested output path. @returns The resolved output target. */
+  /**
+   * Resolves one requested output path.
+   *
+   * @param requested - Requested output path. @returns The resolved output target.
+   */
   const resolveOne = async (requested: string): Promise<OutputTarget> => ({
     requested,
     target: await resolveOutputTarget(ctx.sandbox, requested),
@@ -73,7 +85,12 @@ const resolveTargets = async (ctx: DeepReadonly<RunContext>, paths: readonly str
   return targets;
 };
 
-/** Writes the buffer to every resolved target. @param ctx - Run context. @param targets - Resolved output targets. @param data - Bytes to write. @param options - Write options. @returns Nothing when every write succeeds. */
+/**
+ * Writes the buffer to every resolved target.
+ *
+ * @param ctx - Run context. @param targets - Resolved output targets. @param data - Bytes to write.
+ * @param options - Write options. @returns Nothing when every write succeeds.
+ */
 const writeTargets = async (
   ctx: DeepReadonly<RunContext>,
   targets: DeepReadonly<OutputTarget[]>,
@@ -92,7 +109,8 @@ const writeTargets = async (
 export const teeTool = defineTool(
   'filter',
   'tee',
-  'Copy stdin to one or more files and stdout with Linux `tee` semantics (`-a`). Use `content` when calling it outside a pipe.',
+  'Copy stdin to one or more files and stdout with Linux `tee` semantics (`-a`). '
+  + 'Use `content` when calling it outside a pipe.',
   inputSchema,
   async (ctx, input, io): Promise<TeeResult> => {
     const paths: string[] = pathsFrom(input) ?? [];

@@ -29,13 +29,27 @@ export interface ToolResult {
 
 export interface RunContext {
 
-  /** Configured `commandEnvFiles` entries in merge order, each retaining its original option index. `fs.command` reads them once per call, before the first spawn attempt, so a rotated file applies to the next call without a plugin reload and a networking-off fallback reuses the same snapshot. The plugin reads them itself; the child sandbox gets no read rule for them. */
+  /**
+   * Configured `commandEnvFiles` entries in merge order, each retaining its
+   * original option index. `fs.command` reads them once per call, before the
+   * first spawn attempt, so a rotated file applies to the next call without a
+   * plugin reload and a networking-off fallback reuses the same snapshot. The
+   * plugin reads them itself; the child sandbox gets no read rule for them.
+   */
   readonly commandEnvFiles: readonly EnvFileSource[];
 
-  /** Validated extra environment entries configured with the plugin `commandEnvVars` option. They are added to every `fs.command` child and override same-named proxy or preset values; `PATH` and `TMPDIR` stay plugin-managed. */
+  /**
+   * Validated extra environment entries configured with the plugin
+   * `commandEnvVars` option. They are added to every `fs.command` child and
+   * override same-named proxy or preset values; `PATH` and `TMPDIR` stay
+   * plugin-managed.
+   */
   readonly commandEnvVars: Readonly<Record<string, string>>;
 
-  /** Canonical trusted executable directories configured with the plugin `commandPaths` option. They are prepended to PATH for `fs.command` only. */
+  /**
+   * Canonical trusted executable directories configured with the plugin
+   * `commandPaths` option. They are prepended to PATH for `fs.command` only.
+   */
   readonly commandPaths: readonly string[];
   readonly concurrency: number;
   readonly permission: DeepReadonly<PermissionGate>;

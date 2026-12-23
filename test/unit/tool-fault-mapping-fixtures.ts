@@ -26,8 +26,8 @@ const timeFields = (time: number): Record<string, unknown> => ({
   mtimeMs: time,
 });
 
-const booleanFields = (): Record<string, unknown> =>
-  Object.fromEntries(
+const booleanFields = function booleanFields(): Record<string, unknown> {
+  return Object.fromEntries(
     [
       'isBlockDevice',
       'isCharacterDevice',
@@ -39,6 +39,7 @@ const booleanFields = (): Record<string, unknown> =>
       (name: string): [string, () => boolean] => [name, falseFlag],
     ),
   );
+};
 
 export const birthStats = function birthStats(): Record<string, unknown> {
   return {

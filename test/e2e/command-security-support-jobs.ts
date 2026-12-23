@@ -67,12 +67,11 @@ export const finished = async (manager: DeepReadonly<JobManager>): Promise<strin
  */
 const deferredRun = (): DeferredRun => {
   let resolver: ((value: DeepReadonly<RenderedResult>) => void) | undefined = NO_VALUE;
-  const run = async (): Promise<RenderedResult> =>
-    await new Promise<RenderedResult>((resolve): void => {
-      resolver = (value: DeepReadonly<RenderedResult>): void => {
-        resolve({ content: value.content, metadata: { ...value.metadata } });
-      };
-    });
+  const run = async (): Promise<RenderedResult> => await new Promise<RenderedResult>((resolve): void => {
+    resolver = (value: DeepReadonly<RenderedResult>): void => {
+      resolve({ content: value.content, metadata: { ...value.metadata } });
+    };
+  });
   const release = (value: DeepReadonly<RenderedResult>): void => {
     if (resolver !== NO_VALUE) {
       resolver(value);
@@ -87,8 +86,9 @@ const deferredRun = (): DeferredRun => {
  * @param count - Number of deferred bodies.
  * @returns The deferred bodies.
  */
-export const deferredRuns = (count: number): DeferredRun[] =>
-  Array.from({ length: count }, (): DeferredRun => deferredRun());
+export const deferredRuns = function deferredRuns(count: number): DeferredRun[] {
+  return Array.from({ length: count }, (): DeferredRun => deferredRun());
+};
 
 /**
  * Starts a job that stays running until the test releases it.
@@ -131,10 +131,14 @@ export const splitSettled = (
  * @param pattern - Expected refusal message.
  * @returns Nothing.
  */
-export const expectRefused = async (manager: DeepReadonly<JobManager>, pattern: DeepReadonly<RegExp>): Promise<void> =>
+export const expectRefused = async function expectRefused(
+  manager: DeepReadonly<JobManager>,
+  pattern: DeepReadonly<RegExp>,
+): Promise<void> {
   await expect(
     manager.start('stat', async (): Promise<RenderedResult> => {
       await Promise.resolve();
       return { content: 'ok', metadata: {} };
     }),
   ).rejects.toThrow(pattern);
+};

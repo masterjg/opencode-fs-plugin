@@ -1,4 +1,8 @@
-import { abortRuntime, type AbortRuntime } from './command-abort-support-state.js';
+import {
+  abortRuntime,
+  type AbortRuntime,
+  type AbortState,
+} from './command-abort-support-state.js';
 import {
   type ChildHandle,
   type ChildOutput,
@@ -14,7 +18,12 @@ const EMPTY_OUTPUT: ChildOutput = childOutput();
 export class Cage {
   private readonly runtime: AbortRuntime;
 
-  /** Records construction and applies setup failure flags. @param policy - Ignored handle. @param options - Cage options. */
+  /**
+   * Records construction and applies setup failure flags.
+   *
+   * @param policy - Ignored handle.
+   * @param options - Cage options.
+   */
   public constructor(policy: unknown, options: DeepReadonly<Record<string, unknown>> = {}) {
     Reflect.get({ policy }, 'policy');
     this.runtime = abortRuntime();
@@ -45,31 +54,45 @@ export class Cage {
     if (state.spawnThrows) {
       throw new Error('spawn failed');
     }
-    const output = async (): Promise<ChildOutput> => {
-      await Promise.resolve();
-      if (state.outputAborts) {
-        state.controller?.abort();
-      }
-      if (state.outputThrows) {
-        throw new Error('output failed');
-      }
-      return EMPTY_OUTPUT;
-    };
-    const close = (): void => {
-      state.closed += magic1;
-    };
-    const kill = (): void => {
-      state.kills += magic1;
-    };
-    const violations = async (): Promise<never[]> => {
-      await Promise.resolve();
-      return [];
-    };
-    return {
-      close,
-      kill,
-      output,
-      violations,
-    };
+    return this.childHandle();
   };
+
+  /**
+   * Builds the canned child handle for the abort state.
+   *
+   * @returns The child handle.
+   */
+  private childHandle(): ChildHandle {
+    const state: AbortState = this.runtime.abortState;
+    return {
+      close: (): void => {
+        state.closed += magic1;
+      },
+      kill: (): void => {
+        state.kills += magic1;
+      },
+      output: async (): Promise<ChildOutput> => await this.outputOf(),
+      violations: async (): Promise<never[]> => {
+        await Promise.resolve();
+        return [];
+      },
+    };
+  }
+
+  /**
+   * Produces the canned child output for the abort state.
+   *
+   * @returns The child output.
+   */
+  private async outputOf(): Promise<ChildOutput> {
+    const state: AbortState = this.runtime.abortState;
+    await Promise.resolve();
+    if (state.outputAborts) {
+      state.controller?.abort();
+    }
+    if (state.outputThrows) {
+      throw new Error('output failed');
+    }
+    return EMPTY_OUTPUT;
+  }
 }

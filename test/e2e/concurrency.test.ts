@@ -12,7 +12,11 @@ import {
   magic2,
   magic4,
 } from '../magic-numbers.js';
-import { makeRoot, runSpec } from '../helpers.js';
+import {
+  makeRoot,
+  runSpec,
+  type RunSpecResult,
+} from '../helpers.js';
 import {
   namedKey129,
   namedKey132,
@@ -30,7 +34,6 @@ import { grepTool } from '../../src/tools/grep.js';
 import { lsTool } from '../../src/tools/ls.js';
 import { runtimeRoots } from '../setup-runtime.js';
 import { Sandbox } from '../../src/core/sandbox.js';
-
 const FIXTURE: Readonly<Record<string, Readonly<Record<string, string>>>> = {
   g1: {
     [namedKey69]: 'hit a\n',
@@ -40,36 +43,41 @@ const FIXTURE: Readonly<Record<string, Readonly<Record<string, string>>>> = {
   modes: { [namedKey132]: 'x' },
   tree: { [namedKey129]: '1', [namedKey157]: '2' },
 };
-
-const FILES: readonly (readonly [string, string])[] = Object.entries(FIXTURE).flatMap(
-  ([directory, entries]: readonly [string, Readonly<Record<string, string>>]): readonly (readonly [string, string])[] =>
-    Object.entries(entries).map(([name, body]: readonly [string, string]): readonly [string, string] => [
-      path.join(directory, name),
-      body,
-    ]),
-);
-
+const mapFixtureEntries = function mapFixtureEntries(
+  [directory, entries]: readonly [string, Readonly<Record<string, string>>],
+): readonly (readonly [string, string])[] {
+  return Object.entries(entries).map(([name, body]: readonly [string, string]): readonly [string, string] => [
+    path.join(directory, name),
+    body,
+  ]);
+};
+const FILES: readonly (readonly [string, string])[] = Object.entries(FIXTURE).flatMap(mapFixtureEntries);
+const joinTarget = function joinTarget(
+  rootPath: string,
+  [relative]: readonly [string, string],
+): string {
+  return path.join(rootPath, relative);
+};
+const writeFixture = async (
+  rootPath: string,
+  [relative, body]: readonly [string, string],
+): Promise<void> => {
+  await fs.writeFile(path.join(rootPath, relative), body);
+};
 interface Fixture {
   root: string;
   sb: Sandbox;
 }
-
 interface Scenario {
   run: (fixture: DeepReadonly<Fixture>) => Promise<void>;
   title: string;
 }
 
-/**
- * Creates a sandbox with the parallel traversal fixture tree.
- *
- * @param prefix - Temporary directory prefix.
- * @returns The sandbox and its root.
- */
+/** Creates a sandbox with the parallel traversal fixture tree. */
 const makeFixture = async (prefix: string = 'fs-concurrency-'): Promise<Fixture> => {
   const root: string = await makeRoot(prefix);
   runtimeRoots().push(root);
-  const targets: readonly string[] = FILES.map(([relative]: readonly [string, string]): string =>
-    path.join(root, relative));
+  const targets: readonly string[] = FILES.map((entry: readonly [string, string]): string => joinTarget(root, entry));
   const directories: readonly string[] = [...new Set(targets.map((target: string): string => path.dirname(target)))];
   await Promise.all(
     directories.map(
@@ -78,11 +86,57 @@ const makeFixture = async (prefix: string = 'fs-concurrency-'): Promise<Fixture>
   );
   await Promise.all(
     FILES.map(
-      async ([relative, body]: readonly [string, string]): Promise<void> =>
-        await fs.writeFile(path.join(root, relative), body),
+      async (entry: readonly [string, string]): Promise<void> => await writeFixture(root, entry),
     ),
   );
   return { root, sb: await Sandbox.create(root) };
+};
+const runParallelQueries = async (
+  sb: DeepReadonly<Sandbox>,
+): Promise<readonly [
+  RunSpecResult<unknown>,
+  RunSpecResult<unknown>,
+  RunSpecResult<unknown>,
+]> => await Promise.all([
+  runSpec(
+    grepTool,
+    {
+      paths: ['g1'],
+      pattern: 'hit',
+      recursive: true,
+    },
+    sb,
+    { concurrency: magic4 },
+  ),
+  runSpec(
+    findTool,
+    { paths: ['tree'], type: 'f' },
+    sb,
+    { concurrency: magic4 },
+  ),
+  runSpec(
+    duTool,
+    { paths: ['tree'], summarize: true },
+    sb,
+    { concurrency: magic4 },
+  ),
+]);
+const chmodRecursive = async (fixture: DeepReadonly<Fixture>): Promise<void> => {
+  const { root, sb } = fixture;
+  await runSpec(
+    chmodTool,
+    {
+      mode: '700',
+      paths: ['modes'],
+      recursive: true,
+    },
+    sb,
+    { concurrency: magic4 },
+  );
+  await eachSequential(['modes/rec/file', 'modes/rec'], async (relative): Promise<void> => {
+    const mode: number = (await fs.stat(path.join(root, relative))).mode % magic0o1000;
+    expect(mode).toBe(magic0o700);
+  });
 };
 
 const SCENARIOS: readonly Scenario[] = [
@@ -103,54 +157,18 @@ const SCENARIOS: readonly Scenario[] = [
     title: 'keeps explicit grep order under concurrency',
   },
   {
-    run: async ({ root, sb }: DeepReadonly<Fixture>): Promise<void> => {
+    run: async (fixture: DeepReadonly<Fixture>): Promise<void> => {
+      const { sb } = fixture;
       const [
         recursive,
         found,
         usage,
-      ] = await Promise.all([
-        runSpec(
-          grepTool,
-          {
-            paths: ['g1'],
-            pattern: 'hit',
-            recursive: true,
-          },
-          sb,
-          { concurrency: magic4 },
-        ),
-        runSpec(
-          findTool,
-          { paths: ['tree'], type: 'f' },
-          sb,
-          { concurrency: magic4 },
-        ),
-        runSpec(
-          duTool,
-          { paths: ['tree'], summarize: true },
-          sb,
-          { concurrency: magic4 },
-        ),
-      ]);
+      ] = await runParallelQueries(sb);
       expect(recursive.result.metadata.matched).toBe(true);
       const names: string = found.result.stdout.toString();
       expect(names.includes('one.txt') && names.includes('two.txt')).toBe(true);
       expect(usage.result.metadata.total).toBeGreaterThan(magic0);
-
-      await runSpec(
-        chmodTool,
-        {
-          mode: '700',
-          paths: ['modes'],
-          recursive: true,
-        },
-        sb,
-        { concurrency: magic4 },
-      );
-      await eachSequential(['modes/rec/file', 'modes/rec'], async (relative): Promise<void> => {
-        const mode: number = (await fs.stat(path.join(root, relative))).mode % magic0o1000;
-        expect(mode).toBe(magic0o700);
-      });
+      await chmodRecursive(fixture);
     },
     title: 'recursive grep, find and du complete with concurrency',
   },

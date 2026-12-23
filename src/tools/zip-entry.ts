@@ -10,11 +10,29 @@ export interface ZipContents {
   readonly file: DeepReadonly<yauzl.ZipFile>;
 }
 
+const collectZipEntries = function collectZipEntries(
+  file: DeepReadonly<yauzl.ZipFile>,
+  reject: (reason?: unknown) => void,
+  resolve: (value: DeepReadonly<ZipContents | PromiseLike<ZipContents>>) => void,
+): void {
+  const entries: DeepReadonly<yauzl.Entry>[] = [];
+  file.on('entry', (entry: DeepReadonly<yauzl.Entry>): void => {
+    entries.push(entry);
+    file.readEntry();
+  });
+  file.on('end', (): void => {
+    resolve({ entries, file });
+  });
+  file.on('error', (zipError: DeepReadonly<Error>): void => {
+    reject(fromErrno(zipError));
+  });
+  file.readEntry();
+};
+
 /**
  * Opens a ZIP buffer and reads all central-directory entries.
  *
- * @param buffer - ZIP archive bytes.
- * @returns The open file and its entries.
+ * @param buffer - ZIP archive bytes. @returns The open file and its entries.
  */
 export const openZip = async function openZip(buffer: DeepReadonly<Buffer>): Promise<ZipContents> {
   return await new Promise(
@@ -30,18 +48,11 @@ export const openZip = async function openZip(buffer: DeepReadonly<Buffer>): Pro
             reject(fromErrno(error));
             return;
           }
-          const entries: DeepReadonly<yauzl.Entry>[] = [];
-          file.on('entry', (entry: DeepReadonly<yauzl.Entry>): void => {
-            entries.push(entry);
-            file.readEntry();
-          });
-          file.on('end', (): void => {
-            resolve({ entries, file });
-          });
-          file.on('error', (zipError: DeepReadonly<Error>): void => {
-            reject(fromErrno(zipError));
-          });
-          file.readEntry();
+          collectZipEntries(
+            file,
+            reject,
+            resolve,
+          );
         },
       );
     },
@@ -51,9 +62,7 @@ export const openZip = async function openZip(buffer: DeepReadonly<Buffer>): Pro
 /**
  * Opens the decompressed byte stream for one ZIP entry.
  *
- * @param file - Open ZIP file.
- * @param entry - Entry to read.
- * @returns The entry payload stream.
+ * @param file - Open ZIP file. @param entry - Entry to read. @returns The entry payload stream.
  */
 export const openEntry = async function openEntry(
   file: DeepReadonly<yauzl.ZipFile>,
@@ -81,9 +90,7 @@ export const openEntry = async function openEntry(
 /**
  * Reads and validates the target stored in a symlink entry.
  *
- * @param file - Open ZIP file.
- * @param entry - Symlink entry.
- * @returns The validated link target.
+ * @param file - Open ZIP file. @param entry - Symlink entry. @returns The validated link target.
  */
 export const readLinkname = async (
   file: DeepReadonly<yauzl.ZipFile>,

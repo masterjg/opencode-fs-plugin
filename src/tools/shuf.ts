@@ -24,9 +24,7 @@ const inputSchema = closedObject({
 /**
  * Splits records on the delimiter and drops the trailing empty record.
  *
- * @param text - Input text.
- * @param delimiter - Record delimiter.
- * @returns The records.
+ * @param text - Input text. @param delimiter - Record delimiter. @returns The records.
  */
 const splitRecords = function splitRecords(text: string, delimiter: '\n' | '\0'): string[] {
   const rows: string[] = text.split(delimiter);
@@ -39,8 +37,7 @@ const splitRecords = function splitRecords(text: string, delimiter: '\n' | '\0')
 /**
  * Returns a shuffled copy of the records using Fisher-Yates.
  *
- * @param rows - Records to shuffle.
- * @returns Shuffled records.
+ * @param rows - Records to shuffle. @returns Shuffled records.
  */
 const shuffleRows = function shuffleRows(rows: DeepReadonly<string[]>): string[] {
   const shuffled: string[] = [...rows];

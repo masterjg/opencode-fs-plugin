@@ -25,6 +25,22 @@ interface ZipFileSpec {
   readonly name: number;
 }
 
+const writeZipInputs = async function writeZipInputs(root: string, unique: readonly ZipFileSpec[]): Promise<void> {
+  await eachSequential(unique, async (file): Promise<void> => {
+    await fs.writeFile(path.join(root, `${String(file.name)}.txt`), file.body);
+  });
+};
+
+const verifyZipOutput = async function verifyZipOutput(root: string, unique: readonly ZipFileSpec[]): Promise<void> {
+  await eachSequential(unique, async (file): Promise<void> => {
+    expect(await fs.readFile(path.join(
+      root,
+      'out',
+      `${String(file.name)}.txt`,
+    ), 'utf8')).toBe(file.body);
+  });
+};
+
 /**
  * Writes unique files, zips them, extracts, and verifies contents.
  *
@@ -34,12 +50,11 @@ interface ZipFileSpec {
 const verifyZipRoundtrip = async function verifyZipRoundtrip(files: readonly ZipFileSpec[]): Promise<void> {
   const { root, sb } = await makeSandbox('fs-prop-zip-');
   const unique: readonly ZipFileSpec[] = files.filter(
-    (file: ZipFileSpec, index: number): boolean =>
-      files.findIndex((other: ZipFileSpec): boolean => other.name === file.name) === index,
+    (file: ZipFileSpec, index: number): boolean => files.findIndex(
+      (other: ZipFileSpec): boolean => other.name === file.name,
+    ) === index,
   );
-  await eachSequential(unique, async (file): Promise<void> => {
-    await fs.writeFile(path.join(root, `${String(file.name)}.txt`), file.body);
-  });
+  await writeZipInputs(root, unique);
   const paths: readonly string[] = unique.map((file: ZipFileSpec): string => `${String(file.name)}.txt`);
   await runSpec(
     zipTool,
@@ -55,13 +70,7 @@ const verifyZipRoundtrip = async function verifyZipRoundtrip(files: readonly Zip
     },
     sb,
   );
-  await eachSequential(unique, async (file): Promise<void> => {
-    expect(await fs.readFile(path.join(
-      root,
-      'out',
-      `${String(file.name)}.txt`,
-    ), 'utf8')).toBe(file.body);
-  });
+  await verifyZipOutput(root, unique);
 };
 
 describe('ZIP roundtrip property', (): void => {

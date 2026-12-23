@@ -4,6 +4,7 @@ import {
   type FixtureServer,
   resolveTokens,
   type RuntimeTokens,
+  type StartedFixtures,
   startFixtures,
 } from './harness-fixtures.js';
 import type {
@@ -14,12 +15,11 @@ import type {
 } from './types.js';
 import {
   createPermissionAccess,
-  createRunner,
   executeRendered,
   type PermissionAccess,
   type PermissionAssertFn,
   sessionTool,
-} from './harness-runner.js';
+} from './harness-tools.js';
 import { disposePluginSetup, setupPlugin } from './harness-plugin.js';
 import {
   type FakeEditor,
@@ -32,16 +32,19 @@ import {
   type RenderedResult,
   renderedResultOf,
 } from './harness-values.js';
+import { createRunner } from './harness-runner.js';
 import type { DeepReadonly } from '../../src/core/readonly.js';
 import { eachSequential } from '../../src/core/sequential.js';
 import { NO_VALUE } from '../../src/core/absent.js';
 import type { PermissionAssertInput } from '../../src/core/permissions.js';
 import { runtimeRoots } from '../setup-runtime.js';
 
+type Harness = ReturnType<typeof makePluginHarness>;
+
 /** One started plugin instance used by conformance cases. */
 export type ConformanceSession = Readonly<{
   cleanup: () => Promise<void>;
-  editor: FakeEditor;
+  editor: DeepReadonly<FakeEditor>;
   root: string;
   run: (item: DeepReadonly<ConformanceCase>) => Promise<ConformanceResult>;
 }>;
@@ -61,23 +64,21 @@ interface CleanupRequest {
   readonly servers: readonly FixtureServer[];
 }
 
-/**
- * Applies manifest fixtures and resolves their runtime tokens.
- *
- * @param request - Fixture setup request.
- * @returns Tokens after fixture execution.
- */
+interface SessionRuntime {
+  readonly dispose: unknown;
+  readonly harness: Harness;
+  readonly root: string;
+  readonly started: StartedFixtures;
+}
+
+/** Applies manifest fixtures and resolves their runtime tokens. */
 const applySetup = async (request: Readonly<SetupRequest>): Promise<RuntimeTokens> => {
   const tokens: RuntimeTokens = { ...request.tokens };
   await eachSequential(request.fixtures, async (fixture: DeepReadonly<FixtureOp>): Promise<void> => {
     if (fixture.op === 'tool') {
       await executeRendered(
         fixture.tool,
-        resolveTokens(
-          fixture.input,
-          request.root,
-          tokens,
-        ),
+        resolveTokens(fixture.input, { root: request.root, tokens }),
         request.editor,
         makeToolContext(),
       );
@@ -99,14 +100,9 @@ const applySetup = async (request: Readonly<SetupRequest>): Promise<RuntimeToken
   return tokens;
 };
 
-/**
- * Builds the session cleanup closure.
- *
- * @param request - Cleanup request.
- * @returns Cleanup function.
- */
-const createCleanup = (request: Readonly<CleanupRequest>): () => Promise<void> =>
-  async function cleanup(): Promise<void> {
+/** Builds the session cleanup closure. */
+const createCleanup = function createCleanup(request: Readonly<CleanupRequest>): () => Promise<void> {
+  return async (): Promise<void> => {
     disposePluginSetup(request.dispose);
     await eachSequential(request.servers, async (server: FixtureServer): Promise<void> => {
       await new Promise<void>((resolve): void => {
@@ -115,19 +111,16 @@ const createCleanup = (request: Readonly<CleanupRequest>): () => Promise<void> =
     });
     await fs.rm(request.root, { force: true, recursive: true });
   };
+};
 
-/**
- * Starts the plugin against a fresh root and applies the manifest fixtures.
- *
- * @param manifest - Tool manifest.
- * @returns The started session.
- */
-export const createSession = async (manifest: DeepReadonly<ConformanceManifest>): Promise<ConformanceSession> => {
+const startSessionRuntime = async function startSessionRuntime(
+  manifest: DeepReadonly<ConformanceManifest>,
+): Promise<SessionRuntime> {
   const root: string = await makeRoot(`fs-conformance-${manifest.tool}-`);
   runtimeRoots().push(root);
-  const harness = makePluginHarness(root, manifest.options === NO_VALUE ? {} : { ...manifest.options });
+  const harness: Harness = makePluginHarness(root, manifest.options === NO_VALUE ? {} : { ...manifest.options });
   const dispose: unknown = await setupPlugin(harness.context);
-  const started = await startFixtures({
+  const started: StartedFixtures = await startFixtures({
     enabled: manifest.server ?? false,
     tokens: {
       base: '',
@@ -135,39 +128,67 @@ export const createSession = async (manifest: DeepReadonly<ConformanceManifest>)
       tlsBase: '',
     },
   });
-  const tokens: RuntimeTokens = await applySetup({
-    editor: harness.editor,
-    fixtures: manifest.setup ?? [],
+  return {
+    dispose,
+    harness,
     root,
-    tokens: started.tokens,
-  });
-  const permission: PermissionAccess = createPermissionAccess({
-    current: () => harness.context.permission.assert,
-    record: (request: PermissionAssertInput): void => {
-      harness.permissionRequests.push(request);
-    },
-    requestCount: (): number => harness.permissionRequests.length,
-    requestsFrom: (start: number): readonly PermissionAssertInput[] => harness.permissionRequests.slice(start),
-    set: (assert: PermissionAssertFn): void => {
-      harness.context.permission.assert = assert;
-    },
-  });
+    started,
+  };
+};
+
+const collectSession = function collectSession(
+  runtime: DeepReadonly<SessionRuntime>,
+  manifest: DeepReadonly<ConformanceManifest>,
+  permission: DeepReadonly<PermissionAccess>,
+  tokens: DeepReadonly<RuntimeTokens>,
+): ConformanceSession {
   const run = createRunner({
-    editor: harness.editor,
+    editor: runtime.harness.editor,
     manifest,
     permission,
-    root,
+    root: runtime.root,
     tokens,
   });
   const cleanup = createCleanup({
-    dispose,
-    root,
-    servers: started.servers,
+    dispose: runtime.dispose,
+    root: runtime.root,
+    servers: runtime.started.servers,
   });
   return {
     cleanup,
-    editor: harness.editor,
-    root,
+    editor: runtime.harness.editor,
+    root: runtime.root,
     run,
   };
+};
+
+/** Starts the plugin against a fresh root and applies the manifest fixtures. */
+export const createSession = async function createSession(
+  manifest: DeepReadonly<ConformanceManifest>,
+): Promise<ConformanceSession> {
+  const runtime: SessionRuntime = await startSessionRuntime(manifest);
+  const tokens: RuntimeTokens = await applySetup({
+    editor: runtime.harness.editor,
+    fixtures: manifest.setup ?? [],
+    root: runtime.root,
+    tokens: runtime.started.tokens,
+  });
+  const permissionRequests: PermissionAssertInput[] = runtime.harness.permissionRequests;
+  const permission: PermissionAccess = createPermissionAccess({
+    current: () => runtime.harness.context.permission.assert,
+    record: (request: PermissionAssertInput): void => {
+      permissionRequests.push(request);
+    },
+    requestCount: (): number => permissionRequests.length,
+    requestsFrom: (start: number): readonly PermissionAssertInput[] => permissionRequests.slice(start),
+    set: (assert: PermissionAssertFn): void => {
+      runtime.harness.context.permission.assert = assert;
+    },
+  });
+  return collectSession(
+    runtime,
+    manifest,
+    permission,
+    tokens,
+  );
 };

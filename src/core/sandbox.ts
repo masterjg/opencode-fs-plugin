@@ -63,7 +63,11 @@ export class Sandbox {
 
   public readonly stat: (full: string, label?: string) => Promise<Awaited<ReturnType<typeof fs.stat>>>;
 
-  /** Create a sandbox from resolved root paths. @param root - Canonical root path. @param lexicalRoot - Lexical root path. */
+  /**
+   * Create a sandbox from resolved root paths.
+   * @param root - Canonical root path.
+   * @param lexicalRoot - Lexical root path.
+   */
   private constructor(root: string, lexicalRoot: string) {
     this.boundaryFor = boundaryFor;
     this.exists = exists;
@@ -104,7 +108,11 @@ export class Sandbox {
     }
   }
 
-  /** Reports whether a path stays within the sandbox root. @param candidate - Candidate path. @returns True when within the root. */
+  /**
+   * Reports whether a path stays within the sandbox root.
+   * @param candidate - Candidate path.
+   * @returns True when within the root.
+   */
   public isWithin(candidate: string): boolean {
     return candidate === this.root || candidate.startsWith(this.rootSep);
   }
@@ -136,7 +144,11 @@ export class Sandbox {
     return await resolveParentTarget(this, target);
   }
 
-  /** Convert an absolute path to the permission resource form. @param full - Absolute path. @returns Permission resource. */
+  /**
+   * Convert an absolute path to the permission resource form.
+   * @param full - Absolute path.
+   * @returns Permission resource.
+   */
   public resource(full: string): string {
     const rel: string = path.relative(this.lexicalRoot, full);
     return (rel === '' ? '.' : rel).split(path.sep).join('/');

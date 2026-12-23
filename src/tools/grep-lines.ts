@@ -7,7 +7,12 @@ import type {
 import { ONE, ZERO } from '../core/numbers.js';
 import type { DeepReadonly } from '../core/readonly.js';
 
-/** Clones a regex so testing never leaves a non-zero `lastIndex`. @param regex - Source regex. @returns A fresh regex with the same flags. */
+/**
+ * Clones a regex so testing never leaves a non-zero `lastIndex`.
+ *
+ * @param regex - Source regex.
+ * @returns A fresh regex with the same flags.
+ */
 export const freshRegex = (regex: DeepReadonly<RegExp>): RegExp => new RegExp(regex.source, regex.flags);
 
 /** Derive the match-window limits from the tool input. @param input - Tool input. @returns Effective limits. */
@@ -17,7 +22,13 @@ export const windowConfig = (input: DeepReadonly<Input>): SearchConfig => ({
   maxCount: input.maxCount ?? input.limit,
 });
 
-/** Record one `-l` file-level summary hit. @param context - Row context. @param state - Accumulated search state. @returns Updated state. */
+/**
+ * Record one `-l` file-level summary hit.
+ *
+ * @param context - Row context.
+ * @param state - Accumulated search state.
+ * @returns Updated state.
+ */
 export const recordSummary = (context: DeepReadonly<RowContext>, state: DeepReadonly<SearchRun>): SearchRun => {
   if ((context.input.filesWithMatches ?? false) && !state.lines.includes(context.name)) {
     return { ...state, lines: [...state.lines, context.name] };
@@ -25,7 +36,15 @@ export const recordSummary = (context: DeepReadonly<RowContext>, state: DeepRead
   return state;
 };
 
-/** Emit only the matching parts of one precomputed row. @param row - Row text. @param context - Row context. @param index - Row index. @param state - Accumulated search state. @returns Updated state. */
+/**
+ * Emit only the matching parts of one precomputed row.
+ *
+ * @param row - Row text.
+ * @param context - Row context.
+ * @param index - Row index.
+ * @param state - Accumulated search state.
+ * @returns Updated state.
+ */
 export const emitMatches = (
   row: string,
   context: DeepReadonly<RowContext>,
@@ -33,15 +52,22 @@ export const emitMatches = (
   state: DeepReadonly<SearchRun>,
 ): SearchRun => {
   const lines: string[] = [...state.lines];
+  const namePrefix: string = context.showName ? `${context.name}:` : '';
+  const numberPrefix: string = context.input.lineNumbers ?? false ? `${String(index + ONE)}:` : '';
   for (const match of row.matchAll(freshRegex(context.regex))) {
-    lines.push(
-      `${context.showName ? `${context.name}:` : ''}${context.input.lineNumbers ?? false ? `${String(index + ONE)}:` : ''}${match[ZERO]}`,
-    );
+    lines.push(`${namePrefix}${numberPrefix}${match[ZERO]}`);
   }
   return { ...state, lines };
 };
 
-/** Format one context row with the matching separator and prefix. @param current - Context row index. @param index - Matching row index. @param context - Row context. @returns Formatted line. */
+/**
+ * Format one context row with the matching separator and prefix.
+ *
+ * @param current - Context row index.
+ * @param index - Matching row index.
+ * @param context - Row context.
+ * @returns Formatted line.
+ */
 const contextLine = (current: number, index: number, context: DeepReadonly<RowContext>): string => {
   const separator: '-' | ':' = current === index ? ':' : '-';
   const prefix: string = context.showName ? `${context.name}${separator}` : '';
@@ -49,7 +75,14 @@ const contextLine = (current: number, index: number, context: DeepReadonly<RowCo
   return `${prefix}${lineNumber}${String(context.rows[current])}`;
 };
 
-/** Emit one row together with its before/after context window. @param index - Row index. @param context - Row context. @param state - Accumulated search state. @returns Updated state. */
+/**
+ * Emit one row together with its before/after context window.
+ *
+ * @param index - Row index.
+ * @param context - Row context.
+ * @param state - Accumulated search state.
+ * @returns Updated state.
+ */
 export const emitContext = (
   index: number,
   context: DeepReadonly<RowContext>,

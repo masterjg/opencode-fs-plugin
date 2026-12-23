@@ -62,9 +62,7 @@ export interface ArchivePlan {
 /**
  * Grants access to one resolved tar path.
  *
- * @param ctx - Run context.
- * @param target - Resolved path.
- * @returns Nothing.
+ * @param ctx - Run context. @param target - Resolved path. @returns Nothing.
  */
 export const grantTarPath = async function grantTarPath(
   ctx: DeepReadonly<RunContext>,
@@ -77,9 +75,7 @@ export const grantTarPath = async function grantTarPath(
 /**
  * Resolves the archive target and compression settings for a request.
  *
- * @param ctx - Run context.
- * @param input - Validated tar input.
- * @returns The archive plan.
+ * @param ctx - Run context. @param input - Validated tar input. @returns The archive plan.
  */
 export const prepareArchive = async function prepareArchive(
   ctx: DeepReadonly<RunContext>,

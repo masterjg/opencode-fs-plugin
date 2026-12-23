@@ -68,8 +68,9 @@ const syncFile = async function syncFile(full: string): Promise<void> {
 
 const runSync = async function runSync(ctx: DeepReadonly<RunContext>, input: DeepReadonly<Input>): Promise<ToolResult> {
   const targets: SyncTarget[] = await collectSyncTargets(ctx, input);
-  const entries: PermissionEntry[] = targets.map(({ target }: DeepReadonly<SyncTarget>): PermissionEntry =>
-    permissionEntry(ctx, target));
+  const entries: PermissionEntry[] = targets.map(
+    ({ target }: DeepReadonly<SyncTarget>): PermissionEntry => permissionEntry(ctx, target),
+  );
   await ctx.permission.assert(entries);
   await mapLimit(
     targets,

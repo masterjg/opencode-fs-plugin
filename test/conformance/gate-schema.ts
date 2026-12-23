@@ -38,8 +38,9 @@ export interface Audit {
  * @param field - Input field.
  * @returns True when the field is present.
  */
-export const hasField = (item: DeepReadonly<ConformanceCase>, field: string): boolean =>
-  Object.hasOwn(item.input, field);
+export const hasField = function hasField(item: DeepReadonly<ConformanceCase>, field: string): boolean {
+  return Object.hasOwn(item.input, field);
+};
 
 const withField = function withField(
   cases: readonly DeepReadonly<ConformanceCase>[],
@@ -49,16 +50,27 @@ const withField = function withField(
 };
 
 /** Collects field values from every case that sets the field. */
-export const values = (cases: readonly DeepReadonly<ConformanceCase>[], field: string): unknown[] =>
-  withField(cases, field).map((item): unknown => item.input[field]);
+export const values = function values(cases: readonly DeepReadonly<ConformanceCase>[], field: string): unknown[] {
+  return withField(cases, field).map((item): unknown => item.input[field]);
+};
 
-/** Reports whether any invalid-input case matches a field predicate. */
-export const invalid = (
+/**
+ * Reports whether any invalid-input case matches a field predicate.
+ *
+ * @param cases - Conformance cases.
+ * @param field - Input field.
+ * @param predicate - Value predicate.
+ * @returns True when a matching invalid-input case exists.
+ */
+export const invalid = function invalid(
   cases: readonly DeepReadonly<ConformanceCase>[],
   field: string,
   predicate: (value: unknown) => boolean,
-): boolean =>
-  withField(cases, field).some((item): boolean => predicate(item.input[field]) && item.expect?.code === 'invalid');
+): boolean {
+  return withField(cases, field).some(
+    (item): boolean => predicate(item.input[field]) && item.expect?.code === 'invalid',
+  );
+};
 
 /**
  * Checks whether an array value contains an empty string entry.

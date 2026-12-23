@@ -49,12 +49,7 @@ type CommandOutput = Readonly<{
   timedOut: boolean;
 }>;
 
-/**
- * Parses a command envelope from rendered content.
- *
- * @param content - Rendered tool content.
- * @returns Parsed command output.
- */
+/** Parses a command output envelope from rendered content. */
 const commandOutputOf = (content: string): CommandOutput => {
   const record: Record<string, unknown> = jsonRecordOf(content, 'command output');
   const output: CommandOutput = {

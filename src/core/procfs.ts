@@ -27,13 +27,32 @@ export interface ProcessInfo {
 }
 
 /**
+ * Decodes a process command line, falling back to its comm when empty.
+ *
+ * @param cmdline - Raw NUL-separated command line bytes.
+ * @param comm - Process name fallback.
+ * @returns The display command text.
+ */
+const processCommand = (cmdline: DeepReadonly<Buffer | undefined>, comm: string): string => {
+  if (typeof cmdline === 'undefined') {
+    return comm;
+  }
+  const commandText: string = cmdline
+    .toString('utf8')
+    .split('\0')
+    .filter(Boolean)
+    .join(' ');
+  return commandText.length > ZERO ? commandText : comm;
+};
+
+/**
  * Parses a /proc stat line into process metadata.
  *
- * @param pid -
- * @param text -
- * @param cmdline -
- * @param uid -
- * @returns
+ * @param pid - Process id.
+ * @param text - Contents of the stat file.
+ * @param cmdline - Raw command line bytes, when available.
+ * @param uid - Process owner id.
+ * @returns Process metadata, or undefined when the line is malformed.
  */
 export const parseStat = function parseStat(
   pid: number,
@@ -47,23 +66,14 @@ export const parseStat = function parseStat(
     return NO_VALUE;
   }
   const comm: string = text.slice(open + ONE, close);
-  const tail: string[] = text
-    .slice(close + TWO)
-    .trim()
+  const tail: string[] = text.slice(close + TWO).trim()
     .split(/\s+/u);
   if (tail.length < NUMBER_22) {
     return NO_VALUE;
   }
-  const commandText: string
-    = typeof cmdline === 'undefined'
-      ? ''
-      : cmdline.toString('utf8').split('\0')
-        .filter(Boolean)
-        .join(' ');
-  const command: string = commandText.length > ZERO ? commandText : comm;
   return {
     comm,
-    command,
+    command: processCommand(cmdline, comm),
     pid,
     ppid: Number(tail[ONE]),
     rssBytes: Number(tail[NUMBER_21]) * PAGE_SIZE,

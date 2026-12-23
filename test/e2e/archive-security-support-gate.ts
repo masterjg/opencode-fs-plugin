@@ -21,13 +21,12 @@ export const deniedRun = async (
   spec: DeepReadonly<AnySpec>,
   input: unknown,
   sb: DeepReadonly<Sandbox>,
-): Promise<GatedRun> =>
-  await runGated(
-    spec,
-    input,
-    sb,
-    (request: PermissionAssertInput): boolean => request.action === 'external_directory',
-  );
+): Promise<GatedRun> => await runGated(
+  spec,
+  input,
+  sb,
+  (request: PermissionAssertInput): boolean => request.action === 'external_directory',
+);
 
 /**
  * Runs a spec that must be denied and leaves the fixture untouched.

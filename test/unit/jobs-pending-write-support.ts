@@ -45,6 +45,25 @@ const pausedRenameFs = (base: DeepReadonly<Runtime>, gate: DeepReadonly<PausedRe
  *
  * @returns Resolves after assertions finish.
  */
+const observeDispose = async function observeDispose(
+  manager: DeepReadonly<JobManager>,
+  started: DeepReadonly<PromiseWithResolvers<boolean>>,
+  release: DeepReadonly<PromiseWithResolvers<boolean>>,
+): Promise<void> {
+  await manager.start('stat', async (): Promise<RenderedResult> => await Promise.resolve(ok));
+  await started.promise;
+  let disposed: boolean = false;
+  const disposal: Promise<void> = manager.dispose();
+  const observed: Promise<void> = disposal.then((): void => {
+    disposed = true;
+  });
+  await Promise.resolve();
+  expect(disposed).toBe(false);
+  release.resolve(true);
+  await observed;
+  expect(disposed).toBe(true);
+};
+
 export const disposeDuringWriteCase = async function disposeDuringWriteCase(): Promise<void> {
   const dir: string = await makeRoot('fs-jobs-pending-');
   runtimeRoots().push(dir);
@@ -61,18 +80,11 @@ export const disposeDuringWriteCase = async function disposeDuringWriteCase(): P
   });
   await withRuntime({ ...base, fs: fsWithPause }, async (): Promise<void> => {
     try {
-      await manager.start('stat', async (): Promise<RenderedResult> => await Promise.resolve(ok));
-      await started.promise;
-      let disposed: boolean = false;
-      const disposal: Promise<void> = manager.dispose();
-      const observed: Promise<void> = disposal.then((): void => {
-        disposed = true;
-      });
-      await Promise.resolve();
-      expect(disposed).toBe(false);
-      release.resolve(true);
-      await observed;
-      expect(disposed).toBe(true);
+      await observeDispose(
+        manager,
+        started,
+        release,
+      );
     } finally {
       release.resolve(true);
     }

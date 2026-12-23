@@ -29,8 +29,9 @@ export {
  * @param prefix - Directory name prefix.
  * @returns The temporary directory path.
  */
-export const makeRoot = async (prefix: string = 'fs-plugin-test-'): Promise<string> =>
-  await fs.mkdtemp(path.join(os.tmpdir(), prefix));
+export const makeRoot = async function makeRoot(prefix: string = 'fs-plugin-test-'): Promise<string> {
+  return await fs.mkdtemp(path.join(os.tmpdir(), prefix));
+};
 
 /**
  * Creates a sandbox with a temporary root registered for teardown.

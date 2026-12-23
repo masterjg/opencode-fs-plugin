@@ -64,8 +64,80 @@ const compileRegex = (pattern: string, flags: string): RegExp => {
   }
 };
 
-const buildRegex = (input: DeepReadonly<Input>): RegExp =>
-  compileRegex(wrapPattern(escapePattern(input), input), regexFlags(input));
+const buildRegex = (input: DeepReadonly<Input>): RegExp => compileRegex(
+  wrapPattern(escapePattern(input), input),
+  regexFlags(input),
+);
+
+/** Search request fields for one tool call. */
+interface SearchRequest {
+  readonly ctx: RunContext;
+  readonly input: Input;
+  readonly io: IO;
+}
+
+/**
+ * Resolves file targets and builds the inclusion predicate.
+ *
+ * @param request - Run context and parsed input.
+ * @param paths - Requested paths.
+ * @returns Resolved search targets.
+ */
+const resolveSearchTargets = async (
+  { ctx, input }: DeepReadonly<Pick<SearchRequest, 'ctx' | 'input'>>,
+  paths: readonly string[],
+): Promise<Target[]> => await resolveTargets(
+  {
+    ctx,
+    input,
+    isIncluded: buildFilter(input),
+  },
+  paths,
+);
+
+/**
+ * Searches stdin or resolved files.
+ *
+ * @param ctx - Run context.
+ * @param input - Parsed input.
+ * @param io - Tool streams.
+ * @param targets - Resolved targets.
+ * @returns Search output.
+ */
+const findOutput = async (
+  ctx: DeepReadonly<RunContext>,
+  input: DeepReadonly<Input>,
+  io: DeepReadonly<IO>,
+  targets: DeepReadonly<readonly Target[]>,
+): Promise<SearchOutput> => {
+  const regex: RegExp = buildRegex(input);
+  if (targets.length === ZERO) {
+    return await searchStdin({
+      input,
+      io,
+      regex,
+    });
+  }
+  return await searchFiles(
+    ctx,
+    targets,
+    regex,
+    input,
+  );
+};
+
+/**
+ * Renders the grep result.
+ *
+ * @param found - Search output.
+ * @param files - Number of searched files.
+ * @returns The grep result.
+ */
+const renderSearch = (found: DeepReadonly<SearchOutput>, files: number): ToolResult => textResult(
+  found.output.map((line: string): string => `${line}\n`).join(''),
+  { files, matched: found.matchedAny },
+  found.matchedAny ? ZERO : ONE,
+);
 
 /**
  * Search files or stdin and render the grep output.
@@ -77,22 +149,9 @@ const searchRequest = async ({
   ctx,
   input,
   io,
-}: DeepReadonly<{
-  ctx: RunContext;
-  input: Input;
-  io: IO;
-}>): Promise<ToolResult> => {
-  const regex: RegExp = buildRegex(input);
-  const isIncluded: (file: string) => boolean = buildFilter(input);
+}: DeepReadonly<SearchRequest>): Promise<ToolResult> => {
   const paths: string[] = pathsFrom(input) ?? [];
-  const targets: Target[] = await resolveTargets(
-    {
-      ctx,
-      input,
-      isIncluded,
-    },
-    paths,
-  );
+  const targets: Target[] = await resolveSearchTargets({ ctx, input }, paths);
   if (paths.length > ZERO && targets.length === ZERO) {
     return textResult(
       '',
@@ -100,36 +159,30 @@ const searchRequest = async ({
       ONE,
     );
   }
-  const found: SearchOutput
-    = targets.length === ZERO
-      ? await searchStdin({
-        input,
-        io,
-        regex,
-      })
-      : await searchFiles(
-        ctx,
-        targets,
-        regex,
-        input,
-      );
-  return textResult(
-    found.output.map((line: string): string => `${line}\n`).join(''),
-    { files: targets.length, matched: found.matchedAny },
-    found.matchedAny ? ZERO : ONE,
+  const found: SearchOutput = await findOutput(
+    ctx,
+    input,
+    io,
+    targets,
   );
+  return renderSearch(found, targets.length);
 };
 export const grepTool: ToolSpec<Input> = {
-  description:
-    'Search file contents with Linux `grep` semantics (`-i`, `-v`, `-n`, `-H`, `-h`, `-l`, `-L`, `-c`, `-o`, `-w`, `-x`, `-F`, `-r`, `-A/-B/-C`, `--include`, `--exclude`).',
+  description: [
+    'Search file contents with Linux `grep` semantics (`-i`, `-v`, `-n`, `-H`, `-h`, `-l`, `-L`, `-c`,',
+    '`-o`, `-w`, `-x`, `-F`, `-r`, `-A/-B/-C`, `--include`, `--exclude`).',
+  ].join(' '),
   mutates: false,
   name: 'grep',
   pipeable: 'filter',
-  run: async (ctx: DeepReadonly<RunContext>, input: DeepReadonly<Input>, io: DeepReadonly<IO>): Promise<ToolResult> =>
-    await searchRequest({
-      ctx,
-      input,
-      io,
-    }),
+  run: async (
+    ctx: DeepReadonly<RunContext>,
+    input: DeepReadonly<Input>,
+    io: DeepReadonly<IO>,
+  ): Promise<ToolResult> => await searchRequest({
+    ctx,
+    input,
+    io,
+  }),
   schema: inputSchema,
 };

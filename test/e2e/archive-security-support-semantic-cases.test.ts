@@ -9,37 +9,38 @@ import {
 import type { DeepReadonly } from '../../src/core/readonly.js';
 import { eachSequential } from '../../src/core/sequential.js';
 
+const symlinkMemberTest = async (
+  label: support.FormatLabel,
+  fixture: DeepReadonly<support.Fixture>,
+): Promise<void> => {
+  const archive: string = support.archiveOf(label, 'symlink');
+  await support.writeArchive(
+    fixture.root,
+    archive,
+    await support.encode(label, support.symlinkMembers('')),
+  );
+  await support.trap(
+    fixture.root,
+    fixture.outside,
+    'sub',
+  );
+  await support.run(
+    support.FORMATS[label].extractSpec,
+    support.extractOf(label, archive),
+    fixture.sb,
+    'archive',
+  );
+  const planted: string = path.join(fixture.outside, 'pwn');
+  await support.missing(path.join(fixture.root, 'out/link'));
+  await support.missing(planted);
+  await support.file(path.join(fixture.outside, 'target.txt'), 'outside-original');
+};
+
 support.defineArchiveTests([
   ...support.DIRECTORY_LABELS.map((label: support.FormatLabel): support.Test => [
     'final semantic hardening',
     `rejects ${label} members beneath an archive-created symlink`,
-    async ({
-      root,
-      outside,
-      sb,
-    }: DeepReadonly<support.Fixture>): Promise<void> => {
-      const archive: string = support.archiveOf(label, 'symlink');
-      await support.writeArchive(
-        root,
-        archive,
-        await support.encode(label, support.symlinkMembers('')),
-      );
-      await support.trap(
-        root,
-        outside,
-        'sub',
-      );
-      await support.run(
-        support.FORMATS[label].extractSpec,
-        support.extractOf(label, archive),
-        sb,
-        'archive',
-      );
-      const planted: string = path.join(outside, 'pwn');
-      await support.missing(path.join(root, 'out/link'));
-      await support.missing(planted);
-      await support.file(path.join(outside, 'target.txt'), 'outside-original');
-    },
+    async (fixture: DeepReadonly<support.Fixture>): Promise<void> => await symlinkMemberTest(label, fixture),
   ]),
   ...support.DIRECTORY_MODE_CASES.map((testCase: DeepReadonly<support.ArchiveCase>): support.Test => [
     'final semantic hardening',

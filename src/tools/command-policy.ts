@@ -20,9 +20,14 @@ export interface PolicyDocument {
   readonly net: string;
 }
 
-/** Validates the policy document returned by procage presets. @param value - Parsed preset value. @returns True when it has the expected policy fields. */
-const isPolicyRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null;
+/**
+ * Validates the policy document returned by procage presets.
+ *
+ * @param value - Parsed preset value.
+ * @returns True when it has the expected policy fields.
+ */
+const isPolicyRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object'
+  && value !== null;
 
 const isPolicyRuleList = (value: unknown): value is PolicyRuleList => Array.isArray(value);
 
@@ -50,7 +55,13 @@ const isCapabilityGapError = (error: unknown, api: unknown): boolean => {
   return error instanceof gapErrorClass;
 };
 
-/** The `net-proxy` gap an unsupported egress proxy backend reports, if this error is one. @param error - @param api - @returns */
+/**
+ * The `net-proxy` gap an unsupported egress proxy backend reports, if this error is one.
+ *
+ * @param error -
+ * @param api -
+ * @returns
+ */
 export const proxyGapReason = function proxyGapReason(error: unknown, api: unknown): string | undefined {
   if (
     !isCapabilityGapError(error, api)
@@ -60,10 +71,12 @@ export const proxyGapReason = function proxyGapReason(error: unknown, api: unkno
   ) {
     return NO_VALUE;
   }
-  const unsupported: boolean = error.gaps.some(
-    (gap: unknown): boolean =>
-      typeof gap === 'object' && gap !== null && 'construct' in gap && gap.construct === 'net-proxy',
-  );
+  const unsupported: boolean = error.gaps.some((gap: unknown): boolean => {
+    if (typeof gap !== 'object' || gap === null) {
+      return false;
+    }
+    return 'construct' in gap && gap.construct === 'net-proxy';
+  });
   if (!unsupported) {
     return NO_VALUE;
   }
@@ -78,9 +91,15 @@ export class ProxyUnsupportedError extends Error {
 
 /** Why a blocked run failed, and what to do about it. @param mode - @returns */
 export const blockedHint = function blockedHint(mode: NetworkMode): string {
-  return mode === 'proxy'
-    ? 'The sandbox denied a path or refused a network flow. Approve the denied path, or the refused resource in fs_command_network, and retry.'
-    : "Networking is disabled in this sandbox. Approve the denied external path in the permission prompt and retry; proxied networking needs procage's egress proxy support on this host.";
+  const proxyHint: string = [
+    'The sandbox denied a path or refused a network flow. Approve the denied path,',
+    'or the refused resource in fs_command_network, and retry.',
+  ].join(' ');
+  const disabledHint: string = [
+    'Networking is disabled in this sandbox. Approve the denied external path in',
+    "the permission prompt and retry; proxied networking needs procage's egress proxy support on this host.",
+  ].join(' ');
+  return mode === 'proxy' ? proxyHint : disabledHint;
 };
 interface PolicyRule {
   access: string;

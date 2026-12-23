@@ -77,36 +77,40 @@ const target = function target(root: string, name: string): ResolvedTarget {
   };
 };
 
+const emptyFileCase = async (): Promise<void> => {
+  const { root, sb }: { root: string; sb: Sandbox } = await makeSandbox('fs-archive-util-');
+  const full: string = path.join(root, 'file');
+  await materializeArchiveEntry(makeContext(sb), {
+    kind: 'file',
+    mode: magic0o644,
+    target: target(root, 'file'),
+  });
+  expect(await fs.readFile(full, 'utf8')).toBe('');
+};
+
+const emptySymlinkCase = async (): Promise<void> => {
+  const { sb }: { root: string; sb: Sandbox } = await makeSandbox('fs-archive-util-');
+  await expect(
+    materializeArchiveEntry(makeContext(sb), {
+      kind: 'symlink',
+      mode: magic0o777,
+      target: target(await emptyRoot(), 'link'),
+    }),
+  ).rejects.toThrow();
+};
+
+const inlineInputCase = async (): Promise<void> => {
+  await expect(requireToolInput({ input: magic1 }, {})).rejects.toMatchObject({ code: 'invalid' });
+  const invalid: unknown = {};
+  await expect(Reflect.apply(
+    openEntry,
+    NO_VALUE,
+    [invalid, invalid],
+  )).rejects.toMatchObject({ code: 'archive' });
+};
+
 describe('archive materialization', (): void => {
-  it('writes an empty file when no payload is supplied', async (): Promise<void> => {
-    const { root, sb }: { root: string; sb: Sandbox } = await makeSandbox('fs-archive-util-');
-    const full: string = path.join(root, 'file');
-    await materializeArchiveEntry(makeContext(sb), {
-      kind: 'file',
-      mode: magic0o644,
-      target: target(root, 'file'),
-    });
-    expect(await fs.readFile(full, 'utf8')).toBe('');
-  });
-
-  it('rejects an empty symlink target', async (): Promise<void> => {
-    const { sb }: { root: string; sb: Sandbox } = await makeSandbox('fs-archive-util-');
-    await expect(
-      materializeArchiveEntry(makeContext(sb), {
-        kind: 'symlink',
-        mode: magic0o777,
-        target: target(await emptyRoot(), 'link'),
-      }),
-    ).rejects.toThrow();
-  });
-
-  it('rejects non-string inline input and invalid ZIP entries', async (): Promise<void> => {
-    await expect(requireToolInput({ input: magic1 }, {})).rejects.toMatchObject({ code: 'invalid' });
-    const invalid: unknown = {};
-    await expect(Reflect.apply(
-      openEntry,
-      NO_VALUE,
-      [invalid, invalid],
-    )).rejects.toMatchObject({ code: 'archive' });
-  });
+  it('writes an empty file when no payload is supplied', emptyFileCase);
+  it('rejects an empty symlink target', emptySymlinkCase);
+  it('rejects non-string inline input and invalid ZIP entries', inlineInputCase);
 });

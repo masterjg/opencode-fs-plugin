@@ -21,7 +21,11 @@ import { makeSandbox } from '../helpers.js';
  */
 const inside = function inside(root: string, full: string): boolean {
   const relative: string = path.relative(root, full);
-  return relative === '' || (relative !== '..' && !relative.startsWith(`..${path.sep}`) && !path.isAbsolute(relative));
+  if (relative === '') {
+    return true;
+  }
+  const nested: boolean = relative !== '..' && !relative.startsWith(`..${path.sep}`);
+  return nested && !path.isAbsolute(relative);
 };
 
 describe('sandbox containment property', (): void => {

@@ -13,7 +13,14 @@ import type { DeepReadonly } from '../core/readonly.js';
 import { fs } from '../core/runtime.js';
 import { num } from '../core/fsutil.js';
 
-/** Matches the name, path and regex predicates against the basename and path. @param full - Absolute entry path used by the path and regex predicates. @param base - Basename used by the name and iname predicates. @param patterns - Compiled matchers. @returns True when every string predicate accepts the entry. */
+/**
+ * Matches the name, path and regex predicates against the basename and path.
+ *
+ * @param full - Absolute entry path used by the path and regex predicates.
+ * @param base - Basename used by the name and iname predicates.
+ * @param patterns - Compiled matchers.
+ * @returns True when every string predicate accepts the entry.
+ */
 export const stringMatches = (full: string, base: string, patterns: DeepReadonly<Patterns>): boolean => {
   const baseChecks: boolean[] = [
     typeof patterns.nameMatch === 'undefined' || patterns.nameMatch(base),
@@ -27,7 +34,14 @@ export const stringMatches = (full: string, base: string, patterns: DeepReadonly
   return baseChecks.every(Boolean) && pathChecks.every(Boolean);
 };
 
-/** Applies a tri-state signed comparison. @param sign - 1 for `+`, -1 for `-`, 0 for equality. @param actual - Measured value. @param expected - Parsed threshold. @returns True when the signed comparison holds. */
+/**
+ * Applies a tri-state signed comparison.
+ *
+ * @param sign - 1 for `+`, -1 for `-`, 0 for equality.
+ * @param actual - Measured value.
+ * @param expected - Parsed threshold.
+ * @returns True when the signed comparison holds.
+ */
 export const compareSigned = (
   sign: typeof ZERO | typeof ONE | typeof NEGATIVE_ONE,
   actual: number,
@@ -42,7 +56,13 @@ export const compareSigned = (
   return actual === expected;
 };
 
-/** Compares a numeric id predicate where null means "no such name". @param expected - Requested id, null for an unknown name, or undefined. @param actual - Entry id. @returns True when the id predicate is absent or equal. */
+/**
+ * Compares a numeric id predicate where null means "no such name".
+ *
+ * @param expected - Requested id, null for an unknown name, or undefined.
+ * @param actual - Entry id.
+ * @returns True when the id predicate is absent or equal.
+ */
 const idMatches = (expected: number | null | undefined, actual: number): boolean => {
   if (typeof expected === 'undefined') {
     return true;
@@ -53,7 +73,13 @@ const idMatches = (expected: number | null | undefined, actual: number): boolean
   return actual === expected;
 };
 
-/** Checks the same-file, uid and gid ownership predicates. @param stats - Entry stats. @param patterns - Resolved predicates. @returns True when the identity predicates accept the entry. */
+/**
+ * Checks the same-file, uid and gid ownership predicates.
+ *
+ * @param stats - Entry stats.
+ * @param patterns - Resolved predicates.
+ * @returns True when the identity predicates accept the entry.
+ */
 export const ownerMatches = (stats: DeepReadonly<EntryStats>, patterns: DeepReadonly<Patterns>): boolean => {
   if (typeof patterns.samefile !== 'undefined') {
     if (num(stats.dev) !== patterns.samefile.dev || num(stats.ino) !== patterns.samefile.ino) {
@@ -69,7 +95,13 @@ export const ownerMatches = (stats: DeepReadonly<EntryStats>, patterns: DeepRead
   return true;
 };
 
-/** Reports whether a directory has no children or a non-directory has no bytes. @param full - Absolute entry path. @param stats - Entry stats. @returns True when the entry is empty. */
+/**
+ * Reports whether a directory has no children or a non-directory has no bytes.
+ *
+ * @param full - Absolute entry path.
+ * @param stats - Entry stats.
+ * @returns True when the entry is empty.
+ */
 export const isEmpty = async (full: string, stats: DeepReadonly<EntryStats>): Promise<boolean> => {
   if (stats.isDirectory()) {
     return (await fs.readdir(full)).length === ZERO;
@@ -77,7 +109,14 @@ export const isEmpty = async (full: string, stats: DeepReadonly<EntryStats>): Pr
   return num(stats.size) === ZERO;
 };
 
-/** Checks a symlink target against the lname and ilname globs. @param full - Absolute entry path. @param stats - Entry stats. @param matchers - Symlink-target glob matchers. @returns True when no target predicate is set or the target matches. */
+/**
+ * Checks a symlink target against the lname and ilname globs.
+ *
+ * @param full - Absolute entry path.
+ * @param stats - Entry stats.
+ * @param matchers - Symlink-target glob matchers.
+ * @returns True when no target predicate is set or the target matches.
+ */
 export const targetMatches = async (
   full: string,
   stats: DeepReadonly<EntryStats>,
@@ -93,7 +132,13 @@ export const targetMatches = async (
   return matchers.every((matcher: Matcher): boolean => typeof matcher === 'undefined' || matcher(target));
 };
 
-/** Checks the `-newer` and `-newerXY` reference-time predicates. @param stats - Entry stats. @param patterns - Resolved predicates. @returns True when the entry is newer than every reference. */
+/**
+ * Checks the `-newer` and `-newerXY` reference-time predicates.
+ *
+ * @param stats - Entry stats.
+ * @param patterns - Resolved predicates.
+ * @returns True when the entry is newer than every reference.
+ */
 export const newerMatches = (stats: DeepReadonly<EntryStats>, { newer, newerXY }: DeepReadonly<Patterns>): boolean => {
   if (typeof newer !== 'undefined' && num(stats.mtimeMs) <= newer) {
     return false;

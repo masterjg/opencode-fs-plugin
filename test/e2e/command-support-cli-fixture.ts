@@ -12,13 +12,13 @@ import {
   pathExists,
   type RunSpecResult,
 } from '../helpers.js';
-import { runtimeEnv, runtimeRoots } from '../setup-runtime.js';
 import type { DeepReadonly } from '../../src/core/readonly.js';
 import type { EnvFileSource } from '../../src/core/env-file.js';
 import { errorOf } from '../values.js';
 import { expect } from 'vitest';
 import { NO_VALUE } from '../../src/core/absent.js';
 import { resolveCommandPaths } from '../../src/tools/command.js';
+import { runtimeRoots } from '../setup-runtime.js';
 
 /** A captured callback failure. */
 export interface Failure {
@@ -92,43 +92,7 @@ export const resolvePaths = async function resolvePaths(root: string, value: unk
   );
 };
 
-/**
- * Applies environment entries in order.
- *
- * @param entries - Name/value pairs; `undefined` deletes the name.
- */
-const applyEnv = function applyEnv(entries: DeepReadonly<Iterable<readonly [string, string | undefined]>>): void {
-  const env: NodeJS.ProcessEnv = runtimeEnv();
-  for (const [name, value] of entries) {
-    if (value === NO_VALUE) {
-      Reflect.deleteProperty(env, name);
-    } else {
-      env[name] = value;
-    }
-  }
-};
-
-/**
- * Applies environment overrides for the duration of a callback.
- *
- * @param overrides - Entries to set; `undefined` deletes the name.
- * @param run - Callback run while the overrides are active.
- * @returns The callback result.
- */
-export const withEnv = async function withEnv<T>(
-  overrides: Readonly<Record<string, string | undefined>>,
-  run: () => Promise<T>,
-): Promise<T> {
-  const saved: (readonly [string, string | undefined])[] = Object.keys(overrides).map(
-    (name: string): [string, string | undefined] => [name, runtimeEnv()[name]],
-  );
-  applyEnv(Object.entries(overrides));
-  try {
-    return await run();
-  } finally {
-    applyEnv(saved);
-  }
-};
+export { withEnv } from './command-support-cli-env.js';
 
 /**
  * Creates a real temporary command directory.

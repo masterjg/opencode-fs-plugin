@@ -5,6 +5,7 @@ import {
   newlineResult,
   pathsField,
   readInputLines,
+  type TextLine,
 } from '../core/text-tool.js';
 import type {
   IO,
@@ -33,6 +34,13 @@ const inputSchema = closedObject({
 
 type Input = Static<typeof inputSchema>;
 
+interface RowState {
+  count: number;
+  first: string;
+  input: DeepReadonly<Input>;
+  previous?: string;
+}
+
 /** @param value - @param input - @returns */
 const compareKey = (value: string, input: DeepReadonly<Input>): string => {
   let text: string = value;
@@ -46,21 +54,57 @@ const compareKey = (value: string, input: DeepReadonly<Input>): string => {
   return input.ignoreCase ?? false ? text.toLowerCase() : text;
 };
 
-const repeatedSuppressed = (input: DeepReadonly<Input>, count: number): boolean =>
-  (input.repeated ?? false) && count < TWO;
-
-const uniqueSuppressed = (input: DeepReadonly<Input>, count: number): boolean =>
-  (input.uniqueOnly ?? false) && count > ONE;
-
-const shouldFlush = (input: DeepReadonly<Input>, previous: string | undefined, count: number): boolean => {
-  if (typeof previous === 'undefined') {
-    return false;
-  }
-  return !repeatedSuppressed(input, count) && !uniqueSuppressed(input, count);
+const repeatedSuppressed = (input: DeepReadonly<Input>, count: number): boolean => {
+  const repeated: boolean = input.repeated ?? false;
+  return repeated && count < TWO;
 };
 
-const formattedRow = (input: DeepReadonly<Input>, count: number, first: string): string =>
-  `${input.count ?? false ? `${String(count).padStart(SEVEN)} ` : ''}${first}`;
+const uniqueSuppressed = (input: DeepReadonly<Input>, count: number): boolean => {
+  const uniqueOnly: boolean = input.uniqueOnly ?? false;
+  return uniqueOnly && count > ONE;
+};
+
+const shouldFlush = (state: DeepReadonly<RowState>): boolean => {
+  if (typeof state.previous === 'undefined') {
+    return false;
+  }
+  return !repeatedSuppressed(state.input, state.count) && !uniqueSuppressed(state.input, state.count);
+};
+
+const formattedRow = (state: DeepReadonly<RowState>): string => {
+  const prefix: string = state.input.count ?? false ? `${String(state.count).padStart(SEVEN)} ` : '';
+  return `${prefix}${state.first}`;
+};
+
+const collectRows = async function collectRows(
+  input: DeepReadonly<Input>,
+  stream: DeepReadonly<AsyncIterable<TextLine>>,
+): Promise<string[]> {
+  const output: string[] = [];
+  const state: RowState = {
+    count: ZERO,
+    first: '',
+    input,
+  };
+  const flush: () => void = (): void => {
+    if (shouldFlush(state)) {
+      output.push(formattedRow(state));
+    }
+  };
+  for await (const line of stream) {
+    const comparable: string = compareKey(line.text, input);
+    if (comparable === state.previous) {
+      state.count += ONE;
+    } else {
+      flush();
+      state.previous = comparable;
+      state.count = ONE;
+      state.first = line.text;
+    }
+  }
+  flush();
+  return output;
+};
 
 export const uniqTool = {
   description: 'Filter adjacent duplicate lines with Linux `uniq` semantics (`-c`, `-d`, `-u`, `-i`, `-f`, `-s`).',
@@ -73,37 +117,7 @@ export const uniqTool = {
       input.paths ?? [],
       io.stdin,
     );
-    const output: string[] = [];
-    let previous: string | undefined;
-    let count: number = 0;
-    let first: string = '';
-
-    /** Flush. */
-    const flush: () => void = (): void => {
-      if (shouldFlush(
-        input,
-        previous,
-        count,
-      )) {
-        output.push(formattedRow(
-          input,
-          count,
-          first,
-        ));
-      }
-    };
-    for await (const line of stream) {
-      const comparable: string = compareKey(line.text, input);
-      if (comparable === previous) {
-        count += ONE;
-      } else {
-        flush();
-        previous = comparable;
-        count = ONE;
-        first = line.text;
-      }
-    }
-    flush();
+    const output: string[] = await collectRows(input, stream);
     return newlineResult(output);
   },
   schema: inputSchema,

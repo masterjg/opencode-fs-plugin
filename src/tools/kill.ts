@@ -47,9 +47,16 @@ const inputSchema: TObject<{
   CLOSED,
 );
 const KILL_DESCRIPTION: string
-  = 'Send a signal to processes (`HUP`, `INT`, `QUIT`, `KILL`, `TERM`, `USR1`, `USR2`, `STOP`, `CONT`). Pid 1 and process groups are never targeted.';
+  = 'Send a signal to processes (`HUP`, `INT`, `QUIT`, `KILL`, `TERM`, `USR1`, `USR2`, `STOP`, `CONT`). '
+    + 'Pid 1 and process groups are never targeted.';
 
-/** @param pid - Target process id. @param signal - Resolved Node.js signal name. @returns Nothing; an errno failure is rethrown as a tool error. */
+/**
+ * Signals one process.
+ *
+ * @param pid - Target process id.
+ * @param signal - Resolved Node.js signal name.
+ * @returns Nothing; an errno failure is rethrown as a tool error.
+ */
 const killOrThrow = function killOrThrow(pid: number, signal: NodeJS.Signals): void {
   try {
     process.kill(pid, signal);

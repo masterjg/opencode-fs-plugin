@@ -46,12 +46,16 @@ const splitParts = (script: string, delimiter: string): string[] => {
 };
 
 /** @param pattern - @param flags - @param extended - @returns */
-const buildPattern = (pattern: string, flags: string, extended: boolean): RegExp =>
-  new RegExp(pattern, `${extended ? '' : ''}${flags.includes('i') ? 'i' : ''}g`);
+const buildPattern = (pattern: string, flags: string, extended: boolean): RegExp => {
+  const caseFlag: string = flags.includes('i') ? 'i' : '';
+  return new RegExp(pattern, `${extended ? '' : ''}${caseFlag}g`);
+};
 
 /** @param value - @returns */
-const toJsReplacement = (value: string): string =>
-  value.replaceAll('&', '$&').replaceAll(/\\(?<digit>\d)/gu, '$$$<digit>');
+const toJsReplacement = (value: string): string => {
+  const amp: string = value.replaceAll('&', '$&');
+  return amp.replaceAll(/\\(?<digit>\d)/gu, '$$$<digit>');
+};
 
 /** Parses one sed substitution expression. @param script - @param extended - @returns */
 export const parseSubstitution = (script: string, extended: boolean): Substitution => {
@@ -88,8 +92,10 @@ const applySubstitution = (line: string, substitution: DeepReadonly<Substitution
 };
 
 /** @param output - @param trailing - @returns */
-const joinOutput = (output: DeepReadonly<string[]>, trailing: boolean): string =>
-  output.join('\n') + (trailing ? '\n' : '');
+const joinOutput = (output: DeepReadonly<string[]>, trailing: boolean): string => {
+  const joined: string = output.join('\n');
+  return joined + (trailing ? '\n' : '');
+};
 
 /** @param text - @param substitutions - @param quiet - @returns */
 export const transform = (text: string, substitutions: DeepReadonly<Substitution[]>, quiet: boolean): string => {

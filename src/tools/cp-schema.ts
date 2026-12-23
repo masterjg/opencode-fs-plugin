@@ -21,20 +21,20 @@ import { typebox } from '../core/typebox.js';
  */
 const builders = {
   bool: (description: string): TOptional<TBoolean> => typebox.optional(typebox.boolean({ description })),
-  closed: <T extends TProperties>(properties: T): TObject<T> =>
-    typebox.object(properties, { additionalProperties: false }),
-  int: (description: string, minimum: number, maximum?: number): TOptional<TInteger> =>
-    typebox.optional(
-      typebox.integer(
-        typeof maximum === 'undefined'
-          ? { description, minimum }
-          : {
-            description,
-            maximum,
-            minimum,
-          },
-      ),
+  closed: <T extends TProperties>(properties: T): TObject<T> => typebox.object(properties, {
+    additionalProperties: false,
+  }),
+  int: (description: string, minimum: number, maximum?: number): TOptional<TInteger> => typebox.optional(
+    typebox.integer(
+      typeof maximum === 'undefined'
+        ? { description, minimum }
+        : {
+          description,
+          maximum,
+          minimum,
+        },
     ),
+  ),
   read: <I>(
     name: string,
     description: string,

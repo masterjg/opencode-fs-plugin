@@ -57,7 +57,12 @@ const inputSchema: TObject<{
   size: stringField('Target size, optionally relative with leading + or -, e.g. 10M.'),
 });
 
-/** Computes the target size from an absolute or relative request. @param current - Current file size. @param request - Requested size and reference fallback. @returns The target size in bytes. */
+/**
+ * Computes the target size from an absolute or relative request.
+ *
+ * @param current - Current file size. @param request - Requested size and reference fallback.
+ * @returns The target size in bytes.
+ */
 const resizeTarget = (
   current: number,
   request: { readonly referenceSize: number; readonly size: string | undefined },
@@ -73,10 +78,15 @@ const resizeTarget = (
     sign = NEGATIVE_ONE;
   }
   const amount: number = parseSize(sign === ZERO ? size : size.slice(ONE));
-  return sign === ZERO ? amount : current + (sign * amount);
+  const delta: number = sign * amount;
+  return sign === ZERO ? amount : current + delta;
 };
 
-/** Applies a size, optionally refusing to follow a final symlink. @param request - Resolved path, target size and no-follow switch. @returns Resolves once the size is applied. */
+/**
+ * Applies a size, optionally refusing to follow a final symlink.
+ *
+ * @param request - Resolved path, target size and no-follow switch. @returns Resolves once the size is applied.
+ */
 const applyTruncate = async (request: {
   readonly desired: number;
   readonly full: string;
@@ -104,7 +114,8 @@ const applyTruncate = async (request: {
 };
 export const truncateTool: ToolSpec<Input> = mutationTool(
   'truncate',
-  'Shrink or extend files to a size with Linux `truncate` semantics (`-s`, `-r`, `-c`, `-o`). Sizes accept K, M, G, T, P and E suffixes.',
+  'Shrink or extend files to a size with Linux `truncate` semantics (`-s`, `-r`, `-c`, `-o`). '
+  + 'Sizes accept K, M, G, T, P and E suffixes.',
   inputSchema,
   async (ctx: DeepReadonly<RunContext>, input: DeepReadonly<Input>): Promise<ToolResult> => {
     if (typeof input.size === 'undefined' && typeof input.reference === 'undefined') {
@@ -114,23 +125,22 @@ export const truncateTool: ToolSpec<Input> = mutationTool(
       = typeof input.reference === 'undefined' ? ZERO : num((await referenceStats(ctx, input.reference)).size);
     const changed: string[] = await changedPaths(
       input.paths,
-      async (requested: string): Promise<boolean> =>
-        await withPreparedTarget(
-          ctx,
-          requested,
-          input,
-          async (target: DeepReadonly<ResolvedTarget>, stats: DeepReadonly<Stats | BigIntStats>): Promise<void> => {
-            const desired: number = resizeTarget(num(stats.size), { referenceSize, size: input.size });
-            if (desired < ZERO) {
-              throw new FsError(`Size is negative: ${String(desired)}`, 'invalid');
-            }
-            await applyTruncate({
-              desired,
-              full: target.full,
-              noDereference: input.noDereference ?? false,
-            });
-          },
-        ),
+      async (requested: string): Promise<boolean> => await withPreparedTarget(
+        ctx,
+        requested,
+        input,
+        async (target: DeepReadonly<ResolvedTarget>, stats: DeepReadonly<Stats | BigIntStats>): Promise<void> => {
+          const desired: number = resizeTarget(num(stats.size), { referenceSize, size: input.size });
+          if (desired < ZERO) {
+            throw new FsError(`Size is negative: ${String(desired)}`, 'invalid');
+          }
+          await applyTruncate({
+            desired,
+            full: target.full,
+            noDereference: input.noDereference ?? false,
+          });
+        },
+      ),
     );
     return textResult('', { changed });
   },

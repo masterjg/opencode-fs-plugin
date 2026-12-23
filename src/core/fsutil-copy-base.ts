@@ -30,25 +30,30 @@ export interface CopyOptions extends CopySwitches, CopyReplace {
   readonly signal?: AbortSignal;
 }
 
-/** Stats the copy source, following symlinks unless dereferencing is disabled. @param src - Source path. @param options - Copy switches. @param limit - Syscall limiter. @returns Source stats. */
+/**
+ * Stats the copy source, following symlinks unless dereferencing is disabled.
+ * @param src - Source path.
+ * @param options - Copy switches.
+ * @param limit - Syscall limiter.
+ * @returns Source stats.
+ */
 export const sourceStats = async (
   src: string,
   { dereference }: DeepReadonly<CopyOptions>,
   limit: CopyLimiter,
-): Promise<Stats> =>
-  await limit(async (): Promise<Stats> => {
-    if (dereference ?? true) {
-      return await fs.stat(src);
-    }
-    return await fs.lstat(src);
-  });
+): Promise<Stats> => await limit(async (): Promise<Stats> => {
+  if (dereference ?? true) {
+    return await fs.stat(src);
+  }
+  return await fs.lstat(src);
+});
 
 /** One `update` copy request. */
 export type SkipRequest = Readonly<{
   dest: string;
   limit: CopyLimiter;
   options: CopyOptions;
-  stats: Stats;
+  stats: DeepReadonly<Stats>;
 }>;
 
 /** One symbolic-link copy request. */
@@ -59,7 +64,11 @@ export type LinkJob = Readonly<{
   src: string;
 }>;
 
-/** Rejects a destination that is already a symbolic link. @param dest - @param existing - */
+/**
+ * Rejects a destination that is already a symbolic link.
+ * @param dest - Destination path.
+ * @param existing - Existing destination stats.
+ */
 export const assertNotSymlink = (dest: string, existing: DeepReadonly<Stats | BigIntStats | undefined>): void => {
   if (existing?.isSymbolicLink() ?? false) {
     throw new FsError(`Refusing to write through symbolic link: "${dest}".`, 'invalid');
@@ -70,9 +79,14 @@ export const assertNotSymlink = (dest: string, existing: DeepReadonly<Stats | Bi
 export type CopyRun = Readonly<{ limit: CopyLimiter; options: CopyOptions }>;
 
 /** One regular-file copy request. */
-export type FileJob = CopyRun & Readonly<{ dest: string; stats: Stats }>;
+export type FileJob = CopyRun & Readonly<{ dest: string; stats: DeepReadonly<Stats> }>;
 
-/** Reports whether a noClobber copy must leave an existing destination alone. @param options - @param existing - @returns */
+/**
+ * Reports whether a noClobber copy must leave an existing destination alone.
+ * @param options - Copy options.
+ * @param existing - Existing destination stats.
+ * @returns True when the destination is kept.
+ */
 export const skipNoClobber = (
   options: DeepReadonly<CopyOptions>,
   existing: DeepReadonly<Stats | BigIntStats | undefined>,
@@ -84,15 +98,35 @@ export const skipNoClobber = (
   return true;
 };
 
-/** Reports whether the source is a link copied as a link. @param stats - @param options - @returns */
-export const isLinkCopy = (stats: DeepReadonly<Stats>, options: DeepReadonly<CopyOptions>): boolean =>
-  stats.isSymbolicLink() && !(options.dereference ?? true);
+/**
+ * Reports whether the source is a link copied as a link.
+ * @param stats - Source stats.
+ * @param options - Copy options.
+ * @returns True when the source link is copied without following it.
+ */
+export const isLinkCopy = (
+  stats: DeepReadonly<Stats>,
+  options: DeepReadonly<CopyOptions>,
+): boolean => stats.isSymbolicLink() && !(options.dereference ?? true);
 
-/** @param dest - @param limit - @returns */
-export const lstatOptional = async (dest: string, limit: CopyLimiter): Promise<FileStats | undefined> =>
-  await limit(async (): Promise<FileStats | undefined> => await optionalLstat(dest));
+/**
+ * Stats a destination without following a final symlink.
+ * @param dest - Destination path.
+ * @param limit - Syscall limiter.
+ * @returns Destination stats, or undefined when missing.
+ */
+export const lstatOptional = async (
+  dest: string,
+  limit: CopyLimiter,
+): Promise<FileStats | undefined> => await limit(
+  async (): Promise<FileStats | undefined> => await optionalLstat(dest),
+);
 
-/** Reports whether an `update` copy must leave an existing destination alone. @param run - Destination, source stats, options and limiter. @returns True when the destination is kept. */
+/**
+ * Reports whether an `update` copy must leave an existing destination alone.
+ * @param run - Destination, source stats, options and limiter.
+ * @returns True when the destination is kept.
+ */
 export const shouldSkipExisting = async ({
   dest,
   stats,
@@ -110,7 +144,11 @@ export const shouldSkipExisting = async ({
   return false;
 };
 
-/** @param fn - @returns */
+/**
+ * Runs a callback immediately.
+ * @param fn - Callback to run.
+ * @returns The callback result.
+ */
 export const immediate = async function immediate<T>(fn: () => Promise<T>): Promise<T> {
   return await fn();
 };

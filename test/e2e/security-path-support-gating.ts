@@ -1,10 +1,8 @@
-import * as fs from 'node:fs/promises';
 import { chownCallsSince, chownMark } from './security-path-support-chown.js';
 import {
   expectUnchanged,
   type Fixture,
   linkAt,
-  modeOf,
 } from './security-path-support-fixtures.js';
 import { type GatedRun, runGated } from '../gated.js';
 import type { AnySpec } from '../cases.js';
@@ -18,7 +16,6 @@ import type { PermissionAssertInput } from '../../src/core/permissions.js';
 import { requested } from './archive-security-support-assert.js';
 import type { Stats } from 'node:fs';
 import type { ToolSpec } from '../../src/core/types.js';
-import { truncateTool } from '../../src/tools/truncate.js';
 
 interface DanglingOptions {
   action: string;
@@ -29,30 +26,14 @@ interface DanglingOptions {
   spec: AnySpec;
 }
 
-interface ReferenceTruncateOptions {
-  after: number;
-  before: DeepReadonly<Stats>;
-  fixture: Fixture;
-  local: string;
-}
-
-interface ModeChangeOptions {
-  after: number;
-  allowed: unknown;
-  before: number;
+interface BoundaryTarget {
   boundary: string;
-  denied: unknown;
-  fixture: Fixture;
-  spec: AnySpec;
-  target: string;
 }
 
 type RunView = DeepReadonly<GatedRun>;
 type RequestView = DeepReadonly<PermissionAssertInput>;
-type TargetView = DeepReadonly<Pick<ModeChangeOptions, 'boundary'>>;
-type ModeOptions = DeepReadonly<ModeChangeOptions>;
+type TargetView = DeepReadonly<BoundaryTarget>;
 type DanglingView = DeepReadonly<DanglingOptions>;
-type ReferenceView = DeepReadonly<ReferenceTruncateOptions>;
 type Outcome = Promise<GatedRun>;
 
 /** Denies external directory access. */
@@ -109,42 +90,17 @@ export const runWithBoundary = async <I>(
   return run;
 };
 
-/** Exercises a denied and an allowed chmod, checking the mode around both. */
-export const expectModeChange = async ({
-  after,
-  allowed,
-  before,
-  boundary,
-  denied,
-  fixture,
-  spec,
-  target,
-}: ModeOptions): Outcome => {
-  await runWithBoundary(
-    spec,
-    denied,
-    fixture,
-    boundary,
-  );
-  expect(await modeOf(target)).toBe(before);
-  const run: GatedRun = await runWithBoundary(
-    spec,
-    allowed,
-    fixture,
-  );
-  expect(await modeOf(target)).toBe(after);
-  return run;
-};
-
-/** Exercises denial and creation through a dangling external symlink. */
-export const expectDanglingCreation = async function expectDanglingCreation({
-  action,
-  allowed,
+/**
+ * Links a missing external target and confirms the denied mutation.
+ *
+ * @param options - Dangling options.
+ */
+const expectDanglingDenied = async function expectDanglingDenied({
   denied,
   fixture,
   missing,
   spec,
-}: DanglingView): Outcome {
+}: DanglingView): Promise<void> {
   await linkAt(
     fixture,
     'dangling',
@@ -157,6 +113,18 @@ export const expectDanglingCreation = async function expectDanglingCreation({
     fixture.outside,
   );
   expect(await pathExists(missing)).toBe(false);
+};
+
+/** Exercises denial and creation through a dangling external symlink. */
+export const expectDanglingCreation = async function expectDanglingCreation(options: DanglingView): Outcome {
+  await expectDanglingDenied(options);
+  const {
+    action,
+    allowed,
+    fixture,
+    missing,
+    spec,
+  } = options;
   const run: GatedRun = await runWithBoundary(
     spec,
     allowed,
@@ -203,31 +171,4 @@ export const runChownBoundary = async function runChownBoundary(
     fixture,
   );
   return { allowedMark, run };
-};
-
-/** Exercises a denied and an allowed truncate through an external reference. */
-export const expectReferenceTruncate = async ({
-  after,
-  before,
-  fixture,
-  local,
-}: ReferenceView): Outcome => {
-  await runWithBoundary(
-    truncateTool,
-    { paths: ['local'], reference: 'reference' },
-    fixture,
-    fixture.outside,
-  );
-  await expectUnchanged(
-    local,
-    before,
-    ['size', 'mtimeMs'],
-  );
-  const run: GatedRun = await runWithBoundary(
-    truncateTool,
-    { paths: ['local'], reference: 'reference' },
-    fixture,
-  );
-  expect((await fs.stat(local)).size).toBe(after);
-  return run;
 };

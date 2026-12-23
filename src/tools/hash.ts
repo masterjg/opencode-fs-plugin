@@ -111,7 +111,8 @@ const hashStream = async (algorithm: Algorithm, stream: DeepReadonly<AsyncIterab
 export const hashTool: ToolSpec<Input> = {
   ...readTool<Input>(
     'hash',
-    'Compute file checksums like `sha256sum`/`md5sum` (`md5`, `sha1`, `sha256`, `sha512`). Hashes multiple files in parallel; omit files to hash stdin.',
+    'Compute file checksums like `sha256sum`/`md5sum` (`md5`, `sha1`, `sha256`, `sha512`). '
+    + 'Hashes multiple files in parallel; omit files to hash stdin.',
     inputSchema,
     async (ctx: DeepReadonly<RunContext>, input: DeepReadonly<Input>, io: DeepReadonly<IO>): Promise<ToolResult> => {
       const algorithm: Algorithm = input.algorithm ?? 'sha256';
@@ -131,12 +132,11 @@ export const hashTool: ToolSpec<Input> = {
       const results: string[] = await mapLimit(
         targets,
         ctx.concurrency,
-        async (entry: DeepReadonly<CheckedPath>): Promise<string> =>
-          await checksumLine(
-            algorithm,
-            entry,
-            input.tag ?? false,
-          ).catch(fsFailure),
+        async (entry: DeepReadonly<CheckedPath>): Promise<string> => await checksumLine(
+          algorithm,
+          entry,
+          input.tag ?? false,
+        ).catch(fsFailure),
         ctx.signal,
       );
       return textResult(`${results.join('\n')}\n`, { algorithm, files });

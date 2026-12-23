@@ -38,6 +38,32 @@ export {
 export { resolveExecutable };
 export type { ExecOutcome };
 
+/**
+ * Builds caged input from a prepared command.
+ *
+ * @param input - Command input.
+ * @param prepared - Prepared command parts.
+ * @param inputData - Resolved stdin bytes.
+ * @returns Caged input without the network plan.
+ */
+const cagedInput = (
+  input: DeepReadonly<CommandInput>,
+  prepared: DeepReadonly<PreparedCommand>,
+  inputData: DeepReadonly<Buffer> | undefined,
+): Omit<CagedInput, 'network'> => ({
+  allowed: prepared.network.approved,
+  args: [...prepared.args],
+  command: prepared.command,
+  commandPaths: prepared.commandPaths,
+  cwd: prepared.cwd,
+  envVars: prepared.envVars,
+  executable: prepared.executable,
+  fileEnvVars: prepared.fileEnvVars,
+  input: inputData,
+  tempDir: prepared.tempDir,
+  timeoutMs: input.timeoutMs ?? NUMBER_120000,
+});
+
 export const executeCommand = async function executeCommand(
   ctx: DeepReadonly<RunContext>,
   input: DeepReadonly<CommandInput>,
@@ -46,31 +72,11 @@ export const executeCommand = async function executeCommand(
   const prepared: PreparedCommand = await prepareCommand({ ctx, input });
   try {
     const inputData: Buffer | undefined = await resolveInputData(input, io);
-    const {
-      command,
-      executable,
-      args,
-      cwd,
-      tempDir,
-      commandPaths,
-      fileEnvVars,
-      envVars,
-      network,
-    }: PreparedCommand
-      = prepared;
-    const base: Omit<CagedInput, 'network'> = {
-      allowed: network.approved,
-      args,
-      command,
-      commandPaths,
-      cwd,
-      envVars,
-      executable,
-      fileEnvVars,
-      input: inputData,
-      tempDir,
-      timeoutMs: input.timeoutMs ?? NUMBER_120000,
-    };
+    const base: Omit<CagedInput, 'network'> = cagedInput(
+      input,
+      prepared,
+      inputData,
+    );
     const attempt: NetworkAttempt = await runAttempts(
       ctx,
       base,

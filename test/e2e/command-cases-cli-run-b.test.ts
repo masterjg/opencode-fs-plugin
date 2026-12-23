@@ -33,8 +33,12 @@ const ROWS: readonly CaseRow[] = [
     'command',
     'does not forward caller proxy settings and lets procage own active proxy variables',
     async (): Promise<void> => {
-      const script
-        = 'process.stdout.write(JSON.stringify({secret:process.env.FS_EXEC_TEST_CANARY??null,upper:process.env.HTTPS_PROXY??null,lower:process.env.https_proxy??null,npm:process.env.npm_config_proxy??null,home:process.env.HOME??null,path:process.env.PATH??null}))';
+      const script = [
+        'process.stdout.write(JSON.stringify({secret:process.env.FS_EXEC_TEST_CANARY??null,',
+        'upper:process.env.HTTPS_PROXY??null,lower:process.env.https_proxy??null,',
+        'npm:process.env.npm_config_proxy??null,home:process.env.HOME??null,',
+        'path:process.env.PATH??null}))',
+      ].join('');
       const proxyEnv = Object.fromEntries([
         [namedKey43, 'must-not-reach-the-child'],
         [namedKey54, 'http://proxy.example:8443'],

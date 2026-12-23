@@ -48,7 +48,12 @@ export interface WalkOptions {
   readonly signal?: AbortSignal;
 }
 
-/** Runs one filesystem syscall and maps a failure to a stable error code. @param run - Syscall to run. @param fallback - Code for an unmapped errno. @returns The syscall result. */
+/**
+ * Runs one filesystem syscall and maps a failure to a stable error code.
+ * @param run - Syscall to run.
+ * @param fallback - Code for an unmapped errno.
+ * @returns The syscall result.
+ */
 export const syscall = async function syscall<T>(run: () => Promise<T>, fallback: FsErrorCode = 'io'): Promise<T> {
   return await Promise.resolve()
     .then(run)
@@ -57,7 +62,12 @@ export const syscall = async function syscall<T>(run: () => Promise<T>, fallback
     });
 };
 
-/** Stats a path without following a final symlink, or returns `undefined` when it is missing. @param target - Path to inspect. @returns Stats or `undefined`. */
+/**
+ * Stats a path without following a final symlink, or returns `undefined` when
+ * it is missing.
+ * @param target - Path to inspect.
+ * @returns Stats or `undefined`.
+ */
 export const optionalLstat = async (target: string): Promise<FileStats | undefined> => {
   try {
     return await fs.lstat(target);
@@ -69,7 +79,13 @@ export const optionalLstat = async (target: string): Promise<FileStats | undefin
   }
 };
 
-/** Collect a tree with directory stats and subtree recursion running concurrently. Syscalls share one limit, and results keep depth-first order. @param root - @param options - @returns */
+/**
+ * Collect a tree with directory stats and subtree recursion running concurrently.
+ * Syscalls share one limit, and results keep depth-first order.
+ * @param root - Root path.
+ * @param options - Walk options.
+ * @returns Walk entries.
+ */
 export const walkAll = async (root: string, options: DeepReadonly<WalkOptions> = {}): Promise<WalkEntry[]> => {
   const maxDepth: number = options.maxDepth ?? (options.recursive ?? true ? Infinity : ZERO);
   const gate: <T>(fn: () => Promise<T>) => Promise<T> = createLimiter(Math.max(ONE, options.concurrency ?? ONE));
@@ -141,7 +157,13 @@ export const modeString = (stats: StatsView): string => formatMode(num(stats.mod
 /** Reports whether a path stays within a parent. @param parent - @param child - @returns */
 export const isSubpath = (parent: string, child: string): boolean => {
   const rel: string = path.relative(parent, child);
-  return rel === '' || (!rel.startsWith('..') && !path.isAbsolute(rel));
+  if (rel === '') {
+    return true;
+  }
+  if (rel.startsWith('..')) {
+    return false;
+  }
+  return !path.isAbsolute(rel);
 };
 
 /** Reports whether an error is EEXIST. @param error - @returns */

@@ -1,7 +1,6 @@
 import * as fs from 'node:fs/promises';
 import * as os from 'node:os';
 import * as path from 'node:path';
-import * as tar from 'tar-stream';
 import {
   type AnySpec,
   type CaseContext,
@@ -17,10 +16,11 @@ import {
 import type { DeepReadonly } from '../../src/core/readonly.js';
 import { eachSequential } from '../../src/core/sequential.js';
 import { expect } from 'vitest';
-import { NO_VALUE } from '../../src/core/absent.js';
 import { runtimeRoots } from '../setup-runtime.js';
 import { Sandbox } from '../../src/core/sandbox.js';
 import type { ToolSpec } from '../../src/core/types.js';
+
+export { tarBytes } from './edge-support-tar.js';
 
 /** Fixture entry: file content, a directory, or a symbolic link target. */
 export type Fixture = string | Buffer | null | { readonly symlink: string };
@@ -91,10 +91,11 @@ export const seed = async function seed(root: string, entries: DeepReadonly<Fixt
  * @param entries - Relative paths mapped to fixture entries.
  * @returns The fixture hook.
  */
-export const seeded
-  = (entries: DeepReadonly<Fixtures>): (context: DeepReadonly<CaseContext>) => Promise<void> =>
-    async ({ root }: DeepReadonly<CaseContext>): Promise<void> =>
-      await seed(root, entries);
+type Hook = (context: DeepReadonly<CaseContext>) => Promise<void>;
+
+export const seeded = (entries: DeepReadonly<Fixtures>): Hook => async (
+  { root }: DeepReadonly<CaseContext>,
+): Promise<void> => await seed(root, entries);
 
 /** Input for an error case row. */
 export interface ErrorCaseInput {
@@ -178,35 +179,4 @@ export const failAll = async function failAll(
  */
 export const stdoutOf = function stdoutOf<I>(run: DeepReadonly<RunSpecResult<I>>): string {
   return run.result.stdout.toString();
-};
-
-/**
- * Builds a tar stream from header and body pairs.
- *
- * Each pair is one tar header plus its optional file body.
- *
- * @param entries - Archive members.
- * @returns The tar bytes.
- */
-export const tarBytes = async function tarBytes(
-  entries: DeepReadonly<readonly (readonly [Partial<tar.Header> & { name: string }, string?])[]>,
-): Promise<Buffer> {
-  await Promise.resolve();
-  const pack: tar.Pack = tar.pack();
-  for (const [header, body] of entries) {
-    if (body === NO_VALUE) {
-      pack.entry(header);
-    } else {
-      pack.entry(header, body);
-    }
-  }
-  pack.finalize();
-  const chunks: Buffer[] = [];
-  for await (const chunk of pack) {
-    if (!(chunk instanceof Uint8Array)) {
-      throw new TypeError('unexpected tar chunk');
-    }
-    chunks.push(Buffer.from(chunk));
-  }
-  return Buffer.concat(chunks);
 };

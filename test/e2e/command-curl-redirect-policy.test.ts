@@ -84,14 +84,13 @@ const REFUSED: readonly RedirectRefusal[] = [
  * @param row - Refusal row.
  */
 const expectHeaderRefusal = function expectHeaderRefusal(row: DeepReadonly<RedirectRefusal>): void {
-  expect((): Record<string, string> =>
-    headersForRedirect(
-      row.headers ?? {},
-      source,
-      new URL(row.to ?? 'https://b.test/two'),
-      row.method ?? 'GET',
-      row.body ?? false,
-    )).toThrow(row.error);
+  expect((): Record<string, string> => headersForRedirect(
+    row.headers ?? {},
+    source,
+    new URL(row.to ?? 'https://b.test/two'),
+    row.method ?? 'GET',
+    row.body ?? false,
+  )).toThrow(row.error);
 };
 
 const REFUSAL_CASES: readonly SuiteCase[] = REFUSALS.map((item: DeepReadonly<RefusalRow>): SuiteCase => [
@@ -150,14 +149,13 @@ const CASES: readonly SuiteCase[] = [
   [
     'rejects an HTTPS to HTTP downgrade',
     (): void => {
-      expect((): Record<string, string> =>
-        headersForRedirect(
-          {},
-          new URL('https://a.test/'),
-          new URL('http://a.test/'),
-          'GET',
-          false,
-        )).toThrow(/HTTPS to HTTP/u);
+      expect((): Record<string, string> => headersForRedirect(
+        {},
+        new URL('https://a.test/'),
+        new URL('http://a.test/'),
+        'GET',
+        false,
+      )).toThrow(/HTTPS to HTTP/u);
     },
   ],
   [

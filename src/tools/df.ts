@@ -103,8 +103,9 @@ const headerRow = (input: DeepReadonly<Input>): string => {
  * @param full - Resolved absolute path.
  * @returns The filesystem statistics.
  */
-const statfsOf = async (full: string): Promise<StatsFs> =>
-  await fs.statfs(full).catch((error: unknown): never => fsFailure(error, 'access'));
+const statfsOf = async (full: string): Promise<StatsFs> => await fs.statfs(full).catch(
+  (error: unknown): never => fsFailure(error, 'access'),
+);
 
 /**
  * Renders an inode usage row.
@@ -116,8 +117,16 @@ const statfsOf = async (full: string): Promise<StatsFs> =>
  */
 const inodeRow = (requested: string, stats: DeepReadonly<StatsFs>, type: string): string => {
   const used: number = stats.files - stats.ffree;
-  const percent: number = stats.files === ZERO ? ZERO : Math.ceil((used / stats.files) * HUNDRED);
-  return `${type}${requested} ${String(stats.files)} ${String(used)} ${String(stats.ffree)} ${String(percent)}% ${requested}`;
+  const ratio: number = used / stats.files;
+  const percent: number = stats.files === ZERO ? ZERO : Math.ceil(ratio * HUNDRED);
+  return [
+    `${type}${requested}`,
+    String(stats.files),
+    String(used),
+    String(stats.ffree),
+    `${String(percent)}%`,
+    requested,
+  ].join(' ');
 };
 
 /**
@@ -134,8 +143,16 @@ const spaceRow = (requested: string, stats: DeepReadonly<StatsFs>, type: string,
   const free: number = stats.bfree * stats.bsize;
   const available: number = stats.bavail * stats.bsize;
   const used: number = total - free;
-  const percent: number = total === ZERO ? ZERO : Math.ceil((used / total) * HUNDRED);
-  return `${type}${requested} ${formatSize(total, human)} ${formatSize(used, human)} ${formatSize(available, human)} ${String(percent)}% ${requested}`;
+  const ratio: number = used / total;
+  const percent: number = total === ZERO ? ZERO : Math.ceil(ratio * HUNDRED);
+  return [
+    `${type}${requested}`,
+    formatSize(total, human),
+    formatSize(used, human),
+    formatSize(available, human),
+    `${String(percent)}%`,
+    requested,
+  ].join(' ');
 };
 export const dfTool: ToolSpec<Input> = readTool<Input>(
   'df',

@@ -52,8 +52,10 @@ const readHead = async (handle: DeepReadonly<Awaited<ReturnType<typeof fs.open>>
  * @param full - Resolved absolute path.
  * @returns The open file handle.
  */
-const openForRead = async (full: string): Promise<Awaited<ReturnType<typeof fs.open>>> =>
-  await fs.open(full, 'r').catch(fsFailure);
+const openForRead = async (full: string): Promise<Awaited<ReturnType<typeof fs.open>>> => await fs.open(
+  full,
+  'r',
+).catch(fsFailure);
 
 /**
  * Reads the leading bytes of one file.

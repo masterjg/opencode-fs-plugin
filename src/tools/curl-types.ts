@@ -16,8 +16,6 @@ import type {
   TUnion,
   TUnknown,
 } from '@sinclair/typebox';
-import type { DeepReadonly } from '../core/readonly.js';
-import type { RunContext } from '../core/types.js';
 import { timeoutMsField } from '../core/schema-fields.js';
 import { typebox } from '../core/typebox.js';
 const METHODS = <const>[
@@ -85,96 +83,24 @@ export const inputSchema: TObject<{
 
 /** Default total request timeout in milliseconds. */
 export const DEFAULT_TIMEOUT_MS: number = 30_000;
-export interface Checksum {
-  algorithm: Algorithm;
-  digest: string;
-}
-export interface Digests {
-  checksum: string | undefined;
-  sha256: string;
-}
-export interface Hashers {
-  digests: () => Digests;
-  update: (chunk: DeepReadonly<Buffer>) => void;
-}
-export interface Metadata {
-  headers: Record<string, string>;
-  method: Method;
-  output: string | null;
-  status: number;
-  statusText: string;
-  url: string;
-}
-export interface PreparedRequest {
-  body: string | undefined;
-  headers: Record<string, string>;
-  method: Method;
-}
-export interface Collected extends Digests {
-  body: Buffer;
-}
-export interface Downloaded extends Collected {
-  bytes: number;
-}
-export interface WriteHandle {
-  write: (
-    buffer: DeepReadonly<Buffer>,
-    offset: number,
-    length: number,
-  ) => Promise<{ bytesWritten: number }>;
-}
-export interface RequestOptions {
-  body?: string;
-  followRedirects: boolean;
-  headers: Record<string, string>;
-  mapError: ErrorMapper;
-  maxRedirects: number;
-  method: string;
-  signal: AbortSignal;
-}
-export interface RequestResult {
-  finalUrl: string;
-  response: Response;
-}
-export interface RedirectState {
-  body: string | undefined;
-  headers: Record<string, string>;
-  method: string;
-  next: URL;
-}
-export interface RequestCursor {
-  readonly body: string | undefined;
-  readonly current: URL;
-  readonly headers: Record<string, string>;
-  readonly method: string;
-  readonly redirects: number;
-}
-export interface StatusCheck {
-  readonly finalUrl: string;
-  readonly input: Input;
-  readonly mapError: ErrorMapper;
-  readonly response: Response;
-}
-export interface Delivery {
-  readonly ctx: RunContext;
-  readonly finalUrl: string;
-  readonly input: Input;
-  readonly mapError: ErrorMapper;
-  readonly method: Method;
-  readonly response: Response;
-}
-export interface DownloadPlan {
-  readonly checksum: Checksum | undefined;
-  readonly full: string;
-  readonly reader: BodyReader;
-}
-
-/** A response body read with its error mapper and optional byte cap. */
-export interface BodyReader {
-  readonly mapError: ErrorMapper;
-  readonly maxBytes: number | undefined;
-  readonly response: Response;
-}
+export type {
+  BodyReader,
+  Checksum,
+  Collected,
+  Delivery,
+  Digests,
+  Downloaded,
+  DownloadPlan,
+  Hashers,
+  Metadata,
+  PreparedRequest,
+  RedirectState,
+  RequestCursor,
+  RequestOptions,
+  RequestResult,
+  StatusCheck,
+  WriteHandle,
+} from './curl-model.js';
 export type Input = Static<typeof inputSchema>;
 
 /** Headers that are safe to resend to a different origin on a redirect. */
@@ -202,7 +128,13 @@ export class PermissionDenied extends Error {
   }
 }
 
-/** Runs one permission assertion, wrapping a denial so the outer fetch/stream error mapper can rethrow the original instead of an ordinary `io` error. @param assert - @returns */
+/**
+ * Runs one permission assertion, wrapping a denial so the outer fetch/stream error mapper can rethrow the original
+ * instead of an ordinary `io` error.
+ *
+ * @param assert -
+ * @returns
+ */
 export const guardedPermission = async function guardedPermission(assert: () => Promise<void>): Promise<void> {
   try {
     await assert();

@@ -4,14 +4,10 @@ import * as path from 'node:path';
 import type { CaseContext, CaseExpectation } from '../cases.js';
 import {
   magic0,
-  magic0x01021994,
-  magic1577836800,
   magic16,
-  magic2,
 } from '../magic-numbers.js';
 import {
   makeSandbox,
-  runSpec,
   type RunSpecResult,
 } from '../helpers.js';
 import {
@@ -21,10 +17,9 @@ import {
   namedKey20,
   namedKey21,
 } from '../named-keys.js';
-import type { Stats, StatsFs } from 'node:fs';
 import type { DeepReadonly } from '../../src/core/readonly.js';
 import { expect } from 'vitest';
-import { findTool } from '../../src/tools/find.js';
+import type { StatsFs } from 'node:fs';
 
 /** A successful-run assertion callback. */
 export type Check = NonNullable<CaseExpectation['check']>;
@@ -50,8 +45,10 @@ const FS_NAMES: Record<number, string> = {
   [namedKey21]: 'ext4',
 };
 export const FS_TYPE: string = FS_NAMES[FS_STATS.type] ?? `0x${FS_STATS.type.toString(magic16)}`;
-export const PRINTF_FORMAT: string
-  = '%p|%f|%h|%P|%s|%m|%M|%u|%U|%g|%G|%y|%Y|%i|%n|%d|%l|%b|%k|%D|%F|%a|%A|%c|%C|%t|%T|%%|%Q|%T@|%A@|%C@|\\t|\\0|\\\\|\\q|%';
+export const PRINTF_FORMAT: string = [
+  '%p|%f|%h|%P|%s|%m|%M|%u|%U|%g|%G|%y|%Y|%i|%n|%d|%l|%b',
+  '|%k|%D|%F|%a|%A|%c|%C|%t|%T|%%|%Q|%T@|%A@|%C@|\\t|\\0|\\\\|\\q|%',
+].join('');
 
 /**
  * Seeds one file under the fixture root.
@@ -112,11 +109,11 @@ export const lines = (result: DeepReadonly<RunSpecResult<unknown>>): string[] =>
  * @param predicate - Predicate over non-empty output lines.
  * @returns The assertion callback.
  */
-const linesWhere
-  = (predicate: (output: readonly string[]) => boolean): Check =>
-    (result: DeepReadonly<RunSpecResult<never>>): void => {
-      expect(predicate(lines(result))).toBe(true);
-    };
+const linesWhere = (
+  predicate: (output: readonly string[]) => boolean,
+): Check => (result: DeepReadonly<RunSpecResult<never>>): void => {
+  expect(predicate(lines(result))).toBe(true);
+};
 
 /**
  * Builds a check asserting an exact line count.
@@ -124,8 +121,9 @@ const linesWhere
  * @param expected - Expected number of lines.
  * @returns The assertion callback.
  */
-export const countIs = (expected: number): Check =>
-  linesWhere((output: readonly string[]): boolean => output.length === expected);
+export const countIs = (expected: number): Check => linesWhere(
+  (output: readonly string[]): boolean => output.length === expected,
+);
 
 /**
  * Builds a check asserting some line ends with the suffix.
@@ -133,11 +131,10 @@ export const countIs = (expected: number): Check =>
  * @param suffix - Expected line suffix.
  * @returns The assertion callback.
  */
-export const hasSuffix = (suffix: string): Check =>
-  linesWhere(
-    (output: readonly string[]): boolean =>
-      output.filter((line: string): boolean => line.endsWith(suffix)).length > magic0,
-  );
+export const hasSuffix = (suffix: string): Check => {
+  const matches = (line: string): boolean => line.endsWith(suffix);
+  return linesWhere((output: readonly string[]): boolean => output.filter(matches).length > magic0);
+};
 
 /**
  * Builds a check asserting at least one line.
@@ -157,64 +154,6 @@ export const expectCount = (result: DeepReadonly<RunSpecResult<unknown>>, expect
 };
 
 /** Asserts that the reported match count is non-negative. */
-export const foundAtLeastZero = (result: DeepReadonly<RunSpecResult<unknown>>): void =>
+export const foundAtLeastZero = (result: DeepReadonly<RunSpecResult<unknown>>): void => {
   expect(result.result.metadata.found).not.toBeLessThan(magic0);
-
-/**
- * Re-runs the inode predicate with the fixture inode value.
- *
- * @param placeholder - Result of the placeholder run.
- * @param context - Fixture context.
- * @returns Resolves when the assertion completes.
- */
-type InodeCheck = (
-  placeholder: DeepReadonly<RunSpecResult<unknown>>,
-  context: DeepReadonly<CaseContext>,
-) => Promise<void>;
-
-export const inodeCountsTwo: InodeCheck = async (
-  placeholder: DeepReadonly<RunSpecResult<unknown>>,
-  context: DeepReadonly<CaseContext>,
-): Promise<void> => {
-  expect(placeholder).toBeDefined();
-  const inode: Stats = await fs.lstat(path.join(context.root, 'a.txt'));
-  const result: RunSpecResult<unknown> = await runSpec(
-    findTool,
-    { inum: inode.ino, paths: ['.'] },
-    context.sb,
-  );
-  expectCount(result, magic2);
-};
-
-/**
- * Asserts the tmpfs predicate only when the fixture lives on tmpfs.
- *
- * @param result - Result of the tmpfs run.
- * @param context - Fixture context.
- * @returns Resolves when the assertion completes.
- */
-export const tmpfsOnly = async (
-  result: DeepReadonly<RunSpecResult<unknown>>,
-  { root }: DeepReadonly<CaseContext>,
-): Promise<void> => {
-  const stats: StatsFs = await fs.statfs(root);
-  if (stats.type === magic0x01021994) {
-    expect(lines(result).length).toBeGreaterThan(magic0);
-  }
-};
-
-/**
- * Seeds an old reference file for newerXY predicates.
- *
- * @param context - Fixture context.
- * @returns Resolves once the reference exists.
- */
-export const seedReference = async (context: DeepReadonly<CaseContext>): Promise<void> => {
-  const reference: string = path.join(context.root, 'reference');
-  await fs.writeFile(reference, 'old');
-  await fs.utimes(
-    reference,
-    magic1577836800,
-    magic1577836800,
-  );
 };

@@ -119,12 +119,11 @@ export const finalDirectoryPlans = function finalDirectoryPlans<
  * @param plans -
  * @returns
  */
-const symlinkTargets = (plans: DeepReadonly<readonly ArchivePlan[]>): Set<string> =>
-  new Set(
-    plans
-      .filter((plan: DeepReadonly<ArchivePlan>): boolean => plan.kind === 'symlink')
-      .map((plan: DeepReadonly<ArchivePlan>): string => plan.target.full),
-  );
+const symlinkTargets = (plans: DeepReadonly<readonly ArchivePlan[]>): Set<string> => new Set(
+  plans
+    .filter((plan: DeepReadonly<ArchivePlan>): boolean => plan.kind === 'symlink')
+    .map((plan: DeepReadonly<ArchivePlan>): string => plan.target.full),
+);
 
 /**
  * Rejects one member that collides with, or lives beneath, a link member.

@@ -36,8 +36,10 @@ const ACTION_VALUES = typebox.union([
   typebox.literal('delete'),
   typebox.literal('trash'),
 ], {
-  description:
-    'What to do with matches. Default `print`. `delete`/`trash` are destructive and assert `fs_rm`/`fs_trash`; the starting directory itself is never removed.',
+  description: [
+    'What to do with matches. Default `print`. `delete`/`trash` are destructive and assert',
+    '`fs_rm`/`fs_trash`; the starting directory itself is never removed.',
+  ].join(' '),
 });
 export const inputSchema = closedObject({
   action: typebox.optional(ACTION_VALUES),

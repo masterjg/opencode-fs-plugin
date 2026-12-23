@@ -38,25 +38,14 @@ import { ZERO } from '../core/numbers.js';
 /**
  * Creates a one-member archive from inline text or piped stdin.
  *
- * @param ctx - Run context.
- * @param input - Validated tar input.
- * @param io - Tool IO carrying stdin.
- * @param plan - Resolved archive plan.
- * @returns The tool result.
- * @remarks The default member name is `stdin`.
+ * @param ctx - Run context. @param input - Validated tar input. @param io - Tool IO carrying stdin.
+ * @param plan - Resolved archive plan. @returns The tool result. @remarks The default member name is `stdin`.
  */
 const createFromStream = async (
-  ...[
-    ctx,
-    input,
-    io,
-    plan,
-  ]: DeepReadonly<[
-    RunContext,
-    Input,
-    IO,
-    ArchivePlan,
-  ]>
+  ctx: DeepReadonly<RunContext>,
+  input: DeepReadonly<Input>,
+  io: DeepReadonly<IO>,
+  plan: DeepReadonly<ArchivePlan>,
 ): Promise<ToolResult> => {
   const data: Buffer = await requireToolInput(input, io);
   const name: string | undefined = safeMemberPath(input.member ?? 'stdin', ZERO);
@@ -81,25 +70,14 @@ const createFromStream = async (
 /**
  * Creates an archive from the requested filesystem paths.
  *
- * @param ctx - Run context.
- * @param input - Validated tar input.
- * @param plan - Resolved archive plan.
+ * @param ctx - Run context. @param input - Validated tar input. @param plan - Resolved archive plan.
  * @returns The tool result.
  */
-const createFromPaths = async (
+const writePathArchive = async (
   ctx: DeepReadonly<RunContext>,
-  input: DeepReadonly<Input>,
   plan: DeepReadonly<ArchivePlan>,
-  paths: readonly string[],
-): Promise<ToolResult> => {
-  const createBase: string
-    = typeof input.directory === 'undefined' ? ctx.sandbox.root : (await ctx.sandbox.resolveFollow(input.directory)).full;
-  const members: Member[] = await collectRequested(
-    ctx,
-    paths,
-    createBase,
-    plan.excludes,
-  );
+  members: DeepReadonly<Member[]>,
+): Promise<string[]> => {
   await assertArchiveSourcePermissions(
     ctx,
     members,
@@ -112,6 +90,29 @@ const createFromPaths = async (
     plan,
     pack,
   );
+  return names;
+};
+
+const createFromPaths = async (
+  ctx: DeepReadonly<RunContext>,
+  input: DeepReadonly<Input>,
+  plan: DeepReadonly<ArchivePlan>,
+  paths: readonly string[],
+): Promise<ToolResult> => {
+  const createBase: string = typeof input.directory === 'undefined'
+    ? ctx.sandbox.root
+    : (await ctx.sandbox.resolveFollow(input.directory)).full;
+  const members: Member[] = await collectRequested(
+    ctx,
+    paths,
+    createBase,
+    plan.excludes,
+  );
+  const names: string[] = await writePathArchive(
+    ctx,
+    plan,
+    members,
+  );
   return archiveResult(
     input.archive,
     names,
@@ -119,12 +120,33 @@ const createFromPaths = async (
   );
 };
 
+const createArchive = async (
+  ctx: DeepReadonly<RunContext>,
+  input: DeepReadonly<Input>,
+  io: DeepReadonly<IO>,
+  plan: DeepReadonly<ArchivePlan>,
+): Promise<ToolResult> => {
+  const paths: readonly string[] | undefined = input.paths;
+  if (typeof paths === 'undefined' || paths.length === ZERO) {
+    return await createFromStream(
+      ctx,
+      input,
+      io,
+      plan,
+    );
+  }
+  return await createFromPaths(
+    ctx,
+    input,
+    plan,
+    paths,
+  );
+};
+
 /**
  * Executes one tar request.
  *
- * @param ctx - Run context.
- * @param input - Validated tar input.
- * @param io - Tool IO for stream create.
+ * @param ctx - Run context. @param input - Validated tar input. @param io - Tool IO for stream create.
  * @returns The tool result.
  */
 const runTar = async (
@@ -134,20 +156,11 @@ const runTar = async (
 ): Promise<ToolResult> => {
   const plan: ArchivePlan = await prepareArchive(ctx, input);
   if (input.mode === 'create') {
-    const paths: readonly string[] | undefined = input.paths;
-    if (typeof paths === 'undefined' || paths.length === ZERO) {
-      return await createFromStream(
-        ctx,
-        input,
-        io,
-        plan,
-      );
-    }
-    return await createFromPaths(
+    return await createArchive(
       ctx,
       input,
+      io,
       plan,
-      paths,
     );
   }
   const buffer: Buffer = await readArchive(plan.archive.full, plan.useGzip);
@@ -166,7 +179,9 @@ const runTar = async (
 };
 const tarDescriptor = {
   description:
-    'Create, list or extract tar archives with common `tar` semantics (`-c`, `-x`, `-t`, `-f`, `-z`, `-C`, `--strip-components`, `--exclude`). Create accepts `input`/`member` stream data and can consume pipe stdin; extraction rejects path escapes.',
+    'Create, list or extract tar archives with common `tar` semantics (`-c`, `-x`, `-t`, `-f`, `-z`, `-C`, '
+    + '`--strip-components`, `--exclude`). Create accepts `input`/`member` stream data and can consume pipe stdin; '
+    + 'extraction rejects path escapes.',
   name: 'tar',
   run: runTar,
 };

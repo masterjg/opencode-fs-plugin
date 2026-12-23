@@ -82,7 +82,11 @@ const collectText = async function collectText(stream: DeepReadonly<AsyncIterabl
   return text;
 };
 
-/** Applies substitutions to a file or stdin request. @param ctx - Run context. @param input - Validated sed input. @param io - Tool streams. @returns The tool result. */
+/**
+ * Applies substitutions to a file or stdin request.
+ *
+ * @param ctx - Run context. @param input - Validated sed input. @param io - Tool streams. @returns The tool result.
+ */
 const assertInPlacePaths = function assertInPlacePaths(
   input: DeepReadonly<SedInput>,
   paths: DeepReadonly<string[]>,
@@ -124,17 +128,12 @@ const applyStream = async function applyStream(
   ), { lines: source.split('\n').length });
 };
 
-const runSed = async function runSed(
+const runTargets = async (
   ctx: DeepReadonly<RunContext>,
   input: DeepReadonly<SedInput>,
   io: DeepReadonly<IO>,
-): Promise<ToolResult> {
-  const scripts: string[] = collectScripts(input);
-  if (scripts.length === ZERO) {
-    throw new FsError('sed needs script, expression, or expressions', 'invalid');
-  }
-  const substitutions: Substitution[] = scripts.map((script: string): Substitution =>
-    parseSubstitution(script, input.extendedRegexp ?? false));
+  substitutions: DeepReadonly<Substitution[]>,
+): Promise<ToolResult> => {
   const paths: string[] = pathsFrom(input) ?? [];
   assertInPlacePaths(input, paths);
   const targets: Target[] = await resolveTargets(ctx, paths);
@@ -154,9 +153,31 @@ const runSed = async function runSed(
     io,
   );
 };
+
+const runSed = async function runSed(
+  ctx: DeepReadonly<RunContext>,
+  input: DeepReadonly<SedInput>,
+  io: DeepReadonly<IO>,
+): Promise<ToolResult> {
+  const scripts: string[] = collectScripts(input);
+  if (scripts.length === ZERO) {
+    throw new FsError('sed needs script, expression, or expressions', 'invalid');
+  }
+  const extended: boolean = input.extendedRegexp ?? false;
+  const substitutions: Substitution[] = scripts.map(
+    (script: string): Substitution => parseSubstitution(script, extended),
+  );
+  return await runTargets(
+    ctx,
+    input,
+    io,
+    substitutions,
+  );
+};
 export const sedTool = {
   description:
-    'Apply `s/pattern/replacement/flags` substitutions with Linux `sed` semantics for the common substitution form (`-e`, `-i`, `-E`, `-n`). Full sed command language is not supported.',
+    'Apply `s/pattern/replacement/flags` substitutions with Linux `sed` semantics for the common '
+    + 'substitution form (`-e`, `-i`, `-E`, `-n`). Full sed command language is not supported.',
   mutates: false,
   name: 'sed',
   pipeable: 'filter',

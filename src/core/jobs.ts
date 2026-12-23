@@ -8,7 +8,6 @@ import {
 } from './job-store-ops.js';
 import {
   defaultJobDir,
-  ignoreCleanupError,
   type JobLimits,
   type JobManagerOptions,
   type JobRecord,
@@ -20,10 +19,12 @@ import {
   waitResult,
 } from './job-helpers.js';
 import type { DeepReadonly } from './readonly.js';
+import { disposeJobs } from './job-dispose.js';
 import { executeJob } from './job-exec-ops.js';
 import { FsError } from './errors.js';
 import { randomUUID } from 'node:crypto';
 import type { RenderedResult } from './format.js';
+import { waitForJob } from './job-wait.js';
 import { ZERO } from './numbers.js';
 
 export type {
@@ -75,21 +76,7 @@ export class JobManager {
 
   /** Disposes all jobs and waits for pending status writes. @returns Resolves after pending writes settle. */
   public async dispose(): Promise<void> {
-    for (const job of this.jobs.values()) {
-      clearTimeout(job.timer);
-      if (job.state === 'running') {
-        job.controller.abort();
-      }
-      if (typeof job.writing !== 'undefined') {
-        this.pendingWrites.add(job.writing);
-      }
-    }
-    this.jobs.clear();
-    const pending: Promise<void>[] = [...this.pendingWrites];
-    await Promise.all(pending);
-    for (const write of pending) {
-      this.pendingWrites.delete(write);
-    }
+    await disposeJobs(this.jobs, this.pendingWrites);
   }
 
   /** Lists jobs owned by a session. @param owner - Session owner. @returns Job statuses, newest first. */
@@ -100,7 +87,13 @@ export class JobManager {
       .map((job: DeepReadonly<JobRecord>): JobStatus => snapshot(job));
   }
 
-  /** Starts a background job. @param tool - Tool name. @param run - Job body. @param owner - Session owner. @returns Initial status. */
+  /**
+   * Starts a background job.
+   * @param tool - Tool name.
+   * @param run - Job body.
+   * @param owner - Session owner.
+   * @returns Initial status.
+   */
   public async start(
     tool: string,
     run: (signal: DeepReadonly<AbortSignal>) => Promise<RenderedResult>,
@@ -136,7 +129,13 @@ export class JobManager {
     ));
   }
 
-  /** Waits for a job to finish or timeout. @param id - Job id. @param timeoutMs - Maximum wait. @param owner - Session owner. @returns Wait result. */
+  /**
+   * Waits for a job to finish or timeout.
+   * @param id - Job id.
+   * @param timeoutMs - Maximum wait.
+   * @param owner - Session owner.
+   * @returns Wait result.
+   */
   public async wait(id: string, timeoutMs: number, owner: string = LOCAL_OWNER): Promise<JobWait> {
     const job: JobRecord = requireJob(
       this.jobs,
@@ -147,18 +146,16 @@ export class JobManager {
       await job.done;
       return waitResult(job, false);
     }
-    await new Promise<void>((resolve: (value: DeepReadonly<void | PromiseLike<void>>) => void): void => {
-      const timer: NodeJS.Timeout = setTimeout(resolve, timeoutMs);
-      const finish = (): void => {
-        clearTimeout(timer);
-        resolve();
-      };
-      job.done.then(finish, finish).catch(ignoreCleanupError);
-    });
+    await waitForJob(job, timeoutMs);
     return waitResult(job, snapshot(job).state === 'running');
   }
 
-  /** Reserves running and retained capacity under an admission lock. @param tool - Tool name. @param owner - Session owner. @returns New job record. */
+  /**
+   * Reserves running and retained capacity under an admission lock.
+   * @param tool - Tool name.
+   * @param owner - Session owner.
+   * @returns New job record.
+   */
   private async admit(tool: string, owner: string): Promise<JobRecord> {
     if (owner.length === ZERO) {
       throw new FsError('job owner is required.', 'invalid');

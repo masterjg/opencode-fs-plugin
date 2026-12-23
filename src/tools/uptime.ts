@@ -33,8 +33,10 @@ const inputSchema: TObject<{ loadAverage: TOptional<TBoolean>; pretty: TOptional
 /** Formats an uptime duration in human units. @param seconds - @returns */
 export const pretty = function pretty(seconds: number): string {
   const days: number = Math.floor(seconds / NUMBER_86400);
-  const hours: number = Math.floor((seconds % NUMBER_86400) / NUMBER_3600);
-  const minutes: number = Math.floor((seconds % NUMBER_3600) / SIXTY);
+  const dayRemainder: number = seconds % NUMBER_86400;
+  const hours: number = Math.floor(dayRemainder / NUMBER_3600);
+  const hourRemainder: number = seconds % NUMBER_3600;
+  const minutes: number = Math.floor(hourRemainder / SIXTY);
   const parts: string[] = [];
   if (days > ZERO) {
     parts.push(`${String(days)} day${days === ONE ? '' : 's'}`);

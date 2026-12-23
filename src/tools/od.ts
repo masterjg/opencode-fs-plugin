@@ -55,15 +55,14 @@ const hexGroups = (row: DeepReadonly<Buffer>): string => {
  * @param row - Row bytes.
  * @returns ASCII column.
  */
-const asciiColumn = (row: DeepReadonly<Buffer>): string =>
-  [...row]
-    .map((byte: number): string => {
-      if (byte >= HEX_20 && byte <= HEX_7E) {
-        return String.fromCharCode(byte);
-      }
-      return '.';
-    })
-    .join('');
+const asciiColumn = (row: DeepReadonly<Buffer>): string => [...row]
+  .map((byte: number): string => {
+    if (byte >= HEX_20 && byte <= HEX_7E) {
+      return String.fromCharCode(byte);
+    }
+    return '.';
+  })
+  .join('');
 
 /**
  * Renders the hex dump rows of one slice.
@@ -77,7 +76,8 @@ const dumpLines = (slice: DeepReadonly<Buffer>, offset: number, width: number): 
   const lines: string[] = [];
   for (let position: number = 0; position < slice.length; position += width) {
     const row: Buffer = slice.subarray(position, position + width);
-    const hex: string = hexGroups(row).padEnd((width * THREE) - ONE, ' ');
+    const padWidth: number = width * THREE;
+    const hex: string = hexGroups(row).padEnd(padWidth - ONE, ' ');
     lines.push(`${(offset + position).toString(SIXTEEN).padStart(EIGHT, '0')}: ${hex}  ${asciiColumn(row)}`);
   }
   return lines;

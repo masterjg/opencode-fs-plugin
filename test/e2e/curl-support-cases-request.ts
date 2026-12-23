@@ -30,48 +30,61 @@ import type { PermissionAssertInput } from '../../src/core/permissions.js';
 import { pipeTool } from '../../src/tools/pipe.js';
 import type { Sandbox } from '../../src/core/sandbox.js';
 
+const expectJsonBodies = async (url: Url): Promise<void> => {
+  expect(await echoJson(url, { body: 'raw', method: 'POST' })).toMatchObject({ body: 'raw', method: 'POST' });
+  expect(
+    await echoJson(url, {
+      headers: { [namedKey169]: '1' },
+      json: { hello: 'world' },
+      method: 'PUT',
+    }),
+  ).toMatchObject({
+    body: JSON.stringify({ hello: 'world' }),
+    contentType: 'application/json',
+    method: 'PUT',
+  });
+  expect(
+    await echoJson(url, {
+      headers: { [namedKey30]: 'application/vnd.test+json' },
+      json: [magic1, magic2],
+      method: 'POST',
+    }),
+  ).toMatchObject({
+    contentType: 'application/vnd.test+json',
+  });
+};
+
+const expectInvalidBodies = async (url: Url): Promise<void> => {
+  await fails(
+    run({
+      body: 'x',
+      json: {},
+      url: url('/echo'),
+    }),
+    'invalid',
+  );
+  await fails(run({ body: 'x', url: url('/echo') }), 'invalid');
+  await fails(
+    run({
+      json: {},
+      method: 'HEAD',
+      url: url('/echo'),
+    }),
+    'invalid',
+  );
+};
+
+const isTextRequest = (
+  request: PermissionAssertInput,
+  textUrl: string,
+): boolean => request.action === 'webfetch' && request.resources[magic0] === textUrl;
+
 const REQUEST_CASES: readonly (readonly [string, UrlCase])[] = [
   [
     'sends text and JSON request bodies',
     async (url: Url): Task => {
-      expect(await echoJson(url, { body: 'raw', method: 'POST' })).toMatchObject({ body: 'raw', method: 'POST' });
-      expect(
-        await echoJson(url, {
-          headers: { [namedKey169]: '1' },
-          json: { hello: 'world' },
-          method: 'PUT',
-        }),
-      ).toMatchObject({
-        body: JSON.stringify({ hello: 'world' }),
-        contentType: 'application/json',
-        method: 'PUT',
-      });
-      expect(
-        await echoJson(url, {
-          headers: { [namedKey30]: 'application/vnd.test+json' },
-          json: [magic1, magic2],
-          method: 'POST',
-        }),
-      ).toMatchObject({
-        contentType: 'application/vnd.test+json',
-      });
-      await fails(
-        run({
-          body: 'x',
-          json: {},
-          url: url('/echo'),
-        }),
-        'invalid',
-      );
-      await fails(run({ body: 'x', url: url('/echo') }), 'invalid');
-      await fails(
-        run({
-          json: {},
-          method: 'HEAD',
-          url: url('/echo'),
-        }),
-        'invalid',
-      );
+      await expectJsonBodies(url);
+      await expectInvalidBodies(url);
     },
   ],
   [
@@ -152,8 +165,7 @@ const REQUEST_CASES: readonly (readonly [string, UrlCase])[] = [
       expect(payload(result).trim()).toBe('1');
       expect(
         result.requests.some(
-          (request: PermissionAssertInput): boolean =>
-            request.action === 'webfetch' && request.resources[magic0] === url('/text'),
+          (request: PermissionAssertInput): boolean => isTextRequest(request, url('/text')),
         ),
       ).toBe(true);
       expect(result.requests.some((request: PermissionAssertInput): boolean => request.action === 'fs_curl')).toBe(

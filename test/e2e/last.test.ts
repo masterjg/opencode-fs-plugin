@@ -88,8 +88,8 @@ defineToolCases('remaining option branches', makeSandbox, [
   toolCase(
     'covers find with a file root',
     findTool,
-    { paths: ['a'], type: 'f' },
-    { before: seed({ a: 'x' }), stdoutContains: 'a' },
+    { paths: ['alpha'], type: 'f' },
+    { before: seed({ alpha: 'x' }), stdoutContains: 'alpha' },
   ),
   toolCase(
     'covers grep missing stdin and no-match outcomes',
@@ -107,12 +107,12 @@ defineToolCases('remaining option branches', makeSandbox, [
     'covers ln verbose and sort/uniq/tail no-input errors',
     lnTool,
     {
-      destination: 'b',
-      sources: ['a'],
+      destination: 'beta',
+      sources: ['alpha'],
       symbolic: true,
       verbose: true,
     },
-    { before: seed({ a: 'a' }), stdoutContains: 'created' },
+    { before: seed({ alpha: 'alpha' }), stdoutContains: 'created' },
   ),
   toolCase(
     'rejects sort without input',

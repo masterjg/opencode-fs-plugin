@@ -106,7 +106,9 @@ const trashOne = async function trashOne(
   await ctx.permission.assert([{ boundary: target.full, target }]);
   const name: string = await uniqueName(directories.files, path.basename(target.full));
   const infoPath: string = path.join(directories.info, `${name}.trashinfo`);
-  const body: string = `[Trash Info]\nPath=${encodeURIComponent(target.full)}\nDeletionDate=${new Date().toISOString()}\n`;
+  const encoded: string = encodeURIComponent(target.full);
+  const deleted: string = new Date().toISOString();
+  const body: string = `[Trash Info]\nPath=${encoded}\nDeletionDate=${deleted}\n`;
   await writeTrashInfo(infoPath, body);
   try {
     await fs.rename(target.full, path.join(directories.files, name));
@@ -121,7 +123,8 @@ const trashOne = async function trashOne(
 
 export const trashTool: ToolSpec<Static<typeof inputSchema>> = {
   description:
-    'Move files or directories to the XDG home trash instead of deleting them permanently. Cross-filesystem moves are refused; use `rm` or a mount trash helper for those.',
+    'Move files or directories to the XDG home trash instead of deleting them permanently. '
+    + 'Cross-filesystem moves are refused; use `rm` or a mount trash helper for those.',
   mutates: true,
   name: 'trash',
   pipeable: false,

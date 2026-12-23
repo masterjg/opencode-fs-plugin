@@ -28,10 +28,9 @@ export const denied = (run: GatedView): void => {
 };
 
 /** Collects requested resources for one action. */
-export const requested = (run: GatedView, action: string): string[] =>
-  run.requests
-    .filter((request: RequestView): boolean => request.action === action)
-    .flatMap((request: RequestView): string[] => [...request.resources]);
+export const requested = (run: GatedView, action: string): string[] => run.requests
+  .filter((request: RequestView): boolean => request.action === action)
+  .flatMap((request: RequestView): string[] => [...request.resources]);
 
 /** Asserts an external-directory denial for one outside directory. */
 export const external = (run: GatedView, outside: string): void => {
@@ -40,8 +39,10 @@ export const external = (run: GatedView, outside: string): void => {
 };
 
 /** Asserts no request mentioned a resource. */
-export const noRequest = (run: GatedView, resource: string): void =>
-  expect(run.requests.every((request: RequestView): boolean => !request.resources.includes(resource))).toBe(true);
+export const noRequest = (run: GatedView, resource: string): void => {
+  const absent: boolean = run.requests.every((request: RequestView): boolean => !request.resources.includes(resource));
+  expect(absent).toBe(true);
+};
 
 /** Asserts a file's text content. */
 export const file = async (target: string, content: string): Task => {
@@ -64,7 +65,7 @@ export const mode = async (target: string, expected: number): Task => {
 
 /** Asserts a path's setuid/setgid mode bits. */
 export const specialMode = async function specialMode(target: string, expected: number): Task {
-  const bits: number = (Math.floor((await fs.stat(target)).mode / magic0o1000) % magic8) * magic0o1000;
+  const bits: number = Math.floor((await fs.stat(target)).mode / magic0o1000) % magic8 * magic0o1000;
   expect(bits).toBe(expected);
 };
 

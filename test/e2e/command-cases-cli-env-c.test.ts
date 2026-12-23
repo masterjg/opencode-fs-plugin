@@ -26,6 +26,42 @@ import { NO_VALUE } from '../../src/core/absent.js';
 import { pathExists } from '../helpers.js';
 import { resolveCommandEnvFiles } from '../../src/tools/command.js';
 
+const validateEnvFileResolution = async (): Promise<void> => {
+  await Promise.resolve();
+  expect(resolveCommandEnvFiles(NO_VALUE, '/project')).toEqual([]);
+  expect(resolveCommandEnvFiles([
+    'a.env',
+    '/abs/b.env',
+    'a.env',
+    './a.env',
+  ], '/project')).toEqual([
+    { index: magic0, path: path.resolve('/project', 'a.env') },
+    { index: magic1, path: '/abs/b.env' },
+  ]);
+  expect(resolveCommandEnvFiles([
+    'x.env',
+    'y.env',
+    'x.env',
+  ], '/project')).toEqual([
+    { index: magic0, path: path.resolve('/project', 'x.env') },
+    { index: magic1, path: path.resolve('/project', 'y.env') },
+  ]);
+};
+
+const validateEnvFileRejection = (): void => {
+  const invalid: readonly unknown[] = [
+    'nope',
+    null,
+    magic42,
+    [''],
+    [magic1],
+    ['a\0b'],
+  ];
+  for (const raw of invalid) {
+    expect((): EnvFileSource[] => resolveCommandEnvFiles(raw, '/project')).toThrow(/commandEnvFiles/u);
+  }
+};
+
 const ROWS: readonly CaseRow[] = [
   commandCase('command env files', 'rejects an oversized file before spawning', async ({ root, sb }): Promise<void> => {
     const marker = path.join(root, 'spawned-huge');
@@ -80,36 +116,8 @@ const ROWS: readonly CaseRow[] = [
     },
   ),
   commandCase('command env files', 'validates and resolves the commandEnvFiles option', async (): Promise<void> => {
-    await Promise.resolve();
-    expect(resolveCommandEnvFiles(NO_VALUE, '/project')).toEqual([]);
-    expect(resolveCommandEnvFiles([
-      'a.env',
-      '/abs/b.env',
-      'a.env',
-      './a.env',
-    ], '/project')).toEqual([
-      { index: magic0, path: path.resolve('/project', 'a.env') },
-      { index: magic1, path: '/abs/b.env' },
-    ]);
-    expect(resolveCommandEnvFiles([
-      'x.env',
-      'y.env',
-      'x.env',
-    ], '/project')).toEqual([
-      { index: magic0, path: path.resolve('/project', 'x.env') },
-      { index: magic1, path: path.resolve('/project', 'y.env') },
-    ]);
-    const invalid: readonly unknown[] = [
-      'nope',
-      null,
-      magic42,
-      [''],
-      [magic1],
-      ['a\0b'],
-    ];
-    for (const raw of invalid) {
-      expect((): EnvFileSource[] => resolveCommandEnvFiles(raw, '/project')).toThrow(/commandEnvFiles/u);
-    }
+    await validateEnvFileResolution();
+    validateEnvFileRejection();
   }),
 ];
 

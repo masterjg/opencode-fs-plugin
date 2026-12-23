@@ -104,8 +104,9 @@ const ROWS: readonly CaseRow[] = [
           /must be a string/u,
         );
       }
-      const { message } = await failure((): Record<string, string> =>
-        resolveCommandEnvVars({ [namedKey47]: 's3cret\0value' }));
+      const { message } = await failure(
+        (): Record<string, string> => resolveCommandEnvVars({ [namedKey47]: 's3cret\0value' }),
+      );
       expect(message).toMatch(/NUL/u);
       expect(message).not.toContain('s3cret');
     },

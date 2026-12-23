@@ -68,12 +68,11 @@ export const foldTool = defineTool(
       io.stdin,
     );
     const width: number = input.width ?? NUMBER_80;
-    const rows: string[] = await mapLines(stream, (line): readonly string[] =>
-      wrap(
-        line.text,
-        width,
-        input.spaces ?? false,
-      ).map((chunk: string): string => `${chunk}\n`));
+    const rows: string[] = await mapLines(stream, (line): readonly string[] => wrap(
+      line.text,
+      width,
+      input.spaces ?? false,
+    ).map((chunk: string): string => `${chunk}\n`));
     return joinedResult(rows);
   },
 );

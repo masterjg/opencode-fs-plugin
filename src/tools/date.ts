@@ -86,7 +86,15 @@ export const localIso = (date: DeepReadonly<Date>): string => {
   const sign: '-' | '+' = offset >= ZERO ? '+' : '-';
   const hours: string = String(Math.floor(Math.abs(offset) / SIXTY)).padStart(TWO, '0');
   const minutes: string = String(Math.abs(offset) % SIXTY).padStart(TWO, '0');
-  return `${String(date.getFullYear())}-${String(date.getMonth() + ONE).padStart(TWO, '0')}-${String(date.getDate()).padStart(TWO, '0')}T${String(date.getHours()).padStart(TWO, '0')}:${String(date.getMinutes()).padStart(TWO, '0')}:${String(date.getSeconds()).padStart(TWO, '0')}${sign}${hours}:${minutes}`;
+  const yearText: string = String(date.getFullYear());
+  const monthText: string = String(date.getMonth() + ONE).padStart(TWO, '0');
+  const dayText: string = String(date.getDate()).padStart(TWO, '0');
+  const hoursText: string = String(date.getHours()).padStart(TWO, '0');
+  const minutesText: string = String(date.getMinutes()).padStart(TWO, '0');
+  const secondsText: string = String(date.getSeconds()).padStart(TWO, '0');
+  const datePart: string = `${yearText}-${monthText}-${dayText}`;
+  const timePart: string = `${hoursText}:${minutesText}:${secondsText}`;
+  return `${datePart}T${timePart}${sign}${hours}:${minutes}`;
 };
 const zonedDateText = function zonedDateText(date: DeepReadonly<Date>, input: DeepReadonly<Input>): string {
   const utc: boolean = input.utc ?? false;

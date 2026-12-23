@@ -23,8 +23,10 @@ import { NO_VALUE } from '../../src/core/absent.js';
 import type { PermissionAssertInput } from '../../src/core/permissions.js';
 import type { Sandbox } from '../../src/core/sandbox.js';
 
-vi.mock('procage', async (): Promise<Record<string, unknown>> =>
-  (await import('./command-mock-procage.js')).procageMock('fallback'));
+vi.mock('procage', async (): Promise<Record<string, unknown>> => {
+  const mock = await import('./command-mock-procage.js');
+  return mock.procageMock('fallback');
+});
 
 beforeEach((): void => {
   state.calls.length = magic0;

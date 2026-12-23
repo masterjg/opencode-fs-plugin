@@ -57,7 +57,11 @@ const inputSchema: TObject<{
   verbose: flagField('Report each removed directory like `rmdir -v`.'),
 });
 
-/** Remove one empty directory, honouring the non-empty option. @param task - Removal task. @returns Removed paths and warnings. */
+/**
+ * Remove one empty directory, honouring the non-empty option.
+ *
+ * @param task - Removal task. @returns Removed paths and warnings.
+ */
 const removeDirectory = async function removeDirectory(
   task: DeepReadonly<RemovalTask<RmdirOptions>>,
 ): Promise<RemovalOutcome> {
@@ -76,7 +80,11 @@ const removeDirectory = async function removeDirectory(
   };
 };
 
-/** Remove now-empty parents up to the sandbox root. @param request - Removal request. @param start - Removed directory path. @returns Removed paths and warnings. */
+/**
+ * Remove now-empty parents up to the sandbox root.
+ *
+ * @param request - Removal request. @param start - Removed directory path. @returns Removed paths and warnings.
+ */
 const parentAllowed = function parentAllowed(
   sandbox: DeepReadonly<RemovalRequest<RmdirOptions>['ctx']['sandbox']>,
   current: string,
@@ -118,7 +126,11 @@ const removeParentStep = async function removeParentStep(
   };
 };
 
-/** Remove now-empty parents up to the sandbox root. @param request - Removal request. @param start - Removed directory path. @returns Removed paths and warnings. */
+/**
+ * Remove now-empty parents up to the sandbox root.
+ *
+ * @param request - Removal request. @param start - Removed directory path. @returns Removed paths and warnings.
+ */
 const removeParents = async function removeParents(
   request: DeepReadonly<RemovalRequest<RmdirOptions>>,
   start: string,
@@ -126,7 +138,11 @@ const removeParents = async function removeParents(
   return await removeParentStep(request, path.dirname(start));
 };
 
-/** Remove one requested directory and its emptied parents. @param request - Removal request. @returns Removed paths and warnings. */
+/**
+ * Remove one requested directory and its emptied parents.
+ *
+ * @param request - Removal request. @returns Removed paths and warnings.
+ */
 const removeOne = async function removeOne(
   request: DeepReadonly<RemovalRequest<RmdirOptions>>,
 ): Promise<RemovalOutcome> {
@@ -159,7 +175,8 @@ const removeOne = async function removeOne(
 
 export const rmdirTool: ToolSpec<Input> = mutationTool(
   'rmdir',
-  'Remove one or more empty directories with Linux `rmdir` semantics (`-p`, `-v`, `--ignore-fail-on-non-empty`). Symlinks and non-empty directories are refused.',
+  'Remove one or more empty directories with Linux `rmdir` semantics (`-p`, `-v`, `--ignore-fail-on-non-empty`). '
+  + 'Symlinks and non-empty directories are refused.',
   inputSchema,
   async (ctx: DeepReadonly<RunContext>, input: DeepReadonly<Input>): Promise<ToolResult> => {
     const report: RemovalReport = { removed: [], warnings: [] };

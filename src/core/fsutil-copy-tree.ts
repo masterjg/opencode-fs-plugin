@@ -1,147 +1,66 @@
 import {
-  assertDistinctFiles,
-  copyDirectory,
-  ensureParent,
-  preserve,
-} from './fsutil-copy-ops.js';
+  copyFile,
+  copyLink,
+} from './fsutil-copy-entry.js';
 import {
-  assertNotSymlink,
   type CopyLimiter,
   type CopyOptions,
-  type CopyRun,
-  type FileJob,
   immediate,
   isLinkCopy,
-  type LinkJob,
-  lstatOptional,
   shouldSkipExisting,
-  skipNoClobber,
   sourceStats,
 } from './fsutil-copy-base.js';
-import {
-  type BigIntStats,
-  constants,
-  type Stats,
-} from 'node:fs';
-import { fromErrno, FsError } from './errors.js';
-import { ONE, ZERO } from './numbers.js';
 import { assertNotAborted } from './traversal/walk.js';
+import { copyDirectory } from './fsutil-copy-ops.js';
 import type { DeepReadonly } from './readonly.js';
-import { fs } from './runtime.js';
-import { isExists } from './fsutil-core.js';
+import { NO_VALUE } from './absent.js';
+import type { Stats } from 'node:fs';
+import { ZERO } from './numbers.js';
 
-/**
- * Copies one symbolic link, replacing a destination unless noClobber is set.
- *
- * @param job -
- * @returns
- */
-const copyLink = async (job: DeepReadonly<LinkJob>): Promise<number> => {
-  const target: string = await job.limit(async (): Promise<string> => await fs.readlink(job.src));
-  await job.limit(async (): Promise<void> => await ensureParent(job.dest));
-  try {
-    await job.limit(async (): Promise<void> => await fs.symlink(target, job.dest));
-  } catch (error: unknown) {
-    if (!isExists(error)) {
-      throw fromErrno(error);
-    }
-    if (job.options.noClobber ?? false) {
-      job.options.onSkip?.();
-      return ZERO;
-    }
-    await job.limit(async (): Promise<void> => await fs.unlink(job.dest));
-    await job.limit(async (): Promise<void> => await fs.symlink(target, job.dest));
-  }
-  return ONE;
-};
-
-/**
- * Copies file content, reporting a noClobber race as a skip, then applies
- * preserved metadata.
- *
- * @param src -
- * @param job -
- * @returns
- */
-const copyFileFlags = (job: DeepReadonly<FileJob>): number => {
-  if (job.options.noClobber ?? false) {
-    return constants.COPYFILE_EXCL;
-  }
-  return ZERO;
-};
-
-const copyFileError = (job: DeepReadonly<FileJob>, error: unknown): number => {
-  if (!(job.options.noClobber ?? false) || !isExists(error)) {
-    throw fromErrno(error);
-  }
-  job.options.onSkip?.();
-  return ZERO;
-};
-
-const copyFileContent = async (src: string, job: DeepReadonly<FileJob>): Promise<number> => {
-  try {
-    await job.limit(async (): Promise<void> => await fs.copyFile(
-      src,
-      job.dest,
-      copyFileFlags(job),
-    ));
-  } catch (error: unknown) {
-    return copyFileError(job, error);
-  }
-  if (job.options.preserve ?? false) {
-    await job.limit(async (): Promise<void> => await preserve(job.dest, job.stats));
-  }
-  return ONE;
-};
-
-/**
- * Copies one regular file.
- *
- * @param src -
- * @param dest -
- * @param run -
- * @returns
- */
-const copyFile = async (
+type CopyTreeFn = (
   src: string,
   dest: string,
-  run: DeepReadonly<CopyRun & Readonly<{ stats: Stats }>>,
-): Promise<number> => {
-  if (!run.stats.isFile()) {
-    throw new FsError(`"${src}" is not a regular file or directory.`, 'unsupported');
-  }
-  const existing: Stats | BigIntStats | undefined = await lstatOptional(dest, run.limit);
-  if (skipNoClobber(run.options, existing)) {
-    return ZERO;
-  }
-  assertNotSymlink(dest, existing);
-  assertDistinctFiles(
-    src,
-    run.stats,
-    existing,
-  );
-  await run.limit(async (): Promise<void> => await ensureParent(dest));
-  return await copyFileContent(src, { ...run, dest });
-};
+  options: DeepReadonly<CopyOptions>,
+) => Promise<number>;
 
-export const copyTree = async (src: string, dest: string, options: DeepReadonly<CopyOptions>): Promise<number> => {
-  assertNotAborted(options.signal);
-  const limit: CopyLimiter = options.limiter ?? immediate;
-  const stats: Stats = await sourceStats(
-    src,
-    options,
+/** One tree copy request with its recursive copier. */
+interface CopyTreeEntryRequest {
+  readonly copy: CopyTreeFn;
+  readonly dest: string;
+  readonly limit: CopyLimiter;
+  readonly options: DeepReadonly<CopyOptions>;
+  readonly src: string;
+  readonly stats: DeepReadonly<Stats>;
+}
+
+/**
+ * Reports whether an existing destination means the tree copy is skipped.
+ * @param request - Tree copy request.
+ * @returns True when the destination is kept.
+ */
+const shouldSkipTree = async (
+  request: DeepReadonly<CopyTreeEntryRequest>,
+): Promise<boolean> => await shouldSkipExisting({
+  dest: request.dest,
+  limit: request.limit,
+  options: request.options,
+  stats: request.stats,
+});
+
+/**
+ * Copies a link or directory entry, returning undefined for regular files.
+ * @param request - Tree copy request.
+ * @returns Copied count, or undefined when copyTreeRegular should run.
+ */
+const copyTreeSpecial = async (request: DeepReadonly<CopyTreeEntryRequest>): Promise<number | undefined> => {
+  const {
+    copy,
+    dest,
     limit,
-  );
-  if (
-    await shouldSkipExisting({
-      dest,
-      limit,
-      options,
-      stats,
-    })
-  ) {
-    return ZERO;
-  }
+    options,
+    src,
+    stats,
+  } = request;
   if (isLinkCopy(stats, options)) {
     return await copyLink({
       dest,
@@ -152,7 +71,7 @@ export const copyTree = async (src: string, dest: string, options: DeepReadonly<
   }
   if (stats.isDirectory()) {
     return await copyDirectory({
-      copy: copyTree,
+      copy,
       dest,
       limit,
       options,
@@ -160,9 +79,63 @@ export const copyTree = async (src: string, dest: string, options: DeepReadonly<
       stats,
     });
   }
-  return await copyFile(src, dest, {
+  return NO_VALUE;
+};
+
+/**
+ * Copies one regular file entry of a tree copy.
+ * @param request - Tree copy request.
+ * @returns Number of copied entries.
+ */
+const copyTreeRegular = async (
+  request: DeepReadonly<CopyTreeEntryRequest>,
+): Promise<number> => await copyFile(
+  request.src,
+  request.dest,
+  {
+    limit: request.limit,
+    options: request.options,
+    stats: request.stats,
+  },
+);
+
+/**
+ * Applies the skip check and dispatches one tree copy request.
+ * @param request - Tree copy request.
+ * @returns Number of copied entries.
+ */
+const copyTreeEntry = async (request: DeepReadonly<CopyTreeEntryRequest>): Promise<number> => {
+  if (await shouldSkipTree(request)) {
+    return ZERO;
+  }
+  const copied: number | undefined = await copyTreeSpecial(request);
+  if (typeof copied !== 'undefined') {
+    return copied;
+  }
+  return await copyTreeRegular(request);
+};
+
+/**
+ * Copies one path and, when it is a directory, its descendants.
+ * @param src - Source path.
+ * @param dest - Destination path.
+ * @param options - Copy options.
+ * @returns Number of copied entries.
+ */
+export const copyTree = async (src: string, dest: string, options: DeepReadonly<CopyOptions>): Promise<number> => {
+  assertNotAborted(options.signal);
+  const limit: CopyLimiter = options.limiter ?? immediate;
+  const stats: Stats = await sourceStats(
+    src,
+    options,
+    limit,
+  );
+  return await copyTreeEntry({
+    copy: copyTree,
+    dest,
     limit,
     options,
+    src,
     stats,
   });
 };

@@ -28,8 +28,9 @@ interface MutationRuntime extends Runtime {
  * @param value - Value to inspect.
  * @returns True when the value is copy instrumentation state.
  */
-const isCopyState = (value: unknown): value is CopyState =>
-  isRecord(value) && typeof value.active === 'number' && typeof value.calls === 'number';
+const isCopyState = (value: unknown): value is CopyState => isRecord(value)
+  && typeof value.active === 'number'
+  && typeof value.calls === 'number';
 
 /**
  * Checks whether a runtime carries the mutation copy state.
@@ -88,35 +89,63 @@ const yieldImmediate = async (): Promise<void> => {
  */
 const zeroRandomBytes = (size: number): Buffer => Buffer.alloc(size);
 
+/**
+ * Wraps a copyFile call with instrumentation.
+ *
+ * @param target - Underlying filesystem.
+ * @param args - Copy arguments.
+ * @returns Resolves when the copy completes.
+ */
+const instrumentCopy = async (
+  target: DeepReadonly<typeof fs>,
+  args: DeepReadonly<Parameters<typeof fs.copyFile>>,
+): Promise<void> => {
+  const state: CopyState = mutationState();
+  state.active += magic1;
+  state.max = Math.max(state.max, state.active);
+  state.calls += magic1;
+  if (state.yield) {
+    await yieldImmediate();
+  }
+  try {
+    await target.copyFile(...args);
+  } finally {
+    state.active -= magic1;
+  }
+};
+
+/**
+ * Wraps a rename call with instrumentation.
+ *
+ * @param target - Underlying filesystem.
+ * @param args - Rename arguments.
+ * @returns Resolves when the rename completes.
+ */
+const instrumentRename = async (
+  target: DeepReadonly<typeof fs>,
+  args: DeepReadonly<Parameters<typeof fs.rename>>,
+): Promise<void> => {
+  const { beforeRename }: CopyState = mutationState();
+  if (beforeRename !== null) {
+    await beforeRename(String(args[magic0]), String(args[magic1]));
+  }
+  if (mutationState().renameError) {
+    throw Object.assign(new Error('EXDEV'), { code: 'EXDEV' });
+  }
+  await target.rename(...args);
+};
+
 const wrapFs = (base: DeepReadonly<typeof fs>): typeof fs => {
   const wrapped: typeof fs = new Proxy(base, {
     get: (target: DeepReadonly<typeof fs>, property: string | symbol): unknown => {
       if (property === 'copyFile') {
         return async (...args: DeepReadonly<Parameters<typeof fs.copyFile>>): Promise<void> => {
-          const state: CopyState = mutationState();
-          state.active += magic1;
-          state.max = Math.max(state.max, state.active);
-          state.calls += magic1;
-          if (state.yield) {
-            await yieldImmediate();
-          }
-          try {
-            await target.copyFile(...args);
-          } finally {
-            state.active -= magic1;
-          }
+          await instrumentCopy(target, args);
         };
       }
       if (property === 'rename') {
         return async (...args: DeepReadonly<Parameters<typeof fs.rename>>): Promise<void> => {
-          const { beforeRename }: CopyState = mutationState();
-          if (beforeRename !== null) {
-            await beforeRename(String(args[magic0]), String(args[magic1]));
-          }
-          if (mutationState().renameError) {
-            throw Object.assign(new Error('EXDEV'), { code: 'EXDEV' });
-          }
-          await target.rename(...args);
+          await instrumentRename(target, args);
         };
       }
       return Reflect.get(target, property);

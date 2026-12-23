@@ -87,12 +87,7 @@ const setTimes = async function setTimes(
   }
 };
 
-/**
- * Parses a date expression for touch.
- *
- * @param value -
- * @returns
- */
+/** Parses a date expression for touch. @param value - @returns */
 const parseDate = function parseDate(value: string): Date {
   if (value.startsWith('@')) {
     const seconds: number = Number(value.slice(ONE));
@@ -113,7 +108,8 @@ const resolveYear = function resolveYear(groups: DeepReadonly<Record<string, str
   const century: string | undefined = groups.century;
   const twoDigitYear: string | undefined = groups.year ?? groups.shortYear;
   if (typeof century !== 'undefined' && typeof twoDigitYear !== 'undefined') {
-    return (Number(century) * HUNDRED) + Number(twoDigitYear);
+    const base: number = Number(century) * HUNDRED;
+    return base + Number(twoDigitYear);
   }
   if (typeof twoDigitYear === 'undefined') {
     return new Date().getFullYear();
@@ -121,12 +117,7 @@ const resolveYear = function resolveYear(groups: DeepReadonly<Record<string, str
   return Number(twoDigitYear) >= NUMBER_69 ? NUMBER_1900 + Number(twoDigitYear) : NUMBER_2000 + Number(twoDigitYear);
 };
 
-/**
- * Parses a GNU touch timestamp expression.
- *
- * @param value -
- * @returns
- */
+/** Parses a GNU touch timestamp expression. @param value - @returns */
 const parseGnuTimestamp = function parseGnuTimestamp(value: string): Date {
   const timestampPattern = new RegExp(
     [
@@ -179,28 +170,28 @@ const resolveTimes = async function resolveTimes(
 };
 export const touchTool: ToolSpec<Input> = mutationTool(
   'touch',
-  'Create empty files or update access/modification times with Linux `touch` semantics (`-a`, `-m`, `-c`, `-d`, `-t`, `-r`, `-h`).',
+  'Create empty files or update access/modification times with Linux `touch` semantics '
+  + '(`-a`, `-m`, `-c`, `-d`, `-t`, `-r`, `-h`).',
   inputSchema,
   async (ctx: DeepReadonly<RunContext>, input: DeepReadonly<Input>): Promise<ToolResult> => {
     const base: Times = await resolveTimes(ctx, input);
     const changed: string[] = await changedPaths(
       input.paths,
-      async (requested: string): Promise<boolean> =>
-        await withPreparedTarget(
-          ctx,
-          requested,
-          input,
-          async (target: DeepReadonly<ResolvedTarget>, stats: DeepReadonly<Stats | BigIntStats>): Promise<void> => {
-            const atime: Date = input.modifyOnly ?? false ? stats.atime : base.atime;
-            const mtime: Date = input.accessOnly ?? false ? stats.mtime : base.mtime;
-            await setTimes(
-              target.full,
-              atime,
-              mtime,
-              input.noDereference ?? false,
-            );
-          },
-        ),
+      async (requested: string): Promise<boolean> => await withPreparedTarget(
+        ctx,
+        requested,
+        input,
+        async (target: DeepReadonly<ResolvedTarget>, stats: DeepReadonly<Stats | BigIntStats>): Promise<void> => {
+          const atime: Date = input.modifyOnly ?? false ? stats.atime : base.atime;
+          const mtime: Date = input.accessOnly ?? false ? stats.mtime : base.mtime;
+          await setTimes(
+            target.full,
+            atime,
+            mtime,
+            input.noDereference ?? false,
+          );
+        },
+      ),
     );
     return textResult('', { changed });
   },

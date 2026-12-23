@@ -31,7 +31,11 @@ const inputSchema = closedObject({
   verbose: boolField('Always print file headers (`-v`).'),
 });
 
-/** Rejects the mutually exclusive head options. @param input - Tool input. @returns Nothing; throws on an invalid option pair. */
+/**
+ * Rejects the mutually exclusive head options.
+ * @param input - Tool input.
+ * @returns Nothing; throws on an invalid option pair.
+ */
 const assertCountOptions = (
   input: DeepReadonly<{
     bytes?: number;
@@ -47,7 +51,12 @@ const assertCountOptions = (
   }
 };
 
-/** Decides whether a file header is printed. @param count - Number of targets. @param input - Tool input. @returns True when a header is printed. */
+/**
+ * Decides whether a file header is printed.
+ * @param count - Number of targets.
+ * @param input - Tool input.
+ * @returns True when a header is printed.
+ */
 const needsHeader = (count: number, input: DeepReadonly<{ quiet?: boolean; verbose?: boolean }>): boolean => {
   if (input.quiet ?? false) {
     return false;
@@ -55,7 +64,13 @@ const needsHeader = (count: number, input: DeepReadonly<{ quiet?: boolean; verbo
   return count > ONE || (input.verbose ?? false);
 };
 
-/** Collects a leading range of lines. @param stream - Input stream. @param count - Maximum number of lines. @param skip - Lines to skip first. @returns The selected lines with their terminators. */
+/**
+ * Collects a leading range of lines.
+ * @param stream - Input stream.
+ * @param count - Maximum number of lines.
+ * @param skip - Lines to skip first.
+ * @returns The selected lines with their terminators.
+ */
 const takeLines = async (stream: DeepReadonly<AsyncIterable<Buffer>>, count: number, skip: number): Promise<Buffer> => {
   const output: string[] = [];
   let seen: number = 0;
@@ -76,7 +91,14 @@ const takeLines = async (stream: DeepReadonly<AsyncIterable<Buffer>>, count: num
   return Buffer.from(output.join(''), 'utf8');
 };
 
-/** Selects a leading byte count or a line range from one stream. @param stream - Input stream. @param bytes - Byte count when set. @param count - Line count. @param skip - Lines to skip. @returns Selected bytes. */
+/**
+ * Selects a leading byte count or a line range from one stream.
+ * @param stream - Input stream.
+ * @param bytes - Byte count when set.
+ * @param count - Line count.
+ * @param skip - Lines to skip.
+ * @returns Selected bytes.
+ */
 const selectBytes = async (
   stream: DeepReadonly<AsyncIterable<Buffer>>,
   bytes: number | undefined,
@@ -93,7 +115,15 @@ const selectBytes = async (
   return await collect(stream, bytes);
 };
 
-/** Reads the truncated content of one target. @param target - Resolved target. @param input - Tool input. @param count - Byte or line count. @param skip - Lines to skip. @returns Selected bytes. */
+/**
+ * Reads the truncated content of one target.
+ *
+ * @param target - Resolved target.
+ * @param input - Tool input.
+ * @param count - Byte or line count.
+ * @param skip - Lines to skip.
+ * @returns Selected bytes.
+ */
 const readOne = async (
   target: DeepReadonly<InputTarget>,
   input: DeepReadonly<{ bytes?: number }>,
@@ -106,7 +136,15 @@ const readOne = async (
   skip,
 );
 
-/** Reads every target, with optional `==> name <==` headers. @param targets - Resolved targets. @param input - Tool input. @param count - Byte or line count. @param skip - Lines to skip. @returns Blocks in input order. */
+/**
+ * Reads every target, with optional `==> name <==` headers.
+ *
+ * @param targets - Resolved targets.
+ * @param input - Tool input.
+ * @param count - Byte or line count.
+ * @param skip - Lines to skip.
+ * @returns Blocks in input order.
+ */
 const readTargets = async (
   targets: DeepReadonly<InputTarget[]>,
   input: DeepReadonly<{
@@ -134,7 +172,8 @@ const readTargets = async (
 export const headTool = defineTool(
   'filter',
   'head',
-  "Output the first part of files or stdin with Linux `head` semantics (`-n`, `-c`, `-q`, `-v`). `skip` selects a line range such as `sed -n '20,40p'`.",
+  'Output the first part of files or stdin with Linux `head` semantics (`-n`, `-c`, `-q`, `-v`). '
+  + "`skip` selects a line range such as `sed -n '20,40p'`.",
   inputSchema,
   async (ctx, input, io) => {
     assertCountOptions(input);

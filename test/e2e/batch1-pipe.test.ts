@@ -29,23 +29,25 @@ import type { Sandbox } from '../../src/core/sandbox.js';
  *
  * @returns The sandbox context.
  */
-const setup: () => Promise<{ root: string; sb: Sandbox }> = async (): Promise<{ root: string; sb: Sandbox }> =>
-  await makeSandbox('fs-batch1-pipe-');
+const setup = async function setup(): Promise<{ root: string; sb: Sandbox }> {
+  return await makeSandbox('fs-batch1-pipe-');
+};
+
+type Context = DeepReadonly<{ root: string; sb: Sandbox }>;
+type Hook = (context: Context) => Promise<void>;
+
+const fileFixture = (
+  name: string,
+  value: DeepReadonly<string | Buffer>,
+): Hook => async ({ root }: Context): Promise<void> => await fs.writeFile(path.resolve(root, name), value);
 
 const FIXTURES: {
   readonly file: (
     name: string,
     value: DeepReadonly<string | Buffer>,
-  ) => (context: DeepReadonly<{ root: string; sb: Sandbox }>) => Promise<void>;
+  ) => Hook;
 } = {
-  file:
-    (
-      name: string,
-      value: DeepReadonly<string | Buffer>,
-    ): (context: DeepReadonly<{ root: string; sb: Sandbox }>) => Promise<void> =>
-      async ({ root }: DeepReadonly<{ root: string; sb: Sandbox }>): Promise<void> => {
-        await fs.writeFile(path.resolve(root, name), value);
-      },
+  file: fileFixture,
 };
 
 const CHECKS: {

@@ -42,6 +42,51 @@ const capture = async function capture(
   return await manager.wait(job.id, magic1000);
 };
 
+const asciiMultibyteTest = async (manager: DeepReadonly<JobManager>): Promise<void> => {
+  const ascii: JobWait = await capture(
+    manager,
+    'x'.repeat(magic200),
+    { ok: true },
+  );
+  expect(ascii.result?.metadata).toMatchObject({ originalBytes: magic200, truncated: true });
+  expect(ascii.result?.content.length).toBeLessThan(magic200);
+  expect(ascii.result?.content.endsWith('[truncated]')).toBe(true);
+  const multibyte: JobWait = await capture(
+    manager,
+    `a${'é'.repeat(magic100)}`,
+    { ok: true },
+  );
+  expect(multibyte.result?.metadata).toMatchObject({ originalBytes: magic201, truncated: true });
+  expect(multibyte.result?.content.endsWith('[truncated]')).toBe(true);
+};
+
+const binaryTest = async (manager: DeepReadonly<JobManager>): Promise<void> => {
+  const binary: JobWait = await capture(
+    manager,
+    'A'.repeat(magic200),
+    { encoding: 'base64' },
+  );
+  expect(binary.result).toMatchObject({
+    content: '',
+    metadata: {
+      encoding: 'base64',
+      originalBytes: magic200,
+      truncated: true,
+    },
+  });
+};
+
+const tinyResultTest = async (): Promise<void> => {
+  const tinyDir: string = await temp('fs-jobs-cap-tiny-');
+  const tiny: JobManager = jobManager(tinyDir, { maxResultBytes: magic12 });
+  const tinyJob = await tiny.start('cat', async (): Promise<RenderedResult> => {
+    await Promise.resolve();
+    return { content: 'x'.repeat(magic20), metadata: {} };
+  });
+  const tinyWait: JobWait = await tiny.wait(tinyJob.id, magic1000);
+  expect(tinyWait.result?.content).toBe('\n[truncated]');
+};
+
 const CASES: readonly SuiteCase[] = [
   [
     'keeps error detail in memory but not in the status file',
@@ -68,46 +113,9 @@ const CASES: readonly SuiteCase[] = [
     'bounds one rendered result and records truncation metadata',
     async (): Promise<void> => {
       const manager = jobManager(await temp('fs-jobs-cap-'), { maxResultBytes: magic64 });
-
-      const ascii: JobWait = await capture(
-        manager,
-        'x'.repeat(magic200),
-        { ok: true },
-      );
-      expect(ascii.result?.metadata).toMatchObject({ originalBytes: magic200, truncated: true });
-      expect(ascii.result?.content.length).toBeLessThan(magic200);
-      expect(ascii.result?.content.endsWith('[truncated]')).toBe(true);
-
-      const multibyte: JobWait = await capture(
-        manager,
-        `a${'é'.repeat(magic100)}`,
-        { ok: true },
-      );
-      expect(multibyte.result?.metadata).toMatchObject({ originalBytes: magic201, truncated: true });
-      expect(multibyte.result?.content.endsWith('[truncated]')).toBe(true);
-
-      const binary: JobWait = await capture(
-        manager,
-        'A'.repeat(magic200),
-        { encoding: 'base64' },
-      );
-      expect(binary.result).toMatchObject({
-        content: '',
-        metadata: {
-          encoding: 'base64',
-          originalBytes: magic200,
-          truncated: true,
-        },
-      });
-
-      const tinyDir: string = await temp('fs-jobs-cap-tiny-');
-      const tiny: JobManager = jobManager(tinyDir, { maxResultBytes: magic12 });
-      const tinyJob = await tiny.start('cat', async (): Promise<RenderedResult> => {
-        await Promise.resolve();
-        return { content: 'x'.repeat(magic20), metadata: {} };
-      });
-      const tinyWait: JobWait = await tiny.wait(tinyJob.id, magic1000);
-      expect(tinyWait.result?.content).toBe('\n[truncated]');
+      await asciiMultibyteTest(manager);
+      await binaryTest(manager);
+      await tinyResultTest();
     },
   ],
 ];

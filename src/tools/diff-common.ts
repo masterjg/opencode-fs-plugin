@@ -29,8 +29,10 @@ export const inputSchema = typebox.object(
   },
   { additionalProperties: false },
 );
-export const description: string
-  = 'Compare files or directories with common `diff` semantics (`-u`, `-q`, `-r`, `-w`, `-i`, `-U`, `--exclude`). Differences return exit code 1.';
+export const description: string = [
+  'Compare files or directories with common `diff` semantics (`-u`, `-q`, `-r`, `-w`, `-i`, `-U`, `--exclude`).',
+  'Differences return exit code 1.',
+].join(' ');
 export interface DiffCall {
   readonly ctx: RunContext;
   readonly input: Input;

@@ -16,6 +16,32 @@ export interface JobExecutionConfig {
 }
 
 /**
+ * Records completion and arms cleanup for a job still present in the map.
+ *
+ * @param jobs - Job map.
+ * @param job - Job record.
+ * @param config - Execution settings.
+ */
+const finishJob = async (
+  jobs: DeepReadonly<Map<string, JobRecord>>,
+  job: DeepReadonly<JobRecord>,
+  config: DeepReadonly<JobExecutionConfig>,
+): Promise<void> => {
+  const live: JobRecord | undefined = jobs.get(job.id);
+  if (typeof live === 'undefined' || !Object.is(live, job)) {
+    return;
+  }
+  const write: Promise<void> = writeJob(config.dir, live).catch(ignoreCleanupError);
+  live.writing = write;
+  await write;
+  armCleanup(
+    jobs,
+    live.id,
+    config.ttlMs,
+  );
+};
+
+/**
  * Runs a job body, records its result, and rewrites the status file.
  *
  * @param jobs - Job map.
@@ -47,15 +73,10 @@ export const executeJob = async function executeJob(
     job.error = errorMessage(error);
   } finally {
     job.finishedAt = config.now();
-    if (jobs.get(jobId) === job) {
-      const write: Promise<void> = writeJob(config.dir, job).catch(ignoreCleanupError);
-      job.writing = write;
-      await write;
-      armCleanup(
-        jobs,
-        job.id,
-        config.ttlMs,
-      );
-    }
+    await finishJob(
+      jobs,
+      job,
+      config,
+    );
   }
 };

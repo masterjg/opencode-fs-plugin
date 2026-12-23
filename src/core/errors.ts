@@ -19,7 +19,11 @@ export type FsErrorCode =
   | 'busy'
   | 'io';
 
-/** A domain failure that the model should see and can recover from. Permission denials and unexpected programming errors are deliberately not converted to this type; they must propagate as tool errors. */
+/**
+ * A domain failure that the model should see and can recover from.
+ * Permission denials and unexpected programming errors are not converted to
+ * this type; they must propagate as tool errors.
+ */
 export class FsError extends Error {
   public readonly code: FsErrorCode;
 

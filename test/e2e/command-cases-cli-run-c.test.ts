@@ -31,8 +31,11 @@ const makeReadonlyOutside = async (): Promise<{ dir: string; file: string }> => 
   return outside;
 };
 
-const repeatedDeniedScript = (file: string): string =>
-  `const fs=require('fs');try{fs.writeFileSync(${JSON.stringify(file)},"no")}catch(e){console.error(e.message);}process.exit(1);`;
+const repeatedDeniedScript = (file: string): string => [
+  "const fs=require('fs');try{fs.writeFileSync(",
+  JSON.stringify(file),
+  ',"no")}catch(e){console.error(e.message);}process.exit(1);',
+].join('');
 
 const ROWS: readonly CaseRow[] = [
   commandCase('command', "does not grant an external path from the child's stderr", async (): Promise<void> => {
@@ -64,7 +67,12 @@ const ROWS: readonly CaseRow[] = [
     runtimeRoots().push(outside.dir);
     const fake = path.join(outside.dir, 'printed.txt');
     const quoted = JSON.stringify(fake);
-    const script = `console.log(${quoted});console.error('EACCES: permission denied, open ' + ${JSON.stringify(quoted)});console.error('path: ' + ${JSON.stringify(quoted)});process.exit(1);`;
+    const script = [
+      `console.log(${quoted});`,
+      `console.error('EACCES: permission denied, open ' + ${JSON.stringify(quoted)});`,
+      `console.error('path: ' + ${JSON.stringify(quoted)});`,
+      'process.exit(1);',
+    ].join('');
     const result = await runNode(await commandSandbox(), script);
     expect(externalGranted(result, fake)).toBe(false);
     expect(parsed(result).externalPaths).toEqual([]);
@@ -83,7 +91,11 @@ const ROWS: readonly CaseRow[] = [
   }),
   commandCase('command', 'kills detached descendants', async ({ root, sb }): Promise<void> => {
     const out = path.join(root, 'child.alive');
-    const script = `const {spawn}=require('child_process'),fs=require('fs');const code='setTimeout(()=>require("fs").writeFileSync(${JSON.stringify(out)},"1"),1000)';spawn(process.execPath,["-e",code],{detached:true,stdio:"ignore"}).unref();process.exit(0);`;
+    const script = [
+      "const {spawn}=require('child_process'),fs=require('fs');",
+      `const code='setTimeout(()=>require("fs").writeFileSync(${JSON.stringify(out)},"1"),1000)';`,
+      'spawn(process.execPath,["-e",code],{detached:true,stdio:"ignore"}).unref();process.exit(0);',
+    ].join('');
     await runNode(sb, script);
     await delay(magic1500);
     expect(await pathExists(out)).toBe(false);

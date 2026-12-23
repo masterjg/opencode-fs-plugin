@@ -41,7 +41,12 @@ const assertCountOptions = (input: DeepReadonly<Input>): void => {
   }
 };
 
-/** Resolves one target, allowing creation only in follow mode. @param ctx - Run context. @param requested - Requested path. @param allowMissing - Whether a missing path may be created. @returns Resolved target. */
+/**
+ * Resolves one target, allowing creation only in follow mode.
+ *
+ * @param ctx - Run context. @param requested - Requested path.
+ * @param allowMissing - Whether a missing path may be created. @returns Resolved target.
+ */
 const resolveTarget = async (
   ctx: DeepReadonly<RunContext>,
   requested: string,
@@ -67,11 +72,23 @@ const header = function header(requested: string): Buffer {
   return Buffer.from(`==> ${requested} <==\n`);
 };
 
-/** Decides whether a file header is printed. @param count - Number of targets. @param input - Tool input. @returns True when a header is printed. */
-const needsHeader = (count: number, input: DeepReadonly<Input>): boolean =>
-  !(input.quiet ?? false) && (count > ONE || (input.verbose ?? false));
+/**
+ * Decides whether a file header is printed.
+ *
+ * @param count - Number of targets. @param input - Tool input. @returns True when a header is printed.
+ */
+const needsHeader = (count: number, input: DeepReadonly<Input>): boolean => {
+  const notQuiet: boolean = !(input.quiet ?? false);
+  const multi: boolean = count > ONE || (input.verbose ?? false);
+  return notQuiet && multi;
+};
 
-/** Renders stdin or one block per target. @param targets - Resolved targets. @param view - Output settings. @param io - IO streams. @returns Rendered output chunks. */
+/**
+ * Renders stdin or one block per target.
+ *
+ * @param targets - Resolved targets. @param view - Output settings. @param io - IO streams.
+ * @returns Rendered output chunks.
+ */
 const readOutput = async (
   targets: DeepReadonly<Target[]>,
   view: DeepReadonly<TailView>,
@@ -90,7 +107,11 @@ const readOutput = async (
   return output;
 };
 
-/** Outputs the trailing part of files or stdin. @param ctx - Run context. @param input - Tool input. @param io - IO streams. @returns Selected text. */
+/**
+ * Outputs the trailing part of files or stdin.
+ *
+ * @param ctx - Run context. @param input - Tool input. @param io - IO streams. @returns Selected text.
+ */
 const viewFor = (input: DeepReadonly<Input>): TailView => ({ count: input.bytes ?? input.lines ?? TEN, input });
 
 const followTarget = (targets: DeepReadonly<Target[]>): Target => {
@@ -102,13 +123,10 @@ const followTarget = (targets: DeepReadonly<Target[]>): Target => {
   return target;
 };
 
-const run = async (
+const resolveTailTargets = async (
   ctx: DeepReadonly<RunContext>,
   input: DeepReadonly<Input>,
-  io: DeepReadonly<IO>,
-): Promise<ToolResult> => {
-  assertCountOptions(input);
-  const view: TailView = viewFor(input);
+): Promise<Target[]> => {
   const paths: readonly string[] = input.paths ?? [];
   const targets: Target[] = await Promise.all(
     paths.map(async (requested: string): Promise<Target> => await resolveTarget(
@@ -125,6 +143,18 @@ const run = async (
       })),
     );
   }
+  return targets;
+};
+
+const run = async (
+  ctx: DeepReadonly<RunContext>,
+  input: DeepReadonly<Input>,
+  io: DeepReadonly<IO>,
+): Promise<ToolResult> => {
+  assertCountOptions(input);
+  const view: TailView = viewFor(input);
+  const paths: readonly string[] = input.paths ?? [];
+  const targets: Target[] = await resolveTailTargets(ctx, input);
   if (input.follow ?? false) {
     const target: Target = followTarget(targets);
     return textResult(Buffer.concat(await followOutput(
@@ -141,7 +171,8 @@ const run = async (
 };
 export const tailTool = {
   description:
-    'Output the last part of files or stdin with Linux `tail` semantics (`-n`, `-n +N`, `-c`, `-q`, `-v`). Bounded follow mode (`-f`) requires one file and a timeout.',
+    'Output the last part of files or stdin with Linux `tail` semantics (`-n`, `-n +N`, `-c`, `-q`, `-v`). '
+    + 'Bounded follow mode (`-f`) requires one file and a timeout.',
   mutates: false,
   name: 'tail',
   pipeable: 'filter',

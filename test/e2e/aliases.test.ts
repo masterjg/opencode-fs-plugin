@@ -10,30 +10,14 @@ import { catTool } from '../../src/tools/cat.js';
 import { cpTool } from '../../src/tools/cp.js';
 import type { DeepReadonly } from '../../src/core/readonly.js';
 import { findTool } from '../../src/tools/find.js';
-import { grepTool } from '../../src/tools/grep.js';
 import { hashTool } from '../../src/tools/hash.js';
 import { lnTool } from '../../src/tools/ln.js';
 import { lsTool } from '../../src/tools/ls.js';
-import { magic1 } from '../magic-numbers.js';
-import { makeSandbox } from '../helpers.js';
 import { mkdirTool } from '../../src/tools/mkdir.js';
 import { mvTool } from '../../src/tools/mv.js';
-import type { Sandbox } from '../../src/core/sandbox.js';
-import { sedTool } from '../../src/tools/sed.js';
+import { setup } from './aliases-support.js';
 import { statTool } from '../../src/tools/stat.js';
 import { teeTool } from '../../src/tools/tee.js';
-
-/**
- * Creates a sandbox with the alias fixture files.
- *
- * @returns
- */
-const setup = async function setup(): Promise<{ root: string; sb: Sandbox }> {
-  const sandbox: { root: string; sb: Sandbox } = await makeSandbox('fs-alias-');
-  await fs.writeFile(path.join(sandbox.root, 'a.txt'), 'hello\n');
-  await fs.writeFile(path.join(sandbox.root, 'g.txt'), 'one\ntwo\n');
-  return sandbox;
-};
 
 const statPathExpectation: CaseExpectation = { metadata: { paths: ['a.txt'] }, stdoutContains: 'a.txt' };
 
@@ -173,38 +157,5 @@ defineToolCases('alias cases', setup, [
     lnTool,
     { destination: 'link' },
     'invalid',
-  ),
-  toolCase(
-    'sed accepts expression without script',
-    sedTool,
-    { expression: 's/hello/bye/', path: 'a.txt' },
-    { stdoutEquals: 'bye\n' },
-  ),
-  toolCase(
-    'sed rejects a request with no script or expression',
-    sedTool,
-    { paths: ['a.txt'] },
-    'invalid',
-  ),
-  toolCase(
-    'grep limits matches with limit',
-    grepTool,
-    {
-      limit: magic1,
-      path: 'g.txt',
-      pattern: '.+',
-    },
-    { stdoutTrimEquals: 'one' },
-  ),
-  toolCase(
-    'grep stops filesWithMatches at limit',
-    grepTool,
-    {
-      filesWithMatches: true,
-      limit: magic1,
-      path: 'g.txt',
-      pattern: '.+',
-    },
-    { stdoutContains: 'g.txt' },
   ),
 ]);

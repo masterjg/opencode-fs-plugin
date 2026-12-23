@@ -25,7 +25,15 @@ type CopyEntry = (
   options: DeepReadonly<CopyOptions>,
 ) => Promise<number>;
 
-/** Copies the entries of one directory with bounded parallel workers. @param src - @param dest - @param entries - @param options - @param copy - @returns */
+/**
+ * Copies the entries of one directory with bounded parallel workers.
+ * @param src - Source directory.
+ * @param dest - Destination directory.
+ * @param entries - Entry names.
+ * @param options - Copy options.
+ * @param copy - Entry copier.
+ * @returns Number of copied entries.
+ */
 const copyEntries = async (
   src: string,
   dest: string,
@@ -56,12 +64,39 @@ const copyEntries = async (
   return (await Promise.all(workers)).reduce((sum: number, value: number): number => sum + value, ZERO);
 };
 
-/** Creates the parent directory of a destination path. @param dest - @returns */
+/**
+ * Creates the destination directory for a copy.
+ * @param dest - Destination path.
+ * @returns Resolves when the directory exists.
+ */
+const createDestDirectory = async (dest: string): Promise<void> => {
+  await syscall(async (): Promise<string | undefined> => await fs.mkdir(dest, { recursive: true }));
+};
+
+/**
+ * Lists the source directory entries for a copy.
+ * @param src - Source directory.
+ * @returns Entry names.
+ */
+const readSourceEntries = async (src: string): Promise<string[]> => await syscall(
+  async (): Promise<string[]> => await fs.readdir(src),
+);
+
+/**
+ * Creates the parent directory of a destination path.
+ * @param dest - Destination path.
+ * @returns Resolves when the parent directory exists.
+ */
 export const ensureParent = async (dest: string): Promise<void> => {
   await syscall(async (): Promise<string | undefined> => await fs.mkdir(path.dirname(dest), { recursive: true }));
 };
 
-/** Rejects a copy whose destination is the source file itself. @param src - @param stats - @param existing - */
+/**
+ * Rejects a copy whose destination is the source file itself.
+ * @param src - Source path.
+ * @param stats - Source stats.
+ * @param existing - Existing destination stats.
+ */
 export const assertDistinctFiles = (
   src: string,
   stats: DeepReadonly<Stats>,
@@ -75,7 +110,12 @@ export const assertDistinctFiles = (
   }
 };
 
-/** Applies source ownership and mode metadata to a path. @param dest - @param stats - @returns */
+/**
+ * Applies source ownership and mode metadata to a path.
+ * @param dest - Destination path.
+ * @param stats - Source stats.
+ * @returns Resolves when metadata is applied.
+ */
 export const preserve = async (
   dest: string,
   stats: DeepReadonly<Awaited<ReturnType<typeof fs.stat>>>,
@@ -103,7 +143,11 @@ interface CopyDirectoryRequest {
   readonly stats: DeepReadonly<Stats>;
 }
 
-/** Copies one directory subtree. @param request - Source, destination, stats, options and helpers. @returns Number of copied entries including the directory. */
+/**
+ * Copies one directory subtree.
+ * @param request - Source, destination, stats, options and helpers.
+ * @returns Number of copied entries including the directory.
+ */
 export const copyDirectory = async (request: DeepReadonly<CopyDirectoryRequest>): Promise<number> => {
   const {
     copy,
@@ -118,13 +162,8 @@ export const copyDirectory = async (request: DeepReadonly<CopyDirectoryRequest>)
   }
   const existing: Stats | BigIntStats | undefined = await lstatOptional(dest, limit);
   assertNotSymlink(dest, existing);
-  await limit(
-    async (): Promise<string | undefined> =>
-      await syscall(async (): Promise<string | undefined> => await fs.mkdir(dest, { recursive: true })),
-  );
-  const entries: string[] = await limit(
-    async (): Promise<string[]> => await syscall(async (): Promise<string[]> => await fs.readdir(src)),
-  );
+  await limit(async (): Promise<void> => await createDestDirectory(dest));
+  const entries: string[] = await limit(async (): Promise<string[]> => await readSourceEntries(src));
   const copied: number = await copyEntries(
     src,
     dest,

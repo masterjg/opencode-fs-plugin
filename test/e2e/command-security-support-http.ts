@@ -54,11 +54,7 @@ interface SameLab {
 /** A loopback request handler. */
 type FixtureHandler = (request: DeepReadonly<IncomingMessage>, response: DeepReadonly<ServerResponse>) => void;
 
-/**
- * Creates an empty request probe.
- *
- * @returns The probe.
- */
+/** Creates an empty request probe. */
 export const makeProbe = (): Probe => {
   let state: {
     body?: string;
@@ -83,23 +79,13 @@ export const makeProbe = (): Probe => {
   return { record, value: (): ProbeValue => ({ ...state }) };
 };
 
-/**
- * Writes a plain-text 200 response.
- *
- * @param response - Response to complete.
- * @param body - Response body.
- */
+/** Writes a plain-text 200 response. */
 const reply = (response: DeepReadonly<ServerResponse>, body: string): void => {
   response.writeHead(magic200, { [namedKey86]: 'text/plain' });
   response.end(body);
 };
 
-/**
- * Starts a fixture server on a loopback port.
- *
- * @param handler - Request handler.
- * @returns The fixture URL and hit count.
- */
+/** Starts a fixture server on a loopback port. */
 const serve = async (handler: FixtureHandler): Promise<Fixture> => {
   const fixture: Fixture = { hits: magic0, url: '' };
   const server: Server = createServer(
@@ -122,55 +108,38 @@ const serve = async (handler: FixtureHandler): Promise<Fixture> => {
   return fixture;
 };
 
-/**
- * Builds a handler that replies with a body, optionally probing the request.
- *
- * @param body - Response body.
- * @param probe - Optional request record.
- * @returns The request handler.
- */
-const bodyHandler
-  = (body: string, probe?: Probe): FixtureHandler =>
-    (request: DeepReadonly<IncomingMessage>, response: DeepReadonly<ServerResponse>): void => {
-      if (probe === NO_VALUE) {
-        reply(response, body);
-        return;
-      }
-      probe.record(request);
-      request.on('end', (): void => reply(response, body));
-    };
+/** Builds a handler that replies with a body, optionally probing the request. */
+const bodyHandler = (
+  body: string,
+  probe?: Probe,
+): FixtureHandler => (
+  request: DeepReadonly<IncomingMessage>,
+  response: DeepReadonly<ServerResponse>,
+): void => {
+  if (probe === NO_VALUE) {
+    reply(response, body);
+    return;
+  }
+  probe.record(request);
+  request.on('end', (): void => reply(response, body));
+};
 
-/**
- * Starts a 200 text/plain server, optionally probing the request.
- *
- * @param body - Response body.
- * @param probe - Optional request record.
- * @returns The fixture.
- */
-export const textServer = async (body: string, probe?: Probe): Promise<Fixture> =>
-  await serve(bodyHandler(body, probe));
+/** Starts a 200 text/plain server, optionally probing the request. */
+export const textServer = async (
+  body: string,
+  probe?: Probe,
+): Promise<Fixture> => await serve(bodyHandler(body, probe));
 
-/**
- * Starts a server that answers every request with one redirect status.
- *
- * @param status - Redirect status.
- * @param location - Redirect target.
- * @returns The fixture.
- */
-const bounce = async (status: number, location: string): Promise<Fixture> =>
-  await serve((request: DeepReadonly<IncomingMessage>, response: DeepReadonly<ServerResponse>): void => {
+/** Starts a server that answers every request with one redirect status. */
+const bounce = async (status: number, location: string): Promise<Fixture> => await serve(
+  (request: DeepReadonly<IncomingMessage>, response: DeepReadonly<ServerResponse>): void => {
     request.resume();
     response.writeHead(status, { location });
     response.end();
-  });
+  },
+);
 
-/**
- * Starts a target plus a source that redirects into it.
- *
- * @param status - Redirect status.
- * @param options - Target body and optional probe.
- * @returns The sandbox and both fixtures.
- */
+/** Starts a target plus a source that redirects into it. */
 export const crossLab = async (
   status: number,
   options: DeepReadonly<{ readonly body?: string; readonly probe?: Probe }> = {},

@@ -43,8 +43,9 @@ export const COUNTER_NAMES: readonly ('cages' | 'closed' | 'kills' | 'spawns')[]
  * @param value - Runtime to inspect.
  * @returns True when the runtime is an abort test runtime.
  */
-const isAbortRuntime = (value: unknown): value is AbortRuntime =>
-  typeof value === 'object' && value !== null && 'abortState' in value;
+const isAbortRuntime = (value: unknown): value is AbortRuntime => typeof value === 'object'
+  && value !== null
+  && 'abortState' in value;
 
 /**
  * Returns the current test's abort runtime.

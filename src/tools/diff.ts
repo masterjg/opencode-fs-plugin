@@ -119,7 +119,9 @@ export const diffTool: ToolSpec<Input> = {
   mutates: false,
   name: 'diff',
   pipeable: false,
-  run: async (ctx: DeepReadonly<RunContext>, input: DeepReadonly<Input>): Promise<ToolResult> =>
-    await compare({ ctx, input }),
+  run: async (ctx: DeepReadonly<RunContext>, input: DeepReadonly<Input>): Promise<ToolResult> => await compare({
+    ctx,
+    input,
+  }),
   schema: inputSchema,
 };

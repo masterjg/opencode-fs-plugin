@@ -105,16 +105,13 @@ export const encode = async function encode(
  */
 const ustarMember = function ustarMember(name: string, mode: number): Buffer {
   const header: Buffer = Buffer.alloc(magic512, magic0);
-  header.write(
-    name,
-    magic0,
-    'ascii',
-  );
-  header.write(
-    `${mode.toString(magic8).padStart(magic7, '0')}\0`,
-    magic100,
-    'ascii',
-  );
+
+  /** Writes ASCII text into the header at an offset. */
+  const writeAscii = (text: string, offset: number): void => {
+    header.set(Buffer.from(text, 'ascii'), offset);
+  };
+  writeAscii(name, magic0);
+  writeAscii(`${mode.toString(magic8).padStart(magic7, '0')}\0`, magic100);
   const fixed: string = [
     '0000000',
     '0000000',
@@ -123,27 +120,11 @@ const ustarMember = function ustarMember(name: string, mode: number): Buffer {
   ]
     .map((text: string): string => `${text}\u0000`)
     .join('');
-  header.write(
-    `${fixed}${' '.repeat(magic8)}0`,
-    magic108,
-    'ascii',
-  );
-  header.write(
-    'ustar\u0000',
-    magic257,
-    'ascii',
-  );
-  header.write(
-    '00',
-    magic263,
-    'ascii',
-  );
+  writeAscii(`${fixed}${' '.repeat(magic8)}0`, magic108);
+  writeAscii('ustar\u0000', magic257);
+  writeAscii('00', magic263);
   const sum: number = header.reduce((total: number, byte: number): number => total + byte, magic0);
-  header.write(
-    `${sum.toString(magic8).padStart(magic6, '0')}\0 `,
-    magic148,
-    'ascii',
-  );
+  writeAscii(`${sum.toString(magic8).padStart(magic6, '0')}\0 `, magic148);
   return Buffer.concat([
     header,
     Buffer.from('x'),
