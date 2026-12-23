@@ -55,5 +55,6 @@ export const STYLISTIC_RULES: readonly (readonly [string, Linter.RuleEntry])[] =
   ["@stylistic/no-tabs", "error"],
   ["@stylistic/one-var-declaration-per-line", "off"],
   ["@stylistic/operator-linebreak", ["error", "before"]],
+  ["@stylistic/padded-blocks", ["error", "never"]],
   ["@stylistic/quote-props", ["error", "as-needed"]],
 ];
