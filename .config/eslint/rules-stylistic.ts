@@ -2,6 +2,7 @@ import type { Linter } from "eslint";
 
 const INDENT_SIZE = 2;
 const LIST_STYLE_SINGLE_LINE_MAX_ITEMS = 2;
+const MAX_EMPTY_LINES = 1;
 const MAX_LINE_LENGTH = 120;
 const MIN_CURLY_ELEMENTS = 1;
 const TAB_WIDTH = 2;
@@ -50,5 +51,6 @@ export const STYLISTIC_RULES: readonly (readonly [string, Linter.RuleEntry])[] =
   ["@stylistic/no-confusing-arrow", ["error", { allowParens: false }]],
   ["@stylistic/no-mixed-operators", "error"],
   ["@stylistic/no-mixed-spaces-and-tabs", "error"],
+  ["@stylistic/no-multiple-empty-lines", ["error", { max: MAX_EMPTY_LINES }]],
   ["@stylistic/quote-props", ["error", "as-needed"]],
 ];
