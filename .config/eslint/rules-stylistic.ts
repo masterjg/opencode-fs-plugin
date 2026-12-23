@@ -1,6 +1,7 @@
 import type { Linter } from "eslint";
 
 const INDENT_SIZE = 2;
+const LIST_STYLE_SINGLE_LINE_MAX_ITEMS = 2;
 const MAX_LINE_LENGTH = 120;
 const MIN_CURLY_ELEMENTS = 1;
 const TAB_WIDTH = 2;
@@ -13,8 +14,16 @@ const TAB_WIDTH = 2;
 export const STYLISTIC_RULES: readonly (readonly [string, Linter.RuleEntry])[] = [
   ["@stylistic/arrow-parens", ["error", "as-needed"]],
   ["@stylistic/comma-dangle", ["error", "always-multiline"]],
-  ["@stylistic/curly-newline", ["error", { consistent: false, minElements: MIN_CURLY_ELEMENTS, multiline: true }]],
-  ["@stylistic/indent", ["error", INDENT_SIZE, Object.fromEntries([["VariableDeclarator", "first"]])]],
+  ["@stylistic/curly-newline", ["error", {
+    consistent: false,
+    minElements: MIN_CURLY_ELEMENTS,
+    multiline: true,
+  }]],
+  ["@stylistic/indent", [
+    "error",
+    INDENT_SIZE,
+    Object.fromEntries([["VariableDeclarator", "first"]]),
+  ]],
   [
     "@stylistic/lines-around-comment",
     [
@@ -30,7 +39,12 @@ export const STYLISTIC_RULES: readonly (readonly [string, Linter.RuleEntry])[] =
       },
     ],
   ],
-  ["@stylistic/lines-between-class-members", ["error", "always", { exceptAfterOverload: false }]],
+  ["@stylistic/lines-between-class-members", [
+    "error",
+    "always",
+    { exceptAfterOverload: false },
+  ]],
+  ["@stylistic/list-style", ["error", { singleLine: { maxItems: LIST_STYLE_SINGLE_LINE_MAX_ITEMS } }]],
   ["@stylistic/max-len", ["error", { code: MAX_LINE_LENGTH, tabWidth: TAB_WIDTH }]],
   ["@stylistic/quote-props", ["error", "as-needed"]],
 ];
