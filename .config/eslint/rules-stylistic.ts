@@ -67,4 +67,5 @@ export const STYLISTIC_RULES: readonly (readonly [string, Linter.RuleEntry])[] =
   ],
   ['@stylistic/space-before-function-paren', ['error', { anonymous: 'never', named: 'never' }]],
   ['@stylistic/template-tag-spacing', ['error', 'always']],
+  ['@stylistic/wrap-iife', ['error', 'inside']],
 ];
