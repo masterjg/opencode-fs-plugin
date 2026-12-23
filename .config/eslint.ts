@@ -43,12 +43,4 @@ export default defineConfig([
       ...STYLISTIC_RULES,
     ]),
   },
-  {
-    files: ['test/**/*.ts'],
-    rules: Object.fromEntries([
-      ['id-length', 'off'],
-      ['max-lines', 'off'],
-      ['max-lines-per-function', 'off'],
-    ]),
-  },
 ]);

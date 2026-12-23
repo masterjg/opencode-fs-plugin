@@ -26,7 +26,6 @@ export const STYLISTIC_RULES: readonly (readonly [string, Linter.RuleEntry])[] =
       },
     ],
   ],
-  ['@stylistic/implicit-arrow-linebreak', 'off'],
   ['@stylistic/indent', [
     'error',
     INDENT_SIZE,
@@ -53,26 +52,9 @@ export const STYLISTIC_RULES: readonly (readonly [string, Linter.RuleEntry])[] =
     { exceptAfterOverload: false },
   ]],
   ['@stylistic/list-style', ['error', { singleLine: { maxItems: LIST_STYLE_SINGLE_LINE_MAX_ITEMS } }]],
-  [
-    '@stylistic/max-len',
-    [
-      'error',
-      {
-        code: MAX_LINE_LENGTH,
-        ignoreComments: true,
-        ignoreStrings: true,
-        ignoreTemplateLiterals: true,
-        tabWidth: TAB_WIDTH,
-      },
-    ],
-  ],
+  ['@stylistic/max-len', ['error', { code: MAX_LINE_LENGTH, tabWidth: TAB_WIDTH }]],
   ['@stylistic/multiline-ternary', ['error', 'always-multiline']],
   ['@stylistic/no-confusing-arrow', ['error', { allowParens: false }]],
-  ['@stylistic/no-extra-parens', [
-    'error',
-    'all',
-    { nestedBinaryExpressions: false },
-  ]],
   ['@stylistic/no-mixed-operators', 'error'],
   ['@stylistic/no-mixed-spaces-and-tabs', 'error'],
   ['@stylistic/no-multiple-empty-lines', ['error', { max: MAX_EMPTY_LINES }]],
