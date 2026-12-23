@@ -49,5 +49,6 @@ export const STYLISTIC_RULES: readonly (readonly [string, Linter.RuleEntry])[] =
   ["@stylistic/multiline-ternary", ["error", "always-multiline"]],
   ["@stylistic/no-confusing-arrow", ["error", { allowParens: false }]],
   ["@stylistic/no-mixed-operators", "error"],
+  ["@stylistic/no-mixed-spaces-and-tabs", "error"],
   ["@stylistic/quote-props", ["error", "as-needed"]],
 ];
