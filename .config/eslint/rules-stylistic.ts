@@ -75,4 +75,5 @@ export const STYLISTIC_RULES: readonly (readonly [string, Linter.RuleEntry])[] =
       { functionPrototypeMethods: true },
     ],
   ],
+  ['@stylistic/yield-star-spacing', ['error', 'before']],
 ];
