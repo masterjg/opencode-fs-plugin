@@ -52,5 +52,6 @@ export const STYLISTIC_RULES: readonly (readonly [string, Linter.RuleEntry])[] =
   ["@stylistic/no-mixed-operators", "error"],
   ["@stylistic/no-mixed-spaces-and-tabs", "error"],
   ["@stylistic/no-multiple-empty-lines", ["error", { max: MAX_EMPTY_LINES }]],
+  ["@stylistic/no-tabs", "error"],
   ["@stylistic/quote-props", ["error", "as-needed"]],
 ];
