@@ -46,5 +46,6 @@ export const STYLISTIC_RULES: readonly (readonly [string, Linter.RuleEntry])[] =
   ]],
   ["@stylistic/list-style", ["error", { singleLine: { maxItems: LIST_STYLE_SINGLE_LINE_MAX_ITEMS } }]],
   ["@stylistic/max-len", ["error", { code: MAX_LINE_LENGTH, tabWidth: TAB_WIDTH }]],
+  ["@stylistic/multiline-ternary", ["error", "always-multiline"]],
   ["@stylistic/quote-props", ["error", "as-needed"]],
 ];
