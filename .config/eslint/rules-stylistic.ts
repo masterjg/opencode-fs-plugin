@@ -30,6 +30,7 @@ export const STYLISTIC_RULES: readonly (readonly [string, Linter.RuleEntry])[] =
       },
     ],
   ],
+  ["@stylistic/lines-between-class-members", ["error", "always", { exceptAfterOverload: false }]],
   ["@stylistic/max-len", ["error", { code: MAX_LINE_LENGTH, tabWidth: TAB_WIDTH }]],
   ["@stylistic/quote-props", ["error", "as-needed"]],
 ];
