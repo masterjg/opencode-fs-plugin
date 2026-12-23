@@ -63,7 +63,7 @@ export const startOwnedJob = async function startOwnedJob(
 };
 
 /** Waits for an owned job and checks its completed result. */
-export const waitOwned = async function waitOwned(
+const waitOwned = async function waitOwned(
   job: DeepReadonly<EditorTool>,
   jobId: string,
   context: DeepReadonly<FakeToolContext>,
@@ -124,7 +124,7 @@ const expectForeignCancelAndWait = async function expectForeignCancelAndWait(
 };
 
 /** Asserts that another session cannot see or control a job. */
-export const expectForeignDenied = async function expectForeignDenied(
+const expectForeignDenied = async function expectForeignDenied(
   job: DeepReadonly<EditorTool>,
   jobId: string,
   context: DeepReadonly<FakeToolContext>,
@@ -143,7 +143,7 @@ export const expectForeignDenied = async function expectForeignDenied(
 const jobIdOf = (entry: unknown): string => stringOf(recordOf(entry, 'job').id, 'job id');
 
 /** Asserts that the owning session can list, inspect and cancel a completed job. */
-export const expectOwnedListed = async function expectOwnedListed(
+const expectOwnedListed = async function expectOwnedListed(
   job: DeepReadonly<EditorTool>,
   jobId: string,
   context: DeepReadonly<FakeToolContext>,

@@ -17,7 +17,6 @@ export {
   commandSandbox,
   register,
   type CaseRow,
-  type CaseRun,
 } from './command-support-cli-register.js';
 
 /** Extra command input fields used by node script helpers. */

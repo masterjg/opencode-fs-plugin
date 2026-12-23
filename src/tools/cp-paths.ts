@@ -8,7 +8,6 @@ import type { RunContext } from '../core/types.js';
 export {
   type CopyFlags,
   type CopyJob,
-  type CopySettings,
   copySettings,
   destinationDirectory,
   type DestinationPlan,

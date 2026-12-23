@@ -14,7 +14,7 @@ export interface ResolvedSource {
 }
 
 /** Copy switches shared by copy operations. */
-export interface CopySettings {
+interface CopySettings {
   readonly concurrency: number;
   readonly limiter: Limiter;
   readonly noClobber: boolean;

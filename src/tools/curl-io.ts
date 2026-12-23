@@ -1,6 +1,5 @@
 import {
   bodyChunks,
-  collectBody,
   writeChunkFully,
 } from './curl-body.js';
 import {
@@ -14,14 +13,9 @@ import {
   ZERO,
 } from '../core/numbers.js';
 import type { DeepReadonly } from '../core/readonly.js';
-import { download } from './curl-download.js';
 import { FsError } from '../core/errors.js';
 
-export {
-  collectBody,
-  download,
-  writeChunkFully,
-};
+export { writeChunkFully };
 
 /**
  * Reads a short body snippet from a failed response.

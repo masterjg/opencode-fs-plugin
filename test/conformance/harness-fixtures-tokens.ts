@@ -23,7 +23,7 @@ export interface RuntimeTokens {
 }
 
 /** Resolution context for one manifest value. */
-export interface ResolveContext {
+interface ResolveContext {
   readonly root: string;
   readonly tokens: DeepReadonly<RuntimeTokens>;
 }

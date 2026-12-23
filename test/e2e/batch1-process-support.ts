@@ -24,7 +24,7 @@ export type Live = ChildProcess | undefined;
 type Check = (result: DeepReadonly<RunSpecResult<never>>, live: DeepReadonly<Live>) => Promise<void> | void;
 
 /** Result expectations applied before an optional custom check. */
-export interface Expectation {
+interface Expectation {
   readonly metadata?: Record<string, unknown>;
   readonly stdoutContains?: string;
 }

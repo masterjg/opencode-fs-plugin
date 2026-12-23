@@ -42,7 +42,7 @@ import { zipTool } from './zip.js';
 export type AnyTool = ToolSpec<never>;
 export type StageInput = Static<typeof stageSchema>;
 
-export interface StageSummary {
+interface StageSummary {
   bytesIn: number;
   bytesOut: number;
   exitCode: number;

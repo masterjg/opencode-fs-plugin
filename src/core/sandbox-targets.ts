@@ -13,7 +13,7 @@ import { fs } from './runtime.js';
 import { FsError } from './errors.js';
 import type { ResolvedTarget } from './sandbox.js';
 
-export interface SandboxRoots {
+interface SandboxRoots {
   readonly lexicalRoot: string;
   readonly root: string;
   readonly rootSep: string;

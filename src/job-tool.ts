@@ -1,15 +1,12 @@
 import {
   guarded,
   runJobTool,
-  sessionOwner,
 } from './core/job-tool-run.js';
 import type { DeepReadonly } from './core/readonly.js';
 import { JOB_SCHEMA } from './core/job-tool-schema.js';
 import type { JobManager } from './core/jobs.js';
 import type { RenderedResult } from './core/format.js';
 import type { ToolEditor } from '@opencode/plugin/promise/tool';
-export { guarded, sessionOwner };
-export { jsonResult } from './core/job-tool-results.js';
 
 const JOB_DESCRIPTION: string = [
   'Inspect, wait for, cancel, or list background fs jobs.',

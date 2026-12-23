@@ -16,7 +16,7 @@ type GeneralFlags =
   | { generalNumeric?: never; humanNumeric: boolean };
 
 /** One general or human numeric sort reading. */
-export interface GeneralReading {
+interface GeneralReading {
   readonly feed: string;
   readonly flags: GeneralFlags;
   readonly want: string;
@@ -36,7 +36,7 @@ export interface Selector {
   readonly wanted: string;
 }
 
-export const GENERAL_READINGS: readonly GeneralReading[] = [
+const GENERAL_READINGS: readonly GeneralReading[] = [
   {
     feed: '1e2\n20\n3\n',
     flags: { generalNumeric: true },

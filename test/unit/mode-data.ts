@@ -21,7 +21,7 @@ import {
   magic0o777,
 } from '../magic-numbers.js';
 
-export type ParseRow = readonly [
+type ParseRow = readonly [
   input: string,
   base: number,
   execute: boolean,

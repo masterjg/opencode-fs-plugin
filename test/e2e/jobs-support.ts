@@ -96,7 +96,7 @@ export const loadJobs = async function loadJobs(): Promise<JobRuntime> {
  * @param name - Registered tool name.
  * @returns The tool with that name.
  */
-export const toolNamed = function toolNamed(editor: DeepReadonly<FakeEditor>, name: string): JobTool {
+const toolNamed = function toolNamed(editor: DeepReadonly<FakeEditor>, name: string): JobTool {
   const hit: JobTool | undefined = editor.tools.find((entry: DeepReadonly<JobTool>): boolean => entry.name === name);
   if (hit === NO_VALUE) {
     throw new Error(`missing tool: ${name}`);

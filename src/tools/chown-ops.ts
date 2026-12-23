@@ -123,7 +123,7 @@ export const permissionEntries = function permissionEntries(
  * @param noDereference - Whether to change symlinks themselves.
  * @returns Nothing.
  */
-export const changeOwner = async function changeOwner(
+const changeOwner = async function changeOwner(
   entry: ChownEntry,
   ownership: Ownership,
   noDereference: boolean,

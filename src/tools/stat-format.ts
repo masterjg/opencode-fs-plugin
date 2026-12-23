@@ -24,7 +24,7 @@ import { terseFormat } from './stat-terse.js';
 
 export type FileStats = Awaited<ReturnType<typeof fs.lstat>>;
 
-export interface StatFormatInput {
+interface StatFormatInput {
   readonly format?: string;
   readonly terse?: boolean;
 }

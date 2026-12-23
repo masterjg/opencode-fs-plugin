@@ -46,7 +46,7 @@ export interface Row {
  * @param watch - Optional watch settings.
  * @returns Raw follow options.
  */
-export const watchOptions = function watchOptions(watch: Row['watch']): Record<string, unknown> {
+const watchOptions = function watchOptions(watch: Row['watch']): Record<string, unknown> {
   const settings: Readonly<Record<string, number>> = watch ?? {};
   const maxBytes: number | undefined = settings.maxBytes;
   return {

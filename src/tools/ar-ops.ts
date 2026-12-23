@@ -71,7 +71,7 @@ export const listMembers = (members: DeepReadonly<readonly Member[]>): ToolResul
  * @param requested - Source path to read.
  * @returns The member record.
  */
-export const memberFor = async (ctx: DeepReadonly<RunContext>, requested: string): Promise<Member> => {
+const memberFor = async (ctx: DeepReadonly<RunContext>, requested: string): Promise<Member> => {
   const target: ResolvedTarget = await ctx.sandbox.resolveFollow(requested);
   const boundary: string = outputBoundary(target.full);
   await ctx.permission.assert([{ boundary, target }]);

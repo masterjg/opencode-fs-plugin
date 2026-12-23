@@ -10,7 +10,7 @@ import { pipeTool } from '../../src/tools/pipe.js';
 import { runSpec } from '../helpers.js';
 import { tarTool } from '../../src/tools/tar.js';
 
-export const TAR_STREAM: object = {
+const TAR_STREAM: object = {
   archive: 'stream.tar',
   input: 'hello',
   member: 'hello.txt',

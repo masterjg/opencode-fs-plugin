@@ -1,7 +1,6 @@
 export {
   resolveString,
   resolveTokens,
-  type ResolveContext,
   type RuntimeTokens,
 } from './harness-fixtures-tokens.js';
 export { applyFixture } from './harness-fixtures-ops.js';
