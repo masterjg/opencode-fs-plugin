@@ -65,4 +65,5 @@ export const STYLISTIC_RULES: readonly (readonly [string, Linter.RuleEntry])[] =
       { allowTemplateLiterals: 'avoidEscape', avoidEscape: true },
     ],
   ],
+  ['@stylistic/space-before-function-paren', ['error', 'never']],
 ];
