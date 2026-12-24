@@ -1,4 +1,5 @@
 import { BIGINT_ZERO, ZERO } from './numbers.js';
+
 const isPrimitive = function isPrimitive(value: unknown): value is string | number | bigint | boolean {
   return (
     typeof value === 'string' || typeof value === 'number' || typeof value === 'bigint' || typeof value === 'boolean'

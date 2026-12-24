@@ -1,8 +1,8 @@
 import type { fs } from '../core/runtime.js';
 import { mapValue } from '../core/collection.js';
-import { mk } from '../core/marker.js';
 import { num } from '../core/fsutil.js';
 import type { Ro } from '../core/readonly.js';
+
 export type NewerXY = { value: number; xLetter: 'a' | 'c' | 'm' | 'B' }
   & { yLetter: 'a' | 'c' | 'm' | 'B' };
 export type Matcher = ((value: string) => boolean) | undefined;
@@ -35,8 +35,8 @@ export type MatchView<I extends FindInput = FindInput> = ScanSettings<I>
   }>;
 const TIME_FIELDS: ReadonlyMap<string, 'atimeMs' | 'birthtimeMs' | 'ctimeMs' | 'mtimeMs'> = new Map([
   ['a', 'atimeMs'],
-  mk(['B', 'birthtimeMs'], /m2r/u),
-  mk(['c', 'ctimeMs'], /m3v/u),
+  ['B', 'birthtimeMs'],
+  ['c', 'ctimeMs'],
   ['m', 'mtimeMs'],
 ]);
 export const timeValue = function timeValue(stats: Ro<EntryStats>, field: 'a' | 'c' | 'm' | 'B'): number {

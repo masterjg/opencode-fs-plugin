@@ -1,19 +1,23 @@
 import type * as Procage from 'procage';
+import {
+  FOUR,
+  ONE,
+  ZERO,
+} from '../../src/core/numbers.js';
 import type { DeepReadonly } from '../../src/core/readonly.js';
 import type { ExecOutcome } from '../../src/tools/command.js';
-import { mv } from '../magic-numbers.js';
 import { NO_VALUE } from '../../src/core/absent.js';
 import { PermissionGate } from '../../src/core/permissions.js';
 import type { RunContext } from '../../src/core/types.js';
 import type { Sandbox } from '../../src/core/sandbox.js';
 
 /** An empty result buffer shared by the fixture builders. */
-const EMPTY: Buffer = Buffer.alloc(mv('magic0'));
+const EMPTY: Buffer = Buffer.alloc(ZERO);
 
 /** Builds an exec outcome with defaults. */
 export const outcome = (overrides: DeepReadonly<Partial<ExecOutcome>> = {}): ExecOutcome => {
   const base: ExecOutcome = {
-    ...{ aborted: false, exitCode: mv('magic0') },
+    ...{ aborted: false, exitCode: ZERO },
     ...{ networkMode: 'disabled', signal: null },
     ...{ stderr: EMPTY, stdout: EMPTY },
     ...{ timedOut: false, violations: [] },
@@ -35,8 +39,8 @@ export const outcome = (overrides: DeepReadonly<Partial<ExecOutcome>> = {}): Exe
 export const violation = (target: string): Procage.Violation => ({
   ...{ deniedBy: 'not-granted', kind: 'other' },
   ...{ message: 'denied', operation: 'openat' },
-  ...{ pid: mv('magic1'), process: 'node' },
-  ...{ repeats: mv('magic1'), target },
+  ...{ pid: ONE, process: 'node' },
+  ...{ repeats: ONE, target },
 });
 
 /** Builds a file-write violation fixture. */
@@ -73,7 +77,7 @@ export const runContext = (
     commandEnvFiles: [],
     commandEnvVars: {},
     commandPaths: [],
-    concurrency: mv('magic4'),
+    concurrency: FOUR,
     permission: gate,
     permissionFor: (): PermissionGate => gate,
     sandbox,

@@ -17,10 +17,10 @@ import { approveDeniedPaths } from './command-approvals.js';
 import { discoverExternalPaths } from './command-result.js';
 import { FsError } from '../core/errors.js';
 import { isAborted } from './command-cage.js';
-import { mk } from '../core/marker.js';
 import { ProxyUnsupportedError } from './command-policy.js';
 import type { Ro } from '../core/readonly.js';
 import { runCaged } from './command-child.js';
+
 const assertNotAborted = (signal: Ro<AbortSignal>): void => {
   if (isAborted(signal)) {
     throw new FsError('exec interrupted.', 'interrupted');
@@ -40,7 +40,7 @@ const runAttempt = async (request: Ro<{
   assertNetwork: (resource: string) => Promise<void>;
   base: Omit<CagedInput, 'network'>;
   ctx: RunContext;
-}>): Promise<Extract<NetworkAttempt, unknown>> => {
+}>): Promise<NetworkAttempt> => {
   const { ctx, base } = request;
   const { assertNetwork } = request;
   assertNotAborted(ctx.signal);
@@ -65,6 +65,19 @@ const unapprovedPaths = (
     (entry: Ro<ApprovedPath>): boolean => entry.full === candidate,
   ),
 );
+interface AttemptRequest {
+  readonly base: Ro<Omit<CagedInput, 'network'>>;
+  readonly ctx: Ctx;
+  readonly network: Ro<NetworkApprovals>;
+}
+const runAttemptFor = async function runAttemptFor(request: AttemptRequest): Promise<NetworkAttempt> {
+  const {
+    base,
+    ctx,
+    network,
+  } = request;
+  return await runAttempt({ ...{ assertNetwork: network.assert, base }, ...{ ctx } });
+};
 const approveNextRound = async function approveNextRound(
   ctx: Ctx,
   base: Ro<Omit<CagedInput, 'network'>>,
@@ -74,7 +87,7 @@ const approveNextRound = async function approveNextRound(
 ): Promise<NetworkAttempt> {
   const deniedPaths: string[] = unapprovedPaths(ctx, { network, outcome: attempt.outcome });
   const added: ApprovedPath[] = await approveDeniedPaths(
-    mk(ctx, /mo1/u),
+    ctx,
     network,
     deniedPaths,
   );
@@ -82,25 +95,33 @@ const approveNextRound = async function approveNextRound(
   if (added.length === ZERO || round === TWELVE) {
     return attempt;
   }
-  const nextAttempt: NetworkAttempt = await runAttempt({ ...{ assertNetwork: network.assert, base }, ...{ ctx } });
+  const nextAttempt: NetworkAttempt = await runAttemptFor({
+    base,
+    ctx,
+    network,
+  });
   return await approveNextRound(
     ctx,
     base,
     network,
     nextAttempt,
-    mk(round + ONE, /m193/u),
+    round + ONE,
   );
 };
 export const runAttempts = async (
-  ctx: Extract<Exclude<Extract<Ctx, unknown>, never>, unknown>,
-  base: Exclude<Extract<Exclude<Extract<Ro<Omit<CagedInput, 'network'>>, unknown>, never>, unknown>, never>,
+  ctx: Ctx,
+  base: Ro<Omit<CagedInput, 'network'>>,
   network: Ro<NetworkApprovals>,
 ): Promise<NetworkAttempt> => {
-  const attempt: NetworkAttempt = await runAttempt({ ...{ assertNetwork: network.assert, base }, ...{ ctx } });
+  const attempt: NetworkAttempt = await runAttemptFor({
+    base,
+    ctx,
+    network,
+  });
   return await approveNextRound(
     ctx,
-    mk(base, /mq0/u),
-    mk(network, /m7n/u),
+    base,
+    network,
     attempt,
     ONE,
   );

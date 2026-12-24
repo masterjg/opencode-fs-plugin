@@ -9,15 +9,21 @@ import {
   stdinFailer,
   stdoutOf,
 } from './edge-support.js';
+import { fixtureSuite, stateExpect } from '../fixture-values.js';
+import { NUMBER_1969, NUMBER_2068 } from '../numbers.js';
+import {
+  ONE,
+  TWO,
+  ZERO,
+} from '../../src/core/numbers.js';
 import type { CaseContext } from '../cases.js';
 import { cutTool } from '../../src/tools/cut.js';
 import type { DeepReadonly } from '../../src/core/readonly.js';
-import { defineJsonSuite } from './edge-suite.js';
+import { defineFixtureSuite } from './edge-suite.js';
 import { duTool } from '../../src/tools/du.js';
 import { expect } from 'vitest';
 import { gzipTool } from '../../src/tools/gzip.js';
 import { lnTool } from '../../src/tools/ln.js';
-import { mv } from '../magic-numbers.js';
 import { readlinkTool } from '../../src/tools/readlink.js';
 import { sedTool } from '../../src/tools/sed.js';
 import type { Stats } from 'node:fs';
@@ -62,18 +68,30 @@ const miscTouchHook: Hook = async function miscTouchHook(context: Ctx): Promise<
   await stampTouch(context, '0102030405');
   await stampTouch(context, '200102030405.06');
   const lastYear: number = await stampTouch(context, '6901010000');
-  expect(lastYear).toBe(mv('magic1969'));
-  expect(await stampTouch(context, '6801010000')).toBe(mv('magic2068'));
+  expect(lastYear).toBe(NUMBER_1969);
+  expect(await stampTouch(context, '6801010000')).toBe(NUMBER_2068);
   expect(await stampTouch(context, '01020304')).toBe(new Date().getFullYear());
 };
 
 /** Misc table. */
-const Q1: string = `
-{"title":"misc edge cases","cases":[{"input":{"stages":[{"tool":"hash"}]},"name":"covers mv, ln, readlink,\
- pipe, sed and uniq errors","tool":"pipe","expect":{"before":{"$before":0},"error":"invalid"}},\
-{"input":{"paths":["alpha"],"type":"f"},"name":"covers cut, tr, gzip and du branches","tool":"find",\
-"expect":{"before":{"$before":1},"stdoutContains":"alpha"}},{"input":{"format":"%q","paths":["alpha"]},\
-"name":"covers touch timestamp variants and stat unknown tokens","tool":"stat",\
-"expect":{"before":{"$before":2},"stdoutContains":"%q"}}]}
-`;
-defineJsonSuite(Q1, { ...{ before: [...[miscErrorHook, miscBinaryHook], miscTouchHook] }, setup });
+const Q1: unknown = fixtureSuite('misc edge cases', [
+  {
+    expect: stateExpect({ before: ZERO, error: 'invalid' }),
+    input: { stages: [{ tool: 'hash' }] },
+    name: 'covers mv, ln, readlink, pipe, sed and uniq errors',
+    tool: 'pipe',
+  },
+  {
+    expect: stateExpect({ before: ONE, stdoutContains: 'alpha' }),
+    input: { paths: ['alpha'], type: 'f' },
+    name: 'covers cut, tr, gzip and du branches',
+    tool: 'find',
+  },
+  {
+    expect: stateExpect({ before: TWO, stdoutContains: '%q' }),
+    input: { format: '%q', paths: ['alpha'] },
+    name: 'covers touch timestamp variants and stat unknown tokens',
+    tool: 'stat',
+  },
+]);
+defineFixtureSuite(Q1, { ...{ before: [...[miscErrorHook, miscBinaryHook], miscTouchHook] }, setup });

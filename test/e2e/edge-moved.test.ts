@@ -8,8 +8,14 @@ import {
   shmSetup,
   TRASH_DATA,
 } from './edge-support.js';
+import {
+  fixtureSuite,
+  hookValue,
+  stateExpect,
+} from '../fixture-values.js';
+import { ONE, ZERO } from '../../src/core/numbers.js';
 import { runtimeEnv, runtimeRoots } from '../setup-runtime.js';
-import { defineJsonSuite } from './edge-suite.js';
+import { defineFixtureSuite } from './edge-suite.js';
 import { expect } from 'vitest';
 import { pathExists } from '../helpers.js';
 
@@ -34,13 +40,21 @@ const movedCheck: CheckFn = async (result, { root }): Promise<void> => {
 };
 
 /** Cross-device table. */
-const Q1: string = `
-{"title":"mv and trash cross-device paths","cases":[{"input":{"destination":{"$value":0},\
-"sources":["alpha"]},"name":"falls back to copy-and-remove across filesystems","tool":"mv",\
-"expect":{"before":{"$before":0},"check":{"$check":0}}},{"input":{"paths":["alpha"]},"name":"reports \
-cross-device trash failures","tool":"trash","expect":{"before":{"$before":1},"error":"cross-device"}}]}
-`;
-defineJsonSuite(Q1, {
+const Q1: unknown = fixtureSuite('mv and trash cross-device paths', [
+  {
+    expect: stateExpect({ before: ZERO, check: ZERO }),
+    input: { destination: hookValue(ZERO), sources: ['alpha'] },
+    name: 'falls back to copy-and-remove across filesystems',
+    tool: 'mv',
+  },
+  {
+    expect: stateExpect({ before: ONE, error: 'cross-device' }),
+    input: { paths: ['alpha'] },
+    name: 'reports cross-device trash failures',
+    tool: 'trash',
+  },
+]);
+defineFixtureSuite(Q1, {
   ...{ before: [moveHook, trashHook], check: [movedCheck] },
   ...{ setup: shmSetup, values: [MOVED] },
 });

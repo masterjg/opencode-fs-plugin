@@ -9,10 +9,10 @@ import {
 } from './numbers.js';
 import { getRuntime } from './runtime.js';
 import { isTruthy } from './truthy.js';
-import { mk } from './marker.js';
 import { NO_VALUE } from './absent.js';
 import type { RenderedResult } from './format.js';
 import type { Ro } from './readonly.js';
+
 export type JobState = 'running' | 'completed' | 'failed' | 'cancelled';
 export type JobStatus = { readonly error?: string; readonly finishedAt?: number }
   & { readonly id: string; readonly startedAt: number }
@@ -55,13 +55,13 @@ export const snapshot = function snapshot(job: Ro<JobRecord>): JobStatus {
     id: job.id,
     startedAt: job.startedAt,
     state: job.state,
-    statusPath: mk(job.statusPath, /m197/u),
+    statusPath: job.statusPath,
     tool: job.tool,
     ...typeof job.finishedAt === 'undefined' ? {} : { finishedAt: job.finishedAt },
     ...typeof job.error === 'undefined' ? {} : { error: job.error },
   };
 };
-export const waitResult = function waitResult(job: Exclude<Ro<JobRecord>, never>, timedOut: boolean): JobWait {
+export const waitResult = function waitResult(job: Ro<JobRecord>, timedOut: boolean): JobWait {
   return {
     status: snapshot(job),
     timedOut,

@@ -5,8 +5,13 @@ import {
   closedChildHandle,
 } from './command-mock-child.js';
 import { type MockState, relayState } from './command-relay-support-success-state.js';
+import {
+  NUMBER_80,
+  ONE,
+  ZERO,
+} from '../../src/core/numbers.js';
 import type { DeepReadonly } from '../../src/core/readonly.js';
-import { mv } from '../magic-numbers.js';
+import { NUMBER_443 } from '../numbers.js';
 
 /** One flow offered to the proxy decider. */
 interface DecisionFlow {
@@ -33,12 +38,12 @@ const childHandle = function childHandle(): ChildHandle {
   const allowed: boolean = state.decision ?? false;
   return closedChildHandle({
     close: (): void => {
-      state.closed += mv('magic1');
+      state.closed += ONE;
     },
     kill: (): void => {
       Reflect.get(state, 'closed');
     },
-    output: (): ChildOutput => childOutput(allowed ? mv('magic0') : mv('magic1'), allowed ? 'allowed' : 'denied'),
+    output: (): ChildOutput => childOutput(allowed ? ZERO : ONE, allowed ? 'allowed' : 'denied'),
   });
 };
 
@@ -62,10 +67,10 @@ export class Cage {
     state.spawnEnv = spawnOptions.env;
     const decide = requireDecider(state.options?.decide);
     const primary: DecisionFlow = {
-      ...{ host: 'registry.npmjs.org', port: mv('magic443') },
-      ...{ protocol: 'http', run: mv('magic1') },
+      ...{ host: 'registry.npmjs.org', port: NUMBER_443 },
+      ...{ protocol: 'http', run: ONE },
     };
-    const alternate: DecisionFlow = { ...primary, port: mv('magic80') };
+    const alternate: DecisionFlow = { ...primary, port: NUMBER_80 };
     const allowed: boolean = await decide(primary);
     state.decision = allowed && await decide(alternate);
     return childHandle();

@@ -6,6 +6,7 @@ import type {
 } from './curl-types.js';
 import type { Buf } from '../core/readonly.js';
 import type { RunContext } from '../core/types.js';
+
 export interface Checksum {
   algorithm: Algorithm;
   digest: string;
@@ -33,7 +34,7 @@ export interface WriteHandle {
   write: (
     buffer: Buf,
     offset: number,
-    length: Extract<Exclude<Extract<number, unknown>, never>, unknown>,
+    length: number,
   ) => Promise<{ bytesWritten: number }>;
 }
 export type RequestOptions = { body?: string; followRedirects: boolean }

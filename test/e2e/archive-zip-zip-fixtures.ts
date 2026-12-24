@@ -9,6 +9,13 @@ import {
   zipBytes,
 } from './archive-zip-build.js';
 import {
+  EIGHT,
+  ONE,
+  SIX,
+  SIXTEEN,
+  ZERO,
+} from '../../src/core/numbers.js';
+import {
   rejectCall,
   runCall,
   seed,
@@ -16,7 +23,6 @@ import {
 import { unzipTool, zipTool } from '../../src/tools/zip.js';
 import { eachSequential } from '../../src/core/sequential.js';
 import { expect } from 'vitest';
-import { mv } from '../magic-numbers.js';
 import { pathExists } from '../helpers.js';
 
 type Body = (fixture: Context) => Promise<void>;
@@ -25,14 +31,14 @@ type Body = (fixture: Context) => Promise<void>;
 export const zipCorruptFixture: Body = async context => {
   const { root, sb } = context;
   const good: Buffer = await zipBytes(context, 'good.zip');
-  const at: number = endOfCentralDirectory(good) + mv('magic16');
+  const at: number = endOfCentralDirectory(good) + SIXTEEN;
   await expectUnzipIo(
     { root, sb },
     'corrupt.zip',
     patched(
       good,
       good.readUInt32LE(at),
-      mv('magic0'),
+      ZERO,
     ),
     { mode: 'list' },
   );
@@ -54,11 +60,11 @@ export const zipEncryptedFixture: Body = async function zipEncryptedFixture(cont
   const encrypted: Buffer = patched(
     patched(
       plain,
-      mv('magic6'),
-      mv('magic0x01'),
+      SIX,
+      ONE,
     ),
-    plain.readUInt32LE(endOfCentralDirectory(plain) + mv('magic16')) + mv('magic8'),
-    mv('magic0x01'),
+    plain.readUInt32LE(endOfCentralDirectory(plain) + SIXTEEN) + EIGHT,
+    ONE,
   );
   await expectUnzipIo(
     { root, sb },

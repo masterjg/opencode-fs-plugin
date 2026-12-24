@@ -7,12 +7,22 @@ import {
   startSettled,
   waitJobs,
 } from './command-security-support-jobs.js';
+import {
+  EIGHT,
+  FOUR,
+  ONE,
+  THREE,
+  TWELVE,
+  TWENTY,
+  TWO,
+  ZERO,
+} from '../../src/core/numbers.js';
 import type { JobManager, JobStatus } from '../../src/core/jobs.js';
 import type { DeepReadonly } from '../../src/core/readonly.js';
 import { expect } from 'vitest';
-import { mv } from '../magic-numbers.js';
 import type { RenderedResult } from '../../src/core/format.js';
 import { suiteTable } from './command-security-support.js';
+import { withProperty } from '../values.js';
 
 /** Running and retained maxima recorded while jobs start. */
 interface CapSnapshot {
@@ -24,8 +34,8 @@ interface CapSnapshot {
 
 /** Creates a job body that snapshots caps on each start and later finishes. */
 const capSnapshot = function capSnapshot(manager: DeepReadonly<JobManager>): CapSnapshot {
-  let maxRetained: number = mv('magic0');
-  let maxRunning: number = mv('magic0');
+  let maxRetained: number = ZERO;
+  let maxRunning: number = ZERO;
   const snapshot = (): void => {
     const rows: JobStatus[] = manager.list();
     maxRetained = Math.max(maxRetained, rows.length);
@@ -39,10 +49,18 @@ const capSnapshot = function capSnapshot(manager: DeepReadonly<JobManager>): Cap
   return { ...{ maxRetained: (): number => maxRetained, maxRunning: (): number => maxRunning }, ...{ run, snapshot } };
 };
 
-const T1: string = `
-[["job retention cap","holds both caps under simultaneous starts",{"$hook":0}],["job retention cap",\
-"holds the running cap under simultaneous starts",{"$hook":1}]]
-`;
+const T1: unknown = [
+  [
+    'job retention cap',
+    'holds both caps under simultaneous starts',
+    withProperty('$hook', ZERO),
+  ],
+  [
+    'job retention cap',
+    'holds the running cap under simultaneous starts',
+    withProperty('$hook', ONE),
+  ],
+];
 
 type RunBody = () => Promise<RenderedResult>;
 
@@ -51,21 +69,21 @@ const jobHook = (run: Hook): Hook => run;
 
 suiteTable(T1, [
   jobHook(async (): Promise<void> => {
-    const { manager } = await jobManagerAt('fs-jobs-concurrent-', { limit: mv('magic4'), retainedLimit: mv('magic4') });
-    const pre: string[] = await finishMany(manager, mv('magic3'));
+    const { manager } = await jobManagerAt('fs-jobs-concurrent-', { limit: FOUR, retainedLimit: FOUR });
+    const pre: string[] = await finishMany(manager, THREE);
     const caps: CapSnapshot = capSnapshot(manager);
-    const runs: readonly RunBody[] = Array.from({ length: mv('magic12') }, (): RunBody => caps.run);
+    const runs: readonly RunBody[] = Array.from({ length: TWELVE }, (): RunBody => caps.run);
     const { fulfilled, rejected } = await startSettled({
       manager,
       runs,
       tool: 'stat',
     });
     caps.snapshot();
-    expect(fulfilled.length).toBeGreaterThanOrEqual(mv('magic4'));
+    expect(fulfilled.length).toBeGreaterThanOrEqual(FOUR);
     expectBusy(rejected);
-    expect(caps.maxRetained()).toBeLessThanOrEqual(mv('magic4'));
-    expect(caps.maxRunning()).toBeLessThanOrEqual(mv('magic4'));
-    expect(manager.list().length).toBeLessThanOrEqual(mv('magic4'));
+    expect(caps.maxRetained()).toBeLessThanOrEqual(FOUR);
+    expect(caps.maxRunning()).toBeLessThanOrEqual(FOUR);
+    expect(manager.list().length).toBeLessThanOrEqual(FOUR);
     for (const id of pre) {
       expect((): JobStatus => manager.status(id)).toThrow(/job not found/u);
     }
@@ -73,17 +91,17 @@ suiteTable(T1, [
   }),
   jobHook(async (): Promise<void> => {
     const { manager } = await jobManagerAt('fs-jobs-concurrent-running-', {
-      limit: mv('magic2'),
-      retainedLimit: mv('magic20'),
+      limit: TWO,
+      retainedLimit: TWENTY,
     });
-    const deferred = deferredRuns(mv('magic8'));
+    const deferred = deferredRuns(EIGHT);
     const { fulfilled, rejected } = await startSettled({
       manager,
       runs: deferred.map((item): RunBody => item.run),
       tool: 'cp',
     });
-    expect(fulfilled).toHaveLength(mv('magic2'));
-    expect(manager.list()).toHaveLength(mv('magic2'));
+    expect(fulfilled).toHaveLength(TWO);
+    expect(manager.list()).toHaveLength(TWO);
     expectBusy(rejected);
     releaseAll(deferred);
     await waitJobs(manager, fulfilled);

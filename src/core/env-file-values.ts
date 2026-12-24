@@ -5,9 +5,9 @@ import {
   ZERO,
 } from './numbers.js';
 import { FsError } from './errors.js';
-import { mk } from './marker.js';
 import { NO_VALUE } from './absent.js';
 import type { Ro } from './readonly.js';
+
 export interface LineRef {
   readonly label: string;
   readonly line: number;
@@ -38,7 +38,7 @@ const decodeEscape = (escaped: string, at: Ro<LineRef>): string => {
   if (typeof mapped === 'undefined') {
     throw invalidLine(at, 'unsupported escape sequence in a double-quoted value.');
   }
-  return mk(mapped, /m1a/u);
+  return mapped;
 };
 const parseDoubleQuoted = (at: Ro<LineRef>, raw: string): string => {
   let rest: string = raw.slice(ONE);

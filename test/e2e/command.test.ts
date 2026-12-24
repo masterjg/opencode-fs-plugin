@@ -9,11 +9,20 @@ import {
   runNodeWith,
   runPipe,
 } from './command-support-cli-runner.js';
+import {
+  HUNDRED,
+  NUMBER_124,
+  ONE,
+  THREE,
+  ZERO,
+} from '../../src/core/numbers.js';
+import { NUMBER_1000000, NUMBER_500 } from '../numbers.js';
 import type { DeepReadonly } from '../../src/core/readonly.js';
 import { expect } from 'vitest';
 import { expectStdout } from './command-support-cli-fixture.js';
-import { mv } from '../magic-numbers.js';
 import type { PermissionAssertInput } from '../../src/core/permissions.js';
+import { Q1 } from './command.test-data.js';
+
 const isWildcardCommand = (request: PermissionAssertInput): boolean => request.action === 'fs_command'
   && request.resources.includes('*');
 
@@ -45,7 +54,7 @@ const runJson = async (sb: SandboxArg, spec: JsonRunSpec): Promise<Record<string
 const expectTimeout = async (sb: SandboxArg, spec: TimeoutRunSpec): Promise<void> => {
   const output = await runJson(sb, { input: { timeoutMs: spec.timeoutMs }, script: spec.script });
   expect(output).toMatchObject({
-    exitCode: mv('magic124'),
+    exitCode: NUMBER_124,
     timedOut: true,
   });
 };
@@ -78,23 +87,11 @@ const timeoutCase = (script: string, timeoutMs: number): CaseRun => async ({ sb 
   await expectTimeout(sb, { script, timeoutMs });
 };
 
-const Q1: string = `
-[["command","runs a permitted command and returns JSON",{"$hook":0}],["command","captures stderr and a \
-non-zero exit code",{"$hook":1}],["command","passes arguments verbatim without a shell",{"$hook":2}],\
-["command","feeds direct stdin",{"$hook":3}],["command","times out and kills the process",{"$hook":4}],\
-["command","returns the full stdout",{"$hook":5}],["command","rejects NUL bytes in arguments",\
-{"$hook":6}],["command","returns exit code 1 when the child is killed by a signal",{"$hook":7}],\
-["command","returns the full stderr",{"$hook":8}],["command","forces SIGKILL when the child ignores \
-SIGTERM",{"$hook":9}],["command","survives a child closing stdin before the write completes",\
-{"$hook":10}],["command","reports a missing executable",{"$hook":11}],["command","works as a pipe source",\
-{"$hook":12}]]
-`;
-
 const Q1H: readonly CaseRun[] = [
   async ({ sb }): Promise<void> => {
     const result = await runCommand(sb, { args: ['-e', "process.stdout.write('ok')"], command: 'node' });
     expect(parsed(result)).toMatchObject({
-      ...{ command: 'node', exitCode: mv('magic0') },
+      ...{ command: 'node', exitCode: ZERO },
       ...{ stderr: '', stdout: 'ok' },
       ...{ timedOut: false },
     });
@@ -102,8 +99,8 @@ const Q1H: readonly CaseRun[] = [
   },
   async ({ sb }): Promise<void> => {
     const result = await runCommand(sb, { args: ['-e', "console.error('bad'); process.exit(3)"], command: 'node' });
-    expect(parsed(result)).toMatchObject({ ...{ exitCode: mv('magic3'), stderr: 'bad\n' }, ...{ stdout: '' } });
-    expect(result.result.exitCode).toBe(mv('magic1'));
+    expect(parsed(result)).toMatchObject({ ...{ exitCode: THREE, stderr: 'bad\n' }, ...{ stdout: '' } });
+    expect(result.result.exitCode).toBe(ONE);
   },
   async ({ sb }): Promise<void> => {
     const args: string[] = [
@@ -120,7 +117,7 @@ const Q1H: readonly CaseRun[] = [
     { stdin: 'hello' },
     { stdout: 'hello' },
   ),
-  timeoutCase('setTimeout(() => {}, 10000)', mv('magic100')),
+  timeoutCase('setTimeout(() => {}, 10000)', HUNDRED),
   async ({ sb }): Promise<void> => {
     const seen: Record<string, unknown> = await runParsed(
       sb,
@@ -133,18 +130,18 @@ const Q1H: readonly CaseRun[] = [
   },
   async ({ sb }): Promise<void> => {
     expect(await runParsed(sb, "process.kill(process.pid, 'SIGTERM')")).toMatchObject({
-      exitCode: mv('magic1'),
+      exitCode: ONE,
       signal: 'SIGTERM',
     });
   },
   async ({ sb }): Promise<void> => {
     expect((await runParsed(sb, "process.stderr.write('abcdef')")).stderr).toBe('abcdef');
   },
-  timeoutCase("process.on('SIGTERM', () => {}); setInterval(() => {}, 1000)", mv('magic500')),
+  timeoutCase("process.on('SIGTERM', () => {}); setInterval(() => {}, 1000)", NUMBER_500),
   jsonCase(
     'process.exit(0)',
-    { stdin: 'x'.repeat(mv('magic1000000')) },
-    { exitCode: mv('magic0') },
+    { stdin: 'x'.repeat(NUMBER_1000000) },
+    { exitCode: ZERO },
   ),
   async ({ sb }): Promise<void> => {
     await expect(

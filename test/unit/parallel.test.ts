@@ -1,7 +1,4 @@
-import {
-  describe,
-  it,
-} from 'vitest';
+import { describe, it } from 'vitest';
 import { ENV_GATE_CASES } from './parallel-env-gate-cases.js';
 import { MAP_CASES } from './parallel-map-cases.js';
 

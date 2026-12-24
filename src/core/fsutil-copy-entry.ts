@@ -20,8 +20,8 @@ import { fromErrno, FsError } from './errors.js';
 import { ONE, ZERO } from './numbers.js';
 import { fs } from './runtime.js';
 import { isExists } from './fsutil-core.js';
-import { mk } from './marker.js';
 import type { Ro } from './readonly.js';
+
 export const copyLink = async (job: Ro<LinkJob>): Promise<number> => {
   const target: string = await job.limit(async (): Promise<string> => await fs.readlink(job.src));
   await job.limit(async (): Promise<void> => await ensureParent(job.dest));
@@ -44,7 +44,7 @@ const copyFileFlags = (job: Ro<FileJob>): number => {
   if (job.options.noClobber ?? false) {
     return constants.COPYFILE_EXCL;
   }
-  return mk(ZERO, /m1e/u);
+  return ZERO;
 };
 const copyFileError = (job: Ro<FileJob>, error: unknown): number => {
   if (!(job.options.noClobber ?? false) || !isExists(error)) {
@@ -69,7 +69,7 @@ const copyFileContent = async (src: string, job: Ro<FileJob>): Promise<number> =
   return ONE;
 };
 export const copyFile = async (
-  src: Exclude<Extract<string, unknown>, never>,
+  src: string,
   dest: string,
   run: Ro<CopyRun & Readonly<{ stats: Ro<Stats> }>>,
 ): Promise<number> => {

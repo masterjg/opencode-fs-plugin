@@ -12,6 +12,7 @@ import {
 } from './numbers.js';
 import { NO_VALUE } from './absent.js';
 import type { Ro } from './readonly.js';
+
 const stripExport = (at: Ro<LineRef>, body: string): string => {
   const hasExportPrefix: boolean = body.startsWith('export');
   const hasExportBoundary: boolean = body.length === SIX || (/\s/u).test(body.charAt(SIX));

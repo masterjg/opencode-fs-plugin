@@ -13,6 +13,7 @@ import { fs } from './runtime.js';
 import { FsError } from './errors.js';
 import type { Ro } from './readonly.js';
 import { ZERO } from './numbers.js';
+
 type Resolve = Ro<ResolveOptions>;
 type BasicResolver = (sandbox: Roots, target: string) => Promise<ResolvedTarget>;
 type ExistingResolver = (

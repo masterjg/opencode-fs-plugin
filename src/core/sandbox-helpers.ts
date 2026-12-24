@@ -8,6 +8,7 @@ import { optionalLstat, syscall } from './fsutil.js';
 import type { Dirent } from 'node:fs';
 import { fs } from './runtime.js';
 import { ZERO } from './numbers.js';
+
 export const readStats = async function readStats<T>(
   call: (target: string) => Promise<T>,
   full: string,
@@ -42,7 +43,7 @@ export const readdirPath = async (full: string): Promise<Dirent[]> => await sysc
   'access',
 );
 export const statPath = async (
-  full: Exclude<Extract<Exclude<Extract<string, unknown>, never>, unknown>, never>,
+  full: string,
   label: string = full,
 ): Promise<Awaited<ReturnType<typeof fs.stat>>> => await readStats(
   async (target: string): Promise<Awaited<ReturnType<typeof fs.stat>>> => await fs.stat(target),

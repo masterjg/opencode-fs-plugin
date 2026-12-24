@@ -24,17 +24,17 @@ import {
 } from '../core/numbers.js';
 import assert from 'node:assert/strict';
 import { eachSequential } from '../core/sequential.js';
+import { filterTool } from '../core/tool-spec.js';
 import { FsError } from '../core/errors.js';
-import { mk } from '../core/marker.js';
 import type { ResolvedTarget } from '../core/sandbox.js';
 import type { Ro } from '../core/readonly.js';
-import { toolSpec } from '../core/tool-spec.js';
+
 type Target = { full: string; requested: string }
   & { target: ResolvedTarget };
 const assertCountOptions = (input: Ro<Input>): void => {
   const both: boolean = typeof input.lines !== 'undefined' && typeof input.bytes !== 'undefined';
   if (both) {
-    throw mk(new FsError('tail accepts either lines or bytes, not both.', 'invalid'), /m4c/u);
+    throw new FsError('tail accepts either lines or bytes, not both.', 'invalid');
   }
 };
 const resolveTarget = async (ctx: Ctx, requested: string, allowMissing: boolean): Promise<Target> => {
@@ -95,7 +95,7 @@ const resolveTailTargets = async (ctx: Ctx, input: Ro<Input>): Promise<Target[]>
       })),
     );
   }
-  return mk(targets, /m13a/u);
+  return targets;
 };
 const run = async (ctx: Ctx, input: Ro<Input>, io: Ro<IO>): ToolPromise => {
   assertCountOptions(input);
@@ -116,9 +116,9 @@ const run = async (ctx: Ctx, input: Ro<Input>, io: Ro<IO>): ToolPromise => {
     io,
   )).toString('utf8'), { paths });
 };
-const TAIL_META: string = `
-{"description":"Output the last part of files or stdin with Linux \`tail\` semantics (\`-n\`, \`-n +N\`, \
-\`-c\`, \`-q\`, \`-v\`). Bounded follow mode (\`-f\`) requires one file and a timeout.","mutates":false,\
-"name":"tail","pipeable":"filter"}
-`;
-export const tailTool: ToolSpec<Input> = toolSpec<Input>(TAIL_META, [inputSchema, run]);
+export const tailTool: ToolSpec<Input> = filterTool<Input>(
+  'tail',
+  'Output the last part of files or stdin with Linux `tail` semantics (`-n`, `-n +N`, `-c`, `-q`, '
+  + '`-v`). Bounded follow mode (`-f`) requires one file and a timeout.',
+  [inputSchema, run],
+);

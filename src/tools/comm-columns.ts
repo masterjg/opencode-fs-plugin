@@ -4,9 +4,9 @@ import {
   TWO,
   ZERO,
 } from '../core/numbers.js';
-import { mk } from '../core/marker.js';
 import { NO_VALUE } from '../core/absent.js';
 import type { Ro } from '../core/readonly.js';
+
 type CommOptions = { readonly outputDelimiter?: string; readonly suppress1?: boolean }
   & { readonly suppress2?: boolean; readonly suppress3?: boolean };
 type CommColumn = typeof ONE | typeof TWO | typeof THREE;
@@ -86,7 +86,7 @@ const compareRows = (
   if (typeof rightValue !== 'undefined' && (typeof leftValue === 'undefined' || rightValue < leftValue)) {
     return makeStep(
       rightValue,
-      mk(TWO, /moi/u),
+      TWO,
       options,
     );
   }
@@ -96,7 +96,7 @@ const compareRows = (
     options,
   );
 };
-export const mergeRows = (rows: Ro<CommRows>, options: Extract<Ro<CommOptions>, unknown>): string[] => {
+export const mergeRows = (rows: Ro<CommRows>, options: Ro<CommOptions>): string[] => {
   const output: string[] = [];
   let leftIndex: number = 0;
   let rightIndex: number = 0;
@@ -104,7 +104,7 @@ export const mergeRows = (rows: Ro<CommRows>, options: Extract<Ro<CommOptions>, 
     const step: CommStep = compareRows(
       rows.left[leftIndex],
       rows.right[rightIndex],
-      mk(options, /mou/u),
+      options,
     );
     output.push(...step.lines);
     leftIndex += step.leftStep;

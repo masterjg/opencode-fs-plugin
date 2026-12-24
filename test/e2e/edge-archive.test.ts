@@ -10,23 +10,23 @@ import {
   stdoutOf,
   tarBytes,
 } from './edge-support.js';
+import { fixtureSuite, stateExpect } from '../fixture-values.js';
 import {
-  namedKey104,
-  namedKey106,
-  namedKey111,
-  namedKey98,
-} from '../named-keys.js';
+  ONE,
+  TWO,
+  ZERO,
+} from '../../src/core/numbers.js';
 import { unzipTool, zipTool } from '../../src/tools/zip.js';
-import { defineJsonSuite } from './edge-suite.js';
+import { defineFixtureSuite } from './edge-suite.js';
 import { expect } from 'vitest';
-import { mv } from '../magic-numbers.js';
 import { pathExists } from '../helpers.js';
 import { tarTool } from '../../src/tools/tar.js';
+import { withProperty } from '../values.js';
 
 const archiveVerboseHook: Hook = async ({ root, sb }): Promise<void> => {
   await seed(root, {
-    ...{ [namedKey104]: { symlink: 'sub/a' } },
-    ...{ [namedKey106]: 'a', [namedKey111]: 'x' },
+    ...{ ...withProperty('dir/link', { symlink: 'sub/a' }) },
+    ...{ ...withProperty('dir/sub/a', 'a'), ...withProperty('dir/sub/skip.log', 'x') },
   });
   const createTar = {
     archive: 'a.tar',
@@ -49,14 +49,14 @@ const archiveUnsafeHook: Hook = async function archiveUnsafeHook({ root, sb }): 
 };
 
 const archiveZipHook: Hook = async ({ root, sb }): Promise<void> => {
-  await seed(root, { [namedKey98]: 'a', [namedKey104]: { symlink: 'a' } });
+  await seed(root, { ...withProperty('dir/a', 'a'), ...withProperty('dir/link', { symlink: 'a' }) });
   await runnerFor(zipTool)(sb, { archive: 'a.zip', paths: ['dir'] });
 };
 
 const checkTarExtract: CheckFn = async (result, { root, sb }): Promise<void> => {
   expect(stdoutOf(result)).not.toContain('skip.log');
   await fs.mkdir(path.join(root, 'out'));
-  const extract = { ...{ archive: 'a.tar', directory: 'out' }, ...{ mode: 'extract', stripComponents: mv('magic1') } };
+  const extract = { ...{ archive: 'a.tar', directory: 'out' }, ...{ mode: 'extract', stripComponents: ONE } };
   await runnerFor(tarTool)(sb, extract);
   expect(await pathExists(path.join(root, 'out/sub/a'))).toBe(true);
   expect((await fs.lstat(path.join(root, 'out/link'))).isSymbolicLink()).toBe(true);
@@ -73,15 +73,31 @@ const checkZipExtract: CheckFn = async (result, context): Promise<void> => {
 };
 
 /** Archive table. */
-const Q1: string = `
-{"title":"archive edge cases","cases":[{"input":{"archive":"a.tar","mode":"list"},"name":"covers tar \
-verbose, exclude, strip and symlinks","tool":"tar","expect":{"before":{"$before":0},\
-"check":{"$check":0}}},{"input":{"archive":"link.tar","mode":"extract"},"name":"rejects tar path \
-traversal and symlink escapes","tool":"tar","expect":{"error":"archive","before":{"$before":1}}},\
-{"input":{"archive":"a.zip","mode":"list"},"name":"covers zip symlinks and lazy list extraction",\
-"tool":"unzip","expect":{"before":{"$before":2},"check":{"$check":1},"stdoutContains":"dir/link"}}]}
-`;
-defineJsonSuite(Q1, {
+const Q1: unknown = fixtureSuite('archive edge cases', [
+  {
+    expect: stateExpect({ before: ZERO, check: ZERO }),
+    input: { archive: 'a.tar', mode: 'list' },
+    name: 'covers tar verbose, exclude, strip and symlinks',
+    tool: 'tar',
+  },
+  {
+    expect: stateExpect({ before: ONE, error: 'archive' }),
+    input: { archive: 'link.tar', mode: 'extract' },
+    name: 'rejects tar path traversal and symlink escapes',
+    tool: 'tar',
+  },
+  {
+    expect: stateExpect({
+      before: TWO,
+      check: ONE,
+      stdoutContains: 'dir/link',
+    }),
+    input: { archive: 'a.zip', mode: 'list' },
+    name: 'covers zip symlinks and lazy list extraction',
+    tool: 'unzip',
+  },
+]);
+defineFixtureSuite(Q1, {
   ...{ before: [...[archiveVerboseHook, archiveUnsafeHook], archiveZipHook] },
   ...{ check: [checkTarExtract, checkZipExtract], setup },
 });

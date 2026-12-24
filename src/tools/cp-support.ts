@@ -2,6 +2,7 @@ import { outputBoundary, resolveOutputTarget } from '../core/safe-output.js';
 import type { Ctx } from '../core/types.js';
 import { eachSequential } from '../core/sequential.js';
 import type { ResolvedTarget } from '../core/sandbox.js';
+
 export const changedPaths = async (
   paths: readonly string[],
   change: (requested: string) => Promise<boolean>,

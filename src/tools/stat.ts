@@ -10,38 +10,38 @@ import {
   type ToolSpec,
 } from '../core/types.js';
 import { type FileStats, formatEntry } from './stat-format.js';
-import { decodeSchema } from '../core/json-schema.js';
+import { OPTIONAL_NONEMPTY_PATHS_FIELD, PATHS_ALIAS_PLAIN_FIELD } from '../core/schema-fields.js';
+import {
+  schemaBoolean,
+  schemaObject,
+  schemaOptional,
+  schemaString,
+} from '../core/schema-builder.js';
 import { eachSequential } from '../core/sequential.js';
 import { fromErrno } from '../core/errors.js';
 import { fs } from '../core/runtime.js';
-import { mk } from '../core/marker.js';
 import { NO_VALUE } from '../core/absent.js';
 import { num } from '../core/fsutil.js';
+import { readOnlyTool } from '../core/tool-spec.js';
 import { requiredPaths } from '../core/aliases.js';
 import type { ResolvedTarget } from '../core/sandbox.js';
 import type { Ro } from '../core/readonly.js';
-import type { SchemaInput } from '../core/schema-input.js';
 import { SIXTEEN } from '../core/numbers.js';
-import { toolSpec } from '../core/tool-spec.js';
-import type { TSchema } from '@sinclair/typebox';
-type InputSchemaSpec = `
-filesystem:b?
-follow:b?
-format:s?
-path:s?
-paths:s[]?
-terse:b?
-`;
-type InputSchemaInput = SchemaInput<InputSchemaSpec>;
-const inputSchema: TSchema = decodeSchema(`
-{"additionalProperties":false,"type":"object","properties":{"filesystem":{"description":"Show filesystem \
-status (\`-f\`).","type":"boolean"},"follow":{"description":"Follow symlinks (\`-L\`).","type":"boolean"},\
-"format":{"description":"printf-style format string (\`-c\`, \`--printf\`).","type":"string"},\
-"path":{"description":"Alias for a single element of \`paths\`.","type":"string"},"paths":{"minItems":1,\
-"type":"array","items":{"minLength":1,"type":"string"}},"terse":{"description":"Terse single-line output \
-(\`-t\`).","type":"boolean"}}}
-`);
-type Input = InputSchemaInput;
+import type { Static } from '@sinclair/typebox';
+
+type Input = Static<typeof inputSchema>;
+const inputSchema = schemaObject(
+  {
+    filesystem: schemaOptional(schemaBoolean({ description: 'Show filesystem status (`-f`).' })),
+    follow: schemaOptional(schemaBoolean({ description: 'Follow symlinks (`-L`).' })),
+    format: schemaOptional(schemaString({ description: 'printf-style format string (`-c`, `--printf`).' })),
+    path: PATHS_ALIAS_PLAIN_FIELD,
+    paths: OPTIONAL_NONEMPTY_PATHS_FIELD,
+    terse: schemaOptional(schemaBoolean({ description: 'Terse single-line output (`-t`).' })),
+  },
+  { additionalProperties: false },
+);
+
 const readLink = async (
   path: Ro<{ readonly full: string; readonly stats: FileStats }>,
 ): Promise<string | undefined> => {
@@ -64,7 +64,7 @@ const formatFilesystem = async (requested: string, full: string): Promise<string
   ].join('\n');
 };
 const formatTarget = async (
-  ctx: Extract<Extract<Ctx, unknown>, unknown>,
+  ctx: Ctx,
   input: Ro<Input>,
   requested: string,
   target: Ro<ResolvedTarget>,
@@ -80,7 +80,7 @@ const formatTarget = async (
   return await formatEntry({
     ...{ full: target.full, input },
     ...{ link, requested },
-    ...mk({ stats }, /m15s/u),
+    ...{ stats },
   });
 };
 const statBlocks = async (
@@ -102,20 +102,21 @@ const statBlocks = async (
       target,
     ));
   });
-  return mk(blocks, /mx8/u);
+  return blocks;
 };
 const run = async (ctx: Ctx, input: Ro<Input>): ToolPromise => {
   const paths: string[] = requiredPaths(input, 'stat');
   const blocks: string[] = await statBlocks(
-    mk(ctx, /mm/u),
-    mk(input, /m13k/u),
+    ctx,
+    input,
     paths,
   );
   return textResult(blocks.join('\n'), { paths });
 };
-const STAT_META: string = `
-{"description":"Display file or filesystem status with Linux \`stat\` semantics (\`-L\`, \`-c\`, \`-t\`, \
-\`-f\`). Supports common and extended tokens for path, size, type, mode, owner, times, birth time, device,\
- inode, mount point, filesystem type and SELinux context.","mutates":false,"name":"stat","pipeable":false}
-`;
-export const statTool: ToolSpec<Input> = toolSpec<Input>(STAT_META, [inputSchema, run]);
+export const statTool: ToolSpec<Input> = readOnlyTool<Input>(
+  'stat',
+  'Display file or filesystem status with Linux `stat` semantics (`-L`, `-c`, `-t`, `-f`). Supports '
+  + 'common and extended tokens for path, size, type, mode, owner, times, birth time, device, inode, '
+  + 'mount point, filesystem type and SELinux context.',
+  [inputSchema, run],
+);

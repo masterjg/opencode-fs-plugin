@@ -1,6 +1,6 @@
 import type { Ctx } from '../core/types.js';
 import { isAborted } from './command-cage.js';
-import { mk } from '../core/marker.js';
+
 export interface AbortWatch {
   readonly aborted: () => boolean;
   readonly stop: () => void;
@@ -17,7 +17,7 @@ export const startAbortWatch = (ctx: Ctx, onAbort: () => void): AbortWatch => {
     { once: true },
   );
   return {
-    aborted: (): boolean => mk(aborted, /mp9/u),
+    aborted: (): boolean => aborted,
     stop: (): void => {
       ctx.signal.removeEventListener('abort', listener);
     },

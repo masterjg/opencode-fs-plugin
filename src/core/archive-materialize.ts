@@ -10,6 +10,7 @@ import { safeMode, writeOutput } from './safe-output.js';
 import { fs } from './runtime.js';
 import { OCTAL_666 } from './numbers-base.js';
 import { ZERO } from './numbers.js';
+
 type Writer = (
   ctx: Ctx,
   full: string,

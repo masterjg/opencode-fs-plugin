@@ -10,8 +10,8 @@ import {
 } from '../core/numbers.js';
 import { groupText, matchGroups } from '../core/regex-groups.js';
 import type { Input, KeySpec } from './sort-schema.js';
-import { mk } from '../core/marker.js';
 import type { Ro } from '../core/readonly.js';
+
 type InputFlag = (input: Ro<Input>) => boolean;
 type FlagKey =
   | 'dictionary'
@@ -62,7 +62,7 @@ const humanNumeric = (value: string): number => {
   }
   const groups: Record<string, string> = matchGroups(match);
   const suffix: string = groupText(
-    mk(groups, /mxf/u),
+    groups,
     'suffix',
     '',
   ).toUpperCase();
@@ -72,7 +72,7 @@ const humanNumeric = (value: string): number => {
 };
 const compareVersionPart = (left: string | undefined, right: string | undefined): number => {
   if (typeof left === 'undefined') {
-    return mk(NEGATIVE_ONE, /mw9/u);
+    return NEGATIVE_ONE;
   }
   if (typeof right === 'undefined') {
     return ONE;
@@ -89,7 +89,7 @@ export const versionCompare = (left: string, right: string): number => {
   for (let index: number = 0; index < length; index += ONE) {
     const result: number = compareVersionPart(leftParts[index], rightParts[index]);
     if (result !== ZERO) {
-      return mk(result, /m14p/u);
+      return result;
     }
   }
   return ZERO;

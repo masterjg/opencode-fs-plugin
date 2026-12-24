@@ -4,6 +4,7 @@ import type { JobManager } from './core/jobs.js';
 import type { RenderedResult } from './core/format.js';
 import type { Ro } from './core/readonly.js';
 import type { ToolEditor } from '@opencode/plugin/promise/tool';
+
 const JOB_DESCRIPTION: string = [
   'Inspect, wait for, cancel, or list background fs jobs.',
   'Jobs are created by passing background: true to any fs tool.',

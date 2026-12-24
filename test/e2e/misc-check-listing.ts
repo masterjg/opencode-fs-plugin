@@ -7,10 +7,10 @@ import {
   stringOf,
 } from '../values.js';
 import type { CaseContext } from '../cases.js';
-import type { CheckHook } from '../json-cases.js';
+import type { CheckHook } from '../case-builder.js';
 import type { DeepReadonly } from '../../src/core/readonly.js';
 import { expect } from 'vitest';
-import { mv } from '../magic-numbers.js';
+import { ONE } from '../../src/core/numbers.js';
 import type { PermissionAssertInput } from '../../src/core/permissions.js';
 import type { RunSpecResult } from '../helpers.js';
 
@@ -41,7 +41,7 @@ export const listingCheck = (value: unknown, withTrashDir: boolean): CheckHook =
 export const requestCheck = (value: unknown): CheckHook => {
   const [action, resources] = arrayOf(value, 'request');
   return (result): void => {
-    expect(result.requests).toHaveLength(mv('magic1'));
+    expect(result.requests).toHaveLength(ONE);
     const [first] = result.requests;
     expect(first).toMatchObject({
       action: stringOf(action, 'action'),

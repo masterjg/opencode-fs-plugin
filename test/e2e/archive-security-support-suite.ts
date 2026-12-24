@@ -47,8 +47,6 @@ const handlerFor = function handlerFor(operation: string): Handler {
   throw new TypeError(`unknown archive step: ${operation}`);
 };
 
-const parseData = (text: string): unknown => JSON.parse(text);
-
 const decodeCase = function decodeCase(value: unknown): SuiteCase {
   const source = recordOf(value, 'archive case');
   const steps: readonly Args[] = arrayOf(source.steps, 'steps')
@@ -62,7 +60,7 @@ const decodeCase = function decodeCase(value: unknown): SuiteCase {
   };
 };
 
-const decodeCases = (text: string): readonly SuiteCase[] => arrayOf(parseData(text), 'archive suite').map(decodeCase);
+const decodeCases = (data: unknown): readonly SuiteCase[] => arrayOf(data, 'archive suite').map(decodeCase);
 
 const runStep = async (fixture: SuiteFixture, step: Args): Promise<void> => {
   const [operation, ...args] = step;
@@ -85,7 +83,7 @@ const toTest = (entry: SuiteCase): Test => [
   entry.timeout,
 ];
 
-/** Decodes and registers compact archive test cases. */
-export const defineEncodedArchiveTests = function defineEncodedArchiveTests(text: string): void {
-  defineArchiveTests(decodeCases(text).map(toTest));
+/** Builds and registers declarative archive test cases. */
+export const defineArchiveCases = function defineArchiveCases(data: unknown): void {
+  defineArchiveTests(decodeCases(data).map(toTest));
 };

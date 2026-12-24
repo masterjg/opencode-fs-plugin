@@ -1,7 +1,7 @@
 import type { PairwiseFactor, PairwiseRow } from './pairwise.js';
 import type { DeepReadonly } from '../../src/core/readonly.js';
 import { expect } from 'vitest';
-import { mv } from '../magic-numbers.js';
+import { ONE } from '../../src/core/numbers.js';
 
 interface PairExpectation {
   readonly left: Readonly<PairwiseFactor>;
@@ -43,7 +43,7 @@ const assertFactorPairs = assertPair;
 /** Verifies that every value pair appears in at least one generated row. */
 export const assertPairCoverage = (factors: readonly PairwiseFactor[], rows: readonly PairwiseRow[]): void => {
   for (const [index, left] of factors.entries()) {
-    for (const right of factors.slice(index + mv('magic1'))) {
+    for (const right of factors.slice(index + ONE)) {
       assertFactorPairs(
         left,
         right,

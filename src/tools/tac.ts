@@ -3,30 +3,28 @@ import {
   mapLines,
   readInput,
 } from '../core/text-tool.js';
+import type {
+  Ctx,
+  IO,
+  ToolPromise,
+  ToolSpec,
+} from '../core/types.js';
 import { lines, singleChunk } from '../core/stream.js';
-import type { ToolPromise, ToolSpec } from '../core/types.js';
-import { decodeSchema } from '../core/json-schema.js';
-import { mk } from '../core/marker.js';
-import type { SchemaInput } from '../core/schema-input.js';
-import { toolSpec } from '../core/tool-spec.js';
-import type { TSchema } from '@sinclair/typebox';
-type InputSchemaSpec = `
-paths:s[]?
-`;
-type InputSchemaInput = SchemaInput<InputSchemaSpec>;
-const inputSchema: Exclude<Extract<Exclude<Extract<TSchema, unknown>, never>, unknown>, never> = decodeSchema(`
-{"additionalProperties":false,"type":"object","properties":{"paths":{"description":"Files to read. Omit \
-to read stdin.","type":"array","items":{"minLength":1,"type":"string"}}}}
-`);
-const TAC_META: string = `
-{"description":"Print files or stdin with the line order reversed.","mutates":false,"name":"tac",\
-"pipeable":"source"}
-`;
-export const tacTool: ToolSpec<InputSchemaInput> = toolSpec<InputSchemaInput>(TAC_META, [
-  mk(inputSchema, /m1i8/u),
-  async (ctx, input, io): Exclude<Extract<ToolPromise, unknown>, never> => {
-    const { data } = await readInput(ctx, { input, io });
-    const rows: string[] = (await mapLines(lines(singleChunk(data)), (line): string => line.text)).reverse();
-    return blockResult(rows);
-  },
-]);
+import { READ_PATHS_FIELD } from '../core/schema-fields.js';
+import type { Ro } from '../core/readonly.js';
+import { schemaObject } from '../core/schema-builder.js';
+import { sourceTool } from '../core/tool-spec.js';
+import type { Static } from '@sinclair/typebox';
+
+type InputSchemaInput = Static<typeof inputSchema>;
+const inputSchema = schemaObject({ paths: READ_PATHS_FIELD }, { additionalProperties: false });
+const runTac = async (ctx: Ctx, input: Ro<InputSchemaInput>, io: Ro<IO>): ToolPromise => {
+  const { data } = await readInput(ctx, { input, io });
+  const rows: string[] = (await mapLines(lines(singleChunk(data)), (line): string => line.text)).reverse();
+  return blockResult(rows);
+};
+export const tacTool: ToolSpec<InputSchemaInput> = sourceTool<InputSchemaInput>(
+  'tac',
+  'Print files or stdin with the line order reversed.',
+  [inputSchema, runTac],
+);

@@ -12,6 +12,7 @@ import type { Ctx, IO } from '../core/types.js';
 import { NUMBER_512, ZERO } from '../core/numbers.js';
 import { FsError } from '../core/errors.js';
 import type { Ro } from '../core/readonly.js';
+
 type DdInput = { readonly blockSize?: number; readonly count?: number }
   & { readonly input?: string; readonly output?: string }
   & { readonly seek?: number; readonly skip?: number };

@@ -1,37 +1,53 @@
 import type { Buf, Ro } from '../core/readonly.js';
-import { lines, singleChunk } from '../core/stream.js';
 import {
-  ONE,
-  SIX,
-  ZERO,
-} from '../core/numbers.js';
-import { readInput, type TextLine } from '../core/text-tool.js';
-import {
+  type Ctx,
+  type IO,
   textResult,
   type ToolPromise,
   type ToolSpec,
 } from '../core/types.js';
-import { decodeSchema } from '../core/json-schema.js';
-import { mk } from '../core/marker.js';
-import type { SchemaInput } from '../core/schema-input.js';
-import { toolSpec } from '../core/tool-spec.js';
-import type { TSchema } from '@sinclair/typebox';
-type InputSchemaSpec = `
-all:b?
-paths:s[]?
-separator:s?
-start:i?
-width:i?
-`;
-type InputSchemaInput = SchemaInput<InputSchemaSpec>;
-const inputSchema: TSchema = decodeSchema(`
-{"additionalProperties":false,"type":"object","properties":{"all":{"description":"Number blank lines too \
-(\`-ba\`).","type":"boolean"},"paths":{"description":"Files to read. Omit to read stdin.","type":"array",\
-"items":{"minLength":1,"type":"string"}},"separator":{"description":"Number separator (\`-s\`). Default: \
-tab.","type":"string"},"start":{"minimum":1,"description":"First line number (\`-v\`). Default: 1.",\
-"type":"integer"},"width":{"minimum":1,"maximum":20,"description":"Number width (\`-w\`). Default: 6.",\
-"type":"integer"}}}
-`);
+import { lines, singleChunk } from '../core/stream.js';
+import {
+  ONE,
+  SIX,
+  TWENTY,
+  ZERO,
+} from '../core/numbers.js';
+import { readInput, type TextLine } from '../core/text-tool.js';
+import {
+  schemaArray,
+  schemaBoolean,
+  schemaInteger,
+  schemaObject,
+  schemaOptional,
+  schemaString,
+} from '../core/schema-builder.js';
+import { sourceTool } from '../core/tool-spec.js';
+import type { Static } from '@sinclair/typebox';
+
+type InputSchemaInput = Static<typeof inputSchema>;
+const inputSchema = schemaObject(
+  {
+    all: schemaOptional(schemaBoolean({ description: 'Number blank lines too (`-ba`).' })),
+    paths: schemaOptional(
+      schemaArray(schemaString({ minLength: ONE }), { description: 'Files to read. Omit to read stdin.' }),
+    ),
+    separator: schemaOptional(schemaString({ description: 'Number separator (`-s`). Default: tab.' })),
+    start: schemaOptional(
+      schemaInteger({ description: 'First line number (`-v`). Default: 1.', minimum: ONE }),
+    ),
+    width: schemaOptional(
+      schemaInteger(
+        {
+          description: 'Number width (`-w`). Default: 6.',
+          maximum: TWENTY,
+          minimum: ONE,
+        },
+      ),
+    ),
+  },
+  { additionalProperties: false },
+);
 interface NumberedText {
   count: number;
   text: string;
@@ -52,7 +68,7 @@ const numberedRow = function numberedRow(
     separator,
     numbered,
   );
-  return mk(prefix + line.text + (line.newline ? '\n' : ''), /mpx/u);
+  return prefix + line.text + (line.newline ? '\n' : '');
 };
 const shouldNumberLine = function shouldNumberLine(input: Ro<InputSchemaInput>, line: Ro<TextLine>): boolean {
   return (input.all ?? false) || line.text.length > ZERO;
@@ -78,15 +94,13 @@ const numberLines = async function numberLines(data: Buf, input: Ro<InputSchemaI
   }
   return { count: output.length, text: output.join('') };
 };
-const NL_META: string = `
-{"description":"Number lines of files or stdin (\`-ba\`, \`-v\`, \`-w\`, \`-s\`).","mutates":false,\
-"name":"nl","pipeable":"source"}
-`;
-export const nlTool: ToolSpec<InputSchemaInput> = toolSpec<InputSchemaInput>(NL_META, [
-  inputSchema,
-  async (ctx, input, io): Extract<ToolPromise, unknown> => {
-    const { data } = await readInput(ctx, { input, io });
-    const result: NumberedText = await numberLines(data, input);
-    return textResult(result.text, { lines: result.count });
-  },
-]);
+const runNl = async (ctx: Ctx, input: Ro<InputSchemaInput>, io: Ro<IO>): ToolPromise => {
+  const { data } = await readInput(ctx, { input, io });
+  const result: NumberedText = await numberLines(data, input);
+  return textResult(result.text, { lines: result.count });
+};
+export const nlTool: ToolSpec<InputSchemaInput> = sourceTool<InputSchemaInput>(
+  'nl',
+  'Number lines of files or stdin (`-ba`, `-v`, `-w`, `-s`).',
+  [inputSchema, runNl],
+);

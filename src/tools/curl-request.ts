@@ -15,9 +15,9 @@ import {
   NUMBER_400,
   TEN,
 } from '../core/numbers.js';
-import { mk } from '../core/marker.js';
 import { NO_VALUE } from '../core/absent.js';
 import type { Ro } from '../core/readonly.js';
+
 export * from './curl-request-exports-0.js';
 const hasRequestBody = (input: Ro<Input>): boolean => typeof input.body !== 'undefined'
   || typeof input.json !== 'undefined';
@@ -28,7 +28,7 @@ const assertMethodAcceptsBody = (method: Method, hasBody: boolean): void => {
 };
 const requestMethod = (input: Ro<Input>): Method => {
   if (typeof input.body !== 'undefined' && typeof input.json !== 'undefined') {
-    throw mk(new FsError('body and json are mutually exclusive.', 'invalid'), /m1/u);
+    throw new FsError('body and json are mutually exclusive.', 'invalid');
   }
   const method: Method = input.method ?? 'GET';
   assertMethodAcceptsBody(method, hasRequestBody(input));

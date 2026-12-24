@@ -9,35 +9,41 @@ import { fromErrno, type FsErrorCode } from '../core/errors.js';
 import {
   HUNDRED,
   KIBIBYTE,
+  ONE,
   SIXTEEN,
   ZERO,
 } from '../core/numbers.js';
-import { decodeSchema } from '../core/json-schema.js';
+import {
+  schemaArray,
+  schemaBoolean,
+  schemaObject,
+  schemaOptional,
+  schemaString,
+} from '../core/schema-builder.js';
 import { eachSequential } from '../core/sequential.js';
 import { fs } from '../core/runtime.js';
 import { humanSize } from '../core/format.js';
-import { mk } from '../core/marker.js';
+import { readOnlyTool } from '../core/tool-spec.js';
 import type { Ro } from '../core/readonly.js';
-import type { SchemaInput } from '../core/schema-input.js';
+import type { Static } from '@sinclair/typebox';
 import type { StatsFs } from 'node:fs';
-import { toolSpec } from '../core/tool-spec.js';
-import type { TSchema } from '@sinclair/typebox';
-type Input = InputSchemaInput;
-type InputSchemaSpec = `
-all:b?
-human:b?
-inodes:b?
-paths:s[]?
-printType:b?
-`;
-type InputSchemaInput = SchemaInput<InputSchemaSpec>;
-const inputSchema: TSchema = decodeSchema(`
-{"additionalProperties":false,"type":"object","properties":{"all":{"description":"Include pseudo \
-filesystems (\`-a\`).","type":"boolean"},"human":{"description":"Human-readable sizes (\`-h\`).",\
-"type":"boolean"},"inodes":{"description":"Report inode usage (\`-i\`).","type":"boolean"},\
-"paths":{"description":"Filesystems to report. Default: ['.'].","type":"array","items":{"minLength":1,\
-"type":"string"}},"printType":{"description":"Print the filesystem type (\`-T\`).","type":"boolean"}}}
-`);
+
+type Input = Static<typeof inputSchema>;
+const inputSchema = schemaObject(
+  {
+    all: schemaOptional(schemaBoolean({ description: 'Include pseudo filesystems (`-a`).' })),
+    human: schemaOptional(schemaBoolean({ description: 'Human-readable sizes (`-h`).' })),
+    inodes: schemaOptional(schemaBoolean({ description: 'Report inode usage (`-i`).' })),
+    paths: schemaOptional(
+      schemaArray(
+        schemaString({ minLength: ONE }),
+        { description: 'Filesystems to report. Default: [\'.\'].' },
+      ),
+    ),
+    printType: schemaOptional(schemaBoolean({ description: 'Print the filesystem type (`-T`).' })),
+  },
+  { additionalProperties: false },
+);
 export const fsFailure = (error: unknown, code: FsErrorCode = 'io'): never => {
   throw fromErrno(error, code);
 };
@@ -83,41 +89,41 @@ const spaceRow = (requested: string, stats: Ro<StatsFs>, type: string, human: bo
     formatSize(used, human),
     formatSize(available, human),
     `${String(percent)}%`,
-    mk(requested, /mwu/u),
+    requested,
   ].join(' ');
 };
-const DF_META: string = `
-{"description":"Report filesystem space usage with Linux \`df\` semantics (\`-h\`, \`-i\`, \`-T\`, \
-\`-a\`).","mutates":false,"name":"df","pipeable":false}
-`;
-export const dfTool: ToolSpec<Input> = toolSpec<Input>(DF_META, [
-  inputSchema,
-  async (ctx: Ctx, input: Ro<Input>): ToolPromise => {
-    const paths: readonly string[] = input.paths ?? ['.'];
-    const rows: string[] = [headerRow(input)];
-    await eachSequential(paths, async (requested): Promise<void> => {
-      const target: Extract<CheckedPath, unknown> = await checkPath(
-        ctx,
-        requested,
-        false,
-      );
-      const stats: StatsFs = await statfsOf(target.full);
-      const type: string = input.printType ?? false ? `${stats.type.toString(SIXTEEN)} ` : '';
-      rows.push(
-        input.inodes ?? false
-          ? inodeRow(
-            requested,
-            stats,
-            type,
-          )
-          : spaceRow(
-            requested,
-            stats,
-            type,
-            input.human ?? false,
-          ),
-      );
-    });
-    return textResult(`${rows.join('\n')}\n`, { paths });
-  },
-]);
+export const dfTool: ToolSpec<Input> = readOnlyTool<Input>(
+  'df',
+  'Report filesystem space usage with Linux `df` semantics (`-h`, `-i`, `-T`, `-a`).',
+  [
+    inputSchema,
+    async (ctx: Ctx, input: Ro<Input>): ToolPromise => {
+      const paths: readonly string[] = input.paths ?? ['.'];
+      const rows: string[] = [headerRow(input)];
+      await eachSequential(paths, async (requested): Promise<void> => {
+        const target: CheckedPath = await checkPath(
+          ctx,
+          requested,
+          false,
+        );
+        const stats: StatsFs = await statfsOf(target.full);
+        const type: string = input.printType ?? false ? `${stats.type.toString(SIXTEEN)} ` : '';
+        rows.push(
+          input.inodes ?? false
+            ? inodeRow(
+              requested,
+              stats,
+              type,
+            )
+            : spaceRow(
+              requested,
+              stats,
+              type,
+              input.human ?? false,
+            ),
+        );
+      });
+      return textResult(`${rows.join('\n')}\n`, { paths });
+    },
+  ],
+);

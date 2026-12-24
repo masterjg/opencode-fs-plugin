@@ -19,7 +19,7 @@ import {
 import { commandTool } from '../../src/tools/command.js';
 import type { DeepReadonly } from '../../src/core/readonly.js';
 import { expect } from 'vitest';
-import { mv } from '../magic-numbers.js';
+import { ONE } from '../../src/core/numbers.js';
 import { runContext } from './command-support-cli-outcome.js';
 import type { Sandbox } from '../../src/core/sandbox.js';
 
@@ -149,7 +149,7 @@ const CASES = [
       'fs_command',
       'external_directory',
     ]);
-    expect(helper.requests()[mv('magic1')]?.resources).toEqual([`${realOutside}/*`]);
+    expect(helper.requests()[ONE]?.resources).toEqual([`${realOutside}/*`]);
     expect(await pathExists(marker)).toBe(false);
   }),
 ] satisfies readonly SuiteCase[];

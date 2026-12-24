@@ -1,4 +1,4 @@
-import { mv } from '../magic-numbers.js';
+import { ZERO } from '../../src/core/numbers.js';
 
 /** Canned child output returned by the mock procage cages. */
 export interface ChildOutput {
@@ -26,10 +26,10 @@ export interface ChildHandleParts<TViolation> {
 }
 
 /** Builds a canned child output with optional exit code and stdout. */
-export const childOutput = function childOutput(exitCode: number = mv('magic0'), stdoutText?: string): ChildOutput {
+export const childOutput = function childOutput(exitCode: number = ZERO, stdoutText?: string): ChildOutput {
   return {
     ...{ exitCode, signal: null },
-    ...{ stderr: Buffer.alloc(mv('magic0')), stdout: Buffer.from(stdoutText ?? '') },
+    ...{ stderr: Buffer.alloc(ZERO), stdout: Buffer.from(stdoutText ?? '') },
     ...{ timedOut: false },
   };
 };

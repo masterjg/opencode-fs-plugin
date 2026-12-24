@@ -16,10 +16,7 @@ import {
   runSpec,
   type RunSpecResult,
 } from '../helpers.js';
-import {
-  type Scenario,
-  SCENARIOS,
-} from './command-abort-support-scenarios.js';
+import { type Scenario, SCENARIOS } from './command-abort-support-scenarios.js';
 import { aroundRuntime } from './command-mock-runtime.js';
 import { commandTool } from '../../src/tools/command.js';
 import type { DeepReadonly } from '../../src/core/readonly.js';
@@ -28,6 +25,7 @@ import { loadProcageMock } from './command-mock-procage.js';
 import { NO_VALUE } from '../../src/core/absent.js';
 import type { RunView } from './command-support-cli-fixture.js';
 import type { Sandbox } from '../../src/core/sandbox.js';
+
 vi.mock('procage', async (): Promise<Record<string, unknown>> => await loadProcageMock('abort'));
 
 aroundRuntime((): { abortState: AbortState } => ({ abortState: freshState() }));

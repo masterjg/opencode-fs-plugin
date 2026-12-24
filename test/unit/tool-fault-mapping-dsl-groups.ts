@@ -7,17 +7,19 @@ import {
   row,
   rowGroup,
 } from './tool-fault-mapping-harness.js';
+import { NUMBER_200, NUMBER_4660 } from '../numbers.js';
 import {
-  queueCancelRedirect,
-  queueOk,
-} from './tool-fault-mapping-fixtures.js';
+  ONE,
+  THREE,
+  ZERO,
+} from '../../src/core/numbers.js';
+import { queueCancelRedirect, queueOk } from './tool-fault-mapping-fixtures.js';
 import type { CaseContext } from '../cases.js';
 import { cpTool } from '../../src/tools/cp.js';
 import { curlTool } from '../../src/tools/curl.js';
 import type { DeepReadonly } from '../../src/core/readonly.js';
 import { dfTool } from '../../src/tools/df.js';
 import { findTool } from '../../src/tools/find.js';
-import { mv } from '../magic-numbers.js';
 import type { Prepare } from './tool-fault-mapping-row-types.js';
 import { seedFor } from './tool-fault-mapping-failures.js';
 
@@ -38,7 +40,7 @@ const preparePlan = async function preparePlan({ root }: Readonly<DeepReadonly<C
     'lstat',
     missing,
     'EACCES',
-    mv('magic1'),
+    ONE,
   ));
 };
 
@@ -49,7 +51,7 @@ const prepareInodes: Prepare = async ({ root }: Readonly<DeepReadonly<CaseContex
     'lstat',
     target,
     'EACCES',
-    mv('magic3'),
+    THREE,
   );
 };
 
@@ -61,9 +63,9 @@ const prepareRedirect = function prepareRedirect(): void {
 const prepareStatfs = async function prepareStatfs(context: Readonly<{ root: string }>): Promise<void> {
   const { root } = context;
   await seedFor(root)([['a', 'a']]);
-  const blocks: number = mv('magic1');
+  const blocks: number = ONE;
   const value: Record<string, number> = harness.statfs(
-    mv('magic0x1234'),
+    NUMBER_4660,
     blocks,
     blocks,
   );
@@ -83,7 +85,7 @@ const SYMLINK_PREPARE = symlinkPrepare('target');
 const ACCESS_EXPECT = { error: 'access' };
 const CURL_EXPECT = {
   before: prepareRedirect,
-  metadata: { status: mv('magic200') },
+  metadata: { status: NUMBER_200 },
   stdoutEquals: 'done',
 };
 
@@ -112,7 +114,7 @@ const ROWS: readonly Row[] = [
     'renders an unknown filesystem type by its numeric magic',
     findTool,
     FIND_FSTYPE,
-    { metadata: { found: mv('magic1') } },
+    { metadata: { found: ONE } },
     prepareStatfs,
   ],
   [
@@ -125,7 +127,7 @@ const ROWS: readonly Row[] = [
     'treats an unreadable symlink target as empty for -lname',
     findTool,
     FIND_LNAME,
-    { before: SYMLINK_PREPARE, metadata: { found: mv('magic0') } },
+    { before: SYMLINK_PREPARE, metadata: { found: ZERO } },
   ],
   [
     'treats an unreadable symlink target as empty for -printf %l',

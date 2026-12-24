@@ -1,13 +1,12 @@
 import type { DeepReadonly } from '../../src/core/readonly.js';
-import { mv } from '../magic-numbers.js';
-import type { namedKey165 } from '../named-keys.js';
+import { ZERO } from '../../src/core/numbers.js';
 
 /** Options passed to the mocked procage cage. */
 export type CageCall = Record<string, unknown>;
 
 /** Policy document shape the command tool passes to the mocked procage API. */
 export interface FallbackPolicyDocument {
-  ipc?: { [namedKey165]?: unknown[] };
+  ipc?: Readonly<Record<string, readonly unknown[]>>;
   net?: unknown;
 }
 
@@ -21,7 +20,7 @@ interface MockState {
 
 /** Per-test procage mock state for the proxy fallback case. */
 export const state: MockState = {
-  ...{ calls: [], closed: mv('magic0') },
+  ...{ calls: [], closed: ZERO },
   ...{ docs: [], proxyHosts: [] },
-  ...{ spawns: mv('magic0') },
+  ...{ spawns: ZERO },
 };

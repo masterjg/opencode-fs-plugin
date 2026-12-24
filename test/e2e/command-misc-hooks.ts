@@ -1,6 +1,7 @@
 import {
   arrayOf,
   recordOf,
+  withProperty,
 } from '../values.js';
 import {
   type CaseRun,
@@ -10,22 +11,12 @@ import {
 } from './command-support-cli-runner.js';
 import { failure, withEnv } from './command-support-cli-fixture.js';
 import { isSafeExecName, resolveCommandEnvVars } from '../../src/tools/command.js';
-import {
-  namedKey22,
-  namedKey33,
-  namedKey37,
-  namedKey47,
-  namedKey57,
-  namedKey58,
-  namedKey67,
-} from '../named-keys.js';
+import { NUMBER_2000000, NUMBER_42 } from '../numbers.js';
+import { ONE, ZERO } from '../../src/core/numbers.js';
 import { eachSequential } from '../../src/core/sequential.js';
 import { expect } from 'vitest';
-import { mv } from '../magic-numbers.js';
 import { NO_VALUE } from '../../src/core/absent.js';
-import {
-  runFreshNode,
-} from './command-support-cli-fresh.js';
+import { runFreshNode } from './command-support-cli-fresh.js';
 
 /** Builds one named hook array without repeating the array declaration shape. */
 const syncHook = function syncHook(body: () => void): CaseRun {
@@ -40,14 +31,14 @@ export const commandHooks: readonly CaseRun[] = [
     const result = await runPipe(sb, { stages: [nodeStage('process.exit(3)'), { tool: 'cat' }] });
     const metadata: Record<string, unknown> = recordOf(result.result.metadata, 'metadata');
     const stages: unknown[] = arrayOf(metadata.stages, 'stages');
-    expect(stages).toContainEqual(expect.objectContaining({ exitCode: mv('magic1'), tool: 'command' }));
+    expect(stages).toContainEqual(expect.objectContaining({ exitCode: ONE, tool: 'command' }));
   },
   async ({ sb }: RunContext): Promise<void> => {
     const result = await runPipe(sb, {
-      input: 'x'.repeat(mv('magic2000000')),
+      input: 'x'.repeat(NUMBER_2000000),
       stages: [nodeStage('process.stdin.pipe(process.stdout)'), { tool: 'cat' }],
     });
-    expect(result.result.stdout.length > mv('magic0')).toBe(true);
+    expect(result.result.stdout.length > ZERO).toBe(true);
   },
 
   syncHook((): void => {
@@ -57,7 +48,7 @@ export const commandHooks: readonly CaseRun[] = [
     expect(isSafeExecName('-node')).toBe(false);
   }),
   async (): Promise<void> => {
-    await withEnv({ [namedKey58]: NO_VALUE }, async (): Promise<void> => {
+    await withEnv({ ...withProperty('PATH', NO_VALUE) }, async (): Promise<void> => {
       await expect(runFreshNode('')).rejects.toMatchObject({ code: 'not-found' });
     });
   },
@@ -66,14 +57,10 @@ export const commandHooks: readonly CaseRun[] = [
     expect(resolveCommandEnvVars(NO_VALUE)).toEqual({});
   }),
   syncHook((): void => {
-    const raw: {
-      [namedKey33]: string;
-      [namedKey57]: string;
-      [namedKey67]: string;
-    } = {
-      ...{ [namedKey33]: '1' },
-      ...{ [namedKey57]: 'C' },
-      ...{ [namedKey67]: '' },
+    const raw: Record<string, string> = {
+      ...{ ...withProperty('FS_A', '1') },
+      ...{ ...withProperty('LC_ALL', 'C') },
+      ...{ ...withProperty('_FS_B2', '') },
     };
     expect(resolveCommandEnvVars(raw)).toEqual(raw);
   }),
@@ -82,7 +69,7 @@ export const commandHooks: readonly CaseRun[] = [
       null,
       [],
       'nope',
-      mv('magic42'),
+      NUMBER_42,
       true,
     ];
     for (const value of invalid) {
@@ -96,7 +83,7 @@ export const commandHooks: readonly CaseRun[] = [
       expect(message).toMatch(/invalid environment variable name/u);
       expect(message).not.toContain(name);
     });
-    expect((): Record<string, string> => resolveCommandEnvVars({ [namedKey22]: 'x' })).toThrow(
+    expect((): Record<string, string> => resolveCommandEnvVars({ ...withProperty('?', 'x') })).toThrow(
       /invalid environment variable name/u,
     );
   },
@@ -109,18 +96,18 @@ export const commandHooks: readonly CaseRun[] = [
   }),
   async (): Promise<void> => {
     const invalid: readonly unknown[] = [
-      mv('magic1'),
+      ONE,
       null,
       true,
       {},
     ];
     for (const value of invalid) {
-      expect((): Record<string, string> => resolveCommandEnvVars({ [namedKey37]: value })).toThrow(
+      expect((): Record<string, string> => resolveCommandEnvVars({ ...withProperty('FS_BAD', value) })).toThrow(
         /must be a string/u,
       );
     }
     const { message } = await failure(
-      (): Record<string, string> => resolveCommandEnvVars({ [namedKey47]: 's3cret\0value' }),
+      (): Record<string, string> => resolveCommandEnvVars({ ...withProperty('FS_SECRET', 's3cret\0value') }),
     );
     expect(message).toMatch(/NUL/u);
     expect(message).not.toContain('s3cret');

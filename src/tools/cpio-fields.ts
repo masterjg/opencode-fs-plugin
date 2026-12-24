@@ -21,8 +21,8 @@ import { bitwiseAnd } from '../core/bitwise.js';
 import type { Buf } from '../core/readonly.js';
 import type { CpioFields } from './cpio-types.js';
 import { FsError } from '../core/errors.js';
-import { mk } from '../core/marker.js';
 import { NO_VALUE } from '../core/absent.js';
+
 export * from './cpio-fields-exports-0.js';
 const rawField = (data: Buf, offset: number, index: number): string => {
   const shift: number = index * EIGHT;
@@ -67,9 +67,9 @@ const zeroModeRadix = (data: Buf, offset: number): typeof EIGHT | typeof SIXTEEN
 };
 const detectRadix = (data: Buf, offset: number): typeof EIGHT | typeof SIXTEEN => {
   const modeText: string = rawField(
-    mk(data, /mtf/u),
+    data,
     offset,
-    mk(ONE, /m1ga/u),
+    ONE,
   );
   const hexMode: number = parseField(modeText, SIXTEEN);
   if (bitwiseAnd(hexMode, HEX_F000) !== ZERO) {
@@ -99,14 +99,14 @@ export const decodeFields = (
     parse(ZERO),
     parse(ONE),
     parse(TWO),
-    mk(parse(THREE), /m1gi/u),
+    parse(THREE),
     parse(FOUR),
     parse(FIVE),
-    mk(parse(SIX), /mu0/u),
+    parse(SIX),
     parse(SEVEN),
-    mk(parse(EIGHT), /m1gr/u),
+    parse(EIGHT),
     parse(NINE),
-    mk(parse(TEN), /m1h1/u),
+    parse(TEN),
     parse(ELEVEN),
     parse(TWELVE),
   ];

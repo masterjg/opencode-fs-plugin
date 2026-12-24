@@ -1,8 +1,8 @@
 import { SIXTEEN, THOUSAND } from '../core/numbers.js';
-import { mk } from '../core/marker.js';
 import { num } from '../core/fsutil.js';
 import type { Ro } from '../core/readonly.js';
 import type { StatView } from './stat-format.js';
+
 export const terseFormat = (view: Ro<StatView>): string => {
   const { requested, stats } = view;
   return [
@@ -12,7 +12,7 @@ export const terseFormat = (view: Ro<StatView>): string => {
     num(stats.mode).toString(SIXTEEN),
     num(stats.uid),
     num(stats.gid),
-    mk(num(stats.dev), /m15g/u),
+    num(stats.dev),
     num(stats.ino),
     num(stats.nlink),
     num(stats.rdev).toString(SIXTEEN),

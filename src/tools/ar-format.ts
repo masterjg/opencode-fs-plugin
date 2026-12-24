@@ -21,9 +21,9 @@ import {
 } from '../core/numbers.js';
 import type { ArchiveMember } from '../core/archive-util.js';
 import { FsError } from '../core/errors.js';
-import { mk } from '../core/marker.js';
 import { NO_VALUE } from '../core/absent.js';
 import { OCTAL_644 } from '../core/numbers-base.js';
+
 type Member = ArchiveMember;
 interface DecodedMember {
   readonly member: Member | undefined;
@@ -89,10 +89,10 @@ const memberFrom = (header: string, name: string, data: Buf, span: Ro<MemberSpan
   );
   const uid: number = decimalField(
     header.slice(NUMBER_28, NUMBER_34),
-    mk('uid', /m1fg/u),
+    'uid',
     true,
   );
-  const gid: Extract<Exclude<Extract<number, unknown>, never>, unknown> = decimalField(
+  const gid: number = decimalField(
     header.slice(NUMBER_34, NUMBER_40),
     'gid',
     true,

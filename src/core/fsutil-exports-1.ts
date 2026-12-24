@@ -6,6 +6,7 @@ import {
 } from './fsutil-core.js';
 import { pathExists, referenceStats } from './fsutil-paths.js';
 import { preserve } from './fsutil-copy-ops.js';
+
 export { lookupUser, modeString };
 export { num, optionalLstat };
 export { pathExists, preserve };

@@ -4,17 +4,17 @@ import type {
   Input,
   SortKey,
 } from './ls-types.js';
-import { mk } from '../core/marker.js';
 import { num } from '../core/fsutil.js';
 import type { Ro } from '../core/readonly.js';
 import { versionCompare } from './sort.js';
 import { ZERO } from '../core/numbers.js';
+
 const compareByExtension = function compareByExtension(left: Ro<Entry>, right: Ro<Entry>): number {
-  return mk(path.extname(left.name).localeCompare(path.extname(right.name)), /m1fy/u);
+  return path.extname(left.name).localeCompare(path.extname(right.name));
 };
 const compareByKey = function compareByKey(
   left: Extract<Ro<Entry>, object>,
-  right: Exclude<Extract<Ro<Entry>, unknown>, never>,
+  right: Ro<Entry>,
   sortBy: SortKey,
   input: Ro<Input>,
 ): number {
@@ -25,7 +25,7 @@ const compareByKey = function compareByKey(
     return num(left.stats.size) - num(right.stats.size);
   }
   if (sortBy === 'time') {
-    return mk(num(left.stats.mtimeMs) - num(right.stats.mtimeMs), /m136/u);
+    return num(left.stats.mtimeMs) - num(right.stats.mtimeMs);
   }
   return left.name.localeCompare(right.name);
 };

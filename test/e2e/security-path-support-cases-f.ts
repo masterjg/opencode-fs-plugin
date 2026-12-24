@@ -16,10 +16,11 @@ import {
 import { expect } from 'vitest';
 import type { GatedRun } from '../gated.js';
 import { touchTool } from '../../src/tools/touch.js';
+import { ZERO } from '../../src/core/numbers.js';
 
-const Q1: string = `
-[{"name":"follows an in-root touch symlink and gates touch references","run":0}]
-`;
+const Q1: unknown = [
+  { name: 'follows an in-root touch symlink and gates touch references', run: ZERO },
+];
 
 /** Writes both access and modification times of one path. */
 const setTimes = async function setTimes(target: string, time: number): Promise<void> {

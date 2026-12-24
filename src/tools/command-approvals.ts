@@ -3,10 +3,10 @@ import type { ApprovedPath, NetworkApprovals } from './command-types.js';
 import type { BigIntStats, Stats } from 'node:fs';
 import type { Ctx } from '../core/types.js';
 import { eachSequential } from '../core/sequential.js';
-import { mk } from '../core/marker.js';
 import { NO_VALUE } from '../core/absent.js';
 import type { ResolvedTarget } from '../core/sandbox.js';
 import type { Ro } from '../core/readonly.js';
+
 const existingBoundary = async function existingBoundary(
   ctx: Ctx,
   candidate: string,
@@ -21,13 +21,13 @@ const existingBoundary = async function existingBoundary(
   return await existingBoundary(
     ctx,
     candidate,
-    mk(path.dirname(current), /m1fv/u),
+    path.dirname(current),
   );
 };
-type ApprovalContext = Exclude<Extract<Exclude<Extract<Ctx, unknown>, never>, unknown>, never>;
+type ApprovalContext = Ctx;
 export const approveDeniedPaths = async (
   ctx: ApprovalContext,
-  network: Exclude<Extract<Exclude<Extract<Ro<NetworkApprovals>, unknown>, never>, unknown>, never>,
+  network: Ro<NetworkApprovals>,
   deniedPaths: Ro<string[]>,
 ): Promise<ApprovedPath[]> => {
   const approved: ApprovedPath[] = [];

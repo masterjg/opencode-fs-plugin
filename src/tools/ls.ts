@@ -23,10 +23,11 @@ import {
 } from './ls-entries.js';
 import { eachSequential } from '../core/sequential.js';
 import { pathsFrom } from '../core/aliases.js';
+import { readOnlyTool } from '../core/tool-spec.js';
 import type { ResolvedTarget } from '../core/sandbox.js';
 import type { Ro } from '../core/readonly.js';
-import { toolSpec } from '../core/tool-spec.js';
 import { ZERO } from '../core/numbers.js';
+
 const directoryLines = async (
   { ctx, input }: Ro<ListingView>,
   listingPath: Ro<ListingPath>,
@@ -85,13 +86,13 @@ const listRequest = async ({ ctx, input }: Ro<{ ctx: RunContext; input: Input }>
   });
   return textResult(blocks.filter((block: string): boolean => block.length > ZERO).join('\n\n'), { paths });
 };
-const LS_META: string = `
-{"description":"List files and directories with Linux \`ls\` semantics (\`-a\`, \`-A\`, \`-l\`, \`-h\`, \
-\`-R\`, \`-d\`, \`-i\`, \`-F\`, \`-t\`, \`-S\`, \`-r\`, \`-1\`, \`-s\`, \`-n\`, \`-g\`, \`-o\`, \`-p\`, \
-\`-Q\`, \`-v\`, \`-X\`, \`--time-style\`, \`--hide\`, \`--ignore\`, \`--group-directories-first\`).",\
-"mutates":false,"name":"ls","pipeable":false}
-`;
-export const lsTool: ToolSpec<Input> = toolSpec<Input>(LS_META, [
-  inputSchema,
-  async (ctx: Ctx, input: Ro<Input>): ToolPromise => await listRequest({ ctx, input }),
-]);
+export const lsTool: ToolSpec<Input> = readOnlyTool<Input>(
+  'ls',
+  'List files and directories with Linux `ls` semantics (`-a`, `-A`, `-l`, `-h`, `-R`, `-d`, `-i`, '
+  + '`-F`, `-t`, `-S`, `-r`, `-1`, `-s`, `-n`, `-g`, `-o`, `-p`, `-Q`, `-v`, `-X`, `--time-style`, '
+  + '`--hide`, `--ignore`, `--group-directories-first`).',
+  [
+    inputSchema,
+    async (ctx: Ctx, input: Ro<Input>): ToolPromise => await listRequest({ ctx, input }),
+  ],
+);

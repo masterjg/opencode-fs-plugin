@@ -6,6 +6,8 @@ import {
   linkFor,
   withSocket,
 } from './fsutil-support.js';
+import { FIVE, ZERO } from '../../src/core/numbers.js';
+import { FIVE_BIGINT, NUMBER_999999 } from '../numbers.js';
 import {
   formatDate,
   isExists,
@@ -16,7 +18,6 @@ import {
   num,
   typeName,
 } from '../../src/core/fsutil.js';
-import { magic5n, mv } from '../magic-numbers.js';
 import type { DeepReadonly } from '../../src/core/readonly.js';
 import { eachSequential } from '../../src/core/sequential.js';
 import { expect } from 'vitest';
@@ -37,10 +38,10 @@ const unknownStats = function unknownStats(real: DeepReadonly<StatResult>): Stat
 
 export const METADATA_HELPERS = [
   caseRow('looks up users, groups and names', async (): Promise<void> => {
-    expect(await lookupUser(process.getuid?.() ?? mv('magic0'))).toBeTruthy();
-    expect(await lookupUser(mv('magic999999'))).toBe('999999');
-    expect(await lookupGroup(process.getgid?.() ?? mv('magic0'))).toBeTruthy();
-    expect(await lookupGroup(mv('magic999999'))).toBe('999999');
+    expect(await lookupUser(process.getuid?.() ?? ZERO)).toBeTruthy();
+    expect(await lookupUser(NUMBER_999999)).toBe('999999');
+    expect(await lookupGroup(process.getgid?.() ?? ZERO)).toBeTruthy();
+    expect(await lookupGroup(NUMBER_999999)).toBe('999999');
   }),
   caseRow('formats dates, types and modes', async root => {
     await fs.writeFile(path.join(root, 'a'), 'x');
@@ -57,7 +58,7 @@ export const METADATA_HELPERS = [
       expect(typeName(await fs.lstat(path.join(root, relative)))).toBe(expected);
     });
     expect(modeString(await fs.lstat(path.join(root, 'a')))).toMatch(/^-/u);
-    expect([num(mv('magic5')), num(magic5n)]).toEqual([mv('magic5'), mv('magic5')]);
+    expect([num(FIVE), num(FIVE_BIGINT)]).toEqual([FIVE, FIVE]);
     expect(typeName(unknownStats(await fs.lstat(path.join(root, 'a'))))).toBe('unknown');
   }),
   caseRow('detects sockets, fifos and subpaths', async root => {

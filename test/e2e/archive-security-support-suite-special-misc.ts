@@ -1,8 +1,10 @@
 import * as path from 'node:path';
+import { NUMBER_1_5, NUMBER_4294967296 } from '../numbers.js';
+import { ONE, ZERO } from '../../src/core/numbers.js';
 import { expect } from 'vitest';
 import { file } from './archive-security-support-assert.js';
+import { HEX_FFFFFFFF } from '../../src/core/numbers-base.js';
 import { hexField } from '../../src/tools/cpio.js';
-import { mv } from '../magic-numbers.js';
 import { NO_VALUE } from '../../src/core/absent.js';
 import { pipeTool } from '../../src/tools/pipe.js';
 import { run } from './archive-security-support-gate.js';
@@ -11,13 +13,13 @@ import { teeTool } from '../../src/tools/tee.js';
 import type { ToolResult } from '../../src/core/types.js';
 
 export const hexFieldCheck = (): void => {
-  expect(hexField(mv('magic0'))).toBe('00000000');
-  expect(hexField(mv('magic0xffffffff'))).toBe('ffffffff');
+  expect(hexField(ZERO)).toBe('00000000');
+  expect(hexField(HEX_FFFFFFFF)).toBe('ffffffff');
   for (const value of [
-    -mv('magic1'),
-    mv('magic1p5'),
+    -ONE,
+    NUMBER_1_5,
     Number.NaN,
-    mv('magic0x100000000'),
+    NUMBER_4294967296,
   ]) {
     expect((): string => hexField(value)).toThrow(/out of range/u);
   }
@@ -25,9 +27,9 @@ export const hexFieldCheck = (): void => {
 
 const malformedResult = (): ToolResult => {
   const malformed: ToolResult = {
-    exitCode: mv('magic0'),
+    exitCode: ZERO,
     metadata: {},
-    stdout: Buffer.alloc(mv('magic0')),
+    stdout: Buffer.alloc(ZERO),
   };
   Object.defineProperty(
     malformed,

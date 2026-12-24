@@ -10,7 +10,7 @@ import {
   TWO,
   ZERO,
 } from '../../src/core/numbers.js';
-import { decodeHookTriples } from './command-data-tables.js';
+import { buildHookTriples } from './command-data-tables.js';
 import type { DeepReadonly } from '../../src/core/readonly.js';
 
 /** One tool registered by the loaded plugin. */
@@ -50,10 +50,10 @@ export const suite = (title: string, cases: readonly SuiteCase[]): void => {
 
 /** Registers a named suite decoded from a compact JSON table. */
 export const suiteTable = function suiteTable(
-  text: string,
+  data: unknown,
   hooks: readonly (() => void | Promise<void>)[],
 ): void {
-  const rows = decodeHookTriples(text, hooks);
+  const rows = buildHookTriples(data, hooks);
   const first = rows[ZERO];
   if (typeof first === 'undefined') {
     return;

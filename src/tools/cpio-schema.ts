@@ -1,27 +1,29 @@
-import { decodeSchema } from '../core/json-schema.js';
-import type { SchemaInput } from '../core/schema-input.js';
-import type { TSchema } from '@sinclair/typebox';
-type CpioSchemaSpec = `
-archive:s
-directory:s?
-input:s?
-member:s?
-members:s[]?
-mode:l(create|list|extract)
-paths:s[]?
-verbose:b?
-`;
-type CpioSchemaInput = SchemaInput<CpioSchemaSpec>;
-export const cpioSchema: TSchema = decodeSchema(`
-{"additionalProperties":false,"type":"object","required":["archive","mode"],\
-"properties":{"archive":{"description":"Archive path (\`-F\`).","minLength":1,"type":"string"},\
-"directory":{"description":"Base directory for member names or extraction.","type":"string"},\
-"input":{"description":"Text data to archive when paths are omitted.","type":"string"},\
-"member":{"description":"Archive member name for stream input.","type":"string"},\
-"members":{"description":"Only these members.","type":"array","items":{"minLength":1,"type":"string"}},\
-"mode":{"description":"Operation (\`-o\`, \`-t\`, \`-i\`).","anyOf":[{"const":"create","type":"string"},\
-{"const":"list","type":"string"},{"const":"extract","type":"string"}]},"paths":{"description":"Members to \
-create.","type":"array","items":{"minLength":1,"type":"string"}},"verbose":{"description":"List processed \
-members (\`-v\`).","type":"boolean"}}}
-`);
-export type CpioInput = CpioSchemaInput;
+import {
+  archiveMode,
+  MEMBERS_FIELD,
+  optionalStringArray,
+  VERBOSE_MEMBERS_FIELD,
+} from '../core/schema-fields.js';
+import {
+  schemaObject,
+  schemaOptional,
+  schemaString,
+} from '../core/schema-builder.js';
+import { ONE } from '../core/numbers.js';
+import type { Static } from '@sinclair/typebox';
+
+export type CpioInput = Static<typeof cpioSchema>;
+export const cpioSchema = schemaObject(
+  {
+    archive: schemaString({ description: 'Archive path (`-F`).', minLength: ONE }),
+    directory: schemaOptional(schemaString({ description: 'Base directory for member names or extraction.' })),
+    input: schemaOptional(schemaString({ description: 'Text data to archive when paths are omitted.' })),
+    member: schemaOptional(schemaString({ description: 'Archive member name for stream input.' })),
+    members: MEMBERS_FIELD,
+    mode: archiveMode('Operation (`-o`, `-t`, `-i`).'),
+    paths: optionalStringArray('Members to create.'),
+    verbose: VERBOSE_MEMBERS_FIELD,
+  },
+  { additionalProperties: false },
+);
+

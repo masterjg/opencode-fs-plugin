@@ -4,28 +4,25 @@ import {
   errorOf,
   jsonOf,
   stringOf,
+  withProperty,
 } from '../values.js';
+import {
+  FIVE,
+  FOUR,
+  ZERO,
+} from '../../src/core/numbers.js';
 import {
   makeOutside,
   makeRoot,
   pathExists,
   type RunSpecResult,
 } from '../helpers.js';
-import {
-  namedKey118,
-  namedKey128,
-  namedKey43,
-  namedKey54,
-} from '../named-keys.js';
-import {
-  parsed,
-  runProbe,
-} from './command-support-cli-runner.js';
+import { parsed, runProbe } from './command-support-cli-runner.js';
 import type { DeepReadonly } from '../../src/core/readonly.js';
 import type { EnvFileSource } from '../../src/core/env-file.js';
 import { expect } from 'vitest';
-import { mv } from '../magic-numbers.js';
 import { NO_VALUE } from '../../src/core/absent.js';
+import { OCTAL_755 } from '../../src/core/numbers-base.js';
 import { resolveCommandPaths } from '../../src/tools/command.js';
 import { runtimeRoots } from '../setup-runtime.js';
 import type { Sandbox } from '../../src/core/sandbox.js';
@@ -33,9 +30,12 @@ import { withEnv } from './command-support-cli-env.js';
 
 /** Proxy environment variables that procage owns in the child. */
 export const BASE_PROXY_ENV: Readonly<Record<string, string>> = {
-  ...{ [namedKey43]: 'must-not-reach-the-child' },
-  ...{ [namedKey54]: 'http://proxy.example:8443', [namedKey118]: 'http://proxy.example:8443' },
-  ...{ [namedKey128]: 'http://proxy.example:8443' },
+  ...{ ...withProperty('FS_EXEC_TEST_CANARY', 'must-not-reach-the-child') },
+  ...{
+    ...withProperty('HTTPS_PROXY', 'http://proxy.example:8443'),
+    ...withProperty('https_proxy', 'http://proxy.example:8443'),
+  },
+  ...{ ...withProperty('npm_config_proxy', 'http://proxy.example:8443') },
 };
 
 /** Read-only view of a finished run. */
@@ -65,7 +65,7 @@ export const writeFileAt = async (
   const body: string = typeof content === 'string' ? content : content.toString();
   await fs.writeFile(file, executable ? `#!${process.execPath}\n${body}\n` : body);
   if (executable) {
-    const mode: number = mv('magic0o755');
+    const mode: number = OCTAL_755;
     await fs.chmod(file, mode);
   }
   return file;
@@ -102,7 +102,7 @@ export const resolvePaths = async function resolvePaths(root: string, value: unk
   return await resolveCommandPaths(
     value,
     root,
-    mv('magic4'),
+    FOUR,
   );
 };
 
@@ -116,7 +116,7 @@ export const makeCommandPath = async function makeCommandPath(prefix: string): P
 };
 
 /** Builds an env-file source descriptor. */
-export const source = function source(file: string, index: number = mv('magic0')): EnvFileSource {
+export const source = function source(file: string, index: number = ZERO): EnvFileSource {
   return { index, path: file };
 };
 
@@ -139,7 +139,7 @@ export const waitForFile = async function waitForFile(file: string): Promise<voi
   if (await pathExists(file)) {
     return;
   }
-  await delay(mv('magic5'));
+  await delay(FIVE);
   await waitForFile(file);
 };
 

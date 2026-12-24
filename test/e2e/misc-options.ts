@@ -3,30 +3,23 @@ import {
   recordOf,
   stringOf,
 } from '../values.js';
+import { beforeHookOf, setupHookOf } from './misc-option-steps.js';
 import {
-  beforeHookOf,
-  setupHookOf,
-} from './misc-option-steps.js';
-import {
-  decodeJsonCases,
-  decodeJsonTables,
+  buildFixtureTables,
+  buildToolCases,
   defineCases,
-  defineSuite,
+  defineCaseSuite,
   type HookSets,
   type SetupHook,
-} from '../json-cases.js';
-import {
-  register,
-  type Table,
-} from './misc-tables.js';
+} from '../case-builder.js';
+import { register, type Table } from './misc-tables.js';
 import { checkOf } from './misc-checks.js';
 import { describe } from 'vitest';
 import { emptySetup } from './misc-fixtures.js';
 import { NO_VALUE } from '../../src/core/absent.js';
 
-const descriptorOf = function descriptorOf(descriptor: string): Readonly<Record<string, unknown>> {
-  const parsed: unknown = JSON.parse(descriptor);
-  return recordOf(parsed, 'hook descriptor');
+const descriptorOf = function descriptorOf(descriptor: unknown): Readonly<Record<string, unknown>> {
+  return recordOf(descriptor, 'hook descriptor');
 };
 
 const hookSetsFrom = function hookSetsFrom(spec: Readonly<Record<string, unknown>>): HookSets {
@@ -38,7 +31,7 @@ const hookSetsFrom = function hookSetsFrom(spec: Readonly<Record<string, unknown
   };
 };
 
-const hooksFrom = (descriptor: string): HookSets => hookSetsFrom(descriptorOf(descriptor));
+const hooksFrom = (descriptor: unknown): HookSets => hookSetsFrom(descriptorOf(descriptor));
 
 const setupOf = (hooks: HookSets): SetupHook => {
   const hooksSetup: readonly SetupHook[] | undefined = hooks.setup;
@@ -57,34 +50,37 @@ const suiteContextOf = (hooks: HookSets): Readonly<Record<string, unknown>> => (
 });
 
 const optionRunner = (
-  run: (text: string, hooks: HookSets) => void,
-): (text: string, descriptor: string) => void => (text: string, descriptor: string): void => {
-  run(text, hooksFrom(descriptor));
+  run: (data: unknown, hooks: HookSets) => void,
+): (data: unknown, descriptor: unknown) => void => (
+  data: unknown,
+  descriptor: unknown,
+): void => {
+  run(data, hooksFrom(descriptor));
 };
 
-export const optionTables = function optionTables(text: string, descriptor: string): readonly Table[] {
-  return decodeJsonTables(text, hooksFrom(descriptor));
+export const optionTables = function optionTables(data: unknown, descriptor: unknown): readonly Table[] {
+  return buildFixtureTables(data, hooksFrom(descriptor));
 };
 
-export const registerOptionTables = optionRunner((text: string, hooks: HookSets): void => {
+export const registerOptionTables = optionRunner((data: unknown, hooks: HookSets): void => {
   describe('text option coverage', (): void => {
-    register(decodeJsonTables(text, hooks));
+    register(buildFixtureTables(data, hooks));
   });
 });
 
-export const defineDecodedSuite = optionRunner((text: string, hooks: HookSets): void => {
+export const defineDecodedSuite = optionRunner((data: unknown, hooks: HookSets): void => {
   Reflect.apply(
-    defineSuite,
+    defineCaseSuite,
     NO_VALUE,
-    [text, suiteContextOf(hooks)],
+    [data, suiteContextOf(hooks)],
   );
 });
 
-export const defineDecodedCases = (text: string, descriptor: string): void => {
+export const defineDecodedCases = (data: unknown, descriptor: unknown): void => {
   const spec: Readonly<Record<string, unknown>> = descriptorOf(descriptor);
   const hooks: HookSets = hookSetsFrom(spec);
   defineCases({
-    cases: decodeJsonCases(text, hooks),
+    cases: buildToolCases(data, hooks),
     setup: setupOf(hooks),
     title: stringOf(spec.title, 'title'),
   });

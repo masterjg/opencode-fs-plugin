@@ -1,22 +1,16 @@
-import {
-  beforeMkdir,
-  makeFixture,
-} from './misc-fixtures.js';
+import { beforeMkdir, makeFixture } from './misc-fixtures.js';
 import { expect, it } from 'vitest';
-import {
-  gunzipTool,
-  gzipTool,
-} from '../../src/tools/gzip.js';
+import { gunzipTool, gzipTool } from '../../src/tools/gzip.js';
 import type { AnySpec } from '../cases.js';
-import type { BeforeHook } from '../json-cases.js';
+import type { BeforeHook } from '../case-builder.js';
 import { hashTool } from '../../src/tools/hash.js';
 import { headTool } from '../../src/tools/head.js';
-import { namedKey77 } from '../named-keys.js';
 import { NO_VALUE } from '../../src/core/absent.js';
 import { runSpec } from '../helpers.js';
 import { sedTool } from '../../src/tools/sed.js';
+import { withProperty } from '../values.js';
 
-const FIXTURE_FILES: Readonly<Record<string, string>> = { alpha: 'a', [namedKey77]: 'not gzip' };
+const FIXTURE_FILES: Readonly<Record<string, string>> = { alpha: 'a', ...withProperty('bad.gz', 'not gzip') };
 
 interface Rejection {
   readonly input: unknown;

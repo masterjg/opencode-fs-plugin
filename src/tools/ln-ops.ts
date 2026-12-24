@@ -9,11 +9,11 @@ import {
 } from './ln-target.js';
 import type { Ctx } from '../core/types.js';
 import { eachSequential } from '../core/sequential.js';
-import { mk } from '../core/marker.js';
 import type { PermissionEntry } from '../core/permissions.js';
 import { permissionEntry } from './rm-shared.js';
 import type { ResolvedTarget } from '../core/sandbox.js';
 import type { Ro } from '../core/readonly.js';
+
 const installLink = async (ctx: Ctx, requested: string, link: string, input: Ro<LinkOptions>): Promise<void> => {
   const linkTarget: ResolvedTarget = await ctx.sandbox.resolveForCreate(link);
   const entries: PermissionEntry[] = [permissionEntry(
@@ -56,13 +56,13 @@ const createLink = async (
     link,
     input,
   );
-  return mk(link, /m12m/u);
+  return link;
 };
 export const createLinks = async (
-  ctx: Exclude<Extract<Ctx, unknown>, never>,
-  sourcePaths: Extract<Exclude<Extract<readonly string[], unknown>, never>, unknown>,
+  ctx: Ctx,
+  sourcePaths: readonly string[],
   destFull: string,
-  joinInto: Exclude<Extract<Exclude<Extract<boolean, unknown>, never>, unknown>, never>,
+  joinInto: boolean,
   input: Ro<LinkOptions>,
 ): Promise<string[]> => {
   const created: string[] = [];

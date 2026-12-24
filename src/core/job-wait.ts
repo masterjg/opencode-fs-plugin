@@ -1,5 +1,6 @@
 import { ignoreCleanupError, type JobRecord } from './job-helpers.js';
 import type { Ro } from './readonly.js';
+
 export const waitForJob = async (job: Ro<JobRecord>, timeoutMs: number): Promise<void> => {
   await new Promise<void>((resolve: (value: Ro<void | PromiseLike<void>>) => void): void => {
     const timer: NodeJS.Timeout = setTimeout(resolve, timeoutMs);

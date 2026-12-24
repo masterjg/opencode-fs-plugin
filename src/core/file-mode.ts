@@ -12,8 +12,8 @@ import {
 import { fs, getRuntime } from './runtime.js';
 import { OCTAL_1000, OCTAL_777 } from './numbers-base.js';
 import type { FileHandle } from 'node:fs/promises';
-import { mk } from './marker.js';
 import { rethrow } from './file-output.js';
+
 const chmodUnreadableDirectory = async (full: string, mode: number): Promise<void> => {
   try {
     const stats: Stats = await fs.lstat(full);
@@ -32,7 +32,7 @@ export const chmodDirectoryNoFollow = async (full: string, mode: number): Promis
     await handle.chmod(mode);
   } catch (error: unknown) {
     if (errnoCode(error) !== 'EACCES') {
-      throw mk(fromErrno(error), /m41/u);
+      throw fromErrno(error);
     }
     await chmodUnreadableDirectory(full, mode);
   } finally {

@@ -20,14 +20,26 @@ type AllowArgs = readonly [
   readonly [string, Before],
 ];
 
+const linkChownSetup = function linkChownSetup(uid: number): {
+  readonly input: {
+    noDereference: boolean;
+    paths: string[];
+    uid: number;
+  };
+  readonly mark: number;
+} {
+  return {
+    input: { ...{ noDereference: true, paths: ['aliasdir/link'] }, ...{ uid } },
+    mark: chownMark(),
+  };
+};
 const assertLinkDenied = async (
   fixture: FixtureView,
   uid: number,
   link: string,
   linkBefore: Before,
 ): Promise<void> => {
-  const mark: number = chownMark();
-  const input = { ...{ noDereference: true, paths: ['aliasdir/link'] }, ...{ uid } };
+  const { input, mark } = linkChownSetup(uid);
   await runWithBoundary(fixture, fixture.outside)(chownTool, input);
   await expectUnchanged(link, [linkBefore, ['uid', 'gid']]);
   expect(chownCallsSince(mark)).toEqual([]);
@@ -57,8 +69,7 @@ const assertLinkAllowed = async (
   fixture: FixtureView,
   [[uid, before], [link, linkBefore]]: AllowArgs,
 ): Promise<void> => {
-  const mark: number = chownMark();
-  const input = { ...{ noDereference: true, paths: ['aliasdir/link'] }, ...{ uid } };
+  const { input, mark } = linkChownSetup(uid);
   const run: GatedRun = await runWithBoundary(fixture)(chownTool, input);
   expectSingleChown(run)(mark, [['lchown', link], [uid, linkBefore.gid]]);
   await expectSymlink(link);

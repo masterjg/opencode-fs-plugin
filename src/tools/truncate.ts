@@ -15,34 +15,35 @@ import {
   ZERO,
 } from '../core/numbers.js';
 import { num, referenceStats } from '../core/fsutil.js';
-import { decodeSchema } from '../core/json-schema.js';
+import {
+  schemaArray,
+  schemaBoolean,
+  schemaObject,
+  schemaOptional,
+  schemaString,
+} from '../core/schema-builder.js';
 import type { FileHandle } from 'node:fs/promises';
 import { fs } from '../core/runtime.js';
-import { mk } from '../core/marker.js';
+import { mutatingTool } from '../core/tool-spec.js';
 import { parseSize } from '../core/format.js';
 import type { ResolvedTarget } from '../core/sandbox.js';
 import type { Ro } from '../core/readonly.js';
 import { runPreparedChanges } from './cp.js';
-import type { SchemaInput } from '../core/schema-input.js';
-import { toolSpec } from '../core/tool-spec.js';
-import type { TSchema } from '@sinclair/typebox';
-type Input = InputSchemaInput;
-type InputSchemaSpec = `
-noCreate:b?
-noDereference:b?
-paths:s[]
-reference:s?
-size:s?
-`;
-type InputSchemaInput = SchemaInput<InputSchemaSpec>;
-const inputSchema: TSchema = decodeSchema(`
-{"additionalProperties":false,"type":"object","required":["paths"],\
-"properties":{"noCreate":{"description":"Do not create missing files (\`-c\`).","type":"boolean"},\
-"noDereference":{"description":"Do not follow a final symlink (\`-o\`).","type":"boolean"},\
-"paths":{"minItems":1,"type":"array","items":{"minLength":1,"type":"string"}},\
-"reference":{"description":"Use another file's size (\`-r\`).","type":"string"},\
-"size":{"description":"Target size, optionally relative with leading + or -, e.g. 10M.","type":"string"}}}
-`);
+import type { Static } from '@sinclair/typebox';
+
+type Input = Static<typeof inputSchema>;
+const inputSchema = schemaObject(
+  {
+    noCreate: schemaOptional(schemaBoolean({ description: 'Do not create missing files (`-c`).' })),
+    noDereference: schemaOptional(schemaBoolean({ description: 'Do not follow a final symlink (`-o`).' })),
+    paths: schemaArray(schemaString({ minLength: ONE }), { minItems: ONE }),
+    reference: schemaOptional(schemaString({ description: 'Use another file\'s size (`-r`).' })),
+    size: schemaOptional(
+      schemaString({ description: 'Target size, optionally relative with leading + or -, e.g. 10M.' }),
+    ),
+  },
+  { additionalProperties: false },
+);
 const resizeTarget = (
   current: number,
   request: { readonly referenceSize: number; readonly size: string | undefined },
@@ -54,7 +55,7 @@ const resizeTarget = (
   const first: string = size.slice(ZERO, ONE);
   const signed: boolean = first === '+' || first === '-';
   const sign: number = first === '-' ? NEGATIVE_ONE : ONE;
-  const magnitude: number = mk(parseSize(signed ? size.slice(ONE) : size), /m1hf/u);
+  const magnitude: number = parseSize(signed ? size.slice(ONE) : size);
   const delta: number = sign * magnitude;
   return signed ? current + delta : magnitude;
 };
@@ -76,27 +77,23 @@ const applyTruncate = async (request: {
     } finally {
       await handle.close();
     }
-  } catch (error: Exclude<Extract<unknown, unknown>, never>) {
-    throw mk(fromErrno(error), /m170/u);
+  } catch (error: unknown) {
+    throw fromErrno(error);
   }
 };
-const TRUNCATE_META: string = `
-{"description":"Shrink or extend files to a size with Linux \`truncate\` semantics (\`-s\`, \`-r\`, \
-\`-c\`, \`-o\`). Sizes accept K, M, G, T, P and E suffixes.","mutates":true,"name":"truncate",\
-"pipeable":false}
-`;
-export const truncateTool: ToolSpec<Input> = toolSpec<Input>(TRUNCATE_META, [
-  inputSchema,
-  async (ctx: Ctx, input: Ro<Input>): ToolPromise => {
-    if (typeof input.size === 'undefined' && typeof input.reference === 'undefined') {
-      throw mk(new FsError('size or reference is required.', 'invalid'), /mn9/u);
-    }
-    const referenceSize: number
-      = typeof input.reference === 'undefined' ? ZERO : num((await referenceStats(ctx, input.reference)).size);
-    return await runPreparedChanges(
-      mk(ctx, /m171/u),
-      input,
-      async (target: Ro<ResolvedTarget>, stats: Ro<Stats | BigIntStats>): Promise<void> => {
+export const truncateTool: ToolSpec<Input> = mutatingTool<Input>(
+  'truncate',
+  'Shrink or extend files to a size with Linux `truncate` semantics (`-s`, `-r`, `-c`, `-o`). Sizes '
+  + 'accept K, M, G, T, P and E suffixes.',
+  [
+    inputSchema,
+    async (ctx: Ctx, input: Ro<Input>): ToolPromise => {
+      if (typeof input.size === 'undefined' && typeof input.reference === 'undefined') {
+        throw new FsError('size or reference is required.', 'invalid');
+      }
+      const referenceSize: number
+        = typeof input.reference === 'undefined' ? ZERO : num((await referenceStats(ctx, input.reference)).size);
+      const apply = async (target: Ro<ResolvedTarget>, stats: Ro<Stats | BigIntStats>): Promise<void> => {
         const desired: number = resizeTarget(num(stats.size), { referenceSize, size: input.size });
         if (desired < ZERO) {
           throw new FsError(`Size is negative: ${String(desired)}`, 'invalid');
@@ -104,7 +101,12 @@ export const truncateTool: ToolSpec<Input> = toolSpec<Input>(TRUNCATE_META, [
         await applyTruncate(
           { ...{ desired, full: target.full }, ...{ noDereference: input.noDereference ?? false } },
         );
-      },
-    );
-  },
-]);
+      };
+      return await runPreparedChanges(
+        ctx,
+        input,
+        apply,
+      );
+    },
+  ],
+);

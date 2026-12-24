@@ -21,12 +21,12 @@ import {
 import { disposeJobs } from './job-dispose.js';
 import { executeJob } from './job-exec-ops.js';
 import { FsError } from './errors.js';
-import { mk } from './marker.js';
 import { randomUUID } from 'node:crypto';
 import type { RenderedResult } from './format.js';
 import type { Ro } from './readonly.js';
 import { waitForJob } from './job-wait.js';
 import { ZERO } from './numbers.js';
+
 export type {
   JobManagerOptions,
   JobStatus,
@@ -47,7 +47,7 @@ export class JobManager {
 
   private readonly pendingWrites: Set<Promise<void>> = new Set<Promise<void>>();
 
-  private readonly retainedLimit: Extract<number, unknown> = ZERO;
+  private readonly retainedLimit: number = ZERO;
 
   private readonly ttlMs: number = ZERO;
 
@@ -58,7 +58,7 @@ export class JobManager {
   }
 
   public cancel(id: string, owner: string = LOCAL_OWNER): JobStatus {
-    const job: JobRecord = mk(this.jobFor(id, owner), /m8g/u);
+    const job: JobRecord = this.jobFor(id, owner);
     if (job.state === 'running') {
       job.controller.abort();
     }

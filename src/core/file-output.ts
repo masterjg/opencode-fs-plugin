@@ -11,6 +11,7 @@ import type { FileHandle } from 'node:fs/promises';
 import { fs } from './runtime.js';
 import type { Ro } from './readonly.js';
 import { syscall } from './fsutil.js';
+
 export { throwIfAborted, writeFully };
 export const resolveOutputTarget = async (
   sandbox: Ro<Sandbox>,
@@ -53,7 +54,7 @@ const writeOpened = async function writeOpened(
   }
 };
 export const writeOutput = async (
-  full: Extract<Exclude<Extract<string, unknown>, never>, unknown>,
+  full: string,
   data: Ro<Buffer | AsyncIterable<Buffer>>,
   options: Ro<WriteOptions> = {},
 ): Promise<void> => {

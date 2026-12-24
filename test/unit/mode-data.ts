@@ -1,4 +1,8 @@
-import { mv } from '../magic-numbers.js';
+import {
+  EIGHT,
+  ONE,
+  ZERO,
+} from '../../src/core/numbers.js';
 
 type ParseRow = readonly [
   input: string,
@@ -26,9 +30,9 @@ const parseGroups = (table: string): readonly ParseGroup[] => table.split('\n').
     ] = text.split(':');
     return [
       input,
-      Number.parseInt(base, mv('magic8')),
+      Number.parseInt(base, EIGHT),
       execute === '1',
-      Number.parseInt(expected, mv('magic8')),
+      Number.parseInt(expected, EIGHT),
     ];
   });
   return [name, rows];
@@ -44,12 +48,12 @@ const FORMAT_TABLE: string
 const FORMAT_CELLS: readonly (readonly [string, string])[] = FORMAT_TABLE.split('\n').map(
   (line: string): readonly [string, string] => {
     const parts: readonly string[] = line.split(' ');
-    return [parts[mv('magic0')] ?? '', parts[mv('magic1')] ?? ''];
+    return [parts[ZERO] ?? '', parts[ONE] ?? ''];
   },
 );
 
 export const FORMAT_CODES: readonly number[] = FORMAT_CELLS.map(([code]: readonly [string, string]): number => {
-  const parsed: number = Number.parseInt(code, mv('magic8'));
+  const parsed: number = Number.parseInt(code, EIGHT);
   return parsed;
 });
 

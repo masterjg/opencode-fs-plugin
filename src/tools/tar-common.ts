@@ -1,56 +1,60 @@
 import type * as tar from 'tar-stream';
 import {
+  archiveMode,
+  optionalStringArray,
+  VERBOSE_MEMBERS_FIELD,
+} from '../core/schema-fields.js';
+import {
   gunzip as gunzipBuffer,
   gzip as gzipBuffer,
   type InputType,
   type ZlibOptions,
 } from 'node:zlib';
+import { ONE, ZERO } from '../core/numbers.js';
 import { resolveArchiveInput, type SourceMember } from '../core/archive-util.js';
+import {
+  schemaArray,
+  schemaBoolean,
+  schemaInteger,
+  schemaObject,
+  schemaOptional,
+  schemaString,
+} from '../core/schema-builder.js';
 import type { Ctx } from '../core/types.js';
-import { decodeSchema } from '../core/json-schema.js';
-import { mk } from '../core/marker.js';
 import { NO_VALUE } from '../core/absent.js';
 import { outputBoundary } from '../core/safe-output.js';
 import picomatch from 'picomatch';
 import { promisify } from 'node:util';
 import type { ResolvedTarget } from '../core/sandbox.js';
 import type { Ro } from '../core/readonly.js';
-import type { SchemaInput } from '../core/schema-input.js';
-import type { TSchema } from '@sinclair/typebox';
+import type { Static } from '@sinclair/typebox';
+
 export const gzipAsync: (buffer: Ro<InputType>, options?: Ro<ZlibOptions>) => Promise<Buffer>
   = promisify(gzipBuffer);
 export const gunzipAsync: (buffer: Ro<InputType>, options?: Ro<ZlibOptions>) => Promise<Buffer>
   = promisify(gunzipBuffer);
-type InputSchemaSpec = `
-archive:s
-directory:s?
-exclude:s[]?
-gzip:b?
-input:s?
-member:s?
-mode:l(create|list|extract)
-paths:s[]?
-stripComponents:i?
-verbose:b?
-`;
-type InputSchemaInput = SchemaInput<InputSchemaSpec>;
-export const inputSchema: TSchema = decodeSchema(`
-{"additionalProperties":false,"type":"object","required":["archive","mode"],\
-"properties":{"archive":{"description":"Archive path (\`-f\`).","minLength":1,"type":"string"},\
-"directory":{"description":"Working directory (\`-C\`).","type":"string"},\
-"exclude":{"description":"Exclude globs.","type":"array","items":{"minLength":1,"type":"string"}},\
-"gzip":{"description":"Use gzip compression (\`-z\`). Inferred from .gz/.tgz.","type":"boolean"},\
-"input":{"description":"Text data to archive when paths are omitted.","type":"string"},\
-"member":{"description":"Archive member name for stream input.","type":"string"},\
-"mode":{"description":"Tar operation (\`-c\`, \`-x\`, \`-t\`).","anyOf":[{"const":"create",\
-"type":"string"},{"const":"list","type":"string"},{"const":"extract","type":"string"}]},\
-"paths":{"description":"Members to create, or paths to list/extract.","type":"array",\
-"items":{"minLength":1,"type":"string"}},"stripComponents":{"description":"Strip leading path components \
-(\`--strip-components\`).","minimum":0,"type":"integer"},"verbose":{"description":"List processed members \
-(\`-v\`).","type":"boolean"}}}
-`);
+export type Input = Static<typeof inputSchema>;
+export const inputSchema = schemaObject(
+  {
+    archive: schemaString({ description: 'Archive path (`-f`).', minLength: ONE }),
+    directory: schemaOptional(schemaString({ description: 'Working directory (`-C`).' })),
+    exclude: schemaOptional(schemaArray(schemaString({ minLength: ONE }), { description: 'Exclude globs.' })),
+    gzip: schemaOptional(
+      schemaBoolean({ description: 'Use gzip compression (`-z`). Inferred from .gz/.tgz.' }),
+    ),
+    input: schemaOptional(schemaString({ description: 'Text data to archive when paths are omitted.' })),
+    member: schemaOptional(schemaString({ description: 'Archive member name for stream input.' })),
+    mode: archiveMode('Tar operation (`-c`, `-x`, `-t`).'),
+    paths: optionalStringArray('Members to create, or paths to list/extract.'),
+    stripComponents: schemaOptional(
+      schemaInteger({ description: 'Strip leading path components (`--strip-components`).', minimum: ZERO }),
+    ),
+    verbose: VERBOSE_MEMBERS_FIELD,
+  },
+  { additionalProperties: false },
+);
 export type Member = SourceMember;
-export type Input = InputSchemaInput;
+
 export type PlannedEntry = { data: Buffer; header: tar.Header }
   & { kind: 'file' | 'directory' | 'symlink'; name: string }
   & { target: ResolvedTarget };
@@ -62,8 +66,8 @@ export const grantTarPath = async function grantTarPath(ctx: Ctx, target: Ro<Res
 };
 export const prepareArchive = async function prepareArchive(ctx: Ctx, input: Ro<Input>): Promise<ArchivePlan> {
   const archive: ResolvedTarget = await resolveArchiveInput(
-    mk(ctx, /mlr/u),
-    mk(input.mode, /moz/u),
+    ctx,
+    input.mode,
     input.archive,
   );
   const useGzip: boolean = input.gzip ?? (/\.(?:tgz|tar\.gz)$/iu).test(input.archive);

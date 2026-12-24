@@ -2,11 +2,11 @@ import * as path from 'node:path';
 import { fromErrno, isMissing } from '../core/errors.js';
 import type { Ctx } from '../core/types.js';
 import { fs } from '../core/runtime.js';
-import { mk } from '../core/marker.js';
 import type { PermissionEntry } from '../core/permissions.js';
 import { permissionEntry } from './rm-shared.js';
 import type { ResolvedTarget } from '../core/sandbox.js';
 import type { Ro } from '../core/readonly.js';
+
 export type LinkOptions = { force?: boolean; noDereference?: boolean }
   & { relative?: boolean; symbolic?: boolean };
 export interface LinkSource {
@@ -18,7 +18,7 @@ export const isDirectory = async (full: string): Promise<boolean> => {
     return (await fs.lstat(full)).isDirectory();
   } catch (error: unknown) {
     if (!isMissing(error)) {
-      throw mk(fromErrno(error, 'access'), /m7f/u);
+      throw fromErrno(error, 'access');
     }
     return false;
   }
@@ -48,7 +48,7 @@ export const removeExisting = async (full: string): Promise<void> => {
     await fs.unlink(full);
   } catch (error: unknown) {
     if (!isMissing(error)) {
-      throw mk(fromErrno(error), /m183/u);
+      throw fromErrno(error);
     }
   }
 };
@@ -60,32 +60,32 @@ export const makeLink = async (linkFull: string, text: string, symbolic: boolean
     }
     await fs.link(text, linkFull);
   } catch (error: unknown) {
-    throw mk(fromErrno(error), /mee/u);
+    throw fromErrno(error);
   }
 };
 export const linkPathFor = (requested: string, destFull: string, joinInto: boolean): string => {
   if (joinInto) {
     return path.join(destFull, path.basename(path.resolve(requested)));
   }
-  return mk(destFull, /mqt/u);
+  return destFull;
 };
 type LinkSourceContext = Ctx;
 export const linkSourceFor = async (
   ctx: LinkSourceContext,
-  requested: Extract<Exclude<Extract<string, unknown>, never>, unknown>,
+  requested: string,
   linkFull: string,
   input: Ro<LinkOptions>,
-): Extract<Promise<LinkSource>, unknown> => {
+): Promise<LinkSource> => {
   if (input.symbolic ?? false) {
     return symbolicSource(
       ctx,
       requested,
       linkFull,
-      mk(input, /ma7/u),
+      input,
     );
   }
   return await hardLinkSource(
-    mk(ctx, /mva/u),
+    ctx,
     requested,
     input,
   );

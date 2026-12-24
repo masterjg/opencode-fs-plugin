@@ -4,48 +4,36 @@ import {
   runSpec,
 } from '../helpers.js';
 import {
-  expect,
-  it,
-} from 'vitest';
-import { catTool } from '../../src/tools/cat.js';
+  EIGHT,
+  FOUR,
+  NUMBER_64,
+  SIX,
+  SIXTEEN,
+  TEN,
+  TWELVE,
+  ZERO,
+} from '../../src/core/numbers.js';
+import { expect, it } from 'vitest';
 import { decode as decodeAr } from '../../src/tools/ar-format.js';
-import { decodeSchema } from '../../src/core/json-schema.js';
-import { mv } from '../magic-numbers.js';
 import { nlTool } from '../../src/tools/nl.js';
+import { OCTAL_700 } from '../../src/core/numbers-base.js';
 import { permissionBits } from '../../src/core/mode-symbolic-bits.js';
-import { requireRecord } from '../../src/core/record-guard.js';
 import { revTool } from '../../src/tools/rev.js';
-import { toolSpec } from '../../src/core/tool-spec.js';
-
-const BAD_PIPE_META = `
-{"description":"x","mutates":false,"name":"x","pipeable":"sideways"}
-`;
-const BAD_FIELDS_META = `
-{"description":0,"mutates":false,"name":"x","pipeable":"source"}
-`;
-const EMPTY_PATTERN = `
-{"patternProperties":{},"type":"object"}
-`;
 
 /** Builds one malformed ar archive fixture. */
 const arFixture = function arFixture(mode: string, size: string): string {
-  const blanks: string = ' '.repeat(mv('magic6'));
-  const header: string = 'a/'.padEnd(mv('magic16'), ' ')
-    + '0'.padStart(mv('magic12'), ' ')
+  const blanks: string = ' '.repeat(SIX);
+  const header: string = 'a/'.padEnd(SIXTEEN, ' ')
+    + '0'.padStart(TWELVE, ' ')
     + blanks + blanks
-    + mode.padStart(mv('magic8'), ' ')
-    + size.padStart(mv('magic10'), ' ');
+    + mode.padStart(EIGHT, ' ')
+    + size.padStart(TEN, ' ');
   return `!<arch>\n${header}\`\n`;
 };
 
 /** Checks one malformed ar archive error message. */
 const expectArError = function expectArError(data: string, message: string): void {
   expect(() => decodeAr(Buffer.from(data, 'ascii'))).toThrow(message);
-};
-
-/** Checks invalid tool metadata rejection. */
-const expectBadMeta = function expectBadMeta(meta: string): void {
-  expect(() => toolSpec(meta, [catTool.schema, catTool.run])).toThrow(TypeError);
 };
 
 /** Computes permission bits for one synthetic symbolic clause. */
@@ -56,12 +44,12 @@ const permissionCase = function permissionCase(
   who: string,
 ): number {
   return permissionBits({
-    current: mv('magic0'),
+    current: ZERO,
     isDirectory,
     mode,
     permissions,
     who,
-    whoMask: mv('magic0o700'),
+    whoMask: OCTAL_700,
   });
 };
 
@@ -77,26 +65,18 @@ const MODE_CASES: readonly (readonly [
     'X',
     'X',
     'u',
-    mv('magic0o100'),
+    NUMBER_64,
   ],
   [
     false,
     'u+t',
     't',
     'u',
-    mv('magic0'),
+    ZERO,
   ],
 ];
 
-it('covers schema, metadata, mode, and ar rejection branches', (): void => {
-  expect(() => requireRecord(null, 'record required')).toThrow('record required');
-  expect(requireRecord({ present: 'value' }, 'record required')).toEqual({ present: 'value' });
-  expect(() => decodeSchema(EMPTY_PATTERN)).toThrow('record schema needs a pattern');
-  expect(decodeSchema(`
-{"type":"object"}
-`)).toBeDefined();
-  expectBadMeta(BAD_PIPE_META);
-  expectBadMeta(BAD_FIELDS_META);
+it('covers record, mode, and ar rejection branches', (): void => {
   for (const [
     directory,
     mode,
@@ -124,7 +104,7 @@ it('covers blank nl lines and rev without a trailing newline', async (): Promise
   const text: string = numbered.result.stdout.toString();
   expect(text).toContain('alpha');
   expect(text).toContain('beta');
-  expect(text.split('\n')).toHaveLength(mv('magic4'));
+  expect(text.split('\n')).toHaveLength(FOUR);
   const revOptions = { stdin: bufferStream('abc') };
   const { result: revivedResult } = await runSpec(
     revTool,

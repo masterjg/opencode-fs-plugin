@@ -1,4 +1,5 @@
 import { FsError } from './errors.js';
+
 export const ENV_NAME: RegExp = /^[A-Za-z_][A-Za-z0-9_]*$/u;
 const MANAGED_ENV_NAMES: ReadonlySet<string> = new Set(['PATH', 'TMPDIR']);
 const DEFAULT_ENV_LABEL: string = 'commandEnvVars';
@@ -27,7 +28,7 @@ const assertEnvEntry = function assertEnvEntry(name: string, value: unknown, lab
   return value;
 };
 export const resolveCommandEnvVars = function resolveCommandEnvVars(
-  raw: Extract<unknown, unknown>,
+  raw: unknown,
   label: string = DEFAULT_ENV_LABEL,
 ): Record<string, string> {
   if (typeof raw === 'undefined') {

@@ -6,9 +6,9 @@ import {
 import { ONE, ZERO } from './numbers.js';
 import type { FileHandle } from 'node:fs/promises';
 import { FsError } from './errors.js';
-import { mk } from './marker.js';
 import { NO_VALUE } from './absent.js';
 import { syscall } from './fsutil.js';
+
 export const throwIfAborted = (signal?: Ro<AbortSignal>): void => {
   if (signal?.aborted ?? false) {
     throw new FsError('Operation interrupted.', 'interrupted');
@@ -31,11 +31,11 @@ const writeChunk = async (
   if (step.bytesWritten < ONE) {
     throw new FsError('Short write: no bytes written.', 'io');
   }
-  return mk(step.bytesWritten, /m1iz/u);
+  return step.bytesWritten;
 };
 const writeFullyStep = async (
-  handle: Extract<Exclude<Extract<Ro<FileHandle>, unknown>, never>, unknown>,
-  data: Extract<Buf, unknown>,
+  handle: Ro<FileHandle>,
+  data: Buf,
   position: number | undefined,
   signal: Ro<AbortSignal> | undefined,
   offset: number,
@@ -62,7 +62,7 @@ const writeFullyStep = async (
   }
 };
 export const writeFully = async function writeFully(
-  handle: Exclude<Extract<Ro<FileHandle>, unknown>, never>,
+  handle: Ro<FileHandle>,
   data: Buf,
   position?: number,
   signal?: Ro<AbortSignal>,
@@ -76,8 +76,8 @@ export const writeFully = async function writeFully(
   );
 };
 export const writeData = async (
-  handle: Extract<Ro<FileHandle>, unknown>,
-  data: Extract<Exclude<Extract<Ro<Buffer | AsyncIterable<Buffer>>, unknown>, never>, unknown>,
+  handle: Ro<FileHandle>,
+  data: Ro<Buffer | AsyncIterable<Buffer>>,
   signal?: Ro<AbortSignal>,
 ): Promise<void> => {
   if (isBufferValue(data)) {

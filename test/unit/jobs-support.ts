@@ -4,10 +4,7 @@ import {
   type JobStatus,
   type JobWait,
 } from '../../src/core/jobs.js';
-import {
-  runtimeCleanups,
-  runtimeRoots,
-} from '../setup-runtime.js';
+import { runtimeCleanups, runtimeRoots } from '../setup-runtime.js';
 import type { DeepReadonly } from '../../src/core/readonly.js';
 import { makeRoot } from '../helpers.js';
 import { ok } from './result-fixture.js';

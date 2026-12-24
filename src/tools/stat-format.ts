@@ -15,13 +15,14 @@ import {
   typeName,
 } from '../core/fsutil.js';
 import { bitwiseAnd } from '../core/bitwise.js';
+import { decodeCharEscape } from '../core/format.js';
 import { formatOctalMode } from '../core/mode.js';
 import type { fs } from '../core/runtime.js';
-import { mk } from '../core/marker.js';
 import { mountPoint } from './stat-mount.js';
 import { OCTAL_7777 } from '../core/numbers-base.js';
 import type { Ro } from '../core/readonly.js';
 import { terseFormat } from './stat-terse.js';
+
 export type FileStats = Awaited<ReturnType<typeof fs.lstat>>;
 interface StatFormatInput {
   readonly format?: string;
@@ -50,18 +51,6 @@ const defaultFormat = async (view: Ro<StatView>): Promise<string> => {
     ` Birth: ${birth}`,
   ].join('\n');
 };
-const decodeEscape = (escaped: string): string => {
-  if (escaped === 'n') {
-    return mk('\n', /m1hh/u);
-  }
-  if (escaped === 't') {
-    return mk('\t', /mxz/u);
-  }
-  if (escaped === '\\') {
-    return mk('\\', /myj/u);
-  }
-  return `\\${escaped}`;
-};
 const renderFormat = (format: string, values: Ro<ReadonlyMap<string, string>>): string => format.replaceAll(
   /\\(?<escaped>[\s\S])|%(?<token>[\s\S])?/gu,
   (...args: Ro<[
@@ -72,7 +61,7 @@ string | undefined,
     const escaped: string | undefined = args[ONE];
     const token: string | undefined = args[TWO];
     if (typeof escaped !== 'undefined') {
-      return decodeEscape(escaped);
+      return decodeCharEscape(escaped);
     }
     if (typeof token === 'undefined' || token === '%') {
       return '%';
@@ -108,7 +97,7 @@ const timeTokens = (stats: Ro<StatView['stats']>): Token[] => [
   ['W', String(Math.floor(num(stats.birthtimeMs) / THOUSAND))],
   ['x', stats.atime.toISOString()],
   ['X', String(Math.floor(num(stats.atimeMs) / THOUSAND))],
-  mk(['y', stats.mtime.toISOString()], /m154/u),
+  ['y', stats.mtime.toISOString()],
   ['Y', String(Math.floor(num(stats.mtimeMs) / THOUSAND))],
   ['z', stats.ctime.toISOString()],
   ['Z', String(Math.floor(num(stats.ctimeMs) / THOUSAND))],
@@ -125,7 +114,7 @@ const formatValues = async (view: Ro<StatView>): Promise<ReadonlyMap<string, str
     ...timeTokens(view.stats),
   ]);
 };
-export const formatEntry = async (view: Ro<StatView>): Extract<Exclude<Promise<string>, never>, unknown> => {
+export const formatEntry = async (view: Ro<StatView>): Promise<string> => {
   if (typeof view.input.format === 'undefined') {
     return view.input.terse ?? false ? terseFormat(view) : await defaultFormat(view);
   }

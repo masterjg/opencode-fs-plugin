@@ -5,10 +5,14 @@ import {
 } from '../../src/core/collection.js';
 import { defineSuite, row } from './format-row-types.js';
 import { groupText, matchGroups } from '../../src/core/regex-groups.js';
+import {
+  ONE,
+  TWO,
+  ZERO,
+} from '../../src/core/numbers.js';
 import { boundaryKind } from '../../src/tools/diff-common.js';
 import { expect } from 'vitest';
 import { FsError } from '../../src/core/errors.js';
-import { mv } from '../magic-numbers.js';
 import { NO_VALUE } from '../../src/core/absent.js';
 
 defineSuite('core helper fallbacks', [
@@ -34,30 +38,30 @@ defineSuite('core helper fallbacks', [
   }),
   row('detects iterator completion with and without a done flag', (): void => {
     expect(iterationDone({ done: true, value: NO_VALUE })).toBe(true);
-    expect(iterationDone({ done: false, value: mv('magic1') })).toBe(false);
-    expect(iterationDone({ value: mv('magic2') })).toBe(false);
+    expect(iterationDone({ done: false, value: ONE })).toBe(false);
+    expect(iterationDone({ value: TWO })).toBe(false);
   }),
   row('reads map fallbacks and rejects missing array entries', (): void => {
     expect(mapValue(
-      new Map<string, number>([['present', mv('magic1')]]),
+      new Map<string, number>([['present', ONE]]),
       'present',
-      mv('magic2'),
-    )).toBe(mv('magic1'));
+      TWO,
+    )).toBe(ONE);
     const missingMap: Map<string, number> = new Map<string, number>();
     const fallback: number = mapValue(
       missingMap,
       'absent',
-      mv('magic2'),
+      TWO,
     );
-    expect(fallback).toBe(mv('magic2'));
+    expect(fallback).toBe(TWO);
     expect(arrayValue(
-      [mv('magic2')],
-      mv('magic0'),
+      [TWO],
+      ZERO,
       'missing',
-    )).toBe(mv('magic2'));
+    )).toBe(TWO);
     expect((): number => arrayValue(
       [],
-      mv('magic0'),
+      ZERO,
       'missing',
     )).toThrow(FsError);
   }),

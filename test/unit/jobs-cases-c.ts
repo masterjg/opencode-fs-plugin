@@ -8,7 +8,8 @@ import {
 import { JobManager, type JobStatus } from '../../src/core/jobs.js';
 import { expect } from 'vitest';
 import { makeRoot } from '../helpers.js';
-import { mv } from '../magic-numbers.js';
+import { OCTAL_700 } from '../../src/core/numbers-base.js';
+import { ZERO } from '../../src/core/numbers.js';
 
 const badDirCase = async (): Promise<void> => {
   const dir: string = trackRoot(await makeRoot('fs-jobs-file-'));
@@ -25,10 +26,10 @@ const lockedDirCase: () => Promise<void> = async function lockedDirCase(): Promi
   const base: string = trackRoot(root);
   const locked: string = `${base}/locked`;
   await fs.mkdir(locked);
-  await fs.chmod(locked, mv('magic0o000'));
+  await fs.chmod(locked, ZERO);
   const manager: JobManager = new JobManager({ dir: path.join(locked, 'jobs') });
   track(manager);
-  const restore: number = mv('magic0o700');
+  const restore: number = OCTAL_700;
   try {
     const rejected: Promise<JobStatus> = manager.start('cp', immediate());
     await expect(rejected).rejects.toMatchObject({ code: 'access' });

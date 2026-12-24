@@ -5,11 +5,11 @@ import {
   markerScript,
   source,
 } from './command-support-cli-fixture.js';
+import { ONE, ZERO } from '../../src/core/numbers.js';
 import { pathExists, type RunSpecResult } from '../helpers.js';
 import type { DeepReadonly } from '../../src/core/readonly.js';
 import type { EnvFileSource } from '../../src/core/env-file.js';
 import { expect } from 'vitest';
-import { mv } from '../magic-numbers.js';
 import { runNode } from './command-support-cli-runner.js';
 import type { Sandbox } from '../../src/core/sandbox.js';
 
@@ -73,7 +73,7 @@ export const failEnvFile = async (
 
 /** Builds ordered env-file sources for a two-file env case. */
 export const twoFileSources = function twoFileSources(one: string, two: string): EnvFileSource[] {
-  return [source(one, mv('magic0')), source(two, mv('magic1'))];
+  return [source(one, ZERO), source(two, ONE)];
 };
 
 /** Asserts that a failed env-file run left no spawn marker behind. */

@@ -19,17 +19,17 @@ import {
   writeOutput,
 } from '../core/safe-output.js';
 import { FsError } from '../core/errors.js';
-import { mk } from '../core/marker.js';
 import { OCTAL_666 } from '../core/numbers-base.js';
 import { parseSchema } from '../core/schema.js';
 import type { PermissionGate } from '../core/permissions.js';
 import type { ResolvedTarget } from '../core/sandbox.js';
 import { singleChunk } from '../core/stream.js';
+
 const runTool = async (
   ctx: Ctx,
-  stage: Extract<Ro<StageInput>, unknown>,
-  tool: Exclude<Extract<Ro<AnyTool>, unknown>, never>,
-  data: Extract<Ro<Buffer | undefined>, unknown>,
+  stage: Ro<StageInput>,
+  tool: Ro<AnyTool>,
+  data: Ro<Buffer | undefined>,
 ): ToolPromise => {
   const parsed: never = parseSchema<never>(
     tool.schema,
@@ -61,10 +61,10 @@ const stageOutcome = function stageOutcome(
     },
   };
 };
-type StageContext = Extract<Extract<Ctx, unknown>, unknown>;
+type StageContext = Ctx;
 const runStage = async (
   ctx: StageContext,
-  stage: Extract<Ro<StageInput>, unknown>,
+  stage: Ro<StageInput>,
   data: Ro<Buffer | undefined>,
 ): Promise<StageOutcome> => {
   throwIfAborted(ctx.signal);
@@ -74,19 +74,19 @@ const runStage = async (
   }
   const result: ToolResult = await runTool(
     ctx,
-    mk(stage, /m11q/u),
+    stage,
     tool,
     data,
   );
   return stageOutcome(
     stage.tool,
     data,
-    mk(result, /m194/u),
+    result,
   );
 };
 export const runStages = async (
   ctx: Ctx,
-  stages: Extract<Exclude<Extract<Ro<readonly StageInput[]>, unknown>, never>, unknown>,
+  stages: Ro<readonly StageInput[]>,
   index: number,
   state: Ro<PipelineState>,
 ): Promise<PipelineState> => {

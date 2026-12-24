@@ -7,21 +7,38 @@ import {
   runMktemp,
 } from './fs-mutation-support-mktemp.js';
 import { expectDenied, expectRequested } from './fs-mutation-support-asserts.js';
+import {
+  ONE,
+  TWO,
+  ZERO,
+} from '../../src/core/numbers.js';
 import type { DeepReadonly } from '../../src/core/readonly.js';
 import { describeJsonScenarios } from './fs-mutation-support-scenario-table.js';
 import { installMutationRuntime } from './fs-mutation-support-runtime.js';
 import { mktempTool } from '../../src/tools/mktemp.js';
-import { mv } from '../magic-numbers.js';
+import { NUMBER_260 } from '../numbers.js';
 import type { RunSpecResult } from '../helpers.js';
 import type { Sandbox } from '../../src/core/sandbox.js';
 
 aroundEach(installMutationRuntime);
 
-const Q1: string = `
-[{"title":"mktemp hardening","name":"gates an outside tmpdir and creates nothing when denied","run":0},\
-{"title":"mktemp hardening","name":"gates a tmpdir symlink by its outside target","run":1},\
-{"title":"mktemp hardening","name":"maps a creation failure to a stable error code","run":2}]
-`;
+const Q1: unknown = [
+  {
+    name: 'gates an outside tmpdir and creates nothing when denied',
+    run: ZERO,
+    title: 'mktemp hardening',
+  },
+  {
+    name: 'gates a tmpdir symlink by its outside target',
+    run: ONE,
+    title: 'mktemp hardening',
+  },
+  {
+    name: 'maps a creation failure to a stable error code',
+    run: TWO,
+    title: 'mktemp hardening',
+  },
+];
 
 type AllowRunner = (input: unknown, outside: string) => Promise<RunSpecResult<unknown>>;
 
@@ -70,7 +87,7 @@ describeJsonScenarios(Q1, [
     expectOutsideRequest(allowed, outside);
   },
   async function creationFailure({ root, sb }): Promise<void> {
-    const longTemplate: string = `${'a'.repeat(mv('magic260'))}.XXX`;
+    const longTemplate: string = `${'a'.repeat(NUMBER_260)}.XXX`;
     const request: Promise<RunSpecResult<unknown>> = runMktemp(sb, { template: longTemplate, tmpdir: root });
     await expect(request).rejects.toMatchObject({ code: 'io' });
   },

@@ -3,38 +3,71 @@ import {
   type FollowOptions,
   followOptions,
 } from './tail-follow-loop.js';
+import {
+  HUNDRED,
+  NUMBER_10000,
+  NUMBER_50,
+  NUMBER_600000,
+  ONE,
+} from '../core/numbers.js';
+import {
+  QUIET_HEADERS_FIELD,
+  READ_PATHS_FIELD,
+  VERBOSE_HEADERS_FIELD,
+} from '../core/schema-fields.js';
+import {
+  schemaBoolean,
+  schemaInteger,
+  schemaObject,
+  schemaOptional,
+} from '../core/schema-builder.js';
 import type { Ctx } from '../core/types.js';
-import { decodeSchema } from '../core/json-schema.js';
 import type { Ro } from '../core/readonly.js';
-import type { SchemaInput } from '../core/schema-input.js';
-import type { TSchema } from '@sinclair/typebox';
-type InputSchemaSpec = `
-bytes:i?
-follow:b?
-fromStart:b?
-intervalMs:i?
-lines:i?
-maxBytes:i?
-paths:s[]?
-quiet:b?
-timeoutMs:i?
-verbose:b?
-`;
-type InputSchemaInput = SchemaInput<InputSchemaSpec>;
-export const inputSchema: TSchema = decodeSchema(`
-{"additionalProperties":false,"type":"object","properties":{"bytes":{"description":"Number of bytes from \
-the end (\`-c\`).","minimum":1,"type":"integer"},"follow":{"description":"Follow appended data for a \
-bounded interval (\`-f\`).","type":"boolean"},"fromStart":{"description":"Treat lines as a 1-based \
-starting line (\`-n +N\`).","type":"boolean"},"intervalMs":{"description":"Follow poll interval. Default: \
-250.","maximum":10000,"minimum":50,"type":"integer"},"lines":{"description":"Number of lines. Default: 10 \
-(\`-n\`).","minimum":1,"type":"integer"},"maxBytes":{"description":"Maximum appended bytes to return. \
-Default: 1048576.","minimum":1,"type":"integer"},"paths":{"description":"Files to read. Omit to read \
-stdin.","type":"array","items":{"minLength":1,"type":"string"}},"quiet":{"description":"Never print file \
-headers (\`-q\`).","type":"boolean"},"timeoutMs":{"description":"Follow duration. Default: 10000.",\
-"maximum":600000,"minimum":100,"type":"integer"},"verbose":{"description":"Always print file headers \
-(\`-v\`).","type":"boolean"}}}
-`);
-export type Input = InputSchemaInput;
+import type { Static } from '@sinclair/typebox';
+
+export type Input = Static<typeof inputSchema>;
+export const inputSchema = schemaObject(
+  {
+    bytes: schemaOptional(
+      schemaInteger({ description: 'Number of bytes from the end (`-c`).', minimum: ONE }),
+    ),
+    follow: schemaOptional(
+      schemaBoolean({ description: 'Follow appended data for a bounded interval (`-f`).' }),
+    ),
+    fromStart: schemaOptional(
+      schemaBoolean({ description: 'Treat lines as a 1-based starting line (`-n +N`).' }),
+    ),
+    intervalMs: schemaOptional(
+      schemaInteger(
+        {
+          description: 'Follow poll interval. Default: 250.',
+          maximum: NUMBER_10000,
+          minimum: NUMBER_50,
+        },
+      ),
+    ),
+    lines: schemaOptional(
+      schemaInteger({ description: 'Number of lines. Default: 10 (`-n`).', minimum: ONE }),
+    ),
+    maxBytes: schemaOptional(
+      schemaInteger({ description: 'Maximum appended bytes to return. Default: 1048576.', minimum: ONE }),
+    ),
+    paths: READ_PATHS_FIELD,
+    quiet: QUIET_HEADERS_FIELD,
+    timeoutMs: schemaOptional(
+      schemaInteger(
+        {
+          description: 'Follow duration. Default: 10000.',
+          maximum: NUMBER_600000,
+          minimum: HUNDRED,
+        },
+      ),
+    ),
+    verbose: VERBOSE_HEADERS_FIELD,
+  },
+  { additionalProperties: false },
+);
+
 export interface TailView {
   readonly count: number;
   readonly input: Ro<Input>;

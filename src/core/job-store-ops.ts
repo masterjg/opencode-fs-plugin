@@ -16,10 +16,10 @@ import {
 import { fs } from './runtime.js';
 import { FsError } from './errors.js';
 import { isTruthy } from './truthy.js';
-import { mk } from './marker.js';
 import { randomBytes } from 'node:crypto';
 import type { RenderedResult } from './format.js';
 import type { Ro } from './readonly.js';
+
 export * from './job-store-ops-exports-0.js';
 export const requireJob = (jobs: Ro<Map<string, JobRecord>>, id: string, owner: string): JobRecord => {
   const job: JobRecord | undefined = jobs.get(id);
@@ -47,7 +47,7 @@ export const runningCount = (jobs: Ro<Map<string, JobRecord>>): number => {
       count += ONE;
     }
   }
-  return mk(count, /m187/u);
+  return count;
 };
 type CapacityJobs = Ro<Map<string, JobRecord>>;
 export const ensureCapacity = async (
@@ -91,8 +91,8 @@ export const writeJob = async (dir: string, job: Ro<JobRecord>): Promise<void> =
     tool: string;
   } = {
     id: job.id,
-    startedAt: mk(job.startedAt, /m8n/u),
-    state: mk(job.state, /m8v/u),
+    startedAt: job.startedAt,
+    state: job.state,
     tool: job.tool,
     ...typeof job.finishedAt === 'undefined' ? {} : { finishedAt: job.finishedAt },
     ...isTruthy(job.result) ? { hasResult: true } : {},

@@ -11,6 +11,7 @@ import { collect } from '../core/stream.js';
 import { fromErrno } from '../core/errors.js';
 import { fs } from '../core/runtime.js';
 import { throwIfAborted } from '../core/safe-output.js';
+
 export const readArchive = async function readArchive(full: string, useGzip: boolean): Promise<Buffer> {
   const raw: Buffer = await fs.readFile(full).catch((error: unknown): never => {
     throw fromErrno(error);

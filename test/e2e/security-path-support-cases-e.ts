@@ -11,6 +11,13 @@ import {
   type MutationCase,
 } from './security-path-support-fixtures.js';
 import {
+  EIGHT,
+  ONE,
+  THREE,
+  TWO,
+  ZERO,
+} from '../../src/core/numbers.js';
+import {
   expectDanglingCreation,
   expectResource,
   expectResources,
@@ -20,23 +27,23 @@ import {
 import { type GatedRun, runGated } from '../gated.js';
 import { expect } from 'vitest';
 import { expectReferenceTruncate } from './security-path-support-modes.js';
-import { mv } from '../magic-numbers.js';
 import type { Stats } from 'node:fs';
 import { touchTool } from '../../src/tools/touch.js';
 import { truncateTool } from '../../src/tools/truncate.js';
 
-const Q1: string = `
-[{"name":"resolves in-root dangling symlinks and rejects link cycles","run":0},{"name":"gates truncate \
-references before reading their size","run":1},{"name":"gates touch on the real external target","run":2},\
-{"name":"gates touch creation through a dangling external symlink","run":3}]
-`;
+const Q1: unknown = [
+  { name: 'resolves in-root dangling symlinks and rejects link cycles', run: ZERO },
+  { name: 'gates truncate references before reading their size', run: ONE },
+  { name: 'gates touch on the real external target', run: TWO },
+  { name: 'gates touch creation through a dangling external symlink', run: THREE },
+];
 
 export const MUTATION_CASES_E: readonly MutationCase[] = decodeMutationCases(Q1, [
   async (fixture): Promise<void> => {
     const target: string = path.join(fixture.root, 'created');
     await linkTo(fixture, ['dangling', target]);
     const created: GatedRun = await runWithBoundary(fixture)(truncateTool, { paths: ['dangling'], size: '1' });
-    await expectSize(target, mv('magic1'));
+    await expectSize(target, ONE);
     noExternal(created);
     await fs.symlink('cycle2', path.join(fixture.root, 'cycle1'));
     await fs.symlink('cycle1', path.join(fixture.root, 'cycle2'));
@@ -55,7 +62,7 @@ export const MUTATION_CASES_E: readonly MutationCase[] = decodeMutationCases(Q1,
     const before: Stats = await fs.lstat(local);
     const run: GatedRun = await expectReferenceTruncate(fixture, [
       before,
-      mv('magic8'),
+      EIGHT,
       local,
     ]);
     expectResources(

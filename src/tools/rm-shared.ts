@@ -5,6 +5,7 @@ import type { PathAction } from './rm-types.js';
 import type { PermissionEntry } from '../core/permissions.js';
 import type { ResolvedTarget } from '../core/sandbox.js';
 import type { Ro } from '../core/readonly.js';
+
 export const permissionEntry = function permissionEntry(
   ctx: Ctx,
   target: Ro<ResolvedTarget>,

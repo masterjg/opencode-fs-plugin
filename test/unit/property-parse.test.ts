@@ -4,7 +4,15 @@ import {
   expect,
   test,
 } from 'vitest';
-import { mv } from '../magic-numbers.js';
+import {
+  EIGHT,
+  NUMBER_250,
+  NUMBER_60000,
+  NUMBER_64,
+  ZERO,
+} from '../../src/core/numbers.js';
+import { NUMBER_1000000000000 } from '../numbers.js';
+import { OCTAL_7777 } from '../../src/core/numbers-base.js';
 import { parseMode } from '../../src/core/mode.js';
 import { parseSize } from '../../src/core/format.js';
 
@@ -12,24 +20,24 @@ describe('parser properties', (): void => {
   test(
     'accepts every literal integer size and octal mode',
     (): void => {
-      const options: { numRuns: number } = { numRuns: mv('magic250') };
+      const options: { numRuns: number } = { numRuns: NUMBER_250 };
       fc.assert(
         fc.property(
-          fc.integer({ max: mv('magic1000000000000'), min: mv('magic0') }),
-          fc.integer({ max: mv('magic0o7777'), min: mv('magic0o100') }),
+          fc.integer({ max: NUMBER_1000000000000, min: ZERO }),
+          fc.integer({ max: OCTAL_7777, min: NUMBER_64 }),
           (size: number, mode: number): void => {
             expect(parseSize(String(size))).toBe(size);
             expect(parseMode(
-              mode.toString(mv('magic8')),
-              mv('magic0'),
+              mode.toString(EIGHT),
+              ZERO,
               false,
             )).toBe(mode);
           },
         ),
         options,
       );
-      expect(options.numRuns).toBeGreaterThan(mv('magic0'));
+      expect(options.numRuns).toBeGreaterThan(ZERO);
     },
-    mv('magic60000'),
+    NUMBER_60000,
   );
 });

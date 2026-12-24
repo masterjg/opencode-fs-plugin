@@ -22,6 +22,7 @@ import {
 import type { Ctx } from '../core/types.js';
 import { filterViolations } from './command-result.js';
 import type { Ro } from '../core/readonly.js';
+
 interface ChildOutputPlan {
   readonly child: Awaited<ReturnType<CageInstance['spawn']>>;
   readonly getAborted: () => boolean;
@@ -60,7 +61,7 @@ const outcomeFrom = async (
 };
 const collectChildOutput = async function collectChildOutput(
   request: Ro<ChildOutputPlan>,
-): Extract<Exclude<Extract<Promise<ExecOutcome>, unknown>, never>, unknown> {
+): Promise<ExecOutcome> {
   const { child, input } = request;
   const { getAborted, networkMode } = request;
   try {
@@ -88,7 +89,7 @@ const collectChildOutput = async function collectChildOutput(
   }
 };
 const spawnChild = async function spawnChild(
-  ctx: Extract<Exclude<Extract<Ctx, unknown>, never>, unknown>,
+  ctx: Ctx,
   cage: Ro<CageInstance>,
   input: Ro<CagedInput>,
   env: Ro<Record<string, string>>,
@@ -114,7 +115,7 @@ const collectTracked = async (
   ...{ input, networkMode: typeof input.network === 'undefined' ? 'disabled' : 'proxy' },
 });
 const spawnAndCollect = async (
-  ctx: Extract<Exclude<Extract<Ctx, unknown>, never>, unknown>,
+  ctx: Ctx,
   cage: Ro<CageInstance>,
   plan: Ro<{ env: Record<string, string>; input: CagedInput }>,
 ): Promise<ExecOutcome> => {

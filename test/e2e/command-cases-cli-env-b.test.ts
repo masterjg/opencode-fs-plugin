@@ -1,26 +1,46 @@
 import { type CaseRun, runCommandRows } from './command-support-cli-runner.js';
 import {
-  malformedEnvCase,
-  rejectedFilesEnvCase,
-} from './command-env-failure-builders.js';
-import {
-  namedKey40,
-  namedKey41,
-  namedKey42,
-} from '../named-keys.js';
+  FOUR,
+  ONE,
+  THREE,
+  TWO,
+  ZERO,
+} from '../../src/core/numbers.js';
+import { malformedEnvCase, rejectedFilesEnvCase } from './command-env-failure-builders.js';
 import {
   overlayEnvCase,
   rotateEnvCase,
   twoFileOrderCase,
 } from './command-env-builders.js';
-const Q1: string = `
-[["command env files","merges configured values, files in order, and the per-call overlay",{"$hook":0}],\
-["command env files","lets a later file override an earlier file and the configured value",{"$hook":1}],\
-["command env files","re-reads configured files on every command",{"$hook":2}],["command env files",\
-"fails before spawning when a configured file is missing, a directory, or a device",{"$hook":3}],\
-["command env files","fails before spawning on malformed file content without leaking values",\
-{"$hook":4}]]
-`;
+import { withProperty } from '../values.js';
+
+const Q1: unknown = [
+  [
+    'command env files',
+    'merges configured values, files in order, and the per-call overlay',
+    withProperty('$hook', ZERO),
+  ],
+  [
+    'command env files',
+    'lets a later file override an earlier file and the configured value',
+    withProperty('$hook', ONE),
+  ],
+  [
+    'command env files',
+    're-reads configured files on every command',
+    withProperty('$hook', TWO),
+  ],
+  [
+    'command env files',
+    'fails before spawning when a configured file is missing, a directory, or a device',
+    withProperty('$hook', THREE),
+  ],
+  [
+    'command env files',
+    'fails before spawning on malformed file content without leaking values',
+    withProperty('$hook', FOUR),
+  ],
+];
 
 const ROTATE_FIRST: string = 'FS_ENV_ROTATE=first\n';
 const ROTATE_SECOND: string = 'FS_ENV_ROTATE=second\n';
@@ -28,8 +48,8 @@ const ROTATE_SCRIPT: string = "process.stdout.write(process.env.FS_ENV_ROTATE ??
 
 const Q1H: readonly CaseRun[] = [
   overlayEnvCase({
-    commandEnvVars: { [namedKey40]: 'yes', [namedKey41]: 'configured' },
-    envVars: { [namedKey41]: 'call-value' },
+    commandEnvVars: { ...withProperty('FS_ENV_CONFIGURED', 'yes'), ...withProperty('FS_ENV_MARKER', 'configured') },
+    envVars: { ...withProperty('FS_ENV_MARKER', 'call-value') },
     expected: {
       ...{ configured: 'yes', empty: '' },
       ...{ keep: 'keep', marker: 'call-value' },
@@ -48,7 +68,7 @@ const Q1H: readonly CaseRun[] = [
     'FS_ENV_ORDER=first\n',
     'FS_ENV_ORDER=second\n',
     "process.stdout.write(process.env.FS_ENV_ORDER ?? 'missing')",
-    { [namedKey42]: 'configured' },
+    { ...withProperty('FS_ENV_ORDER', 'configured') },
     'second',
   ),
   rotateEnvCase({

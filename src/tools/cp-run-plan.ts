@@ -11,6 +11,7 @@ import { mapLimit } from '../core/parallel.js';
 import { ONE } from '../core/numbers.js';
 import type { ResolvedTarget } from '../core/sandbox.js';
 import type { Ro } from '../core/readonly.js';
+
 const destinationCandidate = (plan: Ro<DestinationPlan>, source: Ro<Source>): string => {
   if (plan.directory || plan.multiple) {
     return joinDestination(plan.full, source.requested);

@@ -6,13 +6,13 @@ import {
   type Scenario,
   scenarioOf,
 } from './tool-fault-mapping-harness.js';
-import { namedKey70, namedKey74 } from '../named-keys.js';
+import { ONE, ZERO } from '../../src/core/numbers.js';
 import { seedFor, toolHarness } from './tool-fault-mapping-failures.js';
 import { expect } from 'vitest';
 import { expectFiles } from './tool-fault-mapping-branches-dsl.js';
 import { grepTool } from '../../src/tools/grep.js';
-import { mv } from '../magic-numbers.js';
 import { pathExists } from '../helpers.js';
+import { withProperty } from '../values.js';
 
 const GREP_MISSING = { paths: ['missing.txt'], pattern: 'x' };
 const GREP_PAIR = { paths: ['a.txt', 'b.txt'], pattern: 'hit' };
@@ -41,13 +41,13 @@ export const SCENARIOS_A: readonly Scenario[] = [
   scenarioOf('maps grep resolve failures and the silent flag', async ({ sb }): Promise<void> => {
     await toolHarness(grepTool).check(sb, [GREP_MISSING, 'not-found']);
     const silent = await toolHarness(grepTool).run(sb, GREP_SILENT_MISSING);
-    expect(silent.result.exitCode).toBe(mv('magic1'));
+    expect(silent.result.exitCode).toBe(ONE);
     expect(silent.result.stdout.toString()).toBe('');
   }),
   scenarioOf('skips unreadable grep targets with and without the silent flag', async ({ root, sb }): Promise<void> => {
-    await harness.files(root, { [namedKey70]: 'hit\n', [namedKey74]: 'hit\n' });
+    await harness.files(root, { ...withProperty('a.txt', 'hit\n'), ...withProperty('b.txt', 'hit\n') });
     const silent = await toolHarness(grepTool).fault(sb, [GREP_SILENT, 'readFile:a.txt']);
-    expect(silent.result.exitCode).toBe(mv('magic0'));
+    expect(silent.result.exitCode).toBe(ZERO);
     expect(silent.result.stdout.toString()).toBe('b.txt:hit\n');
     await toolHarness(grepTool).fail(sb, [[GREP_PAIR, 'readFile:a.txt']]);
   }),

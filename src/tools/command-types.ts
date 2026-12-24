@@ -6,6 +6,7 @@ import type {
 } from '../core/types.js';
 import type { ONE, ZERO } from '../core/numbers.js';
 import type { Ro } from '../core/readonly.js';
+
 export type CageOptions = Procage.CageOptions;
 export type Relaxation = Procage.Relaxation;
 export type Violation = Readonly<{

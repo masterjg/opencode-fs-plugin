@@ -7,7 +7,6 @@ import {
   testCase,
   type ToolResult,
 } from './plugin-support-harness.js';
-import { namedKey63, namedKey64 } from '../named-keys.js';
 import {
   runTool,
   runToolRequest,
@@ -15,6 +14,7 @@ import {
 } from './plugin-support-tools.js';
 import { expect } from 'vitest';
 import { pathExists } from '../helpers.js';
+import { withProperty } from '../values.js';
 
 const runLoaded = async (name: string, input: unknown): Promise<ToolResult> => {
   const { editor }: Loaded = await load();
@@ -42,7 +42,7 @@ const executionCases = [
     const { editor, permissionRequests }: Loaded = await load();
     const result: ToolResult = await runTool(editor, 'command', {
       ...{ args: ['-e', "process.stdout.write('ran')"], command: 'node' },
-      ...{ envVars: { [namedKey63]: { [namedKey64]: true } } },
+      ...{ envVars: { ...withProperty('TOPSECRET\nKEY', { ...withProperty('TOPSECRETVALUE', true) }) } },
     });
     expect(result.content).toMatch(/^ERROR:/u);
     expect(result.content).not.toContain('TOPSECRET');

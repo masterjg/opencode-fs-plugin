@@ -16,15 +16,13 @@ import {
   runNodeWith,
 } from './command-support-cli-runner.js';
 import { jsonRecordOf, stringOf } from '../values.js';
-import {
-  runFreshNode,
-  runFreshProbe,
-} from './command-support-cli-fresh.js';
+import { runFreshNode, runFreshProbe } from './command-support-cli-fresh.js';
 import { eachSequential } from '../../src/core/sequential.js';
 import { expect } from 'vitest';
 import { FsError } from '../../src/core/errors.js';
-import { mv } from '../magic-numbers.js';
+import { NUMBER_130 } from '../../src/core/numbers.js';
 import type { RunSpecResult } from '../helpers.js';
+
 const runBList: readonly CaseRun[] = [
   async function runBHook0(): Promise<void> {
     const script = [
@@ -112,7 +110,7 @@ const runBList: readonly CaseRun[] = [
         await watcher;
       }
     })();
-    expect(parsed(result)).toMatchObject({ aborted: true, exitCode: mv('magic130') });
+    expect(parsed(result)).toMatchObject({ aborted: true, exitCode: NUMBER_130 });
     const aborted = new AbortController();
     aborted.abort();
     await expect(runNode(

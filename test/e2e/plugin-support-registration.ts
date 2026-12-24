@@ -19,16 +19,10 @@ import {
   trackedRoot,
 } from './plugin-support-harness.js';
 import { makePluginHarness, pathExists } from '../helpers.js';
-import {
-  namedKey18,
-  namedKey37,
-  namedKey58,
-  namedKey62,
-} from '../named-keys.js';
+import { ONE, ZERO } from '../../src/core/numbers.js';
 import type { DeepReadonly } from '../../src/core/readonly.js';
 import { expect } from 'vitest';
 import { EXTRA_REGISTRATION_CASES } from './plugin-support-registration-extra.js';
-import { mv } from '../magic-numbers.js';
 import plugin from '../../src/index.js';
 import { recordOf } from '../values.js';
 
@@ -47,17 +41,17 @@ const scalarValues: readonly unknown[] = ['nope', null];
 const ENV_VAR_VALUES: readonly unknown[] = [
   ...scalarValues,
   [],
-  keyed(namedKey58, '/tmp/bin'),
-  keyed(namedKey62, '/tmp'),
-  keyed(namedKey18, 'x'),
-  keyed(namedKey37, mv('magic1')),
-  keyed(namedKey37, 'x\0y'),
+  keyed('PATH', '/tmp/bin'),
+  keyed('TMPDIR', '/tmp'),
+  keyed('1BAD', 'x'),
+  keyed('FS_BAD', ONE),
+  keyed('FS_BAD', 'x\0y'),
 ];
 const ENV_FILE_VALUES: readonly unknown[] = [
   'nope',
   null,
   [''],
-  [mv('magic1')],
+  [ONE],
   ['a\0b'],
 ];
 
@@ -121,7 +115,7 @@ const BASE_REGISTRATION_CASES: readonly TestCase[] = [
       'mkdir',
       { path: 'one', verbose: true },
     );
-    expect(result.metadata.bytes).toBeGreaterThan(mv('magic0'));
+    expect(result.metadata.bytes).toBeGreaterThan(ZERO);
     expect(await pathExists(path.join(root, 'one'))).toBe(true);
     expect(await pathExists(path.join(elsewhere, 'one'))).toBe(false);
   }),
@@ -129,7 +123,7 @@ const BASE_REGISTRATION_CASES: readonly TestCase[] = [
     'rejects invalid concurrency',
     'concurrency',
     /concurrency/u,
-    [mv('magic0')],
+    [ZERO],
   ),
   optionCase(
     'rejects invalid commandPaths',

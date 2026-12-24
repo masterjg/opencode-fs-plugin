@@ -1,14 +1,22 @@
 import * as fc from 'fast-check';
 import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
-import {
-  expect,
-  test,
-} from 'vitest';
+import { expect, test } from 'vitest';
 import { makeSandbox, runSpec } from '../helpers.js';
+import {
+  NUMBER_120000,
+  ONE,
+  THOUSAND,
+  THREE,
+  ZERO,
+} from '../../src/core/numbers.js';
+import {
+  NUMBER_15,
+  NUMBER_42,
+  NUMBER_500,
+} from '../numbers.js';
 import { unzipTool, zipTool } from '../../src/tools/zip.js';
 import { eachSequential } from '../../src/core/sequential.js';
-import { mv } from '../magic-numbers.js';
 
 interface ZipFileSpec {
   readonly body: string;
@@ -61,15 +69,15 @@ test(
       fc.asyncProperty(
         fc.array(
           fc.record({
-            body: fc.string({ maxLength: mv('magic500') }),
-            name: fc.integer({ max: mv('magic1000'), min: mv('magic0') }),
+            body: fc.string({ maxLength: NUMBER_500 }),
+            name: fc.integer({ max: THOUSAND, min: ZERO }),
           }),
-          { maxLength: mv('magic3'), minLength: mv('magic1') },
+          { maxLength: THREE, minLength: ONE },
         ),
         verifyZipRoundtrip,
       ),
-      { numRuns: mv('magic15'), seed: mv('magic42') },
+      { numRuns: NUMBER_15, seed: NUMBER_42 },
     );
   },
-  mv('magic120000'),
+  NUMBER_120000,
 );

@@ -15,18 +15,18 @@ import {
   withEnv,
   writeProbeFile,
 } from './command-support-cli-fixture.js';
-import { namedKey44, namedKey58 } from '../named-keys.js';
 import {
   runFreshNode,
   runFreshPipe,
   runFreshProbe,
 } from './command-support-cli-fresh.js';
+import { stringOf, withProperty } from '../values.js';
 import { eachSequential } from '../../src/core/sequential.js';
 import { expect } from 'vitest';
-import { mv } from '../magic-numbers.js';
 import { NO_VALUE } from '../../src/core/absent.js';
+import { NUMBER_42 } from '../numbers.js';
 import { runtimeEnv } from '../setup-runtime.js';
-import { stringOf } from '../values.js';
+
 const probeDir = async (prefix: string, body: string): Promise<string> => {
   const dir = await makeCommandPath(prefix);
   await writeProbeFile(dir, body);
@@ -39,7 +39,7 @@ const pathOrderTest = async (): Promise<void> => {
   await writeProbeFile(first, 'process.stdout.write("first")');
   await writeProbeFile(second, 'process.stdout.write("second")');
   const sb = await commandSandbox();
-  await withEnv({ [namedKey58]: second }, async (): Promise<void> => {
+  await withEnv({ ...withProperty('PATH', second) }, async (): Promise<void> => {
     expect(await probeStdout(sb, [first, second])).toBe('first');
     expect(await probeStdout(sb, [second, first])).toBe('second');
   });
@@ -70,7 +70,7 @@ const pathAList: CaseRun[] = [
     const dir = await probeDir('fs-command-nopath-', 'process.stdout.write(process.env.PATH??"")');
     const sb = await commandSandbox();
     await eachSequential([NO_VALUE, ''], async (value): Promise<void> => {
-      await withEnv({ [namedKey58]: value }, async (): Promise<void> => {
+      await withEnv({ ...withProperty('PATH', value) }, async (): Promise<void> => {
         const result = await runProbe(sb, 'fs-command-probe', {
           allowCommands: ['fs-command-probe'],
           commandPaths: [dir],
@@ -91,7 +91,7 @@ const pathAList: CaseRun[] = [
       [
         { commandPaths: ['/tmp'] },
         { commandEnvFiles: ['.env'] },
-        { commandEnvVars: { [namedKey44]: 'x' } },
+        { commandEnvVars: { ...withProperty('FS_EXTRA', 'x') } },
       ],
       async (extra): Promise<void> => {
         await expect(runCommand(sb, { command: 'node', ...extra })).rejects.toMatchObject({ code: 'invalid' });
@@ -107,7 +107,7 @@ const pathAList: CaseRun[] = [
     await expect(resolvePaths(root, [])).resolves.toEqual([]);
     await eachSequential([
       'nope',
-      [mv('magic42')],
+      [NUMBER_42],
       [''],
       ['relative/bin'],
       ['/'],

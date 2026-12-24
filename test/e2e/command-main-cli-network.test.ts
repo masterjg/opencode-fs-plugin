@@ -16,10 +16,10 @@ import {
   withLocalFixture,
 } from './command-support-cli-net.js';
 import type { DeepReadonly } from '../../src/core/readonly.js';
-import { mv } from '../magic-numbers.js';
 import { NO_VALUE } from '../../src/core/absent.js';
 import type { PermissionAssertInput } from '../../src/core/permissions.js';
 import type { RunSpecResult } from '../helpers.js';
+import { ZERO } from '../../src/core/numbers.js';
 
 /** Builds the child script that probes the local fixture over HTTP. */
 const requestScript = function requestScript(fixture: DeepReadonly<LocalFixture>): string {
@@ -63,7 +63,7 @@ const assertPipeResources = async function assertPipeResources(
   const commandRequests: PermissionAssertInput[] = result.requests.filter(
     (request: PermissionAssertInput): boolean => request.action === 'fs_command',
   );
-  expect(commandRequests.length).toBeGreaterThan(mv('magic0'));
+  expect(commandRequests.length).toBeGreaterThan(ZERO);
   expect(commandRequests.every((request: PermissionAssertInput): boolean => !request.resources.includes('*'))).toBe(
     true,
   );
@@ -77,7 +77,7 @@ const assertPipeResources = async function assertPipeResources(
   if (!networkRequest) {
     skip('transparent relay unavailable on this host');
   }
-  expect(fixture.connections()).toBeGreaterThan(mv('magic0'));
+  expect(fixture.connections()).toBeGreaterThan(ZERO);
   expect(networkRequest).toBe(true);
 };
 
@@ -111,7 +111,7 @@ const runDefaultNetworking = async function runDefaultNetworking(): Promise<void
         ...{ network: true, networkHosts: [fixture.address] },
         ...{ networkMode: 'proxy' },
       });
-      expect(fixture.connections()).toBeGreaterThan(mv('magic0'));
+      expect(fixture.connections()).toBeGreaterThan(ZERO);
       expect(hasNetworkRequest(result, fixture)).toBe(true);
     }
   });

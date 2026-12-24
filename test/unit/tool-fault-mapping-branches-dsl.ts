@@ -5,16 +5,16 @@ import {
   type Row,
   row,
 } from './tool-fault-mapping-harness.js';
-import { namedKey70, namedKey74 } from '../named-keys.js';
+import { ONE, ZERO } from '../../src/core/numbers.js';
 import type { CaseContext } from '../cases.js';
 import type { DeepReadonly } from '../../src/core/readonly.js';
 import { expect } from 'vitest';
 import { grepTool } from '../../src/tools/grep.js';
 import { gunzipTool } from '../../src/tools/gzip.js';
-import { mv } from '../magic-numbers.js';
 import { pathExists } from '../helpers.js';
 import type { Prepare } from './tool-fault-mapping-row-types.js';
 import { seedFor } from './tool-fault-mapping-failures.js';
+import { withProperty } from '../values.js';
 
 /** Asserts every named file exists under a root. */
 export const expectFiles = async (root: string, names: readonly string[]): Promise<void> => {
@@ -27,7 +27,7 @@ export const expectFiles = async (root: string, names: readonly string[]): Promi
 
 const GREP_WALK_INPUT = { ...{ paths: ['.'], pattern: 'needle' }, ...{ recursive: true } };
 const GREP_BIN_INPUT = { paths: ['bin.dat'], pattern: 'zzz' };
-const GREP_CONTEXT_INPUT = { ...{ context: mv('magic1'), paths: ['rows.txt'] }, ...{ pattern: 'one|two' } };
+const GREP_CONTEXT_INPUT = { ...{ context: ONE, paths: ['rows.txt'] }, ...{ pattern: 'one|two' } };
 const GREP_MATCH_INPUT = {
   ...{ lineNumbers: true, onlyMatching: true },
   ...{ paths: ['a.txt', 'b.txt'], pattern: 'foo' },
@@ -48,7 +48,7 @@ const prepareBin: Prepare = async (context): Promise<void> => {
 
 const BIN_EXPECT = {
   before: prepareBin,
-  exitCode: mv('magic1'),
+  exitCode: ONE,
   stdoutEquals: '',
 };
 
@@ -62,7 +62,7 @@ const prepareRows = async function prepareRows({ root }: DeepReadonly<CaseContex
 };
 
 const prepareMatch: Prepare = async function prepareMatch({ root }): Promise<void> {
-  await harness.files(root, { [namedKey70]: 'foo bar\n', [namedKey74]: 'foo baz\n' });
+  await harness.files(root, { ...withProperty('a.txt', 'foo bar\n'), ...withProperty('b.txt', 'foo baz\n') });
 };
 
 export const DSL_ROWS_A: readonly Row[] = [
@@ -70,7 +70,7 @@ export const DSL_ROWS_A: readonly Row[] = [
     'walks grep trees including directory entries',
     grepTool,
     GREP_WALK_INPUT,
-    { exitCode: mv('magic0'), stdoutContains: 'b.txt:needle' },
+    { exitCode: ZERO, stdoutContains: 'b.txt:needle' },
     prepareWalk,
   ],
   [

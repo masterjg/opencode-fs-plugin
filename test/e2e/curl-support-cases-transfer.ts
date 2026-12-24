@@ -17,11 +17,17 @@ import {
   type Url,
 } from './curl-support-run.js';
 import { downloadInput, extraTransferCases } from './curl-support-cases-transfer-extra.js';
+import {
+  ONE,
+  TWELVE,
+  ZERO,
+} from '../../src/core/numbers.js';
 import { eachSequential } from '../../src/core/sequential.js';
 import { expect } from 'vitest';
-import { mv } from '../magic-numbers.js';
+import { NUMBER_200 } from '../numbers.js';
 import type { RunSpecResult } from '../helpers.js';
 import type { Sandbox } from '../../src/core/sandbox.js';
+import { withProperty } from '../values.js';
 
 type Extra = readonly [
   string,
@@ -95,7 +101,7 @@ const downloadToFileTest = async function downloadToFileTest(url: Url): Task {
   );
   expect(payload(saved)).toContain('Downloaded 12 bytes');
   expect(await fs.readFile(path.join(root, 'downloads/text.txt'), 'utf8')).toBe('hello world\n');
-  expect(saved.result.metadata).toMatchObject({ bytes: mv('magic12'), sha256: digest });
+  expect(saved.result.metadata).toMatchObject({ bytes: TWELVE, sha256: digest });
   await expectChecksumAlgorithms(
     root,
     sb,
@@ -115,21 +121,29 @@ const checksumMismatchTest = async function checksumMismatchTest(url: Url): Prom
   expect(await fs.readdir(made.root)).not.toContain('mismatch.txt');
 };
 
-const T1: string = `
-[["curl transfer cases","fetches text, json and binary bodies",{"$hook":0}],["curl transfer cases",\
-"downloads to a file atomically with checksum verification",{"$hook":1}]]
-`;
+const T1: unknown = [
+  [
+    'curl transfer cases',
+    'fetches text, json and binary bodies',
+    withProperty('$hook', ZERO),
+  ],
+  [
+    'curl transfer cases',
+    'downloads to a file atomically with checksum verification',
+    withProperty('$hook', ONE),
+  ],
+];
 
 const TRANSFER_HOOKS: readonly ((url: Url) => Task)[] = [
   async (url: Url): Task => {
     const text: CurlRun = await run({ url: url('/text') });
     expect(payload(text)).toBe('hello world\n');
     expect(text.result.metadata).toMatchObject({
-      ...{ bytes: mv('magic12'), output: null },
-      ...{ status: mv('magic200'), url: url('/text') },
+      ...{ bytes: TWELVE, output: null },
+      ...{ status: NUMBER_200, url: url('/text') },
     });
     expect(headerOf(text.result.metadata, 'x-test')).toBe('yes');
-    expect(text.requests[mv('magic0')]).toMatchObject({
+    expect(text.requests[ZERO]).toMatchObject({
       action: 'webfetch',
       resources: [url('/text')],
     });

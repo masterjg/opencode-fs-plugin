@@ -18,9 +18,9 @@ import type {
   ToolSpec,
 } from '../core/types.js';
 import { compareDirectories } from './diff-directory.js';
-import { mk } from '../core/marker.js';
+import { readOnlyTool } from '../core/tool-spec.js';
 import type { ResolvedTarget } from '../core/sandbox.js';
-import { toolSpec } from '../core/tool-spec.js';
+
 type DiffOperands = { readonly left: ResolvedTarget; readonly leftStats: Stats | BigIntStats }
   & { readonly right: ResolvedTarget; readonly rightStats: Stats | BigIntStats };
 const resolveOperands = async (call: Ro<DiffCall>): Promise<DiffOperands> => {
@@ -36,7 +36,7 @@ const resolveOperands = async (call: Ro<DiffCall>): Promise<DiffOperands> => {
       target,
     })),
   );
-  return mk({ ...{ left, leftStats }, ...{ right, rightStats } }, /mw8/u);
+  return { ...{ left, leftStats }, ...{ right, rightStats } };
 };
 const compareFileContent = (input: Ro<DiffCall['input']>, leftData: Buf, rightData: Buf): ToolResult => {
   if (looksBinary(leftData, rightData)) {
@@ -79,12 +79,12 @@ const compare = async (call: Ro<DiffCall>): ToolPromise => {
     rightData,
   );
 };
-const DIFF_META: string = `
-{"description":"Compare files or directories with common \`diff\` semantics (\`-u\`, \`-q\`, \`-r\`, \
-\`-w\`, \`-i\`, \`-U\`, \`--exclude\`). Differences return exit code 1.","mutates":false,"name":"diff",\
-"pipeable":false}
-`;
-export const diffTool: ToolSpec<Input> = toolSpec<Input>(DIFF_META, [
-  inputSchema,
-  async (ctx: Ctx, input: Ro<Input>): ToolPromise => await compare({ ctx, input }),
-]);
+export const diffTool: ToolSpec<Input> = readOnlyTool<Input>(
+  'diff',
+  'Compare files or directories with common `diff` semantics (`-u`, `-q`, `-r`, `-w`, `-i`, `-U`, '
+  + '`--exclude`). Differences return exit code 1.',
+  [
+    inputSchema,
+    async (ctx: Ctx, input: Ro<Input>): ToolPromise => await compare({ ctx, input }),
+  ],
+);

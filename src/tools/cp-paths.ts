@@ -6,10 +6,10 @@ import {
   type ToolPromise,
 } from '../core/types.js';
 import { changedPaths } from './cp-support.js';
-import { mk } from '../core/marker.js';
 import { NO_VALUE } from '../core/absent.js';
 import type { ResolvedTarget } from '../core/sandbox.js';
 import type { Ro } from '../core/readonly.js';
+
 export * from './cp-paths-exports-0.js';
 export * from './cp-paths-exports-1.js';
 const resolvePreparedTarget = async (ctx: Ctx, requested: string, noDereference: boolean): Promise<ResolvedTarget> => {
@@ -34,15 +34,15 @@ const createPreparedTarget = async (
   return await createFileTarget(
     ctx,
     target.full,
-    mk(requested, /m1g1/u),
+    requested,
   );
 };
-type PreparedContext = Exclude<Extract<Ctx, unknown>, never>;
+type PreparedContext = Ctx;
 const prepareTargetStats = async (
   ctx: PreparedContext,
-  target: Extract<Ro<ResolvedTarget>, unknown>,
+  target: Ro<ResolvedTarget>,
   requested: string,
-  noCreate: Extract<Exclude<Extract<boolean, unknown>, never>, unknown>,
+  noCreate: boolean,
 ): Promise<Stats | BigIntStats | undefined> => {
   let stats: Stats | BigIntStats | undefined = await sandboxLstatOptional(
     ctx,
@@ -62,12 +62,12 @@ const prepareTargetStats = async (
       noCreate,
     );
   }
-  return mk(stats, /m185/u);
+  return stats;
 };
-type PreparedTargetContext = Exclude<Extract<Ctx, unknown>, never>;
+type PreparedTargetContext = Ctx;
 const withPreparedTarget = async function withPreparedTarget(
   ctx: PreparedTargetContext,
-  requested: Exclude<Extract<Exclude<Extract<string, unknown>, never>, unknown>, never>,
+  requested: string,
   options: { readonly noCreate?: boolean; readonly noDereference?: boolean },
   run: (
     resolvedTarget: Ro<ResolvedTarget>,

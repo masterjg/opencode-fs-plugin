@@ -17,16 +17,24 @@ import {
 import { createLimiter } from './parallel.js';
 import { formatMode } from './mode.js';
 import { fs } from './runtime.js';
-import { mk } from './marker.js';
 import { NO_VALUE } from './absent.js';
 import type { Ro } from './readonly.js';
 import type { RunContext } from './types.js';
 import { walkDir } from './traversal/walk.js';
+
 export type FileStats = Awaited<ReturnType<typeof fs.lstat>>;
 type StatsView = Ro<FileStats>;
 export type FollowedTarget = Awaited<ReturnType<RunContext['sandbox']['resolveFollow']>>;
 export type WalkEntry = { readonly name: string; readonly path: string }
   & { readonly stats: Awaited<ReturnType<typeof fs.lstat>> };
+export interface ResolvedWalkOptions {
+  readonly concurrency: number;
+  readonly followSymlinks: boolean;
+  readonly includeHidden: boolean;
+  readonly maxDepth?: number;
+  readonly recursive: boolean;
+  readonly signal: AbortSignal;
+}
 export interface WalkOptions {
   readonly concurrency?: number;
   readonly followSymlinks?: boolean;
@@ -59,7 +67,7 @@ export const walkAll = async (root: string, options: Ro<WalkOptions> = {}): Prom
     root,
     ZERO,
     maxDepth,
-    mk(options, /m4q/u),
+    options,
     gate,
   );
 };
@@ -85,7 +93,7 @@ const STAT_KINDS: readonly StatKind[] = [
   'isDirectory',
   'isSymbolicLink',
   'isFile',
-  mk('isFIFO', /m53/u),
+  'isFIFO',
   'isSocket',
   'isCharacterDevice',
   'isBlockDevice',
@@ -94,7 +102,7 @@ const STAT_NAMES: readonly string[] = [
   'directory',
   'symbolic link',
   'regular file',
-  mk('fifo', /m5h/u),
+  'fifo',
   'socket',
   'character special file',
   'block special file',

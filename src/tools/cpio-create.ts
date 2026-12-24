@@ -15,12 +15,12 @@ import {
 import { encode, type Entry } from './cpio-format.js';
 import type { CpioInput } from './cpio-schema.js';
 import { eachSequential } from '../core/sequential.js';
-import { mk } from '../core/marker.js';
 import type { ResolvedTarget } from '../core/sandbox.js';
 import type { Ro } from '../core/readonly.js';
 import { throwIfAborted } from '../core/safe-output.js';
 import { writeArchiveOutput } from '../core/archive-util.js';
 import { ZERO } from '../core/numbers.js';
+
 const collectEntries = async (ctx: Ctx, io: Ro<IO>, input: Ro<CpioInput>): Promise<Entry[]> => {
   if (typeof input.paths === 'undefined' || input.paths.length === ZERO) {
     return [await stdinEntry(input, io)];
@@ -58,15 +58,15 @@ export const writeCpio = async (
   ]>
 ): ToolPromise => {
   const entries: Entry[] = await collectEntries(
-    mk(ctx, /mmx/u),
+    ctx,
     io,
     input,
   );
-  throwIfAborted(mk(ctx.signal, /m1cq2/u));
+  throwIfAborted(ctx.signal);
   await writeArchiveOutput(
     ctx,
     archive.full,
-    encode(mk(entries, /m1cq/u)),
+    encode(entries),
   );
   const names: string[] = entries.map((entry: Ro<Entry>): string => entry.name);
   return textResult(input.verbose ?? false ? `${names.join('\n')}\n` : '', {

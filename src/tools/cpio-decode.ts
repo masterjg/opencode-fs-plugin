@@ -2,6 +2,7 @@ import type { DecodedMember, Entry } from './cpio-types.js';
 import type { EIGHT, SIXTEEN } from '../core/numbers.js';
 import type { Buf } from '../core/readonly.js';
 import { decodeMember } from './cpio-decode-header.js';
+
 const decodeWithPadding = (data: Buf, legacyNamePadding: boolean): Entry[] => {
   const entries: Entry[] = [];
   let offset: number = 0;

@@ -4,6 +4,7 @@ import { fromErrno, FsError } from '../core/errors.js';
 import { assertSafeLinkTarget } from '../core/safe-output.js';
 import { collect } from '../core/stream.js';
 import type { Readable } from 'node:stream';
+
 export interface ZipContents {
   readonly entries: readonly Ro<yauzl.Entry>[];
   readonly file: Ro<yauzl.ZipFile>;
@@ -31,7 +32,7 @@ export const openZip = async function openZip(buffer: Buf): Promise<ZipContents>
     (
       resolve: (value: Ro<ZipContents | PromiseLike<ZipContents>>) => void,
       reject: (reason?: unknown) => void,
-    ): Extract<void, unknown> => {
+    ): void => {
       yauzl.fromBuffer(
         buffer,
         { lazyEntries: true },

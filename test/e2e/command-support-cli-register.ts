@@ -1,8 +1,12 @@
 import { describe, it } from 'vitest';
-import { decodeHookTriples } from './command-data-tables.js';
+import {
+  ONE,
+  TWO,
+  ZERO,
+} from '../../src/core/numbers.js';
+import { buildHookTriples } from './command-data-tables.js';
 import type { DeepReadonly } from '../../src/core/readonly.js';
 import { makeSandbox } from '../helpers.js';
-import { mv } from '../magic-numbers.js';
 import type { Sandbox } from '../../src/core/sandbox.js';
 
 /** One asynchronous command test body. */
@@ -21,8 +25,8 @@ run: CaseRun,
 type HookList = readonly CaseRun[];
 
 /** Decodes compact JSON command rows with their run callbacks. */
-const decodeCommandRows = (text: string, hooks: HookList): readonly CaseRow[] => {
-  const rows = decodeHookTriples(text, hooks);
+const decodeCommandRows = (data: unknown, hooks: HookList): readonly CaseRow[] => {
+  const rows = buildHookTriples(data, hooks);
   return rows;
 };
 
@@ -34,13 +38,13 @@ export const commandSandbox = async (): Promise<Sandbox> => {
 
 /** Registers every row under its describe title. */
 const register = (rows: readonly CaseRow[]): void => {
-  const titles: readonly string[] = Array.from(new Set<string>(rows.map((row: CaseRow): string => row[mv('magic0')])));
+  const titles: readonly string[] = Array.from(new Set<string>(rows.map((row: CaseRow): string => row[ZERO])));
   for (const title of titles) {
     describe(title, (): void => {
       for (const row of rows) {
-        if (row[mv('magic0')] === title) {
-          it(row[mv('magic1')], async (): Promise<void> => {
-            await row[mv('magic2')](await makeSandbox('fs-command-'));
+        if (row[ZERO] === title) {
+          it(row[ONE], async (): Promise<void> => {
+            await row[TWO](await makeSandbox('fs-command-'));
           });
         }
       }
@@ -49,4 +53,4 @@ const register = (rows: readonly CaseRow[]): void => {
 };
 
 /** Decodes and registers one compact command row table. */
-export const runCommandRows = (text: string, hooks: HookList): void => register(decodeCommandRows(text, hooks));
+export const runCommandRows = (data: unknown, hooks: HookList): void => register(decodeCommandRows(data, hooks));

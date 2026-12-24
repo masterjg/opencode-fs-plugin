@@ -4,10 +4,10 @@ import {
   fromErrno,
   isMissing,
 } from '../../src/core/errors.js';
+import { ONE, ZERO } from '../../src/core/numbers.js';
 import { row, type Row } from './format-row-types.js';
 import { expect } from 'vitest';
 import { isTruthy } from '../../src/core/truthy.js';
-import { mv } from '../magic-numbers.js';
 import { NO_VALUE } from '../../src/core/absent.js';
 
 const ERRNO_CODES: readonly string[] = (
@@ -40,7 +40,7 @@ const errnoRows = function errnoRows(): void {
 };
 
 const oddErrnoRows = function oddErrnoRows(): void {
-  const numericCode: Error & { code: number } = Object.assign(new Error('code'), { code: mv('magic1') });
+  const numericCode: Error & { code: number } = Object.assign(new Error('code'), { code: ONE });
   expect(errnoCode(numericCode)).toBe(NO_VALUE);
   expect([
     errorMessage(Error),
@@ -58,9 +58,9 @@ const oddErrnoRows = function oddErrnoRows(): void {
     'undefined',
   ];
   expect([
-    errorMessage(mv('magic1')),
+    errorMessage(ONE),
     errorMessage(true),
-    errorMessage(BigInt(mv('magic1'))),
+    errorMessage(BigInt(ONE)),
     errorMessage(NO_VALUE),
   ]).toEqual(expected);
   expect([errorMessage(null), errorMessage({})]).toEqual(['null', '[object Object]']);
@@ -81,8 +81,8 @@ const truthyRows = function truthyRows(): void {
   expect([
     isTruthy(''),
     isTruthy('x'),
-    isTruthy(mv('magic0')),
-    isTruthy(mv('magic1')),
+    isTruthy(ZERO),
+    isTruthy(ONE),
     isTruthy(Number.NaN),
     isTruthy({}),
   ]).toEqual([
@@ -93,7 +93,7 @@ const truthyRows = function truthyRows(): void {
     false,
     true,
   ]);
-  expect([isTruthy(BigInt(mv('magic0'))), isTruthy(BigInt(mv('magic1')))]).toEqual([false, true]);
+  expect([isTruthy(BigInt(ZERO)), isTruthy(BigInt(ONE))]).toEqual([false, true]);
 };
 
 const failureRows = function failureRows(): void {

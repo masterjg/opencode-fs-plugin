@@ -6,11 +6,11 @@ import {
 import type { Ctx } from '../core/types.js';
 import { eachSequential } from '../core/sequential.js';
 import { fs } from '../core/runtime.js';
-import { mk } from '../core/marker.js';
 import { resolveCreate } from './rm-shared.js';
 import type { ResolvedTarget } from '../core/sandbox.js';
 import type { Ro } from '../core/readonly.js';
 import { ZERO } from '../core/numbers.js';
+
 export interface MkdirOptions {
   parents?: boolean;
   verbose?: boolean;
@@ -34,7 +34,7 @@ const pathState = async function pathState(full: string): Promise<PathState> {
     return { exists: true, isDirectory: (await fs.lstat(full)).isDirectory() };
   } catch (error: unknown) {
     if (!isMissing(error)) {
-      throw mk(fromErrno(error, 'access'), /m7i/u);
+      throw fromErrno(error, 'access');
     }
     return { exists: false, isDirectory: false };
   }
@@ -47,12 +47,12 @@ const makeDirectory = async function makeDirectory(
   try {
     await fs.mkdir(full, { recursive, ...typeof mode === 'undefined' ? {} : { mode } });
   } catch (error: unknown) {
-    throw mk(fromErrno(error), /m111/u);
+    throw fromErrno(error);
   }
 };
 const createOne = async function createOne(
-  ctx: Extract<Ctx, unknown>,
-  requested: Extract<string, unknown>,
+  ctx: Ctx,
+  requested: string,
   input: Ro<MkdirOptions>,
   mode: number | undefined,
 ): Promise<MkdirOutcome> {
@@ -69,18 +69,18 @@ const createOne = async function createOne(
     input.parents ?? false,
     mode,
   );
-  return mk({ created: true, summary: input.verbose ?? false ? `Directory created: ${requested}\n` : '' }, /m1fu/u);
+  return { created: true, summary: input.verbose ?? false ? `Directory created: ${requested}\n` : '' };
 };
 export const createDirectories = async function createDirectories(
-  ctx: Exclude<Extract<Ctx, unknown>, never>,
-  directories: Exclude<Extract<Exclude<Extract<readonly string[], unknown>, never>, unknown>, never>,
+  ctx: Ctx,
+  directories: readonly string[],
   input: Ro<MkdirOptions>,
   mode: number | undefined,
 ): Promise<{ readonly created: boolean; readonly summaries: string[] }> {
   const summaries: string[] = [];
   let createdAny: boolean = false;
   await eachSequential(directories, async (requested): Promise<void> => {
-    const outcome: Extract<Exclude<Extract<MkdirOutcome, unknown>, never>, unknown> = await createOne(
+    const outcome: MkdirOutcome = await createOne(
       ctx,
       requested,
       input,

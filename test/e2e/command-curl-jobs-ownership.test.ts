@@ -11,18 +11,34 @@ import {
   suiteTable,
 } from './command-security-support.js';
 import { jobManagerAt, staticRun } from './command-security-support-jobs.js';
+import {
+  ONE,
+  TWO,
+  ZERO,
+} from '../../src/core/numbers.js';
 import { eachSequential } from '../../src/core/sequential.js';
 import { expect } from 'vitest';
-import type {
-  FakeToolContext,
-} from '../helpers.js';
+import type { FakeToolContext } from '../helpers.js';
 import { NO_VALUE } from '../../src/core/absent.js';
+import { withProperty } from '../values.js';
 
-const T1: string = `
-[["job ownership","scopes list, status, wait and cancel to the originating session",{"$hook":0}],["job \
-ownership","rejects empty or missing session ids without creating a shared job",{"$hook":1}],["job \
-ownership","rejects an explicitly empty owner at the manager boundary",{"$hook":2}]]
-`;
+const T1: unknown = [
+  [
+    'job ownership',
+    'scopes list, status, wait and cancel to the originating session',
+    withProperty('$hook', ZERO),
+  ],
+  [
+    'job ownership',
+    'rejects empty or missing session ids without creating a shared job',
+    withProperty('$hook', ONE),
+  ],
+  [
+    'job ownership',
+    'rejects an explicitly empty owner at the manager boundary',
+    withProperty('$hook', TWO),
+  ],
+];
 
 const OWNERSHIP_HOOKS: readonly (() => Promise<void>)[] = [
   async function hook0(): Promise<void> {

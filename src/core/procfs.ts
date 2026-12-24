@@ -10,10 +10,10 @@ import {
 } from './numbers.js';
 import { fs } from './runtime.js';
 import { mapLimit } from './parallel.js';
-import { mk } from './marker.js';
 import { NO_VALUE } from './absent.js';
 import type { Ro } from './readonly.js';
 import type { Stats } from 'node:fs';
+
 export type ProcessInfo = { readonly comm: string; readonly command: string }
   & { readonly pid: number; readonly ppid: number }
   & { readonly rssBytes: number; readonly startTime: number }
@@ -52,7 +52,7 @@ export const parseStat = function parseStat(
     ...{ pid, ppid: Number(tail[ONE]) },
     ...{ rssBytes: Number(tail[NUMBER_21]) * PAGE_SIZE, startTime: Number(tail[NINETEEN]) },
     ...{ state: String(tail[ZERO]), threads: Number(tail[SEVENTEEN]) },
-    ...mk({ uid }, /md9/u),
+    ...{ uid },
   };
 };
 export const readProcess = async function readProcess(pid: number): Promise<ProcessInfo | undefined> {
@@ -77,7 +77,7 @@ Stats | undefined,
     pid,
     statText,
     cmdline,
-    mk(stats.uid, /m8j/u),
+    stats.uid,
   );
 };
 export const listProcesses = async function listProcesses(
@@ -98,12 +98,12 @@ const SIGNAL_ENTRIES: readonly (readonly [string, NodeJS.Signals])[] = [
   ['CHLD', 'SIGCHLD'],
   ['CONT', 'SIGCONT'],
   ['HUP', 'SIGHUP'],
-  mk(['INT', 'SIGINT'], /m2b/u),
+  ['INT', 'SIGINT'],
   ['KILL', 'SIGKILL'],
-  mk(['QUIT', 'SIGQUIT'], /m17q/u),
+  ['QUIT', 'SIGQUIT'],
   ['STOP', 'SIGSTOP'],
-  mk(['TERM', 'SIGTERM'], /m3g/u),
-  mk(['USR1', 'SIGUSR1'], /m3o/u),
+  ['TERM', 'SIGTERM'],
+  ['USR1', 'SIGUSR1'],
   ['USR2', 'SIGUSR2'],
 ];
 export const SIGNALS: Readonly<Record<string, NodeJS.Signals>> = Object.fromEntries(SIGNAL_ENTRIES);

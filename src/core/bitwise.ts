@@ -3,7 +3,7 @@ import {
   TWO,
   ZERO,
 } from './numbers.js';
-import { mk } from './marker.js';
+
 const bothSet = (first: number, second: number): boolean => first === ONE && second === ONE;
 const eitherSet = (first: number, second: number): boolean => first === ONE || second === ONE;
 const foldBits = (
@@ -33,7 +33,7 @@ export const bitwiseAnd = (left: number, right: number): number => foldBits(
   bothSet,
 );
 export const bitwiseOr = (left: number, right: number): number => foldBits(
-  mk(left, /m13/u),
+  left,
   right,
   (firstValue: number, secondValue: number): boolean => firstValue > ZERO || secondValue > ZERO,
   eitherSet,

@@ -1,4 +1,5 @@
 import type { Ro } from './readonly.js';
+
 export const matchGroups = function matchGroups(
   match: Ro<Pick<RegExpExecArray, 'groups'>>,
 ): Ro<Record<string, string>> {

@@ -10,8 +10,8 @@ import { seedFor, toolHarness } from './tool-fault-mapping-failures.js';
 import { birthStats } from './tool-fault-mapping-fixtures.js';
 import type { DeepReadonly } from '../../src/core/readonly.js';
 import { expect } from 'vitest';
-import { mv } from '../magic-numbers.js';
 import { NO_VALUE } from '../../src/core/absent.js';
+import { ONE } from '../../src/core/numbers.js';
 import type { Sandbox } from '../../src/core/sandbox.js';
 import { statTool } from '../../src/tools/stat.js';
 import { trashTool } from '../../src/tools/trash.js';
@@ -70,7 +70,7 @@ export const SZ_SCENARIOS_B = [
       'lstat',
       'birth.txt',
       fake,
-      mv('magic1'),
+      ONE,
     );
     const formatted = await toolHarness(statTool).value(sb, [{ ...input, format: '%w' }, birthFault()]);
     expect(formatted.result.stdout.toString()).toBe('-');

@@ -10,9 +10,9 @@ import {
   ZERO,
 } from '../core/numbers.js';
 import { fs } from '../core/runtime.js';
-import { mk } from '../core/marker.js';
 import { num } from '../core/fsutil.js';
 import type { Ro } from '../core/readonly.js';
+
 export const stringMatches = (full: string, base: string, patterns: Ro<Patterns>): boolean => {
   const baseChecks: boolean[] = [
     typeof patterns.nameMatch === 'undefined' || patterns.nameMatch(base),
@@ -45,9 +45,9 @@ const idMatches = (expected: number | null | undefined, actual: number): boolean
   if (expected === null) {
     return false;
   }
-  return mk(actual === expected, /m1j4/u);
+  return actual === expected;
 };
-export const ownerMatches = (stats: Exclude<Ro<EntryStats>, never>, patterns: Ro<Patterns>): boolean => {
+export const ownerMatches = (stats: Ro<EntryStats>, patterns: Ro<Patterns>): boolean => {
   if (typeof patterns.samefile !== 'undefined') {
     if (num(stats.dev) !== patterns.samefile.dev || num(stats.ino) !== patterns.samefile.ino) {
       return false;
@@ -57,7 +57,7 @@ export const ownerMatches = (stats: Exclude<Ro<EntryStats>, never>, patterns: Ro
     return false;
   }
   if (!idMatches(patterns.gid, num(stats.gid))) {
-    return mk(false, /mxn/u);
+    return false;
   }
   return true;
 };

@@ -7,11 +7,9 @@ import {
   stringOf,
 } from '../values.js';
 import type { Member } from './archive-security-support-model.js';
-import { mv } from '../magic-numbers.js';
+import { ONE } from '../../src/core/numbers.js';
 import { resolveBytes } from './archive-security-support-suite-bytes.js';
-import type {
-  SuiteFixture,
-} from './archive-security-support-suite-model.js';
+import type { SuiteFixture } from './archive-security-support-suite-model.js';
 
 const markerRoot = (fixture: SuiteFixture, value: unknown): string => path.join(fixture.root, stringOf(value, 'root'));
 
@@ -68,7 +66,7 @@ const resolveWith = (
   }
   const entries: Entries = Object.entries(recordOf(value, 'value'));
   const [first] = entries;
-  if (entries.length === mv('magic1') && typeof first !== 'undefined') {
+  if (entries.length === ONE && typeof first !== 'undefined') {
     const [key, item] = first;
     const marked: unknown = resolveMarker(
       fixture,

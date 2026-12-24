@@ -23,11 +23,11 @@ import {
 import { bitwiseAnd } from '../core/bitwise.js';
 import { eachSequential } from '../core/sequential.js';
 import { fs } from '../core/runtime.js';
-import { mk } from '../core/marker.js';
 import { num } from '../core/fsutil.js';
 import { OCTAL_7777 } from '../core/numbers-base.js';
 import type { ResolvedTarget } from '../core/sandbox.js';
 import type { Ro } from '../core/readonly.js';
+
 export type Member = ArchiveMember;
 type PlannedMember = { readonly kind: 'file'; readonly member: Member }
   & { readonly target: ResolvedTarget };
@@ -66,7 +66,7 @@ const memberFor = async (ctx: Ctx, requested: string): Promise<Member> => {
 export const createMembers = async (ctx: Ctx, paths: readonly string[] | undefined): Promise<Member[]> => {
   const requestedPaths: readonly string[] = paths ?? [];
   if (requestedPaths.length === ZERO) {
-    throw mk(new FsError('create requires paths.', 'invalid'), /m1fl/u);
+    throw new FsError('create requires paths.', 'invalid');
   }
   const members: Member[] = [];
   await eachSequential(requestedPaths.entries(), async ([, requested]): Promise<void> => {
@@ -96,7 +96,7 @@ export const extractMembers = async (
     }),
     root,
     sources: members,
-    write: async (item: Extract<Exclude<Extract<Ro<PlannedMember>, unknown>, never>, unknown>): Promise<void> => {
+    write: async (item: Ro<PlannedMember>): Promise<void> => {
       await writeArchiveFile(
         ctx,
         item.target.full,

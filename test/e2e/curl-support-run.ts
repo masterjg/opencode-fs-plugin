@@ -10,8 +10,8 @@ import {
   type RunSpecResult,
 } from '../helpers.js';
 import { ONE, TWO } from '../../src/core/numbers.js';
+import { buildHookTriples } from './command-data-tables.js';
 import { curlTool } from '../../src/tools/curl.js';
-import { decodeHookTriples } from './command-data-tables.js';
 import type { DeepReadonly } from '../../src/core/readonly.js';
 import { expect } from 'vitest';
 import type { Sandbox } from '../../src/core/sandbox.js';
@@ -41,11 +41,11 @@ export type CurlView = DeepReadonly<CurlRun>;
 
 /** Binds a compact JSON table of URL-driven case bodies to one fixture URL. */
 export const bindTable = function bindTable(
-  text: string,
+  data: unknown,
   hooks: readonly UrlCase[],
   url: Url,
 ): readonly CaseEntry[] {
-  const triples = decodeHookTriples(text, hooks);
+  const triples = buildHookTriples(data, hooks);
   const entries: CaseEntry[] = triples.map((row): CaseEntry => {
     const body = async (): Task => await row[TWO](url);
     const entry: CaseEntry = [row[ONE], body];

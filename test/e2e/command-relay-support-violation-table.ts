@@ -16,10 +16,10 @@ import {
   TWO,
   ZERO,
 } from '../../src/core/numbers.js';
-import { decodeJsonRows } from './command-data-tables.js';
 import type { DeepReadonly } from '../../src/core/readonly.js';
 import { NO_VALUE } from '../../src/core/absent.js';
 import { prepareOf } from './command-relay-support-violation-prepare.js';
+import { tableRowsOf } from './command-data-tables.js';
 import type { ViolationLike } from './command-relay-support-violation-state.js';
 
 type ScenarioChecks = ViolationScenario['checks'];
@@ -133,6 +133,6 @@ const scenarioOfRow = function scenarioOfRow(row: unknown): ViolationScenario {
 };
 
 /** Decodes the violation discovery table rows. */
-export const decodeViolationScenarios = function decodeViolationScenarios(text: string): readonly ViolationScenario[] {
-  return decodeJsonRows(text).map(scenarioOfRow);
+export const decodeViolationScenarios = function decodeViolationScenarios(data: unknown): readonly ViolationScenario[] {
+  return tableRowsOf(data).map(scenarioOfRow);
 };

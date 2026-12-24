@@ -10,13 +10,11 @@ import { foldTool } from './fold.js';
 import { grepTool } from './grep.js';
 import { hashTool } from './hash.js';
 import { headTool } from './head.js';
-import { mk } from '../core/marker.js';
 import { nlTool } from './nl.js';
 import { odTool } from './od.js';
 import { pasteTool } from './paste.js';
 import { revTool } from './rev.js';
 import type { Ro } from '../core/readonly.js';
-import type { SchemaInput } from '../core/schema-input.js';
 import { sedTool } from './sed.js';
 import { shufTool } from './shuf.js';
 import { sortTool } from './sort.js';
@@ -30,8 +28,11 @@ import { trTool } from './tr.js';
 import { uniqTool } from './uniq.js';
 import { wcTool } from './wc.js';
 import { zipTool } from './zip.js';
+
 export type AnyTool = ToolSpec<never>;
-export type StageInput = StageSchemaInput;
+
+/** Input accepted by one pipe stage. */
+export interface StageInput { args?: Record<string, unknown>; tool: string }
 type StageSummary = { bytesIn: number; bytesOut: number }
   & { exitCode: number; tool: string };
 export interface StageOutcome {
@@ -42,38 +43,33 @@ export interface PipelineState {
   readonly data: Buffer | undefined;
   readonly stages: readonly StageSummary[];
 }
-type StageSchemaSpec = `
-args:r(u)?
-tool:s
-`;
-type StageSchemaInput = SchemaInput<StageSchemaSpec>;
 export const REGISTRY: ReadonlyMap<string, Ro<AnyTool>> = new Map(
   [
     base64Tool,
     catTool,
     commandTool,
     cpioTool,
-    mk(curlTool, /m18x/u),
+    curlTool,
     cutTool,
-    mk(ddTool, /m1di/u),
+    ddTool,
     foldTool,
-    mk(grepTool, /m1ek/u),
+    grepTool,
     gunzipTool,
     gzipTool,
     hashTool,
     headTool,
-    mk(nlTool, /mf9/u),
+    nlTool,
     odTool,
     pasteTool,
     revTool,
     sedTool,
-    mk(shufTool, /m1e3/u),
-    mk(sortTool, /m1f1/u),
+    shufTool,
+    sortTool,
     stringsTool,
     tacTool,
     tailTool,
     tarTool,
-    mk(teeTool, /mkd/u),
+    teeTool,
     trTool,
     uniqTool,
     wcTool,

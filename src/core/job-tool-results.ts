@@ -10,9 +10,9 @@ import {
   ZERO,
 } from './numbers.js';
 import { FsError } from './errors.js';
-import { mk } from './marker.js';
 import type { RenderedResult } from './format.js';
 import type { Ro } from './readonly.js';
+
 export const jsonResult = (value: object, metadata: Ro<Record<string, unknown>>): RenderedResult => ({
   content: JSON.stringify(
     value,
@@ -71,17 +71,17 @@ const jobIdOf = (parsed: Ro<JobInput>): string => {
   if (typeof jobId === 'undefined' || jobId.length === ZERO) {
     throw new FsError('job requires id or list.', 'invalid');
   }
-  return mk(jobId, /m1i/u);
+  return jobId;
 };
 const cancelResult = (jobs: Ro<JobManager>, parsed: Ro<JobInput>, jobId: string, owner: string): RenderedResult => {
   if (parsed.wait ?? false) {
     throw new FsError('cancel and wait are mutually exclusive.', 'invalid');
   }
-  return mk(statusResult(jobs.cancel(jobId, owner), true), /m1ji/u);
+  return statusResult(jobs.cancel(jobId, owner), true);
 };
 const waitOrStatusResult = async (
-  jobs: Exclude<Extract<Exclude<Extract<Ro<JobManager>, unknown>, never>, unknown>, never>,
-  parsed: Exclude<Extract<Exclude<Extract<Ro<JobInput>, unknown>, never>, unknown>, never>,
+  jobs: Ro<JobManager>,
+  parsed: Ro<JobInput>,
   jobId: string,
   owner: string,
 ): Promise<RenderedResult> => {
@@ -91,10 +91,10 @@ const waitOrStatusResult = async (
   return statusResult(jobs.status(jobId, owner), true);
 };
 export const dispatchJob = async (
-  jobs: Extract<Exclude<Extract<Ro<JobManager>, unknown>, never>, unknown>,
+  jobs: Ro<JobManager>,
   parsed: Ro<JobInput>,
   owner: string,
-): Exclude<Extract<Promise<RenderedResult>, unknown>, never> => {
+): Promise<RenderedResult> => {
   if (parsed.list ?? false) {
     return jobListResult(
       jobs,

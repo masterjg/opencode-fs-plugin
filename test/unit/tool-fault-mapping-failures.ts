@@ -1,3 +1,8 @@
+import {
+  ONE,
+  TEN,
+  ZERO,
+} from '../../src/core/numbers.js';
 import { runSpec, type RunSpecResult } from '../helpers.js';
 import type { AnySpec } from '../cases.js';
 import type { DeepReadonly } from '../../src/core/readonly.js';
@@ -5,7 +10,6 @@ import { eachSequential } from '../../src/core/sequential.js';
 import type { Fault } from './fault-proxy.js';
 import { faultFor } from './tool-fault-mapping-row-types.js';
 import { harness } from './tool-fault-mapping-harness.js';
-import { mv } from '../magic-numbers.js';
 import { NO_VALUE } from '../../src/core/absent.js';
 import type { Sandbox } from '../../src/core/sandbox.js';
 
@@ -40,7 +44,7 @@ const parseFault = function parseFault(entry: string): ParsedFault {
     skipText,
     expected,
   ] = entry.split(':');
-  const skip: number | undefined = skipText === NO_VALUE ? NO_VALUE : Number.parseInt(skipText, mv('magic10'));
+  const skip: number | undefined = skipText === NO_VALUE ? NO_VALUE : Number.parseInt(skipText, TEN);
   const fault: Fault = faultFor(
     op,
     pathName,
@@ -55,10 +59,10 @@ const runWithFault = async (
   sb: SandboxRef,
   pair: DeepReadonly<readonly [unknown, Fault]>,
 ): Promise<RunSpecResult<unknown>> => {
-  harness.add(pair[mv('magic1')]);
+  harness.add(pair[ONE]);
   const result: RunSpecResult<unknown> = await runSpec(
     spec,
-    pair[mv('magic0')],
+    pair[ZERO],
     sb,
   );
   return result;
@@ -155,10 +159,10 @@ export const toolHarness = (spec: Spec): ToolHarness => ({
     sb,
   ),
   value: async (sb: SandboxRef, row: DeepReadonly<ValueRow>): Promise<RunSpecResult<unknown>> => {
-    harness.add(row[mv('magic1')]);
+    harness.add(row[ONE]);
     return await runSpec(
       spec,
-      row[mv('magic0')],
+      row[ZERO],
       sb,
     );
   },

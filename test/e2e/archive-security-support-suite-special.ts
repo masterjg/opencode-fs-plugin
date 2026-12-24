@@ -2,52 +2,58 @@ import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
 import { createInput, extractInput } from './archive-security-support-ops.js';
 import {
-  failingStream,
-  streamOutput,
-} from './archive-security-support-encode.js';
+  EIGHT,
+  KIBIBYTE,
+  NUMBER_110,
+  NUMBER_69,
+  NUMBER_97,
+  ONE,
+  SEVEN,
+  SIX,
+  SIXTEEN,
+  ZERO,
+} from '../../src/core/numbers.js';
+import { failingStream, streamOutput } from './archive-security-support-encode.js';
 import {
   failingWriter,
   partialWriter,
   stuckWriter,
   writeHandleProxy,
 } from './archive-security-support-handle.js';
-import {
-  type GatedRun,
-  runGated,
-} from '../gated.js';
+import { type GatedRun, runGated } from '../gated.js';
 import { writeFully, writeOutput } from '../../src/core/safe-output.js';
 import type { Body } from './archive-security-support-model.js';
 import { cpioTool } from '../../src/tools/cpio.js';
 import { eachSequential } from '../../src/core/sequential.js';
 import { expect } from 'vitest';
 import { fileAt } from './archive-security-support-assert.js';
-import { mv } from '../magic-numbers.js';
 import { NO_VALUE } from '../../src/core/absent.js';
+import { NUMBER_83 } from '../numbers.js';
 import { run } from './archive-security-support-gate.js';
 import type { SuiteFixture } from './archive-security-support-suite-model.js';
 import { tarTool } from '../../src/tools/tar.js';
 
 const cpioOffset = (fieldIndex: number): number => {
-  const product: number = fieldIndex * mv('magic8');
-  return mv('magic6') + product;
+  const product: number = fieldIndex * EIGHT;
+  return SIX + product;
 };
 
 const bigSize = (): number => {
-  const base: number = mv('magic16') * mv('magic1024') * mv('magic1024');
-  return base + mv('magic1');
+  const base: number = SIXTEEN * KIBIBYTE * KIBIBYTE;
+  return base + ONE;
 };
 
 export const bigCreate: Body = async fixture => {
   const size: number = bigSize();
-  const data: Buffer = Buffer.alloc(size, mv('magic0x61'));
-  data[mv('magic0')] = mv('magic0x53');
-  data[size - mv('magic1')] = mv('magic0x45');
+  const data: Buffer = Buffer.alloc(size, NUMBER_97);
+  data[ZERO] = NUMBER_83;
+  data[size - ONE] = NUMBER_69;
   await fs.writeFile(path.join(fixture.root, 'big'), data);
   await run(fixture.sb, [cpioTool, createInput('big.cpio', ['big'])]);
   const header: Buffer = (await fs.readFile(path.join(fixture.root, 'big.cpio')))
-    .subarray(mv('magic0'), mv('magic110'));
-  expect(header.subarray(cpioOffset(mv('magic6')), cpioOffset(mv('magic7'))).toString('ascii')).toBe(
-    size.toString(mv('magic16')).padStart(mv('magic8'), '0'),
+    .subarray(ZERO, NUMBER_110);
+  expect(header.subarray(cpioOffset(SIX), cpioOffset(SEVEN)).toString('ascii')).toBe(
+    size.toString(SIXTEEN).padStart(EIGHT, '0'),
   );
 };
 
@@ -56,8 +62,8 @@ export const bigRoundTrip = async (fixture: SuiteFixture): Promise<void> => {
   await run(fixture.sb, [cpioTool, extractInput('big.cpio', 'out')]);
   const restored: Buffer = await fs.readFile(path.join(fixture.root, 'out/big'));
   expect(restored.length).toBe(size);
-  expect(restored[mv('magic0')]).toBe(mv('magic0x53'));
-  expect(restored[size - mv('magic1')]).toBe(mv('magic0x45'));
+  expect(restored[ZERO]).toBe(NUMBER_83);
+  expect(restored[size - ONE]).toBe(NUMBER_69);
 };
 
 export const partialWrites: (fixture: SuiteFixture, retries?: number) => Promise<void> = async fixture => {
@@ -67,7 +73,7 @@ export const partialWrites: (fixture: SuiteFixture, retries?: number) => Promise
     await writeFully(
       proxied.handle,
       Buffer.from('abcdef'),
-      mv('magic0'),
+      ZERO,
     );
   } finally {
     await proxied.close();
@@ -80,7 +86,7 @@ export const partialWrites: (fixture: SuiteFixture, retries?: number) => Promise
       await expect(writeFully(
         entry.handle,
         Buffer.from('x'),
-        mv('magic0'),
+        ZERO,
       )).rejects.toMatchObject({ code: 'io' });
     } finally {
       await entry.close();
@@ -91,10 +97,10 @@ export const partialWrites: (fixture: SuiteFixture, retries?: number) => Promise
 type AbortBody = (fixture: SuiteFixture, limit?: number) => Promise<void>;
 
 export const midListAbort: AbortBody = async fixture => {
-  let checks: number = mv('magic0');
+  let checks: number = ZERO;
   const midAbort = function midAbort(): boolean {
-    checks += mv('magic1');
-    return checks > mv('magic1');
+    checks += ONE;
+    return checks > ONE;
   };
   const controller: AbortController = new AbortController();
   Object.defineProperty(

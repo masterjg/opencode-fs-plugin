@@ -16,37 +16,47 @@ import {
 } from '../core/types.js';
 import {
   NUMBER_26,
+  ONE,
+  SIXTEEN,
   TEN,
   TWO,
 } from '../core/numbers.js';
-import { decodeSchema } from '../core/json-schema.js';
+import {
+  schemaBoolean,
+  schemaInteger,
+  schemaObject,
+  schemaOptional,
+  schemaString,
+} from '../core/schema-builder.js';
 import { FsError } from '../core/errors.js';
-import { mk } from '../core/marker.js';
+import { mutatingTool } from '../core/tool-spec.js';
 import { NO_VALUE } from '../core/absent.js';
 import { resolveFollowedPath } from './cp.js';
-import type { SchemaInput } from '../core/schema-input.js';
-import { toolSpec } from '../core/tool-spec.js';
-import type { TSchema } from '@sinclair/typebox';
-type Input = InputSchemaInput;
-type InputSchemaSpec = `
-additionalSuffix:s?
-bytes:i?
-input:s?
-lines:i?
-numeric:b?
-prefix:s?
-suffixLength:i?
-`;
-type InputSchemaInput = SchemaInput<InputSchemaSpec>;
-const inputSchema: TSchema = decodeSchema(`
-{"additionalProperties":false,"type":"object","properties":{"additionalSuffix":{"description":"Extra \
-suffix appended to every name (\`--additional-suffix\`).","type":"string"},"bytes":{"description":"Bytes \
-per chunk (\`-b\`).","minimum":1,"type":"integer"},"input":{"description":"File to split. Omit to read \
-stdin.","type":"string"},"lines":{"description":"Lines per chunk (\`-l\`).","minimum":1,"type":"integer"},\
-"numeric":{"description":"Numeric suffixes (\`-d\`).","type":"boolean"},"prefix":{"description":"Output \
-name prefix. Default: x.","type":"string"},"suffixLength":{"description":"Suffix length (\`-a\`). \
-Default: 2.","maximum":16,"minimum":1,"type":"integer"}}}
-`);
+import type { Static } from '@sinclair/typebox';
+
+type Input = Static<typeof inputSchema>;
+const inputSchema = schemaObject(
+  {
+    additionalSuffix: schemaOptional(
+      schemaString({ description: 'Extra suffix appended to every name (`--additional-suffix`).' }),
+    ),
+    bytes: schemaOptional(schemaInteger({ description: 'Bytes per chunk (`-b`).', minimum: ONE })),
+    input: schemaOptional(schemaString({ description: 'File to split. Omit to read stdin.' })),
+    lines: schemaOptional(schemaInteger({ description: 'Lines per chunk (`-l`).', minimum: ONE })),
+    numeric: schemaOptional(schemaBoolean({ description: 'Numeric suffixes (`-d`).' })),
+    prefix: schemaOptional(schemaString({ description: 'Output name prefix. Default: x.' })),
+    suffixLength: schemaOptional(
+      schemaInteger(
+        {
+          description: 'Suffix length (`-a`). Default: 2.',
+          maximum: SIXTEEN,
+          minimum: ONE,
+        },
+      ),
+    ),
+  },
+  { additionalProperties: false },
+);
 type SplitOptions = { additional: string; numeric: boolean }
   & { prefix: string; suffixLength: number };
 const splitOptions = (input: Ro<Input>): SplitOptions => ({
@@ -63,10 +73,10 @@ const assertSplitInput = (input: Ro<Input>): void => {
   const hasLines: boolean = typeof input.lines !== 'undefined';
   const hasBytes: boolean = typeof input.bytes !== 'undefined';
   if (hasLines === hasBytes) {
-    throw mk(new FsError('exactly one of lines or bytes is required.', 'invalid'), /m4a/u);
+    throw new FsError('exactly one of lines or bytes is required.', 'invalid');
   }
 };
-const resolveSplitInput = async (ctx: Ctx, input: Ro<Input>): Extract<Promise<string | undefined>, unknown> => {
+const resolveSplitInput = async (ctx: Ctx, input: Ro<Input>): Promise<string | undefined> => {
   const requested: string | undefined = input.input;
   if (typeof requested === 'undefined') {
     return NO_VALUE;
@@ -74,14 +84,14 @@ const resolveSplitInput = async (ctx: Ctx, input: Ro<Input>): Extract<Promise<st
   return await resolveFollowedPath(
     ctx,
     requested,
-    mk(true, /mrz/u),
+    true,
   );
 };
 const splitChunks = async (data: Buf, input: Ro<Input>): Promise<Buffer[]> => {
   if (typeof input.lines === 'undefined') {
     return byteChunks(data, Number(input.bytes));
   }
-  return mk(await lineChunks(data, input.lines), /ms6/u);
+  return await lineChunks(data, input.lines);
 };
 const runSplit = async (ctx: Ctx, input: Ro<Input>, io: Ro<IO>): ToolPromise => {
   assertSplitInput(input);
@@ -108,8 +118,9 @@ const runSplit = async (ctx: Ctx, input: Ro<Input>, io: Ro<IO>): ToolPromise => 
   );
   return textResult('', { chunks: chunks.length, files: names });
 };
-const SPLIT_META: string = `
-{"description":"Split a file into line or byte chunks with alphabetic or numeric suffixes (\`-l\`, \`-b\`,\
- \`-a\`, \`-d\`).","mutates":true,"name":"split","pipeable":false}
-`;
-export const splitTool: ToolSpec<Input> = toolSpec<Input>(SPLIT_META, [inputSchema, runSplit]);
+export const splitTool: ToolSpec<Input> = mutatingTool<Input>(
+  'split',
+  'Split a file into line or byte chunks with alphabetic or numeric suffixes (`-l`, `-b`, `-a`, '
+  + '`-d`).',
+  [inputSchema, runSplit],
+);

@@ -13,10 +13,7 @@ import {
   recordOf,
   stringOf,
 } from '../values.js';
-import {
-  runtimeCleanups,
-  runtimeRoots,
-} from '../setup-runtime.js';
+import { runtimeCleanups, runtimeRoots } from '../setup-runtime.js';
 import type { DeepReadonly } from '../../src/core/readonly.js';
 import { expect } from 'vitest';
 import { NO_VALUE } from '../../src/core/absent.js';

@@ -13,37 +13,33 @@ import {
   versioned,
 } from './sort-parity-support.js';
 import {
-  namedKey147,
-  namedKey148,
-  namedKey158,
-  namedKey159,
-  namedKey160,
-  namedKey166,
-  namedKey82,
-} from '../named-keys.js';
+  ONE,
+  THREE,
+  ZERO,
+} from '../../src/core/numbers.js';
 import { eachSequential } from '../../src/core/sequential.js';
-import { mv } from '../magic-numbers.js';
+import { withProperty } from '../values.js';
 
 type TextPair = readonly [string, string];
 
 const PARITY: Readonly<Record<string, () => Promise<void>>> = {
   // Cases run in definition order.
-  [namedKey82]: async (): Promise<void> => {
+  ...withProperty('checks sorted and unsorted input', async (): Promise<void> => {
     const ordered = await run({ check: true }, 'a\nb\n');
-    expect(ordered.result).toMatchObject({ exitCode: mv('magic0'), metadata: { checked: true } });
+    expect(ordered.result).toMatchObject({ exitCode: ZERO, metadata: { checked: true } });
 
     const disorder = await run({ check: true }, 'b\na\n');
-    expect(disorder.result.exitCode).toBe(mv('magic1'));
+    expect(disorder.result.exitCode).toBe(ONE);
     expect(stdoutOf(disorder)).toContain('disorder at line 2');
 
     const quiet = await run({ checkQuiet: true }, 'b\na\n');
-    expect(quiet.result).toMatchObject({ exitCode: mv('magic1') });
-    expect(quiet.result.stdout.length).toBe(mv('magic0'));
-  },
-  [namedKey147]: expectGeneralReadings,
-  [namedKey148]: async (): Promise<void> => {
+    expect(quiet.result).toMatchObject({ exitCode: ONE });
+    expect(quiet.result.stdout.length).toBe(ZERO);
+  }),
+  ...withProperty('sorts general numeric and human sizes', expectGeneralReadings),
+  ...withProperty('sorts versions naturally', async (): Promise<void> => {
     const ordered: readonly [string, string] = ['v1.10\nv1.2\nv1.2.1\n', 'v1.2\nv1.2.1\nv1.10\n'];
-    expect(await versioned(ordered[mv('magic0')])).toBe(ordered[mv('magic1')]);
+    expect(await versioned(ordered[ZERO])).toBe(ordered[ONE]);
 
     const pairs: readonly TextPair[] = [['b1\na1\n', 'a1\nb1\n'], ['v1.2\nv1.2\n', 'v1.2\nv1.2\n']];
     await Promise.all(pairs.map(async ([feed, wanted]: TextPair): Promise<void> => {
@@ -54,8 +50,8 @@ const PARITY: Readonly<Record<string, () => Promise<void>>> = {
     const stableInputs: readonly string[] = [...stablePrefix, 'a1\na\n'];
     const expectedStable: readonly string[] = [...stablePrefix, 'a\na1\n'];
     expect(await Promise.all(stableInputs.map(versioned))).toEqual(expectedStable);
-  },
-  [namedKey158]: async (): Promise<void> => {
+  }),
+  ...withProperty('supports GNU key ranges and modifiers', async (): Promise<void> => {
     const numericOutputs = await Promise.all(
       NUMERIC_KEYS.map(async (item: NumericKeys): Promise<string> => {
         const [keys, [feed]] = item;
@@ -81,12 +77,12 @@ const PARITY: Readonly<Record<string, () => Promise<void>>> = {
       .sort()).toEqual(['A', 'a']);
 
     await expect(run({ keys: ['bad'] }, 'a\n')).rejects.toMatchObject({ code: 'invalid' });
-  },
-  [namedKey159]: async (): Promise<void> => {
+  }),
+  ...withProperty('supports NUL-separated input and output', async (): Promise<void> => {
     const sealed = await run({ zeroTerminated: true }, 'b\0a');
     expect(stdoutOf(sealed)).toBe('a\0b\0');
-  },
-  [namedKey160]: async (): Promise<void> => {
+  }),
+  ...withProperty('supports dictionary and non-printing filters', async (): Promise<void> => {
     const filters: readonly (readonly [Record<string, unknown>, string])[] = [
       [{ dictionary: true }, 'a-b\nab\n'],
       [{ ignoreNonPrinting: true }, 'a\x01b\nab\n'],
@@ -94,18 +90,18 @@ const PARITY: Readonly<Record<string, () => Promise<void>>> = {
     await eachSequential(filters, async ([flags, feed]): Promise<void> => {
       expect(stdoutOf(await run(flags, feed))).toBe(feed);
     });
-  },
-  [namedKey166]: async (): Promise<void> => {
-    const keyed = { field: mv('magic1'), separator: ':' };
+  }),
+  ...withProperty('uses a stable sort when requested', async (): Promise<void> => {
+    const keyed = { field: ONE, separator: ':' };
     const rows = [
       { ...{ feed: 'a:2\na:1\n', flags: keyed }, ...{ wanted: 'a:1\na:2\n' } },
       { ...{ feed: 'a:2\na:1\n', flags: { ...keyed, stable: true } }, ...{ wanted: 'a:2\na:1\n' } },
-      { ...{ feed: 'a b\nc d\n', flags: { field: mv('magic3') } }, ...{ wanted: 'a b\nc d\n' } },
+      { ...{ feed: 'a b\nc d\n', flags: { field: THREE } }, ...{ wanted: 'a b\nc d\n' } },
     ];
     await eachSequential(rows, async (row): Promise<void> => {
       expect(stdoutOf(await run(row.flags, row.feed))).toBe(row.wanted);
     });
-  },
+  }),
 };
 
 describe('sort parity flags', (): void => {

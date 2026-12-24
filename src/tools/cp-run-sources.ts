@@ -20,12 +20,12 @@ import type { Ctx } from '../core/types.js';
 import { eachSequential } from '../core/sequential.js';
 import { FsError } from '../core/errors.js';
 import type { Input } from './cp-schema.js';
-import { mk } from '../core/marker.js';
 import { NO_VALUE } from '../core/absent.js';
 import type { ResolvedTarget } from '../core/sandbox.js';
 import type { Ro } from '../core/readonly.js';
 import { sourcesFrom } from '../core/aliases.js';
 import { ZERO } from '../core/numbers.js';
+
 const flagValue = (value: boolean | undefined): boolean => value ?? false;
 export const copyFlags = (input: Ro<Input>): CopyFlags => {
   if (flagValue(input.archive)) {
@@ -93,10 +93,10 @@ export const assertJobsSafe = async (jobs: Ro<readonly CopyJob[]>): Promise<void
     }
   });
 };
-type SourcesContext = Extract<Ctx, unknown>;
+type SourcesContext = Ctx;
 export const permissionEntries = async function permissionEntries(
   ctx: SourcesContext,
-  sources: Exclude<Extract<Exclude<Extract<Ro<readonly Source[]>, unknown>, never>, unknown>, never>,
+  sources: Ro<readonly Source[]>,
   jobs: Ro<readonly CopyJob[]>,
   dereference: boolean,
 ): Promise<PermissionEntry[]> {
@@ -123,7 +123,7 @@ export const verboseReport = (jobs: Ro<readonly CopyJob[]>, input: Ro<Input>): s
 export const resolveSources = async (ctx: Ctx, input: Ro<Input>, flags: Ro<CopyFlags>): Promise<Source[]> => {
   const requestedSources: string[] = sourcesFrom(input);
   if (requestedSources.length === ZERO) {
-    throw mk(new FsError('cp needs sources: [...]', 'invalid'), /ml5/u);
+    throw new FsError('cp needs sources: [...]', 'invalid');
   }
   const sources: Source[] = [];
   await eachSequential(requestedSources, async (requested): Promise<void> => {

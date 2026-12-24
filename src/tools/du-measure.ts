@@ -9,9 +9,9 @@ import {
 } from './du-walk.js';
 import type { Ctx } from '../core/types.js';
 import type { Input } from './du-schema.js';
-import { mk } from '../core/marker.js';
 import { num } from '../core/fsutil.js';
 import type { Ro } from '../core/readonly.js';
+
 export interface Measured {
   readonly rows: Row[];
   readonly total: number;
@@ -29,16 +29,16 @@ const rootRows = (
   if (input.summarize ?? false) {
     return [{ bytes: total, path: requested }];
   }
-  return mk([...local, { bytes: total, path: requested }], /m1g3/u);
+  return [...local, { bytes: total, path: requested }];
 };
 const resolveRoot = async function resolveRoot(
-  ctx: Extract<Ctx, unknown>,
-  input: Exclude<Extract<Exclude<Extract<Ro<Input>, unknown>, never>, unknown>, never>,
-  requested: Extract<Exclude<Extract<string, unknown>, never>, unknown>,
+  ctx: Ctx,
+  input: Ro<Input>,
+  requested: string,
 ): Promise<{ rootStats: Stats | BigIntStats; target: CheckedPath }> {
   const target: CheckedPath = await checkPath(
     ctx,
-    mk(requested, /mx1/u),
+    requested,
     false,
   );
   const rootStats: Stats | BigIntStats = await rootStatsFor(

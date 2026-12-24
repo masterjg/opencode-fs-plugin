@@ -10,7 +10,7 @@ import {
   counterChildHandle,
 } from './command-mock-child.js';
 import type { DeepReadonly } from '../../src/core/readonly.js';
-import { mv } from '../magic-numbers.js';
+import { ONE } from '../../src/core/numbers.js';
 import { proxyGapError } from './command-mock-gap.js';
 
 const EMPTY_OUTPUT: ChildOutput = childOutput();
@@ -47,7 +47,7 @@ export class Cage {
 
   private begin(counter: 'cages' | 'spawns', flag: 'startAborts' | 'spawnAborts'): AbortState {
     const state: AbortState = this.runtime.abortState;
-    state[counter] += mv('magic1');
+    state[counter] += ONE;
     abortOn(state, state[flag]);
     return state;
   }
@@ -58,9 +58,9 @@ export class Cage {
     return counterChildHandle(
       (field): void => {
         if (field === 'closed') {
-          state.closed += mv('magic1');
+          state.closed += ONE;
         } else {
-          state.kills += mv('magic1');
+          state.kills += ONE;
         }
       },
       async (): Promise<ChildOutput> => await this.outputOf(),

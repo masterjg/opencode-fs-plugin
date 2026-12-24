@@ -1,3 +1,4 @@
+import { ONE, ZERO } from '../../src/core/numbers.js';
 import {
   type Probe,
   probeFor,
@@ -8,7 +9,6 @@ import type { DeepReadonly } from '../../src/core/readonly.js';
 import { expect } from 'vitest';
 import { findmntTool } from '../../src/tools/findmnt.js';
 import { mountpointTool } from '../../src/tools/mountpoint.js';
-import { mv } from '../magic-numbers.js';
 import type { Sandbox } from '../../src/core/sandbox.js';
 
 interface QuietInput { paths: string[]; quiet: boolean }
@@ -19,15 +19,15 @@ const rootOnly = (sb: DeepReadonly<Sandbox>): { paths: string[] } => ({ paths: [
 const rootQuiet = (sb: DeepReadonly<Sandbox>): QuietInput => ({ paths: [sb.root], quiet: true });
 
 const notMount = (result: ProbeOutput): void => {
-  expect(result.result.exitCode).toBe(mv('magic1'));
+  expect(result.result.exitCode).toBe(ONE);
   expect(probeText(result)).toContain('is not a mountpoint');
 };
 const quiet = (result: ProbeOutput): void => {
   expect(probeText(result)).toBe('');
-  expect(result.result.exitCode === mv('magic1')).toBe(true);
+  expect(result.result.exitCode === ONE).toBe(true);
 };
 const hasMounts = function hasMounts(result: ProbeOutput): void {
-  expect(result.result.metadata.mounts).toBeGreaterThan(mv('magic0'));
+  expect(result.result.metadata.mounts).toBeGreaterThan(ZERO);
 };
 
 /** Probe rows for mounts and mountpoint. */

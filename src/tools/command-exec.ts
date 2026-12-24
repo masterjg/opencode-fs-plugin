@@ -22,6 +22,7 @@ import {
 import { fs } from '../core/runtime.js';
 import { NUMBER_120000 } from '../core/numbers.js';
 import { runAttempts } from './command-run.js';
+
 export * from './command-exec-exports-0.js';
 export {
   discoverExternalPaths,
@@ -43,8 +44,8 @@ const cagedInput = (
   ...{ timeoutMs: input.timeoutMs ?? NUMBER_120000 },
 });
 export const executeCommand = async function executeCommand(
-  ctx: Extract<Exclude<Extract<Ctx, unknown>, never>, unknown>,
-  input: Extract<Exclude<Extract<Ro<CommandInput>, unknown>, never>, unknown>,
+  ctx: Ctx,
+  input: Ro<CommandInput>,
   io: Ro<IO>,
 ): Promise<CommandResult> {
   const prepared: PreparedCommand = await prepareCommand({ ctx, input });

@@ -5,8 +5,8 @@ import type {
   SearchRun,
 } from './grep-types.js';
 import { ONE, ZERO } from '../core/numbers.js';
-import { mk } from '../core/marker.js';
 import type { Ro } from '../core/readonly.js';
+
 export const freshRegex = (regex: Ro<RegExp>): RegExp => new RegExp(regex.source, regex.flags);
 export const windowConfig = (input: Ro<Input>): SearchConfig => ({
   ...{ after: input.after ?? input.context ?? ZERO, before: input.before ?? input.context ?? ZERO },
@@ -16,7 +16,7 @@ export const recordSummary = (context: Ro<RowContext>, state: Ro<SearchRun>): Se
   if ((context.input.filesWithMatches ?? false) && !state.lines.includes(context.name)) {
     return { ...state, lines: [...state.lines, context.name] };
   }
-  return mk(state, /m10o/u);
+  return state;
 };
 export const emitMatches = (row: string, context: Ro<RowContext>, index: number, state: Ro<SearchRun>): SearchRun => {
   const lines: string[] = [...state.lines];

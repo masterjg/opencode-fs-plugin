@@ -3,6 +3,7 @@ import { mapLimit } from './parallel.js';
 import type { ResolvedTarget } from './sandbox.js';
 import type { Ro } from './readonly.js';
 import { ZERO } from './numbers.js';
+
 export type InputTarget = { readonly full: string; readonly requested: string }
   & { readonly target: ResolvedTarget };
 const permissionEntry = function permissionEntry({ target }: Ro<InputTarget>): {

@@ -17,10 +17,10 @@ import {
 } from './grep-types.js';
 import { ONE, ZERO } from '../core/numbers.js';
 import { searchFiles, searchStdin } from './grep-match.js';
-import { mk } from '../core/marker.js';
+import { filterTool } from '../core/tool-spec.js';
 import { pathsFrom } from '../core/aliases.js';
 import type { Ro } from '../core/readonly.js';
-import { toolSpec } from '../core/tool-spec.js';
+
 const patternError = (error: unknown): FsError => new FsError(`Invalid pattern: ${errorMessage(error)}`, 'invalid');
 const escapePattern = (input: Ro<Input>): string => {
   if (input.fixed ?? false) {
@@ -47,7 +47,7 @@ const compileRegex = (pattern: string, flags: string): RegExp => {
   try {
     return new RegExp(pattern, flags);
   } catch (error: unknown) {
-    throw mk(patternError(error), /m110/u);
+    throw patternError(error);
   }
 };
 const buildRegex = (input: Ro<Input>): RegExp => compileRegex(
@@ -61,8 +61,8 @@ const resolveSearchTargets = async (
   paths: readonly string[],
 ): Promise<Target[]> => await resolveTargets({ ...{ ctx, input }, ...{ isIncluded: buildFilter(input) } }, paths);
 const findOutput = async (
-  ctx: Extract<Exclude<Extract<Ctx, unknown>, never>, unknown>,
-  input: Exclude<Extract<Ro<Input>, unknown>, never>,
+  ctx: Ctx,
+  input: Ro<Input>,
   io: Ro<IO>,
   targets: Ro<readonly Target[]>,
 ): Promise<SearchOutput> => {
@@ -80,9 +80,9 @@ const findOutput = async (
 const renderSearch = (found: Ro<SearchOutput>, files: number): ToolResult => textResult(
   found.output.map((line: string): string => `${line}\n`).join(''),
   { files, matched: found.matchedAny },
-  mk(found.matchedAny ? ZERO : ONE, /m11l/u),
+  found.matchedAny ? ZERO : ONE,
 );
-const searchRequest = async (request: Extract<Ro<SearchRequest>, unknown>): ToolPromise => {
+const searchRequest = async (request: Ro<SearchRequest>): ToolPromise => {
   const { ctx, input } = request;
   const { io } = request;
   const paths: string[] = pathsFrom(input) ?? [];
@@ -102,16 +102,16 @@ const searchRequest = async (request: Extract<Ro<SearchRequest>, unknown>): Tool
   );
   return renderSearch(found, targets.length);
 };
-const GREP_META: string = `
-{"description":"Search file contents with Linux \`grep\` semantics (\`-i\`, \`-v\`, \`-n\`, \`-H\`, \
-\`-h\`, \`-l\`, \`-L\`, \`-c\`, \`-o\`, \`-w\`, \`-x\`, \`-F\`, \`-r\`, \`-A/-B/-C\`, \`--include\`, \
-\`--exclude\`).","mutates":false,"name":"grep","pipeable":"filter"}
-`;
-export const grepTool: ToolSpec<Input> = toolSpec<Input>(GREP_META, [
-  inputSchema,
-  async (
-    ctx: Ctx,
-    input: Exclude<Extract<Exclude<Extract<Ro<Input>, unknown>, never>, unknown>, never>,
-    io: Ro<IO>,
-  ): ToolPromise => await searchRequest({ ...{ ctx, input }, ...{ io } }),
-]);
+export const grepTool: ToolSpec<Input> = filterTool<Input>(
+  'grep',
+  'Search file contents with Linux `grep` semantics (`-i`, `-v`, `-n`, `-H`, `-h`, `-l`, `-L`, `-c`, '
+  + '`-o`, `-w`, `-x`, `-F`, `-r`, `-A/-B/-C`, `--include`, `--exclude`).',
+  [
+    inputSchema,
+    async (
+      ctx: Ctx,
+      input: Ro<Input>,
+      io: Ro<IO>,
+    ): ToolPromise => await searchRequest({ ...{ ctx, input }, ...{ io } }),
+  ],
+);

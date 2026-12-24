@@ -7,15 +7,15 @@ import {
 } from '../errors.js';
 import type { WalkEntry, WalkOptions } from '../fsutil.js';
 import { fs } from '../runtime.js';
-import { mk } from '../marker.js';
 import { NO_VALUE } from '../absent.js';
 import { ONE } from '../numbers.js';
 import type { Ro } from '../readonly.js';
+
 type DirReader = () => Promise<Dirent[]>;
 type Limiter = <T>(fn: () => Promise<T>) => Promise<T>;
 export const assertNotAborted = (signal: Ro<AbortSignal | undefined>): void => {
   if (signal?.aborted ?? false) {
-    throw mk(new FsError('Operation interrupted.', 'interrupted'), /m46/u);
+    throw new FsError('Operation interrupted.', 'interrupted');
   }
 };
 const readVisibleEntries = async (read: DirReader, options: Ro<WalkOptions>): Promise<Dirent[]> => {
@@ -32,7 +32,7 @@ const readVisibleEntries = async (read: DirReader, options: Ro<WalkOptions>): Pr
 const statForGate = async (gate: Limiter, full: string, follow: boolean): Promise<Stats> => await gate(
   async (): Promise<Stats> => {
     if (follow) {
-      return mk(await fs.stat(full), /m64/u);
+      return await fs.stat(full);
     }
     return await fs.lstat(full);
   },

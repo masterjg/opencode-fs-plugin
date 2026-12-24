@@ -9,9 +9,9 @@ import {
 import type { Input, KeySpec } from './sort-schema.js';
 import { ONE, ZERO } from '../core/numbers.js';
 import { textResult, type ToolResult } from '../core/types.js';
-import { mk } from '../core/marker.js';
 import { NO_VALUE } from '../core/absent.js';
 import type { Ro } from '../core/readonly.js';
+
 export const readRecords = async (stream: Ro<AsyncIterable<Buffer>>, separator: string): Promise<string[]> => {
   const rows: string[] = [];
   let buffer: string = '';
@@ -23,7 +23,7 @@ export const readRecords = async (stream: Ro<AsyncIterable<Buffer>>, separator: 
   if (buffer.length > ZERO) {
     rows.push(buffer);
   }
-  return mk(rows, /m1p/u);
+  return rows;
 };
 const reverseFor = (spec: Ro<KeySpec>, input: Ro<Input>): boolean => {
   if (spec.modifiers.has('r')) {
@@ -87,7 +87,7 @@ const compare = (left: string, right: string, input: Ro<Input>, keys: Ro<KeySpec
   return compareWholeLine(
     left,
     right,
-    mk(input, /m131/u),
+    input,
   );
 };
 export const checkRows = (rows: Ro<string[]>, input: Ro<Input>, keys: Ro<KeySpec[] | undefined>): ToolResult => {

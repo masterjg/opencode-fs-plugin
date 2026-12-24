@@ -11,62 +11,61 @@ import {
   type ToolPromise,
   type ToolSpec,
 } from '../core/types.js';
-import { decodeSchema } from '../core/json-schema.js';
+import { ONE, ZERO } from '../core/numbers.js';
+import {
+  schemaBoolean,
+  schemaObject,
+  schemaOptional,
+  schemaString,
+} from '../core/schema-builder.js';
+import { SOURCE_ALIAS_FIELD, SOURCES_FIELD } from '../core/schema-fields.js';
 import { FsError } from '../core/errors.js';
-import { mk } from '../core/marker.js';
+import { mutatingTool } from '../core/tool-spec.js';
 import type { Ro } from '../core/readonly.js';
 import { runMoves } from './mv-copy.js';
-import type { SchemaInput } from '../core/schema-input.js';
 import { sourcesFrom } from '../core/aliases.js';
-import { toolSpec } from '../core/tool-spec.js';
-import type { TSchema } from '@sinclair/typebox';
-import { ZERO } from '../core/numbers.js';
-type Input = InputSchemaInput;
-type InputSchemaSpec = `
-destination:s
-source:s?
-sources:s[]?
-force:b?
-noClobber:b?
-update:b?
-verbose:b?
-`;
-type InputSchemaInput = SchemaInput<InputSchemaSpec>;
-const inputSchema: TSchema = decodeSchema(`
-{"additionalProperties":false,"type":"object","required":["destination"],\
-"properties":{"destination":{"minLength":1,"type":"string"},"source":{"description":"Alias for a single \
-element of \`sources\`.","minLength":1,"type":"string"},"sources":{"minItems":1,"type":"array",\
-"items":{"minLength":1,"type":"string"}},"force":{"description":"Overwrite existing destinations \
-(\`-f\`).","type":"boolean"},"noClobber":{"description":"Never overwrite (\`-n\`).","type":"boolean"},\
-"update":{"description":"Move only when the source is newer (\`-u\`).","type":"boolean"},\
-"verbose":{"description":"Report moved paths (\`-v\`).","type":"boolean"}}}
-`);
-const MV_META: string = `
-{"description":"Move or rename files and directories with Linux \`mv\` semantics (\`-f\`, \`-n\`, \`-u\`, \
-\`-v\`). Cross-device moves fall back to copy-then-remove.","mutates":true,"name":"mv","pipeable":false}
-`;
-export const mvTool: ToolSpec<Input> = toolSpec<Input>(MV_META, [
-  inputSchema,
-  async (ctx: Ctx, input: Ro<Input>): ToolPromise => {
-    const requestedSources: readonly string[] = sourcesFrom(input);
-    if (requestedSources.length === ZERO) {
-      throw mk(new FsError('mv needs sources: [...]', 'invalid'), /mro/u);
-    }
-    const sources: SourceEntry[] = await collectSources(ctx, requestedSources);
-    const jobs: Job[] = await planJobs(
-      ctx,
-      sources,
-      input.destination,
-    );
-    const moved: string[] = await runMoves(
-      mk(ctx, /mf/u),
-      jobs,
-      input,
-    );
-    return textResult(verboseOutput(
-      jobs,
-      moved,
-      input.verbose ?? false,
-    ), { moved: moved.length });
+import type { Static } from '@sinclair/typebox';
+
+type Input = Static<typeof inputSchema>;
+const inputSchema = schemaObject(
+  {
+    destination: schemaString({ minLength: ONE }),
+    force: schemaOptional(schemaBoolean({ description: 'Overwrite existing destinations (`-f`).' })),
+    noClobber: schemaOptional(schemaBoolean({ description: 'Never overwrite (`-n`).' })),
+    source: SOURCE_ALIAS_FIELD,
+    sources: SOURCES_FIELD,
+    update: schemaOptional(schemaBoolean({ description: 'Move only when the source is newer (`-u`).' })),
+    verbose: schemaOptional(schemaBoolean({ description: 'Report moved paths (`-v`).' })),
   },
-]);
+  { additionalProperties: false },
+);
+export const mvTool: ToolSpec<Input> = mutatingTool<Input>(
+  'mv',
+  'Move or rename files and directories with Linux `mv` semantics (`-f`, `-n`, `-u`, `-v`). '
+  + 'Cross-device moves fall back to copy-then-remove.',
+  [
+    inputSchema,
+    async (ctx: Ctx, input: Ro<Input>): ToolPromise => {
+      const requestedSources: readonly string[] = sourcesFrom(input);
+      if (requestedSources.length === ZERO) {
+        throw new FsError('mv needs sources: [...]', 'invalid');
+      }
+      const sources: SourceEntry[] = await collectSources(ctx, requestedSources);
+      const jobs: Job[] = await planJobs(
+        ctx,
+        sources,
+        input.destination,
+      );
+      const moved: string[] = await runMoves(
+        ctx,
+        jobs,
+        input,
+      );
+      return textResult(verboseOutput(
+        jobs,
+        moved,
+        input.verbose ?? false,
+      ), { moved: moved.length });
+    },
+  ],
+);

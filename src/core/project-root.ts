@@ -1,10 +1,10 @@
 import * as path from 'node:path';
 import { ONE, ZERO } from './numbers.js';
 import { fs } from './runtime.js';
-import { mk } from './marker.js';
+
 const PROJECT_MARKERS: readonly string[] = ['.git', '.hg'];
 const hasProjectMarker = async function hasProjectMarker(dir: string, index: number): Promise<boolean> {
-  const marker: string | undefined = mk(PROJECT_MARKERS[index], /m95/u);
+  const marker: string | undefined = PROJECT_MARKERS[index];
   if (typeof marker === 'undefined') {
     return false;
   }

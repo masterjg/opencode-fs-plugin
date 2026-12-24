@@ -11,10 +11,15 @@ import {
   scenarioList,
   scenarioOf,
 } from './tool-fault-mapping-harness.js';
+import {
+  ONE,
+  TEN,
+  ZERO,
+} from '../../src/core/numbers.js';
 import type { DeepReadonly } from '../../src/core/readonly.js';
 import { eachSequential } from '../../src/core/sequential.js';
 import { expect } from 'vitest';
-import { mv } from '../magic-numbers.js';
+import { NUMBER_30 } from '../numbers.js';
 import { pathExists } from '../helpers.js';
 import { pipeTool } from '../../src/tools/pipe.js';
 import { readlinkTool } from '../../src/tools/readlink.js';
@@ -46,10 +51,10 @@ export const EXTRA_SCENARIOS_B: readonly Scenario[] = scenarioList(
     await harness.put(root, 'regular.txt');
     const canonical = await toolHarness(readlinkTool).fault(sb, [CANONICAL_INPUT, 'realpath:regular.txt:ENOENT']);
     expect(canonical.result.stdout.toString().trim()).toBe(path.join(root, 'regular.txt'));
-    const linkCount: number = mv('magic30') + mv('magic10');
+    const linkCount: number = NUMBER_30 + TEN;
     const links: { readonly index: number; readonly target: string }[] = [];
-    for (let index: number = linkCount - mv('magic1'); index >= mv('magic0'); index -= mv('magic1')) {
-      const previous: number = index + mv('magic1');
+    for (let index: number = linkCount - ONE; index >= ZERO; index -= ONE) {
+      const previous: number = index + ONE;
       links.push({ index, target: previous === linkCount ? 'missing-end' : `s${previous}` });
     }
     await eachSequential(links, async (link): Promise<void> => {
@@ -83,8 +88,8 @@ export const EXTRA_SCENARIOS_B: readonly Scenario[] = scenarioList(
     try {
       const result = await toolHarness(pipeTool).run(sb, PIPE_INPUT);
       const stages: unknown[] = arrayOf(result.result.metadata.stages, 'stages');
-      const first: Record<string, unknown> = recordOf(stages[mv('magic0')], 'stage');
-      expect(numberOf(first.exitCode)).toBe(mv('magic0'));
+      const first: Record<string, unknown> = recordOf(stages[ZERO], 'stage');
+      expect(numberOf(first.exitCode)).toBe(ZERO);
     } finally {
       mutable.run = original;
     }

@@ -6,17 +6,16 @@ import {
   type Step,
   type Suite,
 } from './batch1-process-support.js';
+import { ONE, ZERO } from '../../src/core/numbers.js';
 import type { AnySpec } from '../cases.js';
 import type { DeepReadonly } from '../../src/core/readonly.js';
-import {
-  expect,
-} from 'vitest';
+import { expect } from 'vitest';
 import { killTool } from '../../src/tools/kill.js';
-import { mv } from '../magic-numbers.js';
+import { NUMBER_999999 } from '../numbers.js';
 import { pgrepTool } from '../../src/tools/pgrep.js';
 import type { RunSpecResult } from '../helpers.js';
 
-const UID: string = String(process.getuid?.() ?? mv('magic0'));
+const UID: string = String(process.getuid?.() ?? ZERO);
 type StepExtra = DeepReadonly<Omit<Step, 'input' | 'spec'>>;
 
 const stepFor = function stepFor(
@@ -38,7 +37,7 @@ const termInput = (live: DeepReadonly<Live>): { pids: number[]; signal: string }
   pids: [livePid(live)],
   signal: 'TERM',
 });
-const matchedBoth: StepExtra = { expect: { metadata: { matched: mv('magic1') } } };
+const matchedBoth: StepExtra = { expect: { metadata: { matched: ONE } } };
 
 /** Process suite rows for pgrep and kill. */
 export const SUITE_PGREP: readonly Suite[] = [
@@ -48,7 +47,7 @@ export const SUITE_PGREP: readonly Suite[] = [
         pgrepRun({ full: true, pattern: 'sleep 60' }, { check: LIVE_CHECKS.found }),
         {
           check: (result: DeepReadonly<RunSpecResult<never>>): void => {
-            expect(Number(result.result.stdout.toString().trim())).toBeGreaterThanOrEqual(mv('magic1'));
+            expect(Number(result.result.stdout.toString().trim())).toBeGreaterThanOrEqual(ONE);
           },
           input: { ...{ count: true, full: true }, pattern: 'sleep 60' },
           spec: pgrepTool,
@@ -59,14 +58,14 @@ export const SUITE_PGREP: readonly Suite[] = [
         pgrepRun({ ...{ full: true, ignoreCase: true }, pattern: 'SLEEP 60' }, { check: LIVE_CHECKS.found }),
         {
           check: (result: DeepReadonly<RunSpecResult<never>>): void => {
-            expect(result.result.metadata.matched).toBeGreaterThanOrEqual(mv('magic1'));
+            expect(result.result.metadata.matched).toBeGreaterThanOrEqual(ONE);
           },
           input: { ...{ full: true, pattern: 'sleep 60' }, user: UID },
           spec: pgrepTool,
         },
         {
           check: (result: DeepReadonly<RunSpecResult<never>>): void => {
-            expect(result.result.exitCode).toBe(mv('magic1'));
+            expect(result.result.exitCode).toBe(ONE);
           },
           input: { pattern: 'definitely-not-running-xyz' },
           spec: pgrepTool,
@@ -77,8 +76,8 @@ export const SUITE_PGREP: readonly Suite[] = [
       liveCase('supports dry runs and real signals', [
         killRun(dryInput, { check: LIVE_CHECKS.dry }),
         killRun(termInput, { check: LIVE_CHECKS.terminated }),
-        killRun({ pids: [mv('magic999999')] }, { code: 'not-found' }),
-        killRun({ pids: [mv('magic1')] }, { code: '*' }),
+        killRun({ pids: [NUMBER_999999] }, { code: 'not-found' }),
+        killRun({ pids: [ONE] }, { code: '*' }),
       ]),
     ],
     title: 'pgrep and kill',

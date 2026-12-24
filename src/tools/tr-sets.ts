@@ -14,18 +14,18 @@ import {
   ZERO,
 } from '../core/numbers.js';
 import { FsError } from '../core/errors.js';
-import { mk } from '../core/marker.js';
 import type { Ro } from '../core/readonly.js';
+
 const escapeAt = (value: string, index: number): string => {
   const next: string | undefined = value[index + ONE];
   if (typeof next === 'undefined') {
     throw new FsError('trailing escape in set.', 'invalid');
   }
   if (next === 'n') {
-    return mk('\n', /m1hl/u);
+    return '\n';
   }
   if (next === 't') {
-    return mk('\t', /myc/u);
+    return '\t';
   }
   if (next === 'r') {
     return '\r';
@@ -40,7 +40,7 @@ const expandRange = (start: number, end: number): string[] => {
   for (let code: number = start; code <= end; code += ONE) {
     output.push(String.fromCodePoint(code));
   }
-  return mk(output, /m178/u);
+  return output;
 };
 const characterClass = (name: string): string[] => {
   const ranges: Record<string, [number, number]> = {
@@ -59,7 +59,7 @@ const characterClass = (name: string): string[] => {
     }
     output.push(String.fromCharCode(code));
   }
-  return mk(output, /m14n/u);
+  return output;
 };
 const expandAt = (value: string, index: number): { readonly chars: string[]; readonly consumed: number } => {
   const char: string = value.charAt(index);

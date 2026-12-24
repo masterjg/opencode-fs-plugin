@@ -13,22 +13,33 @@ import {
   ZERO,
 } from '../core/numbers.js';
 import { lookupGroup, lookupUser } from '../core/fsutil.js';
-import { decodeSchema } from '../core/json-schema.js';
+import {
+  schemaLiteral,
+  schemaObject,
+  schemaOptional,
+  schemaUnion,
+} from '../core/schema-builder.js';
 import { fs } from '../core/runtime.js';
+import { readOnlyTool } from '../core/tool-spec.js';
 import type { Ro } from '../core/readonly.js';
-import type { SchemaInput } from '../core/schema-input.js';
-import { toolSpec } from '../core/tool-spec.js';
-import type { TSchema } from '@sinclair/typebox';
-type Input = InputSchemaInput;
-type InputSchemaSpec = `
-only:l(user|group|groups)?
-`;
-type InputSchemaInput = SchemaInput<InputSchemaSpec>;
-const inputSchema: TSchema = decodeSchema(`
-{"additionalProperties":false,"type":"object","properties":{"only":{"description":"Print only uid, gid, \
-or group list (\`-u\`, \`-g\`, \`-G\`).","anyOf":[{"const":"user","type":"string"},{"const":"group",\
-"type":"string"},{"const":"groups","type":"string"}]}}}
-`);
+import type { Static } from '@sinclair/typebox';
+
+type Input = Static<typeof inputSchema>;
+const inputSchema = schemaObject(
+  {
+    only: schemaOptional(
+      schemaUnion(
+        [
+          schemaLiteral('user'),
+          schemaLiteral('group'),
+          schemaLiteral('groups'),
+        ],
+        { description: 'Print only uid, gid, or group list (`-u`, `-g`, `-G`).' },
+      ),
+    ),
+  },
+  { additionalProperties: false },
+);
 type IdClass = 'user' | 'group' | 'groups';
 type IdState = { gid: number; groups: { gid: number; name: string }[] }
   & { uid: number; user: string };
@@ -82,26 +93,24 @@ const groupsFor = async (user: string, primary: number): Promise<{ gid: number; 
     )
     .map(([gid, name]: Ro<[number, string]>): { gid: number; name: string } => ({ gid, name }));
 };
-const ID_META: string = `
-{"description":"Print the current uid, gid, and group memberships with names (\`-u\`, \`-g\`, \`-G\`).",\
-"mutates":false,"name":"id","pipeable":false}
-`;
-export const idTool: ToolSpec<Input> = toolSpec<Input>(ID_META, [
-  inputSchema,
-  async (ctx: Ctx, input: Ro<Input>): ToolPromise => {
-    await ctx.permission.assertTrusted(['*']);
-    const uid: number = process.getuid?.() ?? os.userInfo().uid;
-    const gid: number = process.getgid?.() ?? os.userInfo().gid;
-    const user: string = await lookupUser(uid);
-    const groups: { gid: number; name: string }[] = await groupsFor(user, gid);
-    if (typeof input.only !== 'undefined') {
-      return onlyResult(
-        input.only,
-        uid,
-        gid,
-        groups,
-      );
-    }
-    return await fullResult({ ...{ gid, groups }, ...{ uid, user } });
-  },
-]);
+const runId = async (ctx: Ctx, input: Ro<Input>): ToolPromise => {
+  await ctx.permission.assertTrusted(['*']);
+  const uid: number = process.getuid?.() ?? os.userInfo().uid;
+  const gid: number = process.getgid?.() ?? os.userInfo().gid;
+  const user: string = await lookupUser(uid);
+  const groups: { gid: number; name: string }[] = await groupsFor(user, gid);
+  if (typeof input.only !== 'undefined') {
+    return onlyResult(
+      input.only,
+      uid,
+      gid,
+      groups,
+    );
+  }
+  return await fullResult({ ...{ gid, groups }, ...{ uid, user } });
+};
+export const idTool: ToolSpec<Input> = readOnlyTool<Input>(
+  'id',
+  'Print the current uid, gid, and group memberships with names (`-u`, `-g`, `-G`).',
+  [inputSchema, runId],
+);

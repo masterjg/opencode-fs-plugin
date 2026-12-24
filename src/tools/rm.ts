@@ -17,16 +17,22 @@ import type {
   RemovalRequest,
   RemovalTask,
 } from './rm-types.js';
-import { decodeSchema } from '../core/json-schema.js';
+import {
+  schemaArray,
+  schemaBoolean,
+  schemaObject,
+  schemaOptional,
+  schemaString,
+} from '../core/schema-builder.js';
 import { eachSequential } from '../core/sequential.js';
 import { fs } from '../core/runtime.js';
-import { mk } from '../core/marker.js';
+import { mutatingTool } from '../core/tool-spec.js';
 import { NO_VALUE } from '../core/absent.js';
+import { ONE } from '../core/numbers.js';
 import type { ResolvedTarget } from '../core/sandbox.js';
 import type { Ro } from '../core/readonly.js';
-import type { SchemaInput } from '../core/schema-input.js';
-import { toolSpec } from '../core/tool-spec.js';
-import type { TSchema } from '@sinclair/typebox';
+import type { Static } from '@sinclair/typebox';
+
 const emptyReport = (): RemovalReport => ({ removed: [], warnings: [] });
 const resolveRemoval = async (ctx: Ctx, requested: string, force: boolean): Promise<ResolvedTarget | undefined> => {
   try {
@@ -38,24 +44,23 @@ const resolveRemoval = async (ctx: Ctx, requested: string, force: boolean): Prom
     throw error;
   }
 };
-type Input = InputSchemaInput;
-type InputSchemaSpec = `
-dir:b?
-force:b?
-paths:s[]
-recursive:b?
-verbose:b?
-`;
-type InputSchemaInput = SchemaInput<InputSchemaSpec>;
-const inputSchema: TSchema = decodeSchema(`
-{"additionalProperties":false,"type":"object","required":["paths"],\
-"properties":{"dir":{"description":"Remove empty directories like \`rm -d\`.","type":"boolean"},\
-"force":{"description":"Ignore missing files and never prompt (\`-f\`).","type":"boolean"},\
-"paths":{"minItems":1,"description":"Files, symlinks or directories to remove, like \`rm FILE...\`.",\
-"type":"array","items":{"minLength":1,"type":"string"}},"recursive":{"description":"Remove directories \
-and their contents recursively (\`-r\`, \`-R\`).","type":"boolean"},"verbose":{"description":"Report each \
-removed path like \`rm -v\`.","type":"boolean"}}}
-`);
+
+type Input = Static<typeof inputSchema>;
+const inputSchema = schemaObject(
+  {
+    dir: schemaOptional(schemaBoolean({ description: 'Remove empty directories like `rm -d`.' })),
+    force: schemaOptional(schemaBoolean({ description: 'Ignore missing files and never prompt (`-f`).' })),
+    paths: schemaArray(
+      schemaString({ minLength: ONE }),
+      { description: 'Files, symlinks or directories to remove, like `rm FILE...`.', minItems: ONE },
+    ),
+    recursive: schemaOptional(
+      schemaBoolean({ description: 'Remove directories and their contents recursively (`-r`, `-R`).' }),
+    ),
+    verbose: schemaOptional(schemaBoolean({ description: 'Report each removed path like `rm -v`.' })),
+  },
+  { additionalProperties: false },
+);
 const entryBoundary = (ctx: Ctx, target: Ro<ResolvedTarget>, stats: Ro<Stats | BigIntStats>): string => {
   if (stats.isDirectory() && !stats.isSymbolicLink()) {
     return target.full;
@@ -109,7 +114,7 @@ const removeOne = async (request: Ro<RemovalRequest>): Promise<RemovalOutcome> =
     return { removed: [], warnings: [] };
   }
   request.ctx.sandbox.assertSafeToDelete(target.full);
-  const stats: Stats | BigIntStats = mk(await request.ctx.sandbox.lstat(target.full, request.requested), /m141/u);
+  const stats: Stats | BigIntStats = await request.ctx.sandbox.lstat(target.full, request.requested);
   await request.ctx.permission.assert([
     permissionEntry(
       request.ctx,
@@ -127,20 +132,20 @@ const removeOne = async (request: Ro<RemovalRequest>): Promise<RemovalOutcome> =
     target,
   });
 };
-const RM_META: string = `
-{"description":"Remove files, symlinks or directories with Linux \`rm\` semantics (\`-r\`, \`-f\`, \`-d\`,\
- \`-v\`). Symlinks are removed as links; their targets are never touched. The project root is a hard \
-stop.","mutates":true,"name":"rm","pipeable":false}
-`;
-export const rmTool: ToolSpec<Input> = toolSpec<Input>(RM_META, [
-  inputSchema,
-  async (ctx: Ctx, input: Ro<Input>): ToolPromise => {
-    const report: RemovalReport = emptyReport();
-    await eachSequential(input.paths, async (requested): Extract<Exclude<Promise<void>, never>, unknown> => {
-      const outcome: Extract<RemovalOutcome, unknown> = await removeOne({ ...{ ctx, input }, ...{ requested } });
-      report.removed.push(...outcome.removed);
-      report.warnings.push(...outcome.warnings);
-    });
-    return mk(textResult(reportText(report.warnings, input.verbose), { removed: report.removed }), /m1ic/u);
-  },
-]);
+export const rmTool: ToolSpec<Input> = mutatingTool<Input>(
+  'rm',
+  'Remove files, symlinks or directories with Linux `rm` semantics (`-r`, `-f`, `-d`, `-v`). Symlinks '
+  + 'are removed as links; their targets are never touched. The project root is a hard stop.',
+  [
+    inputSchema,
+    async (ctx: Ctx, input: Ro<Input>): ToolPromise => {
+      const report: RemovalReport = emptyReport();
+      await eachSequential(input.paths, async (requested): Promise<void> => {
+        const outcome: RemovalOutcome = await removeOne({ ...{ ctx, input }, ...{ requested } });
+        report.removed.push(...outcome.removed);
+        report.warnings.push(...outcome.warnings);
+      });
+      return textResult(reportText(report.warnings, input.verbose), { removed: report.removed });
+    },
+  ],
+);

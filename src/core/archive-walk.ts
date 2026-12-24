@@ -7,10 +7,10 @@ import {
 import { walkAll, type WalkEntry } from './fsutil.js';
 import type { Ctx } from './types.js';
 import { mapLimit } from './parallel.js';
-import { mk } from './marker.js';
 import { outputBoundary } from './safe-output.js';
 import type { ResolvedTarget } from './sandbox.js';
 import type { Ro } from './readonly.js';
+
 export const assertArchiveSourcePermissions = async function assertArchiveSourcePermissions(
   ctx: Ctx,
   members: Ro<readonly SourceMember[]>,
@@ -34,7 +34,7 @@ export const walkArchiveMembers = async function walkArchiveMembers(
 ): Promise<SourceMember[]> {
   const walked: WalkEntry[] = await walkAll(full, {
     ...{ concurrency: options.concurrency, includeHidden: true },
-    ...mk({ recursive: true, signal: options.signal }, /m12/u),
+    ...{ recursive: true, signal: options.signal },
   });
   return walked.flatMap((entry: Ro<WalkEntry>): SourceMember[] => {
     const member: string = `${name}/${archiveName(path.relative(full, entry.path))}`;

@@ -1,12 +1,9 @@
 import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
-import {
-  type FaultRuntime,
-  faultRuntime,
-} from './fault-proxy.js';
+import { type FaultRuntime, faultRuntime } from './fault-proxy.js';
+import { ONE, ZERO } from '../../src/core/numbers.js';
 import type { DeepReadonly } from '../../src/core/readonly.js';
 import { makeRoot } from '../helpers.js';
-import { mv } from '../magic-numbers.js';
 import { NO_VALUE } from '../../src/core/absent.js';
 import { Sandbox } from '../../src/core/sandbox.js';
 
@@ -24,7 +21,7 @@ export const streamFor = function streamFor(
   chunks: DeepReadonly<readonly Buffer[]>,
   failCancel: boolean,
 ): ReadableStream<Uint8Array> {
-  let index: number = mv('magic0');
+  let index: number = ZERO;
   return new ReadableStream<Uint8Array>({
     cancel(): void {
       if (failCancel) {
@@ -37,7 +34,7 @@ export const streamFor = function streamFor(
         controller.close();
         return;
       }
-      index += mv('magic1');
+      index += ONE;
       controller.enqueue(chunk);
     },
   });

@@ -3,10 +3,10 @@ import * as path from 'node:path';
 import type { AnySpec, CaseContext } from '../cases.js';
 import {
   type BeforeHook,
-  defineSuite,
+  defineCaseSuite,
   type SetupHook,
   type SuiteContext,
-} from '../json-cases.js';
+} from '../case-builder.js';
 import {
   makeSandbox,
   runSpec,
@@ -26,8 +26,8 @@ export const sandboxSetup = function sandboxSetup(prefix: string): () => Promise
 };
 
 /** Registers one decoded JSON suite with its hooks. */
-export const defineBatchSuite = (text: string, context: SetupHook | SuiteContext): void => {
-  defineSuite(text, context);
+export const defineBatchSuite = (data: unknown, context: SetupHook | SuiteContext): void => {
+  defineCaseSuite(data, context);
 };
 
 /** Builds a before hook that writes fixture files below the sandbox root. */

@@ -1,11 +1,24 @@
 import {
+  BYTE_COUNT,
+  FOUR,
+  ONE,
+  PAGE_SIZE,
+  SEVEN,
+  THOUSAND,
+  ZERO,
+} from '../../src/core/numbers.js';
+import {
+  NUMBER_12345,
+  NUMBER_42,
+  NUMBER_999999,
+} from '../numbers.js';
+import {
   parseStat,
   type ProcessInfo,
   readProcess,
 } from '../../src/core/procfs.js';
 import { defineSuite } from './format-row-types.js';
 import { expect } from 'vitest';
-import { mv } from '../magic-numbers.js';
 import { NO_VALUE } from '../../src/core/absent.js';
 
 const tail: string = 'S 1 1 1 0 -1 4194560 0 0 0 0 0 0 0 0 20 0 4 0 12345 100000 256';
@@ -17,16 +30,16 @@ const row = function row(pid: number, comm: string): string {
 
 const commCase = async function commCase(): Promise<void> {
   expect(parseStat(
-    mv('magic7'),
-    row(mv('magic7'), 'solo'),
+    SEVEN,
+    row(SEVEN, 'solo'),
     NO_VALUE,
-    mv('magic0'),
+    ZERO,
   )?.command).toBe('solo');
   expect(parseStat(
-    mv('magic7'),
-    row(mv('magic7'), 'empty'),
-    Buffer.alloc(mv('magic0')),
-    mv('magic0'),
+    SEVEN,
+    row(SEVEN, 'empty'),
+    Buffer.alloc(ZERO),
+    ZERO,
   )?.command).toBe('empty');
   const malformed: readonly [string, Buffer | undefined][] = [
     ['no parentheses here', NO_VALUE],
@@ -34,28 +47,28 @@ const commCase = async function commCase(): Promise<void> {
   ];
   for (const [text, buffer] of malformed) {
     expect(parseStat(
-      mv('magic7'),
+      SEVEN,
       text,
       buffer,
-      mv('magic0'),
+      ZERO,
     )).toBeUndefined();
   }
-  await expect(readProcess(mv('magic999999'))).resolves.toBeUndefined();
+  await expect(readProcess(NUMBER_999999)).resolves.toBeUndefined();
 };
 
 const commandLineCase = function commandLineCase(): void {
   const parsed: ProcessInfo | undefined = parseStat(
-    mv('magic42'),
-    row(mv('magic42'), 'a b'),
+    NUMBER_42,
+    row(NUMBER_42, 'a b'),
     Buffer.from('node\0test\0'),
-    mv('magic1000'),
+    THOUSAND,
   );
   expect(parsed).toMatchObject({
     ...{ comm: 'a b', command: 'node test' },
-    ...{ pid: mv('magic42'), ppid: mv('magic1') },
-    ...{ rssBytes: mv('magic256') * mv('magic4096'), startTime: mv('magic12345') },
-    ...{ state: 'S', threads: mv('magic4') },
-    ...{ uid: mv('magic1000') },
+    ...{ pid: NUMBER_42, ppid: ONE },
+    ...{ rssBytes: BYTE_COUNT * PAGE_SIZE, startTime: NUMBER_12345 },
+    ...{ state: 'S', threads: FOUR },
+    ...{ uid: THOUSAND },
   });
 };
 

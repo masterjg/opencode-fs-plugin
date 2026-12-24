@@ -1,9 +1,6 @@
 import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
-import {
-  type CaseContext,
-  defineToolCases,
-} from '../cases.js';
+import { type CaseContext, defineToolCases } from '../cases.js';
 import { pipeCases, textCases } from './archive-parity-support.js';
 import { describe } from 'vitest';
 import { makeSandbox } from '../helpers.js';

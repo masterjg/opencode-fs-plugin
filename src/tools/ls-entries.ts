@@ -11,12 +11,12 @@ import { ONE, ZERO } from '../core/numbers.js';
 import { eachSequential } from '../core/sequential.js';
 import { fromErrno } from '../core/errors.js';
 import { fs } from '../core/runtime.js';
-import { mk } from '../core/marker.js';
 import { NO_VALUE } from '../core/absent.js';
 import { num } from '../core/fsutil.js';
 import picomatch from 'picomatch';
 import type { Ro } from '../core/readonly.js';
 import { sortEntries } from './ls-sort.js';
+
 export const withLink = async (entry: Ro<Entry>): Promise<Entry> => {
   if (!entry.stats.isSymbolicLink()) {
     return entry;
@@ -67,7 +67,7 @@ const entryStats = async (full: string, names: Ro<string[]>): Promise<Entry[]> =
     }
     entries.push(await withLink({ ...{ full: target, name }, ...{ stats } }));
   });
-  return mk(entries, /mxq/u);
+  return entries;
 };
 export const readEntries = async (full: string, input: Ro<Input>): Promise<Entry[]> => {
   const names: string[] = await readNames(full);
@@ -86,8 +86,8 @@ const isRecursible = (entry: Ro<Entry>): boolean => {
   return entry.stats.isDirectory();
 };
 export const recursiveLines = async (
-  view: Exclude<Extract<Exclude<Extract<Ro<ListingView>, unknown>, never>, unknown>, never>,
-  dir: Extract<Exclude<Extract<Ro<ListingDir>, unknown>, never>, unknown>,
+  view: Ro<ListingView>,
+  dir: Ro<ListingDir>,
   depth: number,
   collector: ListingCollector,
 ): Promise<string[]> => {

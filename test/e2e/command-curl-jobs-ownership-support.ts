@@ -21,9 +21,9 @@ import {
   makePluginHarness,
   makeToolContext,
 } from '../helpers.js';
+import { HUNDRED, THOUSAND } from '../../src/core/numbers.js';
 import type { DeepReadonly } from '../../src/core/readonly.js';
 import { expect } from 'vitest';
-import { mv } from '../magic-numbers.js';
 import { NO_VALUE } from '../../src/core/absent.js';
 
 type JobTool = DeepReadonly<EditorTool>;
@@ -105,7 +105,7 @@ const waitRequest = function waitRequest(jobId: string, timeoutMs: number): Reco
 
 /** Waits for an owned job and checks its completed result. */
 const waitOwned = async (api: JobApi, jobId: string): Promise<void> => {
-  const waited: Envelope = await api.invoke(waitRequest(jobId, mv('magic1000')));
+  const waited: Envelope = await api.invoke(waitRequest(jobId, THOUSAND));
   expect(waited.content).toContain('Directory created');
   expect(waited.metadata).toMatchObject({ state: 'completed', timedOut: false });
 };
@@ -117,7 +117,7 @@ const expectForeignDenied = async (api: JobApi, jobId: string): Promise<void> =>
   expect(jobs).toEqual([]);
   await api.notFound({ id: jobId });
   await api.notFound({ cancel: true, id: jobId });
-  const waited: Envelope = await api.invoke(waitRequest(jobId, mv('magic100')));
+  const waited: Envelope = await api.invoke(waitRequest(jobId, HUNDRED));
   expect(waited.content).toMatch(/^ERROR: job not found/u);
   expect(waited.content).not.toContain('Directory created');
 };

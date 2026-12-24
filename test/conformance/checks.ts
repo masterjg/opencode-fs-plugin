@@ -7,17 +7,17 @@ import {
   jsonRecordOf,
   numberOf,
   stringOf,
+  withProperty,
 } from '../values.js';
 import type { ConformanceContext, ConformanceResult } from './types.js';
 import {
-  namedKey81,
-  namedKey83,
-  namedKey84,
-  namedKey87,
-} from '../named-keys.js';
+  NUMBER_124,
+  ONE,
+  TWO,
+  ZERO,
+} from '../../src/core/numbers.js';
 import type { DeepReadonly } from '../../src/core/readonly.js';
 import { execFile } from 'node:child_process';
-import { mv } from '../magic-numbers.js';
 import { NO_VALUE } from '../../src/core/absent.js';
 
 type CheckInput = Readonly<Record<string, unknown>>;
@@ -81,7 +81,7 @@ const probeCommand = function probeCommand(input: CheckInput, root: string): obj
   const args: readonly string[] = Array.isArray(input.args) ? input.args.map(String) : [];
   const separator: number = args.indexOf('--');
   return {
-    args: separator === -mv('magic1') ? args.slice(mv('magic2')) : args.slice(separator + mv('magic1')),
+    args: separator === -ONE ? args.slice(TWO) : args.slice(separator + ONE),
     cwd: input.cwd === NO_VALUE ? root : path.join(root, stringOf(input.cwd, 'cwd')),
     env: input.envVars === NO_VALUE ? null : 'yes',
     input: input.stdin === NO_VALUE ? '' : stringOf(input.stdin, 'stdin'),
@@ -100,7 +100,7 @@ const checkCommandRun = async function checkCommandRun(
     JSON.stringify(jsonOf(output.stdout)) === actual,
     `probe payload differs: ${output.stdout}`,
   );
-  ensure(output.exitCode === mv('magic0'), `probe exited ${String(output.exitCode)}`);
+  ensure(output.exitCode === ZERO, `probe exited ${String(output.exitCode)}`);
 };
 
 const ORACLE = <const>{
@@ -131,7 +131,7 @@ const ORACLE = <const>{
 
   checkTimeout: (result: CheckResult): void => {
     const output: CommandOutput = commandOutputOf(result.content);
-    ensure(output.timedOut && output.exitCode === mv('magic124'), `unexpected timeout envelope: ${result.content}`);
+    ensure(output.timedOut && output.exitCode === NUMBER_124, `unexpected timeout envelope: ${result.content}`);
   },
 
   normalize(text: string, input: CheckInput): string {
@@ -165,8 +165,8 @@ const ORACLE = <const>{
 
 /** Named checks referenced by JSON manifests. */
 export const CHECKS: Readonly<Record<string, NamedCheck>> = {
-  [namedKey81]: ORACLE.checkCat,
-  [namedKey83]: ORACLE.checkCommand,
-  [namedKey84]: ORACLE.checkTimeout,
-  [namedKey87]: ORACLE.checkCopy,
+  ...withProperty('cat-oracle', ORACLE.checkCat),
+  ...withProperty('command-probe', ORACLE.checkCommand),
+  ...withProperty('command-timeout', ORACLE.checkTimeout),
+  ...withProperty('cp-copy', ORACLE.checkCopy),
 };

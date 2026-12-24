@@ -1,9 +1,12 @@
 import * as os from 'node:os';
-import { ONE, ZERO } from '../src/core/numbers.js';
+import {
+  FOUR,
+  ONE,
+  ZERO,
+} from '../src/core/numbers.js';
 import { type PermissionAssertInput, PermissionGate } from '../src/core/permissions.js';
 import type { DeepReadonly } from '../src/core/readonly.js';
 import type { EnvFileSource } from '../src/core/env-file.js';
-import { mv } from './magic-numbers.js';
 import { NO_VALUE } from '../src/core/absent.js';
 import type { Runtime } from '../src/core/runtime.js';
 import type { Sandbox } from '../src/core/sandbox.js';
@@ -60,7 +63,7 @@ export interface RunDefaults {
 
 /** Fills the optional run context fields. */
 export const runDefaults = (options: DeepReadonly<RunSpecOptions>): RunDefaults => {
-  const concurrency: number = options.concurrency ?? mv('magic4');
+  const concurrency: number = options.concurrency ?? FOUR;
   const tmpdir: string = options.tmpdir ?? os.tmpdir();
   const signal: AbortSignal = options.signal ?? new AbortController().signal;
   return {

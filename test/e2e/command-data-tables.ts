@@ -6,14 +6,13 @@ import {
 import { isRecord } from '../values.js';
 
 type TableRow<T> = readonly [
-title: string,
-name: string,
-run: T,
+  title: string,
+  name: string,
+  run: T,
 ];
 
-const tableRows = function tableRows(text: string): readonly unknown[] {
-  const parsed: unknown = JSON.parse(text);
-  return Array.isArray(parsed) ? parsed : [];
+const tableRows = function tableRows(data: unknown): readonly unknown[] {
+  return Array.isArray(data) ? data : [];
 };
 
 const tupleRow = function tupleRow(row: unknown): readonly unknown[] {
@@ -48,7 +47,7 @@ const checkRowParts = function checkRowParts(
   throw new TypeError('invalid table row');
 };
 
-const decodeRow = function decodeRow<T>(row: unknown, hooks: readonly T[]): TableRow<T> {
+const buildRow = function buildRow<T>(row: unknown, hooks: readonly T[]): TableRow<T> {
   const item: readonly unknown[] = tupleRow(row);
   const parts: RowParts = checkRowParts(
     item[ZERO],
@@ -66,15 +65,15 @@ const decodeRow = function decodeRow<T>(row: unknown, hooks: readonly T[]): Tabl
   ];
 };
 
-/** Parses a JSON table of plain data rows. */
-export const decodeJsonRows = function decodeJsonRows(text: string): readonly unknown[] {
-  return tableRows(text);
+/** Reads a table of plain fixture rows. */
+export const tableRowsOf = function tableRowsOf(data: unknown): readonly unknown[] {
+  return tableRows(data);
 };
 
-/** Parses a JSON table of titled hook rows. */
-export const decodeHookTriples = function decodeHookTriples<T>(
-  text: string,
+/** Builds titled hook rows from declarative fixture data. */
+export const buildHookTriples = function buildHookTriples<T>(
+  data: unknown,
   hooks: readonly T[],
 ): readonly TableRow<T>[] {
-  return tableRows(text).map((row: unknown): TableRow<T> => decodeRow(row, hooks));
+  return tableRows(data).map((row: unknown): TableRow<T> => buildRow(row, hooks));
 };

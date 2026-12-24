@@ -16,38 +16,40 @@ import {
   SEVEN,
   ZERO,
 } from '../core/numbers.js';
+import {
+  schemaArray,
+  schemaBoolean,
+  schemaObject,
+  schemaOptional,
+  schemaString,
+} from '../core/schema-builder.js';
 import { anyTrue } from '../core/text-tool.js';
 import { codePointLength } from '../core/format.js';
-import { decodeSchema } from '../core/json-schema.js';
 import { eachSequential } from '../core/sequential.js';
-import { mk } from '../core/marker.js';
-import type { SchemaInput } from '../core/schema-input.js';
-import { toolSpec } from '../core/tool-spec.js';
-import type { TSchema } from '@sinclair/typebox';
+import { sinkTool } from '../core/tool-spec.js';
+import type { Static } from '@sinclair/typebox';
+
 const COUNT_FLAGS: readonly (keyof InputSchemaInput)[] = [
   'lines',
-  mk('words', /mmf/u),
+  'words',
   'bytes',
   'chars',
   'maxLineLength',
 ];
-type InputSchemaSpec = `
-bytes:b?
-chars:b?
-lines:b?
-maxLineLength:b?
-paths:s[]?
-words:b?
-`;
-type InputSchemaInput = SchemaInput<InputSchemaSpec>;
-const inputSchema: TSchema = decodeSchema(`
-{"additionalProperties":false,"type":"object","properties":{"bytes":{"description":"Count bytes \
-(\`-c\`).","type":"boolean"},"chars":{"description":"Count characters (\`-m\`).","type":"boolean"},\
-"lines":{"description":"Count lines (\`-l\`).","type":"boolean"},"maxLineLength":{"description":"Print \
-the longest line length (\`-L\`).","type":"boolean"},"paths":{"description":"Files to count. Omit to read \
-stdin.","type":"array","items":{"minLength":1,"type":"string"}},"words":{"description":"Count words \
-(\`-w\`).","type":"boolean"}}}
-`);
+type InputSchemaInput = Static<typeof inputSchema>;
+const inputSchema = schemaObject(
+  {
+    bytes: schemaOptional(schemaBoolean({ description: 'Count bytes (`-c`).' })),
+    chars: schemaOptional(schemaBoolean({ description: 'Count characters (`-m`).' })),
+    lines: schemaOptional(schemaBoolean({ description: 'Count lines (`-l`).' })),
+    maxLineLength: schemaOptional(schemaBoolean({ description: 'Print the longest line length (`-L`).' })),
+    paths: schemaOptional(
+      schemaArray(schemaString({ minLength: ONE }), { description: 'Files to count. Omit to read stdin.' }),
+    ),
+    words: schemaOptional(schemaBoolean({ description: 'Count words (`-w`).' })),
+  },
+  { additionalProperties: false },
+);
 type Counts = { bytes: number; chars: number }
   & { lines: number; maxLine: number }
   & { words: number };
@@ -69,7 +71,7 @@ const sumCounts = function sumCounts(results: Ro<NamedCounts[]>): Counts {
     },
   );
 };
-const count = function count(data: Buf): Exclude<Extract<Exclude<Extract<Counts, unknown>, never>, unknown>, never> {
+const count = function count(data: Buf): Counts {
   const text: string = data.toString('utf8');
   const lines: number = text.length === ZERO ? ZERO : text.split('\n').length - (text.endsWith('\n') ? ONE : ZERO);
   const words: number = text.trim().length === ZERO ? ZERO : text.trim().split(/\s+/u).length;
@@ -79,7 +81,7 @@ const count = function count(data: Buf): Exclude<Extract<Exclude<Extract<Counts,
   return {
     ...{ bytes: data.length, chars: codePointLength(text) },
     ...{ lines, maxLine },
-    ...mk({ words }, /mr3/u),
+    ...{ words },
   };
 };
 const measureTargets = async function measureTargets(targets: Ro<InputTarget[]>, io: Ro<IO>): Promise<NamedCounts[]> {
@@ -93,12 +95,12 @@ const measureTargets = async function measureTargets(targets: Ro<InputTarget[]>,
   return results;
 };
 const enabledColumn = function enabledColumn(defaults: boolean, flag: boolean | undefined): boolean {
-  return mk(defaults || (flag ?? false), /m1lj/u);
+  return defaults || (flag ?? false);
 };
 type ColumnCounts = Ro<Counts>;
 const columns = function columns(
   counts: ColumnCounts,
-  input: Exclude<Extract<Exclude<Extract<Ro<InputSchemaInput>, unknown>, never>, unknown>, never>,
+  input: Ro<InputSchemaInput>,
   defaults: boolean,
 ): [boolean, number][] {
   return [
@@ -128,30 +130,31 @@ const format = function format(
   const joined: string = values.map((value: number): string => String(value).padStart(SEVEN)).join(' ');
   return `${joined}${name === '' ? '' : ` ${name}`}`;
 };
-const WC_META: string = `
-{"description":"Count lines, words, bytes, characters or maximum line length with Linux \`wc\` semantics \
-(\`-l\`, \`-w\`, \`-c\`, \`-m\`, \`-L\`).","mutates":false,"name":"wc","pipeable":"sink"}
-`;
-export const wcTool: ToolSpec<InputSchemaInput> = toolSpec<InputSchemaInput>(WC_META, [
-  inputSchema,
-  async (ctx, input, io): ToolPromise => {
-    const paths: readonly string[] = input.paths ?? [];
-    const targets: InputTarget[] = await resolveReadTargets(ctx, paths);
-    const results: NamedCounts[] = await measureTargets(targets, io);
-    const total: Counts = sumCounts(results);
-    if (results.length > ONE) {
-      results.push({ counts: total, name: 'total' });
-    }
-    const defaults: boolean = !anyTrue(input, COUNT_FLAGS);
-    const rows: string[] = results.map((result: Ro<NamedCounts>): string => {
-      const row: string = format(
-        result.counts,
-        result.name,
-        input,
-        defaults,
-      );
-      return row;
-    });
-    return mk(textResult(`${rows.join('\n')}\n`, { total }), /mx4/u);
-  },
-]);
+export const wcTool: ToolSpec<InputSchemaInput> = sinkTool<InputSchemaInput>(
+  'wc',
+  'Count lines, words, bytes, characters or maximum line length with Linux `wc` semantics (`-l`, '
+  + '`-w`, `-c`, `-m`, `-L`).',
+  [
+    inputSchema,
+    async (ctx, input, io): ToolPromise => {
+      const paths: readonly string[] = input.paths ?? [];
+      const targets: InputTarget[] = await resolveReadTargets(ctx, paths);
+      const results: NamedCounts[] = await measureTargets(targets, io);
+      const total: Counts = sumCounts(results);
+      if (results.length > ONE) {
+        results.push({ counts: total, name: 'total' });
+      }
+      const defaults: boolean = !anyTrue(input, COUNT_FLAGS);
+      const rows: string[] = results.map((result: Ro<NamedCounts>): string => {
+        const row: string = format(
+          result.counts,
+          result.name,
+          input,
+          defaults,
+        );
+        return row;
+      });
+      return textResult(`${rows.join('\n')}\n`, { total });
+    },
+  ],
+);

@@ -22,15 +22,15 @@ import {
 import { parseUrl, request } from './curl-http.js';
 import { deliver } from './curl-deliver.js';
 import { FsError } from '../core/errors.js';
-import { mk } from '../core/marker.js';
+import { mutatingSourceTool } from '../core/tool-spec.js';
 import type { Ro } from '../core/readonly.js';
-import { toolSpec } from '../core/tool-spec.js';
+
 export { headersForRedirect, writeChunkFully };
 type TimeoutGuard = { readonly controller: AbortController; readonly isTimedOut: () => boolean }
   & { readonly stop: () => void };
 type RequestRun = { readonly controller: AbortController; readonly input: Input }
   & { readonly mapError: ErrorMapper; readonly prepared: PreparedRequest }
-  & Exclude<Extract<Exclude<Extract<{ readonly url: URL }, unknown>, never>, unknown>, never>;
+  & { readonly url: URL };
 const startTimeout = (ctx: Ctx, timeoutMs: number): TimeoutGuard => {
   const controller: AbortController = new AbortController();
   let timedOut: boolean = false;
@@ -62,7 +62,7 @@ const createErrorMapper = (timeout: Ro<TimeoutGuard>, timeoutMs: number): ErrorM
 const requestOptionsFor = (run: Ro<RequestRun>): RequestOptions => requestOptions({
   ...{ body: run.prepared.body, controller: run.controller },
   ...{ headers: run.prepared.headers, input: run.input },
-  ...mk({ mapError: run.mapError, method: run.prepared.method }, /mpc/u),
+  ...{ mapError: run.mapError, method: run.prepared.method },
 });
 const performRequest = async (ctx: Ctx, run: Ro<RequestRun>): ToolPromise => {
   if (ctx.signal.aborted) {
@@ -86,7 +86,7 @@ const runCurl = async (ctx: Ctx, input: Ro<Input>): ToolPromise => {
   const run: RequestRun = {
     ...{ controller: timeout.controller, input },
     ...{ mapError, prepared },
-    ...mk({ url }, /mpn/u),
+    ...{ url },
   };
   try {
     return await performRequest(ctx, run);
@@ -96,10 +96,10 @@ const runCurl = async (ctx: Ctx, input: Ro<Input>): ToolPromise => {
     timeout.stop();
   }
 };
-const CURL_META: string = `
-{"description":"Make an HTTP(S) request and either return the body or stream it to a file (\`output\`). \
-Uses structured options, not curl CLI flags. Supports methods, headers, a text or JSON body, redirects, \
-timeouts, \`maxBytes\`, and \`checksum\` verification. Usable as a \`pipe\` source.","mutates":true,\
-"name":"curl","pipeable":"source"}
-`;
-export const curlTool: ToolSpec<Input> = toolSpec<Input>(CURL_META, [inputSchema, runCurl]);
+export const curlTool: ToolSpec<Input> = mutatingSourceTool<Input>(
+  'curl',
+  'Make an HTTP(S) request and either return the body or stream it to a file (`output`). Uses '
+  + 'structured options, not curl CLI flags. Supports methods, headers, a text or JSON body, redirects, '
+  + 'timeouts, `maxBytes`, and `checksum` verification. Usable as a `pipe` source.',
+  [inputSchema, runCurl],
+);

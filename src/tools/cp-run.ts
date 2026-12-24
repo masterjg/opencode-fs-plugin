@@ -21,14 +21,14 @@ import {
 } from '../core/types.js';
 import { type Input, inputSchema } from './cp-schema.js';
 import { copyTree } from '../core/fsutil.js';
-import { mk } from '../core/marker.js';
+import { mutatingTool } from '../core/tool-spec.js';
 import { planCopies } from './cp-run-plan.js';
 import type { Ro } from '../core/readonly.js';
-import { toolSpec } from '../core/tool-spec.js';
 import { ZERO } from '../core/numbers.js';
+
 const executeCopies = async (
-  ctx: Extract<Exclude<Extract<Ctx, unknown>, never>, unknown>,
-  input: Extract<Exclude<Extract<Ro<Input>, unknown>, never>, unknown>,
+  ctx: Ctx,
+  input: Ro<Input>,
   flags: Ro<CopyFlags>,
   jobs: Ro<readonly CopyJob[]>,
 ): Promise<number[]> => {
@@ -57,9 +57,9 @@ const executeCopies = async (
   );
 };
 const runCopies = async (
-  ctx: Extract<Ctx, unknown>,
-  input: Exclude<Extract<Exclude<Extract<Ro<Input>, unknown>, never>, unknown>, never>,
-  flags: Exclude<Extract<Ro<CopyFlags>, unknown>, never>,
+  ctx: Ctx,
+  input: Ro<Input>,
+  flags: Ro<CopyFlags>,
   sources: Ro<readonly Source[]>,
   jobs: Ro<readonly CopyJob[]>,
 ): Promise<number[]> => {
@@ -74,19 +74,19 @@ const runCopies = async (
     ctx,
     input,
     flags,
-    mk(jobs, /mdt/u),
+    jobs,
   );
 };
-const runCp = async (ctx: Ctx, input: Ro<Input>): Exclude<Extract<ToolPromise, unknown>, never> => {
+const runCp = async (ctx: Ctx, input: Ro<Input>): ToolPromise => {
   const flags: CopyFlags = copyFlags(input);
   const sources: Source[] = await resolveSources(
-    mk(ctx, /mo7/u),
+    ctx,
     input,
     flags,
   );
   const jobs: CopyJob[] = await planCopies(
-    mk(ctx, /mnu/u),
-    mk(input, /msq/u),
+    ctx,
+    input,
     sources,
   );
   const copied: number[] = await runCopies(
@@ -102,9 +102,9 @@ const runCp = async (ctx: Ctx, input: Ro<Input>): Exclude<Extract<ToolPromise, u
     ...{ jobs: jobs.length },
   });
 };
-const CP_META: string = `
-{"description":"Copy files and directories with Linux \`cp\` semantics (\`-r\`, \`-a\`, \`-f\`, \`-n\`, \
-\`-u\`, \`-p\`, \`-L\`, \`-v\`). Multiple sources require a directory destination.","mutates":true,\
-"name":"cp","pipeable":false}
-`;
-export const cpTool: ToolSpec<Input> = toolSpec<Input>(CP_META, [inputSchema, runCp]);
+export const cpTool: ToolSpec<Input> = mutatingTool<Input>(
+  'cp',
+  'Copy files and directories with Linux `cp` semantics (`-r`, `-a`, `-f`, `-n`, `-u`, `-p`, `-L`, '
+  + '`-v`). Multiple sources require a directory destination.',
+  [inputSchema, runCp],
+);

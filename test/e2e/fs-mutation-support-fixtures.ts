@@ -1,11 +1,18 @@
 import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
-import type { BeforeHook } from '../json-cases.js';
+import {
+  EIGHT,
+  NUMBER_512,
+  NUMBER_80,
+  ONE,
+  TWO,
+} from '../../src/core/numbers.js';
+import type { BeforeHook } from '../case-builder.js';
 import type { CaseContext } from '../cases.js';
 import type { DeepReadonly } from '../../src/core/readonly.js';
 import { eachSequential } from '../../src/core/sequential.js';
 import { makeRoot } from '../helpers.js';
-import { mv } from '../magic-numbers.js';
+import { NUMBER_36 } from '../numbers.js';
 import { runtimeRoots } from '../setup-runtime.js';
 import { Sandbox } from '../../src/core/sandbox.js';
 import type { Stats } from 'node:fs';
@@ -42,8 +49,8 @@ export const setup = async (prefix: string = `fs-mutation-${process.pid}`): Prom
 };
 
 /** Builds a per-process unique fixture name. */
-export const unique = (label: string): string => `${label}-${process.pid}-${Math.random().toString(mv('magic36'))
-  .slice(mv('magic2'))}`;
+export const unique = (label: string): string => `${label}-${process.pid}-${Math.random().toString(NUMBER_36)
+  .slice(TWO)}`;
 
 /** Creates fixture entries below a root. */
 export const seed = async function seed(root: string, entries: Readonly<Record<string, FixtureValue>>): Promise<void> {
@@ -99,7 +106,7 @@ export const kindOf: (root: string, name: string) => Promise<'file' | 'symlink' 
 /** Returns the permission bits of a path below a root. */
 export const modeOf = async function modeOf(root: string, name: string): Promise<number> {
   const stats: Stats = await fs.stat(path.join(root, name));
-  return stats.mode % mv('magic0o1000');
+  return stats.mode % NUMBER_512;
 };
 
 /** Returns the integer indices from zero to count minus one. */
@@ -107,14 +114,14 @@ export const range = (count: number): number[] => [...Array.from({ length: count
 
 /** Lists subdirectories created below one branch. */
 const branchSubdirectories = (branch: string): string[] => {
-  const indices: number[] = range(mv('magic8'));
+  const indices: number[] = range(EIGHT);
   return indices.map((index: number): string => path.join(branch, `s${index}`));
 };
 
 /** Builds a branching synthetic tree and returns its entry count. */
 export const makeSyntheticTree = async (root: string): Promise<number> => {
   const source: string = path.join(root, 'tree');
-  const branches: string[] = range(mv('magic8')).map(
+  const branches: string[] = range(EIGHT).map(
     (index: number): string => path.join(source, `d${index}`),
   );
   const subdirectories: string[] = branches.flatMap(branchSubdirectories);
@@ -122,12 +129,12 @@ export const makeSyntheticTree = async (root: string): Promise<number> => {
     await fs.mkdir(directory, { recursive: true });
   }));
   await eachSequential(subdirectories, async (directory: string): Promise<void> => {
-    const files: Promise<void>[] = range(mv('magic80')).map(async (index: number): Promise<void> => {
+    const files: Promise<void>[] = range(NUMBER_80).map(async (index: number): Promise<void> => {
       await fs.writeFile(path.join(directory, `f${index}`), 'x');
     });
     await Promise.all(files);
   });
-  const branchEntries: number = mv('magic8') * mv('magic8');
-  const fileEntries: number = branchEntries * mv('magic80');
-  return mv('magic1') + mv('magic8') + branchEntries + fileEntries;
+  const branchEntries: number = EIGHT * EIGHT;
+  const fileEntries: number = branchEntries * NUMBER_80;
+  return ONE + EIGHT + branchEntries + fileEntries;
 };

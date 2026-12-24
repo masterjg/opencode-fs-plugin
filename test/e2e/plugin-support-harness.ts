@@ -12,7 +12,7 @@ import {
   stringOf,
 } from '../values.js';
 import type { DeepReadonly } from '../../src/core/readonly.js';
-import { mv } from '../magic-numbers.js';
+import { OCTAL_755 } from '../../src/core/numbers-base.js';
 import plugin from '../../src/index.js';
 import type { RenderedResult } from '../../src/core/format.js';
 import { runtimeRoots } from '../setup-runtime.js';
@@ -128,7 +128,7 @@ export const writeProbe = async function writeProbe(dir: string, body: string): 
   await fs.writeFile(
     file,
     `#!${process.execPath}\n${body}\n`,
-    { mode: mv('magic0o755') },
+    { mode: OCTAL_755 },
   );
-  await fs.chmod(file, mv('magic0o755'));
+  await fs.chmod(file, OCTAL_755);
 };

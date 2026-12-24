@@ -14,6 +14,7 @@ import { NO_VALUE } from '../core/absent.js';
 import type { Ro } from '../core/readonly.js';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { tailBuffer } from './tail-follow-buffer.js';
+
 export type FollowOptions = { readonly intervalMs: number; readonly maxBytes: number }
   & { readonly timeoutMs: number };
 type FollowState = { readonly appended: number; readonly offset: number }
@@ -66,7 +67,7 @@ const delay = async (ms: Extract<number, number>, signal: Ro<AbortSignal>): Prom
     ms,
     NO_VALUE,
     { signal },
-  ).catch((): Exclude<Extract<Exclude<Extract<undefined, unknown>, never>, unknown>, never> => NO_VALUE);
+  ).catch((): undefined => NO_VALUE);
 };
 const pollOnce = async (request: Ro<FollowRun>, state: Ro<FollowState>): Promise<FollowState> => {
   const stats: Awaited<ReturnType<typeof fs.stat>> | undefined = await fs

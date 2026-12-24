@@ -26,8 +26,9 @@ import {
 } from './tool-fault-mapping-row-types.js';
 import type { DeepReadonly } from '../../src/core/readonly.js';
 import { expect } from 'vitest';
-import { mv } from '../magic-numbers.js';
 import { NO_VALUE } from '../../src/core/absent.js';
+import { NUMBER_200 } from '../numbers.js';
+import { PAGE_SIZE } from '../../src/core/numbers.js';
 import { removeFaultRoots } from './fault-runtime.js';
 import { runSpec } from '../helpers.js';
 import type { Sandbox } from '../../src/core/sandbox.js';
@@ -135,7 +136,7 @@ export const harness = {
   /** Queues one fake fetch response. */
   queue: (status: number, headers: Headers, body: DeepReadonly<ReadableStream<Uint8Array>>): void => {
     faultRuntime().fetchResponses.push(
-      new Response(body, { ...{ headers, status }, ...{ statusText: status === mv('magic200') ? 'OK' : 'Found' } }),
+      new Response(body, { ...{ headers, status }, ...{ statusText: status === NUMBER_200 ? 'OK' : 'Found' } }),
     );
   },
 
@@ -146,7 +147,7 @@ export const harness = {
   /** Builds a statfs result. */
   statfs: (type: number, blocks: number, files: number): StatfsValue => ({
     ...{ bavail: blocks, bfree: blocks },
-    ...{ blocks, bsize: mv('magic4096') },
+    ...{ blocks, bsize: PAGE_SIZE },
     ...{ ffree: files, files },
     ...{ type },
   }),

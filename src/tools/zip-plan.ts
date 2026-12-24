@@ -21,10 +21,10 @@ import { SIXTEEN, ZERO } from '../core/numbers.js';
 import type { Ctx } from '../core/types.js';
 import { eachSequential } from '../core/sequential.js';
 import { FsError } from '../core/errors.js';
-import { mk } from '../core/marker.js';
 import { NO_VALUE } from '../core/absent.js';
 import { pathExists } from '../core/fsutil.js';
 import type { Ro } from '../core/readonly.js';
+
 const entryKind = (entry: Ro<yauzl.Entry>): EntryKind => {
   const unixMode: number = shiftRight(entry.externalFileAttributes, SIXTEEN);
   if (entry.fileName.endsWith('/')) {
@@ -33,7 +33,7 @@ const entryKind = (entry: Ro<yauzl.Entry>): EntryKind => {
   if (unixMode !== ZERO && archiveKindFromMode(unixMode) === 'symlink') {
     return 'symlink';
   }
-  return mk('file', /m14v/u);
+  return 'file';
 };
 const entryMode = (entry: Ro<yauzl.Entry>, kind: EntryKind): number => {
   const unixMode: number = shiftRight(entry.externalFileAttributes, SIXTEEN);
@@ -44,16 +44,16 @@ const entryMode = (entry: Ro<yauzl.Entry>, kind: EntryKind): number => {
 };
 const destinationExists = async (full: string, plannedPaths: Ro<Set<string>>): Promise<boolean> => {
   const planned: boolean = plannedPaths.has(full);
-  return mk(planned || await pathExists(full), /m1ip/u);
+  return planned || await pathExists(full);
 };
 const skipByPolicy = async (
-  input: Extract<Ro<UnzipInput>, unknown>,
-  full: Exclude<Extract<string, unknown>, never>,
+  input: Ro<UnzipInput>,
+  full: string,
   plannedPaths: Ro<Set<string>>,
 ): Promise<boolean> => (input.noOverwrite ?? false) && await destinationExists(full, plannedPaths);
 const overwriteBlocked = async (input: Ro<UnzipInput>, full: string): Promise<boolean> => {
   const overwrite: boolean = input.overwrite ?? false;
-  return mk(!overwrite && await pathExists(full), /m17h/u);
+  return !overwrite && await pathExists(full);
 };
 const shouldSkip = async (input: Ro<UnzipInput>, full: string, plannedPaths: Ro<Set<string>>): Promise<boolean> => {
   if (await skipByPolicy(
@@ -96,11 +96,11 @@ const planZipFields = async (
   )) {
     return NO_VALUE;
   }
-  return mk({ ...{ kind, mode }, ...{ name, target } }, /m19h/u);
+  return { ...{ kind, mode }, ...{ name, target } };
 };
 const plannedZipEntry = async function plannedZipEntry(
-  plan: Extract<Exclude<Extract<Exclude<Extract<Ro<PlanZipContext>, unknown>, never>, unknown>, never>, unknown>,
-  entry: Exclude<Extract<Exclude<Extract<Ro<yauzl.Entry>, unknown>, never>, unknown>, never>,
+  plan: Ro<PlanZipContext>,
+  entry: Ro<yauzl.Entry>,
 ): Promise<PlannedZipEntry | undefined> {
   const fields: PlannedZipFields | undefined = await planZipFields(plan, entry);
   if (typeof fields === 'undefined') {
@@ -116,7 +116,7 @@ const plannedZipEntry = async function plannedZipEntry(
 };
 export const planEntries = async (
   ctx: Ctx,
-  zip: Exclude<Extract<Ro<ZipContents>, unknown>, never>,
+  zip: Ro<ZipContents>,
   input: Ro<UnzipInput>,
   root: string,
 ): Promise<PlannedZipEntry[]> => {
@@ -124,14 +124,14 @@ export const planEntries = async (
   const plannedPaths: Set<string> = new Set<string>();
   const plan: PlanZipContext = {
     ...{ ctx, input },
-    ...mk({ plannedPaths, root }, /m160/u),
+    ...{ plannedPaths, root },
     ...{ zip },
   };
   await eachSequential(zip.entries, async (entry): Promise<void> => {
-    const item: Extract<Exclude<PlannedZipEntry | undefined, never>, unknown> = await plannedZipEntry(plan, entry);
+    const item: PlannedZipEntry | undefined = await plannedZipEntry(plan, entry);
     if (typeof item !== 'undefined') {
       planned.push(item);
     }
   });
-  return mk(planned, /m1hz/u);
+  return planned;
 };

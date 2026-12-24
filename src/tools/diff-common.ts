@@ -6,36 +6,38 @@ import {
   textResult,
   type ToolResult,
 } from '../core/types.js';
+import {
+  schemaArray,
+  schemaBoolean,
+  schemaInteger,
+  schemaObject,
+  schemaOptional,
+  schemaString,
+} from '../core/schema-builder.js';
 import { createTwoFilesPatch } from 'diff';
-import { decodeSchema } from '../core/json-schema.js';
 import { fromErrno } from '../core/errors.js';
 import { fs } from '../core/runtime.js';
-import { mk } from '../core/marker.js';
 import type { ResolvedTarget } from '../core/sandbox.js';
-import type { SchemaInput } from '../core/schema-input.js';
-import type { TSchema } from '@sinclair/typebox';
-export type Input = InputSchemaInput;
-type InputSchemaSpec = `
-brief:b?
-exclude:s[]?
-ignoreCase:b?
-ignoreWhitespace:b?
-left:s
-recursive:b?
-right:s
-unified:i?
-`;
-type InputSchemaInput = SchemaInput<InputSchemaSpec>;
-export const inputSchema: TSchema = decodeSchema(`
-{"additionalProperties":false,"type":"object","required":["left","right"],\
-"properties":{"brief":{"description":"Only report whether files differ (\`-q\`).","type":"boolean"},\
-"exclude":{"description":"Exclude globs for directories.","type":"array","items":{"minLength":1,\
-"type":"string"}},"ignoreCase":{"description":"Ignore case (\`-i\`).","type":"boolean"},\
-"ignoreWhitespace":{"description":"Ignore whitespace changes (\`-w\`).","type":"boolean"},\
-"left":{"minLength":1,"type":"string"},"recursive":{"description":"Compare directories recursively \
-(\`-r\`).","type":"boolean"},"right":{"minLength":1,"type":"string"},"unified":{"description":"Context \
-lines (\`-U\`). Default: 3.","minimum":0,"type":"integer"}}}
-`);
+import type { Static } from '@sinclair/typebox';
+
+export type Input = Static<typeof inputSchema>;
+export const inputSchema = schemaObject(
+  {
+    brief: schemaOptional(schemaBoolean({ description: 'Only report whether files differ (`-q`).' })),
+    exclude: schemaOptional(
+      schemaArray(schemaString({ minLength: ONE }), { description: 'Exclude globs for directories.' }),
+    ),
+    ignoreCase: schemaOptional(schemaBoolean({ description: 'Ignore case (`-i`).' })),
+    ignoreWhitespace: schemaOptional(schemaBoolean({ description: 'Ignore whitespace changes (`-w`).' })),
+    left: schemaString({ minLength: ONE }),
+    recursive: schemaOptional(schemaBoolean({ description: 'Compare directories recursively (`-r`).' })),
+    right: schemaString({ minLength: ONE }),
+    unified: schemaOptional(
+      schemaInteger({ description: 'Context lines (`-U`). Default: 3.', minimum: ZERO }),
+    ),
+  },
+  { additionalProperties: false },
+);
 export interface DiffCall {
   readonly ctx: RunContext;
   readonly input: Input;
@@ -72,7 +74,7 @@ export const looksBinary = function looksBinary(leftBody: Buf, rightBody: Buf): 
 };
 export const readDiffInput = async function readDiffInput(full: string): Promise<Buffer> {
   return await fs.readFile(full).catch((error: unknown): never => {
-    throw mk(fromErrno(error), /m1hc/u);
+    throw fromErrno(error);
   });
 };
 export const normalizeText = function normalizeText(text: string, input: Ro<Input>): string {

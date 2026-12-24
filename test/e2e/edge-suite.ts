@@ -1,29 +1,26 @@
 import {
-  decodeJsonCases,
+  buildToolCases,
   type HookSets,
   type SetupHook,
-} from '../json-cases.js';
-import { decodeJsonData } from '../encoded-data.js';
+} from '../case-builder.js';
 import { defineToolCases } from '../cases.js';
 import { isRecord } from '../values.js';
 
-/** Hooks and setup for a decoded compact JSON suite. */
+/** Hooks and setup for a declarative fixture suite. */
 export type SuiteArgs = Omit<HookSets, 'setup'> & { readonly setup: SetupHook };
 
-/** Registers one compact JSON suite with hooks and setup. */
-export const defineJsonSuite = function defineJsonSuite(
-  text: string,
+/** Registers one declarative fixture suite with hooks and setup. */
+export const defineFixtureSuite = function defineFixtureSuite(
+  data: unknown,
   context: SuiteArgs,
 ): void {
-  const raw: unknown = decodeJsonData(text);
-  if (!isRecord(raw) || typeof raw.title !== 'string' || !Array.isArray(raw.cases)) {
-    throw new TypeError('JSON suite needs title and cases');
+  if (!isRecord(data) || typeof data.title !== 'string' || !Array.isArray(data.cases)) {
+    throw new TypeError('fixture suite needs title and cases');
   }
-  const cases: string = JSON.stringify(raw.cases);
   const { setup: hookSetup, ...hooks } = context;
   defineToolCases(
-    raw.title,
+    data.title,
     hookSetup,
-    decodeJsonCases(cases, hooks),
+    buildToolCases(data.cases, hooks),
   );
 };

@@ -7,13 +7,14 @@ import {
   scenarioOf,
   type StatfsValue,
 } from './tool-fault-mapping-harness.js';
+import { ONE, ZERO } from '../../src/core/numbers.js';
 import { seedFor, toolHarness } from './tool-fault-mapping-failures.js';
 import { chmodTool } from '../../src/tools/chmod.js';
 import { curlTool } from '../../src/tools/curl.js';
 import { dfTool } from '../../src/tools/df.js';
 import { expect } from 'vitest';
 import { findTool } from '../../src/tools/find.js';
-import { mv } from '../magic-numbers.js';
+import { NUMBER_61267 } from '../numbers.js';
 import { queueOk } from './tool-fault-mapping-fixtures.js';
 import { resolveCommandPaths } from '../../src/tools/command.js';
 
@@ -60,9 +61,9 @@ const GROUPS: readonly (readonly [string, readonly Scenario[]])[] = [
       expect(await fs.readdir(root)).toEqual([]);
     }),
     scenarioOf('reports zero inode and block usage without dividing by zero', async ({ root, sb }): Promise<void> => {
-      const type: number = mv('magic0xef53');
-      const blocks: number = mv('magic0');
-      const files: number = mv('magic0');
+      const type: number = NUMBER_61267;
+      const blocks: number = ZERO;
+      const files: number = ZERO;
       const stats: StatfsValue = harness.statfs(
         type,
         blocks,
@@ -79,9 +80,9 @@ const GROUPS: readonly (readonly [string, readonly Scenario[]])[] = [
       async ({ root, sb }): Promise<void> => {
         await seedFor(root)([['a', 'x']]);
         const user = await toolHarness(findTool).fault(sb, [FIND_USER, 'readFile:/etc/passwd']);
-        expect(user.result.metadata.found).toBe(mv('magic0'));
+        expect(user.result.metadata.found).toBe(ZERO);
         const group = await toolHarness(findTool).fault(sb, [FIND_GROUP, 'readFile:/etc/group']);
-        expect(group.result.metadata.found).toBe(mv('magic0'));
+        expect(group.result.metadata.found).toBe(ZERO);
       },
     ),
     scenarioOf('maps a raw command path stat failure', async ({ root }): Promise<void> => {
@@ -89,7 +90,7 @@ const GROUPS: readonly (readonly [string, readonly Scenario[]])[] = [
       await expect(resolveCommandPaths(
         [root],
         root,
-        mv('magic1'),
+        ONE,
       )).rejects.toMatchObject({ code: 'access' });
     }),
   ),

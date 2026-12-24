@@ -1,8 +1,8 @@
 import type * as FsModuleImport from 'node:fs/promises';
 import { getRuntime, type Runtime } from '../../src/core/runtime.js';
+import { ONE, ZERO } from '../../src/core/numbers.js';
 import type { DeepReadonly } from '../../src/core/readonly.js';
 import { isRecord } from '../values.js';
-import { mv } from '../magic-numbers.js';
 import { NO_VALUE } from '../../src/core/absent.js';
 
 type FsModule = typeof FsModuleImport;
@@ -76,16 +76,16 @@ const takeFault = function takeFault(op: string, args: readonly unknown[]): Faul
     op,
     args,
   ));
-  const matched: Fault | undefined = index < mv('magic0') ? NO_VALUE : faults[index];
+  const matched: Fault | undefined = index < ZERO ? NO_VALUE : faults[index];
   if (matched === NO_VALUE) {
     return NO_VALUE;
   }
-  const skip: number = matched.skip ?? mv('magic0');
-  if (skip > mv('magic0')) {
-    matched.skip = skip - mv('magic1');
+  const skip: number = matched.skip ?? ZERO;
+  if (skip > ZERO) {
+    matched.skip = skip - ONE;
     return NO_VALUE;
   }
-  faults.splice(index, mv('magic1'));
+  faults.splice(index, ONE);
   return matched;
 };
 

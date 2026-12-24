@@ -1,6 +1,7 @@
 import { textResult, type ToolResult } from './types.js';
 import type { Ro } from './readonly.js';
 import { ZERO } from './numbers.js';
+
 export interface TextLine {
   readonly newline: boolean;
   readonly text: string;

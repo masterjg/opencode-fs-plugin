@@ -4,12 +4,16 @@ import {
   type Runtime,
   withRuntime,
 } from '../../src/core/runtime.js';
+import {
+  NUMBER_60000,
+  ONE,
+  TWO,
+} from '../../src/core/numbers.js';
 import { runtimeCleanups, runtimeRoots } from '../setup-runtime.js';
 import type { DeepReadonly } from '../../src/core/readonly.js';
 import { expect } from 'vitest';
 import { JobManager } from '../../src/core/jobs.js';
 import { makeRoot } from '../helpers.js';
-import { mv } from '../magic-numbers.js';
 import { ok } from './result-fixture.js';
 import type { RenderedResult } from '../../src/core/format.js';
 
@@ -28,8 +32,8 @@ const pausedRenameFs = (base: DeepReadonly<Runtime>, gate: DeepReadonly<PausedRe
         return Reflect.get(target, property);
       }
       return async (from: string, to: string): Promise<void> => {
-        renames += mv('magic1');
-        if (renames === mv('magic2')) {
+        renames += ONE;
+        if (renames === TWO) {
           gate.started();
           await gate.release;
         }
@@ -60,7 +64,7 @@ export const disposeDuringWriteCase = async (): Promise<void> => {
   const base: Runtime = getRuntime();
   const started: PromiseWithResolvers<boolean> = Promise.withResolvers<boolean>();
   const release: PromiseWithResolvers<boolean> = Promise.withResolvers<boolean>();
-  const manager: JobManager = new JobManager({ dir, ttlMs: mv('magic60000') });
+  const manager: JobManager = new JobManager({ dir, ttlMs: NUMBER_60000 });
   runtimeCleanups().push(manager.dispose.bind(manager));
   const fsWithPause: typeof fs = pausedRenameFs(base, {
     release: release.promise,

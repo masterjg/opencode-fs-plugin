@@ -5,12 +5,10 @@ import {
   expect,
   it,
 } from 'vitest';
-import {
-  makeSandbox,
-  runSpec,
-} from '../helpers.js';
+import { makeSandbox, runSpec } from '../helpers.js';
+import { TWO, ZERO } from '../../src/core/numbers.js';
 import type { DeepReadonly } from '../../src/core/readonly.js';
-import { mv } from '../magic-numbers.js';
+import { NUMBER_15 } from '../numbers.js';
 import type { Sandbox } from '../../src/core/sandbox.js';
 import { statTool } from '../../src/tools/stat.js';
 
@@ -66,7 +64,7 @@ const ROWS: readonly Row[] = [
   tokenRow('formats mount point, raw mode, device and birth-time tokens', '%n|%m|%r|%f|%w|%W|%C|%L'),
   escapeRow('decodes escapes in the format string', ['x\ty\\', 'x\\ty\\']),
   escapeRow('keeps unknown escapes literal', ['x\\qy', 'x\\qy']),
-  terseRow('supports terse output', mv('magic15')),
+  terseRow('supports terse output', NUMBER_15),
 ];
 const runStat = async (input: DeepReadonly<StatInput>, sb: DeepReadonly<Sandbox>): Promise<string> => (await runSpec(
   statTool,
@@ -83,7 +81,7 @@ const checkRow = async (
     const text: string = await runStat({ format: row.format, paths: ['a', 'a'] }, made.sb);
     expect(text).toContain(target);
     expect(text).toContain('|?|');
-    expect(text.split('\n')).toHaveLength(mv('magic2'));
+    expect(text.split('\n')).toHaveLength(TWO);
     return;
   }
   if (row.kind === 'escape') {
@@ -92,7 +90,7 @@ const checkRow = async (
   }
   const fields: string[] = (await runStat({ paths: ['a'], terse: true }, made.sb)).trim()
     .split(' ');
-  expect(fields[mv('magic0')]).toBe('a');
+  expect(fields[ZERO]).toBe('a');
   expect(fields.length).toBe(row.fields);
 };
 

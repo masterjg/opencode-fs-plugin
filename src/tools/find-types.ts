@@ -1,10 +1,20 @@
 import type { Ctx, RunContext } from '../core/types.js';
-import { decodeSchema } from '../core/json-schema.js';
+import { ONE, ZERO } from '../core/numbers.js';
+import {
+  schemaArray,
+  schemaBoolean,
+  schemaInteger,
+  schemaLiteral,
+  schemaObject,
+  schemaOptional,
+  schemaString,
+  schemaUnion,
+} from '../core/schema-builder.js';
 import type { fs } from '../core/runtime.js';
 import type { Patterns } from './find-match.js';
 import type { Ro } from '../core/readonly.js';
-import type { SchemaInput } from '../core/schema-input.js';
-import type { TSchema } from '@sinclair/typebox';
+import type { Static } from '@sinclair/typebox';
+
 export type MatchAction = 'print' | 'delete' | 'trash';
 export type FileStats = Awaited<ReturnType<typeof fs.lstat>>;
 export type Match = { depth: number; full: string }
@@ -13,77 +23,77 @@ export type Match = { depth: number; full: string }
 export type Scan = { readonly ctx: Ctx; readonly input: Ro<Input> }
   & { readonly patterns: Patterns };
 export type ReferenceRequest = Readonly<{ ctx: Pick<RunContext, 'permission' | 'sandbox'>; reference: string }>;
-type InputSchemaSpec = `
-action:l(print|delete|trash)?
-empty:b?
-follow:b?
-fstype:s?
-gid:i?
-group:s?
-ilname:s?
-iname:s?
-inum:i?
-iregex:s?
-links:s?
-lname:s?
-maxDepth:i?
-minDepth:i?
-mmin:s?
-mtime:s?
-name:s?
-newer:s?
-newerXY:s?
-path:s?
-pathPattern:s?
-paths:s[]?
-perm:s?
-print0:b?
-printf:s?
-recursive:b?
-regex:s?
-samefile:s?
-size:s?
-sort:b?
-type:l(f|d|l|p|s)?
-uid:i?
-user:s?
-`;
-type InputSchemaInput = SchemaInput<InputSchemaSpec>;
-export const inputSchema: TSchema = decodeSchema(`
-{"additionalProperties":false,"type":"object","properties":{"action":{"description":"What to do with \
-matches. Default \`print\`. \`delete\`/\`trash\` are destructive and assert \`fs_rm\`/\`fs_trash\`; the \
-starting directory itself is never removed.","anyOf":[{"const":"print","type":"string"},{"const":"delete",\
-"type":"string"},{"const":"trash","type":"string"}]},"empty":{"description":"Empty files or directories \
-(\`-empty\`).","type":"boolean"},"follow":{"description":"Follow symlinks (\`-L\`).","type":"boolean"},\
-"fstype":{"description":"Filesystem type, e.g. ext4, tmpfs, nfs (\`-fstype\`).","type":"string"},\
-"gid":{"description":"Numeric group gid (\`-gid\`).","minimum":0,"type":"integer"},\
-"group":{"description":"Group name or gid (\`-group\`).","type":"string"},\
-"ilname":{"description":"Case-insensitive symlink target glob (\`-ilname\`).","type":"string"},\
-"iname":{"description":"Case-insensitive filename glob (\`-iname\`).","type":"string"},\
-"inum":{"minimum":0,"description":"Exact inode number (\`-inum\`).","type":"integer"},\
-"iregex":{"description":"Case-insensitive full-path regex (\`-iregex\`).","type":"string"},\
-"links":{"description":"Hard-link count expression, e.g. +1 (\`-links\`).","type":"string"},\
-"lname":{"description":"Symlink target glob (\`-lname\`).","type":"string"},"maxDepth":{"minimum":0,\
-"description":"Maximum depth (\`-maxdepth\`).","type":"integer"},"minDepth":{"description":"Minimum depth \
-(\`-mindepth\`).","minimum":0,"type":"integer"},"mmin":{"description":"Modification age in minutes \
-(\`-mmin\`).","type":"string"},"mtime":{"description":"Modification age in days, e.g. +7 (\`-mtime\`).",\
-"type":"string"},"name":{"description":"Filename glob (\`-name\`).","type":"string"},\
-"newer":{"description":"Only entries newer than this file (\`-newer\`).","type":"string"},\
-"newerXY":{"description":"GNU -newerXY expression as XY:path, e.g. mm:/tmp/ref.","type":"string"},\
-"path":{"description":"Alias for a single element of \`paths\`.","type":"string"},\
-"pathPattern":{"description":"Path glob (\`-path\`).","type":"string"},"paths":{"description":"Starting \
-paths. Default: ['.'].","type":"array","items":{"minLength":1,"type":"string"}},\
-"perm":{"description":"Octal permission mode (\`-perm\`).","type":"string"},\
-"print0":{"description":"NUL-separated output (\`-print0\`).","type":"boolean"},\
-"printf":{"description":"Per-match format string (\`-printf\`).","type":"string"},\
-"recursive":{"description":"Delete matched directories recursively (\`action: delete\` only).",\
-"type":"boolean"},"regex":{"description":"Full-path regular expression (\`-regex\`).","type":"string"},\
-"samefile":{"description":"Same device and inode as this path (\`-samefile\`).","type":"string"},\
-"size":{"description":"Size expression, e.g. +10k or -1M (\`-size\`).","type":"string"},\
-"sort":{"description":"Sort results lexically. Default: true.","type":"boolean"},\
-"type":{"description":"Entry type (\`-type\`).","anyOf":[{"const":"f","type":"string"},{"const":"d",\
-"type":"string"},{"const":"l","type":"string"},{"const":"p","type":"string"},{"const":"s",\
-"type":"string"}]},"uid":{"minimum":0,"description":"Numeric owner uid (\`-uid\`).","type":"integer"},\
-"user":{"description":"Owner name or uid (\`-user\`).","type":"string"}}}
-`);
-export type Input = InputSchemaInput;
+export type Input = Static<typeof inputSchema>;
+export const inputSchema = schemaObject(
+  {
+    action: schemaOptional(
+      schemaUnion(
+        [
+          schemaLiteral('print'),
+          schemaLiteral('delete'),
+          schemaLiteral('trash'),
+        ],
+        {
+          description: 'What to do with matches. Default `print`. `delete`/`trash` are destructive and '
+            + 'assert `fs_rm`/`fs_trash`; the starting directory itself is never '
+            + 'removed.',
+        },
+      ),
+    ),
+    empty: schemaOptional(schemaBoolean({ description: 'Empty files or directories (`-empty`).' })),
+    follow: schemaOptional(schemaBoolean({ description: 'Follow symlinks (`-L`).' })),
+    fstype: schemaOptional(
+      schemaString({ description: 'Filesystem type, e.g. ext4, tmpfs, nfs (`-fstype`).' }),
+    ),
+    gid: schemaOptional(schemaInteger({ description: 'Numeric group gid (`-gid`).', minimum: ZERO })),
+    group: schemaOptional(schemaString({ description: 'Group name or gid (`-group`).' })),
+    ilname: schemaOptional(schemaString({ description: 'Case-insensitive symlink target glob (`-ilname`).' })),
+    iname: schemaOptional(schemaString({ description: 'Case-insensitive filename glob (`-iname`).' })),
+    inum: schemaOptional(schemaInteger({ description: 'Exact inode number (`-inum`).', minimum: ZERO })),
+    iregex: schemaOptional(schemaString({ description: 'Case-insensitive full-path regex (`-iregex`).' })),
+    links: schemaOptional(schemaString({ description: 'Hard-link count expression, e.g. +1 (`-links`).' })),
+    lname: schemaOptional(schemaString({ description: 'Symlink target glob (`-lname`).' })),
+    maxDepth: schemaOptional(schemaInteger({ description: 'Maximum depth (`-maxdepth`).', minimum: ZERO })),
+    minDepth: schemaOptional(schemaInteger({ description: 'Minimum depth (`-mindepth`).', minimum: ZERO })),
+    mmin: schemaOptional(schemaString({ description: 'Modification age in minutes (`-mmin`).' })),
+    mtime: schemaOptional(schemaString({ description: 'Modification age in days, e.g. +7 (`-mtime`).' })),
+    name: schemaOptional(schemaString({ description: 'Filename glob (`-name`).' })),
+    newer: schemaOptional(schemaString({ description: 'Only entries newer than this file (`-newer`).' })),
+    newerXY: schemaOptional(
+      schemaString({ description: 'GNU -newerXY expression as XY:path, e.g. mm:/tmp/ref.' }),
+    ),
+    path: schemaOptional(schemaString({ description: 'Alias for a single element of `paths`.' })),
+    pathPattern: schemaOptional(schemaString({ description: 'Path glob (`-path`).' })),
+    paths: schemaOptional(
+      schemaArray(schemaString({ minLength: ONE }), { description: 'Starting paths. Default: [\'.\'].' }),
+    ),
+    perm: schemaOptional(schemaString({ description: 'Octal permission mode (`-perm`).' })),
+    print0: schemaOptional(schemaBoolean({ description: 'NUL-separated output (`-print0`).' })),
+    printf: schemaOptional(schemaString({ description: 'Per-match format string (`-printf`).' })),
+    recursive: schemaOptional(
+      schemaBoolean({ description: 'Delete matched directories recursively (`action: delete` only).' }),
+    ),
+    regex: schemaOptional(schemaString({ description: 'Full-path regular expression (`-regex`).' })),
+    samefile: schemaOptional(
+      schemaString({ description: 'Same device and inode as this path (`-samefile`).' }),
+    ),
+    size: schemaOptional(schemaString({ description: 'Size expression, e.g. +10k or -1M (`-size`).' })),
+    sort: schemaOptional(schemaBoolean({ description: 'Sort results lexically. Default: true.' })),
+    type: schemaOptional(
+      schemaUnion(
+        [
+          schemaLiteral('f'),
+          schemaLiteral('d'),
+          schemaLiteral('l'),
+          schemaLiteral('p'),
+          schemaLiteral('s'),
+        ],
+        { description: 'Entry type (`-type`).' },
+      ),
+    ),
+    uid: schemaOptional(schemaInteger({ description: 'Numeric owner uid (`-uid`).', minimum: ZERO })),
+    user: schemaOptional(schemaString({ description: 'Owner name or uid (`-user`).' })),
+  },
+  { additionalProperties: false },
+);
+

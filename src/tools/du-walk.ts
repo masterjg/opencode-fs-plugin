@@ -12,7 +12,9 @@ import {
 } from '../core/numbers.js';
 import type { Ctx } from '../core/types.js';
 import type { Input } from './du-schema.js';
+import type { ResolvedWalkOptions } from '../core/fsutil-core.js';
 import type { Ro } from '../core/readonly.js';
+
 export interface Row {
   bytes: number;
   path: string;
@@ -48,17 +50,7 @@ const withinDevice = function withinDevice(input: Ro<Input>, entry: Ro<WalkEntry
 const shouldReportRow = function shouldReportRow(input: Ro<Input>, entry: Ro<WalkEntry>): boolean {
   return (input.all ?? false) || entry.stats.isDirectory();
 };
-const walkOptions = (
-  ctx: Ctx,
-  input: Ro<Input>,
-): {
-  readonly concurrency: number;
-  readonly followSymlinks: boolean;
-  readonly includeHidden: boolean;
-  readonly maxDepth?: number;
-  readonly recursive: boolean;
-  readonly signal: AbortSignal;
-} => ({
+const walkOptions = (ctx: Ctx, input: Ro<Input>): ResolvedWalkOptions => ({
   concurrency: ctx.concurrency,
   followSymlinks: input.follow ?? false,
   includeHidden: true,
@@ -67,8 +59,8 @@ const walkOptions = (
   signal: ctx.signal,
 });
 export const walkUsage = async (
-  ctx: Exclude<Extract<Ctx, unknown>, never>,
-  input: Exclude<Extract<Ro<Input>, unknown>, never>,
+  ctx: Ctx,
+  input: Ro<Input>,
   root: string,
   rootDev: number,
   seen: Ro<Set<string>>,

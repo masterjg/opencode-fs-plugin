@@ -8,6 +8,7 @@ import { eachSequential } from '../core/sequential.js';
 import { renderMatch } from './find-match.js';
 import type { Ro } from '../core/readonly.js';
 import { ZERO } from '../core/numbers.js';
+
 export const renderResults = async (found: Ro<Match[]>, scan: Ro<Scan>): Promise<string[]> => {
   const results: string[] = [];
   await eachSequential(found, async (match): Promise<void> => {

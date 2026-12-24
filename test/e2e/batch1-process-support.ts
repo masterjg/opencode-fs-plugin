@@ -7,12 +7,8 @@ import {
 import type { AnySpec } from '../cases.js';
 import type { DeepReadonly } from '../../src/core/readonly.js';
 import { eachSequential } from '../../src/core/sequential.js';
-import {
-  expect,
-} from 'vitest';
-import {
-  functionOf,
-} from '../values.js';
+import { expect } from 'vitest';
+import { functionOf } from '../values.js';
 import { NO_VALUE } from '../../src/core/absent.js';
 import { runtimeCleanups } from '../setup-runtime.js';
 import type { Sandbox } from '../../src/core/sandbox.js';

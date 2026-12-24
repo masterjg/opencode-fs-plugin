@@ -20,6 +20,7 @@ import type { Ro } from './core/readonly.js';
 import { Sandbox } from './core/sandbox.js';
 import type { ToolEditor } from '@opencode/plugin/promise/tool';
 import { TOOLS } from './tool-registry.js';
+
 const createRegistrationContext = async (ctx: Ro<SetupContext>, sandbox: Ro<Sandbox>): Promise<RegistrationContext> => {
   const concurrency: number = clampConcurrency(
     typeof ctx.options.concurrency === 'number' ? ctx.options.concurrency : NO_VALUE,
@@ -41,8 +42,8 @@ const createRegistrationContext = async (ctx: Ro<SetupContext>, sandbox: Ro<Sand
   };
 };
 const registerTools = async (
-  ctx: Extract<Exclude<Extract<Exclude<Ro<SetupContext>, never>, unknown>, never>, unknown>,
-  deps: Exclude<Extract<Ro<RegistrationContext>, unknown>, never>,
+  ctx: Ro<SetupContext>,
+  deps: Ro<RegistrationContext>,
 ): Promise<Awaited<ReturnType<SetupContext['tool']['transform']>>> => await ctx.tool.transform(
   (editor: Ro<ToolEditor>): void => {
     editor.namespace({

@@ -5,9 +5,9 @@ import { eachSequential } from '../core/sequential.js';
 import { fromErrno } from '../core/errors.js';
 import { fs } from '../core/runtime.js';
 import { mapLimit } from '../core/parallel.js';
-import { mk } from '../core/marker.js';
 import type { ResolvedTarget } from '../core/sandbox.js';
 import type { Ro } from '../core/readonly.js';
+
 export interface OwnedTarget {
   readonly requested: string;
   readonly target: ResolvedTarget;
@@ -21,11 +21,11 @@ export type ChownEntry = { readonly directory: boolean; readonly full: string }
 const walkChildren = async (ctx: Ctx, target: Ro<ResolvedTarget>, noDereference: boolean): Promise<ChownEntry[]> => {
   const walkEntries: WalkEntry[] = await walkAll(target.full, {
     ...{ concurrency: ctx.concurrency, includeHidden: true },
-    ...mk({ recursive: true, signal: ctx.signal }, /mms/u),
+    ...{ recursive: true, signal: ctx.signal },
   });
   return walkEntries
     .filter(
-      (entry: Extract<Exclude<Extract<Ro<WalkEntry>, unknown>, never>, unknown>): boolean => noDereference
+      (entry: Ro<WalkEntry>): boolean => noDereference
         || !entry.stats.isSymbolicLink(),
     )
     .map((entry: Ro<WalkEntry>): ChownEntry => ({
@@ -34,8 +34,8 @@ const walkChildren = async (ctx: Ctx, target: Ro<ResolvedTarget>, noDereference:
     }));
 };
 export const collectEntries = async (
-  ctx: Extract<Extract<Exclude<Extract<Ctx, unknown>, never>, unknown>, unknown>,
-  targets: Extract<Ro<readonly OwnedTarget[]>, unknown>,
+  ctx: Ctx,
+  targets: Ro<readonly OwnedTarget[]>,
   options: Ro<{ noDereference?: boolean; recursive?: boolean }>,
 ): Promise<ChownEntry[]> => {
   const entries: ChownEntry[] = [];
@@ -64,7 +64,7 @@ export const permissionEntries = function permissionEntries(
     boundary: ctx.sandbox.boundaryFor(entry.full, entry.directory ? 'directory' : 'file'),
     target: {
       ...{ full: entry.full, outside: entry.outside },
-      ...mk({ realAncestor: entry.full, requested: entry.requested }, /mmv/u),
+      ...{ realAncestor: entry.full, requested: entry.requested },
     },
   }));
 };
@@ -91,15 +91,15 @@ const changeOwner = async function changeOwner(
       );
     }
   } catch (error: unknown) {
-    throw mk(fromErrno(error), /me8/u);
+    throw fromErrno(error);
   }
 };
 export const applyOwnership = async (
-  ctx: Exclude<Extract<Ctx, unknown>, never>,
-  entries: Exclude<Extract<Ro<readonly ChownEntry[]>, unknown>, never>,
+  ctx: Ctx,
+  entries: Ro<readonly ChownEntry[]>,
   ownership: Ro<Ownership>,
   noDereference: boolean,
-): Exclude<Extract<Promise<void>, unknown>, never> => {
+): Promise<void> => {
   await mapLimit(
     entries,
     ctx.concurrency,

@@ -24,18 +24,24 @@ import {
   noExternal,
   runWithBoundary,
 } from './security-path-support-gating.js';
+import {
+  ONE,
+  THREE,
+  TWO,
+  ZERO,
+} from '../../src/core/numbers.js';
 import { chownTool } from '../../src/tools/chown.js';
 import type { DeepReadonly } from '../../src/core/readonly.js';
 import { expect } from 'vitest';
 import type { GatedRun } from '../gated.js';
-import { mv } from '../magic-numbers.js';
 import type { Stats } from 'node:fs';
 import { truncateTool } from '../../src/tools/truncate.js';
 
-const Q1: string = `
-[{"name":"does not follow traversal symlinks in recursive chown","run":0},{"name":"gates truncate on the \
-real external target","run":1},{"name":"gates creation through a dangling external symlink","run":2}]
-`;
+const Q1: unknown = [
+  { name: 'does not follow traversal symlinks in recursive chown', run: ZERO },
+  { name: 'gates truncate on the real external target', run: ONE },
+  { name: 'gates creation through a dangling external symlink', run: TWO },
+];
 
 type ChownArgs = readonly [number, Before];
 
@@ -53,7 +59,7 @@ const assertFollowChown = async (
   await expectUid(fixture.external, before.uid);
   noExternal(run);
   const calls = chownCallsSince(followMark);
-  expect(calls.length).toBe(mv('magic2'));
+  expect(calls.length).toBe(TWO);
   expectNoChownTo(calls, fixture.external);
 };
 
@@ -100,7 +106,7 @@ export const MUTATION_CASES_B: readonly MutationCase[] = decodeMutationCases(Q1,
     await runWithBoundary(fixture, fixture.outside)(truncateTool, { paths: ['link'], size: '0' });
     await expectUnchanged(fixture.external, [before, ['size', 'mtimeMs']]);
     const run: GatedRun = await runWithBoundary(fixture)(truncateTool, { paths: ['link'], size: '3' });
-    await expectSize(fixture.external, mv('magic3'));
+    await expectSize(fixture.external, THREE);
     expectResource(run, ['fs_truncate', fixture.external]);
   },
   async (fixture: FixtureView): Promise<void> => {
@@ -113,6 +119,6 @@ export const MUTATION_CASES_B: readonly MutationCase[] = decodeMutationCases(Q1,
     };
     await expectDanglingCreation(options);
     const createdStats: Stats = await fs.stat(target);
-    expect(createdStats.size).toBe(mv('magic2'));
+    expect(createdStats.size).toBe(TWO);
   },
 ]);

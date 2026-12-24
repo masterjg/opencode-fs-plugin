@@ -9,13 +9,10 @@ import {
   withStarted,
   writeProbe,
 } from './plugin-support-harness.js';
-import {
-  runNode,
-  runTool,
-} from './plugin-support-tools.js';
+import { runNode, runTool } from './plugin-support-tools.js';
 import { expect } from 'vitest';
-import { mv } from '../magic-numbers.js';
 import { pathExists } from '../helpers.js';
+import { ZERO } from '../../src/core/numbers.js';
 
 type Options = Readonly<Record<string, unknown>>;
 
@@ -31,7 +28,7 @@ const runEnvFileCase = async function runEnvFileCase(): Promise<void> {
       'command',
       { command: 'fs-command-probe' },
     );
-    expect(JSON.parse(result.content)).toMatchObject({ exitCode: mv('magic0'), stdout: 'relative-ok' });
+    expect(JSON.parse(result.content)).toMatchObject({ exitCode: ZERO, stdout: 'relative-ok' });
   });
 };
 

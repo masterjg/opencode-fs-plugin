@@ -1,10 +1,10 @@
 import * as path from 'node:path';
 import { eachSequential } from './sequential.js';
-import { mk } from './marker.js';
 import { projectRootOf } from './project-root.js';
 import type { ResolvedTarget } from './sandbox.js';
 import type { Ro } from './readonly.js';
 import { ZERO } from './numbers.js';
+
 export type PermissionContext = { readonly agent: string; readonly id: string }
   & { readonly messageID: string; readonly sessionID: string };
 export interface PermissionAssertInput {
@@ -47,7 +47,7 @@ export class PermissionGate {
     assertPermission: PermissionAssert,
   ) {
     this.context = context;
-    this.action = mk(action, /m1pe/u);
+    this.action = action;
     this.sandboxResource = sandboxResource;
     this.assertPermission = assertPermission;
   }
@@ -75,7 +75,7 @@ export class PermissionGate {
     await eachSequential(external, async (entry): Promise<void> => {
       const dir: string = path.resolve(entry.boundary);
       const saves: string[] = boundaries.get(dir) ?? [];
-      const repoRoot: Exclude<Extract<string, unknown>, never> = await projectRootOf(dir);
+      const repoRoot: string = await projectRootOf(dir);
       if (!saves.includes(repoRoot)) {
         saves.push(repoRoot);
       }

@@ -8,6 +8,7 @@ import type { PermissionGate } from './permissions.js';
 import type { Ro } from './readonly.js';
 import type { Sandbox } from './sandbox.js';
 import type { TSchema } from '@sinclair/typebox';
+
 type PipeMode = 'source' | 'filter' | 'sink' | false;
 export type Ctx = Ro<RunContext>;
 export type ToolPromise = Promise<ToolResult>;
@@ -39,7 +40,7 @@ export interface ToolSpec<I> {
   readonly pipeable: PipeMode;
   readonly run: (
     ctx: Ro<RunContext>,
-    input: Extract<Exclude<Extract<Ro<I>, unknown>, never>, unknown>,
+    input: Ro<I>,
     io: Ro<IO>,
   ) => Promise<ToolResult>;
   readonly schema: Ro<TSchema>;

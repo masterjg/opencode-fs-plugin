@@ -14,10 +14,17 @@ import {
   type Url,
   type UrlCase,
 } from './curl-support-run.js';
+import {
+  FIVE,
+  NUMBER_302,
+  ONE,
+  TWO,
+  ZERO,
+} from '../../src/core/numbers.js';
 import { expect } from 'vitest';
-import { mv } from '../magic-numbers.js';
 import type { PermissionAssertInput } from '../../src/core/permissions.js';
 import type { Sandbox } from '../../src/core/sandbox.js';
+import { withProperty } from '../values.js';
 
 /** Builds a download input for a fixture endpoint. */
 export const downloadInput = (
@@ -26,10 +33,18 @@ export const downloadInput = (
   fields: Readonly<Record<string, unknown>>,
 ): Record<string, unknown> => ({ ...fields, url: url(suffix) });
 
-const T1: string = `
-[["curl transfer cases","leaves no temp files behind when a download fails",{"$hook":0}],["curl transfer \
-cases","follows redirects, rewrites 303, and bounds redirect loops",{"$hook":1}]]
-`;
+const T1: unknown = [
+  [
+    'curl transfer cases',
+    'leaves no temp files behind when a download fails',
+    withProperty('$hook', ZERO),
+  ],
+  [
+    'curl transfer cases',
+    'follows redirects, rewrites 303, and bounds redirect loops',
+    withProperty('$hook', ONE),
+  ],
+];
 
 const EXTRA_HOOKS: readonly UrlCase[] = [
   async (url: Url): Task => {
@@ -38,7 +53,7 @@ const EXTRA_HOOKS: readonly UrlCase[] = [
     await fails(runIn(sb, downloadInput(
       url,
       '/big',
-      { maxBytes: mv('magic5'), output: 'out/big.txt' },
+      { maxBytes: FIVE, output: 'out/big.txt' },
     )), 'invalid');
     expect(await fs.readdir(path.join(root, 'out'))).toEqual([]);
   },
@@ -47,17 +62,17 @@ const EXTRA_HOOKS: readonly UrlCase[] = [
     expect(payload(followed)).toBe('hello world\n');
     expect(followed.result.metadata.url).toBe(url('/text'));
     expect(
-      followed.requests.map((request: PermissionAssertInput): string | undefined => request.resources[mv('magic0')]),
+      followed.requests.map((request: PermissionAssertInput): string | undefined => request.resources[ZERO]),
     ).toEqual([url('/redirect'), url('/text')]);
     const posted: CurlRun = await run({ ...{ body: 'payload', method: 'POST' }, ...{ url: url('/redirect-303') } });
     expect(payload(posted)).toBe('hello world\n');
-    await fails(run({ maxRedirects: mv('magic2'), url: url('/loop') }), 'io');
+    await fails(run({ maxRedirects: TWO, url: url('/loop') }), 'io');
     const manual: CurlRun = await run({ followRedirects: false, url: url('/redirect') });
-    expect(manual.result.metadata.status).toBe(mv('magic302'));
+    expect(manual.result.metadata.status).toBe(NUMBER_302);
     expect(headerOf(manual.result.metadata, 'location')).toBe('/text');
     await fails(run({ url: url('/bad-scheme') }), 'unsupported');
     await fails(run({ url: url('/bad-location') }), 'io');
-    await fails(run({ maxRedirects: mv('magic0'), url: url('/loop') }), 'io');
+    await fails(run({ maxRedirects: ZERO, url: url('/loop') }), 'io');
   },
 ];
 

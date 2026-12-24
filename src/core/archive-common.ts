@@ -1,5 +1,10 @@
 import * as path from 'node:path';
-import { type ArchiveEntryKind, resolveOutputTarget } from './safe-output.js';
+import {
+  type ArchiveEntryKind,
+  resolveOutputTarget,
+  throwIfAborted,
+} from './safe-output.js';
+import type { BigIntStats, Stats } from 'node:fs';
 import type { Ctx, IO } from './types.js';
 import { fromErrno, FsError } from './errors.js';
 import {
@@ -14,8 +19,21 @@ import { NO_VALUE } from './absent.js';
 import type { ResolvedTarget } from './sandbox.js';
 import type { Ro } from './readonly.js';
 import { ZERO } from './numbers.js';
+
 export type * from './archive-common-exports-0.js';
 export type * from './archive-common-exports-1.js';
+export interface ArchiveRequest { readonly stats: Stats | BigIntStats; readonly target: ResolvedTarget }
+
+/** Resolves one archive input path and its filesystem stats. */
+export const resolveArchiveRequest = async function resolveArchiveRequest(
+  ctx: Ctx,
+  requested: string,
+): Promise<ArchiveRequest> {
+  throwIfAborted(ctx.signal);
+  const target: ResolvedTarget = await ctx.sandbox.resolveExisting(requested, { allowRoot: true });
+  const stats: Stats | BigIntStats = await ctx.sandbox.lstat(target.full, requested);
+  return { stats, target };
+};
 export const withFsErrors = async <T>(operation: () => Promise<T>): Promise<T> => await operation().catch(
   (error: unknown): never => {
     throw fromErrno(error);

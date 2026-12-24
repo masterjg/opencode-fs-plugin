@@ -21,10 +21,11 @@ import { eachSequential } from '../../src/core/sequential.js';
 import { expect } from 'vitest';
 import type { GatedRun } from '../gated.js';
 import type { Stats } from 'node:fs';
+import { ZERO } from '../../src/core/numbers.js';
 
-const Q1: string = `
-[{"name":"keeps external provenance through recursive chown","run":0}]
-`;
+const Q1: unknown = [
+  { name: 'keeps external provenance through recursive chown', run: ZERO },
+];
 
 const assertDeniedOwnership = async function assertDeniedOwnership(
   fixture: FixtureView,

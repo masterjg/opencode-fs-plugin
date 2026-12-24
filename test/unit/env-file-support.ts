@@ -8,15 +8,12 @@ import {
   loadEnvFile,
 } from '../../src/core/env-file.js';
 import { row, type Row } from './format-row-types.js';
-import {
-  runtimeCleanups,
-  runtimeRoots,
-} from '../setup-runtime.js';
+import { runtimeCleanups, runtimeRoots } from '../setup-runtime.js';
 import type { DeepReadonly } from '../../src/core/readonly.js';
 import { errorOf } from '../values.js';
 import { expect } from 'vitest';
-import { mv } from '../magic-numbers.js';
 import { NO_VALUE } from '../../src/core/absent.js';
+import { ZERO } from '../../src/core/numbers.js';
 
 /** A named test body, synchronous or asynchronous. */
 export type TestRow = Row;
@@ -144,7 +141,7 @@ export const socketFile = async (): Promise<string> => {
 /** Runs an async action and returns the thrown error, if any. */
 export const capture = async (action: () => Promise<unknown>): Promise<Error | undefined> => {
   const settled: readonly PromiseSettledResult<unknown>[] = await Promise.allSettled([action()]);
-  const first: PromiseSettledResult<unknown> | undefined = settled[mv('magic0')];
+  const first: PromiseSettledResult<unknown> | undefined = settled[ZERO];
   if (first === NO_VALUE || first.status !== 'rejected') {
     return NO_VALUE;
   }
@@ -154,7 +151,7 @@ export const capture = async (action: () => Promise<unknown>): Promise<Error | u
 /** Asserts loading a file fails with the given error code. */
 export const expectLoadError = async function expectLoadError(file: string, code: string): Promise<void> {
   const settled = await Promise.allSettled([loadEnvFile(file, 'label')]);
-  const result = settled[mv('magic0')];
+  const result = settled[ZERO];
   if (result.status !== 'rejected') {
     throw new Error('expected the load to fail');
   }

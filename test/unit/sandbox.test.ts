@@ -1,7 +1,4 @@
-import {
-  describe,
-  it,
-} from 'vitest';
+import { describe, it } from 'vitest';
 import { CASES_A } from './sandbox-cases.js';
 import { CASES_B } from './sandbox-cases-b.js';
 

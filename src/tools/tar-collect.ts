@@ -9,6 +9,7 @@ import type { ResolvedTarget } from '../core/sandbox.js';
 import type { Ro } from '../core/readonly.js';
 import { walkArchiveMembers } from '../core/archive-util.js';
 import type { WalkEntry } from '../core/fsutil.js';
+
 class ArchiveCollector {
   private readonly collected: Member[] = [];
 

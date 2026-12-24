@@ -14,7 +14,7 @@ import {
 } from '../core/numbers.js';
 import { FsError } from '../core/errors.js';
 import { HEX_FFFFFFFF } from '../core/numbers-base.js';
-import { mk } from '../core/marker.js';
+
 export const hexField = function hexField(value: number): string {
   if (!Number.isInteger(value) || value < ZERO || value > HEX_FFFFFFFF) {
     throw new FsError(`cpio field out of range: ${String(value)}`, 'invalid');
@@ -61,7 +61,7 @@ const trailerChunks = (): Buffer[] => {
     ZERO,
   ];
   return appendNewcMember(
-    mk(newcFields(trailerHead, trailer.length), /mt3/u),
+    newcFields(trailerHead, trailer.length),
     trailer,
     Buffer.alloc(ZERO),
   );

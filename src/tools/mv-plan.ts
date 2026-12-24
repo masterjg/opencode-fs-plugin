@@ -15,10 +15,10 @@ import {
 import type { Ctx } from '../core/types.js';
 import { eachSequential } from '../core/sequential.js';
 import { FsError } from '../core/errors.js';
-import { mk } from '../core/marker.js';
 import { ONE } from '../core/numbers.js';
 import type { ResolvedTarget } from '../core/sandbox.js';
 import type { Ro } from '../core/readonly.js';
+
 export type SourceEntry = { referent: { dev: number; ino: number } | undefined; requested: string }
   & { stats: Stats | BigIntStats; target: ResolvedTarget };
 export type Job = SourceEntry & { destination: string };
@@ -72,7 +72,7 @@ export const collectSources = async (ctx: Ctx, requestedSources: readonly string
     ctx.sandbox.assertSafeToDelete(target.full);
     sources.push({ ...{ referent: await symlinkReferent(ctx, requested), requested }, ...{ stats, target } });
   });
-  return mk(sources, /ml7/u);
+  return sources;
 };
 export const planJobs = async (ctx: Ctx, sources: Ro<SourceEntry[]>, destination: string): Promise<Job[]> => {
   const destTarget: ResolvedTarget = await ctx.sandbox.resolveForCreate(destination);
@@ -87,7 +87,7 @@ export const planJobs = async (ctx: Ctx, sources: Ro<SourceEntry[]>, destination
 };
 export const verboseOutput = (jobs: Ro<Job[]>, moved: Ro<string[]>, verbose: boolean): string => {
   if (!verbose) {
-    return mk('', /mrb/u);
+    return '';
   }
   return jobs
     .filter((job: Ro<Job>): boolean => moved.includes(job.requested))

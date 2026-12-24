@@ -32,10 +32,10 @@ import {
 } from './tar-extract.js';
 import { collectRequested } from './tar-collect.js';
 import { FsError } from '../core/errors.js';
-import { mk } from '../core/marker.js';
+import { mutatingSinkTool } from '../core/tool-spec.js';
 import type { Ro } from '../core/readonly.js';
-import { toolSpec } from '../core/tool-spec.js';
 import { ZERO } from '../core/numbers.js';
+
 const createFromStream = async (ctx: Ctx, input: Ro<Input>, io: Ro<IO>, plan: Ro<ArchivePlan>): ToolPromise => {
   const data: Buffer = await requireToolInput(input, io);
   const name: string | undefined = safeMemberPath(input.member ?? 'stdin', ZERO);
@@ -71,7 +71,7 @@ const writePathArchive = async (ctx: Ctx, plan: Ro<ArchivePlan>, members: Ro<Mem
   );
   return names;
 };
-type TarPathsContext = Extract<Exclude<Extract<Ctx, unknown>, never>, unknown>;
+type TarPathsContext = Ctx;
 const createFromPaths = async (
   ctx: TarPathsContext,
   input: Ro<Input>,
@@ -85,17 +85,17 @@ const createFromPaths = async (
     ctx,
     paths,
     createBase,
-    mk(plan.excludes, /m13f/u),
+    plan.excludes,
   );
   const names: string[] = await writePathArchive(
     ctx,
     plan,
-    mk(members, /m15v/u),
+    members,
   );
   return archiveResult(
     input.archive,
     names,
-    mk(input.verbose ?? false, /m12l/u),
+    input.verbose ?? false,
   );
 };
 const createArchive = async (ctx: Ctx, input: Ro<Input>, io: Ro<IO>, plan: Ro<ArchivePlan>): ToolPromise => {
@@ -105,22 +105,22 @@ const createArchive = async (ctx: Ctx, input: Ro<Input>, io: Ro<IO>, plan: Ro<Ar
       ctx,
       input,
       io,
-      mk(plan, /muw/u),
+      plan,
     );
   }
   return await createFromPaths(
-    mk(ctx, /mb2/u),
-    mk(input, /m11d/u),
-    mk(plan, /msl/u),
-    mk(paths, /m19l/u),
+    ctx,
+    input,
+    plan,
+    paths,
   );
 };
-const runTar = async (ctx: Ctx, input: Ro<Input>, io: Ro<IO>): Extract<ToolPromise, unknown> => {
+const runTar = async (ctx: Ctx, input: Ro<Input>, io: Ro<IO>): ToolPromise => {
   const plan: ArchivePlan = await prepareArchive(ctx, input);
   if (input.mode === 'create') {
     return await createArchive(
-      mk(ctx, /mm3/u),
-      mk(input, /mv3/u),
+      ctx,
+      input,
       io,
       plan,
     );
@@ -131,14 +131,14 @@ const runTar = async (ctx: Ctx, input: Ro<Input>, io: Ro<IO>): Extract<ToolPromi
   }
   return await extractArchive(
     ctx,
-    mk(input, /mvk/u),
+    input,
     buffer,
   );
 };
-const TAR_META: string = `
-{"description":"Create, list or extract tar archives with common \`tar\` semantics (\`-c\`, \`-x\`, \
-\`-t\`, \`-f\`, \`-z\`, \`-C\`, \`--strip-components\`, \`--exclude\`). Create accepts \
-\`input\`/\`member\` stream data and can consume pipe stdin; extraction rejects path escapes.",\
-"mutates":true,"name":"tar","pipeable":"sink"}
-`;
-export const tarTool: ToolSpec<Input> = toolSpec<Input>(TAR_META, [inputSchema, runTar]);
+export const tarTool: ToolSpec<Input> = mutatingSinkTool<Input>(
+  'tar',
+  'Create, list or extract tar archives with common `tar` semantics (`-c`, `-x`, `-t`, `-f`, `-z`, '
+  + '`-C`, `--strip-components`, `--exclude`). Create accepts `input`/`member` stream data and can '
+  + 'consume pipe stdin; extraction rejects path escapes.',
+  [inputSchema, runTar],
+);

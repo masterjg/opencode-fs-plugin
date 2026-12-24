@@ -10,7 +10,6 @@ import { fromErrno, FsError } from '../core/errors.js';
 import { bitwiseAnd } from '../core/bitwise.js';
 import { eachSequential } from '../core/sequential.js';
 import { fs } from '../core/runtime.js';
-import { mk } from '../core/marker.js';
 import { NO_VALUE } from '../core/absent.js';
 import { OCTAL_7777 } from '../core/numbers-base.js';
 import { randomBytes } from 'node:crypto';
@@ -18,6 +17,7 @@ import type { Ro } from '../core/readonly.js';
 import type { Stats } from 'node:fs';
 import type { InputTarget as Target } from '../core/targets.js';
 import { writeAll } from '../core/stream.js';
+
 export type Substitution = { global: boolean; pattern: RegExp }
   & { print: boolean; replacement: string };
 const splitParts = (script: string, delimiter: string): string[] => {
@@ -82,7 +82,7 @@ const joinOutput = (output: Ro<string[]>, trailing: boolean): string => {
 };
 export const transform = (text: string, substitutions: Ro<Substitution[]>, quiet: boolean): string => {
   const trailing: boolean = text.endsWith('\n');
-  const rows: string[] = mk(text.split('\n'), /m146/u);
+  const rows: string[] = text.split('\n');
   if (trailing) {
     rows.pop();
   }

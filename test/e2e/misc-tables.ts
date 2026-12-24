@@ -1,6 +1,6 @@
 import { defineToolCases, type ToolCase } from '../cases.js';
 import type { DeepReadonly } from '../../src/core/readonly.js';
-import type { SetupHook } from '../json-cases.js';
+import type { SetupHook } from '../case-builder.js';
 
 export type Table = readonly [
   string,

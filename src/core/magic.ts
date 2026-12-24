@@ -6,6 +6,7 @@ import {
 import type { Buf } from './readonly.js';
 import { HEX_80 } from './numbers-base.js';
 import { ZERO } from './numbers.js';
+
 export type { FileType };
 const matchText = (data: Buf): FileType => {
   if (data.includes(ZERO)) {
@@ -28,7 +29,7 @@ export const detectFileType = (data: Buf): FileType => {
   if (typeof magic !== 'undefined') {
     return magic;
   }
-  const tar: Exclude<Extract<FileType | undefined, unknown>, never> = matchTar(data);
+  const tar: FileType | undefined = matchTar(data);
   if (typeof tar !== 'undefined') {
     return tar;
   }

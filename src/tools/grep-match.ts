@@ -10,11 +10,11 @@ import type {
 import { fromErrno } from '../core/errors.js';
 import { fs } from '../core/runtime.js';
 import { mapLimit } from '../core/parallel.js';
-import { mk } from '../core/marker.js';
 import { NO_VALUE } from '../core/absent.js';
 import { ONE } from '../core/numbers.js';
 import type { Ro } from '../core/readonly.js';
 import { searchBuffer } from './grep-buffer.js';
+
 export const searchStdin = async (options: Ro<{
   input: Input;
   io: IO;
@@ -61,11 +61,11 @@ const mergeSearchResults = function mergeSearchResults(
     output.push(...result.lines);
     matchedAny ||= result.matched;
   }
-  return mk({ matchedAny, output }, /m1g2/u);
+  return { matchedAny, output };
 };
 export const searchFiles = async function searchFiles(
-  ctx: Extract<Ctx, unknown>,
-  targets: Exclude<Extract<Exclude<Extract<Ro<Target[]>, unknown>, never>, unknown>, never>,
+  ctx: Ctx,
+  targets: Ro<Target[]>,
   regex: Ro<RegExp>,
   input: Ro<Input>,
 ): Promise<SearchOutput> {

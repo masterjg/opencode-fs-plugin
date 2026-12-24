@@ -3,8 +3,8 @@ import { OCTAL_022, OCTAL_7777 } from './numbers-base.js';
 import { applyClause } from './mode-symbolic-clauses.js';
 import { bitwiseAnd } from './bitwise.js';
 import { FsError } from './errors.js';
-import { mk } from './marker.js';
-const DEFAULT_UMASK: number = mk(OCTAL_022, /mcm/u);
+
+const DEFAULT_UMASK: number = OCTAL_022;
 export const parseMode = (mode: string, base: number, isDirectory: boolean, umask: number = DEFAULT_UMASK): number => {
   if (mode.length === ZERO) {
     throw new FsError('mode is empty.', 'invalid');

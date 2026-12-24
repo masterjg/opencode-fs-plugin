@@ -1,9 +1,6 @@
 import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
-import {
-  harness,
-  scenarioOf,
-} from './tool-fault-mapping-harness.js';
+import { harness, scenarioOf } from './tool-fault-mapping-harness.js';
 import { expect } from 'vitest';
 import { lsTool } from '../../src/tools/ls.js';
 import { toolHarness } from './tool-fault-mapping-failures.js';

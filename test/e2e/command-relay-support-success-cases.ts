@@ -12,29 +12,26 @@ import {
   rulesFor,
 } from './command-relay-support-success-fixtures.js';
 import {
-  namedKey118,
-  namedKey127,
-  namedKey128,
-  namedKey43,
-  namedKey54,
-  namedKey62,
-} from '../named-keys.js';
+  NUMBER_60000,
+  ONE,
+  ZERO,
+} from '../../src/core/numbers.js';
 import { type PolicyRule, relayState } from './command-relay-support-success-state.js';
 import type { DeepReadonly } from '../../src/core/readonly.js';
 import { expect } from 'vitest';
-import { mv } from '../magic-numbers.js';
 import { runtimeEnv } from '../setup-runtime.js';
+import { withProperty } from '../values.js';
 
 /** Proxy variables that procage owns in the child environment. */
 const PROXY_ENV: Record<string, string> = {
   ...BASE_PROXY_ENV,
-  [namedKey127]: 'http://proxy.example:8443',
+  ...withProperty('npm_config_https_proxy', 'http://proxy.example:8443'),
 };
 
 /** Asserts the allowed proxy response body. */
 const expectAllowedBody = function expectAllowedBody(outcome: DeepReadonly<Outcome>): void {
   expect(outcome.body).toMatchObject({
-    ...{ exitCode: mv('magic0'), network: true },
+    ...{ exitCode: ZERO, network: true },
     ...{ networkHosts: ['registry.npmjs.org'], networkMode: 'proxy' },
     ...{ stdout: 'allowed' },
   });
@@ -67,14 +64,14 @@ const PROXY_CASE: RelayCase = relayCaseOf('does not forward caller proxy variabl
     expect(spawnEnv).toBeDefined();
     expect(Object.keys(spawnEnv ?? {})).not.toEqual(
       expect.arrayContaining([
-        namedKey43,
-        namedKey54,
-        namedKey118,
-        namedKey127,
-        namedKey128,
+        'FS_EXEC_TEST_CANARY',
+        'HTTPS_PROXY',
+        'https_proxy',
+        'npm_config_https_proxy',
+        'npm_config_proxy',
       ]),
     );
-    expect(spawnEnv?.[namedKey62]).toEqual(expect.any(String));
+    expect(spawnEnv?.TMPDIR).toEqual(expect.any(String));
   },
 });
 
@@ -84,12 +81,12 @@ export const CASES: readonly RelayCase[] = [
       await Promise.resolve();
       expect(relayState().proxyHosts).toEqual([]);
       expect(relayState().options?.decide).toEqual(expect.any(Function));
-      expect(relayState().options).toMatchObject({ decideLocal: true, decideTimeoutMs: mv('magic60000') });
+      expect(relayState().options).toMatchObject({ decideLocal: true, decideTimeoutMs: NUMBER_60000 });
       expect(relayState().decision).toBe(ALLOWED);
       expectAllowedBody(outcome);
       expect(outcome.body).not.toHaveProperty('networkReason');
       expect(grantsByAction(outcome.result).get('fs_command_network') ?? []).toContain('registry.npmjs.org');
-      expect(relayState().closed).toBe(mv('magic1'));
+      expect(relayState().closed).toBe(ONE);
     },
   }),
   PROXY_CASE,
@@ -97,11 +94,11 @@ export const CASES: readonly RelayCase[] = [
     fixture: async (): Promise<Fixture> => await singlePathFixture('fs-command-proxy-paths-'),
     verify: async (outcome: DeepReadonly<Outcome>, fixture: DeepReadonly<Fixture>): Promise<void> => {
       await Promise.resolve();
-      const real: string = fixture.paths[mv('magic0')] ?? '';
+      const real: string = fixture.paths[ZERO] ?? '';
       expect(new Set(rulesFor(real).map((rule: PolicyRule): string => rule.access))).toEqual(new Set(['read', 'exec']));
-      expect(outcome.body).toMatchObject({ exitCode: mv('magic0') });
+      expect(outcome.body).toMatchObject({ exitCode: ZERO });
       const childPath: string = [...outcome.result.commandPaths, runtimeEnv().PATH ?? '']
-        .filter((entry: string): boolean => entry.length > mv('magic0'))
+        .filter((entry: string): boolean => entry.length > ZERO)
         .join(path.delimiter);
       expect(relayState().spawnEnv?.PATH).toBe(childPath);
     },
@@ -118,7 +115,7 @@ export const CASES: readonly RelayCase[] = [
       expect(new Set(rulesFor(realTargetDir).map((rule: PolicyRule): string => rule.access))).toEqual(
         new Set(['exec']),
       );
-      expect(outcome.body).toMatchObject({ exitCode: mv('magic0') });
+      expect(outcome.body).toMatchObject({ exitCode: ZERO });
     },
   }),
   relayCaseOf('does not consult a legacy fs_exec_network rule', {
@@ -136,7 +133,7 @@ export const CASES: readonly RelayCase[] = [
     async (outcome: DeepReadonly<Outcome>): Promise<void> => {
       await Promise.resolve();
       expect(relayState().decision).toBe(false);
-      expect(outcome.body).toMatchObject({ ...{ exitCode: mv('magic1'), networkHosts: [] }, ...{ stdout: 'denied' } });
+      expect(outcome.body).toMatchObject({ ...{ exitCode: ONE, networkHosts: [] }, ...{ stdout: 'denied' } });
       expect(grantsByAction(outcome.result).get('fs_command_network') ?? []).toContain('registry.npmjs.org');
     },
   ),

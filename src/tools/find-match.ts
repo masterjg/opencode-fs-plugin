@@ -13,9 +13,9 @@ import {
   targetMatches,
 } from './find-eval.js';
 import { metadataMatches } from './find-checks.js';
-import { mk } from '../core/marker.js';
 import { num } from '../core/fsutil.js';
 import type { Ro } from '../core/readonly.js';
+
 export { timeValue };
 export type {
   NewerXY,
@@ -58,7 +58,7 @@ const contentMatches = async function contentMatches(
     full,
     stats,
     patterns.fstype,
-    mk(patterns.fstypeCache, /m8l/u),
+    patterns.fstypeCache,
   );
 };
 export const matches = async function matches(

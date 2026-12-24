@@ -3,7 +3,6 @@ import {
   decodeArray,
   hasFieldsOfType,
   optionalType,
-  parseJsonData,
   requireAt,
 } from './fs-mutation-support-json.js';
 import {
@@ -120,8 +119,8 @@ const resolveRow = (raw: RawReject, hooks: RejectHooks): RejectRow => {
   return Object.assign(row, optionalFields(raw));
 };
 
-const parseRejectTable = (text: string): RejectTable => {
-  const parsed: Readonly<Record<string, unknown>> = asRecord(parseJsonData(text), 'reject table');
+const parseRejectTable = (data: unknown): RejectTable => {
+  const parsed: Readonly<Record<string, unknown>> = asRecord(data, 'reject table');
   if (typeof parsed.title !== 'string') {
     throw new TypeError('invalid reject table');
   }
@@ -168,8 +167,8 @@ const runReject = async (row: DeepReadonly<RejectRow>): Promise<void> => {
 };
 
 /** Registers one decoded rejection table against the mutation fixture. */
-export const defineRejectSuite = ([text, hooks]: readonly [string, RejectHooks]): void => {
-  const table: RejectTable = parseRejectTable(text);
+export const defineRejectSuite = ([data, hooks]: readonly [unknown, RejectHooks]): void => {
+  const table: RejectTable = parseRejectTable(data);
   const rows: RejectRow[] = table.rows.map((raw: RawReject): RejectRow => resolveRow(raw, hooks));
   describe(table.title, (): void => {
     for (const row of rows) {

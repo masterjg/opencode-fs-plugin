@@ -15,31 +15,38 @@ import {
   TWO,
   ZERO,
 } from '../core/numbers.js';
-import { decodeSchema } from '../core/json-schema.js';
+import {
+  schemaArray,
+  schemaBoolean,
+  schemaInteger,
+  schemaObject,
+  schemaOptional,
+  schemaString,
+} from '../core/schema-builder.js';
+import { filterTool } from '../core/tool-spec.js';
 import type { Ro } from '../core/readonly.js';
-import type { SchemaInput } from '../core/schema-input.js';
-import { toolSpec } from '../core/tool-spec.js';
-import type { TSchema } from '@sinclair/typebox';
-type InputSchemaSpec = `
-count:b?
-ignoreCase:b?
-paths:s[]?
-repeated:b?
-skipChars:i?
-skipFields:i?
-uniqueOnly:b?
-`;
-type InputSchemaInput = SchemaInput<InputSchemaSpec>;
-const inputSchema: TSchema = decodeSchema(`
-{"additionalProperties":false,"type":"object","properties":{"count":{"description":"Prefix each line with \
-its count (\`-c\`).","type":"boolean"},"ignoreCase":{"description":"Fold case (\`-i\`).",\
-"type":"boolean"},"paths":{"description":"Files to read. Omit to read stdin.","type":"array",\
-"items":{"minLength":1,"type":"string"}},"repeated":{"description":"Only print repeated lines (\`-d\`).",\
-"type":"boolean"},"skipChars":{"minimum":0,"description":"Skip characters when comparing (\`-s\`).",\
-"type":"integer"},"skipFields":{"minimum":0,"description":"Skip fields when comparing (\`-f\`).",\
-"type":"integer"},"uniqueOnly":{"description":"Only print unique lines (\`-u\`).","type":"boolean"}}}
-`);
-type Input = InputSchemaInput;
+import type { Static } from '@sinclair/typebox';
+
+type Input = Static<typeof inputSchema>;
+const inputSchema = schemaObject(
+  {
+    count: schemaOptional(schemaBoolean({ description: 'Prefix each line with its count (`-c`).' })),
+    ignoreCase: schemaOptional(schemaBoolean({ description: 'Fold case (`-i`).' })),
+    paths: schemaOptional(
+      schemaArray(schemaString({ minLength: ONE }), { description: 'Files to read. Omit to read stdin.' }),
+    ),
+    repeated: schemaOptional(schemaBoolean({ description: 'Only print repeated lines (`-d`).' })),
+    skipChars: schemaOptional(
+      schemaInteger({ description: 'Skip characters when comparing (`-s`).', minimum: ZERO }),
+    ),
+    skipFields: schemaOptional(
+      schemaInteger({ description: 'Skip fields when comparing (`-f`).', minimum: ZERO }),
+    ),
+    uniqueOnly: schemaOptional(schemaBoolean({ description: 'Only print unique lines (`-u`).' })),
+  },
+  { additionalProperties: false },
+);
+
 type RowState = { count: number; first: string }
   & { input: Ro<Input>; previous?: string };
 const compareKey = (value: string, input: Ro<Input>): string => {
@@ -57,7 +64,7 @@ const repeatedSuppressed = (input: Ro<Input>, count: number): boolean => {
   const repeated: boolean = input.repeated ?? false;
   return repeated && count < TWO;
 };
-const uniqueSuppressed = (input: Exclude<Extract<Ro<Input>, unknown>, never>, count: number): boolean => {
+const uniqueSuppressed = (input: Ro<Input>, count: number): boolean => {
   const uniqueOnly: boolean = input.uniqueOnly ?? false;
   return uniqueOnly && count > ONE;
 };
@@ -96,15 +103,15 @@ const collectRows = async function collectRows(
   flush();
   return output;
 };
-const UNIQ_META: string = `
-{"description":"Filter adjacent duplicate lines with Linux \`uniq\` semantics (\`-c\`, \`-d\`, \`-u\`, \
-\`-i\`, \`-f\`, \`-s\`).","mutates":false,"name":"uniq","pipeable":"filter"}
-`;
-export const uniqTool: ToolSpec<Input> = toolSpec<Input>(UNIQ_META, [
-  inputSchema,
-  async function runTool(ctx: Ctx, input: Ro<Input>, io: Ro<IO>): ToolPromise {
-    const { stream } = await readInputLines(ctx, { input, io });
-    const output: string[] = await collectRows(input, stream);
-    return newlineResult(output);
-  },
-]);
+export const uniqTool: ToolSpec<Input> = filterTool<Input>(
+  'uniq',
+  'Filter adjacent duplicate lines with Linux `uniq` semantics (`-c`, `-d`, `-u`, `-i`, `-f`, `-s`).',
+  [
+    inputSchema,
+    async function runTool(ctx: Ctx, input: Ro<Input>, io: Ro<IO>): ToolPromise {
+      const { stream } = await readInputLines(ctx, { input, io });
+      const output: string[] = await collectRows(input, stream);
+      return newlineResult(output);
+    },
+  ],
+);

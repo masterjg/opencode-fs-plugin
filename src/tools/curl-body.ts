@@ -10,9 +10,9 @@ import type {
 } from './curl-types.js';
 import type { Buf, Ro } from '../core/readonly.js';
 import { FsError } from '../core/errors.js';
-import { mk } from '../core/marker.js';
 import { NO_VALUE } from '../core/absent.js';
 import { ZERO } from '../core/numbers.js';
+
 const writeChunkStep = async (
   handle: Ro<WriteHandle>,
   chunk: Buf,
@@ -90,8 +90,8 @@ export const bodyChunks = async function *bodyChunks(
     for await (const chunk of body) {
       yield Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
     }
-  } catch (error: Extract<Exclude<Extract<unknown, unknown>, never>, unknown>) {
-    throw mk(mapError(error), /mea/u);
+  } catch (error: unknown) {
+    throw mapError(error);
   }
 };
 export const consumeBody = async ({
@@ -109,7 +109,7 @@ export const consumeBody = async ({
     }
     await sink(chunk);
   }
-  return mk(total, /m4t/u);
+  return total;
 };
 export const collectBody = async (reader: Ro<BodyReader>, checksum: Ro<Checksum | undefined>): Promise<Collected> => {
   const chunks: Buffer[] = [];

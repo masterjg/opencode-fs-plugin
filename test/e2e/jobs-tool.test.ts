@@ -3,6 +3,7 @@ import {
   arrayOf,
   recordOf,
   stringOf,
+  withProperty,
 } from '../values.js';
 import {
   backgroundStart,
@@ -20,17 +21,21 @@ import {
   type Mock,
   vi,
 } from 'vitest';
-import { JobManager, type JobStatus } from '../../src/core/jobs.js';
 import {
-  makeToolContext,
-  pathExists,
-} from '../helpers.js';
-import { ONE, TWO } from '../../src/core/numbers.js';
+  FIVE,
+  FOUR,
+  ONE,
+  THOUSAND,
+  THREE,
+  TWO,
+  ZERO,
+} from '../../src/core/numbers.js';
+import { JobManager, type JobStatus } from '../../src/core/jobs.js';
+import { makeToolContext, pathExists } from '../helpers.js';
 import { suite, type SuiteCase } from './command-security-support.js';
-import { decodeHookTriples } from './command-data-tables.js';
+import { buildHookTriples } from './command-data-tables.js';
 import type { DeepReadonly } from '../../src/core/readonly.js';
 import { eachSequential } from '../../src/core/sequential.js';
-import { mv } from '../magic-numbers.js';
 
 /** Configures a permission assertion that blocks until released. */
 const deferredAssert = function deferredAssert(
@@ -67,7 +72,7 @@ const expectJobOutcome = function expectJobOutcome(
 const waitJob = async function waitJob(
   runtime: DeepReadonly<JobRuntime>,
   jobId: unknown,
-  timeoutMs: number = mv('magic1000'),
+  timeoutMs: number = THOUSAND,
 ): Promise<JobEnvelope> {
   return await invoke(runtime.job, {
     id: jobId,
@@ -76,16 +81,40 @@ const waitJob = async function waitJob(
   });
 };
 
-const J1: string = `
-[["background fs jobs","exposes background on every tool and registers fs.job",{"$hook":0}],["background \
-fs jobs","returns immediately, then waits for the job and returns its result",{"$hook":1}],["background \
-fs jobs","times out, reports running state, and cancels a blocked job",{"$hook":2}],["background fs jobs",\
-"returns a failed job status when the background tool fails",{"$hook":3}],["background fs jobs",\
-"propagates non-FsError job control failures",{"$hook":4}],["background fs jobs","rejects invalid job \
-requests",{"$hook":5}]]
-`;
+const J1: unknown = [
+  [
+    'background fs jobs',
+    'exposes background on every tool and registers fs.job',
+    withProperty('$hook', ZERO),
+  ],
+  [
+    'background fs jobs',
+    'returns immediately, then waits for the job and returns its result',
+    withProperty('$hook', ONE),
+  ],
+  [
+    'background fs jobs',
+    'times out, reports running state, and cancels a blocked job',
+    withProperty('$hook', TWO),
+  ],
+  [
+    'background fs jobs',
+    'returns a failed job status when the background tool fails',
+    withProperty('$hook', THREE),
+  ],
+  [
+    'background fs jobs',
+    'propagates non-FsError job control failures',
+    withProperty('$hook', FOUR),
+  ],
+  [
+    'background fs jobs',
+    'rejects invalid job requests',
+    withProperty('$hook', FIVE),
+  ],
+];
 
-const JOB_CASES: readonly SuiteCase[] = decodeHookTriples(J1, [
+const JOB_CASES: readonly SuiteCase[] = buildHookTriples(J1, [
   async ({ editor, job }: DeepReadonly<JobRuntime>): Promise<void> => {
     await Promise.resolve();
     const others: JobTool[] = editor.tools.filter((entry: DeepReadonly<JobTool>): boolean => entry.name !== 'job');
@@ -117,7 +146,7 @@ const JOB_CASES: readonly SuiteCase[] = decodeHookTriples(J1, [
     const timed: Record<string, unknown> = jobPayload(await waitJob(
       runtime,
       start.payload.jobId,
-      mv('magic1'),
+      ONE,
     ));
     expect(timed).toMatchObject({ state: 'running', timedOut: true });
     expect(await jobState(runtime, { id: start.payload.jobId })).toBe('running');
@@ -154,7 +183,7 @@ const JOB_CASES: readonly SuiteCase[] = decodeHookTriples(J1, [
       { id: 'job_missing' },
       { id: 'job_x', list: true },
       { ...{ cancel: true, id: 'job_x' }, ...{ wait: true } },
-      { id: 'job_x', timeoutMs: mv('magic0') },
+      { id: 'job_x', timeoutMs: ZERO },
     ];
     await eachSequential(invalid, async (input): Promise<void> => {
       expect((await invoke(runtime.job, input)).content).toMatch(/^ERROR:/u);

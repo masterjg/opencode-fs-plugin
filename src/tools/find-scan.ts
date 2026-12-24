@@ -18,6 +18,7 @@ import { rmTool } from './rm.js';
 import type { Ro } from '../core/readonly.js';
 import { trashTool } from './trash.js';
 import { ZERO } from '../core/numbers.js';
+
 export * from './find-scan-exports-0.js';
 const hasPrintModifier = function hasPrintModifier(input: Ro<Input>): boolean {
   return typeof input.printf !== 'undefined' || (input.print0 ?? false);

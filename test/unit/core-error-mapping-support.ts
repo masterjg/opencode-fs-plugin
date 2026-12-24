@@ -1,20 +1,22 @@
 import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
-import {
-  baseFaultRuntime,
-  withFaultRuntime,
-} from './fault-runtime.js';
+import { baseFaultRuntime, withFaultRuntime } from './fault-runtime.js';
 import { type Fault, faultRuntime } from './fault-proxy.js';
 import {
   JobManager,
   type JobManagerOptions,
   type JobStatus,
 } from '../../src/core/jobs.js';
+import {
+  ONE,
+  THOUSAND,
+  ZERO,
+} from '../../src/core/numbers.js';
 import type { DeepReadonly } from '../../src/core/readonly.js';
 import { expect } from 'vitest';
 import { makeRoot } from '../helpers.js';
-import { mv } from '../magic-numbers.js';
 import { ok } from './result-fixture.js';
+
 export { ok };
 import type { RenderedResult } from '../../src/core/format.js';
 
@@ -60,8 +62,8 @@ export const scratch = trackedRoot;
 
 /** Writes one fixture file inside a root. */
 export const fixture = async (root: string, entry: readonly [string, string]): Promise<string> => {
-  const full: string = path.join(root, entry[mv('magic0')]);
-  await fs.writeFile(full, entry[mv('magic1')]);
+  const full: string = path.join(root, entry[ZERO]);
+  await fs.writeFile(full, entry[ONE]);
   return full;
 };
 
@@ -106,7 +108,7 @@ export const failStatusRemoval = (job: JobStatus): void => {
 /** Starts a job and waits for it to settle. */
 export const settledJob = async ({ manager, tool }: DeepReadonly<SettleRequest>): Promise<JobStatus> => {
   const job: JobStatus = await manager.start(tool, async (): Promise<RenderedResult> => await Promise.resolve(ok));
-  await manager.wait(job.id, mv('magic1000'));
+  await manager.wait(job.id, THOUSAND);
   return job;
 };
 

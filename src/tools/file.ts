@@ -6,27 +6,29 @@ import {
   type ToolSpec,
 } from '../core/types.js';
 import { detectFileType, type FileType } from '../core/magic.js';
-import { decodeSchema } from '../core/json-schema.js';
+import { ONE, ZERO } from '../core/numbers.js';
+import {
+  schemaArray,
+  schemaBoolean,
+  schemaObject,
+  schemaOptional,
+  schemaString,
+} from '../core/schema-builder.js';
 import { fs } from '../core/runtime.js';
 import { fsFailure } from './df.js';
 import { mapLimit } from '../core/parallel.js';
+import { readOnlyTool } from '../core/tool-spec.js';
 import type { Ro } from '../core/readonly.js';
-import type { SchemaInput } from '../core/schema-input.js';
-import { toolSpec } from '../core/tool-spec.js';
-import type { TSchema } from '@sinclair/typebox';
-import { ZERO } from '../core/numbers.js';
-type Input = InputSchemaInput;
-type InputSchemaSpec = `
-mime:b?
-paths:s[]
-`;
-type InputSchemaInput = SchemaInput<InputSchemaSpec>;
-const inputSchema: TSchema = decodeSchema(`
-{"additionalProperties":false,"type":"object","required":["paths"],\
-"properties":{"mime":{"description":"Print MIME types instead of descriptions.","type":"boolean"},\
-"paths":{"description":"Files to inspect.","minItems":1,"type":"array","items":{"minLength":1,\
-"type":"string"}}}}
-`);
+import type { Static } from '@sinclair/typebox';
+
+type Input = Static<typeof inputSchema>;
+const inputSchema = schemaObject(
+  {
+    mime: schemaOptional(schemaBoolean({ description: 'Print MIME types instead of descriptions.' })),
+    paths: schemaArray(schemaString({ minLength: ONE }), { description: 'Files to inspect.', minItems: ONE }),
+  },
+  { additionalProperties: false },
+);
 const SAMPLE_BYTES: number = 1024;
 const readHead = async (handle: Ro<Awaited<ReturnType<typeof fs.open>>>): Promise<Buffer> => {
   const buffer: Buffer<ArrayBuffer> = Buffer.alloc(SAMPLE_BYTES);
@@ -45,26 +47,27 @@ const readSample = async (full: string): Promise<Buffer> => {
     await handle.close();
   }
 };
-const FILE_META: string = `
-{"description":"Identify file types by content magic (ELF, images, archives, compression, SQLite, wasm, \
-text, data).","mutates":false,"name":"file","pipeable":false}
-`;
-export const fileTool: ToolSpec<Input> = toolSpec<Input>(FILE_META, [
-  inputSchema,
-  async (ctx: Ctx, input: Ro<Input>): ToolPromise => {
-    const lines: string[] = await mapLimit(
-      await checkPaths(
-        ctx,
-        input.paths,
-        true,
-      ),
-      ctx.concurrency,
-      async ({ requested, full }: Ro<CheckedPath>): Promise<string> => {
-        const detected: FileType = detectFileType(await readSample(full));
-        return `${requested}: ${input.mime ?? false ? detected.mime : detected.description}`;
-      },
-      ctx.signal,
-    );
-    return textResult(`${lines.join('\n')}\n`, { files: lines.length });
-  },
-]);
+export const fileTool: ToolSpec<Input> = readOnlyTool<Input>(
+  'file',
+  'Identify file types by content magic (ELF, images, archives, compression, SQLite, wasm, text, '
+  + 'data).',
+  [
+    inputSchema,
+    async (ctx: Ctx, input: Ro<Input>): ToolPromise => {
+      const lines: string[] = await mapLimit(
+        await checkPaths(
+          ctx,
+          input.paths,
+          true,
+        ),
+        ctx.concurrency,
+        async ({ requested, full }: Ro<CheckedPath>): Promise<string> => {
+          const detected: FileType = detectFileType(await readSample(full));
+          return `${requested}: ${input.mime ?? false ? detected.mime : detected.description}`;
+        },
+        ctx.signal,
+      );
+      return textResult(`${lines.join('\n')}\n`, { files: lines.length });
+    },
+  ],
+);

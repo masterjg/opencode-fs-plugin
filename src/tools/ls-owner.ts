@@ -6,8 +6,8 @@ import {
 } from '../core/fsutil.js';
 import { NUMBER_512, TWO } from '../core/numbers.js';
 import { humanSize } from '../core/format.js';
-import { mk } from '../core/marker.js';
 import type { Ro } from '../core/readonly.js';
+
 const identityName = async function identityName(
   id: number,
   numeric: boolean,
@@ -18,7 +18,7 @@ const identityName = async function identityName(
 const identityColumns = function identityColumns(input: Ro<Input>, owner: string, group: string): string[] {
   const owners: readonly string[] = input.noOwner ?? false ? [] : [owner];
   const groups: readonly string[] = input.noGroup ?? false ? [] : [group];
-  return mk([...owners, ...groups], /m17y/u);
+  return [...owners, ...groups];
 };
 export const ownerColumns = async (stats: Ro<FileStats>, input: Ro<Input>): Promise<string[]> => {
   const numeric: boolean = input.numericIds ?? false;
@@ -28,17 +28,17 @@ export const ownerColumns = async (stats: Ro<FileStats>, input: Ro<Input>): Prom
     lookupUser,
   );
   const group: string = await identityName(
-    mk(num(stats.gid), /m12s/u),
+    num(stats.gid),
     numeric,
     lookupGroup,
   );
   return identityColumns(
     input,
     owner,
-    mk(group, /mop/u),
+    group,
   );
 };
-export const blockSize = (stats: Extract<Ro<FileStats>, unknown>, input: Ro<Input>): string => {
+export const blockSize = (stats: Ro<FileStats>, input: Ro<Input>): string => {
   if (input.human ?? false) {
     return humanSize(num(stats.blocks) * NUMBER_512);
   }

@@ -1,15 +1,22 @@
 import * as net from 'node:net';
+import {
+  NUMBER_3000,
+  NUMBER_5000,
+  NUMBER_8000,
+  NUMBER_8080,
+  NUMBER_8888,
+} from '../numbers.js';
+import { ONE, ZERO } from '../../src/core/numbers.js';
 import { boundAddress } from './command-address-helper.js';
 import type { DeepReadonly } from '../../src/core/readonly.js';
-import { mv } from '../magic-numbers.js';
 import { NO_VALUE } from '../../src/core/absent.js';
 import { PRIVATE_IPV4 } from './command-support-cli-net-ip.js';
 
 /** Ports the relay sniffs as HTTP; the fixture falls back to an ephemeral one. */
 const HTTP_PORTS: readonly number[] = [
-  [mv('magic8080'), mv('magic8000')],
-  [mv('magic8888'), mv('magic3000')],
-  [mv('magic5000')],
+  [NUMBER_8080, NUMBER_8000],
+  [NUMBER_8888, NUMBER_3000],
+  [NUMBER_5000],
 ].flat();
 
 /** Bound local HTTP fixture used by the relay tests. */
@@ -61,7 +68,7 @@ const tryPorts = async (
   return await tryPorts(
     address,
     ports,
-    index + mv('magic1'),
+    index + ONE,
     make,
   );
 };
@@ -106,14 +113,14 @@ const closeFixture = async function closeFixture(
 /** Starts a LAN-only HTTP fixture; no route leaves the local network. */
 const startLocalFixture = async (address: string): Promise<LocalFixture> => {
   const sockets: Set<DeepReadonly<net.Socket>> = new Set<DeepReadonly<net.Socket>>();
-  let count = mv('magic0');
+  let count = ZERO;
   const make = (): net.Server => fixtureListener(sockets, (): void => {
-    count += mv('magic1');
+    count += ONE;
   });
   const bound: { port: number; server: net.Server } | undefined = await tryPorts(
     address,
-    [...HTTP_PORTS, mv('magic0')],
-    mv('magic0'),
+    [...HTTP_PORTS, ZERO],
+    ZERO,
     make,
   );
   if (bound === NO_VALUE) {

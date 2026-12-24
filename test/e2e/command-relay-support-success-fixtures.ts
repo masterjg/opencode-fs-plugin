@@ -10,8 +10,8 @@ import { type PolicyRule, relayState } from './command-relay-support-success-sta
 import { commandTool } from '../../src/tools/command.js';
 import type { DeepReadonly } from '../../src/core/readonly.js';
 import { jsonRecordOf } from '../values.js';
-import { mv } from '../magic-numbers.js';
 import { NO_VALUE } from '../../src/core/absent.js';
+import { OCTAL_755 } from '../../src/core/numbers-base.js';
 import { runtimeEnv } from '../setup-runtime.js';
 
 /** Input of the command tool used by every case. */
@@ -78,7 +78,7 @@ export const copyTrueBinary = async (directory: string): Promise<string> => {
   const target: string = path.join(directory, 'true-binary');
   const source: string = '/usr/bin/true';
   await fs.copyFile(source, target);
-  const executableMode: number = mv('magic0o755');
+  const executableMode: number = OCTAL_755;
   await fs.chmod(target, executableMode);
   return target;
 };

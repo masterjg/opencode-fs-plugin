@@ -9,20 +9,21 @@ import {
   outcome,
   violation,
 } from './command-support-cli-outcome.js';
+import { ONE, ZERO } from '../../src/core/numbers.js';
 import type { CaseRun } from './command-support-cli-runner.js';
 import type { DeepReadonly } from '../../src/core/readonly.js';
 import { expect } from 'vitest';
 import { isPolicyDocument } from '../../src/tools/command-policy.js';
-import { mv } from '../magic-numbers.js';
 import type { Violation } from '../../src/tools/command-types.js';
+
 const BASE_VIOLATION = {
   deniedBy: 'not-granted',
   kind: 'other',
   message: 'denied',
   operation: 'openat',
-  pid: mv('magic1'),
+  pid: ONE,
   process: 'node',
-  repeats: mv('magic1'),
+  repeats: ONE,
 };
 
 const filterViolationsTest = (): void => {
@@ -36,7 +37,7 @@ const filterViolationsTest = (): void => {
     {
       ...BASE_VIOLATION,
       operation: 'network-outbound',
-      pid: mv('magic0'),
+      pid: ZERO,
       process: 'relay',
       target: 'Domain("example.org"):443 from 10.10.0.2 (permission denied)',
     },
@@ -81,7 +82,7 @@ const proxyGapReasonTest = (api: ProcageApi): void => {
   Reflect.set(
     fakeApi,
     'CapabilityGapError',
-    mv('magic0'),
+    ZERO,
   );
   expect(proxyGapReason(new Error('x'), fakeApi)).toBeUndefined();
   const oddGapError: unknown = makeGapError(api, proxySpec('unsupported', 'odd gaps'));
@@ -89,7 +90,7 @@ const proxyGapReasonTest = (api: ProcageApi): void => {
     Reflect.set(
       oddGapError,
       'gaps',
-      [null, mv('magic0')],
+      [null, ZERO],
     );
   }
   expect(proxyGapReason(oddGapError, api)).toBeUndefined();
@@ -112,7 +113,7 @@ const proxyGapMessageTest = (api: ProcageApi): void => {
 const sandboxBList: readonly CaseRun[] = [
   async function sandboxHook0(): Promise<void> {
     expect(isSandboxBlocked(outcome({ violations: [violation('/home/a')] }))).toBe(true);
-    expect(isSandboxBlocked(outcome({ exitCode: mv('magic1'), stderr: Buffer.from('EACCES') }))).toBe(true);
+    expect(isSandboxBlocked(outcome({ exitCode: ONE, stderr: Buffer.from('EACCES') }))).toBe(true);
     expect(isSandboxBlocked(outcome())).toBe(false);
     await Promise.resolve();
   },

@@ -1,6 +1,7 @@
 import { ONE, ZERO } from './numbers.js';
 import { iterationDone } from './collection.js';
 import type { Ro } from './readonly.js';
+
 export const eachSequential = async function eachSequential<T>(
   items: Ro<Iterable<Ro<T>>>,
   action: (item: Ro<T>, index: number) => Promise<void>,

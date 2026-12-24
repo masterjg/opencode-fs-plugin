@@ -19,8 +19,8 @@ import {
   SUMMARY_FLAGS,
 } from './grep-types.js';
 import { anyTrue } from '../core/text-tool.js';
-import { mk } from '../core/marker.js';
 import { NO_VALUE } from '../core/absent.js';
+
 const rowMatches = function rowMatches(context: Ro<RowContext>, row: string): boolean {
   const isMatch: boolean = freshRegex(context.regex).test(row);
   return context.input.invert ?? false ? !isMatch : isMatch;
@@ -30,13 +30,13 @@ const reachedLimit = function reachedLimit(context: Ro<RowContext>, state: Ro<Se
 };
 const emitRow = (row: string, context: Ro<RowContext>, index: number, state: Ro<SearchRun>): SearchRun => {
   if (anyTrue(context.input, SUMMARY_FLAGS)) {
-    return mk(recordSummary(context, state), /m6a/u);
+    return recordSummary(context, state);
   }
   if (context.input.onlyMatching ?? false) {
     return emitMatches(
       row,
       context,
-      mk(index, /m9y/u),
+      index,
       state,
     );
   }
@@ -60,7 +60,7 @@ const runRow = (
     count: state.count + ONE,
     matched: true,
   });
-  return mk({ state: next, stop: reachedLimit(context, next) }, /mpu/u);
+  return { state: next, stop: reachedLimit(context, next) };
 };
 const countLine = function countLine(context: Ro<RowContext>, state: Ro<SearchRun>): string | undefined {
   if (!(context.input.count ?? false)) {
@@ -79,7 +79,7 @@ const finishSearch = (context: Ro<RowContext>, state: Ro<SearchRun>): SearchRun 
     const found: string = counted;
     lines.push(found);
   }
-  const unmatched: string | undefined = mk(withoutMatchLine(context, state), /m10i/u);
+  const unmatched: string | undefined = withoutMatchLine(context, state);
   if (typeof unmatched !== 'undefined') {
     lines.push(unmatched.slice());
   }

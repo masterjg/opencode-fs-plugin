@@ -10,8 +10,12 @@ import {
   type Runtime,
   withRuntime,
 } from '../../src/core/runtime.js';
+import {
+  ONE,
+  TWO,
+  ZERO,
+} from '../../src/core/numbers.js';
 import type { DeepReadonly } from '../../src/core/readonly.js';
-import { mv } from '../magic-numbers.js';
 
 export interface ChownCall {
   gid: number;
@@ -47,10 +51,10 @@ const withChownRecorder = async function withChownRecorder(runTest: () => Promis
       }
       return async (...args: readonly unknown[]): Promise<void> => {
         const call: ChownCall = {
-          gid: Number(args[mv('magic2')]),
+          gid: Number(args[TWO]),
           op: property,
-          path: stringOf(args[mv('magic0')], 'chown path'),
-          uid: Number(args[mv('magic1')]),
+          path: stringOf(args[ZERO], 'chown path'),
+          uid: Number(args[ONE]),
         };
         chownCalls.push(call);
         const original: (...values: readonly unknown[]) => unknown = functionOf(base.fs[property]);

@@ -22,8 +22,8 @@ import {
 import { bitwiseAnd } from '../core/bitwise.js';
 import { FsError } from '../core/errors.js';
 import { headerDetails } from './cpio-header-parts.js';
-import { mk } from '../core/marker.js';
 import { OCTAL_170000 } from '../core/numbers-base.js';
+
 type DecodedHeader = { readonly fields: CpioFields; readonly name: string }
   & { readonly radix: typeof EIGHT | typeof SIXTEEN; readonly size: number }
   & { readonly span: MemberSpan };
@@ -51,7 +51,7 @@ const decodeHeader = (
   return {
     ...{ fields: decoded.fields, name },
     ...{ radix: decoded.radix, size },
-    ...mk({ span }, /mr8/u),
+    ...{ span },
   };
 };
 const memberRecord = (data: Buf, offset: number, header: Ro<DecodedHeader>): DecodedMember => ({

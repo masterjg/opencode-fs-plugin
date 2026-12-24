@@ -5,21 +5,13 @@ import {
   expect,
   it,
 } from 'vitest';
-import {
-  makeSandbox,
-  runSpec,
-} from '../helpers.js';
-import {
-  namedKey167,
-  namedKey168,
-  namedKey69,
-  namedKey74,
-} from '../named-keys.js';
+import { makeSandbox, runSpec } from '../helpers.js';
 import type { DeepReadonly } from '../../src/core/readonly.js';
 import { eachSequential } from '../../src/core/sequential.js';
 import { lsTool } from '../../src/tools/ls.js';
 import { NO_VALUE } from '../../src/core/absent.js';
 import type { Sandbox } from '../../src/core/sandbox.js';
+import { withProperty } from '../values.js';
 
 export interface LsRow {
   readonly args: Readonly<Record<string, unknown>>;
@@ -61,8 +53,8 @@ export const omissionRows: readonly LsRow[] = OMITTED_FIELDS.map((flag: 'noOwner
 const setup = async (files: Readonly<Record<string, string>> = {}): Promise<Sandbox> => {
   const { root, sb } = await makeSandbox('fs-ls-parity-');
   const entries: Record<string, string> = { a1: 'x', b1: 'x' };
-  Object.assign(entries, { [namedKey69]: 'a', [namedKey74]: 'b' });
-  Object.assign(entries, { [namedKey167]: 'x', [namedKey168]: 'x' });
+  Object.assign(entries, { ...withProperty('a.log', 'a'), ...withProperty('b.txt', 'b') });
+  Object.assign(entries, { ...withProperty('v1.10', 'x'), ...withProperty('v1.2', 'x') });
   Object.assign(entries, files);
   await fs.mkdir(path.join(root, 'dir'));
   await Promise.all(Object.entries(entries).map(async ([name, body]: readonly [string, string]): Promise<void> => {

@@ -7,6 +7,7 @@ import {
 } from '../core/numbers.js';
 import { textResult, type ToolResult } from '../core/types.js';
 import type { Ro } from '../core/readonly.js';
+
 export type ProcessRow = { comm: string; command: string }
   & { pid: number; ppid: number }
   & { rssBytes: number; startTime: number }

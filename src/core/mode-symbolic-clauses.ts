@@ -6,10 +6,10 @@ import {
 import { groupText, matchGroups } from './regex-groups.js';
 import { permissionBits, whoMaskFor } from './mode-symbolic-bits.js';
 import { FsError } from './errors.js';
-import { mk } from './marker.js';
 import { OCTAL_7777 } from './numbers-base.js';
 import type { Ro } from './readonly.js';
 import { ZERO } from './numbers.js';
+
 const applyOperator = (result: number, operator: string, whoMask: number, bits: number): number => {
   if (operator === '+') {
     return bitwiseOr(result, bits);
@@ -36,7 +36,7 @@ const parseClause = (clause: string, mode: string): ClauseParts => {
     permissions: groupText(
       groups,
       'permissions',
-      mk('', /mcc/u),
+      '',
     ),
     who: groupText(
       groups,
@@ -66,7 +66,7 @@ const clauseBitCount = (
   );
 };
 export const applyClause = (
-  clause: Extract<Exclude<Extract<string, unknown>, never>, unknown>,
+  clause: string,
   result: number,
   isDirectory: boolean,
   umask: number,

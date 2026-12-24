@@ -13,14 +13,8 @@ import {
   recordOf,
   stringOf,
 } from '../values.js';
-import type {
-  BeforeHook,
-  SetupHook,
-} from '../json-cases.js';
-import {
-  fixtureEntriesOf,
-  toolSpecOf,
-} from './misc-option-decode.js';
+import type { BeforeHook, SetupHook } from '../case-builder.js';
+import { fixtureEntriesOf, toolSpecOf } from './misc-option-decode.js';
 import type { CaseContext } from '../cases.js';
 import type { DeepReadonly } from '../../src/core/readonly.js';
 import { eachSequential } from '../../src/core/sequential.js';
@@ -89,17 +83,20 @@ const STEP_ACTIONS: Readonly<Record<string, (value: unknown, context: DeepReadon
 };
 
 const applyStep = async (raw: unknown, context: DeepReadonly<CaseContext>): Promise<void> => {
-  const spec: Readonly<Record<string, unknown>> = recordOf(raw, 'hook step');
-  await eachSequential(
-    Object.entries(spec),
-    async ([key, value]: readonly [string, unknown]): Promise<void> => {
-      const action = STEP_ACTIONS[key];
-      if (action === NO_VALUE) {
-        throw new TypeError(`invalid step key: ${key}`);
-      }
-      await action(value, context);
-    },
-  );
+  const steps: readonly unknown[] = Array.isArray(raw) ? raw : [raw];
+  await eachSequential(steps, async (step: unknown): Promise<void> => {
+    const spec: Readonly<Record<string, unknown>> = recordOf(step, 'hook step');
+    await eachSequential(
+      Object.entries(spec),
+      async ([key, value]: readonly [string, unknown]): Promise<void> => {
+        const action = STEP_ACTIONS[key];
+        if (action === NO_VALUE) {
+          throw new TypeError(`invalid step key: ${key}`);
+        }
+        await action(value, context);
+      },
+    );
+  });
 };
 
 export const beforeHookOf = function beforeHookOf(raw: unknown): BeforeHook {

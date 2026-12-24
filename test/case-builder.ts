@@ -7,19 +7,19 @@ import {
 import {
   type BeforeHook,
   type CheckHook,
-  decodeJsonValue,
   type HookSets,
+  resolveFixtureValue,
   type SetupHook,
-} from './json-values.js';
+} from './fixture-values.js';
 import {
   ONE,
   TWO,
   ZERO,
 } from '../src/core/numbers.js';
-import { decodeJsonData } from './encoded-data.js';
 import type { DeepReadonly } from '../src/core/readonly.js';
 import { isRecord } from './values.js';
 import { TOOLS } from '../src/tool-registry.js';
+
 export type {
   BeforeHook,
   CheckHook,
@@ -27,14 +27,14 @@ export type {
   SetupHook,
 };
 
-/** One decoded hook table tuple. */
+/** One built hook table tuple. */
 export type HookTable = readonly [
   string,
   SetupHook,
   readonly ToolCase[],
 ];
 
-/** Structured setup context for one compact JSON suite. */
+/** Structured setup context for one declarative fixture suite. */
 export type SuiteContext = Omit<HookSets, 'setup'> & { readonly setup: SetupHook };
 
 const isCaseExpectation = function isCaseExpectation(value: unknown): value is CaseExpectation {
@@ -53,82 +53,69 @@ const specFor = (name: string): AnySpec => {
   throw new Error(`missing test tool: ${name}`);
 };
 
-const decodeExpectation = function decodeExpectation(
+const buildExpectation = function buildExpectation(
   raw: unknown,
   hooks: HookSets,
 ): CaseExpectation | string {
   if (typeof raw === 'string') {
     return raw;
   }
-  const expectation: unknown = decodeJsonValue(raw ?? {}, hooks);
+  const expectation: unknown = resolveFixtureValue(raw ?? {}, hooks);
   if (typeof expectation === 'object' && isCaseExpectation(expectation)) {
     return expectation;
   }
-  throw new TypeError('invalid JSON expectation');
+  throw new TypeError('invalid fixture expectation');
 };
 
-const decodeCase = (raw: unknown, hooks: HookSets): ToolCase => {
+const buildCase = (raw: unknown, hooks: HookSets): ToolCase => {
   if (!isRecord(raw) || typeof raw.name !== 'string' || typeof raw.tool !== 'string') {
-    throw new TypeError('invalid JSON tool case');
+    throw new TypeError('invalid fixture tool case');
   }
-  const expectation: CaseExpectation | string = decodeExpectation(raw.expect, hooks);
+  const expectation: CaseExpectation | string = buildExpectation(raw.expect, hooks);
   return {
-    input: decodeJsonValue(raw.input, hooks),
+    input: resolveFixtureValue(raw.input, hooks),
     name: raw.name,
     spec: specFor(raw.tool),
     ...typeof expectation === 'string' ? { error: expectation } : expectation,
   };
 };
 
-const parseList = (text: string, message: string): unknown[] => {
-  const raw: unknown = decodeJsonData(text);
-  if (Array.isArray(raw)) {
-    return raw;
-  }
-  throw new TypeError(message);
-};
-
-const decodeRawCases = (raw: unknown, hooks: HookSets): ToolCase[] => {
+const buildCasesFromData = (raw: unknown, hooks: HookSets): ToolCase[] => {
   if (!Array.isArray(raw)) {
-    throw new TypeError('JSON case list must be an array');
+    throw new TypeError('fixture case list must be an array');
   }
-  return raw.map((item: unknown): ToolCase => decodeCase(item, hooks));
+  return raw.map((item: unknown): ToolCase => buildCase(item, hooks));
 };
 
-/** Decodes compact JSON tool cases with optional hook arrays. */
-export const decodeJsonCases = (text: string, hooks: HookSets = {}): ToolCase[] => {
-  const raw: unknown[] = parseList(text, 'JSON case list must be an array');
-  return decodeRawCases(raw, hooks);
-};
+/** Builds tool cases from declarative fixture data with optional hooks. */
+export const buildToolCases = (data: unknown, hooks: HookSets = {}): ToolCase[] => buildCasesFromData(data, hooks);
 
-const decodeTable = function decodeTable(item: unknown, hooks: HookSets): HookTable {
+const buildTable = function buildTable(item: unknown, hooks: HookSets): HookTable {
   if (!Array.isArray(item)) {
-    throw new TypeError('JSON table must be a tuple');
+    throw new TypeError('fixture table must be a tuple');
   }
   const title: unknown = item.at(ZERO);
-  const setup: unknown = decodeJsonValue(item.at(ONE), hooks);
+  const setup: unknown = resolveFixtureValue(item.at(ONE), hooks);
   const cases: unknown = item.at(TWO);
   if (typeof title !== 'string' || !isSetupHook(setup)) {
-    throw new TypeError('invalid JSON table header');
+    throw new TypeError('invalid fixture table header');
   }
   return [
     title,
     setup,
-    decodeRawCases(cases, hooks),
+    buildCasesFromData(cases, hooks),
   ];
 };
 
-/** Decodes compact JSON hook tables with their setup callbacks. */
-export const decodeJsonTables = function decodeJsonTables(
-  text: string,
+/** Builds hook tables from declarative fixture data. */
+export const buildFixtureTables = function buildFixtureTables(
+  data: unknown,
   hooks: HookSets = {},
 ): readonly HookTable[] {
-  const rows: unknown[] = parseList(text, 'JSON table list must be an array');
-  const tables: HookTable[] = [];
-  for (const item of rows) {
-    tables.push(decodeTable(item, hooks));
+  if (!Array.isArray(data)) {
+    throw new TypeError('fixture table list must be an array');
   }
-  return tables;
+  return data.map((item: unknown): HookTable => buildTable(item, hooks));
 };
 
 /** Context accepted by defineCases. */
@@ -138,7 +125,7 @@ type CasesContext = DeepReadonly<{
   readonly title: string;
 }>;
 
-/** Registers one decoded tool case list with a title and setup. */
+/** Registers one built tool case list with a title and setup. */
 export const defineCases = function defineCases(context: CasesContext): void {
   defineToolCases(
     context.title,
@@ -147,19 +134,18 @@ export const defineCases = function defineCases(context: CasesContext): void {
   );
 };
 
-/** Registers one compact JSON tool suite with its setup context. */
-export const defineSuite = function defineSuite(
-  text: string,
+/** Registers one declarative fixture suite with its setup context. */
+export const defineCaseSuite = function defineCaseSuite(
+  data: unknown,
   context: SetupHook | SuiteContext,
 ): void {
-  const raw: unknown = decodeJsonData(text);
-  if (!isRecord(raw)) {
-    throw new TypeError('JSON suite needs title and cases');
+  if (!isRecord(data)) {
+    throw new TypeError('fixture suite needs title and cases');
   }
-  const title: unknown = raw.title;
-  const cases: unknown = raw.cases;
+  const title: unknown = data.title;
+  const cases: unknown = data.cases;
   if (typeof title !== 'string' || !Array.isArray(cases)) {
-    throw new TypeError('JSON suite needs title and cases');
+    throw new TypeError('fixture suite needs title and cases');
   }
   const hooks: HookSets = typeof context === 'function'
     ? {}
@@ -168,6 +154,6 @@ export const defineSuite = function defineSuite(
   defineToolCases(
     title,
     setup,
-    decodeRawCases(cases, hooks),
+    buildCasesFromData(cases, hooks),
   );
 };

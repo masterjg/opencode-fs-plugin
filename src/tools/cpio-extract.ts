@@ -12,11 +12,11 @@ import {
   type ToolResult,
 } from '../core/types.js';
 import type { Entry } from './cpio-format.js';
-import { mk } from '../core/marker.js';
 import { NO_VALUE } from '../core/absent.js';
 import type { ResolvedTarget } from '../core/sandbox.js';
 import type { Ro } from '../core/readonly.js';
 import { throwIfAborted } from '../core/safe-output.js';
+
 type ExtractPlan = { readonly entry: Entry; readonly kind: 'file' | 'directory' | 'symlink' }
   & { readonly name: string; readonly target: ResolvedTarget };
 export const listCpio = function listCpio(archive: string, selected: Ro<readonly Entry[]>): ToolResult {
@@ -34,11 +34,11 @@ const writePlanned = async (ctx: Ctx, item: Ro<ExtractPlan>): Promise<void> => {
   });
 };
 export const extractEntries = async function extractEntries(
-  ctx: Exclude<Extract<Exclude<Extract<Ctx, unknown>, never>, unknown>, never>,
-  selected: Extract<Ro<readonly Entry[]>, unknown>,
-  directory: Exclude<Extract<string | undefined, unknown>, never>,
+  ctx: Ctx,
+  selected: Ro<readonly Entry[]>,
+  directory: string | undefined,
 ): Promise<void> {
-  const root: ResolvedTarget = mk(await extractionRoot(ctx, directory), /m1fo/u);
+  const root: ResolvedTarget = await extractionRoot(ctx, directory);
   await runArchiveExtraction(ctx, {
     modeOf: (item: Ro<ExtractPlan>): number => item.entry.mode,
     nameOf: (item: Ro<ExtractPlan>): string => item.name,

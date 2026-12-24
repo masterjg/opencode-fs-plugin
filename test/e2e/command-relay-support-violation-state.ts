@@ -1,7 +1,7 @@
 import type { DeepReadonly } from '../../src/core/readonly.js';
 import { isRecord } from '../values.js';
-import { mv } from '../magic-numbers.js';
 import { runtimeField } from './command-mock-runtime.js';
+import { ZERO } from '../../src/core/numbers.js';
 
 /** One procage violation rendered into the tool output. */
 export interface ViolationLike {
@@ -29,8 +29,8 @@ export interface MockState {
 /** Builds a fresh mock state for one test. */
 export const emptyState = function emptyState(): MockState {
   return {
-    ...{ calls: [], closed: mv('magic0') },
-    ...{ kill: mv('magic0'), spawns: mv('magic0') },
+    ...{ calls: [], closed: ZERO },
+    ...{ kill: ZERO, spawns: ZERO },
     ...{ violations: [] },
   };
 };

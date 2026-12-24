@@ -3,15 +3,15 @@ import { type RenderedResult, renderError } from './format.js';
 import { dispatchJob } from './job-tool-results.js';
 import { FsError } from './errors.js';
 import type { JobManager } from './jobs.js';
-import { mk } from './marker.js';
 import { parseSchema } from './schema.js';
 import type { Ro } from './readonly.js';
 import { ZERO } from './numbers.js';
+
 export const sessionOwner = (context: Ro<{ sessionID: string }>): string => {
   if (typeof context.sessionID !== 'string' || context.sessionID.length === ZERO) {
     throw new FsError('background jobs require a non-empty session id.', 'invalid');
   }
-  return mk(context.sessionID, /m4k/u);
+  return context.sessionID;
 };
 const toolError = (error: unknown): RenderedResult => {
   if (error instanceof FsError) {

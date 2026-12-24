@@ -1,6 +1,7 @@
 import type { BigIntStats, Stats } from 'node:fs';
 import type { ResolvedTarget } from '../core/sandbox.js';
 import type { RunContext } from '../core/types.js';
+
 export type PathAction = (requested: string, index: number) => Promise<void>;
 type RemovalOptions = { dir?: boolean; force?: boolean }
   & { recursive?: boolean; verbose?: boolean };

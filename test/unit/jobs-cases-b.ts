@@ -16,13 +16,18 @@ import {
   type JobStatus,
   type JobWait,
 } from '../../src/core/jobs.js';
+import {
+  NUMBER_60000,
+  ONE,
+  SIXTY,
+  TWENTY,
+} from '../../src/core/numbers.js';
 import type { DeepReadonly } from '../../src/core/readonly.js';
 import { setTimeout as delay } from 'node:timers/promises';
 import { disposeDuringWriteCase } from './jobs-pending-write-support.js';
 import { expect } from 'vitest';
 import { jsonRecordOf } from '../values.js';
 import { makeRoot } from '../helpers.js';
-import { mv } from '../magic-numbers.js';
 import { ok } from './result-fixture.js';
 import type { RenderedResult } from '../../src/core/format.js';
 
@@ -31,10 +36,10 @@ const advancingManager = function advancingManager(dir: string): JobManager {
   return new JobManager({
     dir,
     now: (): number => {
-      clock += mv('magic1');
+      clock += ONE;
       return clock;
     },
-    ttlMs: mv('magic60000'),
+    ttlMs: NUMBER_60000,
   });
 };
 
@@ -67,7 +72,7 @@ const abortJob = async function abortJob(signal: DeepReadonly<AbortSignal>): Pro
 
 export const JOB_CASES_B: Map<string, () => Promise<void>> = new Map<string, () => Promise<void>>([
   ['aborts a job that exceeds the running TTL', async (): Promise<void> => {
-    const active: JobManager = (await jobFixture('fs-jobs-running-ttl-', { ttlMs: mv('magic20') })).manager;
+    const active: JobManager = (await jobFixture('fs-jobs-running-ttl-', { ttlMs: TWENTY })).manager;
     const job: JobStatus = await active.start('cp', abortJob);
     const outcome: JobWait = await active.wait(job.id, FINISH_TIMEOUT);
     expect([outcome.status.state, outcome.status.error]).toEqual(['cancelled', 'ttl']);
@@ -75,11 +80,11 @@ export const JOB_CASES_B: Map<string, () => Promise<void>> = new Map<string, () 
   ['removes completed jobs and status files after the cleanup TTL', async (): Promise<void> => {
     const { dir, manager }: { dir: string; manager: JobManager } = await jobFixture(
       'fs-jobs-cleanup-',
-      { ttlMs: mv('magic20') },
+      { ttlMs: TWENTY },
     );
     const settled: JobWait = await settle(manager, 'stat');
     const jobId: string = settled.status.id;
-    await delay(mv('magic60'));
+    await delay(SIXTY);
     expect(manager.list()).toEqual([]);
     await expect(fs.access(path.join(dir, `${jobId}.json`))).rejects.toThrow();
   }],
@@ -96,7 +101,7 @@ export const JOB_CASES_B: Map<string, () => Promise<void>> = new Map<string, () 
     expect(manager.list()).toEqual([]);
     gate.release(ok);
     await disposal;
-    await delay(mv('magic20'));
+    await delay(TWENTY);
     const status: Record<string, unknown> = jsonRecordOf(await fs.readFile(first.statusPath, 'utf8'));
     expect(status.state).toBe('running');
     expect(manager.list()).toEqual([]);

@@ -8,8 +8,8 @@ import { seedFor, toolHarness } from './tool-fault-mapping-failures.js';
 import { expect } from 'vitest';
 import { idTool } from '../../src/tools/id.js';
 import { lnTool } from '../../src/tools/ln.js';
-import { namedKey70 } from '../named-keys.js';
 import { NO_VALUE } from '../../src/core/absent.js';
+import { withProperty } from '../values.js';
 
 const ID_GROUP = { only: 'group' };
 const LN_SYMBOLIC = {
@@ -61,7 +61,7 @@ export const SCENARIOS_B: Scenario[] = [
     });
   }),
   scenarioOf('maps ln destination stat and unlink failures', async (fixture): Promise<void> => {
-    await harness.files(fixture.root, { [namedKey70]: 'x' });
+    await harness.files(fixture.root, { ...withProperty('a.txt', 'x') });
     await toolHarness(lnTool).fail(fixture.sb, [[LN_SYMBOLIC, 'lstat:dest']]);
     await seedFor(fixture.root)([['taken', 'x']]);
     await toolHarness(lnTool).fail(fixture.sb, [[LN_FORCE, 'unlink:taken']]);

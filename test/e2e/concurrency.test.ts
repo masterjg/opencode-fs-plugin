@@ -6,20 +6,24 @@ import {
   it,
 } from 'vitest';
 import {
-  runSpec,
-  type RunSpecResult,
-} from '../helpers.js';
+  FOUR,
+  NUMBER_512,
+  TWO,
+  ZERO,
+} from '../../src/core/numbers.js';
+import { runSpec, type RunSpecResult } from '../helpers.js';
 import type { AnySpec } from '../cases.js';
 import { chmodTool } from '../../src/tools/chmod.js';
 import type { DeepReadonly } from '../../src/core/readonly.js';
 import { duTool } from '../../src/tools/du.js';
 import { eachSequential } from '../../src/core/sequential.js';
 import { findTool } from '../../src/tools/find.js';
-import { fixtureFromJson } from './misc-json-fixture.js';
+import { fixtureFromData } from './misc-json-fixture.js';
 import { grepTool } from '../../src/tools/grep.js';
 import { lsTool } from '../../src/tools/ls.js';
-import { mv } from '../magic-numbers.js';
+import { OCTAL_700 } from '../../src/core/numbers-base.js';
 import type { Sandbox } from '../../src/core/sandbox.js';
+import { withProperty } from '../values.js';
 
 interface Fixture {
   root: string;
@@ -31,9 +35,15 @@ interface Scenario {
   title: string;
 }
 
-const FIXTURE_JSON: string = '{"g1/a.log":"hit a\\n","g1/b.log":"hit b\\n","g1/c.log":"miss\\n",'
-  + '"modes/rec/file":"x","tree/one.txt":"1","tree/sub/two.txt":"2"}';
-const makeFixture = async (): Promise<Fixture> => await fixtureFromJson('fs-concurrency-', FIXTURE_JSON);
+const FIXTURE_ENTRIES: unknown = {
+  ...withProperty('g1/a.log', 'hit a\n'),
+  ...withProperty('g1/b.log', 'hit b\n'),
+  ...withProperty('g1/c.log', 'miss\n'),
+  ...withProperty('modes/rec/file', 'x'),
+  ...withProperty('tree/one.txt', '1'),
+  ...withProperty('tree/sub/two.txt', '2'),
+};
+const makeFixture = async (): Promise<Fixture> => await fixtureFromData('fs-concurrency-', FIXTURE_ENTRIES);
 
 interface QueryResults {
   readonly du: DeepReadonly<RunSpecResult<unknown>>;
@@ -46,7 +56,7 @@ const concurrentRun = async function concurrentRun(
   input: unknown,
   sb: DeepReadonly<Sandbox>,
 ): Promise<RunSpecResult<unknown>> {
-  const options = { concurrency: mv('magic4') };
+  const options = { concurrency: FOUR };
   return await runSpec(
     spec,
     input,
@@ -108,8 +118,8 @@ const chmodRecursive = async (fixture: DeepReadonly<Fixture>): Promise<void> => 
     sb,
   );
   await eachSequential(['modes/rec/file', 'modes/rec'], async (relative): Promise<void> => {
-    const mode: number = (await fs.stat(path.join(root, relative))).mode % mv('magic0o1000');
-    expect(mode).toBe(mv('magic0o700'));
+    const mode: number = (await fs.stat(path.join(root, relative))).mode % NUMBER_512;
+    expect(mode).toBe(OCTAL_700);
   });
 };
 
@@ -140,7 +150,7 @@ const SCENARIOS: readonly Scenario[] = [
       expect(grep.result.metadata.matched).toBe(true);
       const names: string = find.result.stdout.toString();
       expect(names.includes('one.txt') && names.includes('two.txt')).toBe(true);
-      expect(du.result.metadata.total).toBeGreaterThan(mv('magic0'));
+      expect(du.result.metadata.total).toBeGreaterThan(ZERO);
       await chmodRecursive(fixture);
     },
     title: 'recursive grep, find and du complete with concurrency',
@@ -151,7 +161,7 @@ const SCENARIOS: readonly Scenario[] = [
         lsTool,
         { ...{ long: true, numericIds: true }, ...{ paths: ['g1', 'tree'] } },
         sb,
-        { concurrency: mv('magic2') },
+        { concurrency: TWO },
       );
       const text: string = result.result.stdout.toString();
       expect(['a.log', 'sub'].every((needle: string): boolean => text.includes(needle))).toBe(true);

@@ -2,15 +2,24 @@ import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
 import {
   type BeforeHook,
+  buildToolCases,
   type CheckHook,
-  decodeJsonCases,
-} from '../json-cases.js';
+} from '../case-builder.js';
 import { defineToolCases, type ToolCase } from '../cases.js';
+import {
+  EIGHT,
+  FIVE,
+  FOUR,
+  ONE,
+  THREE,
+  TWO,
+  ZERO,
+} from '../../src/core/numbers.js';
+import { hookValue, stateExpect } from '../fixture-values.js';
 import { repeatHooks, sandboxSetup } from './batch1-suite.js';
 import { cpioRun } from './batch1-archive-support.js';
 import type { DeepReadonly } from '../../src/core/readonly.js';
 import { expect } from 'vitest';
-import { mv } from '../magic-numbers.js';
 import type { RunSpecResult } from '../helpers.js';
 import type { Sandbox } from '../../src/core/sandbox.js';
 
@@ -39,39 +48,106 @@ const CHECKS: Readonly<Record<'logged', LoggedCheck>> = {
   },
 };
 
-const Q1: string = `
-[{"input":{"input":"a\\nb\\n","stages":[{"tool":"rev"},{"tool":"tac"}]},"name":"chains rev and tac",\
-"tool":"pipe","expect":{"stdoutEquals":"b\\na\\n"}},{"input":{"input":"a\\nb\\n",\
-"stages":[{"args":{"separator":":","width":{"$value":0}},"tool":"nl"},{"args":{"width":{"$value":1}},\
-"tool":"fold"}]},"name":"chains nl and fold","tool":"pipe","expect":{"stdoutContains":" 1:a"}},\
-{"input":{"input":"hello","stages":[{"args":{"wrap":{"$value":2}},"tool":"base64"}]},"name":"encodes \
-base64","tool":"pipe","expect":{"stdoutEquals":"aGVsbG8=\\n"}},{"input":{"input":"aGVsbG8=",\
-"stages":[{"args":{"decode":true},"tool":"base64"}]},"name":"decodes base64","tool":"pipe",\
-"expect":{"stdoutEquals":"hello"}},{"input":{"stages":[{"args":{"paths":["data"]},"tool":"cat"},\
-{"args":{"width":{"$value":3}},"tool":"od"},{"args":{"pattern":"hello"},"tool":"grep"}]},"name":"dumps \
-binary text through od and grep","tool":"pipe","expect":{"before":{"$before":0},\
-"stdoutContains":"hello"}},{"input":{"stages":[{"args":{"paths":["data"]},"tool":"cat"},\
-{"args":{"minLength":{"$value":4}},"tool":"strings"}]},"name":"extracts strings","tool":"pipe",\
-"expect":{"before":{"$before":1},"stdoutEquals":"hello\\nworld\\n"}},\
-{"input":{"stages":[{"args":{"paths":["source"]},"tool":"cat"},{"args":{"blockSize":{"$value":1},\
-"count":{"$value":5}},"tool":"dd"}]},"name":"feeds dd","tool":"pipe","expect":{"before":{"$before":2},\
-"stdoutEquals":"0123"}},{"input":{"stages":[{"args":{"paths":["log"]},"tool":"cat"},\
-{"args":{"archive":"stream.cpio","member":"log","mode":"create"},"tool":"cpio"}]},"name":"feeds cpio",\
-"tool":"pipe","expect":{"before":{"$before":3},"check":{"$check":0}}}]
-`;
+const Q1: unknown = [
+  {
+    expect: { stdoutEquals: 'b\na\n' },
+    input: { input: 'a\nb\n', stages: [{ tool: 'rev' }, { tool: 'tac' }] },
+    name: 'chains rev and tac',
+    tool: 'pipe',
+  },
+  {
+    expect: { stdoutContains: ' 1:a' },
+    input: {
+      input: 'a\nb\n',
+      stages: [
+        { args: { separator: ':', width: hookValue(ZERO) }, tool: 'nl' },
+        { args: { width: hookValue(ONE) }, tool: 'fold' },
+      ],
+    },
+    name: 'chains nl and fold',
+    tool: 'pipe',
+  },
+  {
+    expect: { stdoutEquals: 'aGVsbG8=\n' },
+    input: { input: 'hello', stages: [{ args: { wrap: hookValue(TWO) }, tool: 'base64' }] },
+    name: 'encodes base64',
+    tool: 'pipe',
+  },
+  {
+    expect: { stdoutEquals: 'hello' },
+    input: { input: 'aGVsbG8=', stages: [{ args: { decode: true }, tool: 'base64' }] },
+    name: 'decodes base64',
+    tool: 'pipe',
+  },
+  {
+    expect: stateExpect({ before: ZERO, stdoutContains: 'hello' }),
+    input: {
+      stages: [
+        { args: { paths: ['data'] }, tool: 'cat' },
+        { args: { width: hookValue(THREE) }, tool: 'od' },
+        { args: { pattern: 'hello' }, tool: 'grep' },
+      ],
+    },
+    name: 'dumps binary text through od and grep',
+    tool: 'pipe',
+  },
+  {
+    expect: stateExpect({ before: ONE, stdoutEquals: 'hello\nworld\n' }),
+    input: {
+      stages: [
+        { args: { paths: ['data'] }, tool: 'cat' },
+        { args: { minLength: hookValue(FOUR) }, tool: 'strings' },
+      ],
+    },
+    name: 'extracts strings',
+    tool: 'pipe',
+  },
+  {
+    expect: stateExpect({ before: TWO, stdoutEquals: '0123' }),
+    input: {
+      stages: [
+        { args: { paths: ['source'] }, tool: 'cat' },
+        {
+          args: { blockSize: hookValue(ONE), count: hookValue(FIVE) },
+          tool: 'dd',
+        },
+      ],
+    },
+    name: 'feeds dd',
+    tool: 'pipe',
+  },
+  {
+    expect: stateExpect({ before: THREE, check: ZERO }),
+    input: {
+      stages: [
+        { args: { paths: ['log'] }, tool: 'cat' },
+        {
+          args: {
+            archive: 'stream.cpio',
+            member: 'log',
+            mode: 'create',
+          },
+          tool: 'cpio',
+        },
+      ],
+    },
+    name: 'feeds cpio',
+    tool: 'pipe',
+  },
+];
 const dataHook = FIXTURES.file('data', Buffer.from('hello\0world\n'));
 const Q1B: readonly BeforeHook[] = [
-  ...repeatHooks(dataHook, mv('magic2')),
+  ...repeatHooks(dataHook, TWO),
   FIXTURES.file('source', '0123456789'),
   FIXTURES.file('log', 'data\n'),
 ];
 const Q1C: readonly CheckHook[] = [CHECKS.logged];
 const Q1V: readonly unknown[] = [
-  ...[...[mv('magic2'), mv('magic4')], ...[mv('magic0')]],
-  ...[...[mv('magic8'), mv('magic5')], ...[mv('magic1')]],
+  ...[...[TWO, FOUR], ...[ZERO]],
+  ...[...[EIGHT, FIVE], ...[ONE]],
 ];
 const Q1H = { ...{ before: Q1B, check: Q1C }, ...{ values: Q1V } };
-const PIPE_CASES = decodeJsonCases(Q1, Q1H);
+const PIPE_CASES = buildToolCases(Q1, Q1H);
 
 const SUITES: readonly (readonly [string, readonly ToolCase[]])[] = [['new pipe stages', PIPE_CASES]];
 

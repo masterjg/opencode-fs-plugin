@@ -2,7 +2,7 @@ import * as fs from 'node:fs/promises';
 import * as os from 'node:os';
 import type { DeepReadonly } from '../../src/core/readonly.js';
 import type { FaultRuntime } from './fault-proxy.js';
-import { mv } from '../magic-numbers.js';
+import { OCTAL_022 } from '../../src/core/numbers-base.js';
 import { withRuntime } from '../../src/core/runtime.js';
 
 type TestBody = () => Promise<void>;
@@ -22,7 +22,7 @@ export const baseFaultRuntime = function baseFaultRuntime(fetchImpl: FaultRuntim
     roots: [],
     setTimeout: (callback: () => void, ms?: number): NodeJS.Timeout => globalThis.setTimeout(callback, ms),
     tmpdir: (): string => os.tmpdir(),
-    umask: (): number => mv('magic0o022'),
+    umask: (): number => OCTAL_022,
   };
 };
 

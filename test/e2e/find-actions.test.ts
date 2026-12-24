@@ -4,17 +4,14 @@ import {
   expect,
   it,
 } from 'vitest';
-import {
-  pathExists,
-  runSpec,
-} from '../helpers.js';
+import { pathExists, runSpec } from '../helpers.js';
 import { findTool } from '../../src/tools/find.js';
 import { makeEntries } from './misc-fixtures.js';
-import { namedKey105 } from '../named-keys.js';
+import { withProperty } from '../values.js';
 
 describe('find actions', (): void => {
   it('requires recursive for a matched directory', async (): Promise<void> => {
-    const { root, sb } = await makeEntries('fs-find-actions-', { [namedKey105]: null });
+    const { root, sb } = await makeEntries('fs-find-actions-', { ...withProperty('dir/sub', null) });
     await expect(runSpec(
       findTool,
       {

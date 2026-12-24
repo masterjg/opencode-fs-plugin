@@ -16,10 +16,10 @@ import {
 } from './tar-read.js';
 import type { Input, PlannedEntry } from './tar-common.js';
 import { fs } from '../core/runtime.js';
-import { mk } from '../core/marker.js';
 import { NO_VALUE } from '../core/absent.js';
 import type { ResolvedTarget } from '../core/sandbox.js';
 import { ZERO } from '../core/numbers.js';
+
 export { listArchive, readArchive };
 const entryKind = function entryKind(header: Ro<tar.Header>): 'file' | 'directory' | 'symlink' {
   if (header.type === 'directory') {
@@ -28,10 +28,10 @@ const entryKind = function entryKind(header: Ro<tar.Header>): 'file' | 'director
   if (header.type === 'symlink') {
     return 'symlink';
   }
-  return mk('file', /m1fx/u);
+  return 'file';
 };
 const plannedEntry = async function plannedEntry(
-  ctx: Exclude<Extract<Exclude<Extract<Ctx, unknown>, never>, unknown>, never>,
+  ctx: Ctx,
   destRoot: string,
   header: Ro<tar.Header>,
   data: Buf,
@@ -52,13 +52,13 @@ const plannedEntry = async function plannedEntry(
   return {
     ...{ data, header },
     ...{ kind, name },
-    ...mk({ target }, /m1fw/u),
+    ...{ target },
   };
 };
-type PlanEntriesContext = Exclude<Extract<Exclude<Extract<Ctx, unknown>, never>, unknown>, never>;
+type PlanEntriesContext = Ctx;
 const planEntries = async (
   ctx: PlanEntriesContext,
-  destRoot: Exclude<Extract<string, unknown>, never>,
+  destRoot: string,
   buffer: Buf,
   input: Ro<Input>,
 ): Promise<PlannedEntry[]> => {
@@ -88,7 +88,7 @@ const ensureDirectory = async (ctx: Ctx, destRoot: string): Promise<void> => {
 };
 const extractPlanned = async (
   ctx: Extract<Ctx, object>,
-  destRoot: Exclude<Extract<string, unknown>, never>,
+  destRoot: string,
   destTarget: Ro<ResolvedTarget>,
   planned: Ro<PlannedEntry[]>,
 ): Promise<string[]> => await runArchiveExtraction(ctx, {

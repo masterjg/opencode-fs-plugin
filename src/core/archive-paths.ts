@@ -1,9 +1,9 @@
 import * as path from 'node:path';
 import { FsError } from './errors.js';
 import { isSubpath } from './fsutil-core.js';
-import { mk } from './marker.js';
 import { NO_VALUE } from './absent.js';
 import { ZERO } from './numbers.js';
+
 const relativeMember = (parent: string, child: string): string | undefined => {
   if (!isSubpath(parent, child)) {
     return NO_VALUE;
@@ -19,7 +19,7 @@ export const archiveSourceName = (requested: string, full: string, base: string,
     }
     const fromRoot: string | undefined = relativeMember(root, full);
     if (typeof fromRoot !== 'undefined') {
-      return mk(fromRoot, /mt/u);
+      return fromRoot;
     }
   } else {
     const normalized: string = path.normalize(requested);

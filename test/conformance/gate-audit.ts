@@ -20,8 +20,8 @@ import { cpTool } from '../../src/tools/cp.js';
 import type { DeepReadonly } from '../../src/core/readonly.js';
 import type { FakeEditor } from '../helpers.js';
 import { MANIFESTS } from './manifests/index.js';
-import { mv } from '../magic-numbers.js';
 import { NO_VALUE } from '../../src/core/absent.js';
+import { ONE } from '../../src/core/numbers.js';
 import type { ToolSpec } from '../../src/core/types.js';
 
 /** Static tool switches the gate needs. */
@@ -114,7 +114,7 @@ const rejections = function rejections(audit: Audit, manifest: DeepReadonly<Conf
   );
   const names: string[] = Object.keys(audit.tool.input.properties ?? {});
   names.forEach((left: string, index: number): void => {
-    const later: readonly string[] = names.slice(index + mv('magic1'));
+    const later: readonly string[] = names.slice(index + ONE);
     later.forEach((right: string): void => {
       const joined: string = pairKey(left, right);
       pair(

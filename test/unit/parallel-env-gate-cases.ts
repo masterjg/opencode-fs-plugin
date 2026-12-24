@@ -5,6 +5,12 @@ import {
   createLimiter,
 } from '../../src/core/parallel.js';
 import {
+  ONE,
+  THREE,
+  TWO,
+  ZERO,
+} from '../../src/core/numbers.js';
+import {
   PARALLEL_VALUES,
   settle,
   tracker,
@@ -13,14 +19,14 @@ import {
 import { row, type Row } from './format-row-types.js';
 import { expect } from 'vitest';
 import { FsError } from '../../src/core/errors.js';
-import { mv } from '../magic-numbers.js';
 import { NO_VALUE } from '../../src/core/absent.js';
+import { NUMBER_1_5 } from '../numbers.js';
 import { runtimeEnv } from '../setup-runtime.js';
 
 const VALUES: readonly number[] = PARALLEL_VALUES;
 
 const limitCase = async function limitCase(): Promise<void> {
-  const gate: <T>(fn: () => Promise<T>) => Promise<T> = createLimiter(mv('magic2'));
+  const gate: <T>(fn: () => Promise<T>) => Promise<T> = createLimiter(TWO);
   const probe: Tracker = tracker();
   await Promise.all(VALUES.map(async (value: number): Promise<number> => await gate(
     async (): Promise<number> => await probe.run(async (): Promise<number> => {
@@ -28,22 +34,22 @@ const limitCase = async function limitCase(): Promise<void> {
       return value;
     }),
   )));
-  expect(probe.peak()).toBeLessThanOrEqual(mv('magic2'));
+  expect(probe.peak()).toBeLessThanOrEqual(TWO);
 };
 
 const gateErrorsCase = async (): Promise<void> => {
-  expect((): <T>(fn: () => Promise<T>) => Promise<T> => createLimiter(mv('magic0'))).toThrow(FsError);
-  const gate = createLimiter(mv('magic1'));
+  expect((): <T>(fn: () => Promise<T>) => Promise<T> => createLimiter(ZERO)).toThrow(FsError);
+  const gate = createLimiter(ONE);
   await expect(gate(async (): Promise<number> => {
     await Promise.resolve();
     throw new Error('boom');
   })).rejects.toThrow('boom');
-  expect(await gate(async (): Promise<number> => await Promise.resolve(mv('magic1')))).toBe(mv('magic1'));
+  expect(await gate(async (): Promise<number> => await Promise.resolve(ONE))).toBe(ONE);
 };
 
 const clampCase = (): void => {
-  expect([clampConcurrency(NO_VALUE), clampConcurrency(mv('magic2'))]).toEqual([autoConcurrency(), mv('magic2')]);
-  [mv('magic0'), mv('magic1p5')].forEach((value: number): void => {
+  expect([clampConcurrency(NO_VALUE), clampConcurrency(TWO)]).toEqual([autoConcurrency(), TWO]);
+  [ZERO, NUMBER_1_5].forEach((value: number): void => {
     expect((): number => clampConcurrency(value)).toThrow(FsError);
   });
 };
@@ -52,17 +58,17 @@ const ROWS: readonly Row[] = [
   row('defaults to the available core count', (): void => {
     const env: NodeJS.ProcessEnv = runtimeEnv();
     delete env.OPENCODE_FS_CONCURRENCY;
-    expect(autoConcurrency()).toBe(Math.max(mv('magic1'), os.availableParallelism()));
+    expect(autoConcurrency()).toBe(Math.max(ONE, os.availableParallelism()));
   }),
   row('reads a valid environment override', (): void => {
     runtimeEnv().OPENCODE_FS_CONCURRENCY = '3';
-    expect(autoConcurrency()).toBe(mv('magic3'));
+    expect(autoConcurrency()).toBe(THREE);
   }),
   row('ignores invalid environment overrides', (): void => {
     const env: NodeJS.ProcessEnv = runtimeEnv();
     for (const value of ['0', 'nope']) {
       env.OPENCODE_FS_CONCURRENCY = value;
-      expect(autoConcurrency()).toBeGreaterThanOrEqual(mv('magic1'));
+      expect(autoConcurrency()).toBeGreaterThanOrEqual(ONE);
     }
   }),
   row('clamps explicit concurrency', clampCase),

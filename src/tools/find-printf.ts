@@ -21,9 +21,9 @@ import {
 } from '../core/fsutil.js';
 import { bitwiseAnd } from '../core/bitwise.js';
 import { fs } from '../core/runtime.js';
-import { mk } from '../core/marker.js';
 import { OCTAL_7777 } from '../core/numbers-base.js';
 import type { Ro } from '../core/readonly.js';
+
 export { filesystemType, typeOf };
 const printfPathValues = (view: Ro<MatchView>, link: string, relative: string): [string, string][] => [
   ['d', String(view.depth)],
@@ -44,14 +44,14 @@ const printfStatValues = (stats: Ro<EntryStats>, fstype: string, group: string, 
   ['D', String(num(stats.dev))],
   ['F', fstype],
   ['g', String(num(stats.gid))],
-  mk(['G', group], /mzf/u),
+  ['G', group],
   ['i', String(num(stats.ino))],
   ['k', String(Math.ceil(num(stats.blocks) / TWO))],
   ['m', bitwiseAnd(num(stats.mode), OCTAL_7777).toString(EIGHT)],
   ['M', modeString(stats)],
   ['n', String(num(stats.nlink))],
   ['s', String(num(stats.size))],
-  mk(['t', stats.mtime.toISOString()], /mz3/u),
+  ['t', stats.mtime.toISOString()],
   ['T', stats.mtime.toISOString()],
   ['u', String(num(stats.uid))],
   ['U', user],

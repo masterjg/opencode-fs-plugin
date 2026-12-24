@@ -23,13 +23,12 @@ import {
   type ToolPromise,
   type ToolSpec,
 } from '../core/types.js';
-import { CAT_SCHEMA_DATA } from './cat-schema-data.js';
-import { decodeSchema } from '../core/json-schema.js';
+import { catInputSchema } from './cat-schema-data.js';
 import { pathsFrom } from '../core/aliases.js';
 import type { Ro } from '../core/readonly.js';
-import type { SchemaInput } from '../core/schema-input.js';
-import { toolSpec } from '../core/tool-spec.js';
-import type { TSchema } from '@sinclair/typebox';
+import { sourceTool } from '../core/tool-spec.js';
+import type { Static } from '@sinclair/typebox';
+
 const FORMAT_FLAGS: readonly (keyof InputSchemaInput)[] = [
   'number',
   'numberNonBlank',
@@ -38,18 +37,8 @@ const FORMAT_FLAGS: readonly (keyof InputSchemaInput)[] = [
   'showTabs',
   'showNonPrinting',
 ];
-type InputSchemaSpec = `
-number:b?
-numberNonBlank:b?
-path:s?
-paths:s[]?
-showEnds:b?
-showNonPrinting:b?
-showTabs:b?
-squeezeBlank:b?
-`;
-type InputSchemaInput = SchemaInput<InputSchemaSpec>;
-const inputSchema: TSchema = decodeSchema(CAT_SCHEMA_DATA);
+type InputSchemaInput = Static<typeof inputSchema>;
+const inputSchema = catInputSchema;
 const hasFormatting = (options: Ro<InputSchemaInput>): boolean => anyTrue(options, FORMAT_FLAGS);
 const shouldNumber = (text: string, options: Ro<InputSchemaInput>): boolean => {
   if (!(options.number ?? false) && !(options.numberNonBlank ?? false)) {
@@ -115,18 +104,18 @@ const renderLines = async (stream: Ro<AsyncIterable<Buffer>>, options: Ro<InputS
   }
   return output.join('');
 };
-const CAT_META: string = `
-{"description":"Concatenate files or stdin with Linux \`cat\` semantics (\`-n\`, \`-b\`, \`-s\`, \`-E\`, \
-\`-T\`, \`-A\`, \`-v\`).","mutates":false,"name":"cat","pipeable":"source"}
-`;
-export const catTool: ToolSpec<InputSchemaInput> = toolSpec<InputSchemaInput>(CAT_META, [
-  inputSchema,
-  async (ctx, input, io): ToolPromise => {
-    const paths: string[] = pathsFrom(input) ?? [];
-    const { stream } = await openInput(ctx, { paths, stdin: io.stdin });
-    if (!hasFormatting(input)) {
-      return { ...{ exitCode: ZERO, metadata: { paths } }, ...{ stdout: await collect(stream) } };
-    }
-    return textResult(await renderLines(stream, input), { paths });
-  },
-]);
+export const catTool: ToolSpec<InputSchemaInput> = sourceTool<InputSchemaInput>(
+  'cat',
+  'Concatenate files or stdin with Linux `cat` semantics (`-n`, `-b`, `-s`, `-E`, `-T`, `-A`, `-v`).',
+  [
+    inputSchema,
+    async (ctx, input, io): ToolPromise => {
+      const paths: string[] = pathsFrom(input) ?? [];
+      const { stream } = await openInput(ctx, { paths, stdin: io.stdin });
+      if (!hasFormatting(input)) {
+        return { ...{ exitCode: ZERO, metadata: { paths } }, ...{ stdout: await collect(stream) } };
+      }
+      return textResult(await renderLines(stream, input), { paths });
+    },
+  ],
+);

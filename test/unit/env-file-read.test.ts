@@ -10,23 +10,20 @@ import {
   tempFile,
   type TestRow,
 } from './env-file-support.js';
+import { loadEnvFile, MAX_ENV_FILE_BYTES } from '../../src/core/env-file.js';
 import {
-  loadEnvFile,
-  MAX_ENV_FILE_BYTES,
-} from '../../src/core/env-file.js';
-import {
-  namedKey113,
-  namedKey23,
-  namedKey26,
-} from '../named-keys.js';
+  ONE,
+  SIXTEEN,
+  TWO,
+  ZERO,
+} from '../../src/core/numbers.js';
 import { defineSuite } from './format-row-types.js';
 import { expect } from 'vitest';
-import { mv } from '../magic-numbers.js';
 
 const ROWS: readonly TestRow[] = [
   row('reads a regular file and strips a BOM', async (): Promise<void> => {
     const file: string = await tempFile('\uFEFFA=one\r\nB=two\r\n');
-    expect(await loadEnvFile(file, 'label')).toEqual(envMap([namedKey23, 'one'], [namedKey26, 'two']));
+    expect(await loadEnvFile(file, 'label')).toEqual(envMap(['A', 'one'], ['B', 'two']));
   }),
   row('follows a configuration symlink at its real target', async (): Promise<void> => {
     const link: string = await symlinkFixture(
@@ -34,7 +31,7 @@ const ROWS: readonly TestRow[] = [
       '.env',
       'A=linked\n',
     );
-    expect(await loadEnvFile(link, 'label')).toEqual(envMap([namedKey23, 'linked']));
+    expect(await loadEnvFile(link, 'label')).toEqual(envMap(['A', 'linked']));
   }),
   row('reports a missing file and a dangling symlink as not found', async (): Promise<void> => {
     await expectLoadError(path.join(await makeDir(), 'missing.env'), 'not-found');
@@ -51,18 +48,18 @@ const ROWS: readonly TestRow[] = [
     await expectLoadError(await socketFile(), 'access');
   }),
   row('reports an unreadable file as an access failure', async (): Promise<void> => {
-    if (process.getuid?.() !== mv('magic0')) {
+    if (process.getuid?.() !== ZERO) {
       await expectLoadError(await tempFile(
         'A=one\n',
         '.env',
-        mv('magic0o000'),
+        ZERO,
       ), 'access');
     }
   }),
   row('accepts a file exactly at the cap and rejects one byte over', async (): Promise<void> => {
-    const exact: string = await tempFile(`A=${'x'.repeat(MAX_ENV_FILE_BYTES - mv('magic2'))}`, 'exact.env');
-    const over: string = await tempFile(`A=${'x'.repeat(MAX_ENV_FILE_BYTES - mv('magic1'))}`, 'over.env');
-    expect((await loadEnvFile(exact, 'label')).A).toHaveLength(MAX_ENV_FILE_BYTES - mv('magic2'));
+    const exact: string = await tempFile(`A=${'x'.repeat(MAX_ENV_FILE_BYTES - TWO)}`, 'exact.env');
+    const over: string = await tempFile(`A=${'x'.repeat(MAX_ENV_FILE_BYTES - ONE)}`, 'over.env');
+    expect((await loadEnvFile(exact, 'label')).A).toHaveLength(MAX_ENV_FILE_BYTES - TWO);
     const error: Error | undefined = await capture(
       async (): Promise<Record<string, string>> => await loadEnvFile(over, 'label'),
     );
@@ -70,7 +67,7 @@ const ROWS: readonly TestRow[] = [
   }),
   row('rejects invalid UTF-8', async (): Promise<void> => {
     const hex: readonly string[] = '41 3d ff fe 0a'.split(' ');
-    const binary: Buffer = Buffer.from(hex.map((value: string): number => mv(`magic0x${value}`)));
+    const binary: Buffer = Buffer.from(hex.map((value: string): number => Number.parseInt(value, SIXTEEN)));
     await expectLoadError(await tempFile(binary, 'binary.env'), 'invalid');
   }),
   row('keeps the label and line in a parse error', async (): Promise<void> => {
@@ -82,4 +79,4 @@ const ROWS: readonly TestRow[] = [
   }),
 ];
 
-defineSuite(namedKey113, ROWS);
+defineSuite('env file loading', ROWS);

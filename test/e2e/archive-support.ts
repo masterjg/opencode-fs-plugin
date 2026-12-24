@@ -2,15 +2,11 @@ import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
 import { getRuntime, withRuntime } from '../../src/core/runtime.js';
 import {
-  namedKey117,
-  namedKey120,
-  namedKey123,
-  namedKey143,
-} from '../named-keys.js';
-import {
-  pathExists,
-  type RunSpecResult,
-} from '../helpers.js';
+  ONE,
+  TWO,
+  ZERO,
+} from '../../src/core/numbers.js';
+import { pathExists, type RunSpecResult } from '../helpers.js';
 import {
   rejectCall,
   roundTrip,
@@ -24,10 +20,10 @@ import type { DeepReadonly } from '../../src/core/readonly.js';
 import { diffTool } from '../../src/tools/diff.js';
 import { expect } from 'vitest';
 import { mktempTool } from '../../src/tools/mktemp.js';
-import { mv } from '../magic-numbers.js';
 import { NO_VALUE } from '../../src/core/absent.js';
 import { runtimeEnv } from '../setup-runtime.js';
 import { trashTool } from '../../src/tools/trash.js';
+import { withProperty } from '../values.js';
 import { zipFixtures } from './archive-zip.js';
 
 export type { Trip };
@@ -58,7 +54,7 @@ const diffSame: (fixture: Context, retries?: number) => Promise<void> = async fi
   await seedSame(fixture.root);
   const same = await runCall(fixture.sb, [diffTool, { left: 'alpha', right: 'same' }]);
   const exit: number | undefined = same.result.exitCode;
-  expect(exit).toBe(mv('magic0'));
+  expect(exit).toBe(ZERO);
 };
 
 const recursiveDiff = function recursiveDiff(right: string): Readonly<Record<string, unknown>> {
@@ -71,7 +67,10 @@ const recursiveDiff = function recursiveDiff(right: string): Readonly<Record<str
 
 const diffDirs: Body = async fixture => {
   await seed({
-    files: { ...{ [namedKey120]: 'same\n', [namedKey123]: 'x' }, ...{ [namedKey143]: 'same\n' } },
+    files: {
+      ...{ ...withProperty('left/same', 'same\n'), ...withProperty('left/x', 'x') },
+      ...{ ...withProperty('right/same', 'same\n') },
+    },
     root: fixture.root,
   });
   const dirs = await runCall(fixture.sb, [diffTool, recursiveDiff('right')]);
@@ -89,7 +88,7 @@ const localFixtures = {
     const { root, sb }: CaseContext = context;
     await diffSeed(root);
     const diff = await runCall(sb, [diffTool, { left: 'alpha', right: 'beta' }]);
-    expect(diff.result.exitCode).toBe(mv('magic1'));
+    expect(diff.result.exitCode).toBe(ONE);
     expect(diff.result.stdout.toString()).toContain('-one');
     expect(diff.result.stdout.toString()).toContain('+two');
     await diffBrief(context);
@@ -122,10 +121,10 @@ const localFixtures = {
     delete runtimeEnv().XDG_DATA_HOME;
     runtimeEnv().HOME = fixture.root;
     try {
-      await seed({ files: { [namedKey117]: 'x' }, root: fixture.root });
+      await seed({ files: { ...withProperty('home.txt', 'x') }, root: fixture.root });
       const result = await runCall(fixture.sb, [trashTool, { paths: ['home.txt'] }]);
       await expectTrashedHome(fixture.root, result);
-      expect(await fs.readdir(path.join(fixture.root, '.local/share/Trash/info'))).toHaveLength(mv('magic1'));
+      expect(await fs.readdir(path.join(fixture.root, '.local/share/Trash/info'))).toHaveLength(ONE);
     } finally {
       if (previousHome === NO_VALUE) {
         delete runtimeEnv().HOME;
@@ -137,7 +136,7 @@ const localFixtures = {
   trashRuntimeHome: async (fixture: Context): Promise<void> => {
     delete runtimeEnv().XDG_DATA_HOME;
     delete runtimeEnv().HOME;
-    await seed({ files: { [namedKey117]: 'x' }, root: fixture.root });
+    await seed({ files: { ...withProperty('home.txt', 'x') }, root: fixture.root });
     const result = await withRuntime(
       { ...getRuntime(), homedir: (): string => fixture.root },
       async (): Promise<RunSpecResult<unknown>> => await runCall(fixture.sb, [trashTool, { paths: ['home.txt'] }]),
@@ -151,7 +150,7 @@ const localFixtures = {
     expect(result.result.metadata).toMatchObject({ trashed: ['alpha', 'beta'] });
     expect(await pathExists(path.join(fixture.root, 'alpha'))).toBe(false);
     expect((await fs.readdir(path.join(fixture.root, 'data/Trash/files'))).sort()).toEqual(['alpha', 'beta']);
-    expect(await fs.readdir(path.join(fixture.root, 'data/Trash/info'))).toHaveLength(mv('magic2'));
+    expect(await fs.readdir(path.join(fixture.root, 'data/Trash/info'))).toHaveLength(TWO);
   },
 };
 

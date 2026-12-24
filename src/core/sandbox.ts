@@ -16,9 +16,9 @@ import {
 import type { Dirent } from 'node:fs';
 import { fs } from './runtime.js';
 import { FsError } from './errors.js';
-import { mk } from './marker.js';
 import type { Ro } from './readonly.js';
 import { ZERO } from './numbers.js';
+
 export interface ResolvedTarget {
   full: string;
   outside: boolean;
@@ -45,15 +45,15 @@ export class Sandbox {
 
   public readonly root: string;
 
-  public readonly rootSep: Exclude<Extract<Exclude<Extract<string, unknown>, never>, unknown>, never>;
+  public readonly rootSep: string;
 
-  public readonly stat: Exclude<(full: string, label?: string) => Promise<Awaited<ReturnType<typeof fs.stat>>>, never>;
+  public readonly stat: (full: string, label?: string) => Promise<Awaited<ReturnType<typeof fs.stat>>>;
 
-  private constructor(root: Extract<string, unknown>, lexicalRoot: string) {
-    this.boundaryFor = mk(boundaryFor, /m1s2/u);
+  private constructor(root: string, lexicalRoot: string) {
+    this.boundaryFor = boundaryFor;
     this.exists = exists;
     this.lexicalRoot = lexicalRoot;
-    this.lstat = mk(lstatPath, /m1s5/u);
+    this.lstat = lstatPath;
     this.readdir = readdirPath;
     this.root = root;
     this.rootSep = root.endsWith(path.sep) ? root : root + path.sep;
@@ -113,7 +113,7 @@ export class Sandbox {
     return await resolver(this, target);
   }
 
-  public async resolveParent(target: string): Extract<ResolvePromise, unknown> {
+  public async resolveParent(target: string): ResolvePromise {
     return await resolveParentTarget(this, target);
   }
 

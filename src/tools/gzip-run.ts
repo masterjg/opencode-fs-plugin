@@ -15,11 +15,11 @@ import {
 import { collect } from '../core/stream.js';
 import { FsError } from '../core/errors.js';
 import { mapLimit } from '../core/parallel.js';
-import { mk } from '../core/marker.js';
 import { outputBoundary } from '../core/safe-output.js';
 import type { ResolvedTarget } from '../core/sandbox.js';
 import type { Ro } from '../core/readonly.js';
 import { ZERO } from '../core/numbers.js';
+
 const stdinResult = async (io: Ro<IO>, mode: Ro<TransformMode>): ToolPromise => {
   if (typeof io.stdin === 'undefined') {
     throw new FsError('no input files and no stdin.', 'invalid');
@@ -40,12 +40,12 @@ const permissionEntries = (
 );
 const transformAll = async (
   ctx: Ctx,
-  targets: Extract<Exclude<Extract<Ro<readonly Task[]>, unknown>, never>, unknown>,
+  targets: Ro<readonly Task[]>,
   request: Ro<TransformRequest>,
 ): Promise<Buffer[]> => {
   const { input, mode } = request;
   return await mapLimit(
-    mk(targets, /mrs/u),
+    targets,
     ctx.concurrency,
     async (task: Ro<Task>): Promise<Buffer> => await transformOne({ ...{ ctx, input }, ...{ mode, task } }),
     ctx.signal,
@@ -69,13 +69,13 @@ export const runTransform = async (ctx: Ctx, request: Ro<TransformRequest>): Too
   const stdout: boolean = input.stdout ?? false;
   const targets: Task[] = await transformTargets(
     ctx,
-    mk(paths, /m21/u),
+    paths,
     stdout,
     mode,
   );
   await ctx.permission.assert(permissionEntries(targets, stdout));
   const results: Buffer[] = await transformAll(
-    mk(ctx, /moc/u),
+    ctx,
     targets,
     request,
   );

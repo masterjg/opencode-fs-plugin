@@ -1,8 +1,30 @@
 import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
+import {
+  EIGHT,
+  NUMBER_127,
+  NUMBER_257,
+  NUMBER_300,
+  NUMBER_31,
+  NUMBER_69,
+  NUMBER_76,
+  NUMBER_80,
+  ONE,
+  TWO,
+  ZERO,
+} from '../../src/core/numbers.js';
+import {
+  NUMBER_13,
+  NUMBER_137,
+  NUMBER_139,
+  NUMBER_254,
+  NUMBER_255,
+  NUMBER_70,
+  NUMBER_71,
+  NUMBER_78,
+} from '../numbers.js';
 import type { DeepReadonly } from '../../src/core/readonly.js';
 import { eachSequential } from '../../src/core/sequential.js';
-import { mv } from '../magic-numbers.js';
 import { sandboxSetup } from './batch1-suite.js';
 
 /** Creates an empty sandbox. */
@@ -19,11 +41,11 @@ const TEXT_SEEDS: readonly (readonly [string, string])[] = [
 ];
 
 const BINARY_SEEDS: readonly [string, readonly number[]][] = [
-  ['png', [...[...[mv('magic0x89'), mv('magic0x50')], ...[mv('magic0x4e'), mv('magic0x47')]], mv('magic0x0d')]],
-  ['elf', [...[...[mv('magic0x7f'), mv('magic0x45')], ...[mv('magic0x4c'), mv('magic0x46')]], mv('magic2')]],
-  ['gzip', [...[mv('magic0x1f'), mv('magic0x8b')], mv('magic8')]],
-  ['data', [...[mv('magic0'), mv('magic1')], ...[mv('magic2'), mv('magic0xff')]]],
-  ['invalid', [mv('magic0xff'), mv('magic0xfe')]],
+  ['png', [...[...[NUMBER_137, NUMBER_80], ...[NUMBER_78, NUMBER_71]], NUMBER_13]],
+  ['elf', [...[...[NUMBER_127, NUMBER_69], ...[NUMBER_76, NUMBER_70]], TWO]],
+  ['gzip', [...[NUMBER_31, NUMBER_139], EIGHT]],
+  ['data', [...[ZERO, ONE], ...[TWO, NUMBER_255]]],
+  ['invalid', [NUMBER_255, NUMBER_254]],
 ];
 
 const writeSeed = async function writeSeed(
@@ -41,10 +63,10 @@ export const seedFormats: (root: string) => Promise<void> = async root => {
   await eachSequential(BINARY_SEEDS, async ([name, bytes]): Promise<void> => {
     await writeSeed(root, [name, Buffer.from(bytes)]);
   });
-  const tar: Buffer = Buffer.alloc(mv('magic300'));
+  const tar: Buffer = Buffer.alloc(NUMBER_300);
   tar.write(
     'ustar',
-    mv('magic257'),
+    NUMBER_257,
     'latin1',
   );
   await writeSeed(root, ['tar', tar]);

@@ -15,7 +15,7 @@ import {
 } from './plugin-support-harness.js';
 import type { DeepReadonly } from '../../src/core/readonly.js';
 import { eachSequential } from '../../src/core/sequential.js';
-import { mv } from '../magic-numbers.js';
+import { NUMBER_5000 } from '../numbers.js';
 import plugin from '../../src/index.js';
 
 type EditorView = DeepReadonly<FakeEditor>;
@@ -62,7 +62,7 @@ export const runNode = async (editor: EditorView, script: string): Promise<ToolR
 export const waitJob = async (editor: EditorView, jobId: string): Promise<ToolResult> => {
   const request: unknown = {
     id: jobId,
-    timeoutMs: mv('magic5000'),
+    timeoutMs: NUMBER_5000,
     wait: true,
   };
   return await runTool(

@@ -13,11 +13,11 @@ import {
   writeProbeFile,
 } from './command-support-cli-fixture.js';
 import { expect } from 'vitest';
-import { mv } from '../magic-numbers.js';
-import {
-  probeResult,
-} from './command-support-cli-fresh.js';
+import { OCTAL_755 } from '../../src/core/numbers-base.js';
+import { probeResult } from './command-support-cli-fresh.js';
 import { resolveExecutable } from '../../src/tools/command.js';
+import { ZERO } from '../../src/core/numbers.js';
+
 const twoPaths = async (firstPrefix: string, secondPrefix: string): Promise<readonly [string, string]> => [
   await makeCommandPath(firstPrefix),
   await makeCommandPath(secondPrefix),
@@ -47,7 +47,7 @@ export const pathBHooks = [
       { allowCommands: ['fs-command-link'], commandPaths: [dir] },
     );
     expect(parsed(result)).toMatchObject({
-      exitCode: mv('magic0'),
+      exitCode: ZERO,
       sandboxBlocked: false,
       stdout: 'linked',
     });
@@ -56,10 +56,10 @@ export const pathBHooks = [
     const dir = await makeCommandPath('fs-command-symlink-');
     const target = path.join(await makeCommandPath('fs-command-target-'), 'true-binary');
     await fs.copyFile('/usr/bin/true', target);
-    await fs.chmod(target, mv('magic0o755'));
+    await fs.chmod(target, OCTAL_755);
     await fs.symlink(target, path.join(dir, 'fs-command-link'));
     const result = await probeResult('fs-command-link', [dir]);
-    expect(result).toMatchObject({ exitCode: mv('magic0'), sandboxBlocked: false });
+    expect(result).toMatchObject({ exitCode: ZERO, sandboxBlocked: false });
   },
   async (): Promise<void> => {
     const [dir, empty] = await twoPaths('fs-command-resolve-', 'fs-command-empty-');

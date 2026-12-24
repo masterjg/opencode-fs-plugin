@@ -1,9 +1,13 @@
-import { isRecord } from './encoded-data.js';
-import { mv } from './magic-numbers.js';
+import { TWO, ZERO } from '../src/core/numbers.js';
 import { NO_VALUE } from '../src/core/absent.js';
 import type { ToolResult } from '../src/core/types.js';
 
 /** Safe runtime conversions used by tests instead of unsafe type assertions. */
+
+/** Checks whether a value is a non-array object. */
+export const isRecord = function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+};
 
 /** A runtime type predicate for one expected value kind. */
 type TypeGuard<T> = (value: unknown) => value is T;
@@ -13,8 +17,6 @@ type Callable = (...args: readonly unknown[]) => unknown;
 
 /** A value guard bound to one expected kind label and default label. */
 type Check<T> = (value: unknown, label?: string) => T;
-
-export { isRecord };
 
 /** Validates a value with an explicit guard and names the expected kind. */
 const need = <T>(value: unknown, label: string, kind: string, guard: TypeGuard<T>): T => {
@@ -64,6 +66,20 @@ export const recordOf = (value: unknown, label: string = 'value'): Record<string
   ),
 });
 
+/** Builds a one-property object for arbitrary runtime string keys. */
+export function withProperty<Key extends string, Value>(
+  key: Key,
+  value: Value,
+): Readonly<Record<Key, Value>>;
+
+/** Implementation for withProperty returning a plain record. */
+export function withProperty<Value>(
+  key: string,
+  value: Value,
+): Readonly<Record<string, Value>> {
+  return { [key]: value };
+}
+
 /** Copies an array value or throws when it is not an array. */
 export const arrayOf = (value: unknown, label: string = 'value'): unknown[] => [
   ...need(
@@ -105,7 +121,7 @@ export const jsonRecordOf = function jsonRecordOf(text: string, label: string = 
   return recordOf(jsonOf(text), label);
 };
 
-const inExitRange = (value: number): boolean => value >= mv('magic0') && value <= mv('magic2');
+const inExitRange = (value: number): boolean => value >= ZERO && value <= TWO;
 const isExitCode = function isExitCode(value: number): value is NonNullable<ToolResult['exitCode']> {
   return Number.isInteger(value) && inExitRange(value);
 };

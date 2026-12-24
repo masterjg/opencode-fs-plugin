@@ -12,37 +12,37 @@ import {
   type ToolPromise,
   type ToolSpec,
 } from '../core/types.js';
+import { ONE, ZERO } from '../core/numbers.js';
 import { resolveGid, resolveUid } from '../core/fsutil.js';
-import { decodeSchema } from '../core/json-schema.js';
+import {
+  schemaArray,
+  schemaBoolean,
+  schemaInteger,
+  schemaObject,
+  schemaOptional,
+  schemaString,
+} from '../core/schema-builder.js';
 import { eachSequential } from '../core/sequential.js';
 import { FsError } from '../core/errors.js';
-import { mk } from '../core/marker.js';
+import { mutatingTool } from '../core/tool-spec.js';
 import { NO_VALUE } from '../core/absent.js';
 import type { ResolvedTarget } from '../core/sandbox.js';
 import type { Ro } from '../core/readonly.js';
-import type { SchemaInput } from '../core/schema-input.js';
-import { toolSpec } from '../core/tool-spec.js';
-import type { TSchema } from '@sinclair/typebox';
-type FieldSpec = `
-gid:i?
-group:s?
-noDereference:b?
-paths:s[]
-recursive:b?
-uid:i?
-user:s?
-`;
-type Input = SchemaInput<FieldSpec>;
-const SCHEMA_TEXT = `
-{"additionalProperties":false,"type":"object","required":["paths"],\
-"properties":{"gid":{"description":"New numeric group gid.","minimum":0,"type":"integer"},\
-"group":{"description":"New group name or gid.","type":"string"},"noDereference":{"description":"Affect \
-symlinks themselves (\`-h\`).","type":"boolean"},"paths":{"description":"Paths to change.","minItems":1,\
-"type":"array","items":{"minLength":1,"type":"string"}},"recursive":{"description":"Descend into \
-directories (\`-R\`).","type":"boolean"},"uid":{"description":"New numeric owner uid.","minimum":0,\
-"type":"integer"},"user":{"description":"New owner name or uid.","type":"string"}}}
-`;
-const inputSchema: TSchema = decodeSchema(SCHEMA_TEXT);
+import type { Static } from '@sinclair/typebox';
+
+type Input = Static<typeof inputSchema>;
+const inputSchema = schemaObject(
+  {
+    gid: schemaOptional(schemaInteger({ description: 'New numeric group gid.', minimum: ZERO })),
+    group: schemaOptional(schemaString({ description: 'New group name or gid.' })),
+    noDereference: schemaOptional(schemaBoolean({ description: 'Affect symlinks themselves (`-h`).' })),
+    paths: schemaArray(schemaString({ minLength: ONE }), { description: 'Paths to change.', minItems: ONE }),
+    recursive: schemaOptional(schemaBoolean({ description: 'Descend into directories (`-R`).' })),
+    uid: schemaOptional(schemaInteger({ description: 'New numeric owner uid.', minimum: ZERO })),
+    user: schemaOptional(schemaString({ description: 'New owner name or uid.' })),
+  },
+  { additionalProperties: false },
+);
 const assertExclusive = function assertExclusive(
   named: string | undefined,
   numeric: number | undefined,
@@ -82,7 +82,7 @@ const resolveOwnership = async function resolveOwnership(input: Ro<Input>): Prom
     resolveUid,
   );
   const gid: number | undefined = await resolveOne(
-    mk(input.gid, /mng/u),
+    input.gid,
     input.group,
     resolveGid,
   );
@@ -124,7 +124,7 @@ const chownToolRun = async function chownToolRun(ctx: ChownContext, input: Ro<In
   );
   const entries: ChownEntry[] = await collectEntries(
     ctx,
-    mk(targets, /mn4/u),
+    targets,
     input,
   );
   await ctx.permission.assert(permissionEntries(ctx, entries));
@@ -139,8 +139,9 @@ const chownToolRun = async function chownToolRun(ctx: ChownContext, input: Ro<In
     ...{ uid: ownership.uid ?? null },
   });
 };
-const CHOWN_META: string = `
-{"description":"Change file owner and/or group by name or id (\`-R\`, \`-h\`). At least one of user or \
-group is required.","mutates":true,"name":"chown","pipeable":false}
-`;
-export const chownTool: ToolSpec<Input> = toolSpec<Input>(CHOWN_META, [inputSchema, chownToolRun]);
+export const chownTool: ToolSpec<Input> = mutatingTool<Input>(
+  'chown',
+  'Change file owner and/or group by name or id (`-R`, `-h`). At least one of user or group is '
+  + 'required.',
+  [inputSchema, chownToolRun],
+);

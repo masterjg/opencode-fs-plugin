@@ -5,6 +5,7 @@ import {
   type Runtime,
 } from '../core/runtime.js';
 import type { Ro } from '../core/readonly.js';
+
 const mountPointCache: WeakMap<Runtime, Promise<string[]>> = new WeakMap<Runtime, Promise<string[]>>();
 const loadMountPoints = async (): Promise<string[]> => {
   const text: string = await fs.readFile('/proc/self/mountinfo', 'utf8').catch((): string => '');

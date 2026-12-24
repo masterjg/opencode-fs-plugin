@@ -13,25 +13,37 @@ import {
   type Url,
   type UrlCase,
 } from './curl-support-run.js';
-import { namedKey169, namedKey30 } from '../named-keys.js';
+import {
+  FIVE,
+  HUNDRED,
+  NUMBER_50,
+  ONE,
+  TWO,
+  ZERO,
+} from '../../src/core/numbers.js';
+import { NUMBER_404, NUMBER_5000 } from '../numbers.js';
 import { runSpec, type RunSpecResult } from '../helpers.js';
 import { expect } from 'vitest';
-import { mv } from '../magic-numbers.js';
 import type { PermissionAssertInput } from '../../src/core/permissions.js';
 import { pipeTool } from '../../src/tools/pipe.js';
 import type { Sandbox } from '../../src/core/sandbox.js';
+import { T1 } from './curl-support-cases-request-data.js';
+import { withProperty } from '../values.js';
 
 const expectJsonBodies = async (url: Url): Promise<void> => {
   expect(await echoJson(url, { body: 'raw', method: 'POST' })).toMatchObject({ body: 'raw', method: 'POST' });
   expect(
-    await echoJson(url, { ...{ headers: { [namedKey169]: '1' }, json: { hello: 'world' } }, ...{ method: 'PUT' } }),
+    await echoJson(url, {
+      ...{ headers: { ...withProperty('x-custom', '1') }, json: { hello: 'world' } },
+      ...{ method: 'PUT' },
+    }),
   ).toMatchObject({
     ...{ body: JSON.stringify({ hello: 'world' }), contentType: 'application/json' },
     ...{ method: 'PUT' },
   });
   expect(
     await echoJson(url, {
-      ...{ headers: { [namedKey30]: 'application/vnd.test+json' }, json: [mv('magic1'), mv('magic2')] },
+      ...{ headers: { ...withProperty('Content-Type', 'application/vnd.test+json') }, json: [ONE, TWO] },
       ...{ method: 'POST' },
     }),
   ).toMatchObject({
@@ -54,15 +66,7 @@ const expectInvalidBodies = async (url: Url): Promise<void> => {
 const isTextRequest = (
   request: PermissionAssertInput,
   textUrl: string,
-): boolean => request.action === 'webfetch' && request.resources[mv('magic0')] === textUrl;
-
-const T1: string = `
-[["curl request cases","sends text and JSON request bodies",{"$hook":0}],["curl request cases","honors \
-failOnError, maxBytes, HEAD and status metadata",{"$hook":1}],["curl request cases","rejects bad URLs, \
-schemes and checksums",{"$hook":2}],["curl request cases","times out, aborts, and maps connection \
-failures",{"$hook":3}],["curl request cases","propagates permission denials",{"$hook":4}],["curl request \
-cases","works as a pipe source",{"$hook":5}]]
-`;
+): boolean => request.action === 'webfetch' && request.resources[ZERO] === textUrl;
 
 const runBodySuites = async (url: Url): Promise<void> => {
   await expectJsonBodies(url);
@@ -78,16 +82,16 @@ const REQUEST_HOOKS: UrlCase[] = [
     const emptyMessage: string = await rejectionMessage(run({ url: url('/notfound-empty') }));
     expect(emptyMessage).toBe(`HTTP 404 Not Found for ${url('/notfound-empty')}`);
     const bigMessage: string = await rejectionMessage(run({ url: url('/notfound-big') }));
-    expect(bigMessage).toContain('x'.repeat(mv('magic100')));
-    expect(bigMessage.length).toBeLessThan(mv('magic5000'));
+    expect(bigMessage).toContain('x'.repeat(HUNDRED));
+    expect(bigMessage.length).toBeLessThan(NUMBER_5000);
     await fails(run({ url: url('/broken') }), 'io');
     await fails(run({ output: 'missing/text.txt', url: url('/text') }), 'not-found');
     const ignored: CurlRun = await run({ failOnError: false, url: url('/notfound') });
-    expect(ignored.result.metadata.status).toBe(mv('magic404'));
+    expect(ignored.result.metadata.status).toBe(NUMBER_404);
     expect(payload(ignored)).toBe('nope\n');
-    await fails(run({ maxBytes: mv('magic5'), url: url('/big') }), 'invalid');
+    await fails(run({ maxBytes: FIVE, url: url('/big') }), 'invalid');
     const head: CurlRun = await run({ method: 'HEAD', url: url('/text') });
-    expect(head.result.stdout.length).toBe(mv('magic0'));
+    expect(head.result.stdout.length).toBe(ZERO);
   },
   async (url: Url): Task => {
     await fails(run({ url: 'not a url' }), 'invalid');
@@ -96,16 +100,16 @@ const REQUEST_HOOKS: UrlCase[] = [
     await fails(run({ checksum: 'sha256', url: url('/text') }), 'invalid');
   },
   async (url: Url): Task => {
-    await fails(run({ timeoutMs: mv('magic100'), url: url('/slow') }), 'interrupted');
+    await fails(run({ timeoutMs: HUNDRED, url: url('/slow') }), 'interrupted');
     const sb: Sandbox = await setupSandbox();
     const controller: AbortController = new AbortController();
     setTimeout((): void => {
       const stop = (): void => controller.abort();
       stop();
-    }, mv('magic50'));
+    }, NUMBER_50);
     await fails(runIn(
       sb,
-      { timeoutMs: mv('magic5000'), url: url('/slow') },
+      { timeoutMs: NUMBER_5000, url: url('/slow') },
       { signal: controller.signal },
     ), 'interrupted');
     await fails(runIn(

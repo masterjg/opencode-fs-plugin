@@ -4,19 +4,19 @@ import {
   arrayOf,
   numberOf,
   recordOf,
+  withProperty,
 } from '../values.js';
 import {
   harness,
   type Row,
   row,
 } from './tool-fault-mapping-harness.js';
-import { namedKey70, namedKey74 } from '../named-keys.js';
+import { ONE, ZERO } from '../../src/core/numbers.js';
 import type { CaseContext } from '../cases.js';
 import type { DeepReadonly } from '../../src/core/readonly.js';
 import { expect } from 'vitest';
 import { grepTool } from '../../src/tools/grep.js';
 import { lsTool } from '../../src/tools/ls.js';
-import { mv } from '../magic-numbers.js';
 import { pasteTool } from '../../src/tools/paste.js';
 import { pipeTool } from '../../src/tools/pipe.js';
 import type { Prepare } from './tool-fault-mapping-row-types.js';
@@ -36,7 +36,7 @@ const preparePaste: Prepare = async ({ root }): Promise<void> => {
 };
 
 const prepareGrepCount = async function prepareGrepCount({ root }: DeepReadonly<CaseContext>): Promise<void> {
-  await harness.files(root, { [namedKey70]: 'hit\nhit\n', [namedKey74]: 'miss\n' });
+  await harness.files(root, { ...withProperty('a.txt', 'hit\nhit\n'), ...withProperty('b.txt', 'miss\n') });
 };
 
 const prepareRmdirParent = async ({ root }: DeepReadonly<CaseContext>): Promise<void> => {
@@ -46,7 +46,7 @@ const prepareRmdirParent = async ({ root }: DeepReadonly<CaseContext>): Promise<
     'rmdir',
     parent,
     'EACCES',
-    mv('magic1'),
+    ONE,
   );
 };
 
@@ -58,8 +58,8 @@ const prepareTree: Prepare = async ({ root }) => {
 
 const checkPipe = function checkPipe(result: DeepReadonly<RunSpecResult<never>>): void {
   const stages: unknown[] = arrayOf(result.result.metadata.stages, 'stages');
-  const first: Record<string, unknown> = recordOf(stages[mv('magic0')], 'stage');
-  expect(numberOf(first.bytesIn)).toBe(mv('magic0'));
+  const first: Record<string, unknown> = recordOf(stages[ZERO], 'stage');
+  expect(numberOf(first.bytesIn)).toBe(ZERO);
 };
 
 const RMDIR_EXPECT = { ...{ before: prepareRmdirParent }, ...{ error: 'access' } };

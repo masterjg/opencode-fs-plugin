@@ -13,15 +13,15 @@ import {
   seed,
 } from './fsutil-support.js';
 import {
-  namedKey108,
-  namedKey109,
-  namedKey97,
-  namedKey98,
-} from '../named-keys.js';
+  FOUR,
+  ONE,
+  TWO,
+  ZERO,
+} from '../../src/core/numbers.js';
 import { walkAll, type WalkEntry } from '../../src/core/fsutil.js';
 import type { DeepReadonly } from '../../src/core/readonly.js';
 import { expect } from 'vitest';
-import { mv } from '../magic-numbers.js';
+import { withProperty } from '../values.js';
 
 type CaseFn = (root: string) => Promise<void>;
 
@@ -41,13 +41,16 @@ const dirWithLink = async (
 ): Promise<string> => {
   const dir: string = path.join(root, name);
   await fs.mkdir(dir);
-  await linkFor(root)(`${name}/${entry[mv('magic0')]}`, entry[mv('magic1')]);
+  await linkFor(root)(`${name}/${entry[ZERO]}`, entry[ONE]);
   return dir;
 };
 
 const rows: readonly (readonly [string, CaseFn])[] = [
   ['walks recursively with hidden and depth controls', async (root): Promise<void> => {
-    await seed(root, { ...{ [namedKey97]: 'h', [namedKey98]: 'a' }, ...{ [namedKey108]: 'd' } });
+    await seed(root, {
+      ...{ ...withProperty('dir/.hidden', 'h'), ...withProperty('dir/a', 'a') },
+      ...{ ...withProperty('dir/sub/deep', 'd') },
+    });
     const dir: string = path.join(root, 'dir');
     expect(await names(dir, { includeHidden: true, recursive: true })).toEqual(expect.arrayContaining([
       'a',
@@ -56,7 +59,7 @@ const rows: readonly (readonly [string, CaseFn])[] = [
     ]));
     await expectWalks(dir, [
       [
-        { maxDepth: mv('magic1'), recursive: true },
+        { maxDepth: ONE, recursive: true },
         ['sub'],
         ['deep'],
       ],
@@ -83,18 +86,21 @@ const rows: readonly (readonly [string, CaseFn])[] = [
     await expectInterrupted(walkOnSignalFor(dir));
   }],
   ['collects trees concurrently in depth-first order', async (root): Promise<void> => {
-    await seed(root, { ...{ [namedKey97]: 'h', [namedKey98]: 'a' }, ...{ [namedKey109]: 'd' } });
+    await seed(root, {
+      ...{ ...withProperty('dir/.hidden', 'h'), ...withProperty('dir/a', 'a') },
+      ...{ ...withProperty('dir/sub/deep/file', 'd') },
+    });
     const dir: string = path.join(root, 'dir');
-    const sequential: string[] = entryPaths(await hiddenEntries(dir, mv('magic1')));
-    expect(entryPaths(await hiddenEntries(dir, mv('magic4')))).toEqual(sequential);
+    const sequential: string[] = entryPaths(await hiddenEntries(dir, ONE));
+    expect(entryPaths(await hiddenEntries(dir, FOUR))).toEqual(sequential);
     await expectWalks(dir, [
       [
-        { ...{ concurrency: mv('magic2'), maxDepth: mv('magic1') }, ...{ recursive: true } },
+        { ...{ concurrency: TWO, maxDepth: ONE }, ...{ recursive: true } },
         [],
         ['deep'],
       ],
       [
-        { concurrency: mv('magic2'), recursive: false },
+        { concurrency: TWO, recursive: false },
         ['a', 'sub'],
         ['deep'],
       ],
@@ -106,10 +112,10 @@ const rows: readonly (readonly [string, CaseFn])[] = [
     const dir: string = path.join(root, 'dir');
     const linked: readonly string[] = await names(
       dir,
-      { ...{ concurrency: mv('magic2'), followSymlinks: true }, ...{ recursive: true } },
+      { ...{ concurrency: TWO, followSymlinks: true }, ...{ recursive: true } },
     );
     expect(linked).not.toContain('dangling');
-    expect(await names(dir, { concurrency: mv('magic2'), recursive: true })).toContain('dangling');
+    expect(await names(dir, { concurrency: TWO, recursive: true })).toContain('dangling');
     await expectInterrupted(walkOnSignalFor(dir));
     await expectFsError(walkAll(path.join(root, 'missing'), { recursive: true }));
   }],

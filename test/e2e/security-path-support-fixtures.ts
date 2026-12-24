@@ -1,10 +1,11 @@
 import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
-import { decodeNamedRuns, requireAt } from './fs-mutation-support-json.js';
+import { buildNamedRuns, requireAt } from './fs-mutation-support-json.js';
 import { makeRoot, makeSandbox } from '../helpers.js';
+import { NUMBER_512, ZERO } from '../../src/core/numbers.js';
 import type { DeepReadonly } from '../../src/core/readonly.js';
 import { expect } from 'vitest';
-import { mv } from '../magic-numbers.js';
+import { NUMBER_416 } from '../numbers.js';
 import { runtimeRoots } from '../setup-runtime.js';
 import type { Sandbox } from '../../src/core/sandbox.js';
 import type { Stats } from 'node:fs';
@@ -26,7 +27,7 @@ export type Task = Promise<void>;
 export type Before = DeepReadonly<Stats>;
 
 /** Returns the process owner id or zero when unavailable. */
-export const currentUid = (): number => process.getuid?.() ?? mv('magic0');
+export const currentUid = (): number => process.getuid?.() ?? ZERO;
 type StatField = 'size' | 'mode' | 'uid' | 'gid' | 'atimeMs' | 'mtimeMs';
 
 /** Creates a sandbox and an outside tree with a fixture file. */
@@ -36,7 +37,7 @@ export const setup = async function setup(prefix: string = 'fs-sec'): Promise<Fi
   runtimeRoots().push(outside);
   const external: string = path.join(outside, 'target.txt');
   await fs.writeFile(external, 'external');
-  await fs.chmod(external, mv('magic0o640'));
+  await fs.chmod(external, NUMBER_416);
   const tree: string = path.join(outside, 'tree');
   await fs.mkdir(path.join(tree, 'sub'), { recursive: true });
   await fs.writeFile(path.join(tree, 'sub/file'), 'x');
@@ -82,7 +83,7 @@ export const makeTraversalTree = async (fixture: FixtureView): Promise<string> =
 /** Reads a permission-masked file mode. */
 export const modeOf = async function modeOf(target: string): Promise<number> {
   const stats: Stats = await fs.stat(target);
-  return stats.mode % mv('magic0o1000');
+  return stats.mode % NUMBER_512;
 };
 
 /** Reads a file's modification time as an ISO string. */
@@ -105,7 +106,7 @@ export const expectMode: (target: string, expected: number) => Promise<void> = a
   expected,
 ): Promise<void> => {
   const stats: Stats = await fs.stat(target);
-  expect(stats.mode % mv('magic0o1000')).toBe(expected);
+  expect(stats.mode % NUMBER_512).toBe(expected);
 };
 
 /** Asserts the owner uid of a path. */
@@ -144,9 +145,9 @@ export const withFixture = async (run: MutationRun): Promise<void> => {
 
 /** Decodes a mutation case table with its run implementations. */
 export const decodeMutationCases: (
-  text: string,
+  data: unknown,
   runs: readonly MutationRun[],
-) => readonly MutationCase[] = (text, runs) => decodeNamedRuns(text, 'mutation').map((row): MutationCase => [
+) => readonly MutationCase[] = (data, runs) => buildNamedRuns(data, 'mutation').map((row): MutationCase => [
   row.name,
   requireAt(
     runs,

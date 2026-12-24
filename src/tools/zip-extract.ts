@@ -24,12 +24,12 @@ import {
 import { collect } from '../core/stream.js';
 import { fromErrno } from '../core/errors.js';
 import { fs } from '../core/runtime.js';
-import { mk } from '../core/marker.js';
 import { NO_VALUE } from '../core/absent.js';
 import { planEntries } from './zip-plan.js';
 import type { ResolvedTarget } from '../core/sandbox.js';
 import type { Ro } from '../core/readonly.js';
 import { throwIfAborted } from '../core/safe-output.js';
+
 const listEntries = (ctx: Ctx, input: Ro<UnzipInput>, entries: Ro<yauzl.Entry[]>): ToolResult => {
   const names: string[] = [];
   for (const entry of entries) {
@@ -39,13 +39,13 @@ const listEntries = (ctx: Ctx, input: Ro<UnzipInput>, entries: Ro<yauzl.Entry[]>
   return archiveResult(
     input.archive,
     names,
-    mk(true, /m150/u),
+    true,
   );
 };
 const extractZipEntries = async (
-  ctx: Exclude<Extract<Ctx, unknown>, never>,
+  ctx: Ctx,
   zip: Ro<ZipContents>,
-  rootTarget: Extract<Exclude<Extract<Ro<ResolvedTarget>, unknown>, never>, unknown>,
+  rootTarget: Ro<ResolvedTarget>,
   planned: Ro<PlannedZipEntry[]>,
 ): Promise<string[]> => {
   const root: string = rootTarget.full;
@@ -57,7 +57,7 @@ const extractZipEntries = async (
       await fs.mkdir(root, { recursive: true });
     },
     root: rootTarget,
-    sources: mk(planned, /m163/u),
+    sources: planned,
     write: async (item: Ro<PlannedZipEntry>): Promise<void> => {
       await materializeArchiveEntry(ctx, {
         data: item.kind === 'file' ? await collect(await openEntry(zip.file, item.entry)) : NO_VALUE,
@@ -87,7 +87,7 @@ export const runUnzip = async (...[ctx, input]: Ro<[RunContext, UnzipInput]>): T
   const planned: PlannedZipEntry[] = await planEntries(
     ctx,
     zip,
-    mk(input, /m16k/u),
+    input,
     rootTarget.full,
   );
   const names: string[] = await extractZipEntries(

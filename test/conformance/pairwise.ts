@@ -1,5 +1,5 @@
+import { ONE, ZERO } from '../../src/core/numbers.js';
 import type { DeepReadonly } from '../../src/core/readonly.js';
-import { mv } from '../magic-numbers.js';
 import { NO_VALUE } from '../../src/core/absent.js';
 
 /** One factor and the values a pairwise row may assign. */
@@ -37,7 +37,7 @@ const pairValues = function pairValues(left: Readonly<PairwiseFactor>, right: Re
 /** Expands required pairs across every factor pair. */
 const pairsOf = function pairsOf(factors: readonly PairwiseFactor[]): Pair[] {
   return factors.flatMap((left: PairwiseFactor, index: number): Pair[] => {
-    const others: readonly PairwiseFactor[] = factors.slice(index + mv('magic1'));
+    const others: readonly PairwiseFactor[] = factors.slice(index + ONE);
     return others.flatMap((right: PairwiseFactor): Pair[] => pairValues(left, right));
   });
 };
@@ -60,7 +60,7 @@ const gain = (
   for (const index of pending) {
     const pair: Pair | undefined = pairs[index];
     if (pair !== NO_VALUE && covers(candidate, pair)) {
-      score += mv('magic1');
+      score += ONE;
     }
   }
   return score;
@@ -72,7 +72,7 @@ const choose = function choose(
   pairs: readonly Pair[],
   pending: DeepReadonly<ReadonlySet<number>>,
 ): unknown {
-  let best: unknown = factor.values[mv('magic0')];
+  let best: unknown = factor.values[ZERO];
   let bestScore: number = -1;
   for (const value of factor.values) {
     const score: number = gain(
@@ -137,7 +137,7 @@ export const pairwiseRows = function pairwiseRows(factors: readonly PairwiseFact
   const pairs: readonly Pair[] = pairsOf(factors);
   const pending: Set<number> = new Set(pairs.keys());
   const rows: PairwiseRow[] = [];
-  while (pending.size > mv('magic0')) {
+  while (pending.size > ZERO) {
     const row: Record<string, unknown> = build(
       seedPair(pairs, pending),
       factors,

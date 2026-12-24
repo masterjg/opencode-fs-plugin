@@ -1,9 +1,6 @@
 import type { ConformanceCase, ConformanceManifest } from './types.js';
 import { type ConformanceSession, createSession } from './harness.js';
-import {
-  describe,
-  it,
-} from 'vitest';
+import { describe, it } from 'vitest';
 import { annotated } from './runner-outcome.js';
 import type { DeepReadonly } from '../../src/core/readonly.js';
 import { eachSequential } from '../../src/core/sequential.js';

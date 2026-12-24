@@ -1,30 +1,48 @@
+import type {
+  Ctx,
+  IO,
+  ToolPromise,
+  ToolSpec,
+} from '../core/types.js';
 import {
   joinedResult,
   mapLines,
   readInputLines,
 } from '../core/text-tool.js';
 import {
+  NUMBER_10000,
   NUMBER_80,
   ONE,
   ZERO,
 } from '../core/numbers.js';
-import type { ToolPromise, ToolSpec } from '../core/types.js';
-import { decodeSchema } from '../core/json-schema.js';
-import type { SchemaInput } from '../core/schema-input.js';
-import { toolSpec } from '../core/tool-spec.js';
-import type { TSchema } from '@sinclair/typebox';
-type InputSchemaSpec = `
-paths:s[]?
-spaces:b?
-width:i?
-`;
-type InputSchemaInput = SchemaInput<InputSchemaSpec>;
-const inputSchema: TSchema = decodeSchema(`
-{"additionalProperties":false,"type":"object","properties":{"paths":{"description":"Files to wrap. Omit \
-to read stdin.","type":"array","items":{"minLength":1,"type":"string"}},"spaces":{"description":"Break at \
-spaces when possible (\`-s\`).","type":"boolean"},"width":{"minimum":1,"maximum":10000,\
-"description":"Maximum line width. Default: 80 (\`-w\`).","type":"integer"}}}
-`);
+import {
+  schemaBoolean,
+  schemaInteger,
+  schemaObject,
+  schemaOptional,
+} from '../core/schema-builder.js';
+import { optionalStringArray } from '../core/schema-fields.js';
+import type { Ro } from '../core/readonly.js';
+import { sourceTool } from '../core/tool-spec.js';
+import type { Static } from '@sinclair/typebox';
+
+type InputSchemaInput = Static<typeof inputSchema>;
+const inputSchema = schemaObject(
+  {
+    paths: optionalStringArray('Files to wrap. Omit to read stdin.'),
+    spaces: schemaOptional(schemaBoolean({ description: 'Break at spaces when possible (`-s`).' })),
+    width: schemaOptional(
+      schemaInteger(
+        {
+          description: 'Maximum line width. Default: 80 (`-w`).',
+          maximum: NUMBER_10000,
+          minimum: ONE,
+        },
+      ),
+    ),
+  },
+  { additionalProperties: false },
+);
 export const wrap = function wrap(text: string, width: number, spaces: boolean): string[] {
   if (text.length === ZERO) {
     return [''];
@@ -48,20 +66,18 @@ export const wrap = function wrap(text: string, width: number, spaces: boolean):
   chunks.push(rest);
   return chunks;
 };
-const FOLD_META: string = `
-{"description":"Wrap input lines at a fixed width, optionally at spaces (\`-w\`, \`-s\`).",\
-"mutates":false,"name":"fold","pipeable":"source"}
-`;
-export const foldTool: ToolSpec<InputSchemaInput> = toolSpec<InputSchemaInput>(FOLD_META, [
-  inputSchema,
-  async (ctx, input, io): ToolPromise => {
-    const { stream } = await readInputLines(ctx, { input, io });
-    const width: number = input.width ?? NUMBER_80;
-    const rows: string[] = await mapLines(stream, (line): readonly string[] => wrap(
-      line.text,
-      width,
-      input.spaces ?? false,
-    ).map((chunk: string): string => `${chunk}\n`));
-    return joinedResult(rows);
-  },
-]);
+const runFold = async (ctx: Ctx, input: Ro<InputSchemaInput>, io: Ro<IO>): ToolPromise => {
+  const { stream } = await readInputLines(ctx, { input, io });
+  const width: number = input.width ?? NUMBER_80;
+  const rows: string[] = await mapLines(stream, (line): readonly string[] => wrap(
+    line.text,
+    width,
+    input.spaces ?? false,
+  ).map((chunk: string): string => `${chunk}\n`));
+  return joinedResult(rows);
+};
+export const foldTool: ToolSpec<InputSchemaInput> = sourceTool<InputSchemaInput>(
+  'fold',
+  'Wrap input lines at a fixed width, optionally at spaces (`-w`, `-s`).',
+  [inputSchema, runFold],
+);

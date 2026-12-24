@@ -5,7 +5,6 @@ import {
   relayState,
 } from './command-relay-support-success-state.js';
 import { mockPolicyDocument, type MockPolicyDocument } from './command-mock-policy.js';
-import { namedKey165 } from '../named-keys.js';
 
 export { CapabilityGapError } from './command-mock-gap.js';
 
@@ -34,7 +33,7 @@ const isMockPolicy = function isMockPolicy(value: unknown): value is MockPolicy 
   const ipc: unknown = record.ipc;
   return hasValidRules(record.fs)
     && isRecord(ipc)
-    && Array.isArray(ipc[namedKey165])
+    && Array.isArray(ipc.unix_sockets)
     && typeof record.net === 'string';
 };
 

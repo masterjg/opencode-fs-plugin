@@ -7,10 +7,15 @@ import {
   expectCopyFail,
   linkFor,
 } from './fsutil-support.js';
+import {
+  NUMBER_300,
+  ONE,
+  ZERO,
+} from '../../src/core/numbers.js';
 import type { CopyOptions } from '../../src/core/fsutil.js';
 import type { DeepReadonly } from '../../src/core/readonly.js';
 import { eachSequential } from '../../src/core/sequential.js';
-import { mv } from '../magic-numbers.js';
+import { OCTAL_600 } from '../../src/core/numbers-base.js';
 
 const copyBlockerCase = async function copyBlockerCase(root: string, source: string): Promise<void> {
   await fs.mkdir(source);
@@ -20,7 +25,7 @@ const copyBlockerCase = async function copyBlockerCase(root: string, source: str
   await expectCopyFail(
     source,
     blocker,
-    { concurrency: mv('magic1'), recursive: true },
+    { concurrency: ONE, recursive: true },
     'exists',
   );
 };
@@ -28,8 +33,8 @@ const copyBlockerCase = async function copyBlockerCase(root: string, source: str
 const copyLoopCase = async function copyLoopCase(root: string, source: string): Promise<void> {
   await linkFor(root)('loop', 'loop');
   const failures: readonly (readonly [CopyOptions, string])[] = [
-    [{ concurrency: mv('magic1') }, 'access'],
-    [{ concurrency: mv('magic1'), update: true }, 'access'],
+    [{ concurrency: ONE }, 'access'],
+    [{ concurrency: ONE, update: true }, 'access'],
   ];
   const from: string = path.join(source, 'a');
   const to: string = path.join(root, 'loop/x');
@@ -51,13 +56,13 @@ const copyLongCase = async function copyLongCase(root: string, source: string): 
   await linkFor(root)('src-link', linkTarget);
   await expectCopyFail(
     path.join(root, 'src-link'),
-    path.join(root, 'x'.repeat(mv('magic300'))),
-    { concurrency: mv('magic1'), dereference: false },
+    path.join(root, 'x'.repeat(NUMBER_300)),
+    { concurrency: ONE, dereference: false },
     'io',
   );
   const unreadable: string = path.join(root, 'unreadable.txt');
   await fs.writeFile(unreadable, 'x');
-  await fs.chmod(unreadable, mv('magic0o000'));
+  await fs.chmod(unreadable, ZERO);
   const blockedTarget: string = path.join(root, 'blocked-copy.txt');
   try {
     await expectCopyFail(
@@ -67,7 +72,7 @@ const copyLongCase = async function copyLongCase(root: string, source: string): 
       'access',
     );
   } finally {
-    await restoreMode(unreadable, mv('magic0o600'));
+    await restoreMode(unreadable, OCTAL_600);
   }
 };
 

@@ -6,7 +6,11 @@ import {
   literalsFor,
   values,
 } from './gate-schema.js';
-import { mv } from '../magic-numbers.js';
+import {
+  ONE,
+  TWO,
+  ZERO,
+} from '../../src/core/numbers.js';
 import { NO_VALUE } from '../../src/core/absent.js';
 
 /** One field audit target with its observed values. */
@@ -20,9 +24,9 @@ export interface FieldState {
 type Predicate = (value: unknown) => boolean;
 type LimitRow = readonly [suffix: string, predicate: Predicate];
 
-const isEmptyArray = (value: unknown): boolean => Array.isArray(value) && value.length === mv('magic0');
+const isEmptyArray = (value: unknown): boolean => Array.isArray(value) && value.length === ZERO;
 const isEmptyString = (value: unknown): boolean => value === '';
-const hasMultiple = (value: readonly unknown[]): boolean => value.length >= mv('magic2');
+const hasMultiple = (value: readonly unknown[]): boolean => value.length >= TWO;
 
 const MIN_ROWS = <const>{
   entry: ['no empty-entry rejection', isEmptyEntry],
@@ -77,14 +81,14 @@ const auditLimit = function auditLimit(
   value: number | undefined,
   row: LimitRow,
 ): void {
-  const limit: number = value ?? mv('magic0');
-  if (limit < mv('magic1')) {
+  const limit: number = value ?? ZERO;
+  if (limit < ONE) {
     return;
   }
   auditInvalid(
     state,
-    row[mv('magic0')],
-    row[mv('magic1')],
+    row[ZERO],
+    row[ONE],
   );
 };
 

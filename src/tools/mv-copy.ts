@@ -16,8 +16,8 @@ import { createLimiter } from '../core/parallel.js';
 import { eachSequential } from '../core/sequential.js';
 import { fs } from '../core/runtime.js';
 import type { Job } from './mv-plan.js';
-import { mk } from '../core/marker.js';
 import type { Ro } from '../core/readonly.js';
+
 export interface MoveOptions {
   noClobber?: boolean;
   update?: boolean;
@@ -35,7 +35,7 @@ interface CopyOutcome {
 const copyAcrossDevices = async (
   ctx: Ctx,
   input: Ro<MoveOptions>,
-  limiter: Exclude<Extract<Limiter, unknown>, never>,
+  limiter: Limiter,
   job: Ro<Job>,
 ): Promise<CopyOutcome> => {
   let skipped: number = ZERO;
@@ -99,7 +99,7 @@ const moveOne = async (step: Ro<MoveStep>): Promise<boolean> => {
   }
   await ensureParent(job.destination);
   await transfer(step);
-  return mk(true, /mqx/u);
+  return true;
 };
 export const runMoves = async (ctx: Ctx, jobs: Ro<Job[]>, input: Ro<MoveOptions>): Promise<string[]> => {
   const limiter: Limiter = createLimiter(ctx.concurrency);

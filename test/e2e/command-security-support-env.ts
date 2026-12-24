@@ -9,11 +9,12 @@ import { runtimeCleanups, runtimeRoots } from '../setup-runtime.js';
 import { setupContext, trackedRoot } from './plugin-support-harness.js';
 import type { DeepReadonly } from '../../src/core/readonly.js';
 import type { EditorTool } from './command-security-support.js';
-import { mv } from '../magic-numbers.js';
 import { NO_VALUE } from '../../src/core/absent.js';
+import { OCTAL_755 } from '../../src/core/numbers-base.js';
 import type { PermissionAssertInput } from '../../src/core/permissions.js';
 import plugin from '../../src/index.js';
 import type { Sandbox } from '../../src/core/sandbox.js';
+
 type AsyncString = Promise<string>;
 
 interface LoadedPlugin {
@@ -39,7 +40,7 @@ export const outside = async (): Promise<{ dir: string; file: string }> => {
 export const outsideTarget = async (): AsyncString => {
   const target: string = path.join((await outside()).dir, 'target');
   await fs.mkdir(target);
-  await fs.chmod(target, mv('magic0o755'));
+  await fs.chmod(target, OCTAL_755);
   return target;
 };
 

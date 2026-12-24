@@ -4,10 +4,27 @@ import {
   type FollowedTarget,
   syscall,
 } from './fsutil-core.js';
+import {
+  fromErrno,
+  FsError,
+  isMissing,
+} from './errors.js';
 import { fs } from './runtime.js';
-import { FsError } from './errors.js';
 import { NO_VALUE } from './absent.js';
 import type { Ro } from './readonly.js';
+
+/** Resolves a real path and maps missing paths through the supplied error factory. */
+export const realpathOr = async function realpathOr(
+  target: string,
+  missing: () => FsError,
+): Promise<string> {
+  return await fs.realpath(target).catch((error: unknown): never => {
+    if (!isMissing(error)) {
+      throw fromErrno(error, 'access');
+    }
+    throw missing();
+  });
+};
 export const pathExists = async (target: string): Promise<boolean> => {
   try {
     await fs.lstat(target);

@@ -7,27 +7,32 @@ import type {
 } from '../core/types.js';
 import { type InputTarget, resolveReadTargets } from '../core/targets.js';
 import { ONE, ZERO } from '../core/numbers.js';
+import {
+  schemaArray,
+  schemaBoolean,
+  schemaObject,
+  schemaOptional,
+  schemaString,
+} from '../core/schema-builder.js';
 import { blockResult } from '../core/text-tool.js';
-import { decodeSchema } from '../core/json-schema.js';
 import { mapLimit } from '../core/parallel.js';
 import { NO_VALUE } from '../core/absent.js';
 import type { Ro } from '../core/readonly.js';
-import type { SchemaInput } from '../core/schema-input.js';
+import { sourceTool } from '../core/tool-spec.js';
 import { splitLines } from '../core/format.js';
-import { toolSpec } from '../core/tool-spec.js';
-import type { TSchema } from '@sinclair/typebox';
-type InputSchemaSpec = `
-delimiters:s?
-paths:s[]?
-serial:b?
-`;
-type InputSchemaInput = SchemaInput<InputSchemaSpec>;
-const inputSchema: TSchema = decodeSchema(`
-{"additionalProperties":false,"type":"object","properties":{"delimiters":{"description":"Delimiter cycle. \
-Default: tab.","type":"string"},"paths":{"description":"Input files. Omit to read stdin.","type":"array",\
-"items":{"minLength":1,"type":"string"}},"serial":{"description":"Paste one file at a time (\`-s\`).",\
-"type":"boolean"}}}
-`);
+import type { Static } from '@sinclair/typebox';
+
+type InputSchemaInput = Static<typeof inputSchema>;
+const inputSchema = schemaObject(
+  {
+    delimiters: schemaOptional(schemaString({ description: 'Delimiter cycle. Default: tab.' })),
+    paths: schemaOptional(
+      schemaArray(schemaString({ minLength: ONE }), { description: 'Input files. Omit to read stdin.' }),
+    ),
+    serial: schemaOptional(schemaBoolean({ description: 'Paste one file at a time (`-s`).' })),
+  },
+  { additionalProperties: false },
+);
 const readTables = async function readTables(ctx: Ctx, targets: Ro<InputTarget[]>, io: Ro<IO>): Promise<string[][]> {
   if (targets.length === ZERO) {
     const data: Buffer = await collect(inputStream([], io.stdin));
@@ -67,26 +72,24 @@ const pasteRows = function pasteRows(tables: Ro<string[][]>, delimiters: string,
     return joinRow(cells, delimiters);
   });
 };
-const PASTE_META: string = `
-{"description":"Merge input files line by line with a delimiter cycle (\`-d\`, \`-s\`).","mutates":false,\
-"name":"paste","pipeable":"source"}
-`;
-export const pasteTool: ToolSpec<InputSchemaInput> = toolSpec<InputSchemaInput>(PASTE_META, [
-  inputSchema,
-  async (ctx, input, io): ToolPromise => {
-    const targets: InputTarget[] = await resolveReadTargets(ctx, input.paths ?? []);
-    const tables: string[][] = await readTables(
-      ctx,
-      targets,
-      io,
-    );
-    const delimiters: string
-      = typeof input.delimiters === 'undefined' || input.delimiters.length === ZERO ? '\t' : input.delimiters;
-    const rows: string[] = pasteRows(
-      tables,
-      delimiters,
-      input.serial ?? false,
-    );
-    return blockResult(rows, { rows: rows.length });
-  },
-]);
+const runPaste = async (ctx: Ctx, input: Ro<InputSchemaInput>, io: Ro<IO>): ToolPromise => {
+  const targets: InputTarget[] = await resolveReadTargets(ctx, input.paths ?? []);
+  const tables: string[][] = await readTables(
+    ctx,
+    targets,
+    io,
+  );
+  const delimiters: string
+    = typeof input.delimiters === 'undefined' || input.delimiters.length === ZERO ? '\t' : input.delimiters;
+  const rows: string[] = pasteRows(
+    tables,
+    delimiters,
+    input.serial ?? false,
+  );
+  return blockResult(rows, { rows: rows.length });
+};
+export const pasteTool: ToolSpec<InputSchemaInput> = sourceTool<InputSchemaInput>(
+  'paste',
+  'Merge input files line by line with a delimiter cycle (`-d`, `-s`).',
+  [inputSchema, runPaste],
+);

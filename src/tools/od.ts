@@ -1,7 +1,15 @@
 import { blockResult, readInput } from '../core/text-tool.js';
+import type { Buf, Ro } from '../core/readonly.js';
+import type {
+  Ctx,
+  IO,
+  ToolPromise,
+  ToolSpec,
+} from '../core/types.js';
 import {
   EIGHT,
   FOUR,
+  NUMBER_64,
   ONE,
   SIXTEEN,
   THREE,
@@ -9,30 +17,39 @@ import {
   ZERO,
 } from '../core/numbers.js';
 import { HEX_20, HEX_7E } from '../core/numbers-base.js';
-import type { ToolPromise, ToolSpec } from '../core/types.js';
-import type { Buf } from '../core/readonly.js';
-import { decodeSchema } from '../core/json-schema.js';
-import { mk } from '../core/marker.js';
-import type { SchemaInput } from '../core/schema-input.js';
-import { toolSpec } from '../core/tool-spec.js';
-import type { TSchema } from '@sinclair/typebox';
-type InputSchemaSpec = `
-length:i?
-offset:i?
-paths:s[]?
-width:i?
-`;
-type InputSchemaInput = SchemaInput<InputSchemaSpec>;
-const inputSchema: TSchema = decodeSchema(`
-{"additionalProperties":false,"type":"object","properties":{"length":{"minimum":1,"description":"Maximum \
-bytes to dump.","type":"integer"},"offset":{"minimum":0,"description":"Start byte offset. Default: 0.",\
-"type":"integer"},"paths":{"description":"Files to dump. Omit to read stdin.","type":"array",\
-"items":{"minLength":1,"type":"string"}},"width":{"minimum":1,"maximum":64,"description":"Bytes per line. \
-Default: 16.","type":"integer"}}}
-`);
+import {
+  schemaArray,
+  schemaInteger,
+  schemaObject,
+  schemaOptional,
+  schemaString,
+} from '../core/schema-builder.js';
+import { sourceTool } from '../core/tool-spec.js';
+import type { Static } from '@sinclair/typebox';
+
+type InputSchemaInput = Static<typeof inputSchema>;
+const inputSchema = schemaObject(
+  {
+    length: schemaOptional(schemaInteger({ description: 'Maximum bytes to dump.', minimum: ONE })),
+    offset: schemaOptional(schemaInteger({ description: 'Start byte offset. Default: 0.', minimum: ZERO })),
+    paths: schemaOptional(
+      schemaArray(schemaString({ minLength: ONE }), { description: 'Files to dump. Omit to read stdin.' }),
+    ),
+    width: schemaOptional(
+      schemaInteger(
+        {
+          description: 'Bytes per line. Default: 16.',
+          maximum: NUMBER_64,
+          minimum: ONE,
+        },
+      ),
+    ),
+  },
+  { additionalProperties: false },
+);
 const hexGroups = (row: Buf): string => {
-  const groups: Exclude<Extract<Exclude<Extract<string[], unknown>, never>, unknown>, never> = [];
-  for (let index: Extract<number, unknown> = 0; index < row.length; index += TWO) {
+  const groups: string[] = [];
+  for (let index: number = 0; index < row.length; index += TWO) {
     groups.push(
       row
         .subarray(index, index + TWO)
@@ -60,23 +77,21 @@ const dumpLines = (slice: Buf, offset: number, width: number): string[] => {
   }
   return lines;
 };
-const OD_META: string = `
-{"description":"Hex dump files or stdin with offsets and an ASCII column (\`-j\`, \`-N\`, \`-w\`).",\
-"mutates":false,"name":"od","pipeable":"source"}
-`;
-export const odTool: ToolSpec<InputSchemaInput> = toolSpec<InputSchemaInput>(OD_META, [
-  mk(inputSchema, /m1i1/u),
-  async (ctx, input, io): Extract<ToolPromise, unknown> => {
-    const { data } = await readInput(ctx, { input, io });
-    const offset: number = input.offset ?? ZERO;
-    const end: number
-      = typeof input.length === 'undefined' ? data.length : Math.min(data.length, offset + input.length);
-    const slice: Buffer = data.subarray(offset, end);
-    const lines: string[] = dumpLines(
-      slice,
-      offset,
-      input.width ?? SIXTEEN,
-    );
-    return blockResult(lines, { bytes: slice.length });
-  },
-]);
+const runOd = async (ctx: Ctx, input: Ro<InputSchemaInput>, io: Ro<IO>): ToolPromise => {
+  const { data } = await readInput(ctx, { input, io });
+  const offset: number = input.offset ?? ZERO;
+  const end: number
+    = typeof input.length === 'undefined' ? data.length : Math.min(data.length, offset + input.length);
+  const slice: Buffer = data.subarray(offset, end);
+  const lines: string[] = dumpLines(
+    slice,
+    offset,
+    input.width ?? SIXTEEN,
+  );
+  return blockResult(lines, { bytes: slice.length });
+};
+export const odTool: ToolSpec<InputSchemaInput> = sourceTool<InputSchemaInput>(
+  'od',
+  'Hex dump files or stdin with offsets and an ASCII column (`-j`, `-N`, `-w`).',
+  [inputSchema, runOd],
+);

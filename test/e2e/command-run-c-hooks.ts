@@ -21,15 +21,15 @@ import {
   type RunSpecResult,
 } from '../helpers.js';
 import { expect } from 'vitest';
-import { mv } from '../magic-numbers.js';
-import {
-  runFreshNode,
-} from './command-support-cli-fresh.js';
+import { NUMBER_1500 } from '../numbers.js';
+import { OCTAL_444 } from '../../src/core/numbers-base.js';
+import { ONE } from '../../src/core/numbers.js';
+import { runFreshNode } from './command-support-cli-fresh.js';
 import { runtimeRoots } from '../setup-runtime.js';
 
 const expectBlocked = (result: RunView, directory: string): void => {
   expect(parsed(result)).toMatchObject({
-    exitCode: mv('magic1'),
+    exitCode: ONE,
     externalPaths: [],
     sandboxBlocked: true,
   });
@@ -44,7 +44,7 @@ const runWriteScript = async function runWriteScript(
   return await runFreshNode(script);
 };
 
-const readonlyMode: number = mv('magic0o444');
+const readonlyMode: number = OCTAL_444;
 
 const makeReadonlyOutside = async function makeReadonlyOutside(): Promise<{ dir: string; file: string }> {
   const made = await makeOutsideFile('readonly.txt', 'ro\n');
@@ -101,7 +101,7 @@ export const runCHooks = [
       'spawn(process.execPath,["-e",code],{detached:true,stdio:"ignore"}).unref();process.exit(0);',
     ].join('');
     await runNode(sb, script);
-    await delay(mv('magic1500'));
+    await delay(NUMBER_1500);
     expect(await pathExists(out)).toBe(false);
   },
   async ({ root, sb }: RunContext): Promise<void> => {

@@ -1,7 +1,6 @@
 import type { DeepReadonly } from '../../src/core/readonly.js';
-import { mv } from '../magic-numbers.js';
-import type { namedKey165 } from '../named-keys.js';
 import { NO_VALUE } from '../../src/core/absent.js';
+import { ZERO } from '../../src/core/numbers.js';
 
 /** One filesystem rule of the policy document. */
 export interface PolicyRule {
@@ -12,7 +11,7 @@ export interface PolicyRule {
 /** The policy document the mocked preset hands out. */
 export interface MockPolicy {
   readonly fs: readonly PolicyRule[];
-  readonly ipc: { readonly [namedKey165]: readonly unknown[] };
+  readonly ipc: Readonly<Record<string, readonly unknown[]>>;
   readonly net: string;
 }
 
@@ -27,7 +26,7 @@ export interface MockState {
 }
 
 /** Builds a fresh proxy mock state. */
-const freshState = (): MockState => ({ closed: mv('magic0'), spawnEnv: NO_VALUE });
+const freshState = (): MockState => ({ closed: ZERO, spawnEnv: NO_VALUE });
 
 let current: MockState = freshState();
 

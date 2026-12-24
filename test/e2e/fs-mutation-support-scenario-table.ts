@@ -1,5 +1,5 @@
 import {
-  decodeNamedRuns,
+  buildNamedRuns,
   type NamedRunRow,
   requireAt,
 } from './fs-mutation-support-json.js';
@@ -12,10 +12,10 @@ const isScenarioRow = (row: NamedRunRow): row is RawScenario => typeof row.title
 
 /** Registers decoded scenario rows grouped by their suite title. */
 export const describeJsonScenarios = (
-  text: string,
+  data: unknown,
   runs: readonly MutationRun[],
 ): void => {
-  const rows: readonly RawScenario[] = decodeNamedRuns(text, 'scenario').filter(isScenarioRow);
+  const rows: readonly RawScenario[] = buildNamedRuns(data, 'scenario').filter(isScenarioRow);
   const titles: string[] = [...new Set(rows.map((row: RawScenario): string => row.title))];
   for (const title of titles) {
     describe(title, (): void => {

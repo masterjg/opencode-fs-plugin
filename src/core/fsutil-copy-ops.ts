@@ -15,9 +15,9 @@ import { ONE, ZERO } from './numbers.js';
 import { bitwiseAnd } from './bitwise.js';
 import { fs } from './runtime.js';
 import { FsError } from './errors.js';
-import { mk } from './marker.js';
 import { OCTAL_7777 } from './numbers-base.js';
 import type { Ro } from './readonly.js';
+
 type CopyEntry = (
   src: string,
   dest: string,
@@ -62,15 +62,15 @@ export const ensureParent = async (dest: string): Promise<void> => {
   await syscall(async (): Promise<string | undefined> => await fs.mkdir(path.dirname(dest), { recursive: true }));
 };
 export const assertDistinctFiles = (
-  src: Exclude<Extract<string, unknown>, never>,
+  src: string,
   stats: Ro<Stats>,
   existing: Ro<Stats | BigIntStats | undefined>,
-): Extract<Exclude<Extract<void, unknown>, never>, unknown> => {
+): void => {
   if (typeof existing === 'undefined') {
     return;
   }
   if (num(existing.dev) === num(stats.dev) && num(existing.ino) === num(stats.ino)) {
-    throw mk(new FsError(`"${src}" and destination are the same file.`, 'invalid'), /m42/u);
+    throw new FsError(`"${src}" and destination are the same file.`, 'invalid');
   }
 };
 export const preserve = async (dest: string, stats: Ro<Awaited<ReturnType<typeof fs.stat>>>): Promise<void> => {
@@ -91,11 +91,14 @@ type CopyDirectoryRequest = { readonly copy: CopyEntry; readonly dest: string }
   & { readonly limit: CopyLimiter; readonly options: Ro<CopyOptions> }
   & { readonly src: string; readonly stats: Ro<Stats> };
 export const copyDirectory = async (request: Ro<CopyDirectoryRequest>): Promise<number> => {
-  const { copy, ...remainder1 } = request;
-  const { dest, ...remainder2 } = remainder1;
-  const { limit, ...remainder3 } = remainder2;
-  const { options, ...remainder4 } = remainder3;
-  const { src, stats } = remainder4;
+  const {
+    copy,
+    dest,
+    limit,
+    options,
+    src,
+    stats,
+  } = request;
   if (!(options.recursive ?? false)) {
     throw new FsError(`"${src}" is a directory; recursive is required.`, 'not-file');
   }

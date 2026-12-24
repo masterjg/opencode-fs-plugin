@@ -4,12 +4,12 @@ import { type RenderedResult, renderResult } from './format.js';
 import type { ToolPromise, ToolResult } from './types.js';
 import type { AnyTool } from '../tool-registry.js';
 import { guarded } from './job-tool-run.js';
-import { mk } from './marker.js';
 import { parseSchema } from './schema.js';
 import { PermissionGate } from './permissions.js';
 import type { RegistrationContext } from './registration-context.js';
 import type { Ro } from './readonly.js';
 import type { TSchema } from '@sinclair/typebox';
+
 export type ToolExecutionContext = { readonly agent: string; readonly id: string }
   & { readonly messageID: string; readonly sessionID: string }
   & { readonly signal: Ro<AbortSignal> };
@@ -17,7 +17,7 @@ type ToolIdentity = { readonly agent: string; readonly id: string }
   & { readonly messageID: string; readonly sessionID: string };
 const identityOf = (context: ToolExecutionContext): ToolIdentity => ({
   ...{ agent: context.agent, id: context.id },
-  ...mk({ messageID: context.messageID, sessionID: context.sessionID }, /m73/u),
+  ...{ messageID: context.messageID, sessionID: context.sessionID },
 });
 const permissionGateFor = (
   identity: ToolIdentity,
@@ -28,13 +28,21 @@ const permissionGateFor = (
   (full: string): string => deps.sandbox.resource(full),
   deps.assertPermission,
 );
-const runSpec = async (
-  spec: Exclude<Extract<Ro<AnyTool>, unknown>, never>,
-  deps: Ro<RegistrationContext>,
-  parsed: never,
-  permissionFor: (action: string) => PermissionGate,
-  signal: Ro<AbortSignal>,
-): Promise<RenderedResult> => {
+interface SpecRunRequest {
+  readonly deps: Ro<RegistrationContext>;
+  readonly parsed: never;
+  readonly permissionFor: (action: string) => PermissionGate;
+  readonly signal: Ro<AbortSignal>;
+  readonly spec: Ro<AnyTool>;
+}
+const runSpec = async function runSpec(request: SpecRunRequest): Promise<RenderedResult> {
+  const {
+    deps,
+    parsed,
+    permissionFor,
+    signal,
+    spec,
+  } = request;
   const result: ToolResult = await withRuntime(
     getRuntime(),
     async (): ToolPromise => await spec.run(
@@ -49,11 +57,11 @@ const runSpec = async (
       {},
     ),
   );
-  return mk(renderResult(result), /m1lm/u);
+  return renderResult(result);
 };
 const runExecutedSpec = async (
-  spec: Exclude<Extract<Ro<AnyTool>, unknown>, never>,
-  deps: Exclude<Extract<Exclude<Extract<Ro<RegistrationContext>, unknown>, never>, unknown>, never>,
+  spec: Ro<AnyTool>,
+  deps: Ro<RegistrationContext>,
   parsed: never,
   permissionFor: (action: string) => PermissionGate,
   context: ToolExecutionContext,
@@ -63,27 +71,27 @@ const runExecutedSpec = async (
     return await runBackgroundSpec({
       context,
       jobs: deps.jobs,
-      run: async (signal: Ro<AbortSignal>): Promise<RenderedResult> => await runSpec(
-        spec,
+      run: async (signal: Ro<AbortSignal>): Promise<RenderedResult> => await runSpec({
         deps,
-        mk(parsed, /mdf/u),
+        parsed,
         permissionFor,
         signal,
-      ),
+        spec,
+      }),
       tool: spec.name,
     });
   }
-  return await runSpec(
-    spec,
+  return await runSpec({
     deps,
     parsed,
     permissionFor,
-    mk(context.signal, /m19k/u),
-  );
+    signal: context.signal,
+    spec,
+  });
 };
 export const executeSpecTool = async (
-  spec: Exclude<Extract<Ro<AnyTool>, unknown>, never>,
-  deps: Extract<Ro<RegistrationContext>, unknown>,
+  spec: Ro<AnyTool>,
+  deps: Ro<RegistrationContext>,
   schema: Ro<TSchema>,
   input: unknown,
   context: ToolExecutionContext,

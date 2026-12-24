@@ -12,9 +12,9 @@ import { collect } from '../core/stream.js';
 import type { Ctx } from '../core/types.js';
 import { eachSequential } from '../core/sequential.js';
 import { fs } from '../core/runtime.js';
-import { mk } from '../core/marker.js';
 import type { Ro } from '../core/readonly.js';
 import { ZERO } from '../core/numbers.js';
+
 const tarHeader = (
   fields: Ro<{
     readonly gid: number;
@@ -41,10 +41,10 @@ export const streamHeader = (name: string, size: number): tar.Header => tarHeade
 });
 const memberKind = (stats: Ro<Stats | BigIntStats>): 'file' | 'directory' | 'symlink' => {
   if (stats.isDirectory()) {
-    return mk('directory', /myn/u);
+    return 'directory';
   }
   if (stats.isSymbolicLink()) {
-    return mk('symlink', /myx/u);
+    return 'symlink';
   }
   return 'file';
 };
@@ -69,7 +69,7 @@ export const appendMembers = async (pack: Ro<tar.Pack>, members: Ro<Member[]>): 
     }
     names.push(header.name);
   });
-  return mk(names, /mxa/u);
+  return names;
 };
 const finalizePack = async (pack: Ro<tar.Pack>, useGzip: boolean): Promise<Buffer> => {
   const buffer: Buffer = await collect(pack);

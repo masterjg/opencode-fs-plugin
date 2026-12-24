@@ -1,22 +1,29 @@
 import { type CaseRun, runCommandRows } from './command-support-cli-runner.js';
+import { commandJsonEnvCase, commandSecretEnvCase } from './command-env-file-builders.js';
 import {
-  commandJsonEnvCase,
-  commandSecretEnvCase,
-} from './command-env-file-builders.js';
-import {
-  namedKey39,
-  namedKey48,
-  namedKey49,
-  namedKey50,
-  namedKey51,
-} from '../named-keys.js';
+  ONE,
+  TWO,
+  ZERO,
+} from '../../src/core/numbers.js';
+import { withProperty } from '../values.js';
 
-const Q1: string = `
-[["command environment","passes configured entries to the child and accepts an empty value",{"$hook":0}],\
-["command environment","does not automatically add configured values to result metadata",{"$hook":1}],\
-["command environment","overlays per-call entries on configured values and keeps unrelated ones",\
-{"$hook":2}]]
-`;
+const Q1: unknown = [
+  [
+    'command environment',
+    'passes configured entries to the child and accepts an empty value',
+    withProperty('$hook', ZERO),
+  ],
+  [
+    'command environment',
+    'does not automatically add configured values to result metadata',
+    withProperty('$hook', ONE),
+  ],
+  [
+    'command environment',
+    'overlays per-call entries on configured values and keeps unrelated ones',
+    withProperty('$hook', TWO),
+  ],
+];
 
 const MARKED_SCRIPT = [
   'process.stdout.write(JSON.stringify({ marker: process.env.FS_TEST_MARKER,',
@@ -32,23 +39,29 @@ const OVERLAY_SCRIPT = [
 const Q1H: readonly CaseRun[] = [
   commandJsonEnvCase(
     { args: ['-e', MARKED_SCRIPT], command: 'node' },
-    { commandEnvVars: { [namedKey48]: '', [namedKey50]: 'configured-value' } },
+    { commandEnvVars: { ...withProperty('FS_TEST_EMPTY', ''), ...withProperty('FS_TEST_MARKER', 'configured-value') } },
     { empty: '', marker: 'configured-value' },
   ),
   commandSecretEnvCase(
     { args: ['-e', "process.stdout.write('ok')"], command: 'node' },
-    { options: { commandEnvVars: { [namedKey39]: 'fs-config-secret-9c1f' } }, secret: 'fs-config-secret-9c1f' },
+    {
+      options: { commandEnvVars: { ...withProperty('FS_CONFIG_SECRET', 'fs-config-secret-9c1f') } },
+      secret: 'fs-config-secret-9c1f',
+    },
   ),
   commandJsonEnvCase(
     {
       args: ['-e', OVERLAY_SCRIPT],
       command: 'node',
-      envVars: { ...{ [namedKey48]: '', [namedKey50]: 'call-value' }, ...{ [namedKey51]: 'call-only' } },
+      envVars: {
+        ...{ ...withProperty('FS_TEST_EMPTY', ''), ...withProperty('FS_TEST_MARKER', 'call-value') },
+        ...{ ...withProperty('FS_TEST_ONLY', 'call-only') },
+      },
     },
     {
       commandEnvVars: {
-        ...{ [namedKey48]: 'configured', [namedKey49]: 'keep-value' },
-        ...{ [namedKey50]: 'configured-value' },
+        ...{ ...withProperty('FS_TEST_EMPTY', 'configured'), ...withProperty('FS_TEST_KEEP', 'keep-value') },
+        ...{ ...withProperty('FS_TEST_MARKER', 'configured-value') },
       },
     },
     {

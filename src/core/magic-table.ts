@@ -8,6 +8,7 @@ import {
 import { arrayValue } from './collection.js';
 import type { Buf } from './readonly.js';
 import { NO_VALUE } from './absent.js';
+
 export interface FileType {
   readonly description: string;
   readonly mime: string;

@@ -5,7 +5,11 @@ import {
   jobOptions,
   waitJob,
 } from './plugin-support-tools.js';
-import { jsonRecordOf, stringOf } from '../values.js';
+import {
+  jsonRecordOf,
+  stringOf,
+  withProperty,
+} from '../values.js';
 import {
   makeCommandPath,
   renderedOf,
@@ -17,15 +21,10 @@ import {
   withStarted,
   writeProbe,
 } from './plugin-support-harness.js';
-import {
-  namedKey34,
-  namedKey35,
-  namedKey36,
-} from '../named-keys.js';
 import type { DeepReadonly } from '../../src/core/readonly.js';
 import { expect } from 'vitest';
 import { makeToolContext } from '../helpers.js';
-import { mv } from '../magic-numbers.js';
+import { ZERO } from '../../src/core/numbers.js';
 
 export interface BackgroundCase {
   body: string;
@@ -93,14 +92,17 @@ export const backgroundCase: (testCase: DeepReadonly<BackgroundCase>) => TestCas
   return { name: testCase.name, run };
 };
 
-const backgroundLine: Record<string, unknown> = { exitCode: mv('magic0'), stdout: 'background' };
-const perCallEnv: Record<string, string> = { [namedKey34]: 'background-keep', [namedKey35]: 'background-env' };
+const backgroundLine: Record<string, unknown> = { exitCode: ZERO, stdout: 'background' };
+const perCallEnv: Record<string, string> = {
+  ...withProperty('FS_BACKGROUND_KEEP', 'background-keep'),
+  ...withProperty('FS_BACKGROUND_MARKER', 'background-env'),
+};
 
 export const BACKGROUND_CASES: readonly BackgroundCase[] = [
   {
     body: 'process.stdout.write(process.env.FS_BACKGROUND_FILE ?? "missing")',
     envFile: 'FS_BACKGROUND_FILE=file-env\n',
-    expected: { exitCode: mv('magic0'), stdout: 'file-env' },
+    expected: { exitCode: ZERO, stdout: 'file-env' },
     extraOptions: { commandEnvFiles: ['.env'] },
     name: 'passes env-file entries to a background command',
     prefix: 'fs-command-plugin-env-file-bg-',
@@ -113,8 +115,8 @@ export const BACKGROUND_CASES: readonly BackgroundCase[] = [
   },
   {
     body: 'process.stdout.write(process.env.FS_BACKGROUND_MARKER ?? "missing")',
-    expected: { ...{ exitCode: mv('magic0') }, stdout: 'background-env' },
-    extraOptions: { commandEnvVars: { [namedKey35]: 'background-env' } },
+    expected: { ...{ exitCode: ZERO }, stdout: 'background-env' },
+    extraOptions: { commandEnvVars: { ...withProperty('FS_BACKGROUND_MARKER', 'background-env') } },
     name: 'passes configured environment entries to a background command',
     prefix: 'fs-command-plugin-env-',
   },
@@ -127,7 +129,7 @@ export const BACKGROUND_CASES: readonly BackgroundCase[] = [
       expect(JSON.stringify(result.metadata)).not.toContain('call-env');
     },
     expected: {
-      exitCode: mv('magic0'),
+      exitCode: ZERO,
       stdout: JSON.stringify({
         keep: 'background-keep',
         marker: 'call-env',
@@ -135,7 +137,12 @@ export const BACKGROUND_CASES: readonly BackgroundCase[] = [
       }),
     },
     extraOptions: { commandEnvVars: perCallEnv },
-    input: { envVars: { [namedKey35]: 'call-env', [namedKey36]: 'call-only' } },
+    input: {
+      envVars: {
+        ...withProperty('FS_BACKGROUND_MARKER', 'call-env'),
+        ...withProperty('FS_BACKGROUND_ONLY', 'call-only'),
+      },
+    },
     name: 'passes per-call environment overlays to a background command',
     prefix: 'fs-command-plugin-env-call-',
   },

@@ -8,21 +8,22 @@ import {
   seed,
 } from './edge-support.js';
 import { type Entry as CpioEntry, encode as encodeCpio } from '../../src/tools/cpio-format.js';
+import { OCTAL_120777, OCTAL_600 } from '../../src/core/numbers-base.js';
 import { arTool } from '../../src/tools/ar.js';
 import { cpioTool } from '../../src/tools/cpio.js';
 import { expect } from 'vitest';
-import { mv } from '../magic-numbers.js';
-import { namedKey72 } from '../named-keys.js';
 import { runtimeCleanups } from '../setup-runtime.js';
+import { withProperty } from '../values.js';
+import { ZERO } from '../../src/core/numbers.js';
 
 const CPIO_LONG_SIZE: number = 5000;
 const runCpio = runnerFor(cpioTool);
 
 const LONG_CPIO_ENTRIES: readonly CpioEntry[] = [
   {
-    ...{ data: Buffer.from('a'.repeat(CPIO_LONG_SIZE)), gid: mv('magic0') },
-    ...{ mode: mv('magic0o120777'), mtime: mv('magic0') },
-    ...{ name: 'link', uid: mv('magic0') },
+    ...{ data: Buffer.from('a'.repeat(CPIO_LONG_SIZE)), gid: ZERO },
+    ...{ mode: OCTAL_120777, mtime: ZERO },
+    ...{ name: 'link', uid: ZERO },
   },
 ];
 
@@ -30,7 +31,7 @@ const LONG_CPIO_ENTRIES: readonly CpioEntry[] = [
 export const archiveBefore: Hook = async function archiveBefore({ root, sb }): Promise<void> {
   const seedFile: string = path.join(root, 'a');
   await fs.writeFile(seedFile, 'x');
-  await seed(root, { dir: null, [namedKey72]: 'payload' });
+  await seed(root, { dir: null, ...withProperty('a\\b', 'payload') });
   await failer(sb, 'not-file')(arTool, { archive: 'dir', mode: 'list' });
   await failer(sb, 'not-file')(cpioTool, { archive: 'dir', mode: 'list' });
 };
@@ -41,12 +42,12 @@ export const archiveCheck: CheckFn = async (result, { root, sb }): Promise<void>
   await seed(root, { secret: 'x' });
   const secret: string = path.join(root, 'secret');
   runtimeCleanups().push(async (): Promise<void> => {
-    await fs.chmod(secret, mv('magic0o600'));
+    await fs.chmod(secret, OCTAL_600);
   });
-  await fs.chmod(secret, mv('magic0o000'));
+  await fs.chmod(secret, ZERO);
   const createSecret = { ...{ archive: 'secret.ar', mode: 'create' }, ...{ paths: ['secret'] } };
   await failer(sb, 'access')(arTool, createSecret);
-  await fs.chmod(secret, mv('magic0o600'));
+  await fs.chmod(secret, OCTAL_600);
   await fs.writeFile(path.join(root, 'long.cpio'), encodeCpio(LONG_CPIO_ENTRIES));
   const nested = { ...{ archive: 'nested.cpio', mode: 'create' }, ...{ paths: ['a\\b'] } };
   await runCpio(sb, nested);

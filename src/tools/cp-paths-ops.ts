@@ -6,6 +6,7 @@ import { FsError } from '../core/errors.js';
 import { ONE } from '../core/numbers.js';
 import type { ResolvedTarget } from '../core/sandbox.js';
 import type { Ro } from '../core/readonly.js';
+
 export interface ResolvedSource {
   readonly stats: Stats | BigIntStats;
   readonly target: ResolvedTarget;

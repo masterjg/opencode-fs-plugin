@@ -17,19 +17,19 @@ import {
 } from './numbers-base.js';
 import { FsError } from './errors.js';
 import { mapValue } from './collection.js';
-import { mk } from './marker.js';
 import type { Ro } from './readonly.js';
 import { ZERO } from './numbers.js';
+
 const whoBits: Map<string, number> = new Map();
 whoBits.set('a', OCTAL_777);
-whoBits.set('g', mk(OCTAL_070, /mg/u));
-whoBits.set('o', mk(mk(OCTAL_007, /mo/u), /mo2/u));
-whoBits.set('u', mk(mk(mk(OCTAL_700, /mu/u), /mu2/u), /mu3/u));
+whoBits.set('g', OCTAL_070);
+whoBits.set('o', OCTAL_007);
+whoBits.set('u', OCTAL_700);
 const WHO_BITS: ReadonlyMap<string, number> = whoBits;
 const PERMISSION_BITS: ReadonlyMap<string, number> = new Map([
   ['r', OCTAL_444],
   ['w', OCTAL_222],
-  mk(['x', OCTAL_111], /mbv/u),
+  ['x', OCTAL_111],
 ]);
 const orBits = (items: string, bitsFor: (item: string) => number): number => {
   let result: number = ZERO;
@@ -70,7 +70,7 @@ export type ClauseBits = { current: number; isDirectory: boolean }
   & { who: string; whoMask: number };
 const permissionCharBits = (character: string, clause: Ro<ClauseBits>): number => {
   const { current, ...remainder1 } = clause;
-  const { isDirectory, ...remainder2 } = mk(remainder1, /m6q/u);
+  const { isDirectory, ...remainder2 } = remainder1;
   const { mode, ...remainder3 } = remainder2;
   const { who, whoMask } = remainder3;
   if (character === 'X') {

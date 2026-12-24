@@ -2,7 +2,7 @@ import * as fs from 'node:fs/promises';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import type { AnySpec, CaseContext } from '../cases.js';
-import type { BeforeHook, CheckHook } from '../json-cases.js';
+import type { BeforeHook, CheckHook } from '../case-builder.js';
 import {
   bufferStream,
   makeSandbox,

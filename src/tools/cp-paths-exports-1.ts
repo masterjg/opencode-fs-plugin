@@ -5,6 +5,7 @@ import {
   sameInode,
   type Source,
 } from './cp-paths-ops.js';
+
 export type { Referent, ResolvedSource };
 export { resolveSource, sameInode };
 export type { Source };

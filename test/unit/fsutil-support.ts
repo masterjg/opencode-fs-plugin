@@ -13,17 +13,17 @@ import {
   expect,
   it,
 } from 'vitest';
+import { ONE, ZERO } from '../../src/core/numbers.js';
 import type { DeepReadonly } from '../../src/core/readonly.js';
 import { eachSequential } from '../../src/core/sequential.js';
 import { errorOf } from '../values.js';
 import { execFile } from 'node:child_process';
 import { FsError } from '../../src/core/errors.js';
 import { makeRoot } from '../helpers.js';
-import { mv } from '../magic-numbers.js';
 import { runtimeRoots } from '../setup-runtime.js';
 
 /** Copy options that limit the copy to one concurrent operation. */
-export const COPY_ONE: DeepReadonly<CopyOptions> = { concurrency: mv('magic1') };
+export const COPY_ONE: DeepReadonly<CopyOptions> = { concurrency: ONE };
 
 /** One tool invocation used by the fixture helpers. */
 export type Case = readonly [name: string, run: (root: string) => Promise<void>];
@@ -151,7 +151,7 @@ export const expectWalks = async (root: string, cases: DeepReadonly<readonly Wal
 export const expectCode = async (operation: DeepReadonly<Promise<unknown>>, code: string): Promise<void> => {
   const outcomes: readonly PromiseSettledResult<unknown>[] = await Promise.allSettled([operation]);
   const expected = { reason: { code }, status: 'rejected' };
-  expect(outcomes[mv('magic0')]).toMatchObject(expected);
+  expect(outcomes[ZERO]).toMatchObject(expected);
 };
 
 /** Asserts that a copy between two paths fails with one stable code. */

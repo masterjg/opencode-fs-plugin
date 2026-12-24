@@ -16,8 +16,9 @@ import {
   writeViolation,
 } from './command-support-cli-outcome.js';
 import { expect } from 'vitest';
-import { mv } from '../magic-numbers.js';
-import { namedKey165 } from '../named-keys.js';
+import { withProperty } from '../values.js';
+import { ZERO } from '../../src/core/numbers.js';
+
 const sandboxAList: readonly CaseRun[] = [
   async ({ root, sb }: RunContext): Promise<void> => {
     await Promise.resolve();
@@ -47,7 +48,7 @@ const sandboxAList: readonly CaseRun[] = [
       {
         ...violation('/home/marius/private.example'),
         operation: 'network-outbound',
-        pid: mv('magic0'),
+        pid: ZERO,
         process: 'relay',
       },
       { ...violation('/home/c'), operation: 'file-write-data' },
@@ -58,7 +59,7 @@ const sandboxAList: readonly CaseRun[] = [
   async (): Promise<void> => {
     await Promise.resolve();
     const doc: PolicyDocument = {
-      ...{ fs: [], ipc: { [namedKey165]: [] } },
+      ...{ fs: [], ipc: { ...withProperty('unix_sockets', []) } },
       ...{ net: 'none' },
     };
     addCommandRoots(doc, []);

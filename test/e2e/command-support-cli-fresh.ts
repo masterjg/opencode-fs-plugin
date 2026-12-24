@@ -9,6 +9,7 @@ import type { RunSpecOptions, RunSpecResult } from '../helpers.js';
 import type { DeepReadonly } from '../../src/core/readonly.js';
 import type { Sandbox } from '../../src/core/sandbox.js';
 import { withEnv } from './command-support-cli-env.js';
+
 type RunInvoke<T> = (
   sandbox: DeepReadonly<Sandbox>,
   argument: T,

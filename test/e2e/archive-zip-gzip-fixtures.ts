@@ -13,7 +13,7 @@ import {
 } from './archive-common.js';
 import type { Context } from './archive-zip-build.js';
 import { expect } from 'vitest';
-import { mv } from '../magic-numbers.js';
+import { ZERO } from '../../src/core/numbers.js';
 
 type Fix = Context;
 type Body = (fixture: Fix) => Promise<void>;
@@ -58,7 +58,7 @@ const gzipStreamRoundTrip: Body = async fixture => {
   const compressed = await runSpec(gzipTool, { stdout: true }, fixture.sb, {
     stdin: bufferStream('hello'),
   });
-  expect(compressed.result.stdout.length).toBeGreaterThan(mv('magic0'));
+  expect(compressed.result.stdout.length).toBeGreaterThan(ZERO);
   const decompressed = await runSpec(gunzipTool, { stdout: true }, fixture.sb, {
     stdin: bufferStream(compressed.result.stdout),
   });

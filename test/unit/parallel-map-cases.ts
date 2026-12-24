@@ -1,4 +1,10 @@
 import {
+  ONE,
+  THREE,
+  TWO,
+  ZERO,
+} from '../../src/core/numbers.js';
+import {
   PARALLEL_VALUES,
   settle,
   tracker,
@@ -8,7 +14,6 @@ import { row, type Row } from './format-row-types.js';
 import { expect } from 'vitest';
 import { FsError } from '../../src/core/errors.js';
 import { mapLimit } from '../../src/core/parallel.js';
-import { mv } from '../magic-numbers.js';
 
 const VALUES: readonly number[] = PARALLEL_VALUES;
 
@@ -16,7 +21,7 @@ const constant = (value: number): () => Promise<number> => async (): Promise<num
 
 const failOnTwo = async (value: number): Promise<number> => {
   await Promise.resolve();
-  if (value === mv('magic2')) {
+  if (value === TWO) {
     throw new Error('boom');
   }
   const resolved: number = await Promise.resolve(value);
@@ -28,38 +33,38 @@ const ROWS: Row[] = [
     const gate: Tracker = tracker();
     const doubled: number[] = await mapLimit(
       VALUES,
-      mv('magic2'),
+      TWO,
       async (value: number): Promise<number> => await gate.run(async (): Promise<number> => {
         await settle();
-        return value * mv('magic2');
+        return value * TWO;
       }),
     );
-    const doubledExpected: number[] = VALUES.map((value: number): number => value * mv('magic2'));
+    const doubledExpected: number[] = VALUES.map((value: number): number => value * TWO);
     expect(doubled).toEqual(doubledExpected);
-    expect(gate.peak() <= mv('magic2')).toBe(true);
+    expect(gate.peak() <= TWO).toBe(true);
   }],
   row('returns an empty result without scheduling', async (): Promise<void> => {
     expect(await mapLimit(
       [],
-      mv('magic2'),
-      constant(mv('magic1')),
+      TWO,
+      constant(ONE),
     )).toEqual([]);
   }),
   row('rejects invalid limits', async (): Promise<void> => {
     await expect(mapLimit(
-      [mv('magic1')],
-      mv('magic0'),
-      constant(mv('magic1')),
+      [ONE],
+      ZERO,
+      constant(ONE),
     )).rejects.toThrow(FsError);
   }),
   row('stops on the first task failure', async (): Promise<void> => {
     await expect(mapLimit(
       [
-        mv('magic1'),
-        mv('magic2'),
-        mv('magic3'),
+        ONE,
+        TWO,
+        THREE,
       ],
-      mv('magic2'),
+      TWO,
       failOnTwo,
     )).rejects.toThrow('boom');
   }),
@@ -67,8 +72,8 @@ const ROWS: Row[] = [
     const rejected: PromiseWithResolvers<never> = Promise.withResolvers<never>();
     rejected.reject('boom');
     await expect(mapLimit(
-      [mv('magic1')],
-      mv('magic1'),
+      [ONE],
+      ONE,
       async (): Promise<never> => await rejected.promise,
     )).rejects.toThrow('boom');
   }),
@@ -76,9 +81,9 @@ const ROWS: Row[] = [
     const stop: AbortController = new AbortController();
     stop.abort();
     await expect(mapLimit(
-      [mv('magic1'), mv('magic2')],
-      mv('magic1'),
-      constant(mv('magic1')),
+      [ONE, TWO],
+      ONE,
+      constant(ONE),
       stop.signal,
     )).rejects.toMatchObject({ code: 'interrupted' });
   }),

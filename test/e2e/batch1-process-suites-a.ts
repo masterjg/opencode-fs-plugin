@@ -4,14 +4,14 @@ import {
   recordOf,
   stringOf,
 } from '../values.js';
+import { ONE, ZERO } from '../../src/core/numbers.js';
 import type { Step, Suite } from './batch1-process-support.js';
 import type { DeepReadonly } from '../../src/core/readonly.js';
 import { expect } from 'vitest';
-import { mv } from '../magic-numbers.js';
 import { psTool } from '../../src/tools/ps.js';
 import type { RunSpecResult } from '../helpers.js';
 
-const UID: string = String(process.getuid?.() ?? mv('magic0'));
+const UID: string = String(process.getuid?.() ?? ZERO);
 const PID: number = process.pid;
 type ReadonlyStep = DeepReadonly<Step>;
 
@@ -33,14 +33,14 @@ export const SUITE_PS: readonly Suite[] = [
         steps: [
           psRun(
             { noHeader: true, pids: [PID] },
-            { metadata: { processes: mv('magic1') }, stdoutContains: String(PID) },
+            { metadata: { processes: ONE }, stdoutContains: String(PID) },
           ),
           {
             check: (result: DeepReadonly<RunSpecResult<never>>): void => {
               const rows: Record<string, unknown>[] = arrayOf(jsonOf(result.result.stdout.toString()), 'rows').map(
                 (entry: unknown): Record<string, unknown> => recordOf(entry, 'row'),
               );
-              const first: Record<string, unknown> = recordOf(rows[mv('magic0')], 'row');
+              const first: Record<string, unknown> = recordOf(rows[ZERO], 'row');
               expect(first).toMatchObject({ pid: PID });
               expect(stringOf(first.command, 'command')).toContain('node');
             },
@@ -53,15 +53,15 @@ export const SUITE_PS: readonly Suite[] = [
         name: 'filters by user and command, sorts and limits',
         steps: [
           psRun({
-            limit: mv('magic1'),
+            limit: ONE,
             noHeader: true,
             user: UID,
-          }, { metadata: { processes: mv('magic1') } }),
+          }, { metadata: { processes: ONE } }),
           psRun({
             command: 'node',
             noHeader: true,
             pids: [PID],
-          }, { metadata: { processes: mv('magic1') } }),
+          }, { metadata: { processes: ONE } }),
           psSorted('rss'),
           psSorted('start'),
           {

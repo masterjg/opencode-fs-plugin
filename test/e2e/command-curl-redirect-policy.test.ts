@@ -5,18 +5,17 @@ import {
 } from '../../src/tools/curl.js';
 import { describe, expect } from 'vitest';
 import {
-  namedKey24,
-  namedKey25,
-  namedKey31,
-  namedKey60,
-  namedKey65,
-  namedKey66,
-} from '../named-keys.js';
+  NUMBER_302,
+  NUMBER_303,
+  TWO,
+  ZERO,
+} from '../../src/core/numbers.js';
 import { register, type SuiteCase } from './command-security-support.js';
 import { crossLab } from './command-security-support-http.js';
 import type { DeepReadonly } from '../../src/core/readonly.js';
-import { mv } from '../magic-numbers.js';
+import { NUMBER_307 } from '../numbers.js';
 import { runSpec } from '../helpers.js';
+import { withProperty } from '../values.js';
 
 /** One cross-origin redirect refusal row. */
 interface RefusalRow {
@@ -38,29 +37,29 @@ const source: URL = new URL('https://a.test/one');
 
 const REFUSALS: readonly RefusalRow[] = [
   {
-    input: { headers: { [namedKey25]: 'Bearer secret', [namedKey65]: 'secret' } },
+    input: { headers: { ...withProperty('Authorization', 'Bearer secret'), ...withProperty('X-Api-Key', 'secret') } },
     name: 'rejects a cross-origin redirect carrying custom credentials',
-    status: mv('magic302'),
+    status: NUMBER_302,
   },
   {
     input: { body: 'payload', method: 'POST' },
     name: 'rejects a cross-origin 307 redirect that would resend the body',
-    status: mv('magic307'),
+    status: NUMBER_307,
   },
   {
-    input: { ...{ body: 'payload', headers: { [namedKey65]: 'secret' } }, ...{ method: 'POST' } },
+    input: { ...{ body: 'payload', headers: { ...withProperty('X-Api-Key', 'secret') } }, ...{ method: 'POST' } },
     name: 'still refuses a 303 that would carry custom auth',
-    status: mv('magic303'),
+    status: NUMBER_303,
   },
   {
     ...{ input: { body: 'payload', method: 'POST' }, name: 'still refuses a cross-origin 302 POST body' },
-    ...{ status: mv('magic302') },
+    ...{ status: NUMBER_302 },
   },
 ];
 
 const REFUSED: readonly RedirectRefusal[] = [
-  { error: /cross-origin/u, headers: { [namedKey25]: 'Bearer secret' } },
-  { error: /cross-origin/u, headers: { [namedKey65]: 'secret' } },
+  { error: /cross-origin/u, headers: { ...withProperty('Authorization', 'Bearer secret') } },
+  { error: /cross-origin/u, headers: { ...withProperty('X-Api-Key', 'secret') } },
   { error: /cross-origin/u, method: 'POST' },
   { body: true, error: /cross-origin/u },
   { error: /embedded credentials/u, to: 'https://user@b.test/two' },
@@ -89,7 +88,7 @@ const REFUSAL_CASES: readonly SuiteCase[] = REFUSALS.map((item: DeepReadonly<Ref
     )).rejects.toMatchObject({
       code: 'unsupported',
     });
-    expect(lab.target.hits).toBe(mv('magic0'));
+    expect(lab.target.hits).toBe(ZERO);
   },
 ]);
 
@@ -99,8 +98,8 @@ const CASES: readonly SuiteCase[] = [
     'keeps caller headers on same-origin redirects',
     (): void => {
       const headers: Record<string, string> = {
-        ...{ [namedKey25]: 'Bearer secret', [namedKey31]: 'a=1' },
-        ...{ [namedKey60]: 'Basic x', [namedKey66]: 'keep' },
+        ...{ ...withProperty('Authorization', 'Bearer secret'), ...withProperty('Cookie', 'a=1') },
+        ...{ ...withProperty('Proxy-Authorization', 'Basic x'), ...withProperty('X-Test', 'keep') },
       };
       const same: Record<string, string> = headersForRedirect(
         headers,
@@ -120,13 +119,13 @@ const CASES: readonly SuiteCase[] = [
       });
       expect(
         headersForRedirect(
-          { [namedKey24]: 'text/plain' },
+          { ...withProperty('Accept', 'text/plain') },
           source,
           new URL('https://b.test/two'),
           'GET',
           false,
         ),
-      ).toEqual({ [namedKey24]: 'text/plain' });
+      ).toEqual({ ...withProperty('Accept', 'text/plain') });
     },
   ],
   [
@@ -151,7 +150,7 @@ const CASES: readonly SuiteCase[] = [
           offset: number,
           length: number,
         ): Promise<{ bytesWritten: number }> => {
-          const cap: number = mv('magic2');
+          const cap: number = TWO;
           const bytesWritten: number = length > cap ? cap : length;
           await Promise.resolve();
           written.push(buffer.subarray(offset, offset + bytesWritten));
@@ -164,7 +163,7 @@ const CASES: readonly SuiteCase[] = [
       const zero: { write: () => Promise<{ bytesWritten: number }> } = {
         async write(): Promise<{ bytesWritten: number }> {
           await Promise.resolve();
-          return { bytesWritten: mv('magic0') };
+          return { bytesWritten: ZERO };
         },
       };
       await expect(writeChunkFully(zero, Buffer.from('x'))).rejects.toMatchObject({ code: 'io' });

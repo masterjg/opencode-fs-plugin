@@ -6,6 +6,7 @@ import {
 import { fs } from './runtime.js';
 import { FsError } from './errors.js';
 import { NO_VALUE } from './absent.js';
+
 interface IdTable {
   readonly byId: Map<number, string>;
   readonly byName: Map<string, number>;

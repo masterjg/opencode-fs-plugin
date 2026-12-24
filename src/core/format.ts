@@ -10,8 +10,8 @@ import {
 } from './numbers.js';
 import { FsError } from './errors.js';
 import { isTruthy } from './truthy.js';
-import { mk } from './marker.js';
 import type { ToolResult } from './types.js';
+
 export interface RenderedResult {
   content: string;
   metadata: Record<string, unknown>;
@@ -81,6 +81,20 @@ export const humanSize = function humanSize(bytes: number): string {
   }
   return `${sign}${String(value < TEN ? value.toFixed(ONE) : Math.trunc(value))}${String(units[unit])}`;
 };
+
+/** Decodes one backslash escape character. */
+export const decodeCharEscape = function decodeCharEscape(escaped: string): string {
+  if (escaped === 'n') {
+    return '\n';
+  }
+  if (escaped === 't') {
+    return '\t';
+  }
+  if (escaped === '\\') {
+    return '\\';
+  }
+  return `\\${escaped}`;
+};
 export const codePoints = function codePoints(text: string): string[] {
   const chars: string[] = [];
   for (let index: number = 0; index < text.length;) {
@@ -97,17 +111,23 @@ const sizeMultiplier = function sizeMultiplier(suffix: string): number {
   const exponent: number = suffix === '' ? ZERO : 'KMGTPE'.indexOf(suffix) + ONE;
   return exponent === ZERO ? ONE : KIBIBYTE ** exponent;
 };
+
+/** Matches a size expression and returns its named capture groups. */
+export const parseSizeMatch = function parseSizeMatch(value: string, pattern: Ro<RegExp>): Record<string, string> {
+  const match: RegExpExecArray | null = pattern.exec(value);
+  if (match === null) {
+    throw new FsError(`Invalid size: ${value}`, 'invalid');
+  }
+  return matchGroups(match);
+};
 export const parseSize = function parseSize(value: string): number {
   if (value.length === ZERO) {
     throw new FsError('size is empty.', 'invalid');
   }
-  const match: RegExpExecArray | null = (/^(?<sign>[+-]?)(?<number>\d+(?:\.\d+)?)(?<suffix>[KMGTPE]?)(?:i?B)?$/iu).exec(
+  const groups: Record<string, string> = parseSizeMatch(
     value.trim(),
+    /^(?<sign>[+-]?)(?<number>\d+(?:\.\d+)?)(?<suffix>[KMGTPE]?)(?:i?B)?$/iu,
   );
-  if (match === null) {
-    throw new FsError(`Invalid size: ${value}`, 'invalid');
-  }
-  const groups: Record<string, string> = matchGroups(match);
   const sign: typeof ONE | typeof NEGATIVE_ONE = groups.sign === '-' ? NEGATIVE_ONE : ONE;
   const number: number = Number(groups.number);
   const multiplier: number = sizeMultiplier(groupText(
@@ -121,9 +141,9 @@ export const splitLines = function splitLines(input: string): string[] {
   if (input.length === ZERO) {
     return [];
   }
-  const lines: string[] = mk(input.split('\n'), /m1j2/u);
+  const lines: string[] = input.split('\n');
   if (lines.length > ZERO && lines.at(NEGATIVE_ONE) === '') {
     lines.pop();
   }
-  return mk(lines, /m1lk/u);
+  return lines;
 };

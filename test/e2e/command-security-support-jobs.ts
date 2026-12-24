@@ -1,8 +1,12 @@
 import { JobManager, type JobStatus } from '../../src/core/jobs.js';
+import {
+  NUMBER_60000,
+  THOUSAND,
+  ZERO,
+} from '../../src/core/numbers.js';
 import type { DeepReadonly } from '../../src/core/readonly.js';
 import { eachSequential } from '../../src/core/sequential.js';
 import { expect } from 'vitest';
-import { mv } from '../magic-numbers.js';
 import { NO_VALUE } from '../../src/core/absent.js';
 import type { RenderedResult } from '../../src/core/format.js';
 import { runtimeCleanups } from '../setup-runtime.js';
@@ -17,7 +21,6 @@ interface JobCaps {
 
 /** Release callback for one paused job. */
 type Release = (value: DeepReadonly<RenderedResult>) => void;
-
 type JobRun = () => Promise<RenderedResult>;
 
 /** A deferred job body with a release handle. */
@@ -61,7 +64,7 @@ const startStatic = async (
 export const jobManager = (dir: string, extra: DeepReadonly<JobCaps> = {}): JobManager => {
   const manager: JobManager = new JobManager({
     dir,
-    ttlMs: mv('magic60000'),
+    ttlMs: NUMBER_60000,
     ...extra,
   });
   runtimeCleanups().push(async (): Promise<void> => await manager.dispose());
@@ -84,7 +87,7 @@ export const finished = async (manager: DeepReadonly<JobManager>): Promise<strin
     'ok',
     { ok: true },
   );
-  await manager.wait(job.id, mv('magic1000'));
+  await manager.wait(job.id, THOUSAND);
   return job.id;
 };
 
@@ -94,7 +97,7 @@ export const finishMany = async (
   count: number,
 ): Promise<string[]> => {
   const ids: string[] = [];
-  await eachSequential(Array.from({ length: count }, (): number => mv('magic0')), async (): Promise<void> => {
+  await eachSequential(Array.from({ length: count }, (): number => ZERO), async (): Promise<void> => {
     ids.push(await finished(manager));
   });
   return ids;
@@ -177,7 +180,7 @@ export const waitJobs = async function waitJobs(
   rows: readonly JobStatus[],
 ): Promise<void> {
   await Promise.all(rows.map(async (row: JobStatus): Promise<void> => {
-    await manager.wait(row.id, mv('magic1000'));
+    await manager.wait(row.id, THOUSAND);
   }));
 };
 

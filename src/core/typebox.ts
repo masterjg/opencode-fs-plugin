@@ -12,6 +12,7 @@ import {
   Unknown as unknown,
 } from '@sinclair/typebox';
 import { Value } from '@sinclair/typebox/value';
+
 export const typebox = {
   ...{ array, boolean },
   ...{ composite, integer },

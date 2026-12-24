@@ -15,9 +15,12 @@ import { mapLimit } from './parallel.js';
 import { ONE } from './numbers.js';
 import type { ResolvedTarget } from './sandbox.js';
 import type { Ro } from './readonly.js';
+
+interface PlannedEntry { readonly kind: ArchiveEntryKind; readonly target: ResolvedTarget }
+
 export const planArchiveTarget = async (
   ctx: Ctx,
-  root: Exclude<Extract<Exclude<Extract<string, unknown>, never>, unknown>, never>,
+  root: string,
   name: string,
   kind: ArchiveEntryKind,
   linkname?: string,
@@ -34,8 +37,8 @@ export const planArchiveTarget = async (
   );
 };
 const assertExtractionPlan = async function assertExtractionPlan(
-  ctx: Exclude<Extract<Ctx, unknown>, never>,
-  plans: Ro<readonly { readonly kind: ArchiveEntryKind; readonly target: ResolvedTarget }[]>,
+  ctx: Ctx,
+  plans: Ro<readonly PlannedEntry[]>,
   root: Ro<ResolvedTarget>,
 ): Promise<void> {
   throwIfAborted(ctx.signal);
@@ -48,7 +51,7 @@ const assertExtractionPlan = async function assertExtractionPlan(
 };
 export interface ExtractionRun<
   TSource,
-  TPlan extends { readonly kind: ArchiveEntryKind; readonly target: ResolvedTarget },
+  TPlan extends PlannedEntry,
 > {
   readonly modeOf?: ((item: TPlan) => number) | undefined;
   readonly nameOf: (item: TPlan) => string;
@@ -60,12 +63,8 @@ export interface ExtractionRun<
 }
 const writePlannedEntries = async function writePlannedEntries<
   TSource,
-  TPlan extends { readonly kind: ArchiveEntryKind; readonly target: ResolvedTarget },
->(
-  ctx: Ctx,
-  run: Ro<ExtractionRun<TSource, TPlan>>,
-  planned: readonly TPlan[],
-): Promise<string[]> {
+  TPlan extends PlannedEntry,
+>(ctx: Ctx, run: Ro<ExtractionRun<TSource, TPlan>>, planned: readonly TPlan[]): Promise<string[]> {
   const names: string[] = [];
   await mapLimit(planned, ONE, async (item): Promise<void> => {
     throwIfAborted(ctx.signal);
@@ -74,9 +73,11 @@ const writePlannedEntries = async function writePlannedEntries<
   });
   return names;
 };
-const applyDirectoryModes = async function applyDirectoryModes<
-  T extends { readonly kind: ArchiveEntryKind; readonly target: ResolvedTarget },
->(ctx: Ctx, plans: readonly T[], modeOf: (plan: T) => number): Promise<void> {
+const applyDirectoryModes = async function applyDirectoryModes<T extends PlannedEntry>(
+  ctx: Ctx,
+  plans: readonly T[],
+  modeOf: (plan: T) => number,
+): Promise<void> {
   await mapLimit(finalDirectoryPlans(plans), ONE, async (plan): Promise<void> => {
     throwIfAborted(ctx.signal);
     await chmodDirectoryNoFollow(plan.target.full, safeDirectoryMode(modeOf(plan)));
@@ -84,7 +85,7 @@ const applyDirectoryModes = async function applyDirectoryModes<
 };
 export const runArchiveExtraction = async function runArchiveExtraction<
   TSource,
-  TPlan extends Exclude<Extract<{ readonly kind: ArchiveEntryKind; readonly target: ResolvedTarget }, unknown>, never>,
+  TPlan extends PlannedEntry,
 >(ctx: Ctx, run: Ro<ExtractionRun<TSource, TPlan>>): Promise<string[]> {
   const planned: TPlan[] = await mapLimit(
     run.sources,

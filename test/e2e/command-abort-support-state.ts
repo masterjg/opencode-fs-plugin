@@ -1,7 +1,7 @@
 import { getRuntime, type Runtime } from '../../src/core/runtime.js';
 import { isRecord } from '../values.js';
-import { mv } from '../magic-numbers.js';
 import { runtimeField } from './command-mock-runtime.js';
+import { ZERO } from '../../src/core/numbers.js';
 
 /** Counter fields recorded by the abort mocks. */
 interface AbortCounterShape {
@@ -64,10 +64,10 @@ export const freshState = function freshState(): AbortState {
     ...{ startThrows: false },
   };
   return {
-    cages: mv('magic0'),
-    closed: mv('magic0'),
-    kills: mv('magic0'),
-    spawns: mv('magic0'),
+    cages: ZERO,
+    closed: ZERO,
+    kills: ZERO,
+    spawns: ZERO,
     ...flags,
   };
 };

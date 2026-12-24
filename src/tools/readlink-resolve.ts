@@ -12,10 +12,11 @@ import {
   ZERO,
 } from '../core/numbers.js';
 import { fs } from '../core/runtime.js';
-import { mk } from '../core/marker.js';
 import { NO_VALUE } from '../core/absent.js';
+import { realpathOr } from '../core/fsutil-paths.js';
 import type { ResolvedTarget } from '../core/sandbox.js';
 import type { Ro } from '../core/readonly.js';
+
 export type Mode = 'raw' | 'canonical' | 'existing' | 'missing';
 type LinkRequest = { readonly ctx: RunContext; readonly full: string }
   & { readonly mode: Mode; readonly requested: string };
@@ -26,11 +27,11 @@ export const resolveRequested = async (
   if (mode === 'missing') {
     return await ctx.sandbox.resolveForCreate(requested);
   }
-  return mk(await ctx.sandbox.resolveExisting(requested, { allowRoot: true }), /m1hx/u);
+  return await ctx.sandbox.resolveExisting(requested, { allowRoot: true });
 };
 const rawLink = async ({ requested, full }: Readonly<{ full: string; requested: string }>): Promise<string> => {
   try {
-    return mk(await fs.readlink(full), /m1ht/u);
+    return await fs.readlink(full);
   } catch (error: unknown) {
     if (errnoCode(error) === 'EINVAL') {
       throw new FsError(`"${requested}" is not a symbolic link.`, 'not-file');
@@ -54,7 +55,7 @@ const resolveDanglingStep = async (request: DanglingRequest, current: string, de
   }
   const link: string = await fs.readlink(current);
   return await resolveDanglingStep(
-    mk(request, /mdx/u),
+    request,
     path.resolve(path.dirname(current), link),
     depth + ONE,
   );
@@ -62,7 +63,7 @@ const resolveDanglingStep = async (request: DanglingRequest, current: string, de
 const resolveDangling = async (request: DanglingRequest): Promise<string> => await resolveDanglingStep(
   request,
   request.start,
-  mk(ZERO, /m1lb/u),
+  ZERO,
 );
 const canonicalLink = async (request: Ro<
   Readonly<{
@@ -74,28 +75,23 @@ const canonicalLink = async (request: Ro<
   const { ctx, requested } = request;
   const { full } = request;
   try {
-    return mk(await fs.realpath(full), /m13x/u);
+    return await fs.realpath(full);
   } catch (error: unknown) {
     if (!isMissing(error)) {
-      throw mk(fromErrno(error), /m12p/u);
+      throw fromErrno(error);
     }
   }
   const parent: ResolvedTarget = await ctx.sandbox.resolveParent(requested);
-  return mk(await resolveDangling({ requested, start: path.join(parent.full, path.basename(full)) }), /m11y/u);
+  return await resolveDangling({ requested, start: path.join(parent.full, path.basename(full)) });
 };
-export const resolveLink = async (request: Extract<Ro<LinkRequest>, unknown>): Promise<string> => {
+export const resolveLink = async (request: Ro<LinkRequest>): Promise<string> => {
   const { ctx, full } = request;
   const { mode, requested } = request;
   if (mode === 'raw') {
     return await rawLink({ full, requested });
   }
   if (mode === 'existing') {
-    return await fs.realpath(full).catch((error: unknown): never => {
-      if (!isMissing(error)) {
-        throw mk(fromErrno(error, 'access'), /mpe/u);
-      }
-      throw new FsError(`Not found: "${requested}"`, 'not-found');
-    });
+    return await realpathOr(full, (): FsError => new FsError(`Not found: "${requested}"`, 'not-found'));
   }
   if (mode === 'canonical') {
     return await canonicalLink({ ...{ ctx, full }, ...{ requested } });

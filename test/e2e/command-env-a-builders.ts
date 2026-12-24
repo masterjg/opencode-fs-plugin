@@ -16,27 +16,19 @@ import {
   failure,
   makeCommandPath,
 } from './command-support-cli-fixture.js';
-import { jsonRecordOf, stringOf } from '../values.js';
 import {
-  namedKey18,
-  namedKey37,
-  namedKey47,
-  namedKey50,
-  namedKey53,
-  namedKey55,
-  namedKey58,
-  namedKey62,
-  namedKey63,
-} from '../named-keys.js';
-import {
-  runEnvNode,
-  runFreshNode,
-} from './command-support-cli-fresh.js';
+  jsonRecordOf,
+  stringOf,
+  withProperty,
+} from '../values.js';
+import { runEnvNode, runFreshNode } from './command-support-cli-fresh.js';
 import type { RunSpecOptions, RunSpecResult } from '../helpers.js';
 import type { DeepReadonly } from '../../src/core/readonly.js';
 import { eachSequential } from '../../src/core/sequential.js';
 import { expect } from 'vitest';
-import { mv } from '../magic-numbers.js';
+import { NUMBER_42 } from '../numbers.js';
+import { ONE } from '../../src/core/numbers.js';
+
 export type EnvContext = CaseRun extends (context: infer Context) => Promise<void> ? Context : never;
 type Vars = Readonly<Record<string, string>>;
 type Options = DeepReadonly<RunSpecOptions>;
@@ -96,9 +88,14 @@ export const envOverrideCase = (
 export const proxyEnvCase = function proxyEnvCase(script: string): CaseRun {
   return async (): Promise<void> => {
     const result = await runEnvNode(
-      { [namedKey55]: 'http://parent.invalid:1' },
+      { ...withProperty('HTTP_PROXY', 'http://parent.invalid:1') },
       script,
-      { commandEnvVars: { [namedKey53]: '/fs-command-configured-home', [namedKey55]: 'http://configured.invalid:2' } },
+      {
+        commandEnvVars: {
+          ...withProperty('HOME', '/fs-command-configured-home'),
+          ...withProperty('HTTP_PROXY', 'http://configured.invalid:2'),
+        },
+      },
     );
     const seen: Record<string, unknown> = jsonRecordOf(stringOf(parsed(result).stdout), 'environment output');
     const activeProxy: boolean = parsed(result).networkMode === 'proxy';
@@ -112,7 +109,7 @@ export const proxyEnvCase = function proxyEnvCase(script: string): CaseRun {
 export const tmpdirEnvCase = (prefix: string): CaseRun => async (): Promise<void> => {
   const tmpdir = await makeCommandPath(prefix);
   const result = await runFreshNode("process.stdout.write(process.env.TMPDIR ?? '')", {
-    commandEnvVars: { [namedKey50]: 'configured' },
+    commandEnvVars: { ...withProperty('FS_TEST_MARKER', 'configured') },
     tmpdir,
   });
   const seen: string = stringOf(parsed(result).stdout);
@@ -125,14 +122,14 @@ const invalidEnvPairs = function invalidEnvPairs(
 ): readonly (readonly [string, unknown])[] {
   return [
     ...Object.entries({
-      [namedKey18]: 'x',
-      [namedKey58]: '/tmp/bin',
-      [namedKey62]: '/tmp',
+      ...withProperty('1BAD', 'x'),
+      ...withProperty('PATH', '/tmp/bin'),
+      ...withProperty('TMPDIR', '/tmp'),
     }),
-    [namedKey63, 'x'],
-    [namedKey63, mv('magic42')],
-    [namedKey37, mv('magic1')],
-    [namedKey47, secret],
+    ['TOPSECRET\nKEY', 'x'],
+    ['TOPSECRET\nKEY', NUMBER_42],
+    ['FS_BAD', ONE],
+    ['FS_SECRET', secret],
   ];
 };
 

@@ -6,6 +6,8 @@ import {
   type ToolSpec,
 } from '../core/types.js';
 import { expressionsFrom, pathsFrom } from '../core/aliases.js';
+import { ONE, ZERO } from '../core/numbers.js';
+import { optionalStringArray, PATHS_ALIAS_FIELD } from '../core/schema-fields.js';
 import {
   parseSubstitution,
   rewriteInPlace,
@@ -13,37 +15,37 @@ import {
   transform,
 } from './sed-script.js';
 import { resolveReadTargets as resolveTargets, type InputTarget as Target } from '../core/targets.js';
-import { decodeSchema } from '../core/json-schema.js';
+import {
+  schemaArray,
+  schemaBoolean,
+  schemaObject,
+  schemaOptional,
+  schemaString,
+} from '../core/schema-builder.js';
+import { filterTool } from '../core/tool-spec.js';
 import { FsError } from '../core/errors.js';
 import { inputStream } from '../core/stream.js';
-import { mk } from '../core/marker.js';
 import type { Ro } from '../core/readonly.js';
-import type { SchemaInput } from '../core/schema-input.js';
-import { toolSpec } from '../core/tool-spec.js';
-import type { TSchema } from '@sinclair/typebox';
-import { ZERO } from '../core/numbers.js';
-type InputSchemaSpec = `
-expression:s?
-expressions:s[]?
-extendedRegexp:b?
-inPlace:b?
-path:s?
-paths:s[]?
-quiet:b?
-script:s?
-`;
-type InputSchemaInput = SchemaInput<InputSchemaSpec>;
-const inputSchema: TSchema = decodeSchema(`
-{"additionalProperties":false,"type":"object","properties":{"expression":{"description":"Alias for a \
-single element of \`expressions\`.","minLength":1,"type":"string"},\
-"expressions":{"description":"Additional -e expressions.","type":"array","items":{"minLength":1,\
-"type":"string"}},"extendedRegexp":{"description":"Use extended regular expressions (\`-E\`).",\
-"type":"boolean"},"inPlace":{"description":"Edit files in place (\`-i\`).","type":"boolean"},\
-"path":{"description":"Alias for a single element of \`paths\`.","minLength":1,"type":"string"},\
-"paths":{"description":"Files to process. Omit to read stdin.","type":"array","items":{"minLength":1,\
-"type":"string"}},"quiet":{"description":"Suppress automatic output (\`-n\`).","type":"boolean"},\
-"script":{"description":"sed substitution, e.g. s/old/new/g.","type":"string"}}}
-`);
+import type { Static } from '@sinclair/typebox';
+
+type InputSchemaInput = Static<typeof inputSchema>;
+const inputSchema = schemaObject(
+  {
+    expression: schemaOptional(
+      schemaString({ description: 'Alias for a single element of `expressions`.', minLength: ONE }),
+    ),
+    expressions: schemaOptional(
+      schemaArray(schemaString({ minLength: ONE }), { description: 'Additional -e expressions.' }),
+    ),
+    extendedRegexp: schemaOptional(schemaBoolean({ description: 'Use extended regular expressions (`-E`).' })),
+    inPlace: schemaOptional(schemaBoolean({ description: 'Edit files in place (`-i`).' })),
+    path: PATHS_ALIAS_FIELD,
+    paths: optionalStringArray('Files to process. Omit to read stdin.'),
+    quiet: schemaOptional(schemaBoolean({ description: 'Suppress automatic output (`-n`).' })),
+    script: schemaOptional(schemaString({ description: 'sed substitution, e.g. s/old/new/g.' })),
+  },
+  { additionalProperties: false },
+);
 type SedInput = { expression?: string; expressions?: string[] }
   & { extendedRegexp?: boolean; inPlace?: boolean }
   & { path?: string; paths?: string[] }
@@ -55,19 +57,19 @@ const collectScripts = function collectScripts(input: Ro<SedInput>): string[] {
 };
 const collectText = async function collectText(stream: Ro<AsyncIterable<Buffer>>): Promise<string> {
   let text: string = '';
-  for await (const chunk of mk(stream, /meg/u)) {
+  for await (const chunk of stream) {
     text += chunk.toString('utf8');
   }
-  return mk(text, /m12j/u);
+  return text;
 };
 const assertInPlacePaths = function assertInPlacePaths(input: Ro<SedInput>, paths: Ro<string[]>): void {
   if ((input.inPlace ?? false) && paths.length === ZERO) {
-    throw mk(new FsError('in-place editing requires paths.', 'invalid'), /m147/u);
+    throw new FsError('in-place editing requires paths.', 'invalid');
   }
 };
 const applyInPlace = async function applyInPlace(
   targets: Ro<Target[]>,
-  substitutions: Exclude<Extract<Exclude<Extract<Ro<Substitution[]>, unknown>, never>, unknown>, never>,
+  substitutions: Ro<Substitution[]>,
   quiet: boolean,
   paths: Ro<string[]>,
 ): ToolPromise {
@@ -76,10 +78,10 @@ const applyInPlace = async function applyInPlace(
     substitutions,
     quiet,
   );
-  return mk(textResult('', { files: [...paths] }), /m148/u);
+  return textResult('', { files: [...paths] });
 };
 const applyStream = async function applyStream(
-  targets: Exclude<Extract<Exclude<Extract<Ro<Target[]>, unknown>, never>, unknown>, never>,
+  targets: Ro<Target[]>,
   substitutions: Ro<Substitution[]>,
   quiet: boolean,
   io: Ro<IO>,
@@ -96,7 +98,7 @@ const applyStream = async function applyStream(
   ), { lines: source.split('\n').length });
 };
 const runTargets = async (
-  ctx: Exclude<Extract<Exclude<Extract<Ctx, unknown>, never>, unknown>, never>,
+  ctx: Ctx,
   input: Ro<SedInput>,
   io: Ro<IO>,
   substitutions: Ro<Substitution[]>,
@@ -110,20 +112,20 @@ const runTargets = async (
       targets,
       substitutions,
       quiet,
-      mk(paths, /mun/u),
+      paths,
     );
   }
   return await applyStream(
-    mk(targets, /mat/u),
-    mk(substitutions, /m117/u),
-    mk(quiet, /msg/u),
-    mk(io, /ma/u),
+    targets,
+    substitutions,
+    quiet,
+    io,
   );
 };
-const runSed = async function runSed(ctx: Ctx, input: Extract<Ro<SedInput>, unknown>, io: Ro<IO>): ToolPromise {
-  const scripts: string[] = mk(collectScripts(input), /m1l8/u);
+const runSed = async function runSed(ctx: Ctx, input: Ro<SedInput>, io: Ro<IO>): ToolPromise {
+  const scripts: string[] = collectScripts(input);
   if (scripts.length === ZERO) {
-    throw mk(new FsError('sed needs script, expression, or expressions', 'invalid'), /mrk/u);
+    throw new FsError('sed needs script, expression, or expressions', 'invalid');
   }
   const extended: boolean = input.extendedRegexp ?? false;
   const substitutions: Substitution[] = scripts.map(
@@ -132,22 +134,22 @@ const runSed = async function runSed(ctx: Ctx, input: Extract<Ro<SedInput>, unkn
   return await runTargets(
     ctx,
     input,
-    mk(io, /msa/u),
+    io,
     substitutions,
   );
 };
-const SED_META: string = `
-{"description":"Apply \`s/pattern/replacement/flags\` substitutions with Linux \`sed\` semantics for the \
-common substitution form (\`-e\`, \`-i\`, \`-E\`, \`-n\`). Full sed command language is not supported.",\
-"mutates":false,"name":"sed","pipeable":"filter"}
-`;
-export const sedTool: ToolSpec<InputSchemaInput> = toolSpec<InputSchemaInput>(SED_META, [
-  inputSchema,
-  async function runTool(ctx: Ctx, input: Ro<SedInput>, io: Ro<IO>): ToolPromise {
-    return await runSed(
-      mk(ctx, /mqb/u),
-      input,
-      io,
-    );
-  },
-]);
+export const sedTool: ToolSpec<InputSchemaInput> = filterTool<InputSchemaInput>(
+  'sed',
+  'Apply `s/pattern/replacement/flags` substitutions with Linux `sed` semantics for the common '
+  + 'substitution form (`-e`, `-i`, `-E`, `-n`). Full sed command language is not supported.',
+  [
+    inputSchema,
+    async function runTool(ctx: Ctx, input: Ro<SedInput>, io: Ro<IO>): ToolPromise {
+      return await runSed(
+        ctx,
+        input,
+        io,
+      );
+    },
+  ],
+);

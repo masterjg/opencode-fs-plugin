@@ -9,6 +9,7 @@ import type { ToolEditor } from '@opencode/plugin/promise/tool';
 import type { TSchema } from '@sinclair/typebox';
 import { withBackground } from './core/registration-schema.js';
 import { ZERO } from './core/numbers.js';
+
 export type { RegistrationContext };
 export interface RootContext {
   readonly location: {
@@ -21,7 +22,7 @@ export interface OptionsContext {
     readonly commandEnvFiles?: unknown;
     readonly commandEnvVars?: unknown;
     readonly commandPaths?: unknown;
-    readonly concurrency?: Exclude<Extract<Exclude<Extract<unknown, unknown>, never>, unknown>, never>;
+    readonly concurrency?: unknown;
     readonly jobDir?: unknown;
   };
 }

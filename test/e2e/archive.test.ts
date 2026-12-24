@@ -4,12 +4,12 @@ import {
   it,
 } from 'vitest';
 import { fx, type Trip } from './archive-support.js';
-import { namedKey107, namedKey98 } from '../named-keys.js';
 import { unzipTool, zipTool } from '../../src/tools/zip.js';
 import type { CaseContext } from '../cases.js';
 import type { DeepReadonly } from '../../src/core/readonly.js';
 import { runCall } from './archive-common.js';
 import { tarTool } from '../../src/tools/tar.js';
+import { withProperty } from '../values.js';
 
 type CaseRun = (context: DeepReadonly<CaseContext>) => Promise<void>;
 type Body = CaseRun;
@@ -73,7 +73,7 @@ const dirTrip = (zip: boolean): Trip => {
     contains: 'dir/sub/b',
     create: { input: createInput, spec: zip ? zipTool : tarTool },
     extract: { input: extractInput, spec: extractSpec },
-    files: { [namedKey98]: 'a', [namedKey107]: 'b' },
+    files: { ...withProperty('dir/a', 'a'), ...withProperty('dir/sub/b', 'b') },
     list,
     output,
   };
@@ -125,7 +125,10 @@ const GROUPS: readonly Group[] = [
   groupOf('tar', tarCases),
   { cases: zipCases, title: 'zip and unzip' },
   groupOf('diff', diffCases),
-  { cases: [...mktempCases, ...trashCases], title: 'mktemp and trash' },
+  {
+    cases: [...mktempCases, ...trashCases],
+    title: 'mktemp and trash',
+  },
 ];
 
 for (const group of GROUPS) {

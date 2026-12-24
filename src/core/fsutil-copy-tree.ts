@@ -9,29 +9,32 @@ import {
 } from './fsutil-copy-base.js';
 import { assertNotAborted } from './traversal/walk.js';
 import { copyDirectory } from './fsutil-copy-ops.js';
-import { mk } from './marker.js';
 import { NO_VALUE } from './absent.js';
 import type { Ro } from './readonly.js';
 import type { Stats } from 'node:fs';
 import { ZERO } from './numbers.js';
+
 type CopyTreeFn = (
   src: string,
-  dest: Extract<string, unknown>,
+  dest: string,
   options: Ro<CopyOptions>,
 ) => Promise<number>;
 type CopyTreeEntryRequest = { readonly copy: CopyTreeFn; readonly dest: string }
-  & Extract<{ readonly limit: CopyLimiter; readonly options: Ro<CopyOptions> }, unknown>
+  & { readonly limit: CopyLimiter; readonly options: Ro<CopyOptions> }
   & { readonly src: string; readonly stats: Ro<Stats> };
 const shouldSkipTree = async (request: Ro<CopyTreeEntryRequest>): Promise<boolean> => await shouldSkipExisting({
   ...{ dest: request.dest, limit: request.limit },
   ...{ options: request.options, stats: request.stats },
 });
 const copyTreeSpecial = async (request: Ro<CopyTreeEntryRequest>): Promise<number | undefined> => {
-  const { copy, ...remainder1 } = request;
-  const { dest, ...remainder2 } = remainder1;
-  const { limit, ...remainder3 } = mk(remainder2, /m6h/u);
-  const { options, ...remainder4 } = remainder3;
-  const { src, stats } = remainder4;
+  const {
+    copy,
+    dest,
+    limit,
+    options,
+    src,
+    stats,
+  } = request;
   if (isLinkCopy(stats, options)) {
     return await copyLink({ ...{ dest, limit }, ...{ options, src } });
   }
@@ -70,6 +73,6 @@ export const copyTree = async (src: string, dest: string, options: Ro<CopyOption
   return await copyTreeEntry({
     ...{ copy: copyTree, dest },
     ...{ limit, options },
-    ...mk({ src, stats }, /m78/u),
+    ...{ src, stats },
   });
 };

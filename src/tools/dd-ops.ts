@@ -11,6 +11,7 @@ import { NO_VALUE } from '../core/absent.js';
 import type { Ro } from '../core/readonly.js';
 import { syscall } from '../core/fsutil.js';
 import { ZERO } from '../core/numbers.js';
+
 export type CopyBudget = { maxBytes: number; seekBytes: number }
   & { skipBytes: number };
 export interface CopyResult {
@@ -30,7 +31,7 @@ export const resolveDdPaths = async (ctx: Ctx, options: Ro<{ input?: string; out
         options.input,
         true,
       );
-  const outputPath: Extract<Exclude<Extract<string | undefined, unknown>, never>, unknown>
+  const outputPath: string | undefined
     = typeof options.output === 'undefined' ? NO_VALUE : await resolveOutputPath(ctx, options.output);
   return { inputPath, outputPath };
 };

@@ -10,9 +10,10 @@ import type { DeepReadonly } from '../../src/core/readonly.js';
 import { eachSequential } from '../../src/core/sequential.js';
 import type { EnvContext } from './command-env-a-builders.js';
 import { expect } from 'vitest';
-import { mv } from '../magic-numbers.js';
 import { pathExists } from '../helpers.js';
 import { writeFileAt } from './command-support-cli-fixture.js';
+import { ZERO } from '../../src/core/numbers.js';
+
 interface RejectFileFields {
   readonly content: string;
   readonly fileName: string;
@@ -26,7 +27,7 @@ export const rejectEnvCase = (
 ): CaseRun => async ({ root, sb }: EnvContext): Promise<void> => {
   const file = await writeFileAt(path.join(root, spec.fileName), spec.content);
   if (spec.chmod) {
-    await fs.chmod(file, mv('magic0o000'));
+    await fs.chmod(file, ZERO);
   }
   const marker: string = await rejectEnvFile({
     code: spec.code,
@@ -60,7 +61,7 @@ const missingEnvFilesCase = function missingEnvFilesCase(): CaseRun {
 export const rejectedFilesEnvCase = async function rejectedFilesEnvCase(context: EnvContext): Promise<void> {
   const missing = missingEnvFilesCase();
   await missing(context);
-  if (process.getuid?.() !== mv('magic0')) {
+  if (process.getuid?.() !== ZERO) {
     await rejectEnvCase({
       chmod: true,
       code: 'access',

@@ -13,8 +13,8 @@ import {
 } from '../core/numbers.js';
 import type { Buf } from '../core/readonly.js';
 import { FsError } from '../core/errors.js';
-import { mk } from '../core/marker.js';
 import { NO_VALUE } from '../core/absent.js';
+
 export const assertHeaderStart = (data: Buf, offset: number): void => {
   if (offset + NUMBER_110 > data.length) {
     throw new FsError('Truncated cpio header.', 'archive');
@@ -33,7 +33,7 @@ export const nextMemberOffset = (length: number, offset: number, next: number): 
   if (next > length || next <= offset) {
     throw new FsError('Truncated cpio member.', 'archive');
   }
-  return mk(next, /mqj/u);
+  return next;
 };
 export const entryFrom = (name: string, fields: CpioFields, data: Buf, span: MemberSpan, size: number): Entry => {
   const [

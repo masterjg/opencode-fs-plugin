@@ -9,9 +9,9 @@ import {
 import { ONE, ZERO } from '../core/numbers.js';
 import type { Ctx } from '../core/types.js';
 import { getRuntime } from '../core/runtime.js';
-import { mk } from '../core/marker.js';
 import type { PermissionGate } from '../core/permissions.js';
 import type { Ro } from '../core/readonly.js';
+
 export { parseUrl };
 const fetchHop = async (options: Ro<RequestOptions>, cursor: Ro<RequestCursor>): Promise<Response> => {
   const runtime: ReturnType<typeof getRuntime> = getRuntime();
@@ -48,12 +48,12 @@ const requestStep = async (
   return await requestStep(ctx, job, {
     ...{ body: step.body, current: step.next },
     ...{ headers: step.headers, method: step.method },
-    ...mk({ redirects: cursor.redirects + ONE }, /m1l9/u),
+    ...{ redirects: cursor.redirects + ONE },
   });
 };
 export const request = async (
-  ctx: Extract<Ctx, unknown>,
-  job: Exclude<Extract<Exclude<Extract<Ro<{ options: RequestOptions; url: URL }>, unknown>, never>, unknown>, never>,
+  ctx: Ctx,
+  job: Ro<{ options: RequestOptions; url: URL }>,
 ): Promise<RequestResult> => await requestStep(ctx, job, {
   ...{ body: job.options.body, current: job.url },
   ...{ headers: { ...job.options.headers }, method: job.options.method },

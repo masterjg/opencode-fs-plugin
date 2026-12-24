@@ -21,8 +21,9 @@ import type { EnvContext } from './command-env-a-builders.js';
 import type { EnvFileSource } from '../../src/core/env-file.js';
 import { expect } from 'vitest';
 import { jsonOf } from '../values.js';
-import { mv } from '../magic-numbers.js';
 import { NO_VALUE } from '../../src/core/absent.js';
+import { NUMBER_42 } from '../numbers.js';
+import { ONE } from '../../src/core/numbers.js';
 import { resolveCommandEnvFiles } from '../../src/tools/command.js';
 
 type Sb = EnvContext['sb'];
@@ -120,9 +121,9 @@ export const envResolutionCase = async (): Promise<void> => {
   const invalid: readonly unknown[] = [
     'nope',
     null,
-    mv('magic42'),
+    NUMBER_42,
     [''],
-    [mv('magic1')],
+    [ONE],
     ['a\0b'],
   ];
   for (const raw of invalid) {

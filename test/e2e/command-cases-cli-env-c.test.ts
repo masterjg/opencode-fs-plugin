@@ -5,16 +5,44 @@ import {
   secretFileEnvCase,
   symlinkEnvCase,
 } from './command-env-file-builders.js';
+import {
+  FOUR,
+  ONE,
+  THREE,
+  TWO,
+  ZERO,
+} from '../../src/core/numbers.js';
 import { MAX_ENV_FILE_BYTES } from '../../src/core/env-file.js';
 import { rejectEnvCase } from './command-env-failure-builders.js';
+import { withProperty } from '../values.js';
 
-const Q1: string = `
-[["command env files","rejects an oversized file before spawning",{"$hook":0}],["command env files",\
-"follows a configured symlink to a regular env file",{"$hook":1}],["command env files","passes file \
-entries into a pipe command stage",{"$hook":2}],["command env files","does not add file-derived values to \
-result metadata",{"$hook":3}],["command env files","validates and resolves the commandEnvFiles option",\
-{"$hook":4}]]
-`;
+const Q1: unknown = [
+  [
+    'command env files',
+    'rejects an oversized file before spawning',
+    withProperty('$hook', ZERO),
+  ],
+  [
+    'command env files',
+    'follows a configured symlink to a regular env file',
+    withProperty('$hook', ONE),
+  ],
+  [
+    'command env files',
+    'passes file entries into a pipe command stage',
+    withProperty('$hook', TWO),
+  ],
+  [
+    'command env files',
+    'does not add file-derived values to result metadata',
+    withProperty('$hook', THREE),
+  ],
+  [
+    'command env files',
+    'validates and resolves the commandEnvFiles option',
+    withProperty('$hook', FOUR),
+  ],
+];
 
 const Q1H: readonly CaseRun[] = [
   rejectEnvCase({

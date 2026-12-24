@@ -1,10 +1,15 @@
 import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
+import {
+  EIGHT,
+  NUMBER_512,
+  ONE,
+} from '../../src/core/numbers.js';
 import type { DeepReadonly } from '../../src/core/readonly.js';
 import { errorOf } from '../values.js';
 import { expect } from 'vitest';
 import type { GatedRun } from '../gated.js';
-import { mv } from '../magic-numbers.js';
+import { OCTAL_7777 } from '../../src/core/numbers-base.js';
 import { pathExists } from '../helpers.js';
 import type { PermissionAssertInput } from '../../src/core/permissions.js';
 
@@ -63,14 +68,14 @@ export const missing = async (target: string): Task => await expect(pathExists(t
 /** Asserts a path's low twelve mode bits. */
 export const mode = async (target: string, expected: number): Task => {
   const stats = await fs.stat(target);
-  check(stats.mode % (mv('magic0o7777') + mv('magic1')), expected);
+  check(stats.mode % (OCTAL_7777 + ONE), expected);
 };
 
 /** Asserts a path's setuid/setgid mode bits. */
 export const specialMode = async (...args: readonly [target: string, expected: number]): Task => {
   const [target, expected] = args;
   const stats = await fs.stat(target);
-  const bits: number = Math.floor(stats.mode / mv('magic0o1000')) % mv('magic8') * mv('magic0o1000');
+  const bits: number = Math.floor(stats.mode / NUMBER_512) % EIGHT * NUMBER_512;
   check(bits, expected);
 };
 

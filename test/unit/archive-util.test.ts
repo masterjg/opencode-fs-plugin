@@ -1,14 +1,15 @@
 import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
 import { defineSuite, type Row } from './format-row-types.js';
+import { OCTAL_644, OCTAL_777 } from '../../src/core/numbers-base.js';
 import type { ResolvedTarget, Sandbox } from '../../src/core/sandbox.js';
 import type { DeepReadonly } from '../../src/core/readonly.js';
 import { expect } from 'vitest';
 import { makeSandbox } from '../helpers.js';
 import { materializeArchiveEntry } from '../../src/core/archive-util.js';
 import type { MaterializedEntry } from '../../src/core/archive-types.js';
-import { mv } from '../magic-numbers.js';
 import { NO_VALUE } from '../../src/core/absent.js';
+import { ONE } from '../../src/core/numbers.js';
 import { openEntry } from '../../src/tools/zip-entry.js';
 import { PermissionGate } from '../../src/core/permissions.js';
 import { requireToolInput } from '../../src/core/archive-common.js';
@@ -24,7 +25,7 @@ const makeContext = (sb: DeepReadonly<Sandbox>): RunContext => {
   );
   return {
     ...{ commandEnvFiles: [], commandEnvVars: {} },
-    ...{ commandPaths: [], concurrency: mv('magic1') },
+    ...{ commandPaths: [], concurrency: ONE },
     ...{ permission: gate, permissionFor: (): PermissionGate => gate },
     ...{ sandbox: sb, signal: new AbortController().signal },
     ...{ tmpdir: '/tmp/opencode' },
@@ -41,7 +42,7 @@ const ROWS: readonly Row[] = [
   ['writes an empty file when no payload is supplied', async (): Promise<void> => {
     const { root, sb }: { root: string; sb: Sandbox } = await makeSandbox('fs-archive-util-');
     const entry: MaterializedEntry = {
-      ...{ kind: 'file', mode: mv('magic0o644') },
+      ...{ kind: 'file', mode: OCTAL_644 },
       ...{ target: target(root, 'file') },
     };
     await materializeArchiveEntry(makeContext(sb), entry);
@@ -51,7 +52,7 @@ const ROWS: readonly Row[] = [
     const created = await makeSandbox('fs-archive-util-');
     const entry: MaterializedEntry = {
       kind: 'symlink',
-      mode: mv('magic0o777'),
+      mode: OCTAL_777,
       target: target(created.root, 'link'),
     };
     await expect(
@@ -59,7 +60,7 @@ const ROWS: readonly Row[] = [
     ).rejects.toThrow();
   }],
   ['rejects non-string inline input and invalid ZIP entries', async (): Promise<void> => {
-    await expect(requireToolInput({ input: mv('magic1') }, {})).rejects.toMatchObject({ code: 'invalid' });
+    await expect(requireToolInput({ input: ONE }, {})).rejects.toMatchObject({ code: 'invalid' });
     const invalid: unknown = {};
     await expect(Reflect.apply(
       openEntry,

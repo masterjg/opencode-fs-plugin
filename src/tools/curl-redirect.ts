@@ -3,6 +3,7 @@ import { NO_VALUE } from '../core/absent.js';
 import type { Ro } from '../core/readonly.js';
 import { SAFE_CROSS_ORIGIN_HEADERS } from './curl-types.js';
 import { ZERO } from '../core/numbers.js';
+
 const isDowngrade = (from: Ro<URL>, to: Ro<URL>): boolean => from.protocol === 'https:'
   && to.protocol === 'http:';
 const hasCredentials = (to: Ro<URL>): boolean => to.username.length > ZERO || to.password.length > ZERO;

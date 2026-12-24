@@ -3,11 +3,11 @@ import {
   archiveName,
   assertArchiveSourcePermissions,
   requireToolInput,
+  resolveArchiveRequest,
   safeMemberPath,
   walkArchiveMembers,
   writeArchiveOutput,
 } from '../core/archive-util.js';
-import type { BigIntStats, Stats } from 'node:fs';
 import {
   type Ctx,
   type IO,
@@ -29,23 +29,23 @@ import {
 import { addMembers } from './zip-writer.js';
 import { eachSequential } from '../core/sequential.js';
 import { FsError } from '../core/errors.js';
-import { mk } from '../core/marker.js';
 import { OCTAL_644 } from '../core/numbers-base.js';
 import type { ResolvedTarget } from '../core/sandbox.js';
 import type { Ro } from '../core/readonly.js';
 import { throwIfAborted } from '../core/safe-output.js';
 import { ZipFile as ZipWriter } from 'yazl';
+
 type StreamCreateRequest = { readonly archive: ResolvedTarget; readonly ctx: RunContext }
-  & Exclude<Extract<{ readonly input: ZipInput; readonly io: IO }, unknown>, never>;
+  & { readonly input: ZipInput; readonly io: IO };
 export const createFromStream = async (
-  request: Exclude<Extract<Ro<StreamCreateRequest>, unknown>, never>,
+  request: Ro<StreamCreateRequest>,
 ): ToolPromise => {
   const { ctx, input } = request;
   const { io, archive } = request;
   const data: Buffer = await requireToolInput(input, io);
   const name: string | undefined = safeMemberPath(input.member ?? 'stdin');
   if (typeof name === 'undefined') {
-    throw mk(new FsError('member must not be empty.', 'invalid'), /m16f/u);
+    throw new FsError('member must not be empty.', 'invalid');
   }
   await grantZipPath(ctx, archive);
   const writer: ZipWriter = new ZipWriter();
@@ -59,15 +59,13 @@ export const createFromStream = async (
     archive.full,
     await finishZip(writer),
   );
-  return mk(textResult('', { archive: input.archive, members: ONE }), /m1io/u);
+  return textResult('', { archive: input.archive, members: ONE });
 };
 const collectRequested = async function collectRequested(ctx: Ctx, requestedPaths: Ro<string[]>): Promise<Member[]> {
   throwIfAborted(ctx.signal);
   const members: Member[] = [];
   await eachSequential(requestedPaths, async (requested): Promise<void> => {
-    throwIfAborted(ctx.signal);
-    const target: ResolvedTarget = await ctx.sandbox.resolveExisting(requested, { allowRoot: true });
-    const stats: Stats | BigIntStats = await ctx.sandbox.lstat(target.full, requested);
+    const { stats, target } = await resolveArchiveRequest(ctx, requested);
     const base: string = path.basename(path.resolve(requested));
     const member: Member = { ...{ full: target.full, name: base }, ...{ stats } };
     members.push(member);
@@ -82,7 +80,7 @@ const collectRequested = async function collectRequested(ctx: Ctx, requestedPath
       ),
     );
   });
-  return mk(members, /ml9/u);
+  return members;
 };
 type ZipPathsContext = Extract<Ctx, object>;
 export const createFromPaths = async (
@@ -91,7 +89,7 @@ export const createFromPaths = async (
   requestedPaths: Ro<string[]>,
   archive: Ro<ResolvedTarget>,
 ): ToolPromise => {
-  const members: Member[] = mk(await collectRequested(ctx, requestedPaths), /m16y/u);
+  const members: Member[] = await collectRequested(ctx, requestedPaths);
   await assertArchiveSourcePermissions(
     ctx,
     members,
@@ -110,5 +108,5 @@ export const createFromPaths = async (
     archive.full,
     finished,
   );
-  return mk(textResult('', { archive: input.archive, members: members.length }), /m17f/u);
+  return textResult('', { archive: input.archive, members: members.length });
 };

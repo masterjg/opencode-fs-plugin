@@ -1,6 +1,10 @@
+import {
+  ONE,
+  TWO,
+  ZERO,
+} from '../../src/core/numbers.js';
 import type { DeepReadonly } from '../../src/core/readonly.js';
 import { expect } from 'vitest';
-import { mv } from '../magic-numbers.js';
 import type { RejectionScenario } from './command-relay-support-violation-model.js';
 import { violationState } from './command-relay-support-violation-state.js';
 
@@ -19,9 +23,9 @@ export const REJECTION_SCENARIOS: readonly RejectionScenario[] = [
     },
     name: 'surfaces a policy rejection on the networking-off fallback too',
     verify: (calls: DeepReadonly<Record<string, unknown>[]>): void => {
-      expect(calls).toHaveLength(mv('magic2'));
-      expect(calls[mv('magic0')]).toHaveProperty('decide');
-      expect(calls[mv('magic1')]).not.toHaveProperty('decide');
+      expect(calls).toHaveLength(TWO);
+      expect(calls[ZERO]).toHaveProperty('decide');
+      expect(calls[ONE]).not.toHaveProperty('decide');
     },
   },
 ];

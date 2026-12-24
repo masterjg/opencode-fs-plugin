@@ -11,35 +11,53 @@ import {
 } from './ps-format.js';
 import { listProcesses, type ProcessInfo } from '../core/procfs.js';
 import { lookupUser, resolveUid } from '../core/fsutil.js';
-import { decodeSchema } from '../core/json-schema.js';
-import { mk } from '../core/marker.js';
+import { ONE, ZERO } from '../core/numbers.js';
+import {
+  schemaArray,
+  schemaBoolean,
+  schemaInteger,
+  schemaLiteral,
+  schemaObject,
+  schemaOptional,
+  schemaString,
+  schemaUnion,
+} from '../core/schema-builder.js';
 import { NO_VALUE } from '../core/absent.js';
+import { readOnlyTool } from '../core/tool-spec.js';
 import type { Ro } from '../core/readonly.js';
-import type { SchemaInput } from '../core/schema-input.js';
-import { toolSpec } from '../core/tool-spec.js';
-import type { TSchema } from '@sinclair/typebox';
-import { ZERO } from '../core/numbers.js';
-type InputSchemaSpec = `
-command:s?
-format:l(table|json)?
-limit:i?
-noHeader:b?
-pids:i[]?
-sortBy:l(pid|rss|start)?
-user:s?
-`;
-type InputSchemaInput = SchemaInput<InputSchemaSpec>;
-const inputSchema: TSchema = decodeSchema(`
-{"additionalProperties":false,"type":"object","properties":{"command":{"description":"Only processes \
-whose command line matches this regex.","type":"string"},"format":{"description":"Output format. Default: \
-table.","anyOf":[{"const":"table","type":"string"},{"const":"json","type":"string"}]},\
-"limit":{"description":"Maximum rows.","minimum":1,"type":"integer"},"noHeader":{"description":"Omit the \
-header row.","type":"boolean"},"pids":{"description":"Only these process ids.","type":"array",\
-"items":{"minimum":1,"type":"integer"}},"sortBy":{"description":"Sort key. Default: pid.",\
-"anyOf":[{"const":"pid","type":"string"},{"const":"rss","type":"string"},{"const":"start",\
-"type":"string"}]},"user":{"description":"Only processes owned by this user name or uid.",\
-"type":"string"}}}
-`);
+import type { Static } from '@sinclair/typebox';
+
+type InputSchemaInput = Static<typeof inputSchema>;
+const inputSchema = schemaObject(
+  {
+    command: schemaOptional(
+      schemaString({ description: 'Only processes whose command line matches this regex.' }),
+    ),
+    format: schemaOptional(
+      schemaUnion(
+        [schemaLiteral('table'), schemaLiteral('json')],
+        { description: 'Output format. Default: table.' },
+      ),
+    ),
+    limit: schemaOptional(schemaInteger({ description: 'Maximum rows.', minimum: ONE })),
+    noHeader: schemaOptional(schemaBoolean({ description: 'Omit the header row.' })),
+    pids: schemaOptional(
+      schemaArray(schemaInteger({ minimum: ONE }), { description: 'Only these process ids.' }),
+    ),
+    sortBy: schemaOptional(
+      schemaUnion(
+        [
+          schemaLiteral('pid'),
+          schemaLiteral('rss'),
+          schemaLiteral('start'),
+        ],
+        { description: 'Sort key. Default: pid.' },
+      ),
+    ),
+    user: schemaOptional(schemaString({ description: 'Only processes owned by this user name or uid.' })),
+  },
+  { additionalProperties: false },
+);
 type RowFilters = { pids: Set<number> | undefined; regex: RegExp | undefined }
   & { uid: number | undefined };
 const selectRows = function selectRows(rows: Ro<ProcessInfo[]>, filters: Ro<RowFilters>): ProcessInfo[] {
@@ -49,7 +67,7 @@ const selectRows = function selectRows(rows: Ro<ProcessInfo[]>, filters: Ro<RowF
     .filter((row: ProcessInfo): boolean => typeof filters.regex === 'undefined' || filters.regex.test(row.command));
 };
 const compareRows = function compareRows(
-  left: Exclude<Extract<Ro<ProcessInfo>, unknown>, never>,
+  left: Ro<ProcessInfo>,
   right: Ro<ProcessInfo>,
   sortBy: 'start' | 'pid' | 'rss',
 ): number {
@@ -66,7 +84,7 @@ const sortRows = function sortRows(rows: Ro<ProcessInfo[]>, sortBy: 'start' | 'p
   return sorted.sort((left: ProcessInfo, right: ProcessInfo): number => compareRows(
     left,
     right,
-    mk(sortBy, /mc1/u),
+    sortBy,
   ));
 };
 const withOwners = async function withOwners(rows: Ro<ProcessInfo[]>): Promise<ProcessRow[]> {
@@ -92,22 +110,21 @@ const selectionOptions = async function selectionOptions(input: Ro<InputSchemaIn
 const limitRows = function limitRows(rows: Ro<ProcessInfo[]>, limit: number | undefined): ProcessInfo[] {
   return typeof limit === 'undefined' ? [...rows] : rows.slice(ZERO, limit);
 };
-const PS_META: string = `
-{"description":"List processes from /proc with pid, ppid, owner, state, rss and command. Filters by pid, \
-user, or command regex; sorts and formats the result.","mutates":false,"name":"ps","pipeable":false}
-`;
-export const psTool: ToolSpec<InputSchemaInput> = toolSpec<InputSchemaInput>(PS_META, [
-  inputSchema,
-  async function runTool(ctx: Ctx, input: Ro<InputSchemaInput>): ToolPromise {
-    await ctx.permission.assertTrusted(['*']);
-    const options: SelectionOptions = await selectionOptions(input);
-    const rows: ProcessInfo[] = await listProcesses(ctx.concurrency, ctx.signal);
-    const selected: ProcessInfo[] = selectRows(rows, options);
-    const sorted: ProcessInfo[] = sortRows(selected, input.sortBy ?? 'pid');
-    const withUser: ProcessRow[] = await withOwners(limitRows(sorted, input.limit));
-    if (input.format === 'json') {
-      return jsonResult(withUser);
-    }
-    return tableResult(withUser, input.noHeader ?? false);
-  },
-]);
+const runPs = async function runPs(ctx: Ctx, input: Ro<InputSchemaInput>): ToolPromise {
+  await ctx.permission.assertTrusted(['*']);
+  const options: SelectionOptions = await selectionOptions(input);
+  const rows: ProcessInfo[] = await listProcesses(ctx.concurrency, ctx.signal);
+  const selected: ProcessInfo[] = selectRows(rows, options);
+  const sorted: ProcessInfo[] = sortRows(selected, input.sortBy ?? 'pid');
+  const withUser: ProcessRow[] = await withOwners(limitRows(sorted, input.limit));
+  if (input.format === 'json') {
+    return jsonResult(withUser);
+  }
+  return tableResult(withUser, input.noHeader ?? false);
+};
+export const psTool: ToolSpec<InputSchemaInput> = readOnlyTool<InputSchemaInput>(
+  'ps',
+  'List processes from /proc with pid, ppid, owner, state, rss and command. Filters by pid, user, or '
+  + 'command regex; sorts and formats the result.',
+  [inputSchema, runPs],
+);

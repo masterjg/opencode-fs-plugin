@@ -11,39 +11,57 @@ import {
   ZERO,
 } from '../core/numbers.js';
 import {
+  QUIET_HEADERS_FIELD,
+  READ_PATHS_FIELD,
+  VERBOSE_HEADERS_FIELD,
+} from '../core/schema-fields.js';
+import {
+  schemaInteger,
+  schemaObject,
+  schemaOptional,
+} from '../core/schema-builder.js';
+import {
   textResult,
   type ToolPromise,
   type ToolSpec,
 } from '../core/types.js';
-import { decodeSchema } from '../core/json-schema.js';
 import { eachSequential } from '../core/sequential.js';
+import { filterTool } from '../core/tool-spec.js';
 import { FsError } from '../core/errors.js';
-import { HEAD_SCHEMA_DATA } from './head-schema-data.js';
-import { mk } from '../core/marker.js';
 import type { Ro } from '../core/readonly.js';
-import type { SchemaInput } from '../core/schema-input.js';
-import { toolSpec } from '../core/tool-spec.js';
-import type { TSchema } from '@sinclair/typebox';
-type InputSchemaSpec = `
-bytes:i?
-lines:i?
-paths:s[]?
-quiet:b?
-skip:i?
-verbose:b?
-`;
-type InputSchemaInput = SchemaInput<InputSchemaSpec>;
-const inputSchema: TSchema = decodeSchema(HEAD_SCHEMA_DATA);
+import type { Static } from '@sinclair/typebox';
+
+type InputSchemaInput = Static<typeof inputSchema>;
+const inputSchema = schemaObject(
+  {
+    bytes: schemaOptional(schemaInteger({ description: 'Number of bytes (`-c`).', minimum: ONE })),
+    lines: schemaOptional(
+      schemaInteger({ description: 'Number of lines. Default: 10 (`-n`).', minimum: ONE }),
+    ),
+    paths: READ_PATHS_FIELD,
+    quiet: QUIET_HEADERS_FIELD,
+    skip: schemaOptional(
+      schemaInteger(
+        {
+          description: 'Skip this many leading lines before output (`sed -n \'a,bp\'` ranges).',
+          minimum: ZERO,
+        },
+      ),
+    ),
+    verbose: VERBOSE_HEADERS_FIELD,
+  },
+  { additionalProperties: false },
+);
 const assertCountOptions = (input: Ro<{
   bytes?: number;
   lines?: number;
   skip?: number;
 }>): void => {
   if (typeof input.lines !== 'undefined' && typeof input.bytes !== 'undefined') {
-    throw mk(new FsError('head accepts either lines or bytes, not both.', 'invalid'), /m17l/u);
+    throw new FsError('head accepts either lines or bytes, not both.', 'invalid');
   }
   if (typeof input.skip !== 'undefined' && typeof input.bytes !== 'undefined') {
-    throw mk(new FsError('head skip applies to lines, not bytes.', 'invalid'), /m124/u);
+    throw new FsError('head skip applies to lines, not bytes.', 'invalid');
   }
 };
 const needsHeader = (count: number, input: Ro<{ quiet?: boolean; verbose?: boolean }>): boolean => {
@@ -80,7 +98,7 @@ const selectBytes = async (
   if (typeof bytes === 'undefined') {
     return await takeLines(
       stream,
-      mk(count, /mvy/u),
+      count,
       skip,
     );
   }
@@ -120,35 +138,35 @@ const readTargets = async (
       skip,
     ));
   });
-  return mk(output, /mx6/u);
+  return output;
 };
-const HEAD_META: string = `
-{"description":"Output the first part of files or stdin with Linux \`head\` semantics (\`-n\`, \`-c\`, \
-\`-q\`, \`-v\`). \`skip\` selects a line range such as \`sed -n '20,40p'\`.","mutates":false,\
-"name":"head","pipeable":"filter"}
-`;
-export const headTool: ToolSpec<InputSchemaInput> = toolSpec<InputSchemaInput>(HEAD_META, [
-  inputSchema,
-  async (ctx, input, io): ToolPromise => {
-    assertCountOptions(input);
-    const count: number = input.bytes ?? input.lines ?? TEN;
-    const skip: number = input.skip ?? ZERO;
-    const paths: readonly string[] = input.paths ?? [];
-    const targets: InputTarget[] = await resolveReadTargets(ctx, paths);
-    const output: Buffer[]
-      = targets.length === ZERO
-        ? [await selectBytes(
-          inputStream([], io.stdin),
-          input.bytes,
-          count,
-          skip,
-        )]
-        : await readTargets(
-          targets,
-          input,
-          count,
-          skip,
-        );
-    return textResult(Buffer.concat(output).toString('utf8'), { paths });
-  },
-]);
+export const headTool: ToolSpec<InputSchemaInput> = filterTool<InputSchemaInput>(
+  'head',
+  'Output the first part of files or stdin with Linux `head` semantics (`-n`, `-c`, `-q`, `-v`). '
+  + '`skip` selects a line range such as `sed -n \'20,40p\'`.',
+  [
+    inputSchema,
+    async (ctx, input, io): ToolPromise => {
+      assertCountOptions(input);
+      const count: number = input.bytes ?? input.lines ?? TEN;
+      const skip: number = input.skip ?? ZERO;
+      const paths: readonly string[] = input.paths ?? [];
+      const targets: InputTarget[] = await resolveReadTargets(ctx, paths);
+      const output: Buffer[]
+        = targets.length === ZERO
+          ? [await selectBytes(
+            inputStream([], io.stdin),
+            input.bytes,
+            count,
+            skip,
+          )]
+          : await readTargets(
+            targets,
+            input,
+            count,
+            skip,
+          );
+      return textResult(Buffer.concat(output).toString('utf8'), { paths });
+    },
+  ],
+);

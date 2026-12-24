@@ -1,11 +1,15 @@
 import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
-import type { BeforeHook } from '../json-cases.js';
+import {
+  ONE,
+  TWO,
+  ZERO,
+} from '../../src/core/numbers.js';
+import type { BeforeHook } from '../case-builder.js';
 import type { CaseContext } from '../cases.js';
 import type { DeepReadonly } from '../../src/core/readonly.js';
 import { eachSequential } from '../../src/core/sequential.js';
 import { makeSandbox } from '../helpers.js';
-import { mv } from '../magic-numbers.js';
 import { runtimeEnv } from '../setup-runtime.js';
 
 export interface FixtureLink {
@@ -25,9 +29,9 @@ const isFileEntry = (
 ): value is DeepReadonly<string | Buffer> => typeof value === 'string' || Buffer.isBuffer(value);
 const rankOf = (value: DeepReadonly<FixtureValue>): number => {
   if (value === null) {
-    return mv('magic0');
+    return ZERO;
   }
-  return isFileEntry(value) ? mv('magic1') : mv('magic2');
+  return isFileEntry(value) ? ONE : TWO;
 };
 
 const createLink = async (root: string, name: string, entry: FixtureLink): Promise<void> => {

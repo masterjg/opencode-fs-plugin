@@ -1,4 +1,9 @@
-import { mv } from '../magic-numbers.js';
+import {
+  HUNDRED,
+  THOUSAND,
+  THREE,
+} from '../../src/core/numbers.js';
+import { NUMBER_30, NUMBER_5000 } from '../numbers.js';
 import { NO_VALUE } from '../../src/core/absent.js';
 
 export interface Mutation {
@@ -48,7 +53,7 @@ type StreamArgs = readonly [
 const mutationOf = (append: boolean, content: string): Mutation => ({
   append,
   content,
-  delayMs: mv('magic100'),
+  delayMs: HUNDRED,
 });
 
 const abortWatchOf = (
@@ -61,11 +66,11 @@ const abortWatchOf = (
   timeoutMs,
 });
 
-const TRUNC_WATCH: Row['watch'] = { belowLength: mv('magic30'), maxBytes: mv('magic3') };
+const TRUNC_WATCH: Row['watch'] = { belowLength: NUMBER_30, maxBytes: THREE };
 const ABORT_WATCH: Row['watch'] = abortWatchOf(
-  mv('magic100'),
-  mv('magic1000'),
-  mv('magic5000'),
+  HUNDRED,
+  THOUSAND,
+  NUMBER_5000,
 );
 
 const streamExtras = (

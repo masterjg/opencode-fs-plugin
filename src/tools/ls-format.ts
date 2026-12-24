@@ -8,10 +8,10 @@ import { bitwiseAnd } from '../core/bitwise.js';
 import { blockSize } from './ls-owner.js';
 import { longEntry } from './ls-time.js';
 import { mapLimit } from '../core/parallel.js';
-import { mk } from '../core/marker.js';
 import { num } from '../core/fsutil.js';
 import { OCTAL_111 } from '../core/numbers-base.js';
 import type { Ro } from '../core/readonly.js';
+
 const classify = (name: string, stats: Ro<FileStats>, enabled: boolean): string => {
   if (!enabled) {
     return name;
@@ -31,7 +31,7 @@ const classify = (name: string, stats: Ro<FileStats>, enabled: boolean): string 
   if (bitwiseAnd(num(stats.mode), OCTAL_111) !== ZERO) {
     return `${name}*`;
   }
-  return mk(name, /m1m/u);
+  return name;
 };
 const quotedName = (entry: Ro<Entry>, input: Ro<Input>): string => {
   if (input.quote ?? false) {
@@ -41,7 +41,7 @@ const quotedName = (entry: Ro<Entry>, input: Ro<Input>): string => {
 };
 const needsSlash = (
   entry: Ro<Entry>,
-  input: Exclude<Extract<Exclude<Extract<Ro<Input>, unknown>, never>, unknown>, never>,
+  input: Ro<Input>,
   classified: string,
 ): boolean => (input.slash ?? false) && entry.stats.isDirectory() && !classified.endsWith('/');
 const displayName = (entry: Ro<Entry>, input: Ro<Input>): string => {
@@ -68,7 +68,7 @@ const simpleFormat = (input: Ro<Input>): boolean => {
   if (flagValue(input.long) || flagValue(input.numericIds) || flagValue(input.noOwner)) {
     return false;
   }
-  return mk(!flagValue(input.noGroup), /mvr/u);
+  return !flagValue(input.noGroup);
 };
 const formatEntry = async (entry: Ro<Entry>, input: Ro<Input>): Promise<string> => {
   const name: string = displayName(entry, input);
@@ -82,7 +82,7 @@ const formatEntry = async (entry: Ro<Entry>, input: Ro<Input>): Promise<string> 
   );
 };
 const formatEntries = async (
-  entries: Exclude<Extract<Exclude<Extract<Ro<Entry[]>, unknown>, never>, unknown>, never>,
+  entries: Ro<Entry[]>,
   input: Ro<Input>,
   concurrency: number,
 ): Promise<string[]> => await mapLimit(

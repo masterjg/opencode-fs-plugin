@@ -18,6 +18,7 @@ import { makeToolContext } from '../helpers.js';
 import { NO_VALUE } from '../../src/core/absent.js';
 import type { PermissionAssertInput } from '../../src/core/permissions.js';
 import { textServer } from './command-security-support-http.js';
+
 const CURL_PERMISSION_SUITE = 'curl permission propagation';
 
 type LoadedPlugin = DeepReadonly<Awaited<ReturnType<typeof loadPlugin>>>;

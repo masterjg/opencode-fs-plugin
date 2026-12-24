@@ -1,1 +1,1 @@
-export { defineEncodedArchiveTests } from './archive-security-support-suite.js';
+export { defineArchiveCases } from './archive-security-support-suite.js';

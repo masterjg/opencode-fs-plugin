@@ -3,9 +3,9 @@ import { errorMessage, FsError } from './errors.js';
 import { ONE, ZERO } from './numbers.js';
 import { getRuntime } from './runtime.js';
 import { iterationDone } from './collection.js';
-import { mk } from './marker.js';
 import { NO_VALUE } from './absent.js';
 import type { Ro } from './readonly.js';
+
 export const autoConcurrency = function autoConcurrency(): number {
   const raw: string | undefined = getRuntime().env.OPENCODE_FS_CONCURRENCY;
   if (typeof raw !== 'undefined') {
@@ -23,7 +23,7 @@ export const clampConcurrency = function clampConcurrency(value: number | undefi
   if (!Number.isInteger(value) || value < ONE) {
     throw new FsError('concurrency must be a positive integer.', 'invalid');
   }
-  return mk(value, /m9k/u);
+  return value;
 };
 const normalizeMapError = function normalizeMapError(error: unknown): Error {
   return error instanceof Error ? error : new Error(errorMessage(error));

@@ -8,8 +8,8 @@ import {
 import { aroundEach } from 'vitest';
 import type { DeepReadonly } from '../src/core/readonly.js';
 import { eachSequential } from '../src/core/sequential.js';
-import { mv } from './magic-numbers.js';
 import { randomBytes as nodeRandomBytes } from 'node:crypto';
+import { OCTAL_022 } from '../src/core/numbers-base.js';
 
 /** Per-test runtime with its temporary roots. */
 export interface TestRuntime extends Runtime {
@@ -44,7 +44,7 @@ aroundEach(async (runTest: () => Promise<void>): Promise<void> => {
     roots: [],
     setTimeout: (callback: () => void, ms?: number): NodeJS.Timeout => globalThis.setTimeout(callback, ms),
     tmpdir: os.tmpdir,
-    umask: (): number => mv('magic0o022'),
+    umask: (): number => OCTAL_022,
   };
   try {
     await withRuntime(runtime, runTest);

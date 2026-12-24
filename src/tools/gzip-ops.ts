@@ -8,12 +8,12 @@ import { fromErrno, FsError } from '../core/errors.js';
 import { resolveOutputTarget, writeOutput } from '../core/safe-output.js';
 import { eachSequential } from '../core/sequential.js';
 import { fs } from '../core/runtime.js';
-import { mk } from '../core/marker.js';
 import { NO_VALUE } from '../core/absent.js';
 import { OCTAL_666 } from '../core/numbers-base.js';
 import { pathExists } from '../core/fsutil.js';
 import type { ResolvedTarget } from '../core/sandbox.js';
 import { ZERO } from '../core/numbers.js';
+
 export type TransformInput = { force?: boolean; keep?: boolean }
   & { paths?: string[]; stdout?: boolean };
 export type Task = { destination: ResolvedTarget; requested: string }
@@ -26,19 +26,19 @@ export type TransformRequest = { readonly input: TransformInput; readonly io: IO
   & { readonly mode: TransformMode };
 const destinationBlocked = async (input: Ro<TransformInput>, task: Ro<Task>): Promise<boolean> => {
   const force: boolean = input.force ?? false;
-  return mk(!force && await pathExists(task.destination.full), /mvp/u);
+  return !force && await pathExists(task.destination.full);
 };
 const removeSourceUnlessKept = async (input: Ro<TransformInput>, task: Ro<Task>): Promise<void> => {
   if (input.keep ?? false) {
     return;
   }
-  await fs.unlink(task.source.full).catch((): Extract<undefined, unknown> => NO_VALUE);
+  await fs.unlink(task.source.full).catch((): undefined => NO_VALUE);
 };
 export const transformOne = async (request: Ro<{
   ctx: RunContext;
   input: TransformInput;
   readonly mode: TransformMode;
-  task: Exclude<Extract<Exclude<Extract<Task, unknown>, never>, unknown>, never>;
+  task: Task;
 }>): Promise<Buffer> => {
   const { ctx, task } = request;
   const { input, mode } = request;
@@ -58,11 +58,11 @@ export const transformOne = async (request: Ro<{
     { mode: OCTAL_666, signal: ctx.signal },
   );
   await removeSourceUnlessKept(input, task);
-  return mk(Buffer.alloc(ZERO), /m1g8/u);
+  return Buffer.alloc(ZERO);
 };
 export const transformTargets = async (
-  ctx: Exclude<Extract<Exclude<Extract<Ctx, unknown>, never>, unknown>, never>,
-  paths: Extract<Exclude<Extract<Ro<string[]>, unknown>, never>, unknown>,
+  ctx: Ctx,
+  paths: Ro<string[]>,
   stdout: boolean,
   mode: TransformMode,
 ): Promise<Task[]> => {

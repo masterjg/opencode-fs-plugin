@@ -22,15 +22,15 @@ import { textResult, type ToolPromise } from '../core/types.js';
 import { eachSequential } from '../core/sequential.js';
 import { fs } from '../core/runtime.js';
 import { mapLimit } from '../core/parallel.js';
-import { mk } from '../core/marker.js';
 import { NO_VALUE } from '../core/absent.js';
 import { pathExists } from '../core/fsutil.js';
 import type { Ro } from '../core/readonly.js';
 import type { Stats } from 'node:fs';
 import { throwIfAborted } from '../core/safe-output.js';
+
 type CollectItems = (request: Ro<Step<DirPair>>) => Promise<DiffItem[]>;
 const collectEntry = async (
-  pair: Extract<Exclude<Extract<Ro<DirPair>, unknown>, never>, unknown>,
+  pair: Ro<DirPair>,
   call: Ro<DiffCall>,
   name: string,
   collectChildren: CollectItems,
@@ -58,7 +58,7 @@ const collectItems = async (request: Ro<Step<DirPair>>): Promise<DiffItem[]> => 
   const { call } = request;
   const { value: pair } = request;
   const names: Set<string> = await collectNames({ call, value: [pair.left, pair.right] });
-  await eachSequential([...names].sort(), async (name): Exclude<Extract<Promise<void>, unknown>, never> => {
+  await eachSequential([...names].sort(), async (name): Promise<void> => {
     const entries: DiffItem[] = await collectEntry(
       pair,
       call,
@@ -67,7 +67,7 @@ const collectItems = async (request: Ro<Step<DirPair>>): Promise<DiffItem[]> => 
     );
     items.push(...entries);
   });
-  return mk(items, /m1fs/u);
+  return items;
 };
 const renderItem = async (item: Ro<DiffItem>, call: Ro<DiffCall>, unified: number): Promise<string | undefined> => {
   if (item.kind === 'text') {
@@ -85,7 +85,7 @@ const renderItem = async (item: Ro<DiffItem>, call: Ro<DiffCall>, unified: numbe
     item.right,
     oldData.toString('utf8'),
     newData.toString('utf8'),
-    mk(unified, /m1j1/u),
+    unified,
   );
 };
 export const compareDirectories = async (request: Ro<Step<DiffTargets>>): ToolPromise => {

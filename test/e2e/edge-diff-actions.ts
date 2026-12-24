@@ -3,9 +3,9 @@ import {
   runnerFor,
   stdoutOf,
 } from './edge-support.js';
+import { ONE, ZERO } from '../../src/core/numbers.js';
 import { diffTool } from '../../src/tools/diff.js';
 import { expect } from 'vitest';
-import { mv } from '../magic-numbers.js';
 
 const runDiff = runnerFor(diffTool);
 
@@ -18,9 +18,9 @@ export const diffCheck: CheckFn = async function diffCheck(result, { sb }): Prom
   const input = { ...{ left: 'left', recursive: true }, ...{ right: 'right' } };
   expect(stdoutOf(await runDiff(sb, input))).toContain('directory');
   const whitespace = { ...{ ignoreWhitespace: true, left: 'left/sub/a' }, ...{ right: 'right/sub/a' } };
-  expect((await runDiff(sb, whitespace)).result.exitCode).toBe(mv('magic1'));
+  expect((await runDiff(sb, whitespace)).result.exitCode).toBe(ONE);
   const folded = { ...{ ignoreCase: true, left: 'case1' }, ...{ right: 'case2' } };
-  expect((await runDiff(sb, folded)).result.exitCode).toBe(mv('magic0'));
+  expect((await runDiff(sb, folded)).result.exitCode).toBe(ZERO);
   expect(stdoutOf(await runDiff(sb, { left: 'bin1', right: 'bin2' }))).toContain('Binary files');
   const single = { ...{ left: 'left', recursive: true }, ...{ right: 'single' } };
   expect(stdoutOf(await runDiff(sb, single))).toContain('directory');

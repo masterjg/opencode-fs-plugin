@@ -1,7 +1,4 @@
-import {
-  runSpec,
-  type RunSpecResult,
-} from '../helpers.js';
+import { runSpec, type RunSpecResult } from '../helpers.js';
 import type { AnySpec } from '../cases.js';
 import type { DeepReadonly } from '../../src/core/readonly.js';
 import { expect } from 'vitest';

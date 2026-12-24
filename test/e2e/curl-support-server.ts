@@ -4,29 +4,21 @@ import {
   type Server,
   type ServerResponse,
 } from 'node:http';
+import { errorOf, withProperty } from '../values.js';
 import {
-  namedKey1,
-  namedKey10,
-  namedKey11,
-  namedKey12,
-  namedKey13,
-  namedKey14,
-  namedKey15,
-  namedKey170,
-  namedKey2,
-  namedKey3,
-  namedKey4,
-  namedKey5,
-  namedKey6,
-  namedKey7,
-  namedKey8,
-  namedKey85,
-  namedKey86,
-  namedKey9,
-} from '../named-keys.js';
+  NUMBER_200,
+  NUMBER_404,
+  NUMBER_5000,
+} from '../numbers.js';
+import {
+  NUMBER_302,
+  NUMBER_303,
+  NUMBER_400,
+  TEN,
+  TWENTY,
+  ZERO,
+} from '../../src/core/numbers.js';
 import type { DeepReadonly } from '../../src/core/readonly.js';
-import { errorOf } from '../values.js';
-import { mv } from '../magic-numbers.js';
 import { NO_VALUE } from '../../src/core/absent.js';
 
 const bodies: Map<string, string> = new Map<string, string>();
@@ -40,61 +32,67 @@ interface Reply {
   readonly status: number;
 }
 
-const redirect = function redirect(location: string, status: number = mv('magic302')): Reply {
+const redirect = function redirect(location: string, status: number = NUMBER_302): Reply {
   return { headers: { location }, status };
 };
 
-const textReply = function textReply(body: string, status: number = mv('magic200')): Reply {
-  return { ...{ body, headers: { [namedKey86]: 'text/plain' } }, ...{ status } };
+const textReply = function textReply(body: string, status: number = NUMBER_200): Reply {
+  return { ...{ body, headers: { ...withProperty('content-type', 'text/plain') } }, ...{ status } };
 };
 
 const BINARY_BODY: Buffer = Buffer.from('0001fffe', 'hex');
 
 const binaryReply = function binaryReply(): Reply {
   return {
-    ...{ body: BINARY_BODY, headers: { [namedKey86]: 'application/octet-stream' } },
-    ...{ status: mv('magic200') },
+    ...{ body: BINARY_BODY, headers: { ...withProperty('content-type', 'application/octet-stream') } },
+    ...{ status: NUMBER_200 },
   };
 };
 
 const REPLIES: Readonly<Record<string, Reply>> = {
-  [namedKey1]: redirect('http://[bad'),
-  [namedKey2]: redirect('ftp://example.com/file'),
-  [namedKey3]: textReply('0123456789'.repeat(mv('magic10'))),
-  [namedKey4]: binaryReply(),
-  [namedKey7]: {
-    ...{ body: JSON.stringify({ ok: true }), headers: { [namedKey86]: 'application/json' } },
-    ...{ status: mv('magic200') },
-  },
-  [namedKey8]: redirect('/loop'),
-  [namedKey9]: textReply('nope\n', mv('magic404')),
-  [namedKey10]: textReply('x'.repeat(mv('magic5000')), mv('magic404')),
-  [namedKey11]: { status: mv('magic404') },
-  [namedKey12]: redirect('/text'),
-  [namedKey13]: redirect('/text', mv('magic303')),
-  [namedKey15]: {
-    ...{ body: 'hello world\n', headers: { [namedKey86]: 'text/plain', [namedKey170]: 'yes' } },
-    ...{ status: mv('magic200') },
-  },
+  ...withProperty('/bad-location', redirect('http://[bad')),
+  ...withProperty('/bad-scheme', redirect('ftp://example.com/file')),
+  ...withProperty('/big', textReply('0123456789'.repeat(TEN))),
+  ...withProperty('/binary', binaryReply()),
+  ...withProperty('/json', {
+    ...{ body: JSON.stringify({ ok: true }), headers: { ...withProperty('content-type', 'application/json') } },
+    ...{ status: NUMBER_200 },
+  }),
+  ...withProperty('/loop', redirect('/loop')),
+  ...withProperty('/notfound', textReply('nope\n', NUMBER_404)),
+  ...withProperty('/notfound-big', textReply('x'.repeat(NUMBER_5000), NUMBER_404)),
+  ...withProperty('/notfound-empty', { status: NUMBER_404 }),
+  ...withProperty('/redirect', redirect('/text')),
+  ...withProperty('/redirect-303', redirect('/text', NUMBER_303)),
+  ...withProperty('/text', {
+    ...{
+      body: 'hello world\n',
+      headers: { ...withProperty('content-type', 'text/plain'), ...withProperty('x-test', 'yes') },
+    },
+    ...{ status: NUMBER_200 },
+  }),
 };
 
 const CUSTOM: Readonly<Record<string, CustomHandler>> = {
-  [namedKey5]: (response: DeepReadonly<ServerResponse>): void => {
-    response.writeHead(mv('magic200'), { [namedKey85]: '100', [namedKey86]: 'text/plain' });
+  ...withProperty('/broken', (response: DeepReadonly<ServerResponse>): void => {
+    response.writeHead(NUMBER_200, {
+      ...withProperty('content-length', '100'),
+      ...withProperty('content-type', 'text/plain'),
+    });
     response.flushHeaders();
     response.write('partial');
     setTimeout((): void => {
       response.destroy();
-    }, mv('magic20'));
-  },
-  [namedKey6]: (response: DeepReadonly<ServerResponse>, request: DeepReadonly<IncomingMessage>): void => {
+    }, TWENTY);
+  }),
+  ...withProperty('/echo', (response: DeepReadonly<ServerResponse>, request: DeepReadonly<IncomingMessage>): void => {
     const chunks: Buffer[] = [];
     request.on('data', (chunk: DeepReadonly<Buffer>): void => {
       chunks.push(chunk);
     });
     request.on('end', (): void => {
       bodies.set('echo', Buffer.concat(chunks).toString('utf8'));
-      response.writeHead(mv('magic200'), { [namedKey86]: 'application/json' });
+      response.writeHead(NUMBER_200, { ...withProperty('content-type', 'application/json') });
       response.end(
         JSON.stringify({
           ...{ body: bodies.get('echo'), contentType: request.headers['content-type'] ?? null },
@@ -102,13 +100,13 @@ const CUSTOM: Readonly<Record<string, CustomHandler>> = {
         }),
       );
     });
-  },
-  [namedKey14]: (response: DeepReadonly<ServerResponse>): void => {
+  }),
+  ...withProperty('/slow', (response: DeepReadonly<ServerResponse>): void => {
     setTimeout((): void => {
-      response.writeHead(mv('magic200'), { [namedKey86]: 'text/plain' });
+      response.writeHead(NUMBER_200, { ...withProperty('content-type', 'text/plain') });
       response.end('slow\n');
-    }, mv('magic400'));
-  },
+    }, NUMBER_400);
+  }),
 };
 
 /** Dispatches a request to its fixed or custom route handler. */
@@ -125,7 +123,7 @@ const route: Handler = (request: DeepReadonly<IncomingMessage>, response: DeepRe
     custom(response, request);
     return;
   }
-  response.writeHead(mv('magic200'), { [namedKey86]: 'text/plain' });
+  response.writeHead(NUMBER_200, { ...withProperty('content-type', 'text/plain') });
   response.end('head\n');
 };
 
@@ -138,7 +136,7 @@ export const startCurlServer = async (): Promise<{ base: string; server: Server 
   );
   await new Promise<void>((resolve: () => void): void => {
     server.listen(
-      mv('magic0'),
+      ZERO,
       '127.0.0.1',
       resolve,
     );

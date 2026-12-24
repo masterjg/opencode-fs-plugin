@@ -6,9 +6,9 @@ import type {
 import { outputBoundary, throwIfAborted } from '../core/safe-output.js';
 import { eachSequential } from '../core/sequential.js';
 import { fs } from '../core/runtime.js';
-import { mk } from '../core/marker.js';
 import type { ResolvedTarget } from '../core/sandbox.js';
 import type { Ro } from '../core/readonly.js';
+
 export const missingItem = (
   pair: Ro<DirPair>,
   { leftExists, name }: Ro<{ leftExists: boolean; name: string }>,
@@ -33,7 +33,7 @@ export const collectNames = async (request: Ro<Step<readonly string[]>>): Promis
       names.add(name);
     }
   });
-  return mk(names, /msv/u);
+  return names;
 };
 export const readDiffFile = async (request: Ro<Step<string>>): Promise<Buffer> => {
   if ((await fs.lstat(request.value)).isSymbolicLink()) {

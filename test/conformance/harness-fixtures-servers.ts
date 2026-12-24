@@ -4,16 +4,14 @@ import {
   type IncomingMessage,
   type ServerResponse,
 } from 'node:http';
-import {
-  rootCertificates,
-  setDefaultCACertificates,
-} from 'node:tls';
+import { NUMBER_200, NUMBER_404 } from '../numbers.js';
+import { NUMBER_302, ZERO } from '../../src/core/numbers.js';
+import { rootCertificates, setDefaultCACertificates } from 'node:tls';
 import type { AddressInfo } from 'node:net';
 import { createServer as createHttpsServer } from 'node:https';
 import type { DeepReadonly } from '../../src/core/readonly.js';
-import { mv } from '../magic-numbers.js';
-import { namedKey86 } from '../named-keys.js';
 import type { RuntimeTokens } from './harness-fixtures-tokens.js';
+import { withProperty } from '../values.js';
 
 /** Closeable fixture server. */
 export type FixtureServer = Readonly<{ close: (callback: () => void) => void }>;
@@ -30,17 +28,17 @@ body?: string,
 type Request = DeepReadonly<IncomingMessage>;
 type Response = DeepReadonly<ServerResponse>;
 
-const TEXT_HEADERS: Readonly<Record<string, string>> = { [namedKey86]: 'text/plain' };
+const TEXT_HEADERS: Readonly<Record<string, string>> = { ...withProperty('content-type', 'text/plain') };
 const ROUTES: ReadonlyMap<string, Route> = new Map([
-  ['/redirect', [mv('magic302'), { location: '/text' }]],
+  ['/redirect', [NUMBER_302, { location: '/text' }]],
   ['/text', [
-    mv('magic200'),
+    NUMBER_200,
     TEXT_HEADERS,
     'hello\n',
   ]],
 ]);
 const DEFAULT_ROUTE: Route = [
-  mv('magic404'),
+  NUMBER_404,
   TEXT_HEADERS,
   'nope\n',
 ];
@@ -86,7 +84,7 @@ type ListenableServer = FixtureServer
 const startedFixture = async (scheme: 'http' | 'https', server: ListenableServer): Promise<Started> => {
   const listening: PromiseWithResolvers<boolean> = Promise.withResolvers<boolean>();
   server.listen(
-    mv('magic0'),
+    ZERO,
     '127.0.0.1',
     (): void => {
       listening.resolve(true);

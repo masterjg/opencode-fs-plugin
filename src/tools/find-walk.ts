@@ -9,8 +9,10 @@ import { walkAll, type WalkEntry } from '../core/fsutil.js';
 import { eachSequential } from '../core/sequential.js';
 import { matches } from './find-match.js';
 import type { ResolvedTarget } from '../core/sandbox.js';
+import type { ResolvedWalkOptions } from '../core/fsutil-core.js';
 import type { Ro } from '../core/readonly.js';
 import { ZERO } from '../core/numbers.js';
+
 const walkedMatches = async (walkEntries: Ro<WalkEntry[]>, root: string, scan: Ro<Scan>): Promise<Match[]> => {
   const found: Match[] = [];
   await eachSequential(walkEntries, async (entry): Promise<void> => {
@@ -62,14 +64,7 @@ const rootOnlyMatch = async function rootOnlyMatch(
     ? [rootMatch]
     : [];
 };
-const walkOptions = (scan: Ro<Scan>): {
-  readonly concurrency: number;
-  readonly followSymlinks: Exclude<Extract<Exclude<Extract<boolean, unknown>, never>, unknown>, never>;
-  readonly includeHidden: boolean;
-  readonly maxDepth?: Extract<number, unknown>;
-  readonly recursive: boolean;
-  readonly signal: Extract<AbortSignal, unknown>;
-} => ({
+const walkOptions = (scan: Ro<Scan>): ResolvedWalkOptions => ({
   concurrency: scan.ctx.concurrency,
   followSymlinks: scan.input.follow ?? false,
   includeHidden: true,

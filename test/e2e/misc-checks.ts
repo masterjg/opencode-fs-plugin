@@ -7,16 +7,17 @@ import {
   stringOf,
 } from '../values.js';
 import {
-  listingCheck,
-  requestCheck,
-} from './misc-check-listing.js';
+  KIBIBYTE,
+  NUMBER_512,
+  ONE,
+} from '../../src/core/numbers.js';
+import { listingCheck, requestCheck } from './misc-check-listing.js';
 import { pathExists, type RunSpecResult } from '../helpers.js';
 import type { CaseContext } from '../cases.js';
-import type { CheckHook } from '../json-cases.js';
+import type { CheckHook } from '../case-builder.js';
 import type { DeepReadonly } from '../../src/core/readonly.js';
 import { expect } from 'vitest';
 import { humanSize } from '../../src/core/format.js';
-import { mv } from '../magic-numbers.js';
 import { NO_VALUE } from '../../src/core/absent.js';
 import type { Stats } from 'node:fs';
 
@@ -31,7 +32,7 @@ const statCheck = (
     const stats: Stats = await fs.stat(path.join(root, stringOf(name, 'path')));
     let actual: unknown;
     if (kind === 'mode') {
-      actual = stats.mode % mv('magic0o1000');
+      actual = stats.mode % NUMBER_512;
     } else if (kind === 'size') {
       actual = stats.size;
     } else {
@@ -115,10 +116,10 @@ const CHECK_ENTRIES: readonly CheckEntry[] = [
   ['du', (value): CheckHook => async (result, { root }): Promise<void> => {
     const file: Stats = await fs.stat(path.join(root, 'dir/a'));
     const dir: Stats = await fs.stat(path.join(root, 'dir'));
-    const total: number = (file.blocks + dir.blocks) * mv('magic512');
+    const total: number = (file.blocks + dir.blocks) * NUMBER_512;
     const wanted: string = stringOf(value, 'du') === 'human'
       ? humanSize(total)
-      : `${Math.ceil(total / mv('magic1024'))}`;
+      : `${Math.ceil(total / KIBIBYTE)}`;
     expect(result.result.stdout.toString()).toBe(`${wanted}\tdir\n`);
   }],
   ['lines', (value): CheckHook => (result): void => {
@@ -158,7 +159,7 @@ const makeCheckError = (): RangeError => new RangeError('invalid check descripto
 export const checkOf = (raw: unknown): CheckHook => {
   const records: readonly (readonly [string, unknown])[] = Object.entries(recordOf(raw, 'check'));
   const [first] = records;
-  if (records.length !== mv('magic1') || first === NO_VALUE) {
+  if (records.length !== ONE || first === NO_VALUE) {
     throw makeCheckError();
   }
   const entry: readonly [string, unknown] = first;

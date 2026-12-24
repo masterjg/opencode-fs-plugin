@@ -16,16 +16,17 @@ import { fromErrno, FsError } from '../core/errors.js';
 import { SIX, ZERO } from '../core/numbers.js';
 import { fs } from '../core/runtime.js';
 import { NO_VALUE } from '../core/absent.js';
+
 const cleanupDownload = async (
   handle: Ro<Awaited<ReturnType<typeof fs.open>>> | undefined,
   temp: string,
 ): Promise<void> => {
   await handle?.close().catch((): undefined => NO_VALUE);
-  await fs.rm(temp, { force: true }).catch((): Extract<Exclude<undefined, never>, unknown> => NO_VALUE);
+  await fs.rm(temp, { force: true }).catch((): undefined => NO_VALUE);
 };
 const writeDownload = async (
-  plan: Exclude<Extract<Exclude<Ro<DownloadPlan>, never>, unknown>, never>,
-  file: Exclude<Extract<Exclude<Extract<Ro<Awaited<ReturnType<typeof fs.open>>>, unknown>, never>, unknown>, never>,
+  plan: Ro<DownloadPlan>,
+  file: Ro<Awaited<ReturnType<typeof fs.open>>>,
 ): Promise<{ bytes: number; digests: Digests }> => {
   const hashers: Hashers = makeHashers(plan.checksum);
   const bytes: number = await consumeBody({

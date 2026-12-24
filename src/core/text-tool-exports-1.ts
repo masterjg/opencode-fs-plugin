@@ -4,6 +4,7 @@ import {
   readInput,
   readInputLines,
 } from './text-tool-input.js';
+
 export { newlineResult, openInput };
 
 export { readInput, readInputLines };

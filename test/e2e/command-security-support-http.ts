@@ -5,15 +5,16 @@ import {
   type Server,
   type ServerResponse,
 } from 'node:http';
+import { ONE, ZERO } from '../../src/core/numbers.js';
 import { boundAddress } from './command-address-helper.js';
 import type { DeepReadonly } from '../../src/core/readonly.js';
 import { sandbox as labSandbox } from './command-security-support-env.js';
-import { mv } from '../magic-numbers.js';
-import { namedKey86 } from '../named-keys.js';
 import { NO_VALUE } from '../../src/core/absent.js';
+import { NUMBER_200 } from '../numbers.js';
 import { once } from 'node:events';
 import { runtimeCleanups } from '../setup-runtime.js';
 import type { Sandbox } from '../../src/core/sandbox.js';
+import { withProperty } from '../values.js';
 
 /** Request details captured by a response fixture. */
 interface ProbeValue {
@@ -77,20 +78,20 @@ export const makeProbe = (): Probe => {
 
 /** Writes a plain-text 200 response. */
 const reply = (response: DeepReadonly<ServerResponse>, body: string): void => {
-  response.writeHead(mv('magic200'), { [namedKey86]: 'text/plain' });
+  response.writeHead(NUMBER_200, { ...withProperty('content-type', 'text/plain') });
   response.end(body);
 };
 
 /** Starts a fixture server on a loopback port. */
 const serve = async (handler: FixtureHandler): Promise<Fixture> => {
-  const fixture: Fixture = { hits: mv('magic0'), url: '' };
+  const fixture: Fixture = { hits: ZERO, url: '' };
   const server: Server = createServer(
     (request: DeepReadonly<IncomingMessage>, response: DeepReadonly<ServerResponse>): void => {
-      fixture.hits += mv('magic1');
+      fixture.hits += ONE;
       handler(request, response);
     },
   );
-  server.listen(mv('magic0'), '127.0.0.1');
+  server.listen(ZERO, '127.0.0.1');
   await once(server, 'listening');
   runtimeCleanups().push(async (): Promise<void> => {
     server.close();

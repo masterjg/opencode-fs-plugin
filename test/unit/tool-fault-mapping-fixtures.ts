@@ -1,8 +1,17 @@
+import {
+  EIGHT,
+  NUMBER_302,
+  ONE,
+  PAGE_SIZE,
+  TWO,
+  ZERO,
+} from '../../src/core/numbers.js';
 import type { DeepReadonly } from '../../src/core/readonly.js';
 import { errorOf } from '../values.js';
 import { execFile } from 'node:child_process';
 import { harness } from './tool-fault-mapping-harness.js';
-import { mv } from '../magic-numbers.js';
+import { NUMBER_200 } from '../numbers.js';
+import { OCTAL_100644 } from '../../src/core/numbers-base.js';
 
 /** Builds a lstat-like object with a missing birth time. */
 const falseFlag = (): boolean => false;
@@ -30,28 +39,28 @@ const booleanFields = function booleanFields(): Record<string, unknown> {
 
 export const birthStats = function birthStats(): Record<string, unknown> {
   return {
-    ...timeFields(mv('magic1')),
+    ...timeFields(ONE),
     ...booleanFields(),
-    birthtime: new Date(mv('magic0')),
-    birthtimeMs: mv('magic0'),
-    blksize: mv('magic4096'),
-    blocks: mv('magic8'),
-    dev: mv('magic1'),
-    gid: mv('magic1'),
-    ino: mv('magic2'),
+    birthtime: new Date(ZERO),
+    birthtimeMs: ZERO,
+    blksize: PAGE_SIZE,
+    blocks: EIGHT,
+    dev: ONE,
+    gid: ONE,
+    ino: TWO,
     isFile: (): boolean => true,
-    mode: mv('magic0o100644'),
-    nlink: mv('magic1'),
-    rdev: mv('magic0'),
-    size: mv('magic1'),
-    uid: mv('magic1'),
+    mode: OCTAL_100644,
+    nlink: ONE,
+    rdev: ZERO,
+    size: ONE,
+    uid: ONE,
   };
 };
 
 /** Queues one successful response body from chunks. */
 export const queueOk = function queueOk(chunks: readonly string[]): void {
   harness.queue(
-    mv('magic200'),
+    NUMBER_200,
     new Headers(),
     harness.body(chunks.map((chunk: string): Buffer => Buffer.from(chunk))),
   );
@@ -63,7 +72,7 @@ export const queueCancelRedirect = function queueCancelRedirect(
   chunk: string,
 ): void {
   harness.queue(
-    mv('magic302'),
+    NUMBER_302,
     new Headers({ location: next }),
     harness.cancelBody([Buffer.from(chunk)]),
   );

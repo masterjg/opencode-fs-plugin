@@ -11,8 +11,8 @@ import type { ConformanceSession } from './harness.js';
 import type { DeepReadonly } from '../../src/core/readonly.js';
 import { eachSequential } from '../../src/core/sequential.js';
 import { expect } from 'vitest';
-import { mv } from '../magic-numbers.js';
 import { NO_VALUE } from '../../src/core/absent.js';
+import { NUMBER_512 } from '../../src/core/numbers.js';
 import type { Stats } from 'node:fs';
 
 type Case = DeepReadonly<ConformanceCase>;
@@ -44,7 +44,7 @@ const checkFileFields = async (file: FileExpectation, stats: DeepReadonly<Stats>
     expect(stats.isDirectory()).toBe(file.directory);
   }
   if (file.mode !== NO_VALUE) {
-    expect(stats.mode % mv('magic0o1000')).toBe(file.mode);
+    expect(stats.mode % NUMBER_512).toBe(file.mode);
   }
   if (file.symlink !== NO_VALUE) {
     expect(await fs.readlink(full)).toBe(file.symlink);

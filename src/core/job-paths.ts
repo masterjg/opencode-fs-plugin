@@ -6,15 +6,15 @@ import {
 } from './errors.js';
 import { ONE, ZERO } from './numbers.js';
 import { fs } from './runtime.js';
-import { mk } from './marker.js';
 import type { Ro } from './readonly.js';
+
 const checkComponent = async function checkComponent(current: string): Promise<boolean> {
   let stats: Awaited<ReturnType<typeof fs.lstat>>;
   try {
     stats = await fs.lstat(current);
   } catch (error: unknown) {
     if (!isMissing(error)) {
-      throw mk(fromErrno(error, 'access'), /m7c/u);
+      throw fromErrno(error, 'access');
     }
     return true;
   }
@@ -41,8 +41,8 @@ const checkMissing = async function checkMissing(
   }
   return await checkMissing(
     next,
-    mk(parts, /m1u/u),
-    mk(index + ONE, /m9c/u),
+    parts,
+    index + ONE,
   );
 };
 export const missingComponents = async function missingComponents(root: string, absolute: string): Promise<boolean> {

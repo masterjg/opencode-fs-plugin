@@ -1,11 +1,9 @@
 import * as fc from 'fast-check';
 import * as path from 'node:path';
-import {
-  expect,
-  test,
-} from 'vitest';
+import { expect, test } from 'vitest';
+import { NUMBER_250, NUMBER_60000 } from '../../src/core/numbers.js';
 import { makeSandbox } from '../helpers.js';
-import { mv } from '../magic-numbers.js';
+import { NUMBER_120 } from '../numbers.js';
 
 /** Reports whether a resolved path stays inside the sandbox root. */
 const inside = function inside(root: string, full: string): boolean {
@@ -19,14 +17,14 @@ test(
   async (): Promise<void> => {
     const { root, sb } = await makeSandbox('fs-prop-paths-');
     await fc.assert(
-      fc.asyncProperty(fc.string({ maxLength: mv('magic120') }), async (requested: string): Promise<void> => {
+      fc.asyncProperty(fc.string({ maxLength: NUMBER_120 }), async (requested: string): Promise<void> => {
         try {
           const target = await sb.resolveForCreate(requested);
           expect(inside(root, target.full)).toBe(true);
         } catch {}
       }),
-      { numRuns: mv('magic250') },
+      { numRuns: NUMBER_250 },
     );
   },
-  mv('magic60000'),
+  NUMBER_60000,
 );

@@ -1,13 +1,11 @@
-import { CapabilityGapError as abortGapError, POLICY_MOCK as abortPolicy } from './command-abort-support-gap-policy.js';
+import {
+  CapabilityGapError as abortGapError,
+  POLICY_MOCK as abortPolicy,
+} from './command-abort-support-gap-policy.js';
 import {
   CapabilityGapError as fallbackGapError,
   POLICY_MOCK as fallbackPolicy,
 } from './command-relay-support-fallback-gap-policy.js';
-import {
-  namedKey28,
-  namedKey29,
-  namedKey59,
-} from '../named-keys.js';
 import {
   CapabilityGapError as successGapError,
   POLICY_MOCK as successPolicy,
@@ -20,6 +18,8 @@ import { Cage as abortCage } from './command-abort-support-cage.js';
 import { Cage as fallbackCage } from './command-relay-support-fallback-cage.js';
 import { Cage as successCage } from './command-relay-support-success-cage.js';
 import { Cage as violationCage } from './command-relay-support-violation-cage.js';
+import { withProperty } from '../values.js';
+
 type MockKind = 'abort' | 'fallback' | 'success' | 'violation';
 type MockTriple = readonly [
   cage: unknown,
@@ -61,7 +61,10 @@ const procageMock = function procageMock(kind: MockKind): Record<string, unknown
     gapError,
     policy,
   ] = mockOf(kind);
-  return { ...{ [namedKey28]: cage, [namedKey29]: gapError }, ...{ [namedKey59]: policy } };
+  return {
+    ...{ ...withProperty('Cage', cage), ...withProperty('CapabilityGapError', gapError) },
+    ...{ ...withProperty('Policy', policy) },
+  };
 };
 
 /** Loads the procage mock for one scenario family asynchronously. */

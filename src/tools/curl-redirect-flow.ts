@@ -11,10 +11,10 @@ import {
   rewriteAfterPolicy,
 } from './curl-request.js';
 import { FsError } from '../core/errors.js';
-import { mk } from '../core/marker.js';
 import { NO_VALUE } from '../core/absent.js';
 import { NUMBER_303 } from '../core/numbers.js';
 import type { Ro } from '../core/readonly.js';
+
 export const parseUrl = (value: string): URL => {
   let url: URL;
   try {
@@ -25,7 +25,7 @@ export const parseUrl = (value: string): URL => {
   if (url.protocol !== 'http:' && url.protocol !== 'https:') {
     throw new FsError(`Unsupported URL scheme "${url.protocol}" (only http and https).`, 'unsupported');
   }
-  return mk(url, /mmp/u);
+  return url;
 };
 const nextRedirectUrl = (location: string, current: Ro<URL>, mapError: ErrorMapper): URL => {
   const next: URL | null = URL.parse(location, current.href);
@@ -82,9 +82,9 @@ const redirectStep = async (step: Ro<RedirectStep>): Promise<RedirectState | nul
   const rewritten: { body: string | undefined; method: string } = rewriteAfterPolicy(
     step.hop.response.status,
     method,
-    mk(body, /msx/u),
+    body,
   );
-  return mk({ ...{ body: rewritten.body, headers }, ...{ method: rewritten.method, next: target.next } }, /m1g4/u);
+  return { ...{ body: rewritten.body, headers }, ...{ method: rewritten.method, next: target.next } };
 };
 export const buildRedirectStep = async (
   job: Ro<{ options: RequestOptions; url: URL }>,

@@ -11,7 +11,7 @@ import {
   violationState,
 } from './command-relay-support-violation-state.js';
 import type { DeepReadonly } from '../../src/core/readonly.js';
-import { mv } from '../magic-numbers.js';
+import { ONE } from '../../src/core/numbers.js';
 import { proxyGapError } from './command-mock-gap.js';
 
 /** Checks whether the first cage construction must report a capability gap. */
@@ -19,7 +19,7 @@ const gapOnFirstAttempt = function gapOnFirstAttempt(
   current: DeepReadonly<MockState>,
   options: DeepReadonly<Record<string, unknown>>,
 ): boolean {
-  return current.calls.length === mv('magic1') && (current.gapOnFirst ?? false) && typeof options.decide === 'function';
+  return current.calls.length === ONE && (current.gapOnFirst ?? false) && typeof options.decide === 'function';
 };
 
 /** Cage mock that applies the configured construction failure mode. */
@@ -45,10 +45,10 @@ export class Cage {
   public readonly spawn = async (): Promise<ChildHandle<ViolationLike>> => {
     await Promise.resolve();
     const current: MockState = this.recorded;
-    current.spawns += mv('magic1');
+    current.spawns += ONE;
     const handle = (field: ChildCounter): void => {
       const counter: 'closed' | 'kill' = field === 'closed' ? 'closed' : 'kill';
-      current[counter] += mv('magic1');
+      current[counter] += ONE;
     };
     return counterChildHandle(
       handle,

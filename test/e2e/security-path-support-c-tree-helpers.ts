@@ -10,7 +10,7 @@ import {
 } from './security-path-support-fixtures.js';
 import { expect } from 'vitest';
 import type { GatedRun } from '../gated.js';
-import { mv } from '../magic-numbers.js';
+import { NUMBER_488 } from '../numbers.js';
 import type { Stats } from 'node:fs';
 import { touchTool } from '../../src/tools/touch.js';
 import { truncateTool } from '../../src/tools/truncate.js';
@@ -18,7 +18,7 @@ import { truncateTool } from '../../src/tools/truncate.js';
 const expectAliasTreeChmod = async function expectAliasTreeChmod(fixture: FixtureView): Promise<void> {
   await linkTo(fixture, ['alias', fixture.tree]);
   const change = modeAt(fixture, [fixture.tree, fixture.tree]);
-  const run: GatedRun = await change({ mode: '750', paths: ['alias'] }, mv('magic0o750'));
+  const run: GatedRun = await change({ mode: '750', paths: ['alias'] }, NUMBER_488);
   expectResource(run, ['fs_chmod', fixture.tree]);
 };
 
@@ -27,7 +27,7 @@ export const expectDirectoryModes = async (fixture: FixtureView, local: string):
   await expectAliasTreeChmod(fixture);
   await linkTo(fixture, ['reference', fixture.tree]);
   const change = modeAt(fixture, [local, fixture.outside]);
-  await change({ paths: ['local'], reference: 'reference' }, mv('magic0o750'));
+  await change({ paths: ['local'], reference: 'reference' }, NUMBER_488);
 };
 
 /** Checks truncate against a directory target and reference boundary. */

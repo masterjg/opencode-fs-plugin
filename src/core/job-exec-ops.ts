@@ -7,6 +7,7 @@ import { ignoreCleanupError, type JobRecord } from './job-helpers.js';
 import { errorMessage } from './errors.js';
 import type { RenderedResult } from './format.js';
 import type { Ro } from './readonly.js';
+
 export type JobExecutionConfig = { readonly dir: string; readonly maxResultBytes: number }
   & { readonly now: () => number; readonly ttlMs: number };
 const finishJob = async (

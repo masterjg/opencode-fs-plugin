@@ -1,17 +1,32 @@
 import * as tar from 'tar-stream';
+import {
+  EIGHT,
+  HUNDRED,
+  KIBIBYTE,
+  NUMBER_257,
+  NUMBER_512,
+  SEVEN,
+  SIX,
+  ZERO,
+} from '../../src/core/numbers.js';
 import type { FormatLabel, Member } from './archive-security-support-model.js';
+import {
+  NUMBER_108,
+  NUMBER_148,
+  NUMBER_263,
+} from '../numbers.js';
 import { collect } from '../../src/core/stream.js';
 import type { DeepReadonly } from '../../src/core/readonly.js';
 import { encodeCpio } from './archive-security-support-encode.js';
-import { mv } from '../magic-numbers.js';
 import { NO_VALUE } from '../../src/core/absent.js';
+import { OCTAL_777 } from '../../src/core/numbers-base.js';
 import { ZipFile as ZipWriter } from 'yazl';
 
 /** Encodes members into a tar archive. */
 const encodeTar = async function encodeTar(members: DeepReadonly<readonly Member[]>): Promise<Buffer> {
   const pack: tar.Pack = tar.pack();
   for (const member of members) {
-    const data: Buffer = member.data ?? Buffer.alloc(mv('magic0'));
+    const data: Buffer = member.data ?? Buffer.alloc(ZERO);
     if (member.target === NO_VALUE) {
       const type: 'directory' | 'file' = member.directory ?? false ? 'directory' : 'file';
       pack.entry(
@@ -59,14 +74,14 @@ export const encode = async function encode(
 
 /** Builds a single ustar tar member with a fixed checksum. */
 const ustarMember = function ustarMember(name: string, mode: number): Buffer {
-  const header: Buffer = Buffer.alloc(mv('magic512'), mv('magic0'));
+  const header: Buffer = Buffer.alloc(NUMBER_512, ZERO);
 
   /** Writes ASCII text into the header at an offset. */
   const writeAscii = (text: string, offset: number): void => {
     header.set(Buffer.from(text, 'ascii'), offset);
   };
-  writeAscii(name, mv('magic0'));
-  writeAscii(`${mode.toString(mv('magic8')).padStart(mv('magic7'), '0')}\0`, mv('magic100'));
+  writeAscii(name, ZERO);
+  writeAscii(`${mode.toString(EIGHT).padStart(SEVEN, '0')}\0`, HUNDRED);
   const fixed: string = [
     '0000000',
     '0000000',
@@ -75,20 +90,20 @@ const ustarMember = function ustarMember(name: string, mode: number): Buffer {
   ]
     .map((text: string): string => `${text}\u0000`)
     .join('');
-  writeAscii(`${fixed}${' '.repeat(mv('magic8'))}0`, mv('magic108'));
-  writeAscii('ustar\u0000', mv('magic257'));
-  writeAscii('00', mv('magic263'));
-  const sum: number = header.reduce((total: number, byte: number): number => total + byte, mv('magic0'));
-  writeAscii(`${sum.toString(mv('magic8')).padStart(mv('magic6'), '0')}\0 `, mv('magic148'));
+  writeAscii(`${fixed}${' '.repeat(EIGHT)}0`, NUMBER_108);
+  writeAscii('ustar\u0000', NUMBER_257);
+  writeAscii('00', NUMBER_263);
+  const sum: number = header.reduce((total: number, byte: number): number => total + byte, ZERO);
+  writeAscii(`${sum.toString(EIGHT).padStart(SIX, '0')}\0 `, NUMBER_148);
   return Buffer.concat([
     header,
     Buffer.from('x'),
-    Buffer.alloc(mv('magic511'), mv('magic0')),
+    Buffer.alloc(OCTAL_777, ZERO),
   ]);
 };
 
 /** Builds a tar archive from member modes. */
 export const tarModeArchive = function tarModeArchive(modes: readonly number[]): Buffer {
   const members: Buffer[] = modes.map((mode: number, index: number): Buffer => ustarMember(`file${index}`, mode));
-  return Buffer.concat([...members, Buffer.alloc(mv('magic1024'), mv('magic0'))]);
+  return Buffer.concat([...members, Buffer.alloc(KIBIBYTE, ZERO)]);
 };

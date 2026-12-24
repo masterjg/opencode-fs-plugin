@@ -5,15 +5,14 @@ import {
   parseOk,
   type TestRow,
 } from './env-file-support.js';
-import { namedKey23 } from '../named-keys.js';
 
 export const PARSE_ROWS_B: readonly TestRow[] = [
   parseOk('decodes only the documented double-quote escapes and expands nothing', [
     `${String.raw `A="line\nnext\t\rcr\"q\"\\$HOME # literal"`}\n`,
-    envMap([namedKey23, 'line\nnext\t\rcr"q"\\$HOME # literal']),
+    envMap(['A', 'line\nnext\t\rcr"q"\\$HOME # literal']),
   ]),
-  parseOk('keeps equals signs inside a value', ['A=a=b=c\n', envMap([namedKey23, 'a=b=c'])]),
-  parseOk('lets a later duplicate key win', ['A=first\nA=second\n', envMap([namedKey23, 'second'])]),
+  parseOk('keeps equals signs inside a value', ['A=a=b=c\n', envMap(['A', 'a=b=c'])]),
+  parseOk('lets a later duplicate key win', ['A=first\nA=second\n', envMap(['A', 'second'])]),
   parseBad('rejects a line without equals', ['A=one\nBROKEN\n', /test\.env: line 2: expected KEY=VALUE\./u]),
   ['rejects invalid names without echoing the line', (): void => expectInvalidNames([
     '=x',

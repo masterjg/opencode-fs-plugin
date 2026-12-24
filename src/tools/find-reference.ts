@@ -13,12 +13,12 @@ import { TWO, ZERO } from '../core/numbers.js';
 import { fs } from '../core/runtime.js';
 import { FsError } from '../core/errors.js';
 import { mapValue } from '../core/collection.js';
-import { mk } from '../core/marker.js';
 import { NO_VALUE } from '../core/absent.js';
 import { num } from '../core/fsutil.js';
 import type { ResolvedTarget } from '../core/sandbox.js';
 import type { Ro } from '../core/readonly.js';
 import type { RunContext } from '../core/types.js';
+
 const NAME_MAP_CACHE: Map<string, Promise<Map<string, number>>> = new Map();
 const referenceStats = async ({ ctx, reference }: Ro<ReferenceRequest>): Promise<FileStats> => {
   const target: ResolvedTarget = await ctx.sandbox.resolveExisting(reference, { allowRoot: true });
@@ -27,7 +27,7 @@ const referenceStats = async ({ ctx, reference }: Ro<ReferenceRequest>): Promise
 };
 const LETTERS: ReadonlyMap<string, NewerXY['xLetter']> = new Map([
   ['a', 'a'],
-  mk(['B', 'B'], /mxt/u),
+  ['B', 'B'],
   ['c', 'c'],
   ['m', 'm'],
 ]);

@@ -1,6 +1,7 @@
 import {
   archiveName,
   requireToolInput,
+  resolveArchiveRequest,
   safeMemberName,
   type SourceMember,
   walkArchiveMembers,
@@ -13,11 +14,11 @@ import type { CpioInput } from './cpio-schema.js';
 import { eachSequential } from '../core/sequential.js';
 import type { Entry } from './cpio-format.js';
 import { fs } from '../core/runtime.js';
-import { mk } from '../core/marker.js';
 import { num } from '../core/fsutil.js';
 import { OCTAL_100644 } from '../core/numbers-base.js';
 import type { ResolvedTarget } from '../core/sandbox.js';
 import type { Ro } from '../core/readonly.js';
+
 export type CollectedEntry = { readonly directory: boolean; readonly entry: Entry }
   & { readonly target: ResolvedTarget };
 export const stdinEntry = async (...[input, io]: Ro<[CpioInput, IO]>): Promise<Entry> => {
@@ -50,22 +51,20 @@ const entryFor = async (
   return {
     ...{ data, gid: Number(stats.gid) },
     ...{ mode: Number(stats.mode), mtime: Math.floor(num(stats.mtimeMs) / THOUSAND) },
-    ...mk({ name: archiveName(name), uid: Number(stats.uid) }, /mqz/u),
+    ...{ name: archiveName(name), uid: Number(stats.uid) },
   };
 };
 const assertEntryPermission = async (
-  ctx: Extract<Exclude<Extract<Ctx, unknown>, never>, unknown>,
+  ctx: Ctx,
   target: Ro<ResolvedTarget>,
   stats: Ro<Stats | BigIntStats>,
-): Exclude<Extract<Exclude<Extract<Promise<void>, unknown>, never>, unknown>, never> => {
+): Promise<void> => {
   await ctx.permission.assert([
     { boundary: ctx.sandbox.boundaryFor(target.full, stats.isDirectory() ? 'directory' : 'file'), target },
   ]);
 };
 export const collectEntry = async (ctx: Ctx, base: string, requested: string): Promise<CollectedEntry> => {
-  throwIfAborted(ctx.signal);
-  const target: ResolvedTarget = await ctx.sandbox.resolveExisting(requested, { allowRoot: true });
-  const stats: Stats | BigIntStats = await ctx.sandbox.lstat(target.full, requested);
+  const { stats, target } = await resolveArchiveRequest(ctx, requested);
   await assertEntryPermission(
     ctx,
     target,

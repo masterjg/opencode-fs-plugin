@@ -1,5 +1,5 @@
+import { NUMBER_512, ZERO } from '../../src/core/numbers.js';
 import type { DeepReadonly } from '../../src/core/readonly.js';
-import { mv } from '../magic-numbers.js';
 import type { Sandbox } from '../../src/core/sandbox.js';
 
 /** One sandbox fixture with an external file used by archive tests. */
@@ -106,7 +106,7 @@ export const GNU_HEX_CPIO: Buffer = asciiBuffer(`
     \x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00
     \x00\x00\x00\x00\x00\x00
     \x00\x00\x00\x00
-  `).subarray(mv('magic0'), mv('magic512'));
+  `).subarray(ZERO, NUMBER_512);
 
 /** Legacy octal cpio fixture with old padding. */
 export const LEGACY_OCTAL_CPIO: Buffer = asciiBuffer(`

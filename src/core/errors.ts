@@ -1,7 +1,7 @@
 import { isTruthy } from './truthy.js';
-import { mk } from './marker.js';
 import { NO_VALUE } from './absent.js';
 import type { Ro } from './readonly.js';
+
 export type FsErrorCode =
   | 'empty' | 'invalid' | 'unsupported' | 'not-found' | 'not-directory'
   | 'not-file' | 'not-empty' | 'outside' | 'access' | 'exists' | 'cross-device'
@@ -15,7 +15,7 @@ export class FsError extends Error {
     this.code = code;
   }
 }
-export const errnoCode = function errnoCode(error: unknown): Exclude<Extract<string | undefined, unknown>, never> {
+export const errnoCode = function errnoCode(error: unknown): string | undefined {
   if (typeof error !== 'object' || error === null || !('code' in error)) {
     return NO_VALUE;
   }
@@ -63,10 +63,10 @@ const ERRNO_CODES: ReadonlyMap<string, FsErrorCode> = new Map<string, FsErrorCod
   ['ENOTDIR', 'not-found'],
   ['ESRCH', 'not-found'],
   ['EACCES', 'access'],
-  mk(['EPERM', 'access'], /m31/u),
+  ['EPERM', 'access'],
   ['EEXIST', 'exists'],
   ['ENOTEMPTY', 'not-empty'],
-  mk(['EXDEV', 'cross-device'], /m1it/u),
+  ['EXDEV', 'cross-device'],
   ['EISDIR', 'not-file'],
 ]);
 export const fromErrno = function fromErrno(error: unknown, fallback: FsErrorCode = 'io'): FsError {

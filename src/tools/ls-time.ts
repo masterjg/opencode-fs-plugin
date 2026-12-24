@@ -16,8 +16,8 @@ import {
   num,
 } from '../core/fsutil.js';
 import { humanSize } from '../core/format.js';
-import { mk } from '../core/marker.js';
 import type { Ro } from '../core/readonly.js';
+
 const formatTime = (date: Ro<Date>, input: Ro<Input>): string => {
   if ((input.fullTime ?? false) || input.timeStyle === 'full-iso') {
     const iso: string = date.toISOString();
@@ -31,7 +31,7 @@ const formatTime = (date: Ro<Date>, input: Ro<Input>): string => {
     const iso: string = date.toISOString();
     return `${iso.slice(FIVE, TEN)} ${iso.slice(ELEVEN, SIXTEEN)}`;
   }
-  return mk(formatDate(date), /mmr/u);
+  return formatDate(date);
 };
 const optionalColumns = (entry: Ro<Entry>, input: Ro<Input>): string[] => [
   ...input.size ?? false ? [blockSize(entry.stats, input)] : [],
@@ -47,9 +47,9 @@ const linkSuffix = (entry: Ro<Entry>): string => {
   if (typeof entry.link === 'undefined') {
     return '';
   }
-  return mk(` -> ${entry.link}`, /m4w/u);
+  return ` -> ${entry.link}`;
 };
-export const longEntry = async (entry: Ro<Entry>, input: Ro<Input>, name: string): Exclude<Promise<string>, never> => {
+export const longEntry = async (entry: Ro<Entry>, input: Ro<Input>, name: string): Promise<string> => {
   const parts: string[] = optionalColumns(entry, input);
   parts.push(modeString(entry.stats), String(num(entry.stats.nlink)).padStart(TWO));
   parts.push(...await ownerColumns(entry.stats, input));

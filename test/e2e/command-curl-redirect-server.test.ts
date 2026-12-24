@@ -4,7 +4,11 @@ import {
   type Probe,
   sameLab,
 } from './command-security-support-http.js';
-import { namedKey24, namedKey25 } from '../named-keys.js';
+import {
+  NUMBER_302,
+  NUMBER_303,
+  ZERO,
+} from '../../src/core/numbers.js';
 import { runSpec, type RunSpecResult } from '../helpers.js';
 import {
   suite,
@@ -14,8 +18,9 @@ import {
 import { curlTool } from '../../src/tools/curl.js';
 import type { DeepReadonly } from '../../src/core/readonly.js';
 import { expect } from 'vitest';
-import { mv } from '../magic-numbers.js';
 import type { Sandbox } from '../../src/core/sandbox.js';
+import { withProperty } from '../values.js';
+
 const TEST_TITLES = <const>{ sameOrigin: 'rewrites a same-origin 302 POST after the policy' };
 
 type RedirectResult = Promise<RunSpecResult<unknown>>;
@@ -35,15 +40,15 @@ const expectBodyGet = function expectBodyGet(
 ): void {
   expect(run.result.stdout.toString()).toBe('ok');
   expect(probe.value().method).toBe('GET');
-  expect(probe.value().body).toHaveLength(mv('magic0'));
+  expect(probe.value().body).toHaveLength(ZERO);
 };
 
 const REDIRECT_CASES: SuiteCase[] = [
   suiteCase('follows a bodyless cross-origin GET with safe headers', async (): Promise<void> => {
     const probe: Probe = makeProbe();
-    const lab = await crossLab(mv('magic302'), { body: 'ok', probe });
+    const lab = await crossLab(NUMBER_302, { body: 'ok', probe });
     const run = await redirectRun(lab.sb, {
-      headers: { [namedKey24]: 'text/plain' },
+      headers: { ...withProperty('Accept', 'text/plain') },
       url: `${lab.source.url}/start`,
     });
     expect(probe.value().headers?.accept).toBe('text/plain');
@@ -51,7 +56,7 @@ const REDIRECT_CASES: SuiteCase[] = [
   }),
   suiteCase('rewrites a 303 POST to a safe bodyless GET across origins', async (): Promise<void> => {
     const seen = makeProbe();
-    const lab = await crossLab(mv('magic303'), { body: 'ok', probe: seen });
+    const lab = await crossLab(NUMBER_303, { body: 'ok', probe: seen });
     expectBodyGet(seen, await redirectRun(lab.sb, {
       body: 'payload',
       method: 'POST',
@@ -60,7 +65,7 @@ const REDIRECT_CASES: SuiteCase[] = [
   }),
   suiteCase(TEST_TITLES.sameOrigin, async (): Promise<void> => {
     const probe: Probe = makeProbe();
-    const lab = await sameLab(mv('magic302'), probe);
+    const lab = await sameLab(NUMBER_302, probe);
     const input: Record<string, unknown> = {
       body: 'payload',
       method: 'POST',
@@ -70,9 +75,9 @@ const REDIRECT_CASES: SuiteCase[] = [
   }),
   suiteCase('keeps credentials on a same-origin redirect', async (): Promise<void> => {
     const probe: Probe = makeProbe();
-    const lab = await sameLab(mv('magic302'), probe);
+    const lab = await sameLab(NUMBER_302, probe);
     const run = await redirectRun(lab.sb, {
-      headers: { [namedKey25]: 'Bearer secret' },
+      headers: { ...withProperty('Authorization', 'Bearer secret') },
       url: `${lab.fixture.url}/start`,
     });
     expect(run.result.stdout.toString()).toBe('ok');

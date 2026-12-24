@@ -7,6 +7,7 @@ import { outputBoundary } from './file-output.js';
 import type { PermissionGate } from './permissions.js';
 import type { Ro } from './readonly.js';
 import { ZERO } from './numbers.js';
+
 export type ArchiveEntryKind = 'file' | 'directory' | 'symlink';
 const assertArchiveTargetKind = (
   destination: string,

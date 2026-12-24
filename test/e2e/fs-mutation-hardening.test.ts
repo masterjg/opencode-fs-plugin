@@ -1,7 +1,7 @@
 import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
 import { aroundEach, expect } from 'vitest';
-import type { BeforeHook, CheckHook } from '../json-cases.js';
+import type { BeforeHook, CheckHook } from '../case-builder.js';
 import { expectDenied, expectRequested } from './fs-mutation-support-asserts.js';
 import {
   kindOf,
@@ -11,13 +11,14 @@ import {
   seeded,
   setup,
 } from './fs-mutation-support-fixtures.js';
-import { namedKey131, namedKey96 } from '../named-keys.js';
 import { cpTool } from '../../src/tools/cp.js';
-import { defineJsonSuite } from './edge-suite.js';
+import { defineFixtureSuite } from './edge-suite.js';
 import { installMutationRuntime } from './fs-mutation-support-runtime.js';
-import { mv } from '../magic-numbers.js';
 import { pathExists } from '../helpers.js';
+import { Q1 } from './fs-mutation-hardening.test-data.js';
 import { runnerFor } from './edge-support.js';
+import { withProperty } from '../values.js';
+import { ZERO } from '../../src/core/numbers.js';
 
 aroundEach(installMutationRuntime);
 
@@ -26,32 +27,10 @@ type RequestShape = Readonly<{ action: string; resources: readonly string[] }>;
 const isCpRequest = (request: RequestShape, target: string): boolean => request.action === 'fs_cp'
   && request.resources.includes(target);
 
-const Q1: string = `
-{"title":"cp destination hardening","cases":[{"input":{"destination":"link","sources":["src"]},\
-"name":"follows an internal destination symlink without replacing the link","tool":"cp",\
-"expect":{"before":{"$before":0},"check":{"$check":0},"file":{"content":"new","path":"target"}}},\
-{"input":{"archive":true,"destination":"existing","noClobber":true,"sources":["link"]},"name":"skips an \
-existing destination with archive noClobber","tool":"cp","expect":{"before":{"$before":1},\
-"check":{"$check":1},"file":{"content":"keep","path":"existing"},"metadata":{"copied":{"$value":0}}}},\
-{"input":{"archive":true,"destination":"link2","sources":["link"]},"name":"replaces an internal \
-destination symlink without touching its outside referent","tool":"cp","expect":{"before":{"$before":2},\
-"check":{"$check":2},"file":{"content":"target","path":"target"},"symlink":{"path":"link2",\
-"target":"target"}}},{"input":{"destination":"new","noClobber":true,"sources":["src"]},"name":"still \
-creates a missing destination under noClobber","tool":"cp","expect":{"before":{"$before":3},\
-"file":{"content":"src","path":"new"}}},{"input":{"archive":true,"destination":"copy",\
-"sources":["dangling"]},"name":"copies a dangling archived symlink without a referent check","tool":"cp",\
-"expect":{"before":{"$before":4},"check":{"$check":3},"symlink":{"path":"copy",\
-"target":"missing-target"}}},{"input":{"destination":"dangling","noClobber":true,"sources":["src"]},\
-"name":"does not create a noClobber destination's dangling symlink referent","tool":"cp",\
-"expect":{"before":{"$before":5},"check":{"$check":4},"metadata":{"copied":{"$value":0}}}},\
-{"input":{"destination":"dangling","sources":["src"]},"name":"gates and writes a dangling destination \
-symlink target outside","tool":"cp","expect":{"before":{"$before":6},"check":{"$check":5}}}]}
-`;
-
 const beforeHooks: readonly BeforeHook[] = [
   seeded({
-    ...{ link: { symlink: 'target' }, [namedKey96]: { symlink: 'real-dir' } },
-    ...{ [namedKey131]: null, src: 'new' },
+    ...{ link: { symlink: 'target' }, ...withProperty('dir-link', { symlink: 'real-dir' }) },
+    ...{ ...withProperty('real-dir', null), src: 'new' },
     target: 'old',
   }),
   seeded({ ...{ existing: 'keep', link: { symlink: 'target' } }, target: 'target' }),
@@ -136,7 +115,7 @@ const checkHooks: readonly CheckHook[] = [
   checkGovernedDangling,
 ];
 
-defineJsonSuite(Q1, {
+defineFixtureSuite(Q1, {
   ...{ before: beforeHooks, check: checkHooks },
-  ...{ setup, values: [mv('magic0')] },
+  ...{ setup, values: [ZERO] },
 });

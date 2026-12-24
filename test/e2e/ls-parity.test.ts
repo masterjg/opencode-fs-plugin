@@ -7,7 +7,7 @@ import {
 } from './ls-parity-support.js';
 import type { DeepReadonly } from '../../src/core/readonly.js';
 import { expect } from 'vitest';
-import { namedKey172 } from '../named-keys.js';
+import { withProperty } from '../values.js';
 
 const row = (id: string, spec: DeepReadonly<Omit<LsRow, 'id'>>): LsRow => ({ ...spec, id });
 
@@ -34,7 +34,7 @@ const SUITES = [
     row('version', { args: { versionSort: true }, check: orderCheck('v1.2', 'v1.10') }),
     row('extension', { args: { extensionSort: true }, check: orderCheck('z.md', 'b.txt') }),
     row('grouped', { args: { groupDirectoriesFirst: true }, check: firstLineCheck('dir') }),
-  ], { [namedKey172]: 'z' }),
+  ], { ...withProperty('z.md', 'z') }),
   suite('supports timestamp styles and hide/ignore filters', [
     row('longIso', { args: { long: true, timeStyle: 'long-iso' }, match: /\d{4}-\d{2}-\d{2} \d{2}:\d{2}/u }),
     row('full', {

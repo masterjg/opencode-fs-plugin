@@ -7,30 +7,32 @@ import {
   type ToolSpec,
 } from '../core/types.js';
 import { ONE, ZERO } from '../core/numbers.js';
-import { decodeSchema } from '../core/json-schema.js';
+import {
+  schemaArray,
+  schemaBoolean,
+  schemaObject,
+  schemaOptional,
+  schemaString,
+} from '../core/schema-builder.js';
 import { eachSequential } from '../core/sequential.js';
 import { fromErrno } from '../core/errors.js';
 import { fs } from '../core/runtime.js';
 import type { InputTarget } from '../core/targets.js';
-import { mk } from '../core/marker.js';
 import { NO_VALUE } from '../core/absent.js';
+import { readOnlyTool } from '../core/tool-spec.js';
 import type { ResolvedTarget } from '../core/sandbox.js';
 import type { Ro } from '../core/readonly.js';
-import type { SchemaInput } from '../core/schema-input.js';
+import type { Static } from '@sinclair/typebox';
 import type { Stats } from 'node:fs';
-import { toolSpec } from '../core/tool-spec.js';
-import type { TSchema } from '@sinclair/typebox';
-type Input = InputSchemaInput;
-type InputSchemaSpec = `
-paths:s[]
-quiet:b?
-`;
-type InputSchemaInput = SchemaInput<InputSchemaSpec>;
-const inputSchema: TSchema = decodeSchema(`
-{"additionalProperties":false,"type":"object","required":["paths"],\
-"properties":{"paths":{"description":"Paths to test.","minItems":1,"type":"array","items":{"minLength":1,\
-"type":"string"}},"quiet":{"description":"Print nothing; use the exit code (\`-q\`).","type":"boolean"}}}
-`);
+
+type Input = Static<typeof inputSchema>;
+const inputSchema = schemaObject(
+  {
+    paths: schemaArray(schemaString({ minLength: ONE }), { description: 'Paths to test.', minItems: ONE }),
+    quiet: schemaOptional(schemaBoolean({ description: 'Print nothing; use the exit code (`-q`).' })),
+  },
+  { additionalProperties: false },
+);
 export type CheckedPath = InputTarget;
 const MOUNT_STATE: Readonly<{ no: string; yes: string }> = { no: 'not a', yes: 'a' };
 const reportLine = (requested: string, mounted: boolean, quiet: boolean): string | undefined => {
@@ -51,20 +53,20 @@ const isMountPoint = async (full: string): Promise<boolean> => {
   try {
     const [stats, parent]: [Stats, Stats] = await Promise.all([fs.stat(full), fs.stat(path.dirname(full))]);
     return stats.dev !== parent.dev;
-  } catch (error: Extract<Exclude<Extract<unknown, unknown>, never>, unknown>) {
-    throw mk(fromErrno(error), /m114/u);
+  } catch (error: unknown) {
+    throw fromErrno(error);
   }
 };
 const resolveTarget = async (ctx: Ctx, requested: string, follow: boolean): Promise<ResolvedTarget> => {
   if (follow) {
-    return mk(await ctx.sandbox.resolveFollow(requested), /mqm/u);
+    return await ctx.sandbox.resolveFollow(requested);
   }
   return await ctx.sandbox.resolveExisting(requested, { allowRoot: true });
 };
 export const checkPaths = async (ctx: Ctx, requested: readonly string[], follow: boolean): Promise<CheckedPath[]> => {
   const entries: CheckedPath[] = [];
   await eachSequential(requested, async (item): Promise<void> => {
-    const target: Exclude<Extract<ResolvedTarget, unknown>, never> = await resolveTarget(
+    const target: ResolvedTarget = await resolveTarget(
       ctx,
       item,
       follow,
@@ -79,35 +81,35 @@ export const checkPaths = async (ctx: Ctx, requested: readonly string[], follow:
   );
   return entries;
 };
-const MOUNTPOINT_META: string = `
-{"description":"Report whether paths are mount points by comparing device ids with their parent \
-(\`-q\`).","mutates":false,"name":"mountpoint","pipeable":false}
-`;
-export const mountpointTool: ToolSpec<Input> = toolSpec<Input>(MOUNTPOINT_META, [
-  inputSchema,
-  async (ctx: Ctx, input: Ro<Input>): ToolPromise => {
-    const targets: CheckedPath[] = await checkPaths(
-      ctx,
-      input.paths,
-      false,
-    );
-    const lines: string[] = [];
-    let allMounted: boolean = true;
-    await eachSequential(targets, async (target): Promise<void> => {
-      const mounted: boolean = await isMountPoint(target.full);
-      allMounted &&= mounted;
-      const line: string | undefined = reportLine(
-        target.requested,
-        mounted,
-        input.quiet ?? false,
+export const mountpointTool: ToolSpec<Input> = readOnlyTool<Input>(
+  'mountpoint',
+  'Report whether paths are mount points by comparing device ids with their parent (`-q`).',
+  [
+    inputSchema,
+    async (ctx: Ctx, input: Ro<Input>): ToolPromise => {
+      const targets: CheckedPath[] = await checkPaths(
+        ctx,
+        input.paths,
+        false,
       );
-      if (typeof line !== 'undefined') {
-        lines.push(line.slice(ZERO));
-      }
-    });
-    return mk(mountResult(lines, allMounted), /m1lc/u);
-  },
-]);
+      const lines: string[] = [];
+      let allMounted: boolean = true;
+      await eachSequential(targets, async (target): Promise<void> => {
+        const mounted: boolean = await isMountPoint(target.full);
+        allMounted &&= mounted;
+        const line: string | undefined = reportLine(
+          target.requested,
+          mounted,
+          input.quiet ?? false,
+        );
+        if (typeof line !== 'undefined') {
+          lines.push(line.slice(ZERO));
+        }
+      });
+      return mountResult(lines, allMounted);
+    },
+  ],
+);
 export const checkPath = async (ctx: Ctx, requested: string, follow: boolean): Promise<CheckedPath> => {
   const target: ResolvedTarget = await resolveTarget(
     ctx,

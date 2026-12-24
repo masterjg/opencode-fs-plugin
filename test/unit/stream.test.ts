@@ -10,9 +10,13 @@ import {
 } from '../../src/core/stream.js';
 import { bufferStream, makeRoot } from '../helpers.js';
 import { defineSuite, row } from './format-row-types.js';
+import {
+  ONE,
+  THREE,
+  ZERO,
+} from '../../src/core/numbers.js';
 import { expect } from 'vitest';
 import { FsError } from '../../src/core/errors.js';
-import { mv } from '../magic-numbers.js';
 import { NO_VALUE } from '../../src/core/absent.js';
 import { runtimeRoots } from '../setup-runtime.js';
 
@@ -36,12 +40,12 @@ defineSuite('stream helpers', [
     await expect(collect(readFiles([path.join(root, 'missing')]))).rejects.toBeInstanceOf(FsError);
   }),
   row('collects with a byte limit', async (): Promise<void> => {
-    expect((await collect(bufferStream('abcdef'), mv('magic3'))).toString()).toBe('abc');
-    expect((await collect(bufferStream(''))).length).toBe(mv('magic0'));
+    expect((await collect(bufferStream('abcdef'), THREE)).toString()).toBe('abc');
+    expect((await collect(bufferStream(''))).length).toBe(ZERO);
   }),
   row('normalizes string chunks and rejects other chunks', (): void => {
     expect(asBufferChunk('hi').toString()).toBe('hi');
-    expect((): Buffer => asBufferChunk(mv('magic1'))).toThrow(FsError);
+    expect((): Buffer => asBufferChunk(ONE)).toThrow(FsError);
   }),
   row('splits lines and preserves missing trailing newlines', async (): Promise<void> => {
     const output: { newline: boolean; text: string }[] = [];

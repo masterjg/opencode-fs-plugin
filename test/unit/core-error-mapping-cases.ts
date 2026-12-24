@@ -16,9 +16,15 @@ import {
 } from './core-error-mapping-fixtures.js';
 import { expect, vi } from 'vitest';
 import { loadEnvFile, loadEnvFiles } from '../../src/core/env-file.js';
+import {
+  ONE,
+  THREE,
+  TWO,
+  ZERO,
+} from '../../src/core/numbers.js';
 import { chmodDirectoryNoFollow } from '../../src/core/safe-output.js';
 import { copyTree } from '../../src/core/fsutil.js';
-import { mv } from '../magic-numbers.js';
+import { OCTAL_755 } from '../../src/core/numbers-base.js';
 import type { ResolvedTarget } from '../../src/core/sandbox.js';
 
 const ENV_VANISH_MATCH: Readonly<Record<string, unknown>> = {
@@ -36,15 +42,15 @@ const envReadCase = async (): Promise<void> => {
     },
     stat: async (): Promise<{ isFile: () => boolean; size: number }> => await Promise.resolve({
       isFile: (): boolean => true,
-      size: mv('magic3'),
+      size: THREE,
     }),
   };
   await rejectFault(
     { ...{ op: 'open', path: file }, ...{ value: handle } },
     { code: 'access' },
     async (): Promise<Record<string, string>> => await loadEnvFiles(
-      [{ index: mv('magic2'), path: file }],
-      mv('magic1'),
+      [{ index: TWO, path: file }],
+      ONE,
     ),
   );
 };
@@ -70,13 +76,13 @@ export const INJECTED_CASES_A: readonly Case[] = [
       'EEXIST',
     );
     const copied: number = await copyTree(pair.source, pair.destination, {
-      concurrency: mv('magic1'),
+      concurrency: ONE,
       noClobber: true,
       onSkip: (): void => {
-        skipped += mv('magic1');
+        skipped += ONE;
       },
     });
-    expect([copied, skipped]).toEqual([mv('magic0'), mv('magic1')]);
+    expect([copied, skipped]).toEqual([ZERO, ONE]);
   }),
   caseRow('maps a preserved-metadata write failure', async () => {
     const { destination, source } = await sourceFixture();
@@ -84,7 +90,7 @@ export const INJECTED_CASES_A: readonly Case[] = [
       async (): Promise<number> => await copyTree(
         source,
         destination,
-        { concurrency: mv('magic1'), preserve: true },
+        { concurrency: ONE, preserve: true },
       ),
       'chmod',
       destination,
@@ -96,14 +102,14 @@ export const INJECTED_CASES_A: readonly Case[] = [
     vi.resetModules();
     const fresh: { lookupUser: (uid: number) => Promise<string>; resolveUid: (value: string) => Promise<number> }
       = await import('../../src/core/fsutil.js');
-    expect(await fresh.lookupUser(mv('magic0'))).toBe('0');
+    expect(await fresh.lookupUser(ZERO)).toBe('0');
     injectOp('readFile', '/etc/passwd');
     await expect(fresh.resolveUid('root')).rejects.toMatchObject({ code: 'invalid' });
   }),
   caseRow('refuses the chmod fallback when the target is not a directory', async () => {
     const file: string = await fixture(await scratch(), ['plain.txt', 'x']);
     await rejectOp(
-      async (): Promise<void> => await chmodDirectoryNoFollow(file, mv('magic0o755')),
+      async (): Promise<void> => await chmodDirectoryNoFollow(file, OCTAL_755),
       'open',
       file,
       'EACCES',
@@ -119,7 +125,7 @@ export const INJECTED_CASES_A: readonly Case[] = [
       dir,
       'EPERM',
     );
-    await expect(chmodDirectoryNoFollow(dir, mv('magic0o755'))).rejects.toMatchObject({ code: 'access' });
+    await expect(chmodDirectoryNoFollow(dir, OCTAL_755)).rejects.toMatchObject({ code: 'access' });
   }),
   caseRow('maps a readlink failure while resolving a link', async () => {
     const { root, sandbox } = await sandboxFixture();

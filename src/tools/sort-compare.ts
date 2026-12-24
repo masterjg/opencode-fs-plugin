@@ -2,8 +2,8 @@ import { groupText, matchGroups } from '../core/regex-groups.js';
 import type { Input, KeySpec } from './sort-schema.js';
 import { ONE, ZERO } from '../core/numbers.js';
 import { FsError } from '../core/errors.js';
-import { mk } from '../core/marker.js';
 import type { Ro } from '../core/readonly.js';
+
 export * from './sort-compare-exports-0.js';
 const keyGroups = (value: string): Record<string, string> => {
   const keyPattern = new RegExp(
@@ -76,15 +76,15 @@ const charRange = (text: string, spec: Ro<KeySpec>): string => {
   if (typeof spec.endChar !== 'undefined') {
     result = result.slice(ZERO, Math.max(ZERO, spec.endChar));
   }
-  return mk(result, /mw6/u);
+  return result;
 };
 const trimIgnoredBlanks = (text: string, spec: Ro<KeySpec>, input: Ro<Input>): string => {
   if (spec.modifiers.has('b') || (input.ignoreLeadingBlanks ?? false)) {
     return text.trimStart();
   }
-  return mk(text, /mtc/u);
+  return text;
 };
-export const keyText = (value: string, spec: Exclude<Ro<KeySpec>, never>, input: Ro<Input>): string => {
+export const keyText = (value: string, spec: Ro<KeySpec>, input: Ro<Input>): string => {
   const fields: string[] = splitFields(value, input.separator);
   const endField: number = spec.endField ?? fields.length;
   const text: string = fields.slice(spec.startField - ONE, endField).join(input.separator ?? ' ');

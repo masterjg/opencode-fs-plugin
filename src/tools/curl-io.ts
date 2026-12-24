@@ -10,8 +10,8 @@ import {
   ZERO,
 } from '../core/numbers.js';
 import { FsError } from '../core/errors.js';
-import { mk } from '../core/marker.js';
 import type { Ro } from '../core/readonly.js';
+
 export { writeChunkFully };
 const readSnippet = async (response: Ro<Response>, mapError: ErrorMapper): Promise<string> => {
   const chunks: Buffer[] = [];
@@ -38,10 +38,10 @@ const statusErrorText = (response: Ro<Response>, finalUrl: string, snippet: stri
     response.statusText,
     `for ${finalUrl}`,
   ].join(' ');
-  return mk(snippet.length > ZERO ? `${base}: ${snippet}` : base, /m1hb/u);
+  return snippet.length > ZERO ? `${base}: ${snippet}` : base;
 };
 export const assertHttpStatus = async (
-  request: Exclude<Extract<Exclude<Extract<Ro<StatusCheck>, unknown>, never>, unknown>, never>,
+  request: Ro<StatusCheck>,
 ): Promise<void> => {
   const { response, finalUrl } = request;
   const { input, mapError } = request;

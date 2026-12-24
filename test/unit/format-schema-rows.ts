@@ -1,7 +1,7 @@
 import { mutableSchema, parseSchema } from '../../src/core/schema.js';
+import { ONE, TWO } from '../../src/core/numbers.js';
 import { expect } from 'vitest';
 import { FsError } from '../../src/core/errors.js';
-import { mv } from '../magic-numbers.js';
 import type { Row } from './format-row-types.js';
 import { typebox } from '../../src/core/typebox.js';
 
@@ -12,14 +12,14 @@ export const SCHEMA_ROWS: readonly Row[] = [
     expect(parseSchema(schema, { name: 'x' })).toEqual({ name: 'x' });
   }],
   ['copies present and missing schema parameter lists', (): void => {
-    const present = { ...typebox.string(), params: [mv('magic1'), mv('magic2')] };
+    const present = { ...typebox.string(), params: [ONE, TWO] };
     expect(mutableSchema(typebox.string()).params).toEqual([]);
-    expect(mutableSchema(present).params).toEqual([mv('magic1'), mv('magic2')]);
+    expect(mutableSchema(present).params).toEqual([ONE, TWO]);
   }],
   ['rejects invalid input with a useful label', (): void => {
     expect((): unknown => parseSchema(
       schema,
-      { name: mv('magic1') },
+      { name: ONE },
       'tool input',
     )).toThrow(/Invalid tool input/u);
     expect((): unknown => parseSchema(

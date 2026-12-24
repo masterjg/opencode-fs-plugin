@@ -13,40 +13,38 @@ import {
   ONE,
   THOUSAND,
 } from '../core/numbers.js';
-import { decodeSchema } from '../core/json-schema.js';
+import {
+  schemaArray,
+  schemaBoolean,
+  schemaObject,
+  schemaOptional,
+  schemaString,
+} from '../core/schema-builder.js';
 import { fs } from '../core/runtime.js';
 import { matchGroups } from '../core/regex-groups.js';
-import { mk } from '../core/marker.js';
+import { mutatingTool } from '../core/tool-spec.js';
 import { referenceStats } from '../core/fsutil.js';
 import type { ResolvedTarget } from '../core/sandbox.js';
 import type { Ro } from '../core/readonly.js';
 import { runPreparedChanges } from './cp.js';
-import type { SchemaInput } from '../core/schema-input.js';
-import { toolSpec } from '../core/tool-spec.js';
-import type { TSchema } from '@sinclair/typebox';
-type Input = InputSchemaInput;
-type InputSchemaSpec = `
-accessOnly:b?
-date:s?
-modifyOnly:b?
-noCreate:b?
-noDereference:b?
-paths:s[]
-reference:s?
-timestamp:s?
-`;
-type InputSchemaInput = SchemaInput<InputSchemaSpec>;
-const inputSchema: TSchema = decodeSchema(`
-{"additionalProperties":false,"type":"object","required":["paths"],\
-"properties":{"accessOnly":{"description":"Change only access time (\`-a\`).","type":"boolean"},\
-"date":{"description":"Date string accepted by Date.parse, or @epoch (\`-d\`).","type":"string"},\
-"modifyOnly":{"description":"Change only modification time (\`-m\`).","type":"boolean"},\
-"noCreate":{"description":"Do not create missing files (\`-c\`).","type":"boolean"},\
-"noDereference":{"description":"Affect a symlink itself (\`-h\`).","type":"boolean"},\
-"paths":{"minItems":1,"type":"array","items":{"minLength":1,"type":"string"}},\
-"reference":{"description":"Use another file's times (\`-r\`).","type":"string"},\
-"timestamp":{"description":"GNU -t timestamp [[CC]YY]MMDDhhmm[.ss].","type":"string"}}}
-`);
+import type { Static } from '@sinclair/typebox';
+
+type Input = Static<typeof inputSchema>;
+const inputSchema = schemaObject(
+  {
+    accessOnly: schemaOptional(schemaBoolean({ description: 'Change only access time (`-a`).' })),
+    date: schemaOptional(
+      schemaString({ description: 'Date string accepted by Date.parse, or @epoch (`-d`).' }),
+    ),
+    modifyOnly: schemaOptional(schemaBoolean({ description: 'Change only modification time (`-m`).' })),
+    noCreate: schemaOptional(schemaBoolean({ description: 'Do not create missing files (`-c`).' })),
+    noDereference: schemaOptional(schemaBoolean({ description: 'Affect a symlink itself (`-h`).' })),
+    paths: schemaArray(schemaString({ minLength: ONE }), { minItems: ONE }),
+    reference: schemaOptional(schemaString({ description: 'Use another file\'s times (`-r`).' })),
+    timestamp: schemaOptional(schemaString({ description: 'GNU -t timestamp [[CC]YY]MMDDhhmm[.ss].' })),
+  },
+  { additionalProperties: false },
+);
 interface Times {
   atime: Date;
   mtime: Date;
@@ -71,8 +69,8 @@ const setTimes = async function setTimes(
         mtime,
       );
     }
-  } catch (error: Exclude<Extract<unknown, unknown>, never>) {
-    throw mk(fromErrno(error), /m116/u);
+  } catch (error: unknown) {
+    throw fromErrno(error);
   }
 };
 const parseDate = function parseDate(value: string): Date {
@@ -106,11 +104,11 @@ const parseGnuTimestamp = function parseGnuTimestamp(value: string): Date {
     [
       '^(?:(?<century>\\d{2})(?<year>\\d{2})|(?<shortYear>\\d{2}))?',
       '(?<month>\\d{2})(?<day>\\d{2})(?<hour>\\d{2})(?<minute>\\d{2})',
-      mk('(?:\\.(?<second>\\d{2}))?$', /m14b/u),
+      '(?:\\.(?<second>\\d{2}))?$',
     ].join(''),
-    mk('u', /m1if/u),
+    'u',
   );
-  const match: RegExpExecArray | null = mk(timestampPattern.exec(value), /m1le/u);
+  const match: RegExpExecArray | null = timestampPattern.exec(value);
   if (match === null) {
     throw new FsError(`Invalid timestamp: ${value}`, 'invalid');
   }
@@ -146,18 +144,15 @@ const resolveTimes = async function resolveTimes(ctx: Ctx, input: Ro<Input>): Pr
   const now: Date = new Date();
   return { atime: now, mtime: now };
 };
-const TOUCH_META: string = `
-{"description":"Create empty files or update access/modification times with Linux \`touch\` semantics \
-(\`-a\`, \`-m\`, \`-c\`, \`-d\`, \`-t\`, \`-r\`, \`-h\`).","mutates":true,"name":"touch","pipeable":false}
-`;
-export const touchTool: ToolSpec<Input> = toolSpec<Input>(TOUCH_META, [
-  mk(inputSchema, /mov/u),
-  async (ctx: Ctx, input: Ro<Input>): ToolPromise => {
-    const base: Times = await resolveTimes(ctx, input);
-    return await runPreparedChanges(
-      ctx,
-      input,
-      async (target: Ro<ResolvedTarget>, stats: Ro<Stats | BigIntStats>): Promise<void> => {
+export const touchTool: ToolSpec<Input> = mutatingTool<Input>(
+  'touch',
+  'Create empty files or update access/modification times with Linux `touch` semantics (`-a`, `-m`, '
+  + '`-c`, `-d`, `-t`, `-r`, `-h`).',
+  [
+    inputSchema,
+    async (ctx: Ctx, input: Ro<Input>): ToolPromise => {
+      const base: Times = await resolveTimes(ctx, input);
+      const apply = async (target: Ro<ResolvedTarget>, stats: Ro<Stats | BigIntStats>): Promise<void> => {
         const atime: Date = input.modifyOnly ?? false ? stats.atime : base.atime;
         const mtime: Date = input.accessOnly ?? false ? stats.mtime : base.mtime;
         await setTimes(
@@ -166,7 +161,12 @@ export const touchTool: ToolSpec<Input> = toolSpec<Input>(TOUCH_META, [
           mtime,
           input.noDereference ?? false,
         );
-      },
-    );
-  },
-]);
+      };
+      return await runPreparedChanges(
+        ctx,
+        input,
+        apply,
+      );
+    },
+  ],
+);

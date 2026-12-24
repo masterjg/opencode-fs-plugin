@@ -3,6 +3,7 @@ import type { fs } from './runtime.js';
 import type { ResolvedTarget } from './sandbox.js';
 import type { Ro } from './readonly.js';
 import type { WalkEntry } from './fsutil.js';
+
 export type ArchiveMember = { readonly data: Buffer; readonly gid: number }
   & { readonly mode: number; readonly mtime: number }
   & { readonly name: string; readonly uid: number };

@@ -16,6 +16,12 @@ import type {
   JobStatus,
   JobWait,
 } from '../../src/core/jobs.js';
+import {
+  NUMBER_60000,
+  ONE,
+  TEN,
+  ZERO,
+} from '../../src/core/numbers.js';
 import { armRunningDeadline } from '../../src/core/job-store-ops.js';
 import type { DeepReadonly } from '../../src/core/readonly.js';
 import { executeJob } from '../../src/core/job-exec-ops.js';
@@ -23,7 +29,6 @@ import { expect } from 'vitest';
 import { FsError } from '../../src/core/errors.js';
 import type { JobRecord } from '../../src/core/job-helpers.js';
 import { jsonRecordOf } from '../values.js';
-import { mv } from '../magic-numbers.js';
 import { ok } from './result-fixture.js';
 import type { RenderedResult } from '../../src/core/format.js';
 
@@ -33,12 +38,12 @@ const abortJob = async (
 
 export const JOB_CASES_A: Map<string, () => Promise<void>> = new Map([
   ['starts a running job and writes its status file', async (): Promise<void> => {
-    const fixture: JobFixture = await jobFixture('fs-jobs-test-', { ttlMs: mv('magic60000') });
+    const fixture: JobFixture = await jobFixture('fs-jobs-test-', { ttlMs: NUMBER_60000 });
     const gate: HeldResult = hold();
     const job: JobStatus = await fixture.manager.start('cp', async (): Promise<RenderedResult> => await gate.promise);
     expect(job.state).toBe('running');
     expect(fixture.manager.status(job.id).state).toBe('running');
-    expect(fixture.manager.list()).toHaveLength(mv('magic1'));
+    expect(fixture.manager.list()).toHaveLength(ONE);
     const status: Record<string, unknown> = jsonRecordOf(
       await fs.readFile(path.join(fixture.dir, `${job.id}.json`), 'utf8'),
     );
@@ -72,7 +77,7 @@ export const JOB_CASES_A: Map<string, () => Promise<void>> = new Map([
     const { manager } = await jobFixture('fs-jobs-test-', {});
     const gate: HeldResult = hold();
     const job: JobStatus = await manager.start('tar', async (): Promise<RenderedResult> => await gate.promise);
-    const before: JobWait = await manager.wait(job.id, mv('magic10'));
+    const before: JobWait = await manager.wait(job.id, TEN);
     expect(before).toMatchObject({ status: { state: 'running' }, timedOut: true });
     gate.release(ok);
     const after: JobWait = await manager.wait(job.id, FINISH_TIMEOUT);
@@ -88,7 +93,7 @@ export const JOB_CASES_A: Map<string, () => Promise<void>> = new Map([
   }],
   ['enforces the concurrency limit', async (): Promise<void> => {
     const gate: HeldResult = hold();
-    const { manager }: JobFixture = await jobFixture('fs-jobs-limit-', { limit: mv('magic1') });
+    const { manager }: JobFixture = await jobFixture('fs-jobs-limit-', { limit: ONE });
     const first: JobStatus = await manager.start('cp', async (): Promise<RenderedResult> => await gate.promise);
     const blocked: Promise<JobStatus> = manager.start('cp', immediate());
     await expect(blocked).rejects.toMatchObject({ code: 'busy' });
@@ -100,7 +105,7 @@ export const JOB_CASES_A: Map<string, () => Promise<void>> = new Map([
     const { manager } = await jobFixture('fs-jobs-test-', {});
     expect((): JobStatus => manager.status('missing')).toThrow(FsError);
     expect((): JobStatus => manager.cancel('missing')).toThrow(FsError);
-    await expect(manager.wait('missing', mv('magic10'))).rejects.toMatchObject({ code: 'not-found' });
+    await expect(manager.wait('missing', TEN)).rejects.toMatchObject({ code: 'not-found' });
   }],
   ['ignores missing jobs in execution and deadline helpers', async (): Promise<void> => {
     const jobs: Map<string, JobRecord> = new Map();
@@ -108,13 +113,13 @@ export const JOB_CASES_A: Map<string, () => Promise<void>> = new Map([
       jobs,
       'missing',
       immediate(),
-      { ...{ dir: '', maxResultBytes: mv('magic1') }, ...{ now: (): number => mv('magic0'), ttlMs: mv('magic1') } },
+      { ...{ dir: '', maxResultBytes: ONE }, ...{ now: (): number => ZERO, ttlMs: ONE } },
     );
     armRunningDeadline(
       jobs,
       'missing',
-      mv('magic1'),
+      ONE,
     );
-    expect(jobs.size).toBe(mv('magic0'));
+    expect(jobs.size).toBe(ZERO);
   }],
 ]);

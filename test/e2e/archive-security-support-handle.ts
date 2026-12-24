@@ -1,8 +1,12 @@
 import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
+import {
+  SIX,
+  TWO,
+  ZERO,
+} from '../../src/core/numbers.js';
 import type { DeepReadonly } from '../../src/core/readonly.js';
 import type { FileHandle } from 'node:fs/promises';
-import { mv } from '../magic-numbers.js';
 
 /** A proxied file handle and its close callback. */
 export interface ProxiedHandle {
@@ -50,11 +54,11 @@ export const writeHandleProxy = async (
 
 /** Builds a write callback that stores at most two bytes per call. */
 export const partialWriter = function partialWriter(): PartialWriter {
-  const target: Buffer = Buffer.alloc(mv('magic6'));
+  const target: Buffer = Buffer.alloc(SIX);
   const write: WriteCallback = async (data, offset, length, position) => {
     const pending: Promise<void> = Promise.resolve();
     await pending;
-    const bytesWritten: number = length < mv('magic2') ? length : mv('magic2');
+    const bytesWritten: number = length < TWO ? length : TWO;
     data.copy(
       target,
       position,
@@ -69,7 +73,7 @@ export const partialWriter = function partialWriter(): PartialWriter {
 /** Builds a write callback that reports zero progress. */
 export const stuckWriter = async function stuckWriter(): Promise<{ buffer: Buffer; bytesWritten: number }> {
   await Promise.resolve();
-  return { buffer: Buffer.alloc(mv('magic0')), bytesWritten: mv('magic0') };
+  return { buffer: Buffer.alloc(ZERO), bytesWritten: ZERO };
 };
 
 /** Builds a write callback that fails. */

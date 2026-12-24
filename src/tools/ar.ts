@@ -1,4 +1,9 @@
 import {
+  archiveMode,
+  MEMBERS_FIELD,
+  optionalStringArray,
+} from '../core/schema-fields.js';
+import {
   archiveResult,
   readArchiveFile,
   resolveArchiveInput,
@@ -19,34 +24,32 @@ import {
   type ToolSpec,
 } from '../core/types.js';
 import { decode, encode } from './ar-format.js';
-import { decodeSchema } from '../core/json-schema.js';
-import { mk } from '../core/marker.js';
+import {
+  schemaObject,
+  schemaOptional,
+  schemaString,
+} from '../core/schema-builder.js';
+import { mutatingTool } from '../core/tool-spec.js';
+import { ONE } from '../core/numbers.js';
 import type { ResolvedTarget } from '../core/sandbox.js';
 import type { Ro } from '../core/readonly.js';
-import type { SchemaInput } from '../core/schema-input.js';
+import type { Static } from '@sinclair/typebox';
 import { throwIfAborted } from '../core/safe-output.js';
-import { toolSpec } from '../core/tool-spec.js';
-import type { TSchema } from '@sinclair/typebox';
-type ArSchemaSpec = `
-members:s[]?
-mode:l(create|list|extract)
-archive:s
-directory:s?
-paths:s[]?
-`;
-type ArSchemaInput = SchemaInput<ArSchemaSpec>;
-const arSchema: TSchema = decodeSchema(`
-{"additionalProperties":false,"type":"object","required":["mode","archive"],\
-"properties":{"members":{"description":"Only these members.","type":"array","items":{"minLength":1,\
-"type":"string"}},"mode":{"description":"Operation.","anyOf":[{"const":"create","type":"string"},\
-{"const":"list","type":"string"},{"const":"extract","type":"string"}]},"archive":{"description":"Archive \
-path.","minLength":1,"type":"string"},"directory":{"description":"Extraction directory. Default: \
-current.","type":"string"},"paths":{"description":"Files to archive (create).","type":"array",\
-"items":{"minLength":1,"type":"string"}}}}
-`);
-type ArInput = ArSchemaInput;
+
+type ArInput = Static<typeof arSchema>;
+const arSchema = schemaObject(
+  {
+    archive: schemaString({ description: 'Archive path.', minLength: ONE }),
+    directory: schemaOptional(schemaString({ description: 'Extraction directory. Default: current.' })),
+    members: MEMBERS_FIELD,
+    mode: archiveMode('Operation.'),
+    paths: optionalStringArray('Files to archive (create).'),
+  },
+  { additionalProperties: false },
+);
+
 const createArchive = async (ctx: Ctx, input: Ro<ArInput>, archive: Ro<ResolvedTarget>): ToolPromise => {
-  const members: Member[] = mk(await createMembers(ctx, input.paths), /mlg/u);
+  const members: Member[] = await createMembers(ctx, input.paths);
   throwIfAborted(ctx.signal);
   await writeArchiveOutput(
     ctx,
@@ -58,7 +61,7 @@ const createArchive = async (ctx: Ctx, input: Ro<ArInput>, archive: Ro<ResolvedT
 const runAr = async (ctx: Ctx, input: Ro<ArInput>): ToolPromise => {
   const archive: ResolvedTarget = await resolveArchiveInput(
     ctx,
-    mk(input.mode, /m44/u),
+    input.mode,
     input.archive,
   );
   await grantArTarget(ctx, archive);
@@ -81,8 +84,8 @@ const runAr = async (ctx: Ctx, input: Ro<ArInput>): ToolPromise => {
   );
   return textResult('', { extracted: chosen.length });
 };
-const AR_META: string = `
-{"description":"Create, list, or extract Unix \`ar\` archives (GNU short names, mode and mtime preserved \
-on create).","mutates":true,"name":"ar","pipeable":false}
-`;
-export const arTool: ToolSpec<ArInput> = toolSpec<ArInput>(AR_META, [arSchema, runAr]);
+export const arTool: ToolSpec<ArInput> = mutatingTool<ArInput>(
+  'ar',
+  'Create, list, or extract Unix `ar` archives (GNU short names, mode and mtime preserved on create).',
+  [arSchema, runAr],
+);

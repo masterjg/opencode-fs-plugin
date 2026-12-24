@@ -1,5 +1,6 @@
 import { FsError } from './errors.js';
 import type { Ro } from './readonly.js';
+
 export const mapValue = function mapValue<K, V>(map: Ro<ReadonlyMap<K, V>>, key: K, fallback: V): V {
   return map.get(key) ?? fallback;
 };

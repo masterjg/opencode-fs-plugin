@@ -4,10 +4,12 @@ import {
   recordOf,
 } from '../values.js';
 import type { ConformanceCase, ConformanceManifest } from './types.js';
+import { describe, it } from 'vitest';
 import {
-  describe,
-  it,
-} from 'vitest';
+  NUMBER_120000,
+  TWO,
+  ZERO,
+} from '../../src/core/numbers.js';
 import {
   type PairwiseFactor,
   type PairwiseRow,
@@ -19,7 +21,6 @@ import type { DeepReadonly } from '../../src/core/readonly.js';
 import { eachSequential } from '../../src/core/sequential.js';
 import { errorText } from './harness-values.js';
 import { MANIFESTS } from './manifests/index.js';
-import { mv } from '../magic-numbers.js';
 import { NO_VALUE } from '../../src/core/absent.js';
 import type { TSchema } from '@sinclair/typebox';
 
@@ -88,7 +89,7 @@ const factorOf = (name: string, field: unknown): PairwiseFactor | undefined => {
     return { name, values: [false, true] };
   }
   const literals: readonly unknown[] = literalsOf(field);
-  return literals.length === mv('magic0') ? NO_VALUE : { name, values: literals };
+  return literals.length === ZERO ? NO_VALUE : { name, values: literals };
 };
 
 /** Derives boolean and enum factors from one live schema. */
@@ -149,7 +150,7 @@ type PairwiseCase = (manifest: Manifest) => Promise<void>;
 
 const pairwiseCase: PairwiseCase = async (manifest): Promise<void> => {
   const [factors]: readonly [PairwiseFactor[]] = [await sessionFactors(manifest)];
-  if (factors.length < mv('magic2')) {
+  if (factors.length < TWO) {
     return;
   }
   const rows: PairwiseRow[] = pairwiseRows(factors);
@@ -176,7 +177,7 @@ describe('pairwise value matrices', (): void => {
     it(
       name,
       body,
-      mv('magic120000'),
+      NUMBER_120000,
     );
   });
 });

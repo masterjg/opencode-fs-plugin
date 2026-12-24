@@ -17,14 +17,19 @@ import {
   ensureParent,
   preserve,
 } from '../../src/core/fsutil.js';
+import {
+  NUMBER_10000,
+  ONE,
+  TWO,
+  ZERO,
+} from '../../src/core/numbers.js';
 import type { DeepReadonly } from '../../src/core/readonly.js';
 import { eachSequential } from '../../src/core/sequential.js';
 import { expect } from 'vitest';
 import { isLinkCopy } from '../../src/core/fsutil-copy-base.js';
-import { mv } from '../magic-numbers.js';
-import { namedKey153 } from '../named-keys.js';
+import { withProperty } from '../values.js';
 
-const NO_CLOBBER: CopyOptions = { concurrency: mv('magic1'), noClobber: true };
+const NO_CLOBBER: CopyOptions = { concurrency: ONE, noClobber: true };
 
 const SKIP_COPIES: readonly (readonly [
   string,
@@ -33,18 +38,18 @@ const SKIP_COPIES: readonly (readonly [
 ])[] = [
   [
     'newer',
-    { concurrency: mv('magic1'), update: true },
-    mv('magic0'),
+    { concurrency: ONE, update: true },
+    ZERO,
   ],
   [
     'existing',
-    { concurrency: mv('magic1') },
-    mv('magic1'),
+    { concurrency: ONE },
+    ONE,
   ],
   [
     'existing',
     NO_CLOBBER,
-    mv('magic0'),
+    ZERO,
   ],
 ];
 
@@ -55,15 +60,15 @@ const copyTargets = async (root: string, src: string): Promise<void> => {
   expect(await copyTree(
     src,
     dest,
-    { ...{ concurrency: mv('magic2'), dereference: false }, ...{ preserve: true, recursive: true } },
-  )).toBeGreaterThan(mv('magic0'));
+    { ...{ concurrency: TWO, dereference: false }, ...{ preserve: true, recursive: true } },
+  )).toBeGreaterThan(ZERO);
   expect(await isSymlink(path.join(dest, 'link'))).toBe(true);
-  expect(isLinkCopy(await fs.lstat(path.join(src, 'link')), { concurrency: mv('magic1') })).toBe(false);
+  expect(isLinkCopy(await fs.lstat(path.join(src, 'link')), { concurrency: ONE })).toBe(false);
   expect(await copyTree(
     src,
     path.join(root, 'dest-default'),
-    { ...{ concurrency: mv('magic1'), dereference: false }, ...{ recursive: true } },
-  )).toBeGreaterThan(mv('magic0'));
+    { ...{ concurrency: ONE, dereference: false }, ...{ recursive: true } },
+  )).toBeGreaterThan(ZERO);
 };
 
 const copySkips = async (root: string, src: string): Promise<void> => {
@@ -71,7 +76,7 @@ const copySkips = async (root: string, src: string): Promise<void> => {
   await fs.utimes(
     path.join(root, 'newer'),
     new Date(),
-    new Date(Date.now() + mv('magic10000')),
+    new Date(Date.now() + NUMBER_10000),
   );
   await eachSequential(SKIP_COPIES, async ([
     target,
@@ -97,7 +102,7 @@ const copyAbort = async (root: string, src: string): Promise<void> => {
   const copyOnSignal = async (signal: DeepReadonly<AbortSignal>): Promise<number> => await copyTree(
     path.join(src, 'sub/a'),
     path.join(root, 'aborted'),
-    { concurrency: mv('magic1'), signal },
+    { concurrency: ONE, signal },
   );
   await expectInterrupted(copyOnSignal);
   await fs.writeFile(path.join(root, 'symlink-source'), 'x');
@@ -106,15 +111,15 @@ const copyAbort = async (root: string, src: string): Promise<void> => {
   expect(await copyTree(
     path.join(src, 'link'),
     path.join(root, 'existing'),
-    { concurrency: mv('magic1'), dereference: false },
-  )).toBe(mv('magic1'));
+    { concurrency: ONE, dereference: false },
+  )).toBe(ONE);
   const existing: string = path.join(root, 'existing');
   expect(await isSymlink(existing)).toBe(true);
 };
 
 export const COPY_CASES: readonly Case[] = [
   caseRow('copies files, directories, symlinks and skips newer targets', async root => {
-    await seed(root, { [namedKey153]: 'a' });
+    await seed(root, { ...withProperty('src/sub/a', 'a') });
     await linkFor(root)('src/link', 'sub/a');
     const src: string = path.join(root, 'src');
     await copyTargets(root, src);
@@ -128,7 +133,7 @@ export const COPY_CASES: readonly Case[] = [
     await expectCopyFail(
       fifo,
       copyTarget,
-      { concurrency: mv('magic1') },
+      { concurrency: ONE },
       'unsupported',
     );
     await fs.writeFile(path.join(root, 'file'), 'x');

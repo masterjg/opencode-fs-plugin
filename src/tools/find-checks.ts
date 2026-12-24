@@ -22,14 +22,14 @@ import {
   TWO,
   ZERO,
 } from '../core/numbers.js';
-import { groupText, matchGroups } from '../core/regex-groups.js';
 import { bitwiseAnd } from '../core/bitwise.js';
-import { FsError } from '../core/errors.js';
-import { mk } from '../core/marker.js';
+import { groupText } from '../core/regex-groups.js';
 import { num } from '../core/fsutil.js';
 import { OCTAL_7777 } from '../core/numbers-base.js';
+import { parseSizeMatch } from '../core/format.js';
 import type { Ro } from '../core/readonly.js';
 import { typeOf } from './find-printf.js';
+
 const SIZE_UNITS: ReadonlyMap<string, number> = new Map([
   ['b', NUMBER_512],
   ['c', ONE],
@@ -42,26 +42,25 @@ const SIZE_UNITS: ReadonlyMap<string, number> = new Map([
   ['w', TWO],
 ]);
 const parseFindSize = function parseFindSize(value: string): number {
-  const match: RegExpExecArray | null = (/^(?<number>\d+(?:\.\d+)?)(?<unit>[cwbkMGTPE]?)$/u).exec(value);
-  if (match === null) {
-    throw mk(new FsError(`Invalid size: ${value}`, 'invalid'), /m5x/u);
-  }
-  const groups: Record<string, string> = matchGroups(match);
+  const groups: Record<string, string> = parseSizeMatch(
+    value,
+    /^(?<number>\d+(?:\.\d+)?)(?<unit>[cwbkMGTPE]?)$/u,
+  );
   const unit: string = groupText(
     groups,
     'unit',
     '',
   );
-  return mk(Math.ceil(Number(groups.number) * (SIZE_UNITS.get(unit) ?? ONE)), /mpt/u);
+  return Math.ceil(Number(groups.number) * (SIZE_UNITS.get(unit) ?? ONE));
 };
 const sizeMatches = function sizeMatches(stats: Ro<EntryStats>, expression: string): boolean {
-  let sign: Extract<Exclude<Extract<typeof ZERO | typeof ONE | typeof NEGATIVE_ONE, unknown>, never>, unknown> = ZERO;
+  let sign: typeof ZERO | typeof ONE | typeof NEGATIVE_ONE = ZERO;
   if (expression.startsWith('+')) {
     sign = ONE;
   } else if (expression.startsWith('-')) {
     sign = NEGATIVE_ONE;
   }
-  const body: string = mk(sign === ZERO ? expression : expression.slice(ONE), /m1lo/u);
+  const body: string = sign === ZERO ? expression : expression.slice(ONE);
   return compareSigned(
     sign,
     num(stats.size),

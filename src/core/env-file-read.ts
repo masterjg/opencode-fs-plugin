@@ -8,6 +8,7 @@ import type { FileHandle } from 'node:fs/promises';
 import { FsError } from './errors.js';
 import type { Stats } from 'node:fs';
 import { TextDecoder } from 'node:util';
+
 export const MAX_ENV_FILE_BYTES: number = KIBIBYTE * KIBIBYTE;
 export interface EnvFileReader {
   read: (

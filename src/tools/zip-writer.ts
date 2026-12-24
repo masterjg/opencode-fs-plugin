@@ -9,6 +9,7 @@ import type { Ro } from '../core/readonly.js';
 import { throwIfAborted } from '../core/safe-output.js';
 import { ZERO } from '../core/numbers.js';
 import type { ZipFile as ZipWriter } from 'yazl';
+
 const addDirectory = function addDirectory(writer: Ro<ZipWriter>, member: Ro<Member>): void {
   const name: string = archiveName(member.name);
   writer.addEmptyDirectory(`${name}/`, {
@@ -17,7 +18,7 @@ const addDirectory = function addDirectory(writer: Ro<ZipWriter>, member: Ro<Mem
   });
 };
 const addSymlink = async function addSymlink(
-  writer: Extract<Ro<ZipWriter>, unknown>,
+  writer: Ro<ZipWriter>,
   member: Ro<Member>,
 ): Promise<void> {
   const name: string = archiveName(member.name);
@@ -26,7 +27,7 @@ const addSymlink = async function addSymlink(
     ...{ mtime: member.stats.mtime },
   });
 };
-const addFile = function addFile(writer: Extract<Ro<ZipWriter>, unknown>, member: Ro<Member>, level: number): void {
+const addFile = function addFile(writer: Ro<ZipWriter>, member: Ro<Member>, level: number): void {
   const name: string = archiveName(member.name);
   writer.addFile(member.full, name, {
     ...{ compress: level !== ZERO, compressionLevel: level },
@@ -35,7 +36,7 @@ const addFile = function addFile(writer: Extract<Ro<ZipWriter>, unknown>, member
 };
 export const addMembers = async function addMembers(
   ctx: Ctx,
-  writer: Extract<Exclude<Extract<Ro<ZipWriter>, unknown>, never>, unknown>,
+  writer: Ro<ZipWriter>,
   members: Ro<Member[]>,
   level: number,
 ): Promise<void> {

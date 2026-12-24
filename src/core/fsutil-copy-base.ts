@@ -3,6 +3,7 @@ import { type FileStats, optionalLstat } from './fsutil-core.js';
 import { fs } from './runtime.js';
 import { FsError } from './errors.js';
 import type { Ro } from './readonly.js';
+
 export type CopyLimiter = <T>(fn: () => Promise<T>) => Promise<T>;
 type CopySwitches = { readonly dereference?: boolean; readonly preserve?: boolean }
   & { readonly recursive?: boolean };
@@ -33,7 +34,7 @@ export type SkipRequest = Readonly<{
   stats: Ro<Stats>;
 }>;
 export type LinkJob = Readonly<{
-  dest: Extract<Exclude<Extract<string, unknown>, never>, unknown>;
+  dest: string;
   limit: CopyLimiter;
   options: CopyOptions;
   src: string;
@@ -62,7 +63,7 @@ export const lstatOptional = async (
 ): Promise<FileStats | undefined> => await limit(async (): Promise<FileStats | undefined> => await optionalLstat(dest));
 export const shouldSkipExisting = async (
   request: Ro<SkipRequest>,
-): Exclude<Extract<Exclude<Extract<Promise<boolean>, unknown>, never>, unknown>, never> => {
+): Promise<boolean> => {
   const { dest, stats } = request;
   const { options, limit } = request;
   if (!(options.update ?? false)) {

@@ -7,9 +7,6 @@ export interface NamedRunRow {
   readonly title?: string;
 }
 
-/** Parses a JSON value from compact table text. */
-export const parseJsonData = (text: string): unknown => JSON.parse(text);
-
 /** Decodes one array of guarded rows from a JSON payload. */
 export const decodeArray = <T>(
   value: unknown,
@@ -68,8 +65,8 @@ const isNamedRunRow = (value: unknown): value is NamedRunRow => {
 };
 
 /** Decodes a named run-row JSON table. */
-export const decodeNamedRuns = (text: string, label: string): readonly NamedRunRow[] => decodeArray(
-  parseJsonData(text),
+export const buildNamedRuns = (data: unknown, label: string): readonly NamedRunRow[] => decodeArray(
+  data,
   isNamedRunRow,
   label,
 );

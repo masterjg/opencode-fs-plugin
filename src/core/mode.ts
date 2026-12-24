@@ -23,7 +23,7 @@ import {
   OCTAL_7,
   OCTAL_7777,
 } from './numbers-base.js';
-import { mk } from './marker.js';
+
 export * from './mode-exports-0.js';
 export const formatOctalMode = (mode: number): string => {
   const digits: string = bitwiseAnd(mode, OCTAL_7777).toString(EIGHT);
@@ -61,7 +61,7 @@ export const formatMode = (mode: number): string => {
     mode,
     THREE,
     OCTAL_2000,
-    mk('s', /mcq/u),
+    's',
   );
   const other: string = triplet(
     mode,

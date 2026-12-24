@@ -1,13 +1,11 @@
 import * as path from 'node:path';
-import {
-  fromErrno,
-  FsError,
-  isMissing,
-} from '../core/errors.js';
+import { fromErrno, FsError } from '../core/errors.js';
 import { fs } from '../core/runtime.js';
 import { mapLimit } from '../core/parallel.js';
+import { realpathOr } from '../core/fsutil-paths.js';
 import type { Stats } from 'node:fs';
 import { ZERO } from '../core/numbers.js';
+
 const isWithinRoot = (root: string, candidate: string): boolean => {
   if (candidate === root) {
     return true;
@@ -60,12 +58,10 @@ const resolveCommandEntry = async (entry: unknown, root: string, projectRoot: st
     if (!path.isAbsolute(candidate)) {
       throw new FsError(`commandPaths entry must be an absolute directory path: "${candidate}".`, 'invalid');
     }
-    const real: string = await fs.realpath(candidate).catch((error: unknown): never => {
-      if (!isMissing(error)) {
-        throw fromErrno(error, 'access');
-      }
-      throw new FsError(`commandPaths entry not found: "${candidate}".`, 'not-found');
-    });
+    const real: string = await realpathOr(candidate, (): FsError => new FsError(
+      `commandPaths entry not found: "${candidate}".`,
+      'not-found',
+    ));
     await assertCommandPathRoot(
       real,
       candidate,

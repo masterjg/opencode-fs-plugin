@@ -8,6 +8,7 @@ import { fromErrno, FsError } from './errors.js';
 import { ONE, ZERO } from './numbers.js';
 import { fs } from './runtime.js';
 import { NO_VALUE } from './absent.js';
+
 export const asBufferChunk = (value: unknown): Buffer => {
   if (Buffer.isBuffer(value)) {
     return value;

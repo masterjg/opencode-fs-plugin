@@ -2,6 +2,7 @@ import { FsError } from './errors.js';
 import { NO_VALUE } from './absent.js';
 import type { Ro } from './readonly.js';
 import { ZERO } from './numbers.js';
+
 interface PathInput {
   path?: string;
   paths?: string[];

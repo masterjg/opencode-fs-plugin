@@ -1,21 +1,84 @@
+import { fixtureSuite, stateExpect } from '../fixture-values.js';
+import {
+  FOUR,
+  ONE,
+  THREE,
+  TWO,
+  ZERO,
+} from '../../src/core/numbers.js';
+import { OCTAL_600, OCTAL_755 } from '../../src/core/numbers-base.js';
 import { defineDecodedSuite } from './misc-options.js';
+import { withProperty } from '../values.js';
 
-const Q1: string = `
-{"title":"chmod","cases":[{"input":{"changes":true,"mode":"600","paths":["alpha"]},"name":"changes modes \
-recursively and by reference","tool":"chmod","expect":{"before":{"$before":0},"check":{"$check":0}}},\
-{"input":{"mode":"u=rwx,go=rx","paths":["dir"],"recursive":true,"verbose":true},"name":"changes modes \
-recursively","tool":"chmod","expect":{"before":{"$before":1},"check":{"$check":1}}},\
-{"input":{"paths":["alpha"]},"name":"rejects a change without a mode or reference","tool":"chmod",\
-"expect":{"before":{"$before":2},"error":"invalid"}},{"input":{"mode":"bad","paths":["alpha"]},\
-"name":"rejects an invalid mode","tool":"chmod","expect":{"before":{"$before":3},"error":"invalid"}},\
-{"input":{"paths":["dir/b"],"reference":"alpha"},"name":"changes modes by reference","tool":"chmod",\
-"expect":{"before":{"$before":4},"check":{"$check":2}}}]}
-`;
+const Q1: unknown = fixtureSuite('chmod', [
+  {
+    expect: stateExpect({ before: ZERO, check: ZERO }),
+    input: {
+      changes: true,
+      mode: '600',
+      paths: ['alpha'],
+    },
+    name: 'changes modes recursively and by reference',
+    tool: 'chmod',
+  },
+  {
+    expect: stateExpect({ before: ONE, check: ONE }),
+    input: {
+      mode: 'u=rwx,go=rx',
+      paths: ['dir'],
+      recursive: true,
+      verbose: true,
+    },
+    name: 'changes modes recursively',
+    tool: 'chmod',
+  },
+  {
+    expect: stateExpect({ before: TWO, error: 'invalid' }),
+    input: { paths: ['alpha'] },
+    name: 'rejects a change without a mode or reference',
+    tool: 'chmod',
+  },
+  {
+    expect: stateExpect({ before: THREE, error: 'invalid' }),
+    input: { mode: 'bad', paths: ['alpha'] },
+    name: 'rejects an invalid mode',
+    tool: 'chmod',
+  },
+  {
+    expect: stateExpect({ before: FOUR, check: TWO }),
+    input: { paths: ['dir/b'], reference: 'alpha' },
+    name: 'changes modes by reference',
+    tool: 'chmod',
+  },
+]);
 
-const HOOKS: string = `
-{"before":[{"entries":{"alpha":"x"}},{"entries":{"dir":null,"dir/b":"x"}},{"entries":{"alpha":"x"}},\
-{"entries":{"alpha":"x"}},{"entries":{"alpha":"x","dir":null,"dir/b":"x"},"chmod":{"alpha":384}}],\
-"check":[{"mode":["alpha",384]},{"mode":["dir/b",493]},{"mode":["dir/b",384]}]}
-`;
+const HOOKS: unknown = {
+  before: [
+    { entries: { alpha: 'x' } },
+    {
+      entries: {
+        ...withProperty('dir', null),
+        ...withProperty('dir/b', 'x'),
+      },
+    },
+    { entries: { alpha: 'x' } },
+    { entries: { alpha: 'x' } },
+    [
+      {
+        entries: {
+          ...withProperty('alpha', 'x'),
+          ...withProperty('dir', null),
+          ...withProperty('dir/b', 'x'),
+        },
+      },
+      { chmod: { alpha: OCTAL_600 } },
+    ],
+  ],
+  check: [
+    { mode: ['alpha', OCTAL_600] },
+    { mode: ['dir/b', OCTAL_755] },
+    { mode: ['dir/b', OCTAL_600] },
+  ],
+};
 
 defineDecodedSuite(Q1, HOOKS);

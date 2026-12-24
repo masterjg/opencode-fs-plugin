@@ -9,39 +9,70 @@ import {
   tmpdirEnvCase,
 } from './command-env-a-builders.js';
 import {
-  namedKey38,
-  namedKey45,
-  namedKey46,
-  namedKey50,
-  namedKey52,
-} from '../named-keys.js';
+  FIVE,
+  FOUR,
+  ONE,
+  SIX,
+  THREE,
+  TWO,
+  ZERO,
+} from '../../src/core/numbers.js';
+import { withProperty } from '../values.js';
 
-const Q1: string = `
-[["command environment","passes configured entries into a pipe command stage",{"$hook":0}],["command \
-environment","overlays per-call entries in a pipe command stage",{"$hook":1}],["command environment",\
-"does not forward unrelated parent environment variables",{"$hook":2}],["command environment","overrides \
-preset values while procage owns active proxy variables",{"$hook":3}],["command environment","keeps \
-TMPDIR tool-managed under the configured temp root",{"$hook":4}],["command environment","rejects invalid \
-per-call entries without running or leaking values",{"$hook":5}],["command environment","does not add \
-per-call values to result metadata",{"$hook":6}]]
-`;
+const Q1: unknown = [
+  [
+    'command environment',
+    'passes configured entries into a pipe command stage',
+    withProperty('$hook', ZERO),
+  ],
+  [
+    'command environment',
+    'overlays per-call entries in a pipe command stage',
+    withProperty('$hook', ONE),
+  ],
+  [
+    'command environment',
+    'does not forward unrelated parent environment variables',
+    withProperty('$hook', TWO),
+  ],
+  [
+    'command environment',
+    'overrides preset values while procage owns active proxy variables',
+    withProperty('$hook', THREE),
+  ],
+  [
+    'command environment',
+    'keeps TMPDIR tool-managed under the configured temp root',
+    withProperty('$hook', FOUR),
+  ],
+  [
+    'command environment',
+    'rejects invalid per-call entries without running or leaking values',
+    withProperty('$hook', FIVE),
+  ],
+  [
+    'command environment',
+    'does not add per-call values to result metadata',
+    withProperty('$hook', SIX),
+  ],
+];
 
 const Q1H: readonly CaseRun[] = [
   pipeEnvCase({
     expected: 'piped-env',
     script: "process.stdout.write(process.env.FS_PIPE_MARKER ?? 'missing')",
-    vars: { [namedKey45]: 'piped-env' },
+    vars: { ...withProperty('FS_PIPE_MARKER', 'piped-env') },
   }),
   pipeStagesCase({
     expected: 'call:only',
     script: 'process.stdout.write(process.env.FS_PIPE_MARKER + ":" + process.env.FS_PIPE_ONLY)',
-    stageEnv: { [namedKey45]: 'call', [namedKey46]: 'only' },
-    vars: { [namedKey45]: 'global' },
+    stageEnv: { ...withProperty('FS_PIPE_MARKER', 'call'), ...withProperty('FS_PIPE_ONLY', 'only') },
+    vars: { ...withProperty('FS_PIPE_MARKER', 'global') },
   }),
   envOverrideCase(
-    { [namedKey52]: 'parent-secret' },
+    { ...withProperty('FS_TEST_PARENT_ONLY', 'parent-secret') },
     'process.stdout.write(process.env.FS_TEST_PARENT_ONLY ?? "missing")',
-    { commandEnvVars: { [namedKey50]: 'configured' } },
+    { commandEnvVars: { ...withProperty('FS_TEST_MARKER', 'configured') } },
     'missing',
   ),
   proxyEnvCase('process.stdout.write(JSON.stringify({ proxy: process.env.HTTP_PROXY, home: process.env.HOME }))'),
@@ -50,7 +81,7 @@ const Q1H: readonly CaseRun[] = [
   commandStdoutSecretCase(
     {
       ...{ args: ['-e', "process.stdout.write(process.env.FS_CALL_SECRET ?? 'missing')"], command: 'node' },
-      ...{ envVars: { [namedKey38]: 'fs-call-secret-4a7d' } },
+      ...{ envVars: { ...withProperty('FS_CALL_SECRET', 'fs-call-secret-4a7d') } },
     },
     'fs-call-secret-4a7d',
   ),

@@ -1,13 +1,7 @@
 import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
-import {
-  type Scenario,
-  scenarioOf,
-} from './tool-fault-mapping-harness.js';
-import {
-  seedFor,
-  toolHarness,
-} from './tool-fault-mapping-failures.js';
+import { type Scenario, scenarioOf } from './tool-fault-mapping-harness.js';
+import { seedFor, toolHarness } from './tool-fault-mapping-failures.js';
 import type { DeepReadonly } from '../../src/core/readonly.js';
 import { expect } from 'vitest';
 import type { Sandbox } from '../../src/core/sandbox.js';

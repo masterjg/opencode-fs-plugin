@@ -4,28 +4,26 @@ import {
   type ToolPromise,
   type ToolSpec,
 } from '../core/types.js';
-import { decodeSchema } from '../core/json-schema.js';
 import { eachSequential } from '../core/sequential.js';
 import { fromErrno } from '../core/errors.js';
 import { fs } from '../core/runtime.js';
 import { mapLimit } from '../core/parallel.js';
-import { mk } from '../core/marker.js';
+import { mutatingTool } from '../core/tool-spec.js';
+import { optionalStringArray } from '../core/schema-fields.js';
 import type { PermissionEntry } from '../core/permissions.js';
 import { permissionEntry } from './rm-shared.js';
 import type { ResolvedTarget } from '../core/sandbox.js';
 import type { Ro } from '../core/readonly.js';
-import type { SchemaInput } from '../core/schema-input.js';
-import { toolSpec } from '../core/tool-spec.js';
-import type { TSchema } from '@sinclair/typebox';
-type Input = InputSchemaInput;
-type InputSchemaSpec = `
-paths:s[]?
-`;
-type InputSchemaInput = Extract<Exclude<Extract<SchemaInput<InputSchemaSpec>, unknown>, never>, unknown>;
-const inputSchema: TSchema = decodeSchema(`
-{"additionalProperties":false,"type":"object","properties":{"paths":{"description":"Files or directories \
-to fsync. Default: ['.'].","type":"array","items":{"minLength":1,"type":"string"}}}}
-`);
+import { schemaObject } from '../core/schema-builder.js';
+import type { Static } from '@sinclair/typebox';
+
+type Input = Static<typeof inputSchema>;
+const inputSchema = schemaObject(
+  {
+    paths: optionalStringArray('Files or directories to fsync. Default: [\'.\'].'),
+  },
+  { additionalProperties: false },
+);
 type SyncTarget = { full: string; requested: string }
   & { target: ResolvedTarget };
 const collectSyncTargets = async function collectSyncTargets(ctx: Ctx, input: Ro<Input>): Promise<SyncTarget[]> {
@@ -35,7 +33,7 @@ const collectSyncTargets = async function collectSyncTargets(ctx: Ctx, input: Ro
     const target: ResolvedTarget = await ctx.sandbox.resolveExisting(requested, { allowRoot: true });
     targets.push({ ...{ full: target.full, requested }, ...{ target } });
   });
-  return mk(targets, /mnr/u);
+  return targets;
 };
 const syncFile = async function syncFile(full: string): Promise<void> {
   let handle: Awaited<ReturnType<typeof fs.open>> | undefined;
@@ -50,7 +48,7 @@ const syncFile = async function syncFile(full: string): Promise<void> {
     }
   }
 };
-const runSync = async function runSync(ctx: Ctx, input: Ro<Input>): Exclude<Extract<ToolPromise, unknown>, never> {
+const runSync = async function runSync(ctx: Ctx, input: Ro<Input>): ToolPromise {
   const targets: SyncTarget[] = await collectSyncTargets(ctx, input);
   const entries: PermissionEntry[] = targets.map(
     ({ target }: Ro<SyncTarget>): PermissionEntry => permissionEntry(ctx, target),
@@ -62,10 +60,11 @@ const runSync = async function runSync(ctx: Ctx, input: Ro<Input>): Exclude<Extr
     async ({ full }: Ro<SyncTarget>): Promise<void> => await syncFile(full),
     ctx.signal,
   );
-  return mk(textResult('', { synced: targets.length }), /mmc/u);
+  return textResult('', { synced: targets.length });
 };
-const SYNC_META: string = `
-{"description":"Flush file or directory data to disk with fsync. Defaults to the project root; Node has \
-no global sync syscall.","mutates":true,"name":"sync","pipeable":false}
-`;
-export const syncTool: ToolSpec<Input> = toolSpec<Input>(SYNC_META, [inputSchema, runSync]);
+export const syncTool: ToolSpec<Input> = mutatingTool<Input>(
+  'sync',
+  'Flush file or directory data to disk with fsync. Defaults to the project root; Node has no global '
+  + 'sync syscall.',
+  [inputSchema, runSync],
+);

@@ -1,40 +1,111 @@
 import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
-import type {
-  BeforeHook,
-  CheckHook,
-} from '../json-cases.js';
+import type { BeforeHook, CheckHook } from '../case-builder.js';
 import { defineBatchSuite, repeatHooks } from './batch1-suite.js';
+import {
+  FIVE,
+  FOUR,
+  ONE,
+  THREE,
+  TWO,
+  ZERO,
+} from '../../src/core/numbers.js';
+import {
+  fixtureSuite,
+  hookValue,
+  stateExpect,
+} from '../fixture-values.js';
 import {
   outputLines,
   seed,
   setup,
 } from './batch1-text-support.js';
 import { expect } from 'vitest';
-import { mv } from '../magic-numbers.js';
 import { wrap } from '../../src/tools/fold.js';
 
-const Q1: string = `
-{"title":"split, shuf and fold","cases":[{"input":{"input":"data","lines":{"$value":0},"prefix":"part"},\
-"name":"splits by lines and bytes with suffixes","tool":"split","expect":{"before":{"$before":0},\
-"check":{"$check":0}}},{"input":{"additionalSuffix":".chunk","bytes":{"$value":1},"input":"data",\
-"numeric":true,"prefix":"b","suffixLength":{"$value":0}},"name":"splits a file by bytes with numeric \
-suffixes","tool":"split","expect":{"before":{"$before":1},"file":{"content":"a\\nb","path":"b00.chunk"},\
-"metadata":{"chunks":{"$value":0}}}},{"input":{"input":"data"},"name":"rejects a split without a size",\
-"tool":"split","expect":"invalid"},{"input":{"bytes":{"$value":0},"lines":{"$value":2}},"name":"rejects a \
-split with both lines and bytes","tool":"split","expect":"invalid"},{"input":{},"name":"shuffles records \
-and honors headCount","tool":"shuf","expect":{"check":{"$check":1},"stdin":"a\\nb\\nc\\n"}},\
-{"input":{"headCount":{"$value":0}},"name":"limits output to headCount records","tool":"shuf",\
-"expect":{"check":{"$check":2},"stdin":"a\\nb\\nc\\n"}},{"input":{"zeroTerminated":true},"name":"shuffles \
-zero-terminated records","tool":"shuf","expect":{"check":{"$check":3},"stdin":"a\\u0000b\\u0000"}},\
-{"input":{},"name":"shuffles unterminated records","tool":"shuf","expect":{"check":{"$check":4},\
-"stdin":"a\\nb"}},{"input":{"width":{"$value":3}},"name":"folds lines by width and spaces","tool":"fold",\
-"expect":{"stdin":"abcdefg\\n","stdoutEquals":"abcde\\nfg\\n"}},{"input":{"spaces":true,\
-"width":{"$value":3}},"name":"folds at spaces","tool":"fold","expect":{"check":{"$check":5},\
-"stdin":"hello world\\n","stdoutEquals":"hello \\nworld\\n"}}]}
-`;
+const Q1: unknown = fixtureSuite('split, shuf and fold', [
+  {
+    expect: stateExpect({ before: ZERO, check: ZERO }),
+    input: {
+      input: 'data',
+      lines: hookValue(ZERO),
+      prefix: 'part',
+    },
+    name: 'splits by lines and bytes with suffixes',
+    tool: 'split',
+  },
+  {
+    expect: stateExpect({
+      before: ONE,
+      file: { content: 'a\nb', path: 'b00.chunk' },
+      metadata: { chunks: hookValue(ZERO) },
+    }),
+    input: {
+      additionalSuffix: '.chunk',
+      bytes: hookValue(ONE),
+      input: 'data',
+      numeric: true,
+      prefix: 'b',
+      suffixLength: hookValue(ZERO),
+    },
+    name: 'splits a file by bytes with numeric suffixes',
+    tool: 'split',
+  },
+  {
+    expect: 'invalid',
+    input: { input: 'data' },
+    name: 'rejects a split without a size',
+    tool: 'split',
+  },
+  {
+    expect: 'invalid',
+    input: { bytes: hookValue(ZERO), lines: hookValue(TWO) },
+    name: 'rejects a split with both lines and bytes',
+    tool: 'split',
+  },
+  {
+    expect: stateExpect({ check: ONE, stdin: 'a\nb\nc\n' }),
+    input: { },
+    name: 'shuffles records and honors headCount',
+    tool: 'shuf',
+  },
+  {
+    expect: stateExpect({ check: TWO, stdin: 'a\nb\nc\n' }),
+    input: { headCount: hookValue(ZERO) },
+    name: 'limits output to headCount records',
+    tool: 'shuf',
+  },
+  {
+    expect: stateExpect({ check: THREE, stdin: 'a\u0000b\u0000' }),
+    input: { zeroTerminated: true },
+    name: 'shuffles zero-terminated records',
+    tool: 'shuf',
+  },
+  {
+    expect: stateExpect({ check: FOUR, stdin: 'a\nb' }),
+    input: { },
+    name: 'shuffles unterminated records',
+    tool: 'shuf',
+  },
+  {
+    expect: { stdin: 'abcdefg\n', stdoutEquals: 'abcde\nfg\n' },
+    input: { width: hookValue(THREE) },
+    name: 'folds lines by width and spaces',
+    tool: 'fold',
+  },
+  {
+    expect: stateExpect({
+      check: FIVE,
+      stdin: 'hello world\n',
+      stdoutEquals: 'hello \nworld\n',
+    }),
+    input: { spaces: true, width: hookValue(THREE) },
+    name: 'folds at spaces',
+    tool: 'fold',
+  },
+]);
 const seedData = seed({ data: 'a\nb\nc\n' });
-const Q1B: readonly BeforeHook[] = [...repeatHooks(seedData, mv('magic2'))];
+const Q1B: readonly BeforeHook[] = [...repeatHooks(seedData, TWO)];
 const Q1C: readonly CheckHook[] = [
   async (result, { root }): Promise<void> => {
     expect(result.result.metadata.files).toEqual(['partaa', 'partab']);
@@ -49,7 +120,7 @@ const Q1C: readonly CheckHook[] = [
     ]);
   },
   (result): void => {
-    expect(outputLines(result)).toHaveLength(mv('magic2'));
+    expect(outputLines(result)).toHaveLength(TWO);
   },
   (result): void => {
     expect(result.result.stdout.toString().replaceAll('\0', '')
@@ -64,10 +135,10 @@ const Q1C: readonly CheckHook[] = [
   (): void => {
     expect(wrap(
       '',
-      mv('magic4'),
+      FOUR,
       false,
     )).toEqual(['']);
   },
 ];
-const Q1V: readonly unknown[] = [...[mv('magic2'), mv('magic3')], ...[mv('magic1'), mv('magic5')]];
+const Q1V: readonly unknown[] = [...[TWO, THREE], ...[ONE, FIVE]];
 defineBatchSuite(Q1, { ...{ before: Q1B, check: Q1C }, ...{ setup, values: Q1V } });

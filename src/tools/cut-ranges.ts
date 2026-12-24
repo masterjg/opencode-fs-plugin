@@ -2,6 +2,7 @@ import { ONE, ZERO } from '../core/numbers.js';
 import { codePoints } from '../core/format.js';
 import { FsError } from '../core/errors.js';
 import { matchGroups } from '../core/regex-groups.js';
+
 export const unitsOf = (text: string, mode: 'fields' | 'chars' | 'bytes'): string[] => {
   if (mode === 'chars') {
     return codePoints(text);

@@ -4,9 +4,9 @@ import { NUMBER_40, ONE } from './numbers.js';
 import { optionalLstat, syscall } from './fsutil.js';
 import { fs } from './runtime.js';
 import { FsError } from './errors.js';
-import { mk } from './marker.js';
 import type { ResolvedTarget } from './sandbox.js';
 import type { Ro } from './readonly.js';
+
 type SandboxRoots = { readonly lexicalRoot: string; readonly root: string }
   & { readonly rootSep: string };
 export type Roots = Ro<SandboxRoots>;
@@ -35,7 +35,7 @@ const canonicalTarget = async function canonicalTarget(
   return resolvedTarget(
     sandbox,
     real,
-    mk(target, /mdm/u),
+    target,
     real,
   );
 };

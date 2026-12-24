@@ -1,4 +1,11 @@
 import {
+  FOUR,
+  HUNDRED,
+  NUMBER_50,
+  ONE,
+  ZERO,
+} from '../../src/core/numbers.js';
+import {
   harness,
   type Scenario,
   scenarioOf,
@@ -7,8 +14,8 @@ import { seedFor, toolHarness } from './tool-fault-mapping-failures.js';
 import type { DeepReadonly } from '../../src/core/readonly.js';
 import { eachSequential } from '../../src/core/sequential.js';
 import { expect } from 'vitest';
-import { mv } from '../magic-numbers.js';
 import { NO_VALUE } from '../../src/core/absent.js';
+import { NUMBER_5000 } from '../numbers.js';
 import { runSpec } from '../helpers.js';
 import type { Sandbox } from '../../src/core/sandbox.js';
 import { tailTool } from '../../src/tools/tail.js';
@@ -21,7 +28,7 @@ const abortingHandle = function abortingHandle(
   return {
     then: (...callbacks: readonly unknown[]): void => {
       controller.abort();
-      const reject: unknown = callbacks[mv('magic1')];
+      const reject: unknown = callbacks[ONE];
       if (typeof reject === 'function') {
         Reflect.apply(
           reject,
@@ -36,8 +43,8 @@ const abortingHandle = function abortingHandle(
 const emptyHandle = {
   close: async (): Promise<void> => await Promise.resolve(),
   read: async (): Promise<{ buffer: Buffer; bytesRead: number }> => await Promise.resolve({
-    buffer: Buffer.alloc(mv('magic0')),
-    bytesRead: mv('magic0'),
+    buffer: Buffer.alloc(ZERO),
+    bytesRead: ZERO,
   }),
 };
 
@@ -79,7 +86,7 @@ const runTail = async (
   const options = signal === NO_VALUE ? {} : { signal };
   const result = await runSpec(tailTool, {
     follow: true,
-    intervalMs: mv('magic50'),
+    intervalMs: NUMBER_50,
     paths: [name],
     timeoutMs,
   }, sb, options);
@@ -127,13 +134,13 @@ export const SZ_SCENARIOS_C: Scenario[] = [
       faults: [{ op: 'stat', value: abortingHandle(controller) }],
       name: 'abort.log',
       signal: controller.signal,
-      timeoutMs: mv('magic5000'),
+      timeoutMs: NUMBER_5000,
     });
     await runTail(root, sb, {
       content: '',
-      faults: [{ op: 'stat', value: { size: mv('magic4') } }, { op: 'open', value: emptyHandle }],
+      faults: [{ op: 'stat', value: { size: FOUR } }, { op: 'open', value: emptyHandle }],
       name: 'empty.log',
-      timeoutMs: mv('magic100'),
+      timeoutMs: HUNDRED,
     });
   }),
 ];

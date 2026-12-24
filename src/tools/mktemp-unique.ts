@@ -13,6 +13,7 @@ import {
   ZERO,
 } from '../core/numbers.js';
 import type { FileHandle } from 'node:fs/promises';
+
 export type UniqueRequest = { readonly dir: string; readonly directory: boolean }
   & { readonly prefix: string; readonly suffix: string | undefined }
   & { readonly tail: string };

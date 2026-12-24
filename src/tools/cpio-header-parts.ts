@@ -2,8 +2,8 @@ import { align4, type MemberSpan } from './cpio-types.js';
 import { NUMBER_110, ONE } from '../core/numbers.js';
 import type { Buf } from '../core/readonly.js';
 import { FsError } from '../core/errors.js';
-import { mk } from '../core/marker.js';
 import { nameFits } from './cpio-fields.js';
+
 const memberSpan = (
   data: Buf,
   offset: number,
@@ -34,13 +34,13 @@ const headerName = (data: Buf, offset: number, nameSize: number): string => {
 export const headerDetails = (
   data: Buf,
   offset: number,
-  nameSize: Exclude<Extract<Exclude<Extract<number, unknown>, never>, unknown>, never>,
+  nameSize: number,
   size: number,
   legacyNamePadding: boolean,
 ): { name: string; span: MemberSpan } => {
   const name: string = headerName(
     data,
-    mk(offset, /mtp/u),
+    offset,
     nameSize,
   );
   const span: MemberSpan = memberSpan(

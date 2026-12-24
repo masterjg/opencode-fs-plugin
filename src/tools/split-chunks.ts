@@ -15,9 +15,9 @@ import {
 import { arrayValue } from '../core/collection.js';
 import { eachSequential } from '../core/sequential.js';
 import { mapLimit } from '../core/parallel.js';
-import { mk } from '../core/marker.js';
 import { OCTAL_666 } from '../core/numbers-base.js';
 import type { ResolvedTarget } from '../core/sandbox.js';
+
 export const resolveOutputs = async (
   request: Ro<{ readonly ctx: RunContext; readonly names: string[] }>,
 ): Promise<ResolvedTarget[]> => {
@@ -28,18 +28,18 @@ export const resolveOutputs = async (
     targets.push(target);
   });
   await ctx.permission.assert(
-    targets.map((target: Ro<ResolvedTarget>): Exclude<{ boundary: string; target: ResolvedTarget }, never> => ({
+    targets.map((target: Ro<ResolvedTarget>): { boundary: string; target: ResolvedTarget } => ({
       boundary: outputBoundary(target.full),
       target,
     })),
   );
-  return mk(targets, /m10t/u);
+  return targets;
 };
 export const writeChunks = async (ctx: Ctx, chunks: Ro<Buffer[]>, targets: Ro<ResolvedTarget[]>): Promise<void> => {
   await mapLimit(
     chunks,
     ctx.concurrency,
-    async (chunk: Buf, index: number): Exclude<Extract<Exclude<Promise<void>, never>, unknown>, never> => {
+    async (chunk: Buf, index: number): Promise<void> => {
       const target: ResolvedTarget = arrayValue(
         targets,
         index,

@@ -11,16 +11,16 @@ import {
   it,
 } from 'vitest';
 import {
-  makeSandbox,
-  runSpec,
-} from '../helpers.js';
-import {
-  type Row,
-  ROWS,
-} from './misc-tail-rows.js';
+  HUNDRED,
+  NUMBER_50,
+  THOUSAND,
+  ZERO,
+} from '../../src/core/numbers.js';
+import { makeSandbox, runSpec } from '../helpers.js';
+import { type Row, ROWS } from './misc-tail-rows.js';
 import type { DeepReadonly } from '../../src/core/readonly.js';
-import { mv } from '../magic-numbers.js';
 import { NO_VALUE } from '../../src/core/absent.js';
+import { NUMBER_5000 } from '../numbers.js';
 import type { Sandbox } from '../../src/core/sandbox.js';
 import { tailTool } from '../../src/tools/tail.js';
 
@@ -64,7 +64,7 @@ const expectFollowGuards = async function expectFollowGuards(sb: DeepReadonly<Sa
   await expect(
     runSpec(
       tailTool,
-      { ...{ follow: true, paths: [] }, ...{ timeoutMs: mv('magic100') } },
+      { ...{ follow: true, paths: [] }, ...{ timeoutMs: HUNDRED } },
       sb,
     ),
   ).rejects.toMatchObject({ code: 'invalid' });
@@ -84,7 +84,7 @@ const followOptions = (
   timeoutMs: number,
 ): Readonly<Record<string, unknown>> => ({
   follow: true,
-  intervalMs: mv('magic50'),
+  intervalMs: NUMBER_50,
   paths: [target],
   timeoutMs,
 });
@@ -96,20 +96,20 @@ const runAborted = async (sb: AbortSandbox, input: AbortInput, signal: AbortSign
     sb,
     { signal },
   );
-  expect(result.stdout.length).toBe(mv('magic0'));
+  expect(result.stdout.length).toBe(ZERO);
 };
 
 const runGuard = async (sb: DeepReadonly<Sandbox>): Promise<void> => {
   await expectFollowGuards(sb);
   const controller: AbortController = new AbortController();
-  setTimeout((): void => controller.abort(), mv('magic100'));
+  setTimeout((): void => controller.abort(), HUNDRED);
   const before: number = Date.now();
   await runAborted(
     sb,
-    followOptions('missing.log', mv('magic5000')),
+    followOptions('missing.log', NUMBER_5000),
     controller.signal,
   );
-  expect(Date.now() - before).toBeLessThan(mv('magic1000'));
+  expect(Date.now() - before).toBeLessThan(THOUSAND);
 };
 
 const runHeader = async (fixture: DeepReadonly<Fixture>, row: DeepReadonly<Row>): Promise<void> => {
@@ -117,7 +117,7 @@ const runHeader = async (fixture: DeepReadonly<Fixture>, row: DeepReadonly<Row>)
   await fs.writeFile(path.join(fixture.root, name), row.data?.body ?? '');
   const verbose: Awaited<ReturnType<typeof runSpec>> = await runSpec(
     tailTool,
-    { ...followOptions(name, mv('magic100')), verbose: true },
+    { ...followOptions(name, HUNDRED), verbose: true },
     fixture.sb,
   );
   expect(verbose.result.stdout.toString()).toContain(`==> ${name} <==`);

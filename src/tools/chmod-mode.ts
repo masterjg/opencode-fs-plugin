@@ -1,40 +1,39 @@
 import type { BigIntStats, Stats } from 'node:fs';
 import { fromErrno, FsError } from '../core/errors.js';
+import {
+  schemaArray,
+  schemaBoolean,
+  schemaObject,
+  schemaOptional,
+  schemaString,
+} from '../core/schema-builder.js';
 import { bitwiseAnd } from '../core/bitwise.js';
 import type { Ctx } from '../core/types.js';
-import { decodeSchema } from '../core/json-schema.js';
 import { fs } from '../core/runtime.js';
 import { NO_VALUE } from '../core/absent.js';
 import { num } from '../core/fsutil.js';
 import { OCTAL_7777 } from '../core/numbers-base.js';
+import { ONE } from '../core/numbers.js';
 import { parseMode } from '../core/mode.js';
 import type { ResolvedTarget } from '../core/sandbox.js';
 import type { Ro } from '../core/readonly.js';
-import type { SchemaInput } from '../core/schema-input.js';
-import type { TSchema } from '@sinclair/typebox';
-type InputSchemaSpec = `
-changes:b?
-mode:s?
-noDereference:b?
-paths:s[]
-recursive:b?
-reference:s?
-silent:b?
-verbose:b?
-`;
-type InputSchemaInput = SchemaInput<InputSchemaSpec>;
-export const inputSchema: TSchema = decodeSchema(`
-{"additionalProperties":false,"type":"object","required":["paths"],\
-"properties":{"changes":{"description":"Report only actual changes (\`-c\`).","type":"boolean"},\
-"mode":{"description":"Octal or symbolic mode, e.g. 755 or u=rwx,go=rx.","type":"string"},\
-"noDereference":{"description":"Refuse to follow symlinks (\`-h\`).","type":"boolean"},\
-"paths":{"minItems":1,"type":"array","items":{"minLength":1,"type":"string"}},\
-"recursive":{"description":"Change modes recursively (\`-R\`).","type":"boolean"},\
-"reference":{"description":"Use another file's mode (\`--reference\`).","type":"string"},\
-"silent":{"description":"Suppress most errors (\`-f\`).","type":"boolean"},\
-"verbose":{"description":"Report every changed path (\`-v\`).","type":"boolean"}}}
-`);
-export type Input = InputSchemaInput;
+import type { Static } from '@sinclair/typebox';
+
+export type Input = Static<typeof inputSchema>;
+export const inputSchema = schemaObject(
+  {
+    changes: schemaOptional(schemaBoolean({ description: 'Report only actual changes (`-c`).' })),
+    mode: schemaOptional(schemaString({ description: 'Octal or symbolic mode, e.g. 755 or u=rwx,go=rx.' })),
+    noDereference: schemaOptional(schemaBoolean({ description: 'Refuse to follow symlinks (`-h`).' })),
+    paths: schemaArray(schemaString({ minLength: ONE }), { minItems: ONE }),
+    recursive: schemaOptional(schemaBoolean({ description: 'Change modes recursively (`-R`).' })),
+    reference: schemaOptional(schemaString({ description: 'Use another file\'s mode (`--reference`).' })),
+    silent: schemaOptional(schemaBoolean({ description: 'Suppress most errors (`-f`).' })),
+    verbose: schemaOptional(schemaBoolean({ description: 'Report every changed path (`-v`).' })),
+  },
+  { additionalProperties: false },
+);
+
 export interface ModeTarget {
   readonly directory: boolean;
   readonly target: ResolvedTarget;

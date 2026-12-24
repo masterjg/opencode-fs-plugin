@@ -4,9 +4,9 @@ import {
   expect,
   it,
 } from 'vitest';
+import { ONE, TWO } from '../../src/core/numbers.js';
 import type { CaseContext } from '../cases.js';
 import type { DeepReadonly } from '../../src/core/readonly.js';
-import { mv } from '../magic-numbers.js';
 import { once } from 'node:events';
 import { pgrepTool } from '../../src/tools/pgrep.js';
 import { psTool } from '../../src/tools/ps.js';
@@ -47,18 +47,18 @@ const [runPgrep, runPs] = [runnerFor(pgrepTool), runnerFor(psTool)];
 const pgrepChecks = async (sb: SandboxView, first: ProcessView, second: ProcessView): Promise<void> => {
   const newestInput: unknown = { ...{ full: true, newest: true }, pattern: 'sleep 60' };
   const newest: RunSpecResult<unknown> = await runPgrep(sb, newestInput);
-  expect(newest.result.metadata.matched).toBe(mv('magic1'));
+  expect(newest.result.metadata.matched).toBe(ONE);
   expect([first.pid, second.pid]).toContain(Number(newest.result.stdout.toString().trim()));
   const oldestInput: unknown = { ...{ full: true, ignoreCase: true }, ...{ oldest: true, pattern: 'SLEEP 60' } };
   const oldest: RunSpecResult<unknown> = await runPgrep(sb, oldestInput);
-  expect(Number(oldest.result.metadata.matched)).toBe(mv('magic1'));
+  expect(Number(oldest.result.metadata.matched)).toBe(ONE);
 };
 
 const expectPsSort = async (sb: SandboxView, firstPid: number, sortBy: string): Promise<void> => {
   const request: unknown = { ...{ noHeader: true, pids: [process.pid, firstPid] }, sortBy };
   const sorted: RunSpecResult<unknown> = await runPs(sb, request);
   const processes: unknown = sorted.result.metadata.processes;
-  expect(Number(processes)).toBe(mv('magic2'));
+  expect(Number(processes)).toBe(TWO);
 };
 
 const psChecks: (sb: SandboxView, first: ProcessView) => Promise<void> = async (sb, first) => {

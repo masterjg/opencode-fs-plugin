@@ -16,6 +16,7 @@ import {
 } from '../core/numbers.js';
 import { blockedHint } from './command-policy.js';
 import type { Ro } from '../core/readonly.js';
+
 export const filterViolations = function filterViolations(violations: Ro<readonly Violation[]>): Violation[] {
   return violations.filter((violation: Ro<Violation>): boolean => {
     if (violation.operation === 'network-outbound') {
@@ -37,8 +38,8 @@ export const isSandboxBlocked = function isSandboxBlocked(outcome: Ro<ExecOutcom
   return (/EACCES|EPERM|EROFS|Permission denied|Read-only file system/iu).test(outcome.stderr.toString('utf8'));
 };
 const buildMetadata = function buildMetadata(
-  report: Extract<Exclude<Extract<Ro<CommandReport>, unknown>, never>, unknown>,
-  outcome: Extract<Ro<ExecOutcome>, unknown>,
+  report: Ro<CommandReport>,
+  outcome: Ro<ExecOutcome>,
   sandboxBlocked: boolean,
 ): CommandMetadata {
   const { attempt, ...remainder1 } = report;

@@ -4,6 +4,7 @@ import type { Ro } from './readonly.js';
 import type { TSchema } from '@sinclair/typebox';
 import { value } from './typebox.js';
 import type { ValueError } from '@sinclair/typebox/errors';
+
 type ValidatedSchema<T> = TSchema & { readonly parsedType?: T };
 const DEFAULT_LABEL: string = 'input';
 const isUnknownArray = (input: unknown): input is unknown[] => Array.isArray(input);

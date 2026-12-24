@@ -1,9 +1,6 @@
 import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
-import type {
-  PermissionAssertInput,
-  PermissionGate,
-} from '../../src/core/permissions.js';
+import type { PermissionAssertInput, PermissionGate } from '../../src/core/permissions.js';
 import type { ResolvedTarget, Sandbox } from '../../src/core/sandbox.js';
 import type { DeepReadonly } from '../../src/core/readonly.js';
 import { makeOutside } from '../helpers.js';

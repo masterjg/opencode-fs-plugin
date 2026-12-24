@@ -19,6 +19,7 @@ import { NUMBER_60000, ZERO } from '../core/numbers.js';
 import { getRuntime } from '../core/runtime.js';
 import { NO_VALUE } from '../core/absent.js';
 import type { Ro } from '../core/readonly.js';
+
 let procage: Promise<typeof Procage> | undefined;
 export type CageInstance = Procage.Cage;
 const loadProcageApi = async (): Promise<typeof Procage> => {

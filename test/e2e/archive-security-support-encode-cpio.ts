@@ -1,14 +1,24 @@
+import {
+  EIGHT,
+  ELEVEN,
+  FOUR,
+  ONE,
+  SIX,
+  SIXTEEN,
+  TWELVE,
+  ZERO,
+} from '../../src/core/numbers.js';
 import type { DeepReadonly } from '../../src/core/readonly.js';
 import type { Member } from './archive-security-support-model.js';
-import { mv } from '../magic-numbers.js';
+import { OCTAL_100644 } from '../../src/core/numbers-base.js';
 
-const cpioFieldCount: number = mv('magic12') + mv('magic1');
+const cpioFieldCount: number = TWELVE + ONE;
 
 /** Pads a byte count to the next four-byte boundary. */
 const pad4 = (value: number): Buffer => {
-  const remainder: number = value % mv('magic4');
-  const difference: number = mv('magic4') - remainder;
-  return Buffer.alloc(difference % mv('magic4'));
+  const remainder: number = value % FOUR;
+  const difference: number = FOUR - remainder;
+  return Buffer.alloc(difference % FOUR);
 };
 
 /** Builds one newc cpio record. */
@@ -16,7 +26,7 @@ const newcRecord = (name: string, fields: readonly number[], data: DeepReadonly<
   const nameBytes: Buffer = Buffer.from(`${name}\0`, 'utf8');
   const header: Buffer = Buffer.from(
     `070701${fields
-      .map((value: number): string => value.toString(mv('magic16')).padStart(mv('magic8'), '0'))
+      .map((value: number): string => value.toString(SIXTEEN).padStart(EIGHT, '0'))
       .join('')}`,
     'ascii',
   );
@@ -35,19 +45,19 @@ const newcFields = function newcFields(
   size: number,
   nameSize: number,
 ): number[] {
-  const fields: number[] = Array.from({ length: cpioFieldCount }, (): number => mv('magic0'));
-  fields[mv('magic0')] = ino;
-  fields[mv('magic1')] = mode;
-  fields[mv('magic4')] = mv('magic1');
-  Object.assign(fields, { [mv('magic6')]: size });
-  Object.assign(fields, { [mv('magic11')]: nameSize });
+  const fields: number[] = Array.from({ length: cpioFieldCount }, (): number => ZERO);
+  fields[ZERO] = ino;
+  fields[ONE] = mode;
+  fields[FOUR] = ONE;
+  Object.assign(fields, { [SIX]: size });
+  Object.assign(fields, { [ELEVEN]: nameSize });
   return fields;
 };
 
 /** Builds a newc cpio entry record. */
 export const newcEntry = ({
   data,
-  mode = mv('magic0o100644'),
+  mode = OCTAL_100644,
   name,
 }: Readonly<{
   data: DeepReadonly<Buffer>;
@@ -56,10 +66,10 @@ export const newcEntry = ({
 }>): Buffer => newcRecord(
   name,
   newcFields(
-    mv('magic1'),
+    ONE,
     mode,
     data.length,
-    name.length + mv('magic1'),
+    name.length + ONE,
   ),
   data,
 );
@@ -68,12 +78,12 @@ export const newcEntry = ({
 const newcTrailer = (): Buffer => newcRecord(
   'TRAILER!!!',
   newcFields(
-    mv('magic0'),
-    mv('magic0'),
-    mv('magic0'),
-    'TRAILER!!!'.length + mv('magic1'),
+    ZERO,
+    ZERO,
+    ZERO,
+    'TRAILER!!!'.length + ONE,
   ),
-  Buffer.alloc(mv('magic0')),
+  Buffer.alloc(ZERO),
 );
 
 /** Encodes members into a newc cpio archive. */

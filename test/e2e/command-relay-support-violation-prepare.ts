@@ -1,9 +1,6 @@
 import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
-import {
-  recordOf,
-  stringOf,
-} from '../values.js';
+import { recordOf, stringOf } from '../values.js';
 import { makeOutside } from '../helpers.js';
 import type { PreparedTarget } from './command-relay-support-violation-model.js';
 import { runtimeRoots } from '../setup-runtime.js';

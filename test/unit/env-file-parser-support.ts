@@ -1,7 +1,7 @@
+import { ONE, ZERO } from '../../src/core/numbers.js';
 import type { DeepReadonly } from '../../src/core/readonly.js';
 import { errorOf } from '../values.js';
 import { expect } from 'vitest';
-import { mv } from '../magic-numbers.js';
 import { NO_VALUE } from '../../src/core/absent.js';
 import { parseEnvFile } from '../../src/core/env-file.js';
 import type { Row } from './format-row-types.js';
@@ -86,7 +86,7 @@ export const envMap = (
 export const envText = function envText(text: string): Record<string, string> {
   const pairs: [string, string][] = text.split(';').map((part: string): [string, string] => {
     const index: number = part.indexOf('=');
-    return [part.slice(mv('magic0'), index), part.slice(index + mv('magic1'))];
+    return [part.slice(ZERO, index), part.slice(index + ONE)];
   });
   return Object.fromEntries(pairs);
 };

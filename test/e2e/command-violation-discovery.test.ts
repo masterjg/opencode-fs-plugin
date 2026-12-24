@@ -21,12 +21,12 @@ import { commandTool } from '../../src/tools/command.js';
 import type { DeepReadonly } from '../../src/core/readonly.js';
 import { jsonRecordOf } from '../values.js';
 import { loadProcageMock } from './command-mock-procage.js';
-import { mv } from '../magic-numbers.js';
 import { NO_VALUE } from '../../src/core/absent.js';
 import type { PermissionAssertInput } from '../../src/core/permissions.js';
 import { REJECTION_SCENARIOS } from './command-relay-support-violation-scenarios.js';
 import type { Sandbox } from '../../src/core/sandbox.js';
 import { VIOLATION_SCENARIOS } from './command-relay-support-violation-rows.js';
+import { ZERO } from '../../src/core/numbers.js';
 
 vi.mock('procage', async (): Promise<Record<string, unknown>> => await loadProcageMock('violation'));
 
@@ -126,9 +126,9 @@ const runAbortBeforeSpawn = async function runAbortBeforeSpawn(): Promise<void> 
   const signal: AbortSignal = controller.signal;
   await expect(runNodeCommand(sb, { signal })).rejects.toMatchObject({ code: 'interrupted' });
   expect(violationState()).toMatchObject({
-    closed: mv('magic0'),
-    kill: mv('magic0'),
-    spawns: mv('magic0'),
+    closed: ZERO,
+    kill: ZERO,
+    spawns: ZERO,
   });
 };
 

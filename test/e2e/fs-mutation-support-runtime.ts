@@ -4,9 +4,9 @@ import {
   type Runtime,
   withRuntime,
 } from '../../src/core/runtime.js';
+import { ONE, ZERO } from '../../src/core/numbers.js';
 import type { DeepReadonly } from '../../src/core/readonly.js';
 import { isRecord } from '../values.js';
-import { mv } from '../magic-numbers.js';
 
 /** Per-test instrumentation state for copy and rename calls. */
 export interface CopyState {
@@ -43,9 +43,9 @@ export const mutationState = function mutationState(): CopyState {
 /** Resets the copy instrumentation for one measured run. */
 export const resetInstrumentation = (yieldCopies: boolean): void => {
   const state: CopyState = mutationState();
-  state.active = mv('magic0');
-  state.max = mv('magic0');
-  state.calls = mv('magic0');
+  state.active = ZERO;
+  state.max = ZERO;
+  state.calls = ZERO;
   state.yield = yieldCopies;
 };
 
@@ -65,16 +65,16 @@ const instrumentCopy = async function instrumentCopy(
   args: DeepReadonly<Parameters<typeof fs.copyFile>>,
 ): Promise<void> {
   const state: CopyState = mutationState();
-  state.active += mv('magic1');
+  state.active += ONE;
   state.max = Math.max(state.max, state.active);
-  state.calls += mv('magic1');
+  state.calls += ONE;
   if (state.yield) {
     await yieldImmediate();
   }
   try {
     await target.copyFile(...args);
   } finally {
-    state.active -= mv('magic1');
+    state.active -= ONE;
   }
 };
 
@@ -82,7 +82,7 @@ const instrumentCopy = async function instrumentCopy(
 const instrumentRename = async (target: FsView, args: RenameArgs): Promise<void> => {
   const { beforeRename }: CopyState = mutationState();
   if (beforeRename !== null) {
-    await beforeRename(String(args[mv('magic0')]), String(args[mv('magic1')]));
+    await beforeRename(String(args[ZERO]), String(args[ONE]));
   }
   if (mutationState().renameError) {
     const error: Error = new Error('EXDEV');
@@ -117,8 +117,8 @@ export const installMutationRuntime = async function installMutationRuntime(
 ): Promise<void> {
   const base: Runtime = getRuntime();
   const copyState: CopyState = {
-    ...{ active: mv('magic0'), beforeRename: null },
-    ...{ calls: mv('magic0'), max: mv('magic0') },
+    ...{ active: ZERO, beforeRename: null },
+    ...{ calls: ZERO, max: ZERO },
     ...{ renameError: false, yield: false },
   };
   const wrapped: typeof fs = wrapFs(base.fs);

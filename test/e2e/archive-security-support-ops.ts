@@ -1,7 +1,4 @@
-import type {
-  FormatLabel,
-  Member,
-} from './archive-security-support-model.js';
+import type { FormatLabel, Member } from './archive-security-support-model.js';
 import type { DeepReadonly } from '../../src/core/readonly.js';
 import { encode } from './archive-security-support-tarzip.js';
 import { encodeCpio } from './archive-security-support-encode-cpio.js';

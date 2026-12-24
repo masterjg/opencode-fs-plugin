@@ -1,7 +1,7 @@
 import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
 import { fileHook, sandboxSetup } from './batch1-suite.js';
-import type { BeforeHook } from '../json-cases.js';
+import type { BeforeHook } from '../case-builder.js';
 import type { CaseContext } from '../cases.js';
 import { cpioRun } from './batch1-archive-support.js';
 import type { DeepReadonly } from '../../src/core/readonly.js';

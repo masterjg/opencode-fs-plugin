@@ -1,7 +1,4 @@
-import {
-  arHeader,
-  newcEntry,
-} from './archive-security-support-encode.js';
+import { arHeader, newcEntry } from './archive-security-support-encode.js';
 import {
   arrayOf,
   numberOf,
@@ -13,7 +10,11 @@ import {
   LEGACY_EMPTY_CPIO,
   LEGACY_OCTAL_CPIO,
 } from './archive-security-support-model.js';
-import { mv } from '../magic-numbers.js';
+import {
+  ONE,
+  TWO,
+  ZERO,
+} from '../../src/core/numbers.js';
 
 type Decode = (spec: unknown) => Buffer;
 type Builder = (value: unknown, decode: Decode) => Buffer;
@@ -40,10 +41,10 @@ const textArg = (value: unknown): string => {
 
 const patchBytes: Builder = (value, decode) => {
   const parts: readonly unknown[] = arrayOf(value, 'patched');
-  const copy: Buffer = Buffer.from(decode(parts[mv('magic0')]));
+  const copy: Buffer = Buffer.from(decode(parts[ZERO]));
   copy.write(
-    stringOf(parts[mv('magic2')], 'text'),
-    numberOf(parts[mv('magic1')], 'offset'),
+    stringOf(parts[TWO], 'text'),
+    numberOf(parts[ONE], 'offset'),
     'ascii',
   );
   return copy;
@@ -51,15 +52,15 @@ const patchBytes: Builder = (value, decode) => {
 
 const bytePatch: Builder = (value, decode) => {
   const parts = arrayOf(value, 'byte');
-  const copy: Buffer = Buffer.from(decode(parts[mv('magic0')]));
-  copy[numberOf(parts[mv('magic1')], 'offset')] = numberOf(parts[mv('magic2')], 'byte');
+  const copy: Buffer = Buffer.from(decode(parts[ZERO]));
+  copy[numberOf(parts[ONE], 'offset')] = numberOf(parts[TWO], 'byte');
   return copy;
 };
 
 const newcBytes: Builder = value => newcEntry({
-  data: Buffer.from(stringOf(arrayOf(value, 'newc')[mv('magic1')], 'data')),
-  name: stringOf(arrayOf(value, 'newc')[mv('magic0')], 'name'),
-}).subarray(mv('magic0'), -mv('magic1'));
+  data: Buffer.from(stringOf(arrayOf(value, 'newc')[ONE], 'data')),
+  name: stringOf(arrayOf(value, 'newc')[ZERO], 'name'),
+}).subarray(ZERO, -ONE);
 
 const repeatBytes: Builder = value => {
   const [entry, count] = arrayOf(value, 'repeat');
@@ -107,11 +108,11 @@ export const resolveBytes = function resolveBytes(spec: unknown): Buffer {
   const record: Readonly<Record<string, unknown>> = recordOf(spec, 'bytes');
   const entries: readonly (readonly [string, unknown])[] = Object.entries(record);
   const [first] = entries;
-  if (entries.length === mv('magic0')) {
+  if (entries.length === ZERO) {
     throw new TypeError('empty byte expression');
   }
-  const kind: string = first?.[mv('magic0')] ?? '';
-  const value: unknown = first?.[mv('magic1')];
+  const kind: string = first?.[ZERO] ?? '';
+  const value: unknown = first?.[ONE];
   const builder: Builder | undefined = BYTE_BUILDERS.get(kind);
   if (typeof builder === 'undefined') {
     throw new TypeError(`unknown byte expression: ${kind}`);

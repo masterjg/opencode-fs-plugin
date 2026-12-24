@@ -15,8 +15,15 @@ import {
   formatOctalMode,
   parseMode,
 } from '../../src/core/mode.js';
+import {
+  OCTAL_022,
+  OCTAL_444,
+  OCTAL_644,
+  OCTAL_666,
+  OCTAL_755,
+} from '../../src/core/numbers-base.js';
+import { ONE, ZERO } from '../../src/core/numbers.js';
 import { FsError } from '../../src/core/errors.js';
-import { mv } from '../magic-numbers.js';
 
 const parseCase = function parseCase(group: ParseGroup): () => void {
   return (): void => {
@@ -25,7 +32,7 @@ const parseCase = function parseCase(group: ParseGroup): () => void {
       base,
       execute,
       expected,
-    ] of group[mv('magic1')]) {
+    ] of group[ONE]) {
       expect(parseMode(
         input,
         base,
@@ -38,29 +45,29 @@ const parseCase = function parseCase(group: ParseGroup): () => void {
 const umaskCase = (): void => {
   expect(parseMode(
     '+x',
-    mv('magic0o644'),
+    OCTAL_644,
     false,
-    mv('magic0o022'),
-  )).toBe(mv('magic0o755'));
+    OCTAL_022,
+  )).toBe(OCTAL_755);
   expect(parseMode(
     'a-w',
-    mv('magic0o666'),
+    OCTAL_666,
     false,
-  )).toBe(mv('magic0o444'));
+  )).toBe(OCTAL_444);
 };
 
 const formatCase = function formatCase(): void {
   for (const [index, code] of FORMAT_CODES.entries()) {
     expect(formatMode(code)).toBe(FORMAT_TEXT[index]);
   }
-  expect(formatOctalMode(mv('magic0o644'))).toBe('0644');
+  expect(formatOctalMode(OCTAL_644)).toBe('0644');
 };
 
 const rejectCase = (): void => {
   for (const [input, throws] of INVALID) {
     const run: () => number = (): number => parseMode(
       input,
-      mv('magic0o644'),
+      OCTAL_644,
       false,
     );
     if (throws) {
@@ -73,7 +80,7 @@ const rejectCase = (): void => {
 
 describe('mode parsing', (): void => {
   for (const group of PARSE) {
-    it(group[mv('magic0')], parseCase(group));
+    it(group[ZERO], parseCase(group));
   }
   it('applies the umask when who is omitted', umaskCase);
   it('formats modes', formatCase);

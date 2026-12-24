@@ -1,5 +1,6 @@
+import { ONE, ZERO } from '../../src/core/numbers.js';
 import type { DeepReadonly } from '../../src/core/readonly.js';
-import { mv } from '../magic-numbers.js';
+import { NUMBER_123 } from '../numbers.js';
 import type { ViolationLike } from './command-relay-support-violation-state.js';
 
 /** A target prepared by a scenario before the command run. */
@@ -52,7 +53,7 @@ const violationBase = function violationBase(
     operation,
     pid,
     process: processName,
-    repeats: mv('magic1'),
+    repeats: ONE,
     target,
   };
 };
@@ -61,7 +62,7 @@ const violationBase = function violationBase(
 export const proxyDenial: (target: string) => ViolationLike = (target: string): ViolationLike => ({ ...violationBase(
   'allowlist',
   'network-outbound',
-  mv('magic0'),
+  ZERO,
   'proxy',
   target,
 ), message: `proxy denied ${target}` });
@@ -73,7 +74,7 @@ export const filesystemDenial: (target: string, operation?: string) => Violation
 ): ViolationLike => ({ ...violationBase(
   'seatbelt',
   operation,
-  mv('magic123'),
+  NUMBER_123,
   'node',
   target,
 ) });

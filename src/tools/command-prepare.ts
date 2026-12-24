@@ -27,9 +27,10 @@ import { NO_VALUE } from '../core/absent.js';
 import { resolveCommandEnvVars } from '../core/env.js';
 import type { ResolvedTarget } from '../core/sandbox.js';
 import type { Ro } from '../core/readonly.js';
+
 const probeExecutable = async function probeExecutable(
   command: string,
-  directories: Extract<Exclude<Extract<Ro<string[]>, unknown>, never>, unknown>,
+  directories: Ro<string[]>,
   index: number,
 ): Promise<Executable> {
   const directory: string | undefined = directories[index];
@@ -95,7 +96,7 @@ const createNetworkApprovals = function createNetworkApprovals(ctx: Ctx): Networ
 type WorkingContext = Ctx;
 const resolveWorkingDirectory = async function resolveWorkingDirectory(
   ctx: WorkingContext,
-  input: Exclude<Extract<Ro<CommandInput>, unknown>, never>,
+  input: Ro<CommandInput>,
 ): Promise<ResolvedTarget> {
   const requested: string = input.cwd ?? '.';
   const cwdTarget: ResolvedTarget = await ctx.sandbox.resolveFollow(requested);

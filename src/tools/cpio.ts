@@ -18,22 +18,22 @@ import {
   resolveArchiveInput,
   selectNamed,
 } from '../core/archive-util.js';
-import { mk } from '../core/marker.js';
+import { mutatingSinkTool } from '../core/tool-spec.js';
 import type { ResolvedTarget } from '../core/sandbox.js';
 import type { Ro } from '../core/readonly.js';
-import { toolSpec } from '../core/tool-spec.js';
 import { writeCpio } from './cpio-create.js';
+
 export { hexField };
 const runStored = async function runStored(
   ctx: Ctx,
   input: Ro<CpioInput>,
-  archive: Extract<Ro<ResolvedTarget>, unknown>,
+  archive: Ro<ResolvedTarget>,
 ): ToolPromise {
   const stored: Entry[] = decode(await readArchiveFile(archive.full));
   throwIfAborted(ctx.signal);
   const selected: Entry[] = selectNamed(stored, input.members);
   if (input.mode === 'list') {
-    return mk(listCpio(input.archive, selected), /mm9/u);
+    return listCpio(input.archive, selected);
   }
   await extractEntries(
     ctx,
@@ -42,26 +42,26 @@ const runStored = async function runStored(
   );
   return textResult(
     input.verbose ?? false ? `${selected.map((entry: Ro<Entry>): string => entry.name).join('\n')}\n` : '',
-    mk({ extracted: selected.length }, /md/u),
+    { extracted: selected.length },
   );
 };
 const runCpio = async function runCpio(
-  ctx: Exclude<Ctx, never>,
-  input: Extract<Ro<CpioInput>, unknown>,
+  ctx: Ctx,
+  input: Ro<CpioInput>,
   io: Ro<IO>,
 ): ToolPromise {
-  const archive: Extract<Exclude<Extract<ResolvedTarget, unknown>, never>, unknown> = await resolveArchiveInput(
+  const archive: ResolvedTarget = await resolveArchiveInput(
     ctx,
-    mk(input.mode, /mln/u),
+    input.mode,
     input.archive,
   );
   await ctx.permission.assert([{ boundary: outputBoundary(archive.full), target: archive }]);
   if (input.mode === 'create') {
     return await writeCpio(
-      mk(ctx, /mlw/u),
+      ctx,
       input,
       io,
-      mk(archive, /maj/u),
+      archive,
     );
   }
   return await runStored(
@@ -70,8 +70,9 @@ const runCpio = async function runCpio(
     archive,
   );
 };
-const CPIO_META: string = `
-{"description":"Create, list, or extract newc cpio archives (\`-o\`, \`-t\`, \`-i\`); supports stdin \
-create and traversal-safe extraction.","mutates":true,"name":"cpio","pipeable":"sink"}
-`;
-export const cpioTool: ToolSpec<CpioInput> = toolSpec<CpioInput>(CPIO_META, [cpioSchema, runCpio]);
+export const cpioTool: ToolSpec<CpioInput> = mutatingSinkTool<CpioInput>(
+  'cpio',
+  'Create, list, or extract newc cpio archives (`-o`, `-t`, `-i`); supports stdin create and '
+  + 'traversal-safe extraction.',
+  [cpioSchema, runCpio],
+);

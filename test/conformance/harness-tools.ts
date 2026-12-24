@@ -1,16 +1,13 @@
-import type {
-  FakeEditor,
-  FakeToolContext,
-} from '../helpers.js';
+import type { FakeEditor, FakeToolContext } from '../helpers.js';
 import {
   jobIdOf,
   type RenderedResult,
   renderedResultOf,
 } from './harness-values.js';
 import type { DeepReadonly } from '../../src/core/readonly.js';
-import { mv } from '../magic-numbers.js';
 import { NO_VALUE } from '../../src/core/absent.js';
 import type { PermissionAssertInput } from '../../src/core/permissions.js';
+import { ZERO } from '../../src/core/numbers.js';
 
 /** Structural view of one registered tool. */
 type SessionTool = Readonly<{
@@ -66,7 +63,7 @@ export const createPermissionAccess = (source: PermissionSource): PermissionAcce
 /** Looks up one registered tool by its unique name. */
 export const sessionTool = (editor: DeepReadonly<FakeEditor>, name: string): SessionTool => {
   const [only, ...rest] = editor.tools.filter((tool: SessionTool): boolean => tool.name === name);
-  if (only === NO_VALUE || rest.length > mv('magic0')) {
+  if (only === NO_VALUE || rest.length > ZERO) {
     throw new Error(`conformance tool is not registered once: ${name}`);
   }
   return only;
