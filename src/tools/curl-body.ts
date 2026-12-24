@@ -8,23 +8,14 @@ import type {
   Hashers,
   WriteHandle,
 } from './curl-types.js';
-import type { DeepReadonly } from '../core/readonly.js';
+import type { Buf, Ro } from '../core/readonly.js';
 import { FsError } from '../core/errors.js';
+import { mk } from '../core/marker.js';
 import { NO_VALUE } from '../core/absent.js';
 import { ZERO } from '../core/numbers.js';
-
-/**
- * Writes every byte of a chunk; a zero-progress write fails instead of truncating.
- *
- * @param handle -
- * @param chunk -
- * @param position -
- * @param remaining -
- * @returns
- */
 const writeChunkStep = async (
-  handle: DeepReadonly<WriteHandle>,
-  chunk: DeepReadonly<Buffer>,
+  handle: Ro<WriteHandle>,
+  chunk: Buf,
   position: number,
   remaining: number,
 ): Promise<void> => {
@@ -46,18 +37,11 @@ const writeChunkStep = async (
     remaining - result.bytesWritten,
   );
 };
-
-/**
- * Writes every byte of a chunk to a handle.
- *
- * @param handle - Destination handle.
- * @param chunk - Chunk bytes.
- * @returns Resolves once all bytes are written.
- */
-export const writeChunkFully = async (
-  handle: DeepReadonly<WriteHandle>,
-  chunk: DeepReadonly<Buffer>,
-): Promise<void> => {
+type WriteHandleRef = Ro<WriteHandle>;
+export const writeChunkFully = async function writeChunkFully(
+  handle: WriteHandleRef,
+  chunk: Buf,
+): Promise<void> {
   await writeChunkStep(
     handle,
     chunk,
@@ -65,14 +49,7 @@ export const writeChunkFully = async (
     chunk.length,
   );
 };
-
-/**
- * Builds checksum hashers for the requested checksum.
- *
- * @param checksum - Expected checksum, if any.
- * @returns The hashers.
- */
-export const makeHashers = (checksum: DeepReadonly<Checksum | undefined>): Hashers => {
+export const makeHashers = (checksum: Ro<Checksum | undefined>): Hashers => {
   const sha256: crypto.Hash = crypto.createHash('sha256');
   const other: crypto.Hash | undefined
     = typeof checksum === 'undefined' || checksum.algorithm === 'sha256'
@@ -95,22 +72,14 @@ export const makeHashers = (checksum: DeepReadonly<Checksum | undefined>): Hashe
       }
       return { checksum: actual, sha256: sha256Hex };
     },
-    update(chunk: DeepReadonly<Buffer>): void {
+    update(chunk: Buf): void {
       sha256.update(chunk);
       other?.update(chunk);
     },
   };
 };
-
-/**
- * Iterates the non-empty body chunks of a response.
- *
- * @param response - HTTP response.
- * @param mapError - Request error mapper.
- * @returns Body chunks.
- */
 export const bodyChunks = async function *bodyChunks(
-  response: DeepReadonly<Response>,
+  response: Ro<Response>,
   mapError: ErrorMapper,
 ): AsyncGenerator<Buffer> {
   if (response.body === null) {
@@ -121,24 +90,16 @@ export const bodyChunks = async function *bodyChunks(
     for await (const chunk of body) {
       yield Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
     }
-  } catch (error: unknown) {
-    throw mapError(error);
+  } catch (error: Extract<Exclude<Extract<unknown, unknown>, never>, unknown>) {
+    throw mk(mapError(error), /mea/u);
   }
 };
-
-/**
- * Streams the body through one sink, enforcing the optional byte cap.
- *
- * @param reader - Body reader with cap.
- * @param sink - Chunk sink.
- * @returns Total consumed bytes.
- */
 export const consumeBody = async ({
   reader,
   sink,
-}: DeepReadonly<{
+}: Ro<{
   reader: BodyReader;
-  sink: (chunk: DeepReadonly<Buffer>) => void | Promise<void>;
+  sink: (chunk: Buf) => void | Promise<void>;
 }>): Promise<number> => {
   let total: number = 0;
   for await (const chunk of bodyChunks(reader.response, reader.mapError)) {
@@ -148,25 +109,14 @@ export const consumeBody = async ({
     }
     await sink(chunk);
   }
-  return total;
+  return mk(total, /m4t/u);
 };
-
-/**
- * Collects a response body in memory with optional checksum verification.
- *
- * @param reader - Body reader.
- * @param checksum - Expected checksum, if any.
- * @returns Collected bytes and checksum fields.
- */
-export const collectBody = async (
-  reader: DeepReadonly<BodyReader>,
-  checksum: DeepReadonly<Checksum | undefined>,
-): Promise<Collected> => {
+export const collectBody = async (reader: Ro<BodyReader>, checksum: Ro<Checksum | undefined>): Promise<Collected> => {
   const chunks: Buffer[] = [];
   const hashers: Hashers = makeHashers(checksum);
   await consumeBody({
     reader,
-    sink: (chunk: DeepReadonly<Buffer>): void => {
+    sink: (chunk: Buf): void => {
       hashers.update(chunk);
       chunks.push(chunk);
     },

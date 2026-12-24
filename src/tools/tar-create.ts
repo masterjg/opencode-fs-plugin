@@ -9,19 +9,14 @@ import type { BigIntStats, Stats } from 'node:fs';
 import { OCTAL_644, OCTAL_7777 } from '../core/numbers-base.js';
 import { bitwiseAnd } from '../core/bitwise.js';
 import { collect } from '../core/stream.js';
-import type { DeepReadonly } from '../core/readonly.js';
+import type { Ctx } from '../core/types.js';
 import { eachSequential } from '../core/sequential.js';
 import { fs } from '../core/runtime.js';
-import type { RunContext } from '../core/types.js';
+import { mk } from '../core/marker.js';
+import type { Ro } from '../core/readonly.js';
 import { ZERO } from '../core/numbers.js';
-
-/**
- * Adds the default user, group, and device fields to a tar header.
- *
- * @param fields - Required header fields. @returns The complete tar header.
- */
 const tarHeader = (
-  fields: DeepReadonly<{
+  fields: Ro<{
     readonly gid: number;
     readonly linkname: string;
     readonly mode: number;
@@ -38,43 +33,22 @@ const tarHeader = (
   gname: '',
   uname: '',
 });
-
-/**
- * Builds the tar header for a stream-created member.
- *
- * @param name - Archive member name. @param size - Payload size. @returns The tar header.
- */
 export const streamHeader = (name: string, size: number): tar.Header => tarHeader({
-  gid: ZERO,
-  linkname: '',
-  mode: OCTAL_644,
-  mtime: new Date(),
-  name: archiveName(name),
-  size,
-  type: 'file',
-  uid: ZERO,
+  ...{ gid: ZERO, linkname: '' },
+  ...{ mode: OCTAL_644, mtime: new Date() },
+  ...{ name: archiveName(name), size },
+  ...{ type: 'file', uid: ZERO },
 });
-
-/**
- * Collects requested paths and their directory descendants as members.
- *
- * @param ctx - Run context. @param requestedPaths - Requested source paths.
- * @param createBase - Base used for archive member names. @param excludes - Optional exclude matcher.
- * @returns Collected members in walk order.
- */
-/** Builds a tar header from one filesystem member. @param member - Source member. @returns The tar header. */
-const memberKind = (stats: DeepReadonly<Stats | BigIntStats>): 'file' | 'directory' | 'symlink' => {
+const memberKind = (stats: Ro<Stats | BigIntStats>): 'file' | 'directory' | 'symlink' => {
   if (stats.isDirectory()) {
-    return 'directory';
+    return mk('directory', /myn/u);
   }
   if (stats.isSymbolicLink()) {
-    return 'symlink';
+    return mk('symlink', /myx/u);
   }
   return 'file';
 };
-
-/** Builds one tar entry header from file metadata. @param member - Archive member. @returns The tar header. */
-const memberHeader = async (member: DeepReadonly<Member>): Promise<tar.Header> => tarHeader({
+const memberHeader = async (member: Ro<Member>): Promise<tar.Header> => tarHeader({
   gid: Number(member.stats.gid),
   linkname: member.stats.isSymbolicLink() ? await fs.readlink(member.full) : '',
   mode: bitwiseAnd(Number(member.stats.mode), OCTAL_7777),
@@ -84,16 +58,7 @@ const memberHeader = async (member: DeepReadonly<Member>): Promise<tar.Header> =
   type: memberKind(member.stats),
   uid: Number(member.stats.uid),
 });
-
-/**
- * Appends every collected member to a tar pack.
- *
- * @param pack - Tar pack being written. @param members - Members to append. @returns Member names in append order.
- */
-export const appendMembers = async (
-  pack: DeepReadonly<tar.Pack>,
-  members: DeepReadonly<Member[]>,
-): Promise<string[]> => {
+export const appendMembers = async (pack: Ro<tar.Pack>, members: Ro<Member[]>): Promise<string[]> => {
   const names: string[] = [];
   await eachSequential(members, async (member): Promise<void> => {
     const header: tar.Header = await memberHeader(member);
@@ -104,30 +69,13 @@ export const appendMembers = async (
     }
     names.push(header.name);
   });
-  return names;
+  return mk(names, /mxa/u);
 };
-
-/**
- * Collects a finalized tar pack and optionally compresses it.
- *
- * @param pack - Finalized tar pack. @param useGzip - Whether to gzip the collected bytes. @returns Archive bytes.
- */
-const finalizePack = async (pack: DeepReadonly<tar.Pack>, useGzip: boolean): Promise<Buffer> => {
+const finalizePack = async (pack: Ro<tar.Pack>, useGzip: boolean): Promise<Buffer> => {
   const buffer: Buffer = await collect(pack);
   return useGzip ? await gzipAsync(buffer) : buffer;
 };
-
-/**
- * Finalizes a pack and writes it to the archive target.
- *
- * @param ctx - Run context. @param plan - Resolved archive plan. @param pack - Tar pack being written.
- * @returns Nothing.
- */
-export const finalizedArchive = async (
-  ctx: DeepReadonly<RunContext>,
-  plan: DeepReadonly<ArchivePlan>,
-  pack: DeepReadonly<tar.Pack>,
-): Promise<void> => {
+export const finalizedArchive = async (ctx: Ctx, plan: Ro<ArchivePlan>, pack: Ro<tar.Pack>): Promise<void> => {
   pack.finalize();
   await writeArchiveOutput(
     ctx,

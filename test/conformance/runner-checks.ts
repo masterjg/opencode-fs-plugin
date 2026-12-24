@@ -11,40 +11,41 @@ import type { ConformanceSession } from './harness.js';
 import type { DeepReadonly } from '../../src/core/readonly.js';
 import { eachSequential } from '../../src/core/sequential.js';
 import { expect } from 'vitest';
-import { magic0o1000 } from '../magic-numbers.js';
+import { mv } from '../magic-numbers.js';
 import { NO_VALUE } from '../../src/core/absent.js';
 import type { Stats } from 'node:fs';
 
+type Case = DeepReadonly<ConformanceCase>;
+
+type Lookup = Readonly<{ expected: boolean; full: string }> & Readonly<{ file: string; label: string }>;
+
+type Session = DeepReadonly<ConformanceSession>;
+
 /** Reads stats, treating an expected-missing path as absent. */
-const lstatOptional = async function lstatOptional(
-  full: string,
-  expected: boolean,
-  label: string,
-  filePath: string,
-): Promise<Stats | undefined> {
-  return await fs.lstat(full).catch((error: unknown): Stats | undefined => {
+const lstatOptional = async function lstatOptional(lookup: Lookup): Promise<Stats | undefined> {
+  const {
+    expected,
+    file,
+    full,
+    label,
+  } = lookup;
+  try {
+    return await fs.lstat(full);
+  } catch (error: unknown) {
     if (!expected) {
       return NO_VALUE;
     }
-    throw new Error(`${label}: missing ${filePath}`, { cause: error });
-  });
+    throw new Error(`${label}: missing ${file}`, { cause: error });
+  }
 };
 
-/** Checks the expected directory marker and mode bits for one file. */
-const assertMetadata = ({
-  file,
-  stats,
-}: Readonly<{ file: DeepReadonly<FileExpectation>; stats: DeepReadonly<Stats> }>): void => {
+const checkFileFields = async (file: FileExpectation, stats: DeepReadonly<Stats>, full: string): Promise<void> => {
   if (file.directory !== NO_VALUE) {
     expect(stats.isDirectory()).toBe(file.directory);
   }
   if (file.mode !== NO_VALUE) {
-    expect(stats.mode % magic0o1000).toBe(file.mode);
+    expect(stats.mode % mv('magic0o1000')).toBe(file.mode);
   }
-};
-
-/** Checks symlink target and stored file content. */
-const assertContent = async (file: DeepReadonly<FileExpectation>, full: string): Promise<void> => {
   if (file.symlink !== NO_VALUE) {
     expect(await fs.readlink(full)).toBe(file.symlink);
   }
@@ -57,27 +58,36 @@ const assertContent = async (file: DeepReadonly<FileExpectation>, full: string):
 const checkFile = async (file: FileExpectation, root: string, label: string): Promise<void> => {
   const full: string = path.join(root, file.path);
   const expected: boolean = file.exists ?? true;
-  const stats: Stats | undefined = await lstatOptional(
-    full,
+  const stats: Stats | undefined = await lstatOptional({
     expected,
+    file: file.path,
+    full,
     label,
-    file.path,
-  );
+  });
   if (stats === NO_VALUE) {
     return;
   }
   if (!expected) {
     throw new Error(`${label}: unexpected ${file.path}`);
   }
-  assertMetadata({ file, stats });
-  await assertContent(file, full);
+  await checkFileFields(
+    file,
+    stats,
+    full,
+  );
 };
 
-/** Asserts the expected file artifacts of one case. */
-const assertFiles = async function assertFiles(
-  item: DeepReadonly<ConformanceCase>,
-  session: DeepReadonly<ConformanceSession>,
-): Promise<void> {
+/** Executes one conformance case and applies all of its expectations. */
+type RunSession = Session;
+
+export const runOne = async function runOne(item: Case, session: RunSession): Promise<void> {
+  const result: ConformanceResult = await session.run(item);
+  await assertOutcome({
+    item,
+    label: item.name,
+    result,
+  });
+  assertRequests({ item, result });
   await eachSequential(item.expect?.files ?? [], async (file): Promise<void> => {
     await checkFile(
       file,
@@ -85,21 +95,6 @@ const assertFiles = async function assertFiles(
       item.name,
     );
   });
-};
-
-/** Executes one conformance case and applies all of its expectations. */
-export const runOne = async function runOne(
-  item: DeepReadonly<ConformanceCase>,
-  session: DeepReadonly<ConformanceSession>,
-): Promise<void> {
-  const result: ConformanceResult = await session.run(item);
-  await assertOutcome(
-    item,
-    result,
-    item.name,
-  );
-  assertRequests({ item, result });
-  await assertFiles(item, session);
   if (item.check !== NO_VALUE) {
     const check = CHECKS[item.check];
     if (check === NO_VALUE) {

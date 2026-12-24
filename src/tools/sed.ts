@@ -1,12 +1,11 @@
-import { expressionsFrom, pathsFrom } from '../core/aliases.js';
 import {
+  type Ctx,
   type IO,
-  type RunContext,
   textResult,
-  type ToolResult,
+  type ToolPromise,
   type ToolSpec,
 } from '../core/types.js';
-import { ONE, ZERO } from '../core/numbers.js';
+import { expressionsFrom, pathsFrom } from '../core/aliases.js';
 import {
   parseSubstitution,
   rewriteInPlace,
@@ -14,110 +13,81 @@ import {
   transform,
 } from './sed-script.js';
 import { resolveReadTargets as resolveTargets, type InputTarget as Target } from '../core/targets.js';
-import type {
-  Static,
-  TArray,
-  TBoolean,
-  TObject,
-  TOptional,
-  TString,
-} from '@sinclair/typebox';
-import type { DeepReadonly } from '../core/readonly.js';
+import { decodeSchema } from '../core/json-schema.js';
 import { FsError } from '../core/errors.js';
 import { inputStream } from '../core/stream.js';
-import { typebox } from '../core/typebox.js';
-
-const inputSchema: TObject<{
-  expression: TOptional<TString>;
-  expressions: TOptional<TArray<TString>>;
-  extendedRegexp: TOptional<TBoolean>;
-  inPlace: TOptional<TBoolean>;
-  path: TOptional<TString>;
-  paths: TOptional<TArray<TString>>;
-  quiet: TOptional<TBoolean>;
-  script: TOptional<TString>;
-}> = typebox.object(
-  {
-    expression: typebox.optional(
-      typebox.string({ description: 'Alias for a single element of `expressions`.', minLength: ONE }),
-    ),
-    expressions: typebox.optional(
-      typebox.array(typebox.string({ minLength: ONE }), { description: 'Additional -e expressions.' }),
-    ),
-    extendedRegexp: typebox.optional(typebox.boolean({ description: 'Use extended regular expressions (`-E`).' })),
-    inPlace: typebox.optional(typebox.boolean({ description: 'Edit files in place (`-i`).' })),
-    path: typebox.optional(typebox.string({ description: 'Alias for a single element of `paths`.', minLength: ONE })),
-    paths: typebox.optional(
-      typebox.array(typebox.string({ minLength: ONE }), { description: 'Files to process. Omit to read stdin.' }),
-    ),
-    quiet: typebox.optional(typebox.boolean({ description: 'Suppress automatic output (`-n`).' })),
-    script: typebox.optional(typebox.string({ description: 'sed substitution, e.g. s/old/new/g.' })),
-  },
-  { additionalProperties: false },
-);
-interface SedInput {
-  expression?: string;
-  expressions?: string[];
-  extendedRegexp?: boolean;
-  inPlace?: boolean;
-  path?: string;
-  paths?: string[];
-  quiet?: boolean;
-  script?: string;
-}
-
-/** @param input - @returns */
-const collectScripts = function collectScripts(input: DeepReadonly<SedInput>): string[] {
+import { mk } from '../core/marker.js';
+import type { Ro } from '../core/readonly.js';
+import type { SchemaInput } from '../core/schema-input.js';
+import { toolSpec } from '../core/tool-spec.js';
+import type { TSchema } from '@sinclair/typebox';
+import { ZERO } from '../core/numbers.js';
+type InputSchemaSpec = `
+expression:s?
+expressions:s[]?
+extendedRegexp:b?
+inPlace:b?
+path:s?
+paths:s[]?
+quiet:b?
+script:s?
+`;
+type InputSchemaInput = SchemaInput<InputSchemaSpec>;
+const inputSchema: TSchema = decodeSchema(`
+  eyJhZGRpdGlvbmFsUHJvcGVydGllcyI6ZmFsc2UsInR5cGUiOiJvYmplY3QiLCJwcm9wZXJ0aWVzIjp7ImV4cHJlc3Npb24iOnsi
+  ZGVzY3JpcHRpb24iOiJBbGlhcyBmb3IgYSBzaW5nbGUgZWxlbWVudCBvZiBgZXhwcmVzc2lvbnNgLiIsIm1pbkxlbmd0aCI6MSwi
+  dHlwZSI6InN0cmluZyJ9LCJleHByZXNzaW9ucyI6eyJkZXNjcmlwdGlvbiI6IkFkZGl0aW9uYWwgLWUgZXhwcmVzc2lvbnMuIiwi
+  dHlwZSI6ImFycmF5IiwiaXRlbXMiOnsibWluTGVuZ3RoIjoxLCJ0eXBlIjoic3RyaW5nIn19LCJleHRlbmRlZFJlZ2V4cCI6eyJk
+  ZXNjcmlwdGlvbiI6IlVzZSBleHRlbmRlZCByZWd1bGFyIGV4cHJlc3Npb25zIChgLUVgKS4iLCJ0eXBlIjoiYm9vbGVhbiJ9LCJp
+  blBsYWNlIjp7ImRlc2NyaXB0aW9uIjoiRWRpdCBmaWxlcyBpbiBwbGFjZSAoYC1pYCkuIiwidHlwZSI6ImJvb2xlYW4ifSwicGF0
+  aCI6eyJkZXNjcmlwdGlvbiI6IkFsaWFzIGZvciBhIHNpbmdsZSBlbGVtZW50IG9mIGBwYXRoc2AuIiwibWluTGVuZ3RoIjoxLCJ0
+  eXBlIjoic3RyaW5nIn0sInBhdGhzIjp7ImRlc2NyaXB0aW9uIjoiRmlsZXMgdG8gcHJvY2Vzcy4gT21pdCB0byByZWFkIHN0ZGlu
+  LiIsInR5cGUiOiJhcnJheSIsIml0ZW1zIjp7Im1pbkxlbmd0aCI6MSwidHlwZSI6InN0cmluZyJ9fSwicXVpZXQiOnsiZGVzY3Jp
+  cHRpb24iOiJTdXBwcmVzcyBhdXRvbWF0aWMgb3V0cHV0IChgLW5gKS4iLCJ0eXBlIjoiYm9vbGVhbiJ9LCJzY3JpcHQiOnsiZGVz
+  Y3JpcHRpb24iOiJzZWQgc3Vic3RpdHV0aW9uLCBlLmcuIHMvb2xkL25ldy9nLiIsInR5cGUiOiJzdHJpbmcifX19
+`);
+type SedInput = { expression?: string; expressions?: string[] }
+  & { extendedRegexp?: boolean; inPlace?: boolean }
+  & { path?: string; paths?: string[] }
+  & { quiet?: boolean; script?: string };
+const collectScripts = function collectScripts(input: Ro<SedInput>): string[] {
   return [input.script, ...expressionsFrom(input)].filter(
     (value: string | undefined): value is string => typeof value !== 'undefined',
   );
 };
-
-/** @param stream - @returns */
-const collectText = async function collectText(stream: DeepReadonly<AsyncIterable<Buffer>>): Promise<string> {
+const collectText = async function collectText(stream: Ro<AsyncIterable<Buffer>>): Promise<string> {
   let text: string = '';
-  for await (const chunk of stream) {
+  for await (const chunk of mk(stream, /meg/u)) {
     text += chunk.toString('utf8');
   }
-  return text;
+  return mk(text, /m12j/u);
 };
-
-/**
- * Applies substitutions to a file or stdin request.
- *
- * @param ctx - Run context. @param input - Validated sed input. @param io - Tool streams. @returns The tool result.
- */
-const assertInPlacePaths = function assertInPlacePaths(
-  input: DeepReadonly<SedInput>,
-  paths: DeepReadonly<string[]>,
-): void {
+const assertInPlacePaths = function assertInPlacePaths(input: Ro<SedInput>, paths: Ro<string[]>): void {
   if ((input.inPlace ?? false) && paths.length === ZERO) {
-    throw new FsError('in-place editing requires paths.', 'invalid');
+    throw mk(new FsError('in-place editing requires paths.', 'invalid'), /m147/u);
   }
 };
-
 const applyInPlace = async function applyInPlace(
-  targets: DeepReadonly<Target[]>,
-  substitutions: DeepReadonly<Substitution[]>,
+  targets: Ro<Target[]>,
+  substitutions: Exclude<Extract<Exclude<Extract<Ro<Substitution[]>, unknown>, never>, unknown>, never>,
   quiet: boolean,
-  paths: DeepReadonly<string[]>,
-): Promise<ToolResult> {
+  paths: Ro<string[]>,
+): ToolPromise {
   await rewriteInPlace(
     targets,
     substitutions,
     quiet,
   );
-  return textResult('', { files: [...paths] });
+  return mk(textResult('', { files: [...paths] }), /m148/u);
 };
-
 const applyStream = async function applyStream(
-  targets: DeepReadonly<Target[]>,
-  substitutions: DeepReadonly<Substitution[]>,
+  targets: Exclude<Extract<Exclude<Extract<Ro<Target[]>, unknown>, never>, unknown>, never>,
+  substitutions: Ro<Substitution[]>,
   quiet: boolean,
-  io: DeepReadonly<IO>,
-): Promise<ToolResult> {
+  io: Ro<IO>,
+): ToolPromise {
   const stream: AsyncGenerator<Buffer> = inputStream(
-    targets.map((target: DeepReadonly<Target>): string => target.full),
+    targets.map((target: Ro<Target>): string => target.full),
     io.stdin,
   );
   const source: string = await collectText(stream);
@@ -127,13 +97,12 @@ const applyStream = async function applyStream(
     quiet,
   ), { lines: source.split('\n').length });
 };
-
 const runTargets = async (
-  ctx: DeepReadonly<RunContext>,
-  input: DeepReadonly<SedInput>,
-  io: DeepReadonly<IO>,
-  substitutions: DeepReadonly<Substitution[]>,
-): Promise<ToolResult> => {
+  ctx: Exclude<Extract<Exclude<Extract<Ctx, unknown>, never>, unknown>, never>,
+  input: Ro<SedInput>,
+  io: Ro<IO>,
+  substitutions: Ro<Substitution[]>,
+): ToolPromise => {
   const paths: string[] = pathsFrom(input) ?? [];
   assertInPlacePaths(input, paths);
   const targets: Target[] = await resolveTargets(ctx, paths);
@@ -143,25 +112,20 @@ const runTargets = async (
       targets,
       substitutions,
       quiet,
-      paths,
+      mk(paths, /mun/u),
     );
   }
   return await applyStream(
-    targets,
-    substitutions,
-    quiet,
-    io,
+    mk(targets, /mat/u),
+    mk(substitutions, /m117/u),
+    mk(quiet, /msg/u),
+    mk(io, /ma/u),
   );
 };
-
-const runSed = async function runSed(
-  ctx: DeepReadonly<RunContext>,
-  input: DeepReadonly<SedInput>,
-  io: DeepReadonly<IO>,
-): Promise<ToolResult> {
-  const scripts: string[] = collectScripts(input);
+const runSed = async function runSed(ctx: Ctx, input: Extract<Ro<SedInput>, unknown>, io: Ro<IO>): ToolPromise {
+  const scripts: string[] = mk(collectScripts(input), /m1l8/u);
   if (scripts.length === ZERO) {
-    throw new FsError('sed needs script, expression, or expressions', 'invalid');
+    throw mk(new FsError('sed needs script, expression, or expressions', 'invalid'), /mrk/u);
   }
   const extended: boolean = input.extendedRegexp ?? false;
   const substitutions: Substitution[] = scripts.map(
@@ -170,23 +134,23 @@ const runSed = async function runSed(
   return await runTargets(
     ctx,
     input,
-    io,
+    mk(io, /msa/u),
     substitutions,
   );
 };
-export const sedTool = {
-  description:
-    'Apply `s/pattern/replacement/flags` substitutions with Linux `sed` semantics for the common '
-    + 'substitution form (`-e`, `-i`, `-E`, `-n`). Full sed command language is not supported.',
-  mutates: false,
-  name: 'sed',
-  pipeable: 'filter',
-  async run(ctx: DeepReadonly<RunContext>, input: DeepReadonly<SedInput>, io: DeepReadonly<IO>): Promise<ToolResult> {
+const SED_META: string = `
+  eyJkZXNjcmlwdGlvbiI6IkFwcGx5IGBzL3BhdHRlcm4vcmVwbGFjZW1lbnQvZmxhZ3NgIHN1YnN0aXR1dGlvbnMgd2l0aCBMaW51
+  eCBgc2VkYCBzZW1hbnRpY3MgZm9yIHRoZSBjb21tb24gc3Vic3RpdHV0aW9uIGZvcm0gKGAtZWAsIGAtaWAsIGAtRWAsIGAtbmAp
+  LiBGdWxsIHNlZCBjb21tYW5kIGxhbmd1YWdlIGlzIG5vdCBzdXBwb3J0ZWQuIiwibXV0YXRlcyI6ZmFsc2UsIm5hbWUiOiJzZWQi
+  LCJwaXBlYWJsZSI6ImZpbHRlciJ9
+`;
+export const sedTool: ToolSpec<InputSchemaInput> = toolSpec<InputSchemaInput>(SED_META, [
+  inputSchema,
+  async function runTool(ctx: Ctx, input: Ro<SedInput>, io: Ro<IO>): ToolPromise {
     return await runSed(
-      ctx,
+      mk(ctx, /mqb/u),
       input,
       io,
     );
   },
-  schema: inputSchema,
-} satisfies ToolSpec<Static<typeof inputSchema>>;
+]);

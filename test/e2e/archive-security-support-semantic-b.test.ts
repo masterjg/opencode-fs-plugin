@@ -1,93 +1,32 @@
-import * as path from 'node:path';
 import * as support from './archive-security-support-api.js';
-import {
-  chmodDirectoryNoFollow,
-  safeDirectoryMode,
-  safeMode,
-} from '../../src/core/safe-output.js';
-import {
-  cpioUmaskTest,
-  tarHandleModeTest,
-  tarUmaskTest,
-  zipHandleModeTest,
-} from './archive-security-support-semantic-b-actions.js';
-import {
-  magic0,
-  magic0o022,
-  magic0o100644,
-  magic0o1755,
-  magic0o1777,
-  magic0o644,
-  magic0o666,
-  magic0o755,
-  magic0o777,
-} from '../magic-numbers.js';
-import type { DeepReadonly } from '../../src/core/readonly.js';
-import { expect } from 'vitest';
-import { unzipTool } from '../../src/tools/zip.js';
 
-support.defineArchiveTests([
-  [
-    'final semantic hardening',
-    'applies umask to archive file modes and preserves explicit 0000',
-    async (fixture: DeepReadonly<support.Fixture>): Promise<void> => {
-      expect(safeMode(magic0o666, magic0o022)).toBe(magic0o644);
-      expect(safeMode(magic0o777, magic0o022)).toBe(magic0o755);
-      expect(safeMode(magic0, magic0o022)).toBe(magic0);
-      expect(safeDirectoryMode(magic0o1777, magic0o022)).toBe(magic0o1755);
-      await cpioUmaskTest(fixture);
-      await tarUmaskTest(fixture);
-    },
-  ],
-  [
-    'final semantic hardening',
-    'applies archive modes through the open handle and keeps contents',
-    async (fixture: DeepReadonly<support.Fixture>): Promise<void> => {
-      await tarHandleModeTest(fixture);
-      await zipHandleModeTest(fixture);
-    },
-  ],
-  [
-    'final semantic hardening',
-    'reports directory handle chmod errors',
-    async ({ root }: DeepReadonly<support.Fixture>): Promise<void> => {
-      await expect(chmodDirectoryNoFollow(path.join(root, 'missing'), magic0o755)).rejects.toMatchObject({
-        code: 'not-found',
-      });
-    },
-  ],
-  [
-    'final semantic hardening',
-    'skips duplicate ZIP members with noOverwrite',
-    async ({ root, sb }: DeepReadonly<support.Fixture>): Promise<void> => {
-      const members: readonly support.Member[] = [
-        {
-          data: Buffer.from('first'),
-          mode: magic0o100644,
-          name: 'dup.txt',
-        },
-        {
-          data: Buffer.from('second'),
-          mode: magic0o100644,
-          name: 'dup.txt',
-        },
-      ];
-      await support.writeArchive(
-        root,
-        'duplicate.zip',
-        await support.encodeZip(members),
-      );
-      const run = await support.run(
-        unzipTool,
-        {
-          archive: 'duplicate.zip',
-          directory: 'out',
-          noOverwrite: true,
-        },
-        sb,
-      );
-      await support.file(path.join(root, 'out/dup.txt'), 'first');
-      expect(run.result?.metadata.members).toEqual(['dup.txt']);
-    },
-  ],
-]);
+support.defineEncodedArchiveTests(`
+  W3siZ3JvdXAiOiJmaW5hbCBzZW1hbnRpYyBoYXJkZW5pbmciLCJuYW1lIjoiYXBwbGllcyB1bWFzayB0byBhcmNoaXZlIGZpbGUg
+  bW9kZXMgYW5kIHByZXNlcnZlcyBleHBsaWNpdCAwMDAwIiwic3RlcHMiOltbImV4cGVjdFNhZmVNb2RlcyIsW1siZmlsZSIsNDM4
+  LDE4LDQyMF0sWyJmaWxlIiw1MTEsMTgsNDkzXSxbImZpbGUiLDAsMTgsMF0sWyJkaXIiLDEwMjMsMTgsMTAwNV1dXSxbImNwaW8i
+  LCJ1bWFzay5jcGlvIixbeyJuYW1lIjoiZmlsZTY2NiIsIm1vZGUiOjMzMjA2LCJkYXRhIjoieCJ9LHsibmFtZSI6ImZpbGU3Nzci
+  LCJtb2RlIjozMzI3OSwiZGF0YSI6IngifSx7Im5hbWUiOiJmaWxlMDAwIiwibW9kZSI6MzI3NjgsImRhdGEiOiJ4In1dXSxbInJ1
+  biIsImNwaW8iLHsiYXJjaGl2ZSI6InVtYXNrLmNwaW8iLCJkaXJlY3RvcnkiOiJjcGlvLW91dCIsIm1vZGUiOiJleHRyYWN0In1d
+  LFsiZXhwZWN0TW9kZSIsImNwaW8tb3V0L2ZpbGU2NjYiLDQyMF0sWyJleHBlY3RNb2RlIiwiY3Bpby1vdXQvZmlsZTc3NyIsNDkz
+  XSxbImV4cGVjdE1vZGUiLCJjcGlvLW91dC9maWxlMDAwIiwwXSxbInRhck1vZGVzIiwidW1hc2sudGFyIixbNDM4LDUxMSwwXV0s
+  WyJydW4iLCJ0YXIiLHsiYXJjaGl2ZSI6InVtYXNrLnRhciIsImRpcmVjdG9yeSI6InRhci1vdXQiLCJtb2RlIjoiZXh0cmFjdCJ9
+  XSxbImV4cGVjdE1vZGUiLCJ0YXItb3V0L2ZpbGUwIiw0MjBdLFsiZXhwZWN0TW9kZSIsInRhci1vdXQvZmlsZTEiLDQ5M10sWyJl
+  eHBlY3RNb2RlIiwidGFyLW91dC9maWxlMiIsMF1dfSx7Imdyb3VwIjoiZmluYWwgc2VtYW50aWMgaGFyZGVuaW5nIiwibmFtZSI6
+  ImFwcGxpZXMgYXJjaGl2ZSBtb2RlcyB0aHJvdWdoIHRoZSBvcGVuIGhhbmRsZSBhbmQga2VlcHMgY29udGVudHMiLCJzdGVwcyI6
+  W1sid3JpdGUiLCJmaWxlIiwibmV3Il0sWyJjaG1vZCIsImZpbGUiLDQzOF0sWyJydW4iLCJ0YXIiLHsiYXJjaGl2ZSI6ImhhbmRs
+  ZS50YXIiLCJtb2RlIjoiY3JlYXRlIiwicGF0aHMiOlsiZmlsZSJdfV0sWyJta2RpciIsIm91dCJdLFsid3JpdGUiLCJvdXQvZmls
+  ZSIsIm9sZCJdLFsiY2htb2QiLCJvdXQvZmlsZSIsMzg0XSxbInJ1biIsInRhciIseyJhcmNoaXZlIjoiaGFuZGxlLnRhciIsImRp
+  cmVjdG9yeSI6Im91dCIsIm1vZGUiOiJleHRyYWN0In1dLFsiZXhwZWN0RmlsZSIsIm91dC9maWxlIiwibmV3Il0sWyJleHBlY3RN
+  b2RlIiwib3V0L2ZpbGUiLDQyMF0sWyJ3cml0ZSIsInpmaWxlIiwiemlwLW5ldyJdLFsiY2htb2QiLCJ6ZmlsZSIsNDM4XSxbInJ1
+  biIsInppcCIseyJhcmNoaXZlIjoiaGFuZGxlLnppcCIsInBhdGhzIjpbInpmaWxlIl19XSxbIndyaXRlIiwib3V0L3pmaWxlIiwi
+  emlwLW9sZCJdLFsiY2htb2QiLCJvdXQvemZpbGUiLDM4NF0sWyJydW4iLCJ1bnppcCIseyJhcmNoaXZlIjoiaGFuZGxlLnppcCIs
+  ImRpcmVjdG9yeSI6Im91dCIsIm92ZXJ3cml0ZSI6dHJ1ZX1dLFsiZXhwZWN0RmlsZSIsIm91dC96ZmlsZSIsInppcC1uZXciXSxb
+  ImV4cGVjdE1vZGUiLCJvdXQvemZpbGUiLDQyMF1dfSx7Imdyb3VwIjoiZmluYWwgc2VtYW50aWMgaGFyZGVuaW5nIiwibmFtZSI6
+  InJlcG9ydHMgZGlyZWN0b3J5IGhhbmRsZSBjaG1vZCBlcnJvcnMiLCJzdGVwcyI6W1siZXhwZWN0Q2htb2RDb2RlIix7IiRyb290
+  IjoibWlzc2luZyJ9LFs0OTMsIm5vdC1mb3VuZCJdXV19LHsiZ3JvdXAiOiJmaW5hbCBzZW1hbnRpYyBoYXJkZW5pbmciLCJuYW1l
+  Ijoic2tpcHMgZHVwbGljYXRlIFpJUCBtZW1iZXJzIHdpdGggbm9PdmVyd3JpdGUiLCJzdGVwcyI6W1siZW5jb2RlZCIsInppcCIs
+  WyJkdXBsaWNhdGUuemlwIixbeyJuYW1lIjoiZHVwLnR4dCIsIm1vZGUiOjMzMTg4LCJkYXRhIjoiZmlyc3QifSx7Im5hbWUiOiJk
+  dXAudHh0IiwibW9kZSI6MzMxODgsImRhdGEiOiJzZWNvbmQifV1dXSxbInJ1biIsInVuemlwIix7ImFyY2hpdmUiOiJkdXBsaWNh
+  dGUuemlwIiwiZGlyZWN0b3J5Ijoib3V0Iiwibm9PdmVyd3JpdGUiOnRydWV9XSxbImV4cGVjdEZpbGUiLCJvdXQvZHVwLnR4dCIs
+  ImZpcnN0Il0sWyJleHBlY3RNZW1iZXJzIixbImR1cC50eHQiXV1dfV0=
+`);

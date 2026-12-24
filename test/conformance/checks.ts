@@ -10,12 +10,6 @@ import {
 } from '../values.js';
 import type { ConformanceContext, ConformanceResult } from './types.js';
 import {
-  magic0,
-  magic1,
-  magic124,
-  magic2,
-} from '../magic-numbers.js';
-import {
   namedKey81,
   namedKey83,
   namedKey84,
@@ -23,23 +17,25 @@ import {
 } from '../named-keys.js';
 import type { DeepReadonly } from '../../src/core/readonly.js';
 import { execFile } from 'node:child_process';
+import { mv } from '../magic-numbers.js';
 import { NO_VALUE } from '../../src/core/absent.js';
+
+type CheckInput = Readonly<Record<string, unknown>>;
+type CheckResult = DeepReadonly<ConformanceResult>;
+type CheckContext = ConformanceContext;
 
 /** One named assertion used by JSON conformance cases. */
 export type NamedCheck = (
-  result: DeepReadonly<ConformanceResult>,
-  context: ConformanceContext,
-  input: Readonly<Record<string, unknown>>,
+  result: CheckResult,
+  context: CheckContext,
+  input: CheckInput,
 ) => void | Promise<void>;
 
 /** GNU cat option for every formatting field. */
 const CAT_ARGS: Readonly<Record<string, string>> = {
-  number: '-n',
-  numberNonBlank: '-b',
-  showEnds: '-E',
-  showNonPrinting: '-v',
-  showTabs: '-T',
-  squeezeBlank: '-s',
+  ...{ number: '-n', numberNonBlank: '-b' },
+  ...{ showEnds: '-E', showNonPrinting: '-v' },
+  ...{ showTabs: '-T', squeezeBlank: '-s' },
 };
 
 /** Parsed command envelope. */
@@ -52,72 +48,93 @@ type CommandOutput = Readonly<{
 /** Parses a command output envelope from rendered content. */
 const commandOutputOf = (content: string): CommandOutput => {
   const record: Record<string, unknown> = jsonRecordOf(content, 'command output');
-  const output: CommandOutput = {
-    exitCode: numberOf(record.exitCode, 'command output.exitCode'),
-    stdout: stringOf(record.stdout, 'command output.stdout'),
-    timedOut: booleanOf(record.timedOut, 'command output.timedOut'),
+  const exitCode: number = numberOf(record.exitCode, 'command output.exitCode');
+  const stdout: string = stringOf(record.stdout, 'command output.stdout');
+  const timedOut: boolean = booleanOf(record.timedOut, 'command output.timedOut');
+  return {
+    exitCode,
+    stdout,
+    timedOut,
   };
-  return output;
+};
+
+const ensure = (condition: boolean, message: string): void => {
+  if (!condition) {
+    throw new Error(message);
+  }
+};
+
+const checkCopyRun = async (
+  result: CheckResult,
+  request: readonly [CheckContext, CheckInput],
+): Promise<void> => {
+  const [context, input] = request;
+  const destination: string = stringOf(input.destination, 'destination');
+  const body: string = await fs.readFile(path.join(context.root, destination), 'utf8');
+  ensure(body === 'source\n', `copied bytes differ for ${destination}`);
+  ensure(result.metadata.force === (input.force === true), `force metadata differs for ${destination}`);
+  ensure(input.verbose !== true || result.content.includes('src.txt'), `verbose report missing for ${destination}`);
+  ensure(input.verbose === true || result.content === '', `unexpected report for ${destination}`);
+};
+
+const probeCommand = function probeCommand(input: CheckInput, root: string): object {
+  const args: readonly string[] = Array.isArray(input.args) ? input.args.map(String) : [];
+  const separator: number = args.indexOf('--');
+  return {
+    args: separator === -mv('magic1') ? args.slice(mv('magic2')) : args.slice(separator + mv('magic1')),
+    cwd: input.cwd === NO_VALUE ? root : path.join(root, stringOf(input.cwd, 'cwd')),
+    env: input.envVars === NO_VALUE ? null : 'yes',
+    input: input.stdin === NO_VALUE ? '' : stringOf(input.stdin, 'stdin'),
+  };
+};
+
+const checkCommandRun = async function checkCommandRun(
+  result: CheckResult,
+  request: readonly [CheckContext, CheckInput],
+): Promise<void> {
+  const [context, input] = request;
+  await Promise.resolve();
+  const output: CommandOutput = commandOutputOf(result.content);
+  const actual: string = JSON.stringify(probeCommand(input, context.root));
+  ensure(
+    JSON.stringify(jsonOf(output.stdout)) === actual,
+    `probe payload differs: ${output.stdout}`,
+  );
+  ensure(output.exitCode === mv('magic0'), `probe exited ${String(output.exitCode)}`);
 };
 
 const ORACLE = <const>{
-  async cat(
-    input: Readonly<Record<string, unknown>>,
-    result: DeepReadonly<ConformanceResult>,
-    context: ConformanceContext,
-  ): Promise<void> {
-    const expected: string = await ORACLE.run(input, context.root);
-    if (result.content !== expected) {
-      throw new Error(
-        `cat output differs from GNU cat: ${JSON.stringify(result.content)} !== ${JSON.stringify(expected)}`,
-      );
-    }
-  },
-
-  catArgs(input: Readonly<Record<string, unknown>>): string[] {
+  catArgs(input: CheckInput): string[] {
     return Object.entries(CAT_ARGS)
       .filter(([name]: DeepReadonly<[string, string]>): boolean => input[name] === true)
       .map(([, arg]: DeepReadonly<[string, string]>): string => arg);
   },
 
-  async command(
-    result: DeepReadonly<ConformanceResult>,
-    context: ConformanceContext,
-    input: Readonly<Record<string, unknown>>,
-  ): Promise<void> {
-    await Promise.resolve();
+  checkCat: async (result: CheckResult, context: CheckContext, input: CheckInput): Promise<void> => {
+    const expected: string = await ORACLE.run(input, context.root);
+    ensure(
+      result.content === expected,
+      `cat output differs from GNU cat: ${JSON.stringify(result.content)} !== ${JSON.stringify(expected)}`,
+    );
+  },
+
+  checkCommand: async (
+    result: CheckResult,
+    context: CheckContext,
+    input: CheckInput,
+  ): Promise<void> => await checkCommandRun(result, [context, input]),
+
+  checkCopy: async (result: CheckResult, context: CheckContext, input: CheckInput): Promise<void> => await checkCopyRun(
+    result,
+    [context, input],
+  ),
+
+  checkTimeout: (result: CheckResult): void => {
     const output: CommandOutput = commandOutputOf(result.content);
-    const actual: unknown = jsonOf(output.stdout);
-    if (JSON.stringify(actual) !== JSON.stringify(ORACLE.probe(input, context.root))) {
-      throw new Error(`probe payload differs: ${output.stdout}`);
-    }
-    if (output.exitCode !== magic0) {
-      throw new Error(`probe exited ${String(output.exitCode)}`);
-    }
+    ensure(output.timedOut && output.exitCode === mv('magic124'), `unexpected timeout envelope: ${result.content}`);
   },
 
-  async copy(
-    context: ConformanceContext,
-    input: Readonly<Record<string, unknown>>,
-    result: DeepReadonly<ConformanceResult>,
-  ): Promise<void> {
-    const destination: string = stringOf(input.destination, 'destination');
-    const body: string = await fs.readFile(path.join(context.root, destination), 'utf8');
-    if (body !== 'source\n') {
-      throw new Error(`copied bytes differ for ${destination}`);
-    }
-    if (result.metadata.force !== (input.force === true)) {
-      throw new Error(`force metadata differs for ${destination}`);
-    }
-    if (input.verbose === true && !result.content.includes('src.txt')) {
-      throw new Error(`verbose report missing for ${destination}`);
-    }
-    if (input.verbose !== true && result.content !== '') {
-      throw new Error(`unexpected report for ${destination}`);
-    }
-  },
-
-  normalize(text: string, input: Readonly<Record<string, unknown>>): string {
+  normalize(text: string, input: CheckInput): string {
     if (input.number !== true && input.numberNonBlank !== true) {
       return text;
     }
@@ -127,18 +144,7 @@ const ORACLE = <const>{
       .join('\n');
   },
 
-  probe(input: Readonly<Record<string, unknown>>, root: string): object {
-    const args: readonly string[] = Array.isArray(input.args) ? input.args.map(String) : [];
-    const separator: number = args.indexOf('--');
-    return {
-      args: separator === -magic1 ? args.slice(magic2) : args.slice(separator + magic1),
-      cwd: input.cwd === NO_VALUE ? root : path.join(root, stringOf(input.cwd, 'cwd')),
-      env: input.envVars === NO_VALUE ? null : 'yes',
-      input: input.stdin === NO_VALUE ? '' : stringOf(input.stdin, 'stdin'),
-    };
-  },
-
-  async run(input: Readonly<Record<string, unknown>>, root: string): Promise<string> {
+  async run(input: CheckInput, root: string): Promise<string> {
     const files: string[] = Array.isArray(input.paths) ? input.paths.map(String) : [stringOf(input.path, 'path')];
     return await new Promise((resolve, reject): void => {
       execFile(
@@ -155,43 +161,12 @@ const ORACLE = <const>{
       );
     });
   },
-
-  timeout(result: DeepReadonly<ConformanceResult>): void {
-    const output: CommandOutput = commandOutputOf(result.content);
-    if (!output.timedOut || output.exitCode !== magic124) {
-      throw new Error(`unexpected timeout envelope: ${result.content}`);
-    }
-  },
 };
 
 /** Named checks referenced by JSON manifests. */
 export const CHECKS: Readonly<Record<string, NamedCheck>> = {
-  [namedKey81]: async (
-    result,
-    context,
-    input,
-  ): Promise<void> => await ORACLE.cat(
-    input,
-    result,
-    context,
-  ),
-  [namedKey83]: async (
-    result,
-    context,
-    input,
-  ): Promise<void> => await ORACLE.command(
-    result,
-    context,
-    input,
-  ),
-  [namedKey84]: (result): void => ORACLE.timeout(result),
-  [namedKey87]: async (
-    result,
-    context,
-    input,
-  ): Promise<void> => await ORACLE.copy(
-    context,
-    input,
-    result,
-  ),
+  [namedKey81]: ORACLE.checkCat,
+  [namedKey83]: ORACLE.checkCommand,
+  [namedKey84]: ORACLE.checkTimeout,
+  [namedKey87]: ORACLE.checkCopy,
 };

@@ -1,10 +1,12 @@
 import { JobManager, type JobStatus } from '../../src/core/jobs.js';
-import { magic1000, magic60000 } from '../magic-numbers.js';
 import type { DeepReadonly } from '../../src/core/readonly.js';
+import { eachSequential } from '../../src/core/sequential.js';
 import { expect } from 'vitest';
+import { mv } from '../magic-numbers.js';
 import { NO_VALUE } from '../../src/core/absent.js';
 import type { RenderedResult } from '../../src/core/format.js';
 import { runtimeCleanups } from '../setup-runtime.js';
+import { temp } from './command-security-support-env.js';
 
 /** Optional cap overrides for a test job manager. */
 interface JobCaps {
@@ -16,55 +18,89 @@ interface JobCaps {
 /** Release callback for one paused job. */
 type Release = (value: DeepReadonly<RenderedResult>) => void;
 
+type JobRun = () => Promise<RenderedResult>;
+
 /** A deferred job body with a release handle. */
-interface DeferredRun {
+export interface DeferredRun {
   readonly release: Release;
   readonly run: () => Promise<RenderedResult>;
 }
 
 /** A running job and its release handle. */
-interface PausedJob {
-  readonly job: JobStatus;
-  readonly release: Release;
-}
+interface PausedJob { readonly job: JobStatus; readonly release: Release }
 
-/**
- * Creates a job manager that is disposed with the test.
- *
- * @param dir - Job status directory.
- * @param extra - Optional cap overrides.
- * @returns The manager.
- */
+/** Creates a job body that resolves after one microtask. */
+export const staticRun = (
+  content: string = 'ok',
+  metadata: DeepReadonly<Record<string, unknown>> = {},
+): () => Promise<RenderedResult> => async (): Promise<RenderedResult> => {
+  await Promise.resolve();
+  return { content, metadata: { ...metadata } };
+};
+
+/** Creates a job body that fails after one microtask. */
+export const failRun = (message: string): () => Promise<never> => async (): Promise<never> => {
+  const failure: Error = new Error(message);
+  await Promise.resolve();
+  throw failure;
+};
+
+/** Creates a job that completes with the given result. */
+const startStatic = async (
+  manager: DeepReadonly<JobManager>,
+  content?: string,
+  metadata?: DeepReadonly<Record<string, unknown>>,
+  owner?: string,
+): Promise<JobStatus> => await manager.start(
+  'stat',
+  staticRun(content ?? 'ok', metadata ?? {}),
+  owner,
+);
+
+/** Creates a job manager that is disposed with the test. */
 export const jobManager = (dir: string, extra: DeepReadonly<JobCaps> = {}): JobManager => {
   const manager: JobManager = new JobManager({
     dir,
-    ttlMs: magic60000,
+    ttlMs: mv('magic60000'),
     ...extra,
   });
   runtimeCleanups().push(async (): Promise<void> => await manager.dispose());
   return manager;
 };
 
-/**
- * Completes one job and returns its id.
- *
- * @param manager - Job manager.
- * @returns The completed job id.
- */
+/** Creates a temporary directory with a job manager bound to it. */
+export const jobManagerAt = async (
+  prefix: string,
+  extra: DeepReadonly<JobCaps> = {},
+): Promise<{ readonly dir: string; readonly manager: JobManager }> => {
+  const dir: string = await temp(prefix);
+  return { dir, manager: jobManager(dir, extra) };
+};
+
+/** Completes one job and returns its id. */
 export const finished = async (manager: DeepReadonly<JobManager>): Promise<string> => {
-  const job: JobStatus = await manager.start('stat', async (): Promise<RenderedResult> => {
-    await Promise.resolve();
-    return { content: 'ok', metadata: { ok: true } };
-  });
-  await manager.wait(job.id, magic1000);
+  const job: JobStatus = await startStatic(
+    manager,
+    'ok',
+    { ok: true },
+  );
+  await manager.wait(job.id, mv('magic1000'));
   return job.id;
 };
 
-/**
- * Returns a deferred run function whose result the caller releases later.
- *
- * @returns The deferred run and its release handle.
- */
+/** Completes several jobs in order and returns their ids. */
+export const finishMany = async (
+  manager: DeepReadonly<JobManager>,
+  count: number,
+): Promise<string[]> => {
+  const ids: string[] = [];
+  await eachSequential(Array.from({ length: count }, (): number => mv('magic0')), async (): Promise<void> => {
+    ids.push(await finished(manager));
+  });
+  return ids;
+};
+
+/** Returns a deferred run function whose result the caller releases later. */
 const deferredRun = (): DeferredRun => {
   let resolver: ((value: DeepReadonly<RenderedResult>) => void) | undefined = NO_VALUE;
   const run = async (): Promise<RenderedResult> => await new Promise<RenderedResult>((resolve): void => {
@@ -80,35 +116,21 @@ const deferredRun = (): DeferredRun => {
   return { release, run };
 };
 
-/**
- * Creates several deferred job bodies.
- *
- * @param count - Number of deferred bodies.
- * @returns The deferred bodies.
- */
+/** Creates several deferred job bodies. */
 export const deferredRuns = function deferredRuns(count: number): DeferredRun[] {
-  return Array.from({ length: count }, (): DeferredRun => deferredRun());
+  const created: DeferredRun[] = Array.from({ length: count }, (): DeferredRun => deferredRun());
+  return created;
 };
 
-/**
- * Starts a job that stays running until the test releases it.
- *
- * @param manager - Job manager.
- * @returns The running job and its release function.
- */
+/** Starts a job that stays running until the test releases it. */
 export const paused = async (manager: DeepReadonly<JobManager>): Promise<PausedJob> => {
   const deferred: DeferredRun = deferredRun();
   const job: JobStatus = await manager.start('cp', deferred.run);
   return { job, release: deferred.release };
 };
 
-/**
- * Splits settled results into values and reasons.
- *
- * @param results - Settled results.
- * @returns Fulfilled values and rejection reasons.
- */
-export const splitSettled = (
+/** Splits settled results into values and reasons. */
+const splitSettled = (
   results: readonly DeepReadonly<PromiseSettledResult<JobStatus>>[],
 ): { fulfilled: JobStatus[]; rejected: unknown[] } => {
   const fulfilled: JobStatus[] = [];
@@ -120,25 +142,56 @@ export const splitSettled = (
       rejected.push(entry.reason);
     }
   }
-  const result: { fulfilled: JobStatus[]; rejected: unknown[] } = { fulfilled, rejected };
-  return result;
+  return {
+    fulfilled,
+    rejected,
+  };
 };
 
-/**
- * Asserts that a job start is refused with a matching message.
- *
- * @param manager - Job manager.
- * @param pattern - Expected refusal message.
- * @returns Nothing.
- */
-export const expectRefused = async function expectRefused(
+type StartRequest = Readonly<{
+  manager: DeepReadonly<JobManager>;
+  runs: readonly JobRun[];
+  tool: string;
+}>;
+
+/** Starts a batch of jobs simultaneously and splits the settled results. */
+export const startSettled = async function startSettled(
+  request: StartRequest,
+): Promise<{ fulfilled: JobStatus[]; rejected: unknown[] }> {
+  const settled: PromiseSettledResult<JobStatus>[] = await Promise.allSettled(
+    request.runs.map(async (run: JobRun): Promise<JobStatus> => await request.manager.start(request.tool, run)),
+  );
+  return splitSettled(settled);
+};
+
+/** Asserts that every rejected job start failed with a busy code. */
+export const expectBusy = function expectBusy(rejected: readonly unknown[]): void {
+  rejected.forEach((reason: unknown): void => {
+    expect(reason).toMatchObject({ code: 'busy' });
+  });
+};
+
+/** Waits for every job row to finish. */
+export const waitJobs = async function waitJobs(
+  manager: DeepReadonly<JobManager>,
+  rows: readonly JobStatus[],
+): Promise<void> {
+  await Promise.all(rows.map(async (row: JobStatus): Promise<void> => {
+    await manager.wait(row.id, mv('magic1000'));
+  }));
+};
+
+/** Releases every deferred job with a successful result. */
+export const releaseAll = (items: readonly DeferredRun[]): void => {
+  items.forEach((item: DeferredRun): void => {
+    item.release({ content: 'ok', metadata: { ok: true } });
+  });
+};
+
+/** Asserts that a job start is refused with a matching message. */
+export const expectRefused = async (
   manager: DeepReadonly<JobManager>,
   pattern: DeepReadonly<RegExp>,
-): Promise<void> {
-  await expect(
-    manager.start('stat', async (): Promise<RenderedResult> => {
-      await Promise.resolve();
-      return { content: 'ok', metadata: {} };
-    }),
-  ).rejects.toThrow(pattern);
+): Promise<void> => {
+  await expect(manager.start('stat', staticRun('ok', {}))).rejects.toThrow(pattern);
 };

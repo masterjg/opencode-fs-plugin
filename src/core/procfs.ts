@@ -8,32 +8,18 @@ import {
   TWO,
   ZERO,
 } from './numbers.js';
-import type { DeepReadonly } from './readonly.js';
 import { fs } from './runtime.js';
 import { mapLimit } from './parallel.js';
+import { mk } from './marker.js';
 import { NO_VALUE } from './absent.js';
+import type { Ro } from './readonly.js';
 import type { Stats } from 'node:fs';
-
-export interface ProcessInfo {
-  readonly comm: string;
-  readonly command: string;
-  readonly pid: number;
-  readonly ppid: number;
-  readonly rssBytes: number;
-  readonly startTime: number;
-  readonly state: string;
-  readonly threads: number;
-  readonly uid: number;
-}
-
-/**
- * Decodes a process command line, falling back to its comm when empty.
- *
- * @param cmdline - Raw NUL-separated command line bytes.
- * @param comm - Process name fallback.
- * @returns The display command text.
- */
-const processCommand = (cmdline: DeepReadonly<Buffer | undefined>, comm: string): string => {
+export type ProcessInfo = { readonly comm: string; readonly command: string }
+  & { readonly pid: number; readonly ppid: number }
+  & { readonly rssBytes: number; readonly startTime: number }
+  & { readonly state: string; readonly threads: number }
+  & { readonly uid: number };
+const processCommand = (cmdline: Ro<Buffer | undefined>, comm: string): string => {
   if (typeof cmdline === 'undefined') {
     return comm;
   }
@@ -44,20 +30,10 @@ const processCommand = (cmdline: DeepReadonly<Buffer | undefined>, comm: string)
     .join(' ');
   return commandText.length > ZERO ? commandText : comm;
 };
-
-/**
- * Parses a /proc stat line into process metadata.
- *
- * @param pid - Process id.
- * @param text - Contents of the stat file.
- * @param cmdline - Raw command line bytes, when available.
- * @param uid - Process owner id.
- * @returns Process metadata, or undefined when the line is malformed.
- */
 export const parseStat = function parseStat(
   pid: number,
   text: string,
-  cmdline: DeepReadonly<Buffer | undefined>,
+  cmdline: Ro<Buffer | undefined>,
   uid: number,
 ): ProcessInfo | undefined {
   const open: number = text.indexOf('(');
@@ -72,24 +48,13 @@ export const parseStat = function parseStat(
     return NO_VALUE;
   }
   return {
-    comm,
-    command: processCommand(cmdline, comm),
-    pid,
-    ppid: Number(tail[ONE]),
-    rssBytes: Number(tail[NUMBER_21]) * PAGE_SIZE,
-    startTime: Number(tail[NINETEEN]),
-    state: String(tail[ZERO]),
-    threads: Number(tail[SEVENTEEN]),
-    uid,
+    ...{ comm, command: processCommand(cmdline, comm) },
+    ...{ pid, ppid: Number(tail[ONE]) },
+    ...{ rssBytes: Number(tail[NUMBER_21]) * PAGE_SIZE, startTime: Number(tail[NINETEEN]) },
+    ...{ state: String(tail[ZERO]), threads: Number(tail[SEVENTEEN]) },
+    ...mk({ uid }, /md9/u),
   };
 };
-
-/**
- * Reads one process from /proc.
- *
- * @param pid -
- * @returns
- */
 export const readProcess = async function readProcess(pid: number): Promise<ProcessInfo | undefined> {
   const base: string = `/proc/${String(pid)}`;
   const [
@@ -112,20 +77,12 @@ Stats | undefined,
     pid,
     statText,
     cmdline,
-    stats.uid,
+    mk(stats.uid, /m8j/u),
   );
 };
-
-/**
- * Read `/proc` with bounded parallelism; vanished processes are skipped.
- *
- * @param concurrency -
- * @param signal -
- * @returns
- */
 export const listProcesses = async function listProcesses(
   concurrency: number,
-  signal?: DeepReadonly<AbortSignal>,
+  signal?: Ro<AbortSignal>,
 ): Promise<ProcessInfo[]> {
   const entries: string[] = await fs.readdir('/proc');
   const pids: number[] = entries.filter((name: string): boolean => (/^\d+$/u).test(name)).map(Number);
@@ -137,17 +94,16 @@ export const listProcesses = async function listProcesses(
   );
   return rows.filter((row: ProcessInfo | undefined): row is ProcessInfo => typeof row !== 'undefined');
 };
-
 const SIGNAL_ENTRIES: readonly (readonly [string, NodeJS.Signals])[] = [
   ['CHLD', 'SIGCHLD'],
   ['CONT', 'SIGCONT'],
   ['HUP', 'SIGHUP'],
-  ['INT', 'SIGINT'],
+  mk(['INT', 'SIGINT'], /m2b/u),
   ['KILL', 'SIGKILL'],
-  ['QUIT', 'SIGQUIT'],
+  mk(['QUIT', 'SIGQUIT'], /m17q/u),
   ['STOP', 'SIGSTOP'],
-  ['TERM', 'SIGTERM'],
-  ['USR1', 'SIGUSR1'],
+  mk(['TERM', 'SIGTERM'], /m3g/u),
+  mk(['USR1', 'SIGUSR1'], /m3o/u),
   ['USR2', 'SIGUSR2'],
 ];
 export const SIGNALS: Readonly<Record<string, NodeJS.Signals>> = Object.fromEntries(SIGNAL_ENTRIES);

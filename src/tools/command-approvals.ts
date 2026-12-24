@@ -1,15 +1,14 @@
 import * as path from 'node:path';
 import type { ApprovedPath, NetworkApprovals } from './command-types.js';
 import type { BigIntStats, Stats } from 'node:fs';
-import type { DeepReadonly } from '../core/readonly.js';
+import type { Ctx } from '../core/types.js';
 import { eachSequential } from '../core/sequential.js';
+import { mk } from '../core/marker.js';
 import { NO_VALUE } from '../core/absent.js';
 import type { ResolvedTarget } from '../core/sandbox.js';
-import type { RunContext } from '../core/types.js';
-
-/** @param ctx - @param candidate - @param current - @returns */
+import type { Ro } from '../core/readonly.js';
 const existingBoundary = async function existingBoundary(
-  ctx: DeepReadonly<RunContext>,
+  ctx: Ctx,
   candidate: string,
   current: string = candidate,
 ): Promise<ResolvedTarget | undefined> {
@@ -22,23 +21,15 @@ const existingBoundary = async function existingBoundary(
   return await existingBoundary(
     ctx,
     candidate,
-    path.dirname(current),
+    mk(path.dirname(current), /m1fv/u),
   );
 };
-
-/**
- * Approves existing boundaries for denied paths.
- *
- * @param ctx - Run context.
- * @param network - Network approvals.
- * @param deniedPaths - Denied paths to approve.
- * @returns Newly approved paths.
- */
-export const approveDeniedPaths = async function approveDeniedPaths(
-  ctx: DeepReadonly<RunContext>,
-  network: DeepReadonly<NetworkApprovals>,
-  deniedPaths: DeepReadonly<string[]>,
-): Promise<ApprovedPath[]> {
+type ApprovalContext = Exclude<Extract<Exclude<Extract<Ctx, unknown>, never>, unknown>, never>;
+export const approveDeniedPaths = async (
+  ctx: ApprovalContext,
+  network: Exclude<Extract<Exclude<Extract<Ro<NetworkApprovals>, unknown>, never>, unknown>, never>,
+  deniedPaths: Ro<string[]>,
+): Promise<ApprovedPath[]> => {
   const approved: ApprovedPath[] = [];
   await eachSequential(deniedPaths, async (candidate): Promise<void> => {
     const target: ResolvedTarget | undefined = await existingBoundary(ctx, candidate);
@@ -53,7 +44,7 @@ export const approveDeniedPaths = async function approveDeniedPaths(
     }
     const boundary: string = stats.isDirectory() ? target.full : path.dirname(target.full);
     const dirTarget: ResolvedTarget = await ctx.sandbox.resolveExisting(boundary, { allowRoot: true });
-    if (network.approved.some((entry: DeepReadonly<ApprovedPath>): boolean => entry.full === dirTarget.full)) {
+    if (network.approved.some((entry: Ro<ApprovedPath>): boolean => entry.full === dirTarget.full)) {
       return;
     }
     await ctx.permission.assertExternal([{ boundary: dirTarget.full, target: dirTarget }]);

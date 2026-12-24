@@ -20,51 +20,46 @@ import { aroundRuntime } from './command-mock-runtime.js';
 import { commandTool } from '../../src/tools/command.js';
 import type { DeepReadonly } from '../../src/core/readonly.js';
 import { jsonRecordOf } from '../values.js';
-import { magic0 } from '../magic-numbers.js';
+import { loadProcageMock } from './command-mock-procage.js';
+import { mv } from '../magic-numbers.js';
 import { NO_VALUE } from '../../src/core/absent.js';
 import type { PermissionAssertInput } from '../../src/core/permissions.js';
 import { REJECTION_SCENARIOS } from './command-relay-support-violation-scenarios.js';
 import type { Sandbox } from '../../src/core/sandbox.js';
 import { VIOLATION_SCENARIOS } from './command-relay-support-violation-rows.js';
 
-vi.mock('procage', async (): Promise<Record<string, unknown>> => {
-  const mock = await import('./command-mock-procage.js');
-  return mock.procageMock('violation');
-});
+vi.mock('procage', async (): Promise<Record<string, unknown>> => await loadProcageMock('violation'));
 
 aroundRuntime((): { violationState: ReturnType<typeof emptyState> } => ({ violationState: emptyState() }));
 
 /** Parses the tool stdout as JSON. */
 const parsed = function parsed(result: DeepReadonly<RunSpecResult<unknown>>): Record<string, unknown> {
-  return jsonRecordOf(result.result.stdout.toString(), 'command output');
+  const text: string = result.result.stdout.toString();
+  const record: Record<string, unknown> = jsonRecordOf(text, 'command output');
+  return record;
 };
 
 /** Runs `node -e ""` against a sandbox with `node` allowed. */
-const runNodeCommand = async function runNodeCommand(
+const runNodeCommand = async (
   sb: DeepReadonly<Sandbox>,
-  extra: DeepReadonly<RunSpecOptions> = {},
-): Promise<RunSpecResult<unknown>> {
-  const input: { args: string[]; command: string } = { args: ['-e', ''], command: 'node' };
-  const options: RunSpecOptions = { allowCommands: ['node'], ...extra };
-  return await runSpec(
+  extra?: DeepReadonly<RunSpecOptions>,
+): Promise<RunSpecResult<unknown>> => {
+  const args: string[] = ['-e', ''];
+  const input: { args: string[]; command: string } = { args, command: 'node' };
+  const options: RunSpecOptions = { allowCommands: ['node'], ...extra ?? {} };
+  const result: RunSpecResult<unknown> = await runSpec(
     commandTool,
     input,
     sb,
     options,
   );
+  return result;
 };
 
 type ScenarioRunner = (scenario: DeepReadonly<ViolationScenario>) => Promise<void>;
 type RequestCheck = NonNullable<ViolationScenario['checks']['request']>;
 
-/**
- * Checks whether the expected external-directory request was recorded.
- *
- * @param result - Command run result.
- * @param check - Expected request shape.
- * @param prepared - Scenario target.
- * @returns Whether the matching request was granted.
- */
+/** Checks whether the expected external-directory request was recorded. */
 const requestCheckPassed = (
   result: DeepReadonly<RunSpecResult<unknown>>,
   check: DeepReadonly<RequestCheck>,
@@ -127,23 +122,37 @@ const runRejectionScenario = async (scenario: DeepReadonly<RejectionScenario>): 
 const runAbortBeforeSpawn = async function runAbortBeforeSpawn(): Promise<void> {
   const controller: AbortController = new AbortController();
   violationState().abortInCage = controller;
-  const { sb }: { sb: Sandbox } = await makeSandbox('fs-command-violation-');
-  await expect(runNodeCommand(sb, { signal: controller.signal })).rejects.toMatchObject({ code: 'interrupted' });
+  const sb: Sandbox = (await makeSandbox('fs-command-violation-')).sb;
+  const signal: AbortSignal = controller.signal;
+  await expect(runNodeCommand(sb, { signal })).rejects.toMatchObject({ code: 'interrupted' });
   expect(violationState()).toMatchObject({
-    closed: magic0,
-    kill: magic0,
-    spawns: magic0,
+    closed: mv('magic0'),
+    kill: mv('magic0'),
+    spawns: mv('magic0'),
+  });
+};
+
+type NamedEntry = readonly [string, () => Promise<void>];
+
+/** Wraps each named scenario with its asynchronous runner. */
+const scenarioEntries = function scenarioEntries<T extends { readonly name: string }>(
+  scenarios: readonly DeepReadonly<T>[],
+  run: (scenario: DeepReadonly<T>) => Promise<void>,
+): NamedEntry[] {
+  return scenarios.map((scenario: DeepReadonly<T>): NamedEntry => {
+    const body = async (): Promise<void> => await run(scenario);
+    const entry: NamedEntry = [scenario.name, body];
+    return entry;
   });
 };
 
 describe('command proxy violation discovery', (): void => {
-  for (const scenario of VIOLATION_SCENARIOS) {
-    it(scenario.name, async (): Promise<void> => await runViolationScenario(scenario));
-  }
-
-  it('fails as interrupted when the abort arrived before the spawn', runAbortBeforeSpawn);
-
-  for (const scenario of REJECTION_SCENARIOS) {
-    it(scenario.name, async (): Promise<void> => await runRejectionScenario(scenario));
-  }
+  const entries: NamedEntry[] = [
+    ...scenarioEntries(VIOLATION_SCENARIOS, runViolationScenario),
+    ['fails as interrupted when the abort arrived before the spawn', runAbortBeforeSpawn],
+    ...scenarioEntries(REJECTION_SCENARIOS, runRejectionScenario),
+  ];
+  entries.forEach(([name, run]: NamedEntry): void => {
+    it(name, run);
+  });
 });

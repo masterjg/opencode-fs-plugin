@@ -19,12 +19,7 @@ import { makeSandbox } from '../helpers.js';
 import { NO_VALUE } from '../../src/core/absent.js';
 import type { Sandbox } from '../../src/core/sandbox.js';
 
-const GATE_CONTEXT: PermissionContext = {
-  agent: 'a',
-  id: 'i',
-  messageID: 'm',
-  sessionID: 's',
-};
+const GATE_CONTEXT: PermissionContext = { ...{ agent: 'a', id: 'i' }, ...{ messageID: 'm', sessionID: 's' } };
 
 const makeGate = async (action: string): Promise<GateHarness> => {
   const { sb }: { sb: Sandbox } = await makeSandbox('fs-plugin-gate-');
@@ -53,8 +48,9 @@ const expectRequests = (requests: readonly PermissionAssertInput[], expected: Ga
   });
 };
 
-const runGateCase = async (item: GateCase): Promise<void> => {
-  const harness: GateHarness = await makeGate(item.action);
+const runGateCase: (item: GateCase) => Promise<void> = async function runGateCase(item: GateCase): Promise<void> {
+  const gatePromise: Promise<GateHarness> = makeGate(item.action);
+  const harness: GateHarness = await gatePromise;
   const expected: GateExpectations = await item.run(harness);
   if (item.exactCount ?? false) {
     expect(harness.requests).toHaveLength(expected.length);
@@ -62,8 +58,15 @@ const runGateCase = async (item: GateCase): Promise<void> => {
   expectRequests(harness.requests, expected);
 };
 
+const registerCase = (item: GateCase): void => {
+  const body = async (): Promise<void> => {
+    await runGateCase(item);
+  };
+  it(item.name, body);
+};
+
 describe('PermissionGate', (): void => {
   GATE_CASES.forEach((item: GateCase): void => {
-    it(item.name, async (): Promise<void> => await runGateCase(item));
+    registerCase(item);
   });
 });

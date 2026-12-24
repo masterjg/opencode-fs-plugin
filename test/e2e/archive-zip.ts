@@ -9,10 +9,7 @@ import {
 
 /** Checked archive and compression fixtures keyed by fixture name. */
 export const zipFixtures: Readonly<Record<ZipFixtureName, Fixture>> = {
-  gzipKeep: gzipKeepFixture,
-  gzipRoundTrip: gzipRoundTripFixture,
-  zipCorrupt: zipCorruptFixture,
-  zipEmpty: zipEmptyFixture,
-  zipEncrypted: zipEncryptedFixture,
-  zipOverwrite: zipOverwriteFixture,
+  ...{ gzipKeep: gzipKeepFixture, gzipRoundTrip: gzipRoundTripFixture },
+  ...{ zipCorrupt: zipCorruptFixture, zipEmpty: zipEmptyFixture },
+  ...{ zipEncrypted: zipEncryptedFixture, zipOverwrite: zipOverwriteFixture },
 };

@@ -12,32 +12,23 @@ import {
   proxyGapReason,
   resolveExecutable,
 } from './command-exec.js';
+import type {
+  Ctx,
+  IO,
+  ToolPromise,
+  ToolSpec,
+} from '../core/types.js';
 import {
   envEntryString,
   optionEntries,
   resolveCommandPaths,
 } from './command-paths.js';
-import type {
-  IO,
-  RunContext,
-  ToolResult,
-  ToolSpec,
-} from '../core/types.js';
-import type {
-  Static,
-  TArray,
-  TInteger,
-  TObject,
-  TOptional,
-  TRecord,
-  TString,
-  TUnknown,
-} from '@sinclair/typebox';
-import type { DeepReadonly } from '../core/readonly.js';
+import { decodeSchema } from '../core/json-schema.js';
 import type { EnvFileSource } from '../core/env-file.js';
-import { ONE } from '../core/numbers.js';
-import { timeoutMsField } from '../core/schema-fields.js';
-import { typebox } from '../core/typebox.js';
+import type { Ro } from '../core/readonly.js';
+import type { SchemaInput } from '../core/schema-input.js';
+import { toolSpec } from '../core/tool-spec.js';
+import type { TSchema } from '@sinclair/typebox';
 export {
   addCommandRoots,
   blockedHint,
@@ -49,17 +40,8 @@ export {
   resolveExecutable,
 };
 export type { ExecOutcome, PolicyDocument };
-export { resolveCommandEnvVars } from '../core/env.js';
+export * from './command-exports-0.js';
 export { resolveCommandPaths };
-
-/**
- * Validates `commandEnvFiles` into resolved sources, keeping the first index.
- * Content is read per call, not at setup, so rotation needs no reload.
- *
- * @param raw -
- * @param projectRoot -
- * @returns
- */
 export const resolveCommandEnvFiles = (raw: unknown, projectRoot: string): EnvFileSource[] => {
   const entries: readonly unknown[] = optionEntries(raw, 'commandEnvFiles must be an array of .env file paths.');
   const seen: Set<string> = new Set<string>();
@@ -74,69 +56,50 @@ export const resolveCommandEnvFiles = (raw: unknown, projectRoot: string): EnvFi
   }
   return files;
 };
-
-/**
- * The `envVars` key pattern admits every string and values stay opaque, so TypeBox cannot surface a malformed-key path
- * or a bad-value detail; the shared validator enforces the name/value rules. It never echoes a malformed key or a
- * value, though a valid variable name can appear in its message.
- */
-const ENV_VARS_FIELD: TOptional<TRecord<TString, TUnknown>> = typebox.optional(
-  typebox.record(typebox.string({ pattern: '^[\\s\\S]*$' }), typebox.unknown(), {
-    description: [
-      'Object mapping environment variable names to string values. Shallow per-call overlay on the plugin',
-      '`commandEnvVars` and `commandEnvFiles` values: same name overrides, unspecified values remain.',
-      'Same rules as the plugin option; `PATH` and `TMPDIR` are refused.',
-    ].join(' '),
-  }),
-);
-const inputSchema: TObject<{
-  args: TOptional<TArray<TString>>;
-  command: TString;
-  cwd: TOptional<TString>;
-  envVars: TOptional<TRecord<TString, TUnknown>>;
-  stdin: TOptional<TString>;
-  timeoutMs: TOptional<TInteger>;
-}> = typebox.object(
-  {
-    args: typebox.optional(
-      typebox.array(typebox.string(), { description: 'Arguments passed verbatim to the executable.' }),
-    ),
-    command: typebox.string({
-      description: 'Allowlisted executable name, without a path or shell syntax.',
-      minLength: ONE,
-    }),
-    cwd: typebox.optional(
-      typebox.string({ description: 'Working directory inside the project. Default: project root.', minLength: ONE }),
-    ),
-    envVars: ENV_VARS_FIELD,
-    stdin: typebox.optional(typebox.string({ description: 'Text for stdin when the tool is not used in a pipe.' })),
-    timeoutMs: timeoutMsField('Timeout in milliseconds. Default: 120000.'),
-  },
-  { additionalProperties: false },
-);
-export const commandTool: ToolSpec<Static<typeof inputSchema>> = {
-  description: [
-    'Run an executable allowed by fs_command in a procage sandbox without a shell. Direct calls return JSON;',
-    'pipe stages pass raw stdout. An optional per-call `envVars` overwrites selected plugin `commandEnvVars`',
-    'or `commandEnvFiles` values for this invocation only. Trusted executable directories configured by the',
-    'plugin `commandPaths` option are searched before PATH; they are not per-call arguments. Network egress',
-    "uses procage's per-run proxy (transparent for proxy-unaware TCP on Linux tier T1) and asks",
-    'fs_command_network for each flow\'s host; IPv4 TCP is supported, while non-DNS UDP/QUIC and IPv6',
-    'AAAA-only transparent paths are unsupported.',
-  ].join(' '),
-  mutates: true,
-  name: 'command',
-  pipeable: 'filter',
-  async run(
-    ctx: DeepReadonly<RunContext>,
-    input: DeepReadonly<Static<typeof inputSchema>>,
-    io: DeepReadonly<IO>,
-  ): Promise<ToolResult> {
+type InputSchemaSpec = `
+args:s[]?
+command:s
+cwd:s?
+envVars:r(u)?
+stdin:s?
+timeoutMs:i?
+`;
+type InputSchemaInput = SchemaInput<InputSchemaSpec>;
+const inputSchema: TSchema = decodeSchema(`
+  eyJhZGRpdGlvbmFsUHJvcGVydGllcyI6ZmFsc2UsInR5cGUiOiJvYmplY3QiLCJyZXF1aXJlZCI6WyJjb21tYW5kIl0sInByb3Bl
+  cnRpZXMiOnsiYXJncyI6eyJkZXNjcmlwdGlvbiI6IkFyZ3VtZW50cyBwYXNzZWQgdmVyYmF0aW0gdG8gdGhlIGV4ZWN1dGFibGUu
+  IiwidHlwZSI6ImFycmF5IiwiaXRlbXMiOnsidHlwZSI6InN0cmluZyJ9fSwiY29tbWFuZCI6eyJkZXNjcmlwdGlvbiI6IkFsbG93
+  bGlzdGVkIGV4ZWN1dGFibGUgbmFtZSwgd2l0aG91dCBhIHBhdGggb3Igc2hlbGwgc3ludGF4LiIsIm1pbkxlbmd0aCI6MSwidHlw
+  ZSI6InN0cmluZyJ9LCJjd2QiOnsiZGVzY3JpcHRpb24iOiJXb3JraW5nIGRpcmVjdG9yeSBpbnNpZGUgdGhlIHByb2plY3QuIERl
+  ZmF1bHQ6IHByb2plY3Qgcm9vdC4iLCJtaW5MZW5ndGgiOjEsInR5cGUiOiJzdHJpbmcifSwiZW52VmFycyI6eyJkZXNjcmlwdGlv
+  biI6Ik9iamVjdCBtYXBwaW5nIGVudmlyb25tZW50IHZhcmlhYmxlIG5hbWVzIHRvIHN0cmluZyB2YWx1ZXMuIFNoYWxsb3cgcGVy
+  LWNhbGwgb3ZlcmxheSBvbiB0aGUgcGx1Z2luIGBjb21tYW5kRW52VmFyc2AgYW5kIGBjb21tYW5kRW52RmlsZXNgIHZhbHVlczog
+  c2FtZSBuYW1lIG92ZXJyaWRlcywgdW5zcGVjaWZpZWQgdmFsdWVzIHJlbWFpbi4gU2FtZSBydWxlcyBhcyB0aGUgcGx1Z2luIG9w
+  dGlvbjsgYFBBVEhgIGFuZCBgVE1QRElSYCBhcmUgcmVmdXNlZC4iLCJ0eXBlIjoib2JqZWN0IiwicGF0dGVyblByb3BlcnRpZXMi
+  OnsiXltcXHNcXFNdKiQiOnt9fX0sInN0ZGluIjp7ImRlc2NyaXB0aW9uIjoiVGV4dCBmb3Igc3RkaW4gd2hlbiB0aGUgdG9vbCBp
+  cyBub3QgdXNlZCBpbiBhIHBpcGUuIiwidHlwZSI6InN0cmluZyJ9LCJ0aW1lb3V0TXMiOnsiZGVzY3JpcHRpb24iOiJUaW1lb3V0
+  IGluIG1pbGxpc2Vjb25kcy4gRGVmYXVsdDogMTIwMDAwLiIsIm1heGltdW0iOjYwMDAwMCwibWluaW11bSI6MTAwLCJ0eXBlIjoi
+  aW50ZWdlciJ9fX0=
+`);
+const COMMAND_META: string = `
+  eyJkZXNjcmlwdGlvbiI6IlJ1biBhbiBleGVjdXRhYmxlIGFsbG93ZWQgYnkgZnNfY29tbWFuZCBpbiBhIHByb2NhZ2Ugc2FuZGJv
+  eCB3aXRob3V0IGEgc2hlbGwuIERpcmVjdCBjYWxscyByZXR1cm4gSlNPTjsgcGlwZSBzdGFnZXMgcGFzcyByYXcgc3Rkb3V0LiBB
+  biBvcHRpb25hbCBwZXItY2FsbCBgZW52VmFyc2Agb3ZlcndyaXRlcyBzZWxlY3RlZCBwbHVnaW4gYGNvbW1hbmRFbnZWYXJzYCBv
+  ciBgY29tbWFuZEVudkZpbGVzYCB2YWx1ZXMgZm9yIHRoaXMgaW52b2NhdGlvbiBvbmx5LiBUcnVzdGVkIGV4ZWN1dGFibGUgZGly
+  ZWN0b3JpZXMgY29uZmlndXJlZCBieSB0aGUgcGx1Z2luIGBjb21tYW5kUGF0aHNgIG9wdGlvbiBhcmUgc2VhcmNoZWQgYmVmb3Jl
+  IFBBVEg7IHRoZXkgYXJlIG5vdCBwZXItY2FsbCBhcmd1bWVudHMuIE5ldHdvcmsgZWdyZXNzIHVzZXMgcHJvY2FnZSdzIHBlci1y
+  dW4gcHJveHkgKHRyYW5zcGFyZW50IGZvciBwcm94eS11bmF3YXJlIFRDUCBvbiBMaW51eCB0aWVyIFQxKSBhbmQgYXNrcyBmc19j
+  b21tYW5kX25ldHdvcmsgZm9yIGVhY2ggZmxvdydzIGhvc3Q7IElQdjQgVENQIGlzIHN1cHBvcnRlZCwgd2hpbGUgbm9uLUROUyBV
+  RFAvUVVJQyBhbmQgSVB2NiBBQUFBLW9ubHkgdHJhbnNwYXJlbnQgcGF0aHMgYXJlIHVuc3VwcG9ydGVkLiIsIm11dGF0ZXMiOnRy
+  dWUsIm5hbWUiOiJjb21tYW5kIiwicGlwZWFibGUiOiJmaWx0ZXIifQ==
+`;
+export const commandTool: ToolSpec<InputSchemaInput> = toolSpec<InputSchemaInput>(COMMAND_META, [
+  inputSchema,
+  async function runTool(ctx: Ctx, input: Ro<InputSchemaInput>, io: Ro<IO>): ToolPromise {
     return await executeCommand(
       ctx,
       input,
       io,
     );
   },
-  schema: inputSchema,
-};
+]);

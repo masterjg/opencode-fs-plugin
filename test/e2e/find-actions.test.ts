@@ -7,18 +7,15 @@ import {
 import {
   pathExists,
   runSpec,
-  type RunSpecResult,
 } from '../helpers.js';
-import type {
-  CaseContext,
-} from '../cases.js';
 import { findTool } from '../../src/tools/find.js';
-import { setup } from './find-actions-support.js';
+import { makeEntries } from './misc-fixtures.js';
+import { namedKey105 } from '../named-keys.js';
 
 describe('find actions', (): void => {
   it('requires recursive for a matched directory', async (): Promise<void> => {
-    const { root, sb }: CaseContext = await setup();
-    const pending: Promise<RunSpecResult<unknown>> = runSpec(
+    const { root, sb } = await makeEntries('fs-find-actions-', { [namedKey105]: null });
+    await expect(runSpec(
       findTool,
       {
         action: 'delete',
@@ -26,8 +23,7 @@ describe('find actions', (): void => {
         paths: ['dir'],
       },
       sb,
-    );
-    await expect(pending).rejects.toMatchObject({ code: 'not-file' });
+    )).rejects.toMatchObject({ code: 'not-file' });
     expect(await pathExists(path.join(
       root,
       'dir',

@@ -1,5 +1,5 @@
 import type { DeepReadonly } from '../../src/core/readonly.js';
-import { magic0 } from '../magic-numbers.js';
+import { mv } from '../magic-numbers.js';
 import type { namedKey165 } from '../named-keys.js';
 
 /** Options passed to the mocked procage cage. */
@@ -21,9 +21,7 @@ interface MockState {
 
 /** Per-test procage mock state for the proxy fallback case. */
 export const state: MockState = {
-  calls: [],
-  closed: magic0,
-  docs: [],
-  proxyHosts: [],
-  spawns: magic0,
+  ...{ calls: [], closed: mv('magic0') },
+  ...{ docs: [], proxyHosts: [] },
+  ...{ spawns: mv('magic0') },
 };

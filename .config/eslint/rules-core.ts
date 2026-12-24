@@ -1,93 +1,37 @@
-import type { Linter } from 'eslint';
+import { decodeRuleList } from './rule-data.js';
 
-const MAX_COMPLEXITY = 7;
-const MAX_DEPTH = 3;
-const MAX_LINES = 200;
-const MAX_LINES_PER_FUNCTION = 30;
-const MAX_NESTED_CALLBACKS = MAX_DEPTH;
-const MAX_STATEMENTS = 20;
-
-/**
- * Core ESLint rule entries.
- *
- * @public
- */
-export const CORE_RULES: readonly (readonly [string, Linter.RuleEntry])[] = [
-  ['accessor-pairs', ['error', { enforceForTSTypes: true }]],
-  ['array-callback-return', ['error', { checkForEach: true }]],
-  ['complexity', ['error', { max: MAX_COMPLEXITY, variant: 'modified' }]],
-  ['func-name-matching', ['error', { considerPropertyDescriptor: true, includeCommonJSModuleExports: true }]],
-  ['grouped-accessor-pairs', [
-    'error',
-    'getBeforeSet',
-    { enforceForTSTypes: true },
-  ]],
-  ['logical-assignment-operators', [
-    'error',
-    'always',
-    { enforceForIfStatements: true },
-  ]],
-  ['max-depth', ['error', { max: MAX_DEPTH }]],
-  ['max-lines', ['error', { max: MAX_LINES }]],
-  [
-    'max-lines-per-function',
-    [
-      'error',
-      Object.fromEntries([
-        ['IIFEs', true],
-        ['max', MAX_LINES_PER_FUNCTION],
-        ['skipBlankLines', true],
-        ['skipComments', true],
-      ]),
-    ],
-  ],
-  ['max-nested-callbacks', ['error', { checkConstructorCallCallbacks: true, max: MAX_NESTED_CALLBACKS }]],
-  ['max-statements', ['error', MAX_STATEMENTS]],
-  ['no-constant-binary-expression', ['error', { checkRelationalComparisons: true }]],
-  ['no-continue', 'off'],
-  ['no-duplicate-imports', ['error', { includeExports: true }]],
-  ['no-else-return', ['error', { allowElseIf: false }]],
-  ['no-empty', ['error', { allowEmptyCatch: true }]],
-  ['no-extra-boolean-cast', ['error', { enforceForInnerExpressions: true }]],
-  ['no-fallthrough', ['error', { reportUnusedFallthroughComment: true }]],
-  ['no-inner-declarations', [
-    'error',
-    'functions',
-    { blockScopedFunctions: 'disallow' },
-  ]],
-  ['no-irregular-whitespace', ['error', { skipStrings: false }]],
-  ['no-return-assign', ['error', 'always']],
-  ['no-sequences', ['error', { allowInParentheses: false }]],
-  ['no-ternary', 'off'],
-  [
-    'no-underscore-dangle',
-    [
-      'error',
-      {
-        allowFunctionParams: false,
-        allowInArrayDestructuring: false,
-        allowInObjectDestructuring: false,
-        enforceInClassFields: true,
-        enforceInMethodNames: true,
-      },
-    ],
-  ],
-  ['no-unmodified-loop-condition', ['error', { checkConditionalExpressions: true }]],
-  ['no-unsafe-optional-chaining', ['error', { disallowArithmeticOperators: true }]],
-  ['one-var', ['error', 'never']],
-  ['prefer-arrow-callback', ['error', { allowUnboundThis: false }]],
-  ['prefer-const', ['error', { destructuring: 'all' }]],
-  ['prefer-regex-literals', ['error', { disallowRedundantWrapping: true }]],
-  ['preserve-caught-error', ['error', { requireCatchParameter: true }]],
-  ['sort-imports', ['error', { ignoreCase: true }]],
-  ['sort-keys', [
-    'error',
-    'asc',
-    { caseSensitive: false, natural: true },
-  ]],
-  ['sort-vars', ['error', { ignoreCase: true }]],
-  ['strict', ['error', 'global']],
-  ['use-isnan', ['error', { enforceForIndexOf: true }]],
-  ['valid-typeof', ['error', { requireStringLiterals: true }]],
-  ['vars-on-top', 'off'],
-];
+/** Core ESLint rule entries. */
+export const CORE_RULES = decodeRuleList(`
+  W1siYWNjZXNzb3ItcGFpcnMiLFsiZXJyb3IiLHsiZW5mb3JjZUZvclRTVHlwZXMiOnRydWV9XV0sWyJhcnJheS1jYWxsYmFjay1y
+  ZXR1cm4iLFsiZXJyb3IiLHsiY2hlY2tGb3JFYWNoIjp0cnVlfV1dLFsiY29tcGxleGl0eSIsWyJlcnJvciIseyJtYXgiOjcsInZh
+  cmlhbnQiOiJtb2RpZmllZCJ9XV0sWyJmdW5jLW5hbWUtbWF0Y2hpbmciLFsiZXJyb3IiLHsiY29uc2lkZXJQcm9wZXJ0eURlc2Ny
+  aXB0b3IiOnRydWUsImluY2x1ZGVDb21tb25KU01vZHVsZUV4cG9ydHMiOnRydWV9XV0sWyJncm91cGVkLWFjY2Vzc29yLXBhaXJz
+  IixbImVycm9yIiwiZ2V0QmVmb3JlU2V0Iix7ImVuZm9yY2VGb3JUU1R5cGVzIjp0cnVlfV1dLFsibG9naWNhbC1hc3NpZ25tZW50
+  LW9wZXJhdG9ycyIsWyJlcnJvciIsImFsd2F5cyIseyJlbmZvcmNlRm9ySWZTdGF0ZW1lbnRzIjp0cnVlfV1dLFsibWF4LWRlcHRo
+  IixbImVycm9yIix7Im1heCI6M31dXSxbIm1heC1saW5lcyIsWyJlcnJvciIseyJtYXgiOjIwMH1dXSxbIm1heC1saW5lcy1wZXIt
+  ZnVuY3Rpb24iLFsiZXJyb3IiLHsiSUlGRXMiOnRydWUsIm1heCI6MzAsInNraXBCbGFua0xpbmVzIjp0cnVlLCJza2lwQ29tbWVu
+  dHMiOnRydWV9XV0sWyJtYXgtbmVzdGVkLWNhbGxiYWNrcyIsWyJlcnJvciIseyJjaGVja0NvbnN0cnVjdG9yQ2FsbENhbGxiYWNr
+  cyI6dHJ1ZSwibWF4IjozfV1dLFsibWF4LXN0YXRlbWVudHMiLFsiZXJyb3IiLDIwXV0sWyJuby1jb25zdGFudC1iaW5hcnktZXhw
+  cmVzc2lvbiIsWyJlcnJvciIseyJjaGVja1JlbGF0aW9uYWxDb21wYXJpc29ucyI6dHJ1ZX1dXSxbIm5vLWNvbnRpbnVlIiwib2Zm
+  Il0sWyJuby1kdXBsaWNhdGUtaW1wb3J0cyIsWyJlcnJvciIseyJpbmNsdWRlRXhwb3J0cyI6dHJ1ZX1dXSxbIm5vLWVsc2UtcmV0
+  dXJuIixbImVycm9yIix7ImFsbG93RWxzZUlmIjpmYWxzZX1dXSxbIm5vLWVtcHR5IixbImVycm9yIix7ImFsbG93RW1wdHlDYXRj
+  aCI6dHJ1ZX1dXSxbIm5vLWV4dHJhLWJvb2xlYW4tY2FzdCIsWyJlcnJvciIseyJlbmZvcmNlRm9ySW5uZXJFeHByZXNzaW9ucyI6
+  dHJ1ZX1dXSxbIm5vLWZhbGx0aHJvdWdoIixbImVycm9yIix7InJlcG9ydFVudXNlZEZhbGx0aHJvdWdoQ29tbWVudCI6dHJ1ZX1d
+  XSxbIm5vLWlubmVyLWRlY2xhcmF0aW9ucyIsWyJlcnJvciIsImZ1bmN0aW9ucyIseyJibG9ja1Njb3BlZEZ1bmN0aW9ucyI6ImRp
+  c2FsbG93In1dXSxbIm5vLWlycmVndWxhci13aGl0ZXNwYWNlIixbImVycm9yIix7InNraXBTdHJpbmdzIjpmYWxzZX1dXSxbIm5v
+  LXJldHVybi1hc3NpZ24iLFsiZXJyb3IiLCJhbHdheXMiXV0sWyJuby1zZXF1ZW5jZXMiLFsiZXJyb3IiLHsiYWxsb3dJblBhcmVu
+  dGhlc2VzIjpmYWxzZX1dXSxbIm5vLXRlcm5hcnkiLCJvZmYiXSxbIm5vLXVuZGVyc2NvcmUtZGFuZ2xlIixbImVycm9yIix7ImFs
+  bG93RnVuY3Rpb25QYXJhbXMiOmZhbHNlLCJhbGxvd0luQXJyYXlEZXN0cnVjdHVyaW5nIjpmYWxzZSwiYWxsb3dJbk9iamVjdERl
+  c3RydWN0dXJpbmciOmZhbHNlLCJlbmZvcmNlSW5DbGFzc0ZpZWxkcyI6dHJ1ZSwiZW5mb3JjZUluTWV0aG9kTmFtZXMiOnRydWV9
+  XV0sWyJuby11bm1vZGlmaWVkLWxvb3AtY29uZGl0aW9uIixbImVycm9yIix7ImNoZWNrQ29uZGl0aW9uYWxFeHByZXNzaW9ucyI6
+  dHJ1ZX1dXSxbIm5vLXVuc2FmZS1vcHRpb25hbC1jaGFpbmluZyIsWyJlcnJvciIseyJkaXNhbGxvd0FyaXRobWV0aWNPcGVyYXRv
+  cnMiOnRydWV9XV0sWyJvbmUtdmFyIixbImVycm9yIiwibmV2ZXIiXV0sWyJwcmVmZXItYXJyb3ctY2FsbGJhY2siLFsiZXJyb3Ii
+  LHsiYWxsb3dVbmJvdW5kVGhpcyI6ZmFsc2V9XV0sWyJwcmVmZXItY29uc3QiLFsiZXJyb3IiLHsiZGVzdHJ1Y3R1cmluZyI6ImFs
+  bCJ9XV0sWyJwcmVmZXItcmVnZXgtbGl0ZXJhbHMiLFsiZXJyb3IiLHsiZGlzYWxsb3dSZWR1bmRhbnRXcmFwcGluZyI6dHJ1ZX1d
+  XSxbInByZXNlcnZlLWNhdWdodC1lcnJvciIsWyJlcnJvciIseyJyZXF1aXJlQ2F0Y2hQYXJhbWV0ZXIiOnRydWV9XV0sWyJzb3J0
+  LWltcG9ydHMiLFsiZXJyb3IiLHsiaWdub3JlQ2FzZSI6dHJ1ZX1dXSxbInNvcnQta2V5cyIsWyJlcnJvciIsImFzYyIseyJjYXNl
+  U2Vuc2l0aXZlIjpmYWxzZSwibmF0dXJhbCI6dHJ1ZX1dXSxbInNvcnQtdmFycyIsWyJlcnJvciIseyJpZ25vcmVDYXNlIjp0cnVl
+  fV1dLFsic3RyaWN0IixbImVycm9yIiwiZ2xvYmFsIl1dLFsidXNlLWlzbmFuIixbImVycm9yIix7ImVuZm9yY2VGb3JJbmRleE9m
+  Ijp0cnVlfV1dLFsidmFsaWQtdHlwZW9mIixbImVycm9yIix7InJlcXVpcmVTdHJpbmdMaXRlcmFscyI6dHJ1ZX1dXSxbInZhcnMt
+  b24tdG9wIiwib2ZmIl1d
+`);

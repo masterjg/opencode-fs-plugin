@@ -1,48 +1,42 @@
-import {
-  closedObject,
-  flagField,
-  mutationTool,
-  resolveFollowedPath,
-} from './cp.js';
 import { type CommRows, mergeRows } from './comm-columns.js';
-import { ONE, ZERO } from '../core/numbers.js';
 import {
-  type RunContext,
+  type Ctx,
   textResult,
-  type ToolResult,
+  type ToolPromise,
   type ToolSpec,
 } from '../core/types.js';
-import type {
-  Static,
-  TBoolean,
-  TObject,
-  TOptional,
-  TString,
-} from '@sinclair/typebox';
-import type { DeepReadonly } from '../core/readonly.js';
+import { decodeSchema } from '../core/json-schema.js';
 import { fs } from '../core/runtime.js';
+import { mk } from '../core/marker.js';
+import { resolveFollowedPath } from './cp.js';
+import type { Ro } from '../core/readonly.js';
+import type { SchemaInput } from '../core/schema-input.js';
 import { splitLines } from '../core/format.js';
 import { syscall } from '../core/fsutil.js';
-import { typebox } from '../core/typebox.js';
-type Input = Static<typeof inputSchema>;
-const inputSchema: TObject<{
-  left: TString;
-  outputDelimiter: TOptional<TString>;
-  right: TString;
-  suppress1: TOptional<TBoolean>;
-  suppress2: TOptional<TBoolean>;
-  suppress3: TOptional<TBoolean>;
-}> = closedObject({
-  left: typebox.string({ description: 'First sorted file.', minLength: ONE }),
-  outputDelimiter: typebox.optional(typebox.string({ description: 'Column separator. Default: tab.' })),
-  right: typebox.string({ description: 'Second sorted file.', minLength: ONE }),
-  suppress1: flagField('Suppress column 1 (`-1`).'),
-  suppress2: flagField('Suppress column 2 (`-2`).'),
-  suppress3: flagField('Suppress column 3 (`-3`).'),
-});
-
-/** @param ctx - @param left - @param right - @returns */
-const readRows = async (ctx: DeepReadonly<RunContext>, left: string, right: string): Promise<CommRows> => {
+import { toolSpec } from '../core/tool-spec.js';
+import type { TSchema } from '@sinclair/typebox';
+import { ZERO } from '../core/numbers.js';
+type Input = InputSchemaInput;
+type InputSchemaSpec = `
+left:s
+outputDelimiter:s?
+right:s
+suppress1:b?
+suppress2:b?
+suppress3:b?
+`;
+type InputSchemaInput = SchemaInput<InputSchemaSpec>;
+const inputSchema: TSchema = decodeSchema(`
+  eyJhZGRpdGlvbmFsUHJvcGVydGllcyI6ZmFsc2UsInR5cGUiOiJvYmplY3QiLCJyZXF1aXJlZCI6WyJsZWZ0IiwicmlnaHQiXSwi
+  cHJvcGVydGllcyI6eyJsZWZ0Ijp7ImRlc2NyaXB0aW9uIjoiRmlyc3Qgc29ydGVkIGZpbGUuIiwibWluTGVuZ3RoIjoxLCJ0eXBl
+  Ijoic3RyaW5nIn0sIm91dHB1dERlbGltaXRlciI6eyJkZXNjcmlwdGlvbiI6IkNvbHVtbiBzZXBhcmF0b3IuIERlZmF1bHQ6IHRh
+  Yi4iLCJ0eXBlIjoic3RyaW5nIn0sInJpZ2h0Ijp7ImRlc2NyaXB0aW9uIjoiU2Vjb25kIHNvcnRlZCBmaWxlLiIsIm1pbkxlbmd0
+  aCI6MSwidHlwZSI6InN0cmluZyJ9LCJzdXBwcmVzczEiOnsiZGVzY3JpcHRpb24iOiJTdXBwcmVzcyBjb2x1bW4gMSAoYC0xYCku
+  IiwidHlwZSI6ImJvb2xlYW4ifSwic3VwcHJlc3MyIjp7ImRlc2NyaXB0aW9uIjoiU3VwcHJlc3MgY29sdW1uIDIgKGAtMmApLiIs
+  InR5cGUiOiJib29sZWFuIn0sInN1cHByZXNzMyI6eyJkZXNjcmlwdGlvbiI6IlN1cHByZXNzIGNvbHVtbiAzIChgLTNgKS4iLCJ0
+  eXBlIjoiYm9vbGVhbiJ9fX0=
+`);
+const readRows = async (ctx: Ctx, left: string, right: string): Promise<CommRows> => {
   const leftFull: string = await resolveFollowedPath(
     ctx,
     left,
@@ -61,19 +55,19 @@ const readRows = async (ctx: DeepReadonly<RunContext>, left: string, right: stri
   );
   return { left: leftRows, right: rightRows };
 };
-
-export const commTool: ToolSpec<Input> = mutationTool(
-  'comm',
-  'Compare two sorted files column by column (`-1`, `-2`, `-3`, `--output-delimiter`).',
+const COMM_META: string = `
+  eyJkZXNjcmlwdGlvbiI6IkNvbXBhcmUgdHdvIHNvcnRlZCBmaWxlcyBjb2x1bW4gYnkgY29sdW1uIChgLTFgLCBgLTJgLCBgLTNg
+  LCBgLS1vdXRwdXQtZGVsaW1pdGVyYCkuIiwibXV0YXRlcyI6ZmFsc2UsIm5hbWUiOiJjb21tIiwicGlwZWFibGUiOmZhbHNlfQ==
+`;
+export const commTool: ToolSpec<Input> = toolSpec<Input>(COMM_META, [
   inputSchema,
-  async (ctx: DeepReadonly<RunContext>, input: DeepReadonly<Input>): Promise<ToolResult> => {
+  async (ctx: Ctx, input: Ro<Input>): ToolPromise => {
     const rows: CommRows = await readRows(
-      ctx,
+      mk(ctx, /mlh/u),
       input.left,
-      input.right,
+      mk(input.right, /mp7/u),
     );
     const output: string[] = mergeRows(rows, input);
     return textResult(output.length > ZERO ? `${output.join('\n')}\n` : '', { lines: output.length });
   },
-  false,
-);
+]);

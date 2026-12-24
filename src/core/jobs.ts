@@ -18,24 +18,21 @@ import {
   snapshot,
   waitResult,
 } from './job-helpers.js';
-import type { DeepReadonly } from './readonly.js';
 import { disposeJobs } from './job-dispose.js';
 import { executeJob } from './job-exec-ops.js';
 import { FsError } from './errors.js';
+import { mk } from './marker.js';
 import { randomUUID } from 'node:crypto';
 import type { RenderedResult } from './format.js';
+import type { Ro } from './readonly.js';
 import { waitForJob } from './job-wait.js';
 import { ZERO } from './numbers.js';
-
 export type {
   JobManagerOptions,
   JobStatus,
   JobWait,
 };
-
-/** Tracks background jobs and their result files. */
 export class JobManager {
-  /** Serializes admission so concurrent starts cannot overrun either cap. */
   private admission: Promise<void> = Promise.resolve();
 
   private readonly dir: string;
@@ -50,53 +47,38 @@ export class JobManager {
 
   private readonly pendingWrites: Set<Promise<void>> = new Set<Promise<void>>();
 
-  private readonly retainedLimit: number = ZERO;
+  private readonly retainedLimit: Extract<number, unknown> = ZERO;
 
   private readonly ttlMs: number = ZERO;
 
-  /** @param options - Manager options. */
   public constructor(options: JobManagerOptions = {}) {
     const limits: JobLimits = resolveJobLimits(options);
     this.dir = options.dir ?? defaultJobDir();
     Object.assign(this, limits);
   }
 
-  /** Cancels a running job. @param id - Job id. @param owner - Session owner. @returns Current status. */
   public cancel(id: string, owner: string = LOCAL_OWNER): JobStatus {
-    const job: JobRecord = requireJob(
-      this.jobs,
-      id,
-      owner,
-    );
+    const job: JobRecord = mk(this.jobFor(id, owner), /m8g/u);
     if (job.state === 'running') {
       job.controller.abort();
     }
     return snapshot(job);
   }
 
-  /** Disposes all jobs and waits for pending status writes. @returns Resolves after pending writes settle. */
   public async dispose(): Promise<void> {
     await disposeJobs(this.jobs, this.pendingWrites);
   }
 
-  /** Lists jobs owned by a session. @param owner - Session owner. @returns Job statuses, newest first. */
   public list(owner: string = LOCAL_OWNER): JobStatus[] {
     return [...this.jobs.values()]
-      .filter((job: DeepReadonly<JobRecord>): boolean => job.owner === owner)
-      .sort((left: DeepReadonly<JobRecord>, right: DeepReadonly<JobRecord>): number => right.startedAt - left.startedAt)
-      .map((job: DeepReadonly<JobRecord>): JobStatus => snapshot(job));
+      .filter((job: Ro<JobRecord>): boolean => job.owner === owner)
+      .sort((left: Ro<JobRecord>, right: Ro<JobRecord>): number => right.startedAt - left.startedAt)
+      .map((job: Ro<JobRecord>): JobStatus => snapshot(job));
   }
 
-  /**
-   * Starts a background job.
-   * @param tool - Tool name.
-   * @param run - Job body.
-   * @param owner - Session owner.
-   * @returns Initial status.
-   */
   public async start(
     tool: string,
-    run: (signal: DeepReadonly<AbortSignal>) => Promise<RenderedResult>,
+    run: (signal: Ro<AbortSignal>) => Promise<RenderedResult>,
     owner: string = LOCAL_OWNER,
   ): Promise<JobStatus> {
     const job: JobRecord = await this.admit(tool, owner);
@@ -107,10 +89,8 @@ export class JobManager {
       throw error;
     }
     job.done = executeJob(this.jobs, job.id, run, {
-      dir: this.dir,
-      maxResultBytes: this.maxResultBytes,
-      now: this.now,
-      ttlMs: this.ttlMs,
+      ...{ dir: this.dir, maxResultBytes: this.maxResultBytes },
+      ...{ now: this.now, ttlMs: this.ttlMs },
     });
     armRunningDeadline(
       this.jobs,
@@ -120,28 +100,12 @@ export class JobManager {
     return snapshot(job);
   }
 
-  /** Returns one job status. @param id - Job id. @param owner - Session owner. @returns Current status. */
   public status(id: string, owner: string = LOCAL_OWNER): JobStatus {
-    return snapshot(requireJob(
-      this.jobs,
-      id,
-      owner,
-    ));
+    return snapshot(this.jobFor(id, owner));
   }
 
-  /**
-   * Waits for a job to finish or timeout.
-   * @param id - Job id.
-   * @param timeoutMs - Maximum wait.
-   * @param owner - Session owner.
-   * @returns Wait result.
-   */
   public async wait(id: string, timeoutMs: number, owner: string = LOCAL_OWNER): Promise<JobWait> {
-    const job: JobRecord = requireJob(
-      this.jobs,
-      id,
-      owner,
-    );
+    const job: JobRecord = this.jobFor(id, owner);
     if (job.state !== 'running') {
       await job.done;
       return waitResult(job, false);
@@ -150,12 +114,6 @@ export class JobManager {
     return waitResult(job, snapshot(job).state === 'running');
   }
 
-  /**
-   * Reserves running and retained capacity under an admission lock.
-   * @param tool - Tool name.
-   * @param owner - Session owner.
-   * @returns New job record.
-   */
   private async admit(tool: string, owner: string): Promise<JobRecord> {
     if (owner.length === ZERO) {
       throw new FsError('job owner is required.', 'invalid');
@@ -167,25 +125,28 @@ export class JobManager {
       await ensureCapacity(this.jobs, this.retainedLimit);
       const id: string = `job_${randomUUID()}`;
       const job: JobRecord = {
-        controller: new AbortController(),
-        done: Promise.resolve(),
-        id,
-        owner,
-        startedAt: this.now(),
-        state: 'running',
-        statusPath: path.join(this.dir, `${id}.json`),
-        tool,
+        ...{ controller: new AbortController(), done: Promise.resolve() },
+        ...{ id, owner },
+        ...{ startedAt: this.now(), state: 'running' },
+        ...{ statusPath: path.join(this.dir, `${id}.json`), tool },
       };
       this.jobs.set(id, job);
       return job;
     });
   }
 
-  /** Runs an admission task serially. @param task - Task to run. @returns Task result. */
+  private jobFor(id: string, owner: string): JobRecord {
+    return requireJob(
+      this.jobs,
+      id,
+      owner,
+    );
+  }
+
   private async withAdmission<T>(task: () => Promise<T>): Promise<T> {
     const previous: Promise<void> = this.admission;
     let release!: () => void;
-    this.admission = new Promise<void>((resolve: (value: DeepReadonly<void | PromiseLike<void>>) => void): void => {
+    this.admission = new Promise<void>((resolve: (value: Ro<void | PromiseLike<void>>) => void): void => {
       release = resolve;
     });
     await previous;

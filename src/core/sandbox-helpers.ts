@@ -8,14 +8,6 @@ import { optionalLstat, syscall } from './fsutil.js';
 import type { Dirent } from 'node:fs';
 import { fs } from './runtime.js';
 import { ZERO } from './numbers.js';
-
-/**
- * Runs one stats syscall and maps a missing target to a stable code.
- * @param call - Stats call.
- * @param full - Canonical path.
- * @param label - Original requested path.
- * @returns Stats.
- */
 export const readStats = async function readStats<T>(
   call: (target: string) => Promise<T>,
   full: string,
@@ -30,33 +22,13 @@ export const readStats = async function readStats<T>(
     throw fromErrno(error, 'access');
   }
 };
-
-/**
- * Reports whether a path exists without following symlinks.
- * @param full - Absolute path.
- * @returns True when the path exists.
- */
 export const exists = async (full: string): Promise<boolean> => typeof await optionalLstat(full) !== 'undefined';
-
-/**
- * Boundary directory used for the external_directory permission.
- * @param full - Absolute path.
- * @param kind - Entry kind.
- * @returns Boundary directory.
- */
 export const boundaryFor = (full: string, kind: 'file' | 'directory'): string => {
   if (kind === 'directory') {
     return full;
   }
   return path.dirname(full);
 };
-
-/**
- * Stats a path without following its final symlink.
- * @param full - Absolute path.
- * @param label - Requested path for errors.
- * @returns Entry stats.
- */
 export const lstatPath = async (
   full: string,
   label: string = full,
@@ -65,33 +37,18 @@ export const lstatPath = async (
   full,
   label,
 );
-
-/**
- * Reads directory entries.
- * @param full - Absolute directory path.
- * @returns Directory entries.
- */
 export const readdirPath = async (full: string): Promise<Dirent[]> => await syscall(
   async (): Promise<Dirent[]> => await fs.readdir(full, { withFileTypes: true }),
   'access',
 );
-
-/**
- * Stats a path following symlinks.
- * @param full - Absolute path.
- * @param label - Requested path for errors.
- * @returns Entry stats.
- */
 export const statPath = async (
-  full: string,
+  full: Exclude<Extract<Exclude<Extract<string, unknown>, never>, unknown>, never>,
   label: string = full,
 ): Promise<Awaited<ReturnType<typeof fs.stat>>> => await readStats(
   async (target: string): Promise<Awaited<ReturnType<typeof fs.stat>>> => await fs.stat(target),
   full,
   label,
 );
-
-/** Validates a caller path before resolution. @param target - Requested path. */
 export const assertTarget = (target: string): void => {
   if (typeof target !== 'string' || target.length === ZERO) {
     throw new FsError('Target path is empty.', 'empty');
@@ -100,14 +57,6 @@ export const assertTarget = (target: string): void => {
     throw new FsError('Target path contains a NUL byte.', 'invalid');
   }
 };
-
-/**
- * Finds the deepest existing ancestor of an absolute path.
- * @param absolutePath - Original absolute path.
- * @param node - Current ancestor.
- * @param tail - Missing components below the ancestor.
- * @returns Real ancestor path and missing tail components.
- */
 export const deepestExistingAncestor = async (
   absolutePath: string,
   node: string = absolutePath,

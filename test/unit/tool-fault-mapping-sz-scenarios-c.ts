@@ -1,19 +1,13 @@
 import {
   harness,
   type Scenario,
+  scenarioOf,
 } from './tool-fault-mapping-harness.js';
-import {
-  magic0,
-  magic1,
-  magic100,
-  magic4,
-  magic50,
-  magic5000,
-} from '../magic-numbers.js';
-import type { CaseContext } from '../cases.js';
+import { seedFor, toolHarness } from './tool-fault-mapping-failures.js';
 import type { DeepReadonly } from '../../src/core/readonly.js';
 import { eachSequential } from '../../src/core/sequential.js';
 import { expect } from 'vitest';
+import { mv } from '../magic-numbers.js';
 import { NO_VALUE } from '../../src/core/absent.js';
 import { runSpec } from '../helpers.js';
 import type { Sandbox } from '../../src/core/sandbox.js';
@@ -21,81 +15,13 @@ import { tailTool } from '../../src/tools/tail.js';
 import { tarTool } from '../../src/tools/tar.js';
 import { zipTool } from '../../src/tools/zip.js';
 
-const tarCase = async ({ root, sb }: DeepReadonly<CaseContext>): Promise<void> => {
-  await harness.put(root, 'broken.tar');
-  await harness.fault(tarTool, { archive: 'broken.tar', mode: 'list' }, sb, {
-    code: 'EACCES',
-    op: 'readFile',
-    path: 'broken.tar',
-  });
-  await harness.put(
-    root,
-    'bad.tgz',
-    'not gzip',
-  );
-  await harness.fail(
-    tarTool,
-    { archive: 'bad.tgz', mode: 'list' },
-    sb,
-    'io',
-  );
-};
-
-const unsafeMemberFailure = async function unsafeMemberFailure(
-  member: string,
-  sb: DeepReadonly<Sandbox>,
-): Promise<void> {
-  await harness.fail(
-    tarTool,
-    {
-      archive: 'guard.tar',
-      input: 'x',
-      member,
-      mode: 'create',
-    },
-    sb,
-    'archive',
-  );
-  await harness.fail(
-    zipTool,
-    {
-      archive: 'guard.zip',
-      input: 'x',
-      member,
-    },
-    sb,
-    'archive',
-  );
-};
-
-const unsafeArchiveCase = async ({ sb }: DeepReadonly<CaseContext>): Promise<void> => {
-  const unsafe: string[] = [
-    '/absolute',
-    'a\u0000b',
-    '../up',
-  ];
-  await eachSequential(unsafe, async (member: string): Promise<void> => {
-    await unsafeMemberFailure(member, sb);
-  });
-  await harness.fail(
-    zipTool,
-    {
-      archive: 'guard.zip',
-      input: 'x',
-      member: '',
-    },
-    sb,
-    'invalid',
-  );
-};
-
 const abortingHandle = function abortingHandle(
   controller: DeepReadonly<AbortController>,
 ): { then: (...callbacks: readonly unknown[]) => void } {
   return {
     then: (...callbacks: readonly unknown[]): void => {
       controller.abort();
-      const reject: unknown = callbacks[magic1];
+      const reject: unknown = callbacks[mv('magic1')];
       if (typeof reject === 'function') {
         Reflect.apply(
           reject,
@@ -107,80 +33,107 @@ const abortingHandle = function abortingHandle(
   };
 };
 
-const tailAbortRun = async function tailAbortRun(root: string, sb: DeepReadonly<Sandbox>): Promise<void> {
-  await harness.put(
-    root,
-    'abort.log',
-    'seed\n',
-  );
-  const controller: AbortController = new AbortController();
-  harness.add({
-    op: 'stat',
-    path: 'abort.log',
-    value: abortingHandle(controller),
-  });
-  const aborted = await runSpec(
-    tailTool,
-    {
-      follow: true,
-      intervalMs: magic50,
-      paths: ['abort.log'],
-      timeoutMs: magic5000,
-    },
-    sb,
-    { signal: controller.signal },
-  );
-  expect(aborted.result.stdout.toString()).toBe('seed\n');
-};
-
 const emptyHandle = {
-  close: async (): Promise<void> => {
-    await Promise.resolve();
-  },
-  read: async (): Promise<{ buffer: Buffer; bytesRead: number }> => {
-    await Promise.resolve();
-    return { buffer: Buffer.alloc(magic0), bytesRead: magic0 };
-  },
+  close: async (): Promise<void> => await Promise.resolve(),
+  read: async (): Promise<{ buffer: Buffer; bytesRead: number }> => await Promise.resolve({
+    buffer: Buffer.alloc(mv('magic0')),
+    bytesRead: mv('magic0'),
+  }),
 };
 
-const tailEmptyRun = async function tailEmptyRun(root: string, sb: DeepReadonly<Sandbox>): Promise<void> {
-  await harness.put(
-    root,
-    'empty.log',
-    '',
-  );
-  harness.add({
-    op: 'stat',
-    path: 'empty.log',
-    value: { size: magic4 },
+interface TailCase {
+  readonly content: string;
+  readonly faults: readonly { op: string; value: unknown }[];
+  readonly name: string;
+  readonly signal?: DeepReadonly<AbortSignal>;
+  readonly timeoutMs: number;
+}
+
+const BROKEN_TAR = { archive: 'broken.tar', mode: 'list' };
+const BAD_TGZ = { archive: 'bad.tgz', mode: 'list' };
+const GUARD_ZIP_EMPTY = {
+  archive: 'guard.zip',
+  input: 'x',
+  member: '',
+};
+
+const UNSAFE_MEMBERS: readonly string[] = '/absolute a\u0000b ../up'.split(' ');
+
+type TailSandbox = DeepReadonly<Sandbox>;
+
+const runTail = async (
+  root: string,
+  sb: TailSandbox,
+  {
+    content,
+    faults,
+    name,
+    signal,
+    timeoutMs,
+  }: DeepReadonly<TailCase>,
+): Promise<void> => {
+  await seedFor(root)([[name, content]]);
+  faults.forEach((entry): void => {
+    harness.add({ ...{ op: entry.op, path: name }, ...{ value: entry.value } });
   });
-  harness.add({
-    op: 'open',
-    path: 'empty.log',
-    value: emptyHandle,
+  const options = signal === NO_VALUE ? {} : { signal };
+  const result = await runSpec(tailTool, {
+    follow: true,
+    intervalMs: mv('magic50'),
+    paths: [name],
+    timeoutMs,
+  }, sb, options);
+  expect(result.result.stdout.toString()).toBe(content);
+};
+
+const memberFailure = async (member: string, sb: DeepReadonly<Sandbox>): Promise<void> => {
+  const tarInput = {
+    archive: 'guard.tar',
+    input: 'x',
+    member,
+    mode: 'create',
+  };
+  const zipInput = {
+    archive: 'guard.zip',
+    input: 'x',
+    member,
+  };
+  await toolHarness(tarTool).check(sb, [tarInput, 'archive']);
+  await toolHarness(zipTool).check(sb, [zipInput, 'archive']);
+};
+
+const unsafeNameCase = async function unsafeNameCase(sb: DeepReadonly<Sandbox>): Promise<void> {
+  await eachSequential(UNSAFE_MEMBERS, async (member: string): Promise<void> => {
+    await memberFailure(member, sb);
   });
-  const empty = await runSpec(
-    tailTool,
-    {
-      follow: true,
-      intervalMs: magic50,
-      paths: ['empty.log'],
-      timeoutMs: magic100,
-    },
-    sb,
-  );
-  expect(empty.result.stdout.toString()).toBe('');
+  await toolHarness(zipTool).check(sb, [GUARD_ZIP_EMPTY, 'invalid']);
 };
 
-const tailCase = async function tailCase({ root, sb }: DeepReadonly<CaseContext>): Promise<void> {
-  await tailAbortRun(root, sb);
-  await tailEmptyRun(root, sb);
-};
-
-const scenarioOf = (name: string, run: (context: DeepReadonly<CaseContext>) => Promise<void>): Scenario => [name, run];
-
-export const SZ_SCENARIOS_C: readonly Scenario[] = [
-  scenarioOf('maps tar archive read and gzip failures', tarCase),
-  scenarioOf('rejects unsafe tar and zip stream member names', unsafeArchiveCase),
-  scenarioOf('skips a zero-byte follow read and checks abort before delaying', tailCase),
+export const SZ_SCENARIOS_C: Scenario[] = [
+  scenarioOf('maps tar archive read and gzip failures', async ({ root, sb }): Promise<void> => {
+    await seedFor(root)([['broken.tar', 'x']]);
+    await toolHarness(tarTool).fail(sb, [[BROKEN_TAR, 'readFile:broken.tar']]);
+    await seedFor(root)([['bad.tgz', 'not gzip']]);
+    await toolHarness(tarTool).check(sb, [BAD_TGZ, 'io']);
+  }),
+  scenarioOf(
+    'rejects unsafe tar and zip stream member names',
+    async ({ sb }): Promise<void> => await unsafeNameCase(sb),
+  ),
+  scenarioOf('skips a zero-byte follow read and checks abort before delaying', async ({ root, sb }): Promise<void> => {
+    const controller: AbortController = new AbortController();
+    await runTail(root, sb, {
+      content: 'seed\n',
+      faults: [{ op: 'stat', value: abortingHandle(controller) }],
+      name: 'abort.log',
+      signal: controller.signal,
+      timeoutMs: mv('magic5000'),
+    });
+    await runTail(root, sb, {
+      content: '',
+      faults: [{ op: 'stat', value: { size: mv('magic4') } }, { op: 'open', value: emptyHandle }],
+      name: 'empty.log',
+      timeoutMs: mv('magic100'),
+    });
+  }),
 ];

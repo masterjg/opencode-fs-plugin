@@ -9,12 +9,12 @@ import { jsonRecordOf, stringOf } from '../values.js';
 import {
   makeCommandPath,
   renderedOf,
-  start,
   type Started,
   type TestCase,
   type Tool,
   type ToolResult,
   trackedRoot,
+  withStarted,
   writeProbe,
 } from './plugin-support-harness.js';
 import {
@@ -24,28 +24,21 @@ import {
 } from '../named-keys.js';
 import type { DeepReadonly } from '../../src/core/readonly.js';
 import { expect } from 'vitest';
-import { magic0 } from '../magic-numbers.js';
 import { makeToolContext } from '../helpers.js';
-import { NO_VALUE } from '../../src/core/absent.js';
+import { mv } from '../magic-numbers.js';
 
 export interface BackgroundCase {
   body: string;
   check?: (result: DeepReadonly<ToolResult>) => void;
   envFile?: string;
   expected: Record<string, unknown>;
+  extraOptions?: Record<string, unknown>;
   input?: Record<string, unknown>;
   name: string;
-  options: (root: string, dir: string) => Record<string, unknown>;
   prefix: string;
 }
 
-/**
- * Executes a started background command case and checks its job result.
- *
- * @param editor - Plugin editor holding the command and job tools.
- * @param testCase - Case definition.
- * @returns The waited tool result.
- */
+/** Executes a started background command case and checks its job result. */
 const runJob = async function runJob(
   editor: DeepReadonly<Started['editor']>,
   testCase: DeepReadonly<BackgroundCase>,
@@ -70,71 +63,59 @@ const runJob = async function runJob(
   return waited;
 };
 
-/**
- * Runs one background command case through the command and job tools.
- *
- * @param root - Sandbox root.
- * @param testCase - Case definition.
- */
-const runBackgroundCase = async function runBackgroundCase(
-  root: string,
-  testCase: DeepReadonly<BackgroundCase>,
-): Promise<void> {
+/** Runs one background command case through the command and job tools. */
+const runBackgroundCase = async (root: string, testCase: DeepReadonly<BackgroundCase>): Promise<void> => {
   const dir: string = await makeCommandPath(testCase.prefix);
   await writeProbe(dir, testCase.body);
-  if (testCase.envFile !== NO_VALUE) {
+  if (typeof testCase.envFile === 'string') {
     await fs.writeFile(path.join(root, '.env'), testCase.envFile);
   }
-  const { editor, cleanup }: Started = await start(root, testCase.options(root, dir));
-  try {
+  const run = async (editor: DeepReadonly<Started['editor']>): Promise<void> => {
     await runJob(editor, testCase);
-  } finally {
-    await Promise.resolve(cleanup());
-  }
+  };
+  const options: Record<string, unknown> = jobOptions(
+    root,
+    dir,
+    testCase.extraOptions,
+  );
+  await withStarted(
+    root,
+    options,
+    run,
+  );
 };
 
-/**
- * Converts a background command case into a test case.
- *
- * @param testCase - Case definition.
- * @returns The test case.
- */
-export const backgroundCase = (testCase: DeepReadonly<BackgroundCase>): TestCase => ({
-  name: testCase.name,
-  run: async (): Promise<void> => {
+/** Converts a background command case into a test case. */
+export const backgroundCase: (testCase: DeepReadonly<BackgroundCase>) => TestCase = testCase => {
+  const run: () => Promise<void> = async () => {
     await runBackgroundCase(await trackedRoot(), testCase);
-  },
-});
+  };
+  return { name: testCase.name, run };
+};
+
+const backgroundLine: Record<string, unknown> = { exitCode: mv('magic0'), stdout: 'background' };
+const perCallEnv: Record<string, string> = { [namedKey34]: 'background-keep', [namedKey35]: 'background-env' };
 
 export const BACKGROUND_CASES: readonly BackgroundCase[] = [
   {
     body: 'process.stdout.write(process.env.FS_BACKGROUND_FILE ?? "missing")',
     envFile: 'FS_BACKGROUND_FILE=file-env\n',
-    expected: { exitCode: magic0, stdout: 'file-env' },
+    expected: { exitCode: mv('magic0'), stdout: 'file-env' },
+    extraOptions: { commandEnvFiles: ['.env'] },
     name: 'passes env-file entries to a background command',
-    options: (root: string, dir: string): Record<string, unknown> => jobOptions(
-      root,
-      dir,
-      { commandEnvFiles: ['.env'] },
-    ),
     prefix: 'fs-command-plugin-env-file-bg-',
   },
   {
     body: 'process.stdout.write("background")',
-    expected: { exitCode: magic0, stdout: 'background' },
+    expected: backgroundLine,
     name: 'resolves a background command from a configured command path',
-    options: (root: string, dir: string): Record<string, unknown> => jobOptions(root, dir),
     prefix: 'fs-command-plugin-',
   },
   {
     body: 'process.stdout.write(process.env.FS_BACKGROUND_MARKER ?? "missing")',
-    expected: { exitCode: magic0, stdout: 'background-env' },
+    expected: { ...{ exitCode: mv('magic0') }, stdout: 'background-env' },
+    extraOptions: { commandEnvVars: { [namedKey35]: 'background-env' } },
     name: 'passes configured environment entries to a background command',
-    options: (root: string, dir: string): Record<string, unknown> => jobOptions(
-      root,
-      dir,
-      { commandEnvVars: { [namedKey35]: 'background-env' } },
-    ),
     prefix: 'fs-command-plugin-env-',
   },
   {
@@ -146,27 +127,16 @@ export const BACKGROUND_CASES: readonly BackgroundCase[] = [
       expect(JSON.stringify(result.metadata)).not.toContain('call-env');
     },
     expected: {
-      exitCode: magic0,
+      exitCode: mv('magic0'),
       stdout: JSON.stringify({
         keep: 'background-keep',
         marker: 'call-env',
         only: 'call-only',
       }),
     },
-    input: {
-      envVars: { [namedKey35]: 'call-env', [namedKey36]: 'call-only' },
-    },
+    extraOptions: { commandEnvVars: perCallEnv },
+    input: { envVars: { [namedKey35]: 'call-env', [namedKey36]: 'call-only' } },
     name: 'passes per-call environment overlays to a background command',
-    options: (root: string, dir: string): Record<string, unknown> => jobOptions(
-      root,
-      dir,
-      {
-        commandEnvVars: {
-          [namedKey34]: 'background-keep',
-          [namedKey35]: 'background-env',
-        },
-      },
-    ),
     prefix: 'fs-command-plugin-env-call-',
   },
 ];

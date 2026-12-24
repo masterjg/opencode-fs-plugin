@@ -2,19 +2,19 @@ import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
 import { getRuntime, withRuntime } from '../../src/core/runtime.js';
 import {
-  magic0,
-  magic1,
-  magic2,
-} from '../magic-numbers.js';
-import {
   namedKey117,
   namedKey120,
   namedKey123,
   namedKey143,
 } from '../named-keys.js';
-import { pathExists, runSpec } from '../helpers.js';
 import {
+  pathExists,
+  type RunSpecResult,
+} from '../helpers.js';
+import {
+  rejectCall,
   roundTrip,
+  runCall,
   seed,
   setup,
   type Trip,
@@ -24,6 +24,7 @@ import type { DeepReadonly } from '../../src/core/readonly.js';
 import { diffTool } from '../../src/tools/diff.js';
 import { expect } from 'vitest';
 import { mktempTool } from '../../src/tools/mktemp.js';
+import { mv } from '../magic-numbers.js';
 import { NO_VALUE } from '../../src/core/absent.js';
 import { runtimeEnv } from '../setup-runtime.js';
 import { trashTool } from '../../src/tools/trash.js';
@@ -31,120 +32,100 @@ import { zipFixtures } from './archive-zip.js';
 
 export type { Trip };
 
+type Context = DeepReadonly<CaseContext>;
+type Body = (fixture: Context) => Promise<void>;
+
 const diffSeed = async (root: string): Promise<void> => {
-  await seed(root, { alpha: 'one\n', beta: 'two\n' });
+  await seed({ files: { alpha: 'one\n', beta: 'two\n' }, root });
 };
 
-const diffBrief = async ({ sb }: DeepReadonly<CaseContext>): Promise<void> => {
-  const brief = await runSpec(
-    diffTool,
-    {
-      brief: true,
-      left: 'alpha',
-      right: 'beta',
-    },
-    sb,
-  );
-  expect(brief.result.stdout.toString()).toContain('differ');
+const diffBrief: Body = async fixture => {
+  const input = {
+    brief: true,
+    left: 'alpha',
+    right: 'beta',
+  };
+  const brief = await runCall(fixture.sb, [diffTool, input]);
+  const output: string = brief.result.stdout.toString();
+  expect(output).toContain('differ');
 };
 
-const diffSame = async ({ root, sb }: DeepReadonly<CaseContext>): Promise<void> => {
-  await seed(root, { same: 'one\n' });
-  const same = await runSpec(
-    diffTool,
-    { left: 'alpha', right: 'same' },
-    sb,
-  );
-  expect(same.result.exitCode).toBe(magic0);
+const seedSame = async (root: string): Promise<void> => {
+  await seed({ files: { same: 'one\n' }, root });
 };
 
-const diffDirs = async ({ root, sb }: DeepReadonly<CaseContext>): Promise<void> => {
-  await seed(root, {
-    [namedKey120]: 'same\n',
-    [namedKey123]: 'x',
-    [namedKey143]: 'same\n',
+const diffSame: (fixture: Context, retries?: number) => Promise<void> = async fixture => {
+  await seedSame(fixture.root);
+  const same = await runCall(fixture.sb, [diffTool, { left: 'alpha', right: 'same' }]);
+  const exit: number | undefined = same.result.exitCode;
+  expect(exit).toBe(mv('magic0'));
+};
+
+const recursiveDiff = function recursiveDiff(right: string): Readonly<Record<string, unknown>> {
+  return {
+    left: 'left',
+    recursive: true,
+    right,
+  };
+};
+
+const diffDirs: Body = async fixture => {
+  await seed({
+    files: { ...{ [namedKey120]: 'same\n', [namedKey123]: 'x' }, ...{ [namedKey143]: 'same\n' } },
+    root: fixture.root,
   });
-  const dirs = await runSpec(
-    diffTool,
-    {
-      left: 'left',
-      recursive: true,
-      right: 'right',
-    },
-    sb,
-  );
+  const dirs = await runCall(fixture.sb, [diffTool, recursiveDiff('right')]);
   expect(dirs.result.stdout.toString()).toContain('Only in');
-  await expect(runSpec(
-    diffTool,
-    {
-      left: 'left',
-      recursive: true,
-      right: 'alpha',
-    },
-    sb,
-  )).resolves.toBeTruthy();
+  await runCall(fixture.sb, [diffTool, recursiveDiff('alpha')]);
+};
+
+const expectTrashedHome = async (root: string, outcome: DeepReadonly<RunSpecResult<unknown>>): Promise<void> => {
+  expect(outcome.result.metadata).toMatchObject({ trashed: ['home.txt'] });
+  expect(await pathExists(path.join(root, '.local/share/Trash/files/home.txt'))).toBe(true);
 };
 
 const localFixtures = {
-  diffCompare: async ({ root, sb }: DeepReadonly<CaseContext>): Promise<void> => {
+  diffCompare: async (context: Context): Promise<void> => {
+    const { root, sb }: CaseContext = context;
     await diffSeed(root);
-    const diff = await runSpec(
-      diffTool,
-      { left: 'alpha', right: 'beta' },
-      sb,
-    );
-    expect(diff.result.exitCode).toBe(magic1);
+    const diff = await runCall(sb, [diffTool, { left: 'alpha', right: 'beta' }]);
+    expect(diff.result.exitCode).toBe(mv('magic1'));
     expect(diff.result.stdout.toString()).toContain('-one');
     expect(diff.result.stdout.toString()).toContain('+two');
-    await diffBrief({ root, sb });
-    await diffSame({ root, sb });
-    await diffDirs({ root, sb });
+    await diffBrief(context);
+    await diffSame(context);
+    await diffDirs(context);
   },
-  mktempUnique: async ({ root, sb }: DeepReadonly<CaseContext>): Promise<void> => {
-    const file = await runSpec(
-      mktempTool,
-      { template: 'x.XXX', tmpdir: root },
-      sb,
-    );
+  mktempUnique: async (fixture: Context): Promise<void> => {
+    const file = await runCall(fixture.sb, [mktempTool, { template: 'x.XXX', tmpdir: fixture.root }]);
     const filePath: string = file.result.stdout.toString().trim();
     expect(await pathExists(filePath)).toBe(true);
-    const dir = await runSpec(
-      mktempTool,
-      {
-        directory: true,
-        suffix: '.suf',
-        template: 'd.XXX',
-        tmpdir: root,
-      },
-      sb,
-    );
+    const dirInput = {
+      directory: true,
+      suffix: '.suf',
+      template: 'd.XXX',
+      tmpdir: fixture.root,
+    };
+    const dir = await runCall(fixture.sb, [mktempTool, dirInput]);
     const dirPath: string = dir.result.stdout.toString().trim();
     expect(dirPath.endsWith('.suf')).toBe(true);
     expect(await pathExists(dirPath)).toBe(true);
-    await expect(runSpec(
-      mktempTool,
-      { template: 'no-x', tmpdir: root },
-      sb,
-    )).rejects.toMatchObject({
+    await rejectCall(fixture.sb, {
+      call: [mktempTool, { template: 'no-x', tmpdir: fixture.root }],
       code: 'invalid',
     });
   },
   roundTrip,
   setup,
-  trashHome: async ({ root, sb }: DeepReadonly<CaseContext>): Promise<void> => {
+  trashHome: async (fixture: Context): Promise<void> => {
     const previousHome: string | undefined = runtimeEnv().HOME;
     delete runtimeEnv().XDG_DATA_HOME;
-    runtimeEnv().HOME = root;
+    runtimeEnv().HOME = fixture.root;
     try {
-      await seed(root, { [namedKey117]: 'x' });
-      const result = await runSpec(
-        trashTool,
-        { paths: ['home.txt'] },
-        sb,
-      );
-      expect(result.result.metadata).toMatchObject({ trashed: ['home.txt'] });
-      expect(await pathExists(path.join(root, '.local/share/Trash/files/home.txt'))).toBe(true);
-      expect(await fs.readdir(path.join(root, '.local/share/Trash/info'))).toHaveLength(magic1);
+      await seed({ files: { [namedKey117]: 'x' }, root: fixture.root });
+      const result = await runCall(fixture.sb, [trashTool, { paths: ['home.txt'] }]);
+      await expectTrashedHome(fixture.root, result);
+      expect(await fs.readdir(path.join(fixture.root, '.local/share/Trash/info'))).toHaveLength(mv('magic1'));
     } finally {
       if (previousHome === NO_VALUE) {
         delete runtimeEnv().HOME;
@@ -153,33 +134,24 @@ const localFixtures = {
       }
     }
   },
-  trashRuntimeHome: async ({ root, sb }: DeepReadonly<CaseContext>): Promise<void> => {
+  trashRuntimeHome: async (fixture: Context): Promise<void> => {
     delete runtimeEnv().XDG_DATA_HOME;
     delete runtimeEnv().HOME;
-    await seed(root, { [namedKey117]: 'x' });
+    await seed({ files: { [namedKey117]: 'x' }, root: fixture.root });
     const result = await withRuntime(
-      { ...getRuntime(), homedir: (): string => root },
-      async (): Promise<{ result: { metadata?: unknown } }> => await runSpec(
-        trashTool,
-        { paths: ['home.txt'] },
-        sb,
-      ),
+      { ...getRuntime(), homedir: (): string => fixture.root },
+      async (): Promise<RunSpecResult<unknown>> => await runCall(fixture.sb, [trashTool, { paths: ['home.txt'] }]),
     );
-    expect(result.result.metadata).toMatchObject({ trashed: ['home.txt'] });
-    expect(await pathExists(path.join(root, '.local/share/Trash/files/home.txt'))).toBe(true);
+    await expectTrashedHome(fixture.root, result);
   },
-  trashXdg: async ({ root, sb }: DeepReadonly<CaseContext>): Promise<void> => {
-    runtimeEnv().XDG_DATA_HOME = path.join(root, 'data');
-    await seed(root, { alpha: 'a', beta: 'b' });
-    const result = await runSpec(
-      trashTool,
-      { paths: ['alpha', 'beta'] },
-      sb,
-    );
+  trashXdg: async (fixture: Context): Promise<void> => {
+    runtimeEnv().XDG_DATA_HOME = path.join(fixture.root, 'data');
+    await seed({ files: { alpha: 'a', beta: 'b' }, root: fixture.root });
+    const result = await runCall(fixture.sb, [trashTool, { paths: ['alpha', 'beta'] }]);
     expect(result.result.metadata).toMatchObject({ trashed: ['alpha', 'beta'] });
-    expect(await pathExists(path.join(root, 'alpha'))).toBe(false);
-    expect((await fs.readdir(path.join(root, 'data/Trash/files'))).sort()).toEqual(['alpha', 'beta']);
-    expect(await fs.readdir(path.join(root, 'data/Trash/info'))).toHaveLength(magic2);
+    expect(await pathExists(path.join(fixture.root, 'alpha'))).toBe(false);
+    expect((await fs.readdir(path.join(fixture.root, 'data/Trash/files'))).sort()).toEqual(['alpha', 'beta']);
+    expect(await fs.readdir(path.join(fixture.root, 'data/Trash/info'))).toHaveLength(mv('magic2'));
   },
 };
 

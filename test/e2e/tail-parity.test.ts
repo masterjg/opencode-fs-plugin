@@ -2,8 +2,6 @@ import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
 import {
   assertStream,
-  type Row,
-  ROWS,
   runFollow,
   scheduleMutation,
 } from './tail-parity-support.js';
@@ -13,17 +11,15 @@ import {
   it,
 } from 'vitest';
 import {
-  magic0,
-  magic100,
-  magic1000,
-  magic50,
-  magic5000,
-} from '../magic-numbers.js';
-import {
   makeSandbox,
   runSpec,
 } from '../helpers.js';
+import {
+  type Row,
+  ROWS,
+} from './misc-tail-rows.js';
 import type { DeepReadonly } from '../../src/core/readonly.js';
+import { mv } from '../magic-numbers.js';
 import { NO_VALUE } from '../../src/core/absent.js';
 import type { Sandbox } from '../../src/core/sandbox.js';
 import { tailTool } from '../../src/tools/tail.js';
@@ -33,30 +29,23 @@ interface Fixture {
   readonly sb: Sandbox;
 }
 
-type RowContext = DeepReadonly<{ readonly fixture: Fixture; readonly row: Row }>;
-
-/**
- * Runs one seeded-file row.
- *
- * @param options - Row context.
- * @returns Resolves after the assertions.
- */
-const runStream = async function runStream(options: RowContext): Promise<void> {
-  const { fixture, row } = options;
+const runStream = async function runStream(
+  fixture: DeepReadonly<Fixture>,
+  row: DeepReadonly<Row>,
+): Promise<void> {
   const data = row.data ?? {};
   const watch: Readonly<Record<string, number>> = row.watch ?? {};
   const name: string = data.file ?? '';
+  const controller: AbortController = new AbortController();
   const file: string = path.join(fixture.root, name);
-  if (data.seed !== NO_VALUE) {
+  if (typeof data.seed === 'string') {
     await fs.writeFile(file, data.seed);
   }
-  const controller: AbortController = new AbortController();
   if (data.mutation !== NO_VALUE) {
     scheduleMutation(file, data.mutation);
   }
-  const abortAfterMs: number | undefined = watch.abortAfterMs;
-  if (abortAfterMs !== NO_VALUE) {
-    setTimeout((): void => controller.abort(), abortAfterMs);
+  if (typeof watch.abortAfterMs === 'number') {
+    setTimeout((): void => controller.abort(), watch.abortAfterMs);
   }
   const result = await runFollow(
     fixture.sb,
@@ -71,20 +60,11 @@ const runStream = async function runStream(options: RowContext): Promise<void> {
   );
 };
 
-/**
- * Checks follow rejects invalid and missing arguments.
- *
- * @param sb - Sandbox for the runs.
- */
 const expectFollowGuards = async function expectFollowGuards(sb: DeepReadonly<Sandbox>): Promise<void> {
   await expect(
     runSpec(
       tailTool,
-      {
-        follow: true,
-        paths: [],
-        timeoutMs: magic100,
-      },
+      { ...{ follow: true, paths: [] }, ...{ timeoutMs: mv('magic100') } },
       sb,
     ),
   ).rejects.toMatchObject({ code: 'invalid' });
@@ -95,87 +75,85 @@ const expectFollowGuards = async function expectFollowGuards(sb: DeepReadonly<Sa
   )).rejects.toMatchObject({ code: 'not-found' });
 };
 
-/**
- * Runs the follow argument guard row.
- *
- * @param sb - Sandbox for the runs.
- * @returns Resolves after the assertions.
- */
-const runGuard = async function runGuard(sb: DeepReadonly<Sandbox>): Promise<void> {
-  await expectFollowGuards(sb);
-  const controller: AbortController = new AbortController();
-  setTimeout((): void => controller.abort(), magic100);
-  const before: number = Date.now();
-  const aborted: Awaited<ReturnType<typeof runSpec>> = await runSpec(
+type AbortInput = Readonly<Record<string, unknown>>;
+type AbortSandbox = DeepReadonly<Sandbox>;
+type AbortSignalView = DeepReadonly<AbortSignal>;
+
+const followOptions = (
+  target: string,
+  timeoutMs: number,
+): Readonly<Record<string, unknown>> => ({
+  follow: true,
+  intervalMs: mv('magic50'),
+  paths: [target],
+  timeoutMs,
+});
+
+const runAborted = async (sb: AbortSandbox, input: AbortInput, signal: AbortSignalView): Promise<void> => {
+  const { result } = await runSpec(
     tailTool,
-    {
-      follow: true,
-      intervalMs: magic50,
-      paths: ['missing.log'],
-      timeoutMs: magic5000,
-    },
+    input,
     sb,
-    { signal: controller.signal },
+    { signal },
   );
-  expect(Date.now() - before).toBeLessThan(magic1000);
-  expect(aborted.result.stdout.length).toBe(magic0);
+  expect(result.stdout.length).toBe(mv('magic0'));
 };
 
-/**
- * Runs the verbose-header follow row.
- *
- * @param fixture - Sandbox fixture.
- * @param row - Header row.
- */
-const runHeader = async function runHeader(
-  fixture: DeepReadonly<Fixture>,
-  row: DeepReadonly<Row>,
-): Promise<void> {
+const runGuard = async (sb: DeepReadonly<Sandbox>): Promise<void> => {
+  await expectFollowGuards(sb);
+  const controller: AbortController = new AbortController();
+  setTimeout((): void => controller.abort(), mv('magic100'));
+  const before: number = Date.now();
+  await runAborted(
+    sb,
+    followOptions('missing.log', mv('magic5000')),
+    controller.signal,
+  );
+  expect(Date.now() - before).toBeLessThan(mv('magic1000'));
+};
+
+const runHeader = async (fixture: DeepReadonly<Fixture>, row: DeepReadonly<Row>): Promise<void> => {
   const name: string = row.data?.file ?? '';
   await fs.writeFile(path.join(fixture.root, name), row.data?.body ?? '');
   const verbose: Awaited<ReturnType<typeof runSpec>> = await runSpec(
     tailTool,
-    {
-      follow: true,
-      intervalMs: magic50,
-      paths: [name],
-      timeoutMs: magic100,
-      verbose: true,
-    },
+    { ...followOptions(name, mv('magic100')), verbose: true },
     fixture.sb,
   );
   expect(verbose.result.stdout.toString()).toContain(`==> ${name} <==`);
   const controller: AbortController = new AbortController();
   controller.abort();
-  const aborted: Awaited<ReturnType<typeof runSpec>> = await runSpec(
-    tailTool,
-    { follow: true, paths: [name] },
+  await runAborted(
     fixture.sb,
-    { signal: controller.signal },
+    { follow: true, paths: [name] },
+    controller.signal,
   );
-  expect(aborted.result.stdout.length).toBe(magic0);
 };
 
-/**
- * Runs one bounded-follow row against a fresh sandbox.
- *
- * @param row - Table row.
- */
-const runRow = async function runRow(row: DeepReadonly<Row>): Promise<void> {
+const runRow = async (row: DeepReadonly<Row>): Promise<void> => {
   const fixture: Fixture = await makeSandbox('fs-tail-parity-');
   if (row.kind === 'guard') {
     await runGuard(fixture.sb);
     return;
   }
   if (row.kind === 'stream') {
-    await runStream({ fixture, row });
+    await runStream(fixture, row);
     return;
   }
   await runHeader(fixture, row);
 };
 
+type TailTest = readonly [name: string, run: () => Promise<void>];
+
+const tailTestOf = (row: DeepReadonly<Row>): TailTest => [
+  row.name,
+  async (): Promise<void> => await runRow(row),
+];
+
+const TAIL_TESTS: readonly TailTest[] = ROWS.map(tailTestOf);
+
 describe('bounded tail follow', (): void => {
-  for (const row of ROWS) {
-    it(row.name, async (): Promise<void> => await runRow(row));
-  }
+  TAIL_TESTS.forEach(([name, run]: readonly [string, () => Promise<void>]): void => {
+    it(name, run);
+  });
 });

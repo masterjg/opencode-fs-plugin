@@ -1,10 +1,13 @@
-import * as fs from 'node:fs/promises';
-import * as os from 'node:os';
 import {
   aroundEach,
   describe,
   it,
 } from 'vitest';
+import {
+  baseFaultRuntime,
+  unavailableFetch,
+  withFaultRuntime,
+} from './fault-runtime.js';
 import { defineToolCases, type ToolCase } from '../cases.js';
 import { type FaultRuntime, faultRuntime } from './fault-proxy.js';
 import {
@@ -13,61 +16,38 @@ import {
   type Scenario,
 } from './tool-fault-mapping-harness.js';
 import type { DeepReadonly } from '../../src/core/readonly.js';
-import { magic0o022 } from '../magic-numbers.js';
 import { NO_VALUE } from '../../src/core/absent.js';
-import { withRuntime } from '../../src/core/runtime.js';
 
-/**
- * Builds the per-test runtime with mutable fault, fetch and root state.
- *
- * @returns The fault-injection runtime.
- */
-const makeRuntime = (): FaultRuntime => ({
-  clearTimeout: (handle: DeepReadonly<NodeJS.Timeout | undefined>): void => globalThis.clearTimeout(handle),
-  env: { ...process.env },
-  faults: [],
-  fetch: async (): Promise<Response> => {
-    await Promise.resolve();
-    const next: Response | undefined = faultRuntime().fetchResponses.shift();
-    if (next === NO_VALUE) {
-      throw new Error('unexpected fetch');
-    }
-    return next;
-  },
-  fetchResponses: [],
-  fs,
-  homedir: (): string => os.homedir(),
-  now: (): number => Date.now(),
-  randomBytes: (size: number): Buffer => Buffer.alloc(size),
-  roots: [],
-  setTimeout: (callback: () => void, ms?: number): NodeJS.Timeout => globalThis.setTimeout(callback, ms),
-  tmpdir: (): string => os.tmpdir(),
-  umask: (): number => magic0o022,
+/** Builds the per-test runtime with mutable fault, fetch and root state. */
+const makeRuntime = (): FaultRuntime => baseFaultRuntime(async () => {
+  await Promise.resolve();
+  const next: Response | undefined = faultRuntime().fetchResponses.shift();
+  if (next === NO_VALUE) {
+    return await unavailableFetch();
+  }
+  return next;
 });
 
 /** Registers aroundEach with the fault runtime. */
 export const installFaultRuntime = (): void => {
-  aroundEach(async (runTest: () => Promise<void>): Promise<void> => {
-    const runtime: FaultRuntime = makeRuntime();
-    try {
-      await withRuntime(runtime, runTest);
-    } finally {
-      await harness.clean(runtime.roots);
-    }
+  const body = async (runTest: () => Promise<void>): Promise<void> => await withFaultRuntime({
+    runTest,
+    runtime: makeRuntime(),
   });
+  aroundEach(body);
 };
 
 /** Registers one group of tool case rows. */
 export const defineFaultGroups = function defineFaultGroups(
   groups: DeepReadonly<readonly (readonly [string, readonly Row[]])[]>,
 ): void {
-  for (const [title, rows] of groups) {
+  groups.forEach(([title, rows]): void => {
     defineToolCases(
       title,
       async () => await harness.setup(),
       rows.map((row: DeepReadonly<Row>): ToolCase => harness.case(row)),
     );
-  }
+  });
 };
 
 /** Registers one group of named scenarios. */

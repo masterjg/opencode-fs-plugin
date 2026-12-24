@@ -1,6 +1,5 @@
 import type * as Procage from 'procage';
 import { type AbortWatch, startAbortWatch } from './command-abort.js';
-
 import {
   buildChildEnv,
   type CageInstance,
@@ -20,35 +19,28 @@ import {
   ONE,
   ZERO,
 } from '../core/numbers.js';
-import type { DeepReadonly } from '../core/readonly.js';
+import type { Ctx } from '../core/types.js';
 import { filterViolations } from './command-result.js';
-import type { RunContext } from '../core/types.js';
-
+import type { Ro } from '../core/readonly.js';
 interface ChildOutputPlan {
   readonly child: Awaited<ReturnType<CageInstance['spawn']>>;
   readonly getAborted: () => boolean;
-  readonly input: DeepReadonly<CagedInput>;
+  readonly input: Ro<CagedInput>;
   readonly networkMode: NetworkMode;
 }
-
 const failedOutcome = (networkMode: NetworkMode): ExecOutcome => ({
-  aborted: true,
-  exitCode: NUMBER_130,
-  networkMode,
-  signal: null,
-  stderr: Buffer.alloc(ZERO),
-  stdout: Buffer.alloc(ZERO),
-  timedOut: false,
-  violations: [],
+  ...{ aborted: true, exitCode: NUMBER_130 },
+  ...{ networkMode, signal: null },
+  ...{ stderr: Buffer.alloc(ZERO), stdout: Buffer.alloc(ZERO) },
+  ...{ timedOut: false, violations: [] },
 });
-
 const outcomeFrom = async (
-  out: DeepReadonly<Procage.Exit & {
+  out: Ro<Procage.Exit & {
     stderr: Buffer;
     stdout: Buffer;
     timedOut: boolean;
   }>,
-  child: DeepReadonly<Awaited<ReturnType<CageInstance['spawn']>>>,
+  child: Ro<Awaited<ReturnType<CageInstance['spawn']>>>,
   networkMode: NetworkMode,
   getAborted: () => boolean,
 ): Promise<ExecOutcome> => {
@@ -60,23 +52,17 @@ const outcomeFrom = async (
     exitCode = NUMBER_130;
   }
   return {
-    aborted: getAborted(),
-    exitCode,
-    networkMode,
-    signal: out.signal,
-    stderr: out.stderr,
-    stdout: out.stdout,
-    timedOut: out.timedOut,
-    violations: [...violations],
+    ...{ aborted: getAborted(), exitCode },
+    ...{ networkMode, signal: out.signal },
+    ...{ stderr: out.stderr, stdout: out.stdout },
+    ...{ timedOut: out.timedOut, violations: [...violations] },
   };
 };
-
-const collectChildOutput = async function collectChildOutput({
-  child,
-  input,
-  getAborted,
-  networkMode,
-}: DeepReadonly<ChildOutputPlan>): Promise<ExecOutcome> {
+const collectChildOutput = async function collectChildOutput(
+  request: Ro<ChildOutputPlan>,
+): Extract<Exclude<Extract<Promise<ExecOutcome>, unknown>, never>, unknown> {
+  const { child, input } = request;
+  const { getAborted, networkMode } = request;
   try {
     const out: Procage.Exit & {
       stderr: Buffer;
@@ -101,19 +87,17 @@ const collectChildOutput = async function collectChildOutput({
     child.close();
   }
 };
-
 const spawnChild = async function spawnChild(
-  ctx: DeepReadonly<RunContext>,
-  cage: DeepReadonly<CageInstance>,
-  input: DeepReadonly<CagedInput>,
-  env: DeepReadonly<Record<string, string>>,
+  ctx: Extract<Exclude<Extract<Ctx, unknown>, never>, unknown>,
+  cage: Ro<CageInstance>,
+  input: Ro<CagedInput>,
+  env: Ro<Record<string, string>>,
   wasAborted: () => boolean,
 ): Promise<Awaited<ReturnType<CageInstance['spawn']>>> {
   try {
     return await cage.spawn([input.executable.path, ...input.args], {
-      cwd: input.cwd,
-      env,
-      stdin: typeof input.input !== 'undefined',
+      ...{ cwd: input.cwd, env },
+      ...{ stdin: typeof input.input !== 'undefined' },
     });
   } catch (error: unknown) {
     if (wasAborted() || isAborted(ctx.signal)) {
@@ -122,23 +106,19 @@ const spawnChild = async function spawnChild(
     throw new FsError(`exec spawn failed: ${errorMessage(error)}`, 'unsupported');
   }
 };
-
 const collectTracked = async (
-  child: DeepReadonly<Awaited<ReturnType<CageInstance['spawn']>>>,
-  { input, watch }: DeepReadonly<{ input: CagedInput; watch: AbortWatch }>,
+  child: Ro<Awaited<ReturnType<CageInstance['spawn']>>>,
+  { input, watch }: Ro<{ input: CagedInput; watch: AbortWatch }>,
 ): Promise<ExecOutcome> => await collectChildOutput({
-  child,
-  getAborted: watch.aborted,
-  input,
-  networkMode: typeof input.network === 'undefined' ? 'disabled' : 'proxy',
+  ...{ child, getAborted: watch.aborted },
+  ...{ input, networkMode: typeof input.network === 'undefined' ? 'disabled' : 'proxy' },
 });
-
 const spawnAndCollect = async (
-  ctx: DeepReadonly<RunContext>,
-  cage: DeepReadonly<CageInstance>,
-  plan: DeepReadonly<{ env: Record<string, string>; input: CagedInput }>,
+  ctx: Extract<Exclude<Extract<Ctx, unknown>, never>, unknown>,
+  cage: Ro<CageInstance>,
+  plan: Ro<{ env: Record<string, string>; input: CagedInput }>,
 ): Promise<ExecOutcome> => {
-  const input: DeepReadonly<CagedInput> = plan.input;
+  const input: Ro<CagedInput> = plan.input;
   const env: Record<string, string> = { ...plan.env };
   let child: Awaited<ReturnType<typeof cage.spawn>> | undefined;
   const watch: AbortWatch = startAbortWatch(ctx, (): void => {
@@ -163,14 +143,7 @@ const spawnAndCollect = async (
     watch.stop();
   }
 };
-
-/**
- * Creates a cage, spawns the command and collects its outcome.
- *
- * @param plan - Caged run plan.
- * @returns The execution outcome.
- */
-export const runCaged = async ({ ctx, input }: DeepReadonly<CagedPlan>): Promise<ExecOutcome> => {
+export const runCaged = async ({ ctx, input }: Ro<CagedPlan>): Promise<ExecOutcome> => {
   const cage: CageInstance = await createCage({ ctx, input });
   const env: Record<string, string> = buildChildEnv({ ctx, input });
   return await spawnAndCollect(

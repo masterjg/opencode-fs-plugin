@@ -1,4 +1,4 @@
-import { magic0 } from '../magic-numbers.js';
+import { mv } from '../magic-numbers.js';
 
 /** Canned child output returned by the mock procage cages. */
 export interface ChildOutput {
@@ -17,46 +17,58 @@ export interface ChildHandle<TViolation = never> {
   violations: () => Promise<TViolation[]>;
 }
 
-/**
- * Builds a canned child output with optional exit code and stdout.
- *
- * @param exitCode - Process exit code.
- * @param stdout - Process standard output.
- * @returns The canned output.
- */
-export const childOutput = function childOutput(exitCode: number = magic0, stdoutText?: string): ChildOutput {
+/** Callbacks and output factory for one canned child handle. */
+export interface ChildHandleParts<TViolation> {
+  readonly close: () => void;
+  readonly kill: () => void;
+  readonly output: () => ChildOutput | Promise<ChildOutput>;
+  readonly violations?: () => Promise<TViolation[]>;
+}
+
+/** Builds a canned child output with optional exit code and stdout. */
+export const childOutput = function childOutput(exitCode: number = mv('magic0'), stdoutText?: string): ChildOutput {
   return {
-    exitCode,
-    signal: null,
-    stderr: Buffer.alloc(magic0),
-    stdout: Buffer.from(stdoutText ?? ''),
-    timedOut: false,
+    ...{ exitCode, signal: null },
+    ...{ stderr: Buffer.alloc(mv('magic0')), stdout: Buffer.from(stdoutText ?? '') },
+    ...{ timedOut: false },
   };
 };
 
-/**
- * Builds a child handle that delegates close and kill and returns canned output.
- *
- * @param close - Close hook.
- * @param kill - Kill hook.
- * @param output - Canned output factory.
- * @returns The child handle.
- */
-export const closedChildHandle = function closedChildHandle(
-  close: () => void,
-  kill: () => void,
-  output: () => ChildOutput,
-): ChildHandle {
+/** Builds a child handle that delegates close and kill and returns canned output. */
+export const closedChildHandle = function closedChildHandle<TViolation = never>(
+  parts: Readonly<ChildHandleParts<TViolation>>,
+): ChildHandle<TViolation> {
   return {
-    close,
-    kill,
+    close: parts.close,
+    kill: parts.kill,
     output: async (): Promise<ChildOutput> => {
       await Promise.resolve();
-      return output();
+      return await parts.output();
     },
-    violations: async (): Promise<never[]> => {
+    violations: parts.violations ?? (async (): Promise<TViolation[]> => {
       await Promise.resolve();
       return [];
-    },
+    }),
   };
+};
+
+/** Records one counted child operation. */
+export type ChildCounter = 'closed' | 'kill';
+
+/** Builds a child handle that reports close and kill calls to an incrementer. */
+export const counterChildHandle = function counterChildHandle<TViolation = never>(
+  increment: (field: ChildCounter) => void,
+  output: () => ChildOutput | Promise<ChildOutput>,
+  violations?: () => Promise<TViolation[]>,
+): ChildHandle<TViolation> {
+  return closedChildHandle({
+    close: (): void => {
+      increment('closed');
+    },
+    kill: (): void => {
+      increment('kill');
+    },
+    output,
+    ...typeof violations === 'function' ? { violations } : {},
+  });
 };

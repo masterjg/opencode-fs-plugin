@@ -13,23 +13,9 @@ import {
   ZERO,
 } from '../core/numbers.js';
 import type { FileHandle } from 'node:fs/promises';
-
-/** Parameters for one unique temporary path creation. */
-export interface UniqueRequest {
-  readonly dir: string;
-  readonly directory: boolean;
-  readonly prefix: string;
-  readonly suffix: string | undefined;
-  readonly tail: string;
-}
-
-/**
- * Exclusively create one candidate path.
- *
- * @param candidate - Candidate path.
- * @param directory - Whether to create a directory.
- * @returns Resolves once the path exists.
- */
+export type UniqueRequest = { readonly dir: string; readonly directory: boolean }
+  & { readonly prefix: string; readonly suffix: string | undefined }
+  & { readonly tail: string };
 const createAt = async (candidate: string, directory: boolean): Promise<void> => {
   if (directory) {
     await fs.mkdir(candidate, { mode: OCTAL_700 });
@@ -42,29 +28,11 @@ const createAt = async (candidate: string, directory: boolean): Promise<void> =>
   );
   await handle.close();
 };
-
-/**
- * Render the random run of a template at its requested width.
- *
- * @param length - Number of X characters to replace.
- * @returns Lowercase hex characters of the requested length.
- */
 const randomToken = (length: number): string => getRuntime()
   .randomBytes(Math.ceil(length / TWO))
   .toString('hex')
   .slice(ZERO, length);
-
-/**
- * Create a unique file or directory inside the base directory.
- *
- * @param request - Directory, name stem, and creation flags.
- * @param attempt - Current attempt number.
- * @returns The created temporary path.
- */
-const createUniqueStep = async (
-  request: UniqueRequest,
-  attempt: number,
-): Promise<string> => {
+const createUniqueStep = async (request: UniqueRequest, attempt: number): Promise<string> => {
   if (attempt >= TWENTY) {
     throw new FsError('could not create a unique temporary path.', 'exists');
   }
@@ -82,11 +50,4 @@ const createUniqueStep = async (
     throw fromErrno(error);
   }
 };
-
-/**
- * Create a unique path with retry on collision.
- *
- * @param request - Directory, name stem, and creation flags.
- * @returns The created temporary path.
- */
 export const createUnique = async (request: UniqueRequest): Promise<string> => await createUniqueStep(request, ZERO);

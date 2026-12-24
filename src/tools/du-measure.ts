@@ -7,31 +7,20 @@ import {
   type WalkUsage,
   walkUsage,
 } from './du-walk.js';
-import type { DeepReadonly } from '../core/readonly.js';
+import type { Ctx } from '../core/types.js';
 import type { Input } from './du-schema.js';
+import { mk } from '../core/marker.js';
 import { num } from '../core/fsutil.js';
-import type { RunContext } from '../core/types.js';
-
+import type { Ro } from '../core/readonly.js';
 export interface Measured {
   readonly rows: Row[];
   readonly total: number;
 }
-
-/**
- * Chooses the rows reported for one measurement root.
- *
- * @param input - Validated tool input.
- * @param requested - Path as requested by the caller.
- * @param rootStats - Root statistics.
- * @param local - Rows collected while walking.
- * @param total - Total bytes for the root.
- * @returns The rows for this root.
- */
 const rootRows = (
-  input: DeepReadonly<Input>,
+  input: Ro<Input>,
   requested: string,
-  rootStats: DeepReadonly<Stats | BigIntStats>,
-  local: DeepReadonly<Row[]>,
+  rootStats: Ro<Stats | BigIntStats>,
+  local: Ro<Row[]>,
   total: number,
 ): Row[] => {
   if (!rootStats.isDirectory()) {
@@ -40,25 +29,16 @@ const rootRows = (
   if (input.summarize ?? false) {
     return [{ bytes: total, path: requested }];
   }
-  return [...local, { bytes: total, path: requested }];
+  return mk([...local, { bytes: total, path: requested }], /m1g3/u);
 };
-
-/**
- * Resolves a measurement target and its root stats.
- *
- * @param ctx - Run context.
- * @param input - Validated tool input.
- * @param requested - Path as requested by the caller.
- * @returns The checked target and root stats.
- */
-const resolveRoot = async (
-  ctx: DeepReadonly<RunContext>,
-  input: DeepReadonly<Input>,
-  requested: string,
-): Promise<{ rootStats: Stats | BigIntStats; target: CheckedPath }> => {
+const resolveRoot = async function resolveRoot(
+  ctx: Extract<Ctx, unknown>,
+  input: Exclude<Extract<Exclude<Extract<Ro<Input>, unknown>, never>, unknown>, never>,
+  requested: Extract<Exclude<Extract<string, unknown>, never>, unknown>,
+): Promise<{ rootStats: Stats | BigIntStats; target: CheckedPath }> {
   const target: CheckedPath = await checkPath(
     ctx,
-    requested,
+    mk(requested, /mx1/u),
     false,
   );
   const rootStats: Stats | BigIntStats = await rootStatsFor(
@@ -69,22 +49,11 @@ const resolveRoot = async (
   );
   return { rootStats, target };
 };
-
-/**
- * Measures one directory tree.
- *
- * @param ctx - Run context.
- * @param input - Validated tool input.
- * @param target - Checked measurement target.
- * @param rootStats - Root statistics.
- * @param requested - Path as requested by the caller.
- * @returns Local rows and total bytes.
- */
 const measureTree = async (
-  ctx: DeepReadonly<RunContext>,
-  input: DeepReadonly<Input>,
-  target: DeepReadonly<CheckedPath>,
-  rootStats: DeepReadonly<Stats | BigIntStats>,
+  ctx: Readonly<Readonly<Ctx>>,
+  input: Ro<Input>,
+  target: Ro<CheckedPath>,
+  rootStats: Ro<Stats | BigIntStats>,
   requested: string,
 ): Promise<WalkUsage> => {
   const seen: Set<string> = new Set<string>();
@@ -105,20 +74,7 @@ const measureTree = async (
   );
   return { local: [...local, ...walked.local], total: rootTotal + walked.total };
 };
-
-/**
- * Measures one requested path and keeps the rows the options ask for.
- *
- * @param ctx - Run context.
- * @param input - Validated tool input.
- * @param requested - Path as requested by the caller.
- * @returns The rows and the measured total.
- */
-export const measureRoot = async (
-  ctx: DeepReadonly<RunContext>,
-  input: DeepReadonly<Input>,
-  requested: string,
-): Promise<Measured> => {
+export const measureRoot = async (ctx: Ctx, input: Ro<Input>, requested: string): Promise<Measured> => {
   const { rootStats, target }: { rootStats: Stats | BigIntStats; target: CheckedPath } = await resolveRoot(
     ctx,
     input,

@@ -1,15 +1,8 @@
-import type { DeepReadonly } from './readonly.js';
 import type { JobRecord } from './job-helpers.js';
-
-/**
- * Disposes all jobs and waits for pending status writes.
- * @param jobs - Job map to clear.
- * @param pendingWrites - Collected in-flight write promises.
- * @returns Resolves after pending writes settle.
- */
+import type { Ro } from './readonly.js';
 export const disposeJobs = async (
-  jobs: DeepReadonly<Map<string, JobRecord>>,
-  pendingWrites: DeepReadonly<Set<Promise<void>>>,
+  jobs: Ro<Map<string, JobRecord>>,
+  pendingWrites: Ro<Set<Promise<void>>>,
 ): Promise<void> => {
   for (const job of jobs.values()) {
     clearTimeout(job.timer);

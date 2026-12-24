@@ -1,12 +1,8 @@
 import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
-import {
-  magic0,
-  magic2,
-  magic6,
-} from '../magic-numbers.js';
 import type { DeepReadonly } from '../../src/core/readonly.js';
 import type { FileHandle } from 'node:fs/promises';
+import { mv } from '../magic-numbers.js';
 
 /** A proxied file handle and its close callback. */
 export interface ProxiedHandle {
@@ -14,11 +10,14 @@ export interface ProxiedHandle {
   readonly handle: FileHandle;
 }
 
+/** Stores one slice of a buffer. */
 export type WriteCallback = (
-  data: DeepReadonly<Buffer>,
-  offset: number,
-  length: number,
-  position: number,
+  ...parts: readonly [
+    data: DeepReadonly<Buffer>,
+    offset: number,
+    length: number,
+    position: number,
+  ]
 ) => Promise<unknown>;
 
 export interface PartialWriter {
@@ -26,18 +25,13 @@ export interface PartialWriter {
   readonly write: WriteCallback;
 }
 
-/**
- * Wraps a real file handle with a custom write method.
- *
- * @param root - Sandbox root for the backing file.
- * @param write - Replacement write implementation.
- * @returns The proxied handle and close callback.
- */
-export const writeHandleProxy = async function writeHandleProxy(
+/** Wraps a real file handle with a custom write method. */
+export const writeHandleProxy = async (
   root: string,
   write: WriteCallback,
-): Promise<ProxiedHandle> {
-  const real: FileHandle = await fs.open(path.join(root, 'handle-target'), 'w+');
+): Promise<ProxiedHandle> => {
+  const targetPath: string = path.join(root, 'handle-target');
+  const real: FileHandle = await fs.open(targetPath, 'w+');
   const handle: FileHandle = new Proxy(real, {
     get: (target: DeepReadonly<FileHandle>, property: string | symbol): unknown => {
       if (property === 'write') {
@@ -54,21 +48,13 @@ export const writeHandleProxy = async function writeHandleProxy(
   };
 };
 
-/**
- * Builds a write callback that stores at most two bytes per call.
- *
- * @returns The target buffer and partial write callback.
- */
+/** Builds a write callback that stores at most two bytes per call. */
 export const partialWriter = function partialWriter(): PartialWriter {
-  const target: Buffer = Buffer.alloc(magic6);
-  const write = async (
-    data: DeepReadonly<Buffer>,
-    offset: number,
-    length: number,
-    position: number,
-  ): Promise<{ buffer: Buffer; bytesWritten: number }> => {
-    await Promise.resolve();
-    const bytesWritten: number = Math.min(magic2, length);
+  const target: Buffer = Buffer.alloc(mv('magic6'));
+  const write: WriteCallback = async (data, offset, length, position) => {
+    const pending: Promise<void> = Promise.resolve();
+    await pending;
+    const bytesWritten: number = length < mv('magic2') ? length : mv('magic2');
     data.copy(
       target,
       position,
@@ -80,21 +66,13 @@ export const partialWriter = function partialWriter(): PartialWriter {
   return { target, write };
 };
 
-/**
- * Builds a write callback that reports zero progress.
- *
- * @returns The stuck write callback.
- */
+/** Builds a write callback that reports zero progress. */
 export const stuckWriter = async function stuckWriter(): Promise<{ buffer: Buffer; bytesWritten: number }> {
   await Promise.resolve();
-  return { buffer: Buffer.alloc(magic0), bytesWritten: magic0 };
+  return { buffer: Buffer.alloc(mv('magic0')), bytesWritten: mv('magic0') };
 };
 
-/**
- * Builds a write callback that fails.
- *
- * @returns The failing write callback.
- */
+/** Builds a write callback that fails. */
 export const failingWriter = async function failingWriter(): Promise<never> {
   await Promise.resolve();
   throw new Error('write failed');

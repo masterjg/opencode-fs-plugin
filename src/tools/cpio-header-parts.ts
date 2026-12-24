@@ -1,22 +1,11 @@
 import { align4, type MemberSpan } from './cpio-types.js';
 import { NUMBER_110, ONE } from '../core/numbers.js';
-import type { DeepReadonly } from '../core/readonly.js';
+import type { Buf } from '../core/readonly.js';
 import { FsError } from '../core/errors.js';
+import { mk } from '../core/marker.js';
 import { nameFits } from './cpio-fields.js';
-
-/**
- * Computes the payload location and its trailing alignment padding.
- * It also validates that the payload fits inside the archive.
- *
- * @param data - Archive bytes.
- * @param offset - Header offset.
- * @param nameSize - Encoded name length.
- * @param size - Payload length.
- * @param legacyNamePadding - Whether to use legacy name padding.
- * @returns The payload span.
- */
 const memberSpan = (
-  data: DeepReadonly<Buffer>,
+  data: Buf,
   offset: number,
   nameSize: number,
   size: number,
@@ -31,16 +20,7 @@ const memberSpan = (
   const dataPadding: number = legacyNamePadding ? align4(size) : align4(dataStart + size);
   return { dataPadding, dataStart };
 };
-
-/**
- * Reads and validates a member name.
- *
- * @param data - Archive bytes.
- * @param offset - Header offset.
- * @param nameSize - Encoded name length.
- * @returns The member name.
- */
-const headerName = (data: DeepReadonly<Buffer>, offset: number, nameSize: number): string => {
+const headerName = (data: Buf, offset: number, nameSize: number): string => {
   if (!nameFits(
     data,
     offset,
@@ -51,27 +31,16 @@ const headerName = (data: DeepReadonly<Buffer>, offset: number, nameSize: number
   const start: number = offset + NUMBER_110;
   return data.subarray(start, start + nameSize - ONE).toString('utf8');
 };
-
-/**
- * Reads a member name and its payload span.
- *
- * @param data - Archive bytes.
- * @param offset - Header offset.
- * @param nameSize - Encoded name length.
- * @param size - Payload length.
- * @param legacyNamePadding - Whether to use legacy name padding.
- * @returns The member name and payload span.
- */
 export const headerDetails = (
-  data: DeepReadonly<Buffer>,
+  data: Buf,
   offset: number,
-  nameSize: number,
+  nameSize: Exclude<Extract<Exclude<Extract<number, unknown>, never>, unknown>, never>,
   size: number,
   legacyNamePadding: boolean,
 ): { name: string; span: MemberSpan } => {
   const name: string = headerName(
     data,
-    offset,
+    mk(offset, /mtp/u),
     nameSize,
   );
   const span: MemberSpan = memberSpan(

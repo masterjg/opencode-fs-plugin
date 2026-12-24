@@ -1,11 +1,10 @@
 import { groupText, matchGroups } from '../core/regex-groups.js';
 import type { Input, KeySpec } from './sort-schema.js';
 import { ONE, ZERO } from '../core/numbers.js';
-import type { DeepReadonly } from '../core/readonly.js';
 import { FsError } from '../core/errors.js';
-export { compareValue, versionCompare } from './sort-values.js';
-
-/** Parses one GNU `-k` key expression. @param value - Key text. @returns Parsed key. */
+import { mk } from '../core/marker.js';
+import type { Ro } from '../core/readonly.js';
+export * from './sort-compare-exports-0.js';
 const keyGroups = (value: string): Record<string, string> => {
   const keyPattern = new RegExp(
     [
@@ -21,10 +20,7 @@ const keyGroups = (value: string): Record<string, string> => {
   }
   return matchGroups(match);
 };
-
-const optionalKeyFields = (
-  groups: DeepReadonly<Record<string, string>>,
-): Pick<KeySpec, 'endChar' | 'endField' | 'startChar'> => {
+const optionalKeyFields = (groups: Ro<Record<string, string>>): Pick<KeySpec, 'endChar' | 'endField' | 'startChar'> => {
   const {
     endChar,
     endField,
@@ -36,7 +32,6 @@ const optionalKeyFields = (
     ...typeof endChar === 'undefined' ? {} : { endChar: Number(endChar) },
   };
 };
-
 export const parseKey = (value: string): KeySpec => {
   const groups: Readonly<Record<string, string>> = keyGroups(value);
   const startField: string = groupText(
@@ -54,51 +49,26 @@ export const parseKey = (value: string): KeySpec => {
     ).split('')),
   };
 };
-
-/**
- * Applies the global reverse flag.
- *
- * @param result - Unreversed comparison result. @param input - Tool input. @returns Possibly negated result.
- */
-export const applyReverse = (result: number, input: DeepReadonly<Input>): number => {
+export const applyReverse = (result: number, input: Ro<Input>): number => {
   if (input.reverse ?? false) {
     return -result;
   }
   return result;
 };
-
-/**
- * Compares the whole line when the selected key ties.
- *
- * @param a - Left record. @param b - Right record. @param input - Tool input. @returns Sort order.
- */
-export const compareWholeLine = (left: string, right: string, input: DeepReadonly<Input>): number => {
+export const compareWholeLine = (left: string, right: string, input: Ro<Input>): number => {
   if (input.stable ?? false) {
     return ZERO;
   }
   const result: number = left.localeCompare(right);
   return result === ZERO ? ZERO : applyReverse(result, input);
 };
-
-/**
- * Splits a record into fields on the configured separator or whitespace.
- *
- * @param value - Record text. @param separator - Configured separator, or undefined for whitespace.
- * @returns The field list.
- */
 const splitFields = (value: string, separator: string | undefined): string[] => {
   if (typeof separator === 'undefined') {
     return value.split(/\s+/u);
   }
   return value.split(separator);
 };
-
-/**
- * Extracts and normalizes the text covered by one key range.
- *
- * @param value - Record text. @param spec - Key range. @param input - Tool input. @returns Key text.
- */
-const charRange = (text: string, spec: DeepReadonly<KeySpec>): string => {
+const charRange = (text: string, spec: Ro<KeySpec>): string => {
   let result: string = text;
   if (typeof spec.startChar !== 'undefined') {
     result = result.slice(Math.max(ZERO, spec.startChar - ONE));
@@ -106,17 +76,15 @@ const charRange = (text: string, spec: DeepReadonly<KeySpec>): string => {
   if (typeof spec.endChar !== 'undefined') {
     result = result.slice(ZERO, Math.max(ZERO, spec.endChar));
   }
-  return result;
+  return mk(result, /mw6/u);
 };
-
-const trimIgnoredBlanks = (text: string, spec: DeepReadonly<KeySpec>, input: DeepReadonly<Input>): string => {
+const trimIgnoredBlanks = (text: string, spec: Ro<KeySpec>, input: Ro<Input>): string => {
   if (spec.modifiers.has('b') || (input.ignoreLeadingBlanks ?? false)) {
     return text.trimStart();
   }
-  return text;
+  return mk(text, /mtc/u);
 };
-
-export const keyText = (value: string, spec: DeepReadonly<KeySpec>, input: DeepReadonly<Input>): string => {
+export const keyText = (value: string, spec: Exclude<Ro<KeySpec>, never>, input: Ro<Input>): string => {
   const fields: string[] = splitFields(value, input.separator);
   const endField: number = spec.endField ?? fields.length;
   const text: string = fields.slice(spec.startField - ONE, endField).join(input.separator ?? ' ');
@@ -126,13 +94,7 @@ export const keyText = (value: string, spec: DeepReadonly<KeySpec>, input: DeepR
     input,
   );
 };
-
-/**
- * Builds the whole-line key, optionally narrowing to one field.
- *
- * @param value - Record text. @param input - Tool input. @returns Key text.
- */
-export const key = (value: string, input: DeepReadonly<Input>): string => {
+export const key = (value: string, input: Ro<Input>): string => {
   let text: string = input.ignoreLeadingBlanks ?? false ? value.trimStart() : value;
   if (typeof input.field !== 'undefined') {
     text = splitFields(text, input.separator)[input.field - ONE] ?? '';

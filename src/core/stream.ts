@@ -1,16 +1,13 @@
+import {
+  type Buf,
+  isBufferValue,
+  type Ro,
+} from './readonly.js';
 import { createReadStream, type ReadStream } from 'node:fs';
-import { type DeepReadonly, isBufferValue } from './readonly.js';
 import { fromErrno, FsError } from './errors.js';
 import { ONE, ZERO } from './numbers.js';
 import { fs } from './runtime.js';
 import { NO_VALUE } from './absent.js';
-
-/**
- * Narrows a streamed chunk to bytes.
- *
- * @param value - Chunk emitted by a stream.
- * @returns The chunk as a buffer.
- */
 export const asBufferChunk = (value: unknown): Buffer => {
   if (Buffer.isBuffer(value)) {
     return value;
@@ -20,13 +17,6 @@ export const asBufferChunk = (value: unknown): Buffer => {
   }
   throw new FsError('Expected a Buffer chunk.', 'io');
 };
-
-/**
- * Reads files or stdin as an async chunk stream.
- *
- * @param paths -
- * @returns
- */
 const streamFile = async function *streamFile(file: string): AsyncGenerator<Buffer> {
   const stream: ReadStream = createReadStream(file);
   try {
@@ -42,17 +32,9 @@ export const readFiles = async function *readFiles(paths: readonly string[]): As
     yield *streamFile(file);
   }
 };
-
-/**
- * Selects file or stdin input as an async stream.
- *
- * @param paths -
- * @param stdin -
- * @returns
- */
 export const inputStream = async function *inputStream(
   paths: readonly string[],
-  stdin: DeepReadonly<AsyncIterable<Buffer> | undefined>,
+  stdin: Ro<AsyncIterable<Buffer> | undefined>,
 ): AsyncGenerator<Buffer> {
   if (paths.length > ZERO) {
     yield *readFiles(paths);
@@ -63,14 +45,7 @@ export const inputStream = async function *inputStream(
   }
   yield *stdin;
 };
-
-/**
- * Wraps one buffer as a single-chunk async iterable.
- *
- * @param data -
- * @returns
- */
-export const singleChunk = (data: DeepReadonly<Buffer>): AsyncIterable<Buffer> => ({
+export const singleChunk = (data: Buf): AsyncIterable<Buffer> => ({
   [Symbol.asyncIterator]: (): AsyncIterator<Buffer> => {
     let sent: boolean = false;
     return {
@@ -84,16 +59,8 @@ export const singleChunk = (data: DeepReadonly<Buffer>): AsyncIterable<Buffer> =
     };
   },
 });
-
-/**
- * Collects an async iterable into one buffer.
- *
- * @param stream -
- * @param limit -
- * @returns
- */
 export const collect = async (
-  stream: DeepReadonly<AsyncIterable<unknown>>,
+  stream: Ro<AsyncIterable<unknown>>,
   limit: number = Number.POSITIVE_INFINITY,
 ): Promise<Buffer> => {
   const chunks: Buffer[] = [];
@@ -109,15 +76,8 @@ export const collect = async (
   }
   return Buffer.concat(chunks);
 };
-
-/**
- * Splits an async text stream into lines.
- *
- * @param stream -
- * @returns
- */
 export const lines = async function *lines(
-  stream: DeepReadonly<AsyncIterable<Buffer>>,
+  stream: Ro<AsyncIterable<Buffer>>,
 ): AsyncGenerator<{ newline: boolean; text: string }> {
   let buffer: string = '';
   for await (const chunk of stream) {
@@ -135,18 +95,9 @@ export const lines = async function *lines(
     yield { newline: false, text: buffer };
   }
 };
-
-/**
- * Writes a buffer or async stream to a file.
- *
- * @param path -
- * @param data -
- * @param append -
- * @returns
- */
 export const writeAll = async (
   path: string,
-  data: DeepReadonly<AsyncIterable<Buffer> | Buffer>,
+  data: Ro<AsyncIterable<Buffer> | Buffer>,
   append?: boolean,
 ): Promise<void> => {
   let handle: Awaited<ReturnType<typeof fs.open>> | undefined;

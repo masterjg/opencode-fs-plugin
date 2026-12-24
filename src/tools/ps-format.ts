@@ -6,37 +6,21 @@ import {
   ZERO,
 } from '../core/numbers.js';
 import { textResult, type ToolResult } from '../core/types.js';
-import type { DeepReadonly } from '../core/readonly.js';
-
-export interface ProcessRow {
-  comm: string;
-  command: string;
-  pid: number;
-  ppid: number;
-  rssBytes: number;
-  startTime: number;
-  state: string;
-  threads: number;
-  uid: number;
-  user: string;
-}
-
-/** Render the JSON report. @param rows - Process rows. @returns Command result. */
-export const jsonResult = function jsonResult(rows: DeepReadonly<ProcessRow[]>): ToolResult {
+import type { Ro } from '../core/readonly.js';
+export type ProcessRow = { comm: string; command: string }
+  & { pid: number; ppid: number }
+  & { rssBytes: number; startTime: number }
+  & { state: string; threads: number }
+  & { uid: number; user: string };
+export const jsonResult = function jsonResult(rows: Ro<ProcessRow[]>): ToolResult {
   return textResult(`${JSON.stringify(
     rows,
     null,
     TWO,
   )}\n`, { processes: rows.length });
 };
-
-/**
- * Render the table report.
- *
- * @param rows - Process rows. @param noHeader - Whether the header row is omitted. @returns Command result.
- */
-export const tableResult = function tableResult(rows: DeepReadonly<ProcessRow[]>, noHeader: boolean): ToolResult {
-  const table: string[] = rows.map((row: DeepReadonly<ProcessRow>): string => {
+export const tableResult = function tableResult(rows: Ro<ProcessRow[]>, noHeader: boolean): ToolResult {
+  const table: string[] = rows.map((row: Ro<ProcessRow>): string => {
     const cells: string[] = [
       String(row.pid).padStart(SIX),
       String(row.ppid).padStart(SIX),

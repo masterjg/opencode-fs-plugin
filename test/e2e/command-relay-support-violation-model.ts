@@ -1,9 +1,5 @@
-import {
-  magic0,
-  magic1,
-  magic123,
-} from '../magic-numbers.js';
 import type { DeepReadonly } from '../../src/core/readonly.js';
+import { mv } from '../magic-numbers.js';
 import type { ViolationLike } from './command-relay-support-violation-state.js';
 
 /** A target prepared by a scenario before the command run. */
@@ -43,39 +39,42 @@ export interface RejectionScenario {
   verify?: (calls: DeepReadonly<Record<string, unknown>[]>) => void;
 }
 
-/**
- * Builds a proxy denial violation fixture.
- *
- * @param target - Denied target.
- * @returns The fixture.
- */
-export const proxyDenial: (target: string) => ViolationLike = (target: string): ViolationLike => ({
-  deniedBy: 'allowlist',
-  message: `proxy denied ${target}`,
-  operation: 'network-outbound',
-  pid: magic0,
-  process: 'proxy',
-  repeats: magic1,
-  target,
-});
+const violationBase = function violationBase(
+  deniedBy: string,
+  operation: string,
+  pid: number,
+  processName: string,
+  target: string,
+): ViolationLike {
+  return {
+    deniedBy,
+    message: `${processName} denied ${operation} ${target}`,
+    operation,
+    pid,
+    process: processName,
+    repeats: mv('magic1'),
+    target,
+  };
+};
 
-/**
- * Builds a filesystem denial violation fixture.
- *
- * @param target - Denied target.
- * @param operation - Denied operation.
- * @returns The fixture.
- */
+/** Builds a proxy denial violation fixture. */
+export const proxyDenial: (target: string) => ViolationLike = (target: string): ViolationLike => ({ ...violationBase(
+  'allowlist',
+  'network-outbound',
+  mv('magic0'),
+  'proxy',
+  target,
+), message: `proxy denied ${target}` });
+
+/** Builds a filesystem denial violation fixture. */
 export const filesystemDenial: (target: string, operation?: string) => ViolationLike = (
   target: string,
   operation: string = 'file-write-data',
-): ViolationLike => ({
-  deniedBy: 'seatbelt',
-  message: `node denied ${operation} ${target}`,
+): ViolationLike => ({ ...violationBase(
+  'seatbelt',
   operation,
-  pid: magic123,
-  process: 'node',
-  repeats: magic1,
+  mv('magic123'),
+  'node',
   target,
-});
+) });
 

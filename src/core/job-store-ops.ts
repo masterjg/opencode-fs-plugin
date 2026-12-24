@@ -13,31 +13,22 @@ import {
   SIX,
   ZERO,
 } from './numbers.js';
-import type { DeepReadonly } from './readonly.js';
 import { fs } from './runtime.js';
 import { FsError } from './errors.js';
 import { isTruthy } from './truthy.js';
+import { mk } from './marker.js';
 import { randomBytes } from 'node:crypto';
 import type { RenderedResult } from './format.js';
-export { armCleanup, armRunningDeadline } from './job-timers.js';
-
-/**
- * Finds a job visible to its owner.
- * @param jobs - Job map.
- * @param id - Job id.
- * @param owner - Session owner.
- * @returns The job record.
- */
-export const requireJob = (jobs: DeepReadonly<Map<string, JobRecord>>, id: string, owner: string): JobRecord => {
+import type { Ro } from './readonly.js';
+export * from './job-store-ops-exports-0.js';
+export const requireJob = (jobs: Ro<Map<string, JobRecord>>, id: string, owner: string): JobRecord => {
   const job: JobRecord | undefined = jobs.get(id);
   if (job?.owner !== owner) {
     throw new FsError(`job not found: ${id}`, 'not-found');
   }
   return job;
 };
-
-/** Finds the oldest finished job. @param jobs - Job map. @returns Oldest finished job, if any. */
-const oldestFinished = (jobs: DeepReadonly<Map<string, JobRecord>>): JobRecord | undefined => {
+const oldestFinished = (jobs: Ro<Map<string, JobRecord>>): JobRecord | undefined => {
   let oldest: JobRecord | undefined;
   for (const job of jobs.values()) {
     if (job.state === 'running') {
@@ -49,26 +40,18 @@ const oldestFinished = (jobs: DeepReadonly<Map<string, JobRecord>>): JobRecord |
   }
   return oldest;
 };
-
-/** Counts running jobs. @param jobs - Job map. @returns Number of running jobs. */
-export const runningCount = (jobs: DeepReadonly<Map<string, JobRecord>>): number => {
+export const runningCount = (jobs: Ro<Map<string, JobRecord>>): number => {
   let count: number = ZERO;
   for (const job of jobs.values()) {
     if (job.state === 'running') {
       count += ONE;
     }
   }
-  return count;
+  return mk(count, /m187/u);
 };
-
-/**
- * Evicts oldest finished jobs until one slot remains.
- * @param jobs - Job map.
- * @param retainedLimit - Maximum retained jobs.
- * @returns Resolves when capacity is available.
- */
+type CapacityJobs = Ro<Map<string, JobRecord>>;
 export const ensureCapacity = async (
-  jobs: DeepReadonly<Map<string, JobRecord>>,
+  jobs: CapacityJobs,
   retainedLimit: number,
 ): Promise<void> => {
   if (jobs.size < retainedLimit) {
@@ -85,12 +68,6 @@ export const ensureCapacity = async (
   await fs.rm(victim.statusPath, { force: true }).catch(ignoreCleanupError);
   await ensureCapacity(jobs, retainedLimit);
 };
-
-/**
- * Creates or validates the status directory.
- * @param dir - Status directory.
- * @returns Resolves when the directory is ready.
- */
 const ensureDir = async (dir: string): Promise<void> => {
   const absolute: string = path.resolve(dir);
   const root: string = path.parse(absolute).root;
@@ -102,14 +79,7 @@ const ensureDir = async (dir: string): Promise<void> => {
   }
   await fs.chmod(absolute, OCTAL_700);
 };
-
-/**
- * Serializes one job status file.
- * @param dir - Status directory.
- * @param job - Job record.
- * @returns Resolves once written.
- */
-export const writeJob = async (dir: string, job: DeepReadonly<JobRecord>): Promise<void> => {
+export const writeJob = async (dir: string, job: Ro<JobRecord>): Promise<void> => {
   await ensureDir(dir);
   const temp: string = `${job.statusPath}.${String(process.pid)}.${randomBytes(SIX).toString('hex')}.tmp`;
   const payload: {
@@ -121,28 +91,20 @@ export const writeJob = async (dir: string, job: DeepReadonly<JobRecord>): Promi
     tool: string;
   } = {
     id: job.id,
-    startedAt: job.startedAt,
-    state: job.state,
+    startedAt: mk(job.startedAt, /m8n/u),
+    state: mk(job.state, /m8v/u),
     tool: job.tool,
     ...typeof job.finishedAt === 'undefined' ? {} : { finishedAt: job.finishedAt },
     ...isTruthy(job.result) ? { hasResult: true } : {},
   };
   await fs.writeFile(temp, `${JSON.stringify(payload)}\n`, {
-    encoding: 'utf8',
-    flag: 'wx',
-    mode: OCTAL_600,
+    ...{ encoding: 'utf8', flag: 'wx' },
+    ...{ mode: OCTAL_600 },
   });
   await fs.chmod(temp, OCTAL_600);
   await fs.rename(temp, job.statusPath);
 };
-
-/**
- * Truncates a rendered result if it exceeds the byte cap.
- * @param result - Rendered result.
- * @param maxResultBytes - Maximum bytes.
- * @returns Possibly truncated result.
- */
-export const boundResult = (result: DeepReadonly<RenderedResult>, maxResultBytes: number): RenderedResult => {
+export const boundResult = (result: Ro<RenderedResult>, maxResultBytes: number): RenderedResult => {
   const bytes: number = Buffer.byteLength(result.content, 'utf8');
   if (bytes <= maxResultBytes) {
     return result;

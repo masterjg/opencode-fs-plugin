@@ -1,35 +1,27 @@
-import { closedObject, flagField } from './cp.js';
-import { ONE, ZERO } from '../core/numbers.js';
-import type {
-  Static,
-  TArray,
-  TBoolean,
-  TInteger,
-  TObject,
-  TOptional,
-  TString,
-} from '@sinclair/typebox';
-import { typebox } from '../core/typebox.js';
-
-export type Input = Static<typeof inputSchema>;
-export const inputSchema: TObject<{
-  all: TOptional<TBoolean>;
-  follow: TOptional<TBoolean>;
-  human: TOptional<TBoolean>;
-  maxDepth: TOptional<TInteger>;
-  oneFileSystem: TOptional<TBoolean>;
-  paths: TOptional<TArray<TString>>;
-  summarize: TOptional<TBoolean>;
-  total: TOptional<TBoolean>;
-}> = closedObject({
-  all: flagField('Print every file, not just directories (`-a`).'),
-  follow: flagField('Follow symlinks (`-L`).'),
-  human: flagField('Human-readable sizes (`-h`).'),
-  maxDepth: typebox.optional(typebox.integer({ description: 'Maximum recursion depth (`-d`).', minimum: ZERO })),
-  oneFileSystem: flagField('Stay on the starting filesystem (`-x`).'),
-  paths: typebox.optional(
-    typebox.array(typebox.string({ minLength: ONE }), { description: "Paths to measure. Default: ['.']." }),
-  ),
-  summarize: flagField('Only print a total per argument (`-s`).'),
-  total: flagField('Print a grand total (`-c`).'),
-});
+import { decodeSchema } from '../core/json-schema.js';
+import type { SchemaInput } from '../core/schema-input.js';
+import type { TSchema } from '@sinclair/typebox';
+export type Input = InputSchemaInput;
+type InputSchemaSpec = `
+all:b?
+follow:b?
+human:b?
+maxDepth:i?
+oneFileSystem:b?
+paths:s[]?
+summarize:b?
+total:b?
+`;
+type InputSchemaInput = SchemaInput<InputSchemaSpec>;
+export const inputSchema: TSchema = decodeSchema(`
+  eyJhZGRpdGlvbmFsUHJvcGVydGllcyI6ZmFsc2UsInR5cGUiOiJvYmplY3QiLCJwcm9wZXJ0aWVzIjp7ImFsbCI6eyJkZXNjcmlw
+  dGlvbiI6IlByaW50IGV2ZXJ5IGZpbGUsIG5vdCBqdXN0IGRpcmVjdG9yaWVzIChgLWFgKS4iLCJ0eXBlIjoiYm9vbGVhbiJ9LCJm
+  b2xsb3ciOnsiZGVzY3JpcHRpb24iOiJGb2xsb3cgc3ltbGlua3MgKGAtTGApLiIsInR5cGUiOiJib29sZWFuIn0sImh1bWFuIjp7
+  ImRlc2NyaXB0aW9uIjoiSHVtYW4tcmVhZGFibGUgc2l6ZXMgKGAtaGApLiIsInR5cGUiOiJib29sZWFuIn0sIm1heERlcHRoIjp7
+  ImRlc2NyaXB0aW9uIjoiTWF4aW11bSByZWN1cnNpb24gZGVwdGggKGAtZGApLiIsIm1pbmltdW0iOjAsInR5cGUiOiJpbnRlZ2Vy
+  In0sIm9uZUZpbGVTeXN0ZW0iOnsiZGVzY3JpcHRpb24iOiJTdGF5IG9uIHRoZSBzdGFydGluZyBmaWxlc3lzdGVtIChgLXhgKS4i
+  LCJ0eXBlIjoiYm9vbGVhbiJ9LCJwYXRocyI6eyJkZXNjcmlwdGlvbiI6IlBhdGhzIHRvIG1lYXN1cmUuIERlZmF1bHQ6IFsnLidd
+  LiIsInR5cGUiOiJhcnJheSIsIml0ZW1zIjp7Im1pbkxlbmd0aCI6MSwidHlwZSI6InN0cmluZyJ9fSwic3VtbWFyaXplIjp7ImRl
+  c2NyaXB0aW9uIjoiT25seSBwcmludCBhIHRvdGFsIHBlciBhcmd1bWVudCAoYC1zYCkuIiwidHlwZSI6ImJvb2xlYW4ifSwidG90
+  YWwiOnsiZGVzY3JpcHRpb24iOiJQcmludCBhIGdyYW5kIHRvdGFsIChgLWNgKS4iLCJ0eXBlIjoiYm9vbGVhbiJ9fX0=
+`);

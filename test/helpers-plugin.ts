@@ -43,12 +43,7 @@ interface PluginHarness {
   permissionRequests: PermissionAssertInput[];
 }
 
-/**
- * Normalizes configured command paths from plugin options.
- *
- * @param options - Plugin options.
- * @returns The configured paths, or undefined when absent or not an array.
- */
+/** Normalizes configured command paths from plugin options. */
 const configuredCommandPaths = (options: DeepReadonly<Record<string, unknown>>): readonly string[] | undefined => {
   const value: unknown = options.commandPaths;
   if (value === NO_VALUE || !Array.isArray(value)) {
@@ -57,14 +52,7 @@ const configuredCommandPaths = (options: DeepReadonly<Record<string, unknown>>):
   return stringArrayOf(value, 'commandPaths');
 };
 
-/**
- * Resolves the plugin options, appending the running Node prefix unless the
- * caller supplied explicit command roots or an invalid value.
- *
- * @param root - Sandbox root.
- * @param options - Plugin options.
- * @returns Resolved plugin options.
- */
+/** Resolves the plugin options, appending the running Node prefix unless the caller supplied explicit command roo... */
 const resolvedPluginOptions = function resolvedPluginOptions(
   root: string,
   options: DeepReadonly<Record<string, unknown>>,
@@ -82,11 +70,7 @@ const resolvedPluginOptions = function resolvedPluginOptions(
   };
 };
 
-/**
- * Creates the fake editor used to capture registered tools.
- *
- * @returns The fake editor.
- */
+/** Creates the fake editor used to capture registered tools. */
 const makeEditor = (): FakeEditor => {
   const editor: FakeEditor = {
     add: (tool: DeepReadonly<FakeTool>): void => {
@@ -100,15 +84,7 @@ const makeEditor = (): FakeEditor => {
   return editor;
 };
 
-/**
- * Builds the fake plugin context.
- *
- * @param root - Sandbox root.
- * @param options - Resolved plugin options.
- * @param editor - Fake editor.
- * @param onRequest - Permission request sink.
- * @returns The fake plugin context.
- */
+/** Builds the fake plugin context. */
 const makeContext = (
   root: string,
   options: DeepReadonly<Record<string, unknown>>,
@@ -138,13 +114,7 @@ const makeContext = (
   },
 });
 
-/**
- * Builds the fake plugin plumbing registration tests drive.
- *
- * @param root - Sandbox root reported through the plugin location.
- * @param options - Plugin options exposed to the registration callback.
- * @returns Context, editor and recorded permission requests.
- */
+/** Builds the fake plugin plumbing registration tests drive. */
 export const makePluginHarness = (root: string, options: DeepReadonly<Record<string, unknown>> = {}): PluginHarness => {
   const permissionRequests: PermissionAssertInput[] = [];
   const editor: FakeEditor = makeEditor();
@@ -164,15 +134,9 @@ export const makePluginHarness = (root: string, options: DeepReadonly<Record<str
   };
 };
 
-/**
- * Builds a fake tool execution context.
- *
- * @returns The fake tool execution context.
- */
+/** Builds a fake tool execution context. */
 export const makeToolContext = (): FakeToolContext => ({
-  agent: 'worker',
-  id: 'call_test',
-  messageID: 'msg_test',
-  sessionID: 'ses_test',
-  signal: new AbortController().signal,
+  ...{ agent: 'worker', id: 'call_test' },
+  ...{ messageID: 'msg_test', sessionID: 'ses_test' },
+  ...{ signal: new AbortController().signal },
 });

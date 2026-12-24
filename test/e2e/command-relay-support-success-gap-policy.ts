@@ -4,57 +4,38 @@ import {
   type PolicyRule,
   relayState,
 } from './command-relay-support-success-state.js';
+import { mockPolicyDocument, type MockPolicyDocument } from './command-mock-policy.js';
 import { namedKey165 } from '../named-keys.js';
 
 export { CapabilityGapError } from './command-mock-gap.js';
 
 /** Preset policy document shape returned by the mocked procage API. */
-interface PresetPolicy {
-  fs: never[];
-  ipc: { [namedKey165]: never[] };
-  net: string;
-}
+type PresetPolicy = MockPolicyDocument;
 
-/**
- * Checks whether a value is one policy filesystem rule.
- *
- * @param value - Value to inspect.
- * @returns True when the value has a string access and target subpath.
- */
+/** Checks whether a value is one policy filesystem rule. */
 const isPolicyRule = function isPolicyRule(value: unknown): value is PolicyRule {
-  if (!isRecord(value)) {
-    return false;
-  }
-  const { access, target } = value;
-  return typeof access === 'string' && isRecord(target) && typeof target.subpath === 'string';
+  const rule: unknown = value;
+  return isRecord(rule)
+    && typeof rule.access === 'string'
+    && isRecord(rule.target)
+    && typeof rule.target.subpath === 'string';
 };
 
-/**
- * Checks whether a value is a list of valid policy rules.
- *
- * @param value - Value to inspect.
- * @returns True when the value is an array of policy rules.
- */
-const hasValidRules = function hasValidRules(value: unknown): boolean {
-  if (!Array.isArray(value)) {
-    return false;
-  }
-  const rules: unknown[] = arrayOf(value, 'policy.fs');
-  return rules.every((rule: unknown): boolean => isPolicyRule(rule));
-};
+/** Checks whether a value is a list of valid policy rules. */
+const hasValidRules = (value: unknown): boolean => Array.isArray(value)
+  && arrayOf(value, 'policy.fs').every((rule: unknown): boolean => isPolicyRule(rule));
 
-/**
- * Checks whether a value is a valid mock policy document.
- *
- * @param value - Value to inspect.
- * @returns True when the value has valid rules, ipc sockets, and net mode.
- */
+/** Checks whether a value is a valid mock policy document. */
 const isMockPolicy = function isMockPolicy(value: unknown): value is MockPolicy {
-  if (!isRecord(value)) {
+  const record: unknown = value;
+  if (!isRecord(record)) {
     return false;
   }
-  const ipc: unknown = value.ipc;
-  return hasValidRules(value.fs) && isRecord(ipc) && Array.isArray(ipc[namedKey165]) && typeof value.net === 'string';
+  const ipc: unknown = record.ipc;
+  return hasValidRules(record.fs)
+    && isRecord(ipc)
+    && Array.isArray(ipc[namedKey165])
+    && typeof record.net === 'string';
 };
 
 /** Policy stub that records the document the command tool builds. */
@@ -72,10 +53,6 @@ export const POLICY_MOCK = {
     };
   },
   preset: (): { toJSON: () => PresetPolicy } => ({
-    toJSON: (): PresetPolicy => ({
-      fs: [],
-      ipc: { [namedKey165]: [] },
-      net: 'none',
-    }),
+    toJSON: (): PresetPolicy => mockPolicyDocument(),
   }),
 };

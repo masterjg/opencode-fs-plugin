@@ -1,161 +1,62 @@
-import * as fs from 'node:fs/promises';
-import * as path from 'node:path';
-import {
-  type CaseContext,
-  type CaseExpectation,
-  defineToolCases,
-  toolCase,
-} from '../cases.js';
-import { catTool } from '../../src/tools/cat.js';
-import { cpTool } from '../../src/tools/cp.js';
-import type { DeepReadonly } from '../../src/core/readonly.js';
-import { findTool } from '../../src/tools/find.js';
-import { hashTool } from '../../src/tools/hash.js';
-import { lnTool } from '../../src/tools/ln.js';
-import { lsTool } from '../../src/tools/ls.js';
-import { mkdirTool } from '../../src/tools/mkdir.js';
-import { mvTool } from '../../src/tools/mv.js';
-import { setup } from './aliases-support.js';
-import { statTool } from '../../src/tools/stat.js';
-import { teeTool } from '../../src/tools/tee.js';
+import { defineDecodedSuite } from './misc-options.js';
 
-const statPathExpectation: CaseExpectation = { metadata: { paths: ['a.txt'] }, stdoutContains: 'a.txt' };
+const Q1: string = `
+  eyJ0aXRsZSI6ImFsaWFzIGNhc2VzIiwiY2FzZXMiOlt7ImlucHV0Ijp7InBhdGgiOiJhLnR4dCJ9LCJuYW1lIjoic3RhdCBhY2Nl
+  cHRzIHBhdGgiLCJ0b29sIjoic3RhdCIsImV4cGVjdCI6eyJtZXRhZGF0YSI6eyJwYXRocyI6WyJhLnR4dCJdfSwic3Rkb3V0Q29u
+  dGFpbnMiOiJhLnR4dCJ9fSx7ImlucHV0Ijp7fSwibmFtZSI6InN0YXQgcmVqZWN0cyBhbiBlbXB0eSBwYXRoIGxpc3QiLCJ0b29s
+  Ijoic3RhdCIsImV4cGVjdCI6ImludmFsaWQifSx7ImlucHV0Ijp7InBhdGgiOiJhLnR4dCJ9LCJuYW1lIjoibHMgYWNjZXB0cyBw
+  YXRoIiwidG9vbCI6ImxzIiwiZXhwZWN0Ijp7InN0ZG91dENvbnRhaW5zIjoiYS50eHQifX0seyJpbnB1dCI6eyJwYXRoIjoiYS50
+  eHQifSwibmFtZSI6ImNhdCBhY2NlcHRzIHBhdGgiLCJ0b29sIjoiY2F0IiwiZXhwZWN0Ijp7InN0ZG91dEVxdWFscyI6ImhlbGxv
+  XG4ifX0seyJpbnB1dCI6eyJuYW1lIjoiYS50eHQiLCJwYXRoIjoiLiJ9LCJuYW1lIjoiZmluZCBhY2NlcHRzIHBhdGgiLCJ0b29s
+  IjoiZmluZCIsImV4cGVjdCI6eyJzdGRvdXRDb250YWlucyI6ImEudHh0In19LHsiaW5wdXQiOnsiY29udGVudCI6Im5ld1xuIiwi
+  cGF0aCI6Im5ldy50eHQifSwibmFtZSI6InRlZSBhY2NlcHRzIHBhdGggd2l0aCBjb250ZW50IiwidG9vbCI6InRlZSIsImV4cGVj
+  dCI6eyJmaWxlIjp7ImNvbnRlbnQiOiJuZXdcbiIsInBhdGgiOiJuZXcudHh0In19fSx7ImlucHV0Ijp7ImNvbnRlbnQiOiJwYXNz
+  XG4ifSwibmFtZSI6InRlZSBhY2NlcHRzIGNvbnRlbnQgd2l0aG91dCBwYXRocyIsInRvb2wiOiJ0ZWUiLCJleHBlY3QiOnsibWV0
+  YWRhdGEiOnsiZmlsZXMiOltdfSwic3Rkb3V0RXF1YWxzIjoicGFzc1xuIn19LHsiaW5wdXQiOnsicGF0aHMiOlsiYS50eHQiXX0s
+  Im5hbWUiOiJoYXNoIGFjY2VwdHMgcGF0aHMiLCJ0b29sIjoiaGFzaCIsImV4cGVjdCI6eyJzdGRvdXRNYXRjaGVzIjp7IiRyZWdl
+  eHAiOlsiWzAtOWEtZl17NjR9IiwidSJdfX19LHsiaW5wdXQiOnsicGF0aCI6ImEudHh0In0sIm5hbWUiOiJoYXNoIGFjY2VwdHMg
+  cGF0aCIsInRvb2wiOiJoYXNoIiwiZXhwZWN0Ijp7InN0ZG91dE1hdGNoZXMiOnsiJHJlZ2V4cCI6WyJbMC05YS1mXXs2NH0iLCJ1
+  Il19fX0seyJpbnB1dCI6eyJmaWxlcyI6WyJhLnR4dCJdfSwibmFtZSI6Imhhc2ggYWNjZXB0cyBmaWxlcyIsInRvb2wiOiJoYXNo
+  IiwiZXhwZWN0Ijp7InN0ZG91dE1hdGNoZXMiOnsiJHJlZ2V4cCI6WyJbMC05YS1mXXs2NH0iLCJ1Il19fX0seyJpbnB1dCI6e30s
+  Im5hbWUiOiJoYXNoIHJlYWRzIHN0ZGluIHdoZW4gbm8gZmlsZXMgYXJlIGdpdmVuIiwidG9vbCI6Imhhc2giLCJleHBlY3QiOnsi
+  c3RkaW4iOiJoZWxsb1xuIiwic3Rkb3V0Q29udGFpbnMiOiIgIC0ifX0seyJpbnB1dCI6eyJwYXRocyI6WyJkMSIsImQyIl19LCJu
+  YW1lIjoibWtkaXIgY3JlYXRlcyBldmVyeSBwYXRocyBlbnRyeSIsInRvb2wiOiJta2RpciIsImV4cGVjdCI6eyJleGlzdHMiOlt7
+  InBhdGgiOiJkMSIsInZhbHVlIjp0cnVlfSx7InBhdGgiOiJkMiIsInZhbHVlIjp0cnVlfV0sIm1ldGFkYXRhIjp7ImNyZWF0ZWQi
+  OnRydWUsInBhdGhzIjpbImQxIiwiZDIiXX19fSx7ImlucHV0Ijp7InBhdGgiOiJkMSIsInBhdGhzIjpbImQyIl19LCJuYW1lIjoi
+  bWtkaXIgcmVqZWN0cyBwYXRoIGNvbWJpbmVkIHdpdGggcGF0aHMiLCJ0b29sIjoibWtkaXIiLCJleHBlY3QiOiJpbnZhbGlkIn0s
+  eyJpbnB1dCI6e30sIm5hbWUiOiJta2RpciByZWplY3RzIGFuIGVtcHR5IHJlcXVlc3QiLCJ0b29sIjoibWtkaXIiLCJleHBlY3Qi
+  OiJpbnZhbGlkIn0seyJpbnB1dCI6eyJkZXN0aW5hdGlvbiI6ImIudHh0Iiwic291cmNlIjoiYS50eHQifSwibmFtZSI6ImNwIGFj
+  Y2VwdHMgc291cmNlIiwidG9vbCI6ImNwIiwiZXhwZWN0Ijp7ImZpbGUiOnsiY29udGVudCI6ImhlbGxvXG4iLCJwYXRoIjoiYi50
+  eHQifX19LHsiaW5wdXQiOnsiZGVzdGluYXRpb24iOiJiLnR4dCJ9LCJuYW1lIjoiY3AgcmVqZWN0cyBhbiBlbXB0eSBzb3VyY2Ug
+  bGlzdCIsInRvb2wiOiJjcCIsImV4cGVjdCI6ImludmFsaWQifSx7ImlucHV0Ijp7ImRlc3RpbmF0aW9uIjoiZC50eHQiLCJzb3Vy
+  Y2UiOiJjLnR4dCJ9LCJuYW1lIjoibXYgYWNjZXB0cyBzb3VyY2UiLCJ0b29sIjoibXYiLCJleHBlY3QiOnsiYmVmb3JlIjp7IiRi
+  ZWZvcmUiOjB9LCJleGlzdHMiOlt7InBhdGgiOiJjLnR4dCIsInZhbHVlIjpmYWxzZX1dLCJmaWxlIjp7ImNvbnRlbnQiOiJtb3Zl
+  XG4iLCJwYXRoIjoiZC50eHQifX19LHsiaW5wdXQiOnsiZGVzdGluYXRpb24iOiJkLnR4dCJ9LCJuYW1lIjoibXYgcmVqZWN0cyBh
+  biBlbXB0eSBzb3VyY2UgbGlzdCIsInRvb2wiOiJtdiIsImV4cGVjdCI6ImludmFsaWQifSx7ImlucHV0Ijp7ImRlc3RpbmF0aW9u
+  IjoibGluayIsInNvdXJjZSI6ImEudHh0Iiwic3ltYm9saWMiOnRydWV9LCJuYW1lIjoibG4gYWNjZXB0cyBzb3VyY2UiLCJ0b29s
+  IjoibG4iLCJleHBlY3QiOnsic3ltbGluayI6eyJwYXRoIjoibGluayIsInRhcmdldCI6ImEudHh0In19fSx7ImlucHV0Ijp7ImRl
+  c3RpbmF0aW9uIjoibGluayJ9LCJuYW1lIjoibG4gcmVqZWN0cyBhbiBlbXB0eSBzb3VyY2UgbGlzdCIsInRvb2wiOiJsbiIsImV4
+  cGVjdCI6ImludmFsaWQifV19
+`;
 
-defineToolCases('alias cases', setup, [
-  toolCase(
-    'stat accepts path',
-    statTool,
-    { path: 'a.txt' },
-    statPathExpectation,
-  ),
-  toolCase(
-    'stat rejects an empty path list',
-    statTool,
-    {},
-    'invalid',
-  ),
-  toolCase(
-    'ls accepts path',
-    lsTool,
-    { path: 'a.txt' },
-    { stdoutContains: 'a.txt' },
-  ),
-  toolCase(
-    'cat accepts path',
-    catTool,
-    { path: 'a.txt' },
-    { stdoutEquals: 'hello\n' },
-  ),
-  toolCase(
-    'find accepts path',
-    findTool,
-    { name: 'a.txt', path: '.' },
-    { stdoutContains: 'a.txt' },
-  ),
-  toolCase(
-    'tee accepts path with content',
-    teeTool,
-    { content: 'new\n', path: 'new.txt' },
-    { file: { content: 'new\n', path: 'new.txt' } },
-  ),
-  toolCase(
-    'tee accepts content without paths',
-    teeTool,
-    { content: 'pass\n' },
-    { metadata: { files: [] }, stdoutEquals: 'pass\n' },
-  ),
-  toolCase(
-    'hash accepts paths',
-    hashTool,
-    { paths: ['a.txt'] },
-    { stdoutMatches: /[0-9a-f]{64}/u },
-  ),
-  toolCase(
-    'hash accepts path',
-    hashTool,
-    { path: 'a.txt' },
-    { stdoutMatches: /[0-9a-f]{64}/u },
-  ),
-  toolCase(
-    'hash accepts files',
-    hashTool,
-    { files: ['a.txt'] },
-    { stdoutMatches: /[0-9a-f]{64}/u },
-  ),
-  toolCase(
-    'hash reads stdin when no files are given',
-    hashTool,
-    {},
-    { stdin: 'hello\n', stdoutContains: '  -' },
-  ),
-  toolCase(
-    'mkdir creates every paths entry',
-    mkdirTool,
-    { paths: ['d1', 'd2'] },
+const HOOKS: string = String.raw `
+{
+  "before": [
     {
-      exists: [
-        { path: 'd1', value: true },
-        { path: 'd2', value: true },
-      ],
-      metadata: { created: true, paths: ['d1', 'd2'] },
-    },
-  ),
-  toolCase(
-    'mkdir rejects path combined with paths',
-    mkdirTool,
-    { path: 'd1', paths: ['d2'] },
-    'invalid',
-  ),
-  toolCase(
-    'mkdir rejects an empty request',
-    mkdirTool,
-    {},
-    'invalid',
-  ),
-  toolCase(
-    'cp accepts source',
-    cpTool,
-    { destination: 'b.txt', source: 'a.txt' },
-    { file: { content: 'hello\n', path: 'b.txt' } },
-  ),
-  toolCase(
-    'cp rejects an empty source list',
-    cpTool,
-    { destination: 'b.txt' },
-    'invalid',
-  ),
-  toolCase(
-    'mv accepts source',
-    mvTool,
-    { destination: 'd.txt', source: 'c.txt' },
+      "entries": {
+        "c.txt": "move\n"
+      }
+    }
+  ],
+  "setup": [
     {
-      before: async ({ root }: DeepReadonly<CaseContext>): Promise<void> => {
-        await fs.writeFile(path.join(root, 'c.txt'), 'move\n');
-      },
-      exists: [{ path: 'c.txt', value: false }],
-      file: { content: 'move\n', path: 'd.txt' },
-    },
-  ),
-  toolCase(
-    'mv rejects an empty source list',
-    mvTool,
-    { destination: 'd.txt' },
-    'invalid',
-  ),
-  toolCase(
-    'ln accepts source',
-    lnTool,
-    {
-      destination: 'link',
-      source: 'a.txt',
-      symbolic: true,
-    },
-    { symlink: { path: 'link', target: 'a.txt' } },
-  ),
-  toolCase(
-    'ln rejects an empty source list',
-    lnTool,
-    { destination: 'link' },
-    'invalid',
-  ),
-]);
+      "entries": {
+        "a.txt": "hello\n",
+        "g.txt": "one\ntwo\n"
+      }
+    }
+  ]
+}
+`;
+
+defineDecodedSuite(Q1, HOOKS);

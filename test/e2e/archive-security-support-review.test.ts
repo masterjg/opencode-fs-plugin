@@ -1,39 +1,31 @@
 import * as support from './archive-security-support-api.js';
-import {
-  abortArchiveTest,
-  cpioNamesTest,
-} from './archive-security-support-review-actions.js';
-import {
-  hexFieldTest,
-  malformedPipeTest,
-  symlinkExistsTest,
-} from './archive-security-support-review-extra-actions.js';
-import type { DeepReadonly } from '../../src/core/readonly.js';
 
-support.defineArchiveTests([
-  [
-    'final review hardening',
-    'refuses an archive symlink entry over an existing destination',
-    async (fixture: DeepReadonly<support.Fixture>): Promise<void> => await symlinkExistsTest(fixture),
-  ],
-  [
-    'final review hardening',
-    'emits safe cpio names for nested and external sources',
-    async (fixture: DeepReadonly<support.Fixture>): Promise<void> => await cpioNamesTest(fixture),
-  ],
-  [
-    'final review hardening',
-    'validates cpio hex field boundaries',
-    async (): Promise<void> => await hexFieldTest(),
-  ],
-  [
-    'final review hardening',
-    'aborts archive list collection, diff planning, and pipe stages',
-    async (fixture: DeepReadonly<support.Fixture>): Promise<void> => await abortArchiveTest(fixture),
-  ],
-  [
-    'final review hardening',
-    'preserves empty pipe output for a non-Buffer stage result',
-    async (fixture: DeepReadonly<support.Fixture>): Promise<void> => await malformedPipeTest(fixture),
-  ],
-]);
+support.defineEncodedArchiveTests(`
+  W3siZ3JvdXAiOiJmaW5hbCByZXZpZXcgaGFyZGVuaW5nIiwibmFtZSI6InJlZnVzZXMgYW4gYXJjaGl2ZSBzeW1saW5rIGVudHJ5
+  IG92ZXIgYW4gZXhpc3RpbmcgZGVzdGluYXRpb24iLCJzdGVwcyI6W1siY3BpbyIsInN5bWxpbmsuY3BpbyIsW3sibmFtZSI6Imxp
+  bmsiLCJtb2RlIjo0MTQ3MSwidGFyZ2V0IjoidGFyZ2V0In1dXSxbIm1rZGlyIiwib3V0Il0sWyJ3cml0ZSIsIm91dC9saW5rIiwi
+  a2VlcCJdLFsicmVmdXNlIiwiY3BpbyIsW3siYXJjaGl2ZSI6InN5bWxpbmsuY3BpbyIsImRpcmVjdG9yeSI6Im91dCIsIm1vZGUi
+  OiJleHRyYWN0In0sImFyY2hpdmUiXV0sWyJleHBlY3RGaWxlIiwib3V0L2xpbmsiLCJrZWVwIl0sWyJleHBlY3RMaW5rIiwib3V0
+  L2xpbmsiLGZhbHNlXV19LHsiZ3JvdXAiOiJmaW5hbCByZXZpZXcgaGFyZGVuaW5nIiwibmFtZSI6ImVtaXRzIHNhZmUgY3BpbyBu
+  YW1lcyBmb3IgbmVzdGVkIGFuZCBleHRlcm5hbCBzb3VyY2VzIiwic3RlcHMiOltbIm1rZGlyIiwiZGlyL3N1YiJdLFsid3JpdGUi
+  LCJkaXIvc3ViL2ZpbGUiLCJuZXN0ZWQiXSxbImNwaW9OYW1lcyIsIm5lc3RlZC5jcGlvIixbWyJkaXIvc3ViIl0sImRpci9zdWJc
+  bmRpci9zdWIvZmlsZVxuIl1dLFsicnVuIiwiY3BpbyIseyJhcmNoaXZlIjoibmVzdGVkLmNwaW8iLCJkaXJlY3RvcnkiOiJvdXQi
+  LCJtb2RlIjoiZXh0cmFjdCJ9XSxbImV4cGVjdEZpbGUiLCJvdXQvZGlyL3N1Yi9maWxlIiwibmVzdGVkIl0sWyJjcGlvTmFtZXMi
+  LCJleHRlcm5hbC5jcGlvIixbW3siJG91dHNpZGVGaWxlIjp0cnVlfV0sInRhcmdldC50eHRcbiJdXSxbInJ1biIsImNwaW8iLHsi
+  YXJjaGl2ZSI6ImV4dGVybmFsLmNwaW8iLCJkaXJlY3RvcnkiOiJleHRlcm5hbC1vdXQiLCJtb2RlIjoiZXh0cmFjdCJ9XSxbImV4
+  cGVjdEZpbGUiLCJleHRlcm5hbC1vdXQvdGFyZ2V0LnR4dCIsIm91dHNpZGUtb3JpZ2luYWwiXSxbImNwaW9OYW1lcyIsInVuc2Fm
+  ZS5jcGlvIixbW3siJHJlbGF0aXZlT3V0c2lkZSI6dHJ1ZX1dLCJ0YXJnZXQudHh0XG4iXV1dfSx7Imdyb3VwIjoiZmluYWwgcmV2
+  aWV3IGhhcmRlbmluZyIsIm5hbWUiOiJ2YWxpZGF0ZXMgY3BpbyBoZXggZmllbGQgYm91bmRhcmllcyIsInN0ZXBzIjpbWyJoZXhG
+  aWVsZENoZWNrIl1dfSx7Imdyb3VwIjoiZmluYWwgcmV2aWV3IGhhcmRlbmluZyIsIm5hbWUiOiJhYm9ydHMgYXJjaGl2ZSBsaXN0
+  IGNvbGxlY3Rpb24sIGRpZmYgcGxhbm5pbmcsIGFuZCBwaXBlIHN0YWdlcyIsInN0ZXBzIjpbWyJ3cml0ZSIsImEiLCJhIl0sWyJ3
+  cml0ZSIsImIiLCJiIl0sWyJydW4iLCJ0YXIiLHsiYXJjaGl2ZSI6Imxpc3QudGFyIiwibW9kZSI6ImNyZWF0ZSIsInBhdGhzIjpb
+  ImEiLCJiIl19XSxbInJ1biIsInppcCIseyJhcmNoaXZlIjoibGlzdC56aXAiLCJwYXRocyI6WyJhIiwiYiJdfV0sWyJhYm9ydCJd
+  LFsiaW50ZXJydXB0ZWQiLCJ0YXIiLHsiYXJjaGl2ZSI6Imxpc3QudGFyIiwibW9kZSI6Imxpc3QifV0sWyJtaWRMaXN0QWJvcnQi
+  XSxbImludGVycnVwdGVkIiwidW56aXAiLHsiYXJjaGl2ZSI6Imxpc3QuemlwIiwibW9kZSI6Imxpc3QifV0sWyJta2RpciIsImxl
+  ZnQiXSxbIm1rZGlyIiwicmlnaHQiXSxbIndyaXRlIiwibGVmdC9mIiwieCJdLFsid3JpdGUiLCJyaWdodC9mIiwieCJdLFsiaW50
+  ZXJydXB0ZWQiLCJkaWZmIix7ImxlZnQiOiJsZWZ0IiwicmVjdXJzaXZlIjp0cnVlLCJyaWdodCI6InJpZ2h0In1dLFsiaW50ZXJy
+  dXB0ZWQiLCJwaXBlIix7ImlucHV0IjoieFxuIiwib3V0cHV0IjoicGlwZS1vdXQiLCJzdGFnZXMiOlt7InRvb2wiOiJyZXYifV19
+  XSxbImV4cGVjdE1pc3NpbmciLCJwaXBlLW91dCJdXX0seyJncm91cCI6ImZpbmFsIHJldmlldyBoYXJkZW5pbmciLCJuYW1lIjoi
+  cHJlc2VydmVzIGVtcHR5IHBpcGUgb3V0cHV0IGZvciBhIG5vbi1CdWZmZXIgc3RhZ2UgcmVzdWx0Iiwic3RlcHMiOltbIm1hbGZv
+  cm1lZFBpcGUiXV19XQ==
+`);

@@ -1,31 +1,12 @@
-import type { DeepReadonly } from '../core/readonly.js';
 import { FsError } from '../core/errors.js';
 import { NO_VALUE } from '../core/absent.js';
+import type { Ro } from '../core/readonly.js';
 import { SAFE_CROSS_ORIGIN_HEADERS } from './curl-types.js';
 import { ZERO } from '../core/numbers.js';
-
-/** @param from - @param to - @returns */
-const isDowngrade = (from: DeepReadonly<URL>, to: DeepReadonly<URL>): boolean => from.protocol === 'https:'
+const isDowngrade = (from: Ro<URL>, to: Ro<URL>): boolean => from.protocol === 'https:'
   && to.protocol === 'http:';
-
-/** @param to - @returns */
-const hasCredentials = (to: DeepReadonly<URL>): boolean => to.username.length > ZERO || to.password.length > ZERO;
-
-/**
- * Returns the first cross-origin refusal: downgrade, credentials, body, method.
- *
- * @param from -
- * @param to -
- * @param method -
- * @param hasBody -
- * @returns
- */
-const crossOriginRefusal = (
-  from: DeepReadonly<URL>,
-  to: DeepReadonly<URL>,
-  method: string,
-  hasBody: boolean,
-): string | undefined => {
+const hasCredentials = (to: Ro<URL>): boolean => to.username.length > ZERO || to.password.length > ZERO;
+const crossOriginRefusal = (from: Ro<URL>, to: Ro<URL>, method: string, hasBody: boolean): string | undefined => {
   if (isDowngrade(from, to)) {
     return `Refusing an HTTPS to HTTP redirect to "${String(to)}".`;
   }
@@ -40,23 +21,10 @@ const crossOriginRefusal = (
   }
   return NO_VALUE;
 };
-
-/**
- * Same-origin hops keep the request headers. A cross-origin hop is fail-closed:
- * only a bodyless GET/HEAD with caller headers from the safe set is allowed,
- * and an HTTPS to HTTP downgrade is always refused.
- *
- * @param headers -
- * @param from -
- * @param to -
- * @param method -
- * @param hasBody -
- * @returns
- */
 export const headersForRedirect = (
-  headers: DeepReadonly<Record<string, string>>,
-  from: DeepReadonly<URL>,
-  to: DeepReadonly<URL>,
+  headers: Ro<Record<string, string>>,
+  from: Ro<URL>,
+  to: Ro<URL>,
   method: string,
   hasBody: boolean,
 ): Record<string, string> => {

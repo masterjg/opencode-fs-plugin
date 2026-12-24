@@ -7,37 +7,23 @@ import {
   safeMemberName,
 } from '../core/archive-util.js';
 import {
-  type RunContext,
+  type Ctx,
   textResult,
   type ToolResult,
 } from '../core/types.js';
-import type { DeepReadonly } from '../core/readonly.js';
 import type { Entry } from './cpio-format.js';
+import { mk } from '../core/marker.js';
 import { NO_VALUE } from '../core/absent.js';
 import type { ResolvedTarget } from '../core/sandbox.js';
+import type { Ro } from '../core/readonly.js';
 import { throwIfAborted } from '../core/safe-output.js';
-
-interface ExtractPlan {
-  readonly entry: Entry;
-  readonly kind: 'file' | 'directory' | 'symlink';
-  readonly name: string;
-  readonly target: ResolvedTarget;
-}
-
-/**
- * Renders the cpio member listing.
- *
- * @param archive - Archive path passed through.
- * @param selected - Selected members.
- * @returns The listing result.
- */
-export const listCpio = function listCpio(archive: string, selected: DeepReadonly<readonly Entry[]>): ToolResult {
-  const names: string[] = selected.map((entry: DeepReadonly<Entry>): string => entry.name);
+type ExtractPlan = { readonly entry: Entry; readonly kind: 'file' | 'directory' | 'symlink' }
+  & { readonly name: string; readonly target: ResolvedTarget };
+export const listCpio = function listCpio(archive: string, selected: Ro<readonly Entry[]>): ToolResult {
+  const names: string[] = selected.map((entry: Ro<Entry>): string => entry.name);
   return textResult(`${names.join('\n')}\n`, { archive, members: names.length });
 };
-
-/** Materializes one planned cpio member. @param ctx - Run context. @param item - Planned member. @returns Nothing. */
-const writePlanned = async (ctx: DeepReadonly<RunContext>, item: DeepReadonly<ExtractPlan>): Promise<void> => {
+const writePlanned = async (ctx: Ctx, item: Ro<ExtractPlan>): Promise<void> => {
   throwIfAborted(ctx.signal);
   await materializeArchiveEntry(ctx, {
     data: item.entry.data,
@@ -47,25 +33,16 @@ const writePlanned = async (ctx: DeepReadonly<RunContext>, item: DeepReadonly<Ex
     target: item.target,
   });
 };
-
-/**
- * Extracts selected cpio members under the requested directory.
- *
- * @param ctx - Run context.
- * @param selected - Members to extract.
- * @param directory - Destination directory, or undefined for the current one.
- * @returns Nothing.
- */
-export const extractEntries = async (
-  ctx: DeepReadonly<RunContext>,
-  selected: DeepReadonly<readonly Entry[]>,
-  directory: string | undefined,
-): Promise<void> => {
-  const root: ResolvedTarget = await extractionRoot(ctx, directory);
+export const extractEntries = async function extractEntries(
+  ctx: Exclude<Extract<Exclude<Extract<Ctx, unknown>, never>, unknown>, never>,
+  selected: Extract<Ro<readonly Entry[]>, unknown>,
+  directory: Exclude<Extract<string | undefined, unknown>, never>,
+): Promise<void> {
+  const root: ResolvedTarget = mk(await extractionRoot(ctx, directory), /m1fo/u);
   await runArchiveExtraction(ctx, {
-    modeOf: (item: DeepReadonly<ExtractPlan>): number => item.entry.mode,
-    nameOf: (item: DeepReadonly<ExtractPlan>): string => item.name,
-    plan: async (entry: DeepReadonly<Entry>): Promise<ExtractPlan> => {
+    modeOf: (item: Ro<ExtractPlan>): number => item.entry.mode,
+    nameOf: (item: Ro<ExtractPlan>): string => item.name,
+    plan: async (entry: Ro<Entry>): Promise<ExtractPlan> => {
       const name: string = safeMemberName(entry.name);
       const kind: 'file' | 'directory' | 'symlink' = archiveKindFromMode(entry.mode);
       return {
@@ -83,6 +60,6 @@ export const extractEntries = async (
     },
     root,
     sources: selected,
-    write: async (item: DeepReadonly<ExtractPlan>): Promise<void> => await writePlanned(ctx, item),
+    write: async (item: Ro<ExtractPlan>): Promise<void> => await writePlanned(ctx, item),
   });
 };

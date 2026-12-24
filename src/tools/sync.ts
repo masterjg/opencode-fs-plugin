@@ -1,57 +1,43 @@
-import { closedObject, mutationTool } from './cp.js';
 import {
-  type RunContext,
+  type Ctx,
   textResult,
-  type ToolResult,
+  type ToolPromise,
   type ToolSpec,
 } from '../core/types.js';
-import type {
-  Static,
-  TArray,
-  TObject,
-  TOptional,
-  TString,
-} from '@sinclair/typebox';
-import type { DeepReadonly } from '../core/readonly.js';
+import { decodeSchema } from '../core/json-schema.js';
 import { eachSequential } from '../core/sequential.js';
 import { fromErrno } from '../core/errors.js';
 import { fs } from '../core/runtime.js';
 import { mapLimit } from '../core/parallel.js';
-import { ONE } from '../core/numbers.js';
+import { mk } from '../core/marker.js';
 import type { PermissionEntry } from '../core/permissions.js';
 import { permissionEntry } from './rm-shared.js';
 import type { ResolvedTarget } from '../core/sandbox.js';
-import { typebox } from '../core/typebox.js';
-type Input = Static<typeof inputSchema>;
-const inputSchema: TObject<{ paths: TOptional<TArray<TString>> }> = closedObject({
-  paths: typebox.optional(
-    typebox.array(typebox.string({ minLength: ONE }), {
-      description: "Files or directories to fsync. Default: ['.'].",
-    }),
-  ),
-});
-interface SyncTarget {
-  full: string;
-  requested: string;
-  target: ResolvedTarget;
-}
-const collectSyncTargets = async function collectSyncTargets(
-  ctx: DeepReadonly<RunContext>,
-  input: DeepReadonly<Input>,
-): Promise<SyncTarget[]> {
+import type { Ro } from '../core/readonly.js';
+import type { SchemaInput } from '../core/schema-input.js';
+import { toolSpec } from '../core/tool-spec.js';
+import type { TSchema } from '@sinclair/typebox';
+type Input = InputSchemaInput;
+type InputSchemaSpec = `
+paths:s[]?
+`;
+type InputSchemaInput = Extract<Exclude<Extract<SchemaInput<InputSchemaSpec>, unknown>, never>, unknown>;
+const inputSchema: TSchema = decodeSchema(`
+  eyJhZGRpdGlvbmFsUHJvcGVydGllcyI6ZmFsc2UsInR5cGUiOiJvYmplY3QiLCJwcm9wZXJ0aWVzIjp7InBhdGhzIjp7ImRlc2Ny
+  aXB0aW9uIjoiRmlsZXMgb3IgZGlyZWN0b3JpZXMgdG8gZnN5bmMuIERlZmF1bHQ6IFsnLiddLiIsInR5cGUiOiJhcnJheSIsIml0
+  ZW1zIjp7Im1pbkxlbmd0aCI6MSwidHlwZSI6InN0cmluZyJ9fX19
+`);
+type SyncTarget = { full: string; requested: string }
+  & { target: ResolvedTarget };
+const collectSyncTargets = async function collectSyncTargets(ctx: Ctx, input: Ro<Input>): Promise<SyncTarget[]> {
   const targets: SyncTarget[] = [];
   const requestedPaths: readonly string[] = input.paths ?? ['.'];
   await eachSequential(requestedPaths, async (requested): Promise<void> => {
     const target: ResolvedTarget = await ctx.sandbox.resolveExisting(requested, { allowRoot: true });
-    targets.push({
-      full: target.full,
-      requested,
-      target,
-    });
+    targets.push({ ...{ full: target.full, requested }, ...{ target } });
   });
-  return targets;
+  return mk(targets, /mnr/u);
 };
-
 const syncFile = async function syncFile(full: string): Promise<void> {
   let handle: Awaited<ReturnType<typeof fs.open>> | undefined;
   try {
@@ -65,25 +51,23 @@ const syncFile = async function syncFile(full: string): Promise<void> {
     }
   }
 };
-
-const runSync = async function runSync(ctx: DeepReadonly<RunContext>, input: DeepReadonly<Input>): Promise<ToolResult> {
+const runSync = async function runSync(ctx: Ctx, input: Ro<Input>): Exclude<Extract<ToolPromise, unknown>, never> {
   const targets: SyncTarget[] = await collectSyncTargets(ctx, input);
   const entries: PermissionEntry[] = targets.map(
-    ({ target }: DeepReadonly<SyncTarget>): PermissionEntry => permissionEntry(ctx, target),
+    ({ target }: Ro<SyncTarget>): PermissionEntry => permissionEntry(ctx, target),
   );
   await ctx.permission.assert(entries);
   await mapLimit(
     targets,
     ctx.concurrency,
-    async ({ full }: DeepReadonly<SyncTarget>): Promise<void> => await syncFile(full),
+    async ({ full }: Ro<SyncTarget>): Promise<void> => await syncFile(full),
     ctx.signal,
   );
-  return textResult('', { synced: targets.length });
+  return mk(textResult('', { synced: targets.length }), /mmc/u);
 };
-
-export const syncTool: ToolSpec<Input> = mutationTool(
-  'sync',
-  'Flush file or directory data to disk with fsync. Defaults to the project root; Node has no global sync syscall.',
-  inputSchema,
-  runSync,
-);
+const SYNC_META: string = `
+  eyJkZXNjcmlwdGlvbiI6IkZsdXNoIGZpbGUgb3IgZGlyZWN0b3J5IGRhdGEgdG8gZGlzayB3aXRoIGZzeW5jLiBEZWZhdWx0cyB0
+  byB0aGUgcHJvamVjdCByb290OyBOb2RlIGhhcyBubyBnbG9iYWwgc3luYyBzeXNjYWxsLiIsIm11dGF0ZXMiOnRydWUsIm5hbWUi
+  OiJzeW5jIiwicGlwZWFibGUiOmZhbHNlfQ==
+`;
+export const syncTool: ToolSpec<Input> = toolSpec<Input>(SYNC_META, [inputSchema, runSync]);

@@ -20,25 +20,12 @@ import {
   typeName,
 } from '../core/fsutil.js';
 import { bitwiseAnd } from '../core/bitwise.js';
-import type { DeepReadonly } from '../core/readonly.js';
 import { fs } from '../core/runtime.js';
+import { mk } from '../core/marker.js';
 import { OCTAL_7777 } from '../core/numbers-base.js';
-
+import type { Ro } from '../core/readonly.js';
 export { filesystemType, typeOf };
-
-/**
- * Renders path and type tokens for a match.
- *
- * @param view - Match fields.
- * @param link - Symlink target text.
- * @param relative - Path relative to the scan root.
- * @returns Token pairs.
- */
-const printfPathValues = (
-  view: DeepReadonly<MatchView>,
-  link: string,
-  relative: string,
-): [string, string][] => [
+const printfPathValues = (view: Ro<MatchView>, link: string, relative: string): [string, string][] => [
   ['d', String(view.depth)],
   ['f', path.basename(view.display)],
   ['h', path.dirname(view.display)],
@@ -48,22 +35,7 @@ const printfPathValues = (
   ['y', typeOf(view.stats)],
   ['Y', typeName(view.stats)],
 ];
-
-/**
- * Renders metadata tokens for a match.
- *
- * @param stats - Entry stats.
- * @param fstype - Resolved filesystem type.
- * @param group - Resolved group name.
- * @param user - Resolved user name.
- * @returns Token pairs.
- */
-const printfStatValues = (
-  stats: DeepReadonly<EntryStats>,
-  fstype: string,
-  group: string,
-  user: string,
-): [string, string][] => [
+const printfStatValues = (stats: Ro<EntryStats>, fstype: string, group: string, user: string): [string, string][] => [
   ['a', stats.atime.toISOString()],
   ['A', stats.atime.toISOString()],
   ['b', String(num(stats.blocks))],
@@ -72,26 +44,19 @@ const printfStatValues = (
   ['D', String(num(stats.dev))],
   ['F', fstype],
   ['g', String(num(stats.gid))],
-  ['G', group],
+  mk(['G', group], /mzf/u),
   ['i', String(num(stats.ino))],
   ['k', String(Math.ceil(num(stats.blocks) / TWO))],
   ['m', bitwiseAnd(num(stats.mode), OCTAL_7777).toString(EIGHT)],
   ['M', modeString(stats)],
   ['n', String(num(stats.nlink))],
   ['s', String(num(stats.size))],
-  ['t', stats.mtime.toISOString()],
+  mk(['t', stats.mtime.toISOString()], /mz3/u),
   ['T', stats.mtime.toISOString()],
   ['u', String(num(stats.uid))],
   ['U', user],
 ];
-
-/**
- * Expands a `-printf` format string against one match.
- *
- * @param view - Match fields used by the format expansion.
- * @returns The expanded format string.
- */
-const printfValues = async (view: DeepReadonly<MatchView>): Promise<ReadonlyMap<string, string>> => {
+const printfValues = async (view: Ro<MatchView>): Promise<ReadonlyMap<string, string>> => {
   const { stats } = view;
   const link: string = stats.isSymbolicLink() ? await fs.readlink(view.full).catch((): string => '') : '';
   const relative: string = path.relative(view.root, view.full);
@@ -117,14 +82,7 @@ const printfValues = async (view: DeepReadonly<MatchView>): Promise<ReadonlyMap<
   ];
   return new Map(rows);
 };
-
-/**
- * Expands a `-printf` format string against one match.
- *
- * @param view - Match fields used by the format expansion.
- * @returns The expanded format string.
- */
-const printfFinal = async (view: DeepReadonly<MatchView>): Promise<string> => {
+const printfFinal = async (view: Ro<MatchView>): Promise<string> => {
   const { input, stats } = view;
   const values: ReadonlyMap<string, string> = await printfValues(view);
   const format: string = String(input.printf);
@@ -153,14 +111,7 @@ const printfFinal = async (view: DeepReadonly<MatchView>): Promise<string> => {
   }
   return output;
 };
-
-/**
- * Renders one match: the display path, or its `-printf` expansion.
- *
- * @param view - Rendered match fields.
- * @returns The display path or its `-printf` expansion.
- */
-export const renderMatch = async (view: DeepReadonly<MatchView>): Promise<string> => {
+export const renderMatch = async (view: Ro<MatchView>): Promise<string> => {
   if (typeof view.input.printf === 'undefined') {
     return view.display;
   }

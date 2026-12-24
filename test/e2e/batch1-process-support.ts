@@ -55,11 +55,7 @@ export interface Suite {
   readonly title: string;
 }
 
-/**
- * Starts a long-lived child process that the test can inspect.
- *
- * @returns The running child, registered for teardown.
- */
+/** Starts a long-lived child process that the test can inspect. */
 const sleeper = (): ChildProcess => {
   const child: ChildProcess = spawn(
     'sleep',
@@ -80,11 +76,18 @@ const sleeper = (): ChildProcess => {
   });
   return child;
 };
-export const liveCase = (name: string, steps: DeepReadonly<readonly Step[]>): TestRow => ({
-  live: true,
-  name,
-  steps,
-});
+export const liveCase: (name: string, steps: DeepReadonly<readonly Step[]>) => TestRow = (name, steps) => {
+  const row: TestRow = { ...{ live: true, name }, ...{ steps } };
+  return row;
+};
+
+/** Resolves a tool input factory against the live process. */
+const resolveInput = (input: unknown, live: DeepReadonly<Live>): unknown => {
+  if (typeof input === 'function') {
+    return functionOf(input)(live);
+  }
+  return input;
+};
 
 export const LIVE_CHECKS: Readonly<Record<'found' | 'dry' | 'terminated', Check>> = {
   dry: (result: DeepReadonly<RunSpecResult<never>>, live: DeepReadonly<Live>): void => {
@@ -110,82 +113,78 @@ export const LIVE_CHECKS: Readonly<Record<'found' | 'dry' | 'terminated', Check>
     expect(live.exitCode !== null || live.signalCode !== null).toBe(true);
   },
 };
-const HELPERS: Readonly<{
-  apply: (
-    step: DeepReadonly<Step>,
-    sb: DeepReadonly<Sandbox>,
-    live: DeepReadonly<Live>,
-  ) => Promise<void>;
-  reject: (
-    step: DeepReadonly<Step>,
-    input: unknown,
-    sb: DeepReadonly<Sandbox>,
-  ) => Promise<void>;
-  resolve: (input: unknown, live: DeepReadonly<Live>) => unknown;
-}> = {
-  apply: async (step: DeepReadonly<Step>, sb: DeepReadonly<Sandbox>, live: DeepReadonly<Live>): Promise<void> => {
-    const input: unknown = HELPERS.resolve(step.input, live);
-    if (step.code !== NO_VALUE) {
-      await HELPERS.reject(
-        step,
-        input,
-        sb,
-      );
-      return;
-    }
-    const result: RunSpecResult<never> = await runSpec(
-      step.spec,
-      input,
-      sb,
-    );
-    if (step.expect?.stdoutContains !== NO_VALUE) {
-      expect(result.result.stdout.toString()).toContain(step.expect.stdoutContains);
-    }
-    if (step.expect?.metadata !== NO_VALUE) {
-      expect(result.result.metadata).toMatchObject(step.expect.metadata);
-    }
-    await step.check?.(result, live);
-  },
-  reject: async (step: DeepReadonly<Step>, input: unknown, sb: DeepReadonly<Sandbox>): Promise<void> => {
-    const pending: Promise<RunSpecResult<never>> = runSpec(
-      step.spec,
-      input,
-      sb,
-    );
-    if (step.code === '*') {
-      await expect(pending).rejects.toBeTruthy();
-      return;
-    }
-    await expect(pending).rejects.toMatchObject({ code: step.code });
-  },
-  resolve: (input: unknown, live: DeepReadonly<Live>): unknown => {
-    if (typeof input === 'function') {
-      return functionOf(input)(live);
-    }
-    return input;
-  },
+
+type StepView = DeepReadonly<Step>;
+type SandboxView = DeepReadonly<Readonly<Sandbox>>;
+type LiveView = DeepReadonly<Live>;
+
+const ANY_ERROR_CODE: string = '*';
+
+/** Rejects one step with its expected error code. */
+const rejectStep = async function rejectStep(step: StepView, input: unknown, sb: SandboxView): Promise<void> {
+  const pending: Promise<RunSpecResult<never>> = runSpec(
+    step.spec,
+    input,
+    sb,
+  );
+  if (step.code === ANY_ERROR_CODE) {
+    await expect(pending).rejects.toBeTruthy();
+    return;
+  }
+  await expect(pending).rejects.toMatchObject({ ...{ code: step.code } });
 };
 
-/**
- * Requires a live child process with a pid.
- *
- * @param live - Live child process.
- * @returns The process id.
- */
-export const livePid = (live: DeepReadonly<Live>): number => {
-  if (live === NO_VALUE || live.pid === NO_VALUE) {
-    throw new Error('live process has no pid');
+/** Runs one step and applies its expectations. */
+type ApplyStep<T = Promise<void>> = (
+  step: StepView,
+  sb: SandboxView,
+  live: LiveView,
+) => T;
+
+const applyStep: ApplyStep = async (step, sb, live): Promise<void> => {
+  const input: unknown = resolveInput(step.input, live);
+  if (step.code !== NO_VALUE) {
+    await rejectStep(
+      step,
+      input,
+      sb,
+    );
+    return;
   }
-  return live.pid;
+  const result: RunSpecResult<never> = await runSpec(
+    step.spec,
+    input,
+    sb,
+  );
+  if (step.expect?.stdoutContains !== NO_VALUE) {
+    expect(result.result.stdout.toString()).toContain(step.expect.stdoutContains);
+  }
+  if (step.expect?.metadata !== NO_VALUE) {
+    expect(result.result.metadata).toMatchObject(step.expect.metadata);
+  }
+  await step.check?.(result, live);
 };
-export const runTestRow = async (test: DeepReadonly<TestRow>): Promise<void> => {
-  const { sb }: { root: string; sb: Sandbox } = await makeSandbox('fs-batch1-process-');
+
+/** Requires a live child process with a pid. */
+export const livePid = function livePid(live: DeepReadonly<Live>): number {
+  if (live !== NO_VALUE && live.pid !== NO_VALUE) {
+    const pid: number = live.pid;
+    return pid;
+  }
+  throw new Error('live process has no pid');
+};
+
+/** Runs one test row with a fresh sandbox and optional live process. */
+export const runTestRow: (test: DeepReadonly<TestRow>) => Promise<void> = async test => {
+  const sandbox: { readonly root: string; readonly sb: Sandbox } = await makeSandbox('fs-batch1-process-');
+  const { sb } = sandbox;
   const live: Live = test.live ?? false ? sleeper() : NO_VALUE;
-  await eachSequential(test.steps, async (step): Promise<void> => {
-    await HELPERS.apply(
+  const runStep = async function runStep(step: DeepReadonly<Step>): Promise<void> {
+    await applyStep(
       step,
       sb,
       live,
     );
-  });
+  };
+  await eachSequential(test.steps, runStep);
 };

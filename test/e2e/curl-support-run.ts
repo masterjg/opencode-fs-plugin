@@ -9,7 +9,9 @@ import {
   type RunSpecOptions,
   type RunSpecResult,
 } from '../helpers.js';
+import { ONE, TWO } from '../../src/core/numbers.js';
 import { curlTool } from '../../src/tools/curl.js';
+import { decodeHookTriples } from './command-data-tables.js';
 import type { DeepReadonly } from '../../src/core/readonly.js';
 import { expect } from 'vitest';
 import type { Sandbox } from '../../src/core/sandbox.js';
@@ -37,35 +39,36 @@ export type SandboxRef = DeepReadonly<Sandbox>;
 /** Read-only curl run view used by support helpers. */
 export type CurlView = DeepReadonly<CurlRun>;
 
-/**
- * Binds URL-driven case bodies to a fixture URL.
- *
- * @param rows - Case name and body pairs.
- * @param url - Fixture URL builder.
- * @returns Named async test entries.
- */
-export const bindCases = function bindCases(
-  rows: readonly (readonly [string, UrlCase])[],
+/** Binds a compact JSON table of URL-driven case bodies to one fixture URL. */
+export const bindTable = function bindTable(
+  text: string,
+  hooks: readonly UrlCase[],
   url: Url,
 ): readonly CaseEntry[] {
-  return rows.map(([name, body]: readonly [string, UrlCase]): CaseEntry => [name, async (): Task => await body(url)]);
+  const triples = decodeHookTriples(text, hooks);
+  const entries: CaseEntry[] = triples.map((row): CaseEntry => {
+    const body = async (): Task => await row[TWO](url);
+    const entry: CaseEntry = [row[ONE], body];
+    return entry;
+  });
+  return entries;
 };
 
-/**
- * Creates an empty sandbox.
- *
- * @returns The sandbox root and handle.
- */
+type CurlInput = DeepReadonly<Record<string, unknown>>;
+
+/** Creates an empty sandbox. */
 export const setup = async function setup(): Promise<{ root: string; sb: Sandbox }> {
-  return await makeSandbox('fs-curl-');
+  const made: { root: string; sb: Sandbox } = await makeSandbox('fs-curl-');
+  return made;
 };
 
-/**
- * Runs the curl tool in a fresh sandbox.
- *
- * @param input - Tool input.
- * @returns The completed run and its root.
- */
+/** Creates and returns only the empty sandbox for a case. */
+export const setupSandbox = async function setupSandbox(): Promise<Sandbox> {
+  const made: { root: string; sb: Sandbox } = await setup();
+  return made.sb;
+};
+
+/** Runs the curl tool in a fresh sandbox. */
 export const run = async function run(input: DeepReadonly<Record<string, unknown>>): Promise<CurlRun> {
   const made: { root: string; sb: Sandbox } = await setup();
   const result: RunSpecResult<unknown> = await runSpec(
@@ -73,20 +76,13 @@ export const run = async function run(input: DeepReadonly<Record<string, unknown
     input,
     made.sb,
   );
-  return { root: made.root, ...result };
+  return { ...result, root: made.root };
 };
 
-/**
- * Runs the curl tool in a given sandbox.
- *
- * @param sb - Sandbox to use.
- * @param input - Tool input.
- * @param options - Run options.
- * @returns The completed run.
- */
+/** Runs the curl tool in a given sandbox. */
 export const runIn = async (
-  sb: DeepReadonly<Sandbox>,
-  input: DeepReadonly<Record<string, unknown>>,
+  sb: SandboxRef,
+  input: CurlInput,
   options: DeepReadonly<RunSpecOptions> = {},
 ): Promise<RunSpecResult<unknown>> => await runSpec(
   curlTool,
@@ -95,64 +91,45 @@ export const runIn = async (
   options,
 );
 
-/**
- * Returns a result's stdout as text.
- *
- * @param result - Completed tool run.
- * @returns The decoded standard output.
- */
-export const payload = (result: DeepReadonly<RunSpecResult<unknown>>): string => result.result.stdout.toString();
-
-/**
- * Asserts that a promise rejects with the given error code.
- *
- * @param promise - Promise expected to reject.
- * @param code - Expected error code.
- */
-export const fails = async (promise: DeepReadonly<Promise<unknown>>, code: string): Promise<void> => {
-  await expect(promise).rejects.toMatchObject({ code });
+/** Returns a result's stdout as text. */
+export const payload = function payload(result: DeepReadonly<RunSpecResult<unknown>>): string {
+  const stdout: Buffer = result.result.stdout;
+  return stdout.toString();
 };
 
-/**
- * Reads one header value from run metadata.
- *
- * @param metadata - Run metadata.
- * @param name - Header name.
- * @returns The header value.
- */
+/** Asserts that a promise rejects with the given error code. */
+export const fails = async function fails(
+  promise: DeepReadonly<Promise<unknown>>,
+  code: string,
+): Promise<void> {
+  const expectation = expect(promise).rejects;
+  await expectation.toMatchObject({ code });
+};
+
+/** Reads one header value from run metadata. */
 export const headerOf = (
   metadata: DeepReadonly<Record<string, unknown>>,
   name: string,
 ): unknown => recordOf(metadata.headers, 'headers')[name];
 
-/**
- * Returns the message of a rejected promise.
- *
- * @param promise - Promise expected to reject.
- * @returns The rejection message.
- */
+/** Returns the message of a rejected promise. */
 export const rejectionMessage = async function rejectionMessage(
   promise: DeepReadonly<Promise<unknown>>,
 ): Promise<string> {
   try {
     await promise;
   } catch (error: unknown) {
-    return errorOf(error).message;
+    const message: string = errorOf(error).message;
+    return message;
   }
   throw new Error('expected rejection');
 };
 
-/**
- * Sends an echo request and returns its JSON response.
- *
- * @param url - Fixture URL builder.
- * @param input - Extra request fields.
- * @returns The parsed response body.
- */
-export const echoJson = async (
+/** Sends an echo request and returns its JSON response. */
+export const echoJson = async function echoJson(
   url: UrlBuilder,
   input: DeepReadonly<Record<string, unknown>>,
-): Promise<Record<string, unknown>> => {
+): Promise<Record<string, unknown>> {
   const result: CurlRun = await run({ url: url('/echo'), ...input });
   return jsonRecordOf(payload(result));
 };

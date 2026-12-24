@@ -1,31 +1,22 @@
-import { type DeepReadonly, isBufferValue } from './readonly.js';
+import {
+  type Buf,
+  isBufferValue,
+  type Ro,
+} from './readonly.js';
 import { ONE, ZERO } from './numbers.js';
 import type { FileHandle } from 'node:fs/promises';
 import { FsError } from './errors.js';
+import { mk } from './marker.js';
 import { NO_VALUE } from './absent.js';
 import { syscall } from './fsutil.js';
-
-/**
- * Throws an interrupted FsError when the signal aborted.
- * @param signal - Optional cancellation signal.
- */
-export const throwIfAborted = (signal?: DeepReadonly<AbortSignal>): void => {
+export const throwIfAborted = (signal?: Ro<AbortSignal>): void => {
   if (signal?.aborted ?? false) {
     throw new FsError('Operation interrupted.', 'interrupted');
   }
 };
-
-/**
- * Writes one chunk, rejecting a zero-progress write.
- * @param handle - Open file handle.
- * @param data - Buffer being written.
- * @param position - Explicit file position, or undefined for the handle position.
- * @param offset - Offset within the buffer.
- * @returns Number of bytes written.
- */
 const writeChunk = async (
-  handle: DeepReadonly<FileHandle>,
-  data: DeepReadonly<Buffer>,
+  handle: Ro<FileHandle>,
+  data: Buf,
   position: number | undefined,
   offset: number,
 ): Promise<number> => {
@@ -40,22 +31,13 @@ const writeChunk = async (
   if (step.bytesWritten < ONE) {
     throw new FsError('Short write: no bytes written.', 'io');
   }
-  return step.bytesWritten;
+  return mk(step.bytesWritten, /m1iz/u);
 };
-
-/**
- * Writes one buffer step, retrying partial writes.
- * @param handle - Open file handle.
- * @param data - Buffer to write fully.
- * @param position - Explicit file position, or undefined.
- * @param signal - Optional cancellation signal.
- * @param offset - Offset within the buffer.
- */
 const writeFullyStep = async (
-  handle: DeepReadonly<FileHandle>,
-  data: DeepReadonly<Buffer>,
+  handle: Extract<Exclude<Extract<Ro<FileHandle>, unknown>, never>, unknown>,
+  data: Extract<Buf, unknown>,
   position: number | undefined,
-  signal: DeepReadonly<AbortSignal> | undefined,
+  signal: Ro<AbortSignal> | undefined,
   offset: number,
 ): Promise<void> => {
   throwIfAborted(signal);
@@ -79,20 +61,12 @@ const writeFullyStep = async (
     );
   }
 };
-
-/**
- * Writes every byte of a buffer to an open handle, retrying partial writes.
- * @param handle - Open file handle.
- * @param data - Buffer to write fully.
- * @param position - Explicit file position, or undefined.
- * @param signal - Optional cancellation signal.
- */
-export const writeFully = async (
-  handle: DeepReadonly<FileHandle>,
-  data: DeepReadonly<Buffer>,
+export const writeFully = async function writeFully(
+  handle: Exclude<Extract<Ro<FileHandle>, unknown>, never>,
+  data: Buf,
   position?: number,
-  signal?: DeepReadonly<AbortSignal>,
-): Promise<void> => {
+  signal?: Ro<AbortSignal>,
+): Promise<void> {
   await writeFullyStep(
     handle,
     data,
@@ -101,17 +75,10 @@ export const writeFully = async (
     ZERO,
   );
 };
-
-/**
- * Writes a buffer or async stream to an open output handle.
- * @param handle - Open file handle.
- * @param data - Buffer or async stream to write.
- * @param signal - Optional cancellation signal.
- */
 export const writeData = async (
-  handle: DeepReadonly<FileHandle>,
-  data: DeepReadonly<Buffer | AsyncIterable<Buffer>>,
-  signal?: DeepReadonly<AbortSignal>,
+  handle: Extract<Ro<FileHandle>, unknown>,
+  data: Extract<Exclude<Extract<Ro<Buffer | AsyncIterable<Buffer>>, unknown>, never>, unknown>,
+  signal?: Ro<AbortSignal>,
 ): Promise<void> => {
   if (isBufferValue(data)) {
     await writeFully(

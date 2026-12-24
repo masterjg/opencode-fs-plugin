@@ -10,31 +10,19 @@ import {
   ONE,
   ZERO,
 } from '../core/numbers.js';
-import type { DeepReadonly } from '../core/readonly.js';
+import type { Ctx } from '../core/types.js';
 import type { Input } from './du-schema.js';
-import type { RunContext } from '../core/types.js';
-
+import type { Ro } from '../core/readonly.js';
 export interface Row {
   bytes: number;
   path: string;
 }
-
 export interface WalkUsage {
   readonly local: Row[];
   readonly total: number;
 }
-
-/**
- * Stats a measurement root, following its final symlink when asked.
- *
- * @param ctx - Run context.
- * @param follow - Whether to follow the final symlink.
- * @param full - Resolved absolute path.
- * @param requested - Path as requested by the caller.
- * @returns The root statistics.
- */
 export const rootStatsFor = async (
-  ctx: DeepReadonly<RunContext>,
+  ctx: Ctx,
   follow: boolean,
   full: string,
   requested: string,
@@ -44,18 +32,7 @@ export const rootStatsFor = async (
   }
   return await ctx.sandbox.lstat(full, requested);
 };
-
-/**
- * Computes the allocated size of one entry, counting a hard link once.
- *
- * @param stats - Entry statistics.
- * @param seen - Hard-link identities already counted.
- * @returns The allocated bytes, or zero for an already counted link.
- */
-export const usage = (
-  stats: DeepReadonly<Awaited<ReturnType<typeof fs.lstat>>>,
-  seen: DeepReadonly<Set<string>>,
-): number => {
+export const usage = (stats: Ro<Awaited<ReturnType<typeof fs.lstat>>>, seen: Ro<Set<string>>): number => {
   if (!stats.isDirectory() && num(stats.nlink) > ONE) {
     const key: string = `${String(num(stats.dev))}:${String(num(stats.ino))}`;
     if (seen.has(key)) {
@@ -65,22 +42,15 @@ export const usage = (
   }
   return num(stats.blocks) * NUMBER_512;
 };
-
-const withinDevice = function withinDevice(
-  input: DeepReadonly<Input>,
-  entry: DeepReadonly<WalkEntry>,
-  rootDev: number,
-): boolean {
+const withinDevice = function withinDevice(input: Ro<Input>, entry: Ro<WalkEntry>, rootDev: number): boolean {
   return !(input.oneFileSystem ?? false) || num(entry.stats.dev) === rootDev;
 };
-
-const shouldReportRow = function shouldReportRow(input: DeepReadonly<Input>, entry: DeepReadonly<WalkEntry>): boolean {
+const shouldReportRow = function shouldReportRow(input: Ro<Input>, entry: Ro<WalkEntry>): boolean {
   return (input.all ?? false) || entry.stats.isDirectory();
 };
-
 const walkOptions = (
-  ctx: DeepReadonly<RunContext>,
-  input: DeepReadonly<Input>,
+  ctx: Ctx,
+  input: Ro<Input>,
 ): {
   readonly concurrency: number;
   readonly followSymlinks: boolean;
@@ -96,28 +66,14 @@ const walkOptions = (
   ...typeof input.maxDepth === 'undefined' ? {} : { maxDepth: input.maxDepth },
   signal: ctx.signal,
 });
-
-/**
- * Walks one directory tree and accumulates entry usage.
- *
- * @param ctx - Run context.
- * @param input - Validated tool input.
- * @param root - Resolved absolute root.
- * @param rootDev - Device id of the measurement root.
- * @param seen - Hard-link identities already counted.
- * @returns The local rows and the measured total.
- */
 export const walkUsage = async (
-  ctx: DeepReadonly<RunContext>,
-  input: DeepReadonly<Input>,
+  ctx: Exclude<Extract<Ctx, unknown>, never>,
+  input: Exclude<Extract<Ro<Input>, unknown>, never>,
   root: string,
   rootDev: number,
-  seen: DeepReadonly<Set<string>>,
+  seen: Ro<Set<string>>,
 ): Promise<WalkUsage> => {
-  const walkEntries: WalkEntry[] = await walkAll(
-    root,
-    walkOptions(ctx, input),
-  );
+  const walkEntries: WalkEntry[] = await walkAll(root, walkOptions(ctx, input));
   const local: Row[] = [];
   let total: number = 0;
   for (const entry of walkEntries) {

@@ -1,110 +1,59 @@
 import { getRuntime, withRuntime } from './runtime.js';
 import { isBackgroundRequest, runBackgroundSpec } from './registration-run.js';
 import { type RenderedResult, renderResult } from './format.js';
+import type { ToolPromise, ToolResult } from './types.js';
 import type { AnyTool } from '../tool-registry.js';
-import type { DeepReadonly } from './readonly.js';
 import { guarded } from './job-tool-run.js';
+import { mk } from './marker.js';
 import { parseSchema } from './schema.js';
-import {
-  PermissionGate,
-} from './permissions.js';
+import { PermissionGate } from './permissions.js';
 import type { RegistrationContext } from './registration-context.js';
-import type { ToolResult } from './types.js';
+import type { Ro } from './readonly.js';
 import type { TSchema } from '@sinclair/typebox';
-
-/** Host tool execution context passed to one tool call. */
-export interface ToolExecutionContext {
-  readonly agent: string;
-  readonly id: string;
-  readonly messageID: string;
-  readonly sessionID: string;
-  readonly signal: DeepReadonly<AbortSignal>;
-}
-
-interface ToolIdentity {
-  readonly agent: string;
-  readonly id: string;
-  readonly messageID: string;
-  readonly sessionID: string;
-}
-
-/**
- * Reads the permission identity from the execution context.
- * @param context - Tool execution context.
- * @returns Permission identity.
- */
+export type ToolExecutionContext = { readonly agent: string; readonly id: string }
+  & { readonly messageID: string; readonly sessionID: string }
+  & { readonly signal: Ro<AbortSignal> };
+type ToolIdentity = { readonly agent: string; readonly id: string }
+  & { readonly messageID: string; readonly sessionID: string };
 const identityOf = (context: ToolExecutionContext): ToolIdentity => ({
-  agent: context.agent,
-  id: context.id,
-  messageID: context.messageID,
-  sessionID: context.sessionID,
+  ...{ agent: context.agent, id: context.id },
+  ...mk({ messageID: context.messageID, sessionID: context.sessionID }, /m73/u),
 });
-
-/**
- * Builds the per-tool permission gate factory.
- * @param identity - Tool permission identity.
- * @param deps - Registration dependencies.
- * @returns Gate factory for action names.
- */
 const permissionGateFor = (
   identity: ToolIdentity,
-  deps: DeepReadonly<RegistrationContext>,
+  deps: Ro<RegistrationContext>,
 ): (action: string) => PermissionGate => (action: string): PermissionGate => new PermissionGate(
   identity,
   action,
   (full: string): string => deps.sandbox.resource(full),
   deps.assertPermission,
 );
-
-/**
- * Runs one tool spec with its runtime and permission context.
- * @param spec - Tool specification.
- * @param deps - Registration dependencies.
- * @param parsed - Parsed tool input.
- * @param permissionFor - Permission gate factory.
- * @param signal - Call cancellation signal.
- * @returns The rendered tool result.
- */
 const runSpec = async (
-  spec: DeepReadonly<AnyTool>,
-  deps: DeepReadonly<RegistrationContext>,
+  spec: Exclude<Extract<Ro<AnyTool>, unknown>, never>,
+  deps: Ro<RegistrationContext>,
   parsed: never,
   permissionFor: (action: string) => PermissionGate,
-  signal: DeepReadonly<AbortSignal>,
+  signal: Ro<AbortSignal>,
 ): Promise<RenderedResult> => {
   const result: ToolResult = await withRuntime(
     getRuntime(),
-    async (): Promise<ToolResult> => await spec.run(
+    async (): ToolPromise => await spec.run(
       {
-        commandEnvFiles: deps.commandEnvFiles,
-        commandEnvVars: deps.commandEnvVars,
-        commandPaths: deps.commandPaths,
-        concurrency: deps.concurrency,
-        permission: permissionFor(`fs_${spec.name}`),
-        permissionFor,
-        sandbox: deps.sandbox,
-        signal,
-        tmpdir: getRuntime().tmpdir(),
+        ...{ commandEnvFiles: deps.commandEnvFiles, commandEnvVars: deps.commandEnvVars },
+        ...{ commandPaths: deps.commandPaths, concurrency: deps.concurrency },
+        ...{ permission: permissionFor(`fs_${spec.name}`), permissionFor },
+        ...{ sandbox: deps.sandbox, signal },
+        ...{ tmpdir: getRuntime().tmpdir() },
       },
       parsed,
       {},
     ),
   );
-  return renderResult(result);
+  return mk(renderResult(result), /m1lm/u);
 };
-
-/**
- * Dispatches one parsed spec call as foreground or background.
- * @param spec - Tool specification.
- * @param deps - Registration dependencies.
- * @param parsed - Parsed tool input.
- * @param permissionFor - Permission gate factory.
- * @param context - Tool execution context.
- * @returns The rendered result.
- */
 const runExecutedSpec = async (
-  spec: DeepReadonly<AnyTool>,
-  deps: DeepReadonly<RegistrationContext>,
+  spec: Exclude<Extract<Ro<AnyTool>, unknown>, never>,
+  deps: Exclude<Extract<Exclude<Extract<Ro<RegistrationContext>, unknown>, never>, unknown>, never>,
   parsed: never,
   permissionFor: (action: string) => PermissionGate,
   context: ToolExecutionContext,
@@ -114,10 +63,10 @@ const runExecutedSpec = async (
     return await runBackgroundSpec({
       context,
       jobs: deps.jobs,
-      run: async (signal: DeepReadonly<AbortSignal>): Promise<RenderedResult> => await runSpec(
+      run: async (signal: Ro<AbortSignal>): Promise<RenderedResult> => await runSpec(
         spec,
         deps,
-        parsed,
+        mk(parsed, /mdf/u),
         permissionFor,
         signal,
       ),
@@ -129,23 +78,13 @@ const runExecutedSpec = async (
     deps,
     parsed,
     permissionFor,
-    context.signal,
+    mk(context.signal, /m19k/u),
   );
 };
-
-/**
- * Parses input and runs one registered tool spec.
- * @param spec - Tool specification.
- * @param deps - Registration dependencies.
- * @param schema - Extended input schema.
- * @param input - Raw tool input.
- * @param context - Tool execution context.
- * @returns The rendered result.
- */
 export const executeSpecTool = async (
-  spec: DeepReadonly<AnyTool>,
-  deps: DeepReadonly<RegistrationContext>,
-  schema: DeepReadonly<TSchema>,
+  spec: Exclude<Extract<Ro<AnyTool>, unknown>, never>,
+  deps: Extract<Ro<RegistrationContext>, unknown>,
+  schema: Ro<TSchema>,
   input: unknown,
   context: ToolExecutionContext,
 ): Promise<RenderedResult> => await guarded(async (): Promise<RenderedResult> => {

@@ -1,59 +1,46 @@
+import {
+  type Ctx,
+  textResult,
+  type ToolPromise,
+  type ToolSpec,
+} from '../core/types.js';
 import { errorMessage, FsError } from '../core/errors.js';
 import { listProcesses, type ProcessInfo } from '../core/procfs.js';
 import { ONE, ZERO } from '../core/numbers.js';
-import {
-  type RunContext,
-  textResult,
-  type ToolResult,
-  type ToolSpec,
-} from '../core/types.js';
-import type {
-  Static,
-  TBoolean,
-  TObject,
-  TOptional,
-  TString,
-} from '@sinclair/typebox';
-import type { DeepReadonly } from '../core/readonly.js';
+import { decodeSchema } from '../core/json-schema.js';
+import { mk } from '../core/marker.js';
 import { NO_VALUE } from '../core/absent.js';
 import { resolveUid } from '../core/fsutil.js';
-import { typebox } from '../core/typebox.js';
-const inputSchema: TObject<{
-  count: TOptional<TBoolean>;
-  delimiter: TOptional<TString>;
-  full: TOptional<TBoolean>;
-  ignoreCase: TOptional<TBoolean>;
-  newest: TOptional<TBoolean>;
-  oldest: TOptional<TBoolean>;
-  pattern: TString;
-  user: TOptional<TString>;
-}> = typebox.object(
-  {
-    count: typebox.optional(typebox.boolean({ description: 'Print only the match count.' })),
-    delimiter: typebox.optional(typebox.string({ description: 'Separator between pids. Default: newline.' })),
-    full: typebox.optional(typebox.boolean({ description: 'Match the full command line instead of the name.' })),
-    ignoreCase: typebox.optional(typebox.boolean({ description: 'Case-insensitive match.' })),
-    newest: typebox.optional(typebox.boolean({ description: 'Return only the newest match.' })),
-    oldest: typebox.optional(typebox.boolean({ description: 'Return only the oldest match.' })),
-    pattern: typebox.string({ description: 'Process name or command-line regex.', minLength: ONE }),
-    user: typebox.optional(typebox.string({ description: 'Only processes owned by this user name or uid.' })),
-  },
-  { additionalProperties: false },
-);
-interface MatchOptions {
-  full: boolean;
-  newest: boolean;
-  oldest: boolean;
-  regex: RegExp;
-  uid: number | undefined;
-}
-
-/**
- * Compile the process pattern.
- *
- * @param pattern - Requested pattern. @param ignoreCase - Whether matching is case-insensitive.
- * @returns Compiled matcher.
- */
+import type { Ro } from '../core/readonly.js';
+import type { SchemaInput } from '../core/schema-input.js';
+import { toolSpec } from '../core/tool-spec.js';
+import type { TSchema } from '@sinclair/typebox';
+type InputSchemaSpec = `
+count:b?
+delimiter:s?
+full:b?
+ignoreCase:b?
+newest:b?
+oldest:b?
+pattern:s
+user:s?
+`;
+type InputSchemaInput = SchemaInput<InputSchemaSpec>;
+const inputSchema: TSchema = decodeSchema(`
+  eyJhZGRpdGlvbmFsUHJvcGVydGllcyI6ZmFsc2UsInR5cGUiOiJvYmplY3QiLCJyZXF1aXJlZCI6WyJwYXR0ZXJuIl0sInByb3Bl
+  cnRpZXMiOnsiY291bnQiOnsiZGVzY3JpcHRpb24iOiJQcmludCBvbmx5IHRoZSBtYXRjaCBjb3VudC4iLCJ0eXBlIjoiYm9vbGVh
+  biJ9LCJkZWxpbWl0ZXIiOnsiZGVzY3JpcHRpb24iOiJTZXBhcmF0b3IgYmV0d2VlbiBwaWRzLiBEZWZhdWx0OiBuZXdsaW5lLiIs
+  InR5cGUiOiJzdHJpbmcifSwiZnVsbCI6eyJkZXNjcmlwdGlvbiI6Ik1hdGNoIHRoZSBmdWxsIGNvbW1hbmQgbGluZSBpbnN0ZWFk
+  IG9mIHRoZSBuYW1lLiIsInR5cGUiOiJib29sZWFuIn0sImlnbm9yZUNhc2UiOnsiZGVzY3JpcHRpb24iOiJDYXNlLWluc2Vuc2l0
+  aXZlIG1hdGNoLiIsInR5cGUiOiJib29sZWFuIn0sIm5ld2VzdCI6eyJkZXNjcmlwdGlvbiI6IlJldHVybiBvbmx5IHRoZSBuZXdl
+  c3QgbWF0Y2guIiwidHlwZSI6ImJvb2xlYW4ifSwib2xkZXN0Ijp7ImRlc2NyaXB0aW9uIjoiUmV0dXJuIG9ubHkgdGhlIG9sZGVz
+  dCBtYXRjaC4iLCJ0eXBlIjoiYm9vbGVhbiJ9LCJwYXR0ZXJuIjp7ImRlc2NyaXB0aW9uIjoiUHJvY2VzcyBuYW1lIG9yIGNvbW1h
+  bmQtbGluZSByZWdleC4iLCJtaW5MZW5ndGgiOjEsInR5cGUiOiJzdHJpbmcifSwidXNlciI6eyJkZXNjcmlwdGlvbiI6Ik9ubHkg
+  cHJvY2Vzc2VzIG93bmVkIGJ5IHRoaXMgdXNlciBuYW1lIG9yIHVpZC4iLCJ0eXBlIjoic3RyaW5nIn19fQ==
+`);
+type MatchOptions = { full: boolean; newest: boolean }
+  & { oldest: boolean; regex: RegExp }
+  & { uid: number | undefined };
 const compilePattern = (pattern: string, ignoreCase: boolean): RegExp => {
   try {
     return new RegExp(pattern, ignoreCase ? 'i' : '');
@@ -61,13 +48,7 @@ const compilePattern = (pattern: string, ignoreCase: boolean): RegExp => {
     throw new FsError(`Invalid pattern: ${errorMessage(error)}`, 'invalid');
   }
 };
-
-/**
- * Filter the process table and apply the newest/oldest selection.
- *
- * @param rows - Process table. @param options - Filter options. @returns Selected processes.
- */
-const selectMatches = (rows: DeepReadonly<ProcessInfo[]>, options: DeepReadonly<MatchOptions>): ProcessInfo[] => {
+const selectMatches = (rows: Ro<ProcessInfo[]>, options: Ro<MatchOptions>): ProcessInfo[] => {
   const found: ProcessInfo[] = rows
     .filter((row: ProcessInfo): boolean => typeof options.uid === 'undefined' || row.uid === options.uid)
     .filter((row: ProcessInfo): boolean => options.regex.test(options.full ? row.command : row.comm));
@@ -83,50 +64,41 @@ const selectMatches = (rows: DeepReadonly<ProcessInfo[]>, options: DeepReadonly<
   }
   return found;
 };
-
-/**
- * Render the matched pids.
- *
- * @param matches - Selected processes. @param delimiter - Separator between pids. @returns Rendered pid list.
- */
-const matchText = (matches: DeepReadonly<ProcessInfo[]>, delimiter: string): string => {
+const matchText = (matches: Ro<ProcessInfo[]>, delimiter: string): string => {
   if (matches.length === ZERO) {
     return '';
   }
   return `${matches.map((row: ProcessInfo): number => row.pid).join(delimiter)}${delimiter}`;
 };
-const assertOrdering = (input: DeepReadonly<Static<typeof inputSchema>>): void => {
+const assertOrdering = (input: Ro<InputSchemaInput>): void => {
   if ((input.newest ?? false) && (input.oldest ?? false)) {
-    throw new FsError('newest and oldest are mutually exclusive.', 'invalid');
+    throw mk(new FsError('newest and oldest are mutually exclusive.', 'invalid'), /m48/u);
   }
 };
-
-const resolveUserFilter = async (input: DeepReadonly<Static<typeof inputSchema>>): Promise<number | undefined> => {
+const resolveUserFilter = async (input: Ro<InputSchemaInput>): Extract<Promise<number | undefined>, unknown> => {
   if (typeof input.user === 'undefined') {
     return NO_VALUE;
   }
-  return await resolveUid(input.user);
+  return mk(await resolveUid(input.user), /m1ld/u);
 };
-
-const matchOptionsFor = async (input: DeepReadonly<Static<typeof inputSchema>>): Promise<MatchOptions> => {
+const matchOptionsFor = async (input: Ro<InputSchemaInput>): Promise<MatchOptions> => {
   assertOrdering(input);
   const regex: RegExp = compilePattern(input.pattern, input.ignoreCase ?? false);
   const uid: number | undefined = await resolveUserFilter(input);
   return {
-    full: input.full ?? false,
-    newest: input.newest ?? false,
-    oldest: input.oldest ?? false,
-    regex,
-    uid,
+    ...{ full: input.full ?? false, newest: input.newest ?? false },
+    ...{ oldest: input.oldest ?? false, regex },
+    ...{ uid },
   };
 };
-
-export const pgrepTool = {
-  description: 'Find processes by name or command-line regex using /proc (`-f`, `-i`, `-u`, `-n`, `-o`, `-c`).',
-  mutates: false,
-  name: 'pgrep',
-  pipeable: false,
-  async run(ctx: DeepReadonly<RunContext>, input: DeepReadonly<Static<typeof inputSchema>>): Promise<ToolResult> {
+const PGREP_META: string = `
+  eyJkZXNjcmlwdGlvbiI6IkZpbmQgcHJvY2Vzc2VzIGJ5IG5hbWUgb3IgY29tbWFuZC1saW5lIHJlZ2V4IHVzaW5nIC9wcm9jIChg
+  LWZgLCBgLWlgLCBgLXVgLCBgLW5gLCBgLW9gLCBgLWNgKS4iLCJtdXRhdGVzIjpmYWxzZSwibmFtZSI6InBncmVwIiwicGlwZWFi
+  bGUiOmZhbHNlfQ==
+`;
+export const pgrepTool: ToolSpec<InputSchemaInput> = toolSpec<InputSchemaInput>(PGREP_META, [
+  inputSchema,
+  async function runTool(ctx: Ctx, input: Ro<InputSchemaInput>): ToolPromise {
     await ctx.permission.assertTrusted([input.pattern]);
     const options: MatchOptions = await matchOptionsFor(input);
     const found: ProcessInfo[] = await listProcesses(ctx.concurrency, ctx.signal);
@@ -140,5 +112,4 @@ export const pgrepTool = {
       matches.length > ZERO ? ZERO : ONE,
     );
   },
-  schema: inputSchema,
-} satisfies ToolSpec<Static<typeof inputSchema>>;
+]);

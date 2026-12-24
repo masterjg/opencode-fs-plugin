@@ -8,11 +8,7 @@ import { pipeCases, textCases } from './archive-parity-support.js';
 import { describe } from 'vitest';
 import { makeSandbox } from '../helpers.js';
 
-/**
- * Creates a sandbox with the archive fixture file.
- *
- * @returns The case context.
- */
+/** Creates a sandbox with the archive fixture file. */
 const setup = async function setup(): Promise<CaseContext> {
   const { root, sb }: CaseContext = await makeSandbox('fs-archive-parity-');
   await fs.writeFile(path.join(root, 'data.txt'), 'streamed\n');

@@ -19,7 +19,7 @@ import type { ResolvedTarget, Sandbox } from '../../src/core/sandbox.js';
 import type { DeepReadonly } from '../../src/core/readonly.js';
 import type { Dirent } from 'node:fs';
 import { expect } from 'vitest';
-import { magic5 } from '../magic-numbers.js';
+import { mv } from '../magic-numbers.js';
 import { runtimeRoots } from '../setup-runtime.js';
 
 export const CASES_B: Readonly<Record<string, SandboxCase>> = {
@@ -62,7 +62,7 @@ export const CASES_B: Readonly<Record<string, SandboxCase>> = {
     const file: string = path.join(pair.root, 'a.txt');
     await fs.writeFile(file, 'hello');
     expect((await pair.sb.lstat(file)).isFile()).toBe(true);
-    expect((await pair.sb.stat(file)).size).toBe(magic5);
+    expect((await pair.sb.stat(file)).size).toBe(mv('magic5'));
     expect((await pair.sb.readdir(pair.root)).map((entry: DeepReadonly<Dirent>): string => entry.name)).toContain(
       'a.txt',
     );

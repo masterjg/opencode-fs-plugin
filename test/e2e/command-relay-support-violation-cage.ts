@@ -1,49 +1,39 @@
 import {
+  type ChildCounter,
   type ChildHandle,
   type ChildOutput,
   childOutput,
+  counterChildHandle,
 } from './command-mock-child.js';
 import {
   type MockState,
   type ViolationLike,
   violationState,
 } from './command-relay-support-violation-state.js';
-import { CapabilityGapError } from './command-relay-support-violation-gap-policy.js';
 import type { DeepReadonly } from '../../src/core/readonly.js';
-import { magic1 } from '../magic-numbers.js';
+import { mv } from '../magic-numbers.js';
+import { proxyGapError } from './command-mock-gap.js';
 
-/**
- * Checks whether the first cage construction must report a capability gap.
- *
- * @param current - Current mock state.
- * @returns True when the first attempt has the gap flag set.
- */
+/** Checks whether the first cage construction must report a capability gap. */
 const gapOnFirstAttempt = function gapOnFirstAttempt(
   current: DeepReadonly<MockState>,
   options: DeepReadonly<Record<string, unknown>>,
 ): boolean {
-  return current.calls.length === magic1 && (current.gapOnFirst ?? false) && typeof options.decide === 'function';
+  return current.calls.length === mv('magic1') && (current.gapOnFirst ?? false) && typeof options.decide === 'function';
 };
 
 /** Cage mock that applies the configured construction failure mode. */
 export class Cage {
   private readonly recorded: MockState = violationState();
 
-  /**
-   * Records the options and optionally fails or aborts during construction.
-   *
-   * @param policy - Ignored policy document.
-   * @param options - Cage options passed by the tool.
-   */
+  /** Records the options and optionally fails or aborts during construction. */
   public constructor(policy: unknown, options?: DeepReadonly<Record<string, unknown>>) {
     Reflect.get({ policy }, 'policy');
     const current: MockState = this.recorded;
     const chosen: DeepReadonly<Record<string, unknown>> = options ?? {};
     current.calls.push(chosen);
     if (gapOnFirstAttempt(current, chosen)) {
-      throw new CapabilityGapError('capability gaps: net-proxy unsupported', [
-        { construct: 'net-proxy', kind: 'unsupported' },
-      ]);
+      throw proxyGapError();
     }
     if (current.rejectCage ?? false) {
       throw new Error('bad policy');
@@ -51,30 +41,22 @@ export class Cage {
     current.abortInCage?.abort();
   }
 
-  /**
-   * Yields a child handle whose hooks reflect the configured state.
-   *
-   * @returns The mocked child handle.
-   */
+  /** Yields a child handle whose hooks reflect the configured state. */
   public readonly spawn = async (): Promise<ChildHandle<ViolationLike>> => {
     await Promise.resolve();
     const current: MockState = this.recorded;
-    current.spawns += magic1;
-    return {
-      close: (): void => {
-        current.closed += magic1;
-      },
-      kill: (): void => {
-        current.kill += magic1;
-      },
-      output: async (): Promise<ChildOutput> => {
-        await Promise.resolve();
-        return childOutput();
-      },
-      violations: async (): Promise<ViolationLike[]> => {
+    current.spawns += mv('magic1');
+    const handle = (field: ChildCounter): void => {
+      const counter: 'closed' | 'kill' = field === 'closed' ? 'closed' : 'kill';
+      current[counter] += mv('magic1');
+    };
+    return counterChildHandle(
+      handle,
+      (): ChildOutput => childOutput(),
+      async (): Promise<ViolationLike[]> => {
         await Promise.resolve();
         return current.violations;
       },
-    };
+    );
   };
 }

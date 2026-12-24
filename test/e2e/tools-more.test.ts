@@ -1,129 +1,78 @@
-import * as fs from 'node:fs/promises';
-import * as path from 'node:path';
-import { defineToolCases, toolCase } from '../cases.js';
-import { makeSandbox } from '../helpers.js';
-import { rmdirTool } from '../../src/tools/rmdir.js';
-import { rmTool } from '../../src/tools/rm.js';
+import { defineDecodedSuite } from './misc-options.js';
 
-/**
- * Creates an empty sandbox.
- *
- * @returns
- */
-const setup = async (): Promise<Awaited<ReturnType<typeof makeSandbox>>> => await makeSandbox();
+const Q1: string = `
+  eyJ0aXRsZSI6ImRpcmVjdG9yeSByZW1vdmFsIHRvb2wgY2FzZXMiLCJjYXNlcyI6W3siaW5wdXQiOnsicGFyZW50cyI6dHJ1ZSwi
+  cGF0aHMiOlsiYS9iL2MiXX0sIm5hbWUiOiJybWRpciByZW1vdmVzIHBhcmVudHMgdXAgdG8gdGhlIHNhbmRib3ggcm9vdCIsInRv
+  b2wiOiJybWRpciIsImV4cGVjdCI6eyJiZWZvcmUiOnsiJGJlZm9yZSI6MH0sImV4aXN0cyI6W3sicGF0aCI6ImEiLCJ2YWx1ZSI6
+  ZmFsc2V9XSwibWV0YWRhdGEiOnsicmVtb3ZlZCI6WyJhL2IvYyIsImEvYiIsImEiXX19fSx7ImlucHV0Ijp7InBhcmVudHMiOnRy
+  dWUsInBhdGhzIjpbImEvYiJdfSwibmFtZSI6InJtZGlyIHN0b3BzIHBhcmVudCByZW1vdmFsIGF0IGEgbm9uLWVtcHR5IHBhcmVu
+  dCIsInRvb2wiOiJybWRpciIsImV4cGVjdCI6eyJiZWZvcmUiOnsiJGJlZm9yZSI6MX0sIm1ldGFkYXRhIjp7InJlbW92ZWQiOlsi
+  YS9iIl19fX0seyJpbnB1dCI6eyJwYXRocyI6WyJmaWxlIiwibGluayJdLCJ2ZXJib3NlIjp0cnVlfSwibmFtZSI6InJtIHJlbW92
+  ZXMgZmlsZXMgYW5kIHN5bWxpbmtzIHdpdGhvdXQgdG91Y2hpbmcgbGluayB0YXJnZXRzIiwidG9vbCI6InJtIiwiZXhwZWN0Ijp7
+  ImJlZm9yZSI6eyIkYmVmb3JlIjoyfSwiZXhpc3RzIjpbeyJwYXRoIjoiZmlsZSIsInZhbHVlIjpmYWxzZX0seyJwYXRoIjoibGlu
+  ayIsInZhbHVlIjpmYWxzZX0seyJwYXRoIjoidGFyZ2V0IiwidmFsdWUiOnRydWV9XX19LHsiaW5wdXQiOnsicGF0aHMiOlsiZGly
+  Il19LCJuYW1lIjoicm0gcmVxdWlyZXMgcmVjdXJzaW9uIGZvciBkaXJlY3RvcmllcyIsInRvb2wiOiJybSIsImV4cGVjdCI6eyJi
+  ZWZvcmUiOnsiJGJlZm9yZSI6M30sImVycm9yIjoibm90LWZpbGUifX0seyJpbnB1dCI6eyJkaXIiOnRydWUsInBhdGhzIjpbImRp
+  ciJdfSwibmFtZSI6InJtIHJlbW92ZXMgZW1wdHkgZGlyZWN0b3JpZXMgd2l0aCBkaXIiLCJ0b29sIjoicm0iLCJleHBlY3QiOnsi
+  YmVmb3JlIjp7IiRiZWZvcmUiOjR9LCJleGlzdHMiOlt7InBhdGgiOiJkaXIiLCJ2YWx1ZSI6ZmFsc2V9XX19LHsiaW5wdXQiOnsi
+  cGF0aHMiOlsidHJlZSJdLCJyZWN1cnNpdmUiOnRydWV9LCJuYW1lIjoicm0gcmVtb3ZlcyBkaXJlY3RvcnkgdHJlZXMgcmVjdXJz
+  aXZlbHkiLCJ0b29sIjoicm0iLCJleHBlY3QiOnsiYmVmb3JlIjp7IiRiZWZvcmUiOjV9LCJleGlzdHMiOlt7InBhdGgiOiJ0cmVl
+  IiwidmFsdWUiOmZhbHNlfV19fSx7ImlucHV0Ijp7ImZvcmNlIjp0cnVlLCJwYXRocyI6WyJtaXNzaW5nIl19LCJuYW1lIjoicm0g
+  aWdub3JlcyBtaXNzaW5nIHBhdGhzIHdpdGggZm9yY2UiLCJ0b29sIjoicm0iLCJleHBlY3QiOnsibWV0YWRhdGEiOnsicmVtb3Zl
+  ZCI6W119fX0seyJpbnB1dCI6eyJwYXRocyI6WyJmaWxlIl0sInZlcmJvc2UiOmZhbHNlfSwibmFtZSI6InJtIHN1cHByZXNzZXMg
+  dmVyYm9zZSBvdXRwdXQiLCJ0b29sIjoicm0iLCJleHBlY3QiOnsiYmVmb3JlIjp7IiRiZWZvcmUiOjZ9LCJleGlzdHMiOlt7InBh
+  dGgiOiJmaWxlIiwidmFsdWUiOmZhbHNlfV0sInN0ZG91dEVxdWFscyI6IiJ9fSx7ImlucHV0Ijp7InBhdGhzIjpbIm1pc3Npbmci
+  XX0sIm5hbWUiOiJybSByZXBvcnRzIG1pc3NpbmcgcGF0aHMgd2l0aG91dCBmb3JjZSIsInRvb2wiOiJybSIsImV4cGVjdCI6Im5v
+  dC1mb3VuZCJ9LHsiaW5wdXQiOnsiZm9yY2UiOnRydWUsInBhdGhzIjpbIi4iXSwicmVjdXJzaXZlIjp0cnVlfSwibmFtZSI6InJt
+  IGJsb2NrcyB0aGUgc2FuZGJveCByb290IGV2ZW4gd2l0aCBmb3JjZSIsInRvb2wiOiJybSIsImV4cGVjdCI6Im91dHNpZGUifV19
+`;
 
-defineToolCases('directory removal tool cases', setup, [
-  toolCase(
-    'rmdir removes parents up to the sandbox root',
-    rmdirTool,
-    { parents: true, paths: ['a/b/c'] },
+const HOOKS: string = String.raw `
+{
+  "before": [
     {
-      before: async ({ root }): Promise<void> => {
-        await fs.mkdir(path.join(root, 'a/b/c'), { recursive: true });
-      },
-      exists: [{ path: 'a', value: false }],
-      metadata: { removed: [
-        'a/b/c',
-        'a/b',
-        'a',
-      ] },
+      "entries": {
+        "a/b/c": null
+      }
     },
-  ),
-  toolCase(
-    'rmdir stops parent removal at a non-empty parent',
-    rmdirTool,
-    { parents: true, paths: ['a/b'] },
     {
-      before: async ({ root }): Promise<void> => {
-        await fs.mkdir(path.join(root, 'a/b'), { recursive: true });
-        await fs.writeFile(path.join(root, 'a/keep'), 'x');
-      },
-      metadata: { removed: ['a/b'] },
+      "entries": {
+        "a/b": null,
+        "a/keep": "x"
+      }
     },
-  ),
-  toolCase(
-    'rm removes files and symlinks without touching link targets',
-    rmTool,
-    { paths: ['file', 'link'], verbose: true },
     {
-      before: async ({ root }): Promise<void> => {
-        await fs.writeFile(path.join(root, 'target'), 'x');
-        await fs.writeFile(path.join(root, 'file'), 'x');
-        await fs.symlink(path.join(root, 'target'), path.join(root, 'link'));
-      },
-      exists: [
-        { path: 'file', value: false },
-        { path: 'link', value: false },
-        { path: 'target', value: true },
-      ],
+      "entries": {
+        "file": "x",
+        "link": {
+          "absoluteSymlink": "target"
+        },
+        "target": "x"
+      }
     },
-  ),
-  toolCase(
-    'rm requires recursion for directories',
-    rmTool,
-    { paths: ['dir'] },
     {
-      before: async ({ root }): Promise<void> => {
-        await fs.mkdir(path.join(root, 'dir'));
-      },
-      error: 'not-file',
+      "entries": {
+        "dir": null
+      }
     },
-  ),
-  toolCase(
-    'rm removes empty directories with dir',
-    rmTool,
-    { dir: true, paths: ['dir'] },
     {
-      before: async ({ root }): Promise<void> => {
-        await fs.mkdir(path.join(root, 'dir'));
-      },
-      exists: [{ path: 'dir', value: false }],
+      "entries": {
+        "dir": null
+      }
     },
-  ),
-  toolCase(
-    'rm removes directory trees recursively',
-    rmTool,
-    { paths: ['tree'], recursive: true },
     {
-      before: async ({ root }): Promise<void> => {
-        await fs.mkdir(path.join(root, 'tree/nested'), { recursive: true });
-        await fs.writeFile(path.join(root, 'tree/nested/file'), 'x');
-      },
-      exists: [{ path: 'tree', value: false }],
+      "entries": {
+        "tree/nested": null,
+        "tree/nested/file": "x"
+      }
     },
-  ),
-  toolCase(
-    'rm ignores missing paths with force',
-    rmTool,
-    { force: true, paths: ['missing'] },
-    { metadata: { removed: [] } },
-  ),
-  toolCase(
-    'rm suppresses verbose output',
-    rmTool,
-    { paths: ['file'], verbose: false },
     {
-      before: async ({ root }): Promise<void> => {
-        await fs.writeFile(path.join(root, 'file'), 'x');
-      },
-      exists: [{ path: 'file', value: false }],
-      stdoutEquals: '',
-    },
-  ),
-  toolCase(
-    'rm reports missing paths without force',
-    rmTool,
-    { paths: ['missing'] },
-    'not-found',
-  ),
-  toolCase(
-    'rm blocks the sandbox root even with force',
-    rmTool,
-    {
-      force: true,
-      paths: ['.'],
-      recursive: true,
-    },
-    'outside',
-  ),
-]);
+      "entries": {
+        "file": "x"
+      }
+    }
+  ]
+}
+`;
+
+defineDecodedSuite(Q1, HOOKS);

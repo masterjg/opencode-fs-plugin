@@ -8,24 +8,18 @@ import {
 } from '../core/numbers.js';
 import { fromErrno, FsError } from '../core/errors.js';
 import { bitwiseAnd } from '../core/bitwise.js';
-import type { DeepReadonly } from '../core/readonly.js';
 import { eachSequential } from '../core/sequential.js';
 import { fs } from '../core/runtime.js';
+import { mk } from '../core/marker.js';
 import { NO_VALUE } from '../core/absent.js';
 import { OCTAL_7777 } from '../core/numbers-base.js';
 import { randomBytes } from 'node:crypto';
+import type { Ro } from '../core/readonly.js';
 import type { Stats } from 'node:fs';
 import type { InputTarget as Target } from '../core/targets.js';
 import { writeAll } from '../core/stream.js';
-
-export interface Substitution {
-  global: boolean;
-  pattern: RegExp;
-  print: boolean;
-  replacement: string;
-}
-
-/** @param script - @param delimiter - @returns */
+export type Substitution = { global: boolean; pattern: RegExp }
+  & { print: boolean; replacement: string };
 const splitParts = (script: string, delimiter: string): string[] => {
   const parts: string[] = [];
   let current: string = '';
@@ -44,20 +38,14 @@ const splitParts = (script: string, delimiter: string): string[] => {
   parts.push(current);
   return parts;
 };
-
-/** @param pattern - @param flags - @param extended - @returns */
 const buildPattern = (pattern: string, flags: string, extended: boolean): RegExp => {
   const caseFlag: string = flags.includes('i') ? 'i' : '';
   return new RegExp(pattern, `${extended ? '' : ''}${caseFlag}g`);
 };
-
-/** @param value - @returns */
 const toJsReplacement = (value: string): string => {
   const amp: string = value.replaceAll('&', '$&');
   return amp.replaceAll(/\\(?<digit>\d)/gu, '$$$<digit>');
 };
-
-/** Parses one sed substitution expression. @param script - @param extended - @returns */
 export const parseSubstitution = (script: string, extended: boolean): Substitution => {
   if (!script.startsWith('s') || script.length < FOUR) {
     throw new FsError(`Unsupported sed expression: ${script}`, 'unsupported');
@@ -79,9 +67,7 @@ export const parseSubstitution = (script: string, extended: boolean): Substituti
     replacement: toJsReplacement(String(parts[ONE])),
   };
 };
-
-/** @param line - @param substitution - @returns */
-const applySubstitution = (line: string, substitution: DeepReadonly<Substitution>): string => {
+const applySubstitution = (line: string, substitution: Ro<Substitution>): string => {
   if (substitution.global) {
     return line.replace(substitution.pattern, substitution.replacement);
   }
@@ -90,17 +76,13 @@ const applySubstitution = (line: string, substitution: DeepReadonly<Substitution
     substitution.replacement,
   );
 };
-
-/** @param output - @param trailing - @returns */
-const joinOutput = (output: DeepReadonly<string[]>, trailing: boolean): string => {
+const joinOutput = (output: Ro<string[]>, trailing: boolean): string => {
   const joined: string = output.join('\n');
   return joined + (trailing ? '\n' : '');
 };
-
-/** @param text - @param substitutions - @param quiet - @returns */
-export const transform = (text: string, substitutions: DeepReadonly<Substitution[]>, quiet: boolean): string => {
+export const transform = (text: string, substitutions: Ro<Substitution[]>, quiet: boolean): string => {
   const trailing: boolean = text.endsWith('\n');
-  const rows: string[] = text.split('\n');
+  const rows: string[] = mk(text.split('\n'), /m146/u);
   if (trailing) {
     rows.pop();
   }
@@ -120,11 +102,9 @@ export const transform = (text: string, substitutions: DeepReadonly<Substitution
   }
   return joinOutput(output, trailing);
 };
-
-/** @param targets - @param substitutions - @param quiet - @returns */
 export const rewriteInPlace = async (
-  targets: DeepReadonly<Target[]>,
-  substitutions: DeepReadonly<Substitution[]>,
+  targets: Ro<Target[]>,
+  substitutions: Ro<Substitution[]>,
   quiet: boolean,
 ): Promise<void> => {
   await eachSequential(targets, async (target): Promise<void> => {

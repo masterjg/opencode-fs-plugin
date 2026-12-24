@@ -1,29 +1,16 @@
-import {
-  magic0,
-  magic0o100644,
-  magic1,
-  magic2,
-  magic4096,
-  magic8,
-} from '../magic-numbers.js';
 import type { DeepReadonly } from '../../src/core/readonly.js';
 import { errorOf } from '../values.js';
 import { execFile } from 'node:child_process';
+import { harness } from './tool-fault-mapping-harness.js';
+import { mv } from '../magic-numbers.js';
 
-/**
- * Builds a lstat-like object with a missing birth time.
- *
- * @returns The fake stats record.
- */
+/** Builds a lstat-like object with a missing birth time. */
 const falseFlag = (): boolean => false;
 
 const timeFields = (time: number): Record<string, unknown> => ({
-  atime: new Date(time),
-  atimeMs: time,
-  ctime: new Date(time),
-  ctimeMs: time,
-  mtime: new Date(time),
-  mtimeMs: time,
+  ...{ atime: new Date(time), atimeMs: time },
+  ...{ ctime: new Date(time), ctimeMs: time },
+  ...{ mtime: new Date(time), mtimeMs: time },
 });
 
 const booleanFields = function booleanFields(): Record<string, unknown> {
@@ -43,31 +30,47 @@ const booleanFields = function booleanFields(): Record<string, unknown> {
 
 export const birthStats = function birthStats(): Record<string, unknown> {
   return {
-    ...timeFields(magic1),
+    ...timeFields(mv('magic1')),
     ...booleanFields(),
-    birthtime: new Date(magic0),
-    birthtimeMs: magic0,
-    blksize: magic4096,
-    blocks: magic8,
-    dev: magic1,
-    gid: magic1,
-    ino: magic2,
+    birthtime: new Date(mv('magic0')),
+    birthtimeMs: mv('magic0'),
+    blksize: mv('magic4096'),
+    blocks: mv('magic8'),
+    dev: mv('magic1'),
+    gid: mv('magic1'),
+    ino: mv('magic2'),
     isFile: (): boolean => true,
-    mode: magic0o100644,
-    nlink: magic1,
-    rdev: magic0,
-    size: magic1,
-    uid: magic1,
+    mode: mv('magic0o100644'),
+    nlink: mv('magic1'),
+    rdev: mv('magic0'),
+    size: mv('magic1'),
+    uid: mv('magic1'),
   };
 };
 
-/**
- * Creates one fifo entry at a path.
- *
- * @param target - Fifo path.
- * @returns Resolves after mkfifo exits.
- */
-export const makeFifo = async function makeFifo(target: string): Promise<void> {
+/** Queues one successful response body from chunks. */
+export const queueOk = function queueOk(chunks: readonly string[]): void {
+  harness.queue(
+    mv('magic200'),
+    new Headers(),
+    harness.body(chunks.map((chunk: string): Buffer => Buffer.from(chunk))),
+  );
+};
+
+/** Queues one redirect response whose body cancels. */
+export const queueCancelRedirect = function queueCancelRedirect(
+  next: string,
+  chunk: string,
+): void {
+  harness.queue(
+    mv('magic302'),
+    new Headers({ location: next }),
+    harness.cancelBody([Buffer.from(chunk)]),
+  );
+};
+
+/** Creates one fifo entry at a path. */
+export const makeFifo = async (target: string): Promise<void> => {
   await new Promise<void>((resolve: () => void, reject: (reason?: unknown) => void): void => {
     execFile('mkfifo', [target], (error: DeepReadonly<Error> | null): void => {
       if (error === null) {

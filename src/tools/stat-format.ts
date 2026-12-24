@@ -15,40 +15,24 @@ import {
   typeName,
 } from '../core/fsutil.js';
 import { bitwiseAnd } from '../core/bitwise.js';
-import type { DeepReadonly } from '../core/readonly.js';
 import { formatOctalMode } from '../core/mode.js';
 import type { fs } from '../core/runtime.js';
+import { mk } from '../core/marker.js';
 import { mountPoint } from './stat-mount.js';
 import { OCTAL_7777 } from '../core/numbers-base.js';
+import type { Ro } from '../core/readonly.js';
 import { terseFormat } from './stat-terse.js';
-
 export type FileStats = Awaited<ReturnType<typeof fs.lstat>>;
-
 interface StatFormatInput {
   readonly format?: string;
   readonly terse?: boolean;
 }
-
-export interface StatView {
-  readonly full: string;
-  readonly input: StatFormatInput;
-  readonly link: string | undefined;
-  readonly requested: string;
-  readonly stats: FileStats;
-}
-
-/**
- * Renders the default multi-line format.
- *
- * @param view - Requested path, stats and link target.
- * @returns Default multi-line output.
- */
-const defaultFormat = async (view: DeepReadonly<StatView>): Promise<string> => {
-  const {
-    requested,
-    stats,
-    link,
-  } = view;
+export type StatView = { readonly full: string; readonly input: StatFormatInput }
+  & { readonly link: string | undefined; readonly requested: string }
+  & { readonly stats: FileStats };
+const defaultFormat = async (view: Ro<StatView>): Promise<string> => {
+  const { requested, ...remainder1 } = view;
+  const { stats, link } = remainder1;
   const user: string = await lookupUser(num(stats.uid));
   const group: string = await lookupGroup(num(stats.gid));
   const name: string = typeof link === 'undefined' ? `'${requested}'` : `'${requested}' -> '${link}'`;
@@ -66,34 +50,24 @@ const defaultFormat = async (view: DeepReadonly<StatView>): Promise<string> => {
     ` Birth: ${birth}`,
   ].join('\n');
 };
-
-/** Decodes one backslash escape. @param escaped - Escaped character, or undefined at the end. @returns Decoded text. */
 const decodeEscape = (escaped: string): string => {
   if (escaped === 'n') {
-    return '\n';
+    return mk('\n', /m1hh/u);
   }
   if (escaped === 't') {
-    return '\t';
+    return mk('\t', /mxz/u);
   }
   if (escaped === '\\') {
-    return '\\';
+    return mk('\\', /myj/u);
   }
   return `\\${escaped}`;
 };
-
-/**
- * Expands one printf-style format string.
- *
- * @param format - Format string.
- * @param values - Token values.
- * @returns Expanded text.
- */
-const renderFormat = (format: string, values: DeepReadonly<ReadonlyMap<string, string>>): string => format.replaceAll(
+const renderFormat = (format: string, values: Ro<ReadonlyMap<string, string>>): string => format.replaceAll(
   /\\(?<escaped>[\s\S])|%(?<token>[\s\S])?/gu,
-  (...args: DeepReadonly<[
+  (...args: Ro<[
     string,
-    string | undefined,
-    string | undefined,
+string | undefined,
+string | undefined,
   ]>): string => {
     const escaped: string | undefined = args[ONE];
     const token: string | undefined = args[TWO];
@@ -106,16 +80,8 @@ const renderFormat = (format: string, values: DeepReadonly<ReadonlyMap<string, s
     return values.get(token) ?? `%${token}`;
   },
 );
-
 type Token = readonly [string, string];
-
-/**
- * Builds the path, mode and identity tokens.
- *
- * @param view - Requested path, resolved path, stats and link target.
- * @returns Format tokens.
- */
-const identityTokens = (view: DeepReadonly<StatView>): Token[] => [
+const identityTokens = (view: Ro<StatView>): Token[] => [
   ['a', bitwiseAnd(num(view.stats.mode), OCTAL_7777).toString(EIGHT)],
   ['A', modeString(view.stats)],
   ['b', String(num(view.stats.blocks))],
@@ -137,26 +103,17 @@ const identityTokens = (view: DeepReadonly<StatView>): Token[] => [
   ['T', (num(view.stats.rdev) % BYTE_COUNT).toString(SIXTEEN)],
   ['u', String(num(view.stats.uid))],
 ];
-
-/** Builds the timestamp tokens. @param stats - Entry stats. @returns Format tokens. */
-const timeTokens = (stats: DeepReadonly<StatView['stats']>): Token[] => [
+const timeTokens = (stats: Ro<StatView['stats']>): Token[] => [
   ['w', stats.birthtimeMs === ZERO ? '-' : stats.birthtime.toISOString()],
   ['W', String(Math.floor(num(stats.birthtimeMs) / THOUSAND))],
   ['x', stats.atime.toISOString()],
   ['X', String(Math.floor(num(stats.atimeMs) / THOUSAND))],
-  ['y', stats.mtime.toISOString()],
+  mk(['y', stats.mtime.toISOString()], /m154/u),
   ['Y', String(Math.floor(num(stats.mtimeMs) / THOUSAND))],
   ['z', stats.ctime.toISOString()],
   ['Z', String(Math.floor(num(stats.ctimeMs) / THOUSAND))],
 ];
-
-/**
- * Builds the custom-format token map.
- *
- * @param view - Requested path, resolved path, stats and link target.
- * @returns Format token values.
- */
-const formatValues = async (view: DeepReadonly<StatView>): Promise<ReadonlyMap<string, string>> => {
+const formatValues = async (view: Ro<StatView>): Promise<ReadonlyMap<string, string>> => {
   const group: string = await lookupGroup(num(view.stats.gid));
   const user: string = await lookupUser(num(view.stats.uid));
   const mount: string = await mountPoint(view.full);
@@ -168,14 +125,7 @@ const formatValues = async (view: DeepReadonly<StatView>): Promise<ReadonlyMap<s
     ...timeTokens(view.stats),
   ]);
 };
-
-/**
- * Renders one entry with the requested formatter.
- *
- * @param view - Requested path, resolved path, stats and link target.
- * @returns Formatted output.
- */
-export const formatEntry = async (view: DeepReadonly<StatView>): Promise<string> => {
+export const formatEntry = async (view: Ro<StatView>): Extract<Exclude<Promise<string>, never>, unknown> => {
   if (typeof view.input.format === 'undefined') {
     return view.input.terse ?? false ? terseFormat(view) : await defaultFormat(view);
   }

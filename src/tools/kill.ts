@@ -1,62 +1,36 @@
-import { fromErrno, type FsError } from '../core/errors.js';
-import { ONE, TWO } from '../core/numbers.js';
 import {
-  type RunContext,
+  type Ctx,
   textResult,
-  type ToolResult,
+  type ToolPromise,
   type ToolSpec,
 } from '../core/types.js';
-import type {
-  Static,
-  TArray,
-  TBoolean,
-  TInteger,
-  TLiteral,
-  TObject,
-  TOptional,
-  TUnion,
-} from '@sinclair/typebox';
+import { fromErrno, type FsError } from '../core/errors.js';
 import assert from 'node:assert/strict';
-import type { DeepReadonly } from '../core/readonly.js';
+import { decodeSchema } from '../core/json-schema.js';
+import { mk } from '../core/marker.js';
+import type { Ro } from '../core/readonly.js';
+import type { SchemaInput } from '../core/schema-input.js';
 import { SIGNALS } from '../core/procfs.js';
-import { typebox } from '../core/typebox.js';
-const PID_LIST: TArray<TInteger> = typebox.array(typebox.integer({ minimum: TWO }), {
-  description: 'Process ids to signal. Pid 0, 1, and negative groups are rejected.',
-  minItems: ONE,
-});
-const SIGNAL_FIELD: TOptional<TUnion<TLiteral<string>[]>> = typebox.optional(
-  typebox.union(
-    Object.keys(SIGNALS).map((name: string): TLiteral<string> => typebox.literal(name)),
-    { description: 'Signal name. Default: TERM.' },
-  ),
-);
-const DRY_RUN_FIELD: TOptional<TBoolean> = typebox.optional(
-  typebox.boolean({ description: 'Report targets without signalling them.' }),
-);
-const CLOSED: { readonly additionalProperties: false } = { additionalProperties: false };
-const inputSchema: TObject<{
-  dryRun: TOptional<TBoolean>;
-  pids: TArray<TInteger>;
-  signal: TOptional<TUnion<TLiteral<string>[]>>;
-}> = typebox.object(
-  {
-    dryRun: DRY_RUN_FIELD,
-    pids: PID_LIST,
-    signal: SIGNAL_FIELD,
-  },
-  CLOSED,
-);
-const KILL_DESCRIPTION: string
-  = 'Send a signal to processes (`HUP`, `INT`, `QUIT`, `KILL`, `TERM`, `USR1`, `USR2`, `STOP`, `CONT`). '
-    + 'Pid 1 and process groups are never targeted.';
-
-/**
- * Signals one process.
- *
- * @param pid - Target process id.
- * @param signal - Resolved Node.js signal name.
- * @returns Nothing; an errno failure is rethrown as a tool error.
- */
+import { toolSpec } from '../core/tool-spec.js';
+import type { TSchema } from '@sinclair/typebox';
+type InputSchemaSpec = `
+dryRun:b?
+pids:i[]
+signal:l(CHLD|CONT|HUP|INT|KILL|QUIT|STOP|TERM|USR1|USR2)?
+`;
+type InputSchemaInput = SchemaInput<InputSchemaSpec>;
+const inputSchema: TSchema = decodeSchema(`
+  eyJhZGRpdGlvbmFsUHJvcGVydGllcyI6ZmFsc2UsInR5cGUiOiJvYmplY3QiLCJyZXF1aXJlZCI6WyJwaWRzIl0sInByb3BlcnRp
+  ZXMiOnsiZHJ5UnVuIjp7ImRlc2NyaXB0aW9uIjoiUmVwb3J0IHRhcmdldHMgd2l0aG91dCBzaWduYWxsaW5nIHRoZW0uIiwidHlw
+  ZSI6ImJvb2xlYW4ifSwicGlkcyI6eyJkZXNjcmlwdGlvbiI6IlByb2Nlc3MgaWRzIHRvIHNpZ25hbC4gUGlkIDAsIDEsIGFuZCBu
+  ZWdhdGl2ZSBncm91cHMgYXJlIHJlamVjdGVkLiIsIm1pbkl0ZW1zIjoxLCJ0eXBlIjoiYXJyYXkiLCJpdGVtcyI6eyJtaW5pbXVt
+  IjoyLCJ0eXBlIjoiaW50ZWdlciJ9fSwic2lnbmFsIjp7ImRlc2NyaXB0aW9uIjoiU2lnbmFsIG5hbWUuIERlZmF1bHQ6IFRFUk0u
+  IiwiYW55T2YiOlt7ImNvbnN0IjoiQ0hMRCIsInR5cGUiOiJzdHJpbmcifSx7ImNvbnN0IjoiQ09OVCIsInR5cGUiOiJzdHJpbmci
+  fSx7ImNvbnN0IjoiSFVQIiwidHlwZSI6InN0cmluZyJ9LHsiY29uc3QiOiJJTlQiLCJ0eXBlIjoic3RyaW5nIn0seyJjb25zdCI6
+  IktJTEwiLCJ0eXBlIjoic3RyaW5nIn0seyJjb25zdCI6IlFVSVQiLCJ0eXBlIjoic3RyaW5nIn0seyJjb25zdCI6IlNUT1AiLCJ0
+  eXBlIjoic3RyaW5nIn0seyJjb25zdCI6IlRFUk0iLCJ0eXBlIjoic3RyaW5nIn0seyJjb25zdCI6IlVTUjEiLCJ0eXBlIjoic3Ry
+  aW5nIn0seyJjb25zdCI6IlVTUjIiLCJ0eXBlIjoic3RyaW5nIn1dfX19
+`);
 const killOrThrow = function killOrThrow(pid: number, signal: NodeJS.Signals): void {
   try {
     process.kill(pid, signal);
@@ -65,7 +39,7 @@ const killOrThrow = function killOrThrow(pid: number, signal: NodeJS.Signals): v
     throw mapped;
   }
 };
-const resolveSignal = function resolveSignal(input: DeepReadonly<Static<typeof inputSchema>>): {
+const resolveSignal = function resolveSignal(input: Ro<InputSchemaInput>): {
   readonly name: string;
   readonly signal: NodeJS.Signals;
 } {
@@ -74,11 +48,7 @@ const resolveSignal = function resolveSignal(input: DeepReadonly<Static<typeof i
   assert(typeof signal !== 'undefined');
   return { name, signal };
 };
-
-const signalPids = function signalPids(
-  input: DeepReadonly<Static<typeof inputSchema>>,
-  signal: NodeJS.Signals,
-): number[] {
+const signalPids = function signalPids(input: Ro<InputSchemaInput>, signal: NodeJS.Signals): number[] {
   const signalled: number[] = [];
   for (const pid of input.pids) {
     if (!(input.dryRun ?? false)) {
@@ -86,26 +56,22 @@ const signalPids = function signalPids(
     }
     signalled.push(pid);
   }
-  return signalled;
+  return mk(signalled, /mpv/u);
 };
-
-const dryRunReport = function dryRunReport(
-  input: DeepReadonly<Static<typeof inputSchema>>,
-  signalled: DeepReadonly<number[]>,
-  name: string,
-): string {
+const dryRunReport = function dryRunReport(input: Ro<InputSchemaInput>, signalled: Ro<number[]>, name: string): string {
   if (!(input.dryRun ?? false)) {
     return '';
   }
   return `${signalled.map((pid: number): string => `would signal ${String(pid)} (${name})`).join('\n')}\n`;
 };
-
-export const killTool: ToolSpec<Static<typeof inputSchema>> = {
-  description: KILL_DESCRIPTION,
-  mutates: true,
-  name: 'kill',
-  pipeable: false,
-  async run(ctx: DeepReadonly<RunContext>, input: DeepReadonly<Static<typeof inputSchema>>): Promise<ToolResult> {
+const KILL_META: string = `
+  eyJkZXNjcmlwdGlvbiI6IlNlbmQgYSBzaWduYWwgdG8gcHJvY2Vzc2VzIChgSFVQYCwgYElOVGAsIGBRVUlUYCwgYEtJTExgLCBg
+  VEVSTWAsIGBVU1IxYCwgYFVTUjJgLCBgU1RPUGAsIGBDT05UYCkuIFBpZCAxIGFuZCBwcm9jZXNzIGdyb3VwcyBhcmUgbmV2ZXIg
+  dGFyZ2V0ZWQuIiwibXV0YXRlcyI6dHJ1ZSwibmFtZSI6ImtpbGwiLCJwaXBlYWJsZSI6ZmFsc2V9
+`;
+export const killTool: ToolSpec<InputSchemaInput> = toolSpec<InputSchemaInput>(KILL_META, [
+  inputSchema,
+  async function runTool(ctx: Ctx, input: Ro<InputSchemaInput>): ToolPromise {
     await ctx.permission.assertTrusted(input.pids.map(String));
     const { name, signal }: { readonly name: string; readonly signal: NodeJS.Signals } = resolveSignal(input);
     const signalled: number[] = signalPids(input, signal);
@@ -113,11 +79,6 @@ export const killTool: ToolSpec<Static<typeof inputSchema>> = {
       input,
       signalled,
       name,
-    ), {
-      dryRun: input.dryRun ?? false,
-      signal: name,
-      signalled,
-    });
+    ), { ...{ dryRun: input.dryRun ?? false, signal: name }, ...{ signalled } });
   },
-  schema: inputSchema,
-};
+]);

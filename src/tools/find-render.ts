@@ -4,30 +4,19 @@ import type {
   Scan,
 } from './find-types.js';
 import { textResult, type ToolResult } from '../core/types.js';
-import type { DeepReadonly } from '../core/readonly.js';
 import { eachSequential } from '../core/sequential.js';
 import { renderMatch } from './find-match.js';
+import type { Ro } from '../core/readonly.js';
 import { ZERO } from '../core/numbers.js';
-
-/**
- * Render every match through the printf formatter.
- *
- * @param found - Matched entries.
- * @param scan - Run context, tool input and resolved predicates.
- * @returns Rendered and optionally sorted output lines.
- */
-export const renderResults = async (found: DeepReadonly<Match[]>, scan: DeepReadonly<Scan>): Promise<string[]> => {
+export const renderResults = async (found: Ro<Match[]>, scan: Ro<Scan>): Promise<string[]> => {
   const results: string[] = [];
   await eachSequential(found, async (match): Promise<void> => {
     results.push(
       await renderMatch({
-        depth: match.depth,
-        display: match.requested,
-        full: match.full,
-        input: scan.input,
-        patterns: scan.patterns,
-        root: match.root,
-        stats: match.stats,
+        ...{ depth: match.depth, display: match.requested },
+        ...{ full: match.full, input: scan.input },
+        ...{ patterns: scan.patterns, root: match.root },
+        ...{ stats: match.stats },
       }),
     );
   });
@@ -36,15 +25,7 @@ export const renderResults = async (found: DeepReadonly<Match[]>, scan: DeepRead
   }
   return results;
 };
-
-/**
- * Join rendered matches with the requested terminator.
- *
- * @param results - Rendered matches.
- * @param input - Parsed find input.
- * @returns The find result.
- */
-export const printResults = (results: DeepReadonly<string[]>, input: DeepReadonly<Input>): ToolResult => {
+export const printResults = (results: Ro<string[]>, input: Ro<Input>): ToolResult => {
   if (typeof input.printf !== 'undefined') {
     return textResult(results.join(''), { found: results.length });
   }

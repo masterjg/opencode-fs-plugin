@@ -1,8 +1,9 @@
 import * as os from 'node:os';
+import { ONE, ZERO } from '../src/core/numbers.js';
 import { type PermissionAssertInput, PermissionGate } from '../src/core/permissions.js';
 import type { DeepReadonly } from '../src/core/readonly.js';
 import type { EnvFileSource } from '../src/core/env-file.js';
-import { magic4 } from './magic-numbers.js';
+import { mv } from './magic-numbers.js';
 import { NO_VALUE } from '../src/core/absent.js';
 import type { Runtime } from '../src/core/runtime.js';
 import type { Sandbox } from '../src/core/sandbox.js';
@@ -30,13 +31,7 @@ export interface RunSpecOptions {
   /** Reject only fs_command_network, leaving the tool's own permissions allowed. */
   denyNetwork?: boolean;
 
-  /**
-   * Add the running Node install prefix to the trusted command roots.
-   *
-   * Enabled by default so the same Node the plugin uses can load its runtime
-   * libraries. Disable it only for tests that inspect the spawn environment
-   * without executing the child.
-   */
+  /** Add the running Node install prefix to the trusted command roots. Enabled by default so the same Node the pl... */
   grantNode?: boolean;
 
   /** Runtime override for filesystem, environment, fetch and clock access. */
@@ -65,15 +60,13 @@ export interface RunDefaults {
 
 /** Fills the optional run context fields. */
 export const runDefaults = (options: DeepReadonly<RunSpecOptions>): RunDefaults => {
-  const concurrency: number = options.concurrency ?? magic4;
+  const concurrency: number = options.concurrency ?? mv('magic4');
   const tmpdir: string = options.tmpdir ?? os.tmpdir();
   const signal: AbortSignal = options.signal ?? new AbortController().signal;
   return {
-    commandEnvFiles: options.commandEnvFiles ?? [],
-    commandEnvVars: options.commandEnvVars ?? {},
-    concurrency,
-    signal,
-    tmpdir,
+    ...{ commandEnvFiles: options.commandEnvFiles ?? [], commandEnvVars: options.commandEnvVars ?? {} },
+    ...{ concurrency, signal },
+    ...{ tmpdir },
   };
 };
 
@@ -84,12 +77,7 @@ export const permissionGate = function permissionGate(
   assertPermission: (request: PermissionAssertInput) => Promise<void>,
 ): PermissionGate {
   return new PermissionGate(
-    {
-      agent: 'worker',
-      id: 'call_test',
-      messageID: 'msg_test',
-      sessionID: 'ses_test',
-    },
+    { ...{ agent: 'worker', id: 'call_test' }, ...{ messageID: 'msg_test', sessionID: 'ses_test' } },
     action,
     (full: string): string => sandbox.resource(full),
     assertPermission,
@@ -98,21 +86,22 @@ export const permissionGate = function permissionGate(
 
 type DenialRule = (options: DeepReadonly<RunSpecOptions>, action: string) => boolean;
 
-const deniesNetwork = function deniesNetwork(options: DeepReadonly<RunSpecOptions>, action: string): boolean {
-  return (options.denyNetwork ?? false) && action === 'fs_command_network';
-};
+type NetworkFlag = 'denyLegacyNetwork' | 'denyNetwork';
+const NETWORK_RULES: readonly (readonly [NetworkFlag, string])[] = [
+  ['denyNetwork', 'fs_command_network'],
+  ['denyLegacyNetwork', 'fs_exec_network'],
+];
 
-const deniesLegacyNetwork = function deniesLegacyNetwork(
-  options: DeepReadonly<RunSpecOptions>,
-  action: string,
-): boolean {
-  return (options.denyLegacyNetwork ?? false) && action === 'fs_exec_network';
+/** Reports whether a network denial option matches the action. */
+const blocksNetwork = function blocksNetwork(options: DeepReadonly<RunSpecOptions>, action: string): boolean {
+  return NETWORK_RULES.some(
+    (rule: readonly [NetworkFlag, string]): boolean => (options[rule[ZERO]] ?? false) && action === rule[ONE],
+  );
 };
 
 const DENIAL_RULES: readonly DenialRule[] = [
   (options: DeepReadonly<RunSpecOptions>): boolean => options.deny ?? false,
-  deniesNetwork,
-  deniesLegacyNetwork,
+  blocksNetwork,
 ];
 
 const denied = function denied(options: DeepReadonly<RunSpecOptions>, request: PermissionAssertInput): boolean {

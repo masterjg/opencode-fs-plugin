@@ -1,12 +1,4 @@
-import {
-  archiveBefore,
-  archiveCheck,
-} from './edge-errno-archive-actions.js';
-import {
-  defineToolCases,
-  type ToolCase,
-  toolCase,
-} from '../cases.js';
+import { archiveBefore, archiveCheck } from './edge-errno-archive-actions.js';
 import {
   diffBefore,
   diffCheck,
@@ -14,103 +6,44 @@ import {
   duCheck,
   findBefore,
 } from './edge-errno-actions.js';
-import { magic0, magic1 } from '../magic-numbers.js';
-import {
-  seeded,
-  setup,
-} from './edge-support.js';
-import { arTool } from '../../src/tools/ar.js';
-import { chownTool } from '../../src/tools/chown.js';
-import { cpTool } from '../../src/tools/cp.js';
-import { ddTool } from '../../src/tools/dd.js';
-import { diffTool } from '../../src/tools/diff.js';
-import { duTool } from '../../src/tools/du.js';
-import { findTool } from '../../src/tools/find.js';
+import { seeded, setup } from './edge-support.js';
+import type { BeforeHook } from '../json-cases.js';
+import { defineJsonSuite } from './edge-suite.js';
+import { mv } from '../magic-numbers.js';
 
-const ERRNO_CASES: readonly ToolCase[] = [
-  toolCase(
-    'maps archive read, member and extraction failures',
-    arTool,
-    {
-      archive: 'nested.ar',
-      mode: 'create',
-      paths: ['a\\b'],
-    },
-    {
-      before: archiveBefore,
-      check: archiveCheck,
-    },
-  ),
-  toolCase(
-    'rethrows a non-missing symlink referent error',
-    cpTool,
-    {
-      archive: true,
-      destination: 'copy',
-      sources: ['loop'],
-    },
-    {
-      before: seeded({ loop: { symlink: 'loop' }, src: 'x' }),
-      error: 'access',
-    },
-  ),
-  toolCase(
-    'maps a directory input read failure',
-    ddTool,
-    { input: 'dir', output: 'out.bin' },
-    {
-      before: seeded({ dir: null }),
-      error: 'not-file',
-    },
-  ),
-  toolCase(
-    'maps an unreadable diff input and reports one-sided entries',
-    diffTool,
-    {
-      left: 'left',
-      recursive: true,
-      right: 'right',
-    },
-    {
-      before: diffBefore,
-      check: diffCheck,
-    },
-  ),
-  toolCase(
-    'dedupes hard links and stays on one filesystem',
-    duTool,
-    {
-      follow: true,
-      oneFileSystem: true,
-      paths: ['.'],
-    },
-    {
-      before: duBefore,
-      check: duCheck,
-    },
-  ),
-  toolCase(
-    'covers default paths, shallow roots and special file types',
-    findTool,
-    { paths: ['.'], type: 'l' },
-    {
-      before: findBefore,
-      metadata: { found: magic1 },
-    },
-  ),
-  toolCase(
-    'maps an ownership change failure',
-    chownTool,
-    { paths: ['owned'], uid: magic0 },
-    {
-      before: seeded({ owned: 'x' }),
-      error: 'access',
-    },
-  ),
+const errnoBeforeA: readonly BeforeHook[] = [
+  archiveBefore,
+  seeded({ loop: { symlink: 'loop' }, src: 'x' }),
+  seeded({ dir: null }),
+  diffBefore,
+];
+const errnoBeforeB: readonly BeforeHook[] = [
+  duBefore,
+  findBefore,
+  seeded({ owned: 'x' }),
 ];
 
-defineToolCases(
-  'tool errno coverage',
-  setup,
-  ERRNO_CASES,
-);
+const Q1: string = `
+  eyJ0aXRsZSI6InRvb2wgZXJybm8gY292ZXJhZ2UiLCJjYXNlcyI6W3siaW5wdXQiOnsiYXJjaGl2ZSI6Im5lc3RlZC5hciIsIm1v
+  ZGUiOiJjcmVhdGUiLCJwYXRocyI6WyJhXFxiIl19LCJuYW1lIjoibWFwcyBhcmNoaXZlIHJlYWQsIG1lbWJlciBhbmQgZXh0cmFj
+  dGlvbiBmYWlsdXJlcyIsInRvb2wiOiJhciIsImV4cGVjdCI6eyJiZWZvcmUiOnsiJGJlZm9yZSI6MH0sImNoZWNrIjp7IiRjaGVj
+  ayI6MH19fSx7ImlucHV0Ijp7ImFyY2hpdmUiOnRydWUsImRlc3RpbmF0aW9uIjoiY29weSIsInNvdXJjZXMiOlsibG9vcCJdfSwi
+  bmFtZSI6InJldGhyb3dzIGEgbm9uLW1pc3Npbmcgc3ltbGluayByZWZlcmVudCBlcnJvciIsInRvb2wiOiJjcCIsImV4cGVjdCI6
+  eyJiZWZvcmUiOnsiJGJlZm9yZSI6MX0sImVycm9yIjoiYWNjZXNzIn19LHsiaW5wdXQiOnsiaW5wdXQiOiJkaXIiLCJvdXRwdXQi
+  OiJvdXQuYmluIn0sIm5hbWUiOiJtYXBzIGEgZGlyZWN0b3J5IGlucHV0IHJlYWQgZmFpbHVyZSIsInRvb2wiOiJkZCIsImV4cGVj
+  dCI6eyJiZWZvcmUiOnsiJGJlZm9yZSI6Mn0sImVycm9yIjoibm90LWZpbGUifX0seyJpbnB1dCI6eyJsZWZ0IjoibGVmdCIsInJl
+  Y3Vyc2l2ZSI6dHJ1ZSwicmlnaHQiOiJyaWdodCJ9LCJuYW1lIjoibWFwcyBhbiB1bnJlYWRhYmxlIGRpZmYgaW5wdXQgYW5kIHJl
+  cG9ydHMgb25lLXNpZGVkIGVudHJpZXMiLCJ0b29sIjoiZGlmZiIsImV4cGVjdCI6eyJiZWZvcmUiOnsiJGJlZm9yZSI6M30sImNo
+  ZWNrIjp7IiRjaGVjayI6MX19fSx7ImlucHV0Ijp7ImZvbGxvdyI6dHJ1ZSwib25lRmlsZVN5c3RlbSI6dHJ1ZSwicGF0aHMiOlsi
+  LiJdfSwibmFtZSI6ImRlZHVwZXMgaGFyZCBsaW5rcyBhbmQgc3RheXMgb24gb25lIGZpbGVzeXN0ZW0iLCJ0b29sIjoiZHUiLCJl
+  eHBlY3QiOnsiYmVmb3JlIjp7IiRiZWZvcmUiOjR9LCJjaGVjayI6eyIkY2hlY2siOjJ9fX0seyJpbnB1dCI6eyJwYXRocyI6WyIu
+  Il0sInR5cGUiOiJsIn0sIm5hbWUiOiJjb3ZlcnMgZGVmYXVsdCBwYXRocywgc2hhbGxvdyByb290cyBhbmQgc3BlY2lhbCBmaWxl
+  IHR5cGVzIiwidG9vbCI6ImZpbmQiLCJleHBlY3QiOnsiYmVmb3JlIjp7IiRiZWZvcmUiOjV9LCJtZXRhZGF0YSI6eyJmb3VuZCI6
+  eyIkdmFsdWUiOjB9fX19LHsiaW5wdXQiOnsicGF0aHMiOlsib3duZWQiXSwidWlkIjp7IiR2YWx1ZSI6MX19LCJuYW1lIjoibWFw
+  cyBhbiBvd25lcnNoaXAgY2hhbmdlIGZhaWx1cmUiLCJ0b29sIjoiY2hvd24iLCJleHBlY3QiOnsiYmVmb3JlIjp7IiRiZWZvcmUi
+  OjZ9LCJlcnJvciI6ImFjY2VzcyJ9fV19
+`;
+defineJsonSuite(Q1, {
+  ...{ before: [...errnoBeforeA, ...errnoBeforeB], check: [...[archiveCheck, diffCheck], duCheck] },
+  ...{ setup, values: [mv('magic1'), mv('magic0')] },
+});

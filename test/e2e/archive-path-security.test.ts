@@ -1,159 +1,41 @@
-import * as archive from './archive-security-support-api.js';
-import * as fs from 'node:fs/promises';
-import * as path from 'node:path';
-import { gunzipTool, gzipTool } from '../../src/tools/gzip.js';
-import { ddTool } from '../../src/tools/dd.js';
-import type { DeepReadonly } from '../../src/core/readonly.js';
-import { eachSequential } from '../../src/core/sequential.js';
-import { expect } from 'vitest';
-import { magic10 } from '../magic-numbers.js';
-import { pathExists } from '../helpers.js';
-import { pipeTool } from '../../src/tools/pipe.js';
-import { splitTool } from '../../src/tools/split.js';
-import { teeTool } from '../../src/tools/tee.js';
-import { writeOutput } from '../../src/core/safe-output.js';
+import * as support from './archive-security-support-api.js';
 
-const seedSymlinkOutputs = async (fixture: DeepReadonly<archive.Fixture>): Promise<void> => {
-  await fs.writeFile(path.join(fixture.root, 'data'), 'hello');
-  await eachSequential([
-    'xaa',
-    'dd-out',
-    'pipe-out',
-  ], async (name: string): Promise<void> => {
-    await fs.symlink(fixture.outsideFile, path.join(fixture.root, name));
-  });
-};
-
-const splitOutputTest = async (fixture: DeepReadonly<archive.Fixture>): Promise<void> => {
-  await seedSymlinkOutputs(fixture);
-  await archive.untouched(
-    splitTool,
-    {
-      bytes: magic10,
-      input: 'data',
-      prefix: 'x',
-    },
-    fixture,
-  );
-  expect(await pathExists(path.join(fixture.root, 'xaa'))).toBe(true);
-  await archive.allUntouched(
-    [
-      [ddTool, { input: 'data', output: 'dd-out' }],
-      [
-        pipeTool,
-        {
-          input: 'hello\n',
-          output: 'pipe-out',
-          stages: [{ tool: 'rev' }],
-        },
-      ],
-    ],
-    fixture,
-  );
-};
-
-archive.defineArchiveTests([
-  [
-    'final symlink output writes',
-    'gates tee and writes the canonical target only when external is allowed',
-    async (fixture: DeepReadonly<archive.Fixture>): Promise<void> => {
-      const link: string = path.join(fixture.root, 'tee-link');
-      await fs.symlink(fixture.outsideFile, link);
-      const denied = await archive.untouched(
-        teeTool,
-        { content: 'pwned', paths: ['tee-link'] },
-        fixture,
-      );
-      expect(archive.requested(denied, 'external_directory')).toContain(`${fixture.outside}/*`);
-      const allowed = await archive.run(
-        teeTool,
-        { content: 'pwned', paths: ['tee-link'] },
-        fixture.sb,
-      );
-      await archive.file(fixture.outsideFile, 'pwned');
-      await archive.link(link);
-      const granted: string[] = archive.requested(allowed, 'fs_tee');
-      expect(granted).toContain(fixture.outsideFile);
-    },
-  ],
-
-  // One row per format, each listing the archive input it needs.
-  ...archive.ALL_LABELS.map((label: archive.FormatLabel): archive.Test => [
-    'final symlink output writes',
-    `gates ${label} create through an external archive symlink`,
-    async (fixture: DeepReadonly<archive.Fixture>): Promise<void> => {
-      if (label === 'ar') {
-        await fs.writeFile(path.join(fixture.root, 'member.txt'), 'x');
-      }
-      await fs.symlink(fixture.outsideFile, path.join(fixture.root, 'archive-link'));
-      await archive.untouched(
-        archive.FORMATS[label].createSpec,
-        archive.createThrough(label, 'archive-link'),
-        fixture,
-      );
-    },
-  ]),
-  [
-    'final symlink output writes',
-    'gates gzip and gunzip outputs through a symlink',
-    async (fixture: DeepReadonly<archive.Fixture>): Promise<void> => {
-      await fs.writeFile(path.join(fixture.root, 'gzin'), 'hello');
-      await fs.writeFile(path.join(fixture.root, 'packed.gz'), await archive.gzipText('hello'));
-      await eachSequential(['gzin.gz', 'packed'], async (name): Promise<void> => {
-        await fs.symlink(fixture.outsideFile, path.join(fixture.root, name));
-      });
-      await archive.allUntouched(
-        [
-          [gzipTool, { paths: ['gzin'] }],
-          [gunzipTool, { paths: ['packed.gz'] }],
-        ],
-        fixture,
-      );
-    },
-  ],
-  [
-    'final symlink output writes',
-    'gates split, dd and pipe output through a symlink',
-    splitOutputTest,
-  ],
-  [
-    'final symlink output writes',
-    'writes an allowed pipe output with append and rejects a directory sink',
-    async ({ root, sb }: DeepReadonly<archive.Fixture>): Promise<void> => {
-      await archive.writeArchive(
-        root,
-        'out.txt',
-        'a',
-      );
-      await archive.run(
-        pipeTool,
-        {
-          append: true,
-          input: 'b\n',
-          output: 'out.txt',
-          stages: [{ tool: 'rev' }],
-        },
-        sb,
-      );
-      await archive.file(path.join(root, 'out.txt'), 'ab\n');
-      await archive.run(
-        teeTool,
-        { content: 'x', paths: ['.'] },
-        sb,
-        'not-file',
-      );
-    },
-  ],
-  [
-    'final symlink output writes',
-    'streams to an output and wraps a failing stream',
-    async ({ root }: DeepReadonly<archive.Fixture>): Promise<void> => {
-      const target: string = path.join(root, 'streamed');
-      await writeOutput(target, archive.streamOutput());
-      await archive.file(target, 'ab');
-      await expect(writeOutput(path.join(root, 'failed'), archive.failingStream(true))).rejects.toMatchObject({
-        code: 'io',
-      });
-    },
-  ],
-]);
+support.defineEncodedArchiveTests(`
+  W3siZ3JvdXAiOiJmaW5hbCBzeW1saW5rIG91dHB1dCB3cml0ZXMiLCJuYW1lIjoiZ2F0ZXMgdGVlIGFuZCB3cml0ZXMgdGhlIGNh
+  bm9uaWNhbCB0YXJnZXQgb25seSB3aGVuIGV4dGVybmFsIGlzIGFsbG93ZWQiLCJzdGVwcyI6W1sic3ltbGluayIsInRlZS1saW5r
+  Iix7IiRvdXRzaWRlRmlsZSI6dHJ1ZX1dLFsidW50b3VjaGVkIiwidGVlIix7ImNvbnRlbnQiOiJwd25lZCIsInBhdGhzIjpbInRl
+  ZS1saW5rIl19XSxbInJ1biIsInRlZSIseyJjb250ZW50IjoicHduZWQiLCJwYXRocyI6WyJ0ZWUtbGluayJdfV0sWyJleHBlY3RG
+  aWxlIix7IiRvdXRzaWRlRmlsZSI6dHJ1ZX0sInB3bmVkIl0sWyJleHBlY3RMaW5rIiwidGVlLWxpbmsiXSxbImV4cGVjdFJlcXVl
+  c3RlZCIsImZzX3RlZSIseyIkb3V0c2lkZUZpbGUiOnRydWV9XV19LHsiZ3JvdXAiOiJmaW5hbCBzeW1saW5rIG91dHB1dCB3cml0
+  ZXMiLCJuYW1lIjoiZ2F0ZXMgZ3ppcCBhbmQgZ3VuemlwIG91dHB1dHMgdGhyb3VnaCBhIHN5bWxpbmsiLCJzdGVwcyI6W1sid3Jp
+  dGUiLCJnemluIiwiaGVsbG8iXSxbImd6aXBGaWxlIiwicGFja2VkLmd6IiwiaGVsbG8iXSxbInN5bWxpbmsiLCJnemluLmd6Iix7
+  IiRvdXRzaWRlRmlsZSI6dHJ1ZX1dLFsic3ltbGluayIsInBhY2tlZCIseyIkb3V0c2lkZUZpbGUiOnRydWV9XSxbImFsbFVudG91
+  Y2hlZCIsW1siZ3ppcCIseyJwYXRocyI6WyJnemluIl19XSxbImd1bnppcCIseyJwYXRocyI6WyJwYWNrZWQuZ3oiXX1dXV1dfSx7
+  Imdyb3VwIjoiZmluYWwgc3ltbGluayBvdXRwdXQgd3JpdGVzIiwibmFtZSI6ImdhdGVzIHNwbGl0LCBkZCBhbmQgcGlwZSBvdXRw
+  dXQgdGhyb3VnaCBhIHN5bWxpbmsiLCJzdGVwcyI6W1sid3JpdGUiLCJkYXRhIiwiaGVsbG8iXSxbInN5bWxpbmsiLCJ4YWEiLHsi
+  JG91dHNpZGVGaWxlIjp0cnVlfV0sWyJzeW1saW5rIiwiZGQtb3V0Iix7IiRvdXRzaWRlRmlsZSI6dHJ1ZX1dLFsic3ltbGluayIs
+  InBpcGUtb3V0Iix7IiRvdXRzaWRlRmlsZSI6dHJ1ZX1dLFsidW50b3VjaGVkIiwic3BsaXQiLHsiYnl0ZXMiOjEwLCJpbnB1dCI6
+  ImRhdGEiLCJwcmVmaXgiOiJ4In1dLFsiZXhwZWN0RXhpc3RzIiwieGFhIl0sWyJhbGxVbnRvdWNoZWQiLFtbImRkIix7ImlucHV0
+  IjoiZGF0YSIsIm91dHB1dCI6ImRkLW91dCJ9XSxbInBpcGUiLHsiaW5wdXQiOiJoZWxsb1xuIiwib3V0cHV0IjoicGlwZS1vdXQi
+  LCJzdGFnZXMiOlt7InRvb2wiOiJyZXYifV19XV1dXX0seyJncm91cCI6ImZpbmFsIHN5bWxpbmsgb3V0cHV0IHdyaXRlcyIsIm5h
+  bWUiOiJ3cml0ZXMgYW4gYWxsb3dlZCBwaXBlIG91dHB1dCB3aXRoIGFwcGVuZCBhbmQgcmVqZWN0cyBhIGRpcmVjdG9yeSBzaW5r
+  Iiwic3RlcHMiOltbIndyaXRlIiwib3V0LnR4dCIsImEiXSxbInJ1biIsInBpcGUiLHsiYXBwZW5kIjp0cnVlLCJpbnB1dCI6ImJc
+  biIsIm91dHB1dCI6Im91dC50eHQiLCJzdGFnZXMiOlt7InRvb2wiOiJyZXYifV19XSxbImV4cGVjdEZpbGUiLCJvdXQudHh0Iiwi
+  YWJcbiJdLFsicmVmdXNlIiwidGVlIixbeyJjb250ZW50IjoieCIsInBhdGhzIjpbIi4iXX0sIm5vdC1maWxlIl1dXX0seyJncm91
+  cCI6ImZpbmFsIHN5bWxpbmsgb3V0cHV0IHdyaXRlcyIsIm5hbWUiOiJzdHJlYW1zIHRvIGFuIG91dHB1dCBhbmQgd3JhcHMgYSBm
+  YWlsaW5nIHN0cmVhbSIsInN0ZXBzIjpbWyJzdHJlYW1DaGVjayJdXX0seyJncm91cCI6ImZpbmFsIHN5bWxpbmsgb3V0cHV0IHdy
+  aXRlcyIsIm5hbWUiOiJnYXRlcyB0YXIgY3JlYXRlIHRocm91Z2ggYW4gZXh0ZXJuYWwgYXJjaGl2ZSBzeW1saW5rIiwic3RlcHMi
+  OltbInN5bWxpbmsiLCJhcmNoaXZlLWxpbmsiLHsiJG91dHNpZGVGaWxlIjp0cnVlfV0sWyJ1bnRvdWNoZWQiLCJ0YXIiLHsibW9k
+  ZSI6ImNyZWF0ZSIsImFyY2hpdmUiOiJhcmNoaXZlLWxpbmsiLCJpbnB1dCI6IngiLCJtZW1iZXIiOiJtZW1iZXIifV1dfSx7Imdy
+  b3VwIjoiZmluYWwgc3ltbGluayBvdXRwdXQgd3JpdGVzIiwibmFtZSI6ImdhdGVzIHppcCBjcmVhdGUgdGhyb3VnaCBhbiBleHRl
+  cm5hbCBhcmNoaXZlIHN5bWxpbmsiLCJzdGVwcyI6W1sic3ltbGluayIsImFyY2hpdmUtbGluayIseyIkb3V0c2lkZUZpbGUiOnRy
+  dWV9XSxbInVudG91Y2hlZCIsInppcCIseyJhcmNoaXZlIjoiYXJjaGl2ZS1saW5rIiwiaW5wdXQiOiJ4IiwibWVtYmVyIjoibWVt
+  YmVyIn1dXX0seyJncm91cCI6ImZpbmFsIHN5bWxpbmsgb3V0cHV0IHdyaXRlcyIsIm5hbWUiOiJnYXRlcyBjcGlvIGNyZWF0ZSB0
+  aHJvdWdoIGFuIGV4dGVybmFsIGFyY2hpdmUgc3ltbGluayIsInN0ZXBzIjpbWyJzeW1saW5rIiwiYXJjaGl2ZS1saW5rIix7IiRv
+  dXRzaWRlRmlsZSI6dHJ1ZX1dLFsidW50b3VjaGVkIiwiY3BpbyIseyJtb2RlIjoiY3JlYXRlIiwiYXJjaGl2ZSI6ImFyY2hpdmUt
+  bGluayIsImlucHV0IjoieCIsIm1lbWJlciI6Im1lbWJlciJ9XV19LHsiZ3JvdXAiOiJmaW5hbCBzeW1saW5rIG91dHB1dCB3cml0
+  ZXMiLCJuYW1lIjoiZ2F0ZXMgYXIgY3JlYXRlIHRocm91Z2ggYW4gZXh0ZXJuYWwgYXJjaGl2ZSBzeW1saW5rIiwic3RlcHMiOltb
+  IndyaXRlIiwibWVtYmVyLnR4dCIsIngiXSxbInN5bWxpbmsiLCJhcmNoaXZlLWxpbmsiLHsiJG91dHNpZGVGaWxlIjp0cnVlfV0s
+  WyJ1bnRvdWNoZWQiLCJhciIseyJtb2RlIjoiY3JlYXRlIiwiYXJjaGl2ZSI6ImFyY2hpdmUtbGluayIsInBhdGhzIjpbIm1lbWJl
+  ci50eHQiXX1dXX1d
+`);

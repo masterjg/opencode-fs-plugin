@@ -1,5 +1,11 @@
 import * as os from 'node:os';
-import { closedObject, readTool } from './cp.js';
+import {
+  type Ctx,
+  textResult,
+  type ToolPromise,
+  type ToolResult,
+  type ToolSpec,
+} from '../core/types.js';
 import {
   FOUR,
   THREE,
@@ -7,64 +13,31 @@ import {
   ZERO,
 } from '../core/numbers.js';
 import { lookupGroup, lookupUser } from '../core/fsutil.js';
-import {
-  type RunContext,
-  textResult,
-  type ToolResult,
-  type ToolSpec,
-} from '../core/types.js';
-import type {
-  Static,
-  TLiteral,
-  TObject,
-  TOptional,
-  TUnion,
-} from '@sinclair/typebox';
-import type { DeepReadonly } from '../core/readonly.js';
+import { decodeSchema } from '../core/json-schema.js';
 import { fs } from '../core/runtime.js';
-import { literalOf } from './df.js';
-import { typebox } from '../core/typebox.js';
-type Input = Static<typeof inputSchema>;
-const inputSchema: TObject<{ only: TOptional<TUnion<[
-  TLiteral<'user'>,
-  TLiteral<'group'>,
-  TLiteral<'groups'>,
-]>>; }>
-  = closedObject({
-    only: typebox.optional(
-      typebox.union([
-        literalOf('user'),
-        literalOf('group'),
-        literalOf('groups'),
-      ], {
-        description: 'Print only uid, gid, or group list (`-u`, `-g`, `-G`).',
-      }),
-    ),
-  });
-
-/** Identity class selected by the `only` switch. */
+import type { Ro } from '../core/readonly.js';
+import type { SchemaInput } from '../core/schema-input.js';
+import { toolSpec } from '../core/tool-spec.js';
+import type { TSchema } from '@sinclair/typebox';
+type Input = InputSchemaInput;
+type InputSchemaSpec = `
+only:l(user|group|groups)?
+`;
+type InputSchemaInput = SchemaInput<InputSchemaSpec>;
+const inputSchema: TSchema = decodeSchema(`
+  eyJhZGRpdGlvbmFsUHJvcGVydGllcyI6ZmFsc2UsInR5cGUiOiJvYmplY3QiLCJwcm9wZXJ0aWVzIjp7Im9ubHkiOnsiZGVzY3Jp
+  cHRpb24iOiJQcmludCBvbmx5IHVpZCwgZ2lkLCBvciBncm91cCBsaXN0IChgLXVgLCBgLWdgLCBgLUdgKS4iLCJhbnlPZiI6W3si
+  Y29uc3QiOiJ1c2VyIiwidHlwZSI6InN0cmluZyJ9LHsiY29uc3QiOiJncm91cCIsInR5cGUiOiJzdHJpbmcifSx7ImNvbnN0Ijoi
+  Z3JvdXBzIiwidHlwZSI6InN0cmluZyJ9XX19fQ==
+`);
 type IdClass = 'user' | 'group' | 'groups';
-interface IdState {
-  gid: number;
-  groups: { gid: number; name: string }[];
-  uid: number;
-  user: string;
-}
-
-/**
- * Prints only the requested id class.
- *
- * @param only - Requested class.
- * @param uid - User id.
- * @param gid - Group id.
- * @param groups - Group memberships.
- * @returns Command result.
- */
+type IdState = { gid: number; groups: { gid: number; name: string }[] }
+  & { uid: number; user: string };
 const onlyResult = (
   only: IdClass,
   uid: number,
   gid: number,
-  groups: DeepReadonly<{ gid: number; name: string }[]>,
+  groups: Ro<{ gid: number; name: string }[]>,
 ): ToolResult => {
   if (only === 'user') {
     return textResult(`${String(uid)}\n`, { uid });
@@ -73,36 +46,20 @@ const onlyResult = (
     return textResult(`${String(gid)}\n`, { gid });
   }
   return textResult(
-    `${groups.map((entry: DeepReadonly<{ gid: number; name: string }>): number => entry.gid).join(' ')}\n`,
+    `${groups.map((entry: Ro<{ gid: number; name: string }>): number => entry.gid).join(' ')}\n`,
     { groups },
   );
 };
-
-/**
- * Prints the full uid, gid and group line.
- *
- * @param state - Resolved identity.
- * @returns Command result.
- */
-const fullResult = async (state: DeepReadonly<IdState>): Promise<ToolResult> => {
+const fullResult = async (state: Ro<IdState>): ToolPromise => {
   const group: string = await lookupGroup(state.gid);
   const members: string = state.groups
-    .map((entry: DeepReadonly<{ gid: number; name: string }>): string => `${String(entry.gid)}(${entry.name})`)
+    .map((entry: Ro<{ gid: number; name: string }>): string => `${String(entry.gid)}(${entry.name})`)
     .join(',');
   return textResult(`uid=${String(state.uid)}(${state.user}) gid=${String(state.gid)}(${group}) groups=${members}\n`, {
-    gid: state.gid,
-    groups: state.groups,
-    uid: state.uid,
+    ...{ gid: state.gid, groups: state.groups },
+    ...{ uid: state.uid },
   });
 };
-
-/**
- * Collects the group memberships of one user.
- *
- * @param user - User name.
- * @param primary - Primary group id.
- * @returns Group ids and names sorted by id.
- */
 const groupsFor = async (user: string, primary: number): Promise<{ gid: number; name: string }[]> => {
   const entries: Map<number, string> = new Map<number, string>();
   const text: string = await fs.readFile('/etc/group', 'utf8').catch((): string => '');
@@ -122,15 +79,17 @@ const groupsFor = async (user: string, primary: number): Promise<{ gid: number; 
   }
   return [...entries.entries()]
     .sort(
-      (left: DeepReadonly<[number, string]>, right: DeepReadonly<[number, string]>): number => left[ZERO] - right[ZERO],
+      (left: Ro<[number, string]>, right: Ro<[number, string]>): number => left[ZERO] - right[ZERO],
     )
-    .map(([gid, name]: DeepReadonly<[number, string]>): { gid: number; name: string } => ({ gid, name }));
+    .map(([gid, name]: Ro<[number, string]>): { gid: number; name: string } => ({ gid, name }));
 };
-export const idTool: ToolSpec<Input> = readTool<Input>(
-  'id',
-  'Print the current uid, gid, and group memberships with names (`-u`, `-g`, `-G`).',
+const ID_META: string = `
+  eyJkZXNjcmlwdGlvbiI6IlByaW50IHRoZSBjdXJyZW50IHVpZCwgZ2lkLCBhbmQgZ3JvdXAgbWVtYmVyc2hpcHMgd2l0aCBuYW1l
+  cyAoYC11YCwgYC1nYCwgYC1HYCkuIiwibXV0YXRlcyI6ZmFsc2UsIm5hbWUiOiJpZCIsInBpcGVhYmxlIjpmYWxzZX0=
+`;
+export const idTool: ToolSpec<Input> = toolSpec<Input>(ID_META, [
   inputSchema,
-  async (ctx: DeepReadonly<RunContext>, input: DeepReadonly<Input>): Promise<ToolResult> => {
+  async (ctx: Ctx, input: Ro<Input>): ToolPromise => {
     await ctx.permission.assertTrusted(['*']);
     const uid: number = process.getuid?.() ?? os.userInfo().uid;
     const gid: number = process.getgid?.() ?? os.userInfo().gid;
@@ -144,11 +103,6 @@ export const idTool: ToolSpec<Input> = readTool<Input>(
         groups,
       );
     }
-    return await fullResult({
-      gid,
-      groups,
-      uid,
-      user,
-    });
+    return await fullResult({ ...{ gid, groups }, ...{ uid, user } });
   },
-);
+]);

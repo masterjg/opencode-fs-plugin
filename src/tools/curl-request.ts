@@ -15,53 +15,30 @@ import {
   NUMBER_400,
   TEN,
 } from '../core/numbers.js';
-import type { DeepReadonly } from '../core/readonly.js';
+import { mk } from '../core/marker.js';
 import { NO_VALUE } from '../core/absent.js';
-
-export { headersForRedirect } from './curl-redirect.js';
-
-/** @param input - @returns */
-const hasRequestBody = (input: DeepReadonly<Input>): boolean => typeof input.body !== 'undefined'
+import type { Ro } from '../core/readonly.js';
+export * from './curl-request-exports-0.js';
+const hasRequestBody = (input: Ro<Input>): boolean => typeof input.body !== 'undefined'
   || typeof input.json !== 'undefined';
-
-/** @param method - @param hasBody - */
 const assertMethodAcceptsBody = (method: Method, hasBody: boolean): void => {
   if (hasBody && (method === 'GET' || method === 'HEAD')) {
     throw new FsError(`${method} does not accept a request body.`, 'invalid');
   }
 };
-
-/**
- * Resolves the method and rejects a body on a bodyless method.
- *
- * @param input -
- * @returns
- */
-const requestMethod = (input: DeepReadonly<Input>): Method => {
+const requestMethod = (input: Ro<Input>): Method => {
   if (typeof input.body !== 'undefined' && typeof input.json !== 'undefined') {
-    throw new FsError('body and json are mutually exclusive.', 'invalid');
+    throw mk(new FsError('body and json are mutually exclusive.', 'invalid'), /m1/u);
   }
   const method: Method = input.method ?? 'GET';
   assertMethodAcceptsBody(method, hasRequestBody(input));
   return method;
 };
-
-/**
- * Resolves the method, headers and body. `body` and `json` are exclusive, GET
- * and HEAD reject a body, and a JSON body declares its own content type.
- *
- * @param input -
- * @returns
- */
-export const prepareRequest = (input: DeepReadonly<Input>): PreparedRequest => {
+export const prepareRequest = (input: Ro<Input>): PreparedRequest => {
   const method: Method = requestMethod(input);
   const headers: Record<string, string> = { ...input.headers };
   if (typeof input.json === 'undefined') {
-    return {
-      body: input.body,
-      headers,
-      method,
-    };
+    return { ...{ body: input.body, headers }, ...{ method } };
   }
   const body: string = JSON.stringify(input.json);
   const hasContentType: boolean = Object.keys(headers).some(
@@ -70,28 +47,11 @@ export const prepareRequest = (input: DeepReadonly<Input>): PreparedRequest => {
   if (!hasContentType) {
     headers['content-type'] = 'application/json';
   }
-  return {
-    body,
-    headers,
-    method,
-  };
+  return { ...{ body, headers }, ...{ method } };
 };
-
-/** One timeout-aware error mapper configuration. */
-export interface ErrorMapperConfig {
-  readonly controller: AbortController;
-  readonly isTimedOut: () => boolean;
-  readonly timeoutMs: number;
-}
-
-/**
- * Maps transport, timeout and permission failures to the tool error. A
- * permission denial is rethrown unchanged so the host propagates it.
- *
- * @param config -
- * @returns
- */
-export const errorMapper = (config: DeepReadonly<ErrorMapperConfig>): ErrorMapper => (error: unknown): FsError => {
+export type ErrorMapperConfig = { readonly controller: AbortController; readonly isTimedOut: () => boolean }
+  & { readonly timeoutMs: number };
+export const errorMapper = (config: Ro<ErrorMapperConfig>): ErrorMapper => (error: unknown): FsError => {
   if (error instanceof PermissionDenied) {
     throw error.original;
   }
@@ -106,36 +66,22 @@ export const errorMapper = (config: DeepReadonly<ErrorMapperConfig>): ErrorMappe
   }
   return new FsError(`HTTP request failed: ${errorMessage(error)}`, 'io');
 };
-
-/** @param response - @param finalUrl - @param method - @param output - @returns */
 export const responseMetadata = (
-  response: DeepReadonly<Response>,
+  response: Ro<Response>,
   finalUrl: string,
   method: Method,
   output: string | null,
 ): Metadata => {
   const headers: Record<string, string> = Object.fromEntries(response.headers.entries());
   return {
-    headers,
-    method,
-    output,
-    status: response.status,
-    statusText: response.statusText,
-    url: finalUrl,
+    ...{ headers, method },
+    ...{ output, status: response.status },
+    ...{ statusText: response.statusText, url: finalUrl },
   };
 };
-
-/** One prepared request and its abort/error state. */
-export interface RequestSetup {
-  readonly body: string | undefined;
-  readonly controller: AbortController;
-  readonly headers: Record<string, string>;
-  readonly input: Input;
-  readonly mapError: ErrorMapper;
-  readonly method: Method;
-}
-
-/** @param setup - @returns */
+export type RequestSetup = { readonly body: string | undefined; readonly controller: AbortController }
+  & { readonly headers: Record<string, string>; readonly input: Input }
+  & { readonly mapError: ErrorMapper; readonly method: Method };
 export const requestOptions = ({
   input,
   method,
@@ -143,7 +89,7 @@ export const requestOptions = ({
   body,
   controller,
   mapError,
-}: DeepReadonly<RequestSetup>): RequestOptions => ({
+}: Ro<RequestSetup>): RequestOptions => ({
   headers,
   method,
   ...typeof body === 'undefined' ? {} : { body },
@@ -152,8 +98,6 @@ export const requestOptions = ({
   maxRedirects: input.maxRedirects ?? TEN,
   signal: controller.signal,
 });
-
-/** The current hop and request state considered by one redirect decision. */
 export interface RedirectStep {
   readonly hop: {
     current: URL;
@@ -167,15 +111,6 @@ export interface RedirectStep {
     method: string;
   };
 }
-
-/**
- * Rewrites a POST to a bodyless GET for 301/302 after the redirect policy.
- *
- * @param status -
- * @param method -
- * @param body -
- * @returns
- */
 export const rewriteAfterPolicy = (
   status: number,
   method: string,
@@ -186,9 +121,7 @@ export const rewriteAfterPolicy = (
   }
   return { body, method };
 };
-
-/** @param response - @returns */
-export const redirectLocation = (response: DeepReadonly<Response>): string | null => {
+export const redirectLocation = (response: Ro<Response>): string | null => {
   const location: string | null = response.headers.get('location');
   if (response.status < NUMBER_300 || response.status >= NUMBER_400 || location === null) {
     return null;

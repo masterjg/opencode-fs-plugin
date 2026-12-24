@@ -1,46 +1,42 @@
 import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
-import { magic0o1000, magic0o640 } from '../magic-numbers.js';
+import { decodeNamedRuns, requireAt } from './fs-mutation-support-json.js';
 import { makeRoot, makeSandbox } from '../helpers.js';
 import type { DeepReadonly } from '../../src/core/readonly.js';
 import { expect } from 'vitest';
+import { mv } from '../magic-numbers.js';
 import { runtimeRoots } from '../setup-runtime.js';
 import type { Sandbox } from '../../src/core/sandbox.js';
 import type { Stats } from 'node:fs';
 
-export type Fixture = Readonly<{
-  external: string;
-  outside: string;
-  root: string;
-  sb: Sandbox;
-  tree: string;
-}>;
+/** Shared sandbox fixture with an external tree. */
+export type Fixture = {
+  readonly external: string;
+  readonly root: string;
+  readonly tree: string;
+} & {
+  readonly outside: string;
+  readonly sb: Sandbox;
+};
 
-export type MutationRun = (fixture: DeepReadonly<Fixture>) => Promise<void>;
+export type FixtureView = DeepReadonly<Fixture>;
+export type MutationRun = (fixture: FixtureView) => Promise<void>;
+export type MutationCase = readonly [string, MutationRun];
+export type Task = Promise<void>;
+export type Before = DeepReadonly<Stats>;
 
-export type MutationCase = readonly [name: string, run: MutationRun];
-
+/** Returns the process owner id or zero when unavailable. */
+export const currentUid = (): number => process.getuid?.() ?? mv('magic0');
 type StatField = 'size' | 'mode' | 'uid' | 'gid' | 'atimeMs' | 'mtimeMs';
 
-type LinkTarget = (
-  fixture: DeepReadonly<Fixture>,
-  name: string,
-  target?: string,
-) => Promise<void>;
-
-/**
- * Creates a sandbox and an outside tree with a fixture file.
- *
- * @param prefix - Temporary directory prefix.
- * @returns The fixture.
- */
+/** Creates a sandbox and an outside tree with a fixture file. */
 export const setup = async function setup(prefix: string = 'fs-sec'): Promise<Fixture> {
   const outside: string = await makeRoot(`${prefix}-outside-`);
-  const { root, sb }: { root: string; sb: Sandbox } = await makeSandbox(`${prefix}-root-`);
+  const { root, sb } = await makeSandbox(`${prefix}-root-`);
   runtimeRoots().push(outside);
   const external: string = path.join(outside, 'target.txt');
   await fs.writeFile(external, 'external');
-  await fs.chmod(external, magic0o640);
+  await fs.chmod(external, mv('magic0o640'));
   const tree: string = path.join(outside, 'tree');
   await fs.mkdir(path.join(tree, 'sub'), { recursive: true });
   await fs.writeFile(path.join(tree, 'sub/file'), 'x');
@@ -53,29 +49,29 @@ export const setup = async function setup(prefix: string = 'fs-sec'): Promise<Fi
   };
 };
 
-/**
- * Creates a symlink inside the sandbox root.
- *
- * @param fixture - Test fixture.
- * @param name - Link path relative to the root.
- * @param target - Link target, external by default.
- */
-export const linkAt: LinkTarget = async (
-  fixture: DeepReadonly<Fixture>,
+/** Creates a symlink inside the sandbox root. */
+export const linkAt = async (
+  fixture: FixtureView,
   name: string,
   target: string = fixture.external,
-): Promise<void> => await fs.symlink(target, path.join(fixture.root, name));
+): Promise<void> => {
+  await fs.symlink(target, path.join(fixture.root, name));
+};
 
-/**
- * Creates a root-local tree that also contains an external symlink.
- *
- * @param fixture - Test fixture.
- * @returns The absolute tree path.
- */
-export const makeTraversalTree = async function makeTraversalTree({
-  root,
-  external,
-}: DeepReadonly<Fixture>): Promise<string> {
+/** Creates a symlink for a name and target pair. */
+export const linkTo = async (
+  fixture: FixtureView,
+  [name, target]: readonly [string, string],
+): Promise<void> => await linkAt(
+  fixture,
+  name,
+  target,
+);
+
+/** Creates a root-local tree that also contains an external symlink. */
+export const makeTraversalTree = async (fixture: FixtureView): Promise<string> => {
+  const root: string = fixture.root;
+  const external: string = fixture.external;
   const tree: string = path.join(root, 'tree');
   await fs.mkdir(tree);
   await fs.writeFile(path.join(tree, 'file'), 'x');
@@ -83,47 +79,78 @@ export const makeTraversalTree = async function makeTraversalTree({
   return tree;
 };
 
-/**
- * Reads a permission-masked file mode.
- *
- * @param target - Path to inspect.
- * @returns The mode bits.
- */
-export const modeOf = async (target: string): Promise<number> => (await fs.stat(target)).mode % magic0o1000;
-
-/**
- * Reads a file's modification time as an ISO string.
- *
- * @param target - Path to inspect.
- * @returns The ISO timestamp.
- */
-export const isoMtime = async function isoMtime(target: string): Promise<string> {
-  return (await fs.lstat(target)).mtime.toISOString();
+/** Reads a permission-masked file mode. */
+export const modeOf = async function modeOf(target: string): Promise<number> {
+  const stats: Stats = await fs.stat(target);
+  return stats.mode % mv('magic0o1000');
 };
 
-/**
- * Asserts that listed fields still match an earlier lstat.
- *
- * @param target - Path to inspect.
- * @param before - Earlier lstat snapshot.
- * @param fields - Fields that must be unchanged.
- */
-export const expectUnchanged = async function expectUnchanged(
+/** Reads a file's modification time as an ISO string. */
+export const isoMtime = async function isoMtime(target: string): Promise<string> {
+  const stats: Stats = await fs.lstat(target);
+  return stats.mtime.toISOString();
+};
+
+/** Asserts that a path is a symbolic link. */
+export const expectSymlink = async function expectSymlink(
   target: string,
-  before: DeepReadonly<Stats>,
-  fields: readonly StatField[],
 ): Promise<void> {
+  const entry: Stats = await fs.lstat(target);
+  expect(entry.isSymbolicLink()).toBe(true);
+};
+
+/** Asserts a permission-masked file mode. */
+export const expectMode: (target: string, expected: number) => Promise<void> = async (
+  target,
+  expected,
+): Promise<void> => {
+  const stats: Stats = await fs.stat(target);
+  expect(stats.mode % mv('magic0o1000')).toBe(expected);
+};
+
+/** Asserts the owner uid of a path. */
+export const expectUid = async function expectUid(
+  target: string,
+  expected: number,
+): Promise<void> {
+  const actual: number = (await fs.lstat(target)).uid;
+  expect(actual).toBe(expected);
+};
+
+/** Asserts the byte size of a path. */
+export const expectSize = async (
+  ...args: readonly [string, number]
+): Promise<void> => {
+  const [target, expected] = args;
+  expect((await fs.stat(target)).size).toBe(expected);
+};
+
+/** Asserts that listed fields still match an earlier lstat. */
+export const expectUnchanged = async (
+  target: string,
+  details: readonly [Before, readonly StatField[]],
+): Promise<void> => {
+  const [before, fields] = details;
   const now: Stats = await fs.lstat(target);
   for (const field of fields) {
     expect(now[field]).toBe(before[field]);
   }
 };
 
-/**
- * Runs one mutation case against a fresh fixture.
- *
- * @param run - Case body.
- */
-export const withFixture = async function withFixture(run: MutationRun): Promise<void> {
+/** Runs one mutation case against a fresh fixture. */
+export const withFixture = async (run: MutationRun): Promise<void> => {
   await run(await setup());
 };
+
+/** Decodes a mutation case table with its run implementations. */
+export const decodeMutationCases: (
+  text: string,
+  runs: readonly MutationRun[],
+) => readonly MutationCase[] = (text, runs) => decodeNamedRuns(text, 'mutation').map((row): MutationCase => [
+  row.name,
+  requireAt(
+    runs,
+    row.run,
+    'mutation run',
+  ),
+]);

@@ -2,23 +2,13 @@ import * as fc from 'fast-check';
 import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
 import {
-  describe,
   expect,
-  it,
+  test,
 } from 'vitest';
-import {
-  magic0,
-  magic1,
-  magic1000,
-  magic120000,
-  magic15,
-  magic3,
-  magic42,
-  magic500,
-} from '../magic-numbers.js';
 import { makeSandbox, runSpec } from '../helpers.js';
 import { unzipTool, zipTool } from '../../src/tools/zip.js';
 import { eachSequential } from '../../src/core/sequential.js';
+import { mv } from '../magic-numbers.js';
 
 interface ZipFileSpec {
   readonly body: string;
@@ -41,12 +31,7 @@ const verifyZipOutput = async function verifyZipOutput(root: string, unique: rea
   });
 };
 
-/**
- * Writes unique files, zips them, extracts, and verifies contents.
- *
- * @param files - Generated file entries.
- * @returns Resolves when the round trip succeeds.
- */
+/** Writes unique files, zips them, extracts, and verifies contents. */
 const verifyZipRoundtrip = async function verifyZipRoundtrip(files: readonly ZipFileSpec[]): Promise<void> {
   const { root, sb } = await makeSandbox('fs-prop-zip-');
   const unique: readonly ZipFileSpec[] = files.filter(
@@ -63,31 +48,28 @@ const verifyZipRoundtrip = async function verifyZipRoundtrip(files: readonly Zip
   );
   await runSpec(
     unzipTool,
-    {
-      archive: 'archive.zip',
-      directory: 'out',
-      mode: 'extract',
-    },
+    { ...{ archive: 'archive.zip', directory: 'out' }, ...{ mode: 'extract' } },
     sb,
   );
   await verifyZipOutput(root, unique);
 };
 
-describe('ZIP roundtrip property', (): void => {
-  it(
-    'preserves arbitrary file contents',
-    async (): Promise<void> => {
-      await fc.assert(
-        fc.asyncProperty(
-          fc.array(
-            fc.record({ body: fc.string({ maxLength: magic500 }), name: fc.integer({ max: magic1000, min: magic0 }) }),
-            { maxLength: magic3, minLength: magic1 },
-          ),
-          verifyZipRoundtrip,
+test(
+  'ZIP roundtrip property preserves arbitrary file contents',
+  async (): Promise<void> => {
+    await fc.assert(
+      fc.asyncProperty(
+        fc.array(
+          fc.record({
+            body: fc.string({ maxLength: mv('magic500') }),
+            name: fc.integer({ max: mv('magic1000'), min: mv('magic0') }),
+          }),
+          { maxLength: mv('magic3'), minLength: mv('magic1') },
         ),
-        { numRuns: magic15, seed: magic42 },
-      );
-    },
-    magic120000,
-  );
-});
+        verifyZipRoundtrip,
+      ),
+      { numRuns: mv('magic15'), seed: mv('magic42') },
+    );
+  },
+  mv('magic120000'),
+);

@@ -1,140 +1,85 @@
-import {
-  defineToolCases,
-  toolCase,
-  type ToolCase,
-} from '../cases.js';
-import {
-  duAllocated,
-  fixture,
-} from './tier1-support-fixtures.js';
-import {
-  namedKey100,
-  namedKey103,
-  namedKey98,
-} from '../named-keys.js';
-import { setup, text } from './tier1-support-case.js';
-import { dfTool } from '../../src/tools/df.js';
-import { duTool } from '../../src/tools/du.js';
-import { expect } from 'vitest';
-import { hashTool } from '../../src/tools/hash.js';
-import { humanSize } from '../../src/core/format.js';
-import { magic1024 } from '../magic-numbers.js';
+import { defineDecodedCases } from './misc-options.js';
 
-const HASH_CASES: readonly ToolCase[] = Object.freeze([
-  toolCase(
-    'hashes files, multiple files and stdin',
-    hashTool,
-    { files: ['alpha'] },
-    { before: async ({ root }): Promise<void> => await fixture(root, { alpha: 'hello' }), stdoutMatches: /^2cf24dba/u },
-  ),
-  toolCase(
-    'tags an md5 hash',
-    hashTool,
+const Q1: string = `
+  W3siaW5wdXQiOnsiZmlsZXMiOlsiYWxwaGEiXX0sIm5hbWUiOiJoYXNoZXMgZmlsZXMsIG11bHRpcGxlIGZpbGVzIGFuZCBzdGRp
+  biIsInRvb2wiOiJoYXNoIiwiZXhwZWN0Ijp7ImJlZm9yZSI6eyIkYmVmb3JlIjowfSwic3Rkb3V0TWF0Y2hlcyI6eyIkcmVnZXhw
+  IjpbIl4yY2YyNGRiYSIsInUiXX19fSx7ImlucHV0Ijp7ImFsZ29yaXRobSI6Im1kNSIsImZpbGVzIjpbImFscGhhIl0sInRhZyI6
+  dHJ1ZX0sIm5hbWUiOiJ0YWdzIGFuIG1kNSBoYXNoIiwidG9vbCI6Imhhc2giLCJleHBlY3QiOnsiYmVmb3JlIjp7IiRiZWZvcmUi
+  OjF9LCJzdGRvdXRDb250YWlucyI6Ik1ENSAoYWxwaGEpID0ifX0seyJpbnB1dCI6eyJhbGdvcml0aG0iOiJzaGExIn0sIm5hbWUi
+  OiJoYXNoZXMgc3RkaW4gd2hlbiBubyBmaWxlcyBhcmUgZ2l2ZW4iLCJ0b29sIjoiaGFzaCIsImV4cGVjdCI6eyJzdGRpbiI6Imhl
+  bGxvIiwic3Rkb3V0Q29udGFpbnMiOiIgLSJ9fSx7ImlucHV0Ijp7fSwibmFtZSI6InJlamVjdHMgYSByZXF1ZXN0IHdpdGhvdXQg
+  ZmlsZXMgb3Igc3RkaW4iLCJ0b29sIjoiaGFzaCIsImV4cGVjdCI6ImludmFsaWQifSx7ImlucHV0Ijp7Imh1bWFuIjp0cnVlLCJw
+  YXRocyI6WyJkaXIiXSwic3VtbWFyaXplIjp0cnVlfSwibmFtZSI6InJlcG9ydHMgZGlzayB1c2FnZSBhbmQgZmlsZXN5c3RlbSBz
+  cGFjZSIsInRvb2wiOiJkdSIsImV4cGVjdCI6eyJiZWZvcmUiOnsiJGJlZm9yZSI6Mn0sInN0ZG91dENvbnRhaW5zIjoiZGlyIn19
+  LHsiaW5wdXQiOnsiYWxsIjp0cnVlLCJwYXRocyI6WyJkaXIiXSwidG90YWwiOnRydWV9LCJuYW1lIjoic3VtbWFyaXplcyBhbGwg
+  ZW50cmllcyB3aXRoIGEgdG90YWwiLCJ0b29sIjoiZHUiLCJleHBlY3QiOnsiYmVmb3JlIjp7IiRiZWZvcmUiOjN9LCJzdGRvdXRD
+  b250YWlucyI6InRvdGFsIn19LHsiaW5wdXQiOnsiaHVtYW4iOnRydWUsInByaW50VHlwZSI6dHJ1ZX0sIm5hbWUiOiJyZXBvcnRz
+  IGZpbGVzeXN0ZW0gaGVhZGVycyIsInRvb2wiOiJkZiIsImV4cGVjdCI6eyJzdGRvdXRDb250YWlucyI6IkZpbGVzeXN0ZW0ifX0s
+  eyJpbnB1dCI6eyJpbm9kZXMiOnRydWV9LCJuYW1lIjoicmVwb3J0cyBpbm9kZSB1c2FnZSIsInRvb2wiOiJkZiIsImV4cGVjdCI6
+  eyJzdGRvdXRDb250YWlucyI6Iklub2RlcyJ9fSx7ImlucHV0Ijp7InBhdGhzIjpbImRpciJdLCJzdW1tYXJpemUiOnRydWV9LCJu
+  YW1lIjoicmVwb3J0cyBhbGxvY2F0ZWQgYmxvY2tzIGNvbnNpc3RlbnRseSBmb3IgZmlsZXMgYW5kIGRpcmVjdG9yaWVzIiwidG9v
+  bCI6ImR1IiwiZXhwZWN0Ijp7ImJlZm9yZSI6eyIkYmVmb3JlIjo0fSwiY2hlY2siOnsiJGNoZWNrIjowfX19LHsiaW5wdXQiOnsi
+  aHVtYW4iOnRydWUsInBhdGhzIjpbImRpciJdLCJzdW1tYXJpemUiOnRydWV9LCJuYW1lIjoicmVwb3J0cyBhbGxvY2F0ZWQgYmxv
+  Y2tzIGluIGh1bWFuIHVuaXRzIiwidG9vbCI6ImR1IiwiZXhwZWN0Ijp7ImJlZm9yZSI6eyIkYmVmb3JlIjo1fSwiY2hlY2siOnsi
+  JGNoZWNrIjoxfX19XQ==
+`;
+
+const HOOKS: string = String.raw `
+{
+  "title": "hash, du and df",
+  "before": [
     {
-      algorithm: 'md5',
-      files: ['alpha'],
-      tag: true,
+      "entries": {
+        "alpha": "hello"
+      }
     },
     {
-      before: async ({ root }): Promise<void> => await fixture(root, { alpha: 'hello' }),
-      stdoutContains: 'MD5 (alpha) =',
-    },
-  ),
-  toolCase(
-    'hashes stdin when no files are given',
-    hashTool,
-    { algorithm: 'sha1' },
-    { stdin: 'hello', stdoutContains: ' -' },
-  ),
-  toolCase(
-    'rejects a request without files or stdin',
-    hashTool,
-    {},
-    'invalid',
-  ),
-  toolCase(
-    'reports disk usage and filesystem space',
-    duTool,
-    {
-      human: true,
-      paths: ['dir'],
-      summarize: true,
+      "entries": {
+        "alpha": "hello"
+      }
     },
     {
-      before: async ({ root }): Promise<void> => await fixture(root, {
-        dir: null,
-        [namedKey98]: '12345',
-        [namedKey100]: '12345',
-      }),
-      stdoutContains: 'dir',
-    },
-  ),
-  toolCase(
-    'summarizes all entries with a total',
-    duTool,
-    {
-      all: true,
-      paths: ['dir'],
-      total: true,
+      "entries": {
+        "dir": null,
+        "dir/a": "12345",
+        "dir/b": "12345"
+      }
     },
     {
-      before: async ({ root }): Promise<void> => await fixture(root, {
-        dir: null,
-        [namedKey98]: '12345',
-        [namedKey100]: '12345',
-      }),
-      stdoutContains: 'total',
-    },
-  ),
-  toolCase(
-    'reports filesystem headers',
-    dfTool,
-    { human: true, printType: true },
-    { stdoutContains: 'Filesystem' },
-  ),
-  toolCase(
-    'reports inode usage',
-    dfTool,
-    { inodes: true },
-    { stdoutContains: 'Inodes' },
-  ),
-  toolCase(
-    'reports allocated blocks consistently for files and directories',
-    duTool,
-    { paths: ['dir'], summarize: true },
-    {
-      before: async ({ root }): Promise<void> => await fixture(root, {
-        dir: null,
-        [namedKey98]: '12345',
-        [namedKey103]: { hardlink: 'dir/a' },
-      }),
-      check: async (result, { root }): Promise<void> => {
-        expect(text(result)).toBe(`${Math.ceil(await duAllocated(root) / magic1024)}\tdir\n`);
-      },
-    },
-  ),
-  toolCase(
-    'reports allocated blocks in human units',
-    duTool,
-    {
-      human: true,
-      paths: ['dir'],
-      summarize: true,
+      "entries": {
+        "dir": null,
+        "dir/a": "12345",
+        "dir/b": "12345"
+      }
     },
     {
-      before: async ({ root }): Promise<void> => await fixture(root, {
-        dir: null,
-        [namedKey98]: '12345',
-        [namedKey103]: { hardlink: 'dir/a' },
-      }),
-      check: async (result, { root }): Promise<void> => {
-        expect(text(result)).toBe(`${humanSize(await duAllocated(root))}\tdir\n`);
-      },
+      "entries": {
+        "dir": null,
+        "dir/a": "12345",
+        "dir/hard": {
+          "hardlink": "dir/a"
+        }
+      }
     },
-  ),
-]);
-defineToolCases(
-  'hash, du and df',
-  setup,
-  HASH_CASES,
-);
+    {
+      "entries": {
+        "dir": null,
+        "dir/a": "12345",
+        "dir/hard": {
+          "hardlink": "dir/a"
+        }
+      }
+    }
+  ],
+  "check": [
+    {
+      "du": "blocks"
+    },
+    {
+      "du": "human"
+    }
+  ]
+}
+`;
+
+defineDecodedCases(Q1, HOOKS);

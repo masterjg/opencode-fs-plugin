@@ -21,10 +21,20 @@ import {
   makePluginHarness,
   makeToolContext,
 } from '../helpers.js';
-import { magic100, magic1000 } from '../magic-numbers.js';
 import type { DeepReadonly } from '../../src/core/readonly.js';
 import { expect } from 'vitest';
+import { mv } from '../magic-numbers.js';
 import { NO_VALUE } from '../../src/core/absent.js';
+
+type JobTool = DeepReadonly<EditorTool>;
+type ToolContext = DeepReadonly<FakeToolContext>;
+
+/** Bound invocation helpers for one job tool and session context. */
+interface JobApi {
+  readonly invoke: (input: unknown) => Promise<Envelope>;
+  readonly notFound: (input: unknown) => Promise<void>;
+  readonly record: (input: unknown) => Promise<Record<string, unknown>>;
+}
 
 /** Loads the plugin and returns its mkdir and job tools. */
 export const jobTools = async function jobTools(): Promise<{ readonly job: EditorTool; readonly mkdir: EditorTool }> {
@@ -45,10 +55,10 @@ export const sessionContext = function sessionContext(sessionID: string | undefi
 };
 
 /** Starts one owned background mkdir job and returns its id. */
-export const startOwnedJob = async function startOwnedJob(
+export const startOwnedJob = async (
   mkdir: DeepReadonly<EditorTool>,
   context: DeepReadonly<FakeToolContext>,
-): Promise<string> {
+): Promise<string> => {
   const started: Envelope = await execEnvelope(
     mkdir,
     {
@@ -62,139 +72,87 @@ export const startOwnedJob = async function startOwnedJob(
   return stringOf(payload.jobId, 'jobId');
 };
 
-/** Waits for an owned job and checks its completed result. */
-const waitOwned = async function waitOwned(
-  job: DeepReadonly<EditorTool>,
-  jobId: string,
-  context: DeepReadonly<FakeToolContext>,
-): Promise<void> {
-  const waited: Envelope = await execEnvelope(
+const jobApi = function jobApi(job: JobTool, context: ToolContext): JobApi {
+  const invoke = async (input: unknown): Promise<Envelope> => await execEnvelope(
     job,
-    {
-      id: jobId,
-      timeoutMs: magic1000,
-      wait: true,
-    },
+    input,
     context,
   );
+  const record = async (input: unknown): Promise<Record<string, unknown>> => await execRecord({
+    context,
+    input,
+    tool: job,
+  });
+  const notFound = async (input: unknown): Promise<void> => {
+    const result: Envelope = await invoke(input);
+    expect(result.content).toMatch(/^ERROR: job not found/u);
+    expect(result.metadata).toMatchObject({ code: 'not-found', ok: false });
+  };
+  return {
+    invoke,
+    notFound,
+    record,
+  };
+};
+
+const waitRequest = function waitRequest(jobId: string, timeoutMs: number): Record<string, unknown> {
+  return {
+    id: jobId,
+    timeoutMs,
+    wait: true,
+  };
+};
+
+/** Waits for an owned job and checks its completed result. */
+const waitOwned = async (api: JobApi, jobId: string): Promise<void> => {
+  const waited: Envelope = await api.invoke(waitRequest(jobId, mv('magic1000')));
   expect(waited.content).toContain('Directory created');
   expect(waited.metadata).toMatchObject({ state: 'completed', timedOut: false });
 };
-const expectForeignListAndStatus = async function expectForeignListAndStatus(
-  job: DeepReadonly<EditorTool>,
-  jobId: string,
-  context: DeepReadonly<FakeToolContext>,
-): Promise<void> {
-  const listed: Record<string, unknown> = await execRecord(
-    job,
-    { list: true },
-    context,
-  );
-  expect(arrayOf(listed.jobs, 'jobs')).toEqual([]);
-  const status: Envelope = await execEnvelope(
-    job,
-    { id: jobId },
-    context,
-  );
-  expect(status.content).toMatch(/^ERROR: job not found/u);
-  expect(status.metadata).toMatchObject({ code: 'not-found', ok: false });
-};
-const expectForeignCancelAndWait = async function expectForeignCancelAndWait(
-  job: DeepReadonly<EditorTool>,
-  jobId: string,
-  context: DeepReadonly<FakeToolContext>,
-): Promise<void> {
-  const cancelled: Envelope = await execEnvelope(
-    job,
-    { cancel: true, id: jobId },
-    context,
-  );
-  expect(cancelled.content).toMatch(/^ERROR: job not found/u);
-  const waited: Envelope = await execEnvelope(
-    job,
-    {
-      id: jobId,
-      timeoutMs: magic100,
-      wait: true,
-    },
-    context,
-  );
+
+/** Asserts that another session cannot see or control a job. */
+const expectForeignDenied = async (api: JobApi, jobId: string): Promise<void> => {
+  const listing: Record<string, unknown> = await api.record({ list: true });
+  const jobs: unknown[] = arrayOf(listing.jobs, 'jobs');
+  expect(jobs).toEqual([]);
+  await api.notFound({ id: jobId });
+  await api.notFound({ cancel: true, id: jobId });
+  const waited: Envelope = await api.invoke(waitRequest(jobId, mv('magic100')));
   expect(waited.content).toMatch(/^ERROR: job not found/u);
   expect(waited.content).not.toContain('Directory created');
 };
 
-/** Asserts that another session cannot see or control a job. */
-const expectForeignDenied = async function expectForeignDenied(
-  job: DeepReadonly<EditorTool>,
-  jobId: string,
-  context: DeepReadonly<FakeToolContext>,
-): Promise<void> {
-  await expectForeignListAndStatus(
-    job,
-    jobId,
-    context,
-  );
-  await expectForeignCancelAndWait(
-    job,
-    jobId,
-    context,
-  );
-};
 const jobIdOf = (entry: unknown): string => stringOf(recordOf(entry, 'job').id, 'job id');
 
 /** Asserts that the owning session can list, inspect and cancel a completed job. */
-const expectOwnedListed = async function expectOwnedListed(
-  job: DeepReadonly<EditorTool>,
-  jobId: string,
-  context: DeepReadonly<FakeToolContext>,
-): Promise<void> {
-  const listed: Record<string, unknown> = await execRecord(
-    job,
-    { list: true },
-    context,
-  );
+const expectOwnedListed = async function expectOwnedListed(api: JobApi, jobId: string): Promise<void> {
+  const listed: Record<string, unknown> = await api.record({ list: true });
   const ids: string[] = arrayOf(listed.jobs, 'jobs').map(jobIdOf);
   expect(ids).toContain(jobId);
-  const status: Record<string, unknown> = await execRecord(
-    job,
-    { id: jobId },
-    context,
-  );
+  const status: Record<string, unknown> = await api.record({ id: jobId });
   expect(stringOf(status.state, 'state')).toBe('completed');
-  const cancelled: Record<string, unknown> = await execRecord(
-    job,
-    { cancel: true, id: jobId },
-    context,
-  );
+  const cancelled: Record<string, unknown> = await api.record({ cancel: true, id: jobId });
   expect(stringOf(cancelled.state, 'state')).toBe('completed');
 };
+
+/** Signature of the ownership assertions shared by ownership tests. */
 export type OwnershipCheck = (
-  job: DeepReadonly<EditorTool>,
+  job: JobTool,
   jobId: string,
-  owner: DeepReadonly<FakeToolContext>,
-  foreign: DeepReadonly<FakeToolContext>,
+  owner: ToolContext,
+  foreign: ToolContext,
 ) => Promise<void>;
 
 /** Runs the ownership, foreign-denial and listing assertions for one job. */
-export const checkOwnership: OwnershipCheck = async (
-  job: DeepReadonly<EditorTool>,
-  jobId: string,
-  owner: DeepReadonly<FakeToolContext>,
-  foreign: DeepReadonly<FakeToolContext>,
-): Promise<void> => {
-  await waitOwned(
-    job,
-    jobId,
-    owner,
-  );
-  await expectForeignDenied(
-    job,
-    jobId,
-    foreign,
-  );
-  await expectOwnedListed(
-    job,
-    jobId,
-    owner,
-  );
+export const checkOwnership: OwnershipCheck = async function checkOwnership(
+  job,
+  jobId,
+  owner,
+  foreign,
+): Promise<void> {
+  const ownerApi: JobApi = jobApi(job, owner);
+  const foreignApi: JobApi = jobApi(job, foreign);
+  await waitOwned(ownerApi, jobId);
+  await expectForeignDenied(foreignApi, jobId);
+  await expectOwnedListed(ownerApi, jobId);
 };

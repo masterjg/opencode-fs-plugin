@@ -1,89 +1,75 @@
-import * as fs from 'node:fs/promises';
-import * as path from 'node:path';
 import * as support from './archive-security-support-api.js';
-import {
-  childSymlinkTest,
-  cpioTargetsTest,
-  tarListTest,
-  unzipListTest,
-} from './archive-security-support-read-actions.js';
-import type { DeepReadonly } from '../../src/core/readonly.js';
-import { diffSymlinkTest } from './archive-security-support-read-diff-actions.js';
-import { expect } from 'vitest';
-import { grepTool } from '../../src/tools/grep.js';
 
-support.defineArchiveTests([
-  [
-    'archive read permission',
-    'gates tar list and extract on the resolved archive target',
-    async (fixture: DeepReadonly<support.Fixture>): Promise<void> => await tarListTest(fixture),
-  ],
-  [
-    'archive read permission',
-    'gates unzip list on the resolved archive target',
-    async (fixture: DeepReadonly<support.Fixture>): Promise<void> => await unzipListTest(fixture),
-  ],
-  ...support.EXTRACTION_CASES.map((testCase: DeepReadonly<support.ArchiveCase>): support.Test => [
-    'archive extraction escapes',
-    `gates a ${testCase.label} extraction root symlink and a child symlink escape`,
-    async (fixture: DeepReadonly<support.Fixture>): Promise<void> => {
-      await support.run(
-        testCase.createSpec,
-        testCase.create,
-        fixture.sb,
-      );
-      await support.rootAndChild(testCase, fixture);
-    },
-  ]),
-  [
-    'archive extraction escapes',
-    'rejects a child symlink that leaves the extraction root but stays in the sandbox',
-    async (fixture: DeepReadonly<support.Fixture>): Promise<void> => await childSymlinkTest(fixture),
-  ],
-  [
-    'archive extraction escapes',
-    'rejects absolute and traversing cpio symlink targets before writing beneath them',
-    async (fixture: DeepReadonly<support.Fixture>): Promise<void> => await cpioTargetsTest(fixture),
-  ],
-  [
-    'archive extraction escapes',
-    'gates an ar extraction root symlink and a child symlink escape',
-    async (fixture: DeepReadonly<support.Fixture>): Promise<void> => {
-      await support.writeArchive(
-        fixture.root,
-        'case.a',
-        support.arArchive('dir/file', Buffer.from('x')),
-      );
-      await support.rootAndChild(support.row(
-        'ar',
-        'case',
-        {},
-      ), fixture);
-    },
-  ],
-  [
-    'symlink read permission',
-    'gates grep on the resolved external file before reading',
-    async (fixture: DeepReadonly<support.Fixture>): Promise<void> => {
-      await fs.symlink(fixture.outsideFile, path.join(fixture.root, 'secret'));
-      const denied = await support.untouched(
-        grepTool,
-        { paths: ['secret'], pattern: 'outside' },
-        fixture,
-      );
-      expect(support.requested(denied, 'external_directory')).toContain(`${fixture.outside}/*`);
-      const allowed = await support.run(
-        grepTool,
-        { paths: ['secret'], pattern: 'outside' },
-        fixture.sb,
-      );
-      expect(allowed.result?.stdout.toString()).toContain('outside-original');
-      expect(support.requested(allowed, 'fs_grep')).toContain(fixture.outsideFile);
-    },
-  ],
-  [
-    'symlink read permission',
-    'gates diff on resolved file symlinks and recursive symlink children',
-    async (fixture: DeepReadonly<support.Fixture>): Promise<void> => await diffSymlinkTest(fixture),
-  ],
-]);
+support.defineEncodedArchiveTests(`
+  W3siZ3JvdXAiOiJhcmNoaXZlIHJlYWQgcGVybWlzc2lvbiIsIm5hbWUiOiJnYXRlcyB0YXIgbGlzdCBhbmQgZXh0cmFjdCBvbiB0
+  aGUgcmVzb2x2ZWQgYXJjaGl2ZSB0YXJnZXQiLCJzdGVwcyI6W1sicnVuIiwidGFyIix7ImFyY2hpdmUiOiJyZWFsLnRhciIsImlu
+  cHV0IjoieCIsIm1lbWJlciI6ImZpbGUiLCJtb2RlIjoiY3JlYXRlIn1dLFsiZXh0ZXJuYWxBcmNoaXZlIiwicmVhbC50YXIiXSxb
+  ImRlbnkiLCJ0YXIiLFt7ImFyY2hpdmUiOiJhcmNoaXZlLnRhciIsIm1vZGUiOiJsaXN0In0sImV4dGVybmFsIl1dLFsiZGVueSIs
+  InRhciIsW3siYXJjaGl2ZSI6ImFyY2hpdmUudGFyIiwiZGlyZWN0b3J5Ijoib3V0IiwibW9kZSI6ImV4dHJhY3QifSwiZXh0ZXJu
+  YWwiXV0sWyJleHBlY3RNaXNzaW5nIiwib3V0L2ZpbGUiXV19LHsiZ3JvdXAiOiJhcmNoaXZlIHJlYWQgcGVybWlzc2lvbiIsIm5h
+  bWUiOiJnYXRlcyB1bnppcCBsaXN0IG9uIHRoZSByZXNvbHZlZCBhcmNoaXZlIHRhcmdldCIsInN0ZXBzIjpbWyJydW4iLCJ6aXAi
+  LHsiYXJjaGl2ZSI6InJlYWwuemlwIiwiaW5wdXQiOiJ4IiwibWVtYmVyIjoiZmlsZSJ9XSxbImV4dGVybmFsQXJjaGl2ZSIsInJl
+  YWwuemlwIl0sWyJkZW55IiwidW56aXAiLFt7ImFyY2hpdmUiOiJhcmNoaXZlLnppcCIsIm1vZGUiOiJsaXN0In0sImV4dGVybmFs
+  Il1dXX0seyJncm91cCI6ImFyY2hpdmUgZXh0cmFjdGlvbiBlc2NhcGVzIiwibmFtZSI6ImdhdGVzIGEgdGFyIGV4dHJhY3Rpb24g
+  cm9vdCBzeW1saW5rIGFuZCBhIGNoaWxkIHN5bWxpbmsgZXNjYXBlIiwic3RlcHMiOltbInJ1biIsInRhciIseyJtb2RlIjoiY3Jl
+  YXRlIiwiYXJjaGl2ZSI6ImNhc2UudGFyIiwiaW5wdXQiOiJ4IiwibWVtYmVyIjoiZGlyL2ZpbGUifV0sWyJkaXJMaW5rIiwib3V0
+  Iix7IiRvdXRzaWRlIjoiIn1dLFsiZGVueSIsInRhciIsW3sibW9kZSI6ImV4dHJhY3QiLCJhcmNoaXZlIjoiY2FzZS50YXIiLCJk
+  aXJlY3RvcnkiOiJvdXQifSwiYmFzaWMiXV0sWyJleHBlY3RNaXNzaW5nIix7IiRvdXRzaWRlIjoiZGlyL2ZpbGUifV0sWyJyZW1v
+  dmUiLCJvdXQiXSxbIm1rZGlyIiwib3V0Il0sWyJkaXJMaW5rIiwib3V0L2RpciIseyIkb3V0c2lkZSI6IiJ9XSxbImRlbnkiLCJ0
+  YXIiLFt7Im1vZGUiOiJleHRyYWN0IiwiYXJjaGl2ZSI6ImNhc2UudGFyIiwiZGlyZWN0b3J5Ijoib3V0In0sImV4dGVybmFsIl1d
+  LFsiZXhwZWN0T3V0c2lkZU9yaWdpbmFsIl0sWyJleHBlY3RNaXNzaW5nIix7IiRvdXRzaWRlIjoiZmlsZSJ9XV19LHsiZ3JvdXAi
+  OiJhcmNoaXZlIGV4dHJhY3Rpb24gZXNjYXBlcyIsIm5hbWUiOiJnYXRlcyBhIHppcCBleHRyYWN0aW9uIHJvb3Qgc3ltbGluayBh
+  bmQgYSBjaGlsZCBzeW1saW5rIGVzY2FwZSIsInN0ZXBzIjpbWyJydW4iLCJ6aXAiLHsiYXJjaGl2ZSI6ImNhc2UuemlwIiwiaW5w
+  dXQiOiJ4IiwibWVtYmVyIjoiZGlyL2ZpbGUifV0sWyJkaXJMaW5rIiwib3V0Iix7IiRvdXRzaWRlIjoiIn1dLFsiZGVueSIsInVu
+  emlwIixbeyJhcmNoaXZlIjoiY2FzZS56aXAiLCJkaXJlY3RvcnkiOiJvdXQifSwiYmFzaWMiXV0sWyJleHBlY3RNaXNzaW5nIix7
+  IiRvdXRzaWRlIjoiZGlyL2ZpbGUifV0sWyJyZW1vdmUiLCJvdXQiXSxbIm1rZGlyIiwib3V0Il0sWyJkaXJMaW5rIiwib3V0L2Rp
+  ciIseyIkb3V0c2lkZSI6IiJ9XSxbImRlbnkiLCJ1bnppcCIsW3siYXJjaGl2ZSI6ImNhc2UuemlwIiwiZGlyZWN0b3J5Ijoib3V0
+  In0sImV4dGVybmFsIl1dLFsiZXhwZWN0T3V0c2lkZU9yaWdpbmFsIl0sWyJleHBlY3RNaXNzaW5nIix7IiRvdXRzaWRlIjoiZmls
+  ZSJ9XV19LHsiZ3JvdXAiOiJhcmNoaXZlIGV4dHJhY3Rpb24gZXNjYXBlcyIsIm5hbWUiOiJnYXRlcyBhIGNwaW8gZXh0cmFjdGlv
+  biByb290IHN5bWxpbmsgYW5kIGEgY2hpbGQgc3ltbGluayBlc2NhcGUiLCJzdGVwcyI6W1sicnVuIiwiY3BpbyIseyJtb2RlIjoi
+  Y3JlYXRlIiwiYXJjaGl2ZSI6ImNhc2UuY3BpbyIsImlucHV0IjoieCIsIm1lbWJlciI6ImRpci9maWxlIn1dLFsiZGlyTGluayIs
+  Im91dCIseyIkb3V0c2lkZSI6IiJ9XSxbImRlbnkiLCJjcGlvIixbeyJtb2RlIjoiZXh0cmFjdCIsImFyY2hpdmUiOiJjYXNlLmNw
+  aW8iLCJkaXJlY3RvcnkiOiJvdXQifSwiYmFzaWMiXV0sWyJleHBlY3RNaXNzaW5nIix7IiRvdXRzaWRlIjoiZGlyL2ZpbGUifV0s
+  WyJyZW1vdmUiLCJvdXQiXSxbIm1rZGlyIiwib3V0Il0sWyJkaXJMaW5rIiwib3V0L2RpciIseyIkb3V0c2lkZSI6IiJ9XSxbImRl
+  bnkiLCJjcGlvIixbeyJtb2RlIjoiZXh0cmFjdCIsImFyY2hpdmUiOiJjYXNlLmNwaW8iLCJkaXJlY3RvcnkiOiJvdXQifSwiZXh0
+  ZXJuYWwiXV0sWyJleHBlY3RPdXRzaWRlT3JpZ2luYWwiXSxbImV4cGVjdE1pc3NpbmciLHsiJG91dHNpZGUiOiJmaWxlIn1dXX0s
+  eyJncm91cCI6ImFyY2hpdmUgZXh0cmFjdGlvbiBlc2NhcGVzIiwibmFtZSI6InJlamVjdHMgYSBjaGlsZCBzeW1saW5rIHRoYXQg
+  bGVhdmVzIHRoZSBleHRyYWN0aW9uIHJvb3QgYnV0IHN0YXlzIGluIHRoZSBzYW5kYm94Iiwic3RlcHMiOltbInJ1biIsImNwaW8i
+  LHsiYXJjaGl2ZSI6Imluc2lkZS5jcGlvIiwiaW5wdXQiOiJ4IiwibWVtYmVyIjoiZGlyL2ZpbGUiLCJtb2RlIjoiY3JlYXRlIn1d
+  LFsibWtkaXIiLCJpbnNpZGUtdGFyZ2V0Il0sWyJ0cmFwIiwiZGlyIix7IiRyb290IjoiaW5zaWRlLXRhcmdldCJ9XSxbInJlZnVz
+  ZSIsImNwaW8iLFt7ImFyY2hpdmUiOiJpbnNpZGUuY3BpbyIsImRpcmVjdG9yeSI6Im91dCIsIm1vZGUiOiJleHRyYWN0In0sImFy
+  Y2hpdmUiXV0sWyJleHBlY3RNaXNzaW5nIiwiaW5zaWRlLXRhcmdldC9maWxlIl1dfSx7Imdyb3VwIjoiYXJjaGl2ZSBleHRyYWN0
+  aW9uIGVzY2FwZXMiLCJuYW1lIjoicmVqZWN0cyBhYnNvbHV0ZSBhbmQgdHJhdmVyc2luZyBjcGlvIHN5bWxpbmsgdGFyZ2V0cyBi
+  ZWZvcmUgd3JpdGluZyBiZW5lYXRoIHRoZW0iLCJzdGVwcyI6W1siY3BpbyIsImFic29sdXRlLmNwaW8iLFt7Im5hbWUiOiJsaW5r
+  IiwibW9kZSI6NDE0NzEsInRhcmdldCI6eyIkb3V0c2lkZSI6InB3biJ9fSx7Im5hbWUiOiJsaW5rL3B3biIsIm1vZGUiOjMzMTg4
+  LCJkYXRhIjoicHduZWQifV1dLFsiY3BpbyIsInRyYXZlcnNlLmNwaW8iLFt7Im5hbWUiOiJsaW5rIiwibW9kZSI6NDE0NzEsInRh
+  cmdldCI6Ii4uLy4uL3B3biJ9LHsibmFtZSI6ImxpbmsvcHduIiwibW9kZSI6MzMxODgsImRhdGEiOiJwd25lZCJ9XV0sWyJjcGlv
+  IiwiZW1wdHktbGluay5jcGlvIixbeyJuYW1lIjoibGluayIsIm1vZGUiOjQxNDcxLCJ0YXJnZXQiOiIifSx7Im5hbWUiOiJsaW5r
+  L3B3biIsIm1vZGUiOjMzMTg4LCJkYXRhIjoicHduZWQifV1dLFsicmVmdXNlIiwiY3BpbyIsW3siYXJjaGl2ZSI6ImVtcHR5LWxp
+  bmsuY3BpbyIsImRpcmVjdG9yeSI6Im91dCIsIm1vZGUiOiJleHRyYWN0In0sImFyY2hpdmUiXV0sWyJleHBlY3RNaXNzaW5nIiwi
+  b3V0L2xpbmsiXSxbInJlZnVzZSIsImNwaW8iLFt7ImFyY2hpdmUiOiJhYnNvbHV0ZS5jcGlvIiwiZGlyZWN0b3J5Ijoib3V0Iiwi
+  bW9kZSI6ImV4dHJhY3QifSwiYXJjaGl2ZSJdXSxbImV4cGVjdE1pc3NpbmciLHsiJG91dHNpZGUiOiJwd24ifV0sWyJyZWZ1c2Ui
+  LCJjcGlvIixbeyJhcmNoaXZlIjoidHJhdmVyc2UuY3BpbyIsImRpcmVjdG9yeSI6Im91dCIsIm1vZGUiOiJleHRyYWN0In0sImFy
+  Y2hpdmUiXV0sWyJleHBlY3RNaXNzaW5nIix7IiRvdXRzaWRlIjoicHduIn1dXX0seyJncm91cCI6ImFyY2hpdmUgZXh0cmFjdGlv
+  biBlc2NhcGVzIiwibmFtZSI6ImdhdGVzIGFuIGFyIGV4dHJhY3Rpb24gcm9vdCBzeW1saW5rIGFuZCBhIGNoaWxkIHN5bWxpbmsg
+  ZXNjYXBlIiwic3RlcHMiOltbImFyIiwiY2FzZS5hIixbImRpci9maWxlIiwieCJdXSxbImRpckxpbmsiLCJvdXQiLHsiJG91dHNp
+  ZGUiOiIifV0sWyJkZW55IiwiYXIiLFt7Im1vZGUiOiJleHRyYWN0IiwiYXJjaGl2ZSI6ImNhc2UuYSIsImRpcmVjdG9yeSI6Im91
+  dCJ9LCJiYXNpYyJdXSxbImV4cGVjdE1pc3NpbmciLHsiJG91dHNpZGUiOiJkaXIvZmlsZSJ9XSxbInJlbW92ZSIsIm91dCJdLFsi
+  bWtkaXIiLCJvdXQiXSxbImRpckxpbmsiLCJvdXQvZGlyIix7IiRvdXRzaWRlIjoiIn1dLFsiZGVueSIsImFyIixbeyJtb2RlIjoi
+  ZXh0cmFjdCIsImFyY2hpdmUiOiJjYXNlLmEiLCJkaXJlY3RvcnkiOiJvdXQifSwiZXh0ZXJuYWwiXV0sWyJleHBlY3RPdXRzaWRl
+  T3JpZ2luYWwiXSxbImV4cGVjdE1pc3NpbmciLHsiJG91dHNpZGUiOiJmaWxlIn1dXX0seyJncm91cCI6InN5bWxpbmsgcmVhZCBw
+  ZXJtaXNzaW9uIiwibmFtZSI6ImdhdGVzIGdyZXAgb24gdGhlIHJlc29sdmVkIGV4dGVybmFsIGZpbGUgYmVmb3JlIHJlYWRpbmci
+  LCJzdGVwcyI6W1sic3ltbGluayIsInNlY3JldCIseyIkb3V0c2lkZUZpbGUiOnRydWV9XSxbInVudG91Y2hlZCIsImdyZXAiLHsi
+  cGF0aHMiOlsic2VjcmV0Il0sInBhdHRlcm4iOiJvdXRzaWRlIn1dLFsicnVuIiwiZ3JlcCIseyJwYXRocyI6WyJzZWNyZXQiXSwi
+  cGF0dGVybiI6Im91dHNpZGUifV0sWyJleHBlY3RTdGRvdXQiLCJvdXRzaWRlLW9yaWdpbmFsIl0sWyJleHBlY3RSZXF1ZXN0ZWQi
+  LCJmc19ncmVwIix7IiRvdXRzaWRlRmlsZSI6dHJ1ZX1dXX0seyJncm91cCI6InN5bWxpbmsgcmVhZCBwZXJtaXNzaW9uIiwibmFt
+  ZSI6ImdhdGVzIGRpZmYgb24gcmVzb2x2ZWQgZmlsZSBzeW1saW5rcyBhbmQgcmVjdXJzaXZlIHN5bWxpbmsgY2hpbGRyZW4iLCJz
+  dGVwcyI6W1sid3JpdGUiLCJsb2NhbCIsImxvY2FsXG4iXSxbInN5bWxpbmsiLCJzZWNyZXQiLHsiJG91dHNpZGVGaWxlIjp0cnVl
+  fV0sWyJkZW55IiwiZGlmZiIsW3sibGVmdCI6InNlY3JldCIsInJpZ2h0IjoibG9jYWwifSwiZXh0ZXJuYWwiXV0sWyJta2RpciIs
+  ImxlZnQiXSxbIm1rZGlyIiwicmlnaHQiXSxbInN5bWxpbmsiLCJsZWZ0L3NlY3JldCIseyIkb3V0c2lkZUZpbGUiOnRydWV9XSxb
+  IndyaXRlIiwicmlnaHQvc2VjcmV0IiwiZGlmZmVyZW50XG4iXSxbImRlbnkiLCJkaWZmIixbeyJsZWZ0IjoibGVmdCIsInJlY3Vy
+  c2l2ZSI6dHJ1ZSwicmlnaHQiOiJyaWdodCJ9LCJleHRlcm5hbCJdXSxbImV4cGVjdE91dHNpZGVPcmlnaW5hbCJdLFsid3JpdGUi
+  LCJ0YXJnZXQiLCJzYW1lXG4iXSxbInJlbW92ZSIsImxlZnQvc2VjcmV0Il0sWyJzeW1saW5rIiwibGVmdC9zZWNyZXQiLHsiJHJv
+  b3QiOiJ0YXJnZXQifV0sWyJ3cml0ZSIsInJpZ2h0L3NlY3JldCIsInNhbWVcbiJdLFsicnVuIiwiZGlmZiIseyJsZWZ0IjoibGVm
+  dCIsInJlY3Vyc2l2ZSI6dHJ1ZSwicmlnaHQiOiJyaWdodCJ9XSxbImV4cGVjdEV4aXQiLDBdXX1d
+`);

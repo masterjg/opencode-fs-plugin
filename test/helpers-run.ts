@@ -23,6 +23,8 @@ import { toolResultOf } from './values.js';
 
 export type { RunSpecOptions, RunSpecResult };
 
+type SpecView<I> = DeepReadonly<ToolSpec<I>>;
+
 interface Stdio {
   stdin?: AsyncIterable<Buffer>;
 }
@@ -103,44 +105,23 @@ export const runContextOf = (
   };
 };
 
-const runWithRuntime = async function runWithRuntime<I>(
-  spec: DeepReadonly<ToolSpec<I>>,
-  call: RunInvocation<I>,
-  runtime: DeepReadonly<Runtime>,
-): Promise<ToolResult> {
-  return await withRuntime(
-    runtime,
-    async (): Promise<ToolResult> => await invokeToolSpec(
-      spec,
-      call.context,
-      call.input,
-      call.stdio,
-    ),
-  );
-};
-
 const runTool = async function runTool<I>(
   spec: DeepReadonly<ToolSpec<I>>,
   call: RunInvocation<I>,
 ): Promise<ToolResult> {
-  if (call.options.runtime === NO_VALUE) {
-    return await invokeToolSpec(
-      spec,
-      call.context,
-      call.input,
-      call.stdio,
-    );
-  }
-  return await runWithRuntime(
+  const execute = async (): Promise<ToolResult> => await invokeToolSpec(
     spec,
-    call,
-    call.options.runtime,
+    call.context,
+    call.input,
+    call.stdio,
   );
+  const runtime: Runtime | undefined = call.options.runtime;
+  return runtime === NO_VALUE ? await execute() : await withRuntime(runtime, execute);
 };
 
 /** Runs one tool spec with recording permissions and options. */
 export const runSpec = async <I>(
-  spec: DeepReadonly<ToolSpec<I>>,
+  spec: SpecView<I>,
   rawInput: unknown,
   sandbox: DeepReadonly<Sandbox>,
   options: DeepReadonly<RunSpecOptions> = {},
@@ -151,21 +132,21 @@ export const runSpec = async <I>(
     sandbox,
     deniedFor(options),
   );
+  const permission: PermissionGate = prepared.gateFor(`fs_${spec.name}`);
+  const context: RunContext = runContextOf(
+    sandbox,
+    permission,
+    prepared.gateFor,
+    options,
+  );
   const call: RunInvocation<I> = {
-    context: runContextOf(
-      sandbox,
-      prepared.gateFor(`fs_${spec.name}`),
-      prepared.gateFor,
-      options,
-    ),
+    context,
     input: prepared.input,
     options,
     stdio: options.stdin === NO_VALUE ? {} : { stdin: options.stdin },
   };
   return {
-    commandPaths: call.context.commandPaths,
-    input: prepared.input,
-    requests: prepared.requests,
-    result: await runTool(spec, call),
+    ...{ commandPaths: call.context.commandPaths, input: prepared.input },
+    ...{ requests: prepared.requests, result: await runTool(spec, call) },
   };
 };

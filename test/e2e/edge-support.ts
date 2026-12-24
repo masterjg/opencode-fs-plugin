@@ -1,39 +1,30 @@
 import * as fs from 'node:fs/promises';
 import * as os from 'node:os';
 import * as path from 'node:path';
+import type { AnySpec, CaseContext } from '../cases.js';
+import type { BeforeHook, CheckHook } from '../json-cases.js';
 import {
-  type AnySpec,
-  type CaseContext,
-  type ToolCase,
-  toolCase,
-} from '../cases.js';
-import {
+  bufferStream,
   makeSandbox,
   runSpec,
   type RunSpecOptions,
   type RunSpecResult,
 } from '../helpers.js';
 import type { DeepReadonly } from '../../src/core/readonly.js';
-import { eachSequential } from '../../src/core/sequential.js';
 import { expect } from 'vitest';
 import { runtimeRoots } from '../setup-runtime.js';
 import { Sandbox } from '../../src/core/sandbox.js';
-import type { ToolSpec } from '../../src/core/types.js';
 
 export { tarBytes } from './edge-support-tar.js';
 
-/** Fixture entry: file content, a directory, or a symbolic link target. */
+/** Fixture entry: content, a directory, or a symbolic link target. */
 export type Fixture = string | Buffer | null | { readonly symlink: string };
 
 /** Fixture entries keyed by sandbox-relative path. */
 export type Fixtures = Readonly<Record<string, Fixture>>;
 
-/** One expected failing call with its stable error code. */
-export type ErrnoCase = readonly [
-  AnySpec,
-  unknown,
-  string,
-];
+type SandboxView = DeepReadonly<Sandbox>;
+type Options = DeepReadonly<RunSpecOptions>;
 
 /** Cross-device move destination for this process. */
 export const MOVED: string = path.join(os.tmpdir(), `fs-plugin-moved-${process.pid}`);
@@ -41,142 +32,111 @@ export const MOVED: string = path.join(os.tmpdir(), `fs-plugin-moved-${process.p
 /** Cross-device trash data directory for this process. */
 export const TRASH_DATA: string = path.join(os.tmpdir(), `fs-plugin-trash-${process.pid}`);
 
-/**
- * Creates an empty sandbox for one case.
- *
- * @returns The fixture context.
- */
+/** Creates an empty sandbox for one case. */
 export const setup = async (): Promise<CaseContext> => await makeSandbox();
 
-/**
- * Creates a sandbox rooted on another filesystem for one case.
- *
- * @returns The fixture context.
- */
-export const shmSetup = async function shmSetup(): Promise<CaseContext> {
-  const root: string = await fs.mkdtemp('/dev/shm/fs-plugin-test-');
+/** Creates a sandbox rooted on another filesystem for one case. */
+export const shmSetup = async (prefix: string = '/dev/shm/fs-plugin-test-'): Promise<CaseContext> => {
+  const root: string = await fs.mkdtemp(prefix);
+  const sandbox: Sandbox = await Sandbox.create(root);
   runtimeRoots().push(root);
-  const sb: Sandbox = await Sandbox.create(root);
-  return { root, sb };
+  return { ...{ root }, ...{ sb: sandbox } };
 };
 
-/**
- * Writes fixture entries below a sandbox root.
- *
- * @param root - Sandbox root.
- * @param entries - Relative paths mapped to fixture entries.
- * @returns Resolves once every entry exists.
- */
-export const seed = async function seed(root: string, entries: DeepReadonly<Fixtures>): Promise<void> {
-  await Promise.all(
-    Object.entries(entries).map(async ([name, value]: readonly [string, DeepReadonly<Fixture>]): Promise<void> => {
+/** Writes fixture entries below a sandbox root. */
+export const seed = async (
+  ...args: readonly [string, DeepReadonly<Fixtures>]
+): Promise<void> => {
+  const [root, entries] = args;
+  const writes: Promise<void>[] = Object.entries(entries).map(
+    async ([name, value]: readonly [string, DeepReadonly<Fixture>]): Promise<void> => {
       const target: string = path.join(root, name);
-      await fs.mkdir(path.dirname(target), { recursive: true });
       if (value === null) {
         await fs.mkdir(target, { recursive: true });
-      } else if (typeof value === 'string') {
-        await fs.writeFile(target, value);
-      } else if ('symlink' in value) {
-        await fs.symlink(value.symlink, target);
-      } else {
-        await fs.writeFile(target, Buffer.from(value));
+        return;
       }
-    }),
+      await fs.mkdir(path.dirname(target), { recursive: true });
+      if (typeof value === 'string') {
+        await fs.writeFile(target, value);
+        return;
+      }
+      if ('symlink' in value) {
+        await fs.symlink(value.symlink, target);
+        return;
+      }
+      await fs.writeFile(target, Buffer.from(value));
+    },
   );
+  await Promise.all(writes);
 };
 
-/**
- * Returns a fixture hook that seeds entries below the sandbox root.
- *
- * @param entries - Relative paths mapped to fixture entries.
- * @returns The fixture hook.
- */
-type Hook = (context: DeepReadonly<CaseContext>) => Promise<void>;
+/** Returns a fixture hook that seeds entries below the sandbox root. */
+export type Hook = BeforeHook;
+
+/** A check hook over a completed successful run. */
+export type CheckFn = CheckHook;
 
 export const seeded = (entries: DeepReadonly<Fixtures>): Hook => async (
   { root }: DeepReadonly<CaseContext>,
 ): Promise<void> => await seed(root, entries);
 
-/** Input for an error case row. */
-export interface ErrorCaseInput {
-  readonly before: NonNullable<ToolCase['before']>;
-  readonly error: string;
-  readonly input: unknown;
-  readonly name: string;
-  readonly spec: AnySpec;
-}
-
-/**
- * Builds a tool case that expects a stable error code.
- *
- * @param spec - Case fields.
- * @returns The case row.
- */
-export const errorCase = function errorCase(spec: ErrorCaseInput): ToolCase {
-  return toolCase(
-    spec.name,
-    spec.spec,
-    spec.input,
-    { before: spec.before, error: spec.error },
-  );
-};
-
-/**
- * Asserts that a tool run rejects with a stable error code.
- *
- * @param spec - Tool under test.
- * @param input - Raw tool input.
- * @param sb - Target sandbox.
- * @param code - Expected stable error code.
- * @param options - Optional run options.
- * @returns Resolves when the rejection matches.
- */
-export const fails = async function fails<I>(
-  spec: DeepReadonly<ToolSpec<I>>,
+/** A sandbox-bound tool invocation helper. */
+export type BoundRunner = (
+  sb: SandboxView,
   input: unknown,
-  sb: DeepReadonly<Sandbox>,
-  code: string,
-  options: DeepReadonly<RunSpecOptions> = {},
-): Promise<void> {
-  await expect(runSpec(
-    spec,
-    input,
-    sb,
-    options,
-  )).rejects.toMatchObject({ code });
-};
+  options?: Options,
+) => Promise<RunSpecResult<unknown>>;
 
-/**
- * Asserts that every listed call rejects with its expected code.
- *
- * @param sb - Target sandbox.
- * @param cases - Tool, raw input and expected code triples.
- * @returns Resolves once every rejection matches.
- */
-export const failAll = async function failAll(
-  sb: DeepReadonly<Sandbox>,
-  cases: DeepReadonly<readonly ErrnoCase[]>,
-): Promise<void> {
-  await eachSequential(cases, async ([
-    spec,
-    input,
-    code,
-  ]): Promise<void> => {
-    await fails(
+/** Binds a tool spec to a sandbox-bound invocation helper. */
+export const runnerFor = function runnerFor(spec: AnySpec): BoundRunner {
+  return async (
+    sb: SandboxView,
+    input: unknown,
+    options: Options = {},
+  ): Promise<RunSpecResult<unknown>> => {
+    const execute = runSpec;
+    return await execute(
       spec,
       input,
       sb,
-      code,
+      { ...options },
     );
-  });
+  };
 };
 
-/**
- * Returns the text written to stdout by a run.
- *
- * @param run - Completed tool run.
- * @returns Decoded stdout.
- */
+/** A bound rejection helper for one sandbox and error code. */
+export type Failer = (...args: readonly [AnySpec, unknown]) => Promise<void>;
+
+/** Binds a sandbox and error code to a rejection assertion helper. */
+export const failer = function failer(sb: SandboxView, code: string, options: Options = {}): Failer {
+  return async function boundFailer(spec: AnySpec, input: unknown): Promise<void> {
+    let outcome: unknown = null;
+    try {
+      await runSpec(
+        spec,
+        input,
+        sb,
+        options,
+      );
+    } catch (caught: unknown) {
+      outcome = caught;
+    }
+    expect(outcome).toMatchObject({ code });
+  };
+};
+
+/** Binds a sandbox to an invalid-argument stdin rejection helper. */
+export const stdinFailer = (sb: SandboxView): Failer => async (spec: AnySpec, input: unknown): Promise<void> => {
+  const options: Options = { stdin: bufferStream('x') };
+  await failer(
+    sb,
+    'invalid',
+    options,
+  )(spec, input);
+};
+
+/** Returns the text written to stdout by a run. */
 export const stdoutOf = function stdoutOf<I>(run: DeepReadonly<RunSpecResult<I>>): string {
-  return run.result.stdout.toString();
+  const bytes: Buffer = run.result.stdout;
+  return bytes.toString('utf8');
 };

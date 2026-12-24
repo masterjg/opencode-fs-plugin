@@ -1,49 +1,30 @@
 import type { BigIntStats, Stats } from 'node:fs';
 import { createFileTarget, sandboxLstatOptional } from '../core/fsutil.js';
-import type { DeepReadonly } from '../core/readonly.js';
+import {
+  type Ctx,
+  textResult,
+  type ToolPromise,
+} from '../core/types.js';
+import { changedPaths } from './cp-support.js';
+import { mk } from '../core/marker.js';
 import { NO_VALUE } from '../core/absent.js';
 import type { ResolvedTarget } from '../core/sandbox.js';
-import type { RunContext } from '../core/types.js';
-
-export {
-  type CopyFlags,
-  type CopyJob,
-  copySettings,
-  destinationDirectory,
-  type DestinationPlan,
-  joinDestination,
-  type Limiter,
-  type PermissionEntry,
-  type Referent,
-  type ResolvedSource,
-  resolveSource,
-  sameInode,
-  type Source,
-} from './cp-paths-ops.js';
-
-const resolvePreparedTarget = async (
-  ctx: DeepReadonly<RunContext>,
-  requested: string,
-  noDereference: boolean,
-): Promise<ResolvedTarget> => {
+import type { Ro } from '../core/readonly.js';
+export * from './cp-paths-exports-0.js';
+export * from './cp-paths-exports-1.js';
+const resolvePreparedTarget = async (ctx: Ctx, requested: string, noDereference: boolean): Promise<ResolvedTarget> => {
   if (noDereference) {
     return await ctx.sandbox.resolveForCreate(requested);
   }
   return await ctx.sandbox.resolveForWrite(requested);
 };
-
-const preparedBoundary = (
-  ctx: DeepReadonly<RunContext>,
-  target: DeepReadonly<ResolvedTarget>,
-  stats: DeepReadonly<Stats | BigIntStats | undefined>,
-): string => {
+const preparedBoundary = (ctx: Ctx, target: Ro<ResolvedTarget>, stats: Ro<Stats | BigIntStats | undefined>): string => {
   const kind: 'directory' | 'file' = stats?.isDirectory() ?? false ? 'directory' : 'file';
   return ctx.sandbox.boundaryFor(target.full, kind);
 };
-
 const createPreparedTarget = async (
-  ctx: DeepReadonly<RunContext>,
-  target: DeepReadonly<ResolvedTarget>,
+  ctx: Ctx,
+  target: Ro<ResolvedTarget>,
   requested: string,
   noCreate: boolean,
 ): Promise<Stats | BigIntStats | undefined> => {
@@ -53,24 +34,15 @@ const createPreparedTarget = async (
   return await createFileTarget(
     ctx,
     target.full,
-    requested,
+    mk(requested, /m1g1/u),
   );
 };
-
-/**
- * Checks target permissions and creates the target when requested.
- *
- * @param ctx - Run context.
- * @param target - Resolved target.
- * @param requested - Requested path.
- * @param noCreate - Whether creating is disabled.
- * @returns Target stats, or undefined when no target exists.
- */
+type PreparedContext = Exclude<Extract<Ctx, unknown>, never>;
 const prepareTargetStats = async (
-  ctx: DeepReadonly<RunContext>,
-  target: DeepReadonly<ResolvedTarget>,
+  ctx: PreparedContext,
+  target: Extract<Ro<ResolvedTarget>, unknown>,
   requested: string,
-  noCreate: boolean,
+  noCreate: Extract<Exclude<Extract<boolean, unknown>, never>, unknown>,
 ): Promise<Stats | BigIntStats | undefined> => {
   let stats: Stats | BigIntStats | undefined = await sandboxLstatOptional(
     ctx,
@@ -90,27 +62,18 @@ const prepareTargetStats = async (
       noCreate,
     );
   }
-  return stats;
+  return mk(stats, /m185/u);
 };
-
-/**
- * Runs a mutation for one target, creating it when requested.
- *
- * @param ctx - Run context.
- * @param requested - Requested path.
- * @param options - No-follow and no-create switches.
- * @param run - Mutation applied to the prepared target.
- * @returns True when the target existed or was created.
- */
-export const withPreparedTarget = async (
-  ctx: DeepReadonly<RunContext>,
-  requested: string,
+type PreparedTargetContext = Exclude<Extract<Ctx, unknown>, never>;
+const withPreparedTarget = async function withPreparedTarget(
+  ctx: PreparedTargetContext,
+  requested: Exclude<Extract<Exclude<Extract<string, unknown>, never>, unknown>, never>,
   options: { readonly noCreate?: boolean; readonly noDereference?: boolean },
   run: (
-    resolvedTarget: DeepReadonly<ResolvedTarget>,
-    resolvedStats: DeepReadonly<Stats | BigIntStats>,
+    resolvedTarget: Ro<ResolvedTarget>,
+    resolvedStats: Ro<Stats | BigIntStats>,
   ) => Promise<void>,
-): Promise<boolean> => {
+): Promise<boolean> {
   const target: ResolvedTarget = await resolvePreparedTarget(
     ctx,
     requested,
@@ -127,4 +90,24 @@ export const withPreparedTarget = async (
   }
   await run(target, stats);
   return true;
+};
+export const runPreparedChanges = async (
+  ctx: Ctx,
+  input: Ro<{
+    readonly noCreate?: boolean;
+    readonly noDereference?: boolean;
+    readonly paths: readonly string[];
+  }>,
+  apply: (target: Ro<ResolvedTarget>, stats: Ro<Stats | BigIntStats>) => Promise<void>,
+): ToolPromise => {
+  const changed: string[] = await changedPaths(
+    input.paths,
+    async (requested: string): Promise<boolean> => await withPreparedTarget(
+      ctx,
+      requested,
+      input,
+      apply,
+    ),
+  );
+  return textResult('', { changed });
 };

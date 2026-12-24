@@ -1,148 +1,96 @@
 import * as fs from 'node:fs/promises';
-import * as net from 'node:net';
 import * as path from 'node:path';
 import {
   harness,
   type Scenario,
+  scenarioOf,
+  valueFault,
 } from './tool-fault-mapping-harness.js';
-import type { CaseContext } from '../cases.js';
-import type { DeepReadonly } from '../../src/core/readonly.js';
 import { eachSequential } from '../../src/core/sequential.js';
 import { expect } from 'vitest';
 import { lsTool } from '../../src/tools/ls.js';
-import { magic1 } from '../magic-numbers.js';
 import { makeFifo } from './tool-fault-mapping-fixtures.js';
 import { mkdirTool } from '../../src/tools/mkdir.js';
 import { mktempTool } from '../../src/tools/mktemp.js';
 import { mountpointTool } from '../../src/tools/mountpoint.js';
 import { mvTool } from '../../src/tools/mv.js';
 import { readlinkTool } from '../../src/tools/readlink.js';
-import { runSpec } from '../helpers.js';
+import { toolHarness } from './tool-fault-mapping-failures.js';
+import { withSocket } from './fsutil-support.js';
 
 const versionCases: readonly (readonly [string, readonly string[]])[] = [
   ['a1', ['a', 'a1']],
   ['a1', ['a1', 'a']],
   ['a01', ['a1', 'a01']],
 ];
-
-const versionSortCase = async ({ root, sb }: DeepReadonly<CaseContext>): Promise<void> => {
-  await eachSequential([
-    'a',
-    'a1',
-    'a01',
-  ], async (name: string): Promise<void> => {
-    await harness.put(root, name);
-  });
-  await eachSequential(versionCases, async ([expected, value]): Promise<void> => {
-    const sorted = await harness.runFault(lsTool, { paths: ['.'], versionSort: true }, sb, {
-      op: 'readdir',
-      path: root,
-      value,
-    });
-    expect(sorted.result.stdout.toString()).toContain(expected);
-  });
-  const inode = await runSpec(
-    lsTool,
-    {
-      inode: true,
-      long: true,
-      paths: ['a'],
-    },
-    sb,
-  );
-  expect(inode.result.stdout.toString()).toMatch(/^\d+ /u);
+const VERSION_NAMES: readonly string[] = [
+  'a',
+  'a1',
+  'a01',
+];
+const LS_VERSION = { paths: ['.'], versionSort: true };
+const LS_INODE = {
+  inode: true,
+  long: true,
+  paths: ['a'],
 };
-
-const fifoAndSocketCase = async ({ root, sb }: DeepReadonly<CaseContext>): Promise<void> => {
-  await makeFifo(path.join(root, 'fifo'));
-  const server: net.Server = net.createServer();
-  const socket: string = path.join(root, 'sock');
-  await new Promise<void>((resolve: () => void): void => {
-    server.listen(socket, (): void => {
-      resolve();
-    });
-  });
-  try {
-    const listing = await runSpec(
-      lsTool,
-      { classify: true, paths: ['.'] },
-      sb,
-    );
-    expect(listing.result.stdout.toString()).toContain('fifo|');
-    expect(listing.result.stdout.toString()).toContain('sock=');
-  } finally {
-    await new Promise<void>((resolve: () => void): void => {
-      server.close((): void => {
-        resolve();
-      });
-    });
-  }
-};
-
-const mkdirMktempCase = async ({ root, sb }: DeepReadonly<CaseContext>): Promise<void> => {
-  await harness.fault(mkdirTool, { path: 'newdir' }, sb, {
-    code: 'EACCES',
-    op: 'lstat',
-    path: 'newdir',
-  });
-  await harness.put(root, 'mount.txt');
-  await harness.fault(mktempTool, { template: 'tmp.XXX', tmpdir: 'tmpl' }, sb, {
-    code: 'EACCES',
-    op: 'mkdir',
-    path: 'tmpl',
-  });
-  await harness.fault(mountpointTool, { paths: ['mount.txt'] }, sb, {
-    code: 'EACCES',
-    op: 'stat',
-    path: 'mount.txt',
-  });
-};
-
-const mvCase = async ({ root, sb }: DeepReadonly<CaseContext>): Promise<void> => {
-  const loop: string = path.join(root, 'loop');
-  await fs.symlink('loop', loop);
-  await harness.fail(
-    mvTool,
-    { destination: 'out', source: 'loop' },
-    sb,
-  );
-  await harness.put(root, 'src.txt');
-  await harness.fault(mvTool, { destination: 'dest.txt', source: 'src.txt' }, sb, {
-    code: 'EACCES',
-    op: 'lstat',
-    path: 'dest.txt',
-  });
-  await harness.put(root, 'target.txt');
-  await harness.fault(mvTool, { destination: 'target.txt', source: 'src.txt' }, sb, {
-    code: 'EACCES',
-    op: 'lstat',
-    path: 'target.txt',
-    skip: magic1,
-  });
-};
-
-const readlinkFailuresCase = async ({ root, sb }: DeepReadonly<CaseContext>): Promise<void> => {
-  await harness.put(root, 'plain.txt');
-  await harness.fault(readlinkTool, { paths: ['plain.txt'] }, sb, {
-    code: 'EACCES',
-    op: 'readlink',
-    path: 'plain.txt',
-  });
-  await fs.symlink('b', path.join(root, 'a'));
-  await fs.symlink('a', path.join(root, 'b'));
-  await harness.fail(
-    readlinkTool,
-    { mode: 'existing', paths: ['a'] },
-    sb,
-  );
-};
-
-const scenarioOf = (name: string, run: (context: DeepReadonly<CaseContext>) => Promise<void>): Scenario => [name, run];
+const CLASSIFY_INPUT = { classify: true, paths: ['.'] };
+const READLINK_EXISTING = { mode: 'existing', paths: ['a'] };
+const MKNOD_INPUT = { path: 'newdir' };
+const MKTEMP_INPUT = { template: 'tmp.XXX', tmpdir: 'tmpl' };
+const MOUNT_INPUT = { paths: ['mount.txt'] };
+const MV_LOOP = { destination: 'out', source: 'loop' };
+const MV_DEST = { destination: 'dest.txt', source: 'src.txt' };
+const MV_TARGET = { destination: 'target.txt', source: 'src.txt' };
+const PLAIN_READLINK = { paths: ['plain.txt'] };
 
 export const EXTRA_SCENARIOS_A: readonly Scenario[] = [
-  scenarioOf('sorts version names in both chunk directions and lists inodes', versionSortCase),
-  scenarioOf('classifies fifo and socket entries', fifoAndSocketCase),
-  scenarioOf('maps mkdir, mktemp and mountpoint failures', mkdirMktempCase),
-  scenarioOf('maps mv referent and destination stat failures', mvCase),
-  scenarioOf('maps raw and existing readlink failures', readlinkFailuresCase),
+  scenarioOf('sorts version names in both chunk directions and lists inodes', async ({ root, sb }): Promise<void> => {
+    await eachSequential(VERSION_NAMES, async (name: string): Promise<void> => {
+      await harness.put(root, name);
+    });
+    await eachSequential(versionCases, async ([expected, value]): Promise<void> => {
+      const sorted = await toolHarness(lsTool).value(sb, [
+        LS_VERSION,
+        valueFault(
+          'readdir',
+          root,
+          value,
+        ),
+      ]);
+      expect(sorted.result.stdout.toString()).toContain(expected);
+    });
+    const inode = await toolHarness(lsTool).run(sb, LS_INODE);
+    expect(inode.result.stdout.toString()).toMatch(/^\d+ /u);
+  }),
+  scenarioOf('classifies fifo and socket entries', async ({ root, sb }): Promise<void> => {
+    await makeFifo(path.join(root, 'fifo'));
+    await withSocket(root, async (): Promise<void> => {
+      const listing = await toolHarness(lsTool).run(sb, CLASSIFY_INPUT);
+      expect(listing.result.stdout.toString()).toContain('fifo|');
+      expect(listing.result.stdout.toString()).toContain('sock=');
+    });
+  }),
+  scenarioOf('maps mkdir, mktemp and mountpoint failures', async ({ root, sb }): Promise<void> => {
+    await toolHarness(mkdirTool).fail(sb, [[MKNOD_INPUT, 'lstat:newdir']]);
+    await harness.put(root, 'mount.txt');
+    await toolHarness(mktempTool).fail(sb, [[MKTEMP_INPUT, 'mkdir:tmpl']]);
+    await toolHarness(mountpointTool).fail(sb, [[MOUNT_INPUT, 'stat:mount.txt']]);
+  }),
+  scenarioOf('maps mv referent and destination stat failures', async ({ root, sb }): Promise<void> => {
+    const loop: string = path.join(root, 'loop');
+    await fs.symlink('loop', loop);
+    await toolHarness(mvTool).check(sb, [MV_LOOP, 'access']);
+    await harness.put(root, 'src.txt');
+    await toolHarness(mvTool).fail(sb, [[MV_DEST, 'lstat:dest.txt']]);
+    await harness.put(root, 'target.txt');
+    await toolHarness(mvTool).fail(sb, [[MV_TARGET, 'lstat:target.txt:EACCES:1']]);
+  }),
+  scenarioOf('maps raw and existing readlink failures', async ({ root, sb }): Promise<void> => {
+    await harness.put(root, 'plain.txt');
+    await toolHarness(readlinkTool).fail(sb, [[PLAIN_READLINK, 'readlink:plain.txt']]);
+    await fs.symlink('b', path.join(root, 'a'));
+    await fs.symlink('a', path.join(root, 'b'));
+    await toolHarness(readlinkTool).check(sb, [READLINK_EXISTING, 'access']);
+  }),
 ];

@@ -1,138 +1,181 @@
 import {
-  type AnySpec,
-  defineToolCases,
-  type ToolCase,
-} from '../cases.js';
+  asRecord,
+  decodeArray,
+  hasFieldsOfType,
+  optionalType,
+  parseBase64Json,
+  requireAt,
+} from './fs-mutation-support-json.js';
 import {
   describe,
   expect,
   it,
 } from 'vitest';
+import { errorOf, isRecord } from '../values.js';
 import { type MutationContext, setup } from './fs-mutation-support-fixtures.js';
-import {
-  runSpec,
-  type RunSpecOptions,
-  type RunSpecResult,
-} from '../helpers.js';
+import { runSpec, type RunSpecOptions } from '../helpers.js';
+import type { AnySpec } from '../cases.js';
 import type { DeepReadonly } from '../../src/core/readonly.js';
-import { errorOf } from '../values.js';
 import { NO_VALUE } from '../../src/core/absent.js';
+import { TOOLS } from '../../src/tool-registry.js';
 
-/** One rejecting scenario row against the mutation fixture. */
-interface RejectRow {
-  readonly before?: (context: DeepReadonly<MutationContext>) => void | Promise<void>;
+type RejectHook = (context: DeepReadonly<MutationContext>) => void | Promise<void>;
+
+interface RawReject {
+  readonly before?: number;
   readonly code?: string;
   readonly contains?: string;
   readonly input: unknown;
   readonly name: string;
-  readonly options?: RunSpecOptions;
-  readonly spec: AnySpec;
+  readonly options?: unknown;
+  readonly spec: string;
   readonly throws?: string;
-  readonly verify: (context: DeepReadonly<MutationContext>) => void | Promise<void>;
+  readonly verify: number;
 }
 
-/**
- * Runs one rejecting row and applies its expectations.
- *
- * @param row - Rejection table row.
- * @returns Resolves after the row's assertions pass.
- */
-const runReject = async function runReject(row: DeepReadonly<RejectRow>): Promise<void> {
+interface RejectRow {
+  before?: RejectHook;
+  code?: string;
+  contains?: string;
+  input: unknown;
+  name: string;
+  options: DeepReadonly<RunSpecOptions>;
+  spec: AnySpec;
+  throws?: string;
+  verify: RejectHook;
+}
+
+type RejectTable = Readonly<{
+  readonly rows: readonly RawReject[];
+  readonly title: string;
+}>;
+
+export type RejectHooks = Readonly<{
+  readonly before: readonly RejectHook[];
+  readonly verify: readonly RejectHook[];
+}>;
+
+const hasOptionalStrings = (value: Readonly<Record<string, unknown>>): boolean => optionalType(value.code, 'string')
+  && optionalType(value.contains, 'string')
+  && optionalType(value.throws, 'string');
+
+const isRawReject = (value: unknown): value is RawReject => isRecord(value)
+  && hasFieldsOfType(value, {
+    name: 'string',
+    spec: 'string',
+    verify: 'number',
+  })
+  && optionalType(value.before, 'number')
+  && hasOptionalStrings(value);
+
+const specFor = (name: string): AnySpec => {
+  const found: AnySpec | undefined = TOOLS.find((spec: AnySpec): boolean => spec.name === name);
+  if (typeof found === 'undefined') {
+    throw new Error(`missing reject tool: ${name}`);
+  }
+  return found;
+};
+
+const optionsOf = (value: unknown): DeepReadonly<RunSpecOptions> => {
+  if (typeof value === 'undefined') {
+    return {};
+  }
+  return asRecord(value, 'reject options');
+};
+
+const optionalFields = (raw: RawReject): Partial<RejectRow> => {
+  const pairings: readonly (readonly ['code' | 'contains' | 'throws', unknown])[] = [
+    ['code', raw.code],
+    ['contains', raw.contains],
+    ['throws', raw.throws],
+  ];
+  const fields: Partial<RejectRow> = {};
+  for (const [key, value] of pairings) {
+    if (typeof value === 'string') {
+      fields[key] = value;
+    }
+  }
+  return fields;
+};
+
+const resolveRow = (raw: RawReject, hooks: RejectHooks): RejectRow => {
+  const row: RejectRow = {
+    input: raw.input,
+    name: raw.name,
+    options: optionsOf(raw.options),
+    spec: specFor(raw.spec),
+    verify: requireAt(
+      hooks.verify,
+      raw.verify,
+      'reject verify',
+    ),
+  };
+  if (typeof raw.before === 'number') {
+    row.before = requireAt(
+      hooks.before,
+      raw.before,
+      'reject before',
+    );
+  }
+  return Object.assign(row, optionalFields(raw));
+};
+
+const parseRejectTable = (text: string): RejectTable => {
+  const parsed: Readonly<Record<string, unknown>> = asRecord(parseBase64Json(text), 'reject table');
+  if (typeof parsed.title !== 'string') {
+    throw new TypeError('invalid reject table');
+  }
+  const rows: RawReject[] = decodeArray(
+    parsed.rows,
+    isRawReject,
+    'reject',
+  );
+  const table: RejectTable = {
+    rows,
+    title: parsed.title,
+  };
+  return table;
+};
+
+const runReject = async (row: DeepReadonly<RejectRow>): Promise<void> => {
   const context: MutationContext = await setup();
   if (row.before !== NO_VALUE) {
     await row.before(context);
   }
-  const pending: Promise<RunSpecResult<never>> = runSpec(
-    row.spec,
-    row.input,
-    context.sb,
-    row.options ?? {},
-  );
   if (row.throws === NO_VALUE) {
-    const error: unknown = await pending.catch((value: unknown): unknown => value);
+    const error: unknown = await runSpec(
+      row.spec,
+      row.input,
+      context.sb,
+      row.options,
+    ).then(
+      (): null => null,
+      (caught: unknown): unknown => caught,
+    );
     expect(error).toMatchObject({ code: row.code });
     if (row.contains !== NO_VALUE) {
       expect(errorOf(error).message).toContain(row.contains);
     }
   } else {
-    await expect(pending).rejects.toThrow(row.throws);
+    await expect(runSpec(
+      row.spec,
+      row.input,
+      context.sb,
+      row.options,
+    )).rejects.toThrow(row.throws);
   }
   await row.verify(context);
 };
 
-/**
- * Registers one rejecting case per row against the mutation fixture.
- *
- * @param title - Describe title.
- * @param rows - Rejection table.
- */
-const defineRejects = function defineRejects(title: string, rows: DeepReadonly<readonly RejectRow[]>): void {
-  describe(title, (): void => {
-    rows.forEach((row: DeepReadonly<RejectRow>): void => {
-      it(row.name, async (): Promise<void> => {
-        await runReject(row);
-      });
-    });
+/** Registers one decoded rejection table against the mutation fixture. */
+export const defineRejectSuite = ([text, hooks]: readonly [string, RejectHooks]): void => {
+  const table: RejectTable = parseRejectTable(text);
+  const rows: RejectRow[] = table.rows.map((raw: RawReject): RejectRow => resolveRow(raw, hooks));
+  describe(table.title, (): void => {
+    for (const row of rows) {
+      const label: string = row.name;
+      const body = async (): Promise<void> => await runReject(row);
+      it(label, body);
+    }
   });
-};
-
-/** One table group: either success rows, rejection rows, or both. */
-export interface TableGroup {
-  readonly cases?: readonly ToolCase[];
-  readonly rejects?: readonly RejectRow[];
-  readonly title: string;
-}
-
-/**
- * Registers table groups, one describe per populated table.
- *
- * @param groups - Table groups.
- */
-export const defineTableGroups = function defineTableGroups(groups: DeepReadonly<readonly TableGroup[]>): void {
-  for (const group of groups) {
-    if (group.cases !== NO_VALUE) {
-      defineToolCases(
-        group.title,
-        setup,
-        group.cases,
-      );
-    }
-    if (group.rejects !== NO_VALUE) {
-      defineRejects(group.title, group.rejects);
-    }
-  }
-};
-
-/** One scenario: title, name, body, and optional timeout. */
-export type MutationScenario = readonly [
-  title: string,
-  name: string,
-  run: (context: DeepReadonly<MutationContext>) => Promise<void>,
-  timeout?: number,
-];
-
-/**
- * Registers a flat scenario list, grouped by title.
- *
- * @param scenarios - Scenario tuples in display order.
- */
-export const describeScenarios = function describeScenarios(scenarios: readonly MutationScenario[]): void {
-  for (const title of new Set(scenarios.map(([group]: MutationScenario): string => group))) {
-    describe(title, (): void => {
-      for (const [
-        ,
-        name,
-        run,
-        timeout,
-      ] of scenarios.filter(([group]: MutationScenario): boolean => group === title)) {
-        it(
-          name,
-          async (): Promise<void> => {
-            await run(await setup());
-          },
-          timeout,
-        );
-      }
-    });
-  }
 };

@@ -1,47 +1,23 @@
 import type { DeepReadonly } from '../../src/core/readonly.js';
 import type { PermissionAssertInput } from '../../src/core/permissions.js';
 
+type AtPath<Op extends string, Extra = unknown> = Readonly<{ op: Op; path: string } & Extra>;
+type ToolOp<Op extends string> = Readonly<{
+  input: Readonly<Record<string, unknown>>;
+  op: Op;
+  tool: string;
+}>;
+
 /** One fixture write, mode change, symlink, directory, or timestamp update. */
 export type FixtureOp =
-  | {
-    readonly content: string;
-    readonly mode?: number;
-    readonly op: 'write';
-    readonly path: string;
-  }
-  | {
-    readonly data: string;
-    readonly mode?: number;
-    readonly op: 'writeBase64';
-    readonly path: string;
-  }
-  | { readonly op: 'mkdir'; readonly path: string }
-  | {
-    readonly op: 'symlink';
-    readonly path: string;
-    readonly target: string;
-  }
-  | {
-    readonly mode: number;
-    readonly op: 'chmod';
-    readonly path: string;
-  }
-  | {
-    readonly atime: number;
-    readonly mtime: number;
-    readonly op: 'utimes';
-    readonly path: string;
-  }
-  | {
-    readonly input: Readonly<Record<string, unknown>>;
-    readonly op: 'tool';
-    readonly tool: string;
-  }
-  | {
-    readonly input: Readonly<Record<string, unknown>>;
-    readonly op: 'job';
-    readonly tool: string;
-  };
+  | AtPath<'write', { content: string; mode?: number }>
+  | AtPath<'writeBase64', { data: string; mode?: number }>
+  | AtPath<'mkdir'>
+  | AtPath<'symlink', { target: string }>
+  | AtPath<'chmod', { mode: number }>
+  | AtPath<'utimes', { atime: number; mtime: number }>
+  | ToolOp<'tool'>
+  | ToolOp<'job'>;
 
 /** One expected permission request. */
 interface PermissionExpectation {
@@ -131,12 +107,7 @@ export interface ConformanceManifest {
   readonly tool: string;
 }
 
-/**
- * Flattens every case of a manifest, matrix members included.
- *
- * @param manifest - Tool manifest.
- * @returns Every case in declaration order.
- */
+/** Flattens every case of a manifest, matrix members included. */
 export const manifestCases = function manifestCases(
   manifest: DeepReadonly<ConformanceManifest>,
 ): readonly ConformanceCase[] {

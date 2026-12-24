@@ -16,17 +16,12 @@ import {
   withLocalFixture,
 } from './command-support-cli-net.js';
 import type { DeepReadonly } from '../../src/core/readonly.js';
-import { magic0 } from '../magic-numbers.js';
+import { mv } from '../magic-numbers.js';
 import { NO_VALUE } from '../../src/core/absent.js';
 import type { PermissionAssertInput } from '../../src/core/permissions.js';
 import type { RunSpecResult } from '../helpers.js';
 
-/**
- * Builds the child script that probes the local fixture over HTTP.
- *
- * @param fixture - Bound fixture.
- * @returns The Node script body.
- */
+/** Builds the child script that probes the local fixture over HTTP. */
 const requestScript = function requestScript(fixture: DeepReadonly<LocalFixture>): string {
   const request = `GET / HTTP/1.1\r\nHost: ${fixture.address}\r\nConnection: close\r\n\r\n`;
   const connect = [
@@ -42,26 +37,22 @@ const requestScript = function requestScript(fixture: DeepReadonly<LocalFixture>
   return `${connect}${write}${handlers}`;
 };
 
-/**
- * Reports whether a request granted the fixture network address.
- *
- * @param request - Permission request.
- * @param address - Fixture address.
- * @returns Whether the request targets the fixture.
- */
+/** Reports whether a request granted the fixture network address. */
 const isNetworkRequest = (
   request: DeepReadonly<PermissionAssertInput>,
   address: string,
 ): boolean => request.action === 'fs_command_network' && request.resources.includes(address);
 
-/**
- * Asserts the command pipe stage requested exact, non-wildcard resources.
- *
- * @param result - Pipe run result.
- * @param root - Sandbox root path.
- * @param fixture - Bound fixture.
- * @param skip - Test skip callback.
- */
+const hasNetworkRequest = function hasNetworkRequest(
+  result: DeepReadonly<RunSpecResult<unknown>>,
+  fixture: DeepReadonly<LocalFixture>,
+): boolean {
+  return result.requests.some(
+    (request: PermissionAssertInput): boolean => isNetworkRequest(request, fixture.address),
+  );
+};
+
+/** Asserts the command pipe stage requested exact, non-wildcard resources. */
 const assertPipeResources = async function assertPipeResources(
   result: DeepReadonly<RunSpecResult<unknown>>,
   root: string,
@@ -72,7 +63,7 @@ const assertPipeResources = async function assertPipeResources(
   const commandRequests: PermissionAssertInput[] = result.requests.filter(
     (request: PermissionAssertInput): boolean => request.action === 'fs_command',
   );
-  expect(commandRequests.length).toBeGreaterThan(magic0);
+  expect(commandRequests.length).toBeGreaterThan(mv('magic0'));
   expect(commandRequests.every((request: PermissionAssertInput): boolean => !request.resources.includes('*'))).toBe(
     true,
   );
@@ -82,22 +73,16 @@ const assertPipeResources = async function assertPipeResources(
   expect(commandRequests.every((request: PermissionAssertInput): boolean => !request.resources.includes(root))).toBe(
     true,
   );
-  const networkRequest = result.requests.some(
-    (request: PermissionAssertInput): boolean => isNetworkRequest(request, fixture.address),
-  );
+  const networkRequest: boolean = hasNetworkRequest(result, fixture);
   if (!networkRequest) {
     skip('transparent relay unavailable on this host');
   }
+  expect(fixture.connections()).toBeGreaterThan(mv('magic0'));
   expect(networkRequest).toBe(true);
-  expect(fixture.connections()).toBeGreaterThan(magic0);
 };
 
-/**
- * Runs the pipe-stage resource assertions against a fresh fixture.
- *
- * @param skip - Test skip callback.
- */
-const runPipeResourceCase = async function runPipeResourceCase(skip: (reason?: string) => void): Promise<void> {
+/** Runs the pipe-stage resource assertions against a fresh fixture. */
+const runPipeResourceCase = async (skip: (reason?: string) => void): Promise<void> => {
   const sb = await commandSandbox();
   await withLocalFixture(async (fixture): Promise<void> => {
     const result = await runPipeScript(sb, requestScript(fixture));
@@ -123,15 +108,11 @@ const runDefaultNetworking = async function runDefaultNetworking(): Promise<void
       expect(body.network).toBe(false);
     } else {
       expect(body).toMatchObject({
-        network: true,
-        networkHosts: [fixture.address],
-        networkMode: 'proxy',
+        ...{ network: true, networkHosts: [fixture.address] },
+        ...{ networkMode: 'proxy' },
       });
-      expect(fixture.connections()).toBeGreaterThan(magic0);
-      const requested = result.requests.some(
-        (request: PermissionAssertInput): boolean => isNetworkRequest(request, fixture.address),
-      );
-      expect(requested).toBe(true);
+      expect(fixture.connections()).toBeGreaterThan(mv('magic0'));
+      expect(hasNetworkRequest(result, fixture)).toBe(true);
     }
   });
 };

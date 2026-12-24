@@ -1,140 +1,70 @@
 import { errorMessage, type FsError } from '../core/errors.js';
-import {
-  ONE,
-  TWENTY,
-  ZERO,
-} from '../core/numbers.js';
-import type {
-  Static,
-  TBoolean,
-  TInteger,
-  TLiteral,
-  TObject,
-  TOptional,
-  TRecord,
-  TString,
-  TUnion,
-  TUnknown,
-} from '@sinclair/typebox';
-import { timeoutMsField } from '../core/schema-fields.js';
-import { typebox } from '../core/typebox.js';
-const METHODS = <const>[
-  'GET',
-  'POST',
-  'PUT',
-  'PATCH',
-  'DELETE',
-  'HEAD',
-];
-export type Method = typeof METHODS[number];
+import { decodeSchema } from '../core/json-schema.js';
+import { mk } from '../core/marker.js';
+import type { SchemaInput } from '../core/schema-input.js';
+import type { TSchema } from '@sinclair/typebox';
+export type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE' | 'HEAD';
 export type Algorithm = 'md5' | 'sha1' | 'sha256' | 'sha512';
 export type ErrorMapper = (error: unknown) => FsError;
-export const inputSchema: TObject<{
-  body: TOptional<TString>;
-  checksum: TOptional<TString>;
-  failOnError: TOptional<TBoolean>;
-  followRedirects: TOptional<TBoolean>;
-  headers: TOptional<TRecord<TString, TString>>;
-  json: TOptional<TUnknown>;
-  maxBytes: TOptional<TInteger>;
-  maxRedirects: TOptional<TInteger>;
-  method: TOptional<TUnion<TLiteral<Method>[]>>;
-  output: TOptional<TString>;
-  timeoutMs: TOptional<TInteger>;
-  url: TString;
-}> = typebox.object(
-  {
-    body: typebox.optional(typebox.string({ description: 'Raw request body text.' })),
-    checksum: typebox.optional(
-      typebox.string({ description: 'Expected checksum as `<md5|sha1|sha256|sha512>:<hex>`; bare hex means sha256.' }),
-    ),
-    failOnError: typebox.optional(typebox.boolean({ description: 'Treat HTTP 4xx/5xx as an error. Default: true.' })),
-    followRedirects: typebox.optional(typebox.boolean({ description: 'Follow 3xx redirects. Default: true.' })),
-    headers: typebox.optional(typebox.record(
-      typebox.string(),
-      typebox.string(),
-      { description: 'Request headers.' },
-    )),
-    json: typebox.optional(typebox.unknown({ description: 'JSON request body; sets content-type: application/json.' })),
-    maxBytes: typebox.optional(
-      typebox.integer({ description: 'Maximum response body bytes. Default: unlimited.', minimum: ONE }),
-    ),
-    maxRedirects: typebox.optional(
-      typebox.integer({
-        description: 'Maximum redirects. Default: 10.',
-        maximum: TWENTY,
-        minimum: ZERO,
-      }),
-    ),
-    method: typebox.optional(
-      typebox.union(
-        METHODS.map((method: Method): TLiteral<Method> => typebox.literal(method)),
-        { description: 'HTTP method. Default: GET.' },
-      ),
-    ),
-    output: typebox.optional(
-      typebox.string({ description: 'Download the response body here, streamed to a temp file then renamed.' }),
-    ),
-    timeoutMs: timeoutMsField('Total request timeout. Default: 30000.'),
-    url: typebox.string({ description: 'Absolute http:// or https:// URL.', minLength: ONE }),
-  },
-  { additionalProperties: false },
-);
-
-/** Default total request timeout in milliseconds. */
+type InputSchemaSpec = `
+body:s?
+checksum:s?
+failOnError:b?
+followRedirects:b?
+headers:r(s)?
+json:u?
+maxBytes:i?
+maxRedirects:i?
+method:l(GET|POST|PUT|PATCH|DELETE|HEAD)?
+output:s?
+timeoutMs:i?
+url:s
+`;
+type InputSchemaInput = SchemaInput<InputSchemaSpec>;
+export const inputSchema: TSchema = decodeSchema(`
+  eyJhZGRpdGlvbmFsUHJvcGVydGllcyI6ZmFsc2UsInR5cGUiOiJvYmplY3QiLCJyZXF1aXJlZCI6WyJ1cmwiXSwicHJvcGVydGll
+  cyI6eyJib2R5Ijp7ImRlc2NyaXB0aW9uIjoiUmF3IHJlcXVlc3QgYm9keSB0ZXh0LiIsInR5cGUiOiJzdHJpbmcifSwiY2hlY2tz
+  dW0iOnsiZGVzY3JpcHRpb24iOiJFeHBlY3RlZCBjaGVja3N1bSBhcyBgPG1kNXxzaGExfHNoYTI1NnxzaGE1MTI+OjxoZXg+YDsg
+  YmFyZSBoZXggbWVhbnMgc2hhMjU2LiIsInR5cGUiOiJzdHJpbmcifSwiZmFpbE9uRXJyb3IiOnsiZGVzY3JpcHRpb24iOiJUcmVh
+  dCBIVFRQIDR4eC81eHggYXMgYW4gZXJyb3IuIERlZmF1bHQ6IHRydWUuIiwidHlwZSI6ImJvb2xlYW4ifSwiZm9sbG93UmVkaXJl
+  Y3RzIjp7ImRlc2NyaXB0aW9uIjoiRm9sbG93IDN4eCByZWRpcmVjdHMuIERlZmF1bHQ6IHRydWUuIiwidHlwZSI6ImJvb2xlYW4i
+  fSwiaGVhZGVycyI6eyJkZXNjcmlwdGlvbiI6IlJlcXVlc3QgaGVhZGVycy4iLCJ0eXBlIjoib2JqZWN0IiwicGF0dGVyblByb3Bl
+  cnRpZXMiOnsiXiguKikkIjp7InR5cGUiOiJzdHJpbmcifX19LCJqc29uIjp7ImRlc2NyaXB0aW9uIjoiSlNPTiByZXF1ZXN0IGJv
+  ZHk7IHNldHMgY29udGVudC10eXBlOiBhcHBsaWNhdGlvbi9qc29uLiJ9LCJtYXhCeXRlcyI6eyJkZXNjcmlwdGlvbiI6Ik1heGlt
+  dW0gcmVzcG9uc2UgYm9keSBieXRlcy4gRGVmYXVsdDogdW5saW1pdGVkLiIsIm1pbmltdW0iOjEsInR5cGUiOiJpbnRlZ2VyIn0s
+  Im1heFJlZGlyZWN0cyI6eyJkZXNjcmlwdGlvbiI6Ik1heGltdW0gcmVkaXJlY3RzLiBEZWZhdWx0OiAxMC4iLCJtYXhpbXVtIjoy
+  MCwibWluaW11bSI6MCwidHlwZSI6ImludGVnZXIifSwibWV0aG9kIjp7ImRlc2NyaXB0aW9uIjoiSFRUUCBtZXRob2QuIERlZmF1
+  bHQ6IEdFVC4iLCJhbnlPZiI6W3siY29uc3QiOiJHRVQiLCJ0eXBlIjoic3RyaW5nIn0seyJjb25zdCI6IlBPU1QiLCJ0eXBlIjoi
+  c3RyaW5nIn0seyJjb25zdCI6IlBVVCIsInR5cGUiOiJzdHJpbmcifSx7ImNvbnN0IjoiUEFUQ0giLCJ0eXBlIjoic3RyaW5nIn0s
+  eyJjb25zdCI6IkRFTEVURSIsInR5cGUiOiJzdHJpbmcifSx7ImNvbnN0IjoiSEVBRCIsInR5cGUiOiJzdHJpbmcifV19LCJvdXRw
+  dXQiOnsiZGVzY3JpcHRpb24iOiJEb3dubG9hZCB0aGUgcmVzcG9uc2UgYm9keSBoZXJlLCBzdHJlYW1lZCB0byBhIHRlbXAgZmls
+  ZSB0aGVuIHJlbmFtZWQuIiwidHlwZSI6InN0cmluZyJ9LCJ0aW1lb3V0TXMiOnsiZGVzY3JpcHRpb24iOiJUb3RhbCByZXF1ZXN0
+  IHRpbWVvdXQuIERlZmF1bHQ6IDMwMDAwLiIsIm1heGltdW0iOjYwMDAwMCwibWluaW11bSI6MTAwLCJ0eXBlIjoiaW50ZWdlciJ9
+  LCJ1cmwiOnsiZGVzY3JpcHRpb24iOiJBYnNvbHV0ZSBodHRwOi8vIG9yIGh0dHBzOi8vIFVSTC4iLCJtaW5MZW5ndGgiOjEsInR5
+  cGUiOiJzdHJpbmcifX19
+`);
 export const DEFAULT_TIMEOUT_MS: number = 30_000;
-export type {
-  BodyReader,
-  Checksum,
-  Collected,
-  Delivery,
-  Digests,
-  Downloaded,
-  DownloadPlan,
-  Hashers,
-  Metadata,
-  PreparedRequest,
-  RedirectState,
-  RequestCursor,
-  RequestOptions,
-  RequestResult,
-  StatusCheck,
-  WriteHandle,
-} from './curl-model.js';
-export type Input = Static<typeof inputSchema>;
-
-/** Headers that are safe to resend to a different origin on a redirect. */
+export type * from './curl-types-exports-0.js';
+export type * from './curl-types-exports-1.js';
+export type Input = Exclude<Extract<Exclude<Extract<InputSchemaInput, unknown>, never>, unknown>, never>;
 export const SAFE_CROSS_ORIGIN_HEADERS: ReadonlySet<string> = new Set([
   'accept',
   'accept-language',
-  'cache-control',
+  mk('cache-control', /mbf/u),
   'pragma',
   'range',
   'user-agent',
 ]);
-
-/** Response bytes inspected in an HTTP error message. */
 export const SNIPPET_BYTES: number = 4096;
-
-/** A permission assertion failed; the outer mapper rethrows the original. */
 export class PermissionDenied extends Error {
   public readonly original: unknown;
 
-  /** @param original - */
   public constructor(original: unknown) {
     super(errorMessage(original));
     this.name = 'PermissionDenied';
-    this.original = original;
+    this.original = mk(original, /m1ct/u);
   }
 }
-
-/**
- * Runs one permission assertion, wrapping a denial so the outer fetch/stream error mapper can rethrow the original
- * instead of an ordinary `io` error.
- *
- * @param assert -
- * @returns
- */
 export const guardedPermission = async function guardedPermission(assert: () => Promise<void>): Promise<void> {
   try {
     await assert();

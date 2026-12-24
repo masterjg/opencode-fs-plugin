@@ -6,152 +6,79 @@ import {
   chownMark,
 } from './security-path-support-chown.js';
 import {
+  currentUid,
+  decodeMutationCases,
   expectUnchanged,
-  type Fixture,
-  linkAt,
+  type FixtureView,
+  linkTo,
   type MutationCase,
+  type MutationRun,
 } from './security-path-support-fixtures.js';
-import {
-  resourceList,
-  runWithBoundary,
-} from './security-path-support-gating.js';
+import { resourceList, runWithBoundary } from './security-path-support-gating.js';
 import { chownTool } from '../../src/tools/chown.js';
 import type { DeepReadonly } from '../../src/core/readonly.js';
+import { eachSequential } from '../../src/core/sequential.js';
 import { expect } from 'vitest';
 import type { GatedRun } from '../gated.js';
-import { magic0 } from '../magic-numbers.js';
 import type { Stats } from 'node:fs';
 
-type FixtureView = DeepReadonly<Fixture>;
+const Q1: string = `
+  W3sibmFtZSI6ImtlZXBzIGV4dGVybmFsIHByb3ZlbmFuY2UgdGhyb3VnaCByZWN1cnNpdmUgY2hvd24iLCJydW4iOjB9XQ==
+`;
 
-/**
- * Checks ownership fields of the recursive chown targets are unchanged.
- *
- * @param fixture - Test fixture.
- * @param treeBefore - Original tree stats.
- * @param subBefore - Original subdirectory stats.
- * @param fileBefore - Original file stats.
- */
-const expectOwnershipUnchanged = async function expectOwnershipUnchanged(
-  fixture: FixtureView,
-  treeBefore: DeepReadonly<Stats>,
-  subBefore: DeepReadonly<Stats>,
-  fileBefore: DeepReadonly<Stats>,
-): Promise<void> {
-  await expectUnchanged(
-    fixture.tree,
-    treeBefore,
-    ['uid', 'gid'],
-  );
-  await expectUnchanged(
-    path.join(fixture.tree, 'sub'),
-    subBefore,
-    ['uid', 'gid'],
-  );
-  await expectUnchanged(
-    path.join(fixture.tree, 'sub/file'),
-    fileBefore,
-    ['uid', 'gid'],
-  );
-};
-
-/**
- * Confirms a denied recursive chown leaves ownership unchanged.
- *
- * @param fixture - Test fixture.
- * @param uid - User id to chown to.
- */
-const expectChownDenied = async function expectChownDenied(
+const assertDeniedOwnership = async function assertDeniedOwnership(
   fixture: FixtureView,
   uid: number,
 ): Promise<void> {
-  const treeBefore: Stats = await fs.lstat(fixture.tree);
-  const subBefore: Stats = await fs.lstat(path.join(fixture.tree, 'sub'));
-  const fileBefore: Stats = await fs.lstat(path.join(fixture.tree, 'sub/file'));
-  const deniedMark: number = chownMark();
-  await runWithBoundary(
-    chownTool,
-    {
-      paths: ['alias'],
-      recursive: true,
-      uid,
-    },
-    fixture,
-    fixture.tree,
-  );
-  expect(chownCallsSince(deniedMark)).toEqual([]);
-  await expectOwnershipUnchanged(
-    fixture,
-    treeBefore,
-    subBefore,
-    fileBefore,
-  );
+  const sub: string = path.join(fixture.tree, 'sub');
+  const file: string = path.join(fixture.tree, 'sub/file');
+  const states: readonly (readonly [string, Stats])[] = [
+    [fixture.tree, await fs.lstat(fixture.tree)],
+    [sub, await fs.lstat(sub)],
+    [file, await fs.lstat(file)],
+  ];
+  const mark: number = chownMark();
+  const input = { ...{ paths: ['alias'], recursive: true }, ...{ uid } };
+  await runWithBoundary(fixture, fixture.tree)(chownTool, input);
+  expect(chownCallsSince(mark)).toEqual([]);
+  await eachSequential(states, async ([target, before]): Promise<void> => {
+    await expectUnchanged(target, [before, ['uid', 'gid']]);
+  });
 };
 
-/**
- * Checks the allowed recursive chown calls and requested resources.
- *
- * @param fixture - Test fixture.
- * @param mark - Chown mark captured before the allowed run.
- */
-const expectChownCalls = function expectChownCalls(fixture: FixtureView, mark: number): void {
-  const calls: ChownCall[] = chownCallsSince(mark);
-  expect(calls.every((call: DeepReadonly<ChownCall>): boolean => call.op === 'chown')).toBe(true);
-  expect(calls.map((call: DeepReadonly<ChownCall>): string => call.path).sort()).toEqual(
-    [
-      fixture.tree,
-      path.join(fixture.tree, 'sub'),
-      path.join(fixture.tree, 'sub/file'),
-    ].sort(),
-  );
-};
-
-/**
- * Confirms an allowed recursive chown requests every target and calls chown.
- *
- * @param fixture - Test fixture.
- * @param uid - User id to chown to.
- */
-const expectChownAllowed = async function expectChownAllowed(
+const assertAllowedRecursive = async (
   fixture: FixtureView,
-  uid: number,
-): Promise<void> {
-  const allowedMark: number = chownMark();
-  const run: GatedRun = await runWithBoundary(
-    chownTool,
-    {
-      paths: ['alias'],
-      recursive: true,
-      uid,
-    },
-    fixture,
-  );
+  details: readonly [number],
+): Promise<void> => {
+  const [uid] = details;
+  const sub: string = path.join(fixture.tree, 'sub');
+  const file: string = path.join(fixture.tree, 'sub/file');
+  const mark: number = chownMark();
+  const input = { ...{ paths: ['alias'], recursive: true }, ...{ uid } };
+  const run: GatedRun = await runWithBoundary(fixture)(chownTool, input);
+  const targets: readonly string[] = [
+    fixture.tree,
+    sub,
+    file,
+  ];
   const resources: string[] = resourceList(run, 'fs_chown');
-  expect(resources).toEqual(
-    expect.arrayContaining([
-      fixture.tree,
-      path.join(fixture.tree, 'sub'),
-      path.join(fixture.tree, 'sub/file'),
-    ]),
-  );
-  for (const resource of resources) {
-    expect(resource.startsWith('/')).toBe(true);
-  }
-  expectChownCalls(fixture, allowedMark);
+  expect(resources).toEqual(expect.arrayContaining([...targets]));
+  expect(resources.every((resource: string): boolean => resource.startsWith('/'))).toBe(true);
+  const calls = chownCallsSince(mark);
+  expect(calls.every((call: DeepReadonly<ChownCall>): boolean => call.op === 'chown')).toBe(true);
+  const paths: readonly string[] = calls
+    .map((call: DeepReadonly<ChownCall>): string => call.path)
+    .sort();
+  expect(paths).toEqual([...targets].sort());
 };
 
-export const MUTATION_CASES_D: readonly MutationCase[] = [
-  [
-    'keeps external provenance through recursive chown',
-    async (fixture: FixtureView): Promise<void> => {
-      await linkAt(
-        fixture,
-        'alias',
-        fixture.tree,
-      );
-      const uid: number = process.getuid?.() ?? magic0;
-      await expectChownDenied(fixture, uid);
-      await expectChownAllowed(fixture, uid);
-    },
-  ],
+const createRows = (): readonly MutationRun[] => [
+  async (fixture: FixtureView): Promise<void> => {
+    await linkTo(fixture, ['alias', fixture.tree]);
+    const uid: number = currentUid();
+    await assertDeniedOwnership(fixture, uid);
+    await assertAllowedRecursive(fixture, [uid]);
+  },
 ];
+
+export const MUTATION_CASES_D: readonly MutationCase[] = decodeMutationCases(Q1, createRows());

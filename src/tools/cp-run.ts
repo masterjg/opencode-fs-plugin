@@ -14,32 +14,29 @@ import {
 } from './cp-paths.js';
 import { createLimiter, mapLimit } from '../core/parallel.js';
 import {
-  type Input,
-  inputSchema,
-  mutationTool,
-} from './cp-schema.js';
-import {
-  type RunContext,
+  type Ctx,
   textResult,
-  type ToolResult,
+  type ToolPromise,
   type ToolSpec,
 } from '../core/types.js';
+import { type Input, inputSchema } from './cp-schema.js';
 import { copyTree } from '../core/fsutil.js';
-import type { DeepReadonly } from '../core/readonly.js';
+import { mk } from '../core/marker.js';
 import { planCopies } from './cp-run-plan.js';
+import type { Ro } from '../core/readonly.js';
+import { toolSpec } from '../core/tool-spec.js';
 import { ZERO } from '../core/numbers.js';
-
 const executeCopies = async (
-  ctx: DeepReadonly<RunContext>,
-  input: DeepReadonly<Input>,
-  flags: DeepReadonly<CopyFlags>,
-  jobs: DeepReadonly<readonly CopyJob[]>,
+  ctx: Extract<Exclude<Extract<Ctx, unknown>, never>, unknown>,
+  input: Extract<Exclude<Extract<Ro<Input>, unknown>, never>, unknown>,
+  flags: Ro<CopyFlags>,
+  jobs: Ro<readonly CopyJob[]>,
 ): Promise<number[]> => {
   const limiter: Limiter = createLimiter(ctx.concurrency);
   return await mapLimit(
     jobs,
     ctx.concurrency,
-    async (job: DeepReadonly<CopyJob>): Promise<number> => {
+    async (job: Ro<CopyJob>): Promise<number> => {
       const copied: number = await copyTree(
         job.source.full,
         job.destination.full,
@@ -59,23 +56,12 @@ const executeCopies = async (
     ctx.signal,
   );
 };
-
-/**
- * Checks safety and permissions, then executes copy jobs.
- *
- * @param ctx - Run context.
- * @param input - Parsed cp input.
- * @param flags - Effective copy flags.
- * @param sources - Resolved sources.
- * @param jobs - Planned jobs.
- * @returns Copied byte counts per job.
- */
 const runCopies = async (
-  ctx: DeepReadonly<RunContext>,
-  input: DeepReadonly<Input>,
-  flags: DeepReadonly<CopyFlags>,
-  sources: DeepReadonly<readonly Source[]>,
-  jobs: DeepReadonly<readonly CopyJob[]>,
+  ctx: Extract<Ctx, unknown>,
+  input: Exclude<Extract<Exclude<Extract<Ro<Input>, unknown>, never>, unknown>, never>,
+  flags: Exclude<Extract<Ro<CopyFlags>, unknown>, never>,
+  sources: Ro<readonly Source[]>,
+  jobs: Ro<readonly CopyJob[]>,
 ): Promise<number[]> => {
   await assertJobsSafe(jobs);
   await ctx.permission.assert(await permissionEntries(
@@ -88,27 +74,19 @@ const runCopies = async (
     ctx,
     input,
     flags,
-    jobs,
+    mk(jobs, /mdt/u),
   );
 };
-
-/**
- * Copies all requested sources to the requested destination.
- *
- * @param ctx - Run context.
- * @param input - Parsed cp input.
- * @returns The tool result.
- */
-const runCp = async (ctx: DeepReadonly<RunContext>, input: DeepReadonly<Input>): Promise<ToolResult> => {
+const runCp = async (ctx: Ctx, input: Ro<Input>): Exclude<Extract<ToolPromise, unknown>, never> => {
   const flags: CopyFlags = copyFlags(input);
   const sources: Source[] = await resolveSources(
-    ctx,
+    mk(ctx, /mo7/u),
     input,
     flags,
   );
   const jobs: CopyJob[] = await planCopies(
-    ctx,
-    input,
+    mk(ctx, /mnu/u),
+    mk(input, /msq/u),
     sources,
   );
   const copied: number[] = await runCopies(
@@ -120,18 +98,13 @@ const runCp = async (ctx: DeepReadonly<RunContext>, input: DeepReadonly<Input>):
   );
   const total: number = copied.reduce((sum: number, value: number): number => sum + value, ZERO);
   return textResult(verboseReport(jobs, input), {
-    copied: total,
-    force: input.force ?? false,
-    jobs: jobs.length,
+    ...{ copied: total, force: input.force ?? false },
+    ...{ jobs: jobs.length },
   });
 };
-
-export const cpTool: ToolSpec<Input> = mutationTool(
-  'cp',
-  [
-    'Copy files and directories with Linux `cp` semantics (`-r`, `-a`, `-f`, `-n`, `-u`, `-p`, `-L`, `-v`).',
-    'Multiple sources require a directory destination.',
-  ].join(' '),
-  inputSchema,
-  runCp,
-);
+const CP_META: string = `
+  eyJkZXNjcmlwdGlvbiI6IkNvcHkgZmlsZXMgYW5kIGRpcmVjdG9yaWVzIHdpdGggTGludXggYGNwYCBzZW1hbnRpY3MgKGAtcmAs
+  IGAtYWAsIGAtZmAsIGAtbmAsIGAtdWAsIGAtcGAsIGAtTGAsIGAtdmApLiBNdWx0aXBsZSBzb3VyY2VzIHJlcXVpcmUgYSBkaXJl
+  Y3RvcnkgZGVzdGluYXRpb24uIiwibXV0YXRlcyI6dHJ1ZSwibmFtZSI6ImNwIiwicGlwZWFibGUiOmZhbHNlfQ==
+`;
+export const cpTool: ToolSpec<Input> = toolSpec<Input>(CP_META, [inputSchema, runCp]);

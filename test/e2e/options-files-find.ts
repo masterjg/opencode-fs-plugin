@@ -1,154 +1,67 @@
-import * as fs from 'node:fs/promises';
-import * as path from 'node:path';
-import {
-  type CaseContext,
-  toolCase,
-} from '../cases.js';
-import {
-  fixture,
-  type Table,
-} from './options-support.js';
-import {
-  magic0,
-  magic2,
-} from '../magic-numbers.js';
-import {
-  namedKey108,
-  namedKey97,
-  namedKey98,
-} from '../named-keys.js';
-import { expect } from 'vitest';
-import { findTool } from '../../src/tools/find.js';
+import { optionTables } from './misc-options.js';
+import type { Table } from './misc-tables.js';
 
-export const FIND_TABLES: readonly Table[] = [
-  [
-    'find covers hidden, depth, time, print0 and sort controls',
-    async (): Promise<CaseContext> => await fixture(
-      {
-        [namedKey97]: 'x',
-        [namedKey98]: 'x',
-        [namedKey108]: 'x',
-      },
-      async ({ root }): Promise<void> => {
-        await fs.mkdir(path.join(root, 'dir/empty'), { recursive: true });
-      },
-    ),
-    [
-      toolCase(
-        'finds a hidden file by name',
-        findTool,
-        { name: '.hidden', paths: ['dir'] },
-        { stdoutContains: '.hidden' },
-      ),
-      toolCase(
-        'limits depth on both ends',
-        findTool,
-        {
-          maxDepth: magic2,
-          minDepth: magic2,
-          paths: ['dir'],
-        },
-        {
-          check: (result): void => {
-            expect(result.result.stdout.toString()).toContain('deep');
-            expect(result.result.stdout.toString()).not.toContain('dir/a');
-          },
-        },
-      ),
-      toolCase(
-        'filters by modification minutes',
-        findTool,
-        { mmin: '-1', paths: ['dir'] },
-        { stdoutContains: 'a' },
-      ),
-      toolCase(
-        'leaves output unsorted',
-        findTool,
-        { paths: ['dir'], sort: false },
-        {
-          check: (result): void => {
-            expect(result.result.stdout.toString().length).toBeGreaterThan(magic0);
-          },
-        },
-      ),
-      toolCase(
-        'defaults to the sandbox root',
-        findTool,
-        {},
-        { stdoutContains: 'dir' },
-      ),
-      toolCase(
-        'finds a name case-insensitively',
-        findTool,
-        { iname: 'A', paths: ['dir'] },
-        { stdoutContains: 'a' },
-      ),
-      toolCase(
-        'prints NUL-terminated paths',
-        findTool,
-        { paths: ['dir'], print0: true },
-        { stdoutContains: '\0' },
-      ),
-      toolCase(
-        'matches a path pattern',
-        findTool,
-        { pathPattern: '**/sub', paths: ['dir'] },
-        { stdoutContains: 'sub' },
-      ),
-      toolCase(
-        'prints only the root at depth zero',
-        findTool,
-        { maxDepth: magic0, paths: ['dir'] },
-        { stdoutContains: 'dir' },
-      ),
-      toolCase(
-        'finds empty directories',
-        findTool,
-        { empty: true, paths: ['dir'] },
-        { stdoutContains: 'empty' },
-      ),
-      toolCase(
-        'filters by size',
-        findTool,
-        { paths: ['dir'], size: '1' },
-        { stdoutContains: 'a' },
-      ),
-      toolCase(
-        'prints nothing without a match',
-        findTool,
-        { name: 'nothing', paths: ['dir'] },
-        { stdoutEquals: '' },
-      ),
-      toolCase(
-        'follows symlinks',
-        findTool,
-        { follow: true, paths: ['dir'] },
-        { stdoutContains: 'dir' },
-      ),
-      toolCase(
-        'filters by negative size',
-        findTool,
-        { paths: ['dir'], size: '-2' },
-        { stdoutContains: 'a' },
-      ),
-      toolCase(
-        'prints nothing for a symlink type',
-        findTool,
-        { paths: ['dir'], type: 'l' },
-        { stdoutEquals: '' },
-      ),
-      toolCase(
-        'filters by recent minutes',
-        findTool,
-        { mmin: '-1', paths: ['dir'] },
-        { stdoutContains: 'a' },
-      ),
-      toolCase(
-        'matches an exact size',
-        findTool,
-        { paths: ['dir'], size: '1' },
-        { stdoutContains: 'a' },
-      ),
-    ],
+const Q1: string = `
+  W1siZmluZCBjb3ZlcnMgaGlkZGVuLCBkZXB0aCwgdGltZSwgcHJpbnQwIGFuZCBzb3J0IGNvbnRyb2xzIix7IiRzZXR1cCI6MH0s
+  W3siaW5wdXQiOnsibmFtZSI6Ii5oaWRkZW4iLCJwYXRocyI6WyJkaXIiXX0sIm5hbWUiOiJmaW5kcyBhIGhpZGRlbiBmaWxlIGJ5
+  IG5hbWUiLCJ0b29sIjoiZmluZCIsImV4cGVjdCI6eyJzdGRvdXRDb250YWlucyI6Ii5oaWRkZW4ifX0seyJpbnB1dCI6eyJtYXhE
+  ZXB0aCI6eyIkdmFsdWUiOjB9LCJtaW5EZXB0aCI6eyIkdmFsdWUiOjB9LCJwYXRocyI6WyJkaXIiXX0sIm5hbWUiOiJsaW1pdHMg
+  ZGVwdGggb24gYm90aCBlbmRzIiwidG9vbCI6ImZpbmQiLCJleHBlY3QiOnsiY2hlY2siOnsiJGNoZWNrIjowfX19LHsiaW5wdXQi
+  OnsibW1pbiI6Ii0xIiwicGF0aHMiOlsiZGlyIl19LCJuYW1lIjoiZmlsdGVycyBieSBtb2RpZmljYXRpb24gbWludXRlcyIsInRv
+  b2wiOiJmaW5kIiwiZXhwZWN0Ijp7InN0ZG91dENvbnRhaW5zIjoiYSJ9fSx7ImlucHV0Ijp7InBhdGhzIjpbImRpciJdLCJzb3J0
+  IjpmYWxzZX0sIm5hbWUiOiJsZWF2ZXMgb3V0cHV0IHVuc29ydGVkIiwidG9vbCI6ImZpbmQiLCJleHBlY3QiOnsiY2hlY2siOnsi
+  JGNoZWNrIjoxfX19LHsiaW5wdXQiOnt9LCJuYW1lIjoiZGVmYXVsdHMgdG8gdGhlIHNhbmRib3ggcm9vdCIsInRvb2wiOiJmaW5k
+  IiwiZXhwZWN0Ijp7InN0ZG91dENvbnRhaW5zIjoiZGlyIn19LHsiaW5wdXQiOnsiaW5hbWUiOiJBIiwicGF0aHMiOlsiZGlyIl19
+  LCJuYW1lIjoiZmluZHMgYSBuYW1lIGNhc2UtaW5zZW5zaXRpdmVseSIsInRvb2wiOiJmaW5kIiwiZXhwZWN0Ijp7InN0ZG91dENv
+  bnRhaW5zIjoiYSJ9fSx7ImlucHV0Ijp7InBhdGhzIjpbImRpciJdLCJwcmludDAiOnRydWV9LCJuYW1lIjoicHJpbnRzIE5VTC10
+  ZXJtaW5hdGVkIHBhdGhzIiwidG9vbCI6ImZpbmQiLCJleHBlY3QiOnsic3Rkb3V0Q29udGFpbnMiOiJcdTAwMDAifX0seyJpbnB1
+  dCI6eyJwYXRoUGF0dGVybiI6IioqL3N1YiIsInBhdGhzIjpbImRpciJdfSwibmFtZSI6Im1hdGNoZXMgYSBwYXRoIHBhdHRlcm4i
+  LCJ0b29sIjoiZmluZCIsImV4cGVjdCI6eyJzdGRvdXRDb250YWlucyI6InN1YiJ9fSx7ImlucHV0Ijp7Im1heERlcHRoIjp7IiR2
+  YWx1ZSI6MX0sInBhdGhzIjpbImRpciJdfSwibmFtZSI6InByaW50cyBvbmx5IHRoZSByb290IGF0IGRlcHRoIHplcm8iLCJ0b29s
+  IjoiZmluZCIsImV4cGVjdCI6eyJzdGRvdXRDb250YWlucyI6ImRpciJ9fSx7ImlucHV0Ijp7ImVtcHR5Ijp0cnVlLCJwYXRocyI6
+  WyJkaXIiXX0sIm5hbWUiOiJmaW5kcyBlbXB0eSBkaXJlY3RvcmllcyIsInRvb2wiOiJmaW5kIiwiZXhwZWN0Ijp7InN0ZG91dENv
+  bnRhaW5zIjoiZW1wdHkifX0seyJpbnB1dCI6eyJwYXRocyI6WyJkaXIiXSwic2l6ZSI6IjEifSwibmFtZSI6ImZpbHRlcnMgYnkg
+  c2l6ZSIsInRvb2wiOiJmaW5kIiwiZXhwZWN0Ijp7InN0ZG91dENvbnRhaW5zIjoiYSJ9fSx7ImlucHV0Ijp7Im5hbWUiOiJub3Ro
+  aW5nIiwicGF0aHMiOlsiZGlyIl19LCJuYW1lIjoicHJpbnRzIG5vdGhpbmcgd2l0aG91dCBhIG1hdGNoIiwidG9vbCI6ImZpbmQi
+  LCJleHBlY3QiOnsic3Rkb3V0RXF1YWxzIjoiIn19LHsiaW5wdXQiOnsiZm9sbG93Ijp0cnVlLCJwYXRocyI6WyJkaXIiXX0sIm5h
+  bWUiOiJmb2xsb3dzIHN5bWxpbmtzIiwidG9vbCI6ImZpbmQiLCJleHBlY3QiOnsic3Rkb3V0Q29udGFpbnMiOiJkaXIifX0seyJp
+  bnB1dCI6eyJwYXRocyI6WyJkaXIiXSwic2l6ZSI6Ii0yIn0sIm5hbWUiOiJmaWx0ZXJzIGJ5IG5lZ2F0aXZlIHNpemUiLCJ0b29s
+  IjoiZmluZCIsImV4cGVjdCI6eyJzdGRvdXRDb250YWlucyI6ImEifX0seyJpbnB1dCI6eyJwYXRocyI6WyJkaXIiXSwidHlwZSI6
+  ImwifSwibmFtZSI6InByaW50cyBub3RoaW5nIGZvciBhIHN5bWxpbmsgdHlwZSIsInRvb2wiOiJmaW5kIiwiZXhwZWN0Ijp7InN0
+  ZG91dEVxdWFscyI6IiJ9fSx7ImlucHV0Ijp7Im1taW4iOiItMSIsInBhdGhzIjpbImRpciJdfSwibmFtZSI6ImZpbHRlcnMgYnkg
+  cmVjZW50IG1pbnV0ZXMiLCJ0b29sIjoiZmluZCIsImV4cGVjdCI6eyJzdGRvdXRDb250YWlucyI6ImEifX0seyJpbnB1dCI6eyJw
+  YXRocyI6WyJkaXIiXSwic2l6ZSI6IjEifSwibmFtZSI6Im1hdGNoZXMgYW4gZXhhY3Qgc2l6ZSIsInRvb2wiOiJmaW5kIiwiZXhw
+  ZWN0Ijp7InN0ZG91dENvbnRhaW5zIjoiYSJ9fV1dXQ==
+`;
+
+const HOOKS: string = String.raw `
+{
+  "check": [
+    {
+      "hasLacks": [
+        "deep",
+        "dir/a"
+      ]
+    },
+    {
+      "longer": 0
+    }
   ],
-];
+  "setup": [
+    {
+      "entries": {
+        "dir/.hidden": "x",
+        "dir/a": "x",
+        "dir/sub/deep": "x",
+        "dir/empty": null
+      }
+    }
+  ],
+  "values": [
+    2,
+    0
+  ]
+}
+`;
+
+export const FIND_TABLES: readonly Table[] = optionTables(Q1, HOOKS);

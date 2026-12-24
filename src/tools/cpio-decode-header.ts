@@ -5,6 +5,7 @@ import {
   nextMemberOffset,
   trailerMember,
 } from './cpio-fields.js';
+import type { Buf, Ro } from '../core/readonly.js';
 import type {
   CpioFields,
   DecodedMember,
@@ -19,30 +20,15 @@ import {
   ZERO,
 } from '../core/numbers.js';
 import { bitwiseAnd } from '../core/bitwise.js';
-import type { DeepReadonly } from '../core/readonly.js';
 import { FsError } from '../core/errors.js';
 import { headerDetails } from './cpio-header-parts.js';
+import { mk } from '../core/marker.js';
 import { OCTAL_170000 } from '../core/numbers-base.js';
-
-interface DecodedHeader {
-  readonly fields: CpioFields;
-  readonly name: string;
-  readonly radix: typeof EIGHT | typeof SIXTEEN;
-  readonly size: number;
-  readonly span: MemberSpan;
-}
-
-/**
- * Decodes one member header, payload span, and next offset.
- *
- * @param data - Archive bytes.
- * @param offset - Header offset.
- * @param legacyNamePadding - Whether to use legacy name padding.
- * @param preferred - Radix fixed by an earlier member, when known.
- * @returns The decoded header.
- */
+type DecodedHeader = { readonly fields: CpioFields; readonly name: string }
+  & { readonly radix: typeof EIGHT | typeof SIXTEEN; readonly size: number }
+  & { readonly span: MemberSpan };
 const decodeHeader = (
-  data: DeepReadonly<Buffer>,
+  data: Buf,
   offset: number,
   legacyNamePadding: boolean,
   preferred: typeof EIGHT | typeof SIXTEEN | undefined,
@@ -63,27 +49,12 @@ const decodeHeader = (
     legacyNamePadding,
   );
   return {
-    fields: decoded.fields,
-    name,
-    radix: decoded.radix,
-    size,
-    span,
+    ...{ fields: decoded.fields, name },
+    ...{ radix: decoded.radix, size },
+    ...mk({ span }, /mr8/u),
   };
 };
-
-/**
- * Builds one decoded member record.
- *
- * @param data - Archive bytes.
- * @param offset - Header offset.
- * @param header - Decoded header.
- * @returns The decoded member.
- */
-const memberRecord = (
-  data: DeepReadonly<Buffer>,
-  offset: number,
-  header: DeepReadonly<DecodedHeader>,
-): DecodedMember => ({
+const memberRecord = (data: Buf, offset: number, header: Ro<DecodedHeader>): DecodedMember => ({
   entry: entryFrom(
     header.name,
     header.fields,
@@ -98,18 +69,8 @@ const memberRecord = (
   ),
   radix: header.radix,
 });
-
-/**
- * Decodes one member header, payload span, and next offset.
- *
- * @param data - Archive bytes.
- * @param offset - Header offset.
- * @param legacyNamePadding - Whether to use legacy name padding.
- * @param preferred - Radix fixed by an earlier member, when known.
- * @returns The decoded member.
- */
 export const decodeMember = (
-  data: DeepReadonly<Buffer>,
+  data: Buf,
   offset: number,
   legacyNamePadding: boolean,
   preferred?: typeof EIGHT | typeof SIXTEEN,

@@ -1,3 +1,4 @@
+import type { Buf, Ro } from '../core/readonly.js';
 import {
   EIGHT,
   NEGATIVE_EIGHT,
@@ -19,11 +20,10 @@ import {
   ZERO,
 } from '../core/numbers.js';
 import type { ArchiveMember } from '../core/archive-util.js';
-import type { DeepReadonly } from '../core/readonly.js';
 import { FsError } from '../core/errors.js';
+import { mk } from '../core/marker.js';
 import { NO_VALUE } from '../core/absent.js';
 import { OCTAL_644 } from '../core/numbers-base.js';
-
 type Member = ArchiveMember;
 interface DecodedMember {
   readonly member: Member | undefined;
@@ -34,9 +34,7 @@ interface MemberSpan {
   readonly size: number;
 }
 const MAGIC: string = '!<arch>\n';
-
-/** Serializes members into a GNU short-name ar archive. @param members - Members to encode. @returns Archive bytes. */
-export const encode = (members: DeepReadonly<readonly Member[]>): Buffer => {
+export const encode = (members: Ro<readonly Member[]>): Buffer => {
   const chunks: Buffer[] = [Buffer.from(MAGIC, 'ascii')];
   for (const member of members) {
     const header: string = [
@@ -60,15 +58,6 @@ export const encode = (members: DeepReadonly<readonly Member[]>): Buffer => {
   }
   return Buffer.concat(chunks);
 };
-
-/**
- * Parses a decimal header field, optionally treating a blank as zero.
- *
- * @param field - Raw field text.
- * @param label - Field name used in the error message.
- * @param blankDefault - Whether a blank field means zero.
- * @returns The parsed value.
- */
 const decimalField = (field: string, label: string, blankDefault?: boolean): number => {
   const text: string = field.trim();
   if (text === '') {
@@ -82,8 +71,6 @@ const decimalField = (field: string, label: string, blankDefault?: boolean): num
   }
   return Number(text);
 };
-
-/** Parses an octal mode field, defaulting a blank to 0644. @param field - Raw field text. @returns The parsed mode. */
 const octalField = (field: string): number => {
   const text: string = field.trim();
   if (text === '') {
@@ -94,22 +81,7 @@ const octalField = (field: string): number => {
   }
   return Number.parseInt(text, 8);
 };
-
-/**
- * Extracts the metadata fields and payload of one member header.
- *
- * @param header - Raw 60-byte header text.
- * @param name - Trimmed member name.
- * @param data - Archive bytes.
- * @param span - Payload location.
- * @returns The member record.
- */
-const memberFrom = (
-  header: string,
-  name: string,
-  data: DeepReadonly<Buffer>,
-  span: DeepReadonly<MemberSpan>,
-): Member => {
+const memberFrom = (header: string, name: string, data: Buf, span: Ro<MemberSpan>): Member => {
   const mtime: number = decimalField(
     header.slice(SIXTEEN, NUMBER_28),
     'mtime',
@@ -117,32 +89,21 @@ const memberFrom = (
   );
   const uid: number = decimalField(
     header.slice(NUMBER_28, NUMBER_34),
-    'uid',
+    mk('uid', /m1fg/u),
     true,
   );
-  const gid: number = decimalField(
+  const gid: Extract<Exclude<Extract<number, unknown>, never>, unknown> = decimalField(
     header.slice(NUMBER_34, NUMBER_40),
     'gid',
     true,
   );
   return {
-    data: data.subarray(span.dataStart, span.dataStart + span.size),
-    gid,
-    mode: octalField(header.slice(NUMBER_40, NUMBER_48)),
-    mtime,
-    name,
-    uid,
+    ...{ data: data.subarray(span.dataStart, span.dataStart + span.size), gid },
+    ...{ mode: octalField(header.slice(NUMBER_40, NUMBER_48)), mtime },
+    ...{ name, uid },
   };
 };
-
-/**
- * Reads one 60-byte header and its payload span.
- *
- * @param data - Archive bytes.
- * @param offset - Header offset.
- * @returns The member and the next header offset.
- */
-const readMember = (data: DeepReadonly<Buffer>, offset: number): DecodedMember => {
+const readMember = (data: Buf, offset: number): DecodedMember => {
   const header: string = data.subarray(offset, offset + SIXTY).toString('ascii');
   if (header.slice(NUMBER_58, SIXTY) !== '`\n') {
     throw new FsError('Corrupt ar header.', 'archive');
@@ -167,14 +128,7 @@ const readMember = (data: DeepReadonly<Buffer>, offset: number): DecodedMember =
       );
   return { member, next };
 };
-
-/**
- * Parses an ar archive into member records.
- *
- * @param data - Archive bytes.
- * @returns Decoded members, skipping symbol tables.
- */
-export const decode = (data: DeepReadonly<Buffer>): Member[] => {
+export const decode = (data: Buf): Member[] => {
   if (data.subarray(ZERO, MAGIC.length).toString('ascii') !== MAGIC) {
     throw new FsError('Not an ar archive.', 'archive');
   }

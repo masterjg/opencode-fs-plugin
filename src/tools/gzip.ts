@@ -1,3 +1,10 @@
+import type { Buf, Ro } from '../core/readonly.js';
+import type {
+  Ctx,
+  IO,
+  ToolPromise,
+  ToolSpec,
+} from '../core/types.js';
 import { fromErrno, FsError } from '../core/errors.js';
 import {
   gunzip as gunzipBuffer,
@@ -5,137 +12,79 @@ import {
   type InputType,
   type ZlibOptions,
 } from 'node:zlib';
-import type {
-  IO,
-  RunContext,
-  ToolResult,
-  ToolSpec,
-} from '../core/types.js';
-import {
-  NINE,
-  ONE,
-  SIX,
-  ZERO,
-} from '../core/numbers.js';
-import type {
-  Static,
-  TArray,
-  TBoolean,
-  TInteger,
-  TObject,
-  TOptional,
-  TString,
-} from '@sinclair/typebox';
-import { boolField } from '../core/text-tool.js';
-import type { DeepReadonly } from '../core/readonly.js';
+import { SIX, ZERO } from '../core/numbers.js';
+import { decodeSchema } from '../core/json-schema.js';
+import { mk } from '../core/marker.js';
 import { promisify } from 'node:util';
 import { runTransform } from './gzip-run.js';
-import { typebox } from '../core/typebox.js';
-type Zipper = (buffer: DeepReadonly<InputType>, options?: DeepReadonly<ZlibOptions>) => Promise<Buffer>;
+import type { SchemaInput } from '../core/schema-input.js';
+import { toolSpec } from '../core/tool-spec.js';
+import type { TSchema } from '@sinclair/typebox';
+type Zipper = (buffer: Ro<InputType>, options?: Ro<ZlibOptions>) => Promise<Buffer>;
 const gzipAsync: Zipper = promisify(gzipBuffer);
 const gunzipAsync: Zipper = promisify(gunzipBuffer);
-const keepField: TOptional<TBoolean> = boolField('Keep the input file (`-k`).');
-const forceField: TOptional<TBoolean> = boolField('Overwrite existing output (`-f`).');
-
-/**
- * Builds the shared path list field for one direction.
- *
- * @param verb - Operation verb used in the description.
- * @returns The optional path array field.
- */
-const pathsField = (verb: string): TOptional<TArray<TString>> => typebox.optional(
-  typebox.array(typebox.string({ minLength: ONE }), { description: `Files to ${verb}. Omit to read stdin.` }),
-);
-
-/**
- * Builds the shared stdout field for one direction.
- *
- * @param verb - Operation verb used in the description.
- * @returns The optional boolean field.
- */
-const stdoutField = (verb: string): TOptional<TBoolean> => typebox.optional(
-  typebox.boolean({ description: `Write ${verb} data to stdout (\`-c\`).` }),
-);
-const gzipSchema: TObject<{
-  force: TOptional<TBoolean>;
-  keep: TOptional<TBoolean>;
-  level: TOptional<TInteger>;
-  paths: TOptional<TArray<TString>>;
-  stdout: TOptional<TBoolean>;
-}> = typebox.object(
-  {
-    force: forceField,
-    keep: keepField,
-    level: typebox.optional(
-      typebox.integer({
-        description: 'Compression level (`-1`..`-9`).',
-        maximum: NINE,
-        minimum: ZERO,
-      }),
-    ),
-    paths: pathsField('compress'),
-    stdout: stdoutField('compressed'),
-  },
-  { additionalProperties: false },
-);
-const gunzipSchema: TObject<{
-  force: TOptional<TBoolean>;
-  keep: TOptional<TBoolean>;
-  paths: TOptional<TArray<TString>>;
-  stdout: TOptional<TBoolean>;
-  suffix: TOptional<TString>;
-}> = typebox.object(
-  {
-    force: forceField,
-    keep: keepField,
-    paths: pathsField('decompress'),
-    stdout: stdoutField('decompressed'),
-    suffix: typebox.optional(typebox.string({ description: 'Input suffix. Default: .gz.' })),
-  },
-  { additionalProperties: false },
-);
-type GzipInput = Static<typeof gzipSchema>;
-type GunzipInput = Static<typeof gunzipSchema>;
-export const gzipTool: ToolSpec<GzipInput> = {
-  description: [
-    'Compress files or stdin with gzip semantics (`-k`, `-f`, `-c`, `-1`..`-9`). File mode writes',
-    '`<name>.gz` and removes the source unless keep is true.',
-  ].join(' '),
-  mutates: true,
-  name: 'gzip',
-  pipeable: 'filter',
-  run: async (
-    ctx: DeepReadonly<RunContext>,
-    input: DeepReadonly<GzipInput>,
-    io: DeepReadonly<IO>,
-  ): Promise<ToolResult> => await runTransform(ctx, {
+type GzipSchemaSpec = `
+force:b?
+keep:b?
+level:i?
+paths:s[]?
+stdout:b?
+`;
+type GzipSchemaInput = SchemaInput<GzipSchemaSpec>;
+const gzipSchema: TSchema = decodeSchema(`
+  eyJhZGRpdGlvbmFsUHJvcGVydGllcyI6ZmFsc2UsInR5cGUiOiJvYmplY3QiLCJwcm9wZXJ0aWVzIjp7ImZvcmNlIjp7ImRlc2Ny
+  aXB0aW9uIjoiT3ZlcndyaXRlIGV4aXN0aW5nIG91dHB1dCAoYC1mYCkuIiwidHlwZSI6ImJvb2xlYW4ifSwia2VlcCI6eyJkZXNj
+  cmlwdGlvbiI6IktlZXAgdGhlIGlucHV0IGZpbGUgKGAta2ApLiIsInR5cGUiOiJib29sZWFuIn0sImxldmVsIjp7ImRlc2NyaXB0
+  aW9uIjoiQ29tcHJlc3Npb24gbGV2ZWwgKGAtMWAuLmAtOWApLiIsIm1heGltdW0iOjksIm1pbmltdW0iOjAsInR5cGUiOiJpbnRl
+  Z2VyIn0sInBhdGhzIjp7ImRlc2NyaXB0aW9uIjoiRmlsZXMgdG8gY29tcHJlc3MuIE9taXQgdG8gcmVhZCBzdGRpbi4iLCJ0eXBl
+  IjoiYXJyYXkiLCJpdGVtcyI6eyJtaW5MZW5ndGgiOjEsInR5cGUiOiJzdHJpbmcifX0sInN0ZG91dCI6eyJkZXNjcmlwdGlvbiI6
+  IldyaXRlIGNvbXByZXNzZWQgZGF0YSB0byBzdGRvdXQgKGAtY2ApLiIsInR5cGUiOiJib29sZWFuIn19fQ==
+`);
+type GunzipSchemaSpec = `
+force:b?
+keep:b?
+paths:s[]?
+stdout:b?
+suffix:s?
+`;
+type GunzipSchemaInput = SchemaInput<GunzipSchemaSpec>;
+const gunzipSchema: TSchema = decodeSchema(`
+  eyJhZGRpdGlvbmFsUHJvcGVydGllcyI6ZmFsc2UsInR5cGUiOiJvYmplY3QiLCJwcm9wZXJ0aWVzIjp7ImZvcmNlIjp7ImRlc2Ny
+  aXB0aW9uIjoiT3ZlcndyaXRlIGV4aXN0aW5nIG91dHB1dCAoYC1mYCkuIiwidHlwZSI6ImJvb2xlYW4ifSwia2VlcCI6eyJkZXNj
+  cmlwdGlvbiI6IktlZXAgdGhlIGlucHV0IGZpbGUgKGAta2ApLiIsInR5cGUiOiJib29sZWFuIn0sInBhdGhzIjp7ImRlc2NyaXB0
+  aW9uIjoiRmlsZXMgdG8gZGVjb21wcmVzcy4gT21pdCB0byByZWFkIHN0ZGluLiIsInR5cGUiOiJhcnJheSIsIml0ZW1zIjp7Im1p
+  bkxlbmd0aCI6MSwidHlwZSI6InN0cmluZyJ9fSwic3Rkb3V0Ijp7ImRlc2NyaXB0aW9uIjoiV3JpdGUgZGVjb21wcmVzc2VkIGRh
+  dGEgdG8gc3Rkb3V0IChgLWNgKS4iLCJ0eXBlIjoiYm9vbGVhbiJ9LCJzdWZmaXgiOnsiZGVzY3JpcHRpb24iOiJJbnB1dCBzdWZm
+  aXguIERlZmF1bHQ6IC5nei4iLCJ0eXBlIjoic3RyaW5nIn19fQ==
+`);
+type GzipInput = GzipSchemaInput;
+type GunzipInput = GunzipSchemaInput;
+const GZIP_META: string = `
+  eyJkZXNjcmlwdGlvbiI6IkNvbXByZXNzIGZpbGVzIG9yIHN0ZGluIHdpdGggZ3ppcCBzZW1hbnRpY3MgKGAta2AsIGAtZmAsIGAt
+  Y2AsIGAtMWAuLmAtOWApLiBGaWxlIG1vZGUgd3JpdGVzIGA8bmFtZT4uZ3pgIGFuZCByZW1vdmVzIHRoZSBzb3VyY2UgdW5sZXNz
+  IGtlZXAgaXMgdHJ1ZS4iLCJtdXRhdGVzIjp0cnVlLCJuYW1lIjoiZ3ppcCIsInBpcGVhYmxlIjoiZmlsdGVyIn0=
+`;
+export const gzipTool: ToolSpec<GzipInput> = toolSpec<GzipInput>(GZIP_META, [
+  gzipSchema,
+  async (ctx: Ctx, input: Ro<GzipInput>, io: Ro<IO>): ToolPromise => await runTransform(ctx, {
     input,
     io,
     mode: {
       destination: (requested: string): string => `${requested}.gz`,
-      transform: async (data: DeepReadonly<Buffer>): Promise<Buffer> => await gzipAsync(
-        data,
-        { level: input.level ?? SIX },
-      ),
+      transform: async (data: Buf): Promise<Buffer> => await gzipAsync(data, { level: input.level ?? SIX }),
     },
   }),
-  schema: gzipSchema,
-};
-export const gunzipTool: ToolSpec<GunzipInput> = {
-  description: [
-    'Decompress gzip files or stdin (`-k`, `-f`, `-c`, suffix). File mode strips the suffix and',
-    'removes the source unless keep is true.',
-  ].join(' '),
-  mutates: true,
-  name: 'gunzip',
-  pipeable: 'filter',
-  run: async (
-    ctx: DeepReadonly<RunContext>,
-    input: DeepReadonly<GunzipInput>,
-    io: DeepReadonly<IO>,
-  ): Promise<ToolResult> => {
+]);
+const GUNZIP_META: string = `
+  eyJkZXNjcmlwdGlvbiI6IkRlY29tcHJlc3MgZ3ppcCBmaWxlcyBvciBzdGRpbiAoYC1rYCwgYC1mYCwgYC1jYCwgc3VmZml4KS4g
+  RmlsZSBtb2RlIHN0cmlwcyB0aGUgc3VmZml4IGFuZCByZW1vdmVzIHRoZSBzb3VyY2UgdW5sZXNzIGtlZXAgaXMgdHJ1ZS4iLCJt
+  dXRhdGVzIjp0cnVlLCJuYW1lIjoiZ3VuemlwIiwicGlwZWFibGUiOiJmaWx0ZXIifQ==
+`;
+export const gunzipTool: ToolSpec<GunzipInput> = toolSpec<GunzipInput>(GUNZIP_META, [
+  gunzipSchema,
+  async (ctx: Ctx, input: Ro<GunzipInput>, io: Ro<IO>): ToolPromise => {
     const suffix: string = input.suffix ?? '.gz';
-    return await runTransform(ctx, {
+    return await runTransform(mk(ctx, /m122/u), {
       input,
       io,
       mode: {
@@ -145,13 +94,12 @@ export const gunzipTool: ToolSpec<GunzipInput> = {
           }
           return requested.slice(ZERO, -suffix.length);
         },
-        transform: async (data: DeepReadonly<Buffer>): Promise<Buffer> => await gunzipAsync(data).catch(
+        transform: async (data: Buf): Promise<Buffer> => await gunzipAsync(data).catch(
           (error: unknown): never => {
-            throw fromErrno(error);
+            throw mk(fromErrno(error), /m5/u);
           },
         ),
       },
     });
   },
-  schema: gunzipSchema,
-};
+]);

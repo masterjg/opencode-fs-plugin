@@ -1,21 +1,13 @@
 import { ONE, ZERO } from './numbers.js';
-import type { DeepReadonly } from './readonly.js';
 import { iterationDone } from './collection.js';
-
-/**
- * Runs an async action for each iterated item in order.
- *
- * @param items - Items to iterate.
- * @param action - Async action for one item.
- * @returns Resolves when every item has been processed.
- */
+import type { Ro } from './readonly.js';
 export const eachSequential = async function eachSequential<T>(
-  items: DeepReadonly<Iterable<DeepReadonly<T>>>,
-  action: (item: DeepReadonly<T>, index: number) => Promise<void>,
+  items: Ro<Iterable<Ro<T>>>,
+  action: (item: Ro<T>, index: number) => Promise<void>,
 ): Promise<void> {
-  const iterator: Iterator<DeepReadonly<T>> = items[Symbol.iterator]();
+  const iterator: Iterator<Ro<T>> = items[Symbol.iterator]();
   const run = async function run(index: number): Promise<void> {
-    const next: IteratorResult<DeepReadonly<T>> = iterator.next();
+    const next: IteratorResult<Ro<T>> = iterator.next();
     if (iterationDone(next)) {
       return;
     }

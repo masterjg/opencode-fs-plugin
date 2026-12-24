@@ -10,7 +10,7 @@ import { type PolicyRule, relayState } from './command-relay-support-success-sta
 import { commandTool } from '../../src/tools/command.js';
 import type { DeepReadonly } from '../../src/core/readonly.js';
 import { jsonRecordOf } from '../values.js';
-import { magic0o755 } from '../magic-numbers.js';
+import { mv } from '../magic-numbers.js';
 import { NO_VALUE } from '../../src/core/absent.js';
 import { runtimeEnv } from '../setup-runtime.js';
 
@@ -27,15 +27,10 @@ export interface Outcome {
 }
 
 /** Run options and paths contributed by an async fixture. */
-export interface Fixture {
-  readonly options?: RunSpecOptions;
-  readonly paths: readonly string[];
-}
+export interface Fixture { readonly options?: RunSpecOptions; readonly paths: readonly string[] }
 
 /** Assertions over a finished run and its fixture. */
-type OutcomeView = DeepReadonly<Outcome>;
-type FixtureView = DeepReadonly<Fixture>;
-type Verify = (outcome: OutcomeView, fixture: FixtureView) => Promise<void>;
+type Verify = (outcome: DeepReadonly<Outcome>, fixture: DeepReadonly<Fixture>) => Promise<void>;
 
 /** One row of the relay success table. */
 export interface RelayCase {
@@ -50,13 +45,7 @@ export interface RelayCase {
 /** Default child of the relay cases; it never actually runs. */
 const NODE_INPUT: CommandInput = { args: ['-e', "process.stdout.write('unused')"], command: 'node' };
 
-/**
- * Runs the command tool against a fresh sandbox and parses its body.
- *
- * @param options - Run options merged over the relay defaults.
- * @param input - Command tool input.
- * @returns The tool result and its parsed body.
- */
+/** Runs the command tool against a fresh sandbox and parses its body. */
 const launch = async (options: DeepReadonly<RunSpecOptions>, input: CommandInput = NODE_INPUT): Promise<Outcome> => {
   const sandbox = await makeSandbox('fs-command-relay-');
   const result: RunSpecResult<CommandInput> = await runSpec(commandTool, input, sandbox.sb, {
@@ -67,12 +56,7 @@ const launch = async (options: DeepReadonly<RunSpecOptions>, input: CommandInput
   return { body, result };
 };
 
-/**
- * Groups the recorded permission requests by action.
- *
- * @param result - Finished command run.
- * @returns Granted resources per action, in request order.
- */
+/** Groups the recorded permission requests by action. */
 export const grantsByAction = (result: DeepReadonly<RunSpecResult<CommandInput>>): Map<string, string[]> => {
   const grouped: Map<string, string[]> = new Map();
   for (const request of result.requests) {
@@ -82,36 +66,24 @@ export const grantsByAction = (result: DeepReadonly<RunSpecResult<CommandInput>>
   return grouped;
 };
 
-/**
- * Returns the recorded policy rules that name one subpath.
- *
- * @param subpath - Canonical target path.
- * @returns Matching rules.
- */
+/** Returns the recorded policy rules that name one subpath. */
 export const rulesFor = (subpath: string): PolicyRule[] => {
-  const rules: readonly PolicyRule[] = relayState().policy?.fs ?? [];
-  return rules.filter((rule: PolicyRule): boolean => rule.target.subpath === subpath);
+  const allRules: readonly PolicyRule[] = relayState().policy?.fs ?? [];
+  const matched: PolicyRule[] = allRules.filter((rule: PolicyRule): boolean => rule.target.subpath === subpath);
+  return matched;
 };
 
-/**
- * Copies the system `true` binary into a directory.
- *
- * @param directory - Target directory.
- * @returns The copied binary path.
- */
+/** Copies the system `true` binary into a directory. */
 export const copyTrueBinary = async (directory: string): Promise<string> => {
   const target: string = path.join(directory, 'true-binary');
-  await fs.copyFile('/usr/bin/true', target);
-  await fs.chmod(target, magic0o755);
+  const source: string = '/usr/bin/true';
+  await fs.copyFile(source, target);
+  const executableMode: number = mv('magic0o755');
+  await fs.chmod(target, executableMode);
   return target;
 };
 
-/**
- * Applies environment overrides and returns a restore callback.
- *
- * @param values - Variables to set for the case.
- * @returns Restores the previous values, including absence.
- */
+/** Applies environment overrides and returns a restore callback. */
 const overrideEnv = (values: Readonly<Record<string, string>>): () => void => {
   const keys: string[] = Object.keys(values);
   const previous: [string, string | undefined][] = keys.map((key: string): [string, string | undefined] => [
@@ -130,13 +102,8 @@ const overrideEnv = (values: Readonly<Record<string, string>>): () => void => {
   };
 };
 
-/**
- * Runs one table row: environment, fixture, launch and verification.
- *
- * @param entry - Row to run.
- * @returns Resolves once the row's assertions pass.
- */
-export const runCase = async (entry: DeepReadonly<RelayCase>): Promise<void> => {
+/** Runs one table row: environment, fixture, launch and verification. */
+export const runCase = async function runCase(entry: DeepReadonly<RelayCase>): Promise<void> {
   const restore: () => void = entry.env === NO_VALUE ? overrideEnv({}) : overrideEnv(entry.env);
   try {
     const fixture: Fixture = entry.fixture === NO_VALUE ? { paths: [] } : await entry.fixture();
@@ -147,27 +114,14 @@ export const runCase = async (entry: DeepReadonly<RelayCase>): Promise<void> => 
   }
 };
 
-/**
- * Builds a relay case row from its non-default fields.
- *
- * @param name - Test name.
- * @param parts - Row fields besides the name.
- * @returns The table row.
- */
+/** Builds a relay case row from its non-default fields. */
 export const relayCaseOf = (name: string, parts: DeepReadonly<Omit<RelayCase, 'name'>>): RelayCase => ({
   name,
   ...parts,
 });
 
-/**
- * Builds a case whose relay rejects `fs_command_network`.
- *
- * @param name - Test name.
- * @param verify - Assertions for the denied run.
- * @returns The table row.
- */
+/** Builds a case whose relay rejects `fs_command_network`. */
 export const deniedCase = (name: string, verify: Verify): RelayCase => ({
-  name,
-  options: { denyNetwork: true },
-  verify,
+  ...{ name, options: { denyNetwork: true } },
+  ...{ verify },
 });

@@ -13,24 +13,31 @@ import type { ConformanceCase } from './types.js';
 import type { DeepReadonly } from '../../src/core/readonly.js';
 import { NO_VALUE } from '../../src/core/absent.js';
 
-/** Audits all declared properties of a tool schema. */
-export const fields = function fields(
+/** Requires one case matching a predicate. */
+const requireCase = (
   audit: Audit,
-  properties: Readonly<Record<string, JsonSchema>>,
-): void {
+  field: string,
+  suffix: string,
+  predicate: (item: DeepReadonly<ConformanceCase>) => boolean,
+): void => {
+  reportMissing(
+    audit,
+    field,
+    suffix,
+    audit.cases.some(predicate),
+  );
+};
+
+/** Audits all declared properties of a tool schema. */
+export const fields = function fields(audit: Audit, properties: Readonly<Record<string, JsonSchema>>): void {
   for (const [field, schema] of Object.entries(properties)) {
-    reportMissing(
+    requireCase(
       audit,
       field,
       'no case exercises the field',
-      audit.cases.some((item): boolean => hasField(item, field)),
+      item => hasField(item, field),
     );
-    const state: FieldState = {
-      audit,
-      field,
-      schema,
-      seen: values(audit.cases, field),
-    };
+    const state: FieldState = { ...{ audit, field }, ...{ schema, seen: values(audit.cases, field) } };
     fieldTypeAudits(state);
   }
 };
@@ -38,16 +45,16 @@ export const fields = function fields(
 /** Requires a missing-field rejection for each required property. */
 export const required = function required(audit: Audit, requiredFields: readonly string[]): void {
   for (const field of requiredFields) {
-    reportMissing(
+    requireCase(
       audit,
       field,
       'no missing-field rejection',
-      audit.cases.some((item): boolean => !hasField(item, field) && item.expect?.code === 'invalid'),
+      item => !hasField(item, field) && item.expect?.code === 'invalid',
     );
   }
 };
 
-const rejectsUnknown = function rejectsUnknown(audit: Audit, item: DeepReadonly<ConformanceCase>): boolean {
+const rejectsUnknown = (audit: Audit, item: DeepReadonly<ConformanceCase>): boolean => {
   const hasUnknown: boolean = Object.keys(item.input).some(
     (key: string): boolean => audit.tool.input.properties?.[key] === NO_VALUE,
   );

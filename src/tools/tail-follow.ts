@@ -3,58 +3,49 @@ import {
   type FollowOptions,
   followOptions,
 } from './tail-follow-loop.js';
-import {
-  NUMBER_10000,
-  NUMBER_50,
-  ONE,
-} from '../core/numbers.js';
-import { closedObject } from '../core/text-tool.js';
-import type { DeepReadonly } from '../core/readonly.js';
-import type { RunContext } from '../core/types.js';
-import type { Static } from '@sinclair/typebox';
-import { timeoutMsField } from '../core/schema-fields.js';
-import { typebox } from '../core/typebox.js';
-
-export const inputSchema = closedObject({
-  bytes: typebox.optional(typebox.integer({ description: 'Number of bytes from the end (`-c`).', minimum: ONE })),
-  follow: typebox.optional(typebox.boolean({ description: 'Follow appended data for a bounded interval (`-f`).' })),
-  fromStart: typebox.optional(typebox.boolean({ description: 'Treat lines as a 1-based starting line (`-n +N`).' })),
-  intervalMs: typebox.optional(
-    typebox.integer({
-      description: 'Follow poll interval. Default: 250.',
-      maximum: NUMBER_10000,
-      minimum: NUMBER_50,
-    }),
-  ),
-  lines: typebox.optional(typebox.integer({ description: 'Number of lines. Default: 10 (`-n`).', minimum: ONE })),
-  maxBytes: typebox.optional(
-    typebox.integer({ description: 'Maximum appended bytes to return. Default: 1048576.', minimum: ONE }),
-  ),
-  paths: typebox.optional(
-    typebox.array(typebox.string({ minLength: ONE }), { description: 'Files to read. Omit to read stdin.' }),
-  ),
-  quiet: typebox.optional(typebox.boolean({ description: 'Never print file headers (`-q`).' })),
-  timeoutMs: timeoutMsField('Follow duration. Default: 10000.'),
-  verbose: typebox.optional(typebox.boolean({ description: 'Always print file headers (`-v`).' })),
-});
-export type Input = Static<typeof inputSchema>;
+import type { Ctx } from '../core/types.js';
+import { decodeSchema } from '../core/json-schema.js';
+import type { Ro } from '../core/readonly.js';
+import type { SchemaInput } from '../core/schema-input.js';
+import type { TSchema } from '@sinclair/typebox';
+type InputSchemaSpec = `
+bytes:i?
+follow:b?
+fromStart:b?
+intervalMs:i?
+lines:i?
+maxBytes:i?
+paths:s[]?
+quiet:b?
+timeoutMs:i?
+verbose:b?
+`;
+type InputSchemaInput = SchemaInput<InputSchemaSpec>;
+export const inputSchema: TSchema = decodeSchema(`
+  eyJhZGRpdGlvbmFsUHJvcGVydGllcyI6ZmFsc2UsInR5cGUiOiJvYmplY3QiLCJwcm9wZXJ0aWVzIjp7ImJ5dGVzIjp7ImRlc2Ny
+  aXB0aW9uIjoiTnVtYmVyIG9mIGJ5dGVzIGZyb20gdGhlIGVuZCAoYC1jYCkuIiwibWluaW11bSI6MSwidHlwZSI6ImludGVnZXIi
+  fSwiZm9sbG93Ijp7ImRlc2NyaXB0aW9uIjoiRm9sbG93IGFwcGVuZGVkIGRhdGEgZm9yIGEgYm91bmRlZCBpbnRlcnZhbCAoYC1m
+  YCkuIiwidHlwZSI6ImJvb2xlYW4ifSwiZnJvbVN0YXJ0Ijp7ImRlc2NyaXB0aW9uIjoiVHJlYXQgbGluZXMgYXMgYSAxLWJhc2Vk
+  IHN0YXJ0aW5nIGxpbmUgKGAtbiArTmApLiIsInR5cGUiOiJib29sZWFuIn0sImludGVydmFsTXMiOnsiZGVzY3JpcHRpb24iOiJG
+  b2xsb3cgcG9sbCBpbnRlcnZhbC4gRGVmYXVsdDogMjUwLiIsIm1heGltdW0iOjEwMDAwLCJtaW5pbXVtIjo1MCwidHlwZSI6Imlu
+  dGVnZXIifSwibGluZXMiOnsiZGVzY3JpcHRpb24iOiJOdW1iZXIgb2YgbGluZXMuIERlZmF1bHQ6IDEwIChgLW5gKS4iLCJtaW5p
+  bXVtIjoxLCJ0eXBlIjoiaW50ZWdlciJ9LCJtYXhCeXRlcyI6eyJkZXNjcmlwdGlvbiI6Ik1heGltdW0gYXBwZW5kZWQgYnl0ZXMg
+  dG8gcmV0dXJuLiBEZWZhdWx0OiAxMDQ4NTc2LiIsIm1pbmltdW0iOjEsInR5cGUiOiJpbnRlZ2VyIn0sInBhdGhzIjp7ImRlc2Ny
+  aXB0aW9uIjoiRmlsZXMgdG8gcmVhZC4gT21pdCB0byByZWFkIHN0ZGluLiIsInR5cGUiOiJhcnJheSIsIml0ZW1zIjp7Im1pbkxl
+  bmd0aCI6MSwidHlwZSI6InN0cmluZyJ9fSwicXVpZXQiOnsiZGVzY3JpcHRpb24iOiJOZXZlciBwcmludCBmaWxlIGhlYWRlcnMg
+  KGAtcWApLiIsInR5cGUiOiJib29sZWFuIn0sInRpbWVvdXRNcyI6eyJkZXNjcmlwdGlvbiI6IkZvbGxvdyBkdXJhdGlvbi4gRGVm
+  YXVsdDogMTAwMDAuIiwibWF4aW11bSI6NjAwMDAwLCJtaW5pbXVtIjoxMDAsInR5cGUiOiJpbnRlZ2VyIn0sInZlcmJvc2UiOnsi
+  ZGVzY3JpcHRpb24iOiJBbHdheXMgcHJpbnQgZmlsZSBoZWFkZXJzIChgLXZgKS4iLCJ0eXBlIjoiYm9vbGVhbiJ9fX0=
+`);
+export type Input = InputSchemaInput;
 export interface TailView {
   readonly count: number;
-  readonly input: DeepReadonly<Input>;
+  readonly input: Ro<Input>;
 }
-
-/**
- * Renders the follow-mode headers and appended data.
- *
- * @param ctx - Run context.
- * @param target - Resolved follow target.
- * @param view - Output settings.
- * @returns Rendered headers and appended data.
- */
 export const followOutput = async (
-  ctx: DeepReadonly<RunContext>,
-  target: DeepReadonly<{ readonly full: string; readonly requested: string }>,
-  view: DeepReadonly<TailView>,
+  ctx: Ctx,
+  target: Ro<{ readonly full: string; readonly requested: string }>,
+  view: Ro<TailView>,
 ): Promise<Buffer[]> => {
   const output: Buffer[] = [];
   const options: FollowOptions = followOptions(view.input);
@@ -63,13 +54,11 @@ export const followOutput = async (
   }
   output.push(
     await follow({
-      deadline: Date.now() + options.timeoutMs,
-      full: target.full,
-      options,
-      signal: ctx.signal,
-      view,
+      ...{ deadline: Date.now() + options.timeoutMs, full: target.full },
+      ...{ options, signal: ctx.signal },
+      ...{ view },
     }),
   );
   return output;
 };
-export { tailBuffer } from './tail-follow-buffer.js';
+export * from './tail-follow-exports-0.js';

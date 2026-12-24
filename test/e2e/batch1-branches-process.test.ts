@@ -4,27 +4,23 @@ import {
   expect,
   it,
 } from 'vitest';
-import { magic1, magic2 } from '../magic-numbers.js';
-import {
-  runSpec,
-  type RunSpecResult,
-} from '../helpers.js';
 import type { CaseContext } from '../cases.js';
 import type { DeepReadonly } from '../../src/core/readonly.js';
+import { mv } from '../magic-numbers.js';
 import { once } from 'node:events';
 import { pgrepTool } from '../../src/tools/pgrep.js';
 import { psTool } from '../../src/tools/ps.js';
+import { runnerFor } from './batch1-suite.js';
+import type { RunSpecResult } from '../helpers.js';
 import { runtimeCleanups } from '../setup-runtime.js';
 import type { Sandbox } from '../../src/core/sandbox.js';
 import { setup } from './batch1-branches-support.js';
 
-/**
- * Kills one child process and waits for it to exit.
- *
- * @param child - Child process to stop.
- * @returns Nothing.
- */
-const stop = async function stop(child: DeepReadonly<ChildProcess>): Promise<void> {
+type ProcessView = DeepReadonly<ChildProcess>;
+type SandboxView = DeepReadonly<Readonly<Sandbox>>;
+
+/** Kills one child process and waits for it to exit. */
+const stop = async (child: ProcessView): Promise<void> => {
   if (child.exitCode !== null || child.signalCode !== null) {
     return;
   }
@@ -39,67 +35,35 @@ const startSleeper = (): ChildProcess => spawn(
   { stdio: 'ignore' },
 );
 
-const registerCleanup = (
-  first: DeepReadonly<ChildProcess>,
-  second: DeepReadonly<ChildProcess>,
-): void => {
+const registerCleanup = (first: ProcessView, second: ProcessView): void => {
   runtimeCleanups().push(async (): Promise<void> => {
     await stop(first);
     await stop(second);
   });
 };
 
-const pgrepChecks = async (
-  sb: DeepReadonly<Sandbox>,
-  first: DeepReadonly<ChildProcess>,
-  second: DeepReadonly<ChildProcess>,
-): Promise<void> => {
-  const newest: RunSpecResult<unknown> = await runSpec(
-    pgrepTool,
-    {
-      full: true,
-      newest: true,
-      pattern: 'sleep 60',
-    },
-    sb,
-  );
-  expect(newest.result.metadata.matched).toBe(magic1);
+const [runPgrep, runPs] = [runnerFor(pgrepTool), runnerFor(psTool)];
+
+const pgrepChecks = async (sb: SandboxView, first: ProcessView, second: ProcessView): Promise<void> => {
+  const newestInput: unknown = { ...{ full: true, newest: true }, pattern: 'sleep 60' };
+  const newest: RunSpecResult<unknown> = await runPgrep(sb, newestInput);
+  expect(newest.result.metadata.matched).toBe(mv('magic1'));
   expect([first.pid, second.pid]).toContain(Number(newest.result.stdout.toString().trim()));
-  const oldest: RunSpecResult<unknown> = await runSpec(
-    pgrepTool,
-    {
-      full: true,
-      ignoreCase: true,
-      oldest: true,
-      pattern: 'SLEEP 60',
-    },
-    sb,
-  );
-  expect(oldest.result.metadata.matched).toBe(magic1);
+  const oldestInput: unknown = { ...{ full: true, ignoreCase: true }, ...{ oldest: true, pattern: 'SLEEP 60' } };
+  const oldest: RunSpecResult<unknown> = await runPgrep(sb, oldestInput);
+  expect(Number(oldest.result.metadata.matched)).toBe(mv('magic1'));
 };
 
-const expectPsSort = async (
-  sb: DeepReadonly<Sandbox>,
-  firstPid: number,
-  sortBy: string,
-): Promise<void> => {
-  const sorted: RunSpecResult<unknown> = await runSpec(
-    psTool,
-    {
-      noHeader: true,
-      pids: [process.pid, firstPid],
-      sortBy,
-    },
-    sb,
-  );
-  expect(sorted.result.metadata.processes).toBe(magic2);
+const expectPsSort = async (sb: SandboxView, firstPid: number, sortBy: string): Promise<void> => {
+  const request: unknown = { ...{ noHeader: true, pids: [process.pid, firstPid] }, sortBy };
+  const sorted: RunSpecResult<unknown> = await runPs(sb, request);
+  const processes: unknown = sorted.result.metadata.processes;
+  expect(Number(processes)).toBe(mv('magic2'));
 };
 
-const psChecks = async (
-  sb: DeepReadonly<Sandbox>,
-  first: DeepReadonly<ChildProcess>,
-): Promise<void> => {
-  const firstPid: number = first.pid ?? process.pid;
+const psChecks: (sb: SandboxView, first: ProcessView) => Promise<void> = async (sb, first) => {
+  const pid: number | undefined = first.pid;
+  const firstPid: number = pid ?? process.pid;
   await expectPsSort(
     sb,
     firstPid,
@@ -110,15 +74,11 @@ const psChecks = async (
     firstPid,
     'start',
   );
-  const none: RunSpecResult<unknown> = await runSpec(
-    psTool,
-    { command: 'no-such-process-xyz', noHeader: true },
-    sb,
-  );
+  const none: RunSpecResult<unknown> = await runPs(sb, { command: 'no-such-process-xyz', noHeader: true });
   expect(none.result.stdout.toString()).toBe('');
 };
 
-const processBranchTest = async (): Promise<void> => {
+const processBranchTest = async function processBranchTest(): Promise<void> {
   const { sb }: CaseContext = await setup();
   const first: ChildProcess = startSleeper();
   const second: ChildProcess = startSleeper();
@@ -131,8 +91,8 @@ const processBranchTest = async (): Promise<void> => {
   await psChecks(sb, first);
 };
 
+const testName: string = 'sorts multiple processes and filters case-insensitively';
+
 describe('process branch coverage', (): void => {
-  it('sorts multiple processes and filters case-insensitively', async (): Promise<void> => {
-    await processBranchTest();
-  });
+  it(testName, processBranchTest);
 });

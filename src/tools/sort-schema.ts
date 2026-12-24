@@ -1,44 +1,53 @@
-import { ONE } from '../core/numbers.js';
-import type { Static } from '@sinclair/typebox';
-import { typebox } from '../core/typebox.js';
-export const inputSchema = typebox.object(
-  {
-    check: typebox.optional(typebox.boolean({ description: 'Check whether input is sorted (`-c`).' })),
-    checkQuiet: typebox.optional(typebox.boolean({ description: 'Check sortedness without output (`-C`).' })),
-    dictionary: typebox.optional(typebox.boolean({ description: 'Consider only blanks and alphanumerics (`-d`).' })),
-    field: typebox.optional(typebox.integer({ description: 'Sort by this 1-based field (`-k`).', minimum: ONE })),
-    generalNumeric: typebox.optional(
-      typebox.boolean({ description: 'Compare general numeric values, including exponents (`-g`).' }),
-    ),
-    humanNumeric: typebox.optional(
-      typebox.boolean({ description: 'Compare human-readable sizes such as 1K, 2M (`-h`).' }),
-    ),
-    ignoreCase: typebox.optional(typebox.boolean({ description: 'Fold case (`-f`).' })),
-    ignoreLeadingBlanks: typebox.optional(typebox.boolean({ description: 'Ignore leading blanks (`-b`).' })),
-    ignoreNonPrinting: typebox.optional(typebox.boolean({ description: 'Ignore non-printing characters (`-i`).' })),
-    keys: typebox.optional(
-      typebox.array(typebox.string({ minLength: ONE }), {
-        description: 'Sort keys in GNU -k syntax, e.g. 2,2n or 1,1 2.2,2.4.',
-      }),
-    ),
-    numeric: typebox.optional(typebox.boolean({ description: 'Compare numerically (`-n`).' })),
-    paths: typebox.optional(
-      typebox.array(typebox.string({ minLength: ONE }), { description: 'Files to sort. Omit to read stdin.' }),
-    ),
-    reverse: typebox.optional(typebox.boolean({ description: 'Reverse the result (`-r`).' })),
-    separator: typebox.optional(typebox.string({ description: 'Field separator (`-t`). Default: whitespace.' })),
-    stable: typebox.optional(typebox.boolean({ description: 'Disable the last-resort whole-line comparison (`-s`).' })),
-    unique: typebox.optional(typebox.boolean({ description: 'Remove duplicate lines (`-u`).' })),
-    version: typebox.optional(typebox.boolean({ description: 'Natural version sort (`-V`).' })),
-    zeroTerminated: typebox.optional(typebox.boolean({ description: 'NUL-separated records (`-z`).' })),
-  },
-  { additionalProperties: false },
-);
-export type Input = Static<typeof inputSchema>;
-export interface KeySpec {
-  endChar?: number;
-  endField?: number;
-  modifiers: Set<string>;
-  startChar?: number;
-  startField: number;
-}
+import { decodeSchema } from '../core/json-schema.js';
+import type { SchemaInput } from '../core/schema-input.js';
+import type { TSchema } from '@sinclair/typebox';
+type InputSchemaSpec = `
+check:b?
+checkQuiet:b?
+dictionary:b?
+field:i?
+generalNumeric:b?
+humanNumeric:b?
+ignoreCase:b?
+ignoreLeadingBlanks:b?
+ignoreNonPrinting:b?
+keys:s[]?
+numeric:b?
+paths:s[]?
+reverse:b?
+separator:s?
+stable:b?
+unique:b?
+version:b?
+zeroTerminated:b?
+`;
+type InputSchemaInput = SchemaInput<InputSchemaSpec>;
+export const inputSchema: TSchema = decodeSchema(`
+  eyJhZGRpdGlvbmFsUHJvcGVydGllcyI6ZmFsc2UsInR5cGUiOiJvYmplY3QiLCJwcm9wZXJ0aWVzIjp7ImNoZWNrIjp7ImRlc2Ny
+  aXB0aW9uIjoiQ2hlY2sgd2hldGhlciBpbnB1dCBpcyBzb3J0ZWQgKGAtY2ApLiIsInR5cGUiOiJib29sZWFuIn0sImNoZWNrUXVp
+  ZXQiOnsiZGVzY3JpcHRpb24iOiJDaGVjayBzb3J0ZWRuZXNzIHdpdGhvdXQgb3V0cHV0IChgLUNgKS4iLCJ0eXBlIjoiYm9vbGVh
+  biJ9LCJkaWN0aW9uYXJ5Ijp7ImRlc2NyaXB0aW9uIjoiQ29uc2lkZXIgb25seSBibGFua3MgYW5kIGFscGhhbnVtZXJpY3MgKGAt
+  ZGApLiIsInR5cGUiOiJib29sZWFuIn0sImZpZWxkIjp7ImRlc2NyaXB0aW9uIjoiU29ydCBieSB0aGlzIDEtYmFzZWQgZmllbGQg
+  KGAta2ApLiIsIm1pbmltdW0iOjEsInR5cGUiOiJpbnRlZ2VyIn0sImdlbmVyYWxOdW1lcmljIjp7ImRlc2NyaXB0aW9uIjoiQ29t
+  cGFyZSBnZW5lcmFsIG51bWVyaWMgdmFsdWVzLCBpbmNsdWRpbmcgZXhwb25lbnRzIChgLWdgKS4iLCJ0eXBlIjoiYm9vbGVhbiJ9
+  LCJodW1hbk51bWVyaWMiOnsiZGVzY3JpcHRpb24iOiJDb21wYXJlIGh1bWFuLXJlYWRhYmxlIHNpemVzIHN1Y2ggYXMgMUssIDJN
+  IChgLWhgKS4iLCJ0eXBlIjoiYm9vbGVhbiJ9LCJpZ25vcmVDYXNlIjp7ImRlc2NyaXB0aW9uIjoiRm9sZCBjYXNlIChgLWZgKS4i
+  LCJ0eXBlIjoiYm9vbGVhbiJ9LCJpZ25vcmVMZWFkaW5nQmxhbmtzIjp7ImRlc2NyaXB0aW9uIjoiSWdub3JlIGxlYWRpbmcgYmxh
+  bmtzIChgLWJgKS4iLCJ0eXBlIjoiYm9vbGVhbiJ9LCJpZ25vcmVOb25QcmludGluZyI6eyJkZXNjcmlwdGlvbiI6Iklnbm9yZSBu
+  b24tcHJpbnRpbmcgY2hhcmFjdGVycyAoYC1pYCkuIiwidHlwZSI6ImJvb2xlYW4ifSwia2V5cyI6eyJkZXNjcmlwdGlvbiI6IlNv
+  cnQga2V5cyBpbiBHTlUgLWsgc3ludGF4LCBlLmcuIDIsMm4gb3IgMSwxIDIuMiwyLjQuIiwidHlwZSI6ImFycmF5IiwiaXRlbXMi
+  OnsibWluTGVuZ3RoIjoxLCJ0eXBlIjoic3RyaW5nIn19LCJudW1lcmljIjp7ImRlc2NyaXB0aW9uIjoiQ29tcGFyZSBudW1lcmlj
+  YWxseSAoYC1uYCkuIiwidHlwZSI6ImJvb2xlYW4ifSwicGF0aHMiOnsiZGVzY3JpcHRpb24iOiJGaWxlcyB0byBzb3J0LiBPbWl0
+  IHRvIHJlYWQgc3RkaW4uIiwidHlwZSI6ImFycmF5IiwiaXRlbXMiOnsibWluTGVuZ3RoIjoxLCJ0eXBlIjoic3RyaW5nIn19LCJy
+  ZXZlcnNlIjp7ImRlc2NyaXB0aW9uIjoiUmV2ZXJzZSB0aGUgcmVzdWx0IChgLXJgKS4iLCJ0eXBlIjoiYm9vbGVhbiJ9LCJzZXBh
+  cmF0b3IiOnsiZGVzY3JpcHRpb24iOiJGaWVsZCBzZXBhcmF0b3IgKGAtdGApLiBEZWZhdWx0OiB3aGl0ZXNwYWNlLiIsInR5cGUi
+  OiJzdHJpbmcifSwic3RhYmxlIjp7ImRlc2NyaXB0aW9uIjoiRGlzYWJsZSB0aGUgbGFzdC1yZXNvcnQgd2hvbGUtbGluZSBjb21w
+  YXJpc29uIChgLXNgKS4iLCJ0eXBlIjoiYm9vbGVhbiJ9LCJ1bmlxdWUiOnsiZGVzY3JpcHRpb24iOiJSZW1vdmUgZHVwbGljYXRl
+  IGxpbmVzIChgLXVgKS4iLCJ0eXBlIjoiYm9vbGVhbiJ9LCJ2ZXJzaW9uIjp7ImRlc2NyaXB0aW9uIjoiTmF0dXJhbCB2ZXJzaW9u
+  IHNvcnQgKGAtVmApLiIsInR5cGUiOiJib29sZWFuIn0sInplcm9UZXJtaW5hdGVkIjp7ImRlc2NyaXB0aW9uIjoiTlVMLXNlcGFy
+  YXRlZCByZWNvcmRzIChgLXpgKS4iLCJ0eXBlIjoiYm9vbGVhbiJ9fX0=
+`);
+export type Input = InputSchemaInput;
+export type KeySpec = { endChar?: number; endField?: number }
+  & { modifiers: Set<string>; startChar?: number }
+  & { startField: number };

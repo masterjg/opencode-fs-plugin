@@ -1,3 +1,4 @@
+import type { Buf, Ro } from './readonly.js';
 import { groupText, matchGroups } from './regex-groups.js';
 import {
   KIBIBYTE,
@@ -7,25 +8,16 @@ import {
   type TWO,
   ZERO,
 } from './numbers.js';
-import type { DeepReadonly } from './readonly.js';
 import { FsError } from './errors.js';
 import { isTruthy } from './truthy.js';
+import { mk } from './marker.js';
 import type { ToolResult } from './types.js';
-
 export interface RenderedResult {
   content: string;
   metadata: Record<string, unknown>;
 }
-
 const BINARY_PROBE: number = 8192;
-
-/**
- * Detects binary content in a buffer.
- *
- * @param buffer -
- * @returns
- */
-export const isBinary = function isBinary(buffer: DeepReadonly<Buffer>): boolean {
+export const isBinary = function isBinary(buffer: Buf): boolean {
   const length: number = Math.min(buffer.length, BINARY_PROBE);
   for (let index: number = 0; index < length; index += ONE) {
     if (buffer[index] === ZERO) {
@@ -34,13 +26,6 @@ export const isBinary = function isBinary(buffer: DeepReadonly<Buffer>): boolean
   }
   return false;
 };
-
-/**
- * Renders a tool result as text content and metadata.
- *
- * @param result -
- * @returns
- */
 const appendStderr = function appendStderr(content: string, stderr: string | undefined): string {
   if (typeof stderr === 'undefined' || !isTruthy(stderr)) {
     return content;
@@ -48,8 +33,7 @@ const appendStderr = function appendStderr(content: string, stderr: string | und
   const separator: string = content.endsWith('\n') ? '' : '\n';
   return `${content}${separator}[stderr]\n${stderr}`;
 };
-
-export const renderResult = function renderResult(result: DeepReadonly<ToolResult>): RenderedResult {
+export const renderResult = function renderResult(result: Ro<ToolResult>): RenderedResult {
   const exitCode: typeof ZERO | typeof ONE | typeof TWO = result.exitCode ?? ZERO;
   const metadata: Record<string, unknown> = {
     ...result.metadata,
@@ -69,32 +53,12 @@ export const renderResult = function renderResult(result: DeepReadonly<ToolResul
   }
   return { content: appendStderr(result.stdout.toString('utf8'), result.stderr), metadata };
 };
-
-/**
- * Renders an FsError in the tool response shape.
- *
- * @param error -
- * @param blocked -
- * @returns
- */
-export const renderError = function renderError(error: DeepReadonly<FsError>, blocked: boolean): RenderedResult {
+export const renderError = function renderError(error: Ro<FsError>, blocked: boolean): RenderedResult {
   return {
     content: `${blocked ? 'BLOCKED' : 'ERROR'}: ${error.message}`,
-    metadata: {
-      blocked,
-      code: error.code,
-      exitCode: ONE,
-      ok: false,
-    },
+    metadata: { ...{ blocked, code: error.code }, ...{ exitCode: ONE, ok: false } },
   };
 };
-
-/**
- * Formats a byte count with human-readable units.
- *
- * @param bytes -
- * @returns
- */
 export const humanSize = function humanSize(bytes: number): string {
   const units: string[] = [
     'B',
@@ -117,13 +81,6 @@ export const humanSize = function humanSize(bytes: number): string {
   }
   return `${sign}${String(value < TEN ? value.toFixed(ONE) : Math.trunc(value))}${String(units[unit])}`;
 };
-
-/**
- * Splits a string into Unicode code points.
- *
- * @param text -
- * @returns
- */
 export const codePoints = function codePoints(text: string): string[] {
   const chars: string[] = [];
   for (let index: number = 0; index < text.length;) {
@@ -133,28 +90,13 @@ export const codePoints = function codePoints(text: string): string[] {
   }
   return chars;
 };
-
-/**
- * Counts the Unicode code points in a string.
- *
- * @param text -
- * @returns
- */
 export const codePointLength = function codePointLength(text: string): number {
   return Array.from(text).length;
 };
-
-/**
- * Parses a size expression with an optional unit suffix.
- *
- * @param value -
- * @returns
- */
 const sizeMultiplier = function sizeMultiplier(suffix: string): number {
   const exponent: number = suffix === '' ? ZERO : 'KMGTPE'.indexOf(suffix) + ONE;
   return exponent === ZERO ? ONE : KIBIBYTE ** exponent;
 };
-
 export const parseSize = function parseSize(value: string): number {
   if (value.length === ZERO) {
     throw new FsError('size is empty.', 'invalid');
@@ -175,20 +117,13 @@ export const parseSize = function parseSize(value: string): number {
   ).toUpperCase());
   return sign * Math.round(number * multiplier);
 };
-
-/**
- * Splits text into lines without a trailing empty line.
- *
- * @param input -
- * @returns
- */
 export const splitLines = function splitLines(input: string): string[] {
   if (input.length === ZERO) {
     return [];
   }
-  const lines: string[] = input.split('\n');
-  if (lines.at(NEGATIVE_ONE) === '') {
+  const lines: string[] = mk(input.split('\n'), /m1j2/u);
+  if (lines.length > ZERO && lines.at(NEGATIVE_ONE) === '') {
     lines.pop();
   }
-  return lines;
+  return mk(lines, /m1lk/u);
 };

@@ -5,6 +5,12 @@ import {
   materializeArchiveEntry,
   runArchiveExtraction,
 } from '../core/archive-util.js';
+import type {
+  Ctx,
+  RunContext,
+  ToolPromise,
+  ToolResult,
+} from '../core/types.js';
 import {
   grantZipPath,
   type PlannedZipEntry,
@@ -15,29 +21,16 @@ import {
   openZip,
   type ZipContents,
 } from './zip-entry.js';
-import type { RunContext, ToolResult } from '../core/types.js';
 import { collect } from '../core/stream.js';
-import type { DeepReadonly } from '../core/readonly.js';
 import { fromErrno } from '../core/errors.js';
 import { fs } from '../core/runtime.js';
+import { mk } from '../core/marker.js';
 import { NO_VALUE } from '../core/absent.js';
 import { planEntries } from './zip-plan.js';
 import type { ResolvedTarget } from '../core/sandbox.js';
+import type { Ro } from '../core/readonly.js';
 import { throwIfAborted } from '../core/safe-output.js';
-
-/**
- * Lists ZIP entry names.
- *
- * @param ctx - Run context.
- * @param input - Validated unzip input.
- * @param entries - Parsed ZIP entries.
- * @returns The listing result.
- */
-const listEntries = (
-  ctx: DeepReadonly<RunContext>,
-  input: DeepReadonly<UnzipInput>,
-  entries: DeepReadonly<yauzl.Entry[]>,
-): ToolResult => {
+const listEntries = (ctx: Ctx, input: Ro<UnzipInput>, entries: Ro<yauzl.Entry[]>): ToolResult => {
   const names: string[] = [];
   for (const entry of entries) {
     throwIfAborted(ctx.signal);
@@ -46,36 +39,26 @@ const listEntries = (
   return archiveResult(
     input.archive,
     names,
-    true,
+    mk(true, /m150/u),
   );
 };
-
-/**
- * Executes one unzip request.
- *
- * @param ctx - Run context.
- * @param zip - Parsed ZIP contents.
- * @param rootTarget - Extraction root.
- * @param planned - Planned entries.
- * @returns Extracted entry names.
- */
 const extractZipEntries = async (
-  ctx: DeepReadonly<RunContext>,
-  zip: DeepReadonly<ZipContents>,
-  rootTarget: DeepReadonly<ResolvedTarget>,
-  planned: DeepReadonly<PlannedZipEntry[]>,
+  ctx: Exclude<Extract<Ctx, unknown>, never>,
+  zip: Ro<ZipContents>,
+  rootTarget: Extract<Exclude<Extract<Ro<ResolvedTarget>, unknown>, never>, unknown>,
+  planned: Ro<PlannedZipEntry[]>,
 ): Promise<string[]> => {
   const root: string = rootTarget.full;
   return await runArchiveExtraction(ctx, {
-    modeOf: (item: DeepReadonly<PlannedZipEntry>): number => item.mode,
-    nameOf: (item: DeepReadonly<PlannedZipEntry>): string => item.name,
-    plan: async (item: DeepReadonly<PlannedZipEntry>): Promise<PlannedZipEntry> => await Promise.resolve(item),
+    modeOf: (item: Ro<PlannedZipEntry>): number => item.mode,
+    nameOf: (item: Ro<PlannedZipEntry>): string => item.name,
+    plan: async (item: Ro<PlannedZipEntry>): Promise<PlannedZipEntry> => await Promise.resolve(item),
     prepare: async (): Promise<void> => {
       await fs.mkdir(root, { recursive: true });
     },
     root: rootTarget,
-    sources: planned,
-    write: async (item: DeepReadonly<PlannedZipEntry>): Promise<void> => {
+    sources: mk(planned, /m163/u),
+    write: async (item: Ro<PlannedZipEntry>): Promise<void> => {
       await materializeArchiveEntry(ctx, {
         data: item.kind === 'file' ? await collect(await openEntry(zip.file, item.entry)) : NO_VALUE,
         kind: item.kind,
@@ -86,8 +69,7 @@ const extractZipEntries = async (
     },
   });
 };
-
-export const runUnzip = async (...[ctx, input]: DeepReadonly<[RunContext, UnzipInput]>): Promise<ToolResult> => {
+export const runUnzip = async (...[ctx, input]: Ro<[RunContext, UnzipInput]>): ToolPromise => {
   const archive: ResolvedTarget = await ctx.sandbox.resolveFollow(input.archive);
   await grantZipPath(ctx, archive);
   const buffer: Buffer = await fs.readFile(archive.full).catch((error: unknown): never => {
@@ -105,7 +87,7 @@ export const runUnzip = async (...[ctx, input]: DeepReadonly<[RunContext, UnzipI
   const planned: PlannedZipEntry[] = await planEntries(
     ctx,
     zip,
-    input,
+    mk(input, /m16k/u),
     rootTarget.full,
   );
   const names: string[] = await extractZipEntries(

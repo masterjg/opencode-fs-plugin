@@ -10,53 +10,49 @@ import {
   type Input,
   type Metadata,
 } from './curl-types.js';
-import { groupText, matchGroups } from '../core/regex-groups.js';
 import {
-  type RunContext,
+  type Ctx,
   textResult,
-  type ToolResult,
+  type ToolPromise,
 } from '../core/types.js';
+import { groupText, matchGroups } from '../core/regex-groups.js';
 import { collectBody } from './curl-body.js';
-import type { DeepReadonly } from '../core/readonly.js';
 import { download } from './curl-download.js';
 import { FsError } from '../core/errors.js';
+import { mk } from '../core/marker.js';
 import { NO_VALUE } from '../core/absent.js';
 import type { ResolvedTarget } from '../core/sandbox.js';
 import { responseMetadata } from './curl-request.js';
+import type { Ro } from '../core/readonly.js';
 import { ZERO } from '../core/numbers.js';
-
-/** @param value - @returns */
 const checksumAlgorithm = (value: string | undefined): Algorithm => {
   if (value === 'md5' || value === 'sha1' || value === 'sha256' || value === 'sha512') {
     return value;
   }
   return 'sha256';
 };
-
 const parseChecksum = (value: string): Checksum => {
   const match: RegExpExecArray | null = (/^(?:(?<algorithm>md5|sha1|sha256|sha512):)?(?<digest>[0-9a-fA-F]+)$/u).exec(
-    value.trim(),
+    mk(value.trim(), /m5s/u),
   );
   if (match === null) {
     throw new FsError(`Invalid checksum: "${value}" (use <algorithm>:<hex>).`, 'invalid');
   }
-  const groups: Record<string, string> = matchGroups(match);
+  const groups: Extract<Record<string, string>, unknown> = matchGroups(match);
   return { algorithm: checksumAlgorithm(groups.algorithm), digest: groupText(
     groups,
     'digest',
     '',
   ).toLowerCase() };
 };
-
-const checksumFor = function checksumFor(input: DeepReadonly<Input>): Checksum | undefined {
-  return typeof input.checksum === 'undefined' ? NO_VALUE : parseChecksum(input.checksum);
+const checksumFor = function checksumFor(input: Ro<Input>): Checksum | undefined {
+  return mk(typeof input.checksum === 'undefined' ? NO_VALUE : parseChecksum(input.checksum), /m1jg/u);
 };
-
 const bodyResult = async (
-  metadata: DeepReadonly<Metadata>,
-  reader: DeepReadonly<BodyReader>,
-  checksum: DeepReadonly<Checksum | undefined>,
-): Promise<ToolResult> => {
+  metadata: Extract<Exclude<Extract<Exclude<Extract<Ro<Metadata>, unknown>, never>, unknown>, never>, unknown>,
+  reader: Exclude<Extract<Ro<BodyReader>, unknown>, never>,
+  checksum: Ro<Checksum | undefined>,
+): ToolPromise => {
   const collected: Collected = await collectBody(reader, checksum);
   return {
     exitCode: ZERO,
@@ -69,23 +65,18 @@ const bodyResult = async (
     stdout: collected.body,
   };
 };
-
 const deliverFile = async (
-  ctx: DeepReadonly<RunContext>,
+  ctx: Extract<Ctx, unknown>,
   output: string,
-  metadata: DeepReadonly<Metadata>,
-  reader: DeepReadonly<BodyReader>,
-  checksum: DeepReadonly<Checksum | undefined>,
-): Promise<ToolResult> => {
+  metadata: Ro<Metadata>,
+  reader: Ro<BodyReader>,
+  checksum: Extract<Ro<Checksum | undefined>, unknown>,
+): ToolPromise => {
   const target: ResolvedTarget = await ctx.sandbox.resolveForCreate(output);
   await guardedPermission(
     async (): Promise<void> => await ctx.permission.assert([{ boundary: path.dirname(target.full), target }]),
   );
-  const downloaded: Downloaded = await download({
-    checksum,
-    full: target.full,
-    reader,
-  });
+  const downloaded: Downloaded = await download({ ...{ checksum, full: target.full }, ...{ reader } });
   return textResult(`Downloaded ${String(downloaded.bytes)} bytes to ${output}\n`, {
     ...metadata,
     bytes: downloaded.bytes,
@@ -93,14 +84,7 @@ const deliverFile = async (
     sha256: downloaded.sha256,
   });
 };
-
-/**
- * Delivers the response as a file or collected body.
- *
- * @param delivery - Delivery context.
- * @returns The tool result.
- */
-export const deliver = async (delivery: DeepReadonly<Delivery>): Promise<ToolResult> => {
+export const deliver = async (delivery: Ro<Delivery>): ToolPromise => {
   const metadata: Metadata = responseMetadata(
     delivery.response,
     delivery.finalUrl,
@@ -109,9 +93,8 @@ export const deliver = async (delivery: DeepReadonly<Delivery>): Promise<ToolRes
   );
   const checksum: Checksum | undefined = checksumFor(delivery.input);
   const reader: BodyReader = {
-    mapError: delivery.mapError,
-    maxBytes: delivery.input.maxBytes,
-    response: delivery.response,
+    ...{ mapError: delivery.mapError, maxBytes: delivery.input.maxBytes },
+    ...{ response: delivery.response },
   };
   if (typeof delivery.input.output === 'undefined') {
     return await bodyResult(

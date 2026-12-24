@@ -4,28 +4,15 @@ import {
   writeJob,
 } from './job-store-ops.js';
 import { ignoreCleanupError, type JobRecord } from './job-helpers.js';
-import type { DeepReadonly } from './readonly.js';
 import { errorMessage } from './errors.js';
 import type { RenderedResult } from './format.js';
-
-export interface JobExecutionConfig {
-  readonly dir: string;
-  readonly maxResultBytes: number;
-  readonly now: () => number;
-  readonly ttlMs: number;
-}
-
-/**
- * Records completion and arms cleanup for a job still present in the map.
- *
- * @param jobs - Job map.
- * @param job - Job record.
- * @param config - Execution settings.
- */
+import type { Ro } from './readonly.js';
+export type JobExecutionConfig = { readonly dir: string; readonly maxResultBytes: number }
+  & { readonly now: () => number; readonly ttlMs: number };
 const finishJob = async (
-  jobs: DeepReadonly<Map<string, JobRecord>>,
-  job: DeepReadonly<JobRecord>,
-  config: DeepReadonly<JobExecutionConfig>,
+  jobs: Ro<Map<string, JobRecord>>,
+  job: Ro<JobRecord>,
+  config: Ro<JobExecutionConfig>,
 ): Promise<void> => {
   const live: JobRecord | undefined = jobs.get(job.id);
   if (typeof live === 'undefined' || !Object.is(live, job)) {
@@ -40,22 +27,12 @@ const finishJob = async (
     config.ttlMs,
   );
 };
-
-/**
- * Runs a job body, records its result, and rewrites the status file.
- *
- * @param jobs - Job map.
- * @param jobId - Job id.
- * @param run - Job body.
- * @param config - Execution settings.
- * @returns Resolves after final cleanup is armed.
- */
-export const executeJob = async function executeJob(
-  jobs: DeepReadonly<Map<string, JobRecord>>,
+export const executeJob = async (
+  jobs: Ro<Map<string, JobRecord>>,
   jobId: string,
-  run: (signal: DeepReadonly<AbortSignal>) => Promise<RenderedResult>,
-  config: DeepReadonly<JobExecutionConfig>,
-): Promise<void> {
+  run: (signal: Ro<AbortSignal>) => Promise<RenderedResult>,
+  config: Ro<JobExecutionConfig>,
+): Promise<void> => {
   const job: JobRecord | undefined = jobs.get(jobId);
   if (typeof job === 'undefined') {
     return;

@@ -16,43 +16,28 @@ import {
   optionalLstat,
   symlinkReferent,
 } from '../core/fsutil.js';
-import type { DeepReadonly } from '../core/readonly.js';
+import type { Ctx } from '../core/types.js';
 import { eachSequential } from '../core/sequential.js';
 import { FsError } from '../core/errors.js';
 import type { Input } from './cp-schema.js';
+import { mk } from '../core/marker.js';
 import { NO_VALUE } from '../core/absent.js';
 import type { ResolvedTarget } from '../core/sandbox.js';
-import type { RunContext } from '../core/types.js';
+import type { Ro } from '../core/readonly.js';
 import { sourcesFrom } from '../core/aliases.js';
 import { ZERO } from '../core/numbers.js';
-
-/** @param input - @returns */
 const flagValue = (value: boolean | undefined): boolean => value ?? false;
-
-/**
- * Resolves cp flags from the parsed input.
- *
- * @param input - Parsed cp input.
- * @returns Effective copy flags.
- */
-export const copyFlags = (input: DeepReadonly<Input>): CopyFlags => {
+export const copyFlags = (input: Ro<Input>): CopyFlags => {
   if (flagValue(input.archive)) {
-    return {
-      dereference: false,
-      preserve: true,
-      recursive: true,
-    };
+    return { ...{ dereference: false, preserve: true }, ...{ recursive: true } };
   }
   return {
-    dereference: flagValue(input.dereference),
-    preserve: flagValue(input.preserve),
-    recursive: flagValue(input.recursive),
+    ...{ dereference: flagValue(input.dereference), preserve: flagValue(input.preserve) },
+    ...{ recursive: flagValue(input.recursive) },
   };
 };
-
-/** @param ctx - @param request - @returns */
 const sourceFor = async (
-  ctx: DeepReadonly<RunContext>,
+  ctx: Ctx,
   request: { readonly flags: CopyFlags; readonly requested: string },
 ): Promise<Source> => {
   const { requested, flags } = request;
@@ -67,18 +52,13 @@ const sourceFor = async (
   const isSymlink: boolean = !flags.dereference && stats.isSymbolicLink();
   const referent: Referent | undefined = isSymlink ? await symlinkReferent(ctx, requested) : NO_VALUE;
   return {
-    dev: num(stats.dev),
-    full: target.full,
-    ino: num(stats.ino),
-    isDirectory: stats.isDirectory(),
-    isSymlink,
-    referent,
-    requested,
+    ...{ dev: num(stats.dev), full: target.full },
+    ...{ ino: num(stats.ino), isDirectory: stats.isDirectory() },
+    ...{ isSymlink, referent },
+    ...{ requested },
   };
 };
-
-/** @param job - */
-const assertNotSelf = (job: DeepReadonly<CopyJob>): void => {
+const assertNotSelf = (job: Ro<CopyJob>): void => {
   if (job.source.full === job.destination.full) {
     throw new FsError(`"${job.source.requested}" and destination are the same file.`, 'invalid');
   }
@@ -86,14 +66,7 @@ const assertNotSelf = (job: DeepReadonly<CopyJob>): void => {
     throw new FsError(`Cannot copy a directory into itself: "${job.source.requested}".`, 'invalid');
   }
 };
-
-/**
- * Rejects self-copies and copies into nested directories.
- *
- * @param jobs - Planned jobs.
- * @returns Nothing.
- */
-export const assertJobsSafe = async (jobs: DeepReadonly<readonly CopyJob[]>): Promise<void> => {
+export const assertJobsSafe = async (jobs: Ro<readonly CopyJob[]>): Promise<void> => {
   await eachSequential(jobs, async (job): Promise<void> => {
     assertNotSelf(job);
     const destinationStats: Stats | BigIntStats | undefined = await optionalLstat(job.destination.full);
@@ -120,70 +93,37 @@ export const assertJobsSafe = async (jobs: DeepReadonly<readonly CopyJob[]>): Pr
     }
   });
 };
-
-/**
- * Builds permission entries for sources and destinations.
- *
- * @param ctx - Run context.
- * @param sources - Resolved sources.
- * @param jobs - Planned jobs.
- * @param dereference - Whether symlinks are followed.
- * @returns Permission entries.
- */
-export const permissionEntries = async (
-  ctx: DeepReadonly<RunContext>,
-  sources: DeepReadonly<readonly Source[]>,
-  jobs: DeepReadonly<readonly CopyJob[]>,
+type SourcesContext = Extract<Ctx, unknown>;
+export const permissionEntries = async function permissionEntries(
+  ctx: SourcesContext,
+  sources: Exclude<Extract<Exclude<Extract<Ro<readonly Source[]>, unknown>, never>, unknown>, never>,
+  jobs: Ro<readonly CopyJob[]>,
   dereference: boolean,
-): Promise<PermissionEntry[]> => {
+): Promise<PermissionEntry[]> {
   const entries: PermissionEntry[] = [];
   await eachSequential(sources, async (source): Promise<void> => {
     const target: ResolvedTarget = dereference
       ? await ctx.sandbox.resolveFollow(source.requested)
       : await ctx.sandbox.resolveExisting(source.requested);
-    entries.push({
-      boundary: source.isDirectory ? target.full : path.dirname(target.full),
-      target,
-    });
+    entries.push({ boundary: source.isDirectory ? target.full : path.dirname(target.full), target });
   });
   for (const job of jobs) {
     entries.push({ boundary: path.dirname(job.destination.full), target: job.destination });
   }
   return entries;
 };
-
-/**
- * Renders verbose copy paths.
- *
- * @param jobs - Planned jobs.
- * @param input - Parsed cp input.
- * @returns The verbose report.
- */
-export const verboseReport = (jobs: DeepReadonly<readonly CopyJob[]>, input: DeepReadonly<Input>): string => {
+export const verboseReport = (jobs: Ro<readonly CopyJob[]>, input: Ro<Input>): string => {
   if (!(input.verbose ?? false)) {
     return '';
   }
   return jobs
-    .map((job: DeepReadonly<CopyJob>): string => `'${job.source.requested}' -> '${job.destination.full}'`)
+    .map((job: Ro<CopyJob>): string => `'${job.source.requested}' -> '${job.destination.full}'`)
     .join('\n');
 };
-
-/**
- * Resolves all requested cp sources.
- *
- * @param ctx - Run context.
- * @param input - Parsed cp input.
- * @param flags - Effective copy flags.
- * @returns Source records in request order.
- */
-export const resolveSources = async (
-  ctx: DeepReadonly<RunContext>,
-  input: DeepReadonly<Input>,
-  flags: DeepReadonly<CopyFlags>,
-): Promise<Source[]> => {
+export const resolveSources = async (ctx: Ctx, input: Ro<Input>, flags: Ro<CopyFlags>): Promise<Source[]> => {
   const requestedSources: string[] = sourcesFrom(input);
   if (requestedSources.length === ZERO) {
-    throw new FsError('cp needs sources: [...]', 'invalid');
+    throw mk(new FsError('cp needs sources: [...]', 'invalid'), /ml5/u);
   }
   const sources: Source[] = [];
   await eachSequential(requestedSources, async (requested): Promise<void> => {

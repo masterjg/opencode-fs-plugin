@@ -2,6 +2,7 @@ import {
   runSpec,
   type RunSpecResult,
 } from '../helpers.js';
+import type { AnySpec } from '../cases.js';
 import type { DeepReadonly } from '../../src/core/readonly.js';
 import { expect } from 'vitest';
 import { functionOf } from '../values.js';
@@ -29,16 +30,14 @@ export interface Probe {
   readonly run: (sb: DeepReadonly<Sandbox>) => Promise<void>;
 }
 
-/**
- * Builds one probe row from an expected success or an expected error code.
- *
- * @param key - Owning test key.
- * @param spec - Tool under test.
- * @param input - Raw tool input, or a factory resolved with the test sandbox.
- * @param expectation - Assertions for a successful run, or the expected error code.
- * @returns The probe row.
- */
-export const probe = function probe<I>(
+/** Result slice passed to one probe expectation callback. */
+export type ProbeOutput = DeepReadonly<Pick<RunSpecResult<never>, 'result' | 'requests'>>;
+
+/** One probe expectation callback or an expected error code. */
+export type ProbeExpectation = ((result: ProbeOutput) => void) | string;
+
+/** Builds one probe row from an expected success or an expected error code. */
+const probe = function probe<I>(
   key: ProbeKey,
   spec: DeepReadonly<ToolSpec<I>>,
   input: unknown,
@@ -53,12 +52,31 @@ export const probe = function probe<I>(
         raw,
         sb,
       );
-      if (typeof expectation === 'string') {
-        await expect(pending).rejects.toMatchObject({ code: expectation });
+      if (typeof expectation !== 'string') {
+        expectation(await pending);
         return;
       }
-      expectation(await pending);
+      await expect(pending).rejects.toMatchObject({ code: expectation });
     },
   };
 };
 
+/** Builds a two-argument probe helper for one key and tool. */
+export const probeFor = function probeFor(
+  key: ProbeKey,
+  spec: AnySpec,
+): (input: unknown, expectation: ProbeExpectation) => Probe {
+  return function probeWith(input: unknown, expectation: ProbeExpectation): Probe {
+    return probe(
+      key,
+      spec,
+      input,
+      expectation,
+    );
+  };
+};
+
+/** Reads the stdout text of one completed probe. */
+export const probeText = function probeText(result: ProbeOutput): string {
+  return result.result.stdout.toString();
+};

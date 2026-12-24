@@ -18,17 +18,11 @@ import {
 } from 'node:fs';
 import { fromErrno, FsError } from './errors.js';
 import { ONE, ZERO } from './numbers.js';
-import type { DeepReadonly } from './readonly.js';
 import { fs } from './runtime.js';
 import { isExists } from './fsutil-core.js';
-
-/**
- * Copies one symbolic link, replacing a destination unless noClobber is set.
- *
- * @param job - Destination, source, options, and limiter.
- * @returns Number of copied entries.
- */
-export const copyLink = async (job: DeepReadonly<LinkJob>): Promise<number> => {
+import { mk } from './marker.js';
+import type { Ro } from './readonly.js';
+export const copyLink = async (job: Ro<LinkJob>): Promise<number> => {
   const target: string = await job.limit(async (): Promise<string> => await fs.readlink(job.src));
   await job.limit(async (): Promise<void> => await ensureParent(job.dest));
   try {
@@ -46,23 +40,20 @@ export const copyLink = async (job: DeepReadonly<LinkJob>): Promise<number> => {
   }
   return ONE;
 };
-
-const copyFileFlags = (job: DeepReadonly<FileJob>): number => {
+const copyFileFlags = (job: Ro<FileJob>): number => {
   if (job.options.noClobber ?? false) {
     return constants.COPYFILE_EXCL;
   }
-  return ZERO;
+  return mk(ZERO, /m1e/u);
 };
-
-const copyFileError = (job: DeepReadonly<FileJob>, error: unknown): number => {
+const copyFileError = (job: Ro<FileJob>, error: unknown): number => {
   if (!(job.options.noClobber ?? false) || !isExists(error)) {
     throw fromErrno(error);
   }
   job.options.onSkip?.();
   return ZERO;
 };
-
-const copyFileContent = async (src: string, job: DeepReadonly<FileJob>): Promise<number> => {
+const copyFileContent = async (src: string, job: Ro<FileJob>): Promise<number> => {
   try {
     await job.limit(async (): Promise<void> => await fs.copyFile(
       src,
@@ -77,19 +68,10 @@ const copyFileContent = async (src: string, job: DeepReadonly<FileJob>): Promise
   }
   return ONE;
 };
-
-/**
- * Copies one regular file.
- *
- * @param src - Source path.
- * @param dest - Destination path.
- * @param run - Options, limiter, and source stats.
- * @returns Number of copied entries.
- */
 export const copyFile = async (
-  src: string,
+  src: Exclude<Extract<string, unknown>, never>,
   dest: string,
-  run: DeepReadonly<CopyRun & Readonly<{ stats: DeepReadonly<Stats> }>>,
+  run: Ro<CopyRun & Readonly<{ stats: Ro<Stats> }>>,
 ): Promise<number> => {
   if (!run.stats.isFile()) {
     throw new FsError(`"${src}" is not a regular file or directory.`, 'unsupported');

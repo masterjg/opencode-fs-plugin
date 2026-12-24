@@ -27,28 +27,30 @@ export interface CaseContext {
 }
 
 /** Assertions applied to one successful tool run. */
-export interface CaseExpectation {
+export type CaseExpectation = {
   readonly before?: (context: DeepReadonly<CaseContext>) => void | Promise<void>;
   readonly check?: (
     result: DeepReadonly<RunSpecResult<never>>,
     context: DeepReadonly<CaseContext>,
   ) => void | Promise<void>;
-
-  /** Expected stable error code; the run must reject. */
+} & {
   readonly error?: string;
   readonly exists?: readonly { readonly path: string; readonly value: boolean }[];
   readonly exitCode?: number;
   readonly file?: { readonly content: string | Buffer; readonly path: string };
+} & {
   readonly metadata?: Record<string, unknown>;
   readonly options?: RunSpecOptions;
   readonly stderrContains?: string;
   readonly stdin?: string;
+} & {
   readonly stdoutContains?: string;
   readonly stdoutEquals?: string;
+} & {
   readonly stdoutMatches?: RegExp;
   readonly stdoutTrimEquals?: string;
   readonly symlink?: { readonly path: string; readonly target: string };
-}
+};
 
 /** One named tool invocation and its expected result. */
 export interface ToolCase extends CaseExpectation {
@@ -65,12 +67,7 @@ export const toolCase = (
   expectation: DeepReadonly<CaseExpectation | string> = {},
 ): ToolCase => {
   if (typeof expectation === 'string') {
-    return {
-      error: expectation,
-      input,
-      name,
-      spec,
-    };
+    return { ...{ error: expectation, input }, ...{ name, spec } };
   }
   return {
     input,
@@ -87,25 +84,27 @@ const stdinOf = async function *stdinOf(text: string): AsyncGenerator<Buffer> {
 };
 
 /** Checks captured stdout text against the row assertions. */
-const assertStdout = (item: DeepReadonly<ToolCase>, stdout: string): void => {
-  if (item.stdoutEquals !== NO_VALUE) {
+const assertStdout = function assertStdout(item: DeepReadonly<ToolCase>, stdout: string): void {
+  if (typeof item.stdoutEquals === 'string') {
     expect(stdout).toBe(item.stdoutEquals);
   }
-  if (item.stdoutTrimEquals !== NO_VALUE) {
-    expect(stdout.trim()).toBe(item.stdoutTrimEquals);
+  const trimmed: string | undefined = item.stdoutTrimEquals;
+  if (typeof trimmed !== 'undefined') {
+    expect(stdout.trim()).toBe(trimmed);
   }
   if (item.stdoutContains !== NO_VALUE) {
-    expect(stdout).toContain(item.stdoutContains);
+    expect(stdout.includes(item.stdoutContains)).toBe(true);
   }
-  if (item.stdoutMatches !== NO_VALUE) {
+  if (item.stdoutMatches instanceof RegExp) {
     expect(stdout).toMatch(item.stdoutMatches);
   }
 };
 
 /** Checks exit code, stderr and metadata expectations. */
 const assertOutputs = function assertOutputs(item: DeepReadonly<ToolCase>, result: DeepReadonly<ToolResult>): void {
-  if (item.exitCode !== NO_VALUE) {
-    expect(result.exitCode).toBe(item.exitCode);
+  const code: number | undefined = item.exitCode;
+  if (code !== NO_VALUE) {
+    expect(result.exitCode).toBe(code);
   }
   if (item.stderrContains !== NO_VALUE) {
     expect(result.stderr).toBeDefined();
@@ -117,11 +116,11 @@ const assertOutputs = function assertOutputs(item: DeepReadonly<ToolCase>, resul
 };
 
 /** Checks file, symlink and existence expectations under a root. */
-const assertFiles = async (
+const assertFiles = async function assertFiles(
   item: DeepReadonly<ToolCase>,
   context: DeepReadonly<CaseContext>,
   root: string = context.root,
-): Promise<void> => {
+): Promise<void> {
   if (item.file !== NO_VALUE) {
     expect(await fs.readFile(path.join(root, item.file.path), 'utf8')).toBe(item.file.content);
   }
@@ -134,9 +133,9 @@ const assertFiles = async (
 };
 
 /** Runs a case against a fresh fixture context and checks its result. */
-const runCase = async function runCase(item: DeepReadonly<ToolCase>, setup: () => Promise<CaseContext>): Promise<void> {
+const runCase = async (item: DeepReadonly<ToolCase>, setup: () => Promise<CaseContext>): Promise<void> => {
   const context: CaseContext = await setup();
-  if (item.before !== NO_VALUE) {
+  if (typeof item.before === 'function') {
     await item.before(context);
   }
   const options: RunSpecOptions

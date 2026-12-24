@@ -10,12 +10,8 @@ import {
   type Runtime,
   withRuntime,
 } from '../../src/core/runtime.js';
-import {
-  magic0,
-  magic1,
-  magic2,
-} from '../magic-numbers.js';
 import type { DeepReadonly } from '../../src/core/readonly.js';
+import { mv } from '../magic-numbers.js';
 
 export interface ChownCall {
   gid: number;
@@ -24,65 +20,42 @@ export interface ChownCall {
   uid: number;
 }
 
-interface ChownRuntime extends Runtime {
-  chownCalls: ChownCall[];
-}
+type ChownRuntime = Runtime & { chownCalls: ChownCall[] };
 
-/**
- * Checks whether a runtime carries the chown call recorder.
- *
- * @param value - Runtime to inspect.
- * @returns True when the runtime records chown calls.
- */
-const isChownRuntime = function isChownRuntime(value: unknown): value is ChownRuntime {
-  return isRecord(value) && Array.isArray(value.chownCalls);
+/** Checks whether a runtime carries chown call recording. */
+const isChownRuntime = (value: unknown): value is ChownRuntime => isRecord(value) && Array.isArray(value.chownCalls);
+
+/** Throws when chown runtime recording is unavailable. */
+const missingChownRuntime = (): ChownRuntime => {
+  throw new Error('chown recorder runtime is unavailable');
 };
 
-/**
- * Returns the active runtime with chown call recording.
- *
- * @returns The recording runtime.
- */
-const chownRuntime = function chownRuntime(): ChownRuntime {
+/** Returns the active runtime with chown call recording. */
+const chownRuntime: () => ChownRuntime = () => {
   const runtime: Runtime = getRuntime();
-  if (!isChownRuntime(runtime)) {
-    throw new Error('chown recorder runtime is unavailable');
-  }
-  return runtime;
+  return isChownRuntime(runtime) ? runtime : missingChownRuntime();
 };
 
-/**
- * Wraps the current runtime's fs so chown calls are recorded per test.
- *
- * @param runTest - Test body.
- */
+/** Wraps the current runtime's fs so chown calls are recorded per test. */
 const withChownRecorder = async function withChownRecorder(runTest: () => Promise<void>): Promise<void> {
   const base: Runtime = getRuntime();
   const chownCalls: ChownCall[] = [];
-
-  /**
-   * Records one chown call and delegates to the base module.
-   *
-   * @param op - Chown variant.
-   * @param args - Call arguments.
-   * @returns Resolves when the call completes.
-   */
-  const record = async (op: 'chown' | 'lchown', args: readonly unknown[]): Promise<void> => {
-    chownCalls.push({
-      gid: Number(args[magic2]),
-      op,
-      path: stringOf(args[magic0], 'chown path'),
-      uid: Number(args[magic1]),
-    });
-    const operation: (...values: readonly unknown[]) => unknown = functionOf(base.fs[op]);
-    await Promise.resolve(operation(...args));
-  };
   const wrapped: typeof fs = new Proxy(base.fs, {
     get: (target: DeepReadonly<typeof fs>, property: string | symbol): unknown => {
-      if (property === 'chown' || property === 'lchown') {
-        return async (...args: readonly unknown[]): Promise<void> => await record(property, args);
+      if (property !== 'chown' && property !== 'lchown') {
+        return Reflect.get(target, property);
       }
-      return Reflect.get(target, property);
+      return async (...args: readonly unknown[]): Promise<void> => {
+        const call: ChownCall = {
+          gid: Number(args[mv('magic2')]),
+          op: property,
+          path: stringOf(args[mv('magic0')], 'chown path'),
+          uid: Number(args[mv('magic1')]),
+        };
+        chownCalls.push(call);
+        const original: (...values: readonly unknown[]) => unknown = functionOf(base.fs[property]);
+        await Promise.resolve(original(...args));
+      };
     },
   });
   const runtime: ChownRuntime = {
@@ -95,47 +68,23 @@ const withChownRecorder = async function withChownRecorder(runTest: () => Promis
 
 aroundEach(withChownRecorder);
 
-/**
- * Captures the current chown call count.
- *
- * @returns The call count.
- */
-export const chownMark = function chownMark(): number {
-  return chownRuntime().chownCalls.length;
-};
+/** Captures the current chown call count. */
+export const chownMark = (): number => chownRuntime().chownCalls.length;
 
-/**
- * Returns the chown calls recorded since a mark.
- *
- * @param mark - Call count before the run.
- * @returns The recorded calls.
- */
-export const chownCallsSince = function chownCallsSince(mark: number): ChownCall[] {
-  return chownRuntime().chownCalls.slice(mark);
-};
+/** Returns the chown calls recorded since a mark. */
+export const chownCallsSince = (mark: number): ChownCall[] => chownRuntime().chownCalls.slice(mark);
 
-/**
- * Asserts the single chown call recorded since a mark.
- *
- * @param mark - Chown call count before the run.
- * @param op - Expected chown variant.
- * @param target - Expected path.
- * @param uid - Expected owner.
- * @param gid - Expected group.
- */
+/** Asserts the single chown call recorded since a mark. */
 export const expectChownCall = function expectChownCall(
   mark: number,
-  op: 'chown' | 'lchown',
-  target: string,
-  uid: number,
-  gid: number,
+  operation: readonly [readonly ['chown' | 'lchown', string], readonly [number, number]],
 ): void {
-  expect(chownCallsSince(mark)).toEqual([
-    {
-      gid,
-      op,
-      path: target,
-      uid,
-    },
-  ]);
+  const [[op, target], [uid, gid]] = operation;
+  const expected: ChownCall = {
+    gid,
+    op,
+    path: target,
+    uid,
+  };
+  expect(chownCallsSince(mark)).toEqual([expected]);
 };

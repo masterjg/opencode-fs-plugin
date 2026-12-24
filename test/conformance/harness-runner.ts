@@ -27,6 +27,8 @@ import type { DeepReadonly } from '../../src/core/readonly.js';
 import { NO_VALUE } from '../../src/core/absent.js';
 import type { RenderedResult } from './harness-values.js';
 
+type Case = DeepReadonly<ConformanceCase>;
+
 /** Request object for executing one conformance case. */
 export type RunnerRequest = Readonly<{
   editor: DeepReadonly<FakeEditor>;
@@ -36,15 +38,12 @@ export type RunnerRequest = Readonly<{
   tokens: DeepReadonly<RuntimeTokens>;
 }>;
 
-const resolvedEnv = function resolvedEnv(request: Readonly<RunnerRequest>): Record<string, string> {
-  return Object.fromEntries(
-    Object.entries(request.manifest.env ?? {}).map(
-      ([key, value]: DeepReadonly<[string, string]>): [string, string] => [
-        key,
-        resolveString(value, { root: request.root, tokens: request.tokens }),
-      ],
-    ),
-  );
+const resolvedEnv = (request: Readonly<RunnerRequest>): Record<string, string> => {
+  const env: Record<string, string> = {};
+  for (const [key, value] of Object.entries(request.manifest.env ?? {})) {
+    env[key] = resolveString(value, { root: request.root, tokens: request.tokens });
+  }
+  return env;
 };
 
 const caseRuntime = function caseRuntime(request: Readonly<RunnerRequest>): Runtime | undefined {
@@ -52,20 +51,12 @@ const caseRuntime = function caseRuntime(request: Readonly<RunnerRequest>): Runt
     return NO_VALUE;
   }
   const base: Runtime = getRuntime();
-  return {
-    ...base,
-    env: {
-      ...base.env,
-      ...resolvedEnv(request),
-    },
-  };
+  return { ...base, env: { ...base.env, ...resolvedEnv(request) } };
 };
 
-const invokeCase = async function invokeCase(
-  request: Readonly<RunnerRequest>,
-  item: DeepReadonly<ConformanceCase>,
-  context: DeepReadonly<FakeToolContext>,
-): Promise<RenderedResult> {
+type Context = DeepReadonly<FakeToolContext>;
+
+const invokeCase = async (request: Readonly<RunnerRequest>, item: Case, context: Context): Promise<RenderedResult> => {
   const resolved: unknown = resolveTokens(item.input, { root: request.root, tokens: request.tokens });
   if (item.pipeInput === NO_VALUE) {
     return await executeRendered(
@@ -77,20 +68,14 @@ const invokeCase = async function invokeCase(
   }
   return await executeRendered(
     'pipe',
-    {
-      input: item.pipeInput,
-      stages: [{ args: resolved, tool: request.manifest.tool }],
-    },
+    { input: item.pipeInput, stages: [{ args: resolved, tool: request.manifest.tool }] },
     request.editor,
     context,
   );
 };
 
 /** Runs one case and normalizes its result or rejection. */
-const runCase = async (
-  request: Readonly<RunnerRequest>,
-  item: DeepReadonly<ConformanceCase>,
-): Promise<ConformanceResult> => {
+const runCase = async (request: Readonly<RunnerRequest>, item: Case): Promise<ConformanceResult> => {
   const permissionWindow: PermissionWindow = request.permission.begin(item.deny ?? false);
   const context: FakeToolContext = makeToolContext();
   try {
@@ -101,17 +86,15 @@ const runCase = async (
       context,
     );
     const rendered: RenderedResult = runtime === NO_VALUE ? await invoke() : await withRuntime(runtime, invoke);
-    const { content, metadata } = rendered;
     return {
-      content,
-      metadata,
+      content: rendered.content,
+      metadata: rendered.metadata,
       outcome: { failure: { error: NO_VALUE, requests: permissionWindow.requests() }, rejected: false },
     };
   } catch (error: unknown) {
     return {
-      content: '',
-      metadata: {},
-      outcome: { failure: { error, requests: permissionWindow.requests() }, rejected: true },
+      ...{ content: '', metadata: {} },
+      ...{ outcome: { failure: { error, requests: permissionWindow.requests() }, rejected: true } },
     };
   } finally {
     permissionWindow.restore();
@@ -119,8 +102,7 @@ const runCase = async (
 };
 
 /** Binds a case runner to one session runtime. */
-export const createRunner = function createRunner(
-  request: Readonly<RunnerRequest>,
-): (item: DeepReadonly<ConformanceCase>) => Promise<ConformanceResult> {
-  return async (item: DeepReadonly<ConformanceCase>): Promise<ConformanceResult> => await runCase(request, item);
+export const createRunner = (request: Readonly<RunnerRequest>): (item: Case) => Promise<ConformanceResult> => {
+  const run = async (item: Case): Promise<ConformanceResult> => await runCase(request, item);
+  return run;
 };

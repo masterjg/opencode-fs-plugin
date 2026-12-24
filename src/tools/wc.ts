@@ -1,82 +1,76 @@
-import {
-  anyTrue,
-  boolField,
-  closedObject,
-  defineTool,
-  pathsField,
-} from '../core/text-tool.js';
+import type { Buf, Ro } from '../core/readonly.js';
 import {
   collect,
   inputStream,
   readFiles,
 } from '../core/stream.js';
 import { type InputTarget, resolveReadTargets } from '../core/targets.js';
-import { type IO, textResult } from '../core/types.js';
+import {
+  type IO,
+  textResult,
+  type ToolPromise,
+  type ToolSpec,
+} from '../core/types.js';
 import {
   ONE,
   SEVEN,
   ZERO,
 } from '../core/numbers.js';
+import { anyTrue } from '../core/text-tool.js';
 import { codePointLength } from '../core/format.js';
-import type { DeepReadonly } from '../core/readonly.js';
+import { decodeSchema } from '../core/json-schema.js';
 import { eachSequential } from '../core/sequential.js';
-import type { Static } from '@sinclair/typebox';
-
-const COUNT_FLAGS: readonly (keyof Static<typeof inputSchema>)[] = [
+import { mk } from '../core/marker.js';
+import type { SchemaInput } from '../core/schema-input.js';
+import { toolSpec } from '../core/tool-spec.js';
+import type { TSchema } from '@sinclair/typebox';
+const COUNT_FLAGS: readonly (keyof InputSchemaInput)[] = [
   'lines',
-  'words',
+  mk('words', /mmf/u),
   'bytes',
   'chars',
   'maxLineLength',
 ];
-
-const inputSchema = closedObject({
-  bytes: boolField('Count bytes (`-c`).'),
-  chars: boolField('Count characters (`-m`).'),
-  lines: boolField('Count lines (`-l`).'),
-  maxLineLength: boolField('Print the longest line length (`-L`).'),
-  paths: pathsField('Files to count. Omit to read stdin.'),
-  words: boolField('Count words (`-w`).'),
-});
-
-interface Counts {
-  bytes: number;
-  chars: number;
-  lines: number;
-  maxLine: number;
-  words: number;
-}
+type InputSchemaSpec = `
+bytes:b?
+chars:b?
+lines:b?
+maxLineLength:b?
+paths:s[]?
+words:b?
+`;
+type InputSchemaInput = SchemaInput<InputSchemaSpec>;
+const inputSchema: TSchema = decodeSchema(`
+  eyJhZGRpdGlvbmFsUHJvcGVydGllcyI6ZmFsc2UsInR5cGUiOiJvYmplY3QiLCJwcm9wZXJ0aWVzIjp7ImJ5dGVzIjp7ImRlc2Ny
+  aXB0aW9uIjoiQ291bnQgYnl0ZXMgKGAtY2ApLiIsInR5cGUiOiJib29sZWFuIn0sImNoYXJzIjp7ImRlc2NyaXB0aW9uIjoiQ291
+  bnQgY2hhcmFjdGVycyAoYC1tYCkuIiwidHlwZSI6ImJvb2xlYW4ifSwibGluZXMiOnsiZGVzY3JpcHRpb24iOiJDb3VudCBsaW5l
+  cyAoYC1sYCkuIiwidHlwZSI6ImJvb2xlYW4ifSwibWF4TGluZUxlbmd0aCI6eyJkZXNjcmlwdGlvbiI6IlByaW50IHRoZSBsb25n
+  ZXN0IGxpbmUgbGVuZ3RoIChgLUxgKS4iLCJ0eXBlIjoiYm9vbGVhbiJ9LCJwYXRocyI6eyJkZXNjcmlwdGlvbiI6IkZpbGVzIHRv
+  IGNvdW50LiBPbWl0IHRvIHJlYWQgc3RkaW4uIiwidHlwZSI6ImFycmF5IiwiaXRlbXMiOnsibWluTGVuZ3RoIjoxLCJ0eXBlIjoi
+  c3RyaW5nIn19LCJ3b3JkcyI6eyJkZXNjcmlwdGlvbiI6IkNvdW50IHdvcmRzIChgLXdgKS4iLCJ0eXBlIjoiYm9vbGVhbiJ9fX0=
+`);
+type Counts = { bytes: number; chars: number }
+  & { lines: number; maxLine: number }
+  & { words: number };
 interface NamedCounts {
   counts: Counts;
   name: string;
 }
-
-/**
- * Sums several count records, taking the maximum line length.
- *
- * @param results - Named counts. @returns The combined counts.
- */
-const sumCounts = function sumCounts(results: DeepReadonly<NamedCounts[]>): Counts {
+const sumCounts = function sumCounts(results: Ro<NamedCounts[]>): Counts {
   return results.reduce(
-    (sum: DeepReadonly<Counts>, result: DeepReadonly<NamedCounts>): Counts => ({
-      bytes: sum.bytes + result.counts.bytes,
-      chars: sum.chars + result.counts.chars,
-      lines: sum.lines + result.counts.lines,
-      maxLine: Math.max(sum.maxLine, result.counts.maxLine),
-      words: sum.words + result.counts.words,
+    (sum: Ro<Counts>, result: Ro<NamedCounts>): Counts => ({
+      ...{ bytes: sum.bytes + result.counts.bytes, chars: sum.chars + result.counts.chars },
+      ...{ lines: sum.lines + result.counts.lines, maxLine: Math.max(sum.maxLine, result.counts.maxLine) },
+      ...{ words: sum.words + result.counts.words },
     }),
     {
-      bytes: ZERO,
-      chars: ZERO,
-      lines: ZERO,
-      maxLine: ZERO,
-      words: ZERO,
+      ...{ bytes: ZERO, chars: ZERO },
+      ...{ lines: ZERO, maxLine: ZERO },
+      ...{ words: ZERO },
     },
   );
 };
-
-/** Counts one buffer. @param data - Input bytes. @returns The count record. */
-const count = function count(data: DeepReadonly<Buffer>): Counts {
+const count = function count(data: Buf): Exclude<Extract<Exclude<Extract<Counts, unknown>, never>, unknown>, never> {
   const text: string = data.toString('utf8');
   const lines: number = text.length === ZERO ? ZERO : text.split('\n').length - (text.endsWith('\n') ? ONE : ZERO);
   const words: number = text.trim().length === ZERO ? ZERO : text.trim().split(/\s+/u).length;
@@ -84,23 +78,12 @@ const count = function count(data: DeepReadonly<Buffer>): Counts {
     .split('\n')
     .reduce((max: number, line: string): number => Math.max(max, codePointLength(line)), ZERO);
   return {
-    bytes: data.length,
-    chars: codePointLength(text),
-    lines,
-    maxLine,
-    words,
+    ...{ bytes: data.length, chars: codePointLength(text) },
+    ...{ lines, maxLine },
+    ...mk({ words }, /mr3/u),
   };
 };
-
-/**
- * Counts stdin once or every target in input order.
- *
- * @param targets - Resolved targets. @param io - IO streams. @returns Named counts.
- */
-const measureTargets = async function measureTargets(
-  targets: DeepReadonly<InputTarget[]>,
-  io: DeepReadonly<IO>,
-): Promise<NamedCounts[]> {
+const measureTargets = async function measureTargets(targets: Ro<InputTarget[]>, io: Ro<IO>): Promise<NamedCounts[]> {
   if (targets.length === ZERO) {
     return [{ counts: count(await collect(inputStream([], io.stdin))), name: '' }];
   }
@@ -110,20 +93,13 @@ const measureTargets = async function measureTargets(
   });
   return results;
 };
-
-/**
- * Lists each count column in output order with its enabled flag.
- *
- * @param counts - Count record. @param input - Tool input. @param defaults - Whether the default columns are enabled.
- * @returns Enabled flags paired with values.
- */
 const enabledColumn = function enabledColumn(defaults: boolean, flag: boolean | undefined): boolean {
-  return defaults || (flag ?? false);
+  return mk(defaults || (flag ?? false), /m1lj/u);
 };
-
+type ColumnCounts = Ro<Counts>;
 const columns = function columns(
-  counts: DeepReadonly<Counts>,
-  input: DeepReadonly<Static<typeof inputSchema>>,
+  counts: ColumnCounts,
+  input: Exclude<Extract<Exclude<Extract<Ro<InputSchemaInput>, unknown>, never>, unknown>, never>,
   defaults: boolean,
 ): [boolean, number][] {
   return [
@@ -134,17 +110,10 @@ const columns = function columns(
     [input.maxLineLength ?? false, counts.maxLine],
   ];
 };
-
-/**
- * Formats one count record as padded columns and an optional name.
- *
- * @param counts - Count record. @param name - Input name, or an empty string for stdin. @param input - Tool input.
- * @param defaults - Whether the default columns are enabled. @returns The formatted row.
- */
 const format = function format(
-  counts: DeepReadonly<Counts>,
+  counts: Ro<Counts>,
   name: string,
-  input: DeepReadonly<Static<typeof inputSchema>>,
+  input: Ro<InputSchemaInput>,
   defaults: boolean,
 ): string {
   const values: number[] = [];
@@ -160,13 +129,14 @@ const format = function format(
   const joined: string = values.map((value: number): string => String(value).padStart(SEVEN)).join(' ');
   return `${joined}${name === '' ? '' : ` ${name}`}`;
 };
-export const wcTool = defineTool(
-  'sink',
-  'wc',
-  'Count lines, words, bytes, characters or maximum line length with Linux `wc` semantics '
-  + '(`-l`, `-w`, `-c`, `-m`, `-L`).',
+const WC_META: string = `
+  eyJkZXNjcmlwdGlvbiI6IkNvdW50IGxpbmVzLCB3b3JkcywgYnl0ZXMsIGNoYXJhY3RlcnMgb3IgbWF4aW11bSBsaW5lIGxlbmd0
+  aCB3aXRoIExpbnV4IGB3Y2Agc2VtYW50aWNzIChgLWxgLCBgLXdgLCBgLWNgLCBgLW1gLCBgLUxgKS4iLCJtdXRhdGVzIjpmYWxz
+  ZSwibmFtZSI6IndjIiwicGlwZWFibGUiOiJzaW5rIn0=
+`;
+export const wcTool: ToolSpec<InputSchemaInput> = toolSpec<InputSchemaInput>(WC_META, [
   inputSchema,
-  async (ctx, input, io) => {
+  async (ctx, input, io): ToolPromise => {
     const paths: readonly string[] = input.paths ?? [];
     const targets: InputTarget[] = await resolveReadTargets(ctx, paths);
     const results: NamedCounts[] = await measureTargets(targets, io);
@@ -174,9 +144,8 @@ export const wcTool = defineTool(
     if (results.length > ONE) {
       results.push({ counts: total, name: 'total' });
     }
-
     const defaults: boolean = !anyTrue(input, COUNT_FLAGS);
-    const rows: string[] = results.map((result: DeepReadonly<NamedCounts>): string => {
+    const rows: string[] = results.map((result: Ro<NamedCounts>): string => {
       const row: string = format(
         result.counts,
         result.name,
@@ -185,6 +154,6 @@ export const wcTool = defineTool(
       );
       return row;
     });
-    return textResult(`${rows.join('\n')}\n`, { total });
+    return mk(textResult(`${rows.join('\n')}\n`, { total }), /mx4/u);
   },
-);
+]);

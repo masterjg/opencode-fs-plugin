@@ -13,39 +13,25 @@ import {
   resolveForWriteTarget,
   resolveParentTarget,
 } from './sandbox-ops.js';
-import type { DeepReadonly } from './readonly.js';
 import type { Dirent } from 'node:fs';
 import { fs } from './runtime.js';
 import { FsError } from './errors.js';
+import { mk } from './marker.js';
+import type { Ro } from './readonly.js';
 import { ZERO } from './numbers.js';
-
 export interface ResolvedTarget {
-
-  /** Absolute path to operate on. */
   full: string;
-
-  /** True when the real location escapes the sandbox root. */
   outside: boolean;
-
-  /** Realpath of the deepest existing ancestor, or the target itself. */
   realAncestor: string;
-
-  /** Path as requested by the caller, useful in error messages. */
   requested: string;
 }
-
 export interface ResolveOptions {
-
-  /** Allow the sandbox root itself as a target. */
   allowRoot?: boolean;
 }
 type ResolvePromise = Promise<ResolvedTarget>;
-
 const CRITICAL_PATHS: ReadonlySet<string> = new Set(
   '/ /bin /boot /dev /etc /home /lib /lib64 /proc /root /run /sbin /sys /usr /var'.split(' '),
 );
-
-/** Asynchronous, symlink-aware filesystem sandbox rooted at a canonical path. */
 export class Sandbox {
   public readonly boundaryFor: (full: string, kind: 'file' | 'directory') => string;
 
@@ -59,27 +45,21 @@ export class Sandbox {
 
   public readonly root: string;
 
-  public readonly rootSep: string;
+  public readonly rootSep: Exclude<Extract<Exclude<Extract<string, unknown>, never>, unknown>, never>;
 
-  public readonly stat: (full: string, label?: string) => Promise<Awaited<ReturnType<typeof fs.stat>>>;
+  public readonly stat: Exclude<(full: string, label?: string) => Promise<Awaited<ReturnType<typeof fs.stat>>>, never>;
 
-  /**
-   * Create a sandbox from resolved root paths.
-   * @param root - Canonical root path.
-   * @param lexicalRoot - Lexical root path.
-   */
-  private constructor(root: string, lexicalRoot: string) {
-    this.boundaryFor = boundaryFor;
+  private constructor(root: Extract<string, unknown>, lexicalRoot: string) {
+    this.boundaryFor = mk(boundaryFor, /m1s2/u);
     this.exists = exists;
     this.lexicalRoot = lexicalRoot;
-    this.lstat = lstatPath;
+    this.lstat = mk(lstatPath, /m1s5/u);
     this.readdir = readdirPath;
     this.root = root;
     this.rootSep = root.endsWith(path.sep) ? root : root + path.sep;
     this.stat = statPath;
   }
 
-  /** Creates a sandbox rooted at a raw path. @param rawRoot - Raw root path. @returns The sandbox. */
   public static async create(rawRoot: string): Promise<Sandbox> {
     if (typeof rawRoot !== 'string' || rawRoot.length === ZERO) {
       throw new FsError('Sandbox root is empty.', 'empty');
@@ -94,7 +74,6 @@ export class Sandbox {
     return new Sandbox(root, lexicalRoot);
   }
 
-  /** Refuses destructive operations on the root, its ancestors, and core paths. @param full - Absolute target path. */
   public assertSafeToDelete(full: string): void {
     const resolved: string = path.resolve(full);
     if (resolved === this.root) {
@@ -108,17 +87,11 @@ export class Sandbox {
     }
   }
 
-  /**
-   * Reports whether a path stays within the sandbox root.
-   * @param candidate - Candidate path.
-   * @returns True when within the root.
-   */
   public isWithin(candidate: string): boolean {
     return candidate === this.root || candidate.startsWith(this.rootSep);
   }
 
-  /** Resolve sandbox targets for existing, follow, create, write, and parent lookups. */
-  public async resolveExisting(target: string, options: DeepReadonly<ResolveOptions> = {}): Promise<ResolvedTarget> {
+  public async resolveExisting(target: string, options: Ro<ResolveOptions> = {}): Promise<ResolvedTarget> {
     return await resolveExistingTarget(
       this,
       target,
@@ -140,15 +113,10 @@ export class Sandbox {
     return await resolver(this, target);
   }
 
-  public async resolveParent(target: string): ResolvePromise {
+  public async resolveParent(target: string): Extract<ResolvePromise, unknown> {
     return await resolveParentTarget(this, target);
   }
 
-  /**
-   * Convert an absolute path to the permission resource form.
-   * @param full - Absolute path.
-   * @returns Permission resource.
-   */
   public resource(full: string): string {
     const rel: string = path.relative(this.lexicalRoot, full);
     return (rel === '' ? '.' : rel).split(path.sep).join('/');

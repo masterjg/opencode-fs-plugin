@@ -8,17 +8,16 @@ import type {
   ExecOutcome,
   Violation,
 } from './command-types.js';
+import { type Ctx, textResult } from '../core/types.js';
 import {
   ONE,
   TWO,
   ZERO,
 } from '../core/numbers.js';
-import { type RunContext, textResult } from '../core/types.js';
 import { blockedHint } from './command-policy.js';
-import type { DeepReadonly } from '../core/readonly.js';
-
-export const filterViolations = function filterViolations(violations: DeepReadonly<readonly Violation[]>): Violation[] {
-  return violations.filter((violation: DeepReadonly<Violation>): boolean => {
+import type { Ro } from '../core/readonly.js';
+export const filterViolations = function filterViolations(violations: Ro<readonly Violation[]>): Violation[] {
+  return violations.filter((violation: Ro<Violation>): boolean => {
     if (violation.operation === 'network-outbound') {
       return true;
     }
@@ -28,7 +27,7 @@ export const filterViolations = function filterViolations(violations: DeepReadon
     return (/AF_INET|AF_INET6/u).test(violation.target ?? '');
   });
 };
-export const isSandboxBlocked = function isSandboxBlocked(outcome: DeepReadonly<ExecOutcome>): boolean {
+export const isSandboxBlocked = function isSandboxBlocked(outcome: Ro<ExecOutcome>): boolean {
   if (outcome.violations.length > ZERO) {
     return true;
   }
@@ -37,25 +36,13 @@ export const isSandboxBlocked = function isSandboxBlocked(outcome: DeepReadonly<
   }
   return (/EACCES|EPERM|EROFS|Permission denied|Read-only file system/iu).test(outcome.stderr.toString('utf8'));
 };
-
-/**
- * Builds command metadata from a completed attempt.
- *
- * @param report - Command report fields.
- * @param outcome - Completed attempt outcome.
- * @param sandboxBlocked - Whether the sandbox blocked execution.
- * @returns Command metadata.
- */
 const buildMetadata = function buildMetadata(
-  report: DeepReadonly<CommandReport>,
-  outcome: DeepReadonly<ExecOutcome>,
+  report: Extract<Exclude<Extract<Ro<CommandReport>, unknown>, never>, unknown>,
+  outcome: Extract<Ro<ExecOutcome>, unknown>,
   sandboxBlocked: boolean,
 ): CommandMetadata {
-  const {
-    attempt,
-    invocation,
-    network,
-  } = report;
+  const { attempt, ...remainder1 } = report;
+  const { invocation, network } = remainder1;
   return {
     aborted: outcome.aborted,
     args: invocation.args,
@@ -69,29 +56,15 @@ const buildMetadata = function buildMetadata(
     timedOut: outcome.timedOut,
     violations: outcome.violations.length,
     ...typeof attempt.reason === 'undefined' ? {} : { networkReason: attempt.reason },
-    externalPaths: network.approved.map((entry: DeepReadonly<ApprovedPath>): string => entry.full),
+    externalPaths: network.approved.map((entry: Ro<ApprovedPath>): string => entry.full),
   };
 };
-
-/**
- * Builds a piped command result.
- *
- * @param outcome - Completed attempt outcome.
- * @param metadata - Command metadata.
- * @returns The piped result.
- */
-const pipedResult = (
-  outcome: DeepReadonly<ExecOutcome>,
-  metadata: DeepReadonly<CommandMetadata>,
-): CommandResult => ({
-  exitCode: outcome.exitCode === ZERO ? ZERO : ONE,
-  metadata,
-  stderr: outcome.stderr.toString('utf8'),
-  stdout: outcome.stdout,
+const pipedResult = (outcome: Ro<ExecOutcome>, metadata: Ro<CommandMetadata>): CommandResult => ({
+  ...{ exitCode: outcome.exitCode === ZERO ? ZERO : ONE, metadata },
+  ...{ stderr: outcome.stderr.toString('utf8'), stdout: outcome.stdout },
 });
-
-export const commandResult = function commandResult(report: DeepReadonly<CommandReport>): CommandResult {
-  const outcome: DeepReadonly<ExecOutcome> = report.attempt.outcome;
+export const commandResult = function commandResult(report: Ro<CommandReport>): CommandResult {
+  const outcome: Ro<ExecOutcome> = report.attempt.outcome;
   const sandboxBlocked: boolean = isSandboxBlocked(outcome);
   const metadata: CommandMetadata = buildMetadata(
     report,
@@ -118,13 +91,9 @@ export const commandResult = function commandResult(report: DeepReadonly<Command
     outcome.exitCode === ZERO ? ZERO : ONE,
   );
 };
-export const discoverExternalPaths = function discoverExternalPaths(
-  ctx: DeepReadonly<RunContext>,
-  outcome: DeepReadonly<ExecOutcome>,
-): string[] {
+export const discoverExternalPaths = function discoverExternalPaths(ctx: Ctx, outcome: Ro<ExecOutcome>): string[] {
   const found: Set<string> = new Set<string>();
   for (const violation of outcome.violations) {
-    // Only a structured `file-write-*` denial may become a write grant.
     if (!violation.operation.startsWith('file-write-')) {
       continue;
     }
@@ -134,12 +103,6 @@ export const discoverExternalPaths = function discoverExternalPaths(
     }
     found.add(target);
   }
-
-  /*
-   * Only structured violation targets are grant candidates. The child controls
-   * Stdout and stderr, so a path printed there (even next to an EACCES string)
-   * Must never widen the permission boundary.
-   */
   const root: string = ctx.sandbox.root;
   return [...found]
     .map((candidate: string): string => path.resolve(candidate))
@@ -149,7 +112,7 @@ export const discoverExternalPaths = function discoverExternalPaths(
       (
         candidate: string,
         index: number,
-        all: DeepReadonly<string[]>,
+        all: Ro<string[]>,
       ): boolean => all.indexOf(candidate) === index,
     );
 };

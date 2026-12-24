@@ -8,10 +8,11 @@ import { namedKey107, namedKey98 } from '../named-keys.js';
 import { unzipTool, zipTool } from '../../src/tools/zip.js';
 import type { CaseContext } from '../cases.js';
 import type { DeepReadonly } from '../../src/core/readonly.js';
-import { runSpec } from '../helpers.js';
+import { runCall } from './archive-common.js';
 import { tarTool } from '../../src/tools/tar.js';
 
 type CaseRun = (context: DeepReadonly<CaseContext>) => Promise<void>;
+type Body = CaseRun;
 
 interface Group {
   readonly cases: readonly (readonly [string, CaseRun])[];
@@ -42,93 +43,97 @@ const GZIP_STRIP_TRIP: Trip = {
   output: { content: 'alpha', path: 'out/alpha' },
 };
 
-const gzipStripTrip = async (context: DeepReadonly<CaseContext>): Promise<void> => {
-  await fx.roundTrip(context, GZIP_STRIP_TRIP);
-  await expect(runSpec(
-    tarTool,
-    { archive: 'x.tar', mode: 'create' },
-    context.sb,
-  )).rejects.toMatchObject({
+const gzipStripTrip: Body = async context => {
+  await fx.roundTrip({ context, trip: GZIP_STRIP_TRIP });
+  await expect(runCall(context.sb, [tarTool, { archive: 'x.tar', mode: 'create' }])).rejects.toMatchObject({
     code: 'invalid',
   });
 };
 
+const dirTrip = (zip: boolean): Trip => {
+  const archive: string = zip ? 'a.zip' : 'a.tar';
+  const createInput = zip
+    ? { archive, paths: ['dir'] }
+    : {
+      archive,
+      mode: 'create',
+      paths: ['dir'],
+    };
+  const extractInput = zip
+    ? { archive, directory: 'out' }
+    : {
+      archive,
+      directory: 'out',
+      mode: 'extract',
+    };
+  const extractSpec = zip ? unzipTool : tarTool;
+  const list = { input: { archive, mode: 'list' }, spec: extractSpec };
+  const output = { content: 'b', path: 'out/dir/sub/b' };
+  return {
+    contains: 'dir/sub/b',
+    create: { input: createInput, spec: zip ? zipTool : tarTool },
+    extract: { input: extractInput, spec: extractSpec },
+    files: { [namedKey98]: 'a', [namedKey107]: 'b' },
+    list,
+    output,
+  };
+};
+
+const TAR_TRIP: Trip = dirTrip(false);
+const ZIP_TRIP: Trip = dirTrip(true);
+
+const tripRun = function tripRun(trip: DeepReadonly<Trip>): CaseRun {
+  return async (context): Promise<void> => await fx.roundTrip({ context, trip });
+};
+const tripRuns: readonly [CaseRun, CaseRun] = [tripRun(TAR_TRIP), tripRun(ZIP_TRIP)];
+const [tarDirRun, zipDirRun] = tripRuns;
+
+type CaseRow = readonly [string, CaseRun];
+const caseRow = (name: string, run: CaseRun): CaseRow => [name, run];
+
+const zipCases: readonly CaseRow[] = [
+  ['creates, lists and extracts zip archives', zipDirRun],
+  caseRow('honors overwrite flags', fx.zipOverwrite),
+  ['skips an entry with an empty member name', fx.zipEmpty],
+  caseRow('rejects a zip with a corrupt central directory', fx.zipCorrupt),
+  ['rejects an encrypted zip entry', fx.zipEncrypted],
+];
+const mktempCases = [
+  caseRow('creates unique files and directories', fx.mktempUnique),
+  ['moves paths to the XDG trash', fx.trashXdg],
+] satisfies readonly CaseRow[];
+const trashCases: readonly CaseRow[] = [
+  ['falls back to the home data directory', fx.trashHome],
+  caseRow('falls back to the runtime home directory when HOME is unset', fx.trashRuntimeHome),
+];
+const gzipCases = [
+  ['round-trips files and stdin', fx.gzipRoundTrip],
+  caseRow('keeps inputs with keep and refuses existing output', fx.gzipKeep),
+] satisfies readonly CaseRow[];
+const tarCases = [
+  caseRow('creates, lists and extracts tar archives', tarDirRun),
+  ['creates and extracts gzipped archives with strip-components', gzipStripTrip],
+] satisfies readonly CaseRow[];
+const diffCases = [caseRow('compares files and directories', fx.diffCompare)] satisfies readonly CaseRow[];
+
+const groupOf = function groupOf(title: string, cases: readonly CaseRow[]): Group {
+  return { cases, title };
+};
+
 const GROUPS: readonly Group[] = [
-  {
-    cases: [
-      ['round-trips files and stdin', fx.gzipRoundTrip],
-      ['keeps inputs with keep and refuses existing output', fx.gzipKeep],
-    ],
-    title: 'gzip and gunzip',
-  },
-  {
-    cases: [
-      [
-        'creates, lists and extracts tar archives',
-        async (context): Promise<void> => await fx.roundTrip(context, {
-          contains: 'dir/sub/b',
-          create: {
-            input: {
-              archive: 'a.tar',
-              mode: 'create',
-              paths: ['dir'],
-            },
-            spec: tarTool,
-          },
-          extract: {
-            input: {
-              archive: 'a.tar',
-              directory: 'out',
-              mode: 'extract',
-            },
-            spec: tarTool,
-          },
-          files: { [namedKey98]: 'a', [namedKey107]: 'b' },
-          list: { input: { archive: 'a.tar', mode: 'list' }, spec: tarTool },
-          output: { content: 'b', path: 'out/dir/sub/b' },
-        }),
-      ],
-      ['creates and extracts gzipped archives with strip-components', gzipStripTrip],
-    ],
-    title: 'tar',
-  },
-  {
-    cases: [
-      [
-        'creates, lists and extracts zip archives',
-        async (context): Promise<void> => await fx.roundTrip(context, {
-          contains: 'dir/sub/b',
-          create: { input: { archive: 'a.zip', paths: ['dir'] }, spec: zipTool },
-          extract: { input: { archive: 'a.zip', directory: 'out' }, spec: unzipTool },
-          files: { [namedKey98]: 'a', [namedKey107]: 'b' },
-          list: { input: { archive: 'a.zip', mode: 'list' }, spec: unzipTool },
-          output: { content: 'b', path: 'out/dir/sub/b' },
-        }),
-      ],
-      ['honors overwrite flags', fx.zipOverwrite],
-      ['skips an entry with an empty member name', fx.zipEmpty],
-      ['rejects a zip with a corrupt central directory', fx.zipCorrupt],
-      ['rejects an encrypted zip entry', fx.zipEncrypted],
-    ],
-    title: 'zip and unzip',
-  },
-  { cases: [['compares files and directories', fx.diffCompare]], title: 'diff' },
-  {
-    cases: [
-      ['creates unique files and directories', fx.mktempUnique],
-      ['moves paths to the XDG trash', fx.trashXdg],
-      ['falls back to the home data directory', fx.trashHome],
-      ['falls back to the runtime home directory when HOME is unset', fx.trashRuntimeHome],
-    ],
-    title: 'mktemp and trash',
-  },
+  { cases: gzipCases, title: 'gzip and gunzip' },
+  groupOf('tar', tarCases),
+  { cases: zipCases, title: 'zip and unzip' },
+  groupOf('diff', diffCases),
+  { cases: [...mktempCases, ...trashCases], title: 'mktemp and trash' },
 ];
 
 for (const group of GROUPS) {
   describe(group.title, (): void => {
     for (const [name, run] of group.cases) {
       it(name, async (): Promise<void> => {
-        await run(await fx.setup());
+        const context: DeepReadonly<CaseContext> = await fx.setup();
+        await run(context);
       });
     }
   });

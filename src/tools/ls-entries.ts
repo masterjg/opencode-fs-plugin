@@ -8,35 +8,22 @@ import type {
   ListingView,
 } from './ls-types.js';
 import { ONE, ZERO } from '../core/numbers.js';
-import type { DeepReadonly } from '../core/readonly.js';
 import { eachSequential } from '../core/sequential.js';
 import { fromErrno } from '../core/errors.js';
 import { fs } from '../core/runtime.js';
+import { mk } from '../core/marker.js';
 import { NO_VALUE } from '../core/absent.js';
 import { num } from '../core/fsutil.js';
 import picomatch from 'picomatch';
+import type { Ro } from '../core/readonly.js';
 import { sortEntries } from './ls-sort.js';
-
-/**
- * Adds a symlink target to an entry when the entry is a link.
- *
- * @param entry - Listing entry.
- * @returns Entry carrying its symlink target, when any.
- */
-export const withLink = async (entry: DeepReadonly<Entry>): Promise<Entry> => {
+export const withLink = async (entry: Ro<Entry>): Promise<Entry> => {
   if (!entry.stats.isSymbolicLink()) {
     return entry;
   }
   const link: string | undefined = await fs.readlink(entry.full).catch((): undefined => NO_VALUE);
   return typeof link === 'undefined' ? entry : { ...entry, link };
 };
-
-/**
- * Reads the raw entry names of a directory.
- *
- * @param full - Directory path.
- * @returns Entry names.
- */
 const readNames = async (full: string): Promise<string[]> => {
   try {
     return await fs.readdir(full);
@@ -44,15 +31,7 @@ const readNames = async (full: string): Promise<string[]> => {
     throw fromErrno(error, 'access');
   }
 };
-
-/**
- * Drop hidden, `.` and `..` names, then apply the hide/ignore filters.
- *
- * @param names - Raw entry names.
- * @param input - Tool input.
- * @returns Visible names.
- */
-const filterNames = (names: DeepReadonly<string[]>, input: DeepReadonly<Input>): string[] => {
+const filterNames = (names: Ro<string[]>, input: Ro<Input>): string[] => {
   let visible: string[];
   if (input.all ?? false) {
     visible = [
@@ -76,15 +55,7 @@ const filterNames = (names: DeepReadonly<string[]>, input: DeepReadonly<Input>):
       && !(ignored?.some((match: picomatch.Matcher): boolean => match(name)) ?? false),
   );
 };
-
-/**
- * Stat every name in bounded sequence, skipping vanished entries.
- *
- * @param full - Directory path.
- * @param names - Entry names.
- * @returns Entries in input order.
- */
-const entryStats = async (full: string, names: DeepReadonly<string[]>): Promise<Entry[]> => {
+const entryStats = async (full: string, names: Ro<string[]>): Promise<Entry[]> => {
   const entries: Entry[] = [];
   await eachSequential(names, async (name): Promise<void> => {
     const target: string = path.join(full, name);
@@ -94,67 +65,29 @@ const entryStats = async (full: string, names: DeepReadonly<string[]>): Promise<
     } catch {
       return;
     }
-    entries.push(
-      await withLink({
-        full: target,
-        name,
-        stats,
-      }),
-    );
+    entries.push(await withLink({ ...{ full: target, name }, ...{ stats } }));
   });
-  return entries;
+  return mk(entries, /mxq/u);
 };
-
-/**
- * Read, filter and sort the entries of a directory.
- *
- * @param full - Directory path.
- * @param input - Tool input.
- * @returns Sorted entries.
- */
-export const readEntries = async (full: string, input: DeepReadonly<Input>): Promise<Entry[]> => {
+export const readEntries = async (full: string, input: Ro<Input>): Promise<Entry[]> => {
   const names: string[] = await readNames(full);
   const filtered: string[] = filterNames(names, input);
   const entries: Entry[] = await entryStats(full, filtered);
   return sortEntries(entries, input);
 };
-
-/**
- * Sum the allocated block counts of a listing.
- *
- * @param entries - Listing entries.
- * @returns Total blocks.
- */
-export const totalBlocks = (entries: DeepReadonly<Entry[]>): number => entries.reduce(
-  (sum: number, entry: DeepReadonly<Entry>): number => sum + num(entry.stats.blocks),
+export const totalBlocks = (entries: Ro<Entry[]>): number => entries.reduce(
+  (sum: number, entry: Ro<Entry>): number => sum + num(entry.stats.blocks),
   ZERO,
 );
-
-/**
- * Check whether an entry is a subdirectory worth recursing into.
- *
- * @param entry - Directory entry.
- * @returns True for a real subdirectory.
- */
-const isRecursible = (entry: DeepReadonly<Entry>): boolean => {
+const isRecursible = (entry: Ro<Entry>): boolean => {
   if (entry.name === '.' || entry.name === '..') {
     return false;
   }
   return entry.stats.isDirectory();
 };
-
-/**
- * Renders the recursive subdirectory listings of a directory block.
- *
- * @param view - Run context and tool input.
- * @param dir - Parent path and its entries.
- * @param depth - Parent recursion depth.
- * @param collector - Collector for child entries.
- * @returns Child listing lines.
- */
 export const recursiveLines = async (
-  view: DeepReadonly<ListingView>,
-  dir: DeepReadonly<ListingDir>,
+  view: Exclude<Extract<Exclude<Extract<Ro<ListingView>, unknown>, never>, unknown>, never>,
+  dir: Extract<Exclude<Extract<Ro<ListingDir>, unknown>, never>, unknown>,
   depth: number,
   collector: ListingCollector,
 ): Promise<string[]> => {
@@ -170,10 +103,8 @@ export const recursiveLines = async (
     lines.push(
       ...await collector({
         path: {
-          depth: depth + ONE,
-          full: entry.full,
-          requested: path.join(dir.requested, entry.name),
-          stats: entry.stats,
+          ...{ depth: depth + ONE, full: entry.full },
+          ...{ requested: path.join(dir.requested, entry.name), stats: entry.stats },
         },
         view,
       }),

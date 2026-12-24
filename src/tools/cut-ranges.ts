@@ -2,28 +2,12 @@ import { ONE, ZERO } from '../core/numbers.js';
 import { codePoints } from '../core/format.js';
 import { FsError } from '../core/errors.js';
 import { matchGroups } from '../core/regex-groups.js';
-
-/**
- * Splits a line into character or byte units.
- *
- * @param text - Input line text.
- * @param mode - Character or byte mode.
- * @returns The selectable units.
- */
 export const unitsOf = (text: string, mode: 'fields' | 'chars' | 'bytes'): string[] => {
   if (mode === 'chars') {
     return codePoints(text);
   }
   return [...Buffer.from(text, 'utf8')].map((byte: number): string => String.fromCharCode(byte));
 };
-
-/**
- * Resolves the inclusive end of one range.
- *
- * @param start - One-based range start.
- * @param endText - End text when present.
- * @returns The inclusive end, or infinity for an open range.
- */
 const rangeEnd = (start: number, endText: string | undefined): number => {
   if (typeof endText === 'undefined') {
     return start;
@@ -33,14 +17,6 @@ const rangeEnd = (start: number, endText: string | undefined): number => {
   }
   return Number(endText);
 };
-
-/**
- * Parses one cut-style field or character range part.
- *
- * @param part - One range part.
- * @param value - Range expression.
- * @returns Inclusive one-based range.
- */
 const parseRangePart = (part: string, value: string): { end: number; start: number } => {
   const match: RegExpExecArray | null = (/^(?<start>\d+)(?:-(?<end>\d*))?$/u).exec(part);
   if (match === null) {
@@ -54,13 +30,6 @@ const parseRangePart = (part: string, value: string): { end: number; start: numb
   }
   return { end, start };
 };
-
-/**
- * Parses cut range expressions.
- *
- * @param value - Range expression.
- * @returns Inclusive one-based ranges.
- */
 export const parseRanges = (value: string): { end: number; start: number }[] => {
   const ranges: { end: number; start: number }[] = [];
   for (const part of value.split(',')) {

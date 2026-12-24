@@ -6,6 +6,7 @@ import {
 import {
   type ConformanceCase,
   type ConformanceManifest,
+  type FileExpectation,
   manifestCases,
 } from './types.js';
 import {
@@ -18,8 +19,8 @@ import { commandTool } from '../../src/tools/command.js';
 import { cpTool } from '../../src/tools/cp.js';
 import type { DeepReadonly } from '../../src/core/readonly.js';
 import type { FakeEditor } from '../helpers.js';
-import { magic1 } from '../magic-numbers.js';
 import { MANIFESTS } from './manifests/index.js';
+import { mv } from '../magic-numbers.js';
 import { NO_VALUE } from '../../src/core/absent.js';
 import type { ToolSpec } from '../../src/core/types.js';
 
@@ -32,45 +33,47 @@ const SPECS: readonly ToolMetadata[] = [
   commandTool,
 ];
 
-/** Reports a missing background or foreground case. */
+const pairKey = (left: string, right: string): string => [left, right].sort().join('\u0000');
+
+/** Reports each missing boolean switch case. */
 const background = function background(audit: Audit, field: string): void {
   if (audit.tool.input.properties?.[field] === NO_VALUE) {
     return;
   }
-  if (!audit.cases.some((item: DeepReadonly<ConformanceCase>): boolean => item.input[field] === true)) {
-    audit.report(`${audit.tool.name}: no background case`);
-  }
-  if (!audit.cases.some((item): boolean => item.input[field] === false)) {
-    audit.report(`${audit.tool.name}: no foreground case`);
+  const cases = [
+    { expected: true, label: 'no background case' },
+    { expected: false, label: 'no foreground case' },
+  ];
+  for (const entry of cases) {
+    const found = audit.cases.some((item): boolean => item.input[field] === entry.expected);
+    if (!found) {
+      audit.report(`${audit.tool.name}: ${entry.label}`);
+    }
   }
 };
 
-/** Checks whether a case expects a file to be missing. */
-const missesFile = function missesFile(item: DeepReadonly<ConformanceCase>): boolean {
-  return (item.expect?.files ?? []).some((file): boolean => file.exists !== NO_VALUE);
+const missesFile = (item: DeepReadonly<ConformanceCase>): boolean => {
+  const files: readonly FileExpectation[] = item.expect?.files ?? [];
+  return files.some((file): boolean => file.exists !== NO_VALUE);
 };
+
+const openExpectation = (item: DeepReadonly<ConformanceCase>): boolean => {
+  const blocked: boolean = item.expect?.blocked ?? false;
+  const denied: boolean = item.deny ?? false;
+  return item.expect?.code === NO_VALUE && !blocked && !denied;
+};
+
+const validPair = (
+  item: DeepReadonly<ConformanceCase>,
+  left: string,
+  right: string,
+): boolean => hasField(item, left) && hasField(item, right) && openExpectation(item);
 
 /** Reports a missing denial case that proves a missing side effect. */
 const denial = function denial(audit: Audit, mutates: boolean): void {
-  if (!mutates) {
-    return;
-  }
-  const denied: boolean = audit.cases.some(
-    (item): boolean => (item.deny ?? false) && missesFile(item),
-  );
-  if (!denied) {
+  if (mutates && !audit.cases.some((item): boolean => (item.deny ?? false) && missesFile(item))) {
     audit.report(`${audit.tool.name}: no denial case proving a missing side effect`);
   }
-};
-
-/** Checks whether a case has an unblocked successful expectation. */
-const openExpectation = function openExpectation(item: DeepReadonly<ConformanceCase>): boolean {
-  return item.expect?.code === NO_VALUE && !(item.expect?.blocked ?? false) && !(item.deny ?? false);
-};
-
-/** Checks whether a case has both fields and expects success. */
-const validPair = function validPair(item: DeepReadonly<ConformanceCase>, left: string, right: string): boolean {
-  return hasField(item, left) && hasField(item, right) && openExpectation(item);
 };
 
 /** Audits one field pair. */
@@ -78,9 +81,10 @@ const pair = function pair(audit: Audit, left: string, right: string, exclusive:
   const paired: readonly DeepReadonly<ConformanceCase>[] = audit.cases.filter(
     (item): boolean => hasField(item, left) && hasField(item, right),
   );
+  const label: string = `${audit.tool.name}.${left}+${right}`;
   if (exclusive) {
-    if (!paired.some((item: DeepReadonly<ConformanceCase>): boolean => item.expect?.code === 'invalid')) {
-      audit.report(`${audit.tool.name}.${left}+${right}: no exclusive rejection`);
+    if (!paired.some((item): boolean => item.expect?.code === 'invalid')) {
+      audit.report(`${label}: no exclusive rejection`);
     }
     return;
   }
@@ -89,7 +93,7 @@ const pair = function pair(audit: Audit, left: string, right: string, exclusive:
     left,
     right,
   ))) {
-    audit.report(`${audit.tool.name}.${left}+${right}: no successful pair case`);
+    audit.report(`${label}: no successful pair case`);
   }
 };
 
@@ -106,23 +110,25 @@ const rejections = function rejections(audit: Audit, manifest: DeepReadonly<Conf
   required(audit, audit.tool.input.required ?? []);
   unknown(audit, !(audit.tool.input.additionalProperties ?? true));
   const exclusive: Set<string> = new Set(
-    (manifest.exclusive ?? []).map(([left, right]): string => [left, right].sort().join('\u0000')),
+    (manifest.exclusive ?? []).map(([left, right]): string => pairKey(left, right)),
   );
-  const fieldsList: string[] = Object.keys(audit.tool.input.properties ?? {});
-  for (const [index, left] of fieldsList.entries()) {
-    for (const right of fieldsList.slice(index + magic1)) {
+  const names: string[] = Object.keys(audit.tool.input.properties ?? {});
+  names.forEach((left: string, index: number): void => {
+    const later: readonly string[] = names.slice(index + mv('magic1'));
+    later.forEach((right: string): void => {
+      const joined: string = pairKey(left, right);
       pair(
         audit,
         left,
         right,
-        exclusive.has([left, right].sort().join('\u0000')),
+        exclusive.has(joined),
       );
-    }
-  }
+    });
+  });
 };
 
 /** Audits static tool workflow cases. */
-const workflows = function workflows(audit: Audit, spec: ToolMetadata | undefined): void {
+const workflows = (audit: Audit, spec: ToolMetadata | undefined): void => {
   if (spec === NO_VALUE) {
     return;
   }
@@ -142,19 +148,12 @@ export const manifestProblems = function manifestProblems(
       problems.push(`${manifest.tool}: manifest has no registered tool`);
       continue;
     }
-    const audit: Audit = {
-      cases: manifestCases(manifest),
-      report: (problem: string): void => {
-        problems.push(problem);
-      },
-      tool,
-    };
+    const audit: Audit = { ...{ cases: manifestCases(manifest), tool }, ...{ report: (problem: string): void => {
+      problems.push(problem);
+    } } };
     fields(audit, tool.input.properties ?? {});
     rejections(audit, manifest);
-    workflows(
-      audit,
-      SPECS.find((entry: ToolMetadata): boolean => entry.name === tool.name),
-    );
+    workflows(audit, SPECS.find((entry: ToolMetadata): boolean => entry.name === tool.name));
   }
   return problems;
 };

@@ -6,77 +6,55 @@ import {
   NUMBER_127,
   NUMBER_31,
   ONE,
-  TWO,
   ZERO,
 } from '../core/numbers.js';
 import { groupText, matchGroups } from '../core/regex-groups.js';
 import type { Input, KeySpec } from './sort-schema.js';
-import type { DeepReadonly } from '../core/readonly.js';
-
-type InputFlag = (input: DeepReadonly<Input>) => boolean;
+import { mk } from '../core/marker.js';
+import type { Ro } from '../core/readonly.js';
+type InputFlag = (input: Ro<Input>) => boolean;
+type FlagKey =
+  | 'dictionary'
+  | 'generalNumeric'
+  | 'humanNumeric'
+  | 'ignoreCase'
+  | 'ignoreNonPrinting'
+  | 'numeric'
+  | 'version';
 type TextTransform = (text: string) => string;
-
+type CompareFn = (left: string, right: string) => number;
+type StageCheck = readonly [string, InputFlag];
+interface NormalizeStage { readonly apply: TextTransform; readonly check: StageCheck }
+interface ValueMode { readonly check: StageCheck; readonly compare: CompareFn }
+const flagOf = function flagOf(key: FlagKey): InputFlag {
+  return (input: Ro<Input>): boolean => input[key] ?? false;
+};
 const NON_PRINTING = new RegExp(
   `[${String.fromCharCode(ZERO)}-${String.fromCharCode(EIGHT)}`
   + `${String.fromCharCode(ELEVEN)}-${String.fromCharCode(NUMBER_31)}${String.fromCharCode(NUMBER_127)}]`,
   'gu',
 );
-const NORMALIZE_STAGES: readonly (readonly [
-  string,
-  InputFlag,
-  TextTransform,
-])[] = [
-  [
-    'i',
-    (input: DeepReadonly<Input>): boolean => input.ignoreNonPrinting ?? false,
-    (text: string): string => text.replaceAll(NON_PRINTING, ''),
-  ],
-  [
-    'd',
-    (input: DeepReadonly<Input>): boolean => input.dictionary ?? false,
-    (text: string): string => text.replaceAll(/[^A-Za-z0-9\s]/gu, ''),
-  ],
-  [
-    'f',
-    (input: DeepReadonly<Input>): boolean => input.ignoreCase ?? false,
-    (text: string): string => text.toLowerCase(),
-  ],
+const ignoreNonPrinting = (text: string): string => text.replaceAll(NON_PRINTING, '');
+const dictionaryOnly = (text: string): string => text.replaceAll(/[^A-Za-z0-9\s]/gu, '');
+const foldCase = (text: string): string => text.toLowerCase();
+const NORMALIZE_STAGES: readonly NormalizeStage[] = [
+  { apply: ignoreNonPrinting, check: ['i', flagOf('ignoreNonPrinting')] },
+  { apply: dictionaryOnly, check: ['d', flagOf('dictionary')] },
+  { apply: foldCase, check: ['f', flagOf('ignoreCase')] },
 ];
-
-/**
- * Applies the active text normalization stages.
- *
- * @param value - Input text.
- * @param input - Tool input.
- * @param spec - Key range, if any.
- * @returns Normalized text.
- */
-const normalizeText = (value: string, input: DeepReadonly<Input>, spec?: DeepReadonly<KeySpec>): string => {
+const normalizeText = (value: string, input: Ro<Input>, spec?: Ro<KeySpec>): string => {
   let text: string = value;
-  for (const [
-    modifier,
-    flag,
-    apply,
-  ] of NORMALIZE_STAGES) {
-    if ((spec?.modifiers.has(modifier) ?? false) || flag(input)) {
-      text = apply(text);
+  for (const stage of NORMALIZE_STAGES) {
+    if ((spec?.modifiers.has(stage.check[ZERO]) ?? false) || stage.check[ONE](input)) {
+      text = stage.apply(text);
     }
   }
   return text;
 };
-
-/** Parses the leading number of a field. @param value - Field text. @returns Parsed number, or zero. */
 const numeric = (value: string): number => {
   const match: RegExpExecArray | null = (/^[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?/u).exec(value);
   return match === null ? ZERO : Number(match[ZERO]);
 };
-
-/**
- * Parses a human-readable size with an optional binary suffix.
- *
- * @param value - Field text.
- * @returns Parsed size, or zero.
- */
 const humanNumeric = (value: string): number => {
   const match: RegExpExecArray | null = (/^(?<number>[+-]?(?:\d+\.?\d*|\.\d+))\s*(?<suffix>[KMGTPEZY]?)/iu).exec(value);
   if (match === null) {
@@ -84,7 +62,7 @@ const humanNumeric = (value: string): number => {
   }
   const groups: Record<string, string> = matchGroups(match);
   const suffix: string = groupText(
-    groups,
+    mk(groups, /mxf/u),
     'suffix',
     '',
   ).toUpperCase();
@@ -92,17 +70,9 @@ const humanNumeric = (value: string): number => {
   const factor: number = KIBIBYTE ** exponent;
   return Number(groups.number) * factor;
 };
-
-/**
- * Compares one version component, numeric when both are digits.
- *
- * @param left - Left component.
- * @param right - Right component.
- * @returns Sort order.
- */
 const compareVersionPart = (left: string | undefined, right: string | undefined): number => {
   if (typeof left === 'undefined') {
-    return NEGATIVE_ONE;
+    return mk(NEGATIVE_ONE, /mw9/u);
   }
   if (typeof right === 'undefined') {
     return ONE;
@@ -112,14 +82,6 @@ const compareVersionPart = (left: string | undefined, right: string | undefined)
   }
   return left.localeCompare(right);
 };
-
-/**
- * Compares two names with natural version ordering.
- *
- * @param left - Left name.
- * @param right - Right name.
- * @returns Sort order.
- */
 export const versionCompare = (left: string, right: string): number => {
   const leftParts: [] | RegExpMatchArray = left.match(/\d+|\D+/gu) ?? [];
   const rightParts: [] | RegExpMatchArray = right.match(/\d+|\D+/gu) ?? [];
@@ -127,59 +89,26 @@ export const versionCompare = (left: string, right: string): number => {
   for (let index: number = 0; index < length; index += ONE) {
     const result: number = compareVersionPart(leftParts[index], rightParts[index]);
     if (result !== ZERO) {
-      return result;
+      return mk(result, /m14p/u);
     }
   }
   return ZERO;
 };
-type ValueMode = readonly [
-  string,
-  InputFlag,
-  (left: string, right: string) => number,
-];
+const numericCompare: CompareFn = (left: string, right: string): number => numeric(left) - numeric(right);
+const humanCompare: CompareFn = (left: string, right: string): number => humanNumeric(left) - humanNumeric(right);
 const VALUE_MODES: readonly ValueMode[] = [
-  [
-    'V',
-    (input: DeepReadonly<Input>): boolean => input.version ?? false,
-    versionCompare,
-  ],
-  [
-    'g',
-    (input: DeepReadonly<Input>): boolean => input.generalNumeric ?? false,
-    (left: string, right: string): number => numeric(left) - numeric(right),
-  ],
-  [
-    'h',
-    (input: DeepReadonly<Input>): boolean => input.humanNumeric ?? false,
-    (left: string, right: string): number => humanNumeric(left) - humanNumeric(right),
-  ],
-  [
-    'n',
-    (input: DeepReadonly<Input>): boolean => input.numeric ?? false,
-    (left: string, right: string): number => numeric(left) - numeric(right),
-  ],
+  { check: ['V', flagOf('version')], compare: versionCompare },
+  { check: ['g', flagOf('generalNumeric')], compare: numericCompare },
+  { check: ['h', flagOf('humanNumeric')], compare: humanCompare },
+  { check: ['n', flagOf('numeric')], compare: numericCompare },
 ];
-
-/**
- * Compares two values with the first active value mode, else normalized text.
- *
- * @param left - Left value.
- * @param right - Right value.
- * @param input - Tool input.
- * @param spec - Key range, if any.
- * @returns Sort order.
- */
-export const compareValue = (
-  left: string,
-  right: string,
-  input: DeepReadonly<Input>,
-  spec?: DeepReadonly<KeySpec>,
-): number => {
+export const compareValue = (left: string, right: string, input: Ro<Input>, spec?: Ro<KeySpec>): number => {
   const mode: ValueMode | undefined = VALUE_MODES.find(
-    ([modifier, flag]: ValueMode): boolean => (spec?.modifiers.has(modifier) ?? false) || flag(input),
+    (entry: ValueMode): boolean => (spec?.modifiers.has(entry.check[ZERO]) ?? false)
+      || entry.check[ONE](input),
   );
   if (typeof mode !== 'undefined') {
-    return mode[TWO](left, right);
+    return mode.compare(left, right);
   }
   return normalizeText(
     left,

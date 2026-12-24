@@ -1,61 +1,24 @@
 import { ONE, ZERO } from './numbers.js';
-import type { DeepReadonly } from './readonly.js';
 import { FsError } from './errors.js';
+import type { Ro } from './readonly.js';
 import type { TSchema } from '@sinclair/typebox';
 import { value } from './typebox.js';
 import type { ValueError } from '@sinclair/typebox/errors';
-
-/**
- * A schema that records the caller-chosen parsed type.
- * The link is type-only; validation still runs against the plain TypeBox
- * schema at runtime.
- */
 type ValidatedSchema<T> = TSchema & { readonly parsedType?: T };
 const DEFAULT_LABEL: string = 'input';
-
-/**
- * Converts a deeply readonly schema to TypeBox's mutable schema shape.
- *
- * @param schema - Read-only schema.
- * @returns Mutable schema with a copied parameter list.
- */
 const isUnknownArray = (input: unknown): input is unknown[] => Array.isArray(input);
-
 const copyParams = (input: unknown): unknown[] => {
   if (isUnknownArray(input)) {
     return input.map((item: unknown): unknown => item);
   }
   return [];
 };
-
-export const mutableSchema = (schema: DeepReadonly<TSchema>): TSchema => ({
-  ...schema,
-  params: copyParams(schema.params),
-});
-
-/**
- * Validates input against a TypeBox schema.
- *
- * @param schema -
- * @param input -
- * @param label -
- * @returns
- */
-/** @param input - @param schema - @returns */
-const matchesSchema = function matchesSchema<T>(input: unknown, schema: DeepReadonly<ValidatedSchema<T>>): input is T {
+export const mutableSchema = (schema: Ro<TSchema>): TSchema => ({ ...schema, params: copyParams(schema.params) });
+const matchesSchema = function matchesSchema<T>(input: unknown, schema: Ro<ValidatedSchema<T>>): input is T {
   return value.check(mutableSchema(schema), input);
 };
-
-/**
- * Validates input against a TypeBox schema.
- *
- * @param schema -
- * @param input -
- * @param label -
- * @returns
- */
 export const parseSchema = function parseSchema<T>(
-  schema: DeepReadonly<ValidatedSchema<T>>,
+  schema: Ro<ValidatedSchema<T>>,
   input: unknown,
   label: string = DEFAULT_LABEL,
 ): T {
@@ -63,7 +26,7 @@ export const parseSchema = function parseSchema<T>(
     const checkedSchema: TSchema = mutableSchema(schema);
     const details: string = Array.from(value.errors(checkedSchema, input))
       .slice(ZERO, ONE)
-      .map((first: DeepReadonly<ValueError>): string => `: ${first.path}: ${first.message}`)
+      .map((first: Ro<ValueError>): string => `: ${first.path}: ${first.message}`)
       .join('');
     throw new FsError(`Invalid ${label}${details}`, 'invalid');
   }

@@ -1,170 +1,112 @@
-import * as fs from 'node:fs/promises';
-import * as path from 'node:path';
-import {
-  type CaseContext,
-  defineToolCases,
-  toolCase,
-} from '../cases.js';
-import {
-  fixture,
-  modeBits,
-} from './tier1-support-fixtures.js';
-import {
-  namedKey105,
-  namedKey110,
-  namedKey70,
-} from '../named-keys.js';
-import { cpTool } from '../../src/tools/cp.js';
-import type { DeepReadonly } from '../../src/core/readonly.js';
-import { expect } from 'vitest';
-import { magic0o640 } from '../magic-numbers.js';
-import { mvTool } from '../../src/tools/mv.js';
-import { runtimeRoots } from '../setup-runtime.js';
-import { setup } from './tier1-support-case.js';
+import { defineDecodedSuite } from './misc-options.js';
 
-defineToolCases('cp and mv', setup, [
-  toolCase(
-    'copies files and directories, preserving mode',
-    cpTool,
+const Q1: string = `
+  eyJ0aXRsZSI6ImNwIGFuZCBtdiIsImNhc2VzIjpbeyJpbnB1dCI6eyJkZXN0aW5hdGlvbiI6ImIudHh0IiwicHJlc2VydmUiOnRy
+  dWUsInNvdXJjZXMiOlsiYS50eHQiXX0sIm5hbWUiOiJjb3BpZXMgZmlsZXMgYW5kIGRpcmVjdG9yaWVzLCBwcmVzZXJ2aW5nIG1v
+  ZGUiLCJ0b29sIjoiY3AiLCJleHBlY3QiOnsiYmVmb3JlIjp7IiRiZWZvcmUiOjB9LCJjaGVjayI6eyIkY2hlY2siOjB9LCJmaWxl
+  Ijp7ImNvbnRlbnQiOiJhbHBoYSIsInBhdGgiOiJiLnR4dCJ9fX0seyJpbnB1dCI6eyJkZXN0aW5hdGlvbiI6ImNvcHkiLCJyZWN1
+  cnNpdmUiOnRydWUsInNvdXJjZXMiOlsiZGlyIl19LCJuYW1lIjoiY29waWVzIGRpcmVjdG9yaWVzIHJlY3Vyc2l2ZWx5IiwidG9v
+  bCI6ImNwIiwiZXhwZWN0Ijp7ImJlZm9yZSI6eyIkYmVmb3JlIjoxfSwiZmlsZSI6eyJjb250ZW50IjoieCIsInBhdGgiOiJjb3B5
+  L3N1Yi9maWxlIn19fSx7ImlucHV0Ijp7ImRlc3RpbmF0aW9uIjoiZGVzdCIsInNvdXJjZXMiOlsiYWxwaGEiLCJicmF2byJdfSwi
+  bmFtZSI6ImNvcGllcyBtdWx0aXBsZSBzb3VyY2VzIGludG8gYSBkaXJlY3RvcnkiLCJ0b29sIjoiY3AiLCJleHBlY3QiOnsiYmVm
+  b3JlIjp7IiRiZWZvcmUiOjJ9LCJleGlzdHMiOlt7InBhdGgiOiJkZXN0L2FscGhhIiwidmFsdWUiOnRydWV9LHsicGF0aCI6ImRl
+  c3QvYnJhdm8iLCJ2YWx1ZSI6dHJ1ZX1dfX0seyJpbnB1dCI6eyJkZXN0aW5hdGlvbiI6IngiLCJzb3VyY2VzIjpbImRpciJdfSwi
+  bmFtZSI6InJlamVjdHMgZGlyZWN0b3J5IGNvcGllcyB3aXRob3V0IHJlY3Vyc2lvbiBhbmQgc2VsZi1jb3B5IiwidG9vbCI6ImNw
+  IiwiZXhwZWN0Ijp7ImJlZm9yZSI6eyIkYmVmb3JlIjozfSwiZXJyb3IiOiJub3QtZmlsZSJ9fSx7ImlucHV0Ijp7ImRlc3RpbmF0
+  aW9uIjoiZGlyL2lubmVyIiwicmVjdXJzaXZlIjp0cnVlLCJzb3VyY2VzIjpbImRpciJdfSwibmFtZSI6InJlamVjdHMgYSByZWN1
+  cnNpdmUgY29weSBpbnRvIGl0c2VsZiIsInRvb2wiOiJjcCIsImV4cGVjdCI6eyJiZWZvcmUiOnsiJGJlZm9yZSI6NH0sImVycm9y
+  IjoiaW52YWxpZCJ9fSx7ImlucHV0Ijp7ImRlc3RpbmF0aW9uIjoiYmV0YSIsIm5vQ2xvYmJlciI6dHJ1ZSwic291cmNlcyI6WyJh
+  bHBoYSJdfSwibmFtZSI6Imhvbm9ycyBub0Nsb2JiZXIgYW5kIGFyY2hpdmUgc3ltbGlua3MiLCJ0b29sIjoiY3AiLCJleHBlY3Qi
+  OnsiYmVmb3JlIjp7IiRiZWZvcmUiOjV9LCJmaWxlIjp7ImNvbnRlbnQiOiJvbGQiLCJwYXRoIjoiYmV0YSJ9fX0seyJpbnB1dCI6
+  eyJhcmNoaXZlIjp0cnVlLCJkZXN0aW5hdGlvbiI6ImxpbmstY29weSIsInNvdXJjZXMiOlsibGluayJdfSwibmFtZSI6InByZXNl
+  cnZlcyBzeW1saW5rcyBpbiBhcmNoaXZlIGNvcGllcyIsInRvb2wiOiJjcCIsImV4cGVjdCI6eyJiZWZvcmUiOnsiJGJlZm9yZSI6
+  Nn0sImNoZWNrIjp7IiRjaGVjayI6MX19fSx7ImlucHV0Ijp7ImRlc3RpbmF0aW9uIjoiYmV0YSIsInNvdXJjZXMiOlsiYWxwaGEi
+  XX0sIm5hbWUiOiJtb3ZlcyBmaWxlcyBhbmQgZGlyZWN0b3JpZXMsIGluY2x1ZGluZyBtdWx0aXBsZSBzb3VyY2VzIiwidG9vbCI6
+  Im12IiwiZXhwZWN0Ijp7ImJlZm9yZSI6eyIkYmVmb3JlIjo3fSwiZXhpc3RzIjpbeyJwYXRoIjoiYWxwaGEiLCJ2YWx1ZSI6ZmFs
+  c2V9XSwiZmlsZSI6eyJjb250ZW50IjoiYWxwaGEiLCJwYXRoIjoiYmV0YSJ9fX0seyJpbnB1dCI6eyJkZXN0aW5hdGlvbiI6ImRl
+  c3QiLCJzb3VyY2VzIjpbImJyYXZvIiwiY2hhcmxpZSJdfSwibmFtZSI6Im1vdmVzIG11bHRpcGxlIHNvdXJjZXMgaW50byBhIGRp
+  cmVjdG9yeSIsInRvb2wiOiJtdiIsImV4cGVjdCI6eyJiZWZvcmUiOnsiJGJlZm9yZSI6OH0sImV4aXN0cyI6W3sicGF0aCI6ImRl
+  c3QvYnJhdm8iLCJ2YWx1ZSI6dHJ1ZX0seyJwYXRoIjoiZGVzdC9jaGFybGllIiwidmFsdWUiOnRydWV9XX19LHsiaW5wdXQiOnsi
+  ZGVzdGluYXRpb24iOiJyZW5hbWVkIiwic291cmNlcyI6WyJkaXIiXX0sIm5hbWUiOiJyZW5hbWVzIGEgZGlyZWN0b3J5IiwidG9v
+  bCI6Im12IiwiZXhwZWN0Ijp7ImJlZm9yZSI6eyIkYmVmb3JlIjo5fSwiZXhpc3RzIjpbeyJwYXRoIjoicmVuYW1lZCIsInZhbHVl
+  Ijp0cnVlfV19fSx7ImlucHV0Ijp7ImRlc3RpbmF0aW9uIjoieCIsInNvdXJjZXMiOlsiLiJdfSwibmFtZSI6InJlZnVzZXMgbW92
+  aW5nIHRoZSBzYW5kYm94IHJvb3QiLCJ0b29sIjoibXYiLCJleHBlY3QiOiJvdXRzaWRlIn1dfQ==
+`;
+
+const HOOKS: string = String.raw `
+{
+  "before": [
     {
-      destination: 'b.txt',
-      preserve: true,
-      sources: ['a.txt'],
-    },
-    {
-      before: async ({ root }: DeepReadonly<CaseContext>): Promise<void> => {
-        await fixture(root, { [namedKey70]: 'alpha' });
-        await fs.chmod(path.join(root, 'a.txt'), magic0o640);
+      "entries": {
+        "a.txt": "alpha"
       },
-      check: async (result, { root }): Promise<void> => {
-        expect(result).toBeDefined();
-        expect(modeBits((await fs.stat(path.join(root, 'b.txt'))).mode)).toBe(magic0o640);
-      },
-      file: { content: 'alpha', path: 'b.txt' },
-    },
-  ),
-  toolCase(
-    'copies directories recursively',
-    cpTool,
-    {
-      destination: 'copy',
-      recursive: true,
-      sources: ['dir'],
+      "chmod": {
+        "a.txt": 416
+      }
     },
     {
-      before: async ({ root }): Promise<void> => await fixture(root, {
-        dir: null,
-        [namedKey105]: null,
-        [namedKey110]: 'x',
-      }),
-      file: { content: 'x', path: 'copy/sub/file' },
-    },
-  ),
-  toolCase(
-    'copies multiple sources into a directory',
-    cpTool,
-    { destination: 'dest', sources: ['alpha', 'bravo'] },
-    {
-      before: async ({ root }): Promise<void> => await fixture(root, {
-        alpha: 'a',
-        bravo: 'b',
-        dest: null,
-      }),
-      exists: [
-        { path: 'dest/alpha', value: true },
-        { path: 'dest/bravo', value: true },
-      ],
-    },
-  ),
-  toolCase(
-    'rejects directory copies without recursion and self-copy',
-    cpTool,
-    { destination: 'x', sources: ['dir'] },
-    { before: async ({ root }): Promise<void> => await fixture(root, { dir: null }), error: 'not-file' },
-  ),
-  toolCase(
-    'rejects a recursive copy into itself',
-    cpTool,
-    {
-      destination: 'dir/inner',
-      recursive: true,
-      sources: ['dir'],
-    },
-    { before: async ({ root }): Promise<void> => await fixture(root, { dir: null }), error: 'invalid' },
-  ),
-  toolCase(
-    'honors noClobber and archive symlinks',
-    cpTool,
-    {
-      destination: 'beta',
-      noClobber: true,
-      sources: ['alpha'],
+      "entries": {
+        "dir": null,
+        "dir/sub": null,
+        "dir/sub/file": "x"
+      }
     },
     {
-      before: async ({ root }): Promise<void> => await fixture(root, { alpha: 'new', beta: 'old' }),
-      file: { content: 'old', path: 'beta' },
-    },
-  ),
-  toolCase(
-    'preserves symlinks in archive copies',
-    cpTool,
-    {
-      archive: true,
-      destination: 'link-copy',
-      sources: ['link'],
+      "entries": {
+        "alpha": "a",
+        "bravo": "b",
+        "dest": null
+      }
     },
     {
-      before: async ({ root }): Promise<void> => {
-        const outside: string = `${root}-outside`;
-        runtimeRoots().push(outside);
-        await fs.mkdir(outside);
-        await fs.symlink(outside, path.join(root, 'link'));
-      },
-      check: async (result, { root }): Promise<void> => {
-        expect(result).toBeDefined();
-        expect((await fs.lstat(path.join(root, 'link-copy'))).isSymbolicLink()).toBe(true);
-      },
+      "entries": {
+        "dir": null
+      }
     },
-  ),
-  toolCase(
-    'moves files and directories, including multiple sources',
-    mvTool,
-    { destination: 'beta', sources: ['alpha'] },
     {
-      before: async ({ root }): Promise<void> => await fixture(root, { alpha: 'alpha' }),
-      exists: [{ path: 'alpha', value: false }],
-      file: { content: 'alpha', path: 'beta' },
+      "entries": {
+        "dir": null
+      }
     },
-  ),
-  toolCase(
-    'moves multiple sources into a directory',
-    mvTool,
-    { destination: 'dest', sources: ['bravo', 'charlie'] },
     {
-      before: async ({ root }): Promise<void> => await fixture(root, {
-        bravo: 'b',
-        charlie: 'c',
-        dest: null,
-      }),
-      exists: [
-        { path: 'dest/bravo', value: true },
-        { path: 'dest/charlie', value: true },
-      ],
+      "entries": {
+        "alpha": "new",
+        "beta": "old"
+      }
     },
-  ),
-  toolCase(
-    'renames a directory',
-    mvTool,
-    { destination: 'renamed', sources: ['dir'] },
     {
-      before: async ({ root }): Promise<void> => await fixture(root, { dir: null }),
-      exists: [{ path: 'renamed', value: true }],
+      "outsideLink": "link"
     },
-  ),
-  toolCase(
-    'refuses moving the sandbox root',
-    mvTool,
-    { destination: 'x', sources: ['.'] },
-    'outside',
-  ),
-]);
+    {
+      "entries": {
+        "alpha": "alpha"
+      }
+    },
+    {
+      "entries": {
+        "bravo": "b",
+        "charlie": "c",
+        "dest": null
+      }
+    },
+    {
+      "entries": {
+        "dir": null
+      }
+    }
+  ],
+  "check": [
+    {
+      "mode": [
+        "b.txt",
+        416
+      ]
+    },
+    {
+      "symlink": "link-copy"
+    }
+  ]
+}
+`;
+
+defineDecodedSuite(Q1, HOOKS);

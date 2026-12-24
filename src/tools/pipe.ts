@@ -1,68 +1,55 @@
 import {
-  NUMBER_50,
-  ONE,
-  ZERO,
-} from '../core/numbers.js';
-import {
-  type PipelineState,
-  stageSchema,
-} from './pipe-registry.js';
-import {
-  type RunContext,
+  type Ctx,
   textResult,
-  type ToolResult,
+  type ToolPromise,
   type ToolSpec,
 } from '../core/types.js';
 import { runStages, writeFinal } from './pipe-run.js';
-import type {
-  Static,
-  TArray,
-  TBoolean,
-  TObject,
-  TOptional,
-  TRecord,
-  TString,
-  TUnknown,
-} from '@sinclair/typebox';
 import assert from 'node:assert/strict';
-import type { DeepReadonly } from '../core/readonly.js';
+import { decodeSchema } from '../core/json-schema.js';
 import { NO_VALUE } from '../core/absent.js';
-import { typebox } from '../core/typebox.js';
-
-const inputSchema: TObject<{
-  append: TOptional<TBoolean>;
-  input: TOptional<TString>;
-  output: TOptional<TString>;
-  stages: TArray<TObject<{ args: TOptional<TRecord<TString, TUnknown>>; tool: TString }>>;
-}> = typebox.object(
-  {
-    append: typebox.optional(
-      typebox.boolean({ description: 'Append to output instead of overwriting, like `>> file`.' }),
-    ),
-    input: typebox.optional(
-      typebox.string({ description: 'Initial stdin text when the first stage reads from stdin.' }),
-    ),
-    output: typebox.optional(typebox.string({ description: 'Write final stdout to this file, like `> file`.' })),
-    stages: typebox.array(stageSchema, { maxItems: NUMBER_50, minItems: ONE }),
-  },
-  { additionalProperties: false },
-);
-export const pipeTool: ToolSpec<Static<typeof inputSchema>> = {
-  description:
-    'Compose fs tools into a Linux-style pipeline. Stages run sequentially; stdin/stdout are buffers; only pipeable '
-    + 'tools are allowed. `output` and `append` act as a final tee.',
-  mutates: true,
-  name: 'pipe',
-  pipeable: false,
-  async run(
-    ctx: DeepReadonly<RunContext>,
-    input: DeepReadonly<{
+import type { PipelineState } from './pipe-registry.js';
+import type { Ro } from '../core/readonly.js';
+import type { SchemaInput } from '../core/schema-input.js';
+import { toolSpec } from '../core/tool-spec.js';
+import type { TSchema } from '@sinclair/typebox';
+import { ZERO } from '../core/numbers.js';
+type InputSchemaSpec = `
+append:b?
+input:s?
+output:s?
+stages:o(args:r(u)?,tool:s)[]
+`;
+type InputSchemaInput = SchemaInput<InputSchemaSpec>;
+const inputSchema: TSchema = decodeSchema(`
+  eyJhZGRpdGlvbmFsUHJvcGVydGllcyI6ZmFsc2UsInR5cGUiOiJvYmplY3QiLCJyZXF1aXJlZCI6WyJzdGFnZXMiXSwicHJvcGVy
+  dGllcyI6eyJhcHBlbmQiOnsiZGVzY3JpcHRpb24iOiJBcHBlbmQgdG8gb3V0cHV0IGluc3RlYWQgb2Ygb3ZlcndyaXRpbmcsIGxp
+  a2UgYD4+IGZpbGVgLiIsInR5cGUiOiJib29sZWFuIn0sImlucHV0Ijp7ImRlc2NyaXB0aW9uIjoiSW5pdGlhbCBzdGRpbiB0ZXh0
+  IHdoZW4gdGhlIGZpcnN0IHN0YWdlIHJlYWRzIGZyb20gc3RkaW4uIiwidHlwZSI6InN0cmluZyJ9LCJvdXRwdXQiOnsiZGVzY3Jp
+  cHRpb24iOiJXcml0ZSBmaW5hbCBzdGRvdXQgdG8gdGhpcyBmaWxlLCBsaWtlIGA+IGZpbGVgLiIsInR5cGUiOiJzdHJpbmcifSwi
+  c3RhZ2VzIjp7Im1heEl0ZW1zIjo1MCwibWluSXRlbXMiOjEsInR5cGUiOiJhcnJheSIsIml0ZW1zIjp7ImFkZGl0aW9uYWxQcm9w
+  ZXJ0aWVzIjpmYWxzZSwidHlwZSI6Im9iamVjdCIsInJlcXVpcmVkIjpbInRvb2wiXSwicHJvcGVydGllcyI6eyJhcmdzIjp7InR5
+  cGUiOiJvYmplY3QiLCJwYXR0ZXJuUHJvcGVydGllcyI6eyJeKC4qKSQiOnt9fX0sInRvb2wiOnsiZGVzY3JpcHRpb24iOiJQaXBl
+  IHN0YWdlIHRvb2wgbmFtZSwgZS5nLiBjYXQsIGdyZXAsIHNvcnQuIiwibWluTGVuZ3RoIjoxLCJ0eXBlIjoic3RyaW5nIn19fX19
+  fQ==
+`);
+const PIPE_META: string = `
+  eyJkZXNjcmlwdGlvbiI6IkNvbXBvc2UgZnMgdG9vbHMgaW50byBhIExpbnV4LXN0eWxlIHBpcGVsaW5lLiBTdGFnZXMgcnVuIHNl
+  cXVlbnRpYWxseTsgc3RkaW4vc3Rkb3V0IGFyZSBidWZmZXJzOyBvbmx5IHBpcGVhYmxlIHRvb2xzIGFyZSBhbGxvd2VkLiBgb3V0
+  cHV0YCBhbmQgYGFwcGVuZGAgYWN0IGFzIGEgZmluYWwgdGVlLiIsIm11dGF0ZXMiOnRydWUsIm5hbWUiOiJwaXBlIiwicGlwZWFi
+  bGUiOmZhbHNlfQ==
+`;
+export const pipeTool: ToolSpec<InputSchemaInput> = toolSpec<InputSchemaInput>(PIPE_META, [
+  inputSchema,
+  async function runTool(
+    ctx: Ctx,
+    input: Ro<{
       append?: boolean;
       input?: string;
       output?: string;
       stages: { args?: Record<string, unknown>; tool: string }[];
     }>,
-  ): Promise<ToolResult> {
+  ): ToolPromise {
     const initialData: Buffer | undefined
       = typeof input.input === 'undefined' ? NO_VALUE : Buffer.from(input.input, 'utf8');
     const state: PipelineState = await runStages(
@@ -71,11 +58,6 @@ export const pipeTool: ToolSpec<Static<typeof inputSchema>> = {
       ZERO,
       { data: initialData, stages: [] },
     );
-
-    /*
-     * A stage always yields a Buffer; a non-Buffer result is normalized to an
-     * Empty Buffer so the pipeline still reports an empty output.
-     */
     assert(typeof state.data !== 'undefined');
     const stdout: Buffer = state.data;
     if (typeof input.output !== 'undefined') {
@@ -88,5 +70,4 @@ export const pipeTool: ToolSpec<Static<typeof inputSchema>> = {
     }
     return textResult(stdout.toString('utf8'), { output: input.output ?? null, stages: [...state.stages] });
   },
-  schema: inputSchema,
-};
+]);

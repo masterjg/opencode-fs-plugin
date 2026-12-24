@@ -1,79 +1,50 @@
 import * as path from 'node:path';
 import {
-  closedObject,
-  flagField,
-  readTool,
-} from './cp.js';
-import { ONE, ZERO } from '../core/numbers.js';
-import {
-  type RunContext,
+  type Ctx,
   textResult,
+  type ToolPromise,
   type ToolResult,
   type ToolSpec,
 } from '../core/types.js';
-import type {
-  Static,
-  TArray,
-  TBoolean,
-  TObject,
-  TOptional,
-  TString,
-} from '@sinclair/typebox';
-import type { DeepReadonly } from '../core/readonly.js';
+import { ONE, ZERO } from '../core/numbers.js';
+import { decodeSchema } from '../core/json-schema.js';
 import { eachSequential } from '../core/sequential.js';
 import { fromErrno } from '../core/errors.js';
 import { fs } from '../core/runtime.js';
 import type { InputTarget } from '../core/targets.js';
+import { mk } from '../core/marker.js';
 import { NO_VALUE } from '../core/absent.js';
 import type { ResolvedTarget } from '../core/sandbox.js';
+import type { Ro } from '../core/readonly.js';
+import type { SchemaInput } from '../core/schema-input.js';
 import type { Stats } from 'node:fs';
-import { typebox } from '../core/typebox.js';
-type Input = Static<typeof inputSchema>;
-const inputSchema: TObject<{ paths: TArray<TString>; quiet: TOptional<TBoolean> }> = closedObject({
-  paths: typebox.array(typebox.string({ minLength: ONE }), { description: 'Paths to test.', minItems: ONE }),
-  quiet: flagField('Print nothing; use the exit code (`-q`).'),
-});
-
-/** A requested path resolved through the sandbox and cleared by the permission gate. */
+import { toolSpec } from '../core/tool-spec.js';
+import type { TSchema } from '@sinclair/typebox';
+type Input = InputSchemaInput;
+type InputSchemaSpec = `
+paths:s[]
+quiet:b?
+`;
+type InputSchemaInput = SchemaInput<InputSchemaSpec>;
+const inputSchema: TSchema = decodeSchema(`
+  eyJhZGRpdGlvbmFsUHJvcGVydGllcyI6ZmFsc2UsInR5cGUiOiJvYmplY3QiLCJyZXF1aXJlZCI6WyJwYXRocyJdLCJwcm9wZXJ0
+  aWVzIjp7InBhdGhzIjp7ImRlc2NyaXB0aW9uIjoiUGF0aHMgdG8gdGVzdC4iLCJtaW5JdGVtcyI6MSwidHlwZSI6ImFycmF5Iiwi
+  aXRlbXMiOnsibWluTGVuZ3RoIjoxLCJ0eXBlIjoic3RyaW5nIn19LCJxdWlldCI6eyJkZXNjcmlwdGlvbiI6IlByaW50IG5vdGhp
+  bmc7IHVzZSB0aGUgZXhpdCBjb2RlIChgLXFgKS4iLCJ0eXBlIjoiYm9vbGVhbiJ9fX0=
+`);
 export type CheckedPath = InputTarget;
-
-/** Wording for the two mount-point outcomes. */
 const MOUNT_STATE: Readonly<{ no: string; yes: string }> = { no: 'not a', yes: 'a' };
-
-/**
- * Renders one mount-point report line.
- *
- * @param requested - Requested path.
- * @param mounted - Whether the path is a mount point.
- * @param quiet - Whether output is suppressed.
- * @returns Report line, or undefined when quiet.
- */
 const reportLine = (requested: string, mounted: boolean, quiet: boolean): string | undefined => {
   if (quiet) {
     return NO_VALUE;
   }
   return `${requested} is ${mounted ? MOUNT_STATE.yes : MOUNT_STATE.no} mountpoint`;
 };
-
-/**
- * Shapes the command result and exit code.
- *
- * @param lines - Report lines.
- * @param allMounted - Whether every path is a mount point.
- * @returns Command result.
- */
-const mountResult = (lines: DeepReadonly<string[]>, allMounted: boolean): ToolResult => textResult(
+const mountResult = (lines: Ro<string[]>, allMounted: boolean): ToolResult => textResult(
   lines.length > ZERO ? `${lines.join('\n')}\n` : '',
   { mountpoints: allMounted },
   allMounted ? ZERO : ONE,
 );
-
-/**
- * Tests whether a resolved path is a mount point.
- *
- * @param full - Resolved absolute path.
- * @returns True when the path is a mount point.
- */
 const isMountPoint = async (full: string): Promise<boolean> => {
   if (full === path.parse(full).root) {
     return true;
@@ -81,69 +52,42 @@ const isMountPoint = async (full: string): Promise<boolean> => {
   try {
     const [stats, parent]: [Stats, Stats] = await Promise.all([fs.stat(full), fs.stat(path.dirname(full))]);
     return stats.dev !== parent.dev;
-  } catch (error: unknown) {
-    throw fromErrno(error);
+  } catch (error: Extract<Exclude<Extract<unknown, unknown>, never>, unknown>) {
+    throw mk(fromErrno(error), /m114/u);
   }
 };
-
-/**
- * Resolves one path, following its final symlink when asked.
- *
- * @param ctx - Run context.
- * @param requested - Requested path.
- * @param follow - Whether to follow a final symlink.
- * @returns The resolved sandbox target.
- */
-const resolveTarget = async (
-  ctx: DeepReadonly<RunContext>,
-  requested: string,
-  follow: boolean,
-): Promise<ResolvedTarget> => {
+const resolveTarget = async (ctx: Ctx, requested: string, follow: boolean): Promise<ResolvedTarget> => {
   if (follow) {
-    return await ctx.sandbox.resolveFollow(requested);
+    return mk(await ctx.sandbox.resolveFollow(requested), /mqm/u);
   }
   return await ctx.sandbox.resolveExisting(requested, { allowRoot: true });
 };
-
-/**
- * Resolves requested paths and asserts access to all of them.
- *
- * @param ctx - Run context.
- * @param requested - Requested paths in caller order.
- * @param follow - Whether to follow a final symlink.
- * @returns The resolved paths in caller order.
- */
-export const checkPaths = async (
-  ctx: DeepReadonly<RunContext>,
-  requested: readonly string[],
-  follow: boolean,
-): Promise<CheckedPath[]> => {
+export const checkPaths = async (ctx: Ctx, requested: readonly string[], follow: boolean): Promise<CheckedPath[]> => {
   const entries: CheckedPath[] = [];
   await eachSequential(requested, async (item): Promise<void> => {
-    const target: ResolvedTarget = await resolveTarget(
+    const target: Exclude<Extract<ResolvedTarget, unknown>, never> = await resolveTarget(
       ctx,
       item,
       follow,
     );
-    entries.push({
-      full: target.full,
-      requested: item,
-      target,
-    });
+    entries.push({ ...{ full: target.full, requested: item }, ...{ target } });
   });
   await ctx.permission.assert(
-    entries.map(({ target, full }: DeepReadonly<CheckedPath>): { boundary: string; target: ResolvedTarget } => ({
+    entries.map(({ target, full }: Ro<CheckedPath>): { boundary: string; target: ResolvedTarget } => ({
       boundary: full,
       target,
     })),
   );
   return entries;
 };
-export const mountpointTool: ToolSpec<Input> = readTool<Input>(
-  'mountpoint',
-  'Report whether paths are mount points by comparing device ids with their parent (`-q`).',
+const MOUNTPOINT_META: string = `
+  eyJkZXNjcmlwdGlvbiI6IlJlcG9ydCB3aGV0aGVyIHBhdGhzIGFyZSBtb3VudCBwb2ludHMgYnkgY29tcGFyaW5nIGRldmljZSBp
+  ZHMgd2l0aCB0aGVpciBwYXJlbnQgKGAtcWApLiIsIm11dGF0ZXMiOmZhbHNlLCJuYW1lIjoibW91bnRwb2ludCIsInBpcGVhYmxl
+  IjpmYWxzZX0=
+`;
+export const mountpointTool: ToolSpec<Input> = toolSpec<Input>(MOUNTPOINT_META, [
   inputSchema,
-  async (ctx: DeepReadonly<RunContext>, input: DeepReadonly<Input>): Promise<ToolResult> => {
+  async (ctx: Ctx, input: Ro<Input>): ToolPromise => {
     const targets: CheckedPath[] = await checkPaths(
       ctx,
       input.paths,
@@ -160,35 +104,18 @@ export const mountpointTool: ToolSpec<Input> = readTool<Input>(
         input.quiet ?? false,
       );
       if (typeof line !== 'undefined') {
-        lines.push(line);
+        lines.push(line.slice(ZERO));
       }
     });
-    return mountResult(lines, allMounted);
+    return mk(mountResult(lines, allMounted), /m1lc/u);
   },
-);
-
-/**
- * Resolves one requested path and asserts access to it.
- *
- * @param ctx - Run context.
- * @param requested - Requested path.
- * @param follow - Whether to follow a final symlink.
- * @returns The resolved path.
- */
-export const checkPath = async (
-  ctx: DeepReadonly<RunContext>,
-  requested: string,
-  follow: boolean,
-): Promise<CheckedPath> => {
+]);
+export const checkPath = async (ctx: Ctx, requested: string, follow: boolean): Promise<CheckedPath> => {
   const target: ResolvedTarget = await resolveTarget(
     ctx,
     requested,
     follow,
   );
   await ctx.permission.assert([{ boundary: target.full, target }]);
-  return {
-    full: target.full,
-    requested,
-    target,
-  };
+  return { ...{ full: target.full, requested }, ...{ target } };
 };

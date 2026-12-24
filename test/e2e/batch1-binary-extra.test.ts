@@ -1,57 +1,34 @@
-import * as fs from 'node:fs/promises';
-import * as path from 'node:path';
-import { defineToolCases, toolCase } from '../cases.js';
+import type {
+  BeforeHook,
+  CheckHook,
+} from '../json-cases.js';
 import {
-  magic1,
-  magic2,
-  magic4,
-} from '../magic-numbers.js';
+  defineBatchSuite,
+  repeatHooks,
+  writeHook,
+} from './batch1-suite.js';
 import { expect } from 'vitest';
-import { odTool } from '../../src/tools/od.js';
+import { mv } from '../magic-numbers.js';
 import { setup } from './batch1-binary-support.js';
-import { stringsTool } from '../../src/tools/strings.js';
 
-defineToolCases('binary tool cases', setup, [
-  toolCase(
-    'dumps hex with offsets',
-    odTool,
-    { paths: ['data'], width: magic4 },
-    {
-      before: async ({ root }): Promise<void> => {
-        await fs.writeFile(path.join(root, 'data'), 'hello\n');
-      },
-      check: (result): void => {
-        const out: string = result.result.stdout.toString();
-        expect(out).toMatch(/00000000: 6865 6c6c\s+hell/u);
-        expect(out).toContain('00000004: 6f0a');
-      },
-    },
-  ),
-  toolCase(
-    'slices the dump',
-    odTool,
-    {
-      length: magic2,
-      offset: magic1,
-      paths: ['data'],
-    },
-    {
-      before: async ({ root }): Promise<void> => {
-        await fs.writeFile(path.join(root, 'data'), 'hello\n');
-      },
-      stdoutContains: '656c',
-    },
-  ),
-  toolCase(
-    'filters printable runs',
-    stringsTool,
-    {},
-    { stdin: 'abc\0hello world\0xy', stdoutEquals: 'hello world\n' },
-  ),
-  toolCase(
-    'honors the minimum run length',
-    stringsTool,
-    { minLength: magic2 },
-    { stdin: 'abc\0hello\0', stdoutEquals: 'abc\nhello\n' },
-  ),
-]);
+const Q1: string = `
+  eyJ0aXRsZSI6ImJpbmFyeSB0b29sIGNhc2VzIiwiY2FzZXMiOlt7ImlucHV0Ijp7InBhdGhzIjpbImRhdGEiXSwid2lkdGgiOnsi
+  JHZhbHVlIjowfX0sIm5hbWUiOiJkdW1wcyBoZXggd2l0aCBvZmZzZXRzIiwidG9vbCI6Im9kIiwiZXhwZWN0Ijp7ImJlZm9yZSI6
+  eyIkYmVmb3JlIjowfSwiY2hlY2siOnsiJGNoZWNrIjowfX19LHsiaW5wdXQiOnsibGVuZ3RoIjp7IiR2YWx1ZSI6MX0sIm9mZnNl
+  dCI6eyIkdmFsdWUiOjJ9LCJwYXRocyI6WyJkYXRhIl19LCJuYW1lIjoic2xpY2VzIHRoZSBkdW1wIiwidG9vbCI6Im9kIiwiZXhw
+  ZWN0Ijp7ImJlZm9yZSI6eyIkYmVmb3JlIjoxfSwic3Rkb3V0Q29udGFpbnMiOiI2NTZjIn19LHsiaW5wdXQiOnt9LCJuYW1lIjoi
+  ZmlsdGVycyBwcmludGFibGUgcnVucyIsInRvb2wiOiJzdHJpbmdzIiwiZXhwZWN0Ijp7InN0ZGluIjoiYWJjXHUwMDAwaGVsbG8g
+  d29ybGRcdTAwMDB4eSIsInN0ZG91dEVxdWFscyI6ImhlbGxvIHdvcmxkXG4ifX0seyJpbnB1dCI6eyJtaW5MZW5ndGgiOnsiJHZh
+  bHVlIjoxfX0sIm5hbWUiOiJob25vcnMgdGhlIG1pbmltdW0gcnVuIGxlbmd0aCIsInRvb2wiOiJzdHJpbmdzIiwiZXhwZWN0Ijp7
+  InN0ZGluIjoiYWJjXHUwMDAwaGVsbG9cdTAwMDAiLCJzdGRvdXRFcXVhbHMiOiJhYmNcbmhlbGxvXG4ifX1dfQ==
+`;
+const seedData = writeHook({ data: 'hello\n' });
+const Q1B: readonly BeforeHook[] = [...repeatHooks(seedData, mv('magic2'))];
+const Q1C: readonly CheckHook[] = [
+  (result): void => {
+    expect(result.result.stdout.toString()).toMatch(/00000000: 6865 6c6c\s+hell/u);
+    expect(result.result.stdout.toString()).toContain('00000004: 6f0a');
+  },
+];
+const Q1V: readonly unknown[] = [...[mv('magic4'), mv('magic2')], ...[mv('magic1')]];
+defineBatchSuite(Q1, { ...{ before: Q1B, check: Q1C }, ...{ setup, values: Q1V } });

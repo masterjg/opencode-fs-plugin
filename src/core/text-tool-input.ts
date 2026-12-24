@@ -3,11 +3,14 @@ import {
   inputStream,
   lines,
 } from './stream.js';
+import type {
+  Ctx,
+  IO,
+} from './types.js';
 import { type InputTarget, resolveReadTargets } from './targets.js';
-import type { DeepReadonly } from './readonly.js';
-import type { RunContext } from './types.js';
+import { mk } from './marker.js';
+import type { Ro } from './readonly.js';
 import type { TextLine } from './text-tool-output.js';
-
 interface WithTargets {
   readonly targets: InputTarget[];
 }
@@ -21,74 +24,41 @@ interface LineInput extends WithTargets {
   readonly stream: AsyncIterable<TextLine>;
 }
 type ByteSource = AsyncIterable<Buffer> | undefined;
-
-/**
- * Maps resolved targets to their full paths.
- * @param targets - Resolved input targets.
- * @returns Full paths in caller order.
- */
-const fullPaths = function fullPaths(targets: DeepReadonly<readonly InputTarget[]>): string[] {
-  return targets.map((target: DeepReadonly<InputTarget>): string => target.full);
+interface ReadSource {
+  readonly input: { readonly paths?: readonly string[] };
+  readonly io: Ro<IO>;
+}
+interface OpenSource {
+  readonly paths: readonly string[];
+  readonly stdin?: Ro<ByteSource>;
+}
+const fullPaths = function fullPaths(targets: Ro<readonly InputTarget[]>): string[] {
+  return targets.map((target: Ro<InputTarget>): string => target.full);
 };
-
-/**
- * Resolves read targets and opens their combined byte stream.
- * @param ctx - Context carrying the sandbox and concurrency limit.
- * @param paths - Requested input paths.
- * @param stdin - Piped bytes used when no path is given.
- * @returns Targets paired with the open stream.
- */
 export const openInput = async function openInput(
-  ctx: DeepReadonly<RunContext>,
-  paths: readonly string[],
-  stdin?: DeepReadonly<ByteSource>,
+  ctx: Ctx,
+  source: Ro<OpenSource>,
 ): Promise<OpenInput> {
-  const targets: InputTarget[] = await resolveReadTargets(ctx, paths);
-  return { stream: inputStream(fullPaths(targets), stdin), targets };
+  const targets: InputTarget[] = await resolveReadTargets(ctx, source.paths);
+  return { stream: inputStream(fullPaths(targets), source.stdin), targets };
 };
-
-/**
- * Collects all input into one buffer.
- * @param ctx - Context carrying the sandbox and concurrency limit.
- * @param paths - Requested input paths.
- * @param stdin - Piped bytes used when no path is given.
- * @returns Targets paired with the collected buffer.
- */
 export const readInput = async function readInput(
-  ...[
-    ctx,
-    paths,
-    stdin,
-  ]: DeepReadonly<[
-    RunContext,
-    readonly string[],
-    ByteSource,
-  ]>
+  ctx: Exclude<Extract<Exclude<Extract<Ctx, unknown>, never>, unknown>, never>,
+  source: Ro<ReadSource>,
 ): Promise<CollectedInput> {
-  const { targets, stream } = await openInput(
-    ctx,
-    paths,
-    stdin,
-  );
+  const { targets, stream } = await openInput(ctx, {
+    paths: source.input.paths ?? [],
+    stdin: source.io.stdin,
+  });
   return { data: await collect(stream), targets };
 };
-
-/**
- * Splits the selected input into text lines.
- * @param ctx - Context carrying the sandbox and concurrency limit.
- * @param paths - Requested input paths.
- * @param stdin - Piped bytes used when no path is given.
- * @returns Targets paired with the line stream.
- */
 export const readInputLines = async (
-  ctx: DeepReadonly<RunContext>,
-  paths: readonly string[],
-  stdin: DeepReadonly<AsyncIterable<Buffer> | undefined>,
+  ctx: Ctx,
+  source: Ro<ReadSource>,
 ): Promise<LineInput> => {
-  const { targets, stream } = await openInput(
-    ctx,
-    paths,
-    stdin,
-  );
+  const { targets, stream } = await openInput(ctx, {
+    paths: mk(source.input.paths ?? [], /men/u),
+    stdin: source.io.stdin,
+  });
   return { stream: lines(stream), targets };
 };

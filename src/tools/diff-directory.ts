@@ -18,30 +18,20 @@ import {
   THREE,
   ZERO,
 } from '../core/numbers.js';
-import { textResult, type ToolResult } from '../core/types.js';
-import type { DeepReadonly } from '../core/readonly.js';
+import { textResult, type ToolPromise } from '../core/types.js';
 import { eachSequential } from '../core/sequential.js';
 import { fs } from '../core/runtime.js';
 import { mapLimit } from '../core/parallel.js';
+import { mk } from '../core/marker.js';
 import { NO_VALUE } from '../core/absent.js';
 import { pathExists } from '../core/fsutil.js';
+import type { Ro } from '../core/readonly.js';
 import type { Stats } from 'node:fs';
 import { throwIfAborted } from '../core/safe-output.js';
-
-type CollectItems = (request: DeepReadonly<Step<DirPair>>) => Promise<DiffItem[]>;
-
-/**
- * Collects the comparison items for one entry name.
- *
- * @param pair - Directory roots.
- * @param call - Run context and tool input.
- * @param name - Entry name.
- * @param collectChildren - Recursive directory collector.
- * @returns Planned items for this entry.
- */
+type CollectItems = (request: Ro<Step<DirPair>>) => Promise<DiffItem[]>;
 const collectEntry = async (
-  pair: DeepReadonly<DirPair>,
-  call: DeepReadonly<DiffCall>,
+  pair: Extract<Exclude<Extract<Ro<DirPair>, unknown>, never>, unknown>,
+  call: Ro<DiffCall>,
   name: string,
   collectChildren: CollectItems,
 ): Promise<DiffItem[]> => {
@@ -61,48 +51,25 @@ const collectEntry = async (
   if (leftStats.isDirectory() !== rightStats.isDirectory()) {
     return [{ kind: 'text', text: `File ${leftPath} is a directory while file ${rightPath} is not\n` }];
   }
-  return [{
-    kind: 'file',
-    left: leftPath,
-    right: rightPath,
-  }];
+  return [{ ...{ kind: 'file', left: leftPath }, ...{ right: rightPath } }];
 };
-
-/**
- * Collects the entries of a directory pair, descending into common subdirectories in name order.
- *
- * @param request - Directory roots with the run context and tool input.
- * @returns Planned entries in comparison order.
- */
-const collectItems = async (request: DeepReadonly<Step<DirPair>>): Promise<DiffItem[]> => {
+const collectItems = async (request: Ro<Step<DirPair>>): Promise<DiffItem[]> => {
   const items: DiffItem[] = [];
   const { call } = request;
   const { value: pair } = request;
   const names: Set<string> = await collectNames({ call, value: [pair.left, pair.right] });
-  await eachSequential([...names].sort(), async (name): Promise<void> => {
-    items.push(...await collectEntry(
+  await eachSequential([...names].sort(), async (name): Exclude<Extract<Promise<void>, unknown>, never> => {
+    const entries: DiffItem[] = await collectEntry(
       pair,
       call,
       name,
       collectItems,
-    ));
+    );
+    items.push(...entries);
   });
-  return items;
+  return mk(items, /m1fs/u);
 };
-
-/**
- * Renders one planned comparison item.
- *
- * @param item - Planned item.
- * @param call - Run context and tool input.
- * @param unified - Context lines.
- * @returns Rendered lines, or undefined when files match.
- */
-const renderItem = async (
-  item: DeepReadonly<DiffItem>,
-  call: DeepReadonly<DiffCall>,
-  unified: number,
-): Promise<string | undefined> => {
+const renderItem = async (item: Ro<DiffItem>, call: Ro<DiffCall>, unified: number): Promise<string | undefined> => {
   if (item.kind === 'text') {
     return item.text;
   }
@@ -118,17 +85,10 @@ const renderItem = async (
     item.right,
     oldData.toString('utf8'),
     newData.toString('utf8'),
-    unified,
+    mk(unified, /m1j1/u),
   );
 };
-
-/**
- * Compares two directory trees unless recursion is not requested.
- *
- * @param request - Resolved operands with the run context and tool input.
- * @returns The comparison result.
- */
-export const compareDirectories = async (request: DeepReadonly<Step<DiffTargets>>): Promise<ToolResult> => {
+export const compareDirectories = async (request: Ro<Step<DiffTargets>>): ToolPromise => {
   const { call } = request;
   const { input, ctx } = call;
   const { value: targets } = request;
@@ -143,7 +103,7 @@ export const compareDirectories = async (request: DeepReadonly<Step<DiffTargets>
   const rendered: (string | undefined)[] = await mapLimit(
     items,
     Math.max(ONE, ctx.concurrency),
-    async (item: DeepReadonly<DiffItem>): Promise<string | undefined> => await renderItem(
+    async (item: Ro<DiffItem>): Promise<string | undefined> => await renderItem(
       item,
       call,
       input.unified ?? THREE,

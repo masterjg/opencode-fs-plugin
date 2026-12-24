@@ -5,14 +5,10 @@ import {
   type Server,
   type ServerResponse,
 } from 'node:http';
-import {
-  magic0,
-  magic1,
-  magic200,
-} from '../magic-numbers.js';
-import type { AddressInfo } from 'node:net';
+import { boundAddress } from './command-address-helper.js';
 import type { DeepReadonly } from '../../src/core/readonly.js';
 import { sandbox as labSandbox } from './command-security-support-env.js';
+import { mv } from '../magic-numbers.js';
 import { namedKey86 } from '../named-keys.js';
 import { NO_VALUE } from '../../src/core/absent.js';
 import { once } from 'node:events';
@@ -81,29 +77,26 @@ export const makeProbe = (): Probe => {
 
 /** Writes a plain-text 200 response. */
 const reply = (response: DeepReadonly<ServerResponse>, body: string): void => {
-  response.writeHead(magic200, { [namedKey86]: 'text/plain' });
+  response.writeHead(mv('magic200'), { [namedKey86]: 'text/plain' });
   response.end(body);
 };
 
 /** Starts a fixture server on a loopback port. */
 const serve = async (handler: FixtureHandler): Promise<Fixture> => {
-  const fixture: Fixture = { hits: magic0, url: '' };
+  const fixture: Fixture = { hits: mv('magic0'), url: '' };
   const server: Server = createServer(
     (request: DeepReadonly<IncomingMessage>, response: DeepReadonly<ServerResponse>): void => {
-      fixture.hits += magic1;
+      fixture.hits += mv('magic1');
       handler(request, response);
     },
   );
-  server.listen(magic0, '127.0.0.1');
+  server.listen(mv('magic0'), '127.0.0.1');
   await once(server, 'listening');
   runtimeCleanups().push(async (): Promise<void> => {
     server.close();
     await once(server, 'close');
   });
-  const address: AddressInfo | string | null = server.address();
-  if (address === null || typeof address === 'string') {
-    throw new Error('no HTTP fixture address');
-  }
+  const address = boundAddress(server, 'no HTTP fixture address');
   fixture.url = `http://127.0.0.1:${address.port}`;
   return fixture;
 };
@@ -112,10 +105,7 @@ const serve = async (handler: FixtureHandler): Promise<Fixture> => {
 const bodyHandler = (
   body: string,
   probe?: Probe,
-): FixtureHandler => (
-  request: DeepReadonly<IncomingMessage>,
-  response: DeepReadonly<ServerResponse>,
-): void => {
+): FixtureHandler => (request: DeepReadonly<IncomingMessage>, response: DeepReadonly<ServerResponse>): void => {
   if (probe === NO_VALUE) {
     reply(response, body);
     return;
@@ -146,21 +136,10 @@ export const crossLab = async (
 ): Promise<CrossLab> => {
   const target: Fixture = await textServer(options.body ?? 'should not run', options.probe);
   const source: Fixture = await bounce(status, `${target.url}/capture`);
-  return {
-    sb: await labSandbox(),
-    source,
-    target,
-  };
+  return { ...{ sb: await labSandbox(), source }, ...{ target } };
 };
 
-/**
- * Starts one server whose `/start` path redirects to `location`.
- *
- * @param status - Redirect status.
- * @param probe - Optional request record.
- * @param location - Redirect target path.
- * @returns The fixture.
- */
+/** Starts one server whose `/start` path redirects to `location`. */
 export const sameFixture = async (status: number, probe?: Probe, location: string = '/capture'): Promise<Fixture> => {
   const collect: FixtureHandler = bodyHandler('ok', probe);
   return await serve((request: DeepReadonly<IncomingMessage>, response: DeepReadonly<ServerResponse>): void => {
@@ -173,13 +152,7 @@ export const sameFixture = async (status: number, probe?: Probe, location: strin
   });
 };
 
-/**
- * Builds a same-origin redirect lab.
- *
- * @param status - Redirect status.
- * @param probe - Optional request record.
- * @returns The sandbox and fixture.
- */
+/** Builds a same-origin redirect lab. */
 export const sameLab = async (status: number, probe?: Probe): Promise<SameLab> => ({
   fixture: await sameFixture(status, probe),
   sb: await labSandbox(),

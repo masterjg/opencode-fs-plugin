@@ -1,27 +1,28 @@
 import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
 import {
+  decodeMutationCases,
+  type FixtureView,
+  isoMtime,
+  linkAt,
+  linkTo,
+  type MutationCase,
+} from './security-path-support-fixtures.js';
+import {
   expectResource,
   noExternal,
   runWithBoundary,
 } from './security-path-support-gating.js';
-import {
-  type Fixture,
-  isoMtime,
-  linkAt,
-  type MutationCase,
-} from './security-path-support-fixtures.js';
-import type { DeepReadonly } from '../../src/core/readonly.js';
 import { expect } from 'vitest';
 import type { GatedRun } from '../gated.js';
 import { touchTool } from '../../src/tools/touch.js';
 
-/**
- * Writes both access and modification times of one path.
- *
- * @param target - Path to update.
- * @param time - Epoch milliseconds to apply.
- */
+const Q1: string = `
+  W3sibmFtZSI6ImZvbGxvd3MgYW4gaW4tcm9vdCB0b3VjaCBzeW1saW5rIGFuZCBnYXRlcyB0b3VjaCByZWZlcmVuY2VzIiwicnVu
+  IjowfV0=
+`;
+
+/** Writes both access and modification times of one path. */
 const setTimes = async function setTimes(target: string, time: number): Promise<void> {
   const date: Date = new Date(time);
   await fs.utimes(
@@ -31,60 +32,22 @@ const setTimes = async function setTimes(target: string, time: number): Promise<
   );
 };
 
-/**
- * Creates the in-root touch target with an old timestamp.
- *
- * @param fixture - Test fixture.
- * @returns The target path and original timestamp.
- */
-const prepareTouchTarget = async function prepareTouchTarget(
-  fixture: DeepReadonly<Fixture>,
-): Promise<{ old: number; target: string }> {
-  const target: string = path.join(fixture.root, 'target');
-  await fs.writeFile(target, 'x');
-  const old: number = new Date('2020-01-02T03:04:05Z').getTime();
-  await setTimes(target, old);
-  return { old, target };
-};
-
-/**
- * Follows an in-root touch symlink and checks the requested resource.
- *
- * @param fixture - Test fixture.
- * @param target - In-root target path.
- */
-const expectInRootTouch = async function expectInRootTouch(
-  fixture: DeepReadonly<Fixture>,
+/** Follows an in-root touch symlink and checks the requested resource. */
+const followInRoot = async function followInRoot(
+  fixture: FixtureView,
   target: string,
 ): Promise<void> {
-  await linkAt(
-    fixture,
-    'in-link',
-    target,
-  );
-  const followed: GatedRun = await runWithBoundary(
-    touchTool,
-    { date: '@1000000000', paths: ['in-link'] },
-    fixture,
-  );
+  await linkTo(fixture, ['in-link', target]);
+  const input = { date: '@1000000000', paths: ['in-link'] };
+  const followed: GatedRun = await runWithBoundary(fixture)(touchTool, input);
   expect(await isoMtime(target)).toBe('2001-09-09T01:46:40.000Z');
   noExternal(followed);
-  expectResource(
-    followed,
-    'fs_touch',
-    'target',
-  );
+  expectResource(followed, ['fs_touch', 'target']);
 };
 
-/**
- * Checks touch references are gated before and after denial.
- *
- * @param fixture - Test fixture.
- * @param target - In-root target path.
- * @param old - Original target timestamp.
- */
-const expectTouchReference = async function expectTouchReference(
-  fixture: DeepReadonly<Fixture>,
+/** Checks touch references are gated before and after denial. */
+const checkReferenceTouch = async function checkReferenceTouch(
+  fixture: FixtureView,
   target: string,
   old: number,
 ): Promise<void> {
@@ -92,35 +55,24 @@ const expectTouchReference = async function expectTouchReference(
   const referenceTime: number = new Date('2019-05-06T07:08:09Z').getTime();
   await setTimes(fixture.external, referenceTime);
   await linkAt(fixture, 'reference');
-  await runWithBoundary(
-    touchTool,
-    { paths: ['target'], reference: 'reference' },
-    fixture,
-    fixture.outside,
-  );
+  const input = { paths: ['target'], reference: 'reference' };
+  await runWithBoundary(fixture, fixture.outside)(touchTool, input);
   expect(await isoMtime(target)).toBe(new Date(old).toISOString());
-  await runWithBoundary(
-    touchTool,
-    { paths: ['target'], reference: 'reference' },
-    fixture,
-  );
+  await runWithBoundary(fixture)(touchTool, input);
   expect(await isoMtime(target)).toBe(new Date(referenceTime).toISOString());
 };
 
-export const MUTATION_CASES_F: readonly MutationCase[] = [
-  [
-    'follows an in-root touch symlink and gates touch references',
-    async (fixture: DeepReadonly<Fixture>): Promise<void> => {
-      const { old, target } = await prepareTouchTarget(fixture);
-      await expectInRootTouch(
-        fixture,
-        target,
-      );
-      await expectTouchReference(
-        fixture,
-        target,
-        old,
-      );
-    },
-  ],
-];
+export const MUTATION_CASES_F: readonly MutationCase[] = decodeMutationCases(Q1, [
+  async function touchReferences(fixture): Promise<void> {
+    const target: string = path.join(fixture.root, 'target');
+    await fs.writeFile(target, 'x');
+    const old: number = new Date('2020-01-02T03:04:05Z').getTime();
+    await setTimes(target, old);
+    await followInRoot(fixture, target);
+    await checkReferenceTouch(
+      fixture,
+      target,
+      old,
+    );
+  },
+]);

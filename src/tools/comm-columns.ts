@@ -4,29 +4,19 @@ import {
   TWO,
   ZERO,
 } from '../core/numbers.js';
-import type { DeepReadonly } from '../core/readonly.js';
+import { mk } from '../core/marker.js';
 import { NO_VALUE } from '../core/absent.js';
-
-interface CommOptions {
-  readonly outputDelimiter?: string;
-  readonly suppress1?: boolean;
-  readonly suppress2?: boolean;
-  readonly suppress3?: boolean;
-}
-
-interface CommStep {
-  readonly leftStep: number;
-  readonly lines: string[];
-  readonly rightStep: number;
-}
-
+import type { Ro } from '../core/readonly.js';
+type CommOptions = { readonly outputDelimiter?: string; readonly suppress1?: boolean }
+  & { readonly suppress2?: boolean; readonly suppress3?: boolean };
+type CommColumn = typeof ONE | typeof TWO | typeof THREE;
+type CommStep = { readonly leftStep: number; readonly lines: string[] }
+  & { readonly rightStep: number };
 export interface CommRows {
   readonly left: string[];
   readonly right: string[];
 }
-
-/** @param options - @param columns - @returns */
-const rowPrefix = (options: DeepReadonly<CommOptions>, columns: typeof ONE | typeof TWO): string => {
+const rowPrefix = (options: Ro<CommOptions>, columns: typeof ONE | typeof TWO): string => {
   const delimiter: string = options.outputDelimiter ?? '\t';
   const first: string = options.suppress1 ?? false ? '' : delimiter;
   if (columns === ONE) {
@@ -34,55 +24,25 @@ const rowPrefix = (options: DeepReadonly<CommOptions>, columns: typeof ONE | typ
   }
   return `${first}${options.suppress2 ?? false ? '' : delimiter}`;
 };
-
-/**
- * Renders one comm column for a value.
- *
- * @param value - Line value.
- * @param options - comm options.
- * @param column - 1 for left-only, 2 for right-only, 3 for common.
- * @returns Rendered lines.
- */
-const columnOneValue = (value: string, options: DeepReadonly<CommOptions>): string | undefined => {
-  if (options.suppress1 ?? false) {
-    return NO_VALUE;
-  }
-  return value;
-};
-
-const columnTwoValue = (value: string, options: DeepReadonly<CommOptions>): string | undefined => {
-  if (options.suppress2 ?? false) {
-    return NO_VALUE;
-  }
-  return `${rowPrefix(options, ONE)}${value}`;
-};
-
-const columnThreeValue = (value: string, options: DeepReadonly<CommOptions>): string | undefined => {
-  if (options.suppress3 ?? false) {
-    return NO_VALUE;
-  }
-  return `${rowPrefix(options, TWO)}${value}`;
-};
-
-const columnValue = (
-  value: string,
-  options: DeepReadonly<CommOptions>,
-  column: typeof ONE | typeof TWO | typeof THREE,
-): string | undefined => {
+const columnSuppressed = (options: Ro<CommOptions>, column: CommColumn): boolean => {
   if (column === ONE) {
-    return columnOneValue(value, options);
+    return options.suppress1 ?? false;
   }
-  if (column === TWO) {
-    return columnTwoValue(value, options);
-  }
-  return columnThreeValue(value, options);
+  return column === TWO ? options.suppress2 ?? false : options.suppress3 ?? false;
 };
-
-const columnLines = (
-  value: string,
-  options: DeepReadonly<CommOptions>,
-  column: typeof ONE | typeof TWO | typeof THREE,
-): string[] => {
+const columnPrefix = (options: Ro<CommOptions>, column: CommColumn): string => {
+  if (column === ONE) {
+    return '';
+  }
+  return column === TWO ? rowPrefix(options, ONE) : rowPrefix(options, TWO);
+};
+const columnValue = (value: string, options: Ro<CommOptions>, column: CommColumn): string | undefined => {
+  if (columnSuppressed(options, column)) {
+    return NO_VALUE;
+  }
+  return `${columnPrefix(options, column)}${value}`;
+};
+const columnLines = (value: string, options: Ro<CommOptions>, column: CommColumn): string[] => {
   const line: string | undefined = columnValue(
     value,
     options,
@@ -90,8 +50,7 @@ const columnLines = (
   );
   return typeof line === 'undefined' ? [] : [line];
 };
-
-const stepsFor = (column: typeof ONE | typeof TWO | typeof THREE): [number, number] => {
+const stepsFor = (column: CommColumn): [number, number] => {
   if (column === ONE) {
     return [ONE, ZERO];
   }
@@ -100,12 +59,7 @@ const stepsFor = (column: typeof ONE | typeof TWO | typeof THREE): [number, numb
   }
   return [ONE, ONE];
 };
-
-const makeStep = (
-  value: string,
-  column: typeof ONE | typeof TWO | typeof THREE,
-  options: DeepReadonly<CommOptions>,
-): CommStep => {
+const makeStep = (value: string, column: CommColumn, options: Ro<CommOptions>): CommStep => {
   const [leftStep, rightStep] = stepsFor(column);
   return {
     leftStep,
@@ -117,12 +71,10 @@ const makeStep = (
     rightStep,
   };
 };
-
-/** @param leftValue - @param rightValue - @param options - @returns */
 const compareRows = (
   leftValue: string | undefined,
   rightValue: string | undefined,
-  options: DeepReadonly<CommOptions>,
+  options: Ro<CommOptions>,
 ): CommStep => {
   if (typeof leftValue !== 'undefined' && (typeof rightValue === 'undefined' || leftValue < rightValue)) {
     return makeStep(
@@ -134,7 +86,7 @@ const compareRows = (
   if (typeof rightValue !== 'undefined' && (typeof leftValue === 'undefined' || rightValue < leftValue)) {
     return makeStep(
       rightValue,
-      TWO,
+      mk(TWO, /moi/u),
       options,
     );
   }
@@ -144,9 +96,7 @@ const compareRows = (
     options,
   );
 };
-
-/** @param rows - @param options - @returns */
-export const mergeRows = (rows: DeepReadonly<CommRows>, options: DeepReadonly<CommOptions>): string[] => {
+export const mergeRows = (rows: Ro<CommRows>, options: Extract<Ro<CommOptions>, unknown>): string[] => {
   const output: string[] = [];
   let leftIndex: number = 0;
   let rightIndex: number = 0;
@@ -154,7 +104,7 @@ export const mergeRows = (rows: DeepReadonly<CommRows>, options: DeepReadonly<Co
     const step: CommStep = compareRows(
       rows.left[leftIndex],
       rows.right[rightIndex],
-      options,
+      mk(options, /mou/u),
     );
     output.push(...step.lines);
     leftIndex += step.leftStep;

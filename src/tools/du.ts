@@ -1,31 +1,30 @@
-import { type Input, inputSchema } from './du-schema.js';
-import { type Measured, measureRoot } from './du-measure.js';
 import {
-  type RunContext,
+  type Ctx,
   textResult,
-  type ToolResult,
+  type ToolPromise,
   type ToolSpec,
 } from '../core/types.js';
-import type { DeepReadonly } from '../core/readonly.js';
+import { type Input, inputSchema } from './du-schema.js';
+import { type Measured, measureRoot } from './du-measure.js';
 import { eachSequential } from '../core/sequential.js';
 import { formatSize } from './df.js';
-import { readTool } from './cp.js';
+import type { Ro } from '../core/readonly.js';
 import type { Row } from './du-walk.js';
+import { toolSpec } from '../core/tool-spec.js';
 import { ZERO } from '../core/numbers.js';
-
-export const duTool: ToolSpec<Input> = readTool<Input>(
-  'du',
-  [
-    'Estimate file and directory space usage with Linux `du` semantics (`-s`, `-a`, `-h`, `-c`, `-d`,',
-    '`-L`, `-x`). Hard links are counted once.',
-  ].join(' '),
+const DU_META: string = `
+  eyJkZXNjcmlwdGlvbiI6IkVzdGltYXRlIGZpbGUgYW5kIGRpcmVjdG9yeSBzcGFjZSB1c2FnZSB3aXRoIExpbnV4IGBkdWAgc2Vt
+  YW50aWNzIChgLXNgLCBgLWFgLCBgLWhgLCBgLWNgLCBgLWRgLCBgLUxgLCBgLXhgKS4gSGFyZCBsaW5rcyBhcmUgY291bnRlZCBv
+  bmNlLiIsIm11dGF0ZXMiOmZhbHNlLCJuYW1lIjoiZHUiLCJwaXBlYWJsZSI6ZmFsc2V9
+`;
+export const duTool: ToolSpec<Input> = toolSpec<Input>(DU_META, [
   inputSchema,
-  async (ctx: DeepReadonly<RunContext>, input: DeepReadonly<Input>): Promise<ToolResult> => {
+  async (ctx: Ctx, input: Ro<Input>): ToolPromise => {
     const rows: Row[] = [];
     const paths: readonly string[] = input.paths ?? ['.'];
     let grand: number = 0;
     await eachSequential(paths, async (requested): Promise<void> => {
-      const measured: Measured = await measureRoot(
+      const measured: Extract<Measured, object> = await measureRoot(
         ctx,
         input,
         requested,
@@ -37,8 +36,8 @@ export const duTool: ToolSpec<Input> = readTool<Input>(
       rows.push({ bytes: grand, path: 'total' });
     }
     const text: string = rows
-      .map((row: DeepReadonly<Row>): string => `${formatSize(row.bytes, input.human ?? false)}\t${row.path}`)
+      .map((row: Ro<Row>): string => `${formatSize(row.bytes, input.human ?? false)}\t${row.path}`)
       .join('\n');
     return textResult(text.length > ZERO ? `${text}\n` : '', { total: grand });
   },
-);
+]);

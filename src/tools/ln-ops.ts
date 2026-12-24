@@ -7,28 +7,14 @@ import {
   makeLink,
   removeExisting,
 } from './ln-target.js';
-import type { DeepReadonly } from '../core/readonly.js';
+import type { Ctx } from '../core/types.js';
 import { eachSequential } from '../core/sequential.js';
+import { mk } from '../core/marker.js';
 import type { PermissionEntry } from '../core/permissions.js';
 import { permissionEntry } from './rm-shared.js';
 import type { ResolvedTarget } from '../core/sandbox.js';
-import type { RunContext } from '../core/types.js';
-
-/**
- * Resolve and install one link path.
- *
- * @param ctx - Run context.
- * @param requested - Requested source path.
- * @param link - Link path.
- * @param input - Tool input.
- * @returns Resolves once the link exists.
- */
-const installLink = async (
-  ctx: DeepReadonly<RunContext>,
-  requested: string,
-  link: string,
-  input: DeepReadonly<LinkOptions>,
-): Promise<void> => {
+import type { Ro } from '../core/readonly.js';
+const installLink = async (ctx: Ctx, requested: string, link: string, input: Ro<LinkOptions>): Promise<void> => {
   const linkTarget: ResolvedTarget = await ctx.sandbox.resolveForCreate(link);
   const entries: PermissionEntry[] = [permissionEntry(
     ctx,
@@ -52,23 +38,12 @@ const installLink = async (
     input.symbolic ?? false,
   );
 };
-
-/**
- * Create one link and return its path.
- *
- * @param ctx - Run context.
- * @param requested - Requested source path.
- * @param destFull - Resolved destination path.
- * @param joinInto - Whether the destination is a directory to join.
- * @param input - Tool input.
- * @returns Created link path.
- */
 const createLink = async (
-  ctx: DeepReadonly<RunContext>,
+  ctx: Ctx,
   requested: string,
   destFull: string,
   joinInto: boolean,
-  input: DeepReadonly<LinkOptions>,
+  input: Ro<LinkOptions>,
 ): Promise<string> => {
   const link: string = linkPathFor(
     requested,
@@ -81,25 +56,14 @@ const createLink = async (
     link,
     input,
   );
-  return link;
+  return mk(link, /m12m/u);
 };
-
-/**
- * Create every link for the requested sources.
- *
- * @param ctx - Run context.
- * @param sourcePaths - Requested source paths.
- * @param destFull - Resolved destination path.
- * @param joinInto - Whether to join into the destination directory.
- * @param input - Tool input.
- * @returns Created link paths in source order.
- */
 export const createLinks = async (
-  ctx: DeepReadonly<RunContext>,
-  sourcePaths: readonly string[],
+  ctx: Exclude<Extract<Ctx, unknown>, never>,
+  sourcePaths: Extract<Exclude<Extract<readonly string[], unknown>, never>, unknown>,
   destFull: string,
-  joinInto: boolean,
-  input: DeepReadonly<LinkOptions>,
+  joinInto: Exclude<Extract<Exclude<Extract<boolean, unknown>, never>, unknown>, never>,
+  input: Ro<LinkOptions>,
 ): Promise<string[]> => {
   const created: string[] = [];
   await eachSequential(sourcePaths, async (requested): Promise<void> => {

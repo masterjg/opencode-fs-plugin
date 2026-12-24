@@ -3,11 +3,12 @@ import * as path from 'node:path';
 import type { FixtureOp } from './types.js';
 import { NO_VALUE } from '../../src/core/absent.js';
 
+type WriteOp = Extract<FixtureOp, { op: 'write' | 'writeBase64' }>;
+type SkipOp = Extract<FixtureOp, { op: 'tool' | 'job' }>;
+type PlainOp = Exclude<FixtureOp, SkipOp>;
+
 /** Writes one file fixture from text or base64 data. */
-const writeFixture = async function writeFixture({
-  fixture,
-  full,
-}: Readonly<{ fixture: Extract<FixtureOp, { op: 'write' | 'writeBase64' }>; full: string }>): Promise<void> {
+const writeFixture = async (fixture: WriteOp, full: string): Promise<void> => {
   const data: string | Buffer = fixture.op === 'write' ? fixture.content : Buffer.from(fixture.data, 'base64');
   await fs.writeFile(full, data);
   if (fixture.mode !== NO_VALUE) {
@@ -16,10 +17,7 @@ const writeFixture = async function writeFixture({
 };
 
 /** Applies one declarative fixture operation. */
-export const applyFixture = async function applyFixture(
-  fixture: Exclude<FixtureOp, { op: 'tool' | 'job' }>,
-  root: string,
-): Promise<void> {
+export const applyFixture = async function applyFixture(fixture: PlainOp, root: string): Promise<void> {
   const full: string = path.join(root, fixture.path);
   if (fixture.op === 'mkdir') {
     await fs.mkdir(full, { recursive: true });
@@ -42,5 +40,5 @@ export const applyFixture = async function applyFixture(
     await fs.symlink(fixture.target, full);
     return;
   }
-  await writeFixture({ fixture, full });
+  await writeFixture(fixture, full);
 };

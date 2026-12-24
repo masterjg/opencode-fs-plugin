@@ -1,5 +1,5 @@
 import type { DeepReadonly } from '../../src/core/readonly.js';
-import { magic0 } from '../magic-numbers.js';
+import { mv } from '../magic-numbers.js';
 import type { namedKey165 } from '../named-keys.js';
 import { NO_VALUE } from '../../src/core/absent.js';
 
@@ -27,7 +27,7 @@ export interface MockState {
 }
 
 /** Builds a fresh proxy mock state. */
-const freshState = (): MockState => ({ closed: magic0, spawnEnv: NO_VALUE });
+const freshState = (): MockState => ({ closed: mv('magic0'), spawnEnv: NO_VALUE });
 
 let current: MockState = freshState();
 

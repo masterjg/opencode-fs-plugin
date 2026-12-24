@@ -86,11 +86,10 @@ statements stripped, and identifiers, literals and case normalized.
 string and number equal, and `ignoreCase` compares tokens case-insensitively. It
 fails on any clone (`exitCode: 1`). This goes beyond the eToro `arid` gate,
 which only ignores comments, docstrings, imports and signatures: the
-normalization reports renamed and structurally similar code, so the current tree
-shows 5323 clones and 82.42% duplicated lines. `similarity: 0.75` adds
-whole-function near-miss pairs on top of the token clones; `minNodes` stays at
-the default 20. `code:dry` is red until the code is factored into shared
-helpers; fix the clones instead of lowering the floor.
+normalization reports renamed and structurally similar code. The current tree
+has zero clones. `similarity: 0.75` adds whole-function near-miss pairs on top
+of the token clones; `minNodes` stays at the default 20. Keep `code:dry` green
+by factoring repeated code instead of lowering the floor.
 
 ## Test isolation
 
@@ -142,8 +141,7 @@ npm run code:all
 `code:types`, `code:dead`, `code:build`, and `code:security`. The heavier
 `code:test` suite runs next with the 100% coverage thresholds, and `code:dry`
 runs last.
-`code:dry` runs last so its current clone backlog does not hide the other
-gates. `code:types` checks the single strict project in `tsconfig.json`, which
+`code:dry` runs last so clone failures do not hide the other gates. `code:types` checks the single strict project in `tsconfig.json`, which
 covers source, tests and configuration files, so editor diagnostics and CI
 agree on every file.
 `code:build` is `npm pack --dry-run`, the truthful package check for a

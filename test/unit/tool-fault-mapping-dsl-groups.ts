@@ -1,157 +1,140 @@
 import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
 import {
+  faultFor,
   harness,
   type Row,
+  row,
+  rowGroup,
 } from './tool-fault-mapping-harness.js';
 import {
-  magic0,
-  magic0x1234,
-  magic1,
-  magic200,
-  magic3,
-  magic302,
-} from '../magic-numbers.js';
+  queueCancelRedirect,
+  queueOk,
+} from './tool-fault-mapping-fixtures.js';
 import type { CaseContext } from '../cases.js';
 import { cpTool } from '../../src/tools/cp.js';
 import { curlTool } from '../../src/tools/curl.js';
 import type { DeepReadonly } from '../../src/core/readonly.js';
 import { dfTool } from '../../src/tools/df.js';
 import { findTool } from '../../src/tools/find.js';
+import { mv } from '../magic-numbers.js';
+import type { Prepare } from './tool-fault-mapping-row-types.js';
+import { seedFor } from './tool-fault-mapping-failures.js';
 
 type FaultRowGroup = readonly [string, readonly Row[]];
 
-export const DSL_GROUPS: readonly FaultRowGroup[] = [
+const CP_PLAN_INPUT = { destination: 'missing.txt', sources: ['source.txt'] };
+const CP_INODES_INPUT = { destination: 'target.txt', sources: ['source.txt'] };
+const CURL_START = { url: 'http://example.invalid/start' };
+const FIND_FSTYPE = { fstype: '0x1234', paths: ['.'] };
+const FIND_LNAME = { lname: 'target', paths: ['.'] };
+const FIND_PRINTF = { paths: ['.'], printf: '%l\n' };
+const DF_INPUT = { paths: ['.'] };
+
+const preparePlan = async function preparePlan({ root }: Readonly<DeepReadonly<CaseContext>>): Promise<void> {
+  await seedFor(root)([['source.txt', 'x']]);
+  const missing: string = path.join(root, 'missing.txt');
+  harness.add(faultFor(
+    'lstat',
+    missing,
+    'EACCES',
+    mv('magic1'),
+  ));
+};
+
+const prepareInodes: Prepare = async ({ root }: Readonly<DeepReadonly<CaseContext>>): Promise<void> => {
+  await seedFor(root)([['source.txt', 'source'], ['target.txt', 'target']]);
+  const target: string = path.join(root, 'target.txt');
+  harness.addFault(
+    'lstat',
+    target,
+    'EACCES',
+    mv('magic3'),
+  );
+};
+
+const prepareRedirect = function prepareRedirect(): void {
+  queueCancelRedirect('http://example.invalid/next', 'x');
+  queueOk(['done']);
+};
+
+const prepareStatfs = async function prepareStatfs(context: Readonly<{ root: string }>): Promise<void> {
+  const { root } = context;
+  await seedFor(root)([['a', 'a']]);
+  const blocks: number = mv('magic1');
+  const value: Record<string, number> = harness.statfs(
+    mv('magic0x1234'),
+    blocks,
+    blocks,
+  );
+  harness.add({ ...{ op: 'statfs', path: root }, ...{ value } });
+};
+
+const prepareStatfsFail: Prepare = function prepareStatfsFail({ root }): void {
+  harness.addFault('statfs', root);
+};
+
+const symlinkPrepare = (target: string): Prepare => async ({ root }): Promise<void> => {
+  await fs.symlink(target, path.join(root, 'link'));
+  harness.addFault('readlink', path.join(root, 'link'));
+};
+
+const SYMLINK_PREPARE = symlinkPrepare('target');
+const ACCESS_EXPECT = { error: 'access' };
+const CURL_EXPECT = {
+  before: prepareRedirect,
+  metadata: { status: mv('magic200') },
+  stdoutEquals: 'done',
+};
+
+const ROWS: readonly Row[] = [
   [
-    'injected tool faults',
-    [
-      [
-        'maps a destination lstat failure while planning a copy',
-        cpTool,
-        { destination: 'missing.txt', sources: ['source.txt'] },
-        'access',
-        async ({ root }: DeepReadonly<CaseContext>): Promise<void> => {
-          await harness.put(root, 'source.txt');
-          harness.add({
-            code: 'EACCES',
-            op: 'lstat',
-            path: path.join(root, 'missing.txt'),
-            skip: magic1,
-          });
-        },
-      ],
-      [
-        'cancels a redirect body and buffers a Buffer chunk',
-        curlTool,
-        { url: 'http://example.invalid/start' },
-        {
-          before: (): void => {
-            harness.queue(
-              magic302,
-              new Headers({ location: 'http://example.invalid/next' }),
-              harness.cancelBody([Buffer.from('x')]),
-            );
-            harness.queue(
-              magic200,
-              new Headers(),
-              harness.body([Buffer.from('done')]),
-            );
-          },
-          metadata: { status: magic200 },
-          stdoutEquals: 'done',
-        },
-      ],
-      [
-        'maps a destination lstat failure while checking inodes',
-        cpTool,
-        { destination: 'target.txt', sources: ['source.txt'] },
-        'access',
-        async ({ root }: DeepReadonly<CaseContext>): Promise<void> => {
-          await harness.put(
-            root,
-            'source.txt',
-            'source',
-          );
-          await harness.put(
-            root,
-            'target.txt',
-            'target',
-          );
-          harness.add({
-            code: 'EACCES',
-            op: 'lstat',
-            path: path.join(root, 'target.txt'),
-            skip: magic3,
-          });
-        },
-      ],
-      [
-        'renders an unknown filesystem type by its numeric magic',
-        findTool,
-        { fstype: '0x1234', paths: ['.'] },
-        { metadata: { found: magic1 } },
-        async ({ root }: DeepReadonly<CaseContext>): Promise<void> => {
-          await harness.put(
-            root,
-            'a',
-            'a',
-          );
-          harness.add({
-            op: 'statfs',
-            path: root,
-            value: harness.statfs(
-              magic0x1234,
-              magic1,
-              magic1,
-            ),
-          });
-        },
-      ],
-      [
-        'maps a statfs failure to an access error',
-        dfTool,
-        { paths: ['.'] },
-        {
-          before: ({ root }: DeepReadonly<CaseContext>): void => {
-            harness.add({
-              code: 'EACCES',
-              op: 'statfs',
-              path: root,
-            });
-          },
-          error: 'access',
-        },
-      ],
-      [
-        'treats an unreadable symlink target as empty for -lname',
-        findTool,
-        { lname: 'target', paths: ['.'] },
-        { metadata: { found: magic0 } },
-        async ({ root }: DeepReadonly<CaseContext>): Promise<void> => {
-          await fs.symlink('target', path.join(root, 'link'));
-          harness.add({
-            code: 'EACCES',
-            op: 'readlink',
-            path: path.join(root, 'link'),
-          });
-        },
-      ],
-      [
-        'treats an unreadable symlink target as empty for -printf %l',
-        findTool,
-        { paths: ['.'], printf: '%l\n' },
-        {
-          before: async ({ root }: DeepReadonly<CaseContext>): Promise<void> => {
-            await fs.symlink('target', path.join(root, 'link'));
-            harness.add({
-              code: 'EACCES',
-              op: 'readlink',
-              path: path.join(root, 'link'),
-            });
-          },
-          stdoutEquals: '\n',
-        },
-      ],
-    ],
+    'maps a destination lstat failure while planning a copy',
+    cpTool,
+    { ...CP_PLAN_INPUT },
+    { ...ACCESS_EXPECT },
+    preparePlan,
   ],
+  [
+    'cancels a redirect body and buffers a Buffer chunk',
+    curlTool,
+    CURL_START,
+    CURL_EXPECT,
+  ],
+  row(
+    'maps a destination lstat failure while checking inodes',
+    cpTool,
+    CP_INODES_INPUT,
+    { error: 'access' },
+    prepareInodes,
+  ),
+  [
+    'renders an unknown filesystem type by its numeric magic',
+    findTool,
+    FIND_FSTYPE,
+    { metadata: { found: mv('magic1') } },
+    prepareStatfs,
+  ],
+  [
+    'maps a statfs failure to an access error',
+    dfTool,
+    DF_INPUT,
+    { before: prepareStatfsFail, error: 'access' },
+  ],
+  [
+    'treats an unreadable symlink target as empty for -lname',
+    findTool,
+    FIND_LNAME,
+    { before: SYMLINK_PREPARE, metadata: { found: mv('magic0') } },
+  ],
+  [
+    'treats an unreadable symlink target as empty for -printf %l',
+    findTool,
+    FIND_PRINTF,
+    { ...{ before: SYMLINK_PREPARE }, ...{ stdoutEquals: '\n' } },
+  ],
+];
+
+export const DSL_GROUPS: readonly FaultRowGroup[] = [
+  rowGroup('injected tool faults', ...ROWS),
 ];

@@ -4,35 +4,24 @@ import {
   writeFully,
 } from '../core/safe-output.js';
 import { resolveFollowedPath, resolveOutputPath } from './cp.js';
-import type { DeepReadonly } from '../core/readonly.js';
+import type { Ctx } from '../core/types.js';
 import type { FileReadResult } from 'node:fs/promises';
 import { fs } from '../core/runtime.js';
 import { NO_VALUE } from '../core/absent.js';
-import type { RunContext } from '../core/types.js';
+import type { Ro } from '../core/readonly.js';
 import { syscall } from '../core/fsutil.js';
 import { ZERO } from '../core/numbers.js';
-
-export interface CopyBudget {
-  maxBytes: number;
-  seekBytes: number;
-  skipBytes: number;
-}
-
+export type CopyBudget = { maxBytes: number; seekBytes: number }
+  & { skipBytes: number };
 export interface CopyResult {
   chunks: Buffer[];
   copied: number;
 }
-
 export interface DdPaths {
   inputPath: string | undefined;
   outputPath: string | undefined;
 }
-
-/** @param ctx - @param options - @returns */
-export const resolveDdPaths = async (
-  ctx: DeepReadonly<RunContext>,
-  options: DeepReadonly<{ input?: string; output?: string }>,
-): Promise<DdPaths> => {
+export const resolveDdPaths = async (ctx: Ctx, options: Ro<{ input?: string; output?: string }>): Promise<DdPaths> => {
   const inputPath: string | undefined
     = typeof options.input === 'undefined'
       ? NO_VALUE
@@ -41,12 +30,10 @@ export const resolveDdPaths = async (
         options.input,
         true,
       );
-  const outputPath: string | undefined
+  const outputPath: Extract<Exclude<Extract<string | undefined, unknown>, never>, unknown>
     = typeof options.output === 'undefined' ? NO_VALUE : await resolveOutputPath(ctx, options.output);
   return { inputPath, outputPath };
 };
-
-/** @param skip - @param seek - @param count - @param block - @returns */
 export const copyBudget = (
   skip: number | undefined,
   seek: number | undefined,
@@ -57,12 +44,10 @@ export const copyBudget = (
   seekBytes: (seek ?? ZERO) * block,
   skipBytes: (skip ?? ZERO) * block,
 });
-
-/** @param source - @param budget - @param signal - @returns */
 export const copyBlocks = async (
-  source: DeepReadonly<AsyncIterable<Buffer>>,
-  budget: DeepReadonly<CopyBudget>,
-  signal: DeepReadonly<AbortSignal>,
+  source: Ro<AsyncIterable<Buffer>>,
+  budget: Ro<CopyBudget>,
+  signal: Ro<AbortSignal>,
 ): Promise<CopyResult> => {
   const chunks: Buffer[] = [];
   let skipped: number = 0;
@@ -88,13 +73,11 @@ export const copyBlocks = async (
   }
   return { chunks, copied };
 };
-
-/** @param outputPath - @param data - @param seekBytes - @param signal - @returns */
 export const writeDdOutput = async (
   outputPath: string,
-  data: DeepReadonly<Buffer<ArrayBuffer>>,
+  data: Ro<Buffer<ArrayBuffer>>,
   seekBytes: number,
-  signal: DeepReadonly<AbortSignal>,
+  signal: Ro<AbortSignal>,
 ): Promise<void> => {
   throwIfAborted(signal);
   let handle: Awaited<ReturnType<typeof openOutput>> | undefined;
@@ -112,27 +95,15 @@ export const writeDdOutput = async (
     await handle?.close();
   }
 };
-
-/** @param outputPath - @param chunks - @returns */
-export const outputStdout = (outputPath: string | undefined, chunks: DeepReadonly<Buffer[]>): Buffer<ArrayBuffer> => {
+export const outputStdout = (outputPath: string | undefined, chunks: Ro<Buffer[]>): Buffer<ArrayBuffer> => {
   if (typeof outputPath === 'undefined') {
     return Buffer.concat(chunks);
   }
   return Buffer.alloc(ZERO);
 };
-
-/**
- * Reads one block from a file handle.
- *
- * @param reader - Open file handle.
- * @param buffer - Destination buffer.
- * @param block - Block size.
- * @param position - File offset.
- * @returns Read result.
- */
 const readChunk = async (
-  reader: DeepReadonly<Awaited<ReturnType<typeof fs.open>>>,
-  buffer: DeepReadonly<Buffer<ArrayBuffer>>,
+  reader: Ro<Awaited<ReturnType<typeof fs.open>>>,
+  buffer: Ro<Buffer<ArrayBuffer>>,
   block: number,
   position: number,
 ): Promise<FileReadResult<Buffer<ArrayBuffer>>> => await syscall(
@@ -143,17 +114,8 @@ const readChunk = async (
     position,
   ),
 );
-
-/**
- * Yields file blocks recursively until EOF.
- *
- * @param reader - Open file handle.
- * @param block - Block size.
- * @param position - Current file offset.
- * @returns Block chunks.
- */
 const readChunks = async function *readChunks(
-  reader: DeepReadonly<Awaited<ReturnType<typeof fs.open>>>,
+  reader: Ro<Awaited<ReturnType<typeof fs.open>>>,
   block: number,
   position: number,
 ): AsyncGenerator<Buffer> {
@@ -174,8 +136,6 @@ const readChunks = async function *readChunks(
     position + result.bytesRead,
   );
 };
-
-/** @param full - @param block - @returns */
 export const fileChunks = async function *fileChunks(full: string, block: number): AsyncGenerator<Buffer> {
   let handle: Awaited<ReturnType<typeof fs.open>> | undefined;
   try {

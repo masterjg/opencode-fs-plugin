@@ -12,31 +12,17 @@ import {
   optionalLstat,
   symlinkReferent,
 } from '../core/fsutil.js';
-import type { DeepReadonly } from '../core/readonly.js';
+import type { Ctx } from '../core/types.js';
 import { eachSequential } from '../core/sequential.js';
 import { FsError } from '../core/errors.js';
+import { mk } from '../core/marker.js';
 import { ONE } from '../core/numbers.js';
 import type { ResolvedTarget } from '../core/sandbox.js';
-import type { RunContext } from '../core/types.js';
-
-/** Resolved source entry with its referent. */
-export interface SourceEntry {
-  referent: { dev: number; ino: number } | undefined;
-  requested: string;
-  stats: Stats | BigIntStats;
-  target: ResolvedTarget;
-}
-
-/** Planned move job. */
+import type { Ro } from '../core/readonly.js';
+export type SourceEntry = { referent: { dev: number; ino: number } | undefined; requested: string }
+  & { stats: Stats | BigIntStats; target: ResolvedTarget };
 export type Job = SourceEntry & { destination: string };
-
-/**
- * Rejects a source that resolves to the destination file itself.
- *
- * @param job - Planned job.
- * @returns Resolves when the paths differ.
- */
-const assertNotReferent = async (job: DeepReadonly<Job>): Promise<void> => {
+const assertNotReferent = async (job: Ro<Job>): Promise<void> => {
   const destinationStats: Stats | BigIntStats | undefined = await optionalLstat(job.destination);
   const referent: { dev: number; ino: number } | undefined = job.referent;
   if (typeof referent === 'undefined' || typeof destinationStats === 'undefined') {
@@ -51,14 +37,7 @@ const assertNotReferent = async (job: DeepReadonly<Job>): Promise<void> => {
   }
   throw new FsError(`"${job.requested}" refers to the destination file itself.`, 'invalid');
 };
-
-/**
- * Rejects self-moves, moves into a subdirectory, and referent collisions.
- *
- * @param jobs - Planned jobs.
- * @returns Resolves once every job is valid.
- */
-const validateJobs = async (jobs: DeepReadonly<Job[]>): Promise<void> => {
+const validateJobs = async (jobs: Ro<Job[]>): Promise<void> => {
   await eachSequential(jobs, async (job): Promise<void> => {
     if (job.target.full === job.destination) {
       throw new FsError(`"${job.requested}" and destination are the same file.`, 'invalid');
@@ -69,17 +48,9 @@ const validateJobs = async (jobs: DeepReadonly<Job[]>): Promise<void> => {
     await assertNotReferent(job);
   });
 };
-
-/**
- * Gates read access to every source and write access to every destination.
- *
- * @param ctx - Run context.
- * @param jobs - Planned jobs.
- * @returns Resolves once the gate passes.
- */
-const assertJobAccess = async (ctx: DeepReadonly<RunContext>, jobs: DeepReadonly<Job[]>): Promise<void> => {
+const assertJobAccess = async (ctx: Ctx, jobs: Ro<Job[]>): Promise<void> => {
   const entries: { boundary: string; target: ResolvedTarget }[] = jobs.map(
-    (job: DeepReadonly<Job>): { boundary: string; target: ResolvedTarget } => ({
+    (job: Ro<Job>): { boundary: string; target: ResolvedTarget } => ({
       boundary: job.stats.isDirectory() ? job.target.full : path.dirname(job.target.full),
       target: job.target,
     }),
@@ -90,18 +61,7 @@ const assertJobAccess = async (ctx: DeepReadonly<RunContext>, jobs: DeepReadonly
   });
   await ctx.permission.assert(entries);
 };
-
-/**
- * Resolve all requested move sources.
- *
- * @param ctx - Run context.
- * @param requestedSources - Requested source paths.
- * @returns Resolved source entries in request order.
- */
-export const collectSources = async (
-  ctx: DeepReadonly<RunContext>,
-  requestedSources: readonly string[],
-): Promise<SourceEntry[]> => {
+export const collectSources = async (ctx: Ctx, requestedSources: readonly string[]): Promise<SourceEntry[]> => {
   const sources: SourceEntry[] = [];
   await eachSequential(requestedSources, async (requested): Promise<void> => {
     const { target, stats }: ResolvedSource = await resolveSource(
@@ -110,32 +70,14 @@ export const collectSources = async (
       false,
     );
     ctx.sandbox.assertSafeToDelete(target.full);
-    sources.push({
-      referent: await symlinkReferent(ctx, requested),
-      requested,
-      stats,
-      target,
-    });
+    sources.push({ ...{ referent: await symlinkReferent(ctx, requested), requested }, ...{ stats, target } });
   });
-  return sources;
+  return mk(sources, /ml7/u);
 };
-
-/**
- * Plan and validate every move destination.
- *
- * @param ctx - Run context.
- * @param sources - Resolved source entries.
- * @param destination - Requested destination path.
- * @returns Planned jobs.
- */
-export const planJobs = async (
-  ctx: DeepReadonly<RunContext>,
-  sources: DeepReadonly<SourceEntry[]>,
-  destination: string,
-): Promise<Job[]> => {
+export const planJobs = async (ctx: Ctx, sources: Ro<SourceEntry[]>, destination: string): Promise<Job[]> => {
   const destTarget: ResolvedTarget = await ctx.sandbox.resolveForCreate(destination);
   const joinInto: boolean = await destinationDirectory(destTarget.full, sources.length) || sources.length > ONE;
-  const jobs: Job[] = sources.map((source: DeepReadonly<SourceEntry>): Job => ({
+  const jobs: Job[] = sources.map((source: Ro<SourceEntry>): Job => ({
     ...source,
     destination: joinInto ? joinDestination(destTarget.full, source.requested) : destTarget.full,
   }));
@@ -143,21 +85,12 @@ export const planJobs = async (
   await assertJobAccess(ctx, jobs);
   return jobs;
 };
-
-/**
- * Render the verbose move report.
- *
- * @param jobs - Planned jobs.
- * @param moved - Moved source paths.
- * @param verbose - Whether the report is enabled.
- * @returns Report lines.
- */
-export const verboseOutput = (jobs: DeepReadonly<Job[]>, moved: DeepReadonly<string[]>, verbose: boolean): string => {
+export const verboseOutput = (jobs: Ro<Job[]>, moved: Ro<string[]>, verbose: boolean): string => {
   if (!verbose) {
-    return '';
+    return mk('', /mrb/u);
   }
   return jobs
-    .filter((job: DeepReadonly<Job>): boolean => moved.includes(job.requested))
-    .map((job: DeepReadonly<Job>): string => `'${job.requested}' -> '${job.destination}'`)
+    .filter((job: Ro<Job>): boolean => moved.includes(job.requested))
+    .map((job: Ro<Job>): string => `'${job.requested}' -> '${job.destination}'`)
     .join('\n');
 };

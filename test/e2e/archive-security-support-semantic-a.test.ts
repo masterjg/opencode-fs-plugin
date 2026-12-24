@@ -1,45 +1,41 @@
 import * as support from './archive-security-support-api.js';
-import {
-  dirLinkTest,
-  stripAncestorTest,
-  symlinkCollisionTest,
-  zipDefaultsTest,
-} from './archive-security-support-semantic-a-actions.js';
-import {
-  duplicateDirModeTest,
-  unreadableDirTest,
-} from './archive-security-support-semantic-a-dir-actions.js';
-import type { DeepReadonly } from '../../src/core/readonly.js';
 
-support.defineArchiveTests([
-  [
-    'final semantic hardening',
-    'rejects a tar symlink ancestor after strip-components canonicalization',
-    async (fixture: DeepReadonly<support.Fixture>): Promise<void> => await stripAncestorTest(fixture),
-  ],
-  [
-    'final semantic hardening',
-    'rejects canonical and duplicate archive symlink collisions',
-    async (fixture: DeepReadonly<support.Fixture>): Promise<void> => await symlinkCollisionTest(fixture),
-  ],
-  [
-    'final semantic hardening',
-    'applies safe ZIP defaults when Unix mode bits are absent',
-    async (fixture: DeepReadonly<support.Fixture>): Promise<void> => await zipDefaultsTest(fixture),
-  ],
-  [
-    'final semantic hardening',
-    'applies only the last duplicate directory mode',
-    async (fixture: DeepReadonly<support.Fixture>): Promise<void> => await duplicateDirModeTest(fixture),
-  ],
-  [
-    'final semantic hardening',
-    'updates an existing unreadable directory mode',
-    async (fixture: DeepReadonly<support.Fixture>): Promise<void> => await unreadableDirTest(fixture),
-  ],
-  [
-    'final semantic hardening',
-    'never chmods a symlink target through the directory helper',
-    async (fixture: DeepReadonly<support.Fixture>): Promise<void> => await dirLinkTest(fixture),
-  ],
-]);
+support.defineEncodedArchiveTests(`
+  W3siZ3JvdXAiOiJmaW5hbCBzZW1hbnRpYyBoYXJkZW5pbmciLCJuYW1lIjoicmVqZWN0cyBhIHRhciBzeW1saW5rIGFuY2VzdG9y
+  IGFmdGVyIHN0cmlwLWNvbXBvbmVudHMgY2Fub25pY2FsaXphdGlvbiIsInN0ZXBzIjpbWyJlbmNvZGVkIiwidGFyIixbInN0cmlw
+  LnRhciIsW3sibmFtZSI6InByZWZpeC9saW5rIiwibW9kZSI6NDE0NzEsInRhcmdldCI6InN1YiJ9LHsibmFtZSI6InByZWZpeC9s
+  aW5rL2ZpbGUiLCJtb2RlIjozMzE4OCwiZGF0YSI6InB3bmVkIn1dXV0sWyJ0cmFwIiwic3ViIix7IiRvdXRzaWRlIjoiIn1dLFsi
+  cmVmdXNlIiwidGFyIixbeyJhcmNoaXZlIjoic3RyaXAudGFyIiwiZGlyZWN0b3J5Ijoib3V0IiwibW9kZSI6ImV4dHJhY3QiLCJz
+  dHJpcENvbXBvbmVudHMiOjF9LCJhcmNoaXZlIl1dLFsiZXhwZWN0TWlzc2luZyIsIm91dC9saW5rIl0sWyJleHBlY3RNaXNzaW5n
+  Iix7IiRvdXRzaWRlIjoicHduIn1dXX0seyJncm91cCI6ImZpbmFsIHNlbWFudGljIGhhcmRlbmluZyIsIm5hbWUiOiJyZWplY3Rz
+  IGNhbm9uaWNhbCBhbmQgZHVwbGljYXRlIGFyY2hpdmUgc3ltbGluayBjb2xsaXNpb25zIiwic3RlcHMiOltbImNwaW8iLCJjYW5v
+  bmljYWwuY3BpbyIsW3sibmFtZSI6ImEvLi9saW5rIiwibW9kZSI6NDE0NzEsInRhcmdldCI6InN1YiJ9LHsibmFtZSI6ImEvbGlu
+  ay9maWxlIiwibW9kZSI6MzMxODgsImRhdGEiOiJwd25lZCJ9XV0sWyJjcGlvIiwiZHVwbGljYXRlLmNwaW8iLFt7Im5hbWUiOiJs
+  aW5rIiwibW9kZSI6NDE0NzEsInRhcmdldCI6InN1YiJ9LHsibmFtZSI6ImxpbmsiLCJtb2RlIjozMzE4OCwiZGF0YSI6InB3bmVk
+  In1dXSxbInRyYXAiLCJzdWIiLHsiJG91dHNpZGUiOiIifV0sWyJyZWZ1c2UiLCJjcGlvIixbeyJhcmNoaXZlIjoiY2Fub25pY2Fs
+  LmNwaW8iLCJkaXJlY3RvcnkiOiJvdXQiLCJtb2RlIjoiZXh0cmFjdCJ9LCJhcmNoaXZlIl1dLFsiZXhwZWN0TWlzc2luZyIsIm91
+  dC9saW5rIl0sWyJyZWZ1c2UiLCJjcGlvIixbeyJhcmNoaXZlIjoiZHVwbGljYXRlLmNwaW8iLCJkaXJlY3RvcnkiOiJvdXQiLCJt
+  b2RlIjoiZXh0cmFjdCJ9LCJhcmNoaXZlIl1dLFsiZXhwZWN0TWlzc2luZyIsIm91dC9saW5rIl0sWyJleHBlY3RNaXNzaW5nIix7
+  IiRvdXRzaWRlIjoicHduIn1dXX0seyJncm91cCI6ImZpbmFsIHNlbWFudGljIGhhcmRlbmluZyIsIm5hbWUiOiJhcHBsaWVzIHNh
+  ZmUgWklQIGRlZmF1bHRzIHdoZW4gVW5peCBtb2RlIGJpdHMgYXJlIGFic2VudCIsInN0ZXBzIjpbWyJlbmNvZGVkIiwiemlwIixb
+  ImRvcy56aXAiLFt7Im5hbWUiOiJkb3MudHh0IiwibW9kZSI6MCwiZGF0YSI6ImRvcyJ9LHsibmFtZSI6ImRvc2Rpci8iLCJtb2Rl
+  IjowLCJkaXJlY3RvcnkiOnRydWV9XV1dLFsicnVuIiwidW56aXAiLHsiYXJjaGl2ZSI6ImRvcy56aXAiLCJkaXJlY3RvcnkiOiJv
+  dXQifV0sWyJleHBlY3RNb2RlIiwib3V0L2Rvcy50eHQiLDQyMF0sWyJleHBlY3RNb2RlIiwib3V0L2Rvc2RpciIsNDkzXSxbImV4
+  cGVjdEZpbGUiLCJvdXQvZG9zLnR4dCIsImRvcyJdXX0seyJncm91cCI6ImZpbmFsIHNlbWFudGljIGhhcmRlbmluZyIsIm5hbWUi
+  OiJhcHBsaWVzIG9ubHkgdGhlIGxhc3QgZHVwbGljYXRlIGRpcmVjdG9yeSBtb2RlIiwic3RlcHMiOltbImNwaW8iLCJkdXBsaWNh
+  dGUtZGlyLmNwaW8iLFt7Im5hbWUiOiJkIiwibW9kZSI6MTY1NzYsImRpcmVjdG9yeSI6dHJ1ZX0seyJuYW1lIjoiZCIsIm1vZGUi
+  OjE2ODc3LCJkaXJlY3RvcnkiOnRydWV9XV0sWyJydW4iLCJjcGlvIix7ImFyY2hpdmUiOiJkdXBsaWNhdGUtZGlyLmNwaW8iLCJk
+  aXJlY3RvcnkiOiJvdXQiLCJtb2RlIjoiZXh0cmFjdCJ9XSxbImV4cGVjdE1vZGUiLCJvdXQvZCIsNDkzXSxbImNwaW8iLCJhbGlh
+  cy1kaXIuY3BpbyIsW3sibmFtZSI6ImQiLCJtb2RlIjoxNjU3NiwiZGlyZWN0b3J5Ijp0cnVlfSx7Im5hbWUiOiIuL2QiLCJtb2Rl
+  IjoxNjg3NywiZGlyZWN0b3J5Ijp0cnVlfV1dLFsicnVuIiwiY3BpbyIseyJhcmNoaXZlIjoiYWxpYXMtZGlyLmNwaW8iLCJkaXJl
+  Y3RvcnkiOiJhbGlhcy1vdXQiLCJtb2RlIjoiZXh0cmFjdCJ9XSxbImV4cGVjdE1vZGUiLCJhbGlhcy1vdXQvZCIsNDkzXV19LHsi
+  Z3JvdXAiOiJmaW5hbCBzZW1hbnRpYyBoYXJkZW5pbmciLCJuYW1lIjoidXBkYXRlcyBhbiBleGlzdGluZyB1bnJlYWRhYmxlIGRp
+  cmVjdG9yeSBtb2RlIiwic3RlcHMiOltbImNwaW8iLCJ1bnJlYWRhYmxlLmNwaW8iLFt7Im5hbWUiOiJkIiwibW9kZSI6MTY4Nzcs
+  ImRpcmVjdG9yeSI6dHJ1ZX1dXSxbIm1rZGlyIiwib3V0L2QiXSxbImNobW9kIiwib3V0L2QiLDIwMV0sWyJydW4iLCJjcGlvIix7
+  ImFyY2hpdmUiOiJ1bnJlYWRhYmxlLmNwaW8iLCJkaXJlY3RvcnkiOiJvdXQiLCJtb2RlIjoiZXh0cmFjdCJ9XSxbImV4cGVjdE1v
+  ZGUiLCJvdXQvZCIsNDkzXV19LHsiZ3JvdXAiOiJmaW5hbCBzZW1hbnRpYyBoYXJkZW5pbmciLCJuYW1lIjoibmV2ZXIgY2htb2Rz
+  IGEgc3ltbGluayB0YXJnZXQgdGhyb3VnaCB0aGUgZGlyZWN0b3J5IGhlbHBlciIsInN0ZXBzIjpbWyJta2RpciIseyIkb3V0c2lk
+  ZSI6Im1vZGUtdGFyZ2V0In1dLFsiY2htb2QiLHsiJG91dHNpZGUiOiJtb2RlLXRhcmdldCJ9LDQ0OF0sWyJkaXJMaW5rIiwiZGly
+  LWxpbmsiLHsiJG91dHNpZGUiOiJtb2RlLXRhcmdldCJ9XSxbImV4cGVjdENobW9kUmVqZWN0IiwiZGlyLWxpbmsiLDQ5M10sWyJl
+  eHBlY3RNb2RlIix7IiRvdXRzaWRlIjoibW9kZS10YXJnZXQifSw0NDhdXX1d
+`);

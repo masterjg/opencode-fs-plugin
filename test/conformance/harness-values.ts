@@ -11,12 +11,7 @@ export interface RenderedResult {
   readonly metadata: Readonly<Record<string, unknown>>;
 }
 
-/**
- * Formats primitive error values.
- *
- * @param error - Suspected primitive.
- * @returns Printable text, or undefined when not a primitive.
- */
+/** Formats primitive error values. */
 const primitiveErrorText = function primitiveErrorText(error: unknown): string | undefined {
   if (typeof error === 'string') {
     return error;
@@ -27,12 +22,7 @@ const primitiveErrorText = function primitiveErrorText(error: unknown): string |
   return NO_VALUE;
 };
 
-/**
- * Serializes an object error value.
- *
- * @param error - Object error value.
- * @returns JSON text or a fallback.
- */
+/** Serializes an object error value. */
 const structuredErrorText = function structuredErrorText(error: unknown): string {
   try {
     return JSON.stringify(error);
@@ -41,12 +31,7 @@ const structuredErrorText = function structuredErrorText(error: unknown): string
   }
 };
 
-/**
- * Formats an error-like value for assertion messages.
- *
- * @param error - Caught error value.
- * @returns Printable text.
- */
+/** Formats an error-like value for assertion messages. */
 export const errorText = function errorText(error: unknown): string {
   if (error instanceof Error) {
     return error.message;
@@ -67,30 +52,18 @@ export const errorText = function errorText(error: unknown): string {
   return structuredErrorText(error);
 };
 
-/**
- * Validates a rendered tool payload.
- *
- * @param value - Raw tool result.
- * @param label - Description used in errors.
- * @returns The validated payload.
- */
-export const renderedResultOf = function renderedResultOf(
+/** Validates a rendered tool payload. */
+export const renderedResultOf = (
   value: unknown,
   label: string = 'tool result',
-): RenderedResult {
+): RenderedResult => {
   const record: Record<string, unknown> = recordOf(value, label);
-  return {
-    content: stringOf(record.content, `${label}.content`),
-    metadata: recordOf(record.metadata, `${label}.metadata`),
-  };
+  const content: string = stringOf(record.content, `${label}.content`);
+  const metadata: Record<string, unknown> = recordOf(record.metadata, `${label}.metadata`);
+  return { content, metadata };
 };
 
-/**
- * Extracts a background job id from a rendered result.
- *
- * @param content - Rendered result text.
- * @returns The job id.
- */
+/** Extracts a background job id from a rendered result. */
 export const jobIdOf = function jobIdOf(content: string): string {
   const record: Record<string, unknown> = jsonRecordOf(content, 'job result');
   return stringOf(record.jobId, 'job result.jobId');

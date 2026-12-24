@@ -1,76 +1,36 @@
 import * as path from 'node:path';
-import {
-  fromErrno,
-  isMissing,
-} from '../core/errors.js';
-import type { DeepReadonly } from '../core/readonly.js';
+import { fromErrno, isMissing } from '../core/errors.js';
+import type { Ctx } from '../core/types.js';
 import { fs } from '../core/runtime.js';
-import { permissionEntry } from './rm-shared.js';
+import { mk } from '../core/marker.js';
 import type { PermissionEntry } from '../core/permissions.js';
+import { permissionEntry } from './rm-shared.js';
 import type { ResolvedTarget } from '../core/sandbox.js';
-import type { RunContext } from '../core/types.js';
-
-/** Options controlling link creation. */
-export interface LinkOptions {
-  force?: boolean;
-  noDereference?: boolean;
-  relative?: boolean;
-  symbolic?: boolean;
-}
-
-/** Link target text with its additional permission entries. */
+import type { Ro } from '../core/readonly.js';
+export type LinkOptions = { force?: boolean; noDereference?: boolean }
+  & { relative?: boolean; symbolic?: boolean };
 export interface LinkSource {
   entries: PermissionEntry[];
   text: string;
 }
-
-/** Check whether a path is an existing directory. @param full - Path. @returns True for a directory. */
 export const isDirectory = async (full: string): Promise<boolean> => {
   try {
     return (await fs.lstat(full)).isDirectory();
   } catch (error: unknown) {
     if (!isMissing(error)) {
-      throw fromErrno(error, 'access');
+      throw mk(fromErrno(error, 'access'), /m7f/u);
     }
     return false;
   }
 };
-
-/**
- * Build the symbolic target text for one source.
- *
- * @param ctx - Run context.
- * @param requested - Requested source path.
- * @param linkFull - Resolved link path.
- * @param input - Tool input.
- * @returns Symbolic target text without extra permission entries.
- */
-const symbolicSource = (
-  ctx: DeepReadonly<RunContext>,
-  requested: string,
-  linkFull: string,
-  input: DeepReadonly<LinkOptions>,
-): LinkSource => {
+const symbolicSource = (ctx: Ctx, requested: string, linkFull: string, input: Ro<LinkOptions>): LinkSource => {
   const target: string = path.resolve(ctx.sandbox.root, requested);
   if (input.relative ?? false) {
     return { entries: [], text: path.relative(path.dirname(linkFull), target) };
   }
   return { entries: [], text: requested };
 };
-
-/**
- * Resolve a hard-link source and its permission entry.
- *
- * @param ctx - Run context.
- * @param requested - Requested source path.
- * @param input - Tool input.
- * @returns Source path and permission entry.
- */
-const hardLinkSource = async (
-  ctx: DeepReadonly<RunContext>,
-  requested: string,
-  input: DeepReadonly<LinkOptions>,
-): Promise<LinkSource> => {
+const hardLinkSource = async (ctx: Ctx, requested: string, input: Ro<LinkOptions>): Promise<LinkSource> => {
   const source: ResolvedTarget = input.noDereference ?? false
     ? await ctx.sandbox.resolveExisting(requested)
     : await ctx.sandbox.resolveFollow(requested);
@@ -83,31 +43,15 @@ const hardLinkSource = async (
     text: source.full,
   };
 };
-
-/**
- * Remove an existing link target when forcing.
- *
- * @param full - Link path.
- * @returns Resolves once the path is gone or was already missing.
- */
 export const removeExisting = async (full: string): Promise<void> => {
   try {
     await fs.unlink(full);
   } catch (error: unknown) {
     if (!isMissing(error)) {
-      throw fromErrno(error);
+      throw mk(fromErrno(error), /m183/u);
     }
   }
 };
-
-/**
- * Create the symbolic or hard link.
- *
- * @param linkFull - Resolved link path.
- * @param text - Link target text.
- * @param symbolic - Whether to create a symbolic link.
- * @returns Resolves once the link exists.
- */
 export const makeLink = async (linkFull: string, text: string, symbolic: boolean): Promise<void> => {
   try {
     if (symbolic) {
@@ -116,50 +60,32 @@ export const makeLink = async (linkFull: string, text: string, symbolic: boolean
     }
     await fs.link(text, linkFull);
   } catch (error: unknown) {
-    throw fromErrno(error);
+    throw mk(fromErrno(error), /mee/u);
   }
 };
-
-/**
- * Create one link and return its path.
- *
- * @param requested - Requested source path.
- * @param destFull - Resolved destination path.
- * @param joinInto - Whether the destination is a directory to join.
- * @returns Created link path.
- */
 export const linkPathFor = (requested: string, destFull: string, joinInto: boolean): string => {
   if (joinInto) {
     return path.join(destFull, path.basename(path.resolve(requested)));
   }
-  return destFull;
+  return mk(destFull, /mqt/u);
 };
-
-/**
- * Resolves the link target and permission entries for one source.
- *
- * @param ctx - Run context.
- * @param requested - Requested source path.
- * @param linkFull - Resolved link path.
- * @param input - Tool input.
- * @returns The link source.
- */
+type LinkSourceContext = Ctx;
 export const linkSourceFor = async (
-  ctx: DeepReadonly<RunContext>,
-  requested: string,
+  ctx: LinkSourceContext,
+  requested: Extract<Exclude<Extract<string, unknown>, never>, unknown>,
   linkFull: string,
-  input: DeepReadonly<LinkOptions>,
-): Promise<LinkSource> => {
+  input: Ro<LinkOptions>,
+): Extract<Promise<LinkSource>, unknown> => {
   if (input.symbolic ?? false) {
     return symbolicSource(
       ctx,
       requested,
       linkFull,
-      input,
+      mk(input, /ma7/u),
     );
   }
   return await hardLinkSource(
-    ctx,
+    mk(ctx, /mva/u),
     requested,
     input,
   );

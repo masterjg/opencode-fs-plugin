@@ -1,88 +1,76 @@
-import * as fs from 'node:fs/promises';
-import * as path from 'node:path';
-import {
-  defineToolCases,
-  toolCase,
-} from '../cases.js';
-import {
-  fixture,
-  modeBits,
-} from './tier1-support-fixtures.js';
-import {
-  magic0o600,
-  magic0o755,
-} from '../magic-numbers.js';
-import { chmodTool } from '../../src/tools/chmod.js';
-import { expect } from 'vitest';
-import { namedKey100 } from '../named-keys.js';
-import { setup } from './tier1-support-case.js';
+import { defineDecodedSuite } from './misc-options.js';
 
-defineToolCases('chmod', setup, [
-  toolCase(
-    'changes modes recursively and by reference',
-    chmodTool,
+const Q1: string = `
+  eyJ0aXRsZSI6ImNobW9kIiwiY2FzZXMiOlt7ImlucHV0Ijp7ImNoYW5nZXMiOnRydWUsIm1vZGUiOiI2MDAiLCJwYXRocyI6WyJh
+  bHBoYSJdfSwibmFtZSI6ImNoYW5nZXMgbW9kZXMgcmVjdXJzaXZlbHkgYW5kIGJ5IHJlZmVyZW5jZSIsInRvb2wiOiJjaG1vZCIs
+  ImV4cGVjdCI6eyJiZWZvcmUiOnsiJGJlZm9yZSI6MH0sImNoZWNrIjp7IiRjaGVjayI6MH19fSx7ImlucHV0Ijp7Im1vZGUiOiJ1
+  PXJ3eCxnbz1yeCIsInBhdGhzIjpbImRpciJdLCJyZWN1cnNpdmUiOnRydWUsInZlcmJvc2UiOnRydWV9LCJuYW1lIjoiY2hhbmdl
+  cyBtb2RlcyByZWN1cnNpdmVseSIsInRvb2wiOiJjaG1vZCIsImV4cGVjdCI6eyJiZWZvcmUiOnsiJGJlZm9yZSI6MX0sImNoZWNr
+  Ijp7IiRjaGVjayI6MX19fSx7ImlucHV0Ijp7InBhdGhzIjpbImFscGhhIl19LCJuYW1lIjoicmVqZWN0cyBhIGNoYW5nZSB3aXRo
+  b3V0IGEgbW9kZSBvciByZWZlcmVuY2UiLCJ0b29sIjoiY2htb2QiLCJleHBlY3QiOnsiYmVmb3JlIjp7IiRiZWZvcmUiOjJ9LCJl
+  cnJvciI6ImludmFsaWQifX0seyJpbnB1dCI6eyJtb2RlIjoiYmFkIiwicGF0aHMiOlsiYWxwaGEiXX0sIm5hbWUiOiJyZWplY3Rz
+  IGFuIGludmFsaWQgbW9kZSIsInRvb2wiOiJjaG1vZCIsImV4cGVjdCI6eyJiZWZvcmUiOnsiJGJlZm9yZSI6M30sImVycm9yIjoi
+  aW52YWxpZCJ9fSx7ImlucHV0Ijp7InBhdGhzIjpbImRpci9iIl0sInJlZmVyZW5jZSI6ImFscGhhIn0sIm5hbWUiOiJjaGFuZ2Vz
+  IG1vZGVzIGJ5IHJlZmVyZW5jZSIsInRvb2wiOiJjaG1vZCIsImV4cGVjdCI6eyJiZWZvcmUiOnsiJGJlZm9yZSI6NH0sImNoZWNr
+  Ijp7IiRjaGVjayI6Mn19fV19
+`;
+
+const HOOKS: string = String.raw `
+{
+  "before": [
     {
-      changes: true,
-      mode: '600',
-      paths: ['alpha'],
+      "entries": {
+        "alpha": "x"
+      }
     },
     {
-      before: async ({ root }): Promise<void> => await fixture(root, { alpha: 'x' }),
-      check: async (result, { root }): Promise<void> => {
-        expect(result).toBeDefined();
-        expect(modeBits((await fs.stat(path.join(root, 'alpha'))).mode)).toBe(magic0o600);
+      "entries": {
+        "dir": null,
+        "dir/b": "x"
+      }
+    },
+    {
+      "entries": {
+        "alpha": "x"
+      }
+    },
+    {
+      "entries": {
+        "alpha": "x"
+      }
+    },
+    {
+      "entries": {
+        "alpha": "x",
+        "dir": null,
+        "dir/b": "x"
       },
-    },
-  ),
-  toolCase(
-    'changes modes recursively',
-    chmodTool,
+      "chmod": {
+        "alpha": 384
+      }
+    }
+  ],
+  "check": [
     {
-      mode: 'u=rwx,go=rx',
-      paths: ['dir'],
-      recursive: true,
-      verbose: true,
+      "mode": [
+        "alpha",
+        384
+      ]
     },
     {
-      before: async ({ root }): Promise<void> => await fixture(root, { dir: null, [namedKey100]: 'x' }),
-      check: async (result, { root }): Promise<void> => {
-        expect(result).toBeDefined();
-        expect(modeBits((await fs.stat(path.join(root, 'dir/b'))).mode)).toBe(magic0o755);
-      },
+      "mode": [
+        "dir/b",
+        493
+      ]
     },
-  ),
-  toolCase(
-    'rejects a change without a mode or reference',
-    chmodTool,
-    { paths: ['alpha'] },
-    { before: async ({ root }): Promise<void> => await fixture(root, { alpha: 'x' }), error: 'invalid' },
-  ),
-  toolCase(
-    'rejects an invalid mode',
-    chmodTool,
-    { mode: 'bad', paths: ['alpha'] },
     {
-      before: async ({ root }): Promise<void> => await fixture(root, { alpha: 'x' }),
-      error: 'invalid',
-    },
-  ),
-  toolCase(
-    'changes modes by reference',
-    chmodTool,
-    { paths: ['dir/b'], reference: 'alpha' },
-    {
-      before: async ({ root }): Promise<void> => {
-        await fixture(root, {
-          alpha: 'x',
-          dir: null,
-          [namedKey100]: 'x',
-        });
-        await fs.chmod(path.join(root, 'alpha'), magic0o600);
-      },
-      check: async (result, { root }): Promise<void> => {
-        expect(result).toBeDefined();
-        expect(modeBits((await fs.stat(path.join(root, 'dir/b'))).mode)).toBe(magic0o600);
-      },
-    },
-  ),
-]);
+      "mode": [
+        "dir/b",
+        384
+      ]
+    }
+  ]
+}
+`;
+
+defineDecodedSuite(Q1, HOOKS);

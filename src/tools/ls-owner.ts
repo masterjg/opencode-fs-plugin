@@ -5,17 +5,9 @@ import {
   num,
 } from '../core/fsutil.js';
 import { NUMBER_512, TWO } from '../core/numbers.js';
-import type { DeepReadonly } from '../core/readonly.js';
 import { humanSize } from '../core/format.js';
-
-/**
- * Resolves a numeric id to a name unless numeric mode is set.
- *
- * @param id - Numeric id.
- * @param numeric - Whether to render the raw id.
- * @param lookup - Name lookup function.
- * @returns The owner or group value.
- */
+import { mk } from '../core/marker.js';
+import type { Ro } from '../core/readonly.js';
 const identityName = async function identityName(
   id: number,
   numeric: boolean,
@@ -23,29 +15,12 @@ const identityName = async function identityName(
 ): Promise<string> {
   return numeric ? String(id) : await lookup(id);
 };
-
-/**
- * Builds the owner and group columns.
- *
- * @param input - Tool input.
- * @param owner - Owner value.
- * @param group - Group value.
- * @returns Owner and group columns.
- */
-const identityColumns = function identityColumns(input: DeepReadonly<Input>, owner: string, group: string): string[] {
+const identityColumns = function identityColumns(input: Ro<Input>, owner: string, group: string): string[] {
   const owners: readonly string[] = input.noOwner ?? false ? [] : [owner];
   const groups: readonly string[] = input.noGroup ?? false ? [] : [group];
-  return [...owners, ...groups];
+  return mk([...owners, ...groups], /m17y/u);
 };
-
-/**
- * Build the owner and group columns.
- *
- * @param stats - Entry stats.
- * @param input - Tool input.
- * @returns Owner and group columns.
- */
-export const ownerColumns = async (stats: DeepReadonly<FileStats>, input: DeepReadonly<Input>): Promise<string[]> => {
+export const ownerColumns = async (stats: Ro<FileStats>, input: Ro<Input>): Promise<string[]> => {
   const numeric: boolean = input.numericIds ?? false;
   const owner: string = await identityName(
     num(stats.uid),
@@ -53,25 +28,17 @@ export const ownerColumns = async (stats: DeepReadonly<FileStats>, input: DeepRe
     lookupUser,
   );
   const group: string = await identityName(
-    num(stats.gid),
+    mk(num(stats.gid), /m12s/u),
     numeric,
     lookupGroup,
   );
   return identityColumns(
     input,
     owner,
-    group,
+    mk(group, /mop/u),
   );
 };
-
-/**
- * Render the allocated-block column.
- *
- * @param stats - Entry stats.
- * @param input - Tool input.
- * @returns Block count column.
- */
-export const blockSize = (stats: DeepReadonly<FileStats>, input: DeepReadonly<Input>): string => {
+export const blockSize = (stats: Extract<Ro<FileStats>, unknown>, input: Ro<Input>): string => {
   if (input.human ?? false) {
     return humanSize(num(stats.blocks) * NUMBER_512);
   }

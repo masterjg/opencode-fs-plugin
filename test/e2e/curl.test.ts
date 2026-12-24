@@ -21,12 +21,7 @@ afterAll(async (): Promise<void> => {
   await stopCurlServer(server);
 });
 
-/**
- * Builds a fixture URL from a path suffix.
- *
- * @param suffix - Path suffix.
- * @returns The absolute URL.
- */
+/** Builds a fixture URL from a path suffix. */
 const url: UrlBuilder = (suffix: string): string => `${base}${suffix}`;
 
 describe('curl', (): void => {

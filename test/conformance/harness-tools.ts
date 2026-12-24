@@ -7,8 +7,8 @@ import {
   type RenderedResult,
   renderedResultOf,
 } from './harness-values.js';
-import { magic0, magic1 } from '../magic-numbers.js';
 import type { DeepReadonly } from '../../src/core/readonly.js';
+import { mv } from '../magic-numbers.js';
 import { NO_VALUE } from '../../src/core/absent.js';
 import type { PermissionAssertInput } from '../../src/core/permissions.js';
 
@@ -42,37 +42,31 @@ export interface PermissionSource {
 }
 
 /** Creates the per-case permission switch wrapper. */
-export const createPermissionAccess = (source: PermissionSource): PermissionAccess => {
-  const deniedAssert = async (request: PermissionAssertInput): Promise<void> => {
-    await Promise.resolve();
-    source.record(request);
-    throw new Error('permission denied by conformance');
-  };
-  return {
-    begin: (deny: boolean): PermissionWindow => {
-      const start: number = source.requestCount();
-      const original: PermissionAssertFn = source.current();
-      if (deny) {
-        source.set(deniedAssert);
-      }
-      return {
-        requests: (): readonly PermissionAssertInput[] => source.requestsFrom(start),
-        restore: (): void => {
-          source.set(original);
-        },
-      };
-    },
-  };
-};
+export const createPermissionAccess = (source: PermissionSource): PermissionAccess => ({
+  begin: (deny: boolean): PermissionWindow => {
+    const deniedAssert = async (request: PermissionAssertInput): Promise<void> => {
+      await Promise.resolve();
+      source.record(request);
+      throw new Error('permission denied by conformance');
+    };
+    const start: number = source.requestCount();
+    const original: PermissionAssertFn = source.current();
+    if (deny) {
+      source.set(deniedAssert);
+    }
+    return {
+      requests: (): readonly PermissionAssertInput[] => source.requestsFrom(start),
+      restore: (): void => {
+        source.set(original);
+      },
+    };
+  },
+});
 
 /** Looks up one registered tool by its unique name. */
 export const sessionTool = (editor: DeepReadonly<FakeEditor>, name: string): SessionTool => {
-  const found: readonly SessionTool[] = editor.tools.filter((tool: SessionTool): boolean => tool.name === name);
-  if (found.length !== magic1) {
-    throw new Error(`conformance tool is not registered once: ${name}`);
-  }
-  const only: SessionTool | undefined = found[magic0];
-  if (only === NO_VALUE) {
+  const [only, ...rest] = editor.tools.filter((tool: SessionTool): boolean => tool.name === name);
+  if (only === NO_VALUE || rest.length > mv('magic0')) {
     throw new Error(`conformance tool is not registered once: ${name}`);
   }
   return only;

@@ -6,11 +6,7 @@ import {
   literalsFor,
   values,
 } from './gate-schema.js';
-import {
-  magic0,
-  magic1,
-  magic2,
-} from '../magic-numbers.js';
+import { mv } from '../magic-numbers.js';
 import { NO_VALUE } from '../../src/core/absent.js';
 
 /** One field audit target with its observed values. */
@@ -20,6 +16,19 @@ export interface FieldState {
   readonly schema: JsonSchema;
   readonly seen: readonly unknown[];
 }
+
+type Predicate = (value: unknown) => boolean;
+type LimitRow = readonly [suffix: string, predicate: Predicate];
+
+const isEmptyArray = (value: unknown): boolean => Array.isArray(value) && value.length === mv('magic0');
+const isEmptyString = (value: unknown): boolean => value === '';
+const hasMultiple = (value: readonly unknown[]): boolean => value.length >= mv('magic2');
+
+const MIN_ROWS = <const>{
+  entry: ['no empty-entry rejection', isEmptyEntry],
+  item: ['no empty-array rejection', isEmptyArray],
+  string: ['no empty-string rejection', isEmptyString],
+};
 
 /** Reports a problem when coverage is missing. */
 export const reportMissing = function reportMissing(
@@ -33,155 +42,147 @@ export const reportMissing = function reportMissing(
   }
 };
 
-const isEmptyArray = (value: unknown): boolean => Array.isArray(value) && value.length === magic0;
-
-const isArrayValue = (value: unknown): value is unknown[] => Array.isArray(value);
-
-const hasMinItems = (schema: JsonSchema): boolean => (schema.limits?.minItems ?? magic0) >= magic1;
-const hasBoundedItems = (schema: JsonSchema): boolean => (schema.items?.limits?.minLength ?? magic0) >= magic1;
-const isMultiEntry = (value: unknown): boolean => Array.isArray(value) && value.length >= magic2;
-
-const auditMinItems = function auditMinItems(state: FieldState): void {
-  if (!hasMinItems(state.schema)) {
-    return;
-  }
+const auditInvalid = (
+  state: FieldState,
+  suffix: string,
+  predicate: Predicate,
+): void => {
   reportMissing(
     state.audit,
     state.field,
-    'no empty-array rejection',
+    suffix,
     invalid(
       state.audit.cases,
       state.field,
-      isEmptyArray,
+      predicate,
     ),
   );
 };
 
-const auditBoundedItems = function auditBoundedItems(state: FieldState): void {
-  if (!hasBoundedItems(state.schema)) {
-    return;
-  }
+const reportSeen = function reportSeen(
+  state: FieldState,
+  value: unknown,
+  suffix: string,
+): void {
   reportMissing(
     state.audit,
     state.field,
-    'no empty-entry rejection',
-    invalid(
-      state.audit.cases,
-      state.field,
-      isEmptyEntry,
-    ),
+    suffix,
+    state.seen.includes(value),
   );
 };
 
-/** Audits empty-array, multi-entry and empty-entry array coverage. */
+const auditLimit = function auditLimit(
+  state: FieldState,
+  value: number | undefined,
+  row: LimitRow,
+): void {
+  const limit: number = value ?? mv('magic0');
+  if (limit < mv('magic1')) {
+    return;
+  }
+  auditInvalid(
+    state,
+    row[mv('magic0')],
+    row[mv('magic1')],
+  );
+};
+
+const auditMaximum = function auditMaximum(
+  state: FieldState,
+  maximumValue: number,
+): void {
+  auditInvalid(
+    state,
+    'no above-maximum rejection',
+    (value: unknown): boolean => typeof value === 'number' && value > maximumValue,
+  );
+  reportSeen(
+    state,
+    maximumValue,
+    'no maximum value',
+  );
+};
+
+const numericField = (state: FieldState): void => {
+  const { maximum, minimum } = state.schema.limits ?? {};
+  if (minimum !== NO_VALUE) {
+    reportSeen(
+      state,
+      minimum,
+      'no minimum value',
+    );
+    auditInvalid(
+      state,
+      'no below-minimum rejection',
+      (value: unknown): boolean => typeof value === 'number' && value < minimum,
+    );
+  }
+  if (maximum !== NO_VALUE) {
+    auditMaximum(state, maximum);
+  }
+};
+
+const booleanField = function booleanField(state: FieldState): void {
+  const cases: readonly (readonly [string, boolean])[] = <const>[
+    ['no true case', true],
+    ['no false case', false],
+  ];
+  for (const [suffix, value] of cases) {
+    reportSeen(
+      state,
+      value,
+      suffix,
+    );
+  }
+};
+
+const stringField = function stringField(state: FieldState): void {
+  auditLimit(
+    state,
+    state.schema.limits?.minLength,
+    MIN_ROWS.string,
+  );
+};
+
+/** Audits array minimum, multi-entry and empty-entry coverage. */
 const arrayField = function arrayField(state: FieldState): void {
-  if (state.schema.type !== 'array') {
+  const isArray: boolean = state.schema.type === 'array';
+  if (!isArray) {
     return;
   }
-  auditMinItems(state);
-  const arrays: readonly unknown[][] = values(state.audit.cases, state.field).filter(isArrayValue);
+  auditLimit(
+    state,
+    state.schema.limits?.minItems,
+    MIN_ROWS.item,
+  );
+  const arrays: readonly (readonly unknown[])[] = values(state.audit.cases, state.field).filter(
+    (value: unknown): value is readonly unknown[] => Array.isArray(value),
+  );
   reportMissing(
     state.audit,
     state.field,
     'no multi-entry case',
-    arrays.some(isMultiEntry),
+    arrays.some(hasMultiple),
   );
-  auditBoundedItems(state);
-};
-
-/** Requires both boolean values in the observed set. */
-const booleanField = function booleanField(state: FieldState): void {
-  reportMissing(
-    state.audit,
-    state.field,
-    'no true case',
-    state.seen.includes(true),
-  );
-  reportMissing(
-    state.audit,
-    state.field,
-    'no false case',
-    state.seen.includes(false),
+  auditLimit(
+    state,
+    state.schema.items?.limits?.minLength,
+    MIN_ROWS.entry,
   );
 };
 
-/** Requires empty-string rejection for bounded string fields. */
-const stringField = function stringField(state: FieldState): void {
-  if ((state.schema.limits?.minLength ?? magic0) < magic1) {
-    return;
-  }
-  reportMissing(
-    state.audit,
-    state.field,
-    'no empty-string rejection',
-    invalid(
-      state.audit.cases,
-      state.field,
-      (value: unknown): boolean => value === '',
-    ),
-  );
-};
-
-const auditMinimum = function auditMinimum(state: FieldState, minimumValue: number): void {
-  reportMissing(
-    state.audit,
-    state.field,
-    'no minimum value',
-    state.seen.includes(minimumValue),
-  );
-  reportMissing(
-    state.audit,
-    state.field,
-    'no below-minimum rejection',
-    invalid(
-      state.audit.cases,
-      state.field,
-      (value: unknown): boolean => typeof value === 'number' && value < minimumValue,
-    ),
-  );
-};
-
-const auditMaximum = function auditMaximum(state: FieldState, maximumValue: number): void {
-  reportMissing(
-    state.audit,
-    state.field,
-    'no above-maximum rejection',
-    invalid(
-      state.audit.cases,
-      state.field,
-      (value: unknown): boolean => typeof value === 'number' && value > maximumValue,
-    ),
-  );
-  reportMissing(
-    state.audit,
-    state.field,
-    'no maximum value',
-    state.seen.includes(maximumValue),
-  );
-};
-
-/** Audits the minimum and maximum limits of a numeric field. */
-const numericField = function numericField(state: FieldState): void {
-  const minimumValue: number | undefined = state.schema.limits?.minimum;
-  if (minimumValue !== NO_VALUE) {
-    auditMinimum(state, minimumValue);
-  }
-  const maximumValue: number | undefined = state.schema.limits?.maximum;
-  if (maximumValue !== NO_VALUE) {
-    auditMaximum(state, maximumValue);
-  }
+const TYPE_AUDITS: Readonly<Record<string, (state: FieldState) => void>> = {
+  boolean: booleanField,
+  integer: numericField,
+  string: stringField,
 };
 
 /** Runs the type-specific audit and literal coverage for one field. */
 export const fieldTypeAudits = function fieldTypeAudits(state: FieldState): void {
-  if (state.schema.type === 'boolean') {
-    booleanField(state);
-  }
-  if (state.schema.type === 'string') {
-    stringField(state);
-  }
-  if (state.schema.type === 'integer') {
-    numericField(state);
+  const typeAudit = TYPE_AUDITS[state.schema.type ?? ''];
+  if (typeAudit !== NO_VALUE) {
+    typeAudit(state);
   }
   literalsFor(
     state.seen,

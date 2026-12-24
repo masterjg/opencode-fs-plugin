@@ -1,14 +1,8 @@
+import { type CaseRun, runCommandRows } from './command-support-cli-runner.js';
 import {
-  type CaseRow,
-  commandCase,
-  parsed,
-  register,
-  runCommand,
-} from './command-support-cli-runner.js';
-import {
-  jsonOf,
-  stringOf,
-} from '../values.js';
+  commandJsonEnvCase,
+  commandSecretEnvCase,
+} from './command-env-file-builders.js';
 import {
   namedKey39,
   namedKey48,
@@ -16,8 +10,14 @@ import {
   namedKey50,
   namedKey51,
 } from '../named-keys.js';
-import { expect } from 'vitest';
-import { expectMetadataClean } from './command-support-cli-fixture.js';
+
+const Q1: string = `
+  W1siY29tbWFuZCBlbnZpcm9ubWVudCIsInBhc3NlcyBjb25maWd1cmVkIGVudHJpZXMgdG8gdGhlIGNoaWxkIGFuZCBhY2NlcHRz
+  IGFuIGVtcHR5IHZhbHVlIix7IiRob29rIjowfV0sWyJjb21tYW5kIGVudmlyb25tZW50IiwiZG9lcyBub3QgYXV0b21hdGljYWxs
+  eSBhZGQgY29uZmlndXJlZCB2YWx1ZXMgdG8gcmVzdWx0IG1ldGFkYXRhIix7IiRob29rIjoxfV0sWyJjb21tYW5kIGVudmlyb25t
+  ZW50Iiwib3ZlcmxheXMgcGVyLWNhbGwgZW50cmllcyBvbiBjb25maWd1cmVkIHZhbHVlcyBhbmQga2VlcHMgdW5yZWxhdGVkIG9u
+  ZXMiLHsiJGhvb2siOjJ9XV0=
+`;
 
 const MARKED_SCRIPT = [
   'process.stdout.write(JSON.stringify({ marker: process.env.FS_TEST_MARKER,',
@@ -30,63 +30,33 @@ const OVERLAY_SCRIPT = [
   ' empty: process.env.FS_TEST_EMPTY }))',
 ].join('');
 
-const ROWS: readonly CaseRow[] = [
-  commandCase(
-    'command environment',
-    'passes configured entries to the child and accepts an empty value',
-    async ({ sb }): Promise<void> => {
-      const result = await runCommand(
-        sb,
-        { args: ['-e', MARKED_SCRIPT], command: 'node' },
-        { commandEnvVars: { [namedKey48]: '', [namedKey50]: 'configured-value' } },
-      );
-      expect(jsonOf(stringOf(parsed(result).stdout))).toEqual({ empty: '', marker: 'configured-value' });
-    },
+const Q1H: readonly CaseRun[] = [
+  commandJsonEnvCase(
+    { args: ['-e', MARKED_SCRIPT], command: 'node' },
+    { commandEnvVars: { [namedKey48]: '', [namedKey50]: 'configured-value' } },
+    { empty: '', marker: 'configured-value' },
   ),
-  commandCase(
-    'command environment',
-    'does not automatically add configured values to result metadata',
-    async ({ sb }): Promise<void> => {
-      const result = await runCommand(
-        sb,
-        { args: ['-e', "process.stdout.write('ok')"], command: 'node' },
-        { commandEnvVars: { [namedKey39]: 'fs-config-secret-9c1f' } },
-      );
-      expect(jsonOf(result.result.stdout.toString())).toMatchObject({ stdout: 'ok' });
-      expectMetadataClean(result, 'fs-config-secret-9c1f');
-    },
+  commandSecretEnvCase(
+    { args: ['-e', "process.stdout.write('ok')"], command: 'node' },
+    { options: { commandEnvVars: { [namedKey39]: 'fs-config-secret-9c1f' } }, secret: 'fs-config-secret-9c1f' },
   ),
-  commandCase(
-    'command environment',
-    'overlays per-call entries on configured values and keeps unrelated ones',
-    async ({ sb }): Promise<void> => {
-      const result = await runCommand(
-        sb,
-        {
-          args: ['-e', OVERLAY_SCRIPT],
-          command: 'node',
-          envVars: {
-            [namedKey48]: '',
-            [namedKey50]: 'call-value',
-            [namedKey51]: 'call-only',
-          },
-        },
-        {
-          commandEnvVars: {
-            [namedKey48]: 'configured',
-            [namedKey49]: 'keep-value',
-            [namedKey50]: 'configured-value',
-          },
-        },
-      );
-      expect(jsonOf(stringOf(parsed(result).stdout))).toEqual({
-        empty: '',
-        keep: 'keep-value',
-        marker: 'call-value',
-        only: 'call-only',
-      });
+  commandJsonEnvCase(
+    {
+      args: ['-e', OVERLAY_SCRIPT],
+      command: 'node',
+      envVars: { ...{ [namedKey48]: '', [namedKey50]: 'call-value' }, ...{ [namedKey51]: 'call-only' } },
+    },
+    {
+      commandEnvVars: {
+        ...{ [namedKey48]: 'configured', [namedKey49]: 'keep-value' },
+        ...{ [namedKey50]: 'configured-value' },
+      },
+    },
+    {
+      ...{ empty: '', keep: 'keep-value' },
+      ...{ marker: 'call-value', only: 'call-only' },
     },
   ),
 ];
 
-register(ROWS);
+runCommandRows(Q1, Q1H);

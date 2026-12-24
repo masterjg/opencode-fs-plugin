@@ -8,10 +8,14 @@ import { errorText } from './harness-values.js';
 import { expect } from 'vitest';
 import { NO_VALUE } from '../../src/core/absent.js';
 
+type Expectation = DeepReadonly<ConformanceExpect>;
+type Result = DeepReadonly<ConformanceResult>;
+
 /** Runs an action, prefixing any thrown failure with a label and preserving its cause. */
 export const annotated = async <T>(label: string, action: () => Promise<T>): Promise<T> => {
   try {
-    return await action();
+    const value: T = await action();
+    return value;
   } catch (error: unknown) {
     throw new Error(`${label}: ${errorText(error)}`, { cause: error });
   }
@@ -24,10 +28,7 @@ const maybe = <T>(value: T | undefined, check: (present: T) => void): void => {
 };
 
 /** Applies each successful-expectation assertion that the case declares. */
-const assertSuccess = function assertSuccess(
-  expected: DeepReadonly<ConformanceExpect>,
-  result: DeepReadonly<ConformanceResult>,
-): void {
+const assertSuccess = function assertSuccess(expected: Expectation, result: Result): void {
   maybe(expected.contentEquals, (value: string): void => {
     expect(result.content).toBe(value);
   });
@@ -50,8 +51,8 @@ const assertSuccess = function assertSuccess(
 
 /** Verifies rejection details and rejects undeclared rejections. */
 const assertFailure = function assertFailure(
-  expected: DeepReadonly<ConformanceExpect>,
-  result: DeepReadonly<ConformanceResult>,
+  expected: Expectation,
+  result: Result,
   label: string,
   denied: boolean,
   rejected: boolean,
@@ -66,7 +67,7 @@ const assertFailure = function assertFailure(
 
 interface RequestAudit {
   readonly item: DeepReadonly<ConformanceCase>;
-  readonly result: DeepReadonly<ConformanceResult>;
+  readonly result: Result;
 }
 
 /** Asserts the recorded permission requests match the case expectations. */
@@ -76,18 +77,25 @@ export const assertRequests = function assertRequests({ item, result }: RequestA
     maybe(request.resources, (resources: readonly string[]): void => {
       match.resources = resources;
     });
-    expect(result.outcome.failure.requests).toEqual(expect.arrayContaining([expect.objectContaining(match)]));
+    const available: readonly unknown[] = result.outcome.failure.requests;
+    expect(available).toEqual(expect.arrayContaining([expect.objectContaining(match)]));
   }
 };
 
+interface OutcomeInput {
+  readonly item: DeepReadonly<ConformanceCase>;
+  readonly label: string;
+  readonly result: Result;
+}
+
 /** Compares the normalized outcome to the declared expectations. */
-export const assertOutcome = async function assertOutcome(
-  item: DeepReadonly<ConformanceCase>,
-  result: DeepReadonly<ConformanceResult>,
-  label: string,
-): Promise<void> {
+export const assertOutcome = async ({
+  item,
+  label,
+  result,
+}: OutcomeInput): Promise<void> => {
   await Promise.resolve();
-  const expected: DeepReadonly<ConformanceExpect> = item.expect ?? {};
+  const expected: Expectation = item.expect ?? {};
   const denied: boolean = item.deny ?? false;
   const rejected: boolean = expected.rejected ?? false;
   if (denied || rejected) {

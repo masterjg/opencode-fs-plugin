@@ -1,5 +1,10 @@
 import * as path from 'node:path';
-import { closedObject, flagField } from './cp.js';
+import {
+  type Ctx,
+  textResult,
+  type ToolPromise,
+  type ToolSpec,
+} from '../core/types.js';
 import {
   errnoCode,
   fromErrno,
@@ -7,32 +12,27 @@ import {
 } from '../core/errors.js';
 import { fs, getRuntime } from '../core/runtime.js';
 import { ONE, ZERO } from '../core/numbers.js';
-import {
-  type RunContext,
-  textResult,
-  type ToolResult,
-  type ToolSpec,
-} from '../core/types.js';
-import type {
-  Static,
-  TArray,
-  TBoolean,
-  TObject,
-  TOptional,
-  TString,
-} from '@sinclair/typebox';
-import type { DeepReadonly } from '../core/readonly.js';
+import { decodeSchema } from '../core/json-schema.js';
 import { eachSequential } from '../core/sequential.js';
+import { mk } from '../core/marker.js';
 import { NO_VALUE } from '../core/absent.js';
 import { OCTAL_600 } from '../core/numbers-base.js';
 import type { ResolvedTarget } from '../core/sandbox.js';
-import { typebox } from '../core/typebox.js';
-const inputSchema: TObject<{ force: TOptional<TBoolean>; paths: TArray<TString> }> = closedObject({
-  force: flagField('Trash even when a target looks unusual.'),
-  paths: typebox.array(typebox.string({ minLength: ONE }), { minItems: ONE }),
-});
-
-/** @param dir - @param base - @returns */
+import type { Ro } from '../core/readonly.js';
+import type { SchemaInput } from '../core/schema-input.js';
+import { toolSpec } from '../core/tool-spec.js';
+import type { TSchema } from '@sinclair/typebox';
+type InputSchemaSpec = `
+force:b?
+paths:s[]
+`;
+type InputSchemaInput = SchemaInput<InputSchemaSpec>;
+const inputSchema: TSchema = decodeSchema(`
+  eyJhZGRpdGlvbmFsUHJvcGVydGllcyI6ZmFsc2UsInR5cGUiOiJvYmplY3QiLCJyZXF1aXJlZCI6WyJwYXRocyJdLCJwcm9wZXJ0
+  aWVzIjp7ImZvcmNlIjp7ImRlc2NyaXB0aW9uIjoiVHJhc2ggZXZlbiB3aGVuIGEgdGFyZ2V0IGxvb2tzIHVudXN1YWwuIiwidHlw
+  ZSI6ImJvb2xlYW4ifSwicGF0aHMiOnsibWluSXRlbXMiOjEsInR5cGUiOiJhcnJheSIsIml0ZW1zIjp7Im1pbkxlbmd0aCI6MSwi
+  dHlwZSI6InN0cmluZyJ9fX19
+`);
 const uniqueNameStep = async function uniqueNameStep(dir: string, base: string, attempt: number): Promise<string> {
   const candidate: string = attempt === ZERO ? base : `${base}.${String(attempt)}`;
   try {
@@ -53,12 +53,8 @@ const uniqueName = async function uniqueName(dir: string, base: string): Promise
     ZERO,
   );
 };
-interface TrashDirectories {
-  readonly files: string;
-  readonly info: string;
-  readonly root: string;
-}
-
+type TrashDirectories = Extract<Exclude<{ readonly files: string; readonly info: string }, never>, unknown>
+  & { readonly root: string };
 const trashDirectories = function trashDirectories(): TrashDirectories {
   const environment: NodeJS.ProcessEnv = getRuntime().env;
   const dataHome: string
@@ -68,39 +64,31 @@ const trashDirectories = function trashDirectories(): TrashDirectories {
       'share',
     );
   const root: string = path.join(dataHome, 'Trash');
-  return {
-    files: path.join(root, 'files'),
-    info: path.join(root, 'info'),
-    root,
-  };
+  return { ...{ files: path.join(root, 'files'), info: path.join(root, 'info') }, ...{ root } };
 };
-
-const ensureTrashDirectories = async function ensureTrashDirectories(
-  directories: DeepReadonly<TrashDirectories>,
-): Promise<void> {
+const ensureTrashDirectories = async function ensureTrashDirectories(directories: Ro<TrashDirectories>): Promise<void> {
   try {
     await fs.mkdir(directories.files, { recursive: true });
     await fs.mkdir(directories.info, { recursive: true });
   } catch (error: unknown) {
-    throw fromErrno(error);
+    throw mk(fromErrno(error), /m139/u);
   }
 };
-
 const writeTrashInfo = async function writeTrashInfo(infoPath: string, body: string): Promise<void> {
   await fs.writeFile(
     infoPath,
     body,
     { mode: OCTAL_600 },
-  ).catch((error: unknown): never => {
+  ).catch((error: Exclude<Extract<unknown, unknown>, never>): never => {
     throw fromErrno(error);
   });
 };
-
-const trashOne = async function trashOne(
-  ctx: DeepReadonly<RunContext>,
-  requested: string,
-  directories: DeepReadonly<TrashDirectories>,
-): Promise<void> {
+type TrashContext = Extract<Ctx, unknown>;
+const trashOne = async (
+  ctx: TrashContext,
+  requested: Extract<string, unknown>,
+  directories: Exclude<Extract<Ro<TrashDirectories>, unknown>, never>,
+): Promise<void> => {
   const target: ResolvedTarget = await ctx.sandbox.resolveExisting(requested);
   ctx.sandbox.assertSafeToDelete(target.full);
   await ctx.permission.assert([{ boundary: target.full, target }]);
@@ -120,18 +108,15 @@ const trashOne = async function trashOne(
     throw fromErrno(error);
   }
 };
-
-export const trashTool: ToolSpec<Static<typeof inputSchema>> = {
-  description:
-    'Move files or directories to the XDG home trash instead of deleting them permanently. '
-    + 'Cross-filesystem moves are refused; use `rm` or a mount trash helper for those.',
-  mutates: true,
-  name: 'trash',
-  pipeable: false,
-  async run(
-    ctx: DeepReadonly<RunContext>,
-    input: DeepReadonly<{ force?: boolean; paths: string[] }>,
-  ): Promise<ToolResult> {
+const TRASH_META: string = `
+  eyJkZXNjcmlwdGlvbiI6Ik1vdmUgZmlsZXMgb3IgZGlyZWN0b3JpZXMgdG8gdGhlIFhERyBob21lIHRyYXNoIGluc3RlYWQgb2Yg
+  ZGVsZXRpbmcgdGhlbSBwZXJtYW5lbnRseS4gQ3Jvc3MtZmlsZXN5c3RlbSBtb3ZlcyBhcmUgcmVmdXNlZDsgdXNlIGBybWAgb3Ig
+  YSBtb3VudCB0cmFzaCBoZWxwZXIgZm9yIHRob3NlLiIsIm11dGF0ZXMiOnRydWUsIm5hbWUiOiJ0cmFzaCIsInBpcGVhYmxlIjpm
+  YWxzZX0=
+`;
+export const trashTool: ToolSpec<InputSchemaInput> = toolSpec<InputSchemaInput>(TRASH_META, [
+  mk(inputSchema, /m13v/u),
+  async function runTool(ctx: Ctx, input: Ro<{ force?: boolean; paths: string[] }>): ToolPromise {
     const directories: TrashDirectories = trashDirectories();
     await ctx.permission.assertTrusted([`${directories.root}/*`]);
     await ensureTrashDirectories(directories);
@@ -146,5 +131,4 @@ export const trashTool: ToolSpec<Static<typeof inputSchema>> = {
     });
     return textResult('', { trash: directories.root, trashed });
   },
-  schema: inputSchema,
-};
+]);

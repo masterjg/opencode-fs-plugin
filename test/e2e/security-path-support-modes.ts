@@ -1,89 +1,50 @@
 import * as fs from 'node:fs/promises';
 import {
+  type Before,
   expectUnchanged,
-  type Fixture,
+  type FixtureView,
   modeOf,
 } from './security-path-support-fixtures.js';
-import type { AnySpec } from '../cases.js';
-import type { DeepReadonly } from '../../src/core/readonly.js';
+import { chmodTool } from '../../src/tools/chmod.js';
 import { expect } from 'vitest';
 import type { GatedRun } from '../gated.js';
 import { runWithBoundary } from './security-path-support-gating.js';
-import type { Stats } from 'node:fs';
 import { truncateTool } from '../../src/tools/truncate.js';
 
-interface ReferenceTruncateOptions {
-  after: number;
-  before: DeepReadonly<Stats>;
-  fixture: Fixture;
-  local: string;
-}
+export type ModeRunner = (input: unknown, after: number) => Promise<GatedRun>;
 
-interface ModeChangeOptions {
-  after: number;
-  allowed: unknown;
-  before: number;
-  boundary: string;
-  denied: unknown;
-  fixture: Fixture;
-  spec: AnySpec;
-  target: string;
-}
-
-type ModeOptions = DeepReadonly<ModeChangeOptions>;
-type ReferenceView = DeepReadonly<ReferenceTruncateOptions>;
-type Outcome = Promise<GatedRun>;
-
-/** Exercises a denied and an allowed chmod, checking the mode around both. */
-export const expectModeChange = async ({
-  after,
-  allowed,
-  before,
-  boundary,
-  denied,
-  fixture,
-  spec,
-  target,
-}: ModeOptions): Outcome => {
-  await runWithBoundary(
-    spec,
-    denied,
-    fixture,
-    boundary,
-  );
+/** Builds a chmod runner for one target and denial boundary. */
+export const modeAt = (
+  fixture: FixtureView,
+  targetAndBoundary: readonly [string, string],
+): ModeRunner => async function runModeChange(input: unknown, after: number): Promise<GatedRun> {
+  const [target, boundary] = targetAndBoundary;
+  const before: number = await modeOf(target);
+  await runWithBoundary(fixture, boundary)(chmodTool, input);
   expect(await modeOf(target)).toBe(before);
-  const run: GatedRun = await runWithBoundary(
-    spec,
-    allowed,
-    fixture,
-  );
+  const run: GatedRun = await runWithBoundary(fixture)(chmodTool, input);
   expect(await modeOf(target)).toBe(after);
   return run;
 };
 
 /** Exercises a denied and an allowed truncate through an external reference. */
-export const expectReferenceTruncate = async ({
-  after,
-  before,
-  fixture,
-  local,
-}: ReferenceView): Outcome => {
-  await runWithBoundary(
-    truncateTool,
-    { paths: ['local'], reference: 'reference' },
-    fixture,
-    fixture.outside,
-  );
-  await expectUnchanged(
-    local,
+export const expectReferenceTruncate = async function expectReferenceTruncate(
+  fixture: FixtureView,
+  [
     before,
-    ['size', 'mtimeMs'],
-  );
-  const run: GatedRun = await runWithBoundary(
-    truncateTool,
-    { paths: ['local'], reference: 'reference' },
-    fixture,
-  );
-  expect((await fs.stat(local)).size).toBe(after);
+    after,
+    local,
+  ]: readonly [
+    Before,
+    number,
+    string,
+  ],
+): Promise<GatedRun> {
+  const input = { paths: ['local'], reference: 'reference' };
+  await runWithBoundary(fixture, fixture.outside)(truncateTool, input);
+  await expectUnchanged(local, [before, ['size', 'mtimeMs']]);
+  const run: GatedRun = await runWithBoundary(fixture)(truncateTool, input);
+  const stats = await fs.stat(local);
+  expect(stats.size).toBe(after);
   return run;
 };

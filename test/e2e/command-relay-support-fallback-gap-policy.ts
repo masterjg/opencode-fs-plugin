@@ -1,8 +1,12 @@
 import { type FallbackPolicyDocument, state } from './command-relay-support-fallback-state.js';
+import { mockPolicyDocument, type MockPolicyDocument } from './command-mock-policy.js';
 import type { DeepReadonly } from '../../src/core/readonly.js';
-import { namedKey165 } from '../named-keys.js';
 
 export { CapabilityGapError } from './command-mock-gap.js';
+
+const preset = (): { toJSON: () => MockPolicyDocument } => ({
+  toJSON: (): MockPolicyDocument => mockPolicyDocument(),
+});
 
 /** Mock policy factory that records documents handed to fromJSON. */
 export const POLICY_MOCK = {
@@ -15,21 +19,5 @@ export const POLICY_MOCK = {
       },
     };
   },
-  preset: (): {
-    toJSON: () => {
-      fs: never[];
-      ipc: { [namedKey165]: never[] };
-      net: string;
-    };
-  } => ({
-    toJSON: (): {
-      fs: never[];
-      ipc: { [namedKey165]: never[] };
-      net: string;
-    } => ({
-      fs: [],
-      ipc: { [namedKey165]: [] },
-      net: 'none',
-    }),
-  }),
+  preset,
 };

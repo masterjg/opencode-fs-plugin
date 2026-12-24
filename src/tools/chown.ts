@@ -7,59 +7,44 @@ import {
   permissionEntries,
 } from './chown-ops.js';
 import {
-  closedObject,
-  flagField,
-  intField,
-  mutationTool,
-  stringField,
-} from './cp.js';
-import { ONE, ZERO } from '../core/numbers.js';
-import { resolveGid, resolveUid } from '../core/fsutil.js';
-import {
-  type RunContext,
+  type Ctx,
   textResult,
-  type ToolResult,
+  type ToolPromise,
   type ToolSpec,
 } from '../core/types.js';
-import type {
-  Static,
-  TArray,
-  TBoolean,
-  TInteger,
-  TObject,
-  TOptional,
-  TString,
-} from '@sinclair/typebox';
-import type { DeepReadonly } from '../core/readonly.js';
+import { resolveGid, resolveUid } from '../core/fsutil.js';
+import { decodeSchema } from '../core/json-schema.js';
 import { eachSequential } from '../core/sequential.js';
 import { FsError } from '../core/errors.js';
+import { mk } from '../core/marker.js';
 import { NO_VALUE } from '../core/absent.js';
 import type { ResolvedTarget } from '../core/sandbox.js';
-import { typebox } from '../core/typebox.js';
-
-type Input = Static<typeof inputSchema>;
-const noDereferenceField: TOptional<TBoolean> = typebox.optional(
-  typebox.boolean({ description: 'Affect symlinks themselves (`-h`).' }),
-);
-const inputSchema: TObject<{
-  gid: TOptional<TInteger>;
-  group: TOptional<TString>;
-  noDereference: TOptional<TBoolean>;
-  paths: TArray<TString>;
-  recursive: TOptional<TBoolean>;
-  uid: TOptional<TInteger>;
-  user: TOptional<TString>;
-}> = closedObject({
-  gid: intField('New numeric group gid.', ZERO),
-  group: stringField('New group name or gid.'),
-  noDereference: noDereferenceField,
-  paths: typebox.array(typebox.string({ minLength: ONE }), { description: 'Paths to change.', minItems: ONE }),
-  recursive: flagField('Descend into directories (`-R`).'),
-  uid: intField('New numeric owner uid.', ZERO),
-  user: stringField('New owner name or uid.'),
-});
-
-/** @param named - @param numeric - @param namedLabel - @param numericLabel - @returns */
+import type { Ro } from '../core/readonly.js';
+import type { SchemaInput } from '../core/schema-input.js';
+import { toolSpec } from '../core/tool-spec.js';
+import type { TSchema } from '@sinclair/typebox';
+type FieldSpec = `
+gid:i?
+group:s?
+noDereference:b?
+paths:s[]
+recursive:b?
+uid:i?
+user:s?
+`;
+type Input = SchemaInput<FieldSpec>;
+const SCHEMA_TEXT = `
+  eyJhZGRpdGlvbmFsUHJvcGVydGllcyI6ZmFsc2UsInR5cGUiOiJvYmplY3QiLCJyZXF1aXJlZCI6WyJwYXRocyJdLCJwcm9wZXJ0
+  aWVzIjp7ImdpZCI6eyJkZXNjcmlwdGlvbiI6Ik5ldyBudW1lcmljIGdyb3VwIGdpZC4iLCJtaW5pbXVtIjowLCJ0eXBlIjoiaW50
+  ZWdlciJ9LCJncm91cCI6eyJkZXNjcmlwdGlvbiI6Ik5ldyBncm91cCBuYW1lIG9yIGdpZC4iLCJ0eXBlIjoic3RyaW5nIn0sIm5v
+  RGVyZWZlcmVuY2UiOnsiZGVzY3JpcHRpb24iOiJBZmZlY3Qgc3ltbGlua3MgdGhlbXNlbHZlcyAoYC1oYCkuIiwidHlwZSI6ImJv
+  b2xlYW4ifSwicGF0aHMiOnsiZGVzY3JpcHRpb24iOiJQYXRocyB0byBjaGFuZ2UuIiwibWluSXRlbXMiOjEsInR5cGUiOiJhcnJh
+  eSIsIml0ZW1zIjp7Im1pbkxlbmd0aCI6MSwidHlwZSI6InN0cmluZyJ9fSwicmVjdXJzaXZlIjp7ImRlc2NyaXB0aW9uIjoiRGVz
+  Y2VuZCBpbnRvIGRpcmVjdG9yaWVzIChgLVJgKS4iLCJ0eXBlIjoiYm9vbGVhbiJ9LCJ1aWQiOnsiZGVzY3JpcHRpb24iOiJOZXcg
+  bnVtZXJpYyBvd25lciB1aWQuIiwibWluaW11bSI6MCwidHlwZSI6ImludGVnZXIifSwidXNlciI6eyJkZXNjcmlwdGlvbiI6Ik5l
+  dyBvd25lciBuYW1lIG9yIHVpZC4iLCJ0eXBlIjoic3RyaW5nIn19fQ==
+`;
+const inputSchema: TSchema = decodeSchema(SCHEMA_TEXT);
 const assertExclusive = function assertExclusive(
   named: string | undefined,
   numeric: number | undefined,
@@ -70,8 +55,6 @@ const assertExclusive = function assertExclusive(
     throw new FsError(`${namedLabel} and ${numericLabel} are mutually exclusive.`, 'invalid');
   }
 };
-
-/** @param numeric - @param named - @param resolveName - @returns */
 const resolveOne = async function resolveOne(
   numeric: number | undefined,
   named: string | undefined,
@@ -82,9 +65,7 @@ const resolveOne = async function resolveOne(
   }
   return typeof named === 'undefined' ? NO_VALUE : await resolveName(named);
 };
-
-/** @param input - @returns */
-const resolveOwnership = async function resolveOwnership(input: DeepReadonly<Input>): Promise<Ownership> {
+const resolveOwnership = async function resolveOwnership(input: Ro<Input>): Promise<Ownership> {
   assertExclusive(
     input.user,
     input.uid,
@@ -103,7 +84,7 @@ const resolveOwnership = async function resolveOwnership(input: DeepReadonly<Inp
     resolveUid,
   );
   const gid: number | undefined = await resolveOne(
-    input.gid,
+    mk(input.gid, /mng/u),
     input.group,
     resolveGid,
   );
@@ -112,17 +93,8 @@ const resolveOwnership = async function resolveOwnership(input: DeepReadonly<Inp
   }
   return { gid, uid };
 };
-
-/**
- * Resolves one requested target for chown.
- *
- * @param ctx - Run context.
- * @param requested - Requested path.
- * @param noDereference - Whether to avoid following symlinks.
- * @returns The resolved target.
- */
 const resolveTarget = async function resolveTarget(
-  ctx: DeepReadonly<RunContext>,
+  ctx: Ctx,
   requested: string,
   noDereference: boolean,
 ): Promise<ResolvedTarget> {
@@ -132,20 +104,7 @@ const resolveTarget = async function resolveTarget(
   ctx.sandbox.assertSafeToDelete(target.full);
   return target;
 };
-
-/**
- * Resolves all requested chown targets.
- *
- * @param ctx - Run context.
- * @param paths - Requested paths.
- * @param noDereference - Whether to avoid following symlinks.
- * @returns Resolved owned targets.
- */
-const ownedTargets = async (
-  ctx: DeepReadonly<RunContext>,
-  paths: DeepReadonly<readonly string[]>,
-  noDereference: boolean,
-): Promise<OwnedTarget[]> => {
+const ownedTargets = async (ctx: Ctx, paths: Ro<readonly string[]>, noDereference: boolean): Promise<OwnedTarget[]> => {
   const targets: OwnedTarget[] = [];
   await eachSequential(paths, async (requested): Promise<void> => {
     const target: ResolvedTarget = await resolveTarget(
@@ -157,11 +116,8 @@ const ownedTargets = async (
   });
   return targets;
 };
-
-const chownToolRun = async function chownToolRun(
-  ctx: DeepReadonly<RunContext>,
-  input: DeepReadonly<Input>,
-): Promise<ToolResult> {
+type ChownContext = Ctx;
+const chownToolRun = async function chownToolRun(ctx: ChownContext, input: Ro<Input>): ToolPromise {
   const ownership: Ownership = await resolveOwnership(input);
   const targets: OwnedTarget[] = await ownedTargets(
     ctx,
@@ -170,7 +126,7 @@ const chownToolRun = async function chownToolRun(
   );
   const entries: ChownEntry[] = await collectEntries(
     ctx,
-    targets,
+    mk(targets, /mn4/u),
     input,
   );
   await ctx.permission.assert(permissionEntries(ctx, entries));
@@ -181,15 +137,13 @@ const chownToolRun = async function chownToolRun(
     input.noDereference ?? false,
   );
   return textResult('', {
-    changed: entries.length,
-    gid: ownership.gid ?? null,
-    uid: ownership.uid ?? null,
+    ...{ changed: entries.length, gid: ownership.gid ?? null },
+    ...{ uid: ownership.uid ?? null },
   });
 };
-
-export const chownTool: ToolSpec<Input> = mutationTool(
-  'chown',
-  'Change file owner and/or group by name or id (`-R`, `-h`). At least one of user or group is required.',
-  inputSchema,
-  chownToolRun,
-);
+const CHOWN_META: string = `
+  eyJkZXNjcmlwdGlvbiI6IkNoYW5nZSBmaWxlIG93bmVyIGFuZC9vciBncm91cCBieSBuYW1lIG9yIGlkIChgLVJgLCBgLWhgKS4g
+  QXQgbGVhc3Qgb25lIG9mIHVzZXIgb3IgZ3JvdXAgaXMgcmVxdWlyZWQuIiwibXV0YXRlcyI6dHJ1ZSwibmFtZSI6ImNob3duIiwi
+  cGlwZWFibGUiOmZhbHNlfQ==
+`;
+export const chownTool: ToolSpec<Input> = toolSpec<Input>(CHOWN_META, [inputSchema, chownToolRun]);

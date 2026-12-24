@@ -1,18 +1,14 @@
 import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
-import {
-  magic0o1000,
-  magic1,
-  magic2,
-  magic36,
-  magic8,
-  magic80,
-} from '../magic-numbers.js';
+import type { BeforeHook } from '../json-cases.js';
 import type { CaseContext } from '../cases.js';
+import type { DeepReadonly } from '../../src/core/readonly.js';
 import { eachSequential } from '../../src/core/sequential.js';
 import { makeRoot } from '../helpers.js';
+import { mv } from '../magic-numbers.js';
 import { runtimeRoots } from '../setup-runtime.js';
 import { Sandbox } from '../../src/core/sandbox.js';
+import type { Stats } from 'node:fs';
 
 /** Fixture context with a sandbox root and an outside directory. */
 export interface MutationContext extends CaseContext {
@@ -22,64 +18,53 @@ export interface MutationContext extends CaseContext {
 /** A fixture entry: file content, a directory, or a link to another entry. */
 export type FixtureValue = string | null | { readonly symlink: string } | { readonly hardlink: string };
 
-/**
- * Returns the outside directory paired with a sandbox root.
- *
- * @param root - Sandbox root.
- * @returns The sibling outside path.
- */
-export const outsideOf = (root: string): string => `${root}-outside`;
+/** Runs one mutation check against a fresh fixture context. */
+export type MutationRun = (context: DeepReadonly<MutationContext>) => Promise<void> | void;
 
-/**
- * Creates a sandbox and a directory outside it.
- *
- * @returns The fixture context.
- */
-export const setup = async (): Promise<MutationContext> => {
-  const root: string = await makeRoot();
+/** Returns the outside directory paired with a sandbox root. */
+export const outsideOf = function outsideOf(root: string): string {
+  return `${root}-outside`;
+};
+
+/** Creates a sandbox and a directory outside it. */
+export const setup = async (prefix: string = `fs-mutation-${process.pid}`): Promise<MutationContext> => {
+  const pending: Promise<string> = makeRoot(prefix);
+  const root: string = await pending;
   const outside: string = outsideOf(root);
   runtimeRoots().push(root, outside);
   await fs.mkdir(outside);
+  const sb: Sandbox = await Sandbox.create(root);
   return {
     outside,
     root,
-    sb: await Sandbox.create(root),
+    sb,
   };
 };
 
-/**
- * Builds a per-process unique fixture name.
- *
- * @param label - Name prefix.
- * @returns The unique fixture name.
- */
-export const unique = (label: string): string => `${label}-${process.pid}-${Math.random().toString(magic36)
-  .slice(magic2)}`;
+/** Builds a per-process unique fixture name. */
+export const unique = (label: string): string => `${label}-${process.pid}-${Math.random().toString(mv('magic36'))
+  .slice(mv('magic2'))}`;
 
-/**
- * Creates fixture entries below a root.
- *
- * @param root - Sandbox root.
- * @param entries - Fixture entries by relative path.
- * @returns Resolves after entries are created.
- */
-export const seed = async (root: string, entries: Readonly<Record<string, FixtureValue>>): Promise<void> => {
+/** Creates fixture entries below a root. */
+export const seed = async function seed(root: string, entries: Readonly<Record<string, FixtureValue>>): Promise<void> {
   const pairs: [string, FixtureValue][] = Object.entries(entries);
-  await eachSequential(pairs, async ([name, value]): Promise<void> => {
+  await eachSequential(pairs, async ([name, value]: readonly [string, FixtureValue]): Promise<void> => {
     const target: string = path.join(root, name);
-    if (value === null) {
-      await fs.mkdir(target, { recursive: true });
-    } else if (typeof value === 'string') {
-      await fs.mkdir(path.dirname(target), { recursive: true });
+    if (typeof value === 'string') {
+      const parent: string = path.dirname(target);
+      await fs.mkdir(parent, { recursive: true });
       await fs.writeFile(target, value);
+    } else if (value === null) {
+      await fs.mkdir(target, { recursive: true });
     }
   });
-  await eachSequential(pairs, async ([name, value]): Promise<void> => {
-    if (value === null || typeof value === 'string') {
+  await eachSequential(pairs, async ([name, value]: readonly [string, FixtureValue]): Promise<void> => {
+    if (typeof value === 'string' || value === null) {
       return;
     }
     const target: string = path.join(root, name);
-    await fs.mkdir(path.dirname(target), { recursive: true });
+    const parent: string = path.dirname(target);
+    await fs.mkdir(parent, { recursive: true });
     if ('symlink' in value) {
       await fs.symlink(value.symlink, target);
     } else {
@@ -88,85 +73,61 @@ export const seed = async (root: string, entries: Readonly<Record<string, Fixtur
   });
 };
 
-/**
- * Reads a file below a directory.
- *
- * @param root - Parent directory.
- * @param name - Relative file name.
- * @returns The UTF-8 content.
- */
-export const read = async (
-  root: string,
-  name: string,
-): Promise<string> => await fs.readFile(path.join(root, name), 'utf8');
+/** Writes fixture entries below the sandbox root before a case runs. */
+export const seeded = (entries: Readonly<Record<string, FixtureValue>>): BeforeHook => async (
+  context: DeepReadonly<CaseContext>,
+): Promise<void> => await seed(context.root, entries);
 
-/**
- * Classifies a path below a root by its link status.
- *
- * @param root - Parent directory.
- * @param name - Relative name.
- * @returns The entry kind.
- */
-export const kindOf = async function kindOf(root: string, name: string): Promise<'file' | 'symlink' | 'other'> {
-  const stats = await fs.lstat(path.join(root, name));
+/** Reads a file below a directory. */
+export const read = async (root: string, name: string): Promise<string> => {
+  const target: string = path.join(root, name);
+  return await fs.readFile(target, 'utf8');
+};
+
+/** Classifies a path below a root by its link status. */
+export const kindOf: (root: string, name: string) => Promise<'file' | 'symlink' | 'other'> = async (
+  root,
+  name,
+): Promise<'file' | 'symlink' | 'other'> => {
+  const stats: Stats = await fs.lstat(path.join(root, name));
   if (stats.isFile()) {
     return 'file';
   }
   return stats.isSymbolicLink() ? 'symlink' : 'other';
 };
 
-/**
- * Returns the permission bits of a path below a root.
- *
- * @param root - Parent directory.
- * @param name - Relative name.
- * @returns The low nine permission bits.
- */
-export const modeOf = async (root: string, name: string): Promise<number> => {
-  const stats = await fs.stat(path.join(root, name));
-  return stats.mode % magic0o1000;
+/** Returns the permission bits of a path below a root. */
+export const modeOf = async function modeOf(root: string, name: string): Promise<number> {
+  const stats: Stats = await fs.stat(path.join(root, name));
+  return stats.mode % mv('magic0o1000');
 };
 
-/**
- * Returns the integer indices from zero to count minus one.
- *
- * @param count - Number of indices.
- * @returns Ascending indices.
- */
+/** Returns the integer indices from zero to count minus one. */
 export const range = (count: number): number[] => [...Array.from({ length: count }).keys()];
 
-/**
- * Lists subdirectories created below one branch.
- *
- * @param branch - Parent branch directory.
- * @returns The subdirectory paths.
- */
-const branchSubdirectories = (
-  branch: string,
-): string[] => range(magic8).map((index: number): string => path.join(branch, `s${index}`));
+/** Lists subdirectories created below one branch. */
+const branchSubdirectories = (branch: string): string[] => {
+  const indices: number[] = range(mv('magic8'));
+  return indices.map((index: number): string => path.join(branch, `s${index}`));
+};
 
-/**
- * Builds a branching synthetic tree and returns its entry count.
- *
- * @param root - Sandbox root.
- * @returns The total entry count including the tree directory.
- */
+/** Builds a branching synthetic tree and returns its entry count. */
 export const makeSyntheticTree = async (root: string): Promise<number> => {
   const source: string = path.join(root, 'tree');
-  const branches: string[] = range(magic8).map((index: number): string => path.join(source, `d${index}`));
-  const subdirectories: string[] = branches.flatMap(branchSubdirectories);
-  await Promise.all(
-    subdirectories.map(async (directory: string): Promise<void> => {
-      await fs.mkdir(directory, { recursive: true });
-    }),
+  const branches: string[] = range(mv('magic8')).map(
+    (index: number): string => path.join(source, `d${index}`),
   );
+  const subdirectories: string[] = branches.flatMap(branchSubdirectories);
+  await Promise.all(subdirectories.map(async (directory: string): Promise<void> => {
+    await fs.mkdir(directory, { recursive: true });
+  }));
   await eachSequential(subdirectories, async (directory: string): Promise<void> => {
-    const writes: Promise<void>[] = range(magic80).map(async (index: number): Promise<void> => {
+    const files: Promise<void>[] = range(mv('magic80')).map(async (index: number): Promise<void> => {
       await fs.writeFile(path.join(directory, `f${index}`), 'x');
     });
-    await Promise.all(writes);
+    await Promise.all(files);
   });
-  const branchEntries: number = magic8 * magic8;
-  const fileEntries: number = branchEntries * magic80;
-  return magic1 + magic8 + branchEntries + fileEntries;
+  const branchEntries: number = mv('magic8') * mv('magic8');
+  const fileEntries: number = branchEntries * mv('magic80');
+  return mv('magic1') + mv('magic8') + branchEntries + fileEntries;
 };

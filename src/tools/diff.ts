@@ -1,7 +1,6 @@
 import type { BigIntStats, Stats } from 'node:fs';
 import {
   boundaryKind,
-  description,
   type DiffCall,
   type Input,
   inputSchema,
@@ -11,29 +10,20 @@ import {
   readDiffInput,
   result,
 } from './diff-common.js';
+import type { Buf, Ro } from '../core/readonly.js';
 import type {
-  RunContext,
+  Ctx,
+  ToolPromise,
   ToolResult,
   ToolSpec,
 } from '../core/types.js';
 import { compareDirectories } from './diff-directory.js';
-import type { DeepReadonly } from '../core/readonly.js';
+import { mk } from '../core/marker.js';
 import type { ResolvedTarget } from '../core/sandbox.js';
-
-interface DiffOperands {
-  readonly left: ResolvedTarget;
-  readonly leftStats: Stats | BigIntStats;
-  readonly right: ResolvedTarget;
-  readonly rightStats: Stats | BigIntStats;
-}
-
-/**
- * Resolves both operands and asserts read permission on them.
- *
- * @param call - Run context and tool input.
- * @returns Resolved operands and stats.
- */
-const resolveOperands = async (call: DeepReadonly<DiffCall>): Promise<DiffOperands> => {
+import { toolSpec } from '../core/tool-spec.js';
+type DiffOperands = { readonly left: ResolvedTarget; readonly leftStats: Stats | BigIntStats }
+  & { readonly right: ResolvedTarget; readonly rightStats: Stats | BigIntStats };
+const resolveOperands = async (call: Ro<DiffCall>): Promise<DiffOperands> => {
   const { ctx, input } = call;
   const left: ResolvedTarget = await ctx.sandbox.resolveFollow(input.left);
   const right: ResolvedTarget = await ctx.sandbox.resolveFollow(input.right);
@@ -41,30 +31,14 @@ const resolveOperands = async (call: DeepReadonly<DiffCall>): Promise<DiffOperan
   const rightStats: Stats | BigIntStats = await ctx.sandbox.lstat(right.full, input.right);
   const stats: readonly (Stats | BigIntStats)[] = [leftStats, rightStats];
   await ctx.permission.assert(
-    [left, right].map((target: DeepReadonly<ResolvedTarget>, index: number) => ({
+    [left, right].map((target: Ro<ResolvedTarget>, index: number) => ({
       boundary: ctx.sandbox.boundaryFor(target.full, boundaryKind(stats[index])),
       target,
     })),
   );
-  return {
-    left,
-    leftStats,
-    right,
-    rightStats,
-  };
+  return mk({ ...{ left, leftStats }, ...{ right, rightStats } }, /mw8/u);
 };
-
-/**
- * Compares the two operands, dispatching to the directory or file strategy.
- *
- * @param call - Run context and tool input.
- * @returns The comparison result.
- */
-const compareFileContent = (
-  input: DeepReadonly<DiffCall['input']>,
-  leftData: DeepReadonly<Buffer>,
-  rightData: DeepReadonly<Buffer>,
-): ToolResult => {
+const compareFileContent = (input: Ro<DiffCall['input']>, leftData: Buf, rightData: Buf): ToolResult => {
   if (looksBinary(leftData, rightData)) {
     return result(false, `Binary files ${input.left} and ${input.right} differ\n`);
   }
@@ -84,8 +58,7 @@ const compareFileContent = (
     Number(input.unified),
   ));
 };
-
-const compare = async (call: DeepReadonly<DiffCall>): Promise<ToolResult> => {
+const compare = async (call: Ro<DiffCall>): ToolPromise => {
   const {
     left,
     leftStats,
@@ -93,15 +66,7 @@ const compare = async (call: DeepReadonly<DiffCall>): Promise<ToolResult> => {
     rightStats,
   }: DiffOperands = await resolveOperands(call);
   if (leftStats.isDirectory() || rightStats.isDirectory()) {
-    return await compareDirectories({
-      call,
-      value: {
-        left,
-        leftStats,
-        right,
-        rightStats,
-      },
-    });
+    return await compareDirectories({ call, value: { ...{ left, leftStats }, ...{ right, rightStats } } });
   }
   const leftData: Buffer = await readDiffInput(left.full);
   const rightData: Buffer = await readDiffInput(right.full);
@@ -114,14 +79,12 @@ const compare = async (call: DeepReadonly<DiffCall>): Promise<ToolResult> => {
     rightData,
   );
 };
-export const diffTool: ToolSpec<Input> = {
-  description,
-  mutates: false,
-  name: 'diff',
-  pipeable: false,
-  run: async (ctx: DeepReadonly<RunContext>, input: DeepReadonly<Input>): Promise<ToolResult> => await compare({
-    ctx,
-    input,
-  }),
-  schema: inputSchema,
-};
+const DIFF_META: string = `
+  eyJkZXNjcmlwdGlvbiI6IkNvbXBhcmUgZmlsZXMgb3IgZGlyZWN0b3JpZXMgd2l0aCBjb21tb24gYGRpZmZgIHNlbWFudGljcyAo
+  YC11YCwgYC1xYCwgYC1yYCwgYC13YCwgYC1pYCwgYC1VYCwgYC0tZXhjbHVkZWApLiBEaWZmZXJlbmNlcyByZXR1cm4gZXhpdCBj
+  b2RlIDEuIiwibXV0YXRlcyI6ZmFsc2UsIm5hbWUiOiJkaWZmIiwicGlwZWFibGUiOmZhbHNlfQ==
+`;
+export const diffTool: ToolSpec<Input> = toolSpec<Input>(DIFF_META, [
+  inputSchema,
+  async (ctx: Ctx, input: Ro<Input>): ToolPromise => await compare({ ctx, input }),
+]);

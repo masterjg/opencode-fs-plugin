@@ -7,11 +7,7 @@ import { STYLISTIC_RULES } from './eslint/rules-stylistic.js';
 import tseslint from 'typescript-eslint';
 import { TYPESCRIPT_RULES } from './eslint/rules-typescript.js';
 
-/**
- * ESLint configuration for the plugin.
- *
- * @public
- */
+/** ESLint configuration for the plugin. @public */
 export default defineConfig([
   includeIgnoreFile(fileURLToPath(new URL('../.gitignore', import.meta.url)), { gitignoreResolution: true }),
   {

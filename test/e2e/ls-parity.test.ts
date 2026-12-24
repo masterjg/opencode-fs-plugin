@@ -1,116 +1,52 @@
 import {
   describeSuites,
   lineIndex,
-  type LsSuite,
+  type LsRow,
   omissionRows,
   suite,
 } from './ls-parity-support.js';
+import type { DeepReadonly } from '../../src/core/readonly.js';
 import { expect } from 'vitest';
-import { magic0 } from '../magic-numbers.js';
 import { namedKey172 } from '../named-keys.js';
 
-const SUITES: readonly LsSuite[] = [
+const row = (id: string, spec: DeepReadonly<Omit<LsRow, 'id'>>): LsRow => ({ ...spec, id });
+
+const orderCheck = (left: string, right: string): (stdout: string) => void => (stdout: string): void => {
+  expect(lineIndex(stdout, left)).toBeLessThan(lineIndex(stdout, right));
+};
+
+const firstLineCheck = (expected: string): (stdout: string) => void => (stdout: string): void => {
+  const [first] = stdout.split('\n');
+  expect(first ?? '').toBe(expected);
+};
+
+const SUITES = [
   suite('supports block sizes, numeric ids, owner/group omission and quoting', [
-    {
-      flags: { size: true },
-      id: 'sized',
-      match: /^\d+ /mu,
-    },
-    {
-      flags: { numericIds: true },
-      id: 'numeric',
-      match: /^[-dl].*\s\d+\s\d+\s/u,
-    },
-    { flags: { long: true }, id: 'long' },
+    row('sized', { args: { size: true }, match: /^\d+ /mu }),
+    row('numeric', { args: { numericIds: true }, match: /^[-dl].*\s\d+\s\d+\s/u }),
+    row('long', { args: { long: true } }),
     ...omissionRows,
-    {
-      flags: {
-        human: true,
-        long: true,
-        size: true,
-      },
-      id: 'longSized',
-      match: /\d+(?:\.\d+)?[KMG]? /u,
-    },
-    {
-      contains: '"a.log"',
-      flags: { quote: true },
-      id: 'quoted',
-    },
+    row('longSized', { args: { ...{ human: true, long: true }, ...{ size: true } }, match: /\d+(?:\.\d+)?[KMG]? /u }),
+    row('quoted', { args: { quote: true }, contains: '"a.log"' }),
   ]),
-  suite(
-    'supports slash, version, extension and directory-first sorting',
-    [
-      {
-        contains: 'dir/',
-        flags: { slash: true },
-        id: 'slash',
-      },
-      {
-        check: (stdout: string): void => {
-          expect(lineIndex(stdout, 'v1.2')).toBeLessThan(lineIndex(stdout, 'v1.10'));
-        },
-        flags: { versionSort: true },
-        id: 'version',
-      },
-      {
-        check: (stdout: string): void => {
-          expect(lineIndex(stdout, 'z.md')).toBeLessThan(lineIndex(stdout, 'b.txt'));
-        },
-        flags: { extensionSort: true },
-        id: 'extension',
-      },
-      {
-        check: (stdout: string): void => {
-          expect(stdout.split('\n')[magic0]).toBe('dir');
-        },
-        flags: { groupDirectoriesFirst: true },
-        id: 'grouped',
-      },
-    ],
-    { [namedKey172]: 'z' },
-  ),
+  suite('supports slash, version, extension and directory-first sorting', [
+    row('slash', { args: { slash: true }, contains: 'dir/' }),
+    row('version', { args: { versionSort: true }, check: orderCheck('v1.2', 'v1.10') }),
+    row('extension', { args: { extensionSort: true }, check: orderCheck('z.md', 'b.txt') }),
+    row('grouped', { args: { groupDirectoriesFirst: true }, check: firstLineCheck('dir') }),
+  ], { [namedKey172]: 'z' }),
   suite('supports timestamp styles and hide/ignore filters', [
-    {
-      flags: { long: true, timeStyle: 'long-iso' },
-      id: 'longIso',
-      match: /\d{4}-\d{2}-\d{2} \d{2}:\d{2}/u,
-    },
-    {
-      flags: { fullTime: true, long: true },
-      id: 'full',
+    row('longIso', { args: { long: true, timeStyle: 'long-iso' }, match: /\d{4}-\d{2}-\d{2} \d{2}:\d{2}/u }),
+    row('full', {
+      args: { fullTime: true, long: true },
       match: /\+0000 /u,
-    },
-    {
-      flags: { long: true, timeStyle: 'full-iso' },
-      id: 'fullIso',
-      match: /\+0000 /u,
-    },
-    {
-      flags: { long: true, timeStyle: 'iso' },
-      id: 'iso',
-      match: /\d{2}-\d{2} \d{2}:\d{2}/u,
-    },
-    {
-      flags: { long: true, timeStyle: 'locale' },
-      id: 'locale',
-      match: /[A-Z][a-z]{2} /u,
-    },
-    {
-      excludes: 'a.log',
-      flags: { hide: ['*.log'] },
-      id: 'hidden',
-    },
-    {
-      contains: 'a.log',
-      flags: { hide: [], ignore: [] },
-      id: 'emptyPatterns',
-    },
-    {
-      excludes: 'b.txt',
-      flags: { ignore: ['*.txt'] },
-      id: 'ignored',
-    },
+    }),
+    row('fullIso', { args: { long: true, timeStyle: 'full-iso' }, match: /\+0000 /u }),
+    row('iso', { args: { long: true, timeStyle: 'iso' }, match: /\d{2}-\d{2} \d{2}:\d{2}/u }),
+    row('locale', { args: { long: true, timeStyle: 'locale' }, match: /[A-Z][a-z]{2} /u }),
+    row('hidden', { args: { hide: ['*.log'] }, excludes: 'a.log' }),
+    row('emptyPatterns', { args: { hide: [], ignore: [] }, contains: 'a.log' }),
+    row('ignored', { args: { ignore: ['*.txt'] }, excludes: 'b.txt' }),
   ]),
 ];
 

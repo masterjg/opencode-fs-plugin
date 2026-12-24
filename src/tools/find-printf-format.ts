@@ -5,13 +5,13 @@ import {
   TWO,
   ZERO,
 } from '../core/numbers.js';
-import type { DeepReadonly } from '../core/readonly.js';
 import type { EntryStats } from './find-match-types.js';
 import { fs } from '../core/runtime.js';
+import { mk } from '../core/marker.js';
 import { NO_VALUE } from '../core/absent.js';
 import { num } from '../core/fsutil.js';
+import type { Ro } from '../core/readonly.js';
 import type { StatsFs } from 'node:fs';
-
 const FS_TYPES: Map<number, string> = new Map(
   [
     'ef53=ext4,58465342=xfs,9123683e=btrfs,6969=nfs,ff534d42=cifs,fe534d42=smb2,01021994=tmpfs,',
@@ -24,50 +24,28 @@ const FS_TYPES: Map<number, string> = new Map(
       return [Number.parseInt(entry.slice(ZERO, at), 16), entry.slice(at + ONE)];
     }),
 );
-
-/**
- * Narrows a directive character to a supported time field.
- *
- * @param field - Directive character.
- * @returns The time field, or undefined when unsupported.
- */
 const timeField = (field: string): 'A' | 'C' | 'T' | undefined => {
   if (field === 'A' || field === 'C' || field === 'T') {
     return field;
   }
   return NO_VALUE;
 };
-
-/**
- * Expands one backslash escape in a `-printf` format.
- *
- * @param escaped - Character following the backslash.
- * @returns The decoded character or the literal escape.
- */
 export const escapeChar = (escaped: string | undefined): string => {
   if (escaped === 'n') {
     return '\n';
   }
   if (escaped === 't') {
-    return '\t';
+    return mk('\t', /m1ho/u);
   }
   if (escaped === '0') {
-    return '\0';
+    return mk('\0', /my5/u);
   }
   if (escaped === '\\') {
     return '\\';
   }
   return `\\${escaped ?? ''}`;
 };
-
-/**
- * Renders a time field as whole epoch seconds.
- *
- * @param stats - Entry stats.
- * @param field - Time field letter.
- * @returns The epoch-seconds token.
- */
-const epochSeconds = (stats: DeepReadonly<EntryStats>, field: 'A' | 'C' | 'T'): string => {
+const epochSeconds = (stats: Ro<EntryStats>, field: 'A' | 'C' | 'T'): string => {
   let value: number | bigint = stats.mtimeMs;
   if (field === 'A') {
     value = stats.atimeMs;
@@ -76,21 +54,11 @@ const epochSeconds = (stats: DeepReadonly<EntryStats>, field: 'A' | 'C' | 'T'): 
   }
   return String(Math.floor(num(value) / THOUSAND));
 };
-
-/**
- * Expands one `%` directive starting at `index`.
- *
- * @param format - Whole format string.
- * @param index - Index of the `%` character.
- * @param stats - Entry stats.
- * @param values - Pre-rendered single-character tokens.
- * @returns The replacement text and the last consumed index.
- */
 export const formatDirective = (
   format: string,
   index: number,
-  stats: DeepReadonly<EntryStats>,
-  values: DeepReadonly<ReadonlyMap<string, string>>,
+  stats: Ro<EntryStats>,
+  values: Ro<ReadonlyMap<string, string>>,
 ): { index: number; text: string } => {
   const next: string | undefined = format[index + ONE];
   if (typeof next === 'undefined') {
@@ -105,46 +73,26 @@ export const formatDirective = (
   }
   return { index: index + ONE, text: values.get(next) ?? `%${next}` };
 };
-
-/**
- * Maps entry stats to a single GNU type letter.
- *
- * @param stats - Entry stats.
- * @returns `d`, `l`, `p`, `s` or `f` for a regular file.
- */
-export const typeOf = (stats: DeepReadonly<EntryStats>): string => {
+export const typeOf = (stats: Ro<EntryStats>): string => {
   if (stats.isDirectory()) {
     return 'd';
   }
   if (stats.isSymbolicLink()) {
-    return 'l';
+    return mk('l', /m1hp/u);
   }
   if (stats.isFIFO()) {
-    return 'p';
+    return mk('p', /mys/u);
   }
   if (stats.isSocket()) {
     return 's';
   }
   return 'f';
 };
-
-/**
- * Resolves and caches the filesystem type name for a device.
- *
- * @param full - Path used for the `statfs` probe.
- * @param cache - Per-run device-to-name cache.
- * @param device - Device number used as the cache key.
- * @returns The known name, a hex fallback, or `unknown`.
- */
-export const filesystemType = async (
-  full: string,
-  cache: DeepReadonly<Map<string, string>>,
-  device: number,
-): Promise<string> => {
+export const filesystemType = async (full: string, cache: Ro<Map<string, string>>, device: number): Promise<string> => {
   const key: string = String(device);
   const cached: string | undefined = cache.get(key);
   if (typeof cached !== 'undefined') {
-    return cached;
+    return mk(cached, /m7u/u);
   }
   let name: string = 'unknown';
   try {

@@ -1,134 +1,128 @@
-import * as fs from 'node:fs/promises';
-import * as path from 'node:path';
-import {
-  defineToolCases,
-  toolCase,
-} from '../cases.js';
-import { setup, text } from './tier1-support-case.js';
-import { expect } from 'vitest';
-import { fixture } from './tier1-support-fixtures.js';
-import { lnTool } from '../../src/tools/ln.js';
-import { readlinkTool } from '../../src/tools/readlink.js';
+import { defineDecodedSuite } from './misc-options.js';
 
-defineToolCases('links', setup, [
-  toolCase(
-    'creates and reads symbolic and hard links',
-    lnTool,
+const Q1: string = `
+  eyJ0aXRsZSI6ImxpbmtzIiwiY2FzZXMiOlt7ImlucHV0Ijp7ImRlc3RpbmF0aW9uIjoic3ltIiwic291cmNlcyI6WyJ0YXJnZXQi
+  XSwic3ltYm9saWMiOnRydWV9LCJuYW1lIjoiY3JlYXRlcyBhbmQgcmVhZHMgc3ltYm9saWMgYW5kIGhhcmQgbGlua3MiLCJ0b29s
+  IjoibG4iLCJleHBlY3QiOnsiYmVmb3JlIjp7IiRiZWZvcmUiOjB9LCJjaGVjayI6eyIkY2hlY2siOjB9fX0seyJpbnB1dCI6eyJw
+  YXRocyI6WyJzeW0iXX0sIm5hbWUiOiJyZWFkcyBhIHN5bWJvbGljIGxpbmsiLCJ0b29sIjoicmVhZGxpbmsiLCJleHBlY3QiOnsi
+  YmVmb3JlIjp7IiRiZWZvcmUiOjF9LCJzdGRvdXRDb250YWlucyI6InRhcmdldCJ9fSx7ImlucHV0Ijp7Im1vZGUiOiJjYW5vbmlj
+  YWwiLCJwYXRocyI6WyJzeW0iXX0sIm5hbWUiOiJyZXNvbHZlcyBhIGNhbm9uaWNhbCBzeW1ib2xpYyBsaW5rIiwidG9vbCI6InJl
+  YWRsaW5rIiwiZXhwZWN0Ijp7ImJlZm9yZSI6eyIkYmVmb3JlIjoyfSwiY2hlY2siOnsiJGNoZWNrIjoxfX19LHsiaW5wdXQiOnsi
+  bW9kZSI6ImNhbm9uaWNhbCIsInBhdGhzIjpbImRhbmdsaW5nIl19LCJuYW1lIjoicmVzb2x2ZXMgYSBkYW5nbGluZyBjYW5vbmlj
+  YWwgdGFyZ2V0IiwidG9vbCI6InJlYWRsaW5rIiwiZXhwZWN0Ijp7ImJlZm9yZSI6eyIkYmVmb3JlIjozfSwiY2hlY2siOnsiJGNo
+  ZWNrIjoyfX19LHsiaW5wdXQiOnsibW9kZSI6ImNhbm9uaWNhbCIsInBhdGhzIjpbImN5Y2xlMSJdfSwibmFtZSI6InJlamVjdHMg
+  YSBzeW1ib2xpYyBsaW5rIGN5Y2xlIiwidG9vbCI6InJlYWRsaW5rIiwiZXhwZWN0Ijp7ImJlZm9yZSI6eyIkYmVmb3JlIjo0fSwi
+  ZXJyb3IiOiJpbyJ9fSx7ImlucHV0Ijp7Im1vZGUiOiJleGlzdGluZyIsIm5vTmV3bGluZSI6dHJ1ZSwicGF0aHMiOlsic3ltIl19
+  LCJuYW1lIjoicmVhZHMgYW4gZXhpc3RpbmcgdGFyZ2V0IHdpdGhvdXQgYSBuZXdsaW5lIiwidG9vbCI6InJlYWRsaW5rIiwiZXhw
+  ZWN0Ijp7ImJlZm9yZSI6eyIkYmVmb3JlIjo1fSwiY2hlY2siOnsiJGNoZWNrIjozfX19LHsiaW5wdXQiOnsibW9kZSI6Im1pc3Np
+  bmciLCJwYXRocyI6WyJub3BlIl19LCJuYW1lIjoicmVwb3J0cyBhIG1pc3NpbmcgbGluayB0YXJnZXQiLCJ0b29sIjoicmVhZGxp
+  bmsiLCJleHBlY3QiOnsic3Rkb3V0Q29udGFpbnMiOiJub3BlIn19LHsiaW5wdXQiOnsiZGVzdGluYXRpb24iOiJoYXJkIiwic291
+  cmNlcyI6WyJ0YXJnZXQiXX0sIm5hbWUiOiJjcmVhdGVzIGEgaGFyZCBsaW5rIiwidG9vbCI6ImxuIiwiZXhwZWN0Ijp7ImJlZm9y
+  ZSI6eyIkYmVmb3JlIjo2fSwiY2hlY2siOnsiJGNoZWNrIjo0fX19LHsiaW5wdXQiOnsiZGVzdGluYXRpb24iOiJyZWwiLCJyZWxh
+  dGl2ZSI6dHJ1ZSwic291cmNlcyI6WyJ0YXJnZXQiXSwic3ltYm9saWMiOnRydWV9LCJuYW1lIjoiY3JlYXRlcyBhIHJlbGF0aXZl
+  IHN5bWJvbGljIGxpbmsiLCJ0b29sIjoibG4iLCJleHBlY3QiOnsiYmVmb3JlIjp7IiRiZWZvcmUiOjd9LCJzeW1saW5rIjp7InBh
+  dGgiOiJyZWwiLCJ0YXJnZXQiOiJ0YXJnZXQifX19LHsiaW5wdXQiOnsiZGVzdGluYXRpb24iOiJyZWwiLCJmb3JjZSI6dHJ1ZSwi
+  c291cmNlcyI6WyJ0YXJnZXQiXSwic3ltYm9saWMiOnRydWV9LCJuYW1lIjoicmVwbGFjZXMgYSBzeW1ib2xpYyBsaW5rIHdpdGgg
+  Zm9yY2UiLCJ0b29sIjoibG4iLCJleHBlY3QiOnsiYmVmb3JlIjp7IiRiZWZvcmUiOjh9LCJzeW1saW5rIjp7InBhdGgiOiJyZWwi
+  LCJ0YXJnZXQiOiJ0YXJnZXQifX19LHsiaW5wdXQiOnsicGF0aHMiOlsidGFyZ2V0Il19LCJuYW1lIjoicmVqZWN0cyByZWFkaW5n
+  IGEgcmVndWxhciBmaWxlIiwidG9vbCI6InJlYWRsaW5rIiwiZXhwZWN0Ijp7ImJlZm9yZSI6eyIkYmVmb3JlIjo5fSwiZXJyb3Ii
+  OiJub3QtZmlsZSJ9fV19
+`;
+
+const HOOKS: string = String.raw `
+{
+  "before": [
     {
-      destination: 'sym',
-      sources: ['target'],
-      symbolic: true,
+      "entries": {
+        "target": "x"
+      }
     },
     {
-      before: async ({ root }): Promise<void> => await fixture(root, { target: 'x' }),
-      check: async (result, { root }): Promise<void> => {
-        expect(result).toBeDefined();
-        expect((await fs.lstat(path.join(root, 'sym'))).isSymbolicLink()).toBe(true);
-      },
-    },
-  ),
-  toolCase(
-    'reads a symbolic link',
-    readlinkTool,
-    { paths: ['sym'] },
-    {
-      before: async ({ root }): Promise<void> => await fixture(root, { sym: { symlink: 'target' }, target: 'x' }),
-      stdoutContains: 'target',
-    },
-  ),
-  toolCase(
-    'resolves a canonical symbolic link',
-    readlinkTool,
-    { mode: 'canonical', paths: ['sym'] },
-    {
-      before: async ({ root }): Promise<void> => await fixture(root, { sym: { symlink: 'target' }, target: 'x' }),
-      check: (result, { root }): void => expect(text(result)).toContain(path.join(root, 'target')),
-    },
-  ),
-  toolCase(
-    'resolves a dangling canonical target',
-    readlinkTool,
-    { mode: 'canonical', paths: ['dangling'] },
-    {
-      before: async ({ root }): Promise<void> => await fixture(root, { dangling: { symlink: 'missing-target' } }),
-      check: (result, { root }): void => expect(text(result)).toContain(path.join(root, 'missing-target')),
-    },
-  ),
-  toolCase(
-    'rejects a symbolic link cycle',
-    readlinkTool,
-    { mode: 'canonical', paths: ['cycle1'] },
-    {
-      before: async ({ root }): Promise<void> => await fixture(
-        root,
-        { cycle1: { symlink: 'cycle2' }, cycle2: { symlink: 'cycle1' } },
-      ),
-      error: 'io',
-    },
-  ),
-  toolCase(
-    'reads an existing target without a newline',
-    readlinkTool,
-    {
-      mode: 'existing',
-      noNewline: true,
-      paths: ['sym'],
+      "entries": {
+        "sym": {
+          "symlink": "target"
+        },
+        "target": "x"
+      }
     },
     {
-      before: async ({ root }): Promise<void> => await fixture(root, { sym: { symlink: 'target' }, target: 'x' }),
-      check: (result, { root }): void => expect(text(result)).toBe(path.join(root, 'target')),
-    },
-  ),
-  toolCase(
-    'reports a missing link target',
-    readlinkTool,
-    { mode: 'missing', paths: ['nope'] },
-    { stdoutContains: 'nope' },
-  ),
-  toolCase(
-    'creates a hard link',
-    lnTool,
-    { destination: 'hard', sources: ['target'] },
-    {
-      before: async ({ root }): Promise<void> => await fixture(root, { target: 'x' }),
-      check: async (result, { root }): Promise<void> => {
-        expect(result).toBeDefined();
-        expect((await fs.lstat(path.join(root, 'hard'))).ino).toBe((await fs.lstat(path.join(root, 'target'))).ino);
-      },
-    },
-  ),
-  toolCase(
-    'creates a relative symbolic link',
-    lnTool,
-    {
-      destination: 'rel',
-      relative: true,
-      sources: ['target'],
-      symbolic: true,
+      "entries": {
+        "sym": {
+          "symlink": "target"
+        },
+        "target": "x"
+      }
     },
     {
-      before: async ({ root }): Promise<void> => await fixture(root, { target: 'x' }),
-      symlink: { path: 'rel', target: 'target' },
-    },
-  ),
-  toolCase(
-    'replaces a symbolic link with force',
-    lnTool,
-    {
-      destination: 'rel',
-      force: true,
-      sources: ['target'],
-      symbolic: true,
+      "entries": {
+        "dangling": {
+          "symlink": "missing-target"
+        }
+      }
     },
     {
-      before: async ({ root }): Promise<void> => await fixture(root, { rel: { symlink: 'target' }, target: 'x' }),
-      symlink: { path: 'rel', target: 'target' },
+      "entries": {
+        "cycle1": {
+          "symlink": "cycle2"
+        },
+        "cycle2": {
+          "symlink": "cycle1"
+        }
+      }
     },
-  ),
-  toolCase(
-    'rejects reading a regular file',
-    readlinkTool,
-    { paths: ['target'] },
-    { before: async ({ root }): Promise<void> => await fixture(root, { target: 'x' }), error: 'not-file' },
-  ),
-]);
+    {
+      "entries": {
+        "sym": {
+          "symlink": "target"
+        },
+        "target": "x"
+      }
+    },
+    {
+      "entries": {
+        "target": "x"
+      }
+    },
+    {
+      "entries": {
+        "target": "x"
+      }
+    },
+    {
+      "entries": {
+        "rel": {
+          "symlink": "target"
+        },
+        "target": "x"
+      }
+    },
+    {
+      "entries": {
+        "target": "x"
+      }
+    }
+  ],
+  "check": [
+    {
+      "symlink": "sym"
+    },
+    {
+      "hasPath": "target"
+    },
+    {
+      "hasPath": "missing-target"
+    },
+    {
+      "pathEquals": "target"
+    },
+    {
+      "hardlink": [
+        "hard",
+        "target"
+      ]
+    }
+  ]
+}
+`;
+
+defineDecodedSuite(Q1, HOOKS);

@@ -1,18 +1,16 @@
 import * as tar from 'tar-stream';
+import type { Buf, Ro } from '../core/readonly.js';
+import type {
+  Ctx,
+  RunContext,
+  ToolPromise,
+} from '../core/types.js';
 import { gunzipAsync, type Input } from './tar-common.js';
-import type { RunContext, ToolResult } from '../core/types.js';
 import { archiveResult } from '../core/archive-util.js';
 import { collect } from '../core/stream.js';
-import type { DeepReadonly } from '../core/readonly.js';
 import { fromErrno } from '../core/errors.js';
 import { fs } from '../core/runtime.js';
 import { throwIfAborted } from '../core/safe-output.js';
-
-/**
- * Reads an archive and decompresses it when it is gzip-compressed.
- *
- * @param full - Archive path. @param useGzip - Whether to gunzip the bytes. @returns Archive bytes.
- */
 export const readArchive = async function readArchive(full: string, useGzip: boolean): Promise<Buffer> {
   const raw: Buffer = await fs.readFile(full).catch((error: unknown): never => {
     throw fromErrno(error);
@@ -24,17 +22,10 @@ export const readArchive = async function readArchive(full: string, useGzip: boo
     : raw;
   return buffer;
 };
-
-/**
- * Runs a callback for every archive entry after collecting its bytes.
- *
- * @param ctx - Run context. @param buffer - Archive bytes. @param visit - Per-entry consumer.
- * @returns Resolves after the archive is consumed.
- */
 export const eachTarEntry = async function eachTarEntry(
-  ctx: DeepReadonly<RunContext>,
-  buffer: DeepReadonly<Buffer>,
-  visit: (header: DeepReadonly<tar.Header>, data: DeepReadonly<Buffer>) => void | Promise<void>,
+  ctx: Ctx,
+  buffer: Buf,
+  visit: (header: Ro<tar.Header>, data: Buf) => void | Promise<void>,
 ): Promise<void> {
   const extract: tar.Extract = tar.extract();
   extract.end(buffer);
@@ -46,24 +37,15 @@ export const eachTarEntry = async function eachTarEntry(
     }
   }
 };
-
-/**
- * Lists the entry names stored in an archive.
- *
- * @param ctx - Run context. @param input - Validated tar input. @param buffer - Archive bytes.
- * @returns The listing result.
- */
-export const listArchive = async function listArchive({
-  ctx,
-  input,
-  buffer,
-}: DeepReadonly<{
+export const listArchive = async function listArchive(request: Ro<{
   readonly buffer: Buffer;
   readonly ctx: RunContext;
   readonly input: Input;
-}>): Promise<ToolResult> {
+}>): ToolPromise {
+  const { ctx, input } = request;
+  const { buffer } = request;
   const names: string[] = [];
-  await eachTarEntry(ctx, buffer, (header: DeepReadonly<tar.Header>): void => {
+  await eachTarEntry(ctx, buffer, (header: Ro<tar.Header>): void => {
     names.push(header.name);
   });
   return archiveResult(

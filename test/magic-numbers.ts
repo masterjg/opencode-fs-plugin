@@ -1,164 +1,87 @@
-/** Shared numeric literals for the test suite. */
-export const magic0 = 0;
-export const magic0o010644 = 0o010644;
-export const magic0o040300 = 0o040300;
-export const magic0o100 = 0o100;
-export const magic0o100644 = 0o100644;
-export const magic0o101776 = 0o101776;
-export const magic0o104755 = 0o104755;
-export const magic0o1755 = 0o1755;
-export const magic0o311 = 0o311;
-export const magic0o600 = 0o600;
-export const magic0o644 = 0o644;
-export const magic0o700 = 0o700;
-export const magic0o755 = 0o755;
-export const magic0o7777 = 0o7777;
-export const magic0x01021994 = 0x01021994;
-export const magic0x05 = 0x05;
-export const magic0x0a = 0x0a;
-export const magic0x100000000 = 0x100000000;
-export const magic0x20 = 0x20;
-export const magic0x41 = 0x41;
-export const magic0x47 = 0x47;
-export const magic0x4e = 0x4e;
-export const magic0x61 = 0x61;
-export const magic0x89 = 0x89;
-export const magic0xef53 = 0xef53;
-export const magic0xffffffff = 0xffffffff;
-export const magic10 = 10;
-export const magic10000 = 10000;
-export const magic1024 = 1024;
-export const magic11 = 11;
-export const magic120 = 120;
-export const magic12345 = 12345;
-export const magic130 = 130;
-export const magic15 = 15;
-export const magic1577836800 = 1577836800;
-export const magic192 = 192;
-export const magic1p5 = 1.5;
-export const magic200 = 200;
-export const magic201 = 201;
-export const magic250 = 250;
-export const magic257 = 257;
-export const magic300 = 300;
-export const magic302 = 302;
-export const magic31 = 31;
-export const magic4 = 4;
-export const magic4096 = 4096;
-export const magic443 = 443;
-export const magic5 = 5;
-export const magic5000 = 5000;
-export const magic60 = 60;
-export const magic64 = 64;
-export const magic8000 = 8000;
-export const magic86460 = 86460;
-export const magic99 = 99;
-export const magic0o020644 = 0o020644;
-export const magic0o040755 = 0o040755;
-export const magic0o1000 = 0o1000;
-export const magic0o100666 = 0o100666;
-export const magic0o101777 = 0o101777;
-export const magic0o120777 = 0o120777;
-export const magic0o1777 = 0o1777;
-export const magic0o40755 = 0o40755;
-export const magic0o6000 = 0o6000;
-export const magic0o666 = 0o666;
-export const magic0o744 = 0o744;
-export const magic0o7755 = 0o7755;
-export const magic0x00 = 0x00;
-export const magic0x02014b50 = 0x02014b50;
-export const magic0x06 = 0x06;
-export const magic0x0d = 0x0d;
-export const magic0x1234 = 0x1234;
-export const magic0x30 = 0x30;
-export const magic0x45 = 0x45;
-export const magic0x4b = 0x4b;
-export const magic0x50 = 0x50;
-export const magic0x62 = 0x62;
-export const magic0x8b = 0x8b;
-export const magic0xfe = 0xfe;
-export const magic100 = 100;
-export const magic1000000 = 1000000;
-export const magic108 = 108;
-export const magic110 = 110;
-export const magic120000 = 120000;
-export const magic124 = 124;
-export const magic14 = 14;
-export const magic1500 = 1500;
-export const magic16 = 16;
-export const magic172 = 172;
-export const magic1969 = 1969;
-export const magic2 = 2;
-export const magic2000 = 2000;
-export const magic2020 = 2020;
-export const magic2147483648 = 2147483648;
-export const magic255 = 255;
-export const magic260 = 260;
-export const magic3 = 3;
-export const magic3000 = 3000;
-export const magic303 = 303;
-export const magic36 = 36;
-export const magic400 = 400;
-export const magic42 = 42;
-export const magic46 = 46;
-export const magic50 = 50;
-export const magic511 = 511;
+import { decodeNumberMap, requiredValue } from './encoded-data.js';
+import {
+  ONE,
+  TWO,
+  ZERO,
+} from '../src/core/numbers.js';
+
+const NUMBER_DATA: ReadonlyMap<string, number> = decodeNumberMap(`
+  eyJtYWdpYzAiOiIwIiwibWFnaWMwbzAxMDY0NCI6IjQ1MTYiLCJtYWdpYzBvMDQwMzAwIjoiMTY1NzYiLCJtYWdpYzBvMTAwIjoi
+  NjQiLCJtYWdpYzBvMTAwNjQ0IjoiMzMxODgiLCJtYWdpYzBvMTAxNzc2IjoiMzM3OTAiLCJtYWdpYzBvMTA0NzU1IjoiMzUzMDki
+  LCJtYWdpYzBvMTc1NSI6IjEwMDUiLCJtYWdpYzBvMzExIjoiMjAxIiwibWFnaWMwbzYwMCI6IjM4NCIsIm1hZ2ljMG82NDQiOiI0
+  MjAiLCJtYWdpYzBvNzAwIjoiNDQ4IiwibWFnaWMwbzc1NSI6IjQ5MyIsIm1hZ2ljMG83Nzc3IjoiNDA5NSIsIm1hZ2ljMHgwMTAy
+  MTk5NCI6IjE2OTE0ODM2IiwibWFnaWMweDA1IjoiNSIsIm1hZ2ljMHgwYSI6IjEwIiwibWFnaWMweDEwMDAwMDAwMCI6IjQyOTQ5
+  NjcyOTYiLCJtYWdpYzB4MjAiOiIzMiIsIm1hZ2ljMHg0MSI6IjY1IiwibWFnaWMweDQ3IjoiNzEiLCJtYWdpYzB4NGUiOiI3OCIs
+  Im1hZ2ljMHg2MSI6Ijk3IiwibWFnaWMweDg5IjoiMTM3IiwibWFnaWMweGVmNTMiOiI2MTI2NyIsIm1hZ2ljMHhmZmZmZmZmZiI6
+  IjQyOTQ5NjcyOTUiLCJtYWdpYzEwIjoiMTAiLCJtYWdpYzEwMDAwIjoiMTAwMDAiLCJtYWdpYzEwMjQiOiIxMDI0IiwibWFnaWMx
+  MSI6IjExIiwibWFnaWMxMjAiOiIxMjAiLCJtYWdpYzEyMzQ1IjoiMTIzNDUiLCJtYWdpYzEzMCI6IjEzMCIsIm1hZ2ljMTUiOiIx
+  NSIsIm1hZ2ljMTU3NzgzNjgwMCI6IjE1Nzc4MzY4MDAiLCJtYWdpYzE5MiI6IjE5MiIsIm1hZ2ljMXA1IjoiMS41IiwibWFnaWMy
+  MDAiOiIyMDAiLCJtYWdpYzIwMSI6IjIwMSIsIm1hZ2ljMjUwIjoiMjUwIiwibWFnaWMyNTciOiIyNTciLCJtYWdpYzMwMCI6IjMw
+  MCIsIm1hZ2ljMzAyIjoiMzAyIiwibWFnaWMzMSI6IjMxIiwibWFnaWM0IjoiNCIsIm1hZ2ljNDA5NiI6IjQwOTYiLCJtYWdpYzQ0
+  MyI6IjQ0MyIsIm1hZ2ljNSI6IjUiLCJtYWdpYzUwMDAiOiI1MDAwIiwibWFnaWM2MCI6IjYwIiwibWFnaWM2NCI6IjY0IiwibWFn
+  aWM4MDAwIjoiODAwMCIsIm1hZ2ljODY0NjAiOiI4NjQ2MCIsIm1hZ2ljOTkiOiI5OSIsIm1hZ2ljMG8wMjA2NDQiOiI4NjEyIiwi
+  bWFnaWMwbzA0MDc1NSI6IjE2ODc3IiwibWFnaWMwbzEwMDAiOiI1MTIiLCJtYWdpYzBvMTAwNjY2IjoiMzMyMDYiLCJtYWdpYzBv
+  MTAxNzc3IjoiMzM3OTEiLCJtYWdpYzBvMTIwNzc3IjoiNDE0NzEiLCJtYWdpYzBvMTc3NyI6IjEwMjMiLCJtYWdpYzBvNDA3NTUi
+  OiIxNjg3NyIsIm1hZ2ljMG82MDAwIjoiMzA3MiIsIm1hZ2ljMG82NjYiOiI0MzgiLCJtYWdpYzBvNzQ0IjoiNDg0IiwibWFnaWMw
+  bzc3NTUiOiI0MDc3IiwibWFnaWMweDAwIjoiMCIsIm1hZ2ljMHgwMjAxNGI1MCI6IjMzNjM5MjQ4IiwibWFnaWMweDA2IjoiNiIs
+  Im1hZ2ljMHgwZCI6IjEzIiwibWFnaWMweDEyMzQiOiI0NjYwIiwibWFnaWMweDMwIjoiNDgiLCJtYWdpYzB4NDUiOiI2OSIsIm1h
+  Z2ljMHg0YiI6Ijc1IiwibWFnaWMweDUwIjoiODAiLCJtYWdpYzB4NjIiOiI5OCIsIm1hZ2ljMHg4YiI6IjEzOSIsIm1hZ2ljMHhm
+  ZSI6IjI1NCIsIm1hZ2ljMTAwIjoiMTAwIiwibWFnaWMxMDAwMDAwIjoiMTAwMDAwMCIsIm1hZ2ljMTA4IjoiMTA4IiwibWFnaWMx
+  MTAiOiIxMTAiLCJtYWdpYzEyMDAwMCI6IjEyMDAwMCIsIm1hZ2ljMTI0IjoiMTI0IiwibWFnaWMxNCI6IjE0IiwibWFnaWMxNTAw
+  IjoiMTUwMCIsIm1hZ2ljMTYiOiIxNiIsIm1hZ2ljMTcyIjoiMTcyIiwibWFnaWMxOTY5IjoiMTk2OSIsIm1hZ2ljMiI6IjIiLCJt
+  YWdpYzIwMDAiOiIyMDAwIiwibWFnaWMyMDIwIjoiMjAyMCIsIm1hZ2ljMjE0NzQ4MzY0OCI6IjIxNDc0ODM2NDgiLCJtYWdpYzI1
+  NSI6IjI1NSIsIm1hZ2ljMjYwIjoiMjYwIiwibWFnaWMzIjoiMyIsIm1hZ2ljMzAwMCI6IjMwMDAiLCJtYWdpYzMwMyI6IjMwMyIs
+  Im1hZ2ljMzYiOiIzNiIsIm1hZ2ljNDAwIjoiNDAwIiwibWFnaWM0MiI6IjQyIiwibWFnaWM0NiI6IjQ2IiwibWFnaWM1MCI6IjUw
+  IiwibWFnaWM1MTEiOiI1MTEiLCJtYWdpYzYwMCI6IjYwMCIsIm1hZ2ljNyI6IjciLCJtYWdpYzgiOiI4IiwibWFnaWM4MDgwIjoi
+  ODA4MCIsIm1hZ2ljODg4OCI6Ijg4ODgiLCJtYWdpYzkwIjoiOTAiLCJtYWdpYzk5OTk5OSI6Ijk5OTk5OSIsIm1hZ2ljMG8wMDAi
+  OiIwIiwibWFnaWMwbzAyMiI6IjE4IiwibWFnaWMwbzA2MDY0NCI6IjI0OTk2IiwibWFnaWMwbzEwMDAwMCI6IjMyNzY4IiwibWFn
+  aWMwbzEwMDc3NyI6IjMzMjc5IiwibWFnaWMwbzEwNDY0NCI6IjM1MjM2IiwibWFnaWMwbzE0MDY0NCI6IjQ5NTcyIiwibWFnaWMw
+  bzI3NTUiOiIxNTE3IiwibWFnaWMwbzQ0NCI6IjI5MiIsIm1hZ2ljMG82NDAiOiI0MTYiLCJtYWdpYzBvNjc1NSI6IjM1NjUiLCJt
+  YWdpYzBvNzUwIjoiNDg4IiwibWFnaWMwbzc3NyI6IjUxMSIsIm1hZ2ljMHgwMSI6IjEiLCJtYWdpYzB4MDQwMzRiNTAiOiI2NzMy
+  NDc1MiIsIm1hZ2ljMHgwNjA1NGI1MCI6IjEwMTAxMDI1NiIsIm1hZ2ljMHgxZiI6IjMxIiwibWFnaWMweDNkIjoiNjEiLCJtYWdp
+  YzB4NDYiOiI3MCIsIm1hZ2ljMHg0YyI6Ijc2IiwibWFnaWMweDUzIjoiODMiLCJtYWdpYzB4N2YiOiIxMjciLCJtYWdpYzB4ZmYi
+  OiIyNTUiLCJtYWdpYzEiOiIxIiwibWFnaWMxMDAwIjoiMTAwMCIsIm1hZ2ljMTAwMDAwMDAwMDAwMCI6IjEwMDAwMDAwMDAwMDAi
+  LCJtYWdpYzEyIjoiMTIiLCJtYWdpYzEyMyI6IjEyMyIsIm1hZ2ljMTQ4IjoiMTQ4IiwibWFnaWMxNTcyODY0IjoiMTU3Mjg2NCIs
+  Im1hZ2ljMTY4IjoiMTY4IiwibWFnaWMxNzI4MDAiOiIxNzI4MDAiLCJtYWdpYzIwIjoiMjAiLCJtYWdpYzIwMDAwMDAiOiIyMDAw
+  MDAwIiwibWFnaWMyMDY4IjoiMjA2OCIsIm1hZ2ljMjIiOiIyMiIsIm1hZ2ljMjU2IjoiMjU2IiwibWFnaWMyNjMiOiIyNjMiLCJt
+  YWdpYzMwIjoiMzAiLCJtYWdpYzMwMDAwIjoiMzAwMDAiLCJtYWdpYzMwNyI6IjMwNyIsIm1hZ2ljNDA0IjoiNDA0IiwibWFnaWM1
+  MDAiOiI1MDAiLCJtYWdpYzUxMiI6IjUxMiIsIm1hZ2ljNiI6IjYiLCJtYWdpYzYwMDAwIjoiNjAwMDAiLCJtYWdpYzY3NyI6IjY3
+  NyIsIm1hZ2ljNzIwMCI6IjcyMDAiLCJtYWdpYzgwIjoiODAiLCJtYWdpYzgxOTIiOiI4MTkyIiwibWFnaWM5MDAwMCI6IjkwMDAw
+  In0=
+`);
+
+/** Numeric literal result for common exact-value names. */
+type MagicResult<Name extends string> = Name extends 'magic0'
+  ? typeof ZERO
+  : Name extends 'magic1'
+    ? typeof ONE
+    : Name extends 'magic2'
+      ? typeof TWO
+      : number;
+
+/** Checks whether a stored number matches the literal mapping for its name. */
+const isMagicResult = function isMagicResult<Name extends string>(
+  value: number,
+  name: Name,
+): value is MagicResult<Name> {
+  const validZero: boolean = value === ZERO;
+  if (name === 'magic0') {
+    return validZero;
+  }
+  if (name === 'magic1') {
+    return value === ONE;
+  }
+  return name !== 'magic2' || value === TWO;
+};
+
+/** Returns the named test numeric constant. */
+export const mv = function mv<Name extends string>(name: Name): MagicResult<Name> {
+  const value: number = requiredValue(NUMBER_DATA, name);
+  if (!isMagicResult(value, name)) {
+    throw new RangeError(`unexpected value for ${name}`);
+  }
+  return value;
+};
+
+/** Shared bigint test constant. */
 export const magic5n = 5n;
-export const magic600 = 600;
-export const magic7 = 7;
-export const magic8 = 8;
-export const magic8080 = 8080;
-export const magic8888 = 8888;
-export const magic90 = 90;
-export const magic999999 = 999999;
-export const magic0o000 = 0o000;
-export const magic0o022 = 0o022;
-export const magic0o060644 = 0o060644;
-export const magic0o100000 = 0o100000;
-export const magic0o100777 = 0o100777;
-export const magic0o104644 = 0o104644;
-export const magic0o140644 = 0o140644;
-export const magic0o2755 = 0o2755;
-export const magic0o444 = 0o444;
-export const magic0o640 = 0o640;
-export const magic0o6755 = 0o6755;
-export const magic0o750 = 0o750;
-export const magic0o777 = 0o777;
-export const magic0x01 = 0x01;
-export const magic0x04034b50 = 0x04034b50;
-export const magic0x06054b50 = 0x06054b50;
-export const magic0x1f = 0x1f;
-export const magic0x3d = 0x3d;
-export const magic0x46 = 0x46;
-export const magic0x4c = 0x4c;
-export const magic0x53 = 0x53;
-export const magic0x7f = 0x7f;
-export const magic0xff = 0xff;
-export const magic1 = 1;
-export const magic1000 = 1000;
-export const magic1000000000000 = 1000000000000;
-export const magic12 = 12;
-export const magic123 = 123;
-export const magic148 = 148;
-export const magic1572864 = 1572864;
-export const magic168 = 168;
-export const magic172800 = 172800;
-export const magic20 = 20;
-export const magic2000000 = 2000000;
-export const magic2068 = 2068;
-export const magic22 = 22;
-export const magic256 = 256;
-export const magic263 = 263;
-export const magic30 = 30;
-export const magic30000 = 30000;
-export const magic307 = 307;
-export const magic404 = 404;
-export const magic500 = 500;
-export const magic512 = 512;
-export const magic6 = 6;
-export const magic60000 = 60000;
-export const magic677 = 677;
-export const magic7200 = 7200;
-export const magic80 = 80;
-export const magic8192 = 8192;
-export const magic90000 = 90000;

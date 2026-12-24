@@ -1,9 +1,9 @@
 import {
-  closedObject,
-  flagField,
-  readTool,
-  stringField,
-} from './cp.js';
+  type Ctx,
+  textResult,
+  type ToolPromise,
+  type ToolSpec,
+} from '../core/types.js';
 import {
   ONE,
   SIXTY,
@@ -11,59 +11,29 @@ import {
   TWO,
   ZERO,
 } from '../core/numbers.js';
-import {
-  type RunContext,
-  textResult,
-  type ToolResult,
-  type ToolSpec,
-} from '../core/types.js';
-import type {
-  Static,
-  TBoolean,
-  TLiteral,
-  TObject,
-  TOptional,
-  TString,
-  TUnion,
-} from '@sinclair/typebox';
-import type { DeepReadonly } from '../core/readonly.js';
+import { decodeSchema } from '../core/json-schema.js';
 import { FsError } from '../core/errors.js';
-import { literalOf } from './df.js';
-import { typebox } from '../core/typebox.js';
-type Input = Static<typeof inputSchema>;
-const inputSchema: TObject<{
-  format: TOptional<TUnion<[
-    TLiteral<'iso'>,
-    TLiteral<'unix'>,
-    TLiteral<'rfc'>,
-    TLiteral<'date'>,
-  ]>>;
-  utc: TOptional<TBoolean>;
-  value: TOptional<TString>;
-}> = closedObject({
-  format: typebox.optional(
-    typebox.union([
-      literalOf('iso'),
-      literalOf('unix'),
-      literalOf('rfc'),
-      literalOf('date'),
-    ], {
-      description: 'Output style. Default: iso.',
-    }),
-  ),
-  utc: flagField('Use UTC (`-u`).'),
-  value: stringField('Date string parsed by Date.parse, or @epoch seconds (`-d`).'),
-});
-
-/** Output style selected by the `format` switch. */
+import { mk } from '../core/marker.js';
+import type { Ro } from '../core/readonly.js';
+import type { SchemaInput } from '../core/schema-input.js';
+import { toolSpec } from '../core/tool-spec.js';
+import type { TSchema } from '@sinclair/typebox';
+type Input = InputSchemaInput;
+type InputSchemaSpec = `
+format:l(iso|unix|rfc|date)?
+utc:b?
+value:s?
+`;
+type InputSchemaInput = SchemaInput<InputSchemaSpec>;
+const inputSchema: TSchema = decodeSchema(`
+  eyJhZGRpdGlvbmFsUHJvcGVydGllcyI6ZmFsc2UsInR5cGUiOiJvYmplY3QiLCJwcm9wZXJ0aWVzIjp7ImZvcm1hdCI6eyJkZXNj
+  cmlwdGlvbiI6Ik91dHB1dCBzdHlsZS4gRGVmYXVsdDogaXNvLiIsImFueU9mIjpbeyJjb25zdCI6ImlzbyIsInR5cGUiOiJzdHJp
+  bmcifSx7ImNvbnN0IjoidW5peCIsInR5cGUiOiJzdHJpbmcifSx7ImNvbnN0IjoicmZjIiwidHlwZSI6InN0cmluZyJ9LHsiY29u
+  c3QiOiJkYXRlIiwidHlwZSI6InN0cmluZyJ9XX0sInV0YyI6eyJkZXNjcmlwdGlvbiI6IlVzZSBVVEMgKGAtdWApLiIsInR5cGUi
+  OiJib29sZWFuIn0sInZhbHVlIjp7ImRlc2NyaXB0aW9uIjoiRGF0ZSBzdHJpbmcgcGFyc2VkIGJ5IERhdGUucGFyc2UsIG9yIEBl
+  cG9jaCBzZWNvbmRzIChgLWRgKS4iLCJ0eXBlIjoic3RyaW5nIn19fQ==
+`);
 type DateFormat = 'date' | 'iso' | 'unix' | 'rfc';
-
-/**
- * Parses an option value, an `@epoch` number, or the current time.
- *
- * @param value - Raw date value.
- * @returns The parsed date.
- */
 const parseDate = (value: string | undefined): Date => {
   if (typeof value === 'undefined') {
     return new Date();
@@ -74,14 +44,7 @@ const parseDate = (value: string | undefined): Date => {
   }
   return date;
 };
-
-/**
- * Formats a date as a local ISO string.
- *
- * @param date - Date to format.
- * @returns The local ISO 8601 text.
- */
-export const localIso = (date: DeepReadonly<Date>): string => {
+export const localIso = (date: Ro<Date>): string => {
   const offset: number = -date.getTimezoneOffset();
   const sign: '-' | '+' = offset >= ZERO ? '+' : '-';
   const hours: string = String(Math.floor(Math.abs(offset) / SIXTY)).padStart(TWO, '0');
@@ -90,21 +53,20 @@ export const localIso = (date: DeepReadonly<Date>): string => {
   const monthText: string = String(date.getMonth() + ONE).padStart(TWO, '0');
   const dayText: string = String(date.getDate()).padStart(TWO, '0');
   const hoursText: string = String(date.getHours()).padStart(TWO, '0');
-  const minutesText: string = String(date.getMinutes()).padStart(TWO, '0');
+  const minutesText: string = mk(String(date.getMinutes()).padStart(TWO, '0'), /mwh/u);
   const secondsText: string = String(date.getSeconds()).padStart(TWO, '0');
   const datePart: string = `${yearText}-${monthText}-${dayText}`;
   const timePart: string = `${hoursText}:${minutesText}:${secondsText}`;
-  return `${datePart}T${timePart}${sign}${hours}:${minutes}`;
+  return mk(`${datePart}T${timePart}${sign}${hours}:${minutes}`, /mpr/u);
 };
-const zonedDateText = function zonedDateText(date: DeepReadonly<Date>, input: DeepReadonly<Input>): string {
+const zonedDateText = function zonedDateText(date: Ro<Date>, input: Ro<Input>): string {
   const utc: boolean = input.utc ?? false;
   if ((input.format ?? 'iso') === 'date') {
     return `${utc ? date.toUTCString() : date.toString()}\n`;
   }
   return `${utc ? date.toISOString() : localIso(date)}\n`;
 };
-
-const dateText = function dateText(date: DeepReadonly<Date>, epoch: number, input: DeepReadonly<Input>): string {
+const dateText = function dateText(date: Ro<Date>, epoch: number, input: Ro<Input>): string {
   const format: DateFormat = input.format ?? 'iso';
   if (format === 'unix') {
     return `${String(Math.floor(epoch / THOUSAND))}\n`;
@@ -114,12 +76,14 @@ const dateText = function dateText(date: DeepReadonly<Date>, epoch: number, inpu
   }
   return zonedDateText(date, input);
 };
-
-export const dateTool: ToolSpec<Input> = readTool<Input>(
-  'date',
-  'Print the current date or a parsed date as ISO, Unix seconds, RFC 2822, or JS date text (`-u`, `-d`, `-I`).',
+const DATE_META: string = `
+  eyJkZXNjcmlwdGlvbiI6IlByaW50IHRoZSBjdXJyZW50IGRhdGUgb3IgYSBwYXJzZWQgZGF0ZSBhcyBJU08sIFVuaXggc2Vjb25k
+  cywgUkZDIDI4MjIsIG9yIEpTIGRhdGUgdGV4dCAoYC11YCwgYC1kYCwgYC1JYCkuIiwibXV0YXRlcyI6ZmFsc2UsIm5hbWUiOiJk
+  YXRlIiwicGlwZWFibGUiOmZhbHNlfQ==
+`;
+export const dateTool: ToolSpec<Input> = toolSpec<Input>(DATE_META, [
   inputSchema,
-  async (ctx: DeepReadonly<RunContext>, input: DeepReadonly<Input>): Promise<ToolResult> => {
+  async (ctx: Ctx, input: Ro<Input>): ToolPromise => {
     await ctx.permission.assertTrusted(['*']);
     const date: Date = parseDate(input.value);
     const epoch: number = date.getTime();
@@ -129,4 +93,4 @@ export const dateTool: ToolSpec<Input> = readTool<Input>(
       input,
     ), { epoch });
   },
-);
+]);

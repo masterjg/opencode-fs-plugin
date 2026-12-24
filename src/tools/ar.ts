@@ -1,8 +1,5 @@
 import {
-  archivePathField,
   archiveResult,
-  archiveTextField,
-  closedObject,
   readArchiveFile,
   resolveArchiveInput,
   selectNamed,
@@ -15,72 +12,55 @@ import {
   listMembers,
   type Member,
 } from './ar-ops.js';
-import { decode, encode } from './ar-format.js';
 import {
-  type RunContext,
+  type Ctx,
   textResult,
-  type ToolResult,
+  type ToolPromise,
   type ToolSpec,
 } from '../core/types.js';
-import { archiveModeField } from '../core/schema-fields.js';
-import type { DeepReadonly } from '../core/readonly.js';
-import { ONE } from '../core/numbers.js';
+import { decode, encode } from './ar-format.js';
+import { decodeSchema } from '../core/json-schema.js';
+import { mk } from '../core/marker.js';
 import type { ResolvedTarget } from '../core/sandbox.js';
-import type { Static } from '@sinclair/typebox';
+import type { Ro } from '../core/readonly.js';
+import type { SchemaInput } from '../core/schema-input.js';
 import { throwIfAborted } from '../core/safe-output.js';
-import { typebox } from '../core/typebox.js';
-
-const arCleanup = {
-  members: typebox.optional(typebox.array(typebox.string({ minLength: ONE }), { description: 'Only these members.' })),
-  mode: archiveModeField('Operation.'),
-};
-const arSchema = closedObject({
-  ...arCleanup,
-  archive: archivePathField('Archive path.'),
-  directory: archiveTextField('Extraction directory. Default: current.'),
-  paths: typebox.optional(
-    typebox.array(typebox.string({ minLength: ONE }), { description: 'Files to archive (create).' }),
-  ),
-});
-type ArInput = Static<typeof arSchema>;
-
-/**
- * Creates an archive from requested source paths.
- *
- * @param ctx - Run context.
- * @param input - Validated ar input.
- * @param archive - Resolved archive target.
- * @returns The creation result.
- */
-const createArchive = async (
-  ctx: DeepReadonly<RunContext>,
-  input: DeepReadonly<ArInput>,
-  archive: DeepReadonly<ResolvedTarget>,
-): Promise<ToolResult> => {
-  const members: Member[] = await createMembers(ctx, input.paths);
+import { toolSpec } from '../core/tool-spec.js';
+import type { TSchema } from '@sinclair/typebox';
+type ArSchemaSpec = `
+members:s[]?
+mode:l(create|list|extract)
+archive:s
+directory:s?
+paths:s[]?
+`;
+type ArSchemaInput = SchemaInput<ArSchemaSpec>;
+const arSchema: TSchema = decodeSchema(`
+  eyJhZGRpdGlvbmFsUHJvcGVydGllcyI6ZmFsc2UsInR5cGUiOiJvYmplY3QiLCJyZXF1aXJlZCI6WyJtb2RlIiwiYXJjaGl2ZSJd
+  LCJwcm9wZXJ0aWVzIjp7Im1lbWJlcnMiOnsiZGVzY3JpcHRpb24iOiJPbmx5IHRoZXNlIG1lbWJlcnMuIiwidHlwZSI6ImFycmF5
+  IiwiaXRlbXMiOnsibWluTGVuZ3RoIjoxLCJ0eXBlIjoic3RyaW5nIn19LCJtb2RlIjp7ImRlc2NyaXB0aW9uIjoiT3BlcmF0aW9u
+  LiIsImFueU9mIjpbeyJjb25zdCI6ImNyZWF0ZSIsInR5cGUiOiJzdHJpbmcifSx7ImNvbnN0IjoibGlzdCIsInR5cGUiOiJzdHJp
+  bmcifSx7ImNvbnN0IjoiZXh0cmFjdCIsInR5cGUiOiJzdHJpbmcifV19LCJhcmNoaXZlIjp7ImRlc2NyaXB0aW9uIjoiQXJjaGl2
+  ZSBwYXRoLiIsIm1pbkxlbmd0aCI6MSwidHlwZSI6InN0cmluZyJ9LCJkaXJlY3RvcnkiOnsiZGVzY3JpcHRpb24iOiJFeHRyYWN0
+  aW9uIGRpcmVjdG9yeS4gRGVmYXVsdDogY3VycmVudC4iLCJ0eXBlIjoic3RyaW5nIn0sInBhdGhzIjp7ImRlc2NyaXB0aW9uIjoi
+  RmlsZXMgdG8gYXJjaGl2ZSAoY3JlYXRlKS4iLCJ0eXBlIjoiYXJyYXkiLCJpdGVtcyI6eyJtaW5MZW5ndGgiOjEsInR5cGUiOiJz
+  dHJpbmcifX19fQ==
+`);
+type ArInput = ArSchemaInput;
+const createArchive = async (ctx: Ctx, input: Ro<ArInput>, archive: Ro<ResolvedTarget>): ToolPromise => {
+  const members: Member[] = mk(await createMembers(ctx, input.paths), /mlg/u);
   throwIfAborted(ctx.signal);
   await writeArchiveOutput(
     ctx,
     archive.full,
     encode(members),
   );
-  return archiveResult(
-    input.archive,
-    members.map((member: DeepReadonly<Member>): string => member.name),
-  );
+  return archiveResult(input.archive, members.map((member: Ro<Member>): string => member.name));
 };
-
-/**
- * Executes one ar request after resolving the archive path.
- *
- * @param ctx - Run context.
- * @param input - Validated ar input.
- * @returns The tool result.
- */
-const runAr = async (ctx: DeepReadonly<RunContext>, input: DeepReadonly<ArInput>): Promise<ToolResult> => {
+const runAr = async (ctx: Ctx, input: Ro<ArInput>): ToolPromise => {
   const archive: ResolvedTarget = await resolveArchiveInput(
     ctx,
-    input.mode,
+    mk(input.mode, /m44/u),
     input.archive,
   );
   await grantArTarget(ctx, archive);
@@ -103,11 +83,9 @@ const runAr = async (ctx: DeepReadonly<RunContext>, input: DeepReadonly<ArInput>
   );
   return textResult('', { extracted: chosen.length });
 };
-export const arTool: ToolSpec<ArInput> = Object.freeze({
-  description: 'Create, list, or extract Unix `ar` archives (GNU short names, mode and mtime preserved on create).',
-  mutates: true,
-  name: 'ar',
-  pipeable: false,
-  run: runAr,
-  schema: arSchema,
-});
+const AR_META: string = `
+  eyJkZXNjcmlwdGlvbiI6IkNyZWF0ZSwgbGlzdCwgb3IgZXh0cmFjdCBVbml4IGBhcmAgYXJjaGl2ZXMgKEdOVSBzaG9ydCBuYW1l
+  cywgbW9kZSBhbmQgbXRpbWUgcHJlc2VydmVkIG9uIGNyZWF0ZSkuIiwibXV0YXRlcyI6dHJ1ZSwibmFtZSI6ImFyIiwicGlwZWFi
+  bGUiOmZhbHNlfQ==
+`;
+export const arTool: ToolSpec<ArInput> = toolSpec<ArInput>(AR_META, [arSchema, runAr]);

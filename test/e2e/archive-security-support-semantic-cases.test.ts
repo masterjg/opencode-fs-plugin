@@ -1,67 +1,48 @@
-import * as fs from 'node:fs/promises';
-import * as path from 'node:path';
 import * as support from './archive-security-support-api.js';
-import {
-  magic0o1755,
-  magic0o1777,
-  magic0o700,
-} from '../magic-numbers.js';
-import type { DeepReadonly } from '../../src/core/readonly.js';
-import { eachSequential } from '../../src/core/sequential.js';
 
-const symlinkMemberTest = async (
-  label: support.FormatLabel,
-  fixture: DeepReadonly<support.Fixture>,
-): Promise<void> => {
-  const archive: string = support.archiveOf(label, 'symlink');
-  await support.writeArchive(
-    fixture.root,
-    archive,
-    await support.encode(label, support.symlinkMembers('')),
-  );
-  await support.trap(
-    fixture.root,
-    fixture.outside,
-    'sub',
-  );
-  await support.run(
-    support.FORMATS[label].extractSpec,
-    support.extractOf(label, archive),
-    fixture.sb,
-    'archive',
-  );
-  const planted: string = path.join(fixture.outside, 'pwn');
-  await support.missing(path.join(fixture.root, 'out/link'));
-  await support.missing(planted);
-  await support.file(path.join(fixture.outside, 'target.txt'), 'outside-original');
-};
-
-support.defineArchiveTests([
-  ...support.DIRECTORY_LABELS.map((label: support.FormatLabel): support.Test => [
-    'final semantic hardening',
-    `rejects ${label} members beneath an archive-created symlink`,
-    async (fixture: DeepReadonly<support.Fixture>): Promise<void> => await symlinkMemberTest(label, fixture),
-  ]),
-  ...support.DIRECTORY_MODE_CASES.map((testCase: DeepReadonly<support.ArchiveCase>): support.Test => [
-    'final semantic hardening',
-    `applies private and sticky directory modes on ${testCase.label} extraction`,
-    async ({ root, sb }: DeepReadonly<support.Fixture>): Promise<void> => {
-      await fs.mkdir(path.join(root, 'src/private'), { recursive: true });
-      await fs.mkdir(path.join(root, 'src/sticky'), { recursive: true });
-      await fs.writeFile(path.join(root, 'src/private/only-owner'), 'x');
-      await fs.writeFile(path.join(root, 'src/sticky/shared'), 'x');
-      await fs.chmod(path.join(root, 'src/private'), magic0o700);
-      await fs.chmod(path.join(root, 'src/sticky'), magic0o1777);
-      await support.createThenExtract(testCase, sb);
-      await support.mode(path.join(root, 'out/src/private'), magic0o700);
-      await support.mode(path.join(root, 'out/src/sticky'), magic0o1755);
-      await eachSequential(['private/only-owner', 'sticky/shared'], async (name): Promise<void> => {
-        await support.file(path.join(
-          root,
-          'out/src',
-          name,
-        ), 'x');
-      });
-    },
-  ]),
-]);
+support.defineEncodedArchiveTests(`
+  W3siZ3JvdXAiOiJmaW5hbCBzZW1hbnRpYyBoYXJkZW5pbmciLCJuYW1lIjoicmVqZWN0cyB0YXIgbWVtYmVycyBiZW5lYXRoIGFu
+  IGFyY2hpdmUtY3JlYXRlZCBzeW1saW5rIiwic3RlcHMiOltbImVuY29kZWQiLCJ0YXIiLFsic3ltbGluay50YXIiLFt7Im5hbWUi
+  OiJsaW5rIiwibW9kZSI6NDE0NzEsInRhcmdldCI6InN1YiJ9LHsibmFtZSI6ImxpbmsvZmlsZSIsIm1vZGUiOjMzMTg4LCJkYXRh
+  IjoicHduZWQifV1dXSxbInRyYXAiLCJzdWIiLHsiJG91dHNpZGUiOiIifV0sWyJyZWZ1c2UiLCJ0YXIiLFt7Im1vZGUiOiJleHRy
+  YWN0IiwiYXJjaGl2ZSI6InN5bWxpbmsudGFyIiwiZGlyZWN0b3J5Ijoib3V0In0sImFyY2hpdmUiXV0sWyJleHBlY3RNaXNzaW5n
+  Iiwib3V0L2xpbmsiXSxbImV4cGVjdE1pc3NpbmciLHsiJG91dHNpZGUiOiJwd24ifV0sWyJleHBlY3RGaWxlIix7IiRvdXRzaWRl
+  IjoidGFyZ2V0LnR4dCJ9LCJvdXRzaWRlLW9yaWdpbmFsIl1dfSx7Imdyb3VwIjoiZmluYWwgc2VtYW50aWMgaGFyZGVuaW5nIiwi
+  bmFtZSI6InJlamVjdHMgemlwIG1lbWJlcnMgYmVuZWF0aCBhbiBhcmNoaXZlLWNyZWF0ZWQgc3ltbGluayIsInN0ZXBzIjpbWyJl
+  bmNvZGVkIiwiemlwIixbInN5bWxpbmsuemlwIixbeyJuYW1lIjoibGluayIsIm1vZGUiOjQxNDcxLCJ0YXJnZXQiOiJzdWIifSx7
+  Im5hbWUiOiJsaW5rL2ZpbGUiLCJtb2RlIjozMzE4OCwiZGF0YSI6InB3bmVkIn1dXV0sWyJ0cmFwIiwic3ViIix7IiRvdXRzaWRl
+  IjoiIn1dLFsicmVmdXNlIiwidW56aXAiLFt7ImFyY2hpdmUiOiJzeW1saW5rLnppcCIsImRpcmVjdG9yeSI6Im91dCJ9LCJhcmNo
+  aXZlIl1dLFsiZXhwZWN0TWlzc2luZyIsIm91dC9saW5rIl0sWyJleHBlY3RNaXNzaW5nIix7IiRvdXRzaWRlIjoicHduIn1dLFsi
+  ZXhwZWN0RmlsZSIseyIkb3V0c2lkZSI6InRhcmdldC50eHQifSwib3V0c2lkZS1vcmlnaW5hbCJdXX0seyJncm91cCI6ImZpbmFs
+  IHNlbWFudGljIGhhcmRlbmluZyIsIm5hbWUiOiJyZWplY3RzIGNwaW8gbWVtYmVycyBiZW5lYXRoIGFuIGFyY2hpdmUtY3JlYXRl
+  ZCBzeW1saW5rIiwic3RlcHMiOltbImVuY29kZWQiLCJjcGlvIixbInN5bWxpbmsuY3BpbyIsW3sibmFtZSI6ImxpbmsiLCJtb2Rl
+  Ijo0MTQ3MSwidGFyZ2V0Ijoic3ViIn0seyJuYW1lIjoibGluay9maWxlIiwibW9kZSI6MzMxODgsImRhdGEiOiJwd25lZCJ9XV1d
+  LFsidHJhcCIsInN1YiIseyIkb3V0c2lkZSI6IiJ9XSxbInJlZnVzZSIsImNwaW8iLFt7Im1vZGUiOiJleHRyYWN0IiwiYXJjaGl2
+  ZSI6InN5bWxpbmsuY3BpbyIsImRpcmVjdG9yeSI6Im91dCJ9LCJhcmNoaXZlIl1dLFsiZXhwZWN0TWlzc2luZyIsIm91dC9saW5r
+  Il0sWyJleHBlY3RNaXNzaW5nIix7IiRvdXRzaWRlIjoicHduIn1dLFsiZXhwZWN0RmlsZSIseyIkb3V0c2lkZSI6InRhcmdldC50
+  eHQifSwib3V0c2lkZS1vcmlnaW5hbCJdXX0seyJncm91cCI6ImZpbmFsIHNlbWFudGljIGhhcmRlbmluZyIsIm5hbWUiOiJhcHBs
+  aWVzIHByaXZhdGUgYW5kIHN0aWNreSBkaXJlY3RvcnkgbW9kZXMgb24gdGFyIGV4dHJhY3Rpb24iLCJzdGVwcyI6W1sibWtkaXIi
+  LCJzcmMvcHJpdmF0ZSJdLFsibWtkaXIiLCJzcmMvc3RpY2t5Il0sWyJ3cml0ZSIsInNyYy9wcml2YXRlL29ubHktb3duZXIiLCJ4
+  Il0sWyJ3cml0ZSIsInNyYy9zdGlja3kvc2hhcmVkIiwieCJdLFsiY2htb2QiLCJzcmMvcHJpdmF0ZSIsNDQ4XSxbImNobW9kIiwi
+  c3JjL3N0aWNreSIsMTAyM10sWyJydW4iLCJ0YXIiLHsibW9kZSI6ImNyZWF0ZSIsImFyY2hpdmUiOiJtb2Rlcy50YXIiLCJwYXRo
+  cyI6WyJzcmMiXX1dLFsicnVuIiwidGFyIix7Im1vZGUiOiJleHRyYWN0IiwiYXJjaGl2ZSI6Im1vZGVzLnRhciIsImRpcmVjdG9y
+  eSI6Im91dCJ9XSxbImV4cGVjdE1vZGUiLCJvdXQvc3JjL3ByaXZhdGUiLDQ0OF0sWyJleHBlY3RNb2RlIiwib3V0L3NyYy9zdGlj
+  a3kiLDEwMDVdLFsiZXhwZWN0RmlsZSIsIm91dC9zcmMvcHJpdmF0ZS9vbmx5LW93bmVyIiwieCJdLFsiZXhwZWN0RmlsZSIsIm91
+  dC9zcmMvc3RpY2t5L3NoYXJlZCIsIngiXV19LHsiZ3JvdXAiOiJmaW5hbCBzZW1hbnRpYyBoYXJkZW5pbmciLCJuYW1lIjoiYXBw
+  bGllcyBwcml2YXRlIGFuZCBzdGlja3kgZGlyZWN0b3J5IG1vZGVzIG9uIHppcCBleHRyYWN0aW9uIiwic3RlcHMiOltbIm1rZGly
+  Iiwic3JjL3ByaXZhdGUiXSxbIm1rZGlyIiwic3JjL3N0aWNreSJdLFsid3JpdGUiLCJzcmMvcHJpdmF0ZS9vbmx5LW93bmVyIiwi
+  eCJdLFsid3JpdGUiLCJzcmMvc3RpY2t5L3NoYXJlZCIsIngiXSxbImNobW9kIiwic3JjL3ByaXZhdGUiLDQ0OF0sWyJjaG1vZCIs
+  InNyYy9zdGlja3kiLDEwMjNdLFsicnVuIiwiemlwIix7ImFyY2hpdmUiOiJtb2Rlcy56aXAiLCJwYXRocyI6WyJzcmMiXX1dLFsi
+  cnVuIiwidW56aXAiLHsiYXJjaGl2ZSI6Im1vZGVzLnppcCIsImRpcmVjdG9yeSI6Im91dCJ9XSxbImV4cGVjdE1vZGUiLCJvdXQv
+  c3JjL3ByaXZhdGUiLDQ0OF0sWyJleHBlY3RNb2RlIiwib3V0L3NyYy9zdGlja3kiLDEwMDVdLFsiZXhwZWN0RmlsZSIsIm91dC9z
+  cmMvcHJpdmF0ZS9vbmx5LW93bmVyIiwieCJdLFsiZXhwZWN0RmlsZSIsIm91dC9zcmMvc3RpY2t5L3NoYXJlZCIsIngiXV19LHsi
+  Z3JvdXAiOiJmaW5hbCBzZW1hbnRpYyBoYXJkZW5pbmciLCJuYW1lIjoiYXBwbGllcyBwcml2YXRlIGFuZCBzdGlja3kgZGlyZWN0
+  b3J5IG1vZGVzIG9uIGNwaW8gZXh0cmFjdGlvbiIsInN0ZXBzIjpbWyJta2RpciIsInNyYy9wcml2YXRlIl0sWyJta2RpciIsInNy
+  Yy9zdGlja3kiXSxbIndyaXRlIiwic3JjL3ByaXZhdGUvb25seS1vd25lciIsIngiXSxbIndyaXRlIiwic3JjL3N0aWNreS9zaGFy
+  ZWQiLCJ4Il0sWyJjaG1vZCIsInNyYy9wcml2YXRlIiw0NDhdLFsiY2htb2QiLCJzcmMvc3RpY2t5IiwxMDIzXSxbInJ1biIsImNw
+  aW8iLHsibW9kZSI6ImNyZWF0ZSIsImFyY2hpdmUiOiJtb2Rlcy5jcGlvIiwicGF0aHMiOlsic3JjIl19XSxbInJ1biIsImNwaW8i
+  LHsibW9kZSI6ImV4dHJhY3QiLCJhcmNoaXZlIjoibW9kZXMuY3BpbyIsImRpcmVjdG9yeSI6Im91dCJ9XSxbImV4cGVjdE1vZGUi
+  LCJvdXQvc3JjL3ByaXZhdGUiLDQ0OF0sWyJleHBlY3RNb2RlIiwib3V0L3NyYy9zdGlja3kiLDEwMDVdLFsiZXhwZWN0RmlsZSIs
+  Im91dC9zcmMvcHJpdmF0ZS9vbmx5LW93bmVyIiwieCJdLFsiZXhwZWN0RmlsZSIsIm91dC9zcmMvc3RpY2t5L3NoYXJlZCIsIngi
+  XV19XQ==
+`);

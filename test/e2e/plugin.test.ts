@@ -6,6 +6,7 @@ import {
 } from 'vitest';
 import {
   type Harness,
+  requireCleanup,
   setupContext,
   trackedRoot,
 } from './plugin-support-harness.js';
@@ -30,29 +31,25 @@ const permissionDenial = async (): Promise<void> => {
   )).rejects.toThrow('denied');
 };
 
-const cleanupFailure = async (): Promise<void> => {
-  const harness = await freshHarness();
+const failingDispose = async function failingDispose(): Promise<never> {
+  await Promise.resolve();
+  const message: string = 'dispose failed';
+  throw new Error(message);
+};
+
+const cleanupFailure: () => Promise<void> = async () => {
+  const harness: Harness = await freshHarness();
   harness.context.tool.transform = async (callback): Promise<{ dispose: () => Promise<void> }> => {
     await Promise.resolve();
     callback(harness.editor);
-    return {
-      dispose: async (): Promise<never> => {
-        await Promise.resolve();
-        throw new Error('dispose failed');
-      },
-    };
+    return { dispose: failingDispose };
   };
-  const cleanup: unknown = await plugin.setup(setupContext(harness.context));
-  if (typeof cleanup !== 'function') {
-    throw new TypeError('plugin setup returned no cleanup');
-  }
-  expect((): void => {
-    Reflect.apply(
-      cleanup,
-      NO_VALUE,
-      [],
-    );
-  }).not.toThrow();
+  const cleanup = requireCleanup(await plugin.setup(setupContext(harness.context)));
+  expect((): unknown => Reflect.apply(
+    cleanup,
+    NO_VALUE,
+    [],
+  )).not.toThrow();
   await Promise.resolve();
   await Promise.resolve();
 };

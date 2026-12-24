@@ -3,11 +3,7 @@ import { defineConfig } from 'vitest/config';
 const TEST_TIMEOUT_MS = 30_000;
 const FULL_COVERAGE = 100;
 
-/**
- * Vitest configuration for the unit, e2e and coverage runs.
- *
- * @public
- */
+/** Vitest configuration for the unit, e2e and coverage runs. @public */
 export default defineConfig({
   test: {
     coverage: {

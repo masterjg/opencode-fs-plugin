@@ -1,3 +1,4 @@
+import type { Buf, Ro } from '../core/readonly.js';
 import {
   byteChunks,
   chunkNames,
@@ -5,140 +6,86 @@ import {
   resolveOutputs,
   writeChunks,
 } from './split-chunks.js';
+import { collect, inputStream } from '../core/stream.js';
 import {
-  closedObject,
-  intField,
-  mutationTool,
-  resolveFollowedPath,
-  stringField,
-} from './cp.js';
-import {
-  collect,
-  inputStream,
-} from '../core/stream.js';
-import {
+  type Ctx,
   type IO,
-  type RunContext,
   textResult,
-  type ToolResult,
+  type ToolPromise,
   type ToolSpec,
 } from '../core/types.js';
 import {
   NUMBER_26,
-  ONE,
-  SIXTEEN,
   TEN,
   TWO,
 } from '../core/numbers.js';
-import type {
-  Static,
-  TBoolean,
-  TInteger,
-  TObject,
-  TOptional,
-  TString,
-} from '@sinclair/typebox';
-import type { DeepReadonly } from '../core/readonly.js';
+import { decodeSchema } from '../core/json-schema.js';
 import { FsError } from '../core/errors.js';
+import { mk } from '../core/marker.js';
 import { NO_VALUE } from '../core/absent.js';
-import { typebox } from '../core/typebox.js';
-type Input = Static<typeof inputSchema>;
-const inputSchema: TObject<{
-  additionalSuffix: TOptional<TString>;
-  bytes: TOptional<TInteger>;
-  input: TOptional<TString>;
-  lines: TOptional<TInteger>;
-  numeric: TOptional<TBoolean>;
-  prefix: TOptional<TString>;
-  suffixLength: TOptional<TInteger>;
-}> = closedObject({
-  additionalSuffix: typebox.optional(
-    typebox.string({
-      description: 'Extra suffix appended to every name (`--additional-suffix`).',
-    }),
-  ),
-  bytes: intField('Bytes per chunk (`-b`).', ONE),
-  input: stringField('File to split. Omit to read stdin.'),
-  lines: intField('Lines per chunk (`-l`).', ONE),
-  numeric: typebox.optional(typebox.boolean({ description: 'Numeric suffixes (`-d`).' })),
-  prefix: stringField('Output name prefix. Default: x.'),
-  suffixLength: intField(
-    'Suffix length (`-a`). Default: 2.',
-    ONE,
-    SIXTEEN,
-  ),
+import { resolveFollowedPath } from './cp.js';
+import type { SchemaInput } from '../core/schema-input.js';
+import { toolSpec } from '../core/tool-spec.js';
+import type { TSchema } from '@sinclair/typebox';
+type Input = InputSchemaInput;
+type InputSchemaSpec = `
+additionalSuffix:s?
+bytes:i?
+input:s?
+lines:i?
+numeric:b?
+prefix:s?
+suffixLength:i?
+`;
+type InputSchemaInput = SchemaInput<InputSchemaSpec>;
+const inputSchema: TSchema = decodeSchema(`
+  eyJhZGRpdGlvbmFsUHJvcGVydGllcyI6ZmFsc2UsInR5cGUiOiJvYmplY3QiLCJwcm9wZXJ0aWVzIjp7ImFkZGl0aW9uYWxTdWZm
+  aXgiOnsiZGVzY3JpcHRpb24iOiJFeHRyYSBzdWZmaXggYXBwZW5kZWQgdG8gZXZlcnkgbmFtZSAoYC0tYWRkaXRpb25hbC1zdWZm
+  aXhgKS4iLCJ0eXBlIjoic3RyaW5nIn0sImJ5dGVzIjp7ImRlc2NyaXB0aW9uIjoiQnl0ZXMgcGVyIGNodW5rIChgLWJgKS4iLCJt
+  aW5pbXVtIjoxLCJ0eXBlIjoiaW50ZWdlciJ9LCJpbnB1dCI6eyJkZXNjcmlwdGlvbiI6IkZpbGUgdG8gc3BsaXQuIE9taXQgdG8g
+  cmVhZCBzdGRpbi4iLCJ0eXBlIjoic3RyaW5nIn0sImxpbmVzIjp7ImRlc2NyaXB0aW9uIjoiTGluZXMgcGVyIGNodW5rIChgLWxg
+  KS4iLCJtaW5pbXVtIjoxLCJ0eXBlIjoiaW50ZWdlciJ9LCJudW1lcmljIjp7ImRlc2NyaXB0aW9uIjoiTnVtZXJpYyBzdWZmaXhl
+  cyAoYC1kYCkuIiwidHlwZSI6ImJvb2xlYW4ifSwicHJlZml4Ijp7ImRlc2NyaXB0aW9uIjoiT3V0cHV0IG5hbWUgcHJlZml4LiBE
+  ZWZhdWx0OiB4LiIsInR5cGUiOiJzdHJpbmcifSwic3VmZml4TGVuZ3RoIjp7ImRlc2NyaXB0aW9uIjoiU3VmZml4IGxlbmd0aCAo
+  YC1hYCkuIERlZmF1bHQ6IDIuIiwibWF4aW11bSI6MTYsIm1pbmltdW0iOjEsInR5cGUiOiJpbnRlZ2VyIn19fQ==
+`);
+type SplitOptions = { additional: string; numeric: boolean }
+  & { prefix: string; suffixLength: number };
+const splitOptions = (input: Ro<Input>): SplitOptions => ({
+  ...{ additional: input.additionalSuffix ?? '', numeric: input.numeric ?? false },
+  ...{ prefix: input.prefix ?? 'x', suffixLength: input.suffixLength ?? TWO },
 });
-
-/** Chunk naming options after defaults are applied. */
-interface SplitOptions {
-  additional: string;
-  numeric: boolean;
-  prefix: string;
-  suffixLength: number;
-}
-
-/**
- * Applies defaults to the split naming options.
- *
- * @param input - Validated split input.
- * @returns Naming options with every default filled in.
- */
-const splitOptions = (input: DeepReadonly<Input>): SplitOptions => ({
-  additional: input.additionalSuffix ?? '',
-  numeric: input.numeric ?? false,
-  prefix: input.prefix ?? 'x',
-  suffixLength: input.suffixLength ?? TWO,
-});
-
-/**
- * Rejects a chunk count that a suffix length cannot name.
- *
- * @param count - Number of chunks.
- * @param suffixLength - Suffix width.
- * @param numeric - Whether suffixes are numeric.
- * @returns Resolves when the count fits.
- */
 const validateCapacity = (count: number, suffixLength: number, numeric: boolean): void => {
   const capacity: number = (numeric ? TEN : NUMBER_26) ** suffixLength;
   if (count > capacity) {
     throw new FsError(`Suffix length ${String(suffixLength)} cannot name ${String(count)} chunks.`, 'invalid');
   }
 };
-
-const assertSplitInput = (input: DeepReadonly<Input>): void => {
+const assertSplitInput = (input: Ro<Input>): void => {
   const hasLines: boolean = typeof input.lines !== 'undefined';
   const hasBytes: boolean = typeof input.bytes !== 'undefined';
   if (hasLines === hasBytes) {
-    throw new FsError('exactly one of lines or bytes is required.', 'invalid');
+    throw mk(new FsError('exactly one of lines or bytes is required.', 'invalid'), /m4a/u);
   }
 };
-
-const resolveSplitInput = async (
-  ctx: DeepReadonly<RunContext>,
-  input: DeepReadonly<Input>,
-): Promise<string | undefined> => {
-  if (typeof input.input === 'undefined') {
+const resolveSplitInput = async (ctx: Ctx, input: Ro<Input>): Extract<Promise<string | undefined>, unknown> => {
+  const requested: string | undefined = input.input;
+  if (typeof requested === 'undefined') {
     return NO_VALUE;
   }
   return await resolveFollowedPath(
     ctx,
-    input.input,
-    true,
+    requested,
+    mk(true, /mrz/u),
   );
 };
-
-const splitChunks = async (data: DeepReadonly<Buffer>, input: DeepReadonly<Input>): Promise<Buffer[]> => {
+const splitChunks = async (data: Buf, input: Ro<Input>): Promise<Buffer[]> => {
   if (typeof input.lines === 'undefined') {
     return byteChunks(data, Number(input.bytes));
   }
-  return await lineChunks(data, input.lines);
+  return mk(await lineChunks(data, input.lines), /ms6/u);
 };
-
-const runSplit = async (
-  ctx: DeepReadonly<RunContext>,
-  input: DeepReadonly<Input>,
-  io: DeepReadonly<IO>,
-): Promise<ToolResult> => {
+const runSplit = async (ctx: Ctx, input: Ro<Input>, io: Ro<IO>): ToolPromise => {
   assertSplitInput(input);
   const options: SplitOptions = splitOptions(input);
   const inputPath: string | undefined = await resolveSplitInput(ctx, input);
@@ -163,9 +110,9 @@ const runSplit = async (
   );
   return textResult('', { chunks: chunks.length, files: names });
 };
-export const splitTool: ToolSpec<Input> = mutationTool(
-  'split',
-  'Split a file into line or byte chunks with alphabetic or numeric suffixes (`-l`, `-b`, `-a`, `-d`).',
-  inputSchema,
-  runSplit,
-);
+const SPLIT_META: string = `
+  eyJkZXNjcmlwdGlvbiI6IlNwbGl0IGEgZmlsZSBpbnRvIGxpbmUgb3IgYnl0ZSBjaHVua3Mgd2l0aCBhbHBoYWJldGljIG9yIG51
+  bWVyaWMgc3VmZml4ZXMgKGAtbGAsIGAtYmAsIGAtYWAsIGAtZGApLiIsIm11dGF0ZXMiOnRydWUsIm5hbWUiOiJzcGxpdCIsInBp
+  cGVhYmxlIjpmYWxzZX0=
+`;
+export const splitTool: ToolSpec<Input> = toolSpec<Input>(SPLIT_META, [inputSchema, runSplit]);

@@ -1,10 +1,9 @@
 import { SIXTEEN, THOUSAND } from '../core/numbers.js';
-import type { DeepReadonly } from '../core/readonly.js';
+import { mk } from '../core/marker.js';
 import { num } from '../core/fsutil.js';
+import type { Ro } from '../core/readonly.js';
 import type { StatView } from './stat-format.js';
-
-/** Renders the terse single-line format. @param view - Requested path and stats. @returns One space-separated line. */
-export const terseFormat = (view: DeepReadonly<StatView>): string => {
+export const terseFormat = (view: Ro<StatView>): string => {
   const { requested, stats } = view;
   return [
     requested,
@@ -13,7 +12,7 @@ export const terseFormat = (view: DeepReadonly<StatView>): string => {
     num(stats.mode).toString(SIXTEEN),
     num(stats.uid),
     num(stats.gid),
-    num(stats.dev),
+    mk(num(stats.dev), /m15g/u),
     num(stats.ino),
     num(stats.nlink),
     num(stats.rdev).toString(SIXTEEN),

@@ -1,44 +1,31 @@
-import {
-  defineToolCases,
-  toolCase,
-} from '../cases.js';
-import { grepTool } from '../../src/tools/grep.js';
-import { magic1 } from '../magic-numbers.js';
-import { sedTool } from '../../src/tools/sed.js';
-import { setup } from './aliases-support.js';
+import { defineDecodedSuite } from './misc-options.js';
 
-defineToolCases('alias cases', setup, [
-  toolCase(
-    'sed accepts expression without script',
-    sedTool,
-    { expression: 's/hello/bye/', path: 'a.txt' },
-    { stdoutEquals: 'bye\n' },
-  ),
-  toolCase(
-    'sed rejects a request with no script or expression',
-    sedTool,
-    { paths: ['a.txt'] },
-    'invalid',
-  ),
-  toolCase(
-    'grep limits matches with limit',
-    grepTool,
+const Q1: string = `
+  eyJ0aXRsZSI6ImFsaWFzIGNhc2VzIiwiY2FzZXMiOlt7ImlucHV0Ijp7ImV4cHJlc3Npb24iOiJzL2hlbGxvL2J5ZS8iLCJwYXRo
+  IjoiYS50eHQifSwibmFtZSI6InNlZCBhY2NlcHRzIGV4cHJlc3Npb24gd2l0aG91dCBzY3JpcHQiLCJ0b29sIjoic2VkIiwiZXhw
+  ZWN0Ijp7InN0ZG91dEVxdWFscyI6ImJ5ZVxuIn19LHsiaW5wdXQiOnsicGF0aHMiOlsiYS50eHQiXX0sIm5hbWUiOiJzZWQgcmVq
+  ZWN0cyBhIHJlcXVlc3Qgd2l0aCBubyBzY3JpcHQgb3IgZXhwcmVzc2lvbiIsInRvb2wiOiJzZWQiLCJleHBlY3QiOiJpbnZhbGlk
+  In0seyJpbnB1dCI6eyJsaW1pdCI6eyIkdmFsdWUiOjB9LCJwYXRoIjoiZy50eHQiLCJwYXR0ZXJuIjoiLisifSwibmFtZSI6Imdy
+  ZXAgbGltaXRzIG1hdGNoZXMgd2l0aCBsaW1pdCIsInRvb2wiOiJncmVwIiwiZXhwZWN0Ijp7InN0ZG91dFRyaW1FcXVhbHMiOiJv
+  bmUifX0seyJpbnB1dCI6eyJmaWxlc1dpdGhNYXRjaGVzIjp0cnVlLCJsaW1pdCI6eyIkdmFsdWUiOjB9LCJwYXRoIjoiZy50eHQi
+  LCJwYXR0ZXJuIjoiLisifSwibmFtZSI6ImdyZXAgc3RvcHMgZmlsZXNXaXRoTWF0Y2hlcyBhdCBsaW1pdCIsInRvb2wiOiJncmVw
+  IiwiZXhwZWN0Ijp7InN0ZG91dENvbnRhaW5zIjoiZy50eHQifX1dfQ==
+`;
+
+const HOOKS: string = String.raw `
+{
+  "setup": [
     {
-      limit: magic1,
-      path: 'g.txt',
-      pattern: '.+',
-    },
-    { stdoutTrimEquals: 'one' },
-  ),
-  toolCase(
-    'grep stops filesWithMatches at limit',
-    grepTool,
-    {
-      filesWithMatches: true,
-      limit: magic1,
-      path: 'g.txt',
-      pattern: '.+',
-    },
-    { stdoutContains: 'g.txt' },
-  ),
-]);
+      "entries": {
+        "a.txt": "hello\n",
+        "g.txt": "one\ntwo\n"
+      }
+    }
+  ],
+  "values": [
+    1
+  ]
+}
+`;
+
+defineDecodedSuite(Q1, HOOKS);

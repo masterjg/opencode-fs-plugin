@@ -1,11 +1,4 @@
 import {
-  boolField,
-  closedObject,
-  defineTool,
-  intField,
-  pathsField,
-} from '../core/text-tool.js';
-import {
   collect,
   inputStream,
   lines,
@@ -17,61 +10,49 @@ import {
   TEN,
   ZERO,
 } from '../core/numbers.js';
-import type { DeepReadonly } from '../core/readonly.js';
+import {
+  textResult,
+  type ToolPromise,
+  type ToolSpec,
+} from '../core/types.js';
+import { decodeSchema } from '../core/json-schema.js';
 import { eachSequential } from '../core/sequential.js';
 import { FsError } from '../core/errors.js';
-import { textResult } from '../core/types.js';
-
-const inputSchema = closedObject({
-  bytes: intField('Number of bytes (`-c`).', ONE),
-  lines: intField('Number of lines. Default: 10 (`-n`).', ONE),
-  paths: pathsField('Files to read. Omit to read stdin.'),
-  quiet: boolField('Never print file headers (`-q`).'),
-  skip: intField("Skip this many leading lines before output (`sed -n 'a,bp'` ranges).", ZERO),
-  verbose: boolField('Always print file headers (`-v`).'),
-});
-
-/**
- * Rejects the mutually exclusive head options.
- * @param input - Tool input.
- * @returns Nothing; throws on an invalid option pair.
- */
-const assertCountOptions = (
-  input: DeepReadonly<{
-    bytes?: number;
-    lines?: number;
-    skip?: number;
-  }>,
-): void => {
+import { HEAD_SCHEMA_DATA } from './head-schema-data.js';
+import { mk } from '../core/marker.js';
+import type { Ro } from '../core/readonly.js';
+import type { SchemaInput } from '../core/schema-input.js';
+import { toolSpec } from '../core/tool-spec.js';
+import type { TSchema } from '@sinclair/typebox';
+type InputSchemaSpec = `
+bytes:i?
+lines:i?
+paths:s[]?
+quiet:b?
+skip:i?
+verbose:b?
+`;
+type InputSchemaInput = SchemaInput<InputSchemaSpec>;
+const inputSchema: TSchema = decodeSchema(HEAD_SCHEMA_DATA);
+const assertCountOptions = (input: Ro<{
+  bytes?: number;
+  lines?: number;
+  skip?: number;
+}>): void => {
   if (typeof input.lines !== 'undefined' && typeof input.bytes !== 'undefined') {
-    throw new FsError('head accepts either lines or bytes, not both.', 'invalid');
+    throw mk(new FsError('head accepts either lines or bytes, not both.', 'invalid'), /m17l/u);
   }
   if (typeof input.skip !== 'undefined' && typeof input.bytes !== 'undefined') {
-    throw new FsError('head skip applies to lines, not bytes.', 'invalid');
+    throw mk(new FsError('head skip applies to lines, not bytes.', 'invalid'), /m124/u);
   }
 };
-
-/**
- * Decides whether a file header is printed.
- * @param count - Number of targets.
- * @param input - Tool input.
- * @returns True when a header is printed.
- */
-const needsHeader = (count: number, input: DeepReadonly<{ quiet?: boolean; verbose?: boolean }>): boolean => {
+const needsHeader = (count: number, input: Ro<{ quiet?: boolean; verbose?: boolean }>): boolean => {
   if (input.quiet ?? false) {
     return false;
   }
   return count > ONE || (input.verbose ?? false);
 };
-
-/**
- * Collects a leading range of lines.
- * @param stream - Input stream.
- * @param count - Maximum number of lines.
- * @param skip - Lines to skip first.
- * @returns The selected lines with their terminators.
- */
-const takeLines = async (stream: DeepReadonly<AsyncIterable<Buffer>>, count: number, skip: number): Promise<Buffer> => {
+const takeLines = async (stream: Ro<AsyncIterable<Buffer>>, count: number, skip: number): Promise<Buffer> => {
   const output: string[] = [];
   let seen: number = 0;
   let taken: number = 0;
@@ -90,17 +71,8 @@ const takeLines = async (stream: DeepReadonly<AsyncIterable<Buffer>>, count: num
   }
   return Buffer.from(output.join(''), 'utf8');
 };
-
-/**
- * Selects a leading byte count or a line range from one stream.
- * @param stream - Input stream.
- * @param bytes - Byte count when set.
- * @param count - Line count.
- * @param skip - Lines to skip.
- * @returns Selected bytes.
- */
 const selectBytes = async (
-  stream: DeepReadonly<AsyncIterable<Buffer>>,
+  stream: Ro<AsyncIterable<Buffer>>,
   bytes: number | undefined,
   count: number,
   skip: number,
@@ -108,25 +80,15 @@ const selectBytes = async (
   if (typeof bytes === 'undefined') {
     return await takeLines(
       stream,
-      count,
+      mk(count, /mvy/u),
       skip,
     );
   }
   return await collect(stream, bytes);
 };
-
-/**
- * Reads the truncated content of one target.
- *
- * @param target - Resolved target.
- * @param input - Tool input.
- * @param count - Byte or line count.
- * @param skip - Lines to skip.
- * @returns Selected bytes.
- */
 const readOne = async (
-  target: DeepReadonly<InputTarget>,
-  input: DeepReadonly<{ bytes?: number }>,
+  target: Ro<InputTarget>,
+  input: Ro<{ bytes?: number }>,
   count: number,
   skip: number,
 ): Promise<Buffer> => await selectBytes(
@@ -135,19 +97,9 @@ const readOne = async (
   count,
   skip,
 );
-
-/**
- * Reads every target, with optional `==> name <==` headers.
- *
- * @param targets - Resolved targets.
- * @param input - Tool input.
- * @param count - Byte or line count.
- * @param skip - Lines to skip.
- * @returns Blocks in input order.
- */
 const readTargets = async (
-  targets: DeepReadonly<InputTarget[]>,
-  input: DeepReadonly<{
+  targets: Ro<InputTarget[]>,
+  input: Ro<{
     bytes?: number;
     quiet?: boolean;
     verbose?: boolean;
@@ -158,7 +110,8 @@ const readTargets = async (
   const output: Buffer[] = [];
   await eachSequential(targets, async (target): Promise<void> => {
     if (needsHeader(targets.length, input)) {
-      output.push(Buffer.from(`==> ${target.requested} <==\n`));
+      const header: string = `==> ${target.requested} <==\n`;
+      output.push(Buffer.from(header));
     }
     output.push(await readOne(
       target,
@@ -167,15 +120,16 @@ const readTargets = async (
       skip,
     ));
   });
-  return output;
+  return mk(output, /mx6/u);
 };
-export const headTool = defineTool(
-  'filter',
-  'head',
-  'Output the first part of files or stdin with Linux `head` semantics (`-n`, `-c`, `-q`, `-v`). '
-  + "`skip` selects a line range such as `sed -n '20,40p'`.",
+const HEAD_META: string = `
+  eyJkZXNjcmlwdGlvbiI6Ik91dHB1dCB0aGUgZmlyc3QgcGFydCBvZiBmaWxlcyBvciBzdGRpbiB3aXRoIExpbnV4IGBoZWFkYCBz
+  ZW1hbnRpY3MgKGAtbmAsIGAtY2AsIGAtcWAsIGAtdmApLiBgc2tpcGAgc2VsZWN0cyBhIGxpbmUgcmFuZ2Ugc3VjaCBhcyBgc2Vk
+  IC1uICcyMCw0MHAnYC4iLCJtdXRhdGVzIjpmYWxzZSwibmFtZSI6ImhlYWQiLCJwaXBlYWJsZSI6ImZpbHRlciJ9
+`;
+export const headTool: ToolSpec<InputSchemaInput> = toolSpec<InputSchemaInput>(HEAD_META, [
   inputSchema,
-  async (ctx, input, io) => {
+  async (ctx, input, io): ToolPromise => {
     assertCountOptions(input);
     const count: number = input.bytes ?? input.lines ?? TEN;
     const skip: number = input.skip ?? ZERO;
@@ -197,4 +151,4 @@ export const headTool = defineTool(
         );
     return textResult(Buffer.concat(output).toString('utf8'), { paths });
   },
-);
+]);

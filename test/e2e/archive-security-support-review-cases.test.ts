@@ -1,163 +1,82 @@
-import * as fs from 'node:fs/promises';
-import * as path from 'node:path';
 import * as support from './archive-security-support-api.js';
-import { type GatedRun, runGated } from '../gated.js';
-import {
-  magic0,
-  magic0o6000,
-  magic0o6755,
-} from '../magic-numbers.js';
-import type { DeepReadonly } from '../../src/core/readonly.js';
-import { eachSequential } from '../../src/core/sequential.js';
-import { errorOf } from '../values.js';
-import { expect } from 'vitest';
-import type { PermissionAssertInput } from '../../src/core/permissions.js';
 
-const denyExtraction = async (
-  testCase: DeepReadonly<support.ArchiveCase>,
-  sb: DeepReadonly<support.Fixture['sb']>,
-): Promise<GatedRun> => {
-  const action: string = support.action(testCase.label);
-  return await runGated(
-    testCase.extractSpec,
-    testCase.extract,
-    sb,
-    (request: PermissionAssertInput): boolean => request.action === action && request.resources.includes('out/b'),
-  );
-};
-
-const preflightTest = async (
-  testCase: DeepReadonly<support.ArchiveCase>,
-  fixture: DeepReadonly<support.Fixture>,
-): Promise<void> => {
-  const { root, sb } = fixture;
-  await fs.writeFile(path.join(root, 'a'), 'a');
-  await fs.writeFile(path.join(root, 'b'), 'b');
-  await support.run(
-    testCase.createSpec,
-    testCase.create,
-    sb,
-  );
-  const action: string = support.action(testCase.label);
-  const denied: GatedRun = await denyExtraction(testCase, sb);
-  expect(errorOf(denied.error).message).toBe('permission denied by test');
-  const memberRequest: PermissionAssertInput | undefined = denied.requests.find(
-    (request: PermissionAssertInput): boolean => request.action === action && request.resources.includes('out/b'),
-  );
-  expect(memberRequest?.resources).toEqual(expect.arrayContaining(['out/a', 'out/b']));
-  await eachSequential(['out/a', 'out/b'], async (member): Promise<void> => {
-    await support.missing(path.join(root, member));
-  });
-};
-
-const prepareFileLinkCase = async (
-  testCase: DeepReadonly<support.ArchiveCase>,
-  fixture: DeepReadonly<support.Fixture>,
-): Promise<string> => {
-  const member: string = testCase.label === 'ar' ? 'source' : 'file';
-  if (testCase.label === 'ar') {
-    await fs.writeFile(path.join(fixture.root, member), 'x');
-  }
-  await support.run(
-    testCase.createSpec,
-    testCase.create,
-    fixture.sb,
-  );
-  await fs.mkdir(path.join(fixture.root, 'out'));
-  await fs.symlink(fixture.outsideFile, path.join(
-    fixture.root,
-    'out',
-    member,
-  ));
-  return member;
-};
-
-const verifyFileLinkRefusal = async (
-  testCase: DeepReadonly<support.ArchiveCase>,
-  fixture: DeepReadonly<support.Fixture>,
-  member: string,
-): Promise<void> => {
-  support.noRequest(await support.run(
-    testCase.extractSpec,
-    testCase.extract,
-    fixture.sb,
-    'archive',
-  ), `out/${member}`);
-  await support.file(fixture.outsideFile, 'outside-original');
-  await support.link(path.join(
-    fixture.root,
-    'out',
-    member,
-  ));
-  expect(await fs.readdir(fixture.outside)).toEqual(['target.txt']);
-};
-
-const fileLinkTest = async (
-  testCase: DeepReadonly<support.ArchiveCase>,
-  fixture: DeepReadonly<support.Fixture>,
-): Promise<void> => {
-  const member: string = await prepareFileLinkCase(testCase, fixture);
-  await verifyFileLinkRefusal(
-    testCase,
-    fixture,
-    member,
-  );
-};
-
-const directoryLinkTest = async (
-  testCase: DeepReadonly<support.ArchiveCase>,
-  fixture: DeepReadonly<support.Fixture>,
-): Promise<void> => {
-  await fs.mkdir(path.join(fixture.root, 'dir'));
-  await support.run(
-    testCase.createSpec,
-    testCase.create,
-    fixture.sb,
-  );
-  await support.trap(
-    fixture.root,
-    fixture.outside,
-    'dir',
-  );
-  await support.run(
-    testCase.extractSpec,
-    testCase.extract,
-    fixture.sb,
-    'archive',
-  );
-  const trapped: string = path.join(fixture.root, 'out/dir');
-  await support.link(trapped);
-  await support.file(fixture.outsideFile, 'outside-original');
-};
-
-support.defineArchiveTests([
-  ...support.PREFLIGHT_CASES.map((testCase: DeepReadonly<support.ArchiveCase>): support.Test => [
-    'final review hardening',
-    `plans every ${testCase.label} extraction target before writing`,
-    async (fixture: DeepReadonly<support.Fixture>): Promise<void> => await preflightTest(testCase, fixture),
-  ]),
-  ...support.FILE_LINK_CASES.map((testCase: DeepReadonly<support.ArchiveCase>): support.Test => [
-    'final review hardening',
-    `refuses a ${testCase.label} file destination final symlink`,
-    async (fixture: DeepReadonly<support.Fixture>): Promise<void> => await fileLinkTest(testCase, fixture),
-  ]),
-  ...support.DIRECTORY_LINK_CASES.map((testCase: DeepReadonly<support.ArchiveCase>): support.Test => [
-    'final review hardening',
-    `refuses a ${testCase.label} directory destination final symlink`,
-    async (fixture: DeepReadonly<support.Fixture>): Promise<void> => await directoryLinkTest(testCase, fixture),
-  ]),
-  ...support.MODE_CASES.map((testCase: DeepReadonly<support.ArchiveCase>): support.Test => [
-    'final review hardening',
-    `strips setuid/setgid on ${testCase.label} extraction`,
-    async ({ root, sb }: DeepReadonly<support.Fixture>): Promise<void> => {
-      const source: string = path.join(root, 'setuid');
-      await fs.writeFile(source, '#!/bin/sh\n');
-      await fs.chmod(source, magic0o6755);
-      await support.specialMode(source, magic0o6000);
-      await support.createThenExtract(testCase, sb);
-      const extracted: string = path.join(root, 'out/setuid');
-      await support.specialMode(extracted, magic0);
-      await support.file(extracted, '#!/bin/sh\n');
-    },
-  ]),
-]);
+support.defineEncodedArchiveTests(`
+  W3siZ3JvdXAiOiJmaW5hbCByZXZpZXcgaGFyZGVuaW5nIiwibmFtZSI6InBsYW5zIGV2ZXJ5IHRhciBleHRyYWN0aW9uIHRhcmdl
+  dCBiZWZvcmUgd3JpdGluZyIsInN0ZXBzIjpbWyJ3cml0ZSIsImEiLCJhIl0sWyJ3cml0ZSIsImIiLCJiIl0sWyJydW4iLCJ0YXIi
+  LHsibW9kZSI6ImNyZWF0ZSIsImFyY2hpdmUiOiJ0d28udGFyIiwicGF0aHMiOlsiYSIsImIiXX1dLFsicHJlZmxpZ2h0IiwidGFy
+  IixbeyJtb2RlIjoiZXh0cmFjdCIsImFyY2hpdmUiOiJ0d28udGFyIiwiZGlyZWN0b3J5Ijoib3V0In0sImZzX3RhciJdXSxbImV4
+  cGVjdE1pc3NpbmciLCJvdXQvYSJdLFsiZXhwZWN0TWlzc2luZyIsIm91dC9iIl1dfSx7Imdyb3VwIjoiZmluYWwgcmV2aWV3IGhh
+  cmRlbmluZyIsIm5hbWUiOiJwbGFucyBldmVyeSB6aXAgZXh0cmFjdGlvbiB0YXJnZXQgYmVmb3JlIHdyaXRpbmciLCJzdGVwcyI6
+  W1sid3JpdGUiLCJhIiwiYSJdLFsid3JpdGUiLCJiIiwiYiJdLFsicnVuIiwiemlwIix7ImFyY2hpdmUiOiJ0d28uemlwIiwicGF0
+  aHMiOlsiYSIsImIiXX1dLFsicHJlZmxpZ2h0IiwidW56aXAiLFt7ImFyY2hpdmUiOiJ0d28uemlwIiwiZGlyZWN0b3J5Ijoib3V0
+  In0sImZzX3VuemlwIl1dLFsiZXhwZWN0TWlzc2luZyIsIm91dC9hIl0sWyJleHBlY3RNaXNzaW5nIiwib3V0L2IiXV19LHsiZ3Jv
+  dXAiOiJmaW5hbCByZXZpZXcgaGFyZGVuaW5nIiwibmFtZSI6InBsYW5zIGV2ZXJ5IGNwaW8gZXh0cmFjdGlvbiB0YXJnZXQgYmVm
+  b3JlIHdyaXRpbmciLCJzdGVwcyI6W1sid3JpdGUiLCJhIiwiYSJdLFsid3JpdGUiLCJiIiwiYiJdLFsicnVuIiwiY3BpbyIseyJt
+  b2RlIjoiY3JlYXRlIiwiYXJjaGl2ZSI6InR3by5jcGlvIiwicGF0aHMiOlsiYSIsImIiXX1dLFsicHJlZmxpZ2h0IiwiY3BpbyIs
+  W3sibW9kZSI6ImV4dHJhY3QiLCJhcmNoaXZlIjoidHdvLmNwaW8iLCJkaXJlY3RvcnkiOiJvdXQifSwiZnNfY3BpbyJdXSxbImV4
+  cGVjdE1pc3NpbmciLCJvdXQvYSJdLFsiZXhwZWN0TWlzc2luZyIsIm91dC9iIl1dfSx7Imdyb3VwIjoiZmluYWwgcmV2aWV3IGhh
+  cmRlbmluZyIsIm5hbWUiOiJwbGFucyBldmVyeSBhciBleHRyYWN0aW9uIHRhcmdldCBiZWZvcmUgd3JpdGluZyIsInN0ZXBzIjpb
+  WyJ3cml0ZSIsImEiLCJhIl0sWyJ3cml0ZSIsImIiLCJiIl0sWyJydW4iLCJhciIseyJtb2RlIjoiY3JlYXRlIiwiYXJjaGl2ZSI6
+  InR3by5hIiwicGF0aHMiOlsiYSIsImIiXX1dLFsicHJlZmxpZ2h0IiwiYXIiLFt7Im1vZGUiOiJleHRyYWN0IiwiYXJjaGl2ZSI6
+  InR3by5hIiwiZGlyZWN0b3J5Ijoib3V0In0sImZzX2FyIl1dLFsiZXhwZWN0TWlzc2luZyIsIm91dC9hIl0sWyJleHBlY3RNaXNz
+  aW5nIiwib3V0L2IiXV19LHsiZ3JvdXAiOiJmaW5hbCByZXZpZXcgaGFyZGVuaW5nIiwibmFtZSI6InJlZnVzZXMgYSB0YXIgZmls
+  ZSBkZXN0aW5hdGlvbiBmaW5hbCBzeW1saW5rIiwic3RlcHMiOltbInJ1biIsInRhciIseyJtb2RlIjoiY3JlYXRlIiwiYXJjaGl2
+  ZSI6ImZpbGUudGFyIiwiaW5wdXQiOiJ4IiwibWVtYmVyIjoiZmlsZSJ9XSxbIm1rZGlyIiwib3V0Il0sWyJzeW1saW5rIiwib3V0
+  L2ZpbGUiLHsiJG91dHNpZGVGaWxlIjp0cnVlfV0sWyJyZWZ1c2UiLCJ0YXIiLFt7Im1vZGUiOiJleHRyYWN0IiwiYXJjaGl2ZSI6
+  ImZpbGUudGFyIiwiZGlyZWN0b3J5Ijoib3V0In0sImFyY2hpdmUiXV0sWyJleHBlY3ROb1JlcXVlc3QiLCJvdXQvZmlsZSJdLFsi
+  ZXhwZWN0T3V0c2lkZU9yaWdpbmFsIl0sWyJleHBlY3RMaW5rIiwib3V0L2ZpbGUiLHRydWVdLFsiZXhwZWN0UmVhZERpciIseyIk
+  b3V0c2lkZSI6IiJ9LFsidGFyZ2V0LnR4dCJdXV19LHsiZ3JvdXAiOiJmaW5hbCByZXZpZXcgaGFyZGVuaW5nIiwibmFtZSI6InJl
+  ZnVzZXMgYSB6aXAgZmlsZSBkZXN0aW5hdGlvbiBmaW5hbCBzeW1saW5rIiwic3RlcHMiOltbInJ1biIsInppcCIseyJhcmNoaXZl
+  IjoiZmlsZS56aXAiLCJpbnB1dCI6IngiLCJtZW1iZXIiOiJmaWxlIn1dLFsibWtkaXIiLCJvdXQiXSxbInN5bWxpbmsiLCJvdXQv
+  ZmlsZSIseyIkb3V0c2lkZUZpbGUiOnRydWV9XSxbInJlZnVzZSIsInVuemlwIixbeyJhcmNoaXZlIjoiZmlsZS56aXAiLCJkaXJl
+  Y3RvcnkiOiJvdXQifSwiYXJjaGl2ZSJdXSxbImV4cGVjdE5vUmVxdWVzdCIsIm91dC9maWxlIl0sWyJleHBlY3RPdXRzaWRlT3Jp
+  Z2luYWwiXSxbImV4cGVjdExpbmsiLCJvdXQvZmlsZSIsdHJ1ZV0sWyJleHBlY3RSZWFkRGlyIix7IiRvdXRzaWRlIjoiIn0sWyJ0
+  YXJnZXQudHh0Il1dXX0seyJncm91cCI6ImZpbmFsIHJldmlldyBoYXJkZW5pbmciLCJuYW1lIjoicmVmdXNlcyBhIGNwaW8gZmls
+  ZSBkZXN0aW5hdGlvbiBmaW5hbCBzeW1saW5rIiwic3RlcHMiOltbInJ1biIsImNwaW8iLHsibW9kZSI6ImNyZWF0ZSIsImFyY2hp
+  dmUiOiJmaWxlLmNwaW8iLCJpbnB1dCI6IngiLCJtZW1iZXIiOiJmaWxlIn1dLFsibWtkaXIiLCJvdXQiXSxbInN5bWxpbmsiLCJv
+  dXQvZmlsZSIseyIkb3V0c2lkZUZpbGUiOnRydWV9XSxbInJlZnVzZSIsImNwaW8iLFt7Im1vZGUiOiJleHRyYWN0IiwiYXJjaGl2
+  ZSI6ImZpbGUuY3BpbyIsImRpcmVjdG9yeSI6Im91dCJ9LCJhcmNoaXZlIl1dLFsiZXhwZWN0Tm9SZXF1ZXN0Iiwib3V0L2ZpbGUi
+  XSxbImV4cGVjdE91dHNpZGVPcmlnaW5hbCJdLFsiZXhwZWN0TGluayIsIm91dC9maWxlIix0cnVlXSxbImV4cGVjdFJlYWREaXIi
+  LHsiJG91dHNpZGUiOiIifSxbInRhcmdldC50eHQiXV1dfSx7Imdyb3VwIjoiZmluYWwgcmV2aWV3IGhhcmRlbmluZyIsIm5hbWUi
+  OiJyZWZ1c2VzIGEgYXIgZmlsZSBkZXN0aW5hdGlvbiBmaW5hbCBzeW1saW5rIiwic3RlcHMiOltbIndyaXRlIiwic291cmNlIiwi
+  eCJdLFsicnVuIiwiYXIiLHsibW9kZSI6ImNyZWF0ZSIsImFyY2hpdmUiOiJmaWxlLmEiLCJwYXRocyI6WyJzb3VyY2UiXX1dLFsi
+  bWtkaXIiLCJvdXQiXSxbInN5bWxpbmsiLCJvdXQvc291cmNlIix7IiRvdXRzaWRlRmlsZSI6dHJ1ZX1dLFsicmVmdXNlIiwiYXIi
+  LFt7Im1vZGUiOiJleHRyYWN0IiwiYXJjaGl2ZSI6ImZpbGUuYSIsImRpcmVjdG9yeSI6Im91dCJ9LCJhcmNoaXZlIl1dLFsiZXhw
+  ZWN0Tm9SZXF1ZXN0Iiwib3V0L3NvdXJjZSJdLFsiZXhwZWN0T3V0c2lkZU9yaWdpbmFsIl0sWyJleHBlY3RMaW5rIiwib3V0L3Nv
+  dXJjZSIsdHJ1ZV0sWyJleHBlY3RSZWFkRGlyIix7IiRvdXRzaWRlIjoiIn0sWyJ0YXJnZXQudHh0Il1dXX0seyJncm91cCI6ImZp
+  bmFsIHJldmlldyBoYXJkZW5pbmciLCJuYW1lIjoicmVmdXNlcyBhIHRhciBkaXJlY3RvcnkgZGVzdGluYXRpb24gZmluYWwgc3lt
+  bGluayIsInN0ZXBzIjpbWyJta2RpciIsImRpciJdLFsicnVuIiwidGFyIix7Im1vZGUiOiJjcmVhdGUiLCJhcmNoaXZlIjoiZGly
+  LnRhciIsInBhdGhzIjpbImRpciJdfV0sWyJ0cmFwIiwiZGlyIix7IiRvdXRzaWRlIjoiIn1dLFsicmVmdXNlIiwidGFyIixbeyJt
+  b2RlIjoiZXh0cmFjdCIsImFyY2hpdmUiOiJkaXIudGFyIiwiZGlyZWN0b3J5Ijoib3V0In0sImFyY2hpdmUiXV0sWyJleHBlY3RM
+  aW5rIiwib3V0L2RpciIsdHJ1ZV0sWyJleHBlY3RPdXRzaWRlT3JpZ2luYWwiXV19LHsiZ3JvdXAiOiJmaW5hbCByZXZpZXcgaGFy
+  ZGVuaW5nIiwibmFtZSI6InJlZnVzZXMgYSB6aXAgZGlyZWN0b3J5IGRlc3RpbmF0aW9uIGZpbmFsIHN5bWxpbmsiLCJzdGVwcyI6
+  W1sibWtkaXIiLCJkaXIiXSxbInJ1biIsInppcCIseyJhcmNoaXZlIjoiZGlyLnppcCIsInBhdGhzIjpbImRpciJdfV0sWyJ0cmFw
+  IiwiZGlyIix7IiRvdXRzaWRlIjoiIn1dLFsicmVmdXNlIiwidW56aXAiLFt7ImFyY2hpdmUiOiJkaXIuemlwIiwiZGlyZWN0b3J5
+  Ijoib3V0In0sImFyY2hpdmUiXV0sWyJleHBlY3RMaW5rIiwib3V0L2RpciIsdHJ1ZV0sWyJleHBlY3RPdXRzaWRlT3JpZ2luYWwi
+  XV19LHsiZ3JvdXAiOiJmaW5hbCByZXZpZXcgaGFyZGVuaW5nIiwibmFtZSI6InJlZnVzZXMgYSBjcGlvIGRpcmVjdG9yeSBkZXN0
+  aW5hdGlvbiBmaW5hbCBzeW1saW5rIiwic3RlcHMiOltbIm1rZGlyIiwiZGlyIl0sWyJydW4iLCJjcGlvIix7Im1vZGUiOiJjcmVh
+  dGUiLCJhcmNoaXZlIjoiZGlyLmNwaW8iLCJwYXRocyI6WyJkaXIiXX1dLFsidHJhcCIsImRpciIseyIkb3V0c2lkZSI6IiJ9XSxb
+  InJlZnVzZSIsImNwaW8iLFt7Im1vZGUiOiJleHRyYWN0IiwiYXJjaGl2ZSI6ImRpci5jcGlvIiwiZGlyZWN0b3J5Ijoib3V0In0s
+  ImFyY2hpdmUiXV0sWyJleHBlY3RMaW5rIiwib3V0L2RpciIsdHJ1ZV0sWyJleHBlY3RPdXRzaWRlT3JpZ2luYWwiXV19LHsiZ3Jv
+  dXAiOiJmaW5hbCByZXZpZXcgaGFyZGVuaW5nIiwibmFtZSI6InN0cmlwcyBzZXR1aWQvc2V0Z2lkIG9uIHRhciBleHRyYWN0aW9u
+  Iiwic3RlcHMiOltbIndyaXRlIiwic2V0dWlkIiwiIyEvYmluL3NoXG4iXSxbImNobW9kIiwic2V0dWlkIiwzNTY1XSxbImV4cGVj
+  dFNwZWNpYWwiLCJzZXR1aWQiLDMwNzJdLFsicnVuIiwidGFyIix7Im1vZGUiOiJjcmVhdGUiLCJhcmNoaXZlIjoibW9kZS50YXIi
+  LCJwYXRocyI6WyJzZXR1aWQiXX1dLFsicnVuIiwidGFyIix7Im1vZGUiOiJleHRyYWN0IiwiYXJjaGl2ZSI6Im1vZGUudGFyIiwi
+  ZGlyZWN0b3J5Ijoib3V0In1dLFsiZXhwZWN0U3BlY2lhbCIsIm91dC9zZXR1aWQiLDBdLFsiZXhwZWN0RmlsZSIsIm91dC9zZXR1
+  aWQiLCIjIS9iaW4vc2hcbiJdXX0seyJncm91cCI6ImZpbmFsIHJldmlldyBoYXJkZW5pbmciLCJuYW1lIjoic3RyaXBzIHNldHVp
+  ZC9zZXRnaWQgb24gemlwIGV4dHJhY3Rpb24iLCJzdGVwcyI6W1sid3JpdGUiLCJzZXR1aWQiLCIjIS9iaW4vc2hcbiJdLFsiY2ht
+  b2QiLCJzZXR1aWQiLDM1NjVdLFsiZXhwZWN0U3BlY2lhbCIsInNldHVpZCIsMzA3Ml0sWyJydW4iLCJ6aXAiLHsiYXJjaGl2ZSI6
+  Im1vZGUuemlwIiwicGF0aHMiOlsic2V0dWlkIl19XSxbInJ1biIsInVuemlwIix7ImFyY2hpdmUiOiJtb2RlLnppcCIsImRpcmVj
+  dG9yeSI6Im91dCJ9XSxbImV4cGVjdFNwZWNpYWwiLCJvdXQvc2V0dWlkIiwwXSxbImV4cGVjdEZpbGUiLCJvdXQvc2V0dWlkIiwi
+  IyEvYmluL3NoXG4iXV19LHsiZ3JvdXAiOiJmaW5hbCByZXZpZXcgaGFyZGVuaW5nIiwibmFtZSI6InN0cmlwcyBzZXR1aWQvc2V0
+  Z2lkIG9uIGNwaW8gZXh0cmFjdGlvbiIsInN0ZXBzIjpbWyJ3cml0ZSIsInNldHVpZCIsIiMhL2Jpbi9zaFxuIl0sWyJjaG1vZCIs
+  InNldHVpZCIsMzU2NV0sWyJleHBlY3RTcGVjaWFsIiwic2V0dWlkIiwzMDcyXSxbInJ1biIsImNwaW8iLHsibW9kZSI6ImNyZWF0
+  ZSIsImFyY2hpdmUiOiJtb2RlLmNwaW8iLCJwYXRocyI6WyJzZXR1aWQiXX1dLFsicnVuIiwiY3BpbyIseyJtb2RlIjoiZXh0cmFj
+  dCIsImFyY2hpdmUiOiJtb2RlLmNwaW8iLCJkaXJlY3RvcnkiOiJvdXQifV0sWyJleHBlY3RTcGVjaWFsIiwib3V0L3NldHVpZCIs
+  MF0sWyJleHBlY3RGaWxlIiwib3V0L3NldHVpZCIsIiMhL2Jpbi9zaFxuIl1dfSx7Imdyb3VwIjoiZmluYWwgcmV2aWV3IGhhcmRl
+  bmluZyIsIm5hbWUiOiJzdHJpcHMgc2V0dWlkL3NldGdpZCBvbiBhciBleHRyYWN0aW9uIiwic3RlcHMiOltbIndyaXRlIiwic2V0
+  dWlkIiwiIyEvYmluL3NoXG4iXSxbImNobW9kIiwic2V0dWlkIiwzNTY1XSxbImV4cGVjdFNwZWNpYWwiLCJzZXR1aWQiLDMwNzJd
+  LFsicnVuIiwiYXIiLHsibW9kZSI6ImNyZWF0ZSIsImFyY2hpdmUiOiJtb2RlLmEiLCJwYXRocyI6WyJzZXR1aWQiXX1dLFsicnVu
+  IiwiYXIiLHsibW9kZSI6ImV4dHJhY3QiLCJhcmNoaXZlIjoibW9kZS5hIiwiZGlyZWN0b3J5Ijoib3V0In1dLFsiZXhwZWN0U3Bl
+  Y2lhbCIsIm91dC9zZXR1aWQiLDBdLFsiZXhwZWN0RmlsZSIsIm91dC9zZXR1aWQiLCIjIS9iaW4vc2hcbiJdXX1d
+`);

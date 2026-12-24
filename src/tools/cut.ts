@@ -1,71 +1,62 @@
 import {
-  boolField,
-  closedObject,
-  defineTool,
   mapLines,
   newlineResult,
-  pathsField,
   readInputLines,
-  textField,
   type TextLine,
 } from '../core/text-tool.js';
 import { parseRanges, unitsOf } from './cut-ranges.js';
-import type { DeepReadonly } from '../core/readonly.js';
+import type { ToolPromise, ToolSpec } from '../core/types.js';
+import { decodeSchema } from '../core/json-schema.js';
 import { FsError } from '../core/errors.js';
+import { mk } from '../core/marker.js';
 import { ONE } from '../core/numbers.js';
-import type { Static } from '@sinclair/typebox';
-
-const inputSchema = closedObject({
-  bytes: textField('Byte list (`-b`).'),
-  characters: textField('Character list (`-c`).'),
-  complement: boolField('Select the complement (`--complement`).'),
-  delimiter: textField('Input field delimiter (`-d`). Default: tab.'),
-  fields: textField('Field list, e.g. 1,3-5 (`-f`).'),
-  onlyDelimited: boolField('Print lines without the delimiter unchanged (`-s`).'),
-  outputDelimiter: textField('Output field delimiter (`--output-delimiter`).'),
-  paths: pathsField('Files to read. Omit to read stdin.'),
-});
-
+import type { Ro } from '../core/readonly.js';
+import type { SchemaInput } from '../core/schema-input.js';
+import { toolSpec } from '../core/tool-spec.js';
+import type { TSchema } from '@sinclair/typebox';
+type InputSchemaSpec = `
+bytes:s?
+characters:s?
+complement:b?
+delimiter:s?
+fields:s?
+onlyDelimited:b?
+outputDelimiter:s?
+paths:s[]?
+`;
+type InputSchemaInput = SchemaInput<InputSchemaSpec>;
+const inputSchema: TSchema = decodeSchema(`
+  eyJhZGRpdGlvbmFsUHJvcGVydGllcyI6ZmFsc2UsInR5cGUiOiJvYmplY3QiLCJwcm9wZXJ0aWVzIjp7ImJ5dGVzIjp7ImRlc2Ny
+  aXB0aW9uIjoiQnl0ZSBsaXN0IChgLWJgKS4iLCJ0eXBlIjoic3RyaW5nIn0sImNoYXJhY3RlcnMiOnsiZGVzY3JpcHRpb24iOiJD
+  aGFyYWN0ZXIgbGlzdCAoYC1jYCkuIiwidHlwZSI6InN0cmluZyJ9LCJjb21wbGVtZW50Ijp7ImRlc2NyaXB0aW9uIjoiU2VsZWN0
+  IHRoZSBjb21wbGVtZW50IChgLS1jb21wbGVtZW50YCkuIiwidHlwZSI6ImJvb2xlYW4ifSwiZGVsaW1pdGVyIjp7ImRlc2NyaXB0
+  aW9uIjoiSW5wdXQgZmllbGQgZGVsaW1pdGVyIChgLWRgKS4gRGVmYXVsdDogdGFiLiIsInR5cGUiOiJzdHJpbmcifSwiZmllbGRz
+  Ijp7ImRlc2NyaXB0aW9uIjoiRmllbGQgbGlzdCwgZS5nLiAxLDMtNSAoYC1mYCkuIiwidHlwZSI6InN0cmluZyJ9LCJvbmx5RGVs
+  aW1pdGVkIjp7ImRlc2NyaXB0aW9uIjoiUHJpbnQgbGluZXMgd2l0aG91dCB0aGUgZGVsaW1pdGVyIHVuY2hhbmdlZCAoYC1zYCku
+  IiwidHlwZSI6ImJvb2xlYW4ifSwib3V0cHV0RGVsaW1pdGVyIjp7ImRlc2NyaXB0aW9uIjoiT3V0cHV0IGZpZWxkIGRlbGltaXRl
+  ciAoYC0tb3V0cHV0LWRlbGltaXRlcmApLiIsInR5cGUiOiJzdHJpbmcifSwicGF0aHMiOnsiZGVzY3JpcHRpb24iOiJGaWxlcyB0
+  byByZWFkLiBPbWl0IHRvIHJlYWQgc3RkaW4uIiwidHlwZSI6ImFycmF5IiwiaXRlbXMiOnsibWluTGVuZ3RoIjoxLCJ0eXBlIjoi
+  c3RyaW5nIn19fX0=
+`);
 type CutMode = 'fields' | 'chars' | 'bytes';
-
-/**
- * Picks the selection mode and its field list. The order follows the tool's documented precedence: fields, then
- * characters, then bytes.
- *
- * @param input - Tool input.
- * @returns The chosen mode and its range expression.
- */
-const selectMode = (input: DeepReadonly<Static<typeof inputSchema>>): { mode: CutMode; spec: string } => {
+const selectMode = (input: Ro<InputSchemaInput>): { mode: CutMode; spec: string } => {
   if (typeof input.fields !== 'undefined') {
     return { mode: 'fields', spec: input.fields };
   }
   if (typeof input.characters !== 'undefined') {
-    return { mode: 'chars', spec: input.characters };
+    return mk({ mode: 'chars', spec: input.characters }, /mwb/u);
   }
   if (typeof input.bytes !== 'undefined') {
     return { mode: 'bytes', spec: input.bytes };
   }
   throw new FsError('cut requires fields, characters, or bytes.', 'invalid');
 };
-
-/**
- * Filters units by the ranges and the complement flag.
- *
- * @param items - Selectable units.
- * @param ranges - Selected ranges.
- * @param complement - Whether to invert the selection.
- * @returns The selected units.
- */
-const select = (
-  items: DeepReadonly<string[]>,
-  ranges: DeepReadonly<{ end: number; start: number }[]>,
-  complement: boolean,
-): string[] => {
+const select = (items: Ro<string[]>, ranges: Ro<{ end: number; start: number }[]>, complement: boolean): string[] => {
   const output: string[] = [];
   for (let index: number = 0; index < items.length; index += ONE) {
     const position: number = index + ONE;
     const selected: boolean = ranges.some(
-      (range: DeepReadonly<{ end: number; start: number }>): boolean => position >= range.start
+      (range: Ro<{ end: number; start: number }>): boolean => position >= range.start
         && position <= range.end,
     );
     const item: string | undefined = items[index];
@@ -75,21 +66,7 @@ const select = (
   }
   return output;
 };
-
-/**
- * Cuts one line by fields, characters or bytes.
- *
- * @param text - Input line text.
- * @param mode - Selection mode.
- * @param input - Tool input.
- * @param ranges - Parsed selection ranges.
- * @returns The selected text.
- */
-const cutFields = (
-  text: string,
-  input: DeepReadonly<Static<typeof inputSchema>>,
-  ranges: DeepReadonly<{ end: number; start: number }[]>,
-): string => {
+const cutFields = (text: string, input: Ro<InputSchemaInput>, ranges: Ro<{ end: number; start: number }[]>): string => {
   const delimiter: string = input.delimiter ?? '\t';
   if ((input.onlyDelimited ?? false) && !text.includes(delimiter)) {
     return text;
@@ -101,12 +78,11 @@ const cutFields = (
     input.complement ?? false,
   ).join(input.outputDelimiter ?? delimiter);
 };
-
 const cutLine = (
   text: string,
   mode: CutMode,
-  input: DeepReadonly<Static<typeof inputSchema>>,
-  ranges: DeepReadonly<{ end: number; start: number }[]>,
+  input: Ro<InputSchemaInput>,
+  ranges: Ro<{ end: number; start: number }[]>,
 ): string => {
   if (mode === 'fields') {
     return cutFields(
@@ -121,23 +97,17 @@ const cutLine = (
     input.complement ?? false,
   ).join('');
 };
-
-export const cutTool = defineTool(
-  'filter',
-  'cut',
-  [
-    'Select fields, characters or bytes with Linux `cut` semantics (`-f`, `-c`, `-b`, `-d`,',
-    '`--complement`, `--output-delimiter`, `-s`).',
-  ].join(' '),
+const CUT_META: string = `
+  eyJkZXNjcmlwdGlvbiI6IlNlbGVjdCBmaWVsZHMsIGNoYXJhY3RlcnMgb3IgYnl0ZXMgd2l0aCBMaW51eCBgY3V0YCBzZW1hbnRp
+  Y3MgKGAtZmAsIGAtY2AsIGAtYmAsIGAtZGAsIGAtLWNvbXBsZW1lbnRgLCBgLS1vdXRwdXQtZGVsaW1pdGVyYCwgYC1zYCkuIiwi
+  bXV0YXRlcyI6ZmFsc2UsIm5hbWUiOiJjdXQiLCJwaXBlYWJsZSI6ImZpbHRlciJ9
+`;
+export const cutTool: ToolSpec<InputSchemaInput> = toolSpec<InputSchemaInput>(CUT_META, [
   inputSchema,
-  async (ctx, input, io) => {
+  async (ctx, input, io): ToolPromise => {
     const { mode, spec }: { mode: CutMode; spec: string } = selectMode(input);
     const ranges: { end: number; start: number }[] = parseRanges(spec);
-    const { stream } = await readInputLines(
-      ctx,
-      input.paths ?? [],
-      io.stdin,
-    );
+    const { stream } = await readInputLines(ctx, { input, io });
     const rows: string[] = await mapLines(stream, (line: TextLine): string => cutLine(
       line.text,
       mode,
@@ -146,4 +116,4 @@ export const cutTool = defineTool(
     ));
     return newlineResult(rows);
   },
-);
+]);

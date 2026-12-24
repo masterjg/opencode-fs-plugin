@@ -16,11 +16,7 @@ vi.mock('procage', (): never => {
 });
 
 describe('command procage import failure', (): void => {
-  /**
-   * Runs the command tool against a sandbox whose procage import failed.
-   *
-   * @returns Nothing.
-   */
+  /** Runs the command tool against a sandbox whose procage import failed. */
   const reportsUnavailable: () => Promise<void> = async (): Promise<void> => {
     const { sb } = await makeSandbox('fs-command-import-');
     const pending: ReturnType<typeof runSpec> = runSpec(commandTool, { args: ['-e', ''], command: 'node' }, sb, {

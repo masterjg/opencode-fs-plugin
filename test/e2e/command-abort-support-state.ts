@@ -1,5 +1,7 @@
 import { getRuntime, type Runtime } from '../../src/core/runtime.js';
-import { magic0 } from '../magic-numbers.js';
+import { isRecord } from '../values.js';
+import { mv } from '../magic-numbers.js';
+import { runtimeField } from './command-mock-runtime.js';
 
 /** Counter fields recorded by the abort mocks. */
 interface AbortCounterShape {
@@ -37,50 +39,35 @@ export const COUNTER_NAMES: readonly ('cages' | 'closed' | 'kills' | 'spawns')[]
   'spawns',
 ];
 
-/**
- * Checks whether a runtime carries the abort mock state.
- *
- * @param value - Runtime to inspect.
- * @returns True when the runtime is an abort test runtime.
- */
-const isAbortRuntime = (value: unknown): value is AbortRuntime => typeof value === 'object'
-  && value !== null
-  && 'abortState' in value;
-
-/**
- * Returns the current test's abort runtime.
- *
- * @returns The abort test runtime.
- */
-export const abortRuntime = function abortRuntime(): AbortRuntime {
-  const runtime: Runtime = getRuntime();
-  const state: AbortRuntime | null = isAbortRuntime(runtime) ? runtime : null;
-  if (state === null) {
-    throw new Error('abort test runtime state is unavailable');
-  }
-  return state;
+const isAbortState = (value: unknown): value is AbortState => {
+  const record: unknown = value;
+  return isRecord(record) && typeof record.startAborts === 'boolean';
 };
 
-/**
- * Returns a fresh per-test abort state.
- *
- * @returns Abort mock state.
- */
+/** Returns the current test's abort runtime. */
+export const abortRuntime = function abortRuntime(): AbortRuntime {
+  const state: unknown = runtimeField('abortState');
+  if (isAbortState(state)) {
+    const runtime: Runtime = getRuntime();
+    const result: AbortRuntime = { ...runtime, abortState: state };
+    return result;
+  }
+  throw new Error('abort test runtime state is unavailable');
+};
+
+/** Returns a fresh per-test abort state. */
 export const freshState = function freshState(): AbortState {
   const flags: AbortFlagShape = {
-    invalidPolicy: false,
-    outputAborts: false,
-    outputThrows: false,
-    spawnAborts: false,
-    spawnThrows: false,
-    startAborts: false,
-    startThrows: false,
+    ...{ invalidPolicy: false, outputAborts: false },
+    ...{ outputThrows: false, spawnAborts: false },
+    ...{ spawnThrows: false, startAborts: false },
+    ...{ startThrows: false },
   };
   return {
-    cages: magic0,
-    closed: magic0,
-    kills: magic0,
-    spawns: magic0,
+    cages: mv('magic0'),
+    closed: mv('magic0'),
+    kills: mv('magic0'),
+    spawns: mv('magic0'),
     ...flags,
   };
 };

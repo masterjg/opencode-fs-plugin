@@ -1,40 +1,28 @@
 import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
-import { makeSandbox, runSpec } from '../helpers.js';
+import { fileHook, sandboxSetup } from './batch1-suite.js';
+import type { BeforeHook } from '../json-cases.js';
 import type { CaseContext } from '../cases.js';
-import { cpioTool } from '../../src/tools/cpio.js';
+import { cpioRun } from './batch1-archive-support.js';
 import type { DeepReadonly } from '../../src/core/readonly.js';
 
-type FixtureHook = (context: DeepReadonly<CaseContext>) => Promise<void>;
+type FixtureHook = BeforeHook;
 
 /** Creates an empty fixture sandbox. */
-export const setup: () => Promise<CaseContext> = async (): Promise<CaseContext> => await makeSandbox('fs-batch1-cov-');
+export const setup = sandboxSetup('fs-batch1-cov-');
 
-const writeOne = (
-  name: string,
-  content: DeepReadonly<string | Buffer>,
-): FixtureHook => async ({ root }: DeepReadonly<CaseContext>): Promise<void> => {
-  await fs.writeFile(path.join(root, name), content);
-};
+const writeOne = (name: string, content: DeepReadonly<string | Buffer>): FixtureHook => fileHook(name, content);
 
 /** Fixture hooks shared by the coverage cases. */
 export const FIXTURES: {
-  readonly archive: (context: DeepReadonly<CaseContext>) => Promise<void>;
+  readonly archive: FixtureHook;
   readonly one: (name: string, content: DeepReadonly<string | Buffer>) => FixtureHook;
-  readonly pair: (context: DeepReadonly<CaseContext>) => Promise<void>;
+  readonly pair: FixtureHook;
 } = {
   archive: async (context: DeepReadonly<CaseContext>): Promise<void> => {
     await FIXTURES.one('seed', 'x')(context);
-    await runSpec(
-      cpioTool,
-      {
-        archive: 'a.cpio',
-        input: 'x',
-        member: 'm',
-        mode: 'create',
-      },
-      context.sb,
-    );
+    const req: Record<string, unknown> = { ...{ archive: 'a.cpio', input: 'x' }, ...{ member: 'm', mode: 'create' } };
+    await cpioRun(context.sb, req);
   },
   one: writeOne,
   pair: async ({ root }: DeepReadonly<CaseContext>): Promise<void> => {

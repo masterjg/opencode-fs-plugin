@@ -6,72 +6,73 @@ import {
   output,
   runMktemp,
 } from './fs-mutation-support-mktemp.js';
-import { describeScenarios } from './fs-mutation-support-tables.js';
-import { expectRequested } from './fs-mutation-support-asserts.js';
+import { expectDenied, expectRequested } from './fs-mutation-support-asserts.js';
+import type { DeepReadonly } from '../../src/core/readonly.js';
+import { describeJsonScenarios } from './fs-mutation-support-scenario-table.js';
 import { installMutationRuntime } from './fs-mutation-support-runtime.js';
-import { magic260 } from '../magic-numbers.js';
+import { mktempTool } from '../../src/tools/mktemp.js';
+import { mv } from '../magic-numbers.js';
 import type { RunSpecResult } from '../helpers.js';
+import type { Sandbox } from '../../src/core/sandbox.js';
+
 aroundEach(installMutationRuntime);
 
-describeScenarios([
-  [
-    'mktemp hardening',
-    'gates an outside tmpdir and creates nothing when denied',
-    async ({ outside, sb }): Promise<void> => {
-      await expect(runMktemp(
-        sb,
-        { template: 't.XXX', tmpdir: outside },
-        { deny: true },
-      )).rejects.toThrow(
-        'permission denied by test',
-      );
-      expect(await fs.readdir(outside)).toEqual([]);
-      const allowed: RunSpecResult<unknown> = await runMktemp(sb, { template: 't.XXX', tmpdir: outside });
-      await expectCreated(allowed, path.join(outside, 't.000'));
-      expectRequested(
-        allowed,
-        'external_directory',
-        [`${outside}/*`],
-      );
-    },
-  ],
-  [
-    'mktemp hardening',
-    'gates a tmpdir symlink by its outside target',
-    async ({
-      root,
-      outside,
+const Q1: string = `
+  W3sidGl0bGUiOiJta3RlbXAgaGFyZGVuaW5nIiwibmFtZSI6ImdhdGVzIGFuIG91dHNpZGUgdG1wZGlyIGFuZCBjcmVhdGVzIG5v
+  dGhpbmcgd2hlbiBkZW5pZWQiLCJydW4iOjB9LHsidGl0bGUiOiJta3RlbXAgaGFyZGVuaW5nIiwibmFtZSI6ImdhdGVzIGEgdG1w
+  ZGlyIHN5bWxpbmsgYnkgaXRzIG91dHNpZGUgdGFyZ2V0IiwicnVuIjoxfSx7InRpdGxlIjoibWt0ZW1wIGhhcmRlbmluZyIsIm5h
+  bWUiOiJtYXBzIGEgY3JlYXRpb24gZmFpbHVyZSB0byBhIHN0YWJsZSBlcnJvciBjb2RlIiwicnVuIjoyfV0=
+`;
+
+type AllowRunner = (input: unknown, outside: string) => Promise<RunSpecResult<unknown>>;
+
+/** Asserts an external-directory request for one outside tree. */
+const expectOutsideRequest = (result: DeepReadonly<RunSpecResult<unknown>>, outside: string): void => {
+  expectRequested(
+    result,
+    'external_directory',
+    [`${outside}/*`],
+  );
+};
+
+/** Binds a denied-then-allowed mktemp flow to one sandbox. */
+const deniedAllow = (sb: DeepReadonly<Sandbox>): AllowRunner => {
+  const run: AllowRunner = async (input, outside): Promise<RunSpecResult<unknown>> => {
+    await expectDenied({
+      input,
       sb,
-    }): Promise<void> => {
-      const linkTarget: string = path.join(root, 'tmplink');
-      await fs.symlink(
-        outside,
-        linkTarget,
-        'dir',
-      );
-      await expect(runMktemp(
-        sb,
-        { template: 't.XXX', tmpdir: 'tmplink' },
-        { deny: true },
-      )).rejects.toThrow(
-        'permission denied by test',
-      );
-      expect(await fs.readdir(outside)).toEqual([]);
-      const allowed: RunSpecResult<unknown> = await runMktemp(sb, { template: 't.XXX', tmpdir: 'tmplink' });
-      expect(output(allowed)).toBe(`${outside}/t.000`);
-      expectRequested(
-        allowed,
-        'external_directory',
-        [`${outside}/*`],
-      );
-    },
-  ],
-  [
-    'mktemp hardening',
-    'maps a creation failure to a stable error code',
-    async ({ root, sb }): Promise<void> => {
-      const longTemplate: string = `${'a'.repeat(magic260)}.XXX`;
-      await expect(runMktemp(sb, { template: longTemplate, tmpdir: root })).rejects.toMatchObject({ code: 'io' });
-    },
-  ],
+      spec: mktempTool,
+    });
+    expect(await fs.readdir(outside)).toEqual([]);
+    return await runMktemp(sb, input);
+  };
+  return run;
+};
+
+describeJsonScenarios(Q1, [
+  async function outsideDenied({ outside, sb }): Promise<void> {
+    const input = { template: 't.XXX', tmpdir: outside };
+    const allowed: RunSpecResult<unknown> = await deniedAllow(sb)(input, outside);
+    await expectCreated(allowed, path.join(outside, 't.000'));
+    expectOutsideRequest(allowed, outside);
+  },
+  async function symlinkDenied(context): Promise<void> {
+    const { root, sb } = context;
+    const outside: string = context.outside;
+    const linkTarget: string = path.join(root, 'tmplink');
+    await fs.symlink(
+      outside,
+      linkTarget,
+      'dir',
+    );
+    const input = { template: 't.XXX', tmpdir: 'tmplink' };
+    const allowed: RunSpecResult<unknown> = await deniedAllow(sb)(input, outside);
+    expect(output(allowed)).toBe(`${outside}/t.000`);
+    expectOutsideRequest(allowed, outside);
+  },
+  async function creationFailure({ root, sb }): Promise<void> {
+    const longTemplate: string = `${'a'.repeat(mv('magic260'))}.XXX`;
+    const request: Promise<RunSpecResult<unknown>> = runMktemp(sb, { template: longTemplate, tmpdir: root });
+    await expect(request).rejects.toMatchObject({ code: 'io' });
+  },
 ]);

@@ -1,57 +1,44 @@
 import * as support from './archive-security-support-api.js';
-import {
-  cpioSourceTest,
-  interruptedWriteTest,
-  notFileCodesTest,
-  partialWritesTest,
-  tarCreateNamesTest,
-} from './archive-security-support-followup-actions.js';
-import {
-  dirMemberTest,
-  exclusionTest,
-  safeNamesTest,
-} from './archive-security-support-followup-extra-actions.js';
-import type { DeepReadonly } from '../../src/core/readonly.js';
 
-support.defineArchiveTests([
-  [
-    'follow-up hardening',
-    'gates a cpio file source by its containing external directory',
-    async (fixture: DeepReadonly<support.Fixture>): Promise<void> => await cpioSourceTest(fixture),
-  ],
-  [
-    'follow-up hardening',
-    'preserves stable not-file codes for ar and dd directory outputs',
-    async (fixture: DeepReadonly<support.Fixture>): Promise<void> => await notFileCodesTest(fixture),
-  ],
-  [
-    'follow-up hardening',
-    'retries partial writes and rejects zero progress',
-    async (fixture: DeepReadonly<support.Fixture>): Promise<void> => await partialWritesTest(fixture),
-  ],
-  [
-    'follow-up hardening',
-    'surfaces an aborted signal as interrupted before writing',
-    async (fixture: DeepReadonly<support.Fixture>): Promise<void> => await interruptedWriteTest(fixture),
-  ],
-  [
-    'follow-up hardening',
-    'honors tar create directory and nested source member names',
-    async (fixture: DeepReadonly<support.Fixture>): Promise<void> => await tarCreateNamesTest(fixture),
-  ],
-  [
-    'follow-up hardening',
-    'falls back to safe tar member names for traversing and external sources',
-    async (fixture: DeepReadonly<support.Fixture>): Promise<void> => await safeNamesTest(fixture),
-  ],
-  [
-    'follow-up hardening',
-    'keeps tar exclusion and bounded traversal order',
-    async (fixture: DeepReadonly<support.Fixture>): Promise<void> => await exclusionTest(fixture),
-  ],
-  [
-    'follow-up hardening',
-    'refuses a directory member final symlink even when external is allowed',
-    async (fixture: DeepReadonly<support.Fixture>): Promise<void> => await dirMemberTest(fixture),
-  ],
-]);
+support.defineEncodedArchiveTests(`
+  W3siZ3JvdXAiOiJmb2xsb3ctdXAgaGFyZGVuaW5nIiwibmFtZSI6ImdhdGVzIGEgY3BpbyBmaWxlIHNvdXJjZSBieSBpdHMgY29u
+  dGFpbmluZyBleHRlcm5hbCBkaXJlY3RvcnkiLCJzdGVwcyI6W1sidW50b3VjaGVkIiwiY3BpbyIseyJhcmNoaXZlIjoic291cmNl
+  LmNwaW8iLCJkaXJlY3RvcnkiOnsiJG91dHNpZGUiOiIifSwibW9kZSI6ImNyZWF0ZSIsInBhdGhzIjpbeyIkb3V0c2lkZUZpbGUi
+  OnRydWV9XX1dLFsiZXhwZWN0TWlzc2luZyIsInNvdXJjZS5jcGlvIl1dfSx7Imdyb3VwIjoiZm9sbG93LXVwIGhhcmRlbmluZyIs
+  Im5hbWUiOiJwcmVzZXJ2ZXMgc3RhYmxlIG5vdC1maWxlIGNvZGVzIGZvciBhciBhbmQgZGQgZGlyZWN0b3J5IG91dHB1dHMiLCJz
+  dGVwcyI6W1siYXIiLCJtZW1iZXIuYSIsWyJmaWxlIiwieCJdXSxbIm1rZGlyIiwiYXJjaGl2ZS1vdXQvZmlsZSJdLFsicmVmdXNl
+  IiwiYXIiLFt7ImFyY2hpdmUiOiJtZW1iZXIuYSIsImRpcmVjdG9yeSI6ImFyY2hpdmUtb3V0IiwibW9kZSI6ImV4dHJhY3QifSwi
+  bm90LWZpbGUiXV0sWyJ3cml0ZSIsImRhdGEiLCJ4Il0sWyJta2RpciIsImRkLW91dCJdLFsicmVmdXNlIiwiZGQiLFt7ImlucHV0
+  IjoiZGF0YSIsIm91dHB1dCI6ImRkLW91dCJ9LCJub3QtZmlsZSJdXV19LHsiZ3JvdXAiOiJmb2xsb3ctdXAgaGFyZGVuaW5nIiwi
+  bmFtZSI6InJldHJpZXMgcGFydGlhbCB3cml0ZXMgYW5kIHJlamVjdHMgemVybyBwcm9ncmVzcyIsInN0ZXBzIjpbWyJwYXJ0aWFs
+  V3JpdGVzIl1dfSx7Imdyb3VwIjoiZm9sbG93LXVwIGhhcmRlbmluZyIsIm5hbWUiOiJzdXJmYWNlcyBhbiBhYm9ydGVkIHNpZ25h
+  bCBhcyBpbnRlcnJ1cHRlZCBiZWZvcmUgd3JpdGluZyIsInN0ZXBzIjpbWyJhYm9ydCJdLFsiaW50ZXJydXB0ZWQiLCJ0ZWUiLHsi
+  Y29udGVudCI6IngiLCJwYXRocyI6WyJhYm9ydGVkIl19XSxbImV4cGVjdE1pc3NpbmciLCJhYm9ydGVkIl0sWyJ3cml0ZSIsImlu
+  cHV0IiwieCJdLFsiaW50ZXJydXB0ZWQiLCJjcGlvIix7ImFyY2hpdmUiOiJhYm9ydGVkLmNwaW8iLCJtb2RlIjoiY3JlYXRlIiwi
+  cGF0aHMiOlsiaW5wdXQiXX1dLFsiZXhwZWN0TWlzc2luZyIsImFib3J0ZWQuY3BpbyJdXX0seyJncm91cCI6ImZvbGxvdy11cCBo
+  YXJkZW5pbmciLCJuYW1lIjoiaG9ub3JzIHRhciBjcmVhdGUgZGlyZWN0b3J5IGFuZCBuZXN0ZWQgc291cmNlIG1lbWJlciBuYW1l
+  cyIsInN0ZXBzIjpbWyJta2RpciIsImJhc2UvZGlyL3N1YiJdLFsid3JpdGUiLCJiYXNlL2Rpci9zdWIvZmlsZSIsImJhc2UiXSxb
+  Im1rZGlyIiwiZGlyL3N1YiJdLFsid3JpdGUiLCJkaXIvc3ViL2ZpbGUiLCJuZXN0ZWQiXSxbInRhck1lbWJlcnMiLCJiYXNlLnRh
+  ciIsW1siZGlyL3N1YiJdLFsiYmFzZSIsWyJkaXIvc3ViIiwiZGlyL3N1Yi9maWxlIl1dXV0sWyJ0YXJNZW1iZXJzIiwibmVzdGVk
+  LnRhciIsW1siZGlyL3N1YiJdLFtudWxsLFsiZGlyL3N1YiIsImRpci9zdWIvZmlsZSJdXV1dLFsidGFyTWVtYmVycyIsImFic29s
+  dXRlLnRhciIsW1t7IiRyb290IjoiYmFzZS9kaXIvc3ViIn1dLFsiYmFzZSIsWyJkaXIvc3ViIiwiZGlyL3N1Yi9maWxlIl1dXV0s
+  WyJ0YXJNZW1iZXJzIiwiYWJzb2x1dGUtcm9vdC50YXIiLFtbeyIkcm9vdCI6ImRpci9zdWIifV0sWyJiYXNlIixbImRpci9zdWIi
+  LCJkaXIvc3ViL2ZpbGUiXV1dXSxbInJ1biIsInRhciIseyJhcmNoaXZlIjoiYmFzZS50YXIiLCJkaXJlY3RvcnkiOiJvdXQiLCJt
+  b2RlIjoiZXh0cmFjdCJ9XSxbImV4cGVjdEZpbGUiLCJvdXQvZGlyL3N1Yi9maWxlIiwiYmFzZSJdXX0seyJncm91cCI6ImZvbGxv
+  dy11cCBoYXJkZW5pbmciLCJuYW1lIjoiZmFsbHMgYmFjayB0byBzYWZlIHRhciBtZW1iZXIgbmFtZXMgZm9yIHRyYXZlcnNpbmcg
+  YW5kIGV4dGVybmFsIHNvdXJjZXMiLCJzdGVwcyI6W1sibWtkaXIiLCJiYXNlIl0sWyJta2RpciIsIm91dHNpZGUiXSxbIndyaXRl
+  Iiwib3V0c2lkZS9maWxlIiwieCJdLFsidGFyTWVtYmVycyIsImVzY2FwZS50YXIiLFtbIi4uL291dHNpZGUvZmlsZSJdLFsiYmFz
+  ZSIsWyJmaWxlIl1dXV0sWyJ0YXJNZW1iZXJzIiwiZXh0ZXJuYWwudGFyIixbW3siJG91dHNpZGVGaWxlIjp0cnVlfV0sW251bGws
+  WyJ0YXJnZXQudHh0Il1dXV0sWyJ0YXJTZWxmIiwic2VsZi50YXIiLFtbeyIkcm9vdCI6IiJ9XSwiLiJdXV19LHsiZ3JvdXAiOiJm
+  b2xsb3ctdXAgaGFyZGVuaW5nIiwibmFtZSI6ImtlZXBzIHRhciBleGNsdXNpb24gYW5kIGJvdW5kZWQgdHJhdmVyc2FsIG9yZGVy
+  Iiwic3RlcHMiOltbIm1rZGlyIiwiZGlyL3NraXAiXSxbIndyaXRlIiwiZGlyL2EudHh0IiwiYSJdLFsid3JpdGUiLCJkaXIvc2tp
+  cC9iLnR4dCIsImIiXSxbIndyaXRlIiwiZGlyL3oudHh0IiwieiJdLFsicnVuIiwidGFyIix7ImFyY2hpdmUiOiJ0cmVlLnRhciIs
+  ImV4Y2x1ZGUiOlsic2tpcCJdLCJtb2RlIjoiY3JlYXRlIiwicGF0aHMiOlsiZGlyIl19XSxbInJ1biIsInRhciIseyJhcmNoaXZl
+  IjoidHJlZS50YXIiLCJtb2RlIjoibGlzdCJ9XSxbImV4cGVjdFN0ZG91dCIsImRpci9hLnR4dCJdLFsiZXhwZWN0U3Rkb3V0Iiwi
+  ZGlyL3oudHh0Il0sWyJleHBlY3RTdGRvdXRNaXNzaW5nIiwic2tpcCJdXX0seyJncm91cCI6ImZvbGxvdy11cCBoYXJkZW5pbmci
+  LCJuYW1lIjoicmVmdXNlcyBhIGRpcmVjdG9yeSBtZW1iZXIgZmluYWwgc3ltbGluayBldmVuIHdoZW4gZXh0ZXJuYWwgaXMgYWxs
+  b3dlZCIsInN0ZXBzIjpbWyJjcGlvIiwiZGlyLmNwaW8iLFt7Im5hbWUiOiJkaXIiLCJtb2RlIjoxNjg3NywiZGlyZWN0b3J5Ijp0
+  cnVlfV1dLFsidHJhcCIsImRpciIseyIkb3V0c2lkZSI6IiJ9XSxbInJlZnVzZSIsImNwaW8iLFt7ImFyY2hpdmUiOiJkaXIuY3Bp
+  byIsImRpcmVjdG9yeSI6Im91dCIsIm1vZGUiOiJleHRyYWN0In0sImFyY2hpdmUiXV0sWyJleHBlY3ROb1JlcXVlc3QiLCJvdXQv
+  ZGlyIl0sWyJleHBlY3RPdXRzaWRlT3JpZ2luYWwiXSxbImV4cGVjdExpbmsiLCJvdXQvZGlyIl1dfV0=
+`);

@@ -45,12 +45,7 @@ const gatedContext = function gatedContext(
     sandbox,
     gate,
     gateFor,
-    {
-      commandPaths: [],
-      grantNode: false,
-      signal,
-      tmpdir: getRuntime().tmpdir(),
-    },
+    { ...{ commandPaths: [], grantNode: false }, ...{ signal, tmpdir: getRuntime().tmpdir() } },
   );
 };
 
@@ -74,16 +69,7 @@ const invokeGated = async function invokeGated<I>(
   );
 };
 
-/**
- * Runs a spec with a recording gate.
- *
- * @param spec - Tool spec.
- * @param raw - Raw input.
- * @param sandbox - Sandbox.
- * @param deny - Deny predicate.
- * @param options - Runtime options.
- * @returns The gated run.
- */
+/** Runs a spec with a recording gate. */
 export const runGated = async function runGated<I>(
   spec: GatedSpec<I>,
   raw: unknown,

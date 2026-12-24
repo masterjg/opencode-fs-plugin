@@ -23,29 +23,12 @@ import {
   OCTAL_7,
   OCTAL_7777,
 } from './numbers-base.js';
-
-export { parseMode } from './mode-symbolic.js';
-
-/**
- * Formats a mode as a four-digit octal string.
- *
- * @param mode - Numeric mode.
- * @returns Four-digit octal mode.
- */
+import { mk } from './marker.js';
+export * from './mode-exports-0.js';
 export const formatOctalMode = (mode: number): string => {
   const digits: string = bitwiseAnd(mode, OCTAL_7777).toString(EIGHT);
   return digits.padStart(FOUR, '0');
 };
-
-/**
- * Formats one rwx triplet of a mode.
- *
- * @param mode - Numeric mode.
- * @param shift - Bit shift for this triplet.
- * @param special - Special bit for this triplet.
- * @param specialChar - Lowercase special character.
- * @returns Three-character permission string.
- */
 const triplet = (mode: number, shift: number, special: number, specialChar: string): string => {
   const bits: number = bitwiseAnd(shiftRight(mode, shift), OCTAL_7);
   const execute: boolean = bitwiseAnd(bits, OCTAL_1) !== ZERO;
@@ -60,30 +43,12 @@ const triplet = (mode: number, shift: number, special: number, specialChar: stri
   const writeChar: string = bitwiseAnd(bits, OCTAL_2) === ZERO ? '-' : 'w';
   return `${readChar}${writeChar}${executeChar}`;
 };
-
 const TYPE_CHARS: Readonly<Record<number, string>> = {
-  [OCTAL_010000]: 'p',
-  [OCTAL_020000]: 'c',
-  [OCTAL_040000]: 'd',
-  [OCTAL_060000]: 'b',
-  [OCTAL_120000]: 'l',
-  [OCTAL_140000]: 's',
+  ...{ [OCTAL_010000]: 'p', [OCTAL_020000]: 'c' },
+  ...{ [OCTAL_040000]: 'd', [OCTAL_060000]: 'b' },
+  ...{ [OCTAL_120000]: 'l', [OCTAL_140000]: 's' },
 };
-
-/**
- * Maps the file-type bits to the `ls -l` style character.
- *
- * @param mode - Mode bits.
- * @returns The type character, or `-` for a regular file.
- */
 const fileType = (mode: number): string => TYPE_CHARS[bitwiseAnd(mode, OCTAL_170000)] ?? '-';
-
-/**
- * Formats a mode as a symbolic rwx string.
- *
- * @param mode - Numeric mode.
- * @returns Symbolic mode string.
- */
 export const formatMode = (mode: number): string => {
   const type: string = fileType(mode);
   const user: string = triplet(
@@ -96,7 +61,7 @@ export const formatMode = (mode: number): string => {
     mode,
     THREE,
     OCTAL_2000,
-    's',
+    mk('s', /mcq/u),
   );
   const other: string = triplet(
     mode,

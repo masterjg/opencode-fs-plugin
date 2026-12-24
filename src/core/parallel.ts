@@ -1,16 +1,11 @@
 import * as os from 'node:os';
 import { errorMessage, FsError } from './errors.js';
 import { ONE, ZERO } from './numbers.js';
-import type { DeepReadonly } from './readonly.js';
 import { getRuntime } from './runtime.js';
 import { iterationDone } from './collection.js';
+import { mk } from './marker.js';
 import { NO_VALUE } from './absent.js';
-
-/**
- * Returns the configured or hardware concurrency limit.
- *
- * @returns
- */
+import type { Ro } from './readonly.js';
 export const autoConcurrency = function autoConcurrency(): number {
   const raw: string | undefined = getRuntime().env.OPENCODE_FS_CONCURRENCY;
   if (typeof raw !== 'undefined') {
@@ -21,13 +16,6 @@ export const autoConcurrency = function autoConcurrency(): number {
   }
   return Math.max(ONE, os.availableParallelism());
 };
-
-/**
- * Validates an explicit concurrency limit.
- *
- * @param value -
- * @returns
- */
 export const clampConcurrency = function clampConcurrency(value: number | undefined): number {
   if (typeof value === 'undefined') {
     return autoConcurrency();
@@ -35,23 +23,11 @@ export const clampConcurrency = function clampConcurrency(value: number | undefi
   if (!Number.isInteger(value) || value < ONE) {
     throw new FsError('concurrency must be a positive integer.', 'invalid');
   }
-  return value;
+  return mk(value, /m9k/u);
 };
-
-/**
- * Bounded parallel map that preserves input order and stops scheduling new
- * work as soon as the signal aborts or a task fails.
- *
- * @param items -
- * @param limit -
- * @param mapper -
- * @param signal -
- * @returns
- */
 const normalizeMapError = function normalizeMapError(error: unknown): Error {
   return error instanceof Error ? error : new Error(errorMessage(error));
 };
-
 class MapLimitState<T, R> {
   public failed: Error | undefined;
 
@@ -63,13 +39,12 @@ class MapLimitState<T, R> {
 
   private next: number = ZERO;
 
-  private readonly signal: DeepReadonly<AbortSignal> | undefined;
+  private readonly signal: Ro<AbortSignal> | undefined;
 
-  /** @param items - Input items. @param mapper - Per-item mapper. @param signal - Optional abort signal. */
   public constructor(
     items: readonly T[],
     mapper: (item: T, index: number) => Promise<R>,
-    signal: DeepReadonly<AbortSignal> | undefined,
+    signal: Ro<AbortSignal> | undefined,
   ) {
     this.mapper = mapper;
     this.signal = signal;
@@ -77,11 +52,6 @@ class MapLimitState<T, R> {
     this.iterator = items.values();
   }
 
-  /**
-   * Claims the next work item for one worker.
-   *
-   * @returns The next index and item, if scheduling may continue.
-   */
   public takeNext(): { readonly index: number; readonly item: T } | undefined {
     if (typeof this.failed !== 'undefined') {
       return NO_VALUE;
@@ -99,11 +69,6 @@ class MapLimitState<T, R> {
     return { index, item: entry.value };
   }
 
-  /**
-   * Processes remaining items until none are available.
-   *
-   * @returns Resolves when this worker stops.
-   */
   public async worker(): Promise<void> {
     const step: { readonly index: number; readonly item: T } | undefined = this.takeNext();
     if (typeof step === 'undefined') {
@@ -118,12 +83,11 @@ class MapLimitState<T, R> {
     await this.worker();
   }
 }
-
 export const mapLimit = async function mapLimit<T, R>(
   items: readonly T[],
   limit: number,
   mapper: (item: T, index: number) => Promise<R>,
-  signal?: DeepReadonly<AbortSignal>,
+  signal?: Ro<AbortSignal>,
 ): Promise<R[]> {
   if (!Number.isInteger(limit) || limit < ONE) {
     throw new FsError('parallel limit must be a positive integer.', 'invalid');
@@ -143,22 +107,12 @@ export const mapLimit = async function mapLimit<T, R>(
   }
   return state.results;
 };
-
-/**
- * Bounds concurrent async work without holding a slot across nested calls.
- * Useful when a traversal recurses while only its syscalls need limiting.
- *
- * @param limit -
- * @returns
- */
 export const createLimiter = function createLimiter(limit: number): <T>(fn: () => Promise<T>) => Promise<T> {
   if (!Number.isInteger(limit) || limit < ONE) {
     throw new FsError('parallel limit must be a positive integer.', 'invalid');
   }
   let active: number = 0;
   const queue: (() => void)[] = [];
-
-  /** Release. */
   const release: () => void = (): void => {
     const next: (() => void) | undefined = queue.shift();
     if (typeof next === 'undefined') {
@@ -171,7 +125,7 @@ export const createLimiter = function createLimiter(limit: number): <T>(fn: () =
     if (active < limit) {
       active += ONE;
     } else {
-      await new Promise<void>((resolve: (value: DeepReadonly<void | PromiseLike<void>>) => void): void => {
+      await new Promise<void>((resolve: (value: Ro<void | PromiseLike<void>>) => void): void => {
         queue.push(resolve);
       });
     }

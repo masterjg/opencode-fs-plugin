@@ -1,9 +1,10 @@
 import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
 import {
-  magic0,
-  magic1,
-} from '../magic-numbers.js';
+  checkProbes,
+  requireCode,
+  type SandboxCase,
+} from './sandbox-case-common.js';
 import {
   makeOutside,
   makeRoot,
@@ -21,12 +22,7 @@ import {
   namedKey88,
   namedKey95,
 } from '../named-keys.js';
-import {
-  requireCode,
-  type SandboxCase,
-} from './sandbox-case-common.js';
 import { type ResolvedTarget, Sandbox } from '../../src/core/sandbox.js';
-import { eachSequential } from '../../src/core/sequential.js';
 import { expect } from 'vitest';
 import { FsError } from '../../src/core/errors.js';
 import { runtimeRoots } from '../setup-runtime.js';
@@ -98,14 +94,11 @@ export const CASES_A: Readonly<Record<string, SandboxCase>> = {
   [namedKey125]: async (): Promise<void> => {
     const { sb }: { sb: Sandbox } = await makeSandbox();
     const name: string = path.join(sb.root, 'nope');
-    const probes: readonly { code: string; probe: () => Promise<unknown> }[] = [
-      { code: 'not-found', probe: async (): Promise<unknown> => await sb.lstat(name) },
-      { code: 'not-found', probe: async (): Promise<unknown> => await sb.stat(name) },
-      { code: 'not-found', probe: async (): Promise<unknown> => await sb.resolveFollow(name) },
-    ];
-    await eachSequential(probes, async (row): Promise<void> => {
-      await requireCode(row.probe(), row.code);
-    });
+    await checkProbes([
+      [async (): Promise<unknown> => await sb.lstat(name), 'not-found'],
+      [async (): Promise<unknown> => await sb.stat(name), 'not-found'],
+      [async (): Promise<unknown> => await sb.resolveFollow(name), 'not-found'],
+    ]);
   },
   async [namedKey126](): Promise<void> {
     const sb: Sandbox = (await makeSandbox()).sb;
@@ -114,41 +107,25 @@ export const CASES_A: Readonly<Record<string, SandboxCase>> = {
     await fs.symlink('loop', loop);
     const file: string = path.join(root, 'plain.txt');
     await fs.writeFile(file, 'x');
-    const failures: readonly [() => Promise<unknown>, string][] = [
+    await checkProbes([
       [async (): Promise<unknown> => await sb.resolveFollow('loop/inner'), 'access'],
       [async (): Promise<unknown> => await sb.resolveExisting('loop/inner'), 'access'],
       [async (): Promise<unknown> => await sb.resolveForWrite('loop/inner'), 'access'],
       [async (): Promise<unknown> => await sb.stat(path.join(root, 'loop/inner')), 'access'],
       [async (): Promise<unknown> => await sb.exists(path.join(root, 'loop/inner')), 'access'],
       [async (): Promise<unknown> => await sb.readdir(file), 'not-found'],
-    ];
-    await eachSequential(failures, async ([failure, code]): Promise<void> => {
-      await requireCode(failure(), code);
-    });
+    ]);
   },
-  async [namedKey133](): Promise<void> {
+  [namedKey133]: async (): Promise<void> => {
     const { sb }: { sb: Sandbox } = await makeSandbox();
-    const refusals: readonly (readonly [() => Promise<ResolvedTarget>, string])[] = [
-      [async (): Promise<ResolvedTarget> => await sb.resolveExisting('.'), 'outside'],
-      [async (): Promise<ResolvedTarget> => await sb.resolveExisting('missing'), 'not-found'],
-    ];
-    await eachSequential(refusals, async (refusal): Promise<void> => {
-      await requireCode(refusal[magic0](), refusal[magic1]);
-    });
+    await requireCode(sb.resolveExisting('.'), 'outside');
+    await requireCode(sb.resolveExisting('missing'), 'not-found');
   },
   [namedKey134]: async function rejectsEmptyAndNulPaths(): Promise<void> {
     const { sb } = await makeSandbox();
-    const attempts: readonly { code: string; run: () => Promise<ResolvedTarget> }[] = [
-      { code: 'empty', run: async (): Promise<ResolvedTarget> => await sb.resolveForCreate('') },
-      { code: 'invalid', run: async (): Promise<ResolvedTarget> => await sb.resolveForCreate('a\0b') },
-      { code: 'empty', run: async (): Promise<ResolvedTarget> => await sb.resolveExisting('') },
-    ];
-    await eachSequential(attempts, async ({ run, code }): Promise<void> => {
-      await requireCode(run(), code);
-    });
+    await requireCode(sb.resolveForCreate(''), 'empty');
+    await requireCode(sb.resolveForCreate('a\0b'), 'invalid');
+    await requireCode(sb.resolveExisting(''), 'empty');
   },
-  [namedKey135]: async (): Promise<void> => {
-    const empty: Promise<Sandbox> = Sandbox.create('');
-    await requireCode(empty, 'empty');
-  },
+  [namedKey135]: async (): Promise<void> => await requireCode(Sandbox.create(''), 'empty'),
 };

@@ -6,21 +6,13 @@ import type {
 import { ONE, ZERO } from '../core/numbers.js';
 import { bitwiseAnd } from '../core/bitwise.js';
 import { blockSize } from './ls-owner.js';
-import type { DeepReadonly } from '../core/readonly.js';
 import { longEntry } from './ls-time.js';
 import { mapLimit } from '../core/parallel.js';
+import { mk } from '../core/marker.js';
 import { num } from '../core/fsutil.js';
 import { OCTAL_111 } from '../core/numbers-base.js';
-
-/**
- * Append the `-F` file type indicator.
- *
- * @param name - Entry name.
- * @param stats - Entry stats.
- * @param enabled - Whether the indicator is requested.
- * @returns Classified name.
- */
-const classify = (name: string, stats: DeepReadonly<FileStats>, enabled: boolean): string => {
+import type { Ro } from '../core/readonly.js';
+const classify = (name: string, stats: Ro<FileStats>, enabled: boolean): string => {
   if (!enabled) {
     return name;
   }
@@ -39,30 +31,20 @@ const classify = (name: string, stats: DeepReadonly<FileStats>, enabled: boolean
   if (bitwiseAnd(num(stats.mode), OCTAL_111) !== ZERO) {
     return `${name}*`;
   }
-  return name;
+  return mk(name, /m1m/u);
 };
-
-/**
- * Renders the quoted display name.
- *
- * @param entry - Listing entry.
- * @param input - Tool input.
- * @returns Display name.
- */
-const quotedName = (entry: DeepReadonly<Entry>, input: DeepReadonly<Input>): string => {
+const quotedName = (entry: Ro<Entry>, input: Ro<Input>): string => {
   if (input.quote ?? false) {
     return JSON.stringify(entry.name);
   }
   return entry.name;
 };
-
 const needsSlash = (
-  entry: DeepReadonly<Entry>,
-  input: DeepReadonly<Input>,
+  entry: Ro<Entry>,
+  input: Exclude<Extract<Exclude<Extract<Ro<Input>, unknown>, never>, unknown>, never>,
   classified: string,
 ): boolean => (input.slash ?? false) && entry.stats.isDirectory() && !classified.endsWith('/');
-
-const displayName = (entry: DeepReadonly<Entry>, input: DeepReadonly<Input>): string => {
+const displayName = (entry: Ro<Entry>, input: Ro<Input>): string => {
   const classified: string = classify(
     quotedName(entry, input),
     entry.stats,
@@ -76,30 +58,19 @@ const displayName = (entry: DeepReadonly<Entry>, input: DeepReadonly<Input>): st
     ? `${classified}/`
     : classified;
 };
-
-/**
- * Render the inline prefix for short listings.
- *
- * @param entry - Listing entry.
- * @param input - Tool input.
- * @returns Inode and block prefix.
- */
-const inlinePrefix = (entry: DeepReadonly<Entry>, input: DeepReadonly<Input>): string => {
+const inlinePrefix = (entry: Ro<Entry>, input: Ro<Input>): string => {
   const inode: string = input.inode ?? false ? `${String(num(entry.stats.ino))} ` : '';
   const blocks: string = input.size ?? false ? `${blockSize(entry.stats, input)} ` : '';
   return `${inode}${blocks}`;
 };
-
 const flagValue = (value: boolean | undefined): boolean => value ?? false;
-
-const simpleFormat = (input: DeepReadonly<Input>): boolean => {
+const simpleFormat = (input: Ro<Input>): boolean => {
   if (flagValue(input.long) || flagValue(input.numericIds) || flagValue(input.noOwner)) {
     return false;
   }
-  return !flagValue(input.noGroup);
+  return mk(!flagValue(input.noGroup), /mvr/u);
 };
-
-const formatEntry = async (entry: DeepReadonly<Entry>, input: DeepReadonly<Input>): Promise<string> => {
+const formatEntry = async (entry: Ro<Entry>, input: Ro<Input>): Promise<string> => {
   const name: string = displayName(entry, input);
   if (simpleFormat(input)) {
     return `${inlinePrefix(entry, input)}${name}`;
@@ -110,23 +81,13 @@ const formatEntry = async (entry: DeepReadonly<Entry>, input: DeepReadonly<Input
     name,
   );
 };
-
-/**
- * Render every entry in bounded parallel.
- *
- * @param entries - Listing entries.
- * @param input - Tool input.
- * @param concurrency - Parallel bound.
- * @returns Rendered lines in input order.
- */
 const formatEntries = async (
-  entries: DeepReadonly<Entry[]>,
-  input: DeepReadonly<Input>,
+  entries: Exclude<Extract<Exclude<Extract<Ro<Entry[]>, unknown>, never>, unknown>, never>,
+  input: Ro<Input>,
   concurrency: number,
 ): Promise<string[]> => await mapLimit(
   entries,
   Math.max(ONE, concurrency),
-  async (entry: DeepReadonly<Entry>): Promise<string> => await formatEntry(entry, input),
+  async (entry: Ro<Entry>): Promise<string> => await formatEntry(entry, input),
 );
-
 export { formatEntries, formatEntry };

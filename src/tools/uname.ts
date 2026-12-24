@@ -1,45 +1,36 @@
 import * as os from 'node:os';
 import {
-  closedObject,
-  flagField,
-  readTool,
-} from './cp.js';
-import {
-  type RunContext,
+  type Ctx,
   textResult,
-  type ToolResult,
+  type ToolPromise,
   type ToolSpec,
 } from '../core/types.js';
-import type {
-  Static,
-  TBoolean,
-  TObject,
-  TOptional,
-} from '@sinclair/typebox';
-import type { DeepReadonly } from '../core/readonly.js';
-
-type Input = Static<typeof inputSchema>;
-
-const inputSchema: TObject<{
-  kernel: TOptional<TBoolean>;
-  machine: TOptional<TBoolean>;
-  nodename: TOptional<TBoolean>;
-  release: TOptional<TBoolean>;
-  version: TOptional<TBoolean>;
-}> = closedObject({
-  kernel: flagField('Print the kernel name (`-s`).'),
-  machine: flagField('Print the machine hardware name (`-m`).'),
-  nodename: flagField('Print the hostname (`-n`).'),
-  release: flagField('Print the kernel release (`-r`).'),
-  version: flagField('Print the kernel version (`-v`).'),
-});
-
+import { decodeSchema } from '../core/json-schema.js';
+import type { Ro } from '../core/readonly.js';
+import type { SchemaInput } from '../core/schema-input.js';
+import { toolSpec } from '../core/tool-spec.js';
+import type { TSchema } from '@sinclair/typebox';
+type Input = InputSchemaInput;
+type InputSchemaSpec = `
+kernel:b?
+machine:b?
+nodename:b?
+release:b?
+version:b?
+`;
+type InputSchemaInput = SchemaInput<InputSchemaSpec>;
+const inputSchema: TSchema = decodeSchema(`
+  eyJhZGRpdGlvbmFsUHJvcGVydGllcyI6ZmFsc2UsInR5cGUiOiJvYmplY3QiLCJwcm9wZXJ0aWVzIjp7Imtlcm5lbCI6eyJkZXNj
+  cmlwdGlvbiI6IlByaW50IHRoZSBrZXJuZWwgbmFtZSAoYC1zYCkuIiwidHlwZSI6ImJvb2xlYW4ifSwibWFjaGluZSI6eyJkZXNj
+  cmlwdGlvbiI6IlByaW50IHRoZSBtYWNoaW5lIGhhcmR3YXJlIG5hbWUgKGAtbWApLiIsInR5cGUiOiJib29sZWFuIn0sIm5vZGVu
+  YW1lIjp7ImRlc2NyaXB0aW9uIjoiUHJpbnQgdGhlIGhvc3RuYW1lIChgLW5gKS4iLCJ0eXBlIjoiYm9vbGVhbiJ9LCJyZWxlYXNl
+  Ijp7ImRlc2NyaXB0aW9uIjoiUHJpbnQgdGhlIGtlcm5lbCByZWxlYXNlIChgLXJgKS4iLCJ0eXBlIjoiYm9vbGVhbiJ9LCJ2ZXJz
+  aW9uIjp7ImRlc2NyaXB0aW9uIjoiUHJpbnQgdGhlIGtlcm5lbCB2ZXJzaW9uIChgLXZgKS4iLCJ0eXBlIjoiYm9vbGVhbiJ9fX0=
+`);
 interface UnameColumn {
   flag: keyof Input;
   read: () => string;
 }
-
-/** Columns in `uname` output order. */
 const COLUMNS: readonly UnameColumn[] = [
   { flag: 'kernel', read: os.type },
   { flag: 'nodename', read: os.hostname },
@@ -47,26 +38,21 @@ const COLUMNS: readonly UnameColumn[] = [
   { flag: 'version', read: os.version },
   { flag: 'machine', read: os.machine },
 ];
-
-/**
- * Reads the enabled columns.
- *
- * @param input - Validated tool input. @param all - Whether every column is enabled.
- * @returns Enabled column values in output order.
- */
-const values = (input: DeepReadonly<Input>, all: boolean): string[] => {
+const values = (input: Ro<Input>, all: boolean): string[] => {
   const enabled: readonly UnameColumn[] = COLUMNS.filter(
-    (column: DeepReadonly<UnameColumn>): boolean => all || (input[column.flag] ?? false),
+    (column: Ro<UnameColumn>): boolean => all || (input[column.flag] ?? false),
   );
-  return enabled.map((column: DeepReadonly<UnameColumn>): string => column.read());
+  return enabled.map((column: Ro<UnameColumn>): string => column.read());
 };
-export const unameTool: ToolSpec<Input> = readTool<Input>(
-  'uname',
-  'Print system information (`-s`, `-n`, `-r`, `-v`, `-m`); default is all fields.',
+const UNAME_META: string = `
+  eyJkZXNjcmlwdGlvbiI6IlByaW50IHN5c3RlbSBpbmZvcm1hdGlvbiAoYC1zYCwgYC1uYCwgYC1yYCwgYC12YCwgYC1tYCk7IGRl
+  ZmF1bHQgaXMgYWxsIGZpZWxkcy4iLCJtdXRhdGVzIjpmYWxzZSwibmFtZSI6InVuYW1lIiwicGlwZWFibGUiOmZhbHNlfQ==
+`;
+export const unameTool: ToolSpec<Input> = toolSpec<Input>(UNAME_META, [
   inputSchema,
-  async (ctx: DeepReadonly<RunContext>, input: DeepReadonly<Input>): Promise<ToolResult> => {
+  async (ctx: Ctx, input: Ro<Input>): ToolPromise => {
     await ctx.permission.assertTrusted(['*']);
-    const all: boolean = COLUMNS.every((column: DeepReadonly<UnameColumn>): boolean => !(input[column.flag] ?? false));
+    const all: boolean = COLUMNS.every((column: Ro<UnameColumn>): boolean => !(input[column.flag] ?? false));
     return textResult(`${values(input, all).join(' ')}\n`, {});
   },
-);
+]);

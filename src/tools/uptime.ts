@@ -1,5 +1,11 @@
 import * as os from 'node:os';
 import {
+  type Ctx,
+  textResult,
+  type ToolPromise,
+  type ToolSpec,
+} from '../core/types.js';
+import {
   NUMBER_3600,
   NUMBER_86400,
   ONE,
@@ -7,30 +13,22 @@ import {
   TWO,
   ZERO,
 } from '../core/numbers.js';
-import {
-  type RunContext,
-  textResult,
-  type ToolResult,
-  type ToolSpec,
-} from '../core/types.js';
-import type {
-  Static,
-  TBoolean,
-  TObject,
-  TOptional,
-} from '@sinclair/typebox';
-import type { DeepReadonly } from '../core/readonly.js';
-import { flagField } from './cp.js';
-import { typebox } from '../core/typebox.js';
-const inputSchema: TObject<{ loadAverage: TOptional<TBoolean>; pretty: TOptional<TBoolean> }> = typebox.object(
-  {
-    loadAverage: flagField('Append the 1/5/15-minute load averages.'),
-    pretty: typebox.optional(typebox.boolean({ description: 'Human-readable duration instead of seconds (`-p`).' })),
-  },
-  { additionalProperties: false },
-);
-
-/** Formats an uptime duration in human units. @param seconds - @returns */
+import { decodeSchema } from '../core/json-schema.js';
+import type { Ro } from '../core/readonly.js';
+import type { SchemaInput } from '../core/schema-input.js';
+import { toolSpec } from '../core/tool-spec.js';
+import type { TSchema } from '@sinclair/typebox';
+type InputSchemaSpec = `
+loadAverage:b?
+pretty:b?
+`;
+type InputSchemaInput = SchemaInput<InputSchemaSpec>;
+const inputSchema: TSchema = decodeSchema(`
+  eyJhZGRpdGlvbmFsUHJvcGVydGllcyI6ZmFsc2UsInR5cGUiOiJvYmplY3QiLCJwcm9wZXJ0aWVzIjp7ImxvYWRBdmVyYWdlIjp7
+  ImRlc2NyaXB0aW9uIjoiQXBwZW5kIHRoZSAxLzUvMTUtbWludXRlIGxvYWQgYXZlcmFnZXMuIiwidHlwZSI6ImJvb2xlYW4ifSwi
+  cHJldHR5Ijp7ImRlc2NyaXB0aW9uIjoiSHVtYW4tcmVhZGFibGUgZHVyYXRpb24gaW5zdGVhZCBvZiBzZWNvbmRzIChgLXBgKS4i
+  LCJ0eXBlIjoiYm9vbGVhbiJ9fX0=
+`);
 export const pretty = function pretty(seconds: number): string {
   const days: number = Math.floor(seconds / NUMBER_86400);
   const dayRemainder: number = seconds % NUMBER_86400;
@@ -47,15 +45,14 @@ export const pretty = function pretty(seconds: number): string {
   parts.push(`${String(minutes)} minute${minutes === ONE ? '' : 's'}`);
   return `up ${parts.join(', ')}`;
 };
-export const uptimeTool: ToolSpec<Static<typeof inputSchema>> = {
-  description: 'Print system uptime in seconds or human-readable form, optionally with load averages.',
-  mutates: false,
-  name: 'uptime',
-  pipeable: false,
-  async run(
-    ctx: DeepReadonly<RunContext>,
-    input: DeepReadonly<{ loadAverage?: boolean; pretty?: boolean }>,
-  ): Promise<ToolResult> {
+const UPTIME_META: string = `
+  eyJkZXNjcmlwdGlvbiI6IlByaW50IHN5c3RlbSB1cHRpbWUgaW4gc2Vjb25kcyBvciBodW1hbi1yZWFkYWJsZSBmb3JtLCBvcHRp
+  b25hbGx5IHdpdGggbG9hZCBhdmVyYWdlcy4iLCJtdXRhdGVzIjpmYWxzZSwibmFtZSI6InVwdGltZSIsInBpcGVhYmxlIjpmYWxz
+  ZX0=
+`;
+export const uptimeTool: ToolSpec<InputSchemaInput> = toolSpec<InputSchemaInput>(UPTIME_META, [
+  inputSchema,
+  async function runTool(ctx: Ctx, input: Ro<InputSchemaInput>): ToolPromise {
     await ctx.permission.assertTrusted(['*']);
     const seconds: number = os.uptime();
     const base: string = input.pretty ?? false ? pretty(seconds) : `${seconds.toFixed(TWO)} seconds`;
@@ -68,5 +65,4 @@ export const uptimeTool: ToolSpec<Static<typeof inputSchema>> = {
         : '';
     return textResult(`${base}${load}\n`, { load: os.loadavg(), seconds });
   },
-  schema: inputSchema,
-};
+]);

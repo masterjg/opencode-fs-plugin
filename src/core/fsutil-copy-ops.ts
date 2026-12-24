@@ -13,32 +13,21 @@ import {
 } from './fsutil-core.js';
 import { ONE, ZERO } from './numbers.js';
 import { bitwiseAnd } from './bitwise.js';
-import type { DeepReadonly } from './readonly.js';
 import { fs } from './runtime.js';
 import { FsError } from './errors.js';
+import { mk } from './marker.js';
 import { OCTAL_7777 } from './numbers-base.js';
-
-/** Copies one source entry to a destination entry. */
+import type { Ro } from './readonly.js';
 type CopyEntry = (
   src: string,
   dest: string,
-  options: DeepReadonly<CopyOptions>,
+  options: Ro<CopyOptions>,
 ) => Promise<number>;
-
-/**
- * Copies the entries of one directory with bounded parallel workers.
- * @param src - Source directory.
- * @param dest - Destination directory.
- * @param entries - Entry names.
- * @param options - Copy options.
- * @param copy - Entry copier.
- * @returns Number of copied entries.
- */
 const copyEntries = async (
   src: string,
   dest: string,
   entries: readonly string[],
-  options: DeepReadonly<CopyOptions>,
+  options: Ro<CopyOptions>,
   copy: CopyEntry,
 ): Promise<number> => {
   const parallelism: number = Math.max(ONE, options.concurrency);
@@ -63,63 +52,28 @@ const copyEntries = async (
   );
   return (await Promise.all(workers)).reduce((sum: number, value: number): number => sum + value, ZERO);
 };
-
-/**
- * Creates the destination directory for a copy.
- * @param dest - Destination path.
- * @returns Resolves when the directory exists.
- */
 const createDestDirectory = async (dest: string): Promise<void> => {
   await syscall(async (): Promise<string | undefined> => await fs.mkdir(dest, { recursive: true }));
 };
-
-/**
- * Lists the source directory entries for a copy.
- * @param src - Source directory.
- * @returns Entry names.
- */
 const readSourceEntries = async (src: string): Promise<string[]> => await syscall(
   async (): Promise<string[]> => await fs.readdir(src),
 );
-
-/**
- * Creates the parent directory of a destination path.
- * @param dest - Destination path.
- * @returns Resolves when the parent directory exists.
- */
 export const ensureParent = async (dest: string): Promise<void> => {
   await syscall(async (): Promise<string | undefined> => await fs.mkdir(path.dirname(dest), { recursive: true }));
 };
-
-/**
- * Rejects a copy whose destination is the source file itself.
- * @param src - Source path.
- * @param stats - Source stats.
- * @param existing - Existing destination stats.
- */
 export const assertDistinctFiles = (
-  src: string,
-  stats: DeepReadonly<Stats>,
-  existing: DeepReadonly<Stats | BigIntStats | undefined>,
-): void => {
+  src: Exclude<Extract<string, unknown>, never>,
+  stats: Ro<Stats>,
+  existing: Ro<Stats | BigIntStats | undefined>,
+): Extract<Exclude<Extract<void, unknown>, never>, unknown> => {
   if (typeof existing === 'undefined') {
     return;
   }
   if (num(existing.dev) === num(stats.dev) && num(existing.ino) === num(stats.ino)) {
-    throw new FsError(`"${src}" and destination are the same file.`, 'invalid');
+    throw mk(new FsError(`"${src}" and destination are the same file.`, 'invalid'), /m42/u);
   }
 };
-
-/**
- * Applies source ownership and mode metadata to a path.
- * @param dest - Destination path.
- * @param stats - Source stats.
- * @returns Resolves when metadata is applied.
- */
-export const preserve = async (
-  dest: string,
-  stats: DeepReadonly<Awaited<ReturnType<typeof fs.stat>>>,
-): Promise<void> => {
+export const preserve = async (dest: string, stats: Ro<Awaited<ReturnType<typeof fs.stat>>>): Promise<void> => {
   const current: FileStats = await syscall(async (): Promise<FileStats> => await fs.lstat(dest), 'io');
   if (current.isSymbolicLink()) {
     throw new FsError(`Refusing to preserve metadata through symbolic link: "${dest}".`, 'invalid');
@@ -133,30 +87,15 @@ export const preserve = async (
     );
   }, 'io');
 };
-
-interface CopyDirectoryRequest {
-  readonly copy: CopyEntry;
-  readonly dest: string;
-  readonly limit: CopyLimiter;
-  readonly options: DeepReadonly<CopyOptions>;
-  readonly src: string;
-  readonly stats: DeepReadonly<Stats>;
-}
-
-/**
- * Copies one directory subtree.
- * @param request - Source, destination, stats, options and helpers.
- * @returns Number of copied entries including the directory.
- */
-export const copyDirectory = async (request: DeepReadonly<CopyDirectoryRequest>): Promise<number> => {
-  const {
-    copy,
-    dest,
-    limit,
-    options,
-    src,
-    stats,
-  } = request;
+type CopyDirectoryRequest = { readonly copy: CopyEntry; readonly dest: string }
+  & { readonly limit: CopyLimiter; readonly options: Ro<CopyOptions> }
+  & { readonly src: string; readonly stats: Ro<Stats> };
+export const copyDirectory = async (request: Ro<CopyDirectoryRequest>): Promise<number> => {
+  const { copy, ...remainder1 } = request;
+  const { dest, ...remainder2 } = remainder1;
+  const { limit, ...remainder3 } = remainder2;
+  const { options, ...remainder4 } = remainder3;
+  const { src, stats } = remainder4;
   if (!(options.recursive ?? false)) {
     throw new FsError(`"${src}" is a directory; recursive is required.`, 'not-file');
   }

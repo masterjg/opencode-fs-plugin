@@ -7,89 +7,71 @@ import {
   type ChildHandle,
   type ChildOutput,
   childOutput,
+  counterChildHandle,
 } from './command-mock-child.js';
-import { CapabilityGapError } from './command-abort-support-gap-policy.js';
 import type { DeepReadonly } from '../../src/core/readonly.js';
-import { magic1 } from '../magic-numbers.js';
+import { mv } from '../magic-numbers.js';
+import { proxyGapError } from './command-mock-gap.js';
 
 const EMPTY_OUTPUT: ChildOutput = childOutput();
+
+const abortOn = function abortOn(state: DeepReadonly<AbortState>, flag: boolean): void {
+  if (flag) {
+    state.controller?.abort();
+  }
+};
 
 /** Mock cage that aborts or throws at the configured stage. */
 export class Cage {
   private readonly runtime: AbortRuntime;
 
-  /**
-   * Records construction and applies setup failure flags.
-   *
-   * @param policy - Ignored handle.
-   * @param options - Cage options.
-   */
+  /** Records construction and applies setup failure flags. */
   public constructor(policy: unknown, options: DeepReadonly<Record<string, unknown>> = {}) {
     Reflect.get({ policy }, 'policy');
     this.runtime = abortRuntime();
-    const state = this.runtime.abortState;
-    state.cages += magic1;
-    if (state.startAborts) {
-      state.controller?.abort();
-    }
+    const state = this.begin('cages', 'startAborts');
     if (state.startThrows && typeof options.decide === 'function') {
-      throw new CapabilityGapError('capability gaps: net-proxy unsupported', [
-        { construct: 'net-proxy', kind: 'unsupported' },
-      ]);
+      throw proxyGapError();
     }
   }
 
-  /**
-   * Applies the configured spawn behavior and exposes canned child hooks.
-   *
-   * @returns Child handle used by the command tool.
-   */
+  /** Applies the configured spawn behavior and exposes canned child hooks. */
   public readonly spawn = async (): Promise<ChildHandle> => {
     await Promise.resolve();
-    const state = this.runtime.abortState;
-    state.spawns += magic1;
-    if (state.spawnAborts) {
-      state.controller?.abort();
-    }
+    const state = this.begin('spawns', 'spawnAborts');
     if (state.spawnThrows) {
       throw new Error('spawn failed');
     }
     return this.childHandle();
   };
 
-  /**
-   * Builds the canned child handle for the abort state.
-   *
-   * @returns The child handle.
-   */
-  private childHandle(): ChildHandle {
+  private begin(counter: 'cages' | 'spawns', flag: 'startAborts' | 'spawnAborts'): AbortState {
     const state: AbortState = this.runtime.abortState;
-    return {
-      close: (): void => {
-        state.closed += magic1;
-      },
-      kill: (): void => {
-        state.kills += magic1;
-      },
-      output: async (): Promise<ChildOutput> => await this.outputOf(),
-      violations: async (): Promise<never[]> => {
-        await Promise.resolve();
-        return [];
-      },
-    };
+    state[counter] += mv('magic1');
+    abortOn(state, state[flag]);
+    return state;
   }
 
-  /**
-   * Produces the canned child output for the abort state.
-   *
-   * @returns The child output.
-   */
+  /** Builds the canned child handle for the abort state. */
+  private childHandle(): ChildHandle {
+    const state: AbortState = this.runtime.abortState;
+    return counterChildHandle(
+      (field): void => {
+        if (field === 'closed') {
+          state.closed += mv('magic1');
+        } else {
+          state.kills += mv('magic1');
+        }
+      },
+      async (): Promise<ChildOutput> => await this.outputOf(),
+    );
+  }
+
+  /** Produces the canned child output for the abort state. */
   private async outputOf(): Promise<ChildOutput> {
     const state: AbortState = this.runtime.abortState;
     await Promise.resolve();
-    if (state.outputAborts) {
-      state.controller?.abort();
-    }
+    abortOn(state, state.outputAborts);
     if (state.outputThrows) {
       throw new Error('output failed');
     }

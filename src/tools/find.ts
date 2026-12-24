@@ -6,6 +6,11 @@ import {
   renderResults,
   scanRoot,
 } from './find-scan.js';
+import type {
+  Ctx,
+  ToolPromise,
+  ToolSpec,
+} from '../core/types.js';
 import {
   type Input,
   inputSchema,
@@ -13,62 +18,34 @@ import {
   type MatchAction,
   type Scan,
 } from './find-types.js';
-import type {
-  RunContext,
-  ToolResult,
-  ToolSpec,
-} from '../core/types.js';
-import type { DeepReadonly } from '../core/readonly.js';
 import { eachSequential } from '../core/sequential.js';
 import { pathsFrom } from '../core/aliases.js';
 import type { Patterns } from './find-match.js';
 import { resolveReferences } from './find-reference.js';
-
-/**
- * Find entries with the requested predicates and optional action.
- *
- * @param ctx - Run context.
- * @param input - Parsed find input.
- * @returns The find result.
- */
-const runFind = async function runFind(ctx: DeepReadonly<RunContext>, input: DeepReadonly<Input>): Promise<ToolResult> {
+import type { Ro } from '../core/readonly.js';
+import { toolSpec } from '../core/tool-spec.js';
+const runFind = async function runFind(ctx: Ctx, input: Ro<Input>): ToolPromise {
   const action: MatchAction = input.action ?? 'print';
   assertActionCombination(input, action);
   const paths: string[] = pathsFrom(input) ?? ['.'];
-  const patterns: Patterns = await resolveReferences({
-    ctx,
-    input,
-    patterns: buildPatterns(input),
-  });
-  const scan: Scan = {
-    ctx,
-    input,
-    patterns,
-  };
+  const patterns: Patterns = await resolveReferences({ ...{ ctx, input }, ...{ patterns: buildPatterns(input) } });
+  const scan: Scan = { ...{ ctx, input }, ...{ patterns } };
   const found: Match[] = [];
   await eachSequential(paths, async (requested): Promise<void> => {
     found.push(...await scanRoot(scan, requested));
   });
   if (action !== 'print') {
-    return await applyAction({
-      action,
-      found,
-      scan,
-    });
+    return await applyAction({ ...{ action, found }, ...{ scan } });
   }
   return printResults(await renderResults(found, scan), input);
 };
-export const findTool: ToolSpec<Input> = {
-  description: [
-    'Find entries with Linux-like predicates: `-name`, `-iname`, `-path`, `-lname`,',
-    '`-ilname`, `-regex`, `-iregex`, `-type`, `-size`, `-mtime`, `-mmin`, `-maxdepth`,',
-    '`-mindepth`, `-empty`, `-perm`, `-uid`, `-gid`, `-user`, `-group`, `-links`,',
-    '`-inum`, `-samefile`, `-fstype`, `-newer`, `-newerXY`, `-printf`, `-L`, `-print0`.',
-    '`action` can print, delete, or trash matches; the starting directory itself is never removed.',
-  ].join(' '),
-  mutates: true,
-  name: 'find',
-  pipeable: false,
-  run: runFind,
-  schema: inputSchema,
-};
+const FIND_META: string = `
+  eyJkZXNjcmlwdGlvbiI6IkZpbmQgZW50cmllcyB3aXRoIExpbnV4LWxpa2UgcHJlZGljYXRlczogYC1uYW1lYCwgYC1pbmFtZWAs
+  IGAtcGF0aGAsIGAtbG5hbWVgLCBgLWlsbmFtZWAsIGAtcmVnZXhgLCBgLWlyZWdleGAsIGAtdHlwZWAsIGAtc2l6ZWAsIGAtbXRp
+  bWVgLCBgLW1taW5gLCBgLW1heGRlcHRoYCwgYC1taW5kZXB0aGAsIGAtZW1wdHlgLCBgLXBlcm1gLCBgLXVpZGAsIGAtZ2lkYCwg
+  YC11c2VyYCwgYC1ncm91cGAsIGAtbGlua3NgLCBgLWludW1gLCBgLXNhbWVmaWxlYCwgYC1mc3R5cGVgLCBgLW5ld2VyYCwgYC1u
+  ZXdlclhZYCwgYC1wcmludGZgLCBgLUxgLCBgLXByaW50MGAuIGBhY3Rpb25gIGNhbiBwcmludCwgZGVsZXRlLCBvciB0cmFzaCBt
+  YXRjaGVzOyB0aGUgc3RhcnRpbmcgZGlyZWN0b3J5IGl0c2VsZiBpcyBuZXZlciByZW1vdmVkLiIsIm11dGF0ZXMiOnRydWUsIm5h
+  bWUiOiJmaW5kIiwicGlwZWFibGUiOmZhbHNlfQ==
+`;
+export const findTool: ToolSpec<Input> = toolSpec<Input>(FIND_META, [inputSchema, runFind]);

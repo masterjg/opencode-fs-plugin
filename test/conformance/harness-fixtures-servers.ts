@@ -5,18 +5,13 @@ import {
   type ServerResponse,
 } from 'node:http';
 import {
-  magic0,
-  magic200,
-  magic302,
-  magic404,
-} from '../magic-numbers.js';
-import {
   rootCertificates,
   setDefaultCACertificates,
 } from 'node:tls';
 import type { AddressInfo } from 'node:net';
 import { createServer as createHttpsServer } from 'node:https';
 import type { DeepReadonly } from '../../src/core/readonly.js';
+import { mv } from '../magic-numbers.js';
 import { namedKey86 } from '../named-keys.js';
 import type { RuntimeTokens } from './harness-fixtures-tokens.js';
 
@@ -27,51 +22,56 @@ export type FixtureServer = Readonly<{ close: (callback: () => void) => void }>;
 export type StartedFixtures = Readonly<{ servers: readonly FixtureServer[]; tokens: RuntimeTokens }>;
 
 type Started = Readonly<{ base: string; server: FixtureServer }>;
+type Route = readonly [
+status: number,
+headers: Readonly<Record<string, string>>,
+body?: string,
+];
+type Request = DeepReadonly<IncomingMessage>;
+type Response = DeepReadonly<ServerResponse>;
+
+const TEXT_HEADERS: Readonly<Record<string, string>> = { [namedKey86]: 'text/plain' };
+const ROUTES: ReadonlyMap<string, Route> = new Map([
+  ['/redirect', [mv('magic302'), { location: '/text' }]],
+  ['/text', [
+    mv('magic200'),
+    TEXT_HEADERS,
+    'hello\n',
+  ]],
+]);
+const DEFAULT_ROUTE: Route = [
+  mv('magic404'),
+  TEXT_HEADERS,
+  'nope\n',
+];
 
 /** Handles the fixed HTTP fixture routes. */
-const fixtureHandler = function fixtureHandler(
-  request: DeepReadonly<IncomingMessage>,
-  response: DeepReadonly<ServerResponse>,
-): void {
-  if (request.url === '/text') {
-    response.writeHead(magic200, { [namedKey86]: 'text/plain' });
-    response.end('hello\n');
-    return;
-  }
-  if (request.url === '/redirect') {
-    response.writeHead(magic302, { location: '/text' });
-    response.end();
-    return;
-  }
-  response.writeHead(magic404, { [namedKey86]: 'text/plain' });
-  response.end('nope\n');
-};
-
-/** Waits until a server listens on a random loopback port. */
-const listenOnRandomPort = async function listenOnRandomPort(server: ListenableServer): Promise<void> {
-  await new Promise<void>((resolve): void => {
-    server.listen(
-      magic0,
-      '127.0.0.1',
-      (): void => resolve(),
-    );
-  });
+const fixtureHandler = (request: Request, response: Response): void => {
+  const [
+    status,
+    headers,
+    body,
+  ] = ROUTES.get(request.url ?? '') ?? DEFAULT_ROUTE;
+  response.writeHead(status, headers);
+  response.end(body);
 };
 
 const invalidAddress = (): never => {
   throw new Error('fixture server has no numeric address');
 };
 
+type Addressable = DeepReadonly<{ address: () => AddressInfo | string | null }>;
+
 /** Reads a bound loopback server port. */
-const portOf = (server: DeepReadonly<{ address: () => AddressInfo | string | null }>): number => {
+const portOf = (server: Addressable): number => {
   const address: AddressInfo | string | null = server.address();
   return address === null || typeof address === 'string' ? invalidAddress() : address.port;
 };
 
-const baseOf = (
-  scheme: 'http' | 'https',
-  server: DeepReadonly<{ address: () => AddressInfo | string | null }>,
-): string => `${scheme}://127.0.0.1:${String(portOf(server))}`;
+const baseOf = (scheme: 'http' | 'https', server: Addressable): string => {
+  const port: string = String(portOf(server));
+  return `${scheme}://127.0.0.1:${port}`;
+};
 
 type ListenableServer = FixtureServer
   & DeepReadonly<{
@@ -83,18 +83,21 @@ type ListenableServer = FixtureServer
     ) => unknown;
   }>;
 
-const startedFixture = async (
-  scheme: 'http' | 'https',
-  server: ListenableServer,
-): Promise<Started> => {
-  await listenOnRandomPort(server);
+const startedFixture = async (scheme: 'http' | 'https', server: ListenableServer): Promise<Started> => {
+  const listening: PromiseWithResolvers<boolean> = Promise.withResolvers<boolean>();
+  server.listen(
+    mv('magic0'),
+    '127.0.0.1',
+    (): void => {
+      listening.resolve(true);
+    },
+  );
+  await listening.promise;
   return { base: baseOf(scheme, server), server };
 };
 
-/** Starts an HTTP server on a random loopback port. */
 const startHttpFixture = async (): Promise<Started> => await startedFixture('http', createServer(fixtureHandler));
 
-/** Starts the committed-certificate HTTPS fixture server. */
 const startHttpsFixture = async (): Promise<Started> => {
   const key: Buffer = await fs.readFile(new URL('./fixtures/key.pem', import.meta.url));
   const cert: Buffer = await fs.readFile(new URL('./fixtures/cert.pem', import.meta.url));
@@ -111,10 +114,10 @@ export const startFixtures = async function startFixtures(
   if (!request.enabled) {
     return { servers, tokens };
   }
-  const http = await startHttpFixture();
+  const http: Started = await startHttpFixture();
   servers.push(http.server);
   tokens.base = http.base;
-  const secure = await startHttpsFixture();
+  const secure: Started = await startHttpsFixture();
   servers.push(secure.server);
   tokens.tlsBase = secure.base;
   return { servers, tokens };

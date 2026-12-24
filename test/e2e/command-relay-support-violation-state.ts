@@ -1,16 +1,17 @@
-import { getRuntime, type Runtime } from '../../src/core/runtime.js';
 import type { DeepReadonly } from '../../src/core/readonly.js';
-import { magic0 } from '../magic-numbers.js';
+import { isRecord } from '../values.js';
+import { mv } from '../magic-numbers.js';
+import { runtimeField } from './command-mock-runtime.js';
 
 /** One procage violation rendered into the tool output. */
 export interface ViolationLike {
-  deniedBy: string;
-  message: string;
-  operation: string;
-  pid: number;
-  process: string;
-  repeats: number;
-  target: string | null;
+  readonly deniedBy: string;
+  readonly message: string;
+  readonly operation: string;
+  readonly pid: number;
+  readonly process: string;
+  readonly repeats: number;
+  readonly target: string | null;
 }
 
 /** Per-test violation mock state. */
@@ -25,53 +26,25 @@ export interface MockState {
   violations: ViolationLike[];
 }
 
-interface ViolationRuntime extends Runtime {
-  violationState: MockState;
-}
-
-/**
- * Checks whether a runtime carries the violation mock state.
- *
- * @param value - Runtime to inspect.
- * @returns True when the runtime is a violation test runtime.
- */
-const isViolationRuntime = function isViolationRuntime(value: unknown): value is ViolationRuntime {
-  return typeof value === 'object' && value !== null && 'violationState' in value;
-};
-
-/**
- * Returns the current violation test runtime.
- *
- * @returns The violation test runtime.
- */
-const violationRuntime = function violationRuntime(): ViolationRuntime {
-  const runtime: Runtime = getRuntime();
-  if (!isViolationRuntime(runtime)) {
-    throw new Error('violation test runtime state is unavailable');
-  }
-  return runtime;
-};
-
-/**
- * Builds a fresh mock state for one test.
- *
- * @returns The initial state.
- */
+/** Builds a fresh mock state for one test. */
 export const emptyState = function emptyState(): MockState {
   return {
-    calls: [],
-    closed: magic0,
-    kill: magic0,
-    spawns: magic0,
-    violations: [],
+    ...{ calls: [], closed: mv('magic0') },
+    ...{ kill: mv('magic0'), spawns: mv('magic0') },
+    ...{ violations: [] },
   };
 };
 
-/**
- * Returns the current test's violation mock state.
- *
- * @returns The per-test state.
- */
-export const violationState = function violationState(): MockState {
-  return violationRuntime().violationState;
+const isMockState = (value: unknown): value is MockState => isRecord(value)
+  && Array.isArray(value.calls)
+  && typeof value.spawns === 'number';
+
+/** Returns the current test's violation mock state. */
+export const violationState = (): MockState => {
+  const value: unknown = runtimeField('violationState');
+  if (isMockState(value)) {
+    const state: MockState = value;
+    return state;
+  }
+  throw new Error('violation test runtime state is unavailable');
 };

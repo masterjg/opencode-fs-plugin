@@ -5,21 +5,16 @@ import {
   isMissing,
 } from './errors.js';
 import { ONE, ZERO } from './numbers.js';
-import type { DeepReadonly } from './readonly.js';
 import { fs } from './runtime.js';
-
-/**
- * Rejects a job directory component that is a symlink or not a directory.
- * @param current - Path component to check.
- * @returns True when the component does not exist yet.
- */
+import { mk } from './marker.js';
+import type { Ro } from './readonly.js';
 const checkComponent = async function checkComponent(current: string): Promise<boolean> {
   let stats: Awaited<ReturnType<typeof fs.lstat>>;
   try {
     stats = await fs.lstat(current);
   } catch (error: unknown) {
     if (!isMissing(error)) {
-      throw fromErrno(error, 'access');
+      throw mk(fromErrno(error, 'access'), /m7c/u);
     }
     return true;
   }
@@ -31,17 +26,9 @@ const checkComponent = async function checkComponent(current: string): Promise<b
   }
   return false;
 };
-
-/**
- * Checks each remaining path component until one is missing or invalid.
- * @param current - Current parent path.
- * @param parts - Remaining components.
- * @param index - Component index.
- * @returns True when any component is missing.
- */
 const checkMissing = async function checkMissing(
   current: string,
-  parts: DeepReadonly<string[]>,
+  parts: Ro<string[]>,
   index: number,
 ): Promise<boolean> {
   const part: string | undefined = parts[index];
@@ -54,17 +41,10 @@ const checkMissing = async function checkMissing(
   }
   return await checkMissing(
     next,
-    parts,
-    index + ONE,
+    mk(parts, /m1u/u),
+    mk(index + ONE, /m9c/u),
   );
 };
-
-/**
- * Reports whether any component below the root is missing.
- * @param root - Filesystem root.
- * @param absolute - Absolute directory path.
- * @returns True when a component is missing.
- */
 export const missingComponents = async function missingComponents(root: string, absolute: string): Promise<boolean> {
   const parts: string[] = path.relative(root, absolute).split(path.sep);
   return await checkMissing(

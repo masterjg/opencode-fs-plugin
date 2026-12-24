@@ -1,68 +1,42 @@
 import { type CheckedPath, checkPaths } from './mountpoint.js';
 import {
-  closedObject,
-  flagField,
-  readTool,
-} from './cp.js';
-import { detectFileType, type FileType } from '../core/magic.js';
-import { ONE, ZERO } from '../core/numbers.js';
-import {
-  type RunContext,
+  type Ctx,
   textResult,
-  type ToolResult,
+  type ToolPromise,
   type ToolSpec,
 } from '../core/types.js';
-import type {
-  Static,
-  TArray,
-  TBoolean,
-  TObject,
-  TOptional,
-  TString,
-} from '@sinclair/typebox';
-import type { DeepReadonly } from '../core/readonly.js';
+import { detectFileType, type FileType } from '../core/magic.js';
+import { decodeSchema } from '../core/json-schema.js';
 import { fs } from '../core/runtime.js';
 import { fsFailure } from './df.js';
 import { mapLimit } from '../core/parallel.js';
-import { typebox } from '../core/typebox.js';
-type Input = Static<typeof inputSchema>;
-const inputSchema: TObject<{ mime: TOptional<TBoolean>; paths: TArray<TString> }> = closedObject({
-  mime: flagField('Print MIME types instead of descriptions.'),
-  paths: typebox.array(typebox.string({ minLength: ONE }), { description: 'Files to inspect.', minItems: ONE }),
-});
-
-/** Bytes read from the head of each inspected file. */
+import type { Ro } from '../core/readonly.js';
+import type { SchemaInput } from '../core/schema-input.js';
+import { toolSpec } from '../core/tool-spec.js';
+import type { TSchema } from '@sinclair/typebox';
+import { ZERO } from '../core/numbers.js';
+type Input = InputSchemaInput;
+type InputSchemaSpec = `
+mime:b?
+paths:s[]
+`;
+type InputSchemaInput = SchemaInput<InputSchemaSpec>;
+const inputSchema: TSchema = decodeSchema(`
+  eyJhZGRpdGlvbmFsUHJvcGVydGllcyI6ZmFsc2UsInR5cGUiOiJvYmplY3QiLCJyZXF1aXJlZCI6WyJwYXRocyJdLCJwcm9wZXJ0
+  aWVzIjp7Im1pbWUiOnsiZGVzY3JpcHRpb24iOiJQcmludCBNSU1FIHR5cGVzIGluc3RlYWQgb2YgZGVzY3JpcHRpb25zLiIsInR5
+  cGUiOiJib29sZWFuIn0sInBhdGhzIjp7ImRlc2NyaXB0aW9uIjoiRmlsZXMgdG8gaW5zcGVjdC4iLCJtaW5JdGVtcyI6MSwidHlw
+  ZSI6ImFycmF5IiwiaXRlbXMiOnsibWluTGVuZ3RoIjoxLCJ0eXBlIjoic3RyaW5nIn19fX0=
+`);
 const SAMPLE_BYTES: number = 1024;
-
-/**
- * Reads the leading sample bytes from an open file handle.
- *
- * @param handle - Open file handle.
- * @returns The sampled bytes.
- */
-const readHead = async (handle: DeepReadonly<Awaited<ReturnType<typeof fs.open>>>): Promise<Buffer> => {
+const readHead = async (handle: Ro<Awaited<ReturnType<typeof fs.open>>>): Promise<Buffer> => {
   const buffer: Buffer<ArrayBuffer> = Buffer.alloc(SAMPLE_BYTES);
   const { bytesRead }: { bytesRead: number } = await handle.read(buffer).catch(fsFailure);
   return buffer.subarray(ZERO, bytesRead);
 };
-
-/**
- * Opens a file for reading and maps a failure to a stable error code.
- *
- * @param full - Resolved absolute path.
- * @returns The open file handle.
- */
 const openForRead = async (full: string): Promise<Awaited<ReturnType<typeof fs.open>>> => await fs.open(
   full,
   'r',
 ).catch(fsFailure);
-
-/**
- * Reads the leading bytes of one file.
- *
- * @param full - Resolved absolute path.
- * @returns The sampled bytes.
- */
 const readSample = async (full: string): Promise<Buffer> => {
   const handle: Awaited<ReturnType<typeof fs.open>> = await openForRead(full);
   try {
@@ -71,11 +45,14 @@ const readSample = async (full: string): Promise<Buffer> => {
     await handle.close();
   }
 };
-export const fileTool: ToolSpec<Input> = readTool<Input>(
-  'file',
-  'Identify file types by content magic (ELF, images, archives, compression, SQLite, wasm, text, data).',
+const FILE_META: string = `
+  eyJkZXNjcmlwdGlvbiI6IklkZW50aWZ5IGZpbGUgdHlwZXMgYnkgY29udGVudCBtYWdpYyAoRUxGLCBpbWFnZXMsIGFyY2hpdmVz
+  LCBjb21wcmVzc2lvbiwgU1FMaXRlLCB3YXNtLCB0ZXh0LCBkYXRhKS4iLCJtdXRhdGVzIjpmYWxzZSwibmFtZSI6ImZpbGUiLCJw
+  aXBlYWJsZSI6ZmFsc2V9
+`;
+export const fileTool: ToolSpec<Input> = toolSpec<Input>(FILE_META, [
   inputSchema,
-  async (ctx: DeepReadonly<RunContext>, input: DeepReadonly<Input>): Promise<ToolResult> => {
+  async (ctx: Ctx, input: Ro<Input>): ToolPromise => {
     const lines: string[] = await mapLimit(
       await checkPaths(
         ctx,
@@ -83,7 +60,7 @@ export const fileTool: ToolSpec<Input> = readTool<Input>(
         true,
       ),
       ctx.concurrency,
-      async ({ requested, full }: DeepReadonly<CheckedPath>): Promise<string> => {
+      async ({ requested, full }: Ro<CheckedPath>): Promise<string> => {
         const detected: FileType = detectFileType(await readSample(full));
         return `${requested}: ${input.mime ?? false ? detected.mime : detected.description}`;
       },
@@ -91,4 +68,4 @@ export const fileTool: ToolSpec<Input> = readTool<Input>(
     );
     return textResult(`${lines.join('\n')}\n`, { files: lines.length });
   },
-);
+]);

@@ -1,30 +1,21 @@
 import { ignoreCleanupError, type JobRecord } from './job-helpers.js';
-import type { DeepReadonly } from './readonly.js';
 import { fs } from './runtime.js';
-
+import { mk } from './marker.js';
+import type { Ro } from './readonly.js';
 type TimerArmer = (
-  jobs: DeepReadonly<Map<string, JobRecord>>,
+  jobs: Ro<Map<string, JobRecord>>,
   jobId: string,
   ttlMs: number,
 ) => void;
-type TimerFire = (job: DeepReadonly<JobRecord>) => void;
-
-/**
- * Arms the per-job timer, replacing any prior one when asked.
- * @param jobs - Job map.
- * @param jobId - Job id.
- * @param ttlMs - Timer delay.
- * @param fire - Callback receiving the job.
- * @param clear - Clear an existing timer first.
- */
+type TimerFire = (job: Ro<JobRecord>) => void;
 const armTimer = (
-  jobs: DeepReadonly<Map<string, JobRecord>>,
-  jobId: string,
+  jobs: Ro<Map<string, JobRecord>>,
+  jobId: Extract<string, unknown>,
   ttlMs: number,
   fire: TimerFire,
   clear: boolean,
 ): void => {
-  const job: JobRecord | undefined = jobs.get(jobId);
+  const job: Extract<JobRecord | undefined, unknown> = jobs.get(jobId);
   if (typeof job === 'undefined') {
     return;
   }
@@ -36,35 +27,21 @@ const armTimer = (
   }, ttlMs);
   job.timer.unref();
 };
-
-/**
- * Arms a cleanup timer for a job.
- * @param jobs - Job map.
- * @param jobId - Job id.
- * @param ttlMs - Retention time.
- */
 export const armCleanup: TimerArmer = (jobs, jobId, ttlMs) => armTimer(
   jobs,
   jobId,
   ttlMs,
-  (job: DeepReadonly<JobRecord>): void => {
+  (job: Ro<JobRecord>): void => {
     jobs.delete(job.id);
     fs.rm(job.statusPath, { force: true }).catch(ignoreCleanupError);
   },
   true,
 );
-
-/**
- * Arms the running deadline timer for a job.
- * @param jobs - Job map.
- * @param jobId - Job id.
- * @param ttlMs - Running deadline.
- */
 export const armRunningDeadline: TimerArmer = (jobs, jobId, ttlMs) => armTimer(
-  jobs,
+  mk(jobs, /m9d/u),
   jobId,
   ttlMs,
-  (job: DeepReadonly<JobRecord>): void => {
+  (job: Ro<JobRecord>): void => {
     job.controller.abort();
   },
   false,

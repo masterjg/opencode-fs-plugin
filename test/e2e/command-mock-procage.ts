@@ -20,51 +20,54 @@ import { Cage as abortCage } from './command-abort-support-cage.js';
 import { Cage as fallbackCage } from './command-relay-support-fallback-cage.js';
 import { Cage as successCage } from './command-relay-support-success-cage.js';
 import { Cage as violationCage } from './command-relay-support-violation-cage.js';
-
 type MockKind = 'abort' | 'fallback' | 'success' | 'violation';
+type MockTriple = readonly [
+  cage: unknown,
+  gapError: unknown,
+  policy: unknown,
+];
 
-const MOCKS: Readonly<Record<MockKind, readonly [
-  unknown,
-  unknown,
-  unknown,
-]>> = {
-  abort: [
-    abortCage,
-    abortGapError,
-    abortPolicy,
-  ],
-  fallback: [
-    fallbackCage,
-    fallbackGapError,
-    fallbackPolicy,
-  ],
-  success: [
-    successCage,
-    successGapError,
-    successPolicy,
-  ],
-  violation: [
-    violationCage,
-    violationGapError,
-    violationPolicy,
-  ],
+const mockOf = function mockOf(kind: MockKind): MockTriple {
+  switch (kind) {
+    case 'abort': return [
+      abortCage,
+      abortGapError,
+      abortPolicy,
+    ];
+    case 'fallback': {
+      return [
+        fallbackCage,
+        fallbackGapError,
+        fallbackPolicy,
+      ];
+    }
+    case 'success': return [
+      successCage,
+      successGapError,
+      successPolicy,
+    ];
+    default: return [
+      violationCage,
+      violationGapError,
+      violationPolicy,
+    ];
+  }
 };
 
-/**
- * Builds the procage module mock for one scenario family.
- *
- * @param kind - Scenario family.
- * @returns The mocked procage exports.
- */
-export const procageMock = function procageMock(kind: MockKind): Record<string, unknown> {
+/** Builds the procage module mock for one scenario family. */
+const procageMock = function procageMock(kind: MockKind): Record<string, unknown> {
   const [
     cage,
     gapError,
     policy,
-  ] = MOCKS[kind];
-  return {
-    [namedKey28]: cage,
-    [namedKey29]: gapError,
-    [namedKey59]: policy,
-  };
+  ] = mockOf(kind);
+  return { ...{ [namedKey28]: cage, [namedKey29]: gapError }, ...{ [namedKey59]: policy } };
+};
+
+/** Loads the procage mock for one scenario family asynchronously. */
+export const loadProcageMock = async (
+  kind: MockKind,
+): Promise<Record<string, unknown>> => {
+  const mock: Record<string, unknown> = procageMock(kind);
+  return await Promise.resolve(mock);
 };

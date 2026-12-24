@@ -1,12 +1,10 @@
 import {
   type AnySpec,
-  type CaseContext,
   type CaseExpectation,
   type ToolCase,
   toolCase,
 } from '../cases.js';
 import {
-  cleanRoots,
   emptyState,
   putFile,
   setupSandbox,
@@ -15,34 +13,63 @@ import {
 } from './tool-fault-mapping-io.js';
 import { type Fault, faultRuntime } from './fault-proxy.js';
 import {
-  magic200,
-  magic4096,
-} from '../magic-numbers.js';
-import {
-  runSpec,
-  type RunSpecResult,
-} from '../helpers.js';
+  faultFor,
+  type Row,
+  row,
+  rowGroup,
+  type Scenario,
+  scenarioGroup,
+  scenarioList,
+  scenarioOf,
+  type StatfsValue,
+  valueFault,
+} from './tool-fault-mapping-row-types.js';
 import type { DeepReadonly } from '../../src/core/readonly.js';
 import { expect } from 'vitest';
+import { mv } from '../magic-numbers.js';
 import { NO_VALUE } from '../../src/core/absent.js';
+import { removeFaultRoots } from './fault-runtime.js';
+import { runSpec } from '../helpers.js';
 import type { Sandbox } from '../../src/core/sandbox.js';
 
-export type StatfsValue = Record<'type' | 'bsize' | 'blocks' | 'bfree' | 'bavail' | 'files' | 'ffree', number>;
+export {
+  faultFor,
+  row,
+  rowGroup,
+  scenarioOf,
+};
+export {
+  scenarioGroup,
+  scenarioList,
+  valueFault,
+};
+export type {
+  Row,
+  Scenario,
+  StatfsValue,
+};
 
-export type Row = readonly [
-  name: string,
-  spec: AnySpec,
-  input: unknown,
-  expectation: CaseExpectation | string,
-  prepare?: (context: DeepReadonly<CaseContext>) => void | Promise<void>,
-];
+interface HarnessTargets {
+  readonly sandbox: Sandbox;
+}
 
-export type Scenario = readonly [name: string, body: (context: DeepReadonly<CaseContext>) => Promise<void>];
+type Spec = DeepReadonly<AnySpec>;
+type SandboxRef = DeepReadonly<HarnessTargets['sandbox']>;
 
 export const harness = {
   /** Queues a fault for the active test. */
   add: (fault: DeepReadonly<Fault>): void => {
     faultRuntime().faults.push(fault);
+  },
+
+  /** Queues a rejection fault by operation and path. */
+  addFault: (op: string, pathName?: string, code: string = 'EACCES', skip?: number): void => {
+    faultRuntime().faults.push(faultFor(
+      op,
+      pathName,
+      code,
+      skip,
+    ));
   },
 
   /** Builds a normal response body. */
@@ -76,18 +103,13 @@ export const harness = {
     );
   },
 
-  clean: cleanRoots,
+  clean: removeFaultRoots,
 
   /** Creates one errno error. */
   errno: (code: string): Error => Object.assign(new Error(code), { code }),
 
   /** Asserts that a tool invocation fails with a stable code. */
-  fail: async (
-    spec: DeepReadonly<AnySpec>,
-    input: unknown,
-    sb: DeepReadonly<Sandbox>,
-    code: string = 'access',
-  ): Promise<void> => {
+  fail: async (spec: Spec, input: unknown, sb: SandboxRef, code: string = 'access'): Promise<void> => {
     await expect(runSpec(
       spec,
       input,
@@ -95,50 +117,25 @@ export const harness = {
     )).rejects.toMatchObject({ code });
   },
 
-  /** Injects one fault and asserts the invocation fails. */
-  fault: async (
-    spec: DeepReadonly<AnySpec>,
-    input: unknown,
-    sb: DeepReadonly<Sandbox>,
-    fault: DeepReadonly<Fault>,
-    code: string = 'access',
-  ): Promise<void> => {
-    harness.add(fault);
-    await harness.fail(
-      spec,
-      input,
-      sb,
-      code,
-    );
-  },
+  files: async (
+    root: string,
+    entries: DeepReadonly<Readonly<Record<string, string | Buffer>>>,
+  ): Promise<void> => await writeFiles(root, entries),
 
-  files: writeFiles,
-
-  put: putFile,
+  put: async (
+    root: string,
+    name: string,
+    content: DeepReadonly<string | Buffer> = 'x',
+  ): Promise<string> => await putFile(
+    root,
+    name,
+    content,
+  ),
 
   /** Queues one fake fetch response. */
   queue: (status: number, headers: Headers, body: DeepReadonly<ReadableStream<Uint8Array>>): void => {
     faultRuntime().fetchResponses.push(
-      new Response(body, {
-        headers,
-        status,
-        statusText: status === magic200 ? 'OK' : 'Found',
-      }),
-    );
-  },
-
-  /** Injects one fault and returns the successful run result. */
-  runFault: async (
-    spec: DeepReadonly<AnySpec>,
-    input: unknown,
-    sb: DeepReadonly<Sandbox>,
-    fault: DeepReadonly<Fault>,
-  ): Promise<RunSpecResult<unknown>> => {
-    harness.add(fault);
-    return await runSpec(
-      spec,
-      input,
-      sb,
+      new Response(body, { ...{ headers, status }, ...{ statusText: status === mv('magic200') ? 'OK' : 'Found' } }),
     );
   },
 
@@ -148,30 +145,10 @@ export const harness = {
 
   /** Builds a statfs result. */
   statfs: (type: number, blocks: number, files: number): StatfsValue => ({
-    bavail: blocks,
-    bfree: blocks,
-    blocks,
-    bsize: magic4096,
-    ffree: files,
-    files,
-    type,
+    ...{ bavail: blocks, bfree: blocks },
+    ...{ blocks, bsize: mv('magic4096') },
+    ...{ ffree: files, files },
+    ...{ type },
   }),
 };
 
-/** Builds a case row that writes one file and queues one fault. */
-export const fileFaultRow = (
-  name: string,
-  spec: AnySpec,
-  input: unknown,
-  fileName: string,
-  fault: DeepReadonly<Fault>,
-): Row => [
-  name,
-  spec,
-  input,
-  'access',
-  async ({ root }: DeepReadonly<CaseContext>): Promise<void> => {
-    await harness.put(root, fileName);
-    harness.add(fault);
-  },
-];

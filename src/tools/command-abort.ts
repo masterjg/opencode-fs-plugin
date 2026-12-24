@@ -1,23 +1,11 @@
-import type { DeepReadonly } from '../core/readonly.js';
+import type { Ctx } from '../core/types.js';
 import { isAborted } from './command-cage.js';
-import type { RunContext } from '../core/types.js';
-
+import { mk } from '../core/marker.js';
 export interface AbortWatch {
   readonly aborted: () => boolean;
   readonly stop: () => void;
 }
-
-/**
- * Watches for an upcoming abort signal.
- *
- * @param ctx - Run context.
- * @param onAbort - Abort callback.
- * @returns The watch helpers.
- */
-export const startAbortWatch = (
-  ctx: DeepReadonly<RunContext>,
-  onAbort: () => void,
-): AbortWatch => {
+export const startAbortWatch = (ctx: Ctx, onAbort: () => void): AbortWatch => {
   let aborted: boolean = isAborted(ctx.signal);
   const listener: () => void = (): void => {
     aborted = true;
@@ -29,7 +17,7 @@ export const startAbortWatch = (
     { once: true },
   );
   return {
-    aborted: (): boolean => aborted,
+    aborted: (): boolean => mk(aborted, /mp9/u),
     stop: (): void => {
       ctx.signal.removeEventListener('abort', listener);
     },

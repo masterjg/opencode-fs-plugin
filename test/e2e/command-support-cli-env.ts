@@ -2,11 +2,7 @@ import type { DeepReadonly } from '../../src/core/readonly.js';
 import { NO_VALUE } from '../../src/core/absent.js';
 import { runtimeEnv } from '../setup-runtime.js';
 
-/**
- * Applies environment entries in order.
- *
- * @param entries - Name/value pairs; `undefined` deletes the name.
- */
+/** Applies environment entries in order. */
 const applyEnv = function applyEnv(entries: DeepReadonly<Iterable<readonly [string, string | undefined]>>): void {
   const env: NodeJS.ProcessEnv = runtimeEnv();
   for (const [name, value] of entries) {
@@ -18,13 +14,7 @@ const applyEnv = function applyEnv(entries: DeepReadonly<Iterable<readonly [stri
   }
 };
 
-/**
- * Applies environment overrides for the duration of a callback.
- *
- * @param overrides - Entries to set; `undefined` deletes the name.
- * @param run - Callback run while the overrides are active.
- * @returns The callback result.
- */
+/** Applies environment overrides for the duration of a callback. */
 export const withEnv = async function withEnv<T>(
   overrides: Readonly<Record<string, string | undefined>>,
   run: () => Promise<T>,

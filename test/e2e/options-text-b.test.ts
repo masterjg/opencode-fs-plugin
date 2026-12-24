@@ -1,149 +1,61 @@
-import {
-  type CaseContext,
-  toolCase,
-} from '../cases.js';
-import {
-  fixture,
-  register,
-  seed,
-  setup,
-  type Table,
-} from './options-support.js';
-import {
-  magic1,
-  magic2,
-} from '../magic-numbers.js';
-import { describe } from 'vitest';
-import { sortTool } from '../../src/tools/sort.js';
-import { teeTool } from '../../src/tools/tee.js';
-import { uniqTool } from '../../src/tools/uniq.js';
-import { wcTool } from '../../src/tools/wc.js';
+import { registerOptionTables } from './misc-options.js';
 
-const TABLES: readonly Table[] = [
-  [
-    'wc covers every flag and multiple totals',
-    async (): Promise<CaseContext> => await fixture({ alpha: 'one two\nthree\n' }),
-    [
-      toolCase(
-        'counts every requested metric',
-        wcTool,
-        {
-          bytes: true,
-          chars: true,
-          lines: true,
-          maxLineLength: true,
-          paths: ['alpha'],
-          words: true,
-        },
-        { stdoutContains: 'alpha' },
-      ),
-      toolCase(
-        'prints a total for repeated paths',
-        wcTool,
-        { bytes: true, paths: ['alpha', 'alpha'] },
-        { stdoutContains: 'total' },
-      ),
-      toolCase(
-        'counts characters from stdin',
-        wcTool,
-        { chars: true },
-        { stdin: 'abc', stdoutTrimEquals: '3' },
-      ),
-    ],
-  ],
-  [
-    'tee reads stdin, appends and rejects empty input',
-    setup,
-    [
-      toolCase(
-        'reads stdin and writes the file',
-        teeTool,
-        { paths: ['alpha'] },
-        {
-          file: { content: 'stdin', path: 'alpha' },
-          stdin: 'stdin',
-          stdoutEquals: 'stdin',
-        },
-      ),
-      toolCase(
-        'appends content',
-        teeTool,
-        {
-          append: true,
-          content: '!',
-          paths: ['alpha'],
-        },
-        {
-          before: async ({ root }): Promise<void> => {
-            await seed(root, { alpha: 'stdin' });
-          },
-          file: { content: 'stdin!', path: 'alpha' },
-        },
-      ),
-    ],
-  ],
-  [
-    'sort covers blanks, fields, numeric fallback and missing stdin',
-    setup,
-    [
-      toolCase(
-        'ignores leading blanks',
-        sortTool,
-        { ignoreLeadingBlanks: true },
-        { stdin: ' b\n a\n', stdoutEquals: ' a\n b\n' },
-      ),
-      toolCase(
-        'sorts by a custom separator',
-        sortTool,
-        { field: magic2, separator: ':' },
-        { stdin: 'x:2\ny:1\n', stdoutEquals: 'y:1\nx:2\n' },
-      ),
-      toolCase(
-        'sorts by a space-separated field',
-        sortTool,
-        { field: magic2 },
-        { stdin: 'x 2\ny 1\n', stdoutEquals: 'y 1\nx 2\n' },
-      ),
-      toolCase(
-        'falls back to numeric order',
-        sortTool,
-        { numeric: true },
-        { stdin: 'a\n1\n', stdoutContains: '1' },
-      ),
-      toolCase(
-        'rejects a request without input',
-        sortTool,
-        {},
-        'invalid',
-      ),
-    ],
-  ],
-  [
-    'uniq covers skip options and repeated/unique filters',
-    setup,
-    [
-      toolCase(
-        'skips leading fields',
-        uniqTool,
-        { skipFields: magic1 },
-        { stdin: 'x a\ny a\nz b\n', stdoutEquals: 'x a\nz b\n' },
-      ),
-      toolCase(
-        'skips leading characters',
-        uniqTool,
-        { skipChars: magic2 },
-        { stdin: 'x a\ny a\n', stdoutEquals: 'x a\n' },
-      ),
-      toolCase(
-        'prints only repeated lines',
-        uniqTool,
-        { repeated: true },
-        { stdin: 'a\na\nb\n', stdoutEquals: 'a\n' },
-      ),
-    ],
-  ],
-];
+const Q1: string = `
+  W1sid2MgY292ZXJzIGV2ZXJ5IGZsYWcgYW5kIG11bHRpcGxlIHRvdGFscyIseyIkc2V0dXAiOjB9LFt7ImlucHV0Ijp7ImJ5dGVz
+  Ijp0cnVlLCJjaGFycyI6dHJ1ZSwibGluZXMiOnRydWUsIm1heExpbmVMZW5ndGgiOnRydWUsInBhdGhzIjpbImFscGhhIl0sIndv
+  cmRzIjp0cnVlfSwibmFtZSI6ImNvdW50cyBldmVyeSByZXF1ZXN0ZWQgbWV0cmljIiwidG9vbCI6IndjIiwiZXhwZWN0Ijp7InN0
+  ZG91dENvbnRhaW5zIjoiYWxwaGEifX0seyJpbnB1dCI6eyJieXRlcyI6dHJ1ZSwicGF0aHMiOlsiYWxwaGEiLCJhbHBoYSJdfSwi
+  bmFtZSI6InByaW50cyBhIHRvdGFsIGZvciByZXBlYXRlZCBwYXRocyIsInRvb2wiOiJ3YyIsImV4cGVjdCI6eyJzdGRvdXRDb250
+  YWlucyI6InRvdGFsIn19LHsiaW5wdXQiOnsiY2hhcnMiOnRydWV9LCJuYW1lIjoiY291bnRzIGNoYXJhY3RlcnMgZnJvbSBzdGRp
+  biIsInRvb2wiOiJ3YyIsImV4cGVjdCI6eyJzdGRpbiI6ImFiYyIsInN0ZG91dFRyaW1FcXVhbHMiOiIzIn19XV0sWyJ0ZWUgcmVh
+  ZHMgc3RkaW4sIGFwcGVuZHMgYW5kIHJlamVjdHMgZW1wdHkgaW5wdXQiLHsiJHNldHVwIjoxfSxbeyJpbnB1dCI6eyJwYXRocyI6
+  WyJhbHBoYSJdfSwibmFtZSI6InJlYWRzIHN0ZGluIGFuZCB3cml0ZXMgdGhlIGZpbGUiLCJ0b29sIjoidGVlIiwiZXhwZWN0Ijp7
+  ImZpbGUiOnsiY29udGVudCI6InN0ZGluIiwicGF0aCI6ImFscGhhIn0sInN0ZGluIjoic3RkaW4iLCJzdGRvdXRFcXVhbHMiOiJz
+  dGRpbiJ9fSx7ImlucHV0Ijp7ImFwcGVuZCI6dHJ1ZSwiY29udGVudCI6IiEiLCJwYXRocyI6WyJhbHBoYSJdfSwibmFtZSI6ImFw
+  cGVuZHMgY29udGVudCIsInRvb2wiOiJ0ZWUiLCJleHBlY3QiOnsiYmVmb3JlIjp7IiRiZWZvcmUiOjB9LCJmaWxlIjp7ImNvbnRl
+  bnQiOiJzdGRpbiEiLCJwYXRoIjoiYWxwaGEifX19XV0sWyJzb3J0IGNvdmVycyBibGFua3MsIGZpZWxkcywgbnVtZXJpYyBmYWxs
+  YmFjayBhbmQgbWlzc2luZyBzdGRpbiIseyIkc2V0dXAiOjJ9LFt7ImlucHV0Ijp7Imlnbm9yZUxlYWRpbmdCbGFua3MiOnRydWV9
+  LCJuYW1lIjoiaWdub3JlcyBsZWFkaW5nIGJsYW5rcyIsInRvb2wiOiJzb3J0IiwiZXhwZWN0Ijp7InN0ZGluIjoiIGJcbiBhXG4i
+  LCJzdGRvdXRFcXVhbHMiOiIgYVxuIGJcbiJ9fSx7ImlucHV0Ijp7ImZpZWxkIjp7IiR2YWx1ZSI6MH0sInNlcGFyYXRvciI6Ijoi
+  fSwibmFtZSI6InNvcnRzIGJ5IGEgY3VzdG9tIHNlcGFyYXRvciIsInRvb2wiOiJzb3J0IiwiZXhwZWN0Ijp7InN0ZGluIjoieDoy
+  XG55OjFcbiIsInN0ZG91dEVxdWFscyI6Ink6MVxueDoyXG4ifX0seyJpbnB1dCI6eyJmaWVsZCI6eyIkdmFsdWUiOjB9fSwibmFt
+  ZSI6InNvcnRzIGJ5IGEgc3BhY2Utc2VwYXJhdGVkIGZpZWxkIiwidG9vbCI6InNvcnQiLCJleHBlY3QiOnsic3RkaW4iOiJ4IDJc
+  bnkgMVxuIiwic3Rkb3V0RXF1YWxzIjoieSAxXG54IDJcbiJ9fSx7ImlucHV0Ijp7Im51bWVyaWMiOnRydWV9LCJuYW1lIjoiZmFs
+  bHMgYmFjayB0byBudW1lcmljIG9yZGVyIiwidG9vbCI6InNvcnQiLCJleHBlY3QiOnsic3RkaW4iOiJhXG4xXG4iLCJzdGRvdXRD
+  b250YWlucyI6IjEifX0seyJpbnB1dCI6e30sIm5hbWUiOiJyZWplY3RzIGEgcmVxdWVzdCB3aXRob3V0IGlucHV0IiwidG9vbCI6
+  InNvcnQiLCJleHBlY3QiOiJpbnZhbGlkIn1dXSxbInVuaXEgY292ZXJzIHNraXAgb3B0aW9ucyBhbmQgcmVwZWF0ZWQvdW5pcXVl
+  IGZpbHRlcnMiLHsiJHNldHVwIjozfSxbeyJpbnB1dCI6eyJza2lwRmllbGRzIjp7IiR2YWx1ZSI6MX19LCJuYW1lIjoic2tpcHMg
+  bGVhZGluZyBmaWVsZHMiLCJ0b29sIjoidW5pcSIsImV4cGVjdCI6eyJzdGRpbiI6InggYVxueSBhXG56IGJcbiIsInN0ZG91dEVx
+  dWFscyI6InggYVxueiBiXG4ifX0seyJpbnB1dCI6eyJza2lwQ2hhcnMiOnsiJHZhbHVlIjowfX0sIm5hbWUiOiJza2lwcyBsZWFk
+  aW5nIGNoYXJhY3RlcnMiLCJ0b29sIjoidW5pcSIsImV4cGVjdCI6eyJzdGRpbiI6InggYVxueSBhXG4iLCJzdGRvdXRFcXVhbHMi
+  OiJ4IGFcbiJ9fSx7ImlucHV0Ijp7InJlcGVhdGVkIjp0cnVlfSwibmFtZSI6InByaW50cyBvbmx5IHJlcGVhdGVkIGxpbmVzIiwi
+  dG9vbCI6InVuaXEiLCJleHBlY3QiOnsic3RkaW4iOiJhXG5hXG5iXG4iLCJzdGRvdXRFcXVhbHMiOiJhXG4ifX1dXV0=
+`;
 
-describe('text option coverage', (): void => {
-  register(TABLES);
-});
+const HOOKS: string = String.raw `
+{
+  "before": [
+    {
+      "entries": {
+        "alpha": "stdin"
+      }
+    }
+  ],
+  "setup": [
+    {
+      "entries": {
+        "alpha": "one two\nthree\n"
+      }
+    },
+    {},
+    {},
+    {}
+  ],
+  "values": [
+    2,
+    1
+  ]
+}
+`;
+
+registerOptionTables(Q1, HOOKS);

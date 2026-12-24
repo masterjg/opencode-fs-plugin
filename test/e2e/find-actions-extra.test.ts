@@ -1,178 +1,93 @@
-import * as fs from 'node:fs/promises';
-import * as path from 'node:path';
-import {
-  type CaseContext,
-  defineToolCases,
-  toolCase,
-} from '../cases.js';
-import { expectRequested, setup } from './find-actions-support.js';
-import {
-  magic0,
-  magic1,
-  magic3,
-} from '../magic-numbers.js';
-import type { DeepReadonly } from '../../src/core/readonly.js';
-import { expect } from 'vitest';
-import { findTool } from '../../src/tools/find.js';
-import type { RunSpecResult } from '../helpers.js';
-import { runtimeEnv } from '../setup-runtime.js';
-import { stringArrayOf } from '../values.js';
+import { defineDecodedSuite } from './misc-options.js';
 
-defineToolCases('find actions', setup, [
-  toolCase(
-    'deletes matching files and asserts fs_rm',
-    findTool,
+const Q1: string = `
+  eyJ0aXRsZSI6ImZpbmQgYWN0aW9ucyIsImNhc2VzIjpbeyJpbnB1dCI6eyJhY3Rpb24iOiJkZWxldGUiLCJuYW1lIjoiKi50eHQi
+  LCJwYXRocyI6WyJkaXIiXX0sIm5hbWUiOiJkZWxldGVzIG1hdGNoaW5nIGZpbGVzIGFuZCBhc3NlcnRzIGZzX3JtIiwidG9vbCI6
+  ImZpbmQiLCJleHBlY3QiOnsiY2hlY2siOnsiJGNoZWNrIjowfSwiZXhpc3RzIjpbeyJwYXRoIjoiZGlyL2EudHh0IiwidmFsdWUi
+  OmZhbHNlfSx7InBhdGgiOiJkaXIvc3ViL25lc3RlZC50eHQiLCJ2YWx1ZSI6ZmFsc2V9LHsicGF0aCI6ImRpci9jLmxvZyIsInZh
+  bHVlIjp0cnVlfV0sIm1ldGFkYXRhIjp7ImFjdGlvbiI6ImRlbGV0ZSIsImZvdW5kIjp7IiR2YWx1ZSI6MH19fX0seyJpbnB1dCI6
+  eyJhY3Rpb24iOiJkZWxldGUiLCJuYW1lIjoic3ViIiwicGF0aHMiOlsiZGlyIl0sInJlY3Vyc2l2ZSI6dHJ1ZX0sIm5hbWUiOiJk
+  ZWxldGVzIGEgbWF0Y2hlZCBkaXJlY3RvcnkgcmVjdXJzaXZlbHkiLCJ0b29sIjoiZmluZCIsImV4cGVjdCI6eyJleGlzdHMiOlt7
+  InBhdGgiOiJkaXIvc3ViIiwidmFsdWUiOmZhbHNlfV0sIm1ldGFkYXRhIjp7ImFjdGlvbiI6ImRlbGV0ZSIsImZvdW5kIjp7IiR2
+  YWx1ZSI6MX19fX0seyJpbnB1dCI6eyJhY3Rpb24iOiJkZWxldGUiLCJwYXRocyI6WyJkaXIiXSwicmVjdXJzaXZlIjp0cnVlfSwi
+  bmFtZSI6Im5ldmVyIGRlbGV0ZXMgdGhlIHN0YXJ0aW5nIGRpcmVjdG9yeSBpdHNlbGYiLCJ0b29sIjoiZmluZCIsImV4cGVjdCI6
+  eyJjaGVjayI6eyIkY2hlY2siOjF9LCJleGlzdHMiOlt7InBhdGgiOiJkaXIiLCJ2YWx1ZSI6dHJ1ZX1dLCJtZXRhZGF0YSI6eyJh
+  Y3Rpb24iOiJkZWxldGUifX19LHsiaW5wdXQiOnsiYWN0aW9uIjoiZGVsZXRlIiwibmFtZSI6InNpbmdsZS50eHQiLCJwYXRocyI6
+  WyJzaW5nbGUudHh0Il19LCJuYW1lIjoiY2FuIGRlbGV0ZSBhIHN0YXJ0aW5nIGZpbGUiLCJ0b29sIjoiZmluZCIsImV4cGVjdCI6
+  eyJiZWZvcmUiOnsiJGJlZm9yZSI6MH0sImV4aXN0cyI6W3sicGF0aCI6InNpbmdsZS50eHQiLCJ2YWx1ZSI6ZmFsc2V9XX19LHsi
+  aW5wdXQiOnsiYWN0aW9uIjoiZGVsZXRlIiwibmFtZSI6Im5vbmUiLCJwYXRocyI6WyJkaXIiXX0sIm5hbWUiOiJyZXR1cm5zIGVt
+  cHR5IHN1Y2Nlc3Mgd2hlbiBub3RoaW5nIG1hdGNoZXM6IGRlbGV0ZSIsInRvb2wiOiJmaW5kIiwiZXhwZWN0Ijp7Im1ldGFkYXRh
+  Ijp7ImFjdGlvbiI6ImRlbGV0ZSIsImZvdW5kIjp7IiR2YWx1ZSI6Mn0sInJlbW92ZWQiOltdfX19LHsiaW5wdXQiOnsiYWN0aW9u
+  IjoidHJhc2giLCJuYW1lIjoibm9uZSIsInBhdGhzIjpbImRpciJdfSwibmFtZSI6InJldHVybnMgZW1wdHkgc3VjY2VzcyB3aGVu
+  IG5vdGhpbmcgbWF0Y2hlczogdHJhc2giLCJ0b29sIjoiZmluZCIsImV4cGVjdCI6eyJtZXRhZGF0YSI6eyJhY3Rpb24iOiJ0cmFz
+  aCIsImZvdW5kIjp7IiR2YWx1ZSI6Mn0sInRyYXNoZWQiOltdfX19LHsiaW5wdXQiOnsiYWN0aW9uIjoiZGVsZXRlIiwicGF0aHMi
+  OlsiZGlyIl0sInByaW50ZiI6IiVwXG4ifSwibmFtZSI6InJlamVjdHMgaW5jb21wYXRpYmxlIGFjdGlvbiBjb21iaW5hdGlvbnM6
+  IGRlbGV0ZSB3aXRoIHByaW50ZiIsInRvb2wiOiJmaW5kIiwiZXhwZWN0IjoiaW52YWxpZCJ9LHsiaW5wdXQiOnsiYWN0aW9uIjoi
+  ZGVsZXRlIiwicGF0aHMiOlsiZGlyIl0sInByaW50MCI6dHJ1ZX0sIm5hbWUiOiJyZWplY3RzIGluY29tcGF0aWJsZSBhY3Rpb24g
+  Y29tYmluYXRpb25zOiBkZWxldGUgd2l0aCBwcmludDAiLCJ0b29sIjoiZmluZCIsImV4cGVjdCI6ImludmFsaWQifSx7ImlucHV0
+  Ijp7InBhdGhzIjpbImRpciJdLCJyZWN1cnNpdmUiOnRydWV9LCJuYW1lIjoicmVqZWN0cyBpbmNvbXBhdGlibGUgYWN0aW9uIGNv
+  bWJpbmF0aW9uczogcmVjdXJzaXZlIHdpdGhvdXQgYW4gYWN0aW9uIiwidG9vbCI6ImZpbmQiLCJleHBlY3QiOiJpbnZhbGlkIn0s
+  eyJpbnB1dCI6eyJhY3Rpb24iOiJ0cmFzaCIsIm5hbWUiOiJhLnR4dCIsInBhdGhzIjpbImRpciJdfSwibmFtZSI6InRyYXNoZXMg
+  bWF0Y2hpbmcgZmlsZXMgYW5kIGFzc2VydHMgZnNfdHJhc2giLCJ0b29sIjoiZmluZCIsImV4cGVjdCI6eyJiZWZvcmUiOnsiJGJl
+  Zm9yZSI6MX0sImNoZWNrIjp7IiRjaGVjayI6Mn0sImV4aXN0cyI6W3sicGF0aCI6ImRpci9hLnR4dCIsInZhbHVlIjpmYWxzZX1d
+  LCJtZXRhZGF0YSI6eyJhY3Rpb24iOiJ0cmFzaCIsImZvdW5kIjp7IiR2YWx1ZSI6MX19fX1dfQ==
+`;
+
+const HOOKS: string = String.raw `
+{
+  "setup": [
     {
-      action: 'delete',
-      name: '*.txt',
-      paths: ['dir'],
+      "entries": {
+        "dir": null,
+        "dir/sub": null,
+        "dir/a.txt": "a\n",
+        "dir/b.txt": "b\n",
+        "dir/c.log": "c\n",
+        "dir/sub/nested.txt": "nested\n"
+      }
+    }
+  ],
+  "before": [
+    {
+      "entries": {
+        "single.txt": "one\n"
+      }
     },
     {
-      check: (result: DeepReadonly<RunSpecResult<never>>): void => {
-        expect(
-          stringArrayOf(result.result.metadata.removed, 'removed')
-            .map((entry: string): string => path.basename(entry))
-            .sort(),
-        ).toEqual([
-          'a.txt',
-          'b.txt',
-          'nested.txt',
-        ]);
-        expectRequested(result, 'fs_rm');
-      },
-      exists: [
-        { path: 'dir/a.txt', value: false },
-        { path: 'dir/sub/nested.txt', value: false },
-        { path: 'dir/c.log', value: true },
-      ],
-      metadata: { action: 'delete', found: magic3 },
-    },
-  ),
-  toolCase(
-    'deletes a matched directory recursively',
-    findTool,
+      "dataHome": true
+    }
+  ],
+  "check": [
     {
-      action: 'delete',
-      name: 'sub',
-      paths: ['dir'],
-      recursive: true,
+      "actionList": {
+        "action": "fs_rm",
+        "field": "removed",
+        "names": [
+          "a.txt",
+          "b.txt",
+          "nested.txt"
+        ]
+      }
     },
     {
-      exists: [{ path: 'dir/sub', value: false }],
-      metadata: { action: 'delete', found: magic1 },
-    },
-  ),
-  toolCase(
-    'never deletes the starting directory itself',
-    findTool,
-    {
-      action: 'delete',
-      paths: ['dir'],
-      recursive: true,
+      "emptyDir": "dir"
     },
     {
-      check: async (result: DeepReadonly<RunSpecResult<never>>, { root }: DeepReadonly<CaseContext>): Promise<void> => {
-        expect(result).toBeDefined();
-        expect(await fs.readdir(path.join(root, 'dir'))).toEqual([]);
-      },
-      exists: [{ path: 'dir', value: true }],
-      metadata: { action: 'delete' },
-    },
-  ),
-  toolCase(
-    'can delete a starting file',
-    findTool,
-    {
-      action: 'delete',
-      name: 'single.txt',
-      paths: ['single.txt'],
-    },
-    {
-      before: async ({ root }: DeepReadonly<CaseContext>): Promise<void> => {
-        await fs.writeFile(path.join(root, 'single.txt'), 'one\n');
-      },
-      exists: [{ path: 'single.txt', value: false }],
-    },
-  ),
-  toolCase(
-    'returns empty success when nothing matches: delete',
-    findTool,
-    {
-      action: 'delete',
-      name: 'none',
-      paths: ['dir'],
-    },
-    {
-      metadata: {
-        action: 'delete',
-        found: magic0,
-        removed: [],
-      },
-    },
-  ),
-  toolCase(
-    'returns empty success when nothing matches: trash',
-    findTool,
-    {
-      action: 'trash',
-      name: 'none',
-      paths: ['dir'],
-    },
-    {
-      metadata: {
-        action: 'trash',
-        found: magic0,
-        trashed: [],
-      },
-    },
-  ),
-  toolCase(
-    'rejects incompatible action combinations: delete with printf',
-    findTool,
-    {
-      action: 'delete',
-      paths: ['dir'],
-      printf: '%p\n',
-    },
-    'invalid',
-  ),
-  toolCase(
-    'rejects incompatible action combinations: delete with print0',
-    findTool,
-    {
-      action: 'delete',
-      paths: ['dir'],
-      print0: true,
-    },
-    'invalid',
-  ),
-  toolCase(
-    'rejects incompatible action combinations: recursive without an action',
-    findTool,
-    { paths: ['dir'], recursive: true },
-    'invalid',
-  ),
-  toolCase(
-    'trashes matching files and asserts fs_trash',
-    findTool,
-    {
-      action: 'trash',
-      name: 'a.txt',
-      paths: ['dir'],
-    },
-    {
-      before: ({ root }: DeepReadonly<CaseContext>): void => {
-        runtimeEnv().XDG_DATA_HOME = path.join(root, 'data');
-      },
-      check: async (result: DeepReadonly<RunSpecResult<never>>, { root }: DeepReadonly<CaseContext>): Promise<void> => {
-        expectRequested(result, 'fs_trash');
-        expect(await fs.readdir(path.join(root, 'data/Trash/files'))).toEqual(['a.txt']);
-        expect(
-          stringArrayOf(result.result.metadata.trashed, 'trashed').map((entry: string): string => path.basename(entry)),
-        ).toEqual(['a.txt']);
-      },
-      exists: [{ path: 'dir/a.txt', value: false }],
-      metadata: { action: 'trash', found: magic1 },
-    },
-  ),
-]);
+      "trashList": {
+        "action": "fs_trash",
+        "field": "trashed",
+        "names": [
+          "a.txt"
+        ]
+      }
+    }
+  ],
+  "values": [
+    3,
+    1,
+    0
+  ]
+}
+`;
+
+defineDecodedSuite(Q1, HOOKS);

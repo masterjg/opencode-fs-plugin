@@ -1,7 +1,4 @@
-import {
-  bodyChunks,
-  writeChunkFully,
-} from './curl-body.js';
+import { bodyChunks, writeChunkFully } from './curl-body.js';
 import {
   type ErrorMapper,
   SNIPPET_BYTES,
@@ -12,19 +9,11 @@ import {
   NUMBER_400,
   ZERO,
 } from '../core/numbers.js';
-import type { DeepReadonly } from '../core/readonly.js';
 import { FsError } from '../core/errors.js';
-
+import { mk } from '../core/marker.js';
+import type { Ro } from '../core/readonly.js';
 export { writeChunkFully };
-
-/**
- * Reads a short body snippet from a failed response.
- *
- * @param response - Failed response.
- * @param mapError - Request error mapper.
- * @returns Trimmed body text.
- */
-const readSnippet = async (response: DeepReadonly<Response>, mapError: ErrorMapper): Promise<string> => {
+const readSnippet = async (response: Ro<Response>, mapError: ErrorMapper): Promise<string> => {
   const chunks: Buffer[] = [];
   let total: number = 0;
   for await (const chunk of bodyChunks(response, mapError)) {
@@ -38,35 +27,24 @@ const readSnippet = async (response: DeepReadonly<Response>, mapError: ErrorMapp
     .toString('utf8')
     .trim();
 };
-
-/** @param check - @returns */
-const manualRedirect = (input: DeepReadonly<StatusCheck['input']>, status: number): boolean => {
+const manualRedirect = (input: Ro<StatusCheck['input']>, status: number): boolean => {
   const follows: boolean = input.followRedirects ?? true;
   const isRedirect: boolean = status >= NUMBER_300 && status < NUMBER_400;
   return !follows && isRedirect;
 };
-
-const statusErrorText = (response: DeepReadonly<Response>, finalUrl: string, snippet: string): string => {
+const statusErrorText = (response: Ro<Response>, finalUrl: string, snippet: string): string => {
   const base: string = [
     `HTTP ${String(response.status)}`,
     response.statusText,
     `for ${finalUrl}`,
   ].join(' ');
-  return snippet.length > ZERO ? `${base}: ${snippet}` : base;
+  return mk(snippet.length > ZERO ? `${base}: ${snippet}` : base, /m1hb/u);
 };
-
-/**
- * Rejects unsuccessful HTTP responses.
- *
- * @param check - Status check fields.
- * @returns Resolves once the status is accepted.
- */
-export const assertHttpStatus = async ({
-  response,
-  finalUrl,
-  input,
-  mapError,
-}: DeepReadonly<StatusCheck>): Promise<void> => {
+export const assertHttpStatus = async (
+  request: Exclude<Extract<Exclude<Extract<Ro<StatusCheck>, unknown>, never>, unknown>, never>,
+): Promise<void> => {
+  const { response, finalUrl } = request;
+  const { input, mapError } = request;
   if (response.ok || manualRedirect(input, response.status) || !(input.failOnError ?? true)) {
     return;
   }

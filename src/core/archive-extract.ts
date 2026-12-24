@@ -10,25 +10,14 @@ import {
   safeDirectoryMode,
   throwIfAborted,
 } from './safe-output.js';
-import type { DeepReadonly } from './readonly.js';
+import type { Ctx } from './types.js';
 import { mapLimit } from './parallel.js';
 import { ONE } from './numbers.js';
 import type { ResolvedTarget } from './sandbox.js';
-import type { RunContext } from './types.js';
-
-/**
- * Resolves one archive member destination and validates a link target.
- *
- * @param ctx - Run context.
- * @param root - Extraction root path.
- * @param name - Safe relative member name.
- * @param kind - Member kind.
- * @param linkname - Symlink target when the member is a link.
- * @returns The resolved destination.
- */
+import type { Ro } from './readonly.js';
 export const planArchiveTarget = async (
-  ctx: DeepReadonly<RunContext>,
-  root: string,
+  ctx: Ctx,
+  root: Exclude<Extract<Exclude<Extract<string, unknown>, never>, unknown>, never>,
   name: string,
   kind: ArchiveEntryKind,
   linkname?: string,
@@ -44,19 +33,10 @@ export const planArchiveTarget = async (
     kind,
   );
 };
-
-/**
- * Validates a planned extraction and asserts one bulk permission request.
- *
- * @param ctx - Run context.
- * @param plans - Planned extraction entries.
- * @param root - Extraction root target.
- * @returns Nothing.
- */
 const assertExtractionPlan = async function assertExtractionPlan(
-  ctx: DeepReadonly<RunContext>,
-  plans: DeepReadonly<readonly { readonly kind: ArchiveEntryKind; readonly target: ResolvedTarget }[]>,
-  root: DeepReadonly<ResolvedTarget>,
+  ctx: Exclude<Extract<Ctx, unknown>, never>,
+  plans: Ro<readonly { readonly kind: ArchiveEntryKind; readonly target: ResolvedTarget }[]>,
+  root: Ro<ResolvedTarget>,
 ): Promise<void> {
   throwIfAborted(ctx.signal);
   assertArchiveSymlinkPlan(plans);
@@ -66,35 +46,24 @@ const assertExtractionPlan = async function assertExtractionPlan(
     { boundary: root.full, target: root },
   );
 };
-
-/** One planned extraction run. */
 export interface ExtractionRun<
   TSource,
   TPlan extends { readonly kind: ArchiveEntryKind; readonly target: ResolvedTarget },
 > {
   readonly modeOf?: ((item: TPlan) => number) | undefined;
   readonly nameOf: (item: TPlan) => string;
-  readonly plan: (source: DeepReadonly<TSource>) => Promise<TPlan>;
+  readonly plan: (source: Ro<TSource>) => Promise<TPlan>;
   readonly prepare?: (() => Promise<void>) | undefined;
   readonly root: ResolvedTarget;
   readonly sources: readonly TSource[];
   readonly write: (item: TPlan) => Promise<void>;
 }
-
-/**
- * Plans and writes the members of one archive extraction run.
- *
- * @param ctx - Run context.
- * @param run - Sources, root, and per-item callbacks.
- * @param planned - Validated member plans.
- * @returns Written member names.
- */
 const writePlannedEntries = async function writePlannedEntries<
   TSource,
   TPlan extends { readonly kind: ArchiveEntryKind; readonly target: ResolvedTarget },
 >(
-  ctx: DeepReadonly<RunContext>,
-  run: DeepReadonly<ExtractionRun<TSource, TPlan>>,
+  ctx: Ctx,
+  run: Ro<ExtractionRun<TSource, TPlan>>,
   planned: readonly TPlan[],
 ): Promise<string[]> {
   const names: string[] = [];
@@ -105,35 +74,18 @@ const writePlannedEntries = async function writePlannedEntries<
   });
   return names;
 };
-
-/**
- * Applies directory modes deepest-first after extraction.
- *
- * @param ctx - Run context.
- * @param plans - Planned extraction entries.
- * @param modeOf - Reads the entry mode.
- * @returns Nothing.
- */
 const applyDirectoryModes = async function applyDirectoryModes<
   T extends { readonly kind: ArchiveEntryKind; readonly target: ResolvedTarget },
->(ctx: DeepReadonly<RunContext>, plans: readonly T[], modeOf: (plan: T) => number): Promise<void> {
+>(ctx: Ctx, plans: readonly T[], modeOf: (plan: T) => number): Promise<void> {
   await mapLimit(finalDirectoryPlans(plans), ONE, async (plan): Promise<void> => {
     throwIfAborted(ctx.signal);
     await chmodDirectoryNoFollow(plan.target.full, safeDirectoryMode(modeOf(plan)));
   });
 };
-
-/**
- * Plans, validates, writes, and applies modes for one extraction run.
- *
- * @param ctx - Run context.
- * @param run - Sources, root, and per-item callbacks.
- * @returns Written member names.
- */
 export const runArchiveExtraction = async function runArchiveExtraction<
   TSource,
-  TPlan extends { readonly kind: ArchiveEntryKind; readonly target: ResolvedTarget },
->(ctx: DeepReadonly<RunContext>, run: DeepReadonly<ExtractionRun<TSource, TPlan>>): Promise<string[]> {
+  TPlan extends Exclude<Extract<{ readonly kind: ArchiveEntryKind; readonly target: ResolvedTarget }, unknown>, never>,
+>(ctx: Ctx, run: Ro<ExtractionRun<TSource, TPlan>>): Promise<string[]> {
   const planned: TPlan[] = await mapLimit(
     run.sources,
     ctx.concurrency,

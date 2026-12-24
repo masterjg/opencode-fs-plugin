@@ -9,17 +9,10 @@ import {
   writeAll,
 } from '../../src/core/stream.js';
 import { bufferStream, makeRoot } from '../helpers.js';
-import {
-  describe,
-  expect,
-  it,
-} from 'vitest';
-import {
-  magic0,
-  magic1,
-  magic3,
-} from '../magic-numbers.js';
+import { defineSuite, row } from './format-row-types.js';
+import { expect } from 'vitest';
 import { FsError } from '../../src/core/errors.js';
+import { mv } from '../magic-numbers.js';
 import { NO_VALUE } from '../../src/core/absent.js';
 import { runtimeRoots } from '../setup-runtime.js';
 
@@ -29,64 +22,48 @@ const tempRoot = async (): Promise<string> => {
   return root;
 };
 
-const readCase = async function readCase(): Promise<void> {
-  const root: string = await tempRoot();
-  const file: string = path.join(root, 'a');
-  await fs.writeFile(file, 'hello');
-  expect((await collect(readFiles([file]))).toString()).toBe('hello');
-  expect((await collect(inputStream([file], NO_VALUE))).toString()).toBe('hello');
-  expect((await collect(inputStream([], bufferStream('stdin')))).toString()).toBe('stdin');
-  await expect(collect(inputStream([], NO_VALUE))).rejects.toBeInstanceOf(FsError);
-};
-
-const missingFileCase = async (): Promise<void> => {
-  const missingName: string = 'missing';
-  const root: string = await tempRoot();
-  await expect(collect(readFiles([path.join(root, missingName)]))).rejects.toBeInstanceOf(FsError);
-};
-
-const lineCase = async (): Promise<void> => {
-  const output: { newline: boolean; text: string }[] = [];
-  const sourceLine: AsyncIterable<{ newline: boolean; text: string }> = lines(bufferStream('a\nb'));
-  for await (const line of sourceLine) {
-    output.push(line);
-  }
-  expect(output).toEqual([
-    { newline: true, text: 'a' },
-    { newline: false, text: 'b' },
-  ]);
-};
-
-const writeCase = async function writeCase(): Promise<void> {
-  const file: string = path.join(await tempRoot(), 'a');
-  await writeAll(file, Buffer.from('one', 'utf8'));
-  await writeAll(
-    file,
-    Buffer.from('two', 'utf8'),
-    true,
-  );
-  expect(await fs.readFile(file, 'utf8')).toBe('onetwo');
-  await writeAll(file, bufferStream('three'));
-  expect(await fs.readFile(file, 'utf8')).toBe('three');
-};
-
-const writeErrorCase = async function writeErrorCase(): Promise<void> {
-  const root: string = await tempRoot();
-  await expect(writeAll(root, Buffer.from('x', 'utf8'))).rejects.toBeInstanceOf(FsError);
-};
-
-describe('stream helpers', (): void => {
-  it('reads files and stdin', readCase);
-  it('reports file read errors', missingFileCase);
-  it('collects with a byte limit', async (): Promise<void> => {
-    expect((await collect(bufferStream('abcdef'), magic3)).toString()).toBe('abc');
-    expect((await collect(bufferStream(''))).length).toBe(magic0);
-  });
-  it('normalizes string chunks and rejects other chunks', (): void => {
+defineSuite('stream helpers', [
+  row('reads files and stdin', async (): Promise<void> => {
+    const file: string = path.join(await tempRoot(), 'a');
+    await fs.writeFile(file, 'hello');
+    expect((await collect(readFiles([file]))).toString()).toBe('hello');
+    expect((await collect(inputStream([file], NO_VALUE))).toString()).toBe('hello');
+    expect((await collect(inputStream([], bufferStream('stdin')))).toString()).toBe('stdin');
+    await expect(collect(inputStream([], NO_VALUE))).rejects.toBeInstanceOf(FsError);
+  }),
+  row('reports file read errors', async (): Promise<void> => {
+    const root: string = await tempRoot();
+    await expect(collect(readFiles([path.join(root, 'missing')]))).rejects.toBeInstanceOf(FsError);
+  }),
+  row('collects with a byte limit', async (): Promise<void> => {
+    expect((await collect(bufferStream('abcdef'), mv('magic3'))).toString()).toBe('abc');
+    expect((await collect(bufferStream(''))).length).toBe(mv('magic0'));
+  }),
+  row('normalizes string chunks and rejects other chunks', (): void => {
     expect(asBufferChunk('hi').toString()).toBe('hi');
-    expect((): Buffer => asBufferChunk(magic1)).toThrow(FsError);
-  });
-  it('splits lines and preserves missing trailing newlines', lineCase);
-  it('writes buffers and appends', writeCase);
-  it('reports write errors', writeErrorCase);
-});
+    expect((): Buffer => asBufferChunk(mv('magic1'))).toThrow(FsError);
+  }),
+  row('splits lines and preserves missing trailing newlines', async (): Promise<void> => {
+    const output: { newline: boolean; text: string }[] = [];
+    for await (const line of lines(bufferStream('a\nb'))) {
+      output.push(line);
+    }
+    expect(output).toEqual([{ newline: true, text: 'a' }, { newline: false, text: 'b' }]);
+  }),
+  row('writes buffers and appends', async (): Promise<void> => {
+    const file: string = path.join(await tempRoot(), 'a');
+    await writeAll(file, Buffer.from('one', 'utf8'));
+    await writeAll(
+      file,
+      Buffer.from('two', 'utf8'),
+      true,
+    );
+    expect(await fs.readFile(file, 'utf8')).toBe('onetwo');
+    await writeAll(file, bufferStream('three'));
+    expect(await fs.readFile(file, 'utf8')).toBe('three');
+  }),
+  row('reports write errors', async (): Promise<void> => {
+    const root: string = await tempRoot();
+    await expect(writeAll(root, Buffer.from('x', 'utf8'))).rejects.toBeInstanceOf(FsError);
+  }),
+]);

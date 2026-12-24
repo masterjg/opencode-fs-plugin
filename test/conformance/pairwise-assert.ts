@@ -1,10 +1,7 @@
-import type {
-  PairwiseFactor,
-  PairwiseRow,
-} from './pairwise.js';
+import type { PairwiseFactor, PairwiseRow } from './pairwise.js';
 import type { DeepReadonly } from '../../src/core/readonly.js';
 import { expect } from 'vitest';
-import { magic1 } from '../magic-numbers.js';
+import { mv } from '../magic-numbers.js';
 
 interface PairExpectation {
   readonly left: Readonly<PairwiseFactor>;
@@ -14,17 +11,17 @@ interface PairExpectation {
 }
 
 /** Checks whether a generated row covers one expected value pair. */
-const rowCovers = function rowCovers(row: PairwiseRow, expected: DeepReadonly<PairExpectation>): boolean {
-  return JSON.stringify(row[expected.left.name]) === JSON.stringify(expected.leftValue)
-    && JSON.stringify(row[expected.right.name]) === JSON.stringify(expected.rightValue);
+const rowCovers = (row: PairwiseRow, expected: DeepReadonly<PairExpectation>): boolean => {
+  const left: boolean = JSON.stringify(row[expected.left.name]) === JSON.stringify(expected.leftValue);
+  const right: boolean = JSON.stringify(row[expected.right.name]) === JSON.stringify(expected.rightValue);
+  return left && right;
 };
 
-/** Asserts every value pair for two factors appears in at least one row. */
-const assertFactorPairs = function assertFactorPairs(
+const assertPair = (
   left: Readonly<PairwiseFactor>,
   right: Readonly<PairwiseFactor>,
   rows: readonly PairwiseRow[],
-): void {
+): void => {
   for (const leftValue of left.values) {
     for (const rightValue of right.values) {
       const expected: PairExpectation = {
@@ -34,17 +31,19 @@ const assertFactorPairs = function assertFactorPairs(
         rightValue,
       };
       const covered: boolean = rows.some((row: PairwiseRow): boolean => rowCovers(row, expected));
-      expect(covered, `${left.name}=${JSON.stringify(leftValue)} x ${right.name}=${JSON.stringify(rightValue)}`).toBe(
-        true,
-      );
+      const message: string = `${left.name}=${JSON.stringify(leftValue)} x ${right.name}=${JSON.stringify(rightValue)}`;
+      expect(covered, message).toBe(true);
     }
   }
 };
 
+/** Asserts every value pair for two factors appears in at least one row. */
+const assertFactorPairs = assertPair;
+
 /** Verifies that every value pair appears in at least one generated row. */
 export const assertPairCoverage = (factors: readonly PairwiseFactor[], rows: readonly PairwiseRow[]): void => {
   for (const [index, left] of factors.entries()) {
-    for (const right of factors.slice(index + magic1)) {
+    for (const right of factors.slice(index + mv('magic1'))) {
       assertFactorPairs(
         left,
         right,

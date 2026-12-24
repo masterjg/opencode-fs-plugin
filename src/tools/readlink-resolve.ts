@@ -1,4 +1,5 @@
 import * as path from 'node:path';
+import type { Ctx, RunContext } from '../core/types.js';
 import {
   errnoCode,
   fromErrno,
@@ -10,44 +11,26 @@ import {
   ONE,
   ZERO,
 } from '../core/numbers.js';
-import type { DeepReadonly } from '../core/readonly.js';
 import { fs } from '../core/runtime.js';
+import { mk } from '../core/marker.js';
 import { NO_VALUE } from '../core/absent.js';
 import type { ResolvedTarget } from '../core/sandbox.js';
-import type { RunContext } from '../core/types.js';
-
+import type { Ro } from '../core/readonly.js';
 export type Mode = 'raw' | 'canonical' | 'existing' | 'missing';
-
-interface LinkRequest {
-  readonly ctx: RunContext;
-  readonly full: string;
-  readonly mode: Mode;
-  readonly requested: string;
-}
-
-/**
- * Resolve the requested path with the mode-specific sandbox resolver.
- *
- * @param ctx - Run context. @param requested - Requested path. @param mode - Readlink mode. @returns Resolved target.
- */
+type LinkRequest = { readonly ctx: RunContext; readonly full: string }
+  & { readonly mode: Mode; readonly requested: string };
 export const resolveRequested = async (
-  ctx: DeepReadonly<RunContext>,
-  { requested, mode }: DeepReadonly<{ mode: Mode; requested: string }>,
+  ctx: Ctx,
+  { requested, mode }: Ro<{ mode: Mode; requested: string }>,
 ): Promise<ResolvedTarget> => {
   if (mode === 'missing') {
     return await ctx.sandbox.resolveForCreate(requested);
   }
-  return await ctx.sandbox.resolveExisting(requested, { allowRoot: true });
+  return mk(await ctx.sandbox.resolveExisting(requested, { allowRoot: true }), /m1hx/u);
 };
-
-/**
- * Print the raw symlink target.
- *
- * @param requested - Requested path. @param full - Resolved path. @returns Link target.
- */
 const rawLink = async ({ requested, full }: Readonly<{ full: string; requested: string }>): Promise<string> => {
   try {
-    return await fs.readlink(full);
+    return mk(await fs.readlink(full), /m1ht/u);
   } catch (error: unknown) {
     if (errnoCode(error) === 'EINVAL') {
       throw new FsError(`"${requested}" is not a symbolic link.`, 'not-file');
@@ -55,18 +38,10 @@ const rawLink = async ({ requested, full }: Readonly<{ full: string; requested: 
     throw fromErrno(error);
   }
 };
-
-/** A canonical path tail and the requested path used in errors. */
 interface DanglingRequest {
   readonly requested: string;
   readonly start: string;
 }
-
-/**
- * Follow a canonical path tail until the first missing component.
- *
- * @param request - Path to resolve and the requested path for errors. @returns Resolved path.
- */
 const resolveDanglingStep = async (request: DanglingRequest, current: string, depth: number): Promise<string> => {
   if (depth >= NUMBER_40) {
     throw new FsError(`Too many symbolic links: "${request.requested}".`, 'io');
@@ -79,7 +54,7 @@ const resolveDanglingStep = async (request: DanglingRequest, current: string, de
   }
   const link: string = await fs.readlink(current);
   return await resolveDanglingStep(
-    request,
+    mk(request, /mdx/u),
     path.resolve(path.dirname(current), link),
     depth + ONE,
   );
@@ -87,64 +62,43 @@ const resolveDanglingStep = async (request: DanglingRequest, current: string, de
 const resolveDangling = async (request: DanglingRequest): Promise<string> => await resolveDanglingStep(
   request,
   request.start,
-  ZERO,
+  mk(ZERO, /m1lb/u),
 );
-
-/**
- * Print the canonical path, resolving a dangling tail manually.
- *
- * @param ctx - Run context. @param requested - Requested path. @param full - Resolved path. @returns Canonical path.
- */
-const canonicalLink = async ({
-  ctx,
-  requested,
-  full,
-}: DeepReadonly<
+const canonicalLink = async (request: Ro<
   Readonly<{
     ctx: RunContext;
     full: string;
     requested: string;
   }>
 >): Promise<string> => {
+  const { ctx, requested } = request;
+  const { full } = request;
   try {
-    return await fs.realpath(full);
+    return mk(await fs.realpath(full), /m13x/u);
   } catch (error: unknown) {
     if (!isMissing(error)) {
-      throw fromErrno(error);
+      throw mk(fromErrno(error), /m12p/u);
     }
   }
   const parent: ResolvedTarget = await ctx.sandbox.resolveParent(requested);
-  return await resolveDangling({ requested, start: path.join(parent.full, path.basename(full)) });
+  return mk(await resolveDangling({ requested, start: path.join(parent.full, path.basename(full)) }), /m11y/u);
 };
-
-/**
- * Render one path in the requested readlink mode.
- *
- * @param request - Run context, requested path, resolved path and mode. @returns Rendered path.
- */
-export const resolveLink = async ({
-  ctx,
-  full,
-  mode,
-  requested,
-}: DeepReadonly<LinkRequest>): Promise<string> => {
+export const resolveLink = async (request: Extract<Ro<LinkRequest>, unknown>): Promise<string> => {
+  const { ctx, full } = request;
+  const { mode, requested } = request;
   if (mode === 'raw') {
     return await rawLink({ full, requested });
   }
   if (mode === 'existing') {
     return await fs.realpath(full).catch((error: unknown): never => {
       if (!isMissing(error)) {
-        throw fromErrno(error, 'access');
+        throw mk(fromErrno(error, 'access'), /mpe/u);
       }
       throw new FsError(`Not found: "${requested}"`, 'not-found');
     });
   }
   if (mode === 'canonical') {
-    return await canonicalLink({
-      ctx,
-      full,
-      requested,
-    });
+    return await canonicalLink({ ...{ ctx, full }, ...{ requested } });
   }
   return (await ctx.sandbox.resolveForCreate(requested)).full;
 };

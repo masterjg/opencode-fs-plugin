@@ -15,6 +15,8 @@ import type { RenderedResult } from '../../src/core/format.js';
 
 export const FINISH_TIMEOUT: number = 1000;
 
+type FailingBody = () => Promise<never>;
+
 /** A job result that the test releases explicitly. */
 export interface HeldResult {
   promise: Promise<RenderedResult>;
@@ -28,26 +30,30 @@ export interface JobFixture {
 }
 
 /** Creates a promise that stays pending until the test releases it. */
-export const hold = function hold(): HeldResult {
+export const hold = (): HeldResult => {
   const gate: PromiseWithResolvers<RenderedResult> = Promise.withResolvers<RenderedResult>();
   const held: HeldResult = { promise: gate.promise, release: gate.resolve };
-  return held;
+  return Object.freeze(held);
 };
 
 /** Rejects when the job signal aborts. */
-export const abortOnSignal = async function abortOnSignal(
+export const abortOnSignal: (
   signal: DeepReadonly<AbortSignal>,
   message: string,
+) => Promise<RenderedResult> = async function abortOnSignal(
+  signal,
+  message,
 ): Promise<RenderedResult> {
-  const rejection: PromiseWithResolvers<RenderedResult> = Promise.withResolvers<RenderedResult>();
+  const { promise, reject } = Promise.withResolvers<RenderedResult>();
+  const onAbort = (): void => {
+    reject(new Error(message));
+  };
   signal.addEventListener(
     'abort',
-    (): void => {
-      rejection.reject(new Error(message));
-    },
+    onAbort,
     { once: true },
   );
-  return await rejection.promise;
+  return await promise;
 };
 
 /** Registers a temporary root for teardown. */
@@ -57,25 +63,46 @@ export const trackRoot = function trackRoot(dir: string): string {
 };
 
 /** Registers a manager's disposal for teardown. */
-export const track = function track(manager: DeepReadonly<JobManager>): void {
-  runtimeCleanups().push(manager.dispose.bind(manager));
+export const track = (manager: DeepReadonly<JobManager>): void => {
+  runtimeCleanups().push(async (): Promise<void> => await manager.dispose());
+};
+
+/** Builds a job body that resolves to a fixed result. */
+export const immediate = function immediate(value: DeepReadonly<RenderedResult> = ok): () => Promise<RenderedResult> {
+  return async (): Promise<RenderedResult> => {
+    const resolved: RenderedResult = await Promise.resolve(value);
+    return resolved;
+  };
 };
 
 /** Creates a manager over a fresh temporary status directory. */
-export const jobFixture = async (prefix: string, options: JobManagerOptions = {}): Promise<JobFixture> => {
+export const jobFixture = async function jobFixture(
+  prefix: string,
+  options: JobManagerOptions = {},
+): Promise<JobFixture> {
   const root: string = await makeRoot(prefix);
   const manager: JobManager = new JobManager({ dir: trackRoot(root), ...options });
   track(manager);
-  const fixture: JobFixture = { dir: root, manager };
-  return fixture;
+  return { dir: root, manager };
 };
 
 /** Runs one immediate job to completion. */
-export const settle = async (
-  manager: DeepReadonly<JobManager>,
+export const settle = async function settle(
+  manager: Readonly<DeepReadonly<JobManager>>,
   tool: string,
   timeoutMs: number = FINISH_TIMEOUT,
-): Promise<JobWait> => await manager.start(tool, async (): Promise<RenderedResult> => {
-  await Promise.resolve();
-  return ok;
-}).then(async (job: JobStatus): Promise<JobWait> => await manager.wait(job.id, timeoutMs));
+): Promise<JobWait> {
+  const body = immediate();
+  const { id }: JobStatus = await manager.start(tool, body);
+  const outcome: JobWait = await manager.wait(id, timeoutMs);
+  return { ...outcome };
+};
+
+/** Builds a job body that rejects with a message. */
+export const failing: (message: string) => FailingBody = function failing(message: string): FailingBody {
+  return async (): Promise<never> => {
+    await Promise.resolve();
+    const error: Error = new Error(message);
+    throw error;
+  };
+};

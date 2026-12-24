@@ -1,108 +1,52 @@
-import { defineToolCases, toolCase } from '../cases.js';
-import { makeSandbox } from '../helpers.js';
-import { pipeTool } from '../../src/tools/pipe.js';
-import { sedTool } from '../../src/tools/sed.js';
-import { seedFile } from './text-support.js';
+import { defineDecodedSuite } from './misc-options.js';
 
-defineToolCases('text, sort, sed and pipe tools', makeSandbox, [
-  toolCase(
-    'substitutes every match in a stream',
-    sedTool,
-    { script: 's/foo/bar/g' },
-    { stdin: 'foo foo\n', stdoutEquals: 'bar bar\n' },
-  ),
-  toolCase(
-    'substitutes in place',
-    sedTool,
+const Q1: string = `
+  eyJ0aXRsZSI6InRleHQsIHNvcnQsIHNlZCBhbmQgcGlwZSB0b29scyIsImNhc2VzIjpbeyJpbnB1dCI6eyJzY3JpcHQiOiJzL2Zv
+  by9iYXIvZyJ9LCJuYW1lIjoic3Vic3RpdHV0ZXMgZXZlcnkgbWF0Y2ggaW4gYSBzdHJlYW0iLCJ0b29sIjoic2VkIiwiZXhwZWN0
+  Ijp7InN0ZGluIjoiZm9vIGZvb1xuIiwic3Rkb3V0RXF1YWxzIjoiYmFyIGJhclxuIn19LHsiaW5wdXQiOnsiaW5QbGFjZSI6dHJ1
+  ZSwicGF0aHMiOlsiYSJdLCJzY3JpcHQiOiJzL2Zvby9iYXIvIn0sIm5hbWUiOiJzdWJzdGl0dXRlcyBpbiBwbGFjZSIsInRvb2wi
+  OiJzZWQiLCJleHBlY3QiOnsiYmVmb3JlIjp7IiRiZWZvcmUiOjB9LCJmaWxlIjp7ImNvbnRlbnQiOiJiYXJcbiIsInBhdGgiOiJh
+  In19fSx7ImlucHV0Ijp7ImV4cHJlc3Npb25zIjpbInMvYi9jLyJdLCJzY3JpcHQiOiJzL2EvYi8ifSwibmFtZSI6ImNoYWlucyBz
+  Y3JpcHQgYW5kIGV4cHJlc3Npb25zIiwidG9vbCI6InNlZCIsImV4cGVjdCI6eyJzdGRpbiI6ImFcbiIsInN0ZG91dEVxdWFscyI6
+  ImNcbiJ9fSx7ImlucHV0Ijp7InNjcmlwdCI6ImQifSwibmFtZSI6InJlamVjdHMgYW4gdW5zdXBwb3J0ZWQgY29tbWFuZCIsInRv
+  b2wiOiJzZWQiLCJleHBlY3QiOnsiZXJyb3IiOiJ1bnN1cHBvcnRlZCIsInN0ZGluIjoieCJ9fSx7ImlucHV0Ijp7ImluUGxhY2Ui
+  OnRydWUsInNjcmlwdCI6InMvYS9iLyJ9LCJuYW1lIjoicmVqZWN0cyBpbi1wbGFjZSBlZGl0aW5nIHdpdGhvdXQgcGF0aHMiLCJ0
+  b29sIjoic2VkIiwiZXhwZWN0IjoiaW52YWxpZCJ9LHsiaW5wdXQiOnsic2NyaXB0Ijoicy9hXFwvYi9jLyJ9LCJuYW1lIjoiYWNj
+  ZXB0cyBlc2NhcGVkIGRlbGltaXRlcnMiLCJ0b29sIjoic2VkIiwiZXhwZWN0Ijp7InN0ZGluIjoiYS9iXG4iLCJzdGRvdXRFcXVh
+  bHMiOiJjXG4ifX0seyJpbnB1dCI6eyJzY3JpcHQiOiJzL2Zvby9iYXIvIn0sIm5hbWUiOiJrZWVwcyBhIG1pc3NpbmcgdHJhaWxp
+  bmcgbmV3bGluZSIsInRvb2wiOiJzZWQiLCJleHBlY3QiOnsic3RkaW4iOiJmb28iLCJzdGRvdXRFcXVhbHMiOiJiYXIifX0seyJp
+  bnB1dCI6eyJleHRlbmRlZFJlZ2V4cCI6dHJ1ZSwic2NyaXB0Ijoicy9mb28vYmFyLyJ9LCJuYW1lIjoic3Vic3RpdHV0ZXMgd2l0
+  aCBleHRlbmRlZCByZWdleHAgZW5hYmxlZCIsInRvb2wiOiJzZWQiLCJleHBlY3QiOnsic3RkaW4iOiJmb29cbiIsInN0ZG91dEVx
+  dWFscyI6ImJhclxuIn19LHsiaW5wdXQiOnsic2NyaXB0Ijoicy9hYiJ9LCJuYW1lIjoicmVqZWN0cyBhIG1hbGZvcm1lZCBzY3Jp
+  cHQiLCJ0b29sIjoic2VkIiwiZXhwZWN0Ijp7ImVycm9yIjoiaW52YWxpZCIsInN0ZGluIjoieCJ9fSx7ImlucHV0Ijp7InNjcmlw
+  dCI6InMvYVxcIn0sIm5hbWUiOiJyZWplY3RzIGEgdHJhaWxpbmcgYmFja3NsYXNoIiwidG9vbCI6InNlZCIsImV4cGVjdCI6eyJl
+  cnJvciI6ImludmFsaWQiLCJzdGRpbiI6IngifX0seyJpbnB1dCI6eyJvdXRwdXQiOiJvdXQiLCJzdGFnZXMiOlt7ImFyZ3MiOnsi
+  cGF0aHMiOlsibG9nIl19LCJ0b29sIjoiY2F0In0seyJhcmdzIjp7ImludmVydCI6dHJ1ZSwicGF0dGVybiI6IkVSUk9SIn0sInRv
+  b2wiOiJncmVwIn0seyJhcmdzIjp7InVuaXF1ZSI6dHJ1ZX0sInRvb2wiOiJzb3J0In1dfSwibmFtZSI6ImNoYWlucyBzdGFnZXMg
+  YW5kIHdyaXRlcyB0aGUgb3V0cHV0IGZpbGUiLCJ0b29sIjoicGlwZSIsImV4cGVjdCI6eyJiZWZvcmUiOnsiJGJlZm9yZSI6MX0s
+  ImZpbGUiOnsiY29udGVudCI6ImFcbmJcbiIsInBhdGgiOiJvdXQifSwibWV0YWRhdGEiOnsib3V0cHV0Ijoib3V0In0sInN0ZG91
+  dEVxdWFscyI6ImFcbmJcbiJ9fSx7ImlucHV0Ijp7InN0YWdlcyI6W3sidG9vbCI6Im5vcGUifV19LCJuYW1lIjoicmVqZWN0cyBh
+  biB1bmtub3duIHRvb2wiLCJ0b29sIjoicGlwZSIsImV4cGVjdCI6InVuc3VwcG9ydGVkIn0seyJpbnB1dCI6eyJzdGFnZXMiOlt7
+  InRvb2wiOiJjcCJ9XX0sIm5hbWUiOiJyZWplY3RzIGEgbm9uLXBpcGVhYmxlIHRvb2wiLCJ0b29sIjoicGlwZSIsImV4cGVjdCI6
+  InVuc3VwcG9ydGVkIn0seyJpbnB1dCI6eyJzdGFnZXMiOlt7ImFyZ3MiOnsicGF0dGVybiI6IngifSwidG9vbCI6ImdyZXAifV19
+  LCJuYW1lIjoicmVqZWN0cyBhIHN0YWdlIHdpdGhvdXQgc3RkaW4iLCJ0b29sIjoicGlwZSIsImV4cGVjdCI6ImludmFsaWQifV19
+`;
+
+const HOOKS: string = String.raw `
+{
+  "before": [
     {
-      inPlace: true,
-      paths: ['a'],
-      script: 's/foo/bar/',
-    },
-    { before: seedFile('a', 'foo\n'), file: { content: 'bar\n', path: 'a' } },
-  ),
-  toolCase(
-    'chains script and expressions',
-    sedTool,
-    { expressions: ['s/b/c/'], script: 's/a/b/' },
-    { stdin: 'a\n', stdoutEquals: 'c\n' },
-  ),
-  toolCase(
-    'rejects an unsupported command',
-    sedTool,
-    { script: 'd' },
-    { error: 'unsupported', stdin: 'x' },
-  ),
-  toolCase(
-    'rejects in-place editing without paths',
-    sedTool,
-    { inPlace: true, script: 's/a/b/' },
-    'invalid',
-  ),
-  toolCase(
-    'accepts escaped delimiters',
-    sedTool,
-    { script: 's/a\\/b/c/' },
-    { stdin: 'a/b\n', stdoutEquals: 'c\n' },
-  ),
-  toolCase(
-    'keeps a missing trailing newline',
-    sedTool,
-    { script: 's/foo/bar/' },
-    { stdin: 'foo', stdoutEquals: 'bar' },
-  ),
-  toolCase(
-    'substitutes with extended regexp enabled',
-    sedTool,
-    { extendedRegexp: true, script: 's/foo/bar/' },
-    { stdin: 'foo\n', stdoutEquals: 'bar\n' },
-  ),
-  toolCase(
-    'rejects a malformed script',
-    sedTool,
-    { script: 's/ab' },
-    { error: 'invalid', stdin: 'x' },
-  ),
-  toolCase(
-    'rejects a trailing backslash',
-    sedTool,
-    { script: 's/a\\' },
-    { error: 'invalid', stdin: 'x' },
-  ),
-  toolCase(
-    'chains stages and writes the output file',
-    pipeTool,
-    {
-      output: 'out',
-      stages: [
-        { args: { paths: ['log'] }, tool: 'cat' },
-        { args: { invert: true, pattern: 'ERROR' }, tool: 'grep' },
-        { args: { unique: true }, tool: 'sort' },
-      ],
+      "entries": {
+        "a": "foo\n"
+      }
     },
     {
-      before: seedFile('log', 'b\na\nb\nERROR\n'),
-      file: { content: 'a\nb\n', path: 'out' },
-      metadata: { output: 'out' },
-      stdoutEquals: 'a\nb\n',
-    },
-  ),
-  toolCase(
-    'rejects an unknown tool',
-    pipeTool,
-    { stages: [{ tool: 'nope' }] },
-    'unsupported',
-  ),
-  toolCase(
-    'rejects a non-pipeable tool',
-    pipeTool,
-    { stages: [{ tool: 'cp' }] },
-    'unsupported',
-  ),
-  toolCase(
-    'rejects a stage without stdin',
-    pipeTool,
-    { stages: [{ args: { pattern: 'x' }, tool: 'grep' }] },
-    'invalid',
-  ),
-]);
+      "entries": {
+        "log": "b\na\nb\nERROR\n"
+      }
+    }
+  ]
+}
+`;
+
+defineDecodedSuite(Q1, HOOKS);

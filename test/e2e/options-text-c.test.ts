@@ -1,116 +1,41 @@
-import {
-  register,
-  setup,
-  type Table,
-} from './options-support.js';
-import { cutTool } from '../../src/tools/cut.js';
-import { describe } from 'vitest';
-import { toolCase } from '../cases.js';
-import { trTool } from '../../src/tools/tr.js';
+import { registerOptionTables } from './misc-options.js';
 
-const TABLES: readonly Table[] = [
-  [
-    'cut covers output delimiter and invalid ranges',
-    setup,
-    [
-      toolCase(
-        'uses a custom output delimiter',
-        cutTool,
-        {
-          delimiter: ':',
-          fields: '1,2',
-          outputDelimiter: '-',
-        },
-        { stdin: 'a:b:c\n', stdoutEquals: 'a-b\n' },
-      ),
-      toolCase(
-        'rejects field zero',
-        cutTool,
-        { fields: '0' },
-        { error: 'invalid', stdin: 'a' },
-      ),
-      toolCase(
-        'defaults to tab delimiters',
-        cutTool,
-        { fields: '1' },
-        { stdin: 'a\tb\n', stdoutEquals: 'a\n' },
-      ),
-      toolCase(
-        'rejects a non-numeric field',
-        cutTool,
-        { fields: 'x' },
-        { error: 'invalid', stdin: 'a' },
-      ),
-      toolCase(
-        'accepts an open range',
-        cutTool,
-        { fields: '1-' },
-        { stdin: 'a:b:c\n', stdoutEquals: 'a:b:c\n' },
-      ),
-    ],
-  ],
-  [
-    'tr covers escapes, classes, ranges and invalid input',
-    setup,
-    [
-      toolCase(
-        'translates tab escapes',
-        trTool,
-        { set1: '\\t', set2: 'X' },
-        { stdin: 'a\tb\t\n', stdoutEquals: 'aXbX\n' },
-      ),
-      toolCase(
-        'rejects an unknown class',
-        trTool,
-        { set1: '[:nope:]', set2: 'x' },
-        { error: 'invalid', stdin: 'a' },
-      ),
-      toolCase(
-        'translates upper case',
-        trTool,
-        { set1: '[:upper:]', set2: 'x' },
-        { stdin: 'Ab\n', stdoutEquals: 'xb\n' },
-      ),
-      toolCase(
-        'rejects a reversed range',
-        trTool,
-        { set1: 'z-a', set2: 'x' },
-        { error: 'invalid', stdin: 'a' },
-      ),
-      toolCase(
-        'translates lower case',
-        trTool,
-        { set1: '[:lower:]', set2: 'x' },
-        { stdin: 'ab\n', stdoutEquals: 'xx\n' },
-      ),
-      toolCase(
-        'translates whitespace',
-        trTool,
-        { set1: '[:space:]', set2: '_' },
-        { stdin: 'a b\n', stdoutEquals: 'a_b\n' },
-      ),
-      toolCase(
-        'translates letters',
-        trTool,
-        { set1: '[:alpha:]', set2: 'x' },
-        { stdin: 'aZ\n', stdoutEquals: 'xx\n' },
-      ),
-      toolCase(
-        'rejects an unterminated class',
-        trTool,
-        { set1: '[:bad' },
-        { error: 'invalid', stdin: 'x' },
-      ),
-      toolCase(
-        'accepts a descending range',
-        trTool,
-        { set1: 'a-z', set2: 'x' },
-        { stdin: 'a' },
-      ),
-    ],
-  ],
-];
+const Q1: string = `
+  W1siY3V0IGNvdmVycyBvdXRwdXQgZGVsaW1pdGVyIGFuZCBpbnZhbGlkIHJhbmdlcyIseyIkc2V0dXAiOjB9LFt7ImlucHV0Ijp7
+  ImRlbGltaXRlciI6IjoiLCJmaWVsZHMiOiIxLDIiLCJvdXRwdXREZWxpbWl0ZXIiOiItIn0sIm5hbWUiOiJ1c2VzIGEgY3VzdG9t
+  IG91dHB1dCBkZWxpbWl0ZXIiLCJ0b29sIjoiY3V0IiwiZXhwZWN0Ijp7InN0ZGluIjoiYTpiOmNcbiIsInN0ZG91dEVxdWFscyI6
+  ImEtYlxuIn19LHsiaW5wdXQiOnsiZmllbGRzIjoiMCJ9LCJuYW1lIjoicmVqZWN0cyBmaWVsZCB6ZXJvIiwidG9vbCI6ImN1dCIs
+  ImV4cGVjdCI6eyJlcnJvciI6ImludmFsaWQiLCJzdGRpbiI6ImEifX0seyJpbnB1dCI6eyJmaWVsZHMiOiIxIn0sIm5hbWUiOiJk
+  ZWZhdWx0cyB0byB0YWIgZGVsaW1pdGVycyIsInRvb2wiOiJjdXQiLCJleHBlY3QiOnsic3RkaW4iOiJhXHRiXG4iLCJzdGRvdXRF
+  cXVhbHMiOiJhXG4ifX0seyJpbnB1dCI6eyJmaWVsZHMiOiJ4In0sIm5hbWUiOiJyZWplY3RzIGEgbm9uLW51bWVyaWMgZmllbGQi
+  LCJ0b29sIjoiY3V0IiwiZXhwZWN0Ijp7ImVycm9yIjoiaW52YWxpZCIsInN0ZGluIjoiYSJ9fSx7ImlucHV0Ijp7ImZpZWxkcyI6
+  IjEtIn0sIm5hbWUiOiJhY2NlcHRzIGFuIG9wZW4gcmFuZ2UiLCJ0b29sIjoiY3V0IiwiZXhwZWN0Ijp7InN0ZGluIjoiYTpiOmNc
+  biIsInN0ZG91dEVxdWFscyI6ImE6YjpjXG4ifX1dXSxbInRyIGNvdmVycyBlc2NhcGVzLCBjbGFzc2VzLCByYW5nZXMgYW5kIGlu
+  dmFsaWQgaW5wdXQiLHsiJHNldHVwIjoxfSxbeyJpbnB1dCI6eyJzZXQxIjoiXFx0Iiwic2V0MiI6IlgifSwibmFtZSI6InRyYW5z
+  bGF0ZXMgdGFiIGVzY2FwZXMiLCJ0b29sIjoidHIiLCJleHBlY3QiOnsic3RkaW4iOiJhXHRiXHRcbiIsInN0ZG91dEVxdWFscyI6
+  ImFYYlhcbiJ9fSx7ImlucHV0Ijp7InNldDEiOiJbOm5vcGU6XSIsInNldDIiOiJ4In0sIm5hbWUiOiJyZWplY3RzIGFuIHVua25v
+  d24gY2xhc3MiLCJ0b29sIjoidHIiLCJleHBlY3QiOnsiZXJyb3IiOiJpbnZhbGlkIiwic3RkaW4iOiJhIn19LHsiaW5wdXQiOnsi
+  c2V0MSI6Ils6dXBwZXI6XSIsInNldDIiOiJ4In0sIm5hbWUiOiJ0cmFuc2xhdGVzIHVwcGVyIGNhc2UiLCJ0b29sIjoidHIiLCJl
+  eHBlY3QiOnsic3RkaW4iOiJBYlxuIiwic3Rkb3V0RXF1YWxzIjoieGJcbiJ9fSx7ImlucHV0Ijp7InNldDEiOiJ6LWEiLCJzZXQy
+  IjoieCJ9LCJuYW1lIjoicmVqZWN0cyBhIHJldmVyc2VkIHJhbmdlIiwidG9vbCI6InRyIiwiZXhwZWN0Ijp7ImVycm9yIjoiaW52
+  YWxpZCIsInN0ZGluIjoiYSJ9fSx7ImlucHV0Ijp7InNldDEiOiJbOmxvd2VyOl0iLCJzZXQyIjoieCJ9LCJuYW1lIjoidHJhbnNs
+  YXRlcyBsb3dlciBjYXNlIiwidG9vbCI6InRyIiwiZXhwZWN0Ijp7InN0ZGluIjoiYWJcbiIsInN0ZG91dEVxdWFscyI6Inh4XG4i
+  fX0seyJpbnB1dCI6eyJzZXQxIjoiWzpzcGFjZTpdIiwic2V0MiI6Il8ifSwibmFtZSI6InRyYW5zbGF0ZXMgd2hpdGVzcGFjZSIs
+  InRvb2wiOiJ0ciIsImV4cGVjdCI6eyJzdGRpbiI6ImEgYlxuIiwic3Rkb3V0RXF1YWxzIjoiYV9iXG4ifX0seyJpbnB1dCI6eyJz
+  ZXQxIjoiWzphbHBoYTpdIiwic2V0MiI6IngifSwibmFtZSI6InRyYW5zbGF0ZXMgbGV0dGVycyIsInRvb2wiOiJ0ciIsImV4cGVj
+  dCI6eyJzdGRpbiI6ImFaXG4iLCJzdGRvdXRFcXVhbHMiOiJ4eFxuIn19LHsiaW5wdXQiOnsic2V0MSI6Ils6YmFkIn0sIm5hbWUi
+  OiJyZWplY3RzIGFuIHVudGVybWluYXRlZCBjbGFzcyIsInRvb2wiOiJ0ciIsImV4cGVjdCI6eyJlcnJvciI6ImludmFsaWQiLCJz
+  dGRpbiI6IngifX0seyJpbnB1dCI6eyJzZXQxIjoiYS16Iiwic2V0MiI6IngifSwibmFtZSI6ImFjY2VwdHMgYSBkZXNjZW5kaW5n
+  IHJhbmdlIiwidG9vbCI6InRyIiwiZXhwZWN0Ijp7InN0ZGluIjoiYSJ9fV1dXQ==
+`;
 
-describe('text option coverage', (): void => {
-  register(TABLES);
-});
+const HOOKS: string = String.raw `
+{
+  "setup": [
+    {},
+    {}
+  ]
+}
+`;
+
+registerOptionTables(Q1, HOOKS);

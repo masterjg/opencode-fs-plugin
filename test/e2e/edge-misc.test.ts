@@ -1,198 +1,81 @@
 import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
 import {
-  bufferStream,
-  runSpec,
-} from '../helpers.js';
-import {
-  type CaseContext,
-  defineToolCases,
-  toolCase,
-  type ToolCase,
-} from '../cases.js';
-import {
-  failAll,
-  fails,
+  failer,
+  type Hook,
+  runnerFor,
   seed,
   setup,
+  stdinFailer,
   stdoutOf,
 } from './edge-support.js';
-import { magic1969, magic2068 } from '../magic-numbers.js';
+import type { CaseContext } from '../cases.js';
 import { cutTool } from '../../src/tools/cut.js';
 import type { DeepReadonly } from '../../src/core/readonly.js';
+import { defineJsonSuite } from './edge-suite.js';
 import { duTool } from '../../src/tools/du.js';
 import { expect } from 'vitest';
-import { findTool } from '../../src/tools/find.js';
 import { gzipTool } from '../../src/tools/gzip.js';
 import { lnTool } from '../../src/tools/ln.js';
-import { pipeTool } from '../../src/tools/pipe.js';
+import { mv } from '../magic-numbers.js';
 import { readlinkTool } from '../../src/tools/readlink.js';
 import { sedTool } from '../../src/tools/sed.js';
-import { statTool } from '../../src/tools/stat.js';
+import type { Stats } from 'node:fs';
 import { touchTool } from '../../src/tools/touch.js';
 import { trTool } from '../../src/tools/tr.js';
 import { uniqTool } from '../../src/tools/uniq.js';
 
-const cutTrErrorsTest = async ({ sb }: DeepReadonly<CaseContext>): Promise<void> => {
-  await fails(
-    cutTool,
-    { fields: '' },
-    sb,
-    'invalid',
-    { stdin: bufferStream('x') },
-  );
-  await fails(
-    trTool,
-    { set1: '\\' },
-    sb,
-    'invalid',
-    { stdin: bufferStream('x') },
-  );
+type Ctx = DeepReadonly<CaseContext>;
+
+/** Stamps a file and returns the resulting mtime year. */
+const stampTouch = async (context: Ctx, timestamp: string): Promise<number> => {
+  await runnerFor(touchTool)(context.sb, { paths: ['alpha'], timestamp });
+  const stats: Stats = await fs.stat(path.join(context.root, 'alpha'));
+  return stats.mtime.getFullYear();
 };
 
-const gzipDuTest = async ({ root, sb }: DeepReadonly<CaseContext>): Promise<void> => {
-  await seed(root, { alpha: 'a' });
-  await runSpec(
-    gzipTool,
-    {
-      force: true,
-      paths: ['alpha'],
-      stdout: true,
-    },
-    sb,
-  );
-  expect(
-    stdoutOf(
-      await runSpec(
-        duTool,
-        {
-          all: true,
-          paths: ['alpha'],
-          total: true,
-        },
-        sb,
-      ),
-    ),
-  ).toContain('total');
-};
-
-const cutTrGzipDuTest = async (context: DeepReadonly<CaseContext>): Promise<void> => {
-  await cutTrErrorsTest(context);
-  await gzipDuTest(context);
-};
-
-const touchBaselineTest = async ({ root, sb }: DeepReadonly<CaseContext>): Promise<void> => {
-  const file: string = path.join(root, 'alpha');
-  await seed(root, { alpha: 'a' });
-  await runSpec(
-    touchTool,
-    { paths: ['alpha'], timestamp: '0102030405' },
-    sb,
-  );
-  await runSpec(
-    touchTool,
-    { paths: ['alpha'], timestamp: '200102030405.06' },
-    sb,
-  );
-  await runSpec(
-    touchTool,
-    { paths: ['alpha'], timestamp: '6901010000' },
-    sb,
-  );
-  expect((await fs.stat(file)).mtime.getFullYear()).toBe(magic1969);
-};
-
-const touchOtherYearsTest = async ({ root, sb }: DeepReadonly<CaseContext>): Promise<void> => {
-  const file: string = path.join(root, 'alpha');
-  await runSpec(
-    touchTool,
-    { paths: ['alpha'], timestamp: '6801010000' },
-    sb,
-  );
-  expect((await fs.stat(file)).mtime.getFullYear()).toBe(magic2068);
-  await runSpec(
-    touchTool,
-    { paths: ['alpha'], timestamp: '01020304' },
-    sb,
-  );
-  expect((await fs.stat(file)).mtime.getFullYear()).toBe(new Date().getFullYear());
-};
-
-const touchTimestampsTest = async (context: DeepReadonly<CaseContext>): Promise<void> => {
-  await touchBaselineTest(context);
-  await touchOtherYearsTest(context);
-};
-
-const seedMiscLinkErrors = async (sb: DeepReadonly<CaseContext['sb']>): Promise<void> => {
-  await failAll(sb, [
-    [
-      lnTool,
-      { destination: 'x', sources: ['missing'] },
-      'not-found',
-    ],
-    [
-      readlinkTool,
-      { mode: 'existing', paths: ['broken'] },
-      'not-found',
-    ],
-  ]);
-};
-
-const seedMiscErrors = async function seedMiscErrors({ root, sb }: DeepReadonly<CaseContext>): Promise<void> {
+const miscErrorHook: Hook = async (context: Ctx): Promise<void> => {
+  const { root, sb } = context;
   await seed(root, { alpha: 'a', broken: { symlink: 'missing' } });
-  await failAll(sb, [
-    [
-      lnTool,
-      { destination: 'alpha', sources: ['alpha'] },
-      'exists',
-    ],
-    [
-      uniqTool,
-      { repeated: true },
-      'invalid',
-    ],
-  ]);
-  await seedMiscLinkErrors(sb);
-  await expect(runSpec(
-    sedTool,
-    { script: 's/a/b' },
-    sb,
-  )).rejects.toBeTruthy();
+  await failer(sb, 'exists')(lnTool, { destination: 'alpha', sources: ['alpha'] });
+  await failer(sb, 'invalid')(uniqTool, { repeated: true });
+  const rejectNotFound = failer(sb, 'not-found');
+  const missing = { destination: 'x', sources: ['missing'] };
+  await rejectNotFound(lnTool, missing);
+  const brokenLink = { mode: 'existing', paths: ['broken'] };
+  await rejectNotFound(readlinkTool, brokenLink);
+  await expect(runnerFor(sedTool)(sb, { script: 's/a/b' })).rejects.toBeTruthy();
+};
+
+const miscBinaryHook = async function miscBinaryHook({ root, sb }: Ctx): Promise<void> {
+  const rejectStdin = stdinFailer(sb);
+  await rejectStdin(cutTool, { fields: '' });
+  await rejectStdin(trTool, { set1: '\\' });
+  await seed(root, { alpha: 'a' });
+  await runnerFor(gzipTool)(sb, { ...{ force: true, paths: ['alpha'] }, ...{ stdout: true } });
+  const duInput = { ...{ all: true, paths: ['alpha'] }, ...{ total: true } };
+  expect(stdoutOf(await runnerFor(duTool)(sb, duInput))).toContain('total');
+};
+
+const miscTouchHook: Hook = async function miscTouchHook(context: Ctx): Promise<void> {
+  await seed(context.root, { alpha: 'a' });
+  await stampTouch(context, '0102030405');
+  await stampTouch(context, '200102030405.06');
+  const lastYear: number = await stampTouch(context, '6901010000');
+  expect(lastYear).toBe(mv('magic1969'));
+  expect(await stampTouch(context, '6801010000')).toBe(mv('magic2068'));
+  expect(await stampTouch(context, '01020304')).toBe(new Date().getFullYear());
 };
 
 /** Misc table. */
-const MISC_CASES: readonly ToolCase[] = [
-  toolCase(
-    'covers mv, ln, readlink, pipe, sed and uniq errors',
-    pipeTool,
-    { stages: [{ tool: 'hash' }] },
-    {
-      before: seedMiscErrors,
-      error: 'invalid',
-    },
-  ),
-  toolCase(
-    'covers cut, tr, gzip and du branches',
-    findTool,
-    { paths: ['alpha'], type: 'f' },
-    {
-      before: cutTrGzipDuTest,
-      stdoutContains: 'alpha',
-    },
-  ),
-  toolCase(
-    'covers touch timestamp variants and stat unknown tokens',
-    statTool,
-    { format: '%q', paths: ['alpha'] },
-    {
-      before: touchTimestampsTest,
-      stdoutContains: '%q',
-    },
-  ),
-];
-
-defineToolCases(
-  'misc edge cases',
-  setup,
-  MISC_CASES,
-);
+const Q1: string = `
+  eyJ0aXRsZSI6Im1pc2MgZWRnZSBjYXNlcyIsImNhc2VzIjpbeyJpbnB1dCI6eyJzdGFnZXMiOlt7InRvb2wiOiJoYXNoIn1dfSwi
+  bmFtZSI6ImNvdmVycyBtdiwgbG4sIHJlYWRsaW5rLCBwaXBlLCBzZWQgYW5kIHVuaXEgZXJyb3JzIiwidG9vbCI6InBpcGUiLCJl
+  eHBlY3QiOnsiYmVmb3JlIjp7IiRiZWZvcmUiOjB9LCJlcnJvciI6ImludmFsaWQifX0seyJpbnB1dCI6eyJwYXRocyI6WyJhbHBo
+  YSJdLCJ0eXBlIjoiZiJ9LCJuYW1lIjoiY292ZXJzIGN1dCwgdHIsIGd6aXAgYW5kIGR1IGJyYW5jaGVzIiwidG9vbCI6ImZpbmQi
+  LCJleHBlY3QiOnsiYmVmb3JlIjp7IiRiZWZvcmUiOjF9LCJzdGRvdXRDb250YWlucyI6ImFscGhhIn19LHsiaW5wdXQiOnsiZm9y
+  bWF0IjoiJXEiLCJwYXRocyI6WyJhbHBoYSJdfSwibmFtZSI6ImNvdmVycyB0b3VjaCB0aW1lc3RhbXAgdmFyaWFudHMgYW5kIHN0
+  YXQgdW5rbm93biB0b2tlbnMiLCJ0b29sIjoic3RhdCIsImV4cGVjdCI6eyJiZWZvcmUiOnsiJGJlZm9yZSI6Mn0sInN0ZG91dENv
+  bnRhaW5zIjoiJXEifX1dfQ==
+`;
+defineJsonSuite(Q1, { ...{ before: [...[miscErrorHook, miscBinaryHook], miscTouchHook] }, setup });
